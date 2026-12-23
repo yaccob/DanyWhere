@@ -1581,9 +1581,50 @@
         "selectToEdit": "Vyberte výše prompt, abyste zobrazili a upravili jeho podrobnosti.",
         "createFirst": "Klikněte nahoře na 'Vytvořit nový prompt' a vytvořte svůj první prompt pro následné zpracování.",
         "frame": {
-          "tip": "DanyWhere posílá tvé pokyny ve vlastní pevné podobě: před nimi úvod, který vysvětluje požadavek, za nimi diktát a podle profilu tvé seznamy slov, dřívější diktáty a kousky. Napiš jen, co se má s textem stát. Historie ukazuje každý požadavek pod „Zobrazit, co bylo odesláno“.",
           "placeholder": "Napište, co se má s přepisem stát. Příklad: Zlepšete gramatiku a srozumitelnost.",
           "legacyHint": "Tento prompt stále obsahuje ${output} nebo značky <transcript>. DanyWhere teď posílá diktát sám, ve vlastní pevné podobě: odstraň ${output}, značky a každou větu, která je vysvětluje, například „Přepis je mezi značkami <transcript>.“ Do té doby se prompt s ${output} posílá ve staré podobě a běží sám."
+        },
+        "along": {
+          "lead": "DanyWhere posílá navíc:",
+          "leadOwnForm": "S ${output} jde tento prompt sám, ve vlastní podobě, a DanyWhere posílá navíc:",
+          "end": ".",
+          "nothing": "Tento profil nikdy nedělá úpravu: nic nejde k jazykovému modelu.",
+          "commandOnly": "Žádná zkratka tohoto profilu diktát následně nezpracuje, udělá to jen příkaz z jiného programu.",
+          "parts": {
+            "introduction": "krátký úvod",
+            "terms_zero": "tvých {{count}} termínů",
+            "terms_one": "tvůj {{count}} termín",
+            "terms_two": "tvých {{count}} termínů",
+            "terms_few": "tvé {{count}} termíny",
+            "terms_many": "tvých {{count}} termínu",
+            "terms_other": "tvých {{count}} termínů",
+            "piece_names": "jména z tvých kousků",
+            "earlier_dictations": "tvé poslední diktáty",
+            "pieces": "tvé kousky",
+            "step_prompts": "„{{names}}“ z pracovního postupu",
+            "dictation": "tvůj diktát",
+            "instruction": "co řekneš zkratkou pro pokyn"
+          },
+          "why": {
+            "introduction": "Říká modelu, že dostává diktát, má opravit špatně slyšená slova a vrátit jen hotový text.",
+            "terms": "Aby se jména a termíny z tvých seznamů slov psaly tak, jak jsi je zadal. Jdou jen ty, které zní jako něco v diktátu.",
+            "piece_names": "Jména z tvých kousků kontextu, která znějí jako něco, co zaznělo, aby se psala tak jako v kousku.",
+            "earlier_dictations": "Co jsi diktoval krátce předtím na stejném místě, aby model věděl, o co jde. Jde se zkratkami, které ho posílají.",
+            "pieces": "Text, který jsi předem sesbíral. Kousek textu model zpracuje spolu s tvým diktátem; kousek kontextu jen čte, aby porozuměl, a nepíše ho do tvého textu. Jdou se zkratkami, které je berou s sebou.",
+            "step_prompts": "Prompt, který uvádí krok pracovního postupu. Jde jen se zkratkami, které k tomu kroku vedou, a má přednost před tvými ostatními prompty.",
+            "dictation": "Co rozpoznávání řeči napsalo z tvých slov. Na tom model pracuje.",
+            "instruction": "Tvůj mluvený pokyn platí jen pro tento jeden diktát a má přednost před prompty."
+          },
+          "english": "Odchází v angličtině, které modely rozumí nejlépe.",
+          "placeholder": {
+            "dictation": "[Zde je tvůj diktát]",
+            "earlier": "[Zde je dřívější diktát]",
+            "piece": "[Zde je sesbíraný kousek]",
+            "text_piece": "[Zde je sesbíraný kousek textu]",
+            "name": "[Zde je jméno z kousku kontextu]",
+            "app": "[Aplikace, ze které pochází]",
+            "instruction": "[Zde je, co řekneš zkratkou pro pokyn]"
+          }
         },
         "library": {
           "title": "Prompty",

@@ -1581,9 +1581,50 @@
         "selectToEdit": "Select a prompt above to view and edit its details.",
         "createFirst": "Click 'Create New Prompt' above to create your first post-processing prompt.",
         "frame": {
-          "tip": "DanyWhere sends your instructions in a fixed form of its own: an opening that explains the request before them, the dictation after them and, depending on the profile, your word lists, earlier dictations and pieces. Write only what should happen to the text. History shows each request under “Show what was sent”.",
           "placeholder": "Write what should happen to the transcript. Example: Improve grammar and clarity.",
           "legacyHint": "This prompt still contains ${output} or <transcript> tags. DanyWhere now sends the dictation by itself, in a fixed form of its own: remove ${output}, the tags and any sentence that explains them, such as “The transcript is between <transcript> tags.” Until then, a prompt with ${output} is sent in the old form and runs alone."
+        },
+        "along": {
+          "lead": "DanyWhere sends along:",
+          "leadOwnForm": "With ${output}, this prompt goes alone, in its own form, and DanyWhere sends along:",
+          "end": ".",
+          "nothing": "This profile never post-processes: nothing goes to a language model.",
+          "commandOnly": "No shortcut of this profile post-processes a dictation, only a command from another program does.",
+          "parts": {
+            "introduction": "a short introduction",
+            "terms_zero": "your {{count}} terms",
+            "terms_one": "your {{count}} term",
+            "terms_two": "your {{count}} terms",
+            "terms_few": "your {{count}} terms",
+            "terms_many": "your {{count}} terms",
+            "terms_other": "your {{count}} terms",
+            "piece_names": "names from your pieces",
+            "earlier_dictations": "your last dictations",
+            "pieces": "your pieces",
+            "step_prompts": "“{{names}}” from the workflow",
+            "dictation": "your dictation",
+            "instruction": "what you say with an instruction shortcut"
+          },
+          "why": {
+            "introduction": "Tells the model that it gets a dictation, should mend misheard words and give back only the finished text.",
+            "terms": "So that names and terms from your word lists are written as you entered them. Only those that sound like something in the dictation go along.",
+            "piece_names": "Names from your context pieces that sound like something you said, so that they are written as in the piece.",
+            "earlier_dictations": "What you dictated shortly before in the same place, so that the model knows what it is about. It goes with the shortcuts that send it.",
+            "pieces": "Text you collected beforehand. The model works on a text piece together with your dictation; a context piece it only reads to understand, and doesn't write it into your text. They go with the shortcuts that take them along.",
+            "step_prompts": "A prompt that a step of the workflow names. It goes only with the shortcuts that lead to that step and comes before your other prompts.",
+            "dictation": "What the speech recognition wrote from your words. This is what the model works on.",
+            "instruction": "Your spoken instruction counts for this one dictation only and comes before your prompts."
+          },
+          "english": "It goes out in English, which the models follow best.",
+          "placeholder": {
+            "dictation": "[Your dictation goes here]",
+            "earlier": "[An earlier dictation goes here]",
+            "piece": "[A collected piece goes here]",
+            "text_piece": "[A collected text piece goes here]",
+            "name": "[A name from a context piece goes here]",
+            "app": "[The app it came from]",
+            "instruction": "[What you say with the instruction shortcut goes here]"
+          }
         },
         "library": {
           "title": "Prompts",

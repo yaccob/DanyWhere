@@ -1581,9 +1581,50 @@
         "selectToEdit": "Scegli un prompt qui sopra per visualizzare o modificare i dettagli.",
         "createFirst": "Clicca 'Crea un nuovo prompt' qui sopra per creare il tuo primo prompt di post-elaborazione.",
         "frame": {
-          "tip": "DanyWhere invia le tue istruzioni in una forma fissa propria: prima un'apertura che spiega la richiesta, dopo la dettatura e, a seconda del profilo, i tuoi elenchi di parole, le dettature precedenti e i pezzi. Scrivi solo cosa deve succedere al testo. La cronologia mostra ogni richiesta in «Mostra cosa è stato inviato».",
           "placeholder": "Scrivi cosa deve succedere alla trascrizione. Esempio: Migliora la grammatica e la chiarezza.",
           "legacyHint": "Questo prompt contiene ancora ${output} o tag <transcript>. DanyWhere ora invia la dettatura da sé, in una forma fissa propria: rimuovi ${output}, i tag e ogni frase che li spiega, come «La trascrizione è tra tag <transcript>.» Fino ad allora, un prompt con ${output} viene inviato nella vecchia forma e viene eseguito da solo."
+        },
+        "along": {
+          "lead": "DanyWhere invia anche:",
+          "leadOwnForm": "Con ${output}, questo prompt va da solo, nella sua forma, e DanyWhere invia anche:",
+          "end": ".",
+          "nothing": "Questo profilo non fa mai la post-elaborazione: niente va a un modello linguistico.",
+          "commandOnly": "Nessuna scorciatoia di questo profilo post-elabora un dettato; lo fa solo un comando di un altro programma.",
+          "parts": {
+            "introduction": "una breve introduzione",
+            "terms_zero": "i tuoi {{count}} termini",
+            "terms_one": "il tuo {{count}} termine",
+            "terms_two": "i tuoi {{count}} termini",
+            "terms_few": "i tuoi {{count}} termini",
+            "terms_many": "i tuoi {{count}} termini",
+            "terms_other": "i tuoi {{count}} termini",
+            "piece_names": "nomi dai tuoi pezzi",
+            "earlier_dictations": "i tuoi ultimi dettati",
+            "pieces": "i tuoi pezzi",
+            "step_prompts": "«{{names}}» dal flusso di lavoro",
+            "dictation": "il tuo dettato",
+            "instruction": "ciò che dici con una scorciatoia di istruzione"
+          },
+          "why": {
+            "introduction": "Dice al modello che riceve un dettato, che deve correggere le parole capite male e restituire solo il testo finito.",
+            "terms": "Perché nomi e termini dei tuoi elenchi di parole siano scritti come li hai inseriti. Vanno solo quelli che suonano come qualcosa nel dettato.",
+            "piece_names": "Nomi dai tuoi pezzi di contesto che suonano come qualcosa che hai detto, perché siano scritti come nel pezzo.",
+            "earlier_dictations": "Ciò che hai dettato poco prima nello stesso posto, perché il modello sappia di cosa si tratta. Va con le scorciatoie che lo inviano.",
+            "pieces": "Testo che hai raccolto prima. Il modello lavora un pezzo di testo insieme al tuo dettato; un pezzo di contesto lo legge solo per capire e non lo scrive nel tuo testo. Vanno con le scorciatoie che li portano con sé.",
+            "step_prompts": "Un prompt indicato da un passo del flusso di lavoro. Va solo con le scorciatoie che portano a quel passo e ha la precedenza sugli altri tuoi prompt.",
+            "dictation": "Ciò che il riconoscimento vocale ha scritto delle tue parole. È ciò su cui lavora il modello.",
+            "instruction": "La tua istruzione parlata vale solo per questo dettato e viene prima dei tuoi prompt."
+          },
+          "english": "Esce in inglese, che i modelli seguono meglio.",
+          "placeholder": {
+            "dictation": "[Qui va il tuo dettato]",
+            "earlier": "[Qui va un dettato precedente]",
+            "piece": "[Qui va un pezzo raccolto]",
+            "text_piece": "[Qui va un pezzo di testo raccolto]",
+            "name": "[Qui va un nome da un pezzo di contesto]",
+            "app": "[L'app da cui proviene]",
+            "instruction": "[Qui va ciò che dici con la scorciatoia di istruzione]"
+          }
         },
         "library": {
           "title": "Prompt",

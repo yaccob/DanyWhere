@@ -1581,9 +1581,50 @@
         "selectToEdit": "Pilih prompt di atas untuk melihat dan mengedit detailnya.",
         "createFirst": "Klik 'Buat Prompt Baru' di atas untuk membuat prompt pascaproses pertama Anda.",
         "frame": {
-          "tip": "DanyWhere mengirim instruksi Anda dalam bentuk tetapnya sendiri: sebelumnya pembuka yang menjelaskan permintaan, sesudahnya dikte dan, tergantung profil, daftar kata Anda, dikte sebelumnya, dan potongan. Tulis hanya apa yang harus terjadi pada teks. Riwayat menampilkan setiap permintaan di bawah “Tampilkan yang dikirim”.",
           "placeholder": "Tulis apa yang harus terjadi pada transkripsi. Contoh: Perbaiki tata bahasa dan kejelasan.",
           "legacyHint": "Prompt ini masih berisi ${output} atau tag <transcript>. DanyWhere kini mengirim dikte sendiri, dalam bentuk tetapnya sendiri: hapus ${output}, tag, dan setiap kalimat yang menjelaskannya, seperti “Transkrip ada di antara tag <transcript>.” Sampai saat itu, prompt dengan ${output} dikirim dalam bentuk lama dan berjalan sendiri."
+        },
+        "along": {
+          "lead": "DanyWhere juga mengirim:",
+          "leadOwnForm": "Dengan ${output}, prompt ini berjalan sendiri dalam bentuknya sendiri, dan DanyWhere juga mengirim:",
+          "end": ".",
+          "nothing": "Profil ini tidak pernah melakukan pascaproses: tidak ada yang dikirim ke model bahasa.",
+          "commandOnly": "Tidak ada pintasan profil ini yang memascaproses dikte, hanya perintah dari program lain yang melakukannya.",
+          "parts": {
+            "introduction": "pengantar singkat",
+            "terms_zero": "{{count}} istilah Anda",
+            "terms_one": "{{count}} istilah Anda",
+            "terms_two": "{{count}} istilah Anda",
+            "terms_few": "{{count}} istilah Anda",
+            "terms_many": "{{count}} istilah Anda",
+            "terms_other": "{{count}} istilah Anda",
+            "piece_names": "nama dari potongan Anda",
+            "earlier_dictations": "dikte terakhir Anda",
+            "pieces": "potongan Anda",
+            "step_prompts": "“{{names}}” dari alur kerja",
+            "dictation": "dikte Anda",
+            "instruction": "apa yang Anda ucapkan dengan pintasan instruksi"
+          },
+          "why": {
+            "introduction": "Memberi tahu model bahwa ia menerima dikte, harus memperbaiki kata yang salah dengar, dan hanya mengembalikan teks jadi.",
+            "terms": "Agar nama dan istilah dari daftar kata Anda ditulis seperti yang Anda masukkan. Hanya yang terdengar mirip sesuatu dalam dikte yang dikirim.",
+            "piece_names": "Nama dari potongan konteks Anda yang terdengar mirip sesuatu yang Anda ucapkan, agar ditulis seperti di potongan itu.",
+            "earlier_dictations": "Yang Anda diktekan sesaat sebelumnya di tempat yang sama, agar model tahu konteksnya. Dikirim dengan pintasan yang mengirimnya.",
+            "pieces": "Teks yang Anda kumpulkan sebelumnya. Potongan teks dikerjakan model bersama dikte Anda; potongan konteks hanya dibacanya untuk memahami dan tidak dituliskan ke teks Anda. Dikirim dengan pintasan yang membawanya.",
+            "step_prompts": "Prompt yang disebut oleh suatu langkah dalam alur kerja. Dikirim hanya dengan pintasan yang menuju langkah itu dan didahulukan dari prompt Anda yang lain.",
+            "dictation": "Apa yang ditulis pengenalan suara dari kata-kata Anda. Inilah yang dikerjakan model.",
+            "instruction": "Instruksi lisan Anda hanya berlaku untuk dikte ini dan didahulukan dari prompt Anda."
+          },
+          "english": "Dikirim dalam bahasa Inggris, yang paling baik diikuti model.",
+          "placeholder": {
+            "dictation": "[Dikte Anda di sini]",
+            "earlier": "[Dikte sebelumnya di sini]",
+            "piece": "[Potongan yang dikumpulkan di sini]",
+            "text_piece": "[Potongan teks yang dikumpulkan di sini]",
+            "name": "[Nama dari potongan konteks di sini]",
+            "app": "[Aplikasi asalnya]",
+            "instruction": "[Ucapan Anda dengan pintasan instruksi di sini]"
+          }
         },
         "library": {
           "title": "Prompt",

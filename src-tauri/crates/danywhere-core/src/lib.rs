@@ -167,6 +167,7 @@ pub mod profile_layers;
 pub mod profile_redo;
 pub mod profile_transfer;
 pub mod profiles;
+pub mod prompt_along;
 pub mod prompt_frame;
 pub mod prompt_library;
 pub mod proxy_bypass;

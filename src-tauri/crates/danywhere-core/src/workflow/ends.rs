@@ -1,12 +1,20 @@
 //! How a workflow ends a recording, read from its exits, for whoever has to
 //! say it before the recording ends: the overlay's sign of the end that is
-//! expected (`end_keys::expected_end`, `dictation_start::plan_tapped`).
+//! expected (`end_keys::expected_end`, `dictation_start::plan_tapped`), and
+//! what the prompt editor says goes along with a prompt, over every end the
+//! workflow has ([`ends_taken`], `prompt_along`).
 //! What it reads is what the exit's steps do; the run that takes the exit
 //! is [`super::run::step`].
 
-use super::model::{Action, Exit, Workflow};
+use std::collections::{HashSet, VecDeque};
+
+use super::from_lists::{Made, Origin};
+use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use super::run::{step, Event, Position};
 use super::step_values::Along;
+use crate::append_text::KeyPlatform;
+use crate::end_keys::EndChoice;
+use crate::settings::KeyboardImplementation;
 
 /// What an exit that ends a recording does with its text, in the terms the
 /// overlay shows.
@@ -85,4 +93,79 @@ pub fn when_tapped(workflow: &Workflow, combo: &str) -> Option<EndOf> {
         }
     }
     None
+}
+
+/// How a recording that goes on to a spoken instruction came to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Said {
+    /// After a dictation: an instruction shortcut cut the recording.
+    AfterDictation,
+    /// From rest: the recording is the instruction from its first moment.
+    Alone,
+}
+
+/// One way a recording of the workflow ends.
+#[derive(Debug, Clone, Copy)]
+pub struct TakenEnd<'a> {
+    pub exit: &'a Exit,
+    /// The entry of the lists it stands for.
+    pub choice: &'a EndChoice,
+    /// Whether a spoken instruction was recorded, and how.
+    pub said: Option<Said>,
+}
+
+impl TakenEnd<'_> {
+    /// Whether a command from outside takes it, no key.
+    pub fn by_command(&self) -> bool {
+        self.exit.on == On::Command
+    }
+}
+
+/// Every end a recording of `made`'s workflow can take on `platform` with
+/// `library`, each exit once per way to it ([`Said`]), in the order they are
+/// reached from rest: a key this system doesn't register leads nowhere, a
+/// release and a passing hold time belong to a key that went down.
+pub fn ends_taken(
+    made: &Made,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<TakenEnd<'_>> {
+    let workflow = &made.workflow;
+    let has = |exit: &Exit, action: &Action| exit.steps.iter().any(|step| step.action == *action);
+    let mut seen = HashSet::from([(REST, None)]);
+    let mut queue = VecDeque::from([(REST, None)]);
+    let mut ends = Vec::new();
+    while let Some((circle, said)) = queue.pop_front() {
+        for exit in workflow.exits_from(circle) {
+            let dead = exit.on == On::Press
+                && exit.keys.as_deref() != Some(OTHER_KEY)
+                && !super::registration::registers(workflow, exit, platform, library);
+            if dead {
+                continue;
+            }
+            if let Some(Origin::Ends(choice)) = made.origins.get(&exit.id) {
+                ends.push(TakenEnd { exit, choice, said });
+            }
+            // A secret recording another of rest's keys interrupts is gone:
+            // that key starts at rest.
+            let from_rest = circle == REST || has(exit, &Action::DiscardRecording);
+            let said_then = if exit.to == REST {
+                None
+            } else if has(exit, &Action::StartInstruction) {
+                Some(if from_rest {
+                    Said::Alone
+                } else {
+                    Said::AfterDictation
+                })
+            } else if from_rest {
+                None
+            } else {
+                said
+            };
+            if seen.insert((exit.to, said_then)) {
+                queue.push_back((exit.to, said_then));
+            }
+        }
+    }
+    ends
 }

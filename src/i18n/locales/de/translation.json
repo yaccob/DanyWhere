@@ -1581,9 +1581,50 @@
         "selectToEdit": "Wähle oben einen Prompt aus, um dessen Details anzuzeigen und zu bearbeiten.",
         "createFirst": "Klicke oben auf 'Neuen Prompt erstellen', um deinen ersten Nachbearbeitungs-Prompt zu erstellen.",
         "frame": {
-          "tip": "DanyWhere schickt deine Anweisungen in einer festen eigenen Form: davor ein Anfang, der die Anfrage erklärt, danach das Diktat und, je nach Profil, deine Wortlisten, frühere Diktate und Bausteine. Schreib nur, was mit dem Text geschehen soll. Der Verlauf zeigt jede Anfrage unter „Zeigen, was gesendet wurde“.",
           "placeholder": "Schreib, was mit der Transkription geschehen soll. Beispiel: Verbessere Grammatik und Klarheit.",
           "legacyHint": "Dieser Prompt enthält noch ${output} oder <transcript>-Tags. DanyWhere schickt das Diktat jetzt selbst mit, in einer festen eigenen Form: Entferne ${output}, die Tags und jeden Satz, der sie erklärt, etwa „Die Transkription steht zwischen <transcript>-Tags.“ Bis dahin geht ein Prompt mit ${output} in der alten Form hinaus und läuft allein."
+        },
+        "along": {
+          "lead": "DanyWhere schickt mit:",
+          "leadOwnForm": "Mit ${output} geht dieser Prompt allein, in seiner eigenen Form, und DanyWhere schickt mit:",
+          "end": ".",
+          "nothing": "Dieses Profil bearbeitet nie nach: Nichts geht an ein Sprachmodell.",
+          "commandOnly": "Keine Taste dieses Profils bearbeitet ein Diktat nach, nur ein Befehl aus einem anderen Programm.",
+          "parts": {
+            "introduction": "eine kurze Einleitung",
+            "terms_zero": "deine {{count}} Begriffe",
+            "terms_one": "deinen {{count}} Begriff",
+            "terms_two": "deine {{count}} Begriffe",
+            "terms_few": "deine {{count}} Begriffe",
+            "terms_many": "deine {{count}} Begriffe",
+            "terms_other": "deine {{count}} Begriffe",
+            "piece_names": "Namen aus deinen Bausteinen",
+            "earlier_dictations": "deine letzten Diktate",
+            "pieces": "deine Bausteine",
+            "step_prompts": "„{{names}}“ aus dem Workflow",
+            "dictation": "dein Diktat",
+            "instruction": "was du mit einer Anweisungstaste sagst"
+          },
+          "why": {
+            "introduction": "Sagt dem Modell, dass es ein Diktat bekommt, Verhörer verbessern und nur den fertigen Text zurückgeben soll.",
+            "terms": "Damit Namen und Fachwörter aus deinen Wortlisten so geschrieben werden, wie du sie eingetragen hast. Mit geht nur, was nach etwas im Diktat klingt.",
+            "piece_names": "Namen aus deinen Kontextbausteinen, die nach etwas klingen, das du gesagt hast, damit sie so geschrieben werden wie im Baustein.",
+            "earlier_dictations": "Was du kurz vorher an derselben Stelle diktiert hast, damit das Modell weiß, worum es geht. Es geht mit den Tasten mit, die es mitschicken.",
+            "pieces": "Texte, die du vorher gesammelt hast. Einen Textbaustein bearbeitet das Modell zusammen mit deinem Diktat; einen Kontextbaustein liest es nur zum Verstehen und schreibt ihn nicht in deinen Text. Sie gehen mit den Tasten mit, die sie mitnehmen.",
+            "step_prompts": "Ein Prompt, den ein Schritt im Workflow nennt. Er geht nur mit den Tasten mit, die zu diesem Schritt führen, und geht deinen anderen Prompts vor.",
+            "dictation": "Was die Spracherkennung aus deinen Worten geschrieben hat. Das bearbeitet das Modell.",
+            "instruction": "Deine gesprochene Anweisung gilt nur für dieses eine Diktat und geht deinen Prompts vor."
+          },
+          "english": "Es geht auf Englisch hinaus, daran halten sich die Modelle am besten.",
+          "placeholder": {
+            "dictation": "[Hier steht dein Diktat]",
+            "earlier": "[Hier steht ein früheres Diktat]",
+            "piece": "[Hier steht ein gesammelter Baustein]",
+            "text_piece": "[Hier steht ein gesammelter Textbaustein]",
+            "name": "[Hier steht ein Name aus einem Kontextbaustein]",
+            "app": "[Die App, aus der er kommt]",
+            "instruction": "[Hier steht, was du mit der Anweisungstaste sagst]"
+          }
         },
         "library": {
           "title": "Prompts",

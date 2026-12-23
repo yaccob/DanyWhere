@@ -1581,9 +1581,50 @@
         "selectToEdit": "Vælg en prompt ovenfor for at se og redigere dens detaljer.",
         "createFirst": "Klik på 'Opret ny prompt' ovenfor for at oprette din første efterbehandlingsprompt.",
         "frame": {
-          "tip": "DanyWhere sender dine instruktioner i sin egen faste form: før dem en indledning, der forklarer forespørgslen, efter dem dikteringen og, afhængigt af profilen, dine ordlister, tidligere dikteringer og brikker. Skriv kun, hvad der skal ske med teksten. Historikken viser hver forespørgsel under »Vis, hvad der blev sendt«.",
           "placeholder": "Skriv, hvad der skal ske med transskriptionen. Eksempel: Forbedr grammatik og klarhed.",
           "legacyHint": "Denne prompt indeholder stadig ${output} eller <transcript>-tags. DanyWhere sender nu selv dikteringen med, i sin egen faste form: fjern ${output}, tags og enhver sætning, der forklarer dem, f.eks. »Transskriptionen står mellem <transcript>-tags.« Indtil da sendes en prompt med ${output} i den gamle form og kører alene."
+        },
+        "along": {
+          "lead": "DanyWhere sender med:",
+          "leadOwnForm": "Med ${output} går denne prompt alene, i sin egen form, og DanyWhere sender med:",
+          "end": ".",
+          "nothing": "Denne profil efterbehandler aldrig: intet går til en sprogmodel.",
+          "commandOnly": "Ingen genvej i denne profil efterbehandler en diktering, det gør kun en kommando fra et andet program.",
+          "parts": {
+            "introduction": "en kort indledning",
+            "terms_zero": "dine {{count}} udtryk",
+            "terms_one": "dit {{count}} udtryk",
+            "terms_two": "dine {{count}} udtryk",
+            "terms_few": "dine {{count}} udtryk",
+            "terms_many": "dine {{count}} udtryk",
+            "terms_other": "dine {{count}} udtryk",
+            "piece_names": "navne fra dine brikker",
+            "earlier_dictations": "dine seneste dikteringer",
+            "pieces": "dine brikker",
+            "step_prompts": "»{{names}}« fra arbejdsgangen",
+            "dictation": "din diktering",
+            "instruction": "det, du siger med en instruktionsgenvej"
+          },
+          "why": {
+            "introduction": "Fortæller modellen, at den får en diktering, skal rette fejlhørte ord og kun give den færdige tekst tilbage.",
+            "terms": "Så navne og fagord fra dine ordlister skrives, som du skrev dem ind. Kun dem, der lyder som noget i dikteringen, sendes med.",
+            "piece_names": "Navne fra dine kontekstbrikker, der lyder som noget, du sagde, så de skrives som i brikken.",
+            "earlier_dictations": "Det, du dikterede kort før samme sted, så modellen ved, hvad det handler om. Det sendes med de genveje, der sender det.",
+            "pieces": "Tekst, du samlede på forhånd. En tekstbrik arbejder modellen med sammen med din diktering; en kontekstbrik læser den kun for at forstå og skriver den ikke ind i din tekst. De sendes med de genveje, der tager dem med.",
+            "step_prompts": "En prompt, som et trin i arbejdsgangen nævner. Den sendes kun med de genveje, der fører til trinnet, og går forud for dine andre prompts.",
+            "dictation": "Det, talegenkendelsen skrev ud fra dine ord. Det er det, modellen arbejder med.",
+            "instruction": "Din talte instruktion gælder kun for denne ene diktering og går forud for dine prompts."
+          },
+          "english": "Det sendes på engelsk, som modellerne følger bedst.",
+          "placeholder": {
+            "dictation": "[Her står din diktering]",
+            "earlier": "[Her står en tidligere diktering]",
+            "piece": "[Her står en samlet brik]",
+            "text_piece": "[Her står en samlet tekstbrik]",
+            "name": "[Her står et navn fra en kontekstbrik]",
+            "app": "[Den app, den kommer fra]",
+            "instruction": "[Her står det, du siger med instruktionsgenvejen]"
+          }
         },
         "library": {
           "title": "Prompts",

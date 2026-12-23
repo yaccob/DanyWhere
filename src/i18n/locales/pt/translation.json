@@ -1581,9 +1581,50 @@
         "selectToEdit": "Selecione um prompt acima para visualizar e editar seus detalhes.",
         "createFirst": "Clique em 'Criar Novo Prompt' acima para criar seu primeiro prompt de pós-processamento.",
         "frame": {
-          "tip": "O DanyWhere envia as suas instruções numa forma fixa própria: antes delas, uma abertura que explica o pedido; depois, o ditado e, conforme o perfil, as suas listas de palavras, ditados anteriores e peças. Escreva apenas o que deve acontecer ao texto. O histórico mostra cada pedido em “Mostrar o que foi enviado”.",
           "placeholder": "Escreva o que deve acontecer com a transcrição. Exemplo: Melhore a gramática e clareza.",
           "legacyHint": "Este prompt ainda contém ${output} ou tags <transcript>. O DanyWhere agora envia o ditado sozinho, numa forma fixa própria: remova ${output}, as tags e qualquer frase que as explique, como “A transcrição está entre tags <transcript>.” Até lá, um prompt com ${output} é enviado na forma antiga e é executado sozinho."
+        },
+        "along": {
+          "lead": "O DanyWhere envia também:",
+          "leadOwnForm": "Com ${output}, este prompt vai sozinho, na sua própria forma, e o DanyWhere envia também:",
+          "end": ".",
+          "nothing": "Este perfil nunca faz pós-processamento: nada vai para um modelo de linguagem.",
+          "commandOnly": "Nenhum atalho deste perfil faz o pós-processamento de um ditado; só um comando de outro programa o faz.",
+          "parts": {
+            "introduction": "uma breve introdução",
+            "terms_zero": "os seus {{count}} termos",
+            "terms_one": "o seu {{count}} termo",
+            "terms_two": "os seus {{count}} termos",
+            "terms_few": "os seus {{count}} termos",
+            "terms_many": "os seus {{count}} termos",
+            "terms_other": "os seus {{count}} termos",
+            "piece_names": "nomes das suas peças",
+            "earlier_dictations": "os seus últimos ditados",
+            "pieces": "as suas peças",
+            "step_prompts": "“{{names}}” do fluxo de trabalho",
+            "dictation": "o seu ditado",
+            "instruction": "o que você diz com um atalho de instrução"
+          },
+          "why": {
+            "introduction": "Diz ao modelo que ele recebe um ditado, que deve corrigir palavras mal ouvidas e devolver só o texto pronto.",
+            "terms": "Para que nomes e termos das suas listas de palavras sejam escritos como você os registrou. Só vão os que soam como algo do ditado.",
+            "piece_names": "Nomes das suas peças de contexto que soam como algo que você disse, para que sejam escritos como na peça.",
+            "earlier_dictations": "O que você ditou pouco antes no mesmo lugar, para que o modelo saiba do que se trata. Vai com os atalhos que o enviam.",
+            "pieces": "Texto que você reuniu antes. O modelo trabalha uma peça de texto junto com o seu ditado; uma peça de contexto ele só lê para entender e não a escreve no seu texto. Vão com os atalhos que as levam.",
+            "step_prompts": "Um prompt que um passo do fluxo de trabalho nomeia. Vai só com os atalhos que levam a esse passo e tem prioridade sobre os seus outros prompts.",
+            "dictation": "O que o reconhecimento de voz escreveu das suas palavras. É nisso que o modelo trabalha.",
+            "instruction": "A sua instrução falada vale só para este ditado e vem antes dos seus prompts."
+          },
+          "english": "Vai em inglês, que os modelos seguem melhor.",
+          "placeholder": {
+            "dictation": "[Aqui fica o seu ditado]",
+            "earlier": "[Aqui fica um ditado anterior]",
+            "piece": "[Aqui fica uma peça reunida]",
+            "text_piece": "[Aqui fica uma peça de texto reunida]",
+            "name": "[Aqui fica um nome de uma peça de contexto]",
+            "app": "[O app de onde veio]",
+            "instruction": "[Aqui fica o que você diz com o atalho de instrução]"
+          }
         },
         "library": {
           "title": "Prompts",

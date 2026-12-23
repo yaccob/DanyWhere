@@ -1581,9 +1581,50 @@
         "selectToEdit": "Chọn một prompt ở trên để xem và chỉnh sửa chi tiết.",
         "createFirst": "Nhấn 'Tạo Prompt mới' ở trên để tạo prompt xử lý sau đầu tiên của bạn.",
         "frame": {
-          "tip": "DanyWhere gửi hướng dẫn của bạn theo một dạng cố định của riêng nó: trước đó là phần mở đầu giải thích yêu cầu, sau đó là bài đọc chính tả và, tùy hồ sơ, danh sách từ, các bài đọc trước và các mẩu của bạn. Chỉ viết điều cần làm với văn bản. Lịch sử hiển thị từng yêu cầu trong “Hiện những gì đã gửi”.",
           "placeholder": "Viết điều cần làm với bản chép lời. Ví dụ: Cải thiện ngữ pháp và độ rõ ràng.",
           "legacyHint": "Lời nhắc này vẫn chứa ${output} hoặc thẻ <transcript>. Giờ đây DanyWhere tự gửi bài đọc chính tả, theo một dạng cố định của riêng nó: hãy xóa ${output}, các thẻ và mọi câu giải thích chúng, chẳng hạn “Bản chép lời nằm giữa các thẻ <transcript>.” Cho đến lúc đó, lời nhắc có ${output} được gửi theo dạng cũ và chạy một mình."
+        },
+        "along": {
+          "lead": "DanyWhere gửi kèm:",
+          "leadOwnForm": "Với ${output}, prompt này đi một mình, theo dạng riêng của nó, và DanyWhere gửi kèm:",
+          "end": ".",
+          "nothing": "Hồ sơ này không bao giờ xử lý hậu kỳ: không có gì được gửi tới mô hình ngôn ngữ.",
+          "commandOnly": "Không phím tắt nào của hồ sơ này xử lý sau bản đọc, chỉ có lệnh từ chương trình khác làm việc đó.",
+          "parts": {
+            "introduction": "một lời giới thiệu ngắn",
+            "terms_zero": "{{count}} thuật ngữ của bạn",
+            "terms_one": "{{count}} thuật ngữ của bạn",
+            "terms_two": "{{count}} thuật ngữ của bạn",
+            "terms_few": "{{count}} thuật ngữ của bạn",
+            "terms_many": "{{count}} thuật ngữ của bạn",
+            "terms_other": "{{count}} thuật ngữ của bạn",
+            "piece_names": "các tên trong các mẩu của bạn",
+            "earlier_dictations": "các bản đọc gần đây của bạn",
+            "pieces": "các mẩu của bạn",
+            "step_prompts": "“{{names}}” từ quy trình",
+            "dictation": "bản đọc của bạn",
+            "instruction": "những gì bạn nói bằng phím tắt hướng dẫn"
+          },
+          "why": {
+            "introduction": "Cho mô hình biết nó nhận một bản đọc, cần sửa các từ nghe nhầm và chỉ trả về văn bản hoàn chỉnh.",
+            "terms": "Để tên và thuật ngữ trong danh sách từ của bạn được viết đúng như bạn đã nhập. Chỉ những từ nghe giống điều gì đó trong bản đọc mới được gửi.",
+            "piece_names": "Các tên trong các mẩu ngữ cảnh của bạn nghe giống điều bạn đã nói, để chúng được viết đúng như trong mẩu.",
+            "earlier_dictations": "Những gì bạn đọc ngay trước đó ở cùng chỗ, để mô hình biết đang nói về gì. Được gửi cùng các phím tắt gửi nó.",
+            "pieces": "Văn bản bạn thu thập trước. Mô hình xử lý mẩu văn bản cùng với bản đọc của bạn; mẩu ngữ cảnh thì chỉ đọc để hiểu và không viết vào văn bản của bạn. Chúng được gửi cùng các phím tắt mang chúng theo.",
+            "step_prompts": "Câu lệnh mà một bước trong quy trình nêu tên. Nó chỉ được gửi cùng các phím tắt dẫn đến bước đó và được ưu tiên hơn các câu lệnh khác của bạn.",
+            "dictation": "Những gì nhận dạng giọng nói viết ra từ lời bạn. Mô hình xử lý phần này.",
+            "instruction": "Hướng dẫn bằng lời của bạn chỉ áp dụng cho bản đọc này và được ưu tiên hơn các câu lệnh."
+          },
+          "english": "Được gửi bằng tiếng Anh, thứ mà các mô hình làm theo tốt nhất.",
+          "placeholder": {
+            "dictation": "[Bản đọc của bạn ở đây]",
+            "earlier": "[Một bản đọc trước ở đây]",
+            "piece": "[Một mẩu đã thu thập ở đây]",
+            "text_piece": "[Một mẩu văn bản đã thu thập ở đây]",
+            "name": "[Một tên trong mẩu ngữ cảnh ở đây]",
+            "app": "[Ứng dụng mà nó được lấy từ đó]",
+            "instruction": "[Điều bạn nói bằng phím tắt hướng dẫn ở đây]"
+          }
         },
         "library": {
           "title": "Câu lệnh",

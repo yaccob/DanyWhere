@@ -1581,9 +1581,50 @@
         "selectToEdit": "Válasszon fent egy promptot a részletei megtekintéséhez és szerkesztéséhez.",
         "createFirst": "Kattintson fent az „Új prompt létrehozása” gombra az első utófeldolgozási promptja létrehozásához.",
         "frame": {
-          "tip": "A DanyWhere saját, rögzített formában küldi el az utasításaidat: előttük egy bevezető, amely elmagyarázza a kérést, utánuk a diktálás és – a profiltól függően – a szólistáid, a korábbi diktálások és a darabok. Csak azt írd le, mi történjen a szöveggel. Az előzmények minden kérést megmutatnak „Az elküldöttek megjelenítése” alatt.",
           "placeholder": "Írja le, mi történjen az átirattal. Példa: Javíts a nyelvtanon és az érthetőségen.",
           "legacyHint": "Ez a prompt még tartalmaz ${output}-ot vagy <transcript> címkéket. A DanyWhere most már magától küldi a diktálást, saját, rögzített formában: távolítsd el a ${output}-ot, a címkéket és minden mondatot, amely magyarázza őket, például „Az átirat <transcript> címkék között van.” Addig a ${output}-ot tartalmazó prompt a régi formában megy ki, és egyedül fut."
+        },
+        "along": {
+          "lead": "A DanyWhere ezt is elküldi:",
+          "leadOwnForm": "${output} esetén ez a prompt egyedül megy, a saját formájában, és a DanyWhere ezt is elküldi:",
+          "end": ".",
+          "nothing": "Ez a profil soha nem utófeldolgoz: semmi sem megy nyelvi modellhez.",
+          "commandOnly": "Ennek a profilnak egyik billentyűje sem utófeldolgoz diktálást, csak egy másik program parancsa.",
+          "parts": {
+            "introduction": "egy rövid bevezetőt",
+            "terms_zero": "a(z) {{count}} kifejezésedet",
+            "terms_one": "a(z) {{count}} kifejezésedet",
+            "terms_two": "a(z) {{count}} kifejezésedet",
+            "terms_few": "a(z) {{count}} kifejezésedet",
+            "terms_many": "a(z) {{count}} kifejezésedet",
+            "terms_other": "a(z) {{count}} kifejezésedet",
+            "piece_names": "neveket a darabjaidból",
+            "earlier_dictations": "a legutóbbi diktálásaidat",
+            "pieces": "a darabjaidat",
+            "step_prompts": "„{{names}}” a munkafolyamatból",
+            "dictation": "a diktálásodat",
+            "instruction": "amit utasításbillentyűvel mondasz"
+          },
+          "why": {
+            "introduction": "Elmondja a modellnek, hogy diktálást kap, javítsa a félrehallott szavakat, és csak a kész szöveget adja vissza.",
+            "terms": "Hogy a szólistáid nevei és kifejezései úgy legyenek leírva, ahogy beírtad őket. Csak azok mennek, amelyek úgy hangzanak, mint valami a diktálásban.",
+            "piece_names": "Nevek a kontextusdarabjaidból, amelyek úgy hangzanak, mint valami, amit mondtál, hogy úgy legyenek leírva, mint a darabban.",
+            "earlier_dictations": "Amit röviddel előtte ugyanott diktáltál, hogy a modell tudja, miről van szó. Azokkal a billentyűkkel megy, amelyek elküldik.",
+            "pieces": "Előre összegyűjtött szöveg. A szövegdarabot a modell a diktálásoddal együtt dolgozza fel; a kontextusdarabot csak a megértéshez olvassa, és nem írja bele a szövegedbe. Azokkal a billentyűkkel mennek, amelyek magukkal viszik őket.",
+            "step_prompts": "Egy prompt, amelyet a munkafolyamat egy lépése nevez meg. Csak azokkal a billentyűkkel megy, amelyek ehhez a lépéshez vezetnek, és megelőzi a többi promptodat.",
+            "dictation": "Amit a beszédfelismerés a szavaidból leírt. Ezen dolgozik a modell.",
+            "instruction": "A kimondott utasításod csak erre az egy diktálásra érvényes, és megelőzi a promptjaidat."
+          },
+          "english": "Angolul megy ki, ezt követik a modellek a legjobban.",
+          "placeholder": {
+            "dictation": "[Ide kerül a diktálásod]",
+            "earlier": "[Ide kerül egy korábbi diktálás]",
+            "piece": "[Ide kerül egy összegyűjtött darab]",
+            "text_piece": "[Ide kerül egy összegyűjtött szövegdarab]",
+            "name": "[Ide kerül egy név egy kontextusdarabból]",
+            "app": "[Az alkalmazás, ahonnan származik]",
+            "instruction": "[Ide kerül, amit az utasításbillentyűvel mondasz]"
+          }
         },
         "library": {
           "title": "Promptok",
