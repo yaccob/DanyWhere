@@ -1821,12 +1821,6 @@ async runKeyboardDiagnostic(durationSecs: number | null) : Promise<Result<Keyboa
     else return { status: "error", error: e  as any };
 }
 },
-async openPage(page: SettingsPage) : Promise<void> {
-    await TAURI_INVOKE("open_page", { page });
-},
-async quitApp() : Promise<void> {
-    await TAURI_INVOKE("quit_app");
-},
 async showMainWindowCommand() : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("show_main_window_command") };
@@ -2860,6 +2854,19 @@ async isLaptop() : Promise<Result<boolean, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * DanyWhere: opens the main window at `page`, for the window's own keys and
+ * the sidebar's gear, as the tray's menu does.
+ */
+async openPage(page: SettingsPage) : Promise<void> {
+    await TAURI_INVOKE("open_page", { page });
+},
+/**
+ * DanyWhere: ends the app as the tray's Quit does, for the window's Ctrl+Q.
+ */
+async quitApp() : Promise<void> {
+    await TAURI_INVOKE("quit_app");
 },
 async getActiveNotices() : Promise<Notice[]> {
     return await TAURI_INVOKE("get_active_notices");
