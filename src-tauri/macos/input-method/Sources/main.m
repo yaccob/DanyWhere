@@ -2,6 +2,7 @@
 // its input source is selected (or registered); it runs until logout, until
 // DanyWhere sends `quit`, or until macOS stops it. See ../PROTOCOL.md.
 
+#import <Carbon/Carbon.h>
 #import <Cocoa/Cocoa.h>
 #import <InputMethodKit/InputMethodKit.h>
 #include <sys/sysctl.h>
@@ -30,6 +31,16 @@ static NSString *ProcessArchitecture(void) {
     }
     return @"x86_64";
 #endif
+}
+
+/// A value of com.apple.HIToolbox for the log: `key`, or `subkey` inside
+/// the dictionary at `key`; "unset" where there is none.
+static NSString *HIToolboxSetting(CFStringRef key, NSString *_Nullable subkey) {
+    CFPropertyListRef raw = CFPreferencesCopyAppValue(key, CFSTR("com.apple.HIToolbox"));
+    id value = CFBridgingRelease(raw);
+    if (subkey && [value isKindOfClass:[NSDictionary class]]) value = ((NSDictionary *)value)[subkey];
+    else if (subkey) value = nil;
+    return value ? [value description] : @"unset";
 }
 
 int main(int argc, const char *argv[]) {
@@ -69,6 +80,22 @@ int main(int argc, const char *argv[]) {
         DWCore.shared = core;
         DWLogEvent(@"IMKServer up (connection %@), link %@", connectionName, socketPath);
         [core start];
+
+        // What the log needs to tell why a field loses the input method:
+        // the application in front and the selected source as they change.
+        [NSWorkspace.sharedWorkspace.notificationCenter
+            addObserverForName:NSWorkspaceDidActivateApplicationNotification
+                        object:nil
+                         queue:NSOperationQueue.mainQueue
+                    usingBlock:^(NSNotification *note) { [core frontApplicationChanged]; }];
+        [NSDistributedNotificationCenter.defaultCenter
+            addObserverForName:(__bridge NSString *)kTISNotifySelectedKeyboardInputSourceChanged
+                        object:nil
+                         queue:NSOperationQueue.mainQueue
+                    usingBlock:^(NSNotification *note) { [core sourceChanged]; }];
+        DWLogEvent(@"settings: per-document input sources %@, input source indicator %@",
+                   HIToolboxSetting(CFSTR("AppleGlobalTextInputProperties"), @"TextInputGlobalPropertyPerContextInputMode"),
+                   HIToolboxSetting(CFSTR("TSMLanguageIndicatorEnabled"), nil));
 
         [NSApp run];
     }
