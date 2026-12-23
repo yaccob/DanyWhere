@@ -7,7 +7,8 @@
 //!
 //! An adapter of the backend's layers (core < adapters < app): it builds on
 //! danywhere-core and implements the core's History ports
-//! (`dictation_context::EarlierDictations`) on [`history::HistoryManager`].
+//! (`dictation_context::EarlierDictations`, and `job_history::JobHistory`
+//! for the background jobs) on [`history::HistoryManager`].
 //! Nothing here knows Tauri, the operating system or the app.
 
 pub mod common_words;
@@ -22,6 +23,7 @@ pub mod history_context;
 pub mod history_open;
 pub mod history_query;
 pub mod history_stack;
+pub mod job_history;
 pub mod latest_dictation;
 #[cfg(test)]
 mod log_capture;

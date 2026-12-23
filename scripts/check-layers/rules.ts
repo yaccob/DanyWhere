@@ -21,16 +21,26 @@ export const APP = "danywhere";
 
 /** Workspace crates an adapter crate may name besides the core. */
 export const ALLOWED_ADAPTER_EDGES: Record<string, string[]> = {
-  "danywhere-transcription": ["danywhere-audio", "danywhere-storage"],
+  "danywhere-transcription": ["danywhere-audio"],
   // The server holds its models in the transcription's helper process, and
-  // gets the transcription's own two edges with it. It post-processes with
-  // danywhere-llm, as the app does.
+  // gets the transcription's own edge with it. It reads the lists of common
+  // words with danywhere-storage and post-processes with danywhere-llm, as
+  // the app does.
   "danywhere-server": [
     "danywhere-transcription",
     "danywhere-audio",
     "danywhere-storage",
     "danywhere-llm",
   ],
+};
+
+/** Workspace crates only an adapter's tests may name, as a dev dependency,
+ *  each with the reason. An entry its crate no longer has fails. */
+export const ALLOWED_DEV_EDGES: Record<string, Record<string, string>> = {
+  "danywhere-transcription": {
+    "danywhere-storage":
+      "the background jobs' tests run over a real History and its recordings, whose code reaches them through the core's port JobHistory only",
+  },
 };
 
 /** Crates the core must not reach at any depth of its normal dependencies. */
@@ -402,6 +412,7 @@ export const FILE_SIZE_CEILINGS: Record<string, number> = {};
 /** Everything the check reads its lists from; tests hand in their own. */
 export type Rules = {
   adapterEdges: Record<string, string[]>;
+  adapterDevEdges: Record<string, Record<string, string>>;
   coreForbiddenAnywhere: RegExp[];
   coreForbiddenDirect: RegExp[];
   adapterForbiddenAnywhere: RegExp[];
@@ -419,6 +430,7 @@ export type Rules = {
 
 export const RULES: Rules = {
   adapterEdges: ALLOWED_ADAPTER_EDGES,
+  adapterDevEdges: ALLOWED_DEV_EDGES,
   coreForbiddenAnywhere: CORE_FORBIDDEN_ANYWHERE,
   coreForbiddenDirect: CORE_FORBIDDEN_DIRECT,
   adapterForbiddenAnywhere: ADAPTER_FORBIDDEN_ANYWHERE,

@@ -3,13 +3,13 @@
 //! Progress is kept in memory.
 
 use anyhow::{anyhow, Result};
-use log::{error, info, warn};
+use log::{info, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::cell::Cell;
 use std::collections::VecDeque;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
@@ -28,6 +28,7 @@ use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::history_versions::{
     NewTranscription, PostProcessTarget, PostProcessed, VersionError,
 };
+use danywhere_core::job_history::{EntryAudio, JobHistory};
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::post_process_failure::PostProcessFailure;
@@ -35,9 +36,6 @@ use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::settings::{AppSettings, LLMPrompt, PostProcessMode, SettingsFile};
 use danywhere_core::speech_failure::notice_detail;
 use danywhere_core::transcription_result::Transcription;
-use danywhere_storage::history::HistoryManager;
-use danywhere_storage::recording::names::take_recording_name;
-use danywhere_storage::recording::save_recording;
 
 /// How often a waiting chunk checks whether dictation has finished.
 const DICTATION_POLL: Duration = Duration::from_millis(200);
@@ -194,38 +192,25 @@ struct HeardAgain {
 }
 
 /// DanyWhere: hears `entry` again with `transcribe`, as "Transcribe Again"
-/// does: its recording, then the audio of its spoken instruction when it
-/// has one, with the same model and settings (F6 ii). `None`: cancelled.
-#[cfg(test)]
-fn hear_again(
-    entry: &HistoryEntry,
-    recordings_dir: &Path,
-    transcribe: &mut dyn FnMut(Vec<f32>, Part) -> Result<Option<Transcription>>,
-) -> Result<Option<HeardAgain>> {
-    hear_again_in_parts(
-        entry,
-        recordings_dir,
-        &danywhere_core::history_entry::EntryTextPieces::default(),
-        transcribe,
-        &|| false,
-    )
-}
-
-/// DanyWhere: [`hear_again`], the recording cut where `pieces`, the entry's
-/// text pieces, stand in it, at the very samples its dictation cut it, each
-/// part heard by itself (`danywhere_core::heard_again`); where a part fails
-/// and `cancelled` says nothing, the whole recording, its pieces behind it.
+/// does: its recording in `audio`, then the audio of its spoken instruction
+/// when it has one, with the same model and settings (F6 ii). The recording
+/// is cut where `pieces`, the entry's text pieces, stand in it, at the very
+/// samples its dictation cut it, each part heard by itself
+/// (`danywhere_core::heard_again`); where a part fails and `cancelled` says
+/// nothing, the whole recording is heard, its pieces behind it. `None`:
+/// cancelled.
 fn hear_again_in_parts(
     entry: &HistoryEntry,
-    recordings_dir: &Path,
+    audio: &(impl EntryAudio + ?Sized),
     pieces: &danywhere_core::history_entry::EntryTextPieces,
     transcribe: &mut dyn FnMut(Vec<f32>, Part) -> Result<Option<Transcription>>,
     cancelled: &dyn Fn() -> bool,
 ) -> Result<Option<HeardAgain>> {
     use danywhere_core::context_collection::SpokenPart;
-    let samples = HistoryManager::recording_samples_in(entry, recordings_dir)
+    let samples = audio
+        .recording_samples(entry)
         .map_err(|e| anyhow!("Failed to load audio: {}", e))?;
-    let instruction_audio = instruction_samples(entry, recordings_dir);
+    let instruction_audio = instruction_samples(entry, audio);
     // DanyWhere: an entry made of a spoken instruction alone (F5 i) has an
     // empty recording; only its instruction is heard.
     let (text, parts, places) = if samples.is_empty() {
@@ -360,7 +345,7 @@ fn nothing_to_work_on(text: &str, instruction: Option<&str>) -> bool {
 /// and, dictated with context or not, what became of its context
 /// (`context_outcome`: how many went along and from where, or why none).
 fn record_what_went_along(
-    hm: &HistoryManager,
+    hm: &dyn JobHistory,
     entry: &HistoryEntry,
     with_context: bool,
     context_entry_ids: &[i64],
@@ -368,9 +353,8 @@ fn record_what_went_along(
     context_outcome: Option<&EntryContextOutcome>,
 ) {
     if with_context {
-        if let Err(e) = hm.record_entry_context(
+        if let Err(e) = hm.record_context(
             entry.id,
-            None,
             &entry.window_context.word_replacements,
             Some(context_entry_ids),
         ) {
@@ -402,12 +386,15 @@ fn nothing_to_post_process(
 
 /// DanyWhere: the samples of the entry's spoken instruction, when its audio
 /// is there and has any; else `None`, and the instruction keeps its text.
-fn instruction_samples(entry: &HistoryEntry, recordings_dir: &Path) -> Option<Vec<f32>> {
+fn instruction_samples(
+    entry: &HistoryEntry,
+    audio: &(impl EntryAudio + ?Sized),
+) -> Option<Vec<f32>> {
     let file = entry.spoken_instruction_file.as_deref()?;
     if entry.recording_removed {
         return None;
     }
-    match danywhere_storage::recording::read_recording_samples(recordings_dir.join(file)) {
+    match audio.instruction_samples(file) {
         Ok(samples) if !samples.is_empty() => Some(samples),
         Ok(_) => None,
         Err(e) => {
@@ -556,8 +543,8 @@ pub trait JobPostProcessing: danywhere_core::word_list_check::CheckNames + Send 
 /// DanyWhere: what the jobs take from outside the manager, so that it is
 /// built without the app (layer rework, step 1e-a).
 pub struct JobHost {
-    /// The entries the jobs work on.
-    pub history: Arc<HistoryManager>,
+    /// History: the entries the jobs work on, and their audio.
+    pub history: Arc<dyn JobHistory>,
     /// The model the jobs transcribe with; held while any job is queued.
     pub transcription: Arc<TranscriptionManager>,
     /// The stored settings: a job runs with them, in the profile in use.
@@ -633,38 +620,11 @@ impl TranscriptionJobManager {
             return Err(anyhow!("The file has no audio"));
         }
 
-        let hm = &self.host.history;
-        // DanyWhere: a name of its own, even beside a file transcribed in
-        // the same millisecond; taken by an empty file, which the
-        // recording replaces.
-        let file_name = take_recording_name(
-            hm.recordings_dir(),
-            &format!("handy-file-{}", chrono::Utc::now().timestamp_millis()),
-        )
-        .map_err(|not_taken| anyhow!("Couldn't create the recording: {}", not_taken.error))?;
-        let recording = hm.get_audio_file_path(&file_name);
-        // Written aside and renamed, so a crash never leaves a partial one.
-        let partial = recording.with_file_name(format!("{file_name}.partial"));
-        if let Err(e) = save_recording(&partial, &samples)
-            .and_then(|()| std::fs::rename(&partial, &recording).map_err(Into::into))
-        {
-            remove_recording(&partial);
-            remove_recording(&recording);
-            return Err(e);
-        }
-        drop(samples);
-
         let source_name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| path.display().to_string());
-        let entry = match hm.save_file_entry(file_name, source_name) {
-            Ok(entry) => entry,
-            Err(e) => {
-                remove_recording(&recording);
-                return Err(e);
-            }
-        };
+        let entry = self.host.history.add_file(samples, source_name)?;
         info!("Queued file transcription for history entry {}", entry.id);
         self.queue(entry.id, None);
         Ok(entry)
@@ -952,7 +912,8 @@ impl TranscriptionJobManager {
 
     fn run_job(&self, entry_id: i64, work: Work, cancelled: &AtomicBool) -> Result<JobEnd> {
         let hm = Arc::clone(&self.host.history);
-        let entry = danywhere_core::runtime::block_on(hm.get_entry_by_id(entry_id))?
+        let entry = hm
+            .entry(entry_id)?
             .ok_or_else(|| anyhow!("History entry {} not found", entry_id))?;
         let prompts = work.prompt_ids.as_deref();
         // DanyWhere: an instruction typed in History runs instead of the
@@ -1008,7 +969,7 @@ impl TranscriptionJobManager {
                 ));
             }
             return self.post_process_again(
-                &hm,
+                &*hm,
                 &entry,
                 &work,
                 cancelled,
@@ -1035,10 +996,10 @@ impl TranscriptionJobManager {
         // DanyWhere: the text pieces its dictation put in with what was
         // spoken stay its own, and go in again with the new transcript, each
         // where its dictation had it.
-        let text_pieces = hm.entry_text_pieces_or_none(entry.id);
+        let text_pieces = hm.text_pieces(entry.id);
         let heard = hear_again_in_parts(
             &entry,
-            hm.recordings_dir(),
+            &*hm,
             &text_pieces,
             &mut |samples, part| match part {
                 Part::Text => tm.transcribe_in_chunks(samples, &stored, &control),
@@ -1216,7 +1177,7 @@ impl TranscriptionJobManager {
         // DanyWhere: and the collected context the entry keeps, which
         // stays with it.
         .with_pieces(if post_process {
-            hm.entry_pieces_or_none(entry.id)
+            hm.context_pieces(entry.id)
         } else {
             Vec::new()
         })
@@ -1252,9 +1213,9 @@ impl TranscriptionJobManager {
                 .is_some_and(|instruction| !instruction.trim().is_empty());
         // DanyWhere: whom a request whose text isn't kept went to
         // (`failed_request`).
-        keep_request_without_result(&hm, entry.id, &processed, cancelled);
+        keep_request_without_result(&*hm, entry.id, &processed, cancelled);
         // DanyWhere: and the step that gave no text, as History shows it.
-        keep_failed_step(&hm, entry.id, &processed, cancelled, |step| {
+        keep_failed_step(&*hm, entry.id, &processed, cancelled, |step| {
             let stored = self.stored_settings();
             step.in_profile(&stored.profiles, &stored.active_profile_id)
         });
@@ -1302,13 +1263,12 @@ impl TranscriptionJobManager {
         // DanyWhere: its text pieces where they stand in the new transcript.
         if !text_pieces.is_empty() {
             let placed = text_pieces.clone().placed(&places, &parts, &new_transcript);
-            if let Err(e) = hm.record_entry_text_pieces(entry.id, &placed) {
+            if let Err(e) = hm.record_text_pieces(entry.id, &placed) {
                 warn!("Failed to store where the entry's text pieces stand: {e}");
             }
         }
-        if let Err(e) = hm.record_entry_context(
+        if let Err(e) = hm.record_context(
             entry.id,
-            None,
             &word_replacements,
             with_context.then_some(context_entry_ids.as_slice()),
         ) {
@@ -1341,7 +1301,7 @@ impl TranscriptionJobManager {
     /// along and which prompt goes first; else the profile in use.
     fn post_process_again(
         &self,
-        hm: &HistoryManager,
+        hm: &dyn JobHistory,
         entry: &HistoryEntry,
         work: &Work,
         cancelled: &AtomicBool,
@@ -1354,7 +1314,7 @@ impl TranscriptionJobManager {
         let spoken = transcript;
         // DanyWhere: the transcript goes with the text pieces its dictation
         // put in with it; a version made from it has them in already.
-        let text_pieces = hm.entry_text_pieces_or_none(entry.id);
+        let text_pieces = hm.text_pieces(entry.id);
         let joined = with_text_pieces(entry, work.version, transcript, &text_pieces);
         let pieces_sent = if takes_text_pieces(entry, work.version) {
             text_pieces.pieces.len()
@@ -1374,7 +1334,7 @@ impl TranscriptionJobManager {
         let requested = entry.window_context.context_requested;
         let with_context = run.map_or(requested, |run| run.with_context(requested));
         let pieces = if run.is_none_or(AppProfileRun::sends_pieces) {
-            hm.entry_pieces_or_none(entry.id)
+            hm.context_pieces(entry.id)
         } else {
             Vec::new()
         };
@@ -1495,7 +1455,7 @@ impl TranscriptionJobManager {
 /// History's line "Sent" names them (`failed_request`). A request that
 /// reached nobody is kept too: the entry then says that nothing went.
 fn keep_request_without_result(
-    hm: &HistoryManager,
+    hm: &dyn JobHistory,
     id: i64,
     processed: &ProcessedTranscription,
     cancelled: &AtomicBool,
@@ -1526,7 +1486,7 @@ fn keep_request_without_result(
 /// that gave no text as the entry's last failed step (`failed_step`),
 /// `in_profile` saying in which profile it ran; a cancelled job keeps none.
 fn keep_failed_step(
-    hm: &HistoryManager,
+    hm: &dyn JobHistory,
     id: i64,
     processed: &ProcessedTranscription,
     cancelled: &AtomicBool,
@@ -1572,15 +1532,6 @@ fn finished_status(unchanged: bool) -> TranscriptionJobStatus {
         TranscriptionJobStatus::Unchanged
     } else {
         TranscriptionJobStatus::Finished
-    }
-}
-
-/// Best-effort cleanup; the caller is already reporting the failure.
-fn remove_recording(path: &Path) {
-    if let Err(e) = std::fs::remove_file(path) {
-        if e.kind() != std::io::ErrorKind::NotFound {
-            error!("Failed to remove {}: {}", path.display(), e);
-        }
     }
 }
 
@@ -1640,6 +1591,11 @@ impl ChunkControl for Quiet<'_> {
 
 #[cfg(test)]
 mod tests;
+
+/// DanyWhere: the jobs against a History in memory, the core's fake of the
+/// port [`JobHistory`].
+#[cfg(test)]
+mod fake_history_tests;
 
 /// DanyWhere: the jobs without the app (layer rework, step 1e-a): a real
 /// History in a folder of its own, a transcription manager over no models,
