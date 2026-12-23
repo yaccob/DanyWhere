@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Clamshell-microfoon",
-        "description": "Microfoon die gebruikt moet worden wanneer het laptopscherm gesloten is"
+        "description": "Microfoon die gebruikt moet worden wanneer het laptopscherm gesloten is",
+        "asUsual": "Hetzelfde als anders"
       },
       "muteWhileRecording": {
         "label": "Dempen tijdens opname",

@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Clamshell-Mikrofon",
-        "description": "Mikrofon bei geschlossenem Laptop-Deckel"
+        "description": "Mikrofon bei geschlossenem Laptop-Deckel",
+        "asUsual": "Wie sonst"
       },
       "muteWhileRecording": {
         "label": "Während Aufnahme stummschalten",

@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Mikrofon pri zaprtem pokrovu",
-        "description": "Mikrofon, ki se uporabi, ko je pokrov prenosnika zaprt"
+        "description": "Mikrofon, ki se uporabi, ko je pokrov prenosnika zaprt",
+        "asUsual": "Kot običajno"
       },
       "muteWhileRecording": {
         "label": "Utišaj med snemanjem",

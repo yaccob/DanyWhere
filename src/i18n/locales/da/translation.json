@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Clamshell-mikrofon",
-        "description": "Mikrofon, der skal bruges, når den bærbares låg er lukket"
+        "description": "Mikrofon, der skal bruges, når den bærbares låg er lukket",
+        "asUsual": "Samme som ellers"
       },
       "muteWhileRecording": {
         "label": "Mute under optagelse",

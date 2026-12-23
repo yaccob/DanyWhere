@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Mikrofon przy zamkniętej pokrywie",
-        "description": "Mikrofon używany, gdy pokrywa laptopa jest zamknięta"
+        "description": "Mikrofon używany, gdy pokrywa laptopa jest zamknięta",
+        "asUsual": "Jak zwykle"
       },
       "muteWhileRecording": {
         "label": "Wycisz podczas nagrywania",

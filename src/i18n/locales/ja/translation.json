@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "クラムシェルマイク",
-        "description": "ノートパソコンの蓋を閉じたときに使用するマイク"
+        "description": "ノートパソコンの蓋を閉じたときに使用するマイク",
+        "asUsual": "通常と同じ"
       },
       "muteWhileRecording": {
         "label": "録音中にミュート",

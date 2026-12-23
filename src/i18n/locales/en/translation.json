@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Clamshell Microphone",
-        "description": "Microphone to use when laptop lid is closed"
+        "description": "Microphone to use when laptop lid is closed",
+        "asUsual": "Same as usual"
       },
       "muteWhileRecording": {
         "label": "Mute While Recording",

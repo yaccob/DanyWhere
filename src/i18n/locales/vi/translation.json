@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Micrô chế độ gập",
-        "description": "Micrô sử dụng khi nắp laptop được đóng"
+        "description": "Micrô sử dụng khi nắp laptop được đóng",
+        "asUsual": "Như bình thường"
       },
       "muteWhileRecording": {
         "label": "Tắt tiếng khi ghi âm",

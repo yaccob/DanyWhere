@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "合盖麦克风",
-        "description": "笔记本电脑盖子关闭时使用的麦克风"
+        "description": "笔记本电脑盖子关闭时使用的麦克风",
+        "asUsual": "与平时相同"
       },
       "muteWhileRecording": {
         "label": "录制时静音",

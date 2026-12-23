@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "闔蓋麥克風",
-        "description": "筆記型電腦闔蓋時使用的麥克風"
+        "description": "筆記型電腦闔蓋時使用的麥克風",
+        "asUsual": "與平常相同"
       },
       "muteWhileRecording": {
         "label": "錄製時靜音",

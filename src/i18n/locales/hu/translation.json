@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Mikrofon zárt fedélnél",
-        "description": "A használandó mikrofon, ha a laptop fedele le van csukva"
+        "description": "A használandó mikrofon, ha a laptop fedele le van csukva",
+        "asUsual": "Mint máskor"
       },
       "muteWhileRecording": {
         "label": "Némítás felvétel közben",

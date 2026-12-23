@@ -468,6 +468,34 @@ check("the default microphone is called as the list calls it", () => {
     "MacBook Pro-Mikrofon",
   );
 });
+// The closed lid's microphone: nothing stored is the microphone used
+// otherwise, not the system's default, which is stored as "Default".
+check("nothing stored for the closed lid is the usual microphone", () => {
+  assert.equal(valueLabel(de, "clamshell_microphone", null), "Wie sonst");
+  assert.equal(
+    valueLabel(en, "clamshell_microphone", undefined),
+    "Same as usual",
+  );
+  for (const stored of ["default", DEFAULT_DEVICE]) {
+    assert.equal(
+      valueLabel(de, "clamshell_microphone", stored),
+      "Systemstandard",
+    );
+  }
+  assert.equal(
+    valueLabel(de, "clamshell_microphone", "Tischmikrofon"),
+    "Tischmikrofon",
+  );
+  // A profile with its own system default for the closed lid.
+  assert.equal(
+    defaultText(de, ["clamshell_microphone"], undefined, {
+      ...neutest,
+      values: { ...neutest.values, clamshell_microphone: DEFAULT_DEVICE },
+      own: ["clamshell_microphone"],
+    }),
+    "Wie sonst",
+  );
+});
 check("the paste method shows its option's label", () =>
   assert.equal(valueLabel(en, "paste_method", "ctrl_v"), "Clipboard (⌘V)"),
 );

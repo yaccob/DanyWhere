@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Microfono con coperchio chiuso",
-        "description": "Microfono da usare quando il portatile è chiuso"
+        "description": "Microfono da usare quando il portatile è chiuso",
+        "asUsual": "Come di solito"
       },
       "muteWhileRecording": {
         "label": "Silenzia durante la registrazione",

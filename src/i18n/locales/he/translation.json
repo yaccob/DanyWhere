@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "מיקרופון במצב clamshell",
-        "description": "המיקרופון שישמש כשהמחשב הנייד סגור"
+        "description": "המיקרופון שישמש כשהמחשב הנייד סגור",
+        "asUsual": "כמו בדרך כלל"
       },
       "muteWhileRecording": {
         "label": "השתק בזמן הקלטה",
