@@ -4,9 +4,9 @@
 
 #![cfg(unix)]
 
+use std::os::unix::process::CommandExt;
 #[cfg(target_os = "linux")]
 use std::os::unix::process::ExitStatusExt;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
@@ -16,6 +16,7 @@ use danywhere_server::access::key_sha256;
 const CHILD_TIMEOUT: Duration = Duration::from_secs(15);
 const NON_ZERO_LIMIT: libc::rlim_t = 64 * 1024;
 
+#[cfg(target_os = "linux")]
 fn core_rlimit() -> libc::rlimit {
     let mut limit = libc::rlimit {
         rlim_cur: 0,
@@ -151,7 +152,7 @@ fn field<'a>(text: &'a str, key: &str) -> &'a str {
 }
 
 #[test]
-fn the_server_binary_and_its_helper_have_core_limit_zero() {
+fn the_server_binary_and_its_helper_lock_core_limit() {
     let dir = tempfile::tempdir().expect("tempdir");
     let helper = dir.path().join("probe-helper");
     write_probe_helper(&helper);
@@ -318,9 +319,8 @@ fn abort_helper_child() {
 #[test]
 #[ignore]
 fn crash_observer_helper() {
-    let report = PathBuf::from(
-        std::env::var_os("DANYWHERE_CRASH_REPORT").expect("DANYWHERE_CRASH_REPORT"),
-    );
+    let report =
+        PathBuf::from(std::env::var_os("DANYWHERE_CRASH_REPORT").expect("DANYWHERE_CRASH_REPORT"));
     let cwd = tempfile::tempdir().expect("crash cwd");
     let limit = core_rlimit();
 
@@ -384,11 +384,7 @@ fn the_servers_crashing_helper_does_not_dump_core() {
 
     let text = std::fs::read_to_string(&report)
         .expect("crash report missing: danywhere-server did not start its helper");
-    assert_eq!(
-        field(&text, "signal"),
-        libc::SIGABRT.to_string(),
-        "{text}"
-    );
+    assert_eq!(field(&text, "signal"), libc::SIGABRT.to_string(), "{text}");
     assert_eq!(field(&text, "cwd_files"), "0", "{text}");
     if expected_linux == "1" {
         assert_eq!(

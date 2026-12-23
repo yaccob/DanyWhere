@@ -11,9 +11,10 @@
 //!
 //! The log goes to standard error, from the level Info up. There is no
 //! switch for more: lines below it may name what a dictation said. On Linux
-//! and macOS, serving disables core dumps (`RLIMIT_CORE` 0 for the server
-//! and its helpers, plus `PR_SET_DUMPABLE` 0 on Linux) before starting any
-//! helper.
+//! and macOS, serving disables core dumps (`RLIMIT_CORE` 1 on Linux so piped
+//! `core_pattern` handlers such as `apport` also skip crashing helpers,
+//! `RLIMIT_CORE` 0 on macOS, plus `PR_SET_DUMPABLE` 0 on Linux) before
+//! starting any helper.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -1123,8 +1124,16 @@ mod tests {
             let server_cur = parse_field(&server_text, "cur");
             let server_max = parse_field(&server_text, "max");
             assert_eq!(server_cur, server_max, "{server_text}");
-            assert_eq!(parse_field(&helper_text, "cur"), server_cur, "{helper_text}");
-            assert_eq!(parse_field(&helper_text, "max"), server_max, "{helper_text}");
+            assert_eq!(
+                parse_field(&helper_text, "cur"),
+                server_cur,
+                "{helper_text}"
+            );
+            assert_eq!(
+                parse_field(&helper_text, "max"),
+                server_max,
+                "{helper_text}"
+            );
             #[cfg(target_os = "linux")]
             {
                 assert_eq!(parse_field(&server_text, "dumpable"), "0", "{server_text}");

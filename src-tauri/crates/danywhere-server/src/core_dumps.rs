@@ -1,14 +1,29 @@
 //! Disabling core dumps for `danywhere-server` and its helper children.
 //!
 //! When `serve` starts, before any helper process is spawned:
-//! - On Linux and macOS (`cfg(unix)`), both the soft and hard `RLIMIT_CORE`
-//!   limits are set to 0. Child processes (the speech and LLM helpers) inherit
-//!   this limit across `execve` and cannot raise it again without privileges.
-//! - On Linux, `PR_SET_DUMPABLE` is additionally set to 0 for the server
-//!   process itself so the kernel skips core dumping entirely (including piped
-//!   `core_pattern` handlers such as `systemd-coredump` or `apport`) and
-//!   disallows same-user `ptrace` / `/proc/<pid>/mem` access. `execve` resets
-//!   the dumpable flag in child helpers, which remain covered by `RLIMIT_CORE`.
+//! - On Linux, both the soft and hard `RLIMIT_CORE` limits are set to `1`
+//!   byte, and `PR_SET_DUMPABLE` is set to `0` for the server process itself.
+//!   - Why `1` instead of `0` on Linux: when `/proc/sys/kernel/core_pattern`
+//!     begins with `|` (piped handlers such as `apport` or `systemd-coredump`),
+//!     the Linux kernel ignores `RLIMIT_CORE = 0` and still pipes process
+//!     memory to the handler, whereas `RLIMIT_CORE = 1` triggers the kernel's
+//!     recursion guard (`fs/coredump.c`) and aborts before invoking the
+//!     handler. For regular-file `core_pattern` targets, the kernel skips
+//!     writing any file whenever `RLIMIT_CORE < binfmt->min_coredump`
+//!     (`ELF_EXEC_PAGESIZE`, at least 4096 bytes), so `1` writes no core file
+//!     either. Child helpers (speech, LLM) inherit `RLIMIT_CORE = {1, 1}`
+//!     across `execve` (which resets `PR_SET_DUMPABLE`) and cannot raise the
+//!     hard limit without `CAP_SYS_RESOURCE`.
+//!   - If the process was started with hard `RLIMIT_CORE = 0` and cannot raise
+//!     it (`EPERM`), `disable` logs a warning, leaves `0/0` in place, and still
+//!     sets `PR_SET_DUMPABLE = 0` for the server itself so serving still starts
+//!     under configurations such as `LimitCORE=0`.
+//!   - `PR_SET_DUMPABLE = 0` makes the kernel skip core dumping for the server
+//!     process before `core_pattern` is evaluated (covering pipe and Linux 6.16+
+//!     socket handlers) and blocks same-user `ptrace` / `/proc/<pid>/mem`.
+//! - On macOS (and other non-Linux Unix), both the soft and hard `RLIMIT_CORE`
+//!   limits are set to `0`. Child helpers inherit this limit across `execve`
+//!   and cannot raise it again without privileges.
 //! - On Windows, disabling crash dumps via Windows Error Reporting is not
 //!   implemented here and this function is a no-op.
 
@@ -18,44 +33,103 @@ pub fn disable() -> Result<(), String> {
     disable_platform()
 }
 
-#[cfg(unix)]
-fn disable_platform() -> Result<(), String> {
-    let zero = libc::rlimit {
-        rlim_cur: 0,
-        rlim_max: 0,
-    };
-    // SAFETY: `zero` is a valid `rlimit` struct passed by pointer to
-    // `setrlimit(RLIMIT_CORE, ...)`.
-    let rc = unsafe { libc::setrlimit(libc::RLIMIT_CORE, &zero) };
-    if rc != 0 {
-        return Err(format!(
-            "setrlimit(RLIMIT_CORE, 0) failed: {}",
-            std::io::Error::last_os_error()
-        ));
-    }
+#[cfg(target_os = "linux")]
+const TARGET_CORE_LIMIT: libc::rlim_t = 1;
 
-    #[cfg(target_os = "linux")]
-    {
-        // SAFETY: `PR_SET_DUMPABLE` takes integer arguments only; passing four
-        // `c_ulong` zeros matches Linux's 5-argument `prctl(2)` ABI.
-        let rc = unsafe {
-            libc::prctl(
-                libc::PR_SET_DUMPABLE,
-                0 as libc::c_ulong,
-                0 as libc::c_ulong,
-                0 as libc::c_ulong,
-                0 as libc::c_ulong,
-            )
-        };
-        if rc != 0 {
+#[cfg(all(unix, not(target_os = "linux")))]
+const TARGET_CORE_LIMIT: libc::rlim_t = 0;
+
+#[cfg(unix)]
+fn disable_unix_with<S, G, P>(
+    mut set_rlimit: S,
+    mut get_rlimit: G,
+    mut set_dumpable: P,
+) -> Result<(), String>
+where
+    S: FnMut(libc::rlimit) -> Result<(), std::io::Error>,
+    G: FnMut() -> Result<libc::rlimit, std::io::Error>,
+    P: FnMut() -> Result<(), std::io::Error>,
+{
+    let target = libc::rlimit {
+        rlim_cur: TARGET_CORE_LIMIT,
+        rlim_max: TARGET_CORE_LIMIT,
+    };
+    if let Err(err) = set_rlimit(target) {
+        let already_hard_zero = cfg!(target_os = "linux")
+            && err.raw_os_error() == Some(libc::EPERM)
+            && matches!(
+                get_rlimit(),
+                Ok(current) if current.rlim_cur == 0 && current.rlim_max == 0
+            );
+        if already_hard_zero {
+            log::warn!(
+                "RLIMIT_CORE hard limit is already 0 and cannot be raised to 1; \
+                 piped core_pattern handlers may still receive memory from crashing helpers"
+            );
+        } else {
             return Err(format!(
-                "prctl(PR_SET_DUMPABLE, 0) failed: {}",
-                std::io::Error::last_os_error()
+                "setrlimit(RLIMIT_CORE, {TARGET_CORE_LIMIT}) failed: {err}"
             ));
         }
     }
 
+    set_dumpable().map_err(|err| format!("prctl(PR_SET_DUMPABLE, 0) failed: {err}"))?;
     Ok(())
+}
+
+#[cfg(unix)]
+fn disable_platform() -> Result<(), String> {
+    disable_unix_with(
+        |limit| {
+            // SAFETY: `limit` is a valid `rlimit` struct passed by pointer to
+            // `setrlimit(RLIMIT_CORE, ...)`.
+            let rc = unsafe { libc::setrlimit(libc::RLIMIT_CORE, &limit) };
+            if rc == 0 {
+                Ok(())
+            } else {
+                Err(std::io::Error::last_os_error())
+            }
+        },
+        || {
+            let mut current = libc::rlimit {
+                rlim_cur: 0,
+                rlim_max: 0,
+            };
+            // SAFETY: `current` is a valid out-pointer for `getrlimit`.
+            let rc = unsafe { libc::getrlimit(libc::RLIMIT_CORE, &mut current) };
+            if rc == 0 {
+                Ok(current)
+            } else {
+                Err(std::io::Error::last_os_error())
+            }
+        },
+        || {
+            #[cfg(target_os = "linux")]
+            {
+                // SAFETY: `PR_SET_DUMPABLE` takes integer arguments only;
+                // passing four `c_ulong` zeros matches Linux's 5-argument
+                // `prctl(2)` ABI.
+                let rc = unsafe {
+                    libc::prctl(
+                        libc::PR_SET_DUMPABLE,
+                        0 as libc::c_ulong,
+                        0 as libc::c_ulong,
+                        0 as libc::c_ulong,
+                        0 as libc::c_ulong,
+                    )
+                };
+                if rc == 0 {
+                    Ok(())
+                } else {
+                    Err(std::io::Error::last_os_error())
+                }
+            }
+            #[cfg(not(target_os = "linux"))]
+            {
+                Ok(())
+            }
+        },
+    )
 }
 
 #[cfg(not(unix))]
@@ -260,7 +334,7 @@ mod tests {
     }
 
     #[test]
-    fn disable_lowers_core_limit_to_zero_and_is_idempotent() {
+    fn disable_locks_core_limit_and_is_idempotent() {
         let mut cmd = Command::new(std::env::current_exe().expect("test binary"));
         cmd.args([
             "core_dumps::tests::disable_child",
@@ -296,5 +370,83 @@ mod tests {
         ]);
         configure_start_limit(&mut cmd, 0, true);
         spawn_and_wait(cmd, "disable_from_hard_zero_child");
+    }
+
+    #[test]
+    fn disable_unix_with_sets_target_limit_and_dumpable() {
+        let mut seen_limit = None;
+        let mut dumpable_called = false;
+        let res = disable_unix_with(
+            |limit| {
+                seen_limit = Some((limit.rlim_cur, limit.rlim_max));
+                Ok(())
+            },
+            || unreachable!("getrlimit is only called on setrlimit error"),
+            || {
+                dumpable_called = true;
+                Ok(())
+            },
+        );
+        assert!(res.is_ok(), "{res:?}");
+        assert_eq!(seen_limit, Some((TARGET_CORE_LIMIT, TARGET_CORE_LIMIT)));
+        assert!(dumpable_called);
+    }
+
+    #[test]
+    fn disable_unix_with_handles_eperm_when_hard_limit_is_already_zero() {
+        let mut dumpable_called = false;
+        let res = disable_unix_with(
+            |_| Err(std::io::Error::from_raw_os_error(libc::EPERM)),
+            || {
+                Ok(libc::rlimit {
+                    rlim_cur: 0,
+                    rlim_max: 0,
+                })
+            },
+            || {
+                dumpable_called = true;
+                Ok(())
+            },
+        );
+        #[cfg(target_os = "linux")]
+        {
+            assert!(res.is_ok(), "{res:?}");
+            assert!(dumpable_called);
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            assert!(res.is_err(), "{res:?}");
+            assert!(!dumpable_called);
+        }
+    }
+
+    #[test]
+    fn disable_unix_with_fails_closed_on_eperm_when_limit_is_non_zero() {
+        let mut dumpable_called = false;
+        let res = disable_unix_with(
+            |_| Err(std::io::Error::from_raw_os_error(libc::EPERM)),
+            || {
+                Ok(libc::rlimit {
+                    rlim_cur: 65536,
+                    rlim_max: 65536,
+                })
+            },
+            || {
+                dumpable_called = true;
+                Ok(())
+            },
+        );
+        assert!(res.is_err(), "{res:?}");
+        assert!(!dumpable_called);
+    }
+
+    #[test]
+    fn disable_unix_with_fails_closed_on_prctl_error() {
+        let res = disable_unix_with(
+            |_| Ok(()),
+            || unreachable!(),
+            || Err(std::io::Error::from_raw_os_error(libc::EPERM)),
+        );
+        assert!(res.is_err(), "{res:?}");
     }
 }
