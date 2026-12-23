@@ -2773,7 +2773,9 @@ async getHistoryProfiles() : Promise<Result<KnownProfile[], string>> {
 }
 },
 /**
- * x
+ * The apps History's entries were dictated in, each once with how many
+ * entries it has, the one used last first: the list of the search field
+ * "App", read each time it opens.
  */
 async getHistoryApps() : Promise<Result<KnownApp[], string>> {
     try {
@@ -2783,6 +2785,12 @@ async getHistoryApps() : Promise<Result<KnownApp[], string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * The windows History's entries were dictated in and the files they were
+ * transcribed from, as [`get_history_apps`] gives the apps: the list of
+ * the search field for the title. `within`: only the windows of these
+ * apps; empty for every one.
+ */
 async getHistoryWindows(within: ChosenApp[]) : Promise<Result<KnownWindow[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_history_windows", { within }) };
@@ -2926,7 +2934,8 @@ async updateRecordingStorageLimit(limit: RecordingStorageLimit) : Promise<Result
  * Checks if the Mac is a laptop by detecting battery presence
  * 
  * This uses pmset to check for battery information.
- * Returns true if a battery is detected (laptop), false otherwise (desktop)
+ * Returns true if a battery is detected (laptop), false otherwise (desktop).
+ * Off the main thread, which would wait for that program.
  */
 async isLaptop() : Promise<Result<boolean, string>> {
     try {
@@ -3974,6 +3983,31 @@ export type ChineseScript =
  * Traditional, in Hong Kong's standard forms.
  */
 "traditional_hk"
+/**
+ * An app chosen from the list: exactly this one.
+ */
+export type ChosenApp = 
+/**
+ * The app with this id, whatever its entries call it.
+ */
+{ kind: "id"; id: string } | 
+/**
+ * The entries that keep no app id, only this name.
+ */
+{ kind: "name"; name: string }
+/**
+ * A window, or a transcribed file, chosen from the list: exactly this one.
+ */
+export type ChosenWindow = 
+/**
+ * The windows of this title in `app` (`None`: entries that keep a
+ * title and no app).
+ */
+{ kind: "window"; app: ChosenApp | null; title: string } | 
+/**
+ * The files transcribed under this name.
+ */
+{ kind: "file"; name: string }
 /**
  * A clearing under way: hidden, and deleted once it is finished.
  */
@@ -5053,7 +5087,20 @@ same_app?: string | null;
  * DanyWhere: only entries whose dictation ended in this profile, by
  * its id (History's choice "Profile"), or only those that keep none.
  */
-apps?: ChosenApp[]; windows?: ChosenWindow[]; profile?: ProfileFilter | null }
+profile?: ProfileFilter | null; 
+/**
+ * DanyWhere: the apps chosen from the list of the field "App"
+ * (`history_places`): only entries dictated in one of them, exactly, or
+ * in one `app` finds, since the values of one field stand beside each
+ * other. Empty: none is chosen.
+ */
+apps?: ChosenApp[]; 
+/**
+ * DanyWhere: the windows and files chosen from the list of the field
+ * for the title: only entries made in one of them, exactly, or in one
+ * `title` finds. Empty: none is chosen.
+ */
+windows?: ChosenWindow[] }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
 /**
  * One version of an entry's text.
@@ -5452,6 +5499,18 @@ export type KeyboardImplementation = "tauri" | "handy_keys" |
  */
 "none"
 /**
+ * An app History's entries were dictated in.
+ */
+export type KnownApp = { app: ChosenApp; 
+/**
+ * The name its newest entry with a name keeps, else its id.
+ */
+name: string; 
+/**
+ * How many entries History has of it.
+ */
+count: number }
+/**
  * DanyWhere: a profile History's entries name, for the choice "Profile":
  * its id, the name its newest entry with a name keeps (empty where none
  * has one), and when its newest entry was made.
@@ -5461,10 +5520,20 @@ export type KnownProfile = { id: string; name: string;
  * The newest entry's time, in seconds since the Unix epoch.
  */
 last_at: number }
-export type ChosenApp = { kind: "id"; id: string } | { kind: "name"; name: string }
-export type ChosenWindow = { kind: "window"; app: ChosenApp | null; title: string } | { kind: "file"; name: string }
-export type KnownApp = { app: ChosenApp; name: string; count: number }
-export type KnownWindow = { window: ChosenWindow; app_name: string | null; count: number }
+/**
+ * A window History's entries were dictated in, or a file one was
+ * transcribed from.
+ */
+export type KnownWindow = { window: ChosenWindow; 
+/**
+ * The name of its app, as [`KnownApp::name`]; `None` for a file and for
+ * a window whose entries keep no app.
+ */
+app_name: string | null; 
+/**
+ * How many entries History has of it.
+ */
+count: number }
 export type LLMPrompt = { id: string; name: string; prompt: string }
 /**
  * When Handy's spoken-language detector picks the language for Auto.
