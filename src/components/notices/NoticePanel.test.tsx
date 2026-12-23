@@ -453,9 +453,9 @@ describe("the notice of a package replaced while DanyWhere runs", () => {
     expect(text).toContain("New Version Installed");
     expect(text).toContain("DanyWhere 0.12.0 was installed");
     expect(text).toContain(
-      "once nobody works in this window (closed, minimized or left for ten minutes)",
+      "once nobody works in its windows (closed, minimized or left for ten minutes)",
     );
-    expect(text).toContain("nothing typed in it is unsaved");
+    expect(text).toContain("nothing typed there is unsaved");
     expect(rawTextIn()).toEqual([]);
   });
 

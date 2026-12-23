@@ -273,14 +273,13 @@ pub(crate) fn open_shown_news(app: &AppHandle) {
     let settings = crate::settings_store::get_settings(app);
     match shown(app, &settings) {
         Some(version) => open_news(app, &version),
-        None => {
-            crate::app_ports::main_window::show_main_window(app);
-        }
+        None => crate::app_ports::main_window::show_main_window(app),
     }
 }
 
-/// The person opened the app, whose window shows now: where the click on
-/// an announcement's notification didn't come, the news open, once.
+/// The person opened the app, whose windows came back: where the click on
+/// an announcement's notification didn't come, the news open in the main
+/// window, once.
 pub(crate) fn app_opened(app: &AppHandle) {
     let Some(version) = announcing(app).and_then(|announcing| announcing.announcer.app_opened())
     else {
@@ -289,6 +288,7 @@ pub(crate) fn app_opened(app: &AppHandle) {
     let settings = crate::settings_store::get_settings(app);
     // Only while it still waits: not once installed or skipped.
     if shown(app, &settings).as_deref() == Some(version.as_str()) {
+        crate::app_ports::main_window::show_main_window(app);
         ask_window(app, &version);
     }
 }

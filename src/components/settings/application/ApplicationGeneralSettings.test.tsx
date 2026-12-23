@@ -505,7 +505,7 @@ describe("what DanyWhere shows when it starts", () => {
     expect(choice().textContent?.includes("History")).toBe(true);
 
     await press(choice());
-    await press(screen.getByRole("option", { name: "The page shown last" }));
+    await press(screen.getByRole("option", { name: "The windows open last" }));
 
     expect(callsOf("changeStartPageSetting")).toEqual([["last_shown"]]);
   });
@@ -514,7 +514,7 @@ describe("what DanyWhere shows when it starts", () => {
     await renderPage(<ApplicationGeneralSettings />, {
       settings: settingsWith({ app: { start_page: "last_shown" } }),
     });
-    expect(choice().textContent?.includes("The page shown last")).toBe(true);
+    expect(choice().textContent?.includes("The windows open last")).toBe(true);
 
     await press(choice());
     await press(screen.getByRole("option", { name: "History" }));
@@ -533,7 +533,7 @@ describe("what DanyWhere shows when it starts", () => {
     );
     const texts = readableTexts().join("\n");
     expect(texts).toContain("starts anew");
-    expect(texts).toContain("always shows the page it last showed");
+    expect(texts).toContain("a window that comes back is as you left it");
     expect(rawTextIn()).toEqual([]);
   });
 });
@@ -541,11 +541,11 @@ describe("what DanyWhere shows when it starts", () => {
 describe("whether the Dock shows DanyWhere without a window", () => {
   const choice = () => screen.queryByRole("combobox", { name: "Show in Dock" });
 
-  test("only while the window is open out of the box, and the other choice is stored", async () => {
+  test("only while a window is open out of the box, and the other choice is stored", async () => {
     await renderPage(<ApplicationGeneralSettings />, {
       settings: settingsWith(),
     });
-    expect(choice()?.textContent).toContain("While the window is open");
+    expect(choice()?.textContent).toContain("While a window is open");
 
     await press(choice()!);
     await press(screen.getByRole("option", { name: "Always" }));
@@ -562,14 +562,12 @@ describe("whether the Dock shows DanyWhere without a window", () => {
     expect(choice()?.textContent).toContain("Always");
 
     await press(choice()!);
-    await press(
-      screen.getByRole("option", { name: "While the window is open" }),
-    );
+    await press(screen.getByRole("option", { name: "While a window is open" }));
 
     expect(callsOf("changeShowInDockSetting")).toEqual([["while_window_open"]]);
   });
 
-  test("says that closing the window doesn't quit DanyWhere", async () => {
+  test("says that closing a window doesn't quit DanyWhere", async () => {
     await renderPage(<ApplicationGeneralSettings />, {
       settings: settingsWith(),
     });
@@ -577,7 +575,7 @@ describe("whether the Dock shows DanyWhere without a window", () => {
       screen.getByRole("button", { name: "More information Show in Dock" }),
     );
     expect(readableTexts().join("\n")).toContain(
-      "Closing the window doesn't quit DanyWhere.",
+      "Closing a window doesn't quit DanyWhere.",
     );
   });
 

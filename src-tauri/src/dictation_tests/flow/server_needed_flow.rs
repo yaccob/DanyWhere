@@ -78,10 +78,9 @@ fn an_entry_the_speech_helper_failed_keeps_no_reason_of_the_server() {
     finish(&ports, snapshot_with(get_default_settings()));
     let entries = ports.entries();
     assert_eq!(entries.len(), 1);
-    assert_eq!(
-        entries[0].dictation.as_ref().and_then(|r| r.server_needed),
-        None
-    );
+    let record = entries[0].dictation.clone().expect("a record");
+    assert_eq!(record.server_needed, None);
+    assert!(!record.not_transcribed, "it was tried and failed");
 }
 
 #[test]

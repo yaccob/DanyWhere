@@ -32,7 +32,7 @@ import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { settingsWith } from "@/test/fixtures";
 import { timeOfDay } from "./historyDays";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
-import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import { askedOfTheOther } from "@/test/windows";
 import { SERVER_PAGE } from "@/lib/navigation";
 import { expectSame } from "@/test/same";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
@@ -1901,9 +1901,7 @@ describe("an entry the server didn't transcribe", () => {
     await press(
       within(entryElement(40)).getByRole("button", { name: "Sign In" }),
     );
-    expect(useNavigationRequest.getState().requested === SERVER_PAGE).toBe(
-      true,
-    );
+    expect(askedOfTheOther()).toEqual(["application/server"]);
   });
 
   test("a closed row says it too", async () => {
@@ -2023,6 +2021,78 @@ describe("an entry the server didn't transcribe", () => {
         null,
     ).toBe(true);
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: a recording the app's end cut short, or one that was a pause,
+// was never transcribed; its entry keeps that
+// (`DictationRecord::not_transcribed`) and doesn't call it a failure.
+describe("an entry never transcribed", () => {
+  const END = {
+    id: "end_1795307930035",
+    name: "",
+    shortcut: "ctrl+space",
+    prompt_id: "",
+  };
+  const without = (
+    dictation: HistoryEntry["dictation"],
+    id = 40,
+  ): HistoryEntry =>
+    entry(id, localSeconds(0, 1, 0), [transcription("")], { dictation });
+  const NOT_TRANSCRIBED =
+    "Not transcribed. You can transcribe it using the retry icon.";
+  const FAILED =
+    "Transcription failed. You can re-transcribe using the retry icon.";
+
+  test("says so, open and in its closed row", async () => {
+    await showHistory([
+      without({ not_transcribed: true }),
+      without({ end: END, not_transcribed: true }, 39),
+    ]);
+    expect(isOpen(39)).toBe(false);
+    for (const shown of [
+      visibleText(entryElement(40)),
+      visibleText(toggleOf(39)),
+    ]) {
+      expect(shown).toContain(NOT_TRANSCRIBED);
+      expect(shown).not.toContain(FAILED);
+    }
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a failed transcription, or an entry from before, says failed as it did", async () => {
+    for (const dictation of [
+      { end: END },
+      { end: END, not_transcribed: false },
+      null,
+    ]) {
+      const { unmount } = await showHistory([without(dictation)]);
+      const shown = visibleText(entryElement(40));
+      expect(shown).toContain(FAILED);
+      expect(shown).not.toContain(NOT_TRANSCRIBED);
+      unmount();
+      cleanup();
+    }
+  });
+
+  test("tried again without a text, it says failed from then on", async () => {
+    await showHistory([without({ not_transcribed: true })]);
+    await act(async () => {
+      emitEvent("historyUpdatePayload", {
+        action: "updated",
+        entry: without(null),
+      });
+    });
+    expect(visibleText(entryElement(40))).toContain(FAILED);
+  });
+
+  test("why the server didn't write it goes before", async () => {
+    await showHistory([
+      without({ not_transcribed: true, server_needed: "not_signed_in" }),
+    ]);
+    expect(visibleText(entryElement(40))).toContain(
+      "Not transcribed. You aren't signed in to the server: sign in again.",
+    );
   });
 });
 

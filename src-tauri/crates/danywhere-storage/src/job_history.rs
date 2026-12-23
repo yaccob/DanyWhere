@@ -116,6 +116,10 @@ impl JobHistory for HistoryManager {
         HistoryManager::keep_failed_step(self, id, step)
     }
 
+    fn transcription_tried(&self, id: i64) -> Result<()> {
+        HistoryManager::transcription_tried(self, id)
+    }
+
     fn keep_server_needed(&self, id: i64, reason: Option<ServerNeeded>) -> Result<()> {
         HistoryManager::keep_server_needed(self, id, reason)
     }

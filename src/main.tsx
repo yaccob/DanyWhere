@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { platform } from "@tauri-apps/plugin-os";
 import App from "./App";
+import SettingsWindow from "./SettingsWindow";
 import { installCompatShims } from "./lib/compat";
 import {
   applyTheme,
@@ -15,13 +16,16 @@ import { loadUserTheme } from "./lib/loadUserTheme";
 import "./i18n";
 
 import { useModelStore } from "./stores/modelStore";
-import { listenForPageRequests } from "./stores/navigationRequestStore";
-import { listenForPieceRequests } from "./stores/collectedPieceRequest";
+import { listenForPlaces } from "./stores/navigationRequestStore";
+import { thisWindow } from "./lib/thisWindow";
 import { useNoticeStore } from "./stores/noticeStore";
 import { commands } from "./bindings";
 import { useTranscriptionJobsStore } from "./stores/transcriptionJobsStore";
 
+/** DanyWhere: starts the page of the window it is in: the main window's with
+ * History, or the settings window's (`lib/thisWindow.ts`). */
 const startApp = () => {
+  const main = thisWindow() === "main";
   installCompatShims();
 
   // Set platform before render so CSS can scope per-platform (e.g. scrollbar styles)
@@ -40,23 +44,19 @@ const startApp = () => {
   // Initialize model store (loads models and sets up event listeners)
   useModelStore.getState().initialize();
   useTranscriptionJobsStore.getState().initialize();
-  // DanyWhere: the pages the backend asks the window to show (the tray's
-  // "Open History", "Settings…" and its line about the DanyWhere server,
-  // and macOS's menu bar).
-  void listenForPageRequests();
-  // DanyWhere: the tray's lines of the collected pieces open their page.
-  void listenForPieceRequests();
+  // DanyWhere: the places the backend asks this window to show, for the
+  // tray's menu, macOS's menu bar and the other window's buttons.
+  void listenForPlaces();
   // DanyWhere: once notices listen, warn about prompts that still have old
-  // parts, so the warning also pops up (src-tauri/src/prompt_frame.rs).
-  useNoticeStore
+  // parts, so the warning also pops up (src-tauri/src/prompt_frame.rs); once
+  // per start, which is the main window's.
+  void useNoticeStore
     .getState()
     .initialize()
-    .then(() => commands.checkPromptsForOldParts());
+    .then(() => (main ? commands.checkPromptsForOldParts() : undefined));
 
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>,
+    <React.StrictMode>{main ? <App /> : <SettingsWindow />}</React.StrictMode>,
   );
 };
 

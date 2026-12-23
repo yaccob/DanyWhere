@@ -6,29 +6,48 @@
 //! Tauri's own menu stays where this one can't be built, so ⌘C and ⌘V work in
 //! any case.
 
-use danywhere_core::events::SettingsPage;
+use danywhere_core::app_windows::AppWindow;
 use danywhere_core::menu_bar::{self, Entry, Own, System};
+use danywhere_core::places::{AskedPlaces, Windows};
 use danywhere_core::tray_i18n::{get_tray_translations, TrayStrings};
-use danywhere_core::tray_menu::MainWindow;
+use danywhere_core::tray_menu::AppWindows;
 use log::error;
 use tauri::menu::{
     IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu, HELP_SUBMENU_ID, WINDOW_SUBMENU_ID,
 };
 use tauri::AppHandle;
 
-use crate::app_ports::main_window::MainWindowPages;
 use crate::app_ports::quit::AppQuits;
+use crate::app_ports::windows::OpenWindows;
 
 /// The app as its menu bar asks it.
 struct MenuBarApp<'a>(&'a AppHandle);
 
-impl MainWindow for MenuBarApp<'_> {
-    fn bring_forward(&self) -> bool {
-        MainWindowPages(self.0).bring_forward()
+impl Windows for MenuBarApp<'_> {
+    fn setup_shows(&self) -> bool {
+        OpenWindows(self.0).setup_shows()
     }
 
-    fn show_page(&self, page: SettingsPage, window_was_shown: bool) {
-        MainWindowPages(self.0).show_page(page, window_was_shown);
+    fn shows(&self, window: AppWindow) -> bool {
+        OpenWindows(self.0).shows(window)
+    }
+
+    fn bring_forward(&self, window: AppWindow) {
+        OpenWindows(self.0).bring_forward(window);
+    }
+
+    fn tell(&self, window: AppWindow) {
+        OpenWindows(self.0).tell(window);
+    }
+
+    fn places(&self) -> &AskedPlaces {
+        crate::app_ports::windows::places(self.0)
+    }
+}
+
+impl AppWindows for MenuBarApp<'_> {
+    fn bring_back(&self) {
+        OpenWindows(self.0).bring_back();
     }
 }
 

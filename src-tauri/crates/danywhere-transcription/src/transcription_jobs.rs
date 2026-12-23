@@ -517,6 +517,25 @@ fn server_needed_in(
     })
 }
 
+/// DanyWhere: a transcription of entry `id` was tried and gave no text,
+/// however it failed: one that said no transcription of it had ended
+/// (`DictationRecord::not_transcribed`) no longer does. Any other entry
+/// stays as it was.
+fn keep_tried(history: &dyn JobHistory, id: i64) {
+    let kept = history.entry(id).and_then(|entry| {
+        let never = entry
+            .and_then(|entry| entry.dictation)
+            .is_some_and(|record| record.not_transcribed);
+        if never {
+            history.transcription_tried(id)?;
+        }
+        Ok(())
+    });
+    if let Err(e) = kept {
+        warn!("Couldn't keep that entry {id} was tried: {e}");
+    }
+}
+
 /// DanyWhere: the post-processing a job runs, with History as context. The
 /// app's runs `actions::process_transcription_output_with` with its
 /// providers (`app_managers`); a test answers by itself (layer rework, step
@@ -869,6 +888,9 @@ impl TranscriptionJobManager {
             .unwrap_or_else(|payload| Err(crashed(payload.as_ref())));
 
             let failed = result.is_err() && !cancelled.load(Ordering::Acquire);
+            if failed && mode.transcribes() {
+                keep_tried(&*self.host.history, entry_id);
+            }
             let status = match &result {
                 Err(e) if failed => TranscriptionJobStatus::Failed {
                     error: e.to_string(),

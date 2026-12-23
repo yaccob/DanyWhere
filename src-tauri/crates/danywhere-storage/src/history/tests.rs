@@ -39,7 +39,7 @@ fn setup_conn() -> Connection {
                 delivered TEXT,
                 context_outcome TEXT, failed_requests TEXT, sent_as_context_maybe TEXT,
                 server_needed TEXT, own_post_process_requested TEXT, recording_servers TEXT,
-                failed_step TEXT
+                failed_step TEXT, not_transcribed TEXT
             );",
     )
     .expect("create transcription_history table");

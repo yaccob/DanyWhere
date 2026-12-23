@@ -9,7 +9,12 @@ import { HistoryHead } from "./HistoryHead";
 import { switchTestLanguage } from "@/test/i18n";
 import { withSizes, type Sizes } from "@/test/layout";
 
-const NAMES = ["Datei transkribieren", "Leeren …", "Aufnahmeordner öffnen"];
+const NAMES = [
+  "Datei transkribieren",
+  "Leeren …",
+  "Aufnahmeordner öffnen",
+  "Einstellungen",
+];
 
 const head = async (sizes: Record<string, Sizes>, wide = false) => {
   await switchTestLanguage("de");
@@ -35,9 +40,9 @@ const texts = (): string[] =>
         ?.classList.contains("sr-only"),
   );
 
-const WIDTHS = [111, 52, 134];
+const WIDTHS = [111, 52, 134, 80];
 /** The buttons with their icons alone, and the gaps between them. */
-const ICONS = 111;
+const ICONS = 160;
 const GAP = 7.5;
 
 /** The buttons' width as they are drawn: with the texts that show. */
@@ -56,17 +61,22 @@ const german = (room: number): Record<string, Sizes> => ({
   '[data-head-button="transcribe"] > span': { scrollWidth: WIDTHS[0] },
   '[data-head-button="clear"] > span': { scrollWidth: WIDTHS[1] },
   '[data-head-button="folder"] > span': { scrollWidth: WIDTHS[2] },
+  '[data-head-button="settings"] > span': { scrollWidth: WIDTHS[3] },
 });
 
 describe("the texts of the buttons in History's head", () => {
   test("all show where there is room", async () => {
-    await head(german(675));
+    await head(german(720));
     expect(texts()).toEqual(NAMES);
   });
 
   test("the folder's gives way in the smallest window", async () => {
-    await head(german(465));
-    expect(texts()).toEqual(["Datei transkribieren", "Leeren …"]);
+    await head(german(625));
+    expect(texts()).toEqual([
+      "Datei transkribieren",
+      "Leeren …",
+      "Einstellungen",
+    ]);
   });
 
   test("all give way where there is room for the icons only", async () => {
@@ -74,12 +84,14 @@ describe("the texts of the buttons in History's head", () => {
     expect(texts()).toEqual([]);
   });
 
-  for (const room of [675, 465, 300]) {
+  for (const room of [720, 625, 300]) {
     test(`at ${room} each button has its whole name, said and as title`, async () => {
       await head(german(room));
       for (const name of NAMES) {
         const button = screen.getByRole("button", { name });
-        expect(button.title).toBe(name);
+        expect(button.title).toBe(
+          name === "Einstellungen" ? "Einstellungen (⌘,)" : name,
+        );
       }
     });
   }

@@ -6,11 +6,40 @@
 //! The recording overlay is none of them: it shows over other applications
 //! and never means that the person looks at DanyWhere.
 
-/// The main window's label.
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// The main window's label: History.
 pub const MAIN: &str = "main";
+
+/// The settings window's label.
+pub const SETTINGS: &str = "settings";
 
 /// The recording overlay's label.
 pub const OVERLAY: &str = "recording_overlay";
+
+/// A window of the app's own that a person opens: the main window shows
+/// History, the settings window everything else (`crate::places`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum AppWindow {
+    Main,
+    Settings,
+}
+
+impl AppWindow {
+    pub fn label(self) -> &'static str {
+        match self {
+            AppWindow::Main => MAIN,
+            AppWindow::Settings => SETTINGS,
+        }
+    }
+
+    /// The window `label` names, if it is one a person opens.
+    pub fn of(label: &str) -> Option<Self> {
+        [AppWindow::Main, AppWindow::Settings]
+            .into_iter()
+            .find(|window| window.label() == label)
+    }
+}
 
 /// Whether the window labelled `label` is one of the app's own.
 pub fn is_own(label: &str) -> bool {
@@ -65,20 +94,88 @@ pub fn any_open_beside(windows: &[OwnWindow], label: &str) -> bool {
         .any(|window| window.label != label && window.open())
 }
 
-/// The label of the one window that says what every window hears of and
-/// the person is to read once: the one in front, else the main window.
-pub fn telling(windows: &[OwnWindow]) -> &str {
-    windows
-        .iter()
-        .find(|window| window.in_front())
-        .map_or(MAIN, |window| window.label.as_str())
+/// Which windows come to the front, one after the other, so that the last
+/// of them has the focus, when the person asks for DanyWhere and for no
+/// window of it (the Dock, a second start, Windows' click on the tray's
+/// icon): those that are open, each as it is, `last` (the one last in
+/// front) behind the others. One minimized stays so beside another that
+/// shows. With every window closed the main window, whichever was closed
+/// last (user, 2026-12-23).
+pub fn brought_back(windows: &[OwnWindow], last: &str) -> Vec<AppWindow> {
+    let open: Vec<&OwnWindow> = windows.iter().filter(|window| window.open()).collect();
+    let any_shows = open.iter().any(|window| !window.minimized);
+    let mut back: Vec<AppWindow> = open
+        .into_iter()
+        .filter(|window| !(any_shows && window.minimized))
+        .filter_map(|window| AppWindow::of(&window.label))
+        .collect();
+    back.sort_by_key(|window| (window.label() == last, *window));
+    if back.is_empty() {
+        back.push(AppWindow::Main);
+    }
+    back
+}
+
+/// Which window of the app's own is in front, as the system told of each
+/// change: whoever asks here waits for no window, as a dictation that
+/// raises a notice must not (asking a window waits for the main thread).
+#[derive(Debug, Default)]
+pub struct WindowInFront(Mutex<Front>);
+
+#[derive(Debug, Default)]
+struct Front {
+    now: Option<String>,
+    last: Option<String>,
+}
+
+impl WindowInFront {
+    fn front(&self) -> MutexGuard<'_, Front> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The window `label` got the focus, or lost it.
+    pub fn focused(&self, label: &str, focused: bool) {
+        if !is_own(label) {
+            return;
+        }
+        let mut front = self.front();
+        if focused {
+            front.now = Some(label.to_string());
+            front.last = front.now.clone();
+        } else if front.now.as_deref() == Some(label) {
+            front.now = None;
+        }
+    }
+
+    /// The window `label` was taken off the screen, which not every system
+    /// tells as a focus lost.
+    pub fn hidden(&self, label: &str) {
+        self.focused(label, false);
+    }
+
+    /// Whether the window `label` is in front now.
+    pub fn is(&self, label: &str) -> bool {
+        self.front().now.as_deref() == Some(label)
+    }
+
+    /// The label of the one window that says what every window hears of and
+    /// the person is to read once: the one in front, else the main window.
+    pub fn telling(&self) -> String {
+        self.front().now.clone().unwrap_or_else(|| MAIN.to_string())
+    }
+
+    /// The label of the window that was in front last, in front or not.
+    pub fn last(&self) -> String {
+        self.front()
+            .last
+            .clone()
+            .unwrap_or_else(|| MAIN.to_string())
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const SETTINGS: &str = "settings";
 
     fn window(label: &str, visible: bool, minimized: bool, focused: bool) -> OwnWindow {
         OwnWindow {
@@ -146,14 +243,92 @@ mod tests {
     fn the_overlay_never_counts() {
         assert!(!is_own(OVERLAY));
         assert!(!in_front(&[behind(MAIN), front(OVERLAY)]));
-        assert_eq!(telling(&[behind(MAIN), front(OVERLAY)]), MAIN);
+        let kept = WindowInFront::default();
+        kept.focused(OVERLAY, true);
+        assert_eq!(kept.telling(), MAIN);
+        assert_eq!(kept.last(), MAIN);
     }
 
     #[test]
     fn one_window_tells_the_one_in_front_else_the_main_window() {
-        assert_eq!(telling(&[]), MAIN);
-        assert_eq!(telling(&[front(MAIN), behind(SETTINGS)]), MAIN);
-        assert_eq!(telling(&[behind(MAIN), front(SETTINGS)]), SETTINGS);
-        assert_eq!(telling(&[behind(MAIN), behind(SETTINGS)]), MAIN);
+        let kept = WindowInFront::default();
+        assert_eq!(kept.telling(), MAIN, "none was in front yet");
+        kept.focused(SETTINGS, true);
+        assert_eq!(kept.telling(), SETTINGS);
+        // The system may tell the window that got the focus before the one
+        // that lost it.
+        kept.focused(MAIN, true);
+        kept.focused(SETTINGS, false);
+        assert_eq!(kept.telling(), MAIN);
+        kept.focused(SETTINGS, true);
+        kept.focused(MAIN, false);
+        assert_eq!(kept.telling(), SETTINGS);
+        assert!(kept.is(SETTINGS) && !kept.is(MAIN));
+        kept.focused(SETTINGS, false);
+        assert_eq!(kept.telling(), MAIN, "another application is in front");
+    }
+
+    #[test]
+    fn a_window_taken_off_the_screen_tells_nothing_more() {
+        let kept = WindowInFront::default();
+        kept.focused(SETTINGS, true);
+        kept.hidden(SETTINGS);
+        assert_eq!(kept.telling(), MAIN);
+        assert_eq!(kept.last(), SETTINGS);
+    }
+
+    use AppWindow::{Main, Settings};
+
+    #[test]
+    fn with_every_window_closed_the_main_window_comes_back_whichever_closed_last() {
+        let closed = [
+            window(MAIN, false, false, false),
+            window(SETTINGS, false, false, false),
+        ];
+        for last in [MAIN, SETTINGS] {
+            assert_eq!(brought_back(&closed, last), [Main]);
+        }
+        assert_eq!(brought_back(&[], MAIN), [Main]);
+        assert_eq!(brought_back(&[front(OVERLAY)], MAIN), [Main]);
+    }
+
+    #[test]
+    fn the_open_windows_come_back_and_no_closed_one() {
+        let settings_only = [window(MAIN, false, false, false), behind(SETTINGS)];
+        assert_eq!(brought_back(&settings_only, MAIN), [Settings]);
+        let main_only = [behind(MAIN), window(SETTINGS, false, false, false)];
+        assert_eq!(brought_back(&main_only, SETTINGS), [Main]);
+    }
+
+    #[test]
+    fn of_both_the_one_last_in_front_gets_the_focus() {
+        for windows in [
+            [behind(MAIN), behind(SETTINGS)],
+            [behind(SETTINGS), behind(MAIN)],
+        ] {
+            assert_eq!(brought_back(&windows, MAIN), [Settings, Main]);
+            assert_eq!(brought_back(&windows, SETTINGS), [Main, Settings]);
+        }
+    }
+
+    #[test]
+    fn a_minimized_window_stays_so_beside_one_that_shows() {
+        let minimized = |label| window(label, false, true, false);
+        assert_eq!(
+            brought_back(&[behind(MAIN), minimized(SETTINGS)], SETTINGS),
+            [Main]
+        );
+        assert_eq!(
+            brought_back(&[minimized(MAIN), minimized(SETTINGS)], SETTINGS),
+            [Main, Settings],
+            "with nothing in sight both come back"
+        );
+        assert_eq!(
+            brought_back(
+                &[minimized(MAIN), window(SETTINGS, false, false, false)],
+                MAIN
+            ),
+            [Main]
+        );
     }
 }

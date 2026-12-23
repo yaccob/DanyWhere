@@ -151,6 +151,7 @@ pub mod panic_log;
 // it ran.
 pub mod piece_cuts;
 // DanyWhere: how loud History's player plays a quiet recording.
+pub mod places;
 pub mod playback_gain;
 pub mod post_process_effort;
 pub mod post_process_failure;

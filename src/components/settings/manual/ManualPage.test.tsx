@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import React, { useState } from "react";
-import type { NavLocation } from "@/lib/navigation";
+import type { SettingsLocation } from "@/lib/navigation";
 import { Sidebar } from "@/components/Sidebar";
 import { SettingsPage } from "@/components/SettingsPage";
 import { ThemeSelector } from "@/components/settings/ThemeSelector";
@@ -29,25 +29,20 @@ import {
 
 const CHAPTER = "how-it-works/start-and-end-shortcuts/";
 
-/** The settings window's sidebar and page, with the navigation App keeps. */
-const Window: React.FC<{ start: NavLocation }> = ({ start }) => {
+/** The settings window's sidebar and page, with the navigation
+ * `SettingsWindow` keeps. */
+const Window: React.FC<{ start: SettingsLocation }> = ({ start }) => {
   const [location, setLocation] = useState(start);
   return (
     <>
       <Sidebar location={location} onNavigate={setLocation} />
-      <SettingsPage
-        location={location}
-        onNavigate={setLocation}
-        onPreviewOnboarding={() => {}}
-        onRunOnboarding={() => {}}
-        onRunModelMigration={() => {}}
-      />
+      <SettingsPage location={location} onNavigate={setLocation} />
     </>
   );
 };
 
 const renderWindow = (
-  start: NavLocation = { kind: "about" },
+  start: SettingsLocation = { kind: "about" },
   settings = settingsWith(),
 ) => renderPage(<Window start={start} />, { settings });
 
@@ -217,14 +212,8 @@ describe("the manual's page in the settings window", () => {
   });
 
   test("a manual on screen goes to the chapter asked for", async () => {
-    const page = (location: NavLocation) => (
-      <SettingsPage
-        location={location}
-        onNavigate={() => {}}
-        onPreviewOnboarding={() => {}}
-        onRunOnboarding={() => {}}
-        onRunModelMigration={() => {}}
-      />
+    const page = (location: SettingsLocation) => (
+      <SettingsPage location={location} onNavigate={() => {}} />
     );
     const { rerender } = await renderPage(page({ kind: "manual" }));
     const shown = await loadedFrame();
@@ -329,14 +318,8 @@ describe("links inside the manual", () => {
       "/manual/": manualPage("<h1>Home</h1>"),
       "/manual/how-it-works/start-and-end-shortcuts/": manualPage(LINKS),
     });
-    const page = (location: NavLocation) => (
-      <SettingsPage
-        location={location}
-        onNavigate={() => {}}
-        onPreviewOnboarding={() => {}}
-        onRunOnboarding={() => {}}
-        onRunModelMigration={() => {}}
-      />
+    const page = (location: SettingsLocation) => (
+      <SettingsPage location={location} onNavigate={() => {}} />
     );
     const { rerender } = await renderPage(page({ kind: "manual" }));
     const shown = await loadedFrame();

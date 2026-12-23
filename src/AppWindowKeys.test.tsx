@@ -1,10 +1,12 @@
-// DanyWhere: the window's own keys on Windows and Linux: Ctrl+, opens the
-// settings, Ctrl+1 History, Ctrl+F its search, Ctrl+Q ends DanyWhere as the
-// tray's Quit does. On macOS the menu bar has them (⌘,, ⌘1, ⌘F, ⌘Q) and asks
-// the window for its pages; the window only keeps a key from the menu bar
-// where it is a field's or the first setup runs, and takes ⌘? itself, which
-// macOS has for its Help menu. The keys are the window's: it
-// hears them only while it is in front, and nothing is registered for them.
+// DanyWhere: the windows' own keys on Windows and Linux, the same in both:
+// Ctrl+, opens the settings, Ctrl+1 History, Ctrl+F its search, each in its
+// window, and Ctrl+Q ends DanyWhere as the tray's Quit does. On macOS the
+// menu bar has them (⌘,, ⌘1, ⌘F, ⌘Q) and asks the backend for the window; the
+// window only keeps a key from the menu bar where it is a field's or the
+// first setup runs, and takes ⌘? itself, which macOS has for its Help menu.
+// The keys are the windows': each hears them only while it is in front, and
+// nothing is registered for them. And what holds a page: a dialog its own
+// window only.
 import { afterEach, describe, expect, test } from "bun:test";
 import {
   act,
@@ -14,13 +16,11 @@ import {
   within,
 } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
-import type { ClearCount, SettingsPage, UpdateNotesShown } from "@/bindings";
+import type { AskedPage, ClearCount, UpdateNotesShown } from "@/bindings";
 import App from "./App";
-import {
-  listenForPieceRequests,
-  useCollectedPieceRequest,
-} from "@/stores/collectedPieceRequest";
-import { listenForPageRequests } from "@/stores/navigationRequestStore";
+import SettingsWindow from "./SettingsWindow";
+import type { AppWindow } from "@/lib/thisWindow";
+import { useCollectedPieceRequest } from "@/stores/collectedPieceRequest";
 import {
   callsOf,
   commandCalls,
@@ -33,6 +33,7 @@ import { press, renderPage, settle } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { expectSame } from "@/test/same";
 import { mockIpc, setOsType, type TestOsType } from "@/test/tauri-mock";
+import { asWindow, playBackend, type Backend } from "@/test/windows";
 
 /** What clearing History would delete. */
 const COUNT: ClearCount = {
@@ -41,13 +42,8 @@ const COUNT: ClearCount = {
   newest: 9,
   set_aside: 0,
 };
-/** The window listening for the pages the backend asks it for, as
- * `main.tsx` has it listen. */
-let unlisten: (() => void) | undefined;
-afterEach(() => {
-  unlisten?.();
-  unlisten = undefined;
-});
+let backend: Backend;
+afterEach(() => backend.stop());
 
 const NO_NEWS: UpdateNotesShown = {
   versions: [],
@@ -72,12 +68,19 @@ const NEWS_AFTER_UPDATE: UpdateNotesShown = {
 const FIELD = /^Change Switch Profile/;
 const LISTENS = /^Switch Profile: press the new keys/;
 
+interface Start {
+  app?: Record<string, unknown>;
+  defaults?: Record<string, unknown>;
+  news?: () => Promise<UpdateNotesShown>;
+}
+
+/** The window `label` of a running app. */
 const start = async (
+  label: AppWindow,
   os: TestOsType,
-  app: Record<string, unknown> = {},
-  defaults: Record<string, unknown> = {},
-  news: () => Promise<UpdateNotesShown> = async () => NO_NEWS,
+  { app = {}, defaults = {}, news = async () => NO_NEWS }: Start = {},
 ): Promise<void> => {
+  asWindow(label);
   setOsType(os);
   mockIpc("plugin:app|version", () => "0.12.0");
   for (const permission of ["accessibility", "microphone"]) {
@@ -91,13 +94,9 @@ const start = async (
   );
   mockCommand("countHistoryToClear", async () => ok(COUNT));
   mockCommand("updateNewsSeen", async () => ok(null));
-  unlisten = await listenForPageRequests();
-  // The backend asks the window for the page (`tray_menu::open`).
-  mockCommand("openPage", async (page) => {
-    emitEvent("showSettingsPage", { page, window_was_shown: true });
-  });
   mockCommand("getNewsAfterUpdate", news);
-  await renderPage(<App />, {
+  backend = await playBackend();
+  await renderPage(label === "main" ? <App /> : <SettingsWindow />, {
     settings: settingsWith({
       defaults,
       app: {
@@ -113,7 +112,7 @@ const start = async (
 const rows = () =>
   within(screen.getByRole("navigation")).getAllByRole("button");
 
-/** The sidebar's row of the page shown. */
+/** The sidebar's row of the page the settings window shows. */
 const current = (): string[] =>
   rows()
     .filter((row) => row.getAttribute("aria-current") === "page")
@@ -150,14 +149,18 @@ const type = async (key: Key, at?: EventTarget): Promise<boolean> => {
 const ctrl = (key: Key): Key => ({ ...key, ctrlKey: true });
 const cmd = (key: Key): Key => ({ ...key, metaKey: true });
 
-/** The backend asks the window for `page`, as for a line of macOS's menu bar
- * or of the tray's menu; `windowWasShown` as it found the window before. */
-const asks = (page: string, windowWasShown = true) =>
+/** The backend opens `page`, for a line of macOS's menu bar or of the tray's
+ * menu. */
+const asks = (page: string) =>
   act(async () => {
-    emitEvent("showSettingsPage", {
-      page: page as SettingsPage,
-      window_was_shown: windowWasShown,
-    });
+    backend.ask({ kind: "page", value: page as AskedPage });
+    await Promise.resolve();
+  });
+
+/** The tray's "Look at It …" of a collected piece. */
+const asksForPiece = () =>
+  act(async () => {
+    backend.ask({ kind: "piece", value: "piece_1" });
     await Promise.resolve();
   });
 
@@ -171,35 +174,62 @@ const drop = async (...paths: string[]) => {
 
 const search = () => screen.getByRole("textbox", { name: "Search History" });
 
+const dialogs = () => screen.queryAllByRole("dialog").length;
+
 for (const os of ["windows", "linux"] as const) {
-  describe(`the window's keys on ${os}`, () => {
-    test("Ctrl+, opens the settings and Ctrl+1 History, from any page", async () => {
-      await start(os);
+  describe(`the windows' keys on ${os}`, () => {
+    for (const label of ["main", "settings"] as const) {
+      test(`Ctrl+, brings the settings forward and Ctrl+1 History, from the window ${label}`, async () => {
+        await start(label, os);
+        expect(await type(ctrl(COMMA))).toBe(true);
+        expect(await type(ctrl(ONE))).toBe(true);
+        expect(await type(ctrl(F))).toBe(true);
+        expect(backend.forward).toEqual(["settings", "main", "main"]);
+      });
+
+      test(`Ctrl+Q ends DanyWhere by its Quit, once per press, from the window ${label}`, async () => {
+        await start(label, os);
+        expect(await type(ctrl(Q))).toBe(true);
+        expect(await type({ ...ctrl(Q), repeat: true })).toBe(true);
+        expect(callsOf("quitApp")).toEqual([[]]);
+        expect(callsOf("answerQuit")).toEqual([[]]);
+        expect(backend.forward).toEqual([]);
+      });
+    }
+
+    test("Ctrl+, leaves the settings at the page they show", async () => {
+      await start("settings", os);
       await open("About");
-      expect(await type(ctrl(COMMA))).toBe(true);
-      expect(current()).toEqual(["General"]);
-      expect(await type(ctrl(ONE))).toBe(true);
-      expect(current()).toEqual(["History"]);
+      await type(ctrl(COMMA));
+      expect(current()).toEqual(["About"]);
+    });
+
+    test("Ctrl+F in the settings leaves their page and has History's search waiting", async () => {
+      await start("settings", os);
+      await open("Models");
+      await type(ctrl(F));
+      expect(current()).toEqual(["Models"]);
+      expect(backend.waiting).toEqual({
+        main: { kind: "page", value: "history_search" },
+      });
     });
 
     test("Ctrl+F opens History's search, again and again", async () => {
-      await start(os);
-      await open("Models");
+      await start("main", os);
       await type(ctrl(F));
-      expect(current()).toEqual(["History"]);
       expectSame(document.activeElement, search());
-      // Already on History, with the focus elsewhere.
+      // With the focus elsewhere.
       await act(async () => search().blur());
       await type(ctrl(F));
       expectSame(document.activeElement, search());
-      // History opened another way leaves the focus alone.
-      await open("About");
+      // History brought forward another way leaves the focus alone.
+      await act(async () => search().blur());
       await type(ctrl(ONE));
       expect(document.activeElement === search()).toBe(false);
     });
 
     test("Ctrl+F marks what is in the field, so typing begins anew", async () => {
-      await start(os);
+      await start("main", os);
       const field = search() as HTMLInputElement;
       await act(async () => {
         fireEvent.change(field, { target: { value: "invoice" } });
@@ -208,22 +238,15 @@ for (const os of ["windows", "linux"] as const) {
       expect([field.selectionStart, field.selectionEnd]).toEqual([0, 7]);
     });
 
-    test("Ctrl+Q ends DanyWhere by its Quit, once per press", async () => {
-      await start(os);
-      expect(await type(ctrl(Q))).toBe(true);
-      expect(await type({ ...ctrl(Q), repeat: true })).toBe(true);
-      expect(callsOf("quitApp")).toEqual([[]]);
-    });
-
     test("they work while the focus is in a text field", async () => {
-      await start(os);
+      await start("main", os);
       await act(async () => search().focus());
       await type(ctrl(COMMA));
-      expect(current()).toEqual(["General"]);
+      expect(backend.forward).toEqual(["settings"]);
     });
 
     test("other combinations and plain keys stay what they are", async () => {
-      await start(os);
+      await start("settings", os);
       await open("About");
       for (const key of [COMMA, ONE, F, Q]) {
         for (const with_ of [
@@ -239,22 +262,22 @@ for (const os of ["windows", "linux"] as const) {
         }
       }
       expect(current()).toEqual(["About"]);
+      expect(backend.forward).toEqual([]);
       expect(callsOf("quitApp")).toEqual([]);
     });
 
     test("they follow the keyboard's letters, or the key's place where it has none", async () => {
-      await start(os);
-      await open("About");
+      await start("main", os);
       // French: "&" on the key of 1; A where English has Q.
       await type(ctrl({ key: "&", code: "Digit1" }));
-      expect(current()).toEqual(["History"]);
+      expect(backend.forward).toEqual(["main"]);
       await type(ctrl({ key: "a", code: "KeyQ" }));
       expect(callsOf("quitApp")).toEqual([]);
       await type(ctrl({ key: "q", code: "KeyA" }));
       expect(callsOf("quitApp").length).toBe(1);
       // Russian: Cyrillic letters on every key.
       await type(ctrl({ key: "б", code: "Comma" }));
-      expect(current()).toEqual(["General"]);
+      expect(backend.forward).toEqual(["main", "settings"]);
       await type(ctrl({ key: "а", code: "KeyF" }));
       expectSame(document.activeElement, search());
       await type(ctrl({ key: "й", code: "KeyQ" }));
@@ -268,7 +291,7 @@ for (const os of ["windows", "linux"] as const) {
     });
 
     test("they work from inside the manual's frame", async () => {
-      await start(os);
+      await start("settings", os);
       await open("Manual");
       const inside = await waitFor(() => {
         const doc = document.querySelector("iframe")?.contentDocument;
@@ -276,47 +299,52 @@ for (const os of ["windows", "linux"] as const) {
         return doc;
       });
       await settle();
-      await type(ctrl(COMMA), inside.body);
-      expect(current()).toEqual(["General"]);
+      await type(ctrl(ONE), inside.body);
+      expect(backend.forward).toEqual(["main"]);
     });
 
-    test("an open dialog keeps its page; Ctrl+Q ends all the same", async () => {
-      await start(os);
+    test("a dialog keeps its own window's page only; Ctrl+Q ends all the same", async () => {
+      await start("main", os);
       await press(screen.getByRole("button", { name: "Clear…" }));
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
-      for (const key of [COMMA, F]) {
-        expect(await type(ctrl(key))).toBe(true);
-        expect(screen.queryAllByRole("dialog").length).toBe(1);
-        expect(current()).toEqual(["History"]);
-      }
+      expect(dialogs()).toBe(1);
+      expect(await type(ctrl(F))).toBe(true);
+      expect(dialogs()).toBe(1);
+      expect(document.activeElement === search()).toBe(false);
+      expect(await type(ctrl(COMMA))).toBe(true);
+      expect(dialogs()).toBe(1);
+      expect(backend.forward).toEqual(["main", "settings"]);
       await type(ctrl(Q));
       expect(callsOf("quitApp").length).toBe(1);
     });
 
     test("the first setup keeps its screen; Ctrl+Q ends all the same", async () => {
-      await start(os, { onboarding_completed: false });
+      await start("main", os, { app: { onboarding_completed: false } });
       expect(await type(ctrl(COMMA))).toBe(true);
       expect(await type(ctrl(F))).toBe(true);
-      expect(screen.queryAllByRole("navigation").length).toBe(0);
+      expect(backend.forward).toEqual([]);
       expect(callsOf("quitApp")).toEqual([]);
       await type(ctrl(Q));
       expect(callsOf("quitApp").length).toBe(1);
     });
+  });
+}
 
-    test("the sidebar's gear opens the settings and names its key", async () => {
-      await start(os);
-      const gear = screen.getByRole("button", { name: /^Settings \(/ });
-      expect(gear.getAttribute("aria-label")).toBe("Settings (Ctrl+,)");
-      await press(gear);
-      expect(current()).toEqual(["General"]);
-      await act(async () => {
-        await switchTestLanguage("de");
-      });
-      expect(
-        screen.getAllByRole("button", { name: "Einstellungen (Strg+,)" })
-          .length,
-      ).toBe(1);
+for (const [os, english, german] of [
+  ["windows", "Settings (Ctrl+,)", "Einstellungen (Strg+,)"],
+  ["linux", "Settings (Ctrl+,)", "Einstellungen (Strg+,)"],
+  ["macos", "Settings (⌘,)", "Einstellungen (⌘,)"],
+] as const) {
+  test(`the gear in History's head opens the settings and names its key on ${os}`, async () => {
+    await start("main", os);
+    const gear = () =>
+      screen.getByRole("button", { name: /^(Settings|Einstellungen)$/ });
+    expect(gear().getAttribute("title")).toBe(english);
+    await press(gear());
+    expect(backend.forward).toEqual(["settings"]);
+    await act(async () => {
+      await switchTestLanguage("de");
     });
+    expect(gear().getAttribute("title")).toBe(german);
   });
 }
 
@@ -324,7 +352,9 @@ for (const os of ["windows", "linux", "macos"] as const) {
   describe(`a field that records a combination, on ${os}`, () => {
     for (const keyboard of ["handy_keys", "tauri"] as const) {
       test(`gets the window's keys itself (${keyboard})`, async () => {
-        await start(os, { keyboard_implementation: keyboard });
+        await start("settings", os, {
+          app: { keyboard_implementation: keyboard },
+        });
         await open("App Settings");
         await press(screen.getByRole("button", { name: FIELD }));
         const main = os === "macos" ? cmd : ctrl;
@@ -333,6 +363,7 @@ for (const os of ["windows", "linux", "macos"] as const) {
           expect(await type(main(key))).toBe(true);
         }
         expect(current()).toEqual(["General"]);
+        expect(backend.forward).toEqual([]);
         expect(callsOf("quitApp")).toEqual([]);
         // It listens still.
         expect(screen.queryAllByRole("button", { name: LISTENS }).length).toBe(
@@ -342,7 +373,7 @@ for (const os of ["windows", "linux", "macos"] as const) {
     }
 
     test("gives them back once it is over", async () => {
-      await start(os);
+      await start("settings", os);
       await open("App Settings");
       await press(screen.getByRole("button", { name: FIELD }));
       expect(screen.queryAllByRole("button", { name: LISTENS }).length).toBe(1);
@@ -352,28 +383,25 @@ for (const os of ["windows", "linux", "macos"] as const) {
       });
       await settle();
       expect(screen.queryAllByRole("button", { name: LISTENS }).length).toBe(0);
-      await open("About");
       const main = os === "macos" ? cmd : ctrl;
-      expect(await type(main(COMMA))).toBe(os !== "macos");
-      expect(current()).toEqual(os === "macos" ? ["About"] : ["General"]);
+      expect(await type(main(ONE))).toBe(os !== "macos");
+      expect(backend.forward).toEqual(os === "macos" ? [] : ["main"]);
     });
   });
 }
 
-describe("the window beside macOS's menu bar", () => {
-  test("leaves the keys to it", async () => {
-    await start("macos");
-    await open("About");
-    for (const key of [COMMA, ONE, TWO, F, Q]) {
-      expect(await type(cmd(key))).toBe(false);
-      expect(await type(ctrl(key))).toBe(false);
-    }
-    expect(current()).toEqual(["About"]);
-    expect(callsOf("quitApp")).toEqual([]);
-    expect(
-      screen.queryAllByRole("button", { name: /^Settings \(/ }).length,
-    ).toBe(0);
-  });
+describe("the windows beside macOS's menu bar", () => {
+  for (const label of ["main", "settings"] as const) {
+    test(`leave the keys to it, the window ${label}`, async () => {
+      await start(label, "macos");
+      for (const key of [COMMA, ONE, TWO, F, Q]) {
+        expect(await type(cmd(key))).toBe(false);
+        expect(await type(ctrl(key))).toBe(false);
+      }
+      expect(backend.forward).toEqual([]);
+      expect(callsOf("quitApp")).toEqual([]);
+    });
+  }
 
   // What WebKit tells the page of ⌘?, by the keyboard: with ⌘ held, most say
   // "/" for Shift and the key of "?", and those with "?" on the key beside "0"
@@ -388,7 +416,7 @@ describe("the window beside macOS's menu bar", () => {
   ] as const) {
     describe(`⌘? on a ${keyboard} keyboard`, () => {
       test("opens the manual, again and again, and never macOS's Help menu", async () => {
-        await start("macos");
+        await start("settings", "macos");
         for (let time = 0; time < 3; time += 1) {
           await open("About");
           // Taken: macOS would open its Help menu for a key left to it.
@@ -402,16 +430,17 @@ describe("the window beside macOS's menu bar", () => {
         ]);
       });
 
-      test("does nothing over a dialog", async () => {
-        await start("macos");
-        await press(screen.getByRole("button", { name: "Clear…" }));
+      test("opens it from History too", async () => {
+        await start("main", "macos");
         expect(await type(cmd(key))).toBe(true);
-        expect(screen.queryAllByRole("dialog").length).toBe(1);
-        expect(current()).toEqual(["History"]);
+        expect(backend.forward).toEqual(["settings"]);
+        expect(backend.waiting).toEqual({
+          settings: { kind: "page", value: "manual" },
+        });
       });
 
       test("does nothing in the first setup", async () => {
-        await start("macos", { onboarding_completed: false });
+        await start("main", "macos", { app: { onboarding_completed: false } });
         expect(await type(cmd(key))).toBe(true);
         expect(callsOf("openPage")).toEqual([]);
       });
@@ -419,7 +448,7 @@ describe("the window beside macOS's menu bar", () => {
   }
 
   test("⌘/ and ⌥⌘? stay what they are", async () => {
-    await start("macos");
+    await start("main", "macos");
     const slash = { key: "/", code: "Slash" };
     expect(await type(cmd(slash))).toBe(false);
     expect(await type({ ...cmd(slash), shiftKey: true, altKey: true })).toBe(
@@ -437,23 +466,31 @@ describe("the window beside macOS's menu bar", () => {
     expect(callsOf("openPage")).toEqual([]);
   });
 
-  test("keeps the pages' keys from it in the first setup, never ⌘Q", async () => {
-    await start("macos", { onboarding_completed: false });
+  test("keep the pages' keys from it in the first setup, never ⌘Q", async () => {
+    await start("main", "macos", { app: { onboarding_completed: false } });
     for (const key of [COMMA, ONE, TWO, F]) {
       expect(await type(cmd(key))).toBe(true);
     }
     expect(await type(cmd(Q))).toBe(false);
   });
 
-  test("shows each page it asks for", async () => {
-    await start("macos");
+  test("show each page it asks for", async () => {
+    await start("settings", "macos");
     await asks("about");
     expect(current()).toEqual(["About"]);
     await asks("manual");
     expect(current()).toEqual(["Manual"]);
+    await asks("settings");
+    expect(current()).toEqual(["Manual"]);
+    // The other window's.
     await asks("history_search");
-    expect(current()).toEqual(["History"]);
-    expectSame(document.activeElement, search());
+    expect(current()).toEqual(["Manual"]);
+    expect(backend.forward).toEqual([
+      "settings",
+      "settings",
+      "settings",
+      "main",
+    ]);
   });
 
   test("Report a Problem opens the report on the page About", async () => {
@@ -462,24 +499,24 @@ describe("the window beside macOS's menu bar", () => {
       async () =>
         ({ lines: [], form_address: "https://example.org/" }) as never,
     );
-    await start("macos");
+    await start("settings", "macos");
     await asks("report_problem");
     expect(current()).toEqual(["About"]);
-    expect(screen.queryAllByRole("dialog").length).toBe(1);
+    expect(dialogs()).toBe(1);
     expect(callsOf("getProblemReport")).toEqual([[null]]);
   });
 });
 
-// A dialog has text nobody saved yet, so no way to another page takes it
-// away: not a key's, a menu line's nor the tray's. They all come through one
-// place (`openLocation`).
+// A dialog has text nobody saved yet, so no way to another page of its window
+// takes it away: not a key's, a menu line's nor the tray's. They all come
+// through one place (`openLocation`).
 for (const os of ["windows", "linux", "macos"] as const) {
   describe(`an open dialog on ${os}`, () => {
     const TYPED = "Half a na";
 
     /** Half a name typed for a new profile. */
     const typeName = async (): Promise<HTMLInputElement> => {
-      await start(os);
+      await start("settings", os);
       await open("Profile Settings");
       await press(screen.getByRole("button", { name: "New Profile" }));
       const field = within(screen.getByRole("dialog")).getByRole(
@@ -494,7 +531,7 @@ for (const os of ["windows", "linux", "macos"] as const) {
     const stays = (field: HTMLInputElement, page: string[]) => {
       expect(field.isConnected).toBe(true);
       expect(field.value).toBe(TYPED);
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
+      expect(dialogs()).toBe(1);
       expect(current()).toEqual(page);
     };
 
@@ -513,53 +550,28 @@ for (const os of ["windows", "linux", "macos"] as const) {
         await asks(page);
         await settle();
         stays(field, shown);
+        // The window comes forward all the same, History over it.
+        expect(backend.forward).toEqual([
+          page.startsWith("history") ? "main" : "settings",
+        ]);
         expect(callsOf("getProblemReport")).toEqual([]);
       });
     }
 
     test("stays where the tray asks for a collected piece, which isn't shown later either", async () => {
-      const stop = await listenForPieceRequests();
-      try {
-        const field = await typeName();
-        const shown = current();
-        await act(async () => {
-          emitEvent("showCollectedPiece", {
-            id: "piece_1",
-            window_was_shown: true,
-          });
-          await Promise.resolve();
-        });
-        await settle();
-        stays(field, shown);
-        expect(useCollectedPieceRequest.getState().pending).toBe(false);
-        expect(useCollectedPieceRequest.getState().piece).toBeNull();
-      } finally {
-        stop();
-      }
-    });
-
-    test("stays where files are dropped, which are transcribed all the same", async () => {
-      mockCommand("transcribeFile", async () => ok(null) as never);
       const field = await typeName();
       const shown = current();
-      await drop("/made/up.wav");
+      await asksForPiece();
+      await settle();
       stays(field, shown);
-      expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
-    });
-
-    test("none open, files dropped show History", async () => {
-      mockCommand("transcribeFile", async () => ok(null) as never);
-      await start(os);
-      await open("About");
-      await drop("/made/up.wav");
-      expect(current()).toEqual(["History"]);
-      expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
+      expect(useCollectedPieceRequest.getState().pending).toBe(false);
+      expect(useCollectedPieceRequest.getState().piece).toBeNull();
     });
 
     test("closed, the page asked for shows, and none asked for before", async () => {
       await typeName();
       const shown = current();
-      for (const page of ["history_search", "about", "manual", "history"]) {
+      for (const page of ["server", "about", "manual"]) {
         await asks(page);
       }
       await press(
@@ -572,199 +584,98 @@ for (const os of ["windows", "linux", "macos"] as const) {
       await asks("about");
       expect(current()).toEqual(["About"]);
     });
+
+    test("over History, files dropped are transcribed all the same", async () => {
+      mockCommand("transcribeFile", async () => ok(null) as never);
+      await start("main", os);
+      await press(screen.getByRole("button", { name: "Clear…" }));
+      await drop("/made/up.wav");
+      expect(dialogs()).toBe(1);
+      expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
+      expect(backend.forward).toEqual([]);
+    });
   });
 }
 
-// "What's New" after an update carries no user input, so a menu, tray,
-// window-key or file-drop request dismisses it like its Close button and
-// shows the requested page in the same turn — unless another, protected
-// dialog is open alongside it.
+// "What's New" after an update carries no user input, so an ask for History
+// dismisses it like its Close button and shows the list in the same turn,
+// unless another, protected dialog is open alongside it. The settings come in
+// their own window, over which it doesn't lie.
 for (const os of ["windows", "linux", "macos"] as const) {
   describe(`What's New after an update on ${os}`, () => {
-    const startWithNews = async (app: Record<string, unknown> = {}) => {
-      await start(os, app, {}, async () => NEWS_AFTER_UPDATE);
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
+    const startWithNews = async () => {
+      await start("main", os, { news: async () => NEWS_AFTER_UPDATE });
+      expect(dialogs()).toBe(1);
     };
 
-    for (const [page, expected] of [
-      ["about", "About"],
-      ["settings", "General"],
-      ["manual", "Manual"],
-      ["server", "Server"],
-    ] as const) {
-      test(`a menu or tray request for ${page} closes What's New and opens it`, async () => {
-        await startWithNews();
-        await asks(page);
-        await settle();
-        expect(screen.queryAllByRole("dialog").length).toBe(0);
-        expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-        expect(current()).toEqual([expected]);
-      });
-    }
+    test("a menu or tray request for History closes it", async () => {
+      await startWithNews();
+      await asks("history");
+      await settle();
+      expect(dialogs()).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+    });
 
-    test("history_search closes What's New and focuses History's search", async () => {
+    test("one for the search closes it and focuses the search", async () => {
       await startWithNews();
       await asks("history_search");
       await settle();
-      expect(screen.queryAllByRole("dialog").length).toBe(0);
+      expect(dialogs()).toBe(0);
       expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-      expect(current()).toEqual(["History"]);
       expectSame(document.activeElement, search());
     });
 
-    test("report_problem closes What's New and opens the problem report on About", async () => {
-      mockCommand(
-        "getProblemReport",
-        async () =>
-          ({ lines: [], form_address: "https://example.org/" }) as never,
-      );
+    test("one for the settings leaves it, unread still", async () => {
       await startWithNews();
-      await asks("report_problem");
-      await settle();
-      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-      expect(current()).toEqual(["About"]);
-      expect(callsOf("getProblemReport")).toEqual([[null]]);
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
-      // The problem report dialog itself is protected.
-      await asks("history");
-      await settle();
-      expect(current()).toEqual(["About"]);
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
-    });
-
-    test("a tray request for a collected piece closes What's New and opens Post Process", async () => {
-      const stop = await listenForPieceRequests();
-      try {
-        await startWithNews();
-        await act(async () => {
-          emitEvent("showCollectedPiece", {
-            id: "piece_1",
-            window_was_shown: true,
-          });
-          await Promise.resolve();
-        });
-        await settle();
-        expect(screen.queryAllByRole("dialog").length).toBe(0);
-        expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-        expect(current()).toEqual(["Post Process"]);
-      } finally {
-        stop();
+      for (const page of ["about", "settings", "manual", "server"]) {
+        await asks(page);
       }
+      await asksForPiece();
+      await settle();
+      expect(backend.forward).toEqual(Array(5).fill("settings"));
+      expect(dialogs()).toBe(1);
+      expect(callsOf("updateNewsSeen")).toEqual([]);
     });
 
-    test("files dropped on the window close What's New, show History, and transcribe them", async () => {
+    test("files dropped on the window close it and are transcribed", async () => {
       mockCommand("transcribeFile", async () => ok(null) as never);
-      let resolveNews!: (value: UpdateNotesShown) => void;
-      await start(
-        os,
-        {},
-        {},
-        () =>
-          new Promise<UpdateNotesShown>((resolve) => {
-            resolveNews = resolve;
-          }),
-      );
-      await open("About");
-      await act(async () => resolveNews(NEWS_AFTER_UPDATE));
-      await settle();
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
-      expect(current()).toEqual(["About"]);
-
+      await startWithNews();
       await drop("/made/up.wav");
-      expect(screen.queryAllByRole("dialog").length).toBe(0);
+      expect(dialogs()).toBe(0);
       expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-      expect(current()).toEqual(["History"]);
       expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
     });
 
-    test("stays open with New Profile beside it, keeping typed text intact", async () => {
-      const TYPED = "Half a na";
-      const stopPieces = await listenForPieceRequests();
-      mockCommand("transcribeFile", async () => ok(null) as never);
-      try {
-        let resolveNews!: (value: UpdateNotesShown) => void;
-        await start(
-          os,
-          {},
-          {},
-          () =>
-            new Promise<UpdateNotesShown>((resolve) => {
-              resolveNews = resolve;
-            }),
-        );
-        await open("Profile Settings");
-        await press(screen.getByRole("button", { name: "New Profile" }));
-        const profileDialog = screen.getByRole("dialog");
-        const field = within(profileDialog).getByRole(
-          "textbox",
-        ) as HTMLInputElement;
-        await act(async () => {
-          fireEvent.change(field, { target: { value: TYPED } });
-        });
-        await act(async () => resolveNews(NEWS_AFTER_UPDATE));
-        await settle();
-
-        expect(screen.queryAllByRole("dialog").length).toBe(2);
-        const shown = current();
-
-        await asks("about");
-        await asks("history");
-        if (os === "macos") {
-          await type(cmd({ key: "/", code: "Minus", shiftKey: true }));
-        } else {
-          await type(ctrl(COMMA));
-          await type(ctrl(F));
-        }
-        await act(async () => {
-          emitEvent("showCollectedPiece", {
-            id: "piece_1",
-            window_was_shown: true,
-          });
-          await Promise.resolve();
-        });
-        await drop("/made/up.wav");
-        await settle();
-
-        expect(field.isConnected).toBe(true);
-        expect(field.value).toBe(TYPED);
-        expect(screen.queryAllByRole("dialog").length).toBe(2);
-        expect(callsOf("updateNewsSeen")).toEqual([]);
-        expect(current()).toEqual(shown);
-        expect(useCollectedPieceRequest.getState().pending).toBe(false);
-        expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
-
-        // Once New Profile closes, no refused ask replays; a new ask closes
-        // What's New and opens the page.
-        await press(
-          within(profileDialog).getByRole("button", { name: "Cancel" }),
-        );
-        await settle();
-        expect(screen.queryAllByRole("dialog").length).toBe(1);
-        expect(current()).toEqual(shown);
-        expect(callsOf("updateNewsSeen")).toEqual([]);
-
-        await asks("about");
-        await settle();
-        expect(screen.queryAllByRole("dialog").length).toBe(0);
-        expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-        expect(current()).toEqual(["About"]);
-      } finally {
-        stopPieces();
-      }
+    test("it stays with a protected dialog beside it", async () => {
+      let resolveNews!: (value: UpdateNotesShown) => void;
+      await start("main", os, {
+        news: () =>
+          new Promise<UpdateNotesShown>((resolve) => {
+            resolveNews = resolve;
+          }),
+      });
+      await press(screen.getByRole("button", { name: "Clear…" }));
+      await act(async () => resolveNews(NEWS_AFTER_UPDATE));
+      await settle();
+      expect(dialogs()).toBe(2);
+      await asks("history");
+      await asks("history_search");
+      expect(dialogs()).toBe(2);
+      expect(callsOf("updateNewsSeen")).toEqual([]);
     });
   });
 }
 
 // A start without a window (the restart after a package manager's update)
 // opens "What's New" where nobody sees it. The click that brings the window
-// there changes the page behind it and leaves it to be read.
+// there leaves it to be read.
 for (const os of ["windows", "linux", "macos"] as const) {
   describe(`What's New in a window that wasn't on the screen on ${os}`, () => {
     const startUnseen = async () => {
-      await start(os, {}, {}, async () => NEWS_AFTER_UPDATE);
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
+      await start("main", os, { news: async () => NEWS_AFTER_UPDATE });
+      expect(dialogs()).toBe(1);
+      backend.shown = false;
     };
-
     const closeNews = async () => {
       await press(
         within(screen.getByRole("dialog")).getByRole("button", {
@@ -774,169 +685,61 @@ for (const os of ["windows", "linux", "macos"] as const) {
       await settle();
     };
 
-    for (const [page, expected] of [
-      ["history", "History"],
-      ["settings", "General"],
-      ["server", "Server"],
-      ["manual", "Manual"],
-      ["about", "About"],
-    ] as const) {
-      test(`stays over ${page} until it is closed`, async () => {
-        await startUnseen();
-        await asks(page, false);
-        await settle();
-        expect(current()).toEqual([expected]);
-        expect(screen.queryAllByRole("dialog").length).toBe(1);
-        expect(callsOf("updateNewsSeen")).toEqual([]);
-        await closeNews();
-        expect(screen.queryAllByRole("dialog").length).toBe(0);
-        expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-        expect(current()).toEqual([expected]);
-      });
-    }
+    test("stays over History until it is closed", async () => {
+      await startUnseen();
+      await asks("history");
+      await settle();
+      expect(dialogs()).toBe(1);
+      expect(callsOf("updateNewsSeen")).toEqual([]);
+      await closeNews();
+      expect(dialogs()).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+    });
 
     test("gives way to the next request, once the window is on the screen", async () => {
       await startUnseen();
-      await asks("settings", false);
+      await asks("history");
+      backend.shown = true;
+      await asks("history");
       await settle();
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
-      await asks("about");
-      await settle();
-      expect(screen.queryAllByRole("dialog").length).toBe(0);
+      expect(dialogs()).toBe(0);
       expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-      expect(current()).toEqual(["About"]);
-    });
-
-    test("stays over the page of a collected piece", async () => {
-      const stop = await listenForPieceRequests();
-      try {
-        await startUnseen();
-        await act(async () => {
-          emitEvent("showCollectedPiece", {
-            id: "piece_1",
-            window_was_shown: false,
-          });
-          await Promise.resolve();
-        });
-        await settle();
-        expect(current()).toEqual(["Post Process"]);
-        expect(screen.queryAllByRole("dialog").length).toBe(1);
-        expect(callsOf("updateNewsSeen")).toEqual([]);
-      } finally {
-        stop();
-      }
     });
 
     test("keeps the cursor from History's search until it is closed", async () => {
       await startUnseen();
       const news = screen.getByRole("dialog");
-      await asks("history_search", false);
+      await asks("history_search");
       await settle();
-      expect(current()).toEqual(["History"]);
       expect(news.contains(document.activeElement)).toBe(true);
       await closeNews();
       expectSame(document.activeElement, search());
-    });
-
-    test("stays under the problem report, whose Escape closes the report alone", async () => {
-      mockCommand(
-        "getProblemReport",
-        async () =>
-          ({ lines: [], form_address: "https://example.org/" }) as never,
-      );
-      await startUnseen();
-      const news = screen.getByRole("dialog");
-      await asks("report_problem", false);
-      await settle();
-      expect(current()).toEqual(["About"]);
-      expect(screen.queryAllByRole("dialog").length).toBe(2);
-      await type({ key: "Escape", code: "Escape" });
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
-      expect(news.isConnected).toBe(true);
-      expect(callsOf("updateNewsSeen")).toEqual([]);
-      await type({ key: "Escape", code: "Escape" });
-      expect(screen.queryAllByRole("dialog").length).toBe(0);
-      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-    });
-
-    test("a protected dialog refuses the request all the same", async () => {
-      await start(os);
-      await open("Profile Settings");
-      await press(screen.getByRole("button", { name: "New Profile" }));
-      const field = within(screen.getByRole("dialog")).getByRole(
-        "textbox",
-      ) as HTMLInputElement;
-      await act(async () => {
-        fireEvent.change(field, { target: { value: "Half a na" } });
-      });
-      const shown = current();
-      await asks("about", false);
-      await settle();
-      expect(field.isConnected).toBe(true);
-      expect(field.value).toBe("Half a na");
-      expect(current()).toEqual(shown);
     });
   });
 }
 
 describe("window keys while What's New is open", () => {
   for (const os of ["windows", "linux"] as const) {
-    test(`Ctrl+, closes What's New and opens General on ${os}`, async () => {
-      await start(os, {}, {}, async () => NEWS_AFTER_UPDATE);
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
-      expect(await type(ctrl(COMMA))).toBe(true);
-      expect(screen.queryAllByRole("dialog").length).toBe(0);
-      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-      expect(current()).toEqual(["General"]);
-    });
-
-    test(`Ctrl+F closes What's New and focuses search on ${os}`, async () => {
-      await start(os, {}, {}, async () => NEWS_AFTER_UPDATE);
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
-      expect(await type(ctrl(F))).toBe(true);
-      expect(screen.queryAllByRole("dialog").length).toBe(0);
-      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-      expect(current()).toEqual(["History"]);
-      expectSame(document.activeElement, search());
-    });
-
-    test(`Ctrl+1 closes What's New and opens History from About on ${os}`, async () => {
-      let resolveNews!: (value: UpdateNotesShown) => void;
-      await start(
-        os,
-        {},
-        {},
-        () =>
-          new Promise<UpdateNotesShown>((resolve) => {
-            resolveNews = resolve;
-          }),
-      );
-      await open("About");
-      await act(async () => resolveNews(NEWS_AFTER_UPDATE));
-      await settle();
-      expect(screen.queryAllByRole("dialog").length).toBe(1);
-      expect(await type(ctrl(ONE))).toBe(true);
-      expect(screen.queryAllByRole("dialog").length).toBe(0);
-      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-      expect(current()).toEqual(["History"]);
-    });
+    for (const [name, key, closed] of [
+      ["Ctrl+F", F, true],
+      ["Ctrl+1", ONE, true],
+      ["Ctrl+,", COMMA, false],
+    ] as const) {
+      test(`${name} ${closed ? "closes it" : "opens the settings beside it"} on ${os}`, async () => {
+        await start("main", os, { news: async () => NEWS_AFTER_UPDATE });
+        expect(dialogs()).toBe(1);
+        expect(await type(ctrl(key))).toBe(true);
+        expect(dialogs()).toBe(closed ? 0 : 1);
+        expect(callsOf("updateNewsSeen").length).toBe(closed ? 1 : 0);
+        expect(backend.forward).toEqual([closed ? "main" : "settings"]);
+      });
+    }
   }
-
-  test("⌘? closes What's New and opens Manual on macOS", async () => {
-    await start("macos", {}, {}, async () => NEWS_AFTER_UPDATE);
-    expect(screen.queryAllByRole("dialog").length).toBe(1);
-    expect(await type(cmd({ key: "/", code: "Minus", shiftKey: true }))).toBe(
-      true,
-    );
-    expect(screen.queryAllByRole("dialog").length).toBe(0);
-    expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-    expect(current()).toEqual(["Manual"]);
-  });
 });
 
-// A field that saves as it is left (`onBlur`) saves too where a key, the menu
-// bar or any other asking for a page takes it off the page, and before
-// DanyWhere quits: a page taken away tells its fields nothing.
+// A field that saves as it is left (`onBlur`) saves too where any ask for
+// another page takes it off the page, and before DanyWhere quits: a page
+// taken away tells its fields nothing.
 describe("a field that saves as it is left", () => {
   const TYPED = "wss://typed.example";
 
@@ -945,7 +748,9 @@ describe("a field that saves as it is left", () => {
     os: TestOsType,
     app: Record<string, unknown> = {},
   ): Promise<HTMLInputElement> => {
-    await start(os, { server_kind: "danywhere", server_address: "", ...app });
+    await start("settings", os, {
+      app: { server_kind: "danywhere", server_address: "", ...app },
+    });
     await open("App Settings");
     await open("Server");
     const field = screen.getByLabelText("Address") as HTMLInputElement;
@@ -975,16 +780,19 @@ describe("a field that saves as it is left", () => {
       .filter((name) => names.includes(name));
 
   for (const os of ["windows", "linux"] as const) {
-    for (const [name, key, page] of [
-      ["Ctrl+1", ONE, "History"],
-      ["Ctrl+,", COMMA, "General"],
-      ["Ctrl+F", F, "History"],
+    // The page stays under the window that comes forward, and so does the
+    // field with its text.
+    for (const [name, key] of [
+      ["Ctrl+1", ONE],
+      ["Ctrl+,", COMMA],
+      ["Ctrl+F", F],
     ] as const) {
-      test(`saves at ${name} on ${os}`, async () => {
-        await typeAddress(os);
+      test(`keeps the cursor at ${name}, which changes no page here, on ${os}`, async () => {
+        const field = await typeAddress(os);
         await type(ctrl(key));
-        expect(current()).toEqual([page]);
-        expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
+        expectSame(document.activeElement, field);
+        expect(field.value).toBe(TYPED);
+        expect(callsOf("changeServerAddressSetting")).toEqual([]);
       });
     }
 
@@ -997,39 +805,42 @@ describe("a field that saves as it is left", () => {
       });
       await type(ctrl(Q));
       // Not before the backend has stored it.
-      expect(heard("changeServerAddressSetting", "quitApp")).toEqual([
+      expect(heard("changeServerAddressSetting", "answerQuit")).toEqual([
         "changeServerAddressSetting",
       ]);
       await act(async () => answer());
       await settle();
-      expect(heard("changeServerAddressSetting", "quitApp")).toEqual([
+      expect(heard("changeServerAddressSetting", "answerQuit")).toEqual([
         "changeServerAddressSetting",
-        "quitApp",
+        "answerQuit",
       ]);
     });
   }
 
+  // A Quit asked for in the main window asks this one as well.
+  test("saves before a Quit asked for in the other window", async () => {
+    await typeAddress("linux");
+    await emits(() => emitEvent("quitAsked", null));
+    expect(callsOf("quitApp")).toEqual([]);
+    expect(heard("changeServerAddressSetting", "answerQuit")).toEqual([
+      "changeServerAddressSetting",
+      "answerQuit",
+    ]);
+  });
+
   for (const os of ["windows", "linux", "macos"] as const) {
     test(`saves where any page is asked for on ${os}`, async () => {
       await typeAddress(os);
-      await emits(() =>
-        emitEvent("showSettingsPage", {
-          page: "about",
-          window_was_shown: true,
-        }),
-      );
+      await asks("about");
+      await settle();
       expect(current()).toEqual(["About"]);
       expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
     });
 
     test(`keeps the cursor where the page stays on ${os}`, async () => {
       const field = await typeAddress(os);
-      await emits(() =>
-        emitEvent("showSettingsPage", {
-          page: "server",
-          window_was_shown: true,
-        }),
-      );
+      await asks("server");
+      await settle();
       expectSame(document.activeElement, field);
       expect(field.value).toBe(TYPED);
       expect(callsOf("changeServerAddressSetting")).toEqual([]);
@@ -1047,7 +858,7 @@ describe("a field that saves as it is left", () => {
   });
 
   test("a row of the sidebar pressed by keyboard keeps the focus", async () => {
-    await start("linux");
+    await start("settings", "linux");
     const row = rows().find((each) => each.textContent === "About")!;
     await act(async () => row.focus());
     await press(row);
@@ -1056,7 +867,7 @@ describe("a field that saves as it is left", () => {
   });
 
   test("Ctrl+1 on History leaves the cursor in the search", async () => {
-    await start("linux");
+    await start("main", "linux");
     await act(async () => search().focus());
     await type(ctrl(ONE));
     expectSame(document.activeElement, search());
@@ -1068,9 +879,9 @@ describe("a field that saves as it is left", () => {
     expect(await type(cmd(Q))).toBe(false);
     expect(callsOf("quitApp")).toEqual([]);
     await emits(() => emitEvent("quitAsked", null));
-    expect(heard("changeServerAddressSetting", "quitApp")).toEqual([
+    expect(heard("changeServerAddressSetting", "answerQuit")).toEqual([
       "changeServerAddressSetting",
-      "quitApp",
+      "answerQuit",
     ]);
   });
 
@@ -1098,44 +909,42 @@ describe("a field that saves as it is left", () => {
         else delete (document as { hidden?: boolean }).hidden;
       }
       expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
-      expect(heard("changeServerAddressSetting", "quitApp")).toEqual([
+      expect(heard("changeServerAddressSetting", "answerQuit")).toEqual([
         "changeServerAddressSetting",
-        "quitApp",
+        "answerQuit",
       ]);
     });
   }
 
   test("the tray's Quit quits while a dialog is open", async () => {
-    await start("linux");
+    await start("main", "linux");
     await press(screen.getByRole("button", { name: "Clear…" }));
-    expect(screen.queryAllByRole("dialog").length).toBe(1);
+    expect(dialogs()).toBe(1);
     await emits(() => emitEvent("quitAsked", null));
-    expect(callsOf("quitApp")).toEqual([[]]);
+    expect(callsOf("answerQuit")).toEqual([[]]);
   });
 
   test("the menu bar's Quit quits at once where nothing is typed", async () => {
-    await start("macos", { onboarding_completed: false });
+    await start("main", "macos", { app: { onboarding_completed: false } });
     await emits(() => emitEvent("quitAsked", null));
-    expect(callsOf("quitApp")).toEqual([[]]);
+    expect(callsOf("answerQuit")).toEqual([[]]);
   });
 
   test("a Sharplight server's key is saved before the Quit", async () => {
-    await start("linux", { server_kind: "sharplight" });
+    await start("settings", "linux", { app: { server_kind: "sharplight" } });
     await open("App Settings");
     await open("Server");
     await enter(screen.getByLabelText("Access Key"), "typed-key");
     await type(ctrl(Q));
-    expect(heard("setSharplightAccessKey", "quitApp")).toEqual([
+    expect(heard("setSharplightAccessKey", "answerQuit")).toEqual([
       "setSharplightAccessKey",
-      "quitApp",
+      "answerQuit",
     ]);
   });
 
   test("a provider's address and its emptied model are saved before the Quit", async () => {
-    await start(
-      "linux",
-      {},
-      {
+    await start("settings", "linux", {
+      defaults: {
         post_process_provider_id: "custom",
         post_process_providers: [
           {
@@ -1147,7 +956,7 @@ describe("a field that saves as it is left", () => {
         ],
         post_process_models: { custom: "old-model" },
       },
-    );
+    });
     await open("Post Process");
     await press(screen.getByRole("button", { name: "All providers …" }));
     await enter(
@@ -1155,10 +964,10 @@ describe("a field that saves as it is left", () => {
       "https://new.example/v1",
     );
     await type(ctrl(Q));
-    expect(heard("setProfileEntry", "quitApp")).toEqual([
+    expect(heard("setProfileEntry", "answerQuit")).toEqual([
       "setProfileEntry",
       "setProfileEntry",
-      "quitApp",
+      "answerQuit",
     ]);
     expect(callsOf("setProfileEntry").map((call) => call[1])).toEqual([
       "post_process_providers",
@@ -1177,8 +986,8 @@ describe("a field that saves as it is left", () => {
         }),
     );
     await type(ctrl(Q));
-    expect(callsOf("quitApp")).toEqual([]);
-    await waitFor(() => expect(callsOf("quitApp")).toEqual([[]]), {
+    expect(callsOf("answerQuit")).toEqual([]);
+    await waitFor(() => expect(callsOf("answerQuit")).toEqual([[]]), {
       timeout: 4000,
     });
     // The savings under way are the module's, which every test file shares:

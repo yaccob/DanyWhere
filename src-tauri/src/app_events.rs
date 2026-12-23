@@ -27,7 +27,7 @@ use crate::local_llm::LocalModelActivity;
 use danywhere_core::dictation_flow::TranscriptionOutcome;
 use danywhere_core::events::{
     CoreEvent, DownloadEvent, EventSink, HistoryChange, ModelState, ModelStateKind,
-    SecureInputStatus, SettingsPage, SignInFailure, SignInProvider, StreamPhase, StreamWorkKind,
+    SecureInputStatus, SignInFailure, SignInProvider, StreamPhase, StreamWorkKind,
     TranscriptionJobStatus,
 };
 use danywhere_core::history_entry::HistoryEntry;
@@ -48,7 +48,8 @@ pub trait Bus {
     /// Sends `event` under its name ([`Event::NAME`]).
     fn put<E: Event + Serialize + Clone>(&self, event: E);
     /// The label of the one window that says what every window hears of
-    /// and the person is to read once (`danywhere_core::app_windows::telling`).
+    /// and the person is to read once (`WindowInFront::telling`
+    /// of `danywhere_core::app_windows`). Waits for no window.
     fn telling(&self) -> String;
 }
 
@@ -62,7 +63,7 @@ impl Bus for AppHandle {
     }
 
     fn telling(&self) -> String {
-        crate::app_ports::main_window::telling(self)
+        crate::app_ports::windows::telling(self)
     }
 }
 
@@ -134,7 +135,12 @@ pub fn deliver(event: CoreEvent, bus: &impl Bus) {
             bus.put(TranscriptionJob { entry_id, status })
         }
         CoreEvent::NoticesChanged { notices, raised } => {
-            bus.put(NoticesChanged { notices, raised })
+            let tell_in = bus.telling();
+            bus.put(NoticesChanged {
+                notices,
+                raised,
+                tell_in,
+            })
         }
         CoreEvent::SecureInput(status) => bus.put(SecureInputChanged(status)),
         CoreEvent::SignInFinished(finished) => bus.put(PostProcessSignInFinished {
@@ -142,13 +148,6 @@ pub fn deliver(event: CoreEvent, bus: &impl Bus) {
             ok: finished.ok,
             error: finished.error,
             free_tier: finished.free_tier,
-        }),
-        CoreEvent::ShowSettingsPage {
-            page,
-            window_was_shown,
-        } => bus.put(ShowSettingsPage {
-            page,
-            window_was_shown,
         }),
         CoreEvent::CollectedContextChanged(tallies) => bus.put(CollectedContextChanged {
             text: tallies.text,
@@ -275,10 +274,9 @@ pub struct UserThemeChanged(pub Option<String>);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct CheckForUpdates;
 
-/// The tray's menu or macOS's menu bar was asked to quit
-/// (`danywhere_core::quit`): the main window, shown or not, saves what is
-/// typed in the field with the cursor and calls `quit_app`
-/// (`src/lib/fieldSaves.ts`).
+/// DanyWhere was asked to quit (`danywhere_core::quit`): each window, shown
+/// or not, saves what is typed in the field with the cursor and then says so
+/// with `answer_quit` (`src/lib/fieldSaves.ts`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct QuitAsked;
 
@@ -382,28 +380,17 @@ pub struct NoticesChanged {
     pub notices: Vec<Notice>,
     /// `None` when a notice was cleared (DanyWhere: or updated in place).
     pub raised: Option<Notice>,
+    /// DanyWhere: the label of the one window that shows `raised` as it
+    /// comes; every window keeps the list.
+    pub tell_in: String,
 }
 
-/// DanyWhere: the main window is to show `page`, as a click on the tray's
-/// "Open History", "Settings…" or its line about the DanyWhere server asks
-/// for; the window listens and goes there
-/// (`src/stores/navigationRequestStore.ts`). `window_was_shown` says whether
-/// it was on the screen before the click, not hidden or minimized: what it
-/// shows then ("What's New" after an update) the person could have seen.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct ShowSettingsPage {
-    pub page: SettingsPage,
-    pub window_was_shown: bool,
-}
-
-/// DanyWhere: the tray's "Look at It …" of a piece asks the window to show
-/// the page "Pieces" with that piece open
-/// (`src/stores/collectedPieceRequest.ts`). Its id only, never a text, and
-/// `window_was_shown` as [`ShowSettingsPage`] says it.
+/// DanyWhere: a place waits for the window labelled `window`, which takes
+/// it with `take_asked_place` and shows it (`danywhere_core::places`,
+/// `src/stores/navigationRequestStore.ts`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct ShowCollectedPiece {
-    pub id: String,
-    pub window_was_shown: bool,
+pub struct PlaceAsked {
+    pub window: String,
 }
 
 /// DanyWhere: where a dictation with the selected model is transcribed now
@@ -871,32 +858,6 @@ mod tests {
     }
 
     #[test]
-    fn the_window_is_asked_for_each_page_opened_from_outside_it() {
-        for (page, name) in [
-            (SettingsPage::History, "history"),
-            (SettingsPage::Settings, "settings"),
-            (SettingsPage::Server, "server"),
-            (SettingsPage::HistorySearch, "history_search"),
-            (SettingsPage::Manual, "manual"),
-            (SettingsPage::About, "about"),
-            (SettingsPage::ReportProblem, "report_problem"),
-        ] {
-            for window_was_shown in [true, false] {
-                assert_eq!(
-                    wire(CoreEvent::ShowSettingsPage {
-                        page,
-                        window_was_shown,
-                    }),
-                    (
-                        "show-settings-page",
-                        json!({ "page": name, "window_was_shown": window_was_shown })
-                    )
-                );
-            }
-        }
-    }
-
-    #[test]
     fn the_collected_context_says_both_tallies_only() {
         use danywhere_core::context_collection::listing::{CollectionTallies, ContextTally};
         assert_eq!(
@@ -993,7 +954,7 @@ mod tests {
         let expected = serde_json::to_value(&notice).unwrap();
         assert_eq!(
             payload,
-            json!({ "notices": [expected.clone()], "raised": expected })
+            json!({ "notices": [expected.clone()], "raised": expected, "tell_in": IN_FRONT })
         );
         assert_eq!(
             wire(CoreEvent::NoticesChanged {
@@ -1001,7 +962,7 @@ mod tests {
                 raised: None,
             })
             .1,
-            json!({ "notices": [], "raised": null })
+            json!({ "notices": [], "raised": null, "tell_in": IN_FRONT })
         );
     }
 

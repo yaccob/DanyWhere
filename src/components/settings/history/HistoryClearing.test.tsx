@@ -17,7 +17,7 @@ import { HistorySettings } from "./HistorySettings";
 import { keepRecordingTooltip } from "./keepRecording";
 import { StorageSettings } from "../application/StorageSettings";
 import { useHistoryClearStore } from "@/stores/historyClearStore";
-import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import { askedOfTheOther, asWindow } from "@/test/windows";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
@@ -473,14 +473,13 @@ describe("the star and the page Storage", () => {
   });
 
   test("Storage links to History for how long entries stay", async () => {
+    asWindow("settings");
     await renderPage(<StorageSettings />);
     expect(visibleText()).toContain(
       "How long entries stay is set on the page History.",
     );
     await press(screen.getByRole("button", { name: "Open History" }));
-    expect(useNavigationRequest.getState().requested).toEqual({
-      kind: "history",
-    });
+    expect(askedOfTheOther()).toEqual(["history"]);
   });
 });
 

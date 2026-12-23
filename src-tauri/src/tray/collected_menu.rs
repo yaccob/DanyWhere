@@ -15,6 +15,7 @@ use std::sync::Arc;
 use danywhere_core::context_collection::{listing, ContextCollection, Role};
 use danywhere_core::context_keys::tray::{TrayCount, TrayRole};
 use danywhere_core::context_keys::ContextKey;
+use danywhere_core::places::Place;
 use danywhere_core::tray_i18n::TrayStrings;
 use log::warn;
 use tauri::menu::{IsMenuItem, MenuItem, Submenu};
@@ -173,14 +174,7 @@ pub fn clicked(app: &AppHandle, id: &str) -> bool {
     };
     match click {
         Click::Show(piece) => {
-            let window_was_shown = crate::app_ports::main_window::show_main_window(app);
-            let shown = crate::app_events::ShowCollectedPiece {
-                id: piece.unwrap_or_default(),
-                window_was_shown,
-            };
-            if let Err(error) = tauri_specta::Event::emit(&shown, app) {
-                warn!("Collected context: the page wasn't asked for: {error}");
-            }
+            crate::app_ports::windows::open_place(app, Place::Piece(piece.unwrap_or_default()));
         }
         Click::Key(key) => super::press_collected(app, key),
         Click::MoveToOther(id) => change(app, move |collection, side| {

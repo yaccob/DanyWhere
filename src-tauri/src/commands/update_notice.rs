@@ -141,7 +141,7 @@ pub fn update_news_seen(app: AppHandle, opened: String) -> Result<(), String> {
     Ok(())
 }
 
-/// DanyWhere: a key, a click or a scroll came in the settings window
+/// DanyWhere: a key, a click or a scroll came in one of the app's windows
 /// (told at most every `replaced::WINDOW_USE_TOLD_EVERY`): a restart into
 /// a package replaced on disk waits while somebody works in it.
 #[tauri::command]
