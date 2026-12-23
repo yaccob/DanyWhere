@@ -56,6 +56,7 @@ export const WhatsNewGate: React.FC = () => {
   if (!news || !installed) return null;
 
   const dismiss = () => {
+    if (dismissedRef.current === installed) return;
     dismissedRef.current = installed;
     setNews(null);
     void commands
@@ -69,6 +70,7 @@ export const WhatsNewGate: React.FC = () => {
   return (
     <Dialog
       open
+      closeOnNavigation
       title={
         news.folded
           ? t("whatsNew.titleMany", { version: newest })
