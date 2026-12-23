@@ -1686,6 +1686,15 @@ async getWordListCheckAsks(scope: Scope) : Promise<CheckAsks> {
     return await TAURI_INVOKE("get_word_list_check_asks", { scope });
 },
 /**
+ * DanyWhere: whether the speech model of a dictation in `scope` takes the
+ * word lists while it recognizes, on whichever computer it runs now, so
+ * the step "Check names" of the page Workflow asks nobody there; `model`:
+ * the one the exit's recognizing step names instead of the scope's.
+ */
+async getModelTakesWordLists(scope: Scope, model: string | null) : Promise<boolean> {
+    return await TAURI_INVOKE("get_model_takes_word_lists", { scope, model });
+},
+/**
  * DanyWhere: whether the recognition of a dictation in `scope` gets the
  * word lists now (`danywhere_core::word_list_recognition`), for the page
  * Word Lists' hint; `None` where nothing transcribes a dictation now.
@@ -6266,7 +6275,7 @@ own?: string[];
 off?: string[] }
 export type PaginatedHistory = { entries: HistoryEntry[]; has_more: boolean }
 /**
- * One of the 44 values a step may hold its own of, with the actions whose
+ * One of the 43 values a step may hold its own of, with the actions whose
  * steps may (`step_values::Parameter`).
  */
 export type ParameterView = { name: string; actions: string[] }
@@ -7704,6 +7713,14 @@ setting: string }
  */
 export type SettingsPage = 
 /**
+ * History.
+ */
+"history" | 
+/**
+ * The settings, at their first page.
+ */
+"settings" | 
+/**
  * Application settings › Server (`speech_server`).
  */
 "server"
@@ -7834,9 +7851,10 @@ export type ShowCollectedPiece = { id: string }
  */
 export type ShowOverlay = string
 /**
- * DanyWhere: the settings window is to show `page`, as a click on the
- * tray's line about the DanyWhere server asks for; the window listens and
- * goes there (`src/stores/navigationRequestStore.ts`).
+ * DanyWhere: the main window is to show `page`, as a click on the tray's
+ * "Open History", "Settings…" or its line about the DanyWhere server asks
+ * for; the window listens and goes there
+ * (`src/stores/navigationRequestStore.ts`).
  */
 export type ShowSettingsPage = { page: SettingsPage }
 /**
@@ -8804,7 +8822,7 @@ export type WordListRecognizer = "this_computer" | "sharplight_server" | "danywh
 export type WordReplacement = { original: string; replacement: string }
 /**
  * The workflow's defaults of its own (W11): whether earlier dictations go
- * along, and what becomes of the pieces; the other 44 are the layer's
+ * along, and what becomes of the pieces; the other 43 are the layer's
  * values (`step_values::PARAMETERS`).
  */
 export type WorkflowDefaultsView = { earlier_dictations: boolean; pieces: PiecesView }

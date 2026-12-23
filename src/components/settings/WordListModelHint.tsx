@@ -4,18 +4,19 @@ import {
   commands,
   type CheckAsks,
   type WordListRecognition,
+  type WorkflowEditing,
 } from "../../bindings";
+import { STEP as CHECK_NAMES } from "../../lib/checkNames";
+import { providerName } from "../../lib/displayNames";
 import { type Scope } from "../../lib/profileScope";
 import { useAskedScope } from "../../hooks/useAskedScope";
 import { useModelStore } from "../../stores/modelStore";
 import { usePostProcessSetupStore } from "../../stores/postProcessSetupStore";
 import { useSettings } from "../../hooks/useSettings";
 import { getTranslatedModelName } from "../../lib/utils/modelTranslation";
-import { providerName } from "../../lib/displayNames";
 import { scopePage } from "../../lib/navigation";
 import { postProcessingOn } from "../../lib/endKeys";
 import { Button } from "../ui/Button";
-import { ToggleSwitch } from "../ui/ToggleSwitch";
 import { pickModel, useChosenModel, usePlace } from "./models/modelEntries";
 import {
   useOpenLocation,
@@ -227,22 +228,51 @@ interface WordListLlmCheckProps {
   grouped?: boolean;
 }
 
-/** DanyWhere: the switch `word_list_llm_check`, shown while the scope's
- * speech model takes no vocabulary: a word that resembles a word list
- * entry in a dictation without post-processing goes to the LLM, which
- * confirms or rejects the entry. Its note says whom the backend's rule
- * asks (`useCheckAsks`): the scope's provider, or the language model of the
- * server that post-processes or transcribes the dictation; or why nobody:
- * post-processing "never", Apple Intelligence, a server too old for the
- * check beside a provider the person keeps out, nothing set up. */
+/** DanyWhere: how many ends of `editing`'s workflow check the names
+ * (the step `check_names`), each end counted once however many ways
+ * reach it. */
+export const endsCheckingNames = (editing: WorkflowEditing | null): number => {
+  if (!editing) return 0;
+  const ends = new Set<string>();
+  for (const exit of editing.exits) {
+    const steps = Array.isArray(exit.steps)
+      ? (exit.steps as unknown as { do: string }[])
+      : [];
+    if (steps.some((step) => step.do === CHECK_NAMES))
+      ends.add(exit.end ?? exit.id);
+  }
+  return ends.size;
+};
+
+/** DanyWhere: the check of the word lists' names, shown while the scope's
+ * speech model takes no vocabulary. It is a step of the workflow
+ * ("Check names") in an end without post-processing, so this line counts
+ * the ends that have it in the scope's workflow and leads to the page
+ * Workflow, where it is added and taken away; its note says whom the
+ * backend's rule asks (`useCheckAsks`) or why nobody. */
 export const WordListLlmCheck: React.FC<WordListLlmCheckProps> = React.memo(
-  ({ descriptionMode = "inline", grouped = false }) => {
+  ({ grouped = false }) => {
     const { t } = useTranslation();
-    const { getSetting, updateSetting, isUpdating, settings } = useSettings();
+    const { settings } = useSettings();
     const { checkShown, asks } = useWordListModel();
+    const { scope: asked } = useAskedScope();
+    const scope = useSettingsScope();
+    const openLocation = useOpenLocation();
+    const key = JSON.stringify(asked);
+    const [editing, setEditing] = useState<WorkflowEditing | null>(null);
+    useEffect(() => {
+      let current = true;
+      void commands
+        .getWorkflowEditing(JSON.parse(key) as Scope)
+        .then((answer) => {
+          if (current) setEditing(answer);
+        });
+      return () => {
+        current = false;
+      };
+    }, [key, settings]);
     if (!checkShown) return null;
-    const enabled = getSetting("word_list_llm_check") ?? false;
-    const ready = asks?.kind === "provider" || asks?.kind === "server";
+    const count = endsCheckingNames(editing);
     const provider = (id: string) => {
       const known = settings?.post_process_providers?.find((p) => p.id === id);
       return providerName(known ?? { id, label: id }, t);
@@ -297,17 +327,30 @@ export const WordListLlmCheck: React.FC<WordListLlmCheckProps> = React.memo(
     })();
 
     return (
-      <ToggleSwitch
-        checked={enabled}
-        onChange={(next) => updateSetting("word_list_llm_check", next)}
-        isUpdating={isUpdating("word_list_llm_check")}
-        // A switch that is on can always be turned off.
-        disabled={!ready && !enabled}
-        label={t("settings.advanced.wordLists.llmCheckTitle")}
-        description={description}
-        descriptionMode={descriptionMode}
-        grouped={grouped}
-      />
+      <div
+        className={grouped ? "px-4 py-3 space-y-1" : "space-y-1"}
+        data-testid="word-list-check-line"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">
+            {t("settings.advanced.wordLists.checkNamesIn", { count })}
+          </span>
+          {openLocation !== null && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                openLocation(
+                  scopePage(scope ?? { kind: "defaults" }, "workflow"),
+                )
+              }
+            >
+              {t("settings.advanced.wordLists.changeInWorkflow")}
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-ink-3">{description}</p>
+      </div>
     );
   },
 );
