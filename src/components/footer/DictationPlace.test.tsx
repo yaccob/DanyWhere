@@ -17,7 +17,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { useModelStore } from "@/stores/modelStore";
-import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import { askedOfTheOther } from "@/test/windows";
 import { SERVER_PAGE } from "@/lib/navigation";
 
 const MODEL = "Parakeet V3";
@@ -224,9 +224,7 @@ describe("the footer's dictation place line", () => {
     );
     expect(button !== null).toBe(true);
     if (button) await press(button);
-    expect(useNavigationRequest.getState().requested === SERVER_PAGE).toBe(
-      true,
-    );
+    expect(askedOfTheOther()).toEqual(["application/server"]);
   });
 });
 

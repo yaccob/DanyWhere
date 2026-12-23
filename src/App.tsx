@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useState,
-  useRef,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { platform } from "@tauri-apps/plugin-os";
 import { checkMicrophonePermission } from "tauri-plugin-macos-permissions-api";
@@ -31,27 +24,19 @@ import {
 } from "./components/onboarding/onboardingStore";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { FileDropOverlay } from "./components/FileDropOverlay";
-import { Sidebar } from "./components/Sidebar";
-// DanyWhere: the settings in three areas, the page the navigation shows.
-import { SettingsPage } from "./components/SettingsPage";
+// DanyWhere: History, this window's page; the settings have a window of
+// their own (`SettingsWindow.tsx`).
+import { HistorySettings } from "./components/settings";
 import {
-  AFTER_SETUP_LOCATION,
-  START_LOCATION,
-  edgeToEdge,
-  fillsWindow,
-  locationKey,
-  navContext,
-  placeStillThere,
-  resolveLocation,
-  sameLocation,
-  startLocation,
-  type NavLocation,
+  FIRST_SETTINGS_PAGE,
+  HISTORY_LOCATION,
+  type HistoryLocation,
 } from "@/lib/navigation";
-import { leaveField } from "@/lib/fieldSaves";
-import { keepPageOfThisWindow, pageOfThisWindow } from "@/lib/shownPage";
 import { WhatsNewGate } from "./components/whats-new";
 import { UpdateBarSlot } from "./components/update-checker/UpdateBar";
 import { useSettings } from "./hooks/useSettings";
+import { useDebugShortcut } from "./hooks/useDebugShortcut";
+import { useLanguageDirection } from "./hooks/useLanguageDirection";
 import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
 import { useWindowKeys } from "./hooks/useWindowKeys";
 import { useWindowUseNote } from "./hooks/useWindowUseNote";
@@ -60,14 +45,15 @@ import { OpenManualProvider } from "./hooks/useOpenManual";
 import { useSettingsStore } from "./stores/settingsStore";
 import {
   openLocation,
+  placeOf,
   useNavigationRequest,
 } from "./stores/navigationRequestStore";
+import { useSetupScreens } from "./stores/setupScreensStore";
 import { commands, type ServerOffer } from "@/bindings";
 import { permissionsSatisfied } from "@/components/onboarding/permissionGate";
 import { deleteRetiredModel } from "@/lib/models/retired";
 import { NoticePanel } from "@/components/notices/NoticePanel";
 import { WorkflowGuard } from "./components/shared/WorkflowGuard";
-import { getLanguageDirection, initializeRTL } from "@/lib/utils/rtl";
 
 // flow is first-run onboarding; the rest are single screens for returning users.
 type OnboardingStep =
@@ -82,8 +68,17 @@ type OnboardingStep =
   | "serverOffer"
   | "done";
 
+/** Files dropped on the window show in History, unless a dialog is open. */
+const showDropped = () => void openLocation(HISTORY_LOCATION);
+
+/** The manual is a page of the settings window. */
+const showManual = (page?: string) =>
+  void openLocation({ kind: "manual", page });
+
+/** The main window: History, the first setup and the screens that come
+ * once. */
 function App() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   // DanyWhere: a selection here is DanyWhere's own for "Add to Text" on
   // Linux's Wayland, which names no selection's owner.
   useOwnSelectionNote();
@@ -105,75 +100,39 @@ function App() {
   // DanyWhere: the one-time offer to dictate on DanyWhere's server, where
   // it is due at this start (`get_server_offer`); after the other screens.
   const [serverOffer, setServerOffer] = useState<ServerOffer | null>(null);
-  // DanyWhere: where the navigation is (lib/navigation.ts); nowhere yet
-  // until the app's start is known to show the window's pages, or a page was
-  // asked for.
-  const [asked, setLocation] = useState<NavLocation | null>(null);
-  const location = asked ?? START_LOCATION;
-  const { settings, updateSetting } = useSettings();
-  // A page or profile that went away (a profile switch hid Post Process,
-  // debug mode ended, the profile was deleted) gives way to its area's first
-  // page or the overview; the state follows, so it doesn't come back later.
-  const shown = settings
-    ? resolveLocation(location, navContext(settings))
-    : location;
-  const moved = !sameLocation(shown, location);
-  useEffect(() => {
-    if (moved) setLocation(shown);
-  }, [moved, shown]);
-  const shownKey = locationKey(shown);
-  // DanyWhere: the page shown is kept for this window, should its page be
-  // loaded anew, and, where the person wants the start of the app to show
-  // it, for the next start (`start_page`).
-  const showsPages = onboardingStep === "done" && asked !== null;
-  // DanyWhere: the one way to another page. A field that saves as it is left
-  // is left first (`lib/fieldSaves.ts`): nothing tells it once its page is
-  // gone, and a page that turns to another profile keeps its fields
-  // (`hooks/useDraft.ts`). The same page again leaves the cursor where it
-  // is.
-  const goTo = useCallback(
-    (to: NavLocation) => {
-      const next = settings ? resolveLocation(to, navContext(settings)) : to;
-      if (showsPages && locationKey(next) !== shownKey) leaveField();
-      setLocation(to);
-    },
-    [settings, showsPages, shownKey],
-  );
-  const showHistory = useCallback(() => goTo({ kind: "history" }), [goTo]);
-  // DanyWhere: files may be dropped while a dialog is open, which stays.
-  const showDropped = useCallback(
-    () => void openLocation({ kind: "history" }),
-    [],
-  );
-  // DanyWhere: the Secure Input bar's "How to fix" shows its chapter on the
-  // manual's page, as the "?" of a settings page does.
-  const showManual = useCallback(
-    (page?: string) => goTo({ kind: "manual", page }),
-    [goTo],
-  );
-  const keepsLastPage = settings?.start_page === "last_shown";
-  useEffect(() => {
-    if (showsPages) keepPageOfThisWindow(shownKey);
-  }, [showsPages, shownKey]);
-  useEffect(() => {
-    if (!showsPages || !keepsLastPage) return;
-    commands
-      .noteShownPage(shownKey)
-      .catch((e) => console.warn("Failed to keep the page shown:", e));
-  }, [showsPages, keepsLastPage, shownKey]);
+  // DanyWhere: the last ask for History, anew at each asking: with
+  // `search` its search field takes the cursor.
+  const [location, setLocation] = useState<HistoryLocation>(HISTORY_LOCATION);
+  const { settings } = useSettings();
+  useDebugShortcut();
   // DanyWhere: Ctrl+, Ctrl+1, Ctrl+F and Ctrl+Q (`lib/windowKeys.ts`).
   useWindowKeys(onboardingStep === "done" && onboardingPreview === null);
-  // DanyWhere: a place asked for from outside the settings page, e.g. a
-  // notice's "Set up" (stores/navigationRequestStore.ts).
+  // DanyWhere: History asked for from outside its page, with the cursor in
+  // its search field or without (stores/navigationRequestStore.ts).
   const requested = useNavigationRequest((s) => s.requested);
   useEffect(() => {
-    if (!requested) return;
-    // A place asked for again is asked for anew: the search field takes the
-    // cursor once more.
+    if (requested?.kind !== "history") return;
     useNavigationRequest.getState().done();
-    goTo({ ...requested });
-  }, [requested, goTo]);
-  const direction = getLanguageDirection(i18n.language);
+    setLocation({ ...requested });
+  }, [requested]);
+  // DanyWhere: while the first setup or a screen that comes once shows,
+  // whatever is asked for brings this window forward only (the backend is
+  // told), and a page of the settings asked for in it waits until then.
+  const setupShows =
+    onboardingStep === null
+      ? null
+      : onboardingStep !== "done" || onboardingPreview !== null;
+  useEffect(() => {
+    if (setupShows === null) return;
+    useSetupScreens.setState({ show: setupShows });
+    void commands.noteSetupScreens(setupShows).then(() => {
+      const { waiting } = useSetupScreens.getState();
+      if (setupShows || waiting === null) return;
+      useSetupScreens.setState({ waiting: null });
+      void commands.showPlace(waiting);
+    });
+  }, [setupShows]);
+  const direction = useLanguageDirection();
   const refreshAudioDevices = useSettingsStore(
     (state) => state.refreshAudioDevices,
   );
@@ -181,20 +140,9 @@ function App() {
     (state) => state.refreshOutputDevices,
   );
   const hasCompletedPostOnboardingInit = useRef(false);
-  const settingsScrollRef = useRef<HTMLDivElement>(null);
-  // Reset the scroll position whenever the active section changes.
-  useLayoutEffect(() => {
-    settingsScrollRef.current?.scrollTo({ top: 0 });
-  }, [shownKey]);
-
   useEffect(() => {
     checkOnboardingStatus();
   }, []);
-
-  // Initialize RTL direction when language changes
-  useEffect(() => {
-    initializeRTL(i18n.language);
-  }, [i18n.language]);
 
   // Initialize Enigo, shortcuts, and refresh audio devices when main app loads
   useEffect(() => {
@@ -210,31 +158,6 @@ function App() {
       refreshOutputDevices();
     }
   }, [onboardingStep, refreshAudioDevices, refreshOutputDevices]);
-
-  // Handle keyboard shortcuts for debug mode toggle
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // Check for Ctrl+Shift+D (Windows/Linux) or Cmd+Shift+D (macOS)
-      const isDebugShortcut =
-        event.shiftKey &&
-        event.key.toLowerCase() === "d" &&
-        (event.ctrlKey || event.metaKey);
-
-      if (isDebugShortcut) {
-        event.preventDefault();
-        const currentDebugMode = settings?.debug_mode ?? false;
-        updateSetting("debug_mode", !currentDebugMode);
-      }
-    };
-
-    // Add event listener when component mounts
-    document.addEventListener("keydown", handleKeyDown);
-
-    // Cleanup event listener when component unmounts
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [settings?.debug_mode, updateSetting]);
 
   const revealMainWindowForPermissions = async () => {
     try {
@@ -287,14 +210,6 @@ function App() {
       const currentPlatform = platform();
 
       if (hasCompletedOnboarding) {
-        // DanyWhere: the page this window showed before it was loaded anew,
-        // else what the start of the app shows; a page asked for meanwhile
-        // (the tray's line that opens it) goes before both.
-        const before = pageOfThisWindow();
-        const first = before
-          ? placeStillThere(before, settingsResult.data)
-          : startLocation(settingsResult.data);
-        setLocation((current) => current ?? first);
         // Returning user - check if they need to grant permissions first
         const retiredModelId = await getMigrationModelId(
           settingsResult.data.selected_model ?? "",
@@ -386,6 +301,19 @@ function App() {
     setOnboardingStep("migration");
   };
 
+  // DanyWhere: the screens the page Debug asks for, which is in the settings
+  // window.
+  const askedScreen = useSetupScreens((s) => s.asked);
+  useEffect(() => {
+    // Not before the window knows what it shows by itself.
+    if (askedScreen === null || onboardingStep === null) return;
+    useSetupScreens.setState({ asked: null });
+    if (askedScreen.kind === "setup_preview")
+      setOnboardingPreview(askedScreen.value as OnboardingPreviewStep);
+    else if (askedScreen.kind === "run_setup") runOnboarding();
+    else void runModelMigration();
+  });
+
   const handleModelSelected = async () => {
     // Reached when the user picks a different model instead of updating.
     for (const model of await commands.getRetiredModels()) {
@@ -425,9 +353,10 @@ function App() {
     content = (
       <OnboardingFlow
         onComplete={() => {
-          // A page asked for on the way, or the one the setup was started
-          // from (Debug), stays.
-          setLocation((current) => current ?? AFTER_SETUP_LOCATION);
+          // The settings open beside a History that holds nothing yet but
+          // what was tried, at the page asked for on the way, if any.
+          const { waiting, wait } = useSetupScreens.getState();
+          if (waiting === null) wait(placeOf(FIRST_SETTINGS_PAGE, null));
           setOnboardingStep("done");
         }}
       />
@@ -475,47 +404,28 @@ function App() {
         <ErrorBoundary context="What's New">
           <WhatsNewGate />
         </ErrorBoundary>
-        {/* Main content area that takes remaining space */}
-        <div className="flex-1 flex overflow-hidden">
-          <Sidebar location={shown} onNavigate={goTo} />
-          {/* Scrollable content area */}
-          <div className="flex-1 flex flex-col overflow-hidden">
-            {/* DanyWhere: a new version, announced once; above the page so
-                that it neither scrolls away nor squeezes a page that fills
-                the window. */}
-            <ErrorBoundary context="Update">
-              <UpdateBarSlot />
-            </ErrorBoundary>
-            {/* `relative`: a text for screen readers only (`sr-only`) is
-                placed, and one below the fold would else lengthen the
-                window, which then scrolls as a whole. */}
-            <div
-              ref={settingsScrollRef}
-              data-scrolls-page=""
-              className="relative flex-1 overflow-y-auto"
-            >
-              {/* Models and History fill the window: the table and the list
-                  scroll, not the page. The manual fills it edge to edge:
-                  its frame scrolls. */}
-              <div
-                className={`flex flex-col items-center ${edgeToEdge(shown) ? "" : "p-4 gap-4"} ${fillsWindow(shown) ? "h-full" : ""}`}
-              >
-                <OpenManualProvider value={showManual}>
-                  <SecureInputWarning />
-                </OpenManualProvider>
-                <SettingsPage
-                  location={shown}
-                  onNavigate={goTo}
-                  onPreviewOnboarding={setOnboardingPreview}
-                  onRunOnboarding={runOnboarding}
-                  onRunModelMigration={runModelMigration}
-                />
-              </div>
-            </div>
+        {/* DanyWhere: a new version, announced once; above the page so that
+            it doesn't squeeze it. */}
+        <ErrorBoundary context="Update">
+          <UpdateBarSlot />
+        </ErrorBoundary>
+        {/* `relative`: a text for screen readers only (`sr-only`) is placed,
+            and one below the fold would else lengthen the window, which then
+            scrolls as a whole. History fills the window: its list scrolls,
+            not the page. */}
+        <div
+          data-scrolls-page=""
+          className="relative flex-1 min-h-0 overflow-y-auto"
+        >
+          <div className="flex h-full flex-col items-center gap-4 p-4">
+            <OpenManualProvider value={showManual}>
+              <SecureInputWarning />
+              <HistorySettings asked={location} />
+            </OpenManualProvider>
           </div>
         </div>
         {/* Fixed footer at bottom */}
-        <Footer onShowHistory={showHistory} />
+        <Footer onShowHistory={showDropped} />
         <FileDropOverlay onDropped={showDropped} />
       </div>
     );

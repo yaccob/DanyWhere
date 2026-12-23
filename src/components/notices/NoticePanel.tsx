@@ -7,7 +7,7 @@ import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
 import { noticeDisplay, noticeTitle, separateDetail } from "@/lib/notices";
 import { noticeActionLabel, runNoticeAction } from "@/lib/noticeActions";
 import { RestartNowButton } from "./RestartNowButton";
-import { type LocalNotice, useNoticeStore } from "@/stores/noticeStore";
+import { type LocalNotice, listed, useNoticeStore } from "@/stores/noticeStore";
 
 // Longer than a usual toast: a notice can carry a raw error worth reading.
 const TOAST_MS = 8000;
@@ -150,6 +150,7 @@ export const NoticePanel: React.FC = () => {
   const [reportFor, setReportFor] = useState<NoticeAsked | null>(null);
 
   const isShown = (id: string) => panelOpen || toasts.includes(id);
+  const inList = listed(notices);
   const rows: (NoticeRowProps & { id: string })[] = [
     ...local
       .filter((notice) => isShown(notice.id))
@@ -170,7 +171,11 @@ export const NoticePanel: React.FC = () => {
         onDismiss: () => clearLocal(id),
       })),
     ...notices
-      .filter((notice) => isShown(notice.source))
+      .filter(
+        (notice) =>
+          toasts.includes(notice.source) ||
+          (panelOpen && inList.includes(notice)),
+      )
       .map((notice) => {
         const { explanation, action } = noticeDisplay(notice.code);
         // DanyWhere: the next step for the notice's detail (a failed

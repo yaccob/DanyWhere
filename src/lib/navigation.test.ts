@@ -1,16 +1,17 @@
 // Standalone assert check (no JS unit-test runner in this repo). Run with:
 //   bun src/lib/navigation.test.ts
 //
-// DanyWhere: the sidebar as a tree of three areas (qa 2026-11-19_1711 P3, P6,
-// P11): which pages each area has, what a click shows, what the window shows
-// once a page or a profile is gone, and the rows of the tree.
+// DanyWhere: the places of the two windows: which one shows what; and the
+// settings window's sidebar as a tree of three areas (qa 2026-11-19_1711 P3,
+// P6, P11): which pages each area has, what a click shows, what the window
+// shows once a page or a profile is gone, and the rows of the tree.
 import assert from "node:assert/strict";
 import {
-  AFTER_SETUP_LOCATION,
   APPLICATION_PAGES,
   DEFAULTS_PAGES,
   PROFILE_PAGES,
-  START_LOCATION,
+  FIRST_SETTINGS_PAGE,
+  HISTORY_LOCATION,
   applicationPages,
   areaLabelKey,
   defaultsPages,
@@ -30,9 +31,10 @@ import {
   selectArea,
   selectProfile,
   startLocation,
+  windowOf,
   type NavContext,
   type NavItem,
-  type NavLocation,
+  type SettingsLocation,
 } from "./navigation";
 
 // Every check runs, so a run reports how many fail, not just the first.
@@ -165,7 +167,7 @@ check("debug mode adds Debug to the application settings", () =>
   ]),
 );
 check("Server stays without debug mode and has a key of its own", () => {
-  const server: NavLocation = { kind: "application", page: "server" };
+  const server: SettingsLocation = { kind: "application", page: "server" };
   assert.deepEqual(resolveLocation(server, ctx), server);
   assert.equal(locationKey(server), "application/server");
 });
@@ -204,14 +206,12 @@ check("the areas have their labels", () => {
   assert.equal(areaLabelKey("defaults"), "sidebar.areas.defaults");
   assert.equal(areaLabelKey("profiles"), "sidebar.areas.profiles");
   assert.equal(areaLabelKey("application"), "sidebar.areas.application");
-  assert.equal(areaLabelKey("settings"), "sidebar.areas.settings");
-  assert.equal(areaLabelKey("history"), "sidebar.history");
   assert.equal(areaLabelKey("manual"), "sidebar.manual");
   assert.equal(areaLabelKey("about"), "sidebar.about");
 });
 
 // --- Keys -----------------------------------------------------------------
-const everyLocation: NavLocation[] = [
+const everySetting: SettingsLocation[] = [
   ...DEFAULTS_PAGES.map((page) => ({ kind: "defaults" as const, page })),
   { kind: "profiles" },
   ...PROFILE_PAGES.map((page) => ({
@@ -225,10 +225,17 @@ const everyLocation: NavLocation[] = [
     page,
   })),
   ...APPLICATION_PAGES.map((page) => ({ kind: "application" as const, page })),
-  { kind: "history" },
   { kind: "manual" },
   { kind: "about" },
 ];
+const everyLocation = [HISTORY_LOCATION, ...everySetting];
+check("History is the main window's, every other place the settings'", () => {
+  assert.equal(windowOf(HISTORY_LOCATION), "main");
+  assert.equal(windowOf({ kind: "history", search: true }), "main");
+  for (const location of everySetting) {
+    assert.equal(windowOf(location), "settings", locationKey(location));
+  }
+});
 check("every place has a key of its own", () => {
   const keys = everyLocation.map(locationKey);
   assert.equal(new Set(keys).size, keys.length, keys.join(" "));
@@ -257,14 +264,13 @@ check("the same place is the same", () =>
 );
 
 // --- What a click shows ---------------------------------------------------
-check("the window opens on History", () =>
-  assert.deepEqual(START_LOCATION, { kind: "history" }),
-);
-check("the first setup still ends on the defaults' General", () =>
-  assert.deepEqual(AFTER_SETUP_LOCATION, { kind: "defaults", page: "general" }),
-);
-check("a click on Settings shows the first page of the settings", () =>
-  assert.deepEqual(selectArea("settings"), selectArea("defaults")),
+check(
+  "the settings begin with the defaults' General, after the setup too",
+  () =>
+    assert.deepEqual(FIRST_SETTINGS_PAGE, {
+      kind: "defaults",
+      page: "general",
+    }),
 );
 check("a click on Defaults shows its first page", () =>
   assert.deepEqual(selectArea("defaults"), {
@@ -281,10 +287,9 @@ check("a click on Application settings shows its first page", () =>
     page: "general",
   }),
 );
-check("a click on History or About shows it", () => {
-  assert.deepEqual(selectArea("history"), { kind: "history" });
-  assert.deepEqual(selectArea("about"), { kind: "about" });
-});
+check("a click on About shows it", () =>
+  assert.deepEqual(selectArea("about"), { kind: "about" }),
+);
 check("a click on Manual shows the manual's home page", () =>
   assert.deepEqual(selectArea("manual"), { kind: "manual" }),
 );
@@ -298,7 +303,7 @@ check("a chapter of the manual is the same place as its home page", () =>
   ),
 );
 check("the manual stays when the settings change", () => {
-  const chapter: NavLocation = {
+  const chapter: SettingsLocation = {
     kind: "manual",
     page: "how-it-works/start-and-end-shortcuts/",
   };
@@ -333,7 +338,7 @@ check("Post Process stays for a profile that never post-processes", () =>
 
 // --- What the window shows once something is gone --------------------------
 check("an existing place stays", () => {
-  for (const location of everyLocation.filter(
+  for (const location of everySetting.filter(
     (l) => !(l.kind === "application" && l.page === "debug"),
   )) {
     assert.deepEqual(resolveLocation(location, ctx), location);
@@ -377,7 +382,7 @@ check("the defaults' Post Process stays while they never post-process", () =>
 );
 check("the tree lists Post Process while post-processing is Never", () =>
   assert.ok(
-    navTree(noPostProcess, START_LOCATION).some(
+    navTree(noPostProcess, FIRST_SETTINGS_PAGE).some(
       (item) => item.id === "defaults/postprocessing",
     ),
   ),
@@ -395,19 +400,19 @@ check("Debug in debug mode stays", () =>
   ),
 );
 check(
-  "before the settings are loaded, the profile settings show the start",
+  "before the settings are loaded, the profile settings show the first page",
   () => {
     const notLoaded = navContext(null);
     assert.deepEqual(
       resolveLocation({ kind: "profiles" }, notLoaded),
-      START_LOCATION,
+      FIRST_SETTINGS_PAGE,
     );
     assert.deepEqual(
       resolveLocation(
         { kind: "profile", profileId: "work", page: "models" },
         notLoaded,
       ),
-      START_LOCATION,
+      FIRST_SETTINGS_PAGE,
     );
   },
 );
@@ -427,9 +432,10 @@ check(
   },
 );
 
-// --- What the window shows after the app's start ----------------------------
-// DanyWhere: History, or the page shown last where the person chose so
-// (`start_page`, `last_shown_page`); the page is kept as its key.
+// --- What the settings window begins with -----------------------------------
+// DanyWhere: its first page, or, where the person wants the windows open last
+// back (`start_page`), the page it was open at (`last_shown_page`), kept as
+// its key.
 check("a place is read back from its key", () => {
   for (const location of everyLocation) {
     assert.deepEqual(locationOfKey(locationKey(location)), location);
@@ -467,27 +473,32 @@ const lastShown = (page: string | null, debug_mode = false) =>
     start_page: "last_shown",
     last_shown_page: page,
   });
-check("the start shows History unless the last page was chosen", () => {
-  assert.deepEqual(startLocation(settings), { kind: "history" });
-  assert.deepEqual(startLocation(null), { kind: "history" });
-  assert.deepEqual(
-    startLocation({
-      ...settings,
-      start_page: "history",
-      last_shown_page: "application/server",
-    }),
-    { kind: "history" },
-  );
-});
-check("the start shows the page shown last where that was chosen", () => {
-  for (const location of everyLocation) {
+const general = { kind: "defaults", page: "general" };
+check(
+  "the settings begin with General unless the last windows are wanted",
+  () => {
+    assert.deepEqual(startLocation(settings), general);
+    assert.deepEqual(startLocation(null), general);
+    assert.deepEqual(
+      startLocation({
+        ...settings,
+        start_page: "history",
+        last_shown_page: "application/server",
+      }),
+      general,
+    );
+  },
+);
+check("they begin with the page they were open at where that is wanted", () => {
+  for (const location of everySetting) {
     assert.deepEqual(lastShown(locationKey(location), true), location);
   }
 });
-check("nothing shown yet: the start shows History", () =>
-  assert.deepEqual(lastShown(null), { kind: "history" }),
-);
-check("a page that is gone gives way to History at the start", () => {
+check("closed at the end, or never open: they begin with General", () => {
+  assert.deepEqual(lastShown("history"), general);
+  assert.deepEqual(lastShown(null), general);
+});
+check("a page that is gone gives way to General", () => {
   // A deleted profile, the defaults' profile, which has no pages, Debug
   // without debug mode, and what no version of the window knows.
   for (const page of [
@@ -496,7 +507,7 @@ check("a page that is gone gives way to History at the start", () => {
     "application/debug",
     "nowhere",
   ]) {
-    assert.deepEqual(lastShown(page), { kind: "history" }, page);
+    assert.deepEqual(lastShown(page), general, page);
   }
 });
 
@@ -504,40 +515,36 @@ check("a page that is gone gives way to History at the start", () => {
 const ids = (items: NavItem[]) => items.map((item) => item.id);
 const current = (items: NavItem[]) =>
   items.filter((item) => item.current).map((item) => item.id);
-const atStart = navTree(ctx, START_LOCATION);
+const atStart = navTree(ctx, FIRST_SETTINGS_PAGE);
 const inWork = navTree(ctx, {
   kind: "profile",
   profileId: "work",
   page: "models",
 });
 
-check(
-  "the tree: History, the settings' three areas, then Manual and About",
-  () =>
-    assert.deepEqual(ids(atStart), [
-      "history",
-      "settings",
-      "defaults",
-      "defaults/general",
-      "defaults/workflow",
-      "defaults/models",
-      "defaults/postprocessing",
-      "defaults/advanced",
-      "profiles",
-      "profile/work",
-      "profile/private",
-      "application",
-      "application/general",
-      "application/server",
-      "application/updates",
-      "application/storage",
-      "application/accessibility",
-      "manual",
-      "about",
-    ]),
+check("the tree: the three areas, then Manual and About, and no History", () =>
+  assert.deepEqual(ids(atStart), [
+    "defaults",
+    "defaults/general",
+    "defaults/workflow",
+    "defaults/models",
+    "defaults/postprocessing",
+    "defaults/advanced",
+    "profiles",
+    "profile/work",
+    "profile/private",
+    "application",
+    "application/general",
+    "application/server",
+    "application/updates",
+    "application/storage",
+    "application/accessibility",
+    "manual",
+    "about",
+  ]),
 );
 check("the chosen profile is open, with its pages under it", () =>
-  assert.deepEqual(ids(inWork).slice(8, 17), [
+  assert.deepEqual(ids(inWork).slice(6, 15), [
     "profiles",
     "profile/work",
     "profile/work/profile",
@@ -556,14 +563,13 @@ check("only the chosen profile is open", () =>
   ),
 );
 check("one row is current: the page shown", () => {
-  assert.deepEqual(current(atStart), ["history"]);
+  assert.deepEqual(current(atStart), ["defaults/general"]);
   assert.deepEqual(current(inWork), ["profile/work/models"]);
 });
 check("the overview makes the area row current", () =>
   assert.deepEqual(current(navTree(ctx, { kind: "profiles" })), ["profiles"]),
 );
-check("History, Manual and About are current when shown", () => {
-  assert.deepEqual(current(navTree(ctx, { kind: "history" })), ["history"]);
+check("Manual and About are current when shown", () => {
   assert.deepEqual(current(navTree(ctx, { kind: "manual" })), ["manual"]);
   assert.deepEqual(current(navTree(ctx, { kind: "about" })), ["about"]);
 });
@@ -578,33 +584,23 @@ check("Manual is current at any of its chapters", () =>
     ["manual"],
   ),
 );
-check("levels: the settings' areas below their group, pages below them", () => {
+check("levels: the areas on top, their pages below them", () => {
   const level = (id: string) => inWork.find((item) => item.id === id)?.level;
-  assert.equal(level("history"), 0);
-  assert.equal(level("settings"), 0);
-  assert.equal(level("defaults"), 1);
-  assert.equal(level("profiles"), 1);
-  assert.equal(level("application"), 1);
-  assert.equal(level("defaults/models"), 2);
-  assert.equal(level("profile/work"), 2);
-  assert.equal(level("profile/work/models"), 3);
-  assert.equal(level("application/storage"), 2);
+  assert.equal(level("defaults"), 0);
+  assert.equal(level("profiles"), 0);
+  assert.equal(level("application"), 0);
+  assert.equal(level("defaults/models"), 1);
+  assert.equal(level("profile/work"), 1);
+  assert.equal(level("profile/work/models"), 2);
+  assert.equal(level("application/storage"), 1);
   assert.equal(level("manual"), 0);
   assert.equal(level("about"), 0);
 });
-check("the group Settings is never the page shown", () => {
-  for (const location of everyLocation) {
-    const group = navTree(debug, location).find((i) => i.id === "settings");
-    assert.equal(group?.current, false, locationKey(location));
-  }
-});
-check("areas, History and About carry their icon, other rows none", () => {
+check("areas, Manual and About carry their icon, other rows none", () => {
   const icons = inWork
     .filter((item) => item.icon)
     .map((item) => `${item.id}:${item.icon}`);
   assert.deepEqual(icons, [
-    "history:history",
-    "settings:settings",
     "defaults:defaults",
     "profiles:profiles",
     "application:application",
@@ -645,14 +641,14 @@ check("row ids are unique", () => {
 });
 check("before the settings are loaded the tree has no profile settings", () =>
   assert.equal(
-    ids(navTree(navContext(null), START_LOCATION)).some((id) =>
+    ids(navTree(navContext(null), FIRST_SETTINGS_PAGE)).some((id) =>
       id.startsWith("profile"),
     ),
     false,
   ),
 );
 check("without a profile the tree has the area but no profile in it", () => {
-  const without = ids(navTree(noProfiles, START_LOCATION));
+  const without = ids(navTree(noProfiles, FIRST_SETTINGS_PAGE));
   assert.ok(without.some((id) => id.startsWith("profile")));
   assert.equal(
     without.some((id) => id.startsWith("profile/")),
@@ -660,7 +656,9 @@ check("without a profile the tree has the area but no profile in it", () => {
   );
 });
 check("debug mode adds the row Debug", () =>
-  assert.ok(ids(navTree(debug, START_LOCATION)).includes("application/debug")),
+  assert.ok(
+    ids(navTree(debug, FIRST_SETTINGS_PAGE)).includes("application/debug"),
+  ),
 );
 
 // --- The path above a page --------------------------------------------------
@@ -684,19 +682,17 @@ check("a profile's path names the profile between area and page", () =>
     ],
   ),
 );
-check("the overview, History and About have a path of one", () => {
+check("the overview, Manual and About have a path of one", () => {
   assert.deepEqual(navPath({ kind: "profiles" }), [
     { key: "sidebar.areas.profiles" },
   ]);
-  assert.deepEqual(navPath({ kind: "history" }), [{ key: "sidebar.history" }]);
   assert.deepEqual(navPath({ kind: "about" }), [{ key: "sidebar.about" }]);
   assert.deepEqual(navPath({ kind: "manual" }), [{ key: "sidebar.manual" }]);
 });
 
 // --- Layout -----------------------------------------------------------------
-check("Models and History fill the window, other pages don't", () => {
+check("Models fills the window, other pages don't", () => {
   assert.equal(fillsWindow({ kind: "defaults", page: "models" }), true);
-  assert.equal(fillsWindow({ kind: "history" }), true);
   assert.equal(fillsWindow({ kind: "defaults", page: "general" }), false);
   assert.equal(fillsWindow({ kind: "about" }), false);
 });
@@ -712,7 +708,7 @@ check("the manual fills the window, edge to edge", () => {
   );
 });
 check("every other page keeps its margin", () => {
-  for (const location of everyLocation) {
+  for (const location of everySetting) {
     if (location.kind === "manual") continue;
     assert.equal(edgeToEdge(location), false, locationKey(location));
   }
@@ -783,8 +779,7 @@ check("every page of the three areas shows its path, the overview too", () => {
   );
   assert.equal(showsPath({ kind: "application", page: "storage" }), true);
 });
-check("History, Manual and About, outside the areas, show none", () => {
-  assert.equal(showsPath({ kind: "history" }), false);
+check("Manual and About, outside the areas, show none", () => {
   assert.equal(showsPath({ kind: "manual" }), false);
   assert.equal(showsPath({ kind: "about" }), false);
 });

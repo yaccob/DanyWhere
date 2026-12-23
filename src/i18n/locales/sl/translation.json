@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Pokaži ob zagonu DanyWhere",
-        "description": "Stran, ki jo okno pokaže po novem zagonu DanyWhere, na primer po izhodu iz programa ali ponovnem zagonu računalnika. Zapiranje okna ne konča DanyWhere: ko se okno vrne, vedno pokaže stran, ki jo je kazalo nazadnje.",
-        "lastShown": "Nazadnje prikazana stran"
+        "description": "Kaj DanyWhere pokaže po novem zagonu, na primer po izhodu iz programa ali ponovnem zagonu računalnika: zgodovino ali vsa okna, ki so bila nazadnje odprta, nastavitve pa na njihovi zadnji strani. Zapiranje okna ne konča DanyWhere; okno, ki se vrne, je takšno, kakršno ste zapustili.",
+        "lastShown": "Nazadnje odprta okna"
       },
       "showInDock": {
         "label": "Pokaži v Docku",
-        "description": "Ali Dock pokaže DanyWhere tudi, ko je okno zaprto. Zapiranje okna ne konča DanyWhere. Brez ikone v menijski vrstici DanyWhere vedno ostane v Docku.",
-        "whileWindowOpen": "Dokler je okno odprto",
+        "description": "Ali Dock pokaže DanyWhere tudi, ko ni odprto nobeno okno. Zapiranje okna ne konča DanyWhere. Brez ikone v menijski vrstici DanyWhere vedno ostane v Docku.",
+        "whileWindowOpen": "Dokler je odprto kakšno okno",
         "always": "Vedno"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Pripravljeno – znova zaženite",
     "restartAppForInputMethod": "Aplikacija {{app}} je bila že odprta, ko je v njej postal na voljo vir vnosa aplikacije DanyWhere, zato bo besedilo iz vira vnosa sprejemala šele po ponovnem zagonu. Enkrat znova zaženite aplikacijo {{app}}; tokrat besedilo vstavi »Prilepi zadnji prepis«.",
     "updateAvailableTitle": "Na voljo je posodobitev",
-    "updateAvailable": "DanyWhere {{version}} je pripravljen za namestitev: kliknite »{{button}}« na dnu okna.",
+    "updateAvailable": "DanyWhere {{version}} je pripravljen za namestitev: kliknite »{{button}}« na dnu okna z zgodovino.",
     "outdatedPromptsTitle": "Pozive je treba posodobiti",
     "outdatedPrompts": "DanyWhere zdaj z vsakim pozivom pošlje tudi prepis in njegovo razlago. Iz teh pozivov odstranite ${output}, oznake <transcript> in vsak stavek, ki jih pojasnjuje: {{prompts}}. Do takrat se poziv z ${output} pošilja kot doslej.",
     "outdatedPromptsAlone": "Dokler je aktiven poziv z ${output}, se izvaja sam, drugi aktivni pozivi profila pa so izpuščeni.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Izgovorjenega navodila ni bilo mogoče prepisati, zato ni bilo nič vstavljeno. Besedilo pred njim je pripravljeno: »Prilepi zadnji prepis« ga vstavi, prek »Odpri zgodovino« v meniju v sistemski vrstici pa ga lahko kopirate.",
     "wrongPackageTitle": "Različica za drug procesor",
     "packageReplacedTitle": "Nameščena nova različica",
-    "packageReplaced": "DanyWhere {{version}} je bil nameščen, medtem ko je DanyWhere še tekel. Sam se bo znova zagnal v novi različici, ko v tem oknu nihče ne bo delal (zaprto, pomanjšano ali zapuščeno deset minut), v njem ne bo neshranjenega vnesenega besedila in ne bo potekalo nobeno narekovanje ali prenos. DanyWhere lahko tudi sami zaprete in znova odprete.",
+    "packageReplaced": "DanyWhere {{version}} je bil nameščen, medtem ko je DanyWhere še tekel. Sam se bo znova zagnal v novi različici, ko v njegovih oknih nihče ne bo delal (zaprta, pomanjšana ali zapuščena deset minut), v njih ne bo neshranjenega vnesenega besedila in ne bo potekalo nobeno narekovanje ali prenos. DanyWhere lahko tudi sami zaprete in znova odprete.",
     "restartNow": {
       "button": "Znova zaženi zdaj",
-      "unsavedText": "Besedilo, natipkano v tem oknu in neshranjeno, bo izgubljeno.",
+      "unsavedText": "Besedilo, natipkano v oknih DanyWhere in neshranjeno, bo izgubljeno.",
       "waiting": "Znova se zažene, takoj ko se to konča: {{what}}.",
       "restarting": "Ponovni zagon …",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Samo ob zagonu",
         "never": "Nikoli"
       },
-      "neverHint": "Vedno lahko preverite sami spodaj v oknu.",
+      "neverHint": "Vedno lahko preverite sami spodaj v oknu z zgodovino.",
       "skipped": "Preskočena: različica {{version}}",
       "showAgain": "Pokaži znova"
     }

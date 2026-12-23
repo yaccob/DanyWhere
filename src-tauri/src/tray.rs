@@ -31,8 +31,8 @@ mod update;
 
 pub use after_change::AfterChange;
 
-use crate::app_ports::main_window::MainWindowPages;
 use crate::app_ports::quit::AppQuits;
+use crate::app_ports::windows::OpenWindows;
 use crate::app_surface::SurfaceExt;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
@@ -1003,16 +1003,16 @@ fn version_label() -> String {
     }
 }
 
-/// DanyWhere: opens the main window or quits for a click on the menu item
+/// DanyWhere: opens a window or quits for a click on the menu item
 /// `id`, if it is one that does; whether it was.
 pub fn opened_or_quit(app: &AppHandle, id: &str) -> bool {
-    tray_menu::clicked(&MainWindowPages(app), &AppQuits(app), id)
+    tray_menu::clicked(&OpenWindows(app), &AppQuits(app), id)
 }
 
-/// DanyWhere: a click on the icon that opens the window (Windows).
+/// DanyWhere: a click on the icon that opens the app (Windows).
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn icon_clicked(app: &AppHandle) {
-    tray_menu::open(&MainWindowPages(app), tray_menu::ICON_CLICK);
+    tray_menu::open(&OpenWindows(app), tray_menu::ICON_CLICK);
 }
 
 pub fn set_tray_visibility(app: &AppHandle, visible: bool) {

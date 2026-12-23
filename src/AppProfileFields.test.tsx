@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen } from "@testing-library/react";
 import type { AppSettings, WorkflowView } from "@/bindings";
-import App from "./App";
+import SettingsWindow from "./SettingsWindow";
 import views from "./components/settings/workflow/testdata/views.json";
 import i18n from "@/i18n";
 import type { NavLocation } from "@/lib/navigation";
@@ -24,6 +24,7 @@ import {
   withValue,
 } from "@/test/render";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
+import { asWindow } from "@/test/windows";
 
 const WORK = "profile_1795300000001";
 const HOME = "profile_1795300000002";
@@ -76,7 +77,8 @@ const start = async () => {
     setBackendSettings(next);
     return ok(null);
   };
-  await renderPage(<App />, { settings: stored });
+  asWindow("settings");
+  await renderPage(<SettingsWindow />, { settings: stored });
   mockCommand("setProfileValue", async (scope, field, value) =>
     store(withValue(stored, scope, field, value)),
   );
@@ -184,7 +186,7 @@ describe("a field typed in while another page is asked for", () => {
     const backend = await start();
     await show(postProcess(WORK));
     await type(entries(), "5");
-    await show({ kind: "history" });
+    await show({ kind: "about" });
     expect(backend.stored(work, ENTRIES)).toBe(5);
   });
 });

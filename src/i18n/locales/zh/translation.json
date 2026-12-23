@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "DanyWhere 启动时显示",
-        "description": "DanyWhere 重新启动后窗口显示的页面，例如在退出 DanyWhere 或重启电脑之后。关闭窗口并不会退出 DanyWhere：窗口再次出现时，始终显示它上次显示的页面。",
-        "lastShown": "上次显示的页面"
+        "description": "DanyWhere 重新启动后显示的内容，例如在退出 DanyWhere 或重启电脑之后：历史记录，或上次打开的所有窗口，设置停留在其最后一页。关闭窗口并不会退出 DanyWhere；再次出现的窗口与你离开时一样。",
+        "lastShown": "上次打开的窗口"
       },
       "showInDock": {
         "label": "在程序坞中显示",
-        "description": "窗口关闭时，程序坞是否仍显示 DanyWhere。关闭窗口并不会退出 DanyWhere。菜单栏中没有图标时，DanyWhere 始终留在程序坞中。",
-        "whileWindowOpen": "窗口打开时",
+        "description": "没有窗口打开时，程序坞是否仍显示 DanyWhere。关闭窗口并不会退出 DanyWhere。菜单栏中没有图标时，DanyWhere 始终留在程序坞中。",
+        "whileWindowOpen": "有窗口打开时",
         "always": "始终"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "就绪 – 请重启该应用",
     "restartAppForInputMethod": "DanyWhere 的输入法变为可用时 {{app}} 已经打开，因此要重启后才会接收来自该输入法的文本。请将 {{app}} 重启一次；这次可用“粘贴最近的转录”插入文本。",
     "updateAvailableTitle": "有可用更新",
-    "updateAvailable": "DanyWhere {{version}} 已可安装：请点击窗口底部的“{{button}}”。",
+    "updateAvailable": "DanyWhere {{version}} 已可安装：请点击历史记录窗口底部的“{{button}}”。",
     "outdatedPromptsTitle": "请更新提示词",
     "outdatedPrompts": "DanyWhere 现在会随每个提示词一起发送转录及其说明。请从以下提示词中删除 ${output}、<transcript> 标签以及解释它们的每个句子：{{prompts}}。在此之前，包含 ${output} 的提示词仍按原来的方式发送。",
     "outdatedPromptsAlone": "当包含 ${output} 的提示词处于启用状态时，它会单独运行，配置文件中其他已启用的提示词不会被使用。",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "无法转录语音指令，因此没有插入任何内容。指令之前的文本已就绪：“粘贴最近的转录”可将其插入，也可以通过托盘菜单中的“打开历史记录”复制。",
     "wrongPackageTitle": "适用于其他处理器的版本",
     "packageReplacedTitle": "已安装新版本",
-    "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 运行期间安装。一旦没有人在此窗口中操作（已关闭、已最小化或已离开十分钟）、窗口中没有已输入但未保存的内容、也没有正在进行的听写或下载，它会自动以新版本重新启动。你也可以自行退出 DanyWhere 后再打开。",
+    "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 运行期间安装。一旦没有人在它的窗口中操作（已关闭、已最小化或已离开十分钟）、窗口中没有已输入但未保存的内容、也没有正在进行的听写或下载，它会自动以新版本重新启动。你也可以自行退出 DanyWhere 后再打开。",
     "restartNow": {
       "button": "立即重启",
-      "unsavedText": "在此窗口中输入但未保存的文本将会丢失。",
+      "unsavedText": "在 DanyWhere 的窗口中输入但未保存的文本将会丢失。",
       "waiting": "以下完成后立即重启：{{what}}。",
       "restarting": "正在重启…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "仅在启动时",
         "never": "从不"
       },
-      "neverHint": "您随时可以在窗口底部自行检查。",
+      "neverHint": "您随时可以在历史记录窗口底部自行检查。",
       "skipped": "已跳过：版本 {{version}}",
       "showAgain": "重新显示"
     }

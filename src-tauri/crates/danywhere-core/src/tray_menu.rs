@@ -1,13 +1,14 @@
 //! The tray's menu as values: which lines it has, in which order
-//! ([`lines`]), and what of the main window a line or a click on the icon
-//! asks for ([`opens`], [`ICON_CLICK`]), carried out through the port
-//! [`MainWindow`], and its Quit ([`clicked`]). The app (`tray`) fills the
+//! ([`lines`]), and which window a line or a click on the icon asks for
+//! ([`opens`], [`ICON_CLICK`]), carried out through the port [`AppWindows`],
+//! and its Quit ([`clicked`]). The app (`tray`) fills the
 //! lines with their texts and hands them to the system.
 
-use crate::events::SettingsPage;
+use crate::app_windows::AppWindow;
+use crate::places::{self, AskedPage, Place, Windows};
 use crate::quit::{self, Quits};
 
-/// The menu item ids of the lines that open the main window.
+/// The menu item ids of the lines that open a window.
 pub const OPEN_HISTORY_ID: &str = "open_history";
 pub const SETTINGS_ID: &str = "settings";
 pub const SERVER_ID: &str = "server";
@@ -39,7 +40,7 @@ pub enum Line {
     /// Where a dictation is transcribed.
     Place,
     UnloadModel,
-    /// The main window with the settings.
+    /// The settings window.
     Settings,
     CheckUpdates,
     Quit,
@@ -114,55 +115,52 @@ pub fn lines(shown: Shown) -> Vec<Line> {
     lines
 }
 
-/// What of the main window a click asks for.
+/// Which window a click asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Opens {
-    /// The window as it was: what it showed last.
+    /// DanyWhere as it was: the windows that are open, else the main one
+    /// (`app_windows::brought_back`).
     AsItWas,
-    /// The window at this page.
-    At(SettingsPage),
+    /// The main window as it was: its footer lists the notices.
+    Main,
+    /// The window of this page, at it.
+    At(AskedPage),
 }
 
-/// A click on the tray's icon itself, where it opens the window rather than
-/// the menu (Windows' left click): the window comes to the front with what
-/// it showed last.
+/// A click on the tray's icon itself, where it opens the app rather than
+/// the menu (Windows' left click).
 pub const ICON_CLICK: Opens = Opens::AsItWas;
 
-/// What of the main window the menu item `id` asks for, if it is one that
-/// opens the window. A warning or a notice is explained in the window
-/// whatever page it shows.
+/// Which window the menu item `id` asks for, if it is one that opens a
+/// window. A warning or a notice is explained in the main window.
 pub fn opens(id: &str) -> Option<Opens> {
     match id {
-        OPEN_HISTORY_ID => Some(Opens::At(SettingsPage::History)),
-        SETTINGS_ID => Some(Opens::At(SettingsPage::Settings)),
-        SERVER_ID => Some(Opens::At(SettingsPage::Server)),
-        SECURE_INPUT_ID | NOTICE_ID => Some(Opens::AsItWas),
+        OPEN_HISTORY_ID => Some(Opens::At(AskedPage::History)),
+        SETTINGS_ID => Some(Opens::At(AskedPage::Settings)),
+        SERVER_ID => Some(Opens::At(AskedPage::Server)),
+        SECURE_INPUT_ID | NOTICE_ID => Some(Opens::Main),
         _ => None,
     }
 }
 
-/// The main window as the tray opens it.
-pub trait MainWindow {
-    /// Shows it in front, with the focus, whatever it shows; whether it was
-    /// on the screen before (`app_windows::OwnWindow::on_screen`).
-    fn bring_forward(&self) -> bool;
-    /// Asks it to show `page`; `window_was_shown` says whether it was on the
-    /// screen before the click, so that the person could have seen what it
-    /// shows ("What's New" after an update closes only then).
-    fn show_page(&self, page: SettingsPage, window_was_shown: bool);
+/// The app's windows as the tray, the menu bar and the Dock open them.
+pub trait AppWindows: Windows {
+    /// Brings DanyWhere forward as it was ([`Opens::AsItWas`]).
+    fn bring_back(&self);
 }
 
-/// Opens `window` as the click asked.
-pub fn open(window: &impl MainWindow, what: Opens) {
-    let window_was_shown = window.bring_forward();
-    if let Opens::At(page) = what {
-        window.show_page(page, window_was_shown);
+/// Opens what the click asked for.
+pub fn open(windows: &impl AppWindows, what: Opens) {
+    match what {
+        Opens::AsItWas => windows.bring_back(),
+        Opens::Main => windows.bring_forward(AppWindow::Main),
+        Opens::At(page) => places::open(windows, Place::Page(page)),
     }
 }
 
-/// Does what the menu item `id` is for, where it opens the main window or
-/// quits; whether it was one of these.
-pub fn clicked(window: &impl MainWindow, quits: &impl Quits, id: &str) -> bool {
+/// Does what the menu item `id` is for, where it opens a window or quits;
+/// whether it was one of these.
+pub fn clicked(windows: &impl AppWindows, quits: &impl Quits, id: &str) -> bool {
     if id == QUIT_ID {
         quit::asked(quits);
         return true;
@@ -170,15 +168,17 @@ pub fn clicked(window: &impl MainWindow, quits: &impl Quits, id: &str) -> bool {
     let Some(what) = opens(id) else {
         return false;
     };
-    open(window, what);
+    open(windows, what);
     true
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    use crate::places::tests::Fake as Places;
+    use crate::places::AskedPlaces;
     use crate::quit::tests::{main, Fake};
-    use std::cell::{Cell, RefCell};
+    use std::cell::Cell;
 
     /// Everything that comes and goes is there.
     const ALL: Shown = Shown {
@@ -319,71 +319,79 @@ mod tests {
         }
     }
 
-    /// What the window was asked for, in order, and whether it is on the
-    /// screen.
+    /// The app's windows; notes what they were asked for.
     #[derive(Default)]
-    struct Asked(RefCell<Vec<&'static str>>, Cell<bool>);
+    pub(crate) struct Asked {
+        places: Places,
+        back: Cell<bool>,
+    }
 
-    impl MainWindow for Asked {
-        fn bring_forward(&self) -> bool {
-            self.0.borrow_mut().push("front");
-            self.1.replace(true)
-        }
-        fn show_page(&self, page: SettingsPage, window_was_shown: bool) {
-            if window_was_shown {
-                self.0.borrow_mut().push("was shown");
+    impl Asked {
+        pub(crate) fn did(self) -> Vec<String> {
+            let mut did = self.places.did();
+            if self.back.get() {
+                did.push("back".into());
             }
-            self.0.borrow_mut().push(match page {
-                SettingsPage::History => "history",
-                SettingsPage::Settings => "settings",
-                SettingsPage::Server => "server",
-                other => panic!("the tray opens no {other:?}"),
-            });
+            did
         }
     }
 
-    fn asked(what: Opens) -> Vec<&'static str> {
-        let window = Asked::default();
-        open(&window, what);
-        window.0.into_inner()
-    }
-
-    #[test]
-    fn open_history_and_settings_lead_to_their_pages() {
-        assert_eq!(asked(opens(OPEN_HISTORY_ID).unwrap()), ["front", "history"]);
-        assert_eq!(asked(opens(SETTINGS_ID).unwrap()), ["front", "settings"]);
-        assert_eq!(asked(opens(SERVER_ID).unwrap()), ["front", "server"]);
-    }
-
-    /// Asked before the click brings it forward: the same line a second time
-    /// finds the window on the screen.
-    #[test]
-    fn a_page_is_asked_for_with_whether_the_window_was_on_the_screen() {
-        for (id, page) in [
-            (OPEN_HISTORY_ID, "history"),
-            (SETTINGS_ID, "settings"),
-            (SERVER_ID, "server"),
-        ] {
-            let window = Asked::default();
-            let quits = Fake::with(vec![]);
-            assert!(clicked(&window, &quits, id));
-            assert!(clicked(&window, &quits, id));
-            assert_eq!(
-                window.0.into_inner(),
-                ["front", page, "front", "was shown", page]
-            );
+    impl Windows for Asked {
+        fn setup_shows(&self) -> bool {
+            self.places.setup_shows()
+        }
+        fn shows(&self, window: AppWindow) -> bool {
+            self.places.shows(window)
+        }
+        fn bring_forward(&self, window: AppWindow) {
+            self.places.bring_forward(window);
+        }
+        fn tell(&self, window: AppWindow) {
+            self.places.tell(window);
+        }
+        fn places(&self) -> &AskedPlaces {
+            self.places.places()
         }
     }
 
-    #[test]
-    fn the_icon_and_what_is_explained_anywhere_leave_the_page_as_it_was() {
-        assert_eq!(asked(ICON_CLICK), ["front"]);
-        assert_eq!(asked(opens(SECURE_INPUT_ID).unwrap()), ["front"]);
-        assert_eq!(asked(opens(NOTICE_ID).unwrap()), ["front"]);
+    impl AppWindows for Asked {
+        fn bring_back(&self) {
+            self.back.set(true);
+        }
+    }
+
+    fn asked(what: Opens) -> Vec<String> {
+        let windows = Asked::default();
+        open(&windows, what);
+        windows.did()
     }
 
     #[test]
-    fn no_other_item_opens_the_window_here() {
+    fn open_history_settings_and_the_server_s_line_lead_to_exactly_their_window() {
+        assert_eq!(
+            asked(opens(OPEN_HISTORY_ID).unwrap()),
+            ["tell main", "front main", "main shows Page(History)"]
+        );
+        assert_eq!(asked(opens(SETTINGS_ID).unwrap()), ["front settings"]);
+        assert_eq!(
+            asked(opens(SERVER_ID).unwrap()),
+            [
+                "tell settings",
+                "front settings",
+                "settings shows Page(Server)"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_icon_brings_back_what_was_open_and_a_notice_the_main_window() {
+        assert_eq!(asked(ICON_CLICK), ["back"]);
+        assert_eq!(asked(opens(SECURE_INPUT_ID).unwrap()), ["front main"]);
+        assert_eq!(asked(opens(NOTICE_ID).unwrap()), ["front main"]);
+    }
+
+    #[test]
+    fn no_other_item_opens_a_window_here() {
         for id in ["cancel", "quit", "unload_model", "copy_last_transcript", ""] {
             assert_eq!(opens(id), None, "{id}");
         }
@@ -397,22 +405,22 @@ mod tests {
             let quits = Fake::with(vec![shown.clone()]);
             assert!(clicked(&window, &quits, QUIT_ID));
             assert_eq!(quits.did(), ["ask windows", "quit after 3s"], "{shown:?}");
-            assert!(window.0.into_inner().is_empty());
+            assert!(window.did().is_empty());
         }
     }
 
     #[test]
-    fn a_click_opens_the_window_only_for_its_own_items() {
+    fn a_click_opens_a_window_only_for_its_own_items() {
         for (id, does) in [
-            (SETTINGS_ID, &["front", "settings"][..]),
-            (NOTICE_ID, &["front"]),
+            (SETTINGS_ID, &["front settings"][..]),
+            (NOTICE_ID, &["front main"]),
             ("cancel", &[]),
             ("menu_bar:quit", &[]),
         ] {
             let window = Asked::default();
             let quits = Fake::with(vec![main(true, false, true)]);
             assert_eq!(clicked(&window, &quits, id), !does.is_empty(), "{id}");
-            assert_eq!(window.0.into_inner(), does, "{id}");
+            assert_eq!(window.did(), does, "{id}");
             assert!(quits.did().is_empty(), "{id}");
         }
     }

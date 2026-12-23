@@ -33,6 +33,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use danywhere_core::app_windows::{self, OwnWindow};
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 use danywhere_core::updates::install::{
     self as install, AppWork, AtStart, DictationGate, Failure, InstallFailure, LoadSink, QuitWish,
@@ -294,14 +295,14 @@ pub(crate) struct PluginPackage {
     /// The update whose package is in the store, checked.
     loaded: Mutex<Option<Update>>,
     /// Windows: the plugin ran our step before its installer
-    /// (`before_installer`), and whether the main window showed then.
+    /// (`before_installer`), and which windows were open then.
     before_installer: Arc<BeforeInstaller>,
 }
 
 #[derive(Default)]
 struct BeforeInstaller {
     ran: AtomicBool,
-    window_showed: AtomicBool,
+    windows: Mutex<Vec<OwnWindow>>,
 }
 
 impl PluginPackage {
@@ -324,11 +325,11 @@ impl PluginPackage {
         // place of the plugin's own step (`cleanup_before_exit`), which it
         // runs too. Elsewhere the plugin never calls it.
         let builder = self.app.updater_builder().on_before_exit(move || {
-            let showed = app
-                .get_webview_window("main")
-                .and_then(|window| window.is_visible().ok())
-                .unwrap_or(false);
-            before.window_showed.store(showed, Ordering::SeqCst);
+            *before
+                .windows
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) =
+                crate::app_ports::main_window::own_windows(&app);
             before.ran.store(true, Ordering::SeqCst);
             crate::end_of_app(&app);
             app.cleanup_before_exit();
@@ -347,16 +348,23 @@ impl PluginPackage {
     }
 
     /// The installer didn't start after the plugin's step before it
-    /// (Windows: a virus scanner blocked it, say): the tray and the window
+    /// (Windows: a virus scanner blocked it, say): the tray and the windows
     /// come back, so the failure shows and the app runs on in sight.
     fn back_after_failed_installer(&self) {
         if !self.before_installer.ran.swap(false, Ordering::SeqCst) {
             return;
         }
-        warn!("Updates: the installer didn't start; the tray and the window come back");
+        warn!("Updates: the installer didn't start; the tray and the windows come back");
         crate::tray::recreate_tray_icon(&self.app);
-        if self.before_installer.window_showed.load(Ordering::SeqCst) {
-            crate::app_ports::main_window::show_main_window(&self.app);
+        let windows = std::mem::take(
+            &mut *self
+                .before_installer
+                .windows
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+        );
+        if app_windows::any_open(&windows) {
+            crate::app_ports::windows::show_again(&self.app, &windows);
         }
     }
 
@@ -515,6 +523,10 @@ impl UpdatePackage for PluginPackage {
 
     fn install_ends_process(&self) -> bool {
         cfg!(windows)
+    }
+
+    fn save_fields(&self) {
+        super::package_replaced::save_fields(&self.app);
     }
 
     fn restart(&self) {

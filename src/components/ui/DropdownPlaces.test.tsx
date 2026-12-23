@@ -330,6 +330,10 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     count: 1,
     tested: "here",
   },
+  "components/footer/ProfileInUse.tsx": {
+    count: 1,
+    tested: "components/footer/Footer.test.tsx",
+  },
 };
 
 const SRC = join(import.meta.dir, "..", "..");

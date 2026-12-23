@@ -1,4 +1,4 @@
-//! Whether the settings window holds the restart up.
+//! Whether the app's own windows hold the restart up.
 
 use super::*;
 
@@ -6,6 +6,38 @@ fn shown() -> WindowLook {
     WindowLook {
         shown: true,
         minimized: false,
+    }
+}
+
+/// Either window on the screen counts: the settings may be open while the
+/// main window is closed. The recording overlay is none of them.
+#[test]
+fn the_windows_look_as_one_that_shows_where_any_of_them_does() {
+    use crate::app_windows::{OwnWindow, MAIN, OVERLAY, SETTINGS};
+    let window = |label: &str, visible, minimized| OwnWindow {
+        label: label.to_string(),
+        visible,
+        minimized,
+        focused: false,
+    };
+    let closed = WindowLook::default();
+    for (windows, look) in [
+        (vec![], closed),
+        (vec![window(MAIN, true, false)], shown()),
+        (
+            vec![window(MAIN, false, false), window(SETTINGS, true, false)],
+            shown(),
+        ),
+        (
+            vec![window(MAIN, true, true), window(SETTINGS, false, true)],
+            closed,
+        ),
+        (
+            vec![window(MAIN, false, false), window(OVERLAY, true, false)],
+            closed,
+        ),
+    ] {
+        assert_eq!(WindowLook::of(&windows), look, "{windows:?}");
     }
 }
 

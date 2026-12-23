@@ -146,11 +146,22 @@ const searchTheManual = async (page: Page, where: { now: string }) => {
 
 // The settings window.
 {
-  const { page, where } = await openPage("main", answersWith(true));
+  const { page, where } = await openPage("settings", answersWith(true));
   await page.goto(`${ORIGIN}/`);
   await page.waitForSelector("nav button", { timeout: 15000 });
   visited.push("settings");
   await walkSidebar(page, where);
+  await page.context().close();
+}
+
+// The main window: History.
+{
+  const { page, where } = await openPage("main", answersWith(true));
+  where.now = "history";
+  await page.goto(`${ORIGIN}/`);
+  await page.waitForSelector("[data-footer]", { timeout: 15000 });
+  await settle(page);
+  visited.push("history");
   await page.context().close();
 }
 

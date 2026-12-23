@@ -15,7 +15,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { act, cleanup, screen, within } from "@testing-library/react";
 import React, { useState } from "react";
 import type { CheckAsks, ModelInfo, WordListRecognition } from "@/bindings";
-import type { NavLocation } from "@/lib/navigation";
+import type { SettingsLocation } from "@/lib/navigation";
 import { WorkflowGuard } from "@/components/shared/WorkflowGuard";
 import { SettingsPage } from "../SettingsPage";
 import { useModelStore } from "@/stores/modelStore";
@@ -95,10 +95,10 @@ const TO_TURBO = "Switch to Whisper Large v3 Turbo";
 const TURBO_NOTE =
   "Uses the word lists while it recognizes speech, but transcribes noticeably slower.";
 
-const navigated: NavLocation[] = [];
+const navigated: SettingsLocation[] = [];
 
-/** The settings window's navigation around the page, as App keeps it. */
-const Window: React.FC<{ start: NavLocation }> = ({ start }) => {
+/** The settings window's navigation around the page, as `SettingsWindow` keeps it. */
+const Window: React.FC<{ start: SettingsLocation }> = ({ start }) => {
   const [location, setLocation] = useState(start);
   return (
     <SettingsPage
@@ -107,15 +107,15 @@ const Window: React.FC<{ start: NavLocation }> = ({ start }) => {
         navigated.push(next);
         setLocation(next);
       }}
-      onPreviewOnboarding={() => {}}
-      onRunOnboarding={() => {}}
-      onRunModelMigration={() => {}}
     />
   );
 };
 
-const DEFAULTS_ADVANCED: NavLocation = { kind: "defaults", page: "advanced" };
-const WORK_ADVANCED: NavLocation = {
+const DEFAULTS_ADVANCED: SettingsLocation = {
+  kind: "defaults",
+  page: "advanced",
+};
+const WORK_ADVANCED: SettingsLocation = {
   kind: "profile",
   profileId: WORK,
   page: "advanced",
@@ -126,7 +126,7 @@ const WORK_ADVANCED: NavLocation = {
 const answerHere = (
   spec: SettingsSpec,
   models: ModelInfo[],
-  start: NavLocation,
+  start: SettingsLocation,
 ): WordListRecognition | null => {
   const profile =
     start.kind === "profile"
@@ -148,7 +148,7 @@ const answerHere = (
 const openAdvanced = async (
   spec: SettingsSpec,
   models: ModelInfo[] = [CANARY, TURBO],
-  start: NavLocation = DEFAULTS_ADVANCED,
+  start: SettingsLocation = DEFAULTS_ADVANCED,
   asks: CheckAsks = ASKS_NOBODY,
   recognition: WordListRecognition | null = answerHere(spec, models, start),
 ) => {

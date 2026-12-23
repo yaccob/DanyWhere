@@ -1,8 +1,8 @@
-// DanyWhere: measures the built settings window (`bun run build`, then
+// DanyWhere: measures the two built windows (`bun run build`, then
 // `bun scripts/check-window-fit-in-browser.ts [webkit|chromium]
 // [--measures]`, WebKit where nothing is said) in a headless browser of
 // Playwright, in every language of the app, at the size it opens with and at
-// its smallest (`MAIN_WINDOW_OPENING_SIZE`, `MAIN_WINDOW_MIN_SIZE`).
+// its smallest (`WINDOW_OPENING_SIZE`, `WINDOW_MIN_SIZE`).
 //
 // It fails (exit code 1) where
 //
@@ -38,8 +38,8 @@
 // What it doesn't prove: Playwright's WebKit on a Mac draws with the Mac's
 // fonts and stands near the app's; on Windows and Linux the fonts differ by
 // a few percent in width. The cases on Windows, which stand for Linux too,
-// show what the window has there (the gear below the tree, a scroll bar
-// with room of its own), not its fonts.
+// show what the window has there (a scroll bar with room of its own), not
+// its fonts.
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit, type Page } from "playwright";
@@ -75,10 +75,12 @@ const LANGUAGES = readdirSync(
   .filter((name) => !only || only.includes(name))
   .sort();
 
-/** The sizes of `src-tauri/src/app_ports/main_window.rs`, and one in which
- * History shows its list beside the chosen entry (`WIDE_FROM`). */
+/** The sizes of `src-tauri/src/app_ports/main_window.rs`; as it opens,
+ * History shows its list beside the chosen entry (`WIDE_FROM`), at its
+ * smallest the list alone. */
 const OPENING = { width: 960, height: 680 };
 const SMALLEST = { width: 720, height: 600 };
+/** A window made wider by hand. */
 const WIDE = { width: 1160, height: 680 };
 /** The smallest size with Windows' text at 150 %, which its web view zooms. */
 const SMALLEST_LARGE_TEXT = { width: 480, height: 400 };
@@ -100,6 +102,8 @@ const LEAST_TEXT = 40;
 
 type Case = {
   name: string;
+  /** The main window where nothing is said. */
+  window?: "settings";
   size: { width: number; height: number };
   system: System;
   profiles: ProfileSpec[];
@@ -122,25 +126,55 @@ type Case = {
 
 const CASES: Case[] = [
   {
-    name: "opening, macOS, no profile",
+    name: "settings, opening, macOS, no profile",
+    window: "settings",
     size: OPENING,
     system: "macos",
     profiles: [],
     allRows: true,
   },
   {
-    name: "opening, Windows, no profile",
+    name: "settings, opening, Windows, no profile",
+    window: "settings",
     size: OPENING,
     system: "windows",
     profiles: [],
     allRows: true,
   },
   {
-    name: "opening, macOS, two profiles",
+    name: "settings, opening, macOS, two profiles",
+    window: "settings",
     size: OPENING,
     system: "macos",
     profiles: PROFILES,
+  },
+  {
+    name: "settings, smallest, macOS, no profile",
+    window: "settings",
+    size: SMALLEST,
+    system: "macos",
+    profiles: [],
+  },
+  {
+    name: "settings, smallest, Windows, two profiles",
+    window: "settings",
+    size: SMALLEST,
+    system: "windows",
+    profiles: PROFILES,
+  },
+  {
+    name: "opening, macOS, no profile",
+    size: OPENING,
+    system: "macos",
+    profiles: [],
+  },
+  {
+    name: "opening, Windows, two profiles, notices",
+    size: OPENING,
+    system: "windows",
+    profiles: PROFILES,
     model: WHISPER,
+    notices: true,
   },
   {
     name: "smallest, macOS, no profile",
@@ -220,19 +254,12 @@ const CASES: Case[] = [
     updateLoading: true,
     largeText: true,
   },
-  {
-    name: "wide, macOS, two profiles",
-    size: WIDE,
-    system: "macos",
-    profiles: PROFILES,
-    model: WHISPER,
-  },
 ];
 
 /** The smallest size with Windows' text at 125 %. */
 const SMALLEST_LARGER_TEXT = { width: 576, height: 480 };
 const PROFILE_PAGE = `profile/${PROFILES[0].id}/profile`;
-/** Pages beside History, with the sizes and systems to look at them in. The
+/** Pages of the settings, with the sizes and systems to look at them in. The
  * applications of a profile are typed in on Windows and Linux only. */
 const PAGES: [string, { width: number; height: number }, System][] = [
   ["defaults/workflow", OPENING, "macos"],
@@ -298,9 +325,10 @@ type Measure = {
 /** Runs in the page. */
 const measure = (): Measure => {
   const box = (element: Element) => element.getBoundingClientRect();
-  const nav = document.querySelector("nav") as HTMLElement;
-  const seen = box(nav);
-  const rows = [...nav.querySelectorAll("button")];
+  // The settings' tree; the main window has none.
+  const nav = document.querySelector("nav");
+  const seen = nav ? box(nav) : new DOMRect();
+  const rows = [...(nav?.querySelectorAll("button") ?? [])];
   const rowsHidden = rows
     .filter((row) => {
       const { top, bottom } = box(row);
@@ -333,16 +361,15 @@ const measure = (): Measure => {
     .map((row) => row.title);
 
   const page = document.querySelector("[data-scrolls-page]") as HTMLElement;
-  const title = page.querySelector("h2") as HTMLElement;
-  // The head: the row that holds the title and the last button before the
-  // search's first field.
-  const search = page.querySelector("input") as HTMLElement;
-  let head = title;
-  while (head.parentElement && !head.parentElement.contains(search))
+  // History's head: the row that holds the title and the last button before
+  // the search's first field.
+  const search = page.querySelector("input");
+  let head = nav ? null : page.querySelector<HTMLElement>("h2");
+  while (head?.parentElement && !head.parentElement.contains(search))
     head = head.parentElement;
   const inner = box(page);
   const headFaults: string[] = [];
-  for (const button of head.querySelectorAll("button")) {
+  for (const button of head?.querySelectorAll("button") ?? []) {
     const name = button.textContent || button.title;
     const lines = linesOf(button);
     if (button.textContent && lines > 1)
@@ -352,9 +379,10 @@ const measure = (): Measure => {
       headFaults.push(`${name}: out of the page`);
   }
 
-  const fields = [...page.querySelectorAll("input")].filter(
-    (input) => input.placeholder,
-  );
+  // History's search is the main window's.
+  const fields = nav
+    ? []
+    : [...page.querySelectorAll("input")].filter((input) => input.placeholder);
   const fieldTops = new Set(fields.map((input) => Math.round(box(input).top)));
 
   // The footer: the row that holds the model's state at the window's bottom.
@@ -404,11 +432,11 @@ const measure = (): Measure => {
   }
 
   return {
-    navHidden: Math.max(0, nav.scrollHeight - nav.clientHeight),
+    navHidden: nav ? Math.max(0, nav.scrollHeight - nav.clientHeight) : 0,
     rowsHidden,
     hint: !below || hintBelow !== null,
     rowsWrapped,
-    head: Math.round(box(head).height),
+    head: head ? Math.round(box(head).height) : 0,
     headFaults,
     searchLines: fieldTops.size,
     footerFaults,
@@ -538,7 +566,7 @@ const measureShownRow = () => {
   };
 };
 
-/** Runs in the page: what is wrong on a page beside History; `roomy`: the
+/** Runs in the page: what is wrong on a page of the settings; `roomy`: the
  * window has room for the filters beside the search for models. */
 const measurePage = (roomy: boolean): string[] => {
   const root = document.documentElement;
@@ -692,19 +720,24 @@ const open = async (
         }
       : {}),
   };
-  await context.addInitScript(installBackend("main", answers, test.system));
+  await context.addInitScript(
+    installBackend(test.window ?? "main", answers, test.system),
+  );
   const page = await context.newPage();
   await page.goto(`${origin}/`);
-  await page.waitForSelector("nav button", { timeout: 20000 });
+  await page.waitForSelector(test.window ? "nav button" : "[data-footer]", {
+    timeout: 60000,
+  });
   await page.waitForFunction(
     (tag) => document.documentElement.lang === tag,
     language,
   );
-  await page.waitForSelector(
-    shown === "defaults/workflow"
-      ? '[data-testid="workflow-picture"] svg'
-      : "[data-scrolls-page] input",
-  );
+  if (!test.window || shown)
+    await page.waitForSelector(
+      shown === "defaults/workflow"
+        ? '[data-testid="workflow-picture"] svg'
+        : "[data-scrolls-page] input",
+    );
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForTimeout(150);
   return page;
@@ -752,8 +785,10 @@ for (const test of CASES) {
     const found = await page.evaluate(measure);
     const placeholders = await page.evaluate(measurePlaceholders);
     await picture(page, `${test.name}-${language}`);
-    const chosen = test.largeText ? [] : await chosenFaults(page);
-    if (!test.largeText) await picture(page, `${test.name}-${language}-chosen`);
+    // History's search is the main window's.
+    const searched = !test.window && !test.largeText;
+    const chosen = searched ? await chosenFaults(page) : [];
+    if (searched) await picture(page, `${test.name}-${language}-chosen`);
     await page.context().close();
     const faults = test.largeText
       ? outOfWindow(found)
@@ -769,7 +804,14 @@ for (const [shown, size, system] of PAGES) {
   // The pages of the profiles need some.
   const profiles = shown.startsWith("profile") ? PROFILES : [];
   await inEachLanguage(async (language) => {
-    const test: Case = { name, size, system, profiles, model: WHISPER };
+    const test: Case = {
+      name,
+      window: "settings",
+      size,
+      system,
+      profiles,
+      model: WHISPER,
+    };
     const page = await open(test, language, shown);
     const placeholders = await page.evaluate(measurePlaceholders);
     const faults = [
@@ -796,7 +838,13 @@ for (const system of SIDEBARS) {
   if (!name.includes(casesWith)) continue;
   console.log(`\n${name} (${SMALLEST.width} × ${SMALLEST.height})`);
   await inEachLanguage(async (language) => {
-    const test: Case = { name, size: SMALLEST, system, profiles: PROFILES };
+    const test: Case = {
+      name,
+      window: "settings",
+      size: SMALLEST,
+      system,
+      profiles: PROFILES,
+    };
     const page = await open(test, language);
     const faults: string[] = [];
     const look = async (when: string) => {

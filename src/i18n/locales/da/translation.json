@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Vis, når DanyWhere starter",
-        "description": "Den side, vinduet viser, når DanyWhere er startet på ny, for eksempel efter at det blev afsluttet, eller computeren blev genstartet. At lukke vinduet afslutter ikke DanyWhere: Når vinduet kommer tilbage, viser det altid den side, det viste senest.",
-        "lastShown": "Den senest viste side"
+        "description": "Hvad DanyWhere viser, når det er startet på ny, for eksempel efter at det blev afsluttet, eller computeren blev genstartet: historikken eller alle de vinduer, der senest var åbne, med indstillingerne på deres sidste side. At lukke et vindue afslutter ikke DanyWhere; et vindue, der kommer tilbage, er, som du forlod det.",
+        "lastShown": "De senest åbne vinduer"
       },
       "showInDock": {
         "label": "Vis i Dock",
-        "description": "Om Dock også viser DanyWhere, når vinduet er lukket. At lukke vinduet afslutter ikke DanyWhere. Uden ikonet i menulinjen bliver DanyWhere altid i Dock.",
-        "whileWindowOpen": "Mens vinduet er åbent",
+        "description": "Om Dock også viser DanyWhere, når intet vindue er åbent. At lukke et vindue afslutter ikke DanyWhere. Uden ikonet i menulinjen bliver DanyWhere altid i Dock.",
+        "whileWindowOpen": "Mens et vindue er åbent",
         "always": "Altid"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Klar – genstart appen",
     "restartAppForInputMethod": "{{app}} var allerede åben, da DanyWheres indtastningsenhed blev tilgængelig i den, så den tager først imod tekst fra indtastningsenheden efter en genstart. Genstart {{app}} én gang; denne gang indsætter Indsæt seneste transskription teksten.",
     "updateAvailableTitle": "Opdatering tilgængelig",
-    "updateAvailable": "DanyWhere {{version}} er klar til at blive installeret: klik på »{{button}}« nederst i vinduet.",
+    "updateAvailable": "DanyWhere {{version}} er klar til at blive installeret: klik på »{{button}}« nederst i vinduet med historikken.",
     "outdatedPromptsTitle": "Opdatér prompts",
     "outdatedPrompts": "DanyWhere sender nu transskriptionen og en forklaring af den med hver prompt. Fjern ${output}, <transcript>-tags og enhver sætning, der forklarer dem, fra disse prompts: {{prompts}}. Indtil da sendes en prompt med ${output} som hidtil.",
     "outdatedPromptsAlone": "Mens en prompt med ${output} er aktiv, kører den alene, og profilens andre aktive prompts udelades.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, og via Åbn Historik i menuen i statuslinjen kan du kopiere den.",
     "wrongPackageTitle": "Version til en anden processor",
     "packageReplacedTitle": "Ny version installeret",
-    "packageReplaced": "DanyWhere {{version}} blev installeret, mens DanyWhere fortsat kørte. Det genstarter af sig selv som den nye version, så snart ingen arbejder i dette vindue (lukket, minimeret eller forladt i ti minutter), der ikke er skrevet tekst i det, som ikke er gemt, og ingen diktering eller download er i gang. Du kan også selv afslutte DanyWhere og åbne det igen.",
+    "packageReplaced": "DanyWhere {{version}} blev installeret, mens DanyWhere fortsat kørte. Det genstarter af sig selv som den nye version, så snart ingen arbejder i dets vinduer (lukket, minimeret eller forladt i ti minutter), der ikke er skrevet tekst i dem, som ikke er gemt, og ingen diktering eller download er i gang. Du kan også selv afslutte DanyWhere og åbne det igen.",
     "restartNow": {
       "button": "Genstart nu",
-      "unsavedText": "Tekst, der er skrevet i dette vindue og ikke gemt, går tabt.",
+      "unsavedText": "Tekst, der er skrevet i DanyWheres vinduer og ikke gemt, går tabt.",
       "waiting": "Genstarter, så snart dette er overstået: {{what}}.",
       "restarting": "Genstarter…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Kun ved start",
         "never": "Aldrig"
       },
-      "neverHint": "Du kan altid selv kigge nederst i vinduet.",
+      "neverHint": "Du kan altid selv kigge nederst i vinduet med historikken.",
       "skipped": "Sprunget over: version {{version}}",
       "showAgain": "Vis igen"
     }

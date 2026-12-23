@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Afficher au démarrage de DanyWhere",
-        "description": "La page que la fenêtre affiche après un nouveau démarrage de DanyWhere, par exemple après l'avoir quitté ou après un redémarrage de l'ordinateur. Fermer la fenêtre ne quitte pas DanyWhere : quand la fenêtre revient, elle affiche toujours la dernière page qu'elle montrait.",
-        "lastShown": "La dernière page affichée"
+        "description": "Ce que DanyWhere affiche après un nouveau démarrage, par exemple après l'avoir quitté ou après un redémarrage de l'ordinateur : l'historique, ou toutes les fenêtres ouvertes en dernier, les paramètres à leur dernière page. Fermer une fenêtre ne quitte pas DanyWhere ; une fenêtre qui revient est telle que vous l'avez laissée.",
+        "lastShown": "Les dernières fenêtres ouvertes"
       },
       "showInDock": {
         "label": "Afficher dans le Dock",
-        "description": "Indique si le Dock affiche DanyWhere même quand sa fenêtre est fermée. Fermer la fenêtre ne quitte pas DanyWhere. Sans l'icône dans la barre des menus, DanyWhere reste toujours dans le Dock.",
-        "whileWindowOpen": "Tant que la fenêtre est ouverte",
+        "description": "Indique si le Dock affiche DanyWhere même quand aucune fenêtre n'est ouverte. Fermer une fenêtre ne quitte pas DanyWhere. Sans l'icône dans la barre des menus, DanyWhere reste toujours dans le Dock.",
+        "whileWindowOpen": "Tant qu'une fenêtre est ouverte",
         "always": "Toujours"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Prêt – redémarrez l'app",
     "restartAppForInputMethod": "{{app}} était déjà ouverte quand la méthode de saisie de DanyWhere y est devenue disponible ; elle n'accepte le texte de la méthode de saisie qu'après un redémarrage. Redémarrez {{app}} une fois ; cette fois-ci, « Coller la dernière transcription » insère le texte.",
     "updateAvailableTitle": "Mise à jour disponible",
-    "updateAvailable": "DanyWhere {{version}} est prêt à être installé : cliquez sur « {{button}} » en bas de la fenêtre.",
+    "updateAvailable": "DanyWhere {{version}} est prêt à être installé : cliquez sur « {{button}} » en bas de la fenêtre de l'historique.",
     "outdatedPromptsTitle": "Mettez à jour les prompts",
     "outdatedPrompts": "DanyWhere envoie désormais avec chaque prompt la transcription et une explication de celle-ci. Supprimez de ces prompts ${output}, les balises <transcript> et toute phrase qui les explique : {{prompts}}. D'ici là, un prompt contenant ${output} est envoyé comme avant.",
     "outdatedPromptsAlone": "Tant qu'un prompt avec ${output} est actif, il s'exécute seul et les autres prompts actifs du profil sont laissés de côté.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "L'instruction orale n'a pas pu être transcrite, donc rien n'a été inséré. Le texte qui la précède est prêt : « Coller la dernière transcription » l'insère, et « Ouvrir l'historique » dans le menu de la barre d'état vous permet de le copier.",
     "wrongPackageTitle": "Version pour un autre processeur",
     "packageReplacedTitle": "Nouvelle version installée",
-    "packageReplaced": "DanyWhere {{version}} a été installé pendant que DanyWhere continuait de tourner. Il redémarre de lui-même avec la nouvelle version dès que personne ne travaille dans cette fenêtre (fermée, réduite ou laissée depuis dix minutes), que rien de ce qui y a été saisi n’attend d’être enregistré et qu’aucune dictée ni aucun téléchargement n’est en cours. Vous pouvez aussi quitter DanyWhere et le rouvrir vous-même.",
+    "packageReplaced": "DanyWhere {{version}} a été installé pendant que DanyWhere continuait de tourner. Il redémarre de lui-même avec la nouvelle version dès que personne ne travaille dans ses fenêtres (fermées, réduites ou laissées depuis dix minutes), que rien de ce qui y a été saisi n’attend d’être enregistré et qu’aucune dictée ni aucun téléchargement n’est en cours. Vous pouvez aussi quitter DanyWhere et le rouvrir vous-même.",
     "restartNow": {
       "button": "Redémarrer maintenant",
-      "unsavedText": "Le texte saisi dans cette fenêtre et non enregistré sera perdu.",
+      "unsavedText": "Le texte saisi dans les fenêtres de DanyWhere et non enregistré sera perdu.",
       "waiting": "Redémarrage dès que ceci est terminé : {{what}}.",
       "restarting": "Redémarrage…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Au démarrage uniquement",
         "never": "Jamais"
       },
-      "neverHint": "Vous pouvez toujours vérifier vous-même en bas de la fenêtre.",
+      "neverHint": "Vous pouvez toujours vérifier vous-même en bas de la fenêtre de l'historique.",
       "skipped": "Ignorée : version {{version}}",
       "showAgain": "Afficher de nouveau"
     }

@@ -1,32 +1,23 @@
-// DanyWhere: what the window shows after the app's start and when it comes
-// back. The start of the app shows History, or the page shown last where the
-// person chose so (`start_page`); a window that comes back while the app
-// runs (the Dock, the tray's icon on Windows, a second start, after closing
-// it) shows exactly
-// the page it last showed, whatever that setting says: closing only hides
-// the window, so its page runs on, and one the system loaded anew meanwhile
-// finds its place again.
+// DanyWhere: what the settings window begins with and what it shows as it
+// comes back. The first time somebody opens it, it shows its first page, or
+// the page it was open at when DanyWhere ended where the person wants the
+// windows open last back (`start_page`); a window that comes back while the
+// app runs, after closing it say, shows exactly what it last showed, whatever
+// that setting says: closing only hides it, so its page runs on, and one the
+// system loaded anew meanwhile finds its place again. The main window has one
+// page, History.
 import { describe, expect, test } from "bun:test";
 import { act, screen, within } from "@testing-library/react";
 import type { AppSettings } from "@/bindings";
 import App from "./App";
-import { useOnboardingStore } from "./components/onboarding/onboardingStore";
-import { SERVER_PAGE } from "@/lib/navigation";
-import { openLocation } from "@/stores/navigationRequestStore";
+import SettingsWindow from "./SettingsWindow";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, setBackendSettings, settle } from "@/test/render";
 import { mockIpc } from "@/test/tauri-mock";
+import { asWindow } from "@/test/windows";
 
 const TERMINAL = "profile_1795300000001";
-
-const permissionsGranted = () => {
-  mockIpc(
-    "plugin:macos-permissions|check_accessibility_permission",
-    () => true,
-  );
-  mockIpc("plugin:macos-permissions|check_microphone_permission", () => true);
-};
 
 const stored = (app: Partial<AppSettings>) =>
   settingsWith({
@@ -35,8 +26,8 @@ const stored = (app: Partial<AppSettings>) =>
   });
 
 const start = async (app: Partial<AppSettings> = {}) => {
-  permissionsGranted();
-  const page = await renderPage(<App />, { settings: stored(app) });
+  asWindow("settings");
+  const page = await renderPage(<SettingsWindow />, { settings: stored(app) });
   await settle();
   return page;
 };
@@ -81,21 +72,27 @@ const awayAndBack = async () => {
   delete (document as { visibilityState?: unknown }).visibilityState;
 };
 
-describe("the start of the app", () => {
-  test("shows History", async () => {
+/** The row of the page shown, among all rows: two areas have a "General". */
+const place = (): number =>
+  rows().findIndex((r) => r.getAttribute("aria-current") === "page");
+
+describe("the first time the settings open", () => {
+  test("they show the defaults' General", async () => {
     await start();
-    expect(shownPage()).toBe("History");
+    expect(shownPage()).toBe("General");
+    // Not the application's.
+    expect(place()).toBe(rows().findIndex((r) => r.textContent === "General"));
   });
 
-  test("shows History too for a store that names a last page without the choice", async () => {
+  test("General too for a store that names a last page without the choice", async () => {
     await start({
       start_page: "history",
       last_shown_page: "application/server",
     });
-    expect(shownPage()).toBe("History");
+    expect(shownPage()).toBe("General");
   });
 
-  test("shows the page shown last where the person chose so", async () => {
+  test("the page they were open at last where the person chose so", async () => {
     await start({
       start_page: "last_shown",
       last_shown_page: "application/server",
@@ -103,44 +100,40 @@ describe("the start of the app", () => {
     expect(shownPage()).toBe("Server");
   });
 
-  test("shows History where that page is gone", async () => {
-    await start({
-      start_page: "last_shown",
-      last_shown_page: "profile/profile_1795300000009/models",
+  for (const [what, last_shown_page] of [
+    ["they were closed at the end", "history"],
+    ["that page is gone", "profile/profile_1795300000009/models"],
+  ] as const) {
+    test(`General where ${what}`, async () => {
+      await start({ start_page: "last_shown", last_shown_page });
+      expect(shownPage()).toBe("General");
     });
-    expect(shownPage()).toBe("History");
-  });
-
-  test("a page asked for meanwhile goes before the start's", async () => {
-    // The tray's line about the server, clicked while the window's page
-    // still starts.
-    openLocation(SERVER_PAGE);
-    await start();
-    expect(shownPage()).toBe("Server");
-  });
-
-  test("the first setup still ends on the defaults' General", async () => {
-    permissionsGranted();
-    mockCommand("getFirstTermsWay", async () => null as never);
-    useOnboardingStore
-      .getState()
-      .set({ step: "done", lessons: { hold: true, tap: true } });
-    await renderPage(<App />, {
-      settings: settingsWith({ app: { onboarding_completed: false } }),
-    });
-    await settle();
-    await press(screen.getByRole("button", { name: "Done" }));
-    await settle();
-    expect(shownPage()).toBe("General");
-    const titles = rows().map((r) => r.getAttribute("aria-current"));
-    // The defaults' General, not the application's.
-    expect(titles.indexOf("page")).toBe(
-      rows().findIndex((r) => r.textContent === "General"),
-    );
-  });
+  }
 });
 
-describe("the window coming back while the app runs", () => {
+describe("the main window", () => {
+  for (const start_page of ["history", "last_shown"] as const) {
+    test(`shows History and no sidebar, whatever was shown last (${start_page})`, async () => {
+      for (const permission of ["accessibility", "microphone"]) {
+        mockIpc(
+          `plugin:macos-permissions|check_${permission}_permission`,
+          () => true,
+        );
+      }
+      await renderPage(<App />, {
+        settings: stored({ start_page, last_shown_page: "application/server" }),
+      });
+      await settle();
+      expect(
+        screen.queryAllByRole("textbox", { name: "Search History" }).length,
+      ).toBe(1);
+      expect(screen.queryAllByRole("navigation").length).toBe(0);
+      expect(callsOf("noteShownPage")).toEqual([]);
+    });
+  }
+});
+
+describe("the settings coming back while the app runs", () => {
   for (const start_page of ["history", "last_shown"] as const) {
     test(`shows the page it last showed (after a start: ${start_page})`, async () => {
       await start({ start_page });
@@ -162,16 +155,15 @@ describe("the window coming back while the app runs", () => {
     });
   }
 
-  test("a page loaded anew whose profile is gone shows History", async () => {
+  test("a page loaded anew whose profile is gone shows General", async () => {
     const first = await start();
     await open("Terminal");
     first.unmount();
-    permissionsGranted();
-    await renderPage(<App />, {
+    await renderPage(<SettingsWindow />, {
       settings: settingsWith({ app: { onboarding_completed: true } }),
     });
     await settle();
-    expect(shownPage()).toBe("History");
+    expect(shownPage()).toBe("General");
   });
 
   test("a new start of the app is no page loaded anew", async () => {
@@ -181,34 +173,29 @@ describe("the window coming back while the app runs", () => {
     // A new process has a new window, whose session storage is empty.
     sessionStorage.clear();
     await start();
-    expect(shownPage()).toBe("History");
+    expect(shownPage()).toBe("General");
   });
 });
 
-describe("the page shown last, kept for the next start", () => {
-  test("each page shown is kept while the start shows the last one", async () => {
-    await start({
-      start_page: "last_shown",
-      last_shown_page: "application/server",
-    });
+// The backend keeps it where the start is to show the windows open last
+// (`danywhere_core::start_page`), and knows by itself that the window was
+// closed.
+describe("the page shown", () => {
+  test("is told to the backend, each once", async () => {
+    await start();
+    await open("About");
     await open("About");
     await open("Server");
     await open("Terminal");
     expect(callsOf("noteShownPage")).toEqual([
-      ["application/server"],
+      ["defaults/general"],
       ["about"],
       ["application/server"],
       [`profile/${TERMINAL}/profile`],
     ]);
   });
 
-  test("nothing is kept while the start shows History", async () => {
-    await start({ start_page: "history" });
-    await open("Server");
-    expect(callsOf("noteShownPage")).toEqual([]);
-  });
-
-  test("the choice keeps the page it is made on at once", async () => {
+  test("the choice names the windows, not a page", async () => {
     await start();
     mockCommand("changeStartPageSetting", async (start_page) => {
       setBackendSettings(stored({ start_page }));
@@ -218,20 +205,11 @@ describe("the page shown last, kept for the next start", () => {
     await press(
       screen.getByRole("combobox", { name: "When DanyWhere Starts, Show" }),
     );
-    await press(screen.getByRole("option", { name: "The page shown last" }));
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["History", "The windows open last"]);
+    await press(screen.getByRole("option", { name: "The windows open last" }));
     await settle();
     expect(callsOf("changeStartPageSetting")).toEqual([["last_shown"]]);
-    expect(callsOf("noteShownPage")).toEqual([["application/general"]]);
-  });
-
-  test("nothing is kept during the first setup", async () => {
-    permissionsGranted();
-    await renderPage(<App />, {
-      settings: settingsWith({
-        app: { onboarding_completed: false, start_page: "last_shown" },
-      }),
-    });
-    await settle();
-    expect(callsOf("noteShownPage")).toEqual([]);
   });
 });

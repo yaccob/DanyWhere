@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "settings-window",
+  "description": "The settings window: links in the browser, the file dialogs of a profile's export and import, and macOS's permissions. It plays no recording and installs no update; the one file it reads is in workflow-colours.json",
+  "windows": ["settings"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "dialog:default",
+    "macos-permissions:default"
+  ]
+}

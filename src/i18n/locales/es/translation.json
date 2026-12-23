@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Mostrar al iniciar DanyWhere",
-        "description": "La página que muestra la ventana cuando DanyWhere se inicia de nuevo, por ejemplo después de salir de él o de reiniciar el ordenador. Cerrar la ventana no cierra DanyWhere: cuando la ventana vuelve, siempre muestra la última página que mostraba.",
-        "lastShown": "La última página mostrada"
+        "description": "Qué muestra DanyWhere cuando se inicia de nuevo, por ejemplo después de salir de él o de reiniciar el ordenador: el historial o todas las ventanas que estaban abiertas por última vez, con la configuración en su última página. Cerrar una ventana no cierra DanyWhere; una ventana que vuelve está tal como la dejaste.",
+        "lastShown": "Las ventanas abiertas por última vez"
       },
       "showInDock": {
         "label": "Mostrar en el Dock",
-        "description": "Si el Dock muestra DanyWhere también con la ventana cerrada. Cerrar la ventana no cierra DanyWhere. Sin el icono en la barra de menús, DanyWhere permanece siempre en el Dock.",
-        "whileWindowOpen": "Mientras la ventana está abierta",
+        "description": "Si el Dock muestra DanyWhere también cuando no hay ninguna ventana abierta. Cerrar una ventana no cierra DanyWhere. Sin el icono en la barra de menús, DanyWhere permanece siempre en el Dock.",
+        "whileWindowOpen": "Mientras haya una ventana abierta",
         "always": "Siempre"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Listo – reinicia la app",
     "restartAppForInputMethod": "{{app}} ya estaba abierta cuando la fuente de entrada de DanyWhere quedó disponible en ella, así que solo acepta texto de la fuente de entrada tras reiniciarla. Reinicia {{app}} una vez; esta vez, «Pegar la última transcripción» inserta el texto.",
     "updateAvailableTitle": "Actualización disponible",
-    "updateAvailable": "DanyWhere {{version}} está lista para instalar: haz clic en «{{button}}» en la parte inferior de la ventana.",
+    "updateAvailable": "DanyWhere {{version}} está lista para instalar: haz clic en «{{button}}» en la parte inferior de la ventana del historial.",
     "outdatedPromptsTitle": "Actualiza los prompts",
     "outdatedPrompts": "Ahora DanyWhere envía con cada prompt la transcripción y una explicación de ella. Quita de estos prompts ${output}, las etiquetas <transcript> y cualquier frase que las explique: {{prompts}}. Hasta entonces, un prompt con ${output} se envía como antes.",
     "outdatedPromptsAlone": "Mientras un prompt con ${output} está activo, se ejecuta solo y los demás prompts activos del perfil quedan fuera.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "No se pudo transcribir la instrucción hablada, así que no se insertó nada. El texto de antes está listo: «Pegar la última transcripción» lo inserta y con «Abrir el historial» en el menú de la bandeja puedes copiarlo.",
     "wrongPackageTitle": "Versión para otro procesador",
     "packageReplacedTitle": "Nueva versión instalada",
-    "packageReplaced": "DanyWhere {{version}} se instaló mientras DanyWhere seguía en marcha. Se reiniciará solo con la nueva versión en cuanto nadie trabaje en esta ventana (cerrada, minimizada o sin usar desde hace diez minutos), no quede en ella nada escrito sin guardar y no haya ningún dictado ni descarga en curso. También puedes cerrar DanyWhere y volver a abrirlo tú mismo.",
+    "packageReplaced": "DanyWhere {{version}} se instaló mientras DanyWhere seguía en marcha. Se reiniciará solo con la nueva versión en cuanto nadie trabaje en sus ventanas (cerradas, minimizadas o sin usar desde hace diez minutos), no quede en ellas nada escrito sin guardar y no haya ningún dictado ni descarga en curso. También puedes cerrar DanyWhere y volver a abrirlo tú mismo.",
     "restartNow": {
       "button": "Reiniciar ahora",
-      "unsavedText": "Se perderá el texto escrito en esta ventana que no se haya guardado.",
+      "unsavedText": "Se perderá el texto escrito en las ventanas de DanyWhere que no se haya guardado.",
       "waiting": "Se reinicia en cuanto termine: {{what}}.",
       "restarting": "Reiniciando…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Solo al iniciar",
         "never": "Nunca"
       },
-      "neverHint": "Siempre puedes buscar tú mismo en la parte inferior de la ventana.",
+      "neverHint": "Siempre puedes buscar tú mismo en la parte inferior de la ventana del historial.",
       "skipped": "Omitida: versión {{version}}",
       "showAgain": "Mostrar de nuevo"
     }

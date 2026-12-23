@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "A DanyWhere indulásakor megjelenik",
-        "description": "Az az oldal, amelyet az ablak a DanyWhere új indítása után mutat, például kilépés vagy a számítógép újraindítása után. Az ablak bezárása nem lépteti ki a DanyWhere-t: amikor az ablak visszatér, mindig azt az oldalt mutatja, amelyet utoljára mutatott.",
-        "lastShown": "Az utoljára mutatott oldal"
+        "description": "Amit a DanyWhere új indítás után mutat, például kilépés vagy a számítógép újraindítása után: az előzményeket vagy az összes ablakot, amely utoljára nyitva volt, a beállításokat az utolsó oldalukon. Egy ablak bezárása nem lépteti ki a DanyWhere-t; a visszatérő ablak olyan, amilyennek hagyta.",
+        "lastShown": "Az utoljára nyitva lévő ablakok"
       },
       "showInDock": {
         "label": "Megjelenítés a Dockban",
-        "description": "A Dock zárt ablaknál is mutassa-e a DanyWhere-t. Az ablak bezárása nem lépteti ki a DanyWhere-t. A menüsorban lévő ikon nélkül a DanyWhere mindig a Dockban marad.",
-        "whileWindowOpen": "Amíg az ablak nyitva van",
+        "description": "A Dock akkor is mutassa-e a DanyWhere-t, ha egyetlen ablak sincs nyitva. Egy ablak bezárása nem lépteti ki a DanyWhere-t. A menüsorban lévő ikon nélkül a DanyWhere mindig a Dockban marad.",
+        "whileWindowOpen": "Amíg egy ablak nyitva van",
         "always": "Mindig"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Kész – indítsa újra az appot",
     "restartAppForInputMethod": "A(z) {{app}} app már nyitva volt, amikor a DanyWhere beviteli forrása használhatóvá vált benne, ezért csak újraindítás után fogad el szöveget a beviteli forrásból. Indítsa újra egyszer a(z) {{app}} appot; ezúttal az „Utolsó átirat beillesztése” szúrja be a szöveget.",
     "updateAvailableTitle": "Frissítés érhető el",
-    "updateAvailable": "A DanyWhere {{version}} telepíthető: kattintson az ablak alján a(z) „{{button}}” gombra.",
+    "updateAvailable": "A DanyWhere {{version}} telepíthető: kattintson az előzmények ablakának alján a(z) „{{button}}” gombra.",
     "outdatedPromptsTitle": "Frissítse a promptokat",
     "outdatedPrompts": "A DanyWhere mostantól minden prompttal együtt elküldi az átiratot és a hozzá tartozó magyarázatot. Távolítsa el ezekből a promptokból a ${output} jelölőt, a <transcript> címkéket és minden mondatot, amely ezeket magyarázza: {{prompts}}. Addig a ${output} jelölőt tartalmazó prompt a korábbiak szerint megy ki.",
     "outdatedPromptsAlone": "Amíg egy ${output} jelölőt tartalmazó prompt aktív, egyedül fut, a profil többi aktív promptja pedig kimarad.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "A szóbeli utasítást nem sikerült átírni, ezért semmi sem lett beszúrva. Az előtte mondott szöveg készen áll: az „Utolsó átirat beillesztése” beszúrja, a rendszertálca menüjének „Előzmények megnyitása” pontján át pedig kimásolhatja.",
     "wrongPackageTitle": "Másik processzorhoz készült verzió",
     "packageReplacedTitle": "Új verzió telepítve",
-    "packageReplaced": "A DanyWhere {{version}} telepítve lett, miközben a DanyWhere tovább futott. Magától újraindul az új verzióval, amint senki sem dolgozik ebben az ablakban (bezárva, kis méretre állítva vagy tíz perce elhagyva), nincs benne mentetlen begépelt szöveg, és nem fut diktálás vagy letöltés. A DanyWhere-t magad is bezárhatod és újra megnyithatod.",
+    "packageReplaced": "A DanyWhere {{version}} telepítve lett, miközben a DanyWhere tovább futott. Magától újraindul az új verzióval, amint senki sem dolgozik az ablakaiban (bezárva, kis méretre állítva vagy tíz perce elhagyva), nincs bennük mentetlen begépelt szöveg, és nem fut diktálás vagy letöltés. A DanyWhere-t magad is bezárhatod és újra megnyithatod.",
     "restartNow": {
       "button": "Újraindítás most",
-      "unsavedText": "Az ebben az ablakban begépelt, nem mentett szöveg elvész.",
+      "unsavedText": "A DanyWhere ablakaiban begépelt, nem mentett szöveg elvész.",
       "waiting": "Újraindul, amint ez véget ér: {{what}}.",
       "restarting": "Újraindítás…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Csak indításkor",
         "never": "Soha"
       },
-      "neverHint": "Az ablak alján bármikor megnézheti saját maga.",
+      "neverHint": "Az előzmények ablakának alján bármikor megnézheti saját maga.",
       "skipped": "Kihagyva: {{version}} verzió",
       "showAgain": "Megjelenítés újra"
     }

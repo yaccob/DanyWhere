@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Pokaż po uruchomieniu DanyWhere",
-        "description": "Strona, którą okno pokazuje po ponownym uruchomieniu DanyWhere, na przykład po zakończeniu programu lub ponownym uruchomieniu komputera. Zamknięcie okna nie kończy DanyWhere: gdy okno wraca, zawsze pokazuje stronę, którą pokazywało ostatnio.",
-        "lastShown": "Ostatnio pokazana strona"
+        "description": "Co DanyWhere pokazuje po ponownym uruchomieniu, na przykład po zakończeniu programu lub ponownym uruchomieniu komputera: historię albo wszystkie okna, które były ostatnio otwarte, a ustawienia na ich ostatniej stronie. Zamknięcie okna nie kończy DanyWhere; okno, które wraca, jest takie, jakim je zostawiono.",
+        "lastShown": "Ostatnio otwarte okna"
       },
       "showInDock": {
         "label": "Pokaż w Docku",
-        "description": "Czy Dock pokazuje DanyWhere także przy zamkniętym oknie. Zamknięcie okna nie kończy DanyWhere. Bez ikony na pasku menu DanyWhere zawsze zostaje w Docku.",
-        "whileWindowOpen": "Dopóki okno jest otwarte",
+        "description": "Czy Dock pokazuje DanyWhere także wtedy, gdy żadne okno nie jest otwarte. Zamknięcie okna nie kończy DanyWhere. Bez ikony na pasku menu DanyWhere zawsze zostaje w Docku.",
+        "whileWindowOpen": "Dopóki jakieś okno jest otwarte",
         "always": "Zawsze"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Gotowe – wymagany restart",
     "restartAppForInputMethod": "{{app}} była już otwarta, gdy źródło wprowadzania DanyWhere stało się w niej dostępne, więc przyjmie z niego tekst dopiero po ponownym uruchomieniu. Uruchom {{app}} ponownie jeden raz; tym razem tekst wstawi „Wklej ostatnią transkrypcję”.",
     "updateAvailableTitle": "Dostępna aktualizacja",
-    "updateAvailable": "DanyWhere {{version}} jest gotowy do instalacji: kliknij „{{button}}” na dole okna.",
+    "updateAvailable": "DanyWhere {{version}} jest gotowy do instalacji: kliknij „{{button}}” na dole okna z historią.",
     "outdatedPromptsTitle": "Zaktualizuj prompty",
     "outdatedPrompts": "DanyWhere wysyła teraz z każdym promptem transkrypcję i jej wyjaśnienie. Usuń z tych promptów ${output}, tagi <transcript> i każde zdanie, które je wyjaśnia: {{prompts}}. Do tego czasu prompt z ${output} jest wysyłany jak dotąd.",
     "outdatedPromptsAlone": "Dopóki aktywny jest prompt z ${output}, działa on sam, a pozostałe aktywne prompty profilu są pomijane.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, a przez „Otwórz historię” w menu zasobnika możesz go skopiować.",
     "wrongPackageTitle": "Wersja dla innego procesora",
     "packageReplacedTitle": "Zainstalowano nową wersję",
-    "packageReplaced": "DanyWhere {{version}} zostało zainstalowane, gdy DanyWhere nadal działało. Uruchomi się ponownie samo w nowej wersji, gdy tylko nikt nie będzie pracować w tym oknie (zamknięte, zminimalizowane lub nieużywane od dziesięciu minut), nie będzie w nim niezapisanego wpisanego tekstu i nie będzie trwać żadne dyktowanie ani pobieranie. Możesz też samodzielnie zamknąć DanyWhere i otworzyć je ponownie.",
+    "packageReplaced": "DanyWhere {{version}} zostało zainstalowane, gdy DanyWhere nadal działało. Uruchomi się ponownie samo w nowej wersji, gdy tylko nikt nie będzie pracować w jego oknach (zamkniętych, zminimalizowanych lub nieużywanych od dziesięciu minut), nie będzie w nich niezapisanego wpisanego tekstu i nie będzie trwać żadne dyktowanie ani pobieranie. Możesz też samodzielnie zamknąć DanyWhere i otworzyć je ponownie.",
     "restartNow": {
       "button": "Uruchom ponownie teraz",
-      "unsavedText": "Tekst wpisany w tym oknie i niezapisany zostanie utracony.",
+      "unsavedText": "Tekst wpisany w oknach DanyWhere i niezapisany zostanie utracony.",
       "waiting": "Uruchomi się ponownie, gdy tylko to się skończy: {{what}}.",
       "restarting": "Ponowne uruchamianie…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Tylko przy uruchomieniu",
         "never": "Nigdy"
       },
-      "neverHint": "Zawsze możesz sprawdzić sam u dołu okna.",
+      "neverHint": "Zawsze możesz sprawdzić sam u dołu okna z historią.",
       "skipped": "Pominięta: wersja {{version}}",
       "showAgain": "Pokaż ponownie"
     }

@@ -7,11 +7,6 @@ import type { NavLocation } from "../navigation";
 import type { Translate } from "../displayNames";
 import type { FailureAction } from "../postProcessFailure";
 import { openLocation } from "@/stores/navigationRequestStore";
-import {
-  signInIntentOf,
-  usePostProcessSetupStore,
-} from "@/stores/postProcessSetupStore";
-import { useSettingsStore } from "@/stores/settingsStore";
 
 /** Where the setup is: the defaults' page "Post Process". */
 export const POST_PROCESS_SETUP_PAGE: NavLocation = {
@@ -38,32 +33,21 @@ export const failureActionLabel = (
   }
 };
 
-/** Does what the next step's button says. */
+/** Does what the next step's button says, on the setup's page in the
+ * settings window. */
 export const runFailureAction = (action: FailureAction): void => {
-  const setup = usePostProcessSetupStore.getState();
   switch (action.kind) {
     case "open":
       void openUrl(action.url);
       return;
     case "set_up":
     case "change_setup":
-      if (openLocation(POST_PROCESS_SETUP_PAGE)) setup.openQuestions();
+      openLocation(POST_PROCESS_SETUP_PAGE, { kind: "post_process_questions" });
       return;
     case "sign_in_again":
-      // OpenRouter for the way the answers chose (free, or only with
-      // credit), as kept in the settings before the setup's page has read
-      // them; ChatGPT has no such ways.
-      void setup.startSignIn(
-        action.provider,
-        action.provider === "openrouter"
-          ? signInIntentOf(
-              setup.answers ??
-                useSettingsStore.getState().settings?.post_process_setup
-                  ?.answers,
-            )
-          : null,
-      );
-      openLocation(POST_PROCESS_SETUP_PAGE);
-      return;
+      openLocation(POST_PROCESS_SETUP_PAGE, {
+        kind: "sign_in_again",
+        value: action.provider,
+      });
   }
 };

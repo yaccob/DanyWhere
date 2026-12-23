@@ -5,9 +5,9 @@
 use std::time::Duration;
 
 use danywhere_core::app_windows::OwnWindow;
-use danywhere_core::quit::Quits;
+use danywhere_core::quit::{Quits, WindowsSaving};
 use log::{info, warn};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 
 pub(crate) struct AppQuits<'a>(pub(crate) &'a AppHandle);
@@ -17,11 +17,15 @@ impl Quits for AppQuits<'_> {
         super::main_window::own_windows(self.0)
     }
 
-    fn ask_windows_to_quit(&self) -> bool {
+    fn ask_windows_to_save(&self) -> bool {
         crate::app_events::QuitAsked
             .emit(self.0)
-            .inspect_err(|e| warn!("Quit: cannot ask the window: {e}"))
+            .inspect_err(|e| warn!("Quit: cannot ask the windows: {e}"))
             .is_ok()
+    }
+
+    fn saving(&self) -> &WindowsSaving {
+        self.0.state::<WindowsSaving>().inner()
     }
 
     fn quit(&self) {
@@ -33,7 +37,7 @@ impl Quits for AppQuits<'_> {
         std::thread::spawn(move || {
             std::thread::sleep(limit);
             if !super::update_install::quitting(&app) {
-                info!("Quit: the window didn't quit within {limit:?}; it isn't waited for");
+                info!("Quit: not every window saved within {limit:?}; none is waited for");
             }
             super::update_install::quit(&app);
         });

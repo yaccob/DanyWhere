@@ -57,9 +57,9 @@ export const fieldSaved = async (): Promise<void> => {
   }
 };
 
-/** Ends DanyWhere as the tray's Quit does, once what is typed in a field
- * is saved. */
-export const quitOnceSaved = async (): Promise<void> => {
+/** Saves what is typed in a field as a Quit asks each window to, and says
+ * so; DanyWhere quits once the last window did (`danywhere_core::quit`). */
+export const saveBeforeQuit = async (): Promise<void> => {
   await fieldSaved();
-  await commands.quitApp();
+  await commands.answerQuit();
 };

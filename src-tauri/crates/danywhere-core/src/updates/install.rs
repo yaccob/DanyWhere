@@ -179,6 +179,11 @@ pub trait UpdatePackage: Send + Sync + 'static {
     /// Installing ends this process itself (Windows), so no dictation may
     /// begin from the moment it begins.
     fn install_ends_process(&self) -> bool;
+    /// Has every window save what is typed in the field with the cursor, as
+    /// a Quit does (`crate::quit`), and waits for it, a few seconds at most:
+    /// the process ends next, and a window that isn't in front hears of
+    /// nothing that would have it save.
+    fn save_fields(&self);
     /// Ends DanyWhere and starts the installed version.
     fn restart(&self);
     /// The version of the whole package on disk now, where it can be read
@@ -760,6 +765,9 @@ impl UpdateInstaller {
             }
             return;
         }
+        if ends_process {
+            self.0.package.save_fields();
+        }
         log::info!("Updates: installing {version}");
         let installed = self.0.package.install(true);
         // Installed or not, nothing waits for the Quit any more.
@@ -792,6 +800,11 @@ impl UpdateInstaller {
             })
         });
         if !restarts {
+            return;
+        }
+        self.0.package.save_fields();
+        // A Quit meanwhile ends the app, and nothing starts it again.
+        if self.state().quitting {
             return;
         }
         log::info!("Updates: {version} is installed; DanyWhere starts again");

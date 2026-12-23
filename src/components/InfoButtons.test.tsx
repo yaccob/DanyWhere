@@ -1,4 +1,4 @@
-// Every page of the settings window, and on it every info button, pressed
+// Every page of both windows, and on it every info button, pressed
 // as assistive technology presses it (a `click` with `detail` 0, without
 // pointer and focus): each one shows a text that isn't empty, and the next
 // press takes it away again.
@@ -11,6 +11,7 @@ import {
   DEFAULTS_PAGES,
   PROFILE_PAGES,
 } from "@/lib/navigation";
+import { HistorySettings } from "./settings";
 import { SettingsPage } from "./SettingsPage";
 import { settingsWith } from "@/test/fixtures";
 import { renderPage, settle } from "@/test/render";
@@ -93,13 +94,11 @@ const renderAt = async (location: NavLocation) => {
     transcribe: ["auto", "cpu"],
   }));
   await renderPage(
-    <SettingsPage
-      location={location}
-      onNavigate={() => {}}
-      onPreviewOnboarding={() => {}}
-      onRunOnboarding={() => {}}
-      onRunModelMigration={() => {}}
-    />,
+    location.kind === "history" ? (
+      <HistorySettings asked={location} />
+    ) : (
+      <SettingsPage location={location} onNavigate={() => {}} />
+    ),
     { settings: settingsWith({ profiles: [{ id: WORK, name: "Work" }] }) },
   );
 };

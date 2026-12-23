@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Hiển thị khi DanyWhere khởi động",
-        "description": "Trang mà cửa sổ hiển thị sau khi DanyWhere khởi động lại từ đầu, ví dụ sau khi thoát ứng dụng hoặc khởi động lại máy tính. Đóng cửa sổ không thoát DanyWhere: khi cửa sổ quay lại, nó luôn hiển thị trang đã hiển thị gần nhất.",
-        "lastShown": "Trang được hiển thị gần nhất"
+        "description": "Những gì DanyWhere hiển thị sau khi khởi động lại từ đầu, ví dụ sau khi thoát ứng dụng hoặc khởi động lại máy tính: lịch sử, hoặc tất cả cửa sổ mở gần nhất, với phần cài đặt ở trang cuối cùng của nó. Đóng một cửa sổ không thoát DanyWhere; cửa sổ quay lại vẫn như lúc bạn rời đi.",
+        "lastShown": "Các cửa sổ mở gần nhất"
       },
       "showInDock": {
         "label": "Hiển thị trong Dock",
-        "description": "Dock có hiển thị DanyWhere cả khi cửa sổ đã đóng hay không. Đóng cửa sổ không thoát DanyWhere. Nếu không có biểu tượng trên thanh menu, DanyWhere luôn ở lại trong Dock.",
-        "whileWindowOpen": "Khi cửa sổ đang mở",
+        "description": "Dock có hiển thị DanyWhere cả khi không có cửa sổ nào mở hay không. Đóng một cửa sổ không thoát DanyWhere. Nếu không có biểu tượng trên thanh menu, DanyWhere luôn ở lại trong Dock.",
+        "whileWindowOpen": "Khi có cửa sổ đang mở",
         "always": "Luôn luôn"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Sẵn sàng – cần khởi động lại",
     "restartAppForInputMethod": "{{app}} đã mở sẵn khi nguồn đầu vào của DanyWhere bắt đầu dùng được trong ứng dụng đó, nên chỉ nhận văn bản từ nguồn đầu vào sau khi khởi động lại. Hãy khởi động lại {{app}} một lần; lần này, Dán bản chép gần nhất sẽ chèn văn bản.",
     "updateAvailableTitle": "Có bản cập nhật",
-    "updateAvailable": "DanyWhere {{version}} đã sẵn sàng để cài đặt: hãy nhấp vào \"{{button}}\" ở cuối cửa sổ.",
+    "updateAvailable": "DanyWhere {{version}} đã sẵn sàng để cài đặt: hãy nhấp vào \"{{button}}\" ở cuối cửa sổ lịch sử.",
     "outdatedPromptsTitle": "Cập nhật prompt",
     "outdatedPrompts": "Giờ đây DanyWhere gửi bản chép lời và phần giải thích về nó kèm theo mọi prompt. Hãy xóa ${output}, các thẻ <transcript> và mọi câu giải thích chúng khỏi các prompt sau: {{prompts}}. Cho đến lúc đó, prompt có ${output} vẫn được gửi như trước.",
     "outdatedPromptsAlone": "Khi một câu lệnh có ${output} đang bật, nó chạy một mình, và các câu lệnh đang bật khác của hồ sơ bị bỏ qua.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, và qua Mở Lịch sử trong menu khay bạn có thể sao chép nó.",
     "wrongPackageTitle": "Phiên bản cho bộ xử lý khác",
     "packageReplacedTitle": "Đã cài phiên bản mới",
-    "packageReplaced": "DanyWhere {{version}} đã được cài trong khi DanyWhere vẫn đang chạy. Ứng dụng sẽ tự khởi động lại với phiên bản mới ngay khi không còn ai làm việc trong cửa sổ này (đã đóng, thu nhỏ hoặc bỏ đó mười phút), không còn nội dung đã gõ mà chưa lưu trong đó và không có đọc chính tả hay tải xuống nào đang chạy. Bạn cũng có thể tự thoát DanyWhere rồi mở lại.",
+    "packageReplaced": "DanyWhere {{version}} đã được cài trong khi DanyWhere vẫn đang chạy. Ứng dụng sẽ tự khởi động lại với phiên bản mới ngay khi không còn ai làm việc trong các cửa sổ của nó (đã đóng, thu nhỏ hoặc bỏ đó mười phút), không còn nội dung đã gõ mà chưa lưu trong đó và không có đọc chính tả hay tải xuống nào đang chạy. Bạn cũng có thể tự thoát DanyWhere rồi mở lại.",
     "restartNow": {
       "button": "Khởi động lại ngay",
-      "unsavedText": "Văn bản đã gõ trong cửa sổ này mà chưa lưu sẽ bị mất.",
+      "unsavedText": "Văn bản đã gõ trong các cửa sổ của DanyWhere mà chưa lưu sẽ bị mất.",
       "waiting": "Khởi động lại ngay khi việc này xong: {{what}}.",
       "restarting": "Đang khởi động lại…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Chỉ khi khởi động",
         "never": "Không bao giờ"
       },
-      "neverHint": "Bạn luôn có thể tự kiểm tra ở cuối cửa sổ.",
+      "neverHint": "Bạn luôn có thể tự kiểm tra ở cuối cửa sổ lịch sử.",
       "skipped": "Đã bỏ qua: phiên bản {{version}}",
       "showAgain": "Hiện lại"
     }

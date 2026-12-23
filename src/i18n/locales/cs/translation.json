@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Zobrazit po spuštění DanyWhere",
-        "description": "Stránka, kterou okno zobrazí po novém spuštění DanyWhere, například po jeho ukončení nebo po restartu počítače. Zavřením okna se DanyWhere neukončí: když se okno vrátí, vždy zobrazí stránku, kterou zobrazovalo naposledy.",
-        "lastShown": "Naposledy zobrazená stránka"
+        "description": "Co DanyWhere zobrazí po novém spuštění, například po ukončení nebo po restartu počítače: historii, nebo všechna okna, která byla naposledy otevřená, nastavení na jejich poslední stránce. Zavřením okna se DanyWhere neukončí; okno, které se vrátí, je takové, jaké jste je opustili.",
+        "lastShown": "Naposledy otevřená okna"
       },
       "showInDock": {
         "label": "Zobrazit v Docku",
-        "description": "Zda Dock zobrazuje DanyWhere i při zavřeném okně. Zavřením okna se DanyWhere neukončí. Bez ikony na řádku nabídek zůstává DanyWhere v Docku vždy.",
-        "whileWindowOpen": "Dokud je okno otevřené",
+        "description": "Zda Dock zobrazuje DanyWhere i tehdy, když není otevřené žádné okno. Zavřením okna se DanyWhere neukončí. Bez ikony na řádku nabídek zůstává DanyWhere v Docku vždy.",
+        "whileWindowOpen": "Dokud je otevřené nějaké okno",
         "always": "Vždy"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Připraveno – nutný restart",
     "restartAppForInputMethod": "{{app}} už byla otevřená, když v ní začal být k dispozici vstupní zdroj DanyWhere, takže text z něj přijme až po restartu. Restartujte {{app}} jednou; tentokrát text vloží „Vložit poslední přepis“.",
     "updateAvailableTitle": "Dostupná aktualizace",
-    "updateAvailable": "DanyWhere {{version}} je připraven k instalaci: klikněte dole v okně na „{{button}}“.",
+    "updateAvailable": "DanyWhere {{version}} je připraven k instalaci: klikněte dole v okně s historií na „{{button}}“.",
     "outdatedPromptsTitle": "Upravte prompty",
     "outdatedPrompts": "DanyWhere teď s každým promptem posílá přepis a jeho vysvětlení. Odstraňte z těchto promptů ${output}, značky <transcript> a každou větu, která je vysvětluje: {{prompts}}. Do té doby se prompt s ${output} odesílá jako dřív.",
     "outdatedPromptsAlone": "Dokud je aktivní prompt s ${output}, běží sám a ostatní aktivní prompty profilu se vynechají.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží a přes „Otevřít historii“ v nabídce v oznamovací oblasti ho můžete zkopírovat.",
     "wrongPackageTitle": "Verze pro jiný procesor",
     "packageReplacedTitle": "Nainstalována nová verze",
-    "packageReplaced": "DanyWhere {{version}} bylo nainstalováno, zatímco DanyWhere dál běželo. Samo se restartuje do nové verze, jakmile v tomto okně nikdo nepracuje (zavřené, minimalizované nebo opuštěné deset minut), není v něm napsaný neuložený text a nepoběží žádné diktování ani stahování. DanyWhere můžete také sami ukončit a znovu otevřít.",
+    "packageReplaced": "DanyWhere {{version}} bylo nainstalováno, zatímco DanyWhere dál běželo. Samo se restartuje do nové verze, jakmile v jeho oknech nikdo nepracuje (zavřená, minimalizovaná nebo opuštěná deset minut), není v nich napsaný neuložený text a nepoběží žádné diktování ani stahování. DanyWhere můžete také sami ukončit a znovu otevřít.",
     "restartNow": {
       "button": "Restartovat nyní",
-      "unsavedText": "Text napsaný v tomto okně, který není uložený, bude ztracen.",
+      "unsavedText": "Text napsaný v oknech DanyWhere, který není uložený, bude ztracen.",
       "waiting": "Restartuje se, jakmile skončí: {{what}}.",
       "restarting": "Restartování…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Jen při spuštění",
         "never": "Nikdy"
       },
-      "neverHint": "Vždy se můžete podívat sami dole v okně.",
+      "neverHint": "Vždy se můžete podívat sami dole v okně s historií.",
       "skipped": "Přeskočeno: verze {{version}}",
       "showAgain": "Znovu zobrazit"
     }

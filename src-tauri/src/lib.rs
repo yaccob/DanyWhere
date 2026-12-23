@@ -730,7 +730,6 @@ pub fn run(cli_args: CliArgs) {
             commands::app_settings::change_start_hidden_setting,
             commands::app_settings::change_start_page_setting,
             commands::app_settings::change_show_in_dock_setting,
-            commands::app_settings::note_shown_page,
             commands::app_settings::change_autostart_setting,
             commands::transcription_settings::change_translate_to_english_setting,
             commands::transcription_settings::change_selected_language_setting,
@@ -1028,7 +1027,12 @@ pub fn run(cli_args: CliArgs) {
             commands::history::get_recording_storage_usage,
             commands::history::update_recording_storage_limit,
             commands::system::is_laptop,
-            commands::system::open_page,
+            commands::windows::open_page,
+            commands::windows::show_place,
+            commands::windows::take_asked_place,
+            commands::windows::note_setup_screens,
+            commands::windows::note_shown_page,
+            commands::windows::answer_quit,
             commands::system::quit_app,
             commands::notices::get_active_notices,
             commands::notices::dismiss_notice,
@@ -1058,7 +1062,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::PostProcessSignInFinished,
             server_signin::commands::ServerSignInFinished,
             app_events::LocalModelActivityChanged,
-            app_events::ShowSettingsPage,
+            app_events::PlaceAsked,
             app_events::DictationPlaceChanged,
             app_events::ServerSignChanged,
             app_events::OverlayGivenBack,
@@ -1067,7 +1071,6 @@ pub fn run(cli_args: CliArgs) {
             app_events::KeyLockHintChanged,
             app_events::KeyHintShown,
             app_events::CollectedContextChanged,
-            app_events::ShowCollectedPiece,
             app_events::CollectedContextNotice,
             app_events::DictationPiecesChanged,
             app_events::SettingsChanged,
@@ -1242,7 +1245,7 @@ pub fn run(cli_args: CliArgs) {
                     // tray icon (#1948).
                     #[cfg(target_os = "macos")]
                     tray::recreate_tray_icon(app);
-                    app_ports::main_window::show_main_window(app);
+                    app_ports::windows::bring_back(app);
                     // DanyWhere: where the click on an update's notification
                     // didn't come, its news open now.
                     app_ports::update_announce::app_opened(app);
@@ -1439,91 +1442,19 @@ pub fn run(cli_args: CliArgs) {
             // (sound_file.rs).
             danywhere_audio::sound_file::init(&app.state::<danywhere_core::app_paths::AppPaths>());
 
-            // DanyWhere: whether the settings window is in use, from its
+            // DanyWhere: whether one of its windows is in use, from its
             // first use on (`app_ports::package_replaced`).
             app_ports::package_replaced::keep_window_use(app.handle());
+            // DanyWhere: which window shows what, and the windows a Quit
+            // waits for.
+            app_ports::windows::keep(app.handle());
+            app.manage(danywhere_core::quit::WindowsSaving::default());
 
-            // Create main window programmatically so we can set data_directory
-            // for portable mode (redirects WebView2 cache to portable Data dir)
-            let mut win_builder =
-                tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
-                    .title(danywhere_core::variant::main_window_title(&app.package_info().name))
-                    .inner_size(
-                        app_ports::main_window::MAIN_WINDOW_OPENING_SIZE.0,
-                        app_ports::main_window::MAIN_WINDOW_OPENING_SIZE.1,
-                    )
-                    .min_inner_size(
-                        app_ports::main_window::MAIN_WINDOW_MIN_SIZE.0,
-                        app_ports::main_window::MAIN_WINDOW_MIN_SIZE.1,
-                    )
-                    .resizable(true)
-                    .maximizable(true)
-                    .visible(false);
-
-            if let Some(data_dir) = portable::data_dir() {
-                win_builder = win_builder.data_directory(data_dir.join("webview"));
-            }
-
-            // Only used on macOS (to size it) and Windows (to disable WebView2
-            // browser accelerators).
-            #[cfg_attr(
-                not(any(target_os = "macos", target_os = "windows")),
-                allow(unused_variables)
-            )]
-            let main_window = win_builder.build()?;
-
-            // DanyWhere: the smallest inner size, which `fit_main_window`
-            // keeps the window at when it fits it into a screen.
-            #[allow(unused_mut)]
-            let mut min_size = app_ports::main_window::MAIN_WINDOW_MIN_SIZE;
-            // macOS draws the title bar inside the inner size; grow the window
-            // and its smallest size to fit it.
-            #[cfg(target_os = "macos")]
-            {
-                let bar = app_ports::main_window::measure_title_bar(&main_window);
-                if bar > 0.0 {
-                    let (width, height) = app_ports::main_window::MAIN_WINDOW_OPENING_SIZE;
-                    min_size.1 += bar;
-                    let _ = main_window
-                        .set_min_size(Some(tauri::LogicalSize::new(min_size.0, min_size.1)));
-                    let _ = main_window.set_size(tauri::LogicalSize::new(width, height + bar));
-                    let _ = main_window.center();
-                }
-            }
-            app.manage(app_ports::main_window::MainWindowMinSize(min_size.0, min_size.1));
-
-            // Disable WebView2 browser accelerators (F5, F6, Ctrl+F, F12, ...).
-            // A settings window has no use for them, and pressing F6 while
-            // recording a shortcut was reported to turn the whole window white
-            // (cjpais/Handy#1940), likely by triggering WebView2 focus cycling.
-            // DevTools stays enabled; only the F12 accelerator is lost.
-            #[cfg(target_os = "windows")]
-            {
-                let _ = main_window.with_webview(|webview| unsafe {
-                    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings3;
-                    use windows::core::Interface;
-
-                    let result = webview
-                        .controller()
-                        .CoreWebView2()
-                        .and_then(|core| core.Settings())
-                        .and_then(|settings| settings.cast::<ICoreWebView2Settings3>())
-                        .and_then(|settings| settings.SetAreBrowserAcceleratorKeysEnabled(false));
-
-                    if let Err(error) = result {
-                        log::warn!("Failed to disable WebView2 browser accelerators: {error}");
-                    }
-                });
-            }
+            // DanyWhere: the main window; the settings window is made the
+            // first time somebody asks for it (`app_ports::windows`).
+            app_ports::main_window::make(app.handle())?;
 
             let mut settings = get_settings(app.handle());
-
-            // Apply the persisted appearance theme to the native title bar before
-            // the window is shown, so it matches the in-app palette without a flash
-            // of the wrong theme. See `apply_window_theme` for what this does per
-            // platform.
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
-            shortcut::apply_window_theme(app.handle(), settings.theme);
 
             // CLI --debug flag overrides debug_mode and log level (runtime-only, not persisted)
             if cli_args.debug {
@@ -1667,6 +1598,7 @@ pub fn run(cli_args: CliArgs) {
             // Keep in sync with `app_ports::main_window::apply_startup_activation_policy` (macOS).
             let tray_available = app_ports::window_close::tray_icon_on(&app_handle, &settings);
             if should_force_show || !should_hide || !tray_available {
+                app_ports::windows::start_shows(&app_handle);
                 app_ports::main_window::show_main_window_by_app(&app_handle);
             }
 
@@ -1677,6 +1609,7 @@ pub fn run(cli_args: CliArgs) {
         .on_page_load(|webview, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Started {
                 app_ports::package_replaced::page_gone(webview.app_handle(), webview.label());
+                app_ports::windows::page_gone(webview.app_handle(), webview.label());
             }
         })
         .on_window_event(|window, event| match event {
@@ -1687,9 +1620,12 @@ pub fn run(cli_args: CliArgs) {
                 api.prevent_close();
                 app_ports::window_close::closed(window.app_handle(), window.label());
             }
-            // DanyWhere: whether somebody works in the settings window, for
-            // the restart into a package replaced on disk.
-            tauri::WindowEvent::Focused(_) if window.label() == "main" => {
+            // DanyWhere: which window is in front, and whether somebody works
+            // in one, for the restart into a package replaced on disk.
+            tauri::WindowEvent::Focused(focused)
+                if danywhere_core::app_windows::is_own(window.label()) =>
+            {
+                app_ports::windows::focused(window.app_handle(), window.label(), *focused);
                 app_ports::package_replaced::window_heard(
                     window.app_handle(),
                     danywhere_core::updates::replaced::WindowSignal::Focused,
@@ -1723,19 +1659,17 @@ pub fn run(cli_args: CliArgs) {
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } => {
             // Fired when the already-running bundle is launched again from
-            // Spotlight/Finder or the Dock icon is clicked. If the settings
-            // window is hidden, the user is likely looking for a tray icon
-            // that vanished (#1948): recreate it. When the window is
-            // already visible this is just a focus request and the tray is
-            // left alone.
-            let window_visible = app
-                .get_webview_window("main")
-                .and_then(|w| w.is_visible().ok())
-                .unwrap_or(false);
+            // Spotlight/Finder or the Dock icon is clicked. If no window
+            // shows, the user is likely looking for a tray icon that
+            // vanished (#1948): recreate it. When one is already visible
+            // this is just a focus request and the tray is left alone.
+            let window_visible = app_ports::main_window::own_windows(app)
+                .iter()
+                .any(|window| window.visible);
             if !window_visible {
                 tray::recreate_tray_icon(app);
             }
-            app_ports::main_window::show_main_window(app);
+            app_ports::windows::bring_back(app);
             // DanyWhere: where the click on an update's notification didn't
             // come (macOS activates the app instead), its news open now.
             app_ports::update_announce::app_opened(app);

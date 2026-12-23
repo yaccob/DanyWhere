@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Mostrar ao iniciar o DanyWhere",
-        "description": "A página que a janela mostra depois que o DanyWhere é iniciado de novo, por exemplo depois de ser encerrado ou de o computador ser reiniciado. Fechar a janela não encerra o DanyWhere: quando a janela volta, ela sempre mostra a última página que mostrava.",
-        "lastShown": "A última página mostrada"
+        "description": "O que o DanyWhere mostra depois de ser iniciado de novo, por exemplo depois de ser encerrado ou de o computador ser reiniciado: o histórico, ou todas as janelas que estavam abertas por último, com as configurações na última página. Fechar uma janela não encerra o DanyWhere; uma janela que volta está como você a deixou.",
+        "lastShown": "As janelas abertas por último"
       },
       "showInDock": {
         "label": "Mostrar no Dock",
-        "description": "Se o Dock mostra o DanyWhere também com a janela fechada. Fechar a janela não encerra o DanyWhere. Sem o ícone na barra de menus, o DanyWhere fica sempre no Dock.",
-        "whileWindowOpen": "Enquanto a janela está aberta",
+        "description": "Se o Dock mostra o DanyWhere também quando nenhuma janela está aberta. Fechar uma janela não encerra o DanyWhere. Sem o ícone na barra de menus, o DanyWhere fica sempre no Dock.",
+        "whileWindowOpen": "Enquanto uma janela está aberta",
         "always": "Sempre"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Pronto – reinicie o app",
     "restartAppForInputMethod": "{{app}} já estava aberto quando o layout de teclado do DanyWhere ficou disponível nele, por isso só aceita texto desse layout depois de reiniciado. Reinicie {{app}} uma vez; desta vez, “Colar a última transcrição” insere o texto.",
     "updateAvailableTitle": "Atualização disponível",
-    "updateAvailable": "O DanyWhere {{version}} está pronto para instalar: clique em “{{button}}” na parte de baixo da janela.",
+    "updateAvailable": "O DanyWhere {{version}} está pronto para instalar: clique em “{{button}}” na parte de baixo da janela do histórico.",
     "outdatedPromptsTitle": "Atualize os prompts",
     "outdatedPrompts": "Agora o DanyWhere envia com cada prompt a transcrição e uma explicação sobre ela. Remova destes prompts ${output}, as tags <transcript> e qualquer frase que as explique: {{prompts}}. Até lá, um prompt com ${output} é enviado como antes.",
     "outdatedPromptsAlone": "Enquanto um prompt com ${output} estiver ativo, ele é executado sozinho, e os outros prompts ativos do perfil ficam de fora.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, e com “Abrir Histórico” no menu da bandeja você pode copiá-lo.",
     "wrongPackageTitle": "Versão para outro processador",
     "packageReplacedTitle": "Nova versão instalada",
-    "packageReplaced": "O DanyWhere {{version}} foi instalado enquanto o DanyWhere continuava em execução. Ele reinicia sozinho na nova versão assim que ninguém estiver trabalhando nesta janela (fechada, minimizada ou sem uso há dez minutos), nada digitado nela estiver sem salvar e nenhum ditado ou download estiver em andamento. Você também pode sair do DanyWhere e abri-lo de novo.",
+    "packageReplaced": "O DanyWhere {{version}} foi instalado enquanto o DanyWhere continuava em execução. Ele reinicia sozinho na nova versão assim que ninguém estiver trabalhando nas janelas dele (fechadas, minimizadas ou sem uso há dez minutos), nada digitado nelas estiver sem salvar e nenhum ditado ou download estiver em andamento. Você também pode sair do DanyWhere e abri-lo de novo.",
     "restartNow": {
       "button": "Reiniciar agora",
-      "unsavedText": "O texto digitado nesta janela e não salvo será perdido.",
+      "unsavedText": "O texto digitado nas janelas do DanyWhere e não salvo será perdido.",
       "waiting": "Reinicia assim que isto terminar: {{what}}.",
       "restarting": "Reiniciando…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Somente ao iniciar",
         "never": "Nunca"
       },
-      "neverHint": "Você sempre pode verificar por conta própria na parte de baixo da janela.",
+      "neverHint": "Você sempre pode verificar por conta própria na parte de baixo da janela do histórico.",
       "skipped": "Ignorada: versão {{version}}",
       "showAgain": "Mostrar novamente"
     }
