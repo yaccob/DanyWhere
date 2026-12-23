@@ -1307,7 +1307,7 @@ mod tests {
     /// database another program holds refuses it.
     fn refuse_entries(history: &HistoryManager) {
         history
-            .get_connection()
+            .connection_for_a_test()
             .expect("connection")
             .execute_batch(
                 "CREATE TRIGGER refused BEFORE INSERT ON transcription_history BEGIN
@@ -1448,7 +1448,7 @@ mod tests {
             let history = open(dir.path());
             let name = left_behind(&history, 300);
             history
-                .get_connection()
+                .connection_for_a_test()
                 .expect("connection")
                 .execute_batch(
                     "CREATE TRIGGER refused_record BEFORE UPDATE ON transcription_history BEGIN
@@ -1707,7 +1707,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let history = open(dir.path());
         history
-            .get_connection()
+            .connection_for_a_test()
             .expect("connection")
             .execute_batch(
                 "CREATE TRIGGER refused_piece BEFORE INSERT ON entry_context_pieces BEGIN
