@@ -1,17 +1,19 @@
 //! The History's half of the dictation flow's port `History`
 //! (`dictation_flow::ports::History`): saving a dictation's recording in the
-//! background and reading an entry back. The app's `AppPorts` and the
-//! dictation tests' fakes answer the port with these and with
-//! [`HistoryManager`]'s own methods; what a dictation remembers for a redo
+//! background. The app's `AppPorts` and the dictation tests' fakes answer
+//! the port with this and with
+//! `HistoryManager`'s own methods; what a dictation remembers for a redo
 //! (`remember`) is the core's, not the History's.
 
 use std::path::Path;
 
 use danywhere_core::dictation_flow::in_progress::DictationNote;
 use danywhere_core::dictation_flow::RecordingSave;
+#[cfg(any(test, feature = "test-support"))]
 use danywhere_core::history_entry::HistoryEntry;
 use log::warn;
 
+#[cfg(any(test, feature = "test-support"))]
 use crate::history::HistoryManager;
 
 /// Starts saving a dictation's recording `samples` in `recordings_dir`
@@ -94,8 +96,9 @@ fn save_with_note_at(
     (file_name, saving)
 }
 
-/// The entry `entry_id` of `history` (`History::entry`); `None` when it is
-/// gone or can't be read.
+/// The entry `entry_id` of `history`, for tests; `None` when it is gone or
+/// can't be read.
+#[cfg(any(test, feature = "test-support"))]
 pub fn entry_in(history: &HistoryManager, entry_id: i64) -> Option<HistoryEntry> {
     danywhere_core::runtime::block_on(history.get_entry_by_id(entry_id))
         .ok()

@@ -321,3 +321,185 @@ fn what_belongs_to_the_entry_is_stored_while_a_clearing_holds_the_database() {
     });
     assert_eq!(failed, Vec::<String>::new());
 }
+
+/// A step that keeps reading from everybody else too, as a large one does
+/// once its changes no longer fit into SQLite's memory, for longer than a
+/// connection waits: the entry is saved after it all the same.
+#[test]
+fn a_dictation_is_saved_after_a_step_beside_which_nothing_can_be_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let history = Arc::new(open(dir.path()));
+    let shorter = |conn: &mut Connection| conn.busy_timeout(SQLITE_WAITS).unwrap();
+    assert!(history.on_connect.set(Box::new(shorter)).is_ok());
+    let clearing = history.hold_as_a_clearing(super::held::Held::Everything);
+    let (saved, came) = channel();
+    let saving = history.clone();
+    history.save_queue().push(Box::new(move || {
+        let _ = saved.send(save(&saving, "handy-new.opus"));
+    }));
+    // One that failed beside the hold needs no more of it.
+    let early = came.recv_timeout(HELD_FOR);
+    drop(clearing);
+    let outcome = early.or_else(|_| came.recv_timeout(LIMIT));
+    outcome.expect("the save never ended").expect("not saved");
+    assert_eq!(files(&history), ["handy-new.opus"]);
+}
+
+/// Two dictations in one window, and what a third's post-processing asks
+/// History about them before its text goes in.
+mod before_the_text {
+    use super::*;
+    use crate::history_clear::held::Held;
+    use crate::save_queue::BesideTheText;
+    use danywhere_core::dictation_context::{ContextQuery, EarlierDictations, SamePlace};
+
+    fn editor() -> CapturedApp {
+        CapturedApp {
+            app_id: "com.example.editor".into(),
+            app_name: "Editor".into(),
+            title: None,
+        }
+    }
+
+    fn dictate(history: &HistoryManager, name: &str) -> i64 {
+        let id = save(history, name).unwrap();
+        history
+            .record_entry_context(id, Some(&editor()), &[], None)
+            .unwrap();
+        id
+    }
+
+    /// The earlier dictations found, by their numbers.
+    fn earlier(history: &BesideTheText) -> Result<Vec<i64>> {
+        earlier_after(history, None)
+    }
+
+    /// [`earlier`], waiting for so many jobs only.
+    fn earlier_after(history: &BesideTheText, waits_for: Option<u64>) -> Result<Vec<i64>> {
+        let query = ContextQuery {
+            waits_for,
+            before_timestamp: i64::MAX,
+            before_id: i64::MAX,
+            ..ContextQuery::default()
+        };
+        let place = SamePlace::App {
+            app_id: editor().app_id,
+        };
+        let found = history.earlier_in_place(&place, &query, 0, &[])?;
+        Ok(found.into_iter().map(|(id, _)| id).collect())
+    }
+
+    /// While a step can be read beside, the earlier dictations come at
+    /// once; while it can't, they are done without soon, not after the five
+    /// seconds SQLite waits.
+    #[test]
+    fn earlier_dictations_come_at_once_or_not_at_all() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = Arc::new(open(dir.path()));
+        let first = dictate(&history, "handy-1.opus");
+        let asked = BesideTheText(history.clone());
+        {
+            let _clearing = history.hold_as_a_clearing(Held::Writes);
+            assert_eq!(earlier(&asked).unwrap(), [first]);
+        }
+        {
+            let _clearing = history.hold_as_a_clearing(Held::Everything);
+            let started = std::time::Instant::now();
+            assert!(earlier(&asked).is_err());
+            assert!(asked.made_at(first).is_err());
+            // A quarter of a second each, where SQLite alone takes 10 s for
+            // both; the limit lies between them, since a busy machine makes
+            // each of SQLite's short sleeps many times as long.
+            assert!(started.elapsed() < Duration::from_secs(8));
+        }
+        assert_eq!(earlier(&asked).unwrap(), [first]);
+    }
+
+    /// The dictation before is among them also where it is stored only
+    /// now, and where it isn't stored in time, none are taken: the newest
+    /// would be missing.
+    #[test]
+    fn the_dictation_before_is_waited_for_a_moment() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = Arc::new(open(dir.path()));
+        let first = dictate(&history, "handy-1.opus");
+        let asked = BesideTheText(history.clone());
+        let (go_on, may_go_on) = channel::<()>();
+        let (saved, came) = channel();
+        let saving = history.clone();
+        history.save_queue().push(Box::new(move || {
+            let _ = may_go_on.recv_timeout(LIMIT);
+            saved.send(dictate(&saving, "handy-2.opus")).unwrap();
+        }));
+        assert!(earlier(&asked).is_err());
+        drop(go_on);
+        let second = came.recv_timeout(LIMIT).unwrap();
+        assert!(history.save_queue().wait_until_done(LIMIT));
+        assert_eq!(earlier(&asked).unwrap(), [second, first]);
+    }
+
+    /// The dictation that asks may be on its way itself, redone for the
+    /// application in front: its own entry waits for a clearing's step, and
+    /// the earlier ones, which are there and can be read, come all the same.
+    #[test]
+    fn a_dictation_s_own_entry_on_its_way_isn_t_waited_for() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = Arc::new(open(dir.path()));
+        let first = dictate(&history, "handy-1.opus");
+        let asked = BesideTheText(history.clone());
+        let waits_for = Some(history.save_queue().handed_over());
+        let clearing = history.hold_as_a_clearing(Held::Writes);
+        let saving = history.clone();
+        history.save_queue().push(Box::new(move || {
+            dictate(&saving, "handy-own.opus");
+        }));
+        assert_eq!(earlier_after(&asked, waits_for).unwrap(), [first]);
+        assert!(asked.made_at(first).unwrap().is_some());
+        drop(clearing);
+        assert!(history.save_queue().wait_until_done(LIMIT));
+    }
+
+    /// The limits applied after an entry may delete many recordings, which
+    /// takes longer than the text waits: nobody waits for them.
+    #[test]
+    fn the_limits_applied_after_an_entry_aren_t_waited_for() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = Arc::new(open(dir.path()));
+        let first = dictate(&history, "handy-1.opus");
+        let asked = BesideTheText(history.clone());
+        let (began, begins) = channel();
+        let (go_on, may_go_on) = channel::<()>();
+        history.save_queue().push_last(Box::new(move || {
+            began.send(()).unwrap();
+            let _ = may_go_on.recv_timeout(LIMIT);
+        }));
+        begins.recv_timeout(LIMIT).unwrap();
+        assert_eq!(earlier(&asked).unwrap(), [first]);
+        drop(go_on);
+    }
+
+    /// That earlier dictations went out as context is noted once the
+    /// database is free, and nobody waits for it.
+    #[test]
+    fn what_went_out_as_context_is_noted_beside_the_text() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = Arc::new(open(dir.path()));
+        let first = dictate(&history, "handy-1.opus");
+        let asked = BesideTheText(history.clone());
+        let clearing = history.hold_as_a_clearing(Held::Everything);
+        let (noted, came) = channel();
+        let noting = std::thread::spawn(move || {
+            asked.sent_as_context(&[first], Reached::Yes);
+            noted.send(()).unwrap();
+        });
+        came.recv_timeout(Duration::from_secs(15))
+            .expect("waited for the clearing");
+        noting.join().unwrap();
+        assert!(!history.save_queue().so_far().done());
+        drop(clearing);
+        assert!(history.save_queue().wait_until_done(LIMIT));
+        let entry =
+            HistoryManager::entry_with_conn(&history.get_connection().unwrap(), first).unwrap();
+        assert!(entry.window_context.sent_as_context_at.is_some());
+    }
+}

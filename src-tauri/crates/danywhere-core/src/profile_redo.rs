@@ -1448,6 +1448,8 @@ fn transcribe_again(
     })
 }
 
+pub mod on_its_way;
+
 /// A [`RedoPorts`] for tests.
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing;
