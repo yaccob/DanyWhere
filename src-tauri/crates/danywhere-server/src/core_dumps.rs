@@ -8,7 +8,9 @@
 //!   process itself so the kernel skips core dumping entirely (including piped
 //!   `core_pattern` handlers such as `systemd-coredump` or `apport`) and
 //!   disallows same-user `ptrace` / `/proc/<pid>/mem` access. `execve` resets
-//!   the dumpable flag in child helpers, which remain covered by `RLIMIT_CORE`.
+//!   the dumpable flag in child helpers: `RLIMIT_CORE` keeps them from writing
+//!   a core file, but a piped handler still gets a crashing helper's memory and
+//!   decides for itself (`apport` keeps it, `systemd-coredump` heeds the limit).
 //! - On Windows, disabling crash dumps via Windows Error Reporting is not
 //!   implemented here and this function is a no-op.
 

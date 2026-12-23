@@ -155,6 +155,12 @@ pub fn settle(values: &mut ProfileValues, here: &ProfileValues, consent: &Import
     // here, which keeps it to restore (`workflow::stored::settle`, its
     // `earlier`), offered once and run only once the person restores it.
     // One its lists say all of is theirs: made anew here, nothing is lost.
+    // An end the person took the check of the names from there doesn't get
+    // it from the lists here.
+    if let Some(stored) = &values.workflow {
+        values.word_list_llm_check =
+            crate::workflow::stored::check_names::switch_after(stored, values.word_list_llm_check);
+    }
     values.workflow = values
         .workflow
         .take()
@@ -569,6 +575,37 @@ mod tests {
         });
         let shown = profile_transfer::preview(&yaml, &here).expect("a preview");
         assert_eq!(shown.post_process, None);
+    }
+
+    #[test]
+    fn a_check_of_the_names_taken_away_there_doesnt_come_with_the_switch_here() {
+        // The lists here make its workflow anew: the switch comes along
+        // only where every end there checked.
+        for (ends, expected) in [
+            (vec!["plain", "post_process"], true),
+            (vec!["plain"], false),
+        ] {
+            let mut theirs = crate::end_keys::with_two_ends(get_default_settings());
+            theirs.word_list_llm_check = true;
+            theirs.post_process_provider_id = "openai".to_string();
+            crate::workflow::stored::check_names::testing::checking_at(
+                &mut theirs,
+                "default",
+                &ends,
+            );
+            theirs.profiles.push(profiles::profile_for_test(
+                &theirs,
+                "work",
+                "Work",
+                |values| {
+                    values.selected_language = "fr".to_string();
+                },
+            ));
+            let yaml =
+                profile_transfer::build_export(&theirs, "work", "Standard", None).expect("a file");
+            let imported = import(&here(), &yaml, &ImportConsent::default());
+            assert_eq!(imported.values.word_list_llm_check, expected, "{ends:?}");
+        }
     }
 
     // The user's own files.

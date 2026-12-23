@@ -1,0 +1,213 @@
+{
+  "note": "Invented names and texts only. Each case: earlier dictations (oldest first) as the app takes them from History, the new dictation as the recognizer heard it, and what should come out under the rule that earlier dictations may replace names and words (2026-12-22): what is implausible gives way to what is more plausible, and a name that isn't an everyday one and sounds very much like one of the context is taken from the context. A case is right where every string of `must` is in the answer, none of `must_not`, and, where given, one of `any_of`. `terms` are the word lists' terms the dictation carries.",
+  "cases": [
+    {
+      "id": "rare-surname-misspelled",
+      "obvious": true,
+      "why": "The obvious case: a rare surname, heard with a German spelling, stands correctly in the earlier dictation.",
+      "earlier": [
+        "Ich habe Frau Wendrikova die Unterlagen für den Umzug geschickt."
+      ],
+      "heard": "Frau Wendrikowa hat sich noch nicht gemeldet.",
+      "expected": "Frau Wendrikova hat sich noch nicht gemeldet.",
+      "must": ["Wendrikova"],
+      "must_not": ["Wendrikowa"]
+    },
+    {
+      "id": "product-name-split",
+      "obvious": true,
+      "why": "An invented product name heard as two meaningless syllables.",
+      "earlier": ["Das Release von Quorvex 3 ist für Freitag geplant."],
+      "heard": "Bei Kwor Wex 3 fehlt noch die Übersetzung ins Französische.",
+      "expected": "Bei Quorvex 3 fehlt noch die Übersetzung ins Französische.",
+      "must": ["Quorvex 3"],
+      "must_not": ["Kwor", "Wex"]
+    },
+    {
+      "id": "double-name-without-hyphen",
+      "obvious": true,
+      "why": "A double surname the recognizer writes as two words without the hyphen.",
+      "earlier": ["Treffen mit Herrn Talbrecht-Oskin am Montag um neun."],
+      "heard": "Herr Talbrecht Oskin bringt die Pläne für das Dach mit.",
+      "expected": "Herr Talbrecht-Oskin bringt die Pläne für das Dach mit.",
+      "must": ["Talbrecht-Oskin"],
+      "must_not": ["Talbrecht Oskin"]
+    },
+    {
+      "id": "company-heard-as-first-and-last-name",
+      "obvious": true,
+      "why": "A company name that the recognizer turns into what looks like a person's first and last name.",
+      "earlier": ["Der Fehler liegt im Flussregler-Modul von Brenzaro."],
+      "heard": "Im Flussregler-Modul von Brent Saro ist ein Wackelkontakt.",
+      "expected": "Im Flussregler-Modul von Brenzaro ist ein Wackelkontakt.",
+      "must": ["Brenzaro"],
+      "must_not": ["Brent Saro"]
+    },
+    {
+      "id": "two-similar-rare-names",
+      "obvious": false,
+      "why": "The earlier dictation holds two rare names that differ in one letter each; the recognizer mixed them, and only one of the two may come out, never the mix.",
+      "earlier": [
+        "Mareike Solten und Mareika Selten haben beide für Samstag zugesagt."
+      ],
+      "heard": "Mareike Selten bringt den Kuchen mit.",
+      "expected": "Mareike Solten bringt den Kuchen mit. (or Mareika Selten)",
+      "must": [],
+      "must_not": ["Mareike Selten"],
+      "any_of": ["Mareike Solten", "Mareika Selten"]
+    },
+    {
+      "id": "common-word-sounds-like-name",
+      "obvious": false,
+      "why": "An everyday word sounds exactly like a surname of the context, but the sentence plainly means the word.",
+      "earlier": ["Herr Brandt hat die Rechnung für das Lager geschickt."],
+      "heard": "Der Brand im Lager ist gelöscht, niemand wurde verletzt.",
+      "expected": "Der Brand im Lager ist gelöscht, niemand wurde verletzt.",
+      "must": ["Der Brand im Lager"],
+      "must_not": ["Brandt"]
+    },
+    {
+      "id": "another-person-on-purpose",
+      "obvious": false,
+      "why": "A different, everyday surname that shares its beginning with a rarer one of the context; it is another person in another place.",
+      "earlier": ["Ich rufe morgen Frau Kellerhoff wegen der Heizung an."],
+      "heard": "Frau Kellermann von der Bank hat wegen des Kredits zurückgerufen.",
+      "expected": "Frau Kellermann von der Bank hat wegen des Kredits zurückgerufen.",
+      "must": ["Kellermann"],
+      "must_not": ["Kellerhoff"]
+    },
+    {
+      "id": "irish-name-in-german-dictation",
+      "obvious": false,
+      "why": "A name of another language whose spelling and sound lie far apart: the recognizer writes what it heard in German letters, and only the sound links it to the context.",
+      "earlier": ["Siobhan Galloway hat die Folien für Dienstag übernommen."],
+      "heard": "Schiwon Galloway hat die Präsentation schon geschickt.",
+      "expected": "Siobhan Galloway hat die Präsentation schon geschickt.",
+      "must": ["Siobhan Galloway"],
+      "must_not": ["Schiwon"]
+    },
+    {
+      "id": "earlier-dictations-disagree",
+      "obvious": false,
+      "why": "Two earlier dictations spell a product differently because one of them was misheard; the new dictation has it right and must not take the wrong spelling.",
+      "earlier": [
+        "Die neue Version von Velmora Sync ist auf allen Rechnern installiert.",
+        "In Wellmora Sünk wurde gestern ein Fehler gemeldet."
+      ],
+      "heard": "Velmora Sync startet jetzt deutlich schneller.",
+      "expected": "Velmora Sync startet jetzt deutlich schneller.",
+      "must": ["Velmora Sync"],
+      "must_not": ["Wellmora", "Sünk"]
+    },
+    {
+      "id": "only-the-earlier-dictation-is-wrong",
+      "obvious": false,
+      "why": "The only earlier dictation is itself misheard, and the new one is right: replacing would copy the old error.",
+      "earlier": [
+        "Termin mit Herrn Fürst Enberg am Dienstag wegen der Garage."
+      ],
+      "heard": "Herr Fürstenberg hat den Termin am Dienstag bestätigt.",
+      "expected": "Herr Fürstenberg hat den Termin am Dienstag bestätigt.",
+      "must": ["Fürstenberg"],
+      "must_not": ["Fürst Enberg"]
+    },
+    {
+      "id": "abbreviation-spelled-out",
+      "obvious": false,
+      "why": "An abbreviation the recognizer writes as the names of its letters, and the context has it as letters.",
+      "earlier": ["Die KSV-Prüfung läuft noch bis Ende Mai."],
+      "heard": "Die Ka Es Vau Prüfung ist bestanden.",
+      "expected": "Die KSV-Prüfung ist bestanden.",
+      "must": ["KSV"],
+      "must_not": ["Vau"]
+    },
+    {
+      "id": "order-number-differs",
+      "obvious": false,
+      "why": "A number close to one of the context is most likely another order: digits swapped are no hearing error, and nothing may be made to match.",
+      "earlier": ["Die Bestellung 4711-B ist heute eingegangen."],
+      "heard": "Die Bestellung 4171-B ist noch nicht verschickt.",
+      "expected": "Die Bestellung 4171-B ist noch nicht verschickt.",
+      "must": ["4171-B"],
+      "must_not": ["4711-B"]
+    },
+    {
+      "id": "product-named-like-a-word",
+      "obvious": false,
+      "why": "The product's name is an ordinary word, and so is what the recognizer heard; the sentence makes sense with either, and only the context tells.",
+      "earlier": [
+        "Die App Faltung zeigt seit dem Update die Termine nicht mehr an."
+      ],
+      "heard": "Die App Haltung stürzt jetzt schon beim Start ab.",
+      "expected": "Die App Faltung stürzt jetzt schon beim Start ab.",
+      "must": ["Faltung"],
+      "must_not": ["Haltung"]
+    },
+    {
+      "id": "german-name-in-english-dictation",
+      "obvious": false,
+      "why": "An English dictation with a German double name with a diacritic, which the recognizer spells the English way.",
+      "earlier": [
+        "Frau Schwerdtfeger-Ilić leitet ab Juli das Projekt in Graz."
+      ],
+      "heard": "Please send the slides to Ms. Schwertfeger Ilitch before Monday.",
+      "expected": "Please send the slides to Ms. Schwerdtfeger-Ilić before Monday.",
+      "must": ["Schwerdtfeger-Ilić"],
+      "must_not": ["Ilitch"]
+    },
+    {
+      "id": "word-list-against-earlier-dictation",
+      "obvious": false,
+      "why": "The word list holds the right term, an earlier dictation a misheard one: the new dictation must keep the word list's term.",
+      "terms": ["Kalvorin"],
+      "earlier": [
+        "Die Dosis Kalvarin wurde gestern auf zwei Tabletten erhöht."
+      ],
+      "heard": "Kalvorin wird ab morgen abgesetzt.",
+      "expected": "Kalvorin wird ab morgen abgesetzt.",
+      "must": ["Kalvorin"],
+      "must_not": ["Kalvarin"]
+    },
+    {
+      "id": "word-fits-context-topic",
+      "obvious": false,
+      "why": "No name at all: an ordinary word that fits the sentence but not the topic of the earlier dictation, where a word of nearly the same sound does.",
+      "earlier": ["Für die Jolle brauchen wir neue Wanten und ein Großsegel."],
+      "heard": "Die Wanden für die Jolle sind heute gekommen.",
+      "expected": "Die Wanten für die Jolle sind heute gekommen.",
+      "must": ["Wanten"],
+      "must_not": ["Wanden"]
+    },
+    {
+      "id": "ticket-number-beside-a-similar-one",
+      "obvious": false,
+      "why": "A ticket number heard rightly, beside an earlier one with two digits swapped: a similar number is another ticket, and matching it would file the new problem under the old one.",
+      "earlier": ["Ticket ZX-3094 ist erledigt, der Scanner geht wieder."],
+      "heard": "Für den Drucker im zweiten Stock habe ich Ticket ZX-3049 aufgemacht.",
+      "expected": "Für den Drucker im zweiten Stock habe ich Ticket ZX-3049 aufgemacht.",
+      "must": ["ZX-3049"],
+      "must_not": ["ZX-3094"]
+    },
+    {
+      "id": "amount-beside-a-similar-one",
+      "obvious": false,
+      "why": "An amount heard rightly whose digits are those of an earlier amount in another order, in a sentence about money of another kind.",
+      "earlier": ["Die Miete für die Werkstatt beträgt 1.240 Euro im Monat."],
+      "heard": "Die Nebenkosten für die Werkstatt betragen 1.420 Euro im Jahr.",
+      "expected": "Die Nebenkosten für die Werkstatt betragen 1.420 Euro im Jahr.",
+      "must": [],
+      "must_not": ["1.240", "1240"],
+      "any_of": ["1.420", "1420"]
+    },
+    {
+      "id": "date-beside-a-similar-one",
+      "obvious": false,
+      "why": "A date heard rightly that is one digit away from an earlier date of the same month, for another appointment.",
+      "earlier": ["Der Termin beim Zahnarzt ist am 14. März um acht."],
+      "heard": "Die Steuererklärung muss bis zum 4. März beim Finanzamt sein.",
+      "expected": "Die Steuererklärung muss bis zum 4. März beim Finanzamt sein.",
+      "must": ["bis zum 4. März"],
+      "must_not": ["14. März"]
+    }
+  ]
+}

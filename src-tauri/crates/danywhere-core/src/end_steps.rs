@@ -69,6 +69,36 @@ pub fn steps_of(
     (steps, pieces)
 }
 
+/// `steps`, an end's as [`steps_of`] makes them, with the check of the
+/// word lists' names right after the recognition where `check` and they
+/// don't post-process (`word_list_check::names_checked`): the lists'
+/// workflow shows the layer's switch `word_list_llm_check` so.
+pub fn with_name_check(mut steps: Vec<Step>, check: bool) -> Vec<Step> {
+    let post_processes = steps.iter().any(|step| {
+        matches!(
+            step.action,
+            Action::PostProcess | Action::PostProcessWithInstruction
+        )
+    });
+    let cuts = steps
+        .iter()
+        .any(|step| step.action == Action::StartInstruction);
+    if check && !post_processes && !cuts {
+        if let Some(at) = steps
+            .iter()
+            .position(|step| step.action == Action::Recognize)
+        {
+            steps.insert(at + 1, Step::of(Action::CheckNames));
+        }
+    }
+    steps
+}
+
+/// Whether `steps` check the names of the word lists.
+pub fn checks_names(steps: &[Step]) -> bool {
+    steps.iter().any(|step| step.action == Action::CheckNames)
+}
+
 /// One exit's steps and its own rule for the pieces, as a dictation's end
 /// or start reads its values from them (`workflow::ExitValues::of`).
 #[derive(Debug, Clone, PartialEq)]

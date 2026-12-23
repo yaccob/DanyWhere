@@ -996,3 +996,69 @@ fn on_linux_the_instruction_from_rest_ends_by_its_own_key_and_a_key_only_a_recor
         }]
     );
 }
+
+#[test]
+fn the_names_are_checked_right_after_the_recognition_and_nowhere_else() {
+    use Action::*;
+    let right = problems_with(|w| {
+        w.exits[3].steps = steps(&[StopRecording, Recognize, CheckNames, History, Insert])
+    });
+    assert_eq!(right, vec![]);
+    for (actions, step) in [
+        (
+            &[StopRecording, Recognize, History, CheckNames, Insert][..],
+            3,
+        ),
+        (
+            &[StopRecording, CheckNames, Recognize, History, Insert][..],
+            1,
+        ),
+        (
+            &[
+                StopRecording,
+                Recognize,
+                CheckNames,
+                CheckNames,
+                History,
+                Insert,
+            ][..],
+            3,
+        ),
+    ] {
+        let problems = problems_with(|w| w.exits[3].steps = steps(actions));
+        assert_eq!(
+            problems,
+            vec![Problem::CheckNamesPlace {
+                exit: "x4".to_string(),
+                step
+            }],
+            "{actions:?}"
+        );
+        assert_eq!(problems[0].code(), "check-names-place");
+        assert!(problems[0].is_error());
+    }
+}
+
+#[test]
+fn the_names_are_never_checked_beside_a_post_processing() {
+    use Action::*;
+    let problems = problems_with(|w| {
+        w.exits[3].steps = steps(&[
+            StopRecording,
+            Recognize,
+            CheckNames,
+            PostProcess,
+            History,
+            Insert,
+        ])
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::CheckNamesBesidePostProcess {
+            exit: "x4".to_string(),
+            step: 2
+        }]
+    );
+    assert_eq!(problems[0].code(), "check-names-beside-post-process");
+    assert!(problems[0].is_error());
+}
