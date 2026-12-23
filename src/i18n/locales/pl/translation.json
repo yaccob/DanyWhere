@@ -2090,6 +2090,19 @@
       "showAll": "Pokaż wszystko",
       "showWindowEntries": "Pokaż tylko dyktowania z tego okna",
       "showAppEntries": "Pokaż tylko dyktowania z tej aplikacji",
+      "place": {
+        "changeApp": "Zmień aplikację",
+        "changeWindow": "Zmień okno",
+        "assignApp": "Przypisz aplikację…",
+        "assignWindow": "Przypisz okno…",
+        "chooseApp": "Wybierz aplikację",
+        "chooseWindow": "Wybierz okno",
+        "noApps": "Żaden wpis w historii nie ma jeszcze aplikacji",
+        "noWindows": "W historii nie ma okna tej aplikacji",
+        "moved": "Wpis należy teraz do „{{place}}”.",
+        "failed": "Nie udało się zmienić aplikacji ani okna. Spróbuj ponownie.",
+        "gone": "Tej aplikacji lub tego okna nie ma już w historii. Wybierz inną pozycję."
+      },
       "search": {
         "text": "Szukaj w historii",
         "textTooltip": "Szuka w transkrypcjach, tekstach po postprocesie i twoich poprawkach",

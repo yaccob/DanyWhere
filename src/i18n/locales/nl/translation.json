@@ -2090,6 +2090,19 @@
       "showAll": "Alles tonen",
       "showWindowEntries": "Alleen dicteringen uit dit venster tonen",
       "showAppEntries": "Alleen dicteringen uit deze app tonen",
+      "place": {
+        "changeApp": "App wijzigen",
+        "changeWindow": "Venster wijzigen",
+        "assignApp": "App toewijzen…",
+        "assignWindow": "Venster toewijzen…",
+        "chooseApp": "Kies een app",
+        "chooseWindow": "Kies een venster",
+        "noApps": "Nog geen item in de geschiedenis heeft een app",
+        "noWindows": "De geschiedenis heeft geen venster van deze app",
+        "moved": "Het item hoort nu bij ‘{{place}}’.",
+        "failed": "De app of het venster kon niet worden gewijzigd. Probeer het opnieuw.",
+        "gone": "Deze app of dit venster staat niet meer in de geschiedenis. Kies iets anders."
+      },
       "search": {
         "text": "Geschiedenis doorzoeken",
         "textTooltip": "Zoekt in de transcripties, de naverwerkte teksten en je correcties",

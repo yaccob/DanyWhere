@@ -402,6 +402,72 @@ describe("a field for one value", () => {
   });
 });
 
+describe("a field where only what the list has can be taken", () => {
+  const MustChoose: React.FC<{
+    load?: () => Promise<readonly ComboboxOption[]>;
+    picked?: string[];
+  }> = ({ load = async () => PLANTS, picked = [] }) => {
+    const [text, setText] = useState("");
+    return (
+      <Combobox
+        label="Plant"
+        title="Choose a plant"
+        clearLabel="Clear"
+        icon={null}
+        text={text}
+        onText={setText}
+        load={load}
+        chosen={[]}
+        single
+        openAtOnce
+        emptyText="No plant yet"
+        onPick={({ id }) => picked.push(id)}
+      />
+    );
+  };
+  const show = async (props: React.ComponentProps<typeof MustChoose> = {}) => {
+    render(<MustChoose {...props} />);
+    await settle();
+  };
+
+  test("has the focus and its list from the start", async () => {
+    await show();
+    expectSame(document.activeElement, field());
+    expect(names()).toEqual(["Moss", "Tall oak", "Oak", "Soaked fern"]);
+    expect(active()).toBeNull();
+  });
+
+  test("says that nothing matches and keeps the list", async () => {
+    await show();
+    await type("birch");
+    expect(names()).toEqual([null]);
+    expect(options()[0].textContent).toBe("No options found");
+    await key("Enter");
+    expect(options().length).toBe(1);
+    expect(field().value).toBe("birch");
+  });
+
+  test("says in its own words that there is nothing to choose from", async () => {
+    await show({ load: async () => [] });
+    expect(options().map((option) => option.textContent)).toEqual([
+      "No plant yet",
+    ]);
+    expect(options()[0].getAttribute("aria-disabled")).toBe("true");
+  });
+
+  test("Enter takes the only match, and none of several", async () => {
+    const picked: string[] = [];
+    await show({ picked });
+    await type("oa");
+    await key("Enter");
+    expect(picked).toEqual([]);
+    expect(names()).toEqual(["Oak", "Tall oak"]);
+    await type("tall");
+    await key("Enter");
+    expect(picked).toEqual(["tall-oak"]);
+  });
+});
+
 describe("Backspace", () => {
   test("in the empty field takes the last value away, else a letter", async () => {
     render(<Field initial={["moss", "oak"]} />);
