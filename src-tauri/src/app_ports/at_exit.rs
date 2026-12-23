@@ -163,6 +163,13 @@ mod tests {
             .iter()
             .map(|entry| {
                 assert_eq!(entry.transcription_text, "", "it waits for its text");
+                assert!(
+                    entry
+                        .dictation
+                        .as_ref()
+                        .is_some_and(|record| record.not_transcribed),
+                    "nobody tried to transcribe it"
+                );
                 danywhere_storage::recording::read_recording_samples(
                     recordings.join(&entry.file_name),
                 )

@@ -585,9 +585,13 @@ fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry
 /// have reached it; where the note can't tell (one from before that was
 /// kept, or none that could be read), that isn't known. Only a note that
 /// says no server was in use leaves the recording on this computer.
+///
+/// Whether its transcription ever ended is the note's word too
+/// ([`DictationNote::not_transcribed`]); without it nothing says so.
 fn record_of(note: &DictationNote, time: i64) -> Option<DictationRecord> {
     use danywhere_core::failed_request::{FailedRequest, Reached, RequestKind, ServerReached};
     let mut record = note.record.clone().unwrap_or_default();
+    record.not_transcribed = note.not_transcribed;
     if note.server_in_use != Some(false) {
         record.failed_requests.push(FailedRequest {
             kind: RequestKind::Recording,
@@ -1069,6 +1073,7 @@ mod tests {
                 failed_requests: Vec::new(),
                 server_needed: None,
                 failed_step: None,
+                not_transcribed: false,
             }),
             window: None,
             instruction: None,
@@ -1201,6 +1206,45 @@ mod tests {
                 "{stage}: a second start makes no second entry"
             );
         }
+    }
+
+    /// Whether the entry a start makes from `note` counts as never
+    /// transcribed, as stored.
+    fn never_transcribed(note: Option<&DictationNote>) -> bool {
+        let (dir, _orphan, made) = started_after(note);
+        let entry = stored(dir.path(), made[0].id);
+        assert_eq!(made[0], entry, "told as stored");
+        entry.dictation.is_some_and(|record| record.not_transcribed)
+    }
+
+    /// The app ended during the recording, or before its transcription had
+    /// ended: nobody tried and failed, and the entry says so.
+    #[test]
+    fn a_recording_whose_transcription_never_ended_gets_an_entry_that_says_so() {
+        let settings = danywhere_core::settings::get_default_settings();
+        assert!(never_transcribed(Some(&DictationNote::of_cut_short(
+            &settings
+        ))));
+        assert!(never_transcribed(Some(&DictationNote {
+            not_transcribed: true,
+            ..recorded_note()
+        })));
+    }
+
+    /// Nothing is guessed: one transcribed (heard as nothing here), one
+    /// whose note is from before that was kept, and one without a note.
+    #[test]
+    fn a_recording_whose_note_doesnt_say_it_isnt_called_never_transcribed() {
+        assert!(!never_transcribed(Some(&recorded_note())));
+        let from_before: DictationNote =
+            serde_json::from_str(r#"{"post_process_requested":false,"server_in_use":true}"#)
+                .expect("a note of 0.11.1");
+        assert!(!never_transcribed(Some(&from_before)));
+        assert!(!never_transcribed(None));
+        // A failed one's entry is in the note, and has the word.
+        let mut failed = finished_note("handy-1796500000.opus");
+        failed.not_transcribed = true;
+        assert!(!never_transcribed(Some(&failed)));
     }
 
     #[test]

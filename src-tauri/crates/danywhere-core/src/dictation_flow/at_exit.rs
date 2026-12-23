@@ -232,6 +232,15 @@ mod tests {
     }
 
     #[test]
+    fn the_note_says_that_nothing_was_transcribed_of_either_section() {
+        let app = in_phase(RECORDING, &[&[0.1], &[0.2]]);
+        keep_dictation(&app, LIMIT);
+        let kept: Vec<_> = app.kept.take();
+        assert_eq!(kept.len(), 2);
+        assert!(kept.iter().all(|(_, note)| note.not_transcribed));
+    }
+
+    #[test]
     fn a_secret_recording_a_cancelled_dictation_and_none_leave_nothing() {
         for phase in [
             DictationPhase::Idle,

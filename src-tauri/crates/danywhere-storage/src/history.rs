@@ -103,6 +103,9 @@ const ADDED_COLUMNS: &[&str] = &[
     // DanyWhere: the entry's last post-processing that gave no text
     // (`failed_step_history`).
     "failed_step",
+    // DanyWhere: whether no transcription of its recording ended yet
+    // (`dictation_record_history::NOT_TRANSCRIBED_COLUMN`).
+    "not_transcribed",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -114,7 +117,7 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
     dictation_profile, dictation_end, post_process_failure, delivered, context_outcome, \
     failed_requests, sent_as_context_maybe, server_needed, own_post_process_requested, \
-    recording_servers, failed_step";
+    recording_servers, failed_step, not_transcribed";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -1227,9 +1230,9 @@ impl HistoryManager {
         if updated == 0 {
             return Err(entry_gone(id));
         }
-        // DanyWhere: with a text, why the server didn't write one is over.
+        // DanyWhere: with a text, why it had none is over.
         if !transcription_text.trim().is_empty() {
-            crate::dictation_record_history::forget_server_needed(conn, id)?;
+            crate::dictation_record_history::forget_why_without_text(conn, id)?;
         }
         let mut entry = Self::entry_with_conn(conn, id)?;
         // DanyWhere: what a DanyWhere server had to do with the new
