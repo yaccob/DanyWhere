@@ -4,6 +4,7 @@
 // handing them to the rows draws none anew.
 import { useEffect, useState } from "react";
 import { events } from "@/bindings";
+import { holdDrafts } from "@/lib/heldDrafts";
 import { EntryWorks } from "./entryWork";
 import { FieldDictation } from "./fieldDictation";
 
@@ -26,7 +27,11 @@ export const useEntryWorks = (): {
     );
     return { works, dictation };
   });
-  const { dictation } = under;
+  const { works, dictation } = under;
+
+  // What is typed into an entry that doesn't show is in no field: a restart
+  // would lose it all the same (`useUnsavedInputNote`).
+  useEffect(() => holdDrafts(works), [works]);
 
   // The dictation's text, or that none came; the page left, the dictation
   // goes its usual way.

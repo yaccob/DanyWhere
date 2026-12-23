@@ -697,6 +697,21 @@ describe("the field of the workflow's defaults", () => {
     });
   }
 
+  test("clamshell_microphone: one no longer connected stays the choice, beside the two", async () => {
+    microphones();
+    await show({ defaults: { clamshell_microphone: "Desk Microphone" } });
+    expect(tab(/^Recording/).textContent).toContain("1");
+    await openClamshell();
+    expect(chosen()).toContain("Desk Microphone");
+    expect(offered()).toEqual([
+      "Desk Microphone",
+      "Same as usual",
+      "System default",
+      "USB Device",
+    ]);
+    expect(callsOf("setProfileValue")).toEqual([]);
+  });
+
   test('clamshell_microphone: nothing stored is "Same as usual", as from the factory', async () => {
     await show({ defaults: { clamshell_microphone: null } });
     expect(tab(/^Recording/).textContent).toBe("Recording");

@@ -13,7 +13,8 @@
 //! context's keys queued or running, no typed key held back, no clipboard
 //! still to be put back after a paste, no copy the person asked for under
 //! way, no notice waiting for the overlay, the settings window not in use
-//! and no text typed in it unsaved ([`WindowUse`]), no download. Then the
+//! and no text typed in it unsaved ([`WindowUse`]), no download, no entries
+//! cleared from History that "Undo" can still bring back. Then the
 //! window is taken off the screen and asked, while new starts still go, and
 //! what runs looked at once more before and after they are held, so
 //! nothing typed in the last moment goes with the restart. Collected
@@ -33,6 +34,16 @@
 //! told to quit and open DanyWhere again, for as long as that version lies
 //! there.
 //!
+//! The notice's button "Restart Now" ([`Replaced::restart_now`]) asks for
+//! the restart at once: the settings window, in which the person pressed
+//! it, holds it up no more, nor does text typed there and not saved, which
+//! the button names before ([`RestartNow`]); a field that saves as it is
+//! left is left first, as before every Quit
+//! ([`ReplacedHost::save_fields`]), so its text is never named as lost
+//! ([`WindowUse::loses`]). Everything else of [`Busy`] is still waited for
+//! and named under the button ([`WaitsFor`]), and the new version starts
+//! with its window shown ([`restart_args`]).
+//!
 //! A restart that brought the same old version back (the package names a
 //! version it isn't) is never tried again for that version: the restart
 //! leaves a note ([`RestartNote`]) that the next start reads.
@@ -51,6 +62,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
+use specta::Type;
 
 use super::install::StartsGate;
 use super::version::Version;
@@ -225,6 +237,10 @@ pub struct Busy {
     pub notice: bool,
     /// DanyWhere's own update loads, installs or waits to restart.
     pub update: bool,
+    /// Entries cleared from History can still be brought back with
+    /// "Undo", or are being deleted: a restart would delete them at once,
+    /// and take the seconds left for "Undo".
+    pub history_clear: bool,
 }
 
 impl Busy {
@@ -238,6 +254,7 @@ impl Busy {
             || self.copy
             || self.notice
             || self.update
+            || self.history_clear
     }
 }
 
@@ -277,6 +294,8 @@ struct WindowState {
     last_used: Option<Instant>,
     /// The windows that hold text typed and not saved, by their labels.
     unsaved: BTreeSet<String>,
+    /// Those of them whose text leaving its field doesn't save.
+    lost: BTreeSet<String>,
     /// The number of the last question to the windows, those that haven't
     /// answered it yet, and whether one answered that it holds text.
     asked: u32,
@@ -293,6 +312,7 @@ impl WindowState {
             self.unsaved.insert(window.to_string());
         } else {
             self.unsaved.remove(window);
+            self.lost.remove(window);
         }
     }
 
@@ -350,6 +370,25 @@ impl WindowUse {
     /// says nothing of another window's text.
     pub fn unsaved(&self, window: &str, unsaved: bool) {
         self.state().tells(window, unsaved);
+    }
+
+    /// Whether text `window` holds typed and not saved is lost with a
+    /// restart that has the field with the cursor left first
+    /// ([`ReplacedHost::save_fields`]): not that of a field which saves as
+    /// it is left, though it holds a restart by itself up
+    /// ([`WindowUse::unsaved`]). Told after that word, and over with it.
+    pub fn loses(&self, window: &str, lost: bool) {
+        let mut state = self.state();
+        if lost {
+            state.lost.insert(window.to_string());
+        } else {
+            state.lost.remove(window);
+        }
+    }
+
+    /// Whether any window holds text such a restart loses, by its last word.
+    pub fn loses_typed(&self) -> bool {
+        !self.state().lost.is_empty()
     }
 
     /// Whether the window was used at `since` or later: a key, a click or
@@ -443,6 +482,59 @@ impl WindowUse {
     }
 }
 
+/// What the notice "New version installed" offers with its button
+/// "Restart Now", and what came of a press ([`Replaced::restart_now`]): told
+/// to the window at each change ([`ReplacedHost::restart_now_changed`]).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type, Default)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum RestartNow {
+    /// No version waits for a restart: no button.
+    #[default]
+    NotOffered,
+    /// `version` waits for a restart: the button. `unsaved_text`: the
+    /// window holds text typed that a restart now loses ([`WindowUse::loses`]).
+    Offered { version: String, unsaved_text: bool },
+    /// Pressed: DanyWhere restarts as `version` as soon as what it
+    /// `waits_for` is over.
+    Waiting {
+        version: String,
+        waits_for: Vec<WaitsFor>,
+        unsaved_text: bool,
+    },
+    /// Pressed: DanyWhere ends and starts again as `version`.
+    Restarting { version: String },
+}
+
+/// What a restart the person asked for waits for: whatever runs that a
+/// restart would cut off ([`Busy`], without the window, in which the person
+/// pressed it).
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum WaitsFor {
+    /// A dictation records or is worked on.
+    Dictation,
+    /// A History job or other work beside a dictation ("Paste Last", a
+    /// file transcribed).
+    Work,
+    /// A press of the collected context's keys.
+    ContextKeys,
+    /// Keys typed during a dictation and held back.
+    TypedKeys,
+    /// A paste's clipboard still to be put back.
+    Clipboard,
+    /// A model's download.
+    Download,
+    /// A copy the person asked for.
+    Copy,
+    /// A notice waiting for the overlay.
+    Notice,
+    /// DanyWhere's own update.
+    Update,
+    /// Entries cleared from History: the seconds for "Undo", then their
+    /// deletion.
+    HistoryClear,
+}
+
 /// Kept on disk by a restart for a replaced package: which version
 /// restarted (`from`) for which (`to`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -483,14 +575,40 @@ pub trait ReplacedHost: Send + Sync + 'static {
     /// restart left ([`ReplacedHost::stop_starter`]).
     fn forget_stop(&self);
     /// Starts the program that waits for this process to end and then
-    /// starts the package on disk, hidden; whether it started.
-    fn start_restarter(&self) -> bool;
+    /// starts the package on disk: hidden, or with the settings window
+    /// shown (`shown`: the person asked for the restart in it, whatever
+    /// the setting to start hidden says); whether it started.
+    fn start_restarter(&self, shown: bool) -> bool;
     /// Tells a starter that runs, or one about to start, to start nothing:
     /// the person quit, or the restart was given up.
     fn stop_starter(&self);
     /// Asks the app to end for the restart, with [`RESTART_EXIT_CODE`], so
     /// that it tells this end from any other ([`Ending::OwnRestart`]).
     fn exit(&self);
+    /// Has the field with the cursor left in the app's own windows, which
+    /// saves one that saves as it is left, and waits until that is stored,
+    /// [`WINDOW_ANSWERS_WITHIN`] at most: before a restart the person asked
+    /// for, as before their Quit (`crate::quit`).
+    fn save_fields(&self);
+    /// Whether the settings window holds text typed that a restart the
+    /// person asks for loses ([`WindowUse::loses_typed`]): named before.
+    fn holds_unsaved_text(&self) -> bool;
+    /// Tells the window what the notice's button offers now, at each
+    /// change only ([`RestartNow`]).
+    fn restart_now_changed(&self, now: &RestartNow);
+}
+
+/// What a press of "Restart Now" came to ([`Replaced::restart_now`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pressed {
+    /// The restart is asked for: a look is due at once, which restarts
+    /// where nothing runs.
+    Asked,
+    /// It was asked for already, or is under way: nothing more.
+    AlreadyAsked,
+    /// No version waits for a restart: nothing to do (a window that still
+    /// shows the button after the notice ended).
+    NotOffered,
 }
 
 /// What [`ReplacedHost::shut_window`] came to.
@@ -563,6 +681,27 @@ pub fn tell_not_restarting<A: crate::notices::NoticeStoreHost>(app: &A, version:
         Notice::new(NoticeCode::PackageReplacedNoRestart, NoticeSource::Replaced)
             .with_detail(version.to_string()),
     );
+}
+
+/// The switch that starts DanyWhere hidden.
+pub const START_HIDDEN: &str = "--start-hidden";
+
+/// The switch that starts DanyWhere with its window shown, whatever the
+/// setting to start hidden says: after a restart the person asked for in
+/// the window ([`ReplacedHost::start_restarter`]).
+pub const SHOW_WINDOW: &str = "--show-window";
+
+/// The arguments a restart starts the new version with: this process's
+/// `args`, without the switch for the window of the start before, and with
+/// the one for this restart: the window shown where the person asked for
+/// the restart in it (`shown`), else hidden.
+pub fn restart_args(args: Vec<std::ffi::OsString>, shown: bool) -> Vec<std::ffi::OsString> {
+    let mut args: Vec<_> = args
+        .into_iter()
+        .filter(|arg| arg != START_HIDDEN && arg != SHOW_WINDOW)
+        .collect();
+    args.push(if shown { SHOW_WINDOW } else { START_HIDDEN }.into());
+    args
 }
 
 /// What a look came to.
@@ -644,6 +783,12 @@ struct Watch {
     ending: bool,
     /// The version of the whole package the last look found.
     seen: Option<String>,
+    /// The person pressed "Restart Now" for the version that waits, and
+    /// what the restart waited for at the last look: the window doesn't
+    /// hold it up, everything else does.
+    asked: Option<Vec<WaitsFor>>,
+    /// What the window was told of the button last.
+    told_button: RestartNow,
 }
 
 /// Looks at the package on disk and restarts into another version once
@@ -702,6 +847,8 @@ impl Replaced {
                 given_up: None,
                 ending: false,
                 seen: None,
+                asked: None,
+                told_button: RestartNow::NotOffered,
             }),
             looking: Mutex::new(()),
         }
@@ -722,6 +869,109 @@ impl Replaced {
     /// on the main thread). Never waits for a look under way.
     pub fn last_seen_on_disk(&self) -> Option<String> {
         self.watch().seen.clone()
+    }
+
+    /// The person pressed "Restart Now" in the notice that a version
+    /// waits: from now on the window, in which they pressed it, holds the
+    /// restart up no more, nor does text typed in it and not saved, which
+    /// the button named; everything else that runs still does, and the
+    /// window is told what. The caller has a look made at once, off the
+    /// main thread ([`Replaced::look`]). A second press, or one while the
+    /// restart is under way, does nothing; one with no version waiting
+    /// neither.
+    pub fn restart_now(&self) -> Pressed {
+        let pressed = {
+            let mut watch = self.watch();
+            if watch.ending || !matches!(watch.told, Some(Told::Waiting(_))) {
+                Pressed::NotOffered
+            } else if watch.asked.is_some() || watch.restarting.is_some() {
+                Pressed::AlreadyAsked
+            } else {
+                watch.asked = Some(Vec::new());
+                Pressed::Asked
+            }
+        };
+        if pressed == Pressed::Asked {
+            log::info!("Package: the person asked for the restart now");
+            self.tell_restart_now();
+        }
+        pressed
+    }
+
+    /// What the notice's button offers now.
+    pub fn restart_now_state(&self) -> RestartNow {
+        let unsaved_text = self.host.holds_unsaved_text();
+        Self::button_of(&self.watch(), unsaved_text)
+    }
+
+    fn button_of(watch: &Watch, unsaved_text: bool) -> RestartNow {
+        let Some(Told::Waiting(version)) = &watch.told else {
+            return RestartNow::NotOffered;
+        };
+        let version = version.clone();
+        if watch.ending {
+            return RestartNow::NotOffered;
+        }
+        if watch.restarting.is_some() {
+            return RestartNow::Restarting { version };
+        }
+        match &watch.asked {
+            Some(waits_for) => RestartNow::Waiting {
+                version,
+                waits_for: waits_for.clone(),
+                unsaved_text,
+            },
+            None => RestartNow::Offered {
+                version,
+                unsaved_text,
+            },
+        }
+    }
+
+    /// Tells the window what the button offers, where that changed since
+    /// it was told last: after each look, a press, and a change of what
+    /// the window holds unsaved.
+    pub fn tell_restart_now(&self) {
+        // The app is asked without a lock others take.
+        let unsaved_text = self.host.holds_unsaved_text();
+        let changed = {
+            let mut watch = self.watch();
+            let now = Self::button_of(&watch, unsaved_text);
+            (watch.told_button != now).then(|| {
+                watch.told_button = now.clone();
+                now
+            })
+        };
+        if let Some(now) = changed {
+            self.host.restart_now_changed(&now);
+        }
+    }
+
+    /// What the person's restart waits for, of `busy`.
+    fn waits_for(&self, busy: Busy) -> Vec<WaitsFor> {
+        let mut waits_for = Vec::new();
+        if busy.dictation {
+            waits_for.push(if self.gate.dictation_runs() {
+                WaitsFor::Dictation
+            } else {
+                WaitsFor::Work
+            });
+        }
+        for (runs, kind) in [
+            (busy.context_keys, WaitsFor::ContextKeys),
+            (busy.typed_keys, WaitsFor::TypedKeys),
+            (busy.clipboard, WaitsFor::Clipboard),
+            (busy.download, WaitsFor::Download),
+            (busy.copy, WaitsFor::Copy),
+            (busy.notice, WaitsFor::Notice),
+            (busy.update, WaitsFor::Update),
+            (busy.history_clear, WaitsFor::HistoryClear),
+        ] {
+            if runs {
+                waits_for.push(kind);
+            }
+        }
+        waits_for
     }
 
     /// The app ends, as `ending` says: no look restarts from now on. Where
@@ -768,8 +1018,14 @@ impl Replaced {
     }
 
     /// One look at `now`: restarts where another version settled on disk
-    /// and nothing runs.
+    /// and nothing runs; the window then hears what its button offers.
     pub fn look(&self, now: Instant) -> Step {
+        let step = self.look_once(now);
+        self.tell_restart_now();
+        step
+    }
+
+    fn look_once(&self, now: Instant) -> Step {
         let _looking = self.looking.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(step) = self.restarting(now) {
             return step;
@@ -810,6 +1066,7 @@ impl Replaced {
             .iter()
             .any(|refused| same_version(refused, &version));
         if by_note || for_good {
+            watch.asked = None;
             // The person is told while that version lies there: they quit
             // and open DanyWhere, where its restarts were given up; for one
             // its note refuses nothing was ever said.
@@ -849,9 +1106,12 @@ impl Replaced {
         {
             return Step::Settling(version);
         }
+        // The person asked for the restart in the window: it holds nothing
+        // up (`asked`).
+        let asked = watch.asked.is_some();
         drop(watch);
         // The app is asked without a lock others take.
-        let busy = self.busy();
+        let busy = self.busy_unless_asked(asked);
         if busy.any() {
             return self.waits(version, busy);
         }
@@ -860,9 +1120,18 @@ impl Replaced {
         // more, so a key typed in the last moment keeps the restart off
         // rather than goes with it. New starts still go while it is asked:
         // a press then starts its dictation, and the restart waits for it.
-        let shut = self.host.shut_window();
-        let mut busy = self.busy();
-        busy.window |= shut.unsaved_or_unknown || self.host.window_used_since(now);
+        // Where the person asked for it there, they agreed to lose what it
+        // holds typed, which the button named, and the window stays as it
+        // is until the app ends; only a field that saves as it is left is
+        // left first.
+        let shut = if asked {
+            self.host.save_fields();
+            WindowShut::default()
+        } else {
+            self.host.shut_window()
+        };
+        let mut busy = self.busy_unless_asked(asked);
+        busy.window |= !asked && (shut.unsaved_or_unknown || self.host.window_used_since(now));
         if busy.any() {
             self.give_window_back(shut);
             return self.waits(version, busy);
@@ -878,8 +1147,8 @@ impl Replaced {
             };
             return self.waits(version, busy);
         }
-        let mut busy = self.busy();
-        busy.window |= self.host.window_used_since(now);
+        let mut busy = self.busy_unless_asked(asked);
+        busy.window |= !asked && self.host.window_used_since(now);
         if busy.any() {
             self.give_window_back(shut);
             self.gate.release();
@@ -900,6 +1169,8 @@ impl Replaced {
             watch.restarting = Some(now);
             watch.window_shut = Some(shut);
         }
+        // The window hears of it before the app ends.
+        self.tell_restart_now();
         log::info!(
             "Package: {version} replaced {} on disk; DanyWhere starts again as it",
             self.running
@@ -908,7 +1179,7 @@ impl Replaced {
             from: self.running.clone(),
             to: version.clone(),
         }));
-        let started = self.host.start_restarter();
+        let started = self.host.start_restarter(asked);
         if self.watch().ending {
             // A Quit while the starter started told it to stop
             // ([`Replaced::app_ends`]); the app ends by that Quit.
@@ -935,6 +1206,9 @@ impl Replaced {
             let mut watch = self.watch();
             watch.restarting = None;
             watch.candidate = None;
+            // The person's ask was for this restart: the next one waits for
+            // the window again, until they press once more.
+            watch.asked = None;
             let tries = match &watch.given_up {
                 Some((given_up, tries)) if same_version(given_up, version) => tries + 1,
                 _ => 1,
@@ -984,6 +1258,7 @@ impl Replaced {
     /// Ends what the person was told, as nothing waits now.
     fn untell(&self, mut watch: MutexGuard<'_, Watch>) -> Step {
         let told = watch.told.take();
+        watch.asked = None;
         drop(watch);
         if told.is_some() {
             self.host.waiting(None);
@@ -1024,9 +1299,23 @@ impl Replaced {
         }
     }
 
+    /// What runs; where the person asked for the restart, without the
+    /// window they asked in.
+    fn busy_unless_asked(&self, asked: bool) -> Busy {
+        let busy = self.busy();
+        Busy {
+            window: busy.window && !asked,
+            ..busy
+        }
+    }
+
     fn waits(&self, version: String, busy: Busy) -> Step {
+        let waits_for = self.waits_for(busy);
         let tell = {
             let mut watch = self.watch();
+            if let Some(asked) = watch.asked.as_mut() {
+                *asked = waits_for;
+            }
             let told = Told::Waiting(version.clone());
             let tell = watch.told.as_ref() != Some(&told);
             if tell {

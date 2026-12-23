@@ -253,6 +253,46 @@ fn what_a_clearing_took_isn_t_made_again_by_a_write_that_waited_for_it() {
     assert_eq!(wrong, NONE);
 }
 
+/// The entry a write waits to write about is what an "Undo" brings back:
+/// the write finds it, and what it wrote is there.
+#[test]
+fn a_write_finds_the_entry_an_undo_brings_back_meanwhile() {
+    let failed: Vec<String> = std::thread::scope(|scope| {
+        let running = WRITES.map(
+            |OtherWrite {
+                 name,
+                 write,
+                 landed,
+                 ..
+             }| {
+                scope.spawn(move || {
+                    let dir = tempfile::tempdir().unwrap();
+                    let history = Arc::new(open(dir.path()));
+                    let id = save(&history, "handy-1.opus").unwrap();
+                    ready(&history, id);
+                    hide_entry(&history, id);
+                    let batch = history.clearings_waiting().unwrap()[0];
+                    let written = write_while_held(
+                        history.clone(),
+                        move |history| assert_eq!(history.undo_clearing(batch).unwrap(), [id]),
+                        move |history| write(history, id),
+                    );
+                    match written {
+                        Err(e) => Some(format!("{name}: {e}")),
+                        Ok(()) if !landed(&history, id) => Some(format!("{name}: it isn't there")),
+                        Ok(()) => None,
+                    }
+                })
+            },
+        );
+        running
+            .into_iter()
+            .filter_map(|run| run.join().unwrap())
+            .collect()
+    });
+    assert_eq!(failed, NONE);
+}
+
 /// Pieces waiting for the entry they belong to go nowhere once it is gone.
 #[test]
 fn text_pieces_of_an_entry_a_clearing_took_are_stored_nowhere() {

@@ -68,10 +68,9 @@ impl WriteTurn {
     }
 
     /// Notes a write, or a job's reading (`job_history`), until the guard
-    /// is dropped, and comes back once no
-    /// clearing's step runs, after [`STEP_AT_MOST`] at most. Never held
-    /// across a clearing of the same thread, which would wait for it, nor
-    /// while anybody is told.
+    /// is dropped, and comes back once no clearing's step runs, after
+    /// [`STEP_AT_MOST`] at most. Never held across a clearing of the same
+    /// thread, which would wait for it, nor while anybody is told.
     pub(crate) fn wait(&self) -> Waiting<'_> {
         self.wait_within(STEP_AT_MOST).0
     }

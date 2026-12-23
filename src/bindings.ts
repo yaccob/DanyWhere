@@ -1398,10 +1398,11 @@ async noteWindowUse() : Promise<void> {
  * DanyWhere: whether the window that asks holds text the person typed and
  * nothing saved yet (`useUnsavedInputNote`): a restart into a package
  * replaced on disk waits for it, whether the window is shown, closed to
- * the tray or minimized.
+ * the tray or minimized. `lost`: a restart the person asks for loses some
+ * of it, as leaving its field doesn't save it.
  */
-async noteUnsavedInput(unsaved: boolean) : Promise<void> {
-    await TAURI_INVOKE("note_unsaved_input", { unsaved });
+async noteUnsavedInput(unsaved: boolean, lost: boolean) : Promise<void> {
+    await TAURI_INVOKE("note_unsaved_input", { unsaved, lost });
 },
 /**
  * DanyWhere: the window's answer to `UnsavedInputAsked` (the restart into
@@ -1410,6 +1411,21 @@ async noteUnsavedInput(unsaved: boolean) : Promise<void> {
  */
 async answerUnsavedInput(asked: number, unsaved: boolean) : Promise<void> {
     await TAURI_INVOKE("answer_unsaved_input", { asked, unsaved });
+},
+/**
+ * DanyWhere: what the notice "New version installed" offers with its
+ * button "Restart Now" (`replaced::RestartNow`).
+ */
+async getRestartNow() : Promise<RestartNow> {
+    return await TAURI_INVOKE("get_restart_now");
+},
+/**
+ * DanyWhere: the person pressed "Restart Now": DanyWhere starts again as
+ * the version on disk, with its window, as soon as nothing runs that a
+ * restart would cut off; `RestartNowChanged` says what it waits for.
+ */
+async restartNow() : Promise<void> {
+    await TAURI_INVOKE("restart_now");
 },
 /**
  * What `found`, the version `latest.json` named, is to the person now:
@@ -3046,6 +3062,7 @@ postProcessSignInFinished: PostProcessSignInFinished,
 quitAsked: QuitAsked,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
+restartNowChanged: RestartNowChanged,
 secureInputChanged: SecureInputChanged,
 serverSignChanged: ServerSignChanged,
 serverSignInFinished: ServerSignInFinished,
@@ -3100,6 +3117,7 @@ postProcessSignInFinished: "post-process-sign-in-finished",
 quitAsked: "quit-asked",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
+restartNowChanged: "restart-now-changed",
 secureInputChanged: "secure-input-changed",
 serverSignChanged: "server-sign-changed",
 serverSignInFinished: "server-sign-in-finished",
@@ -7025,6 +7043,36 @@ export type RequestKind =
  */
 "word_check"
 /**
+ * What the notice "New version installed" offers with its button
+ * "Restart Now", and what came of a press ([`Replaced::restart_now`]): told
+ * to the window at each change ([`ReplacedHost::restart_now_changed`]).
+ */
+export type RestartNow = 
+/**
+ * No version waits for a restart: no button.
+ */
+{ state: "not_offered" } | 
+/**
+ * `version` waits for a restart: the button. `unsaved_text`: the
+ * window holds text typed that a restart now loses ([`WindowUse::loses`]).
+ */
+{ state: "offered"; version: string; unsaved_text: boolean } | 
+/**
+ * Pressed: DanyWhere restarts as `version` as soon as what it
+ * `waits_for` is over.
+ */
+{ state: "waiting"; version: string; waits_for: WaitsFor[]; unsaved_text: boolean } | 
+/**
+ * Pressed: DanyWhere ends and starts again as `version`.
+ */
+{ state: "restarting"; version: string }
+/**
+ * DanyWhere: what the notice "New version installed" offers with its
+ * button "Restart Now", at each change (`app_ports::package_replaced`);
+ * the command `get_restart_now` answers the same at any time.
+ */
+export type RestartNowChanged = RestartNow
+/**
  * A retired ONNX model found on disk.
  */
 export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
@@ -8427,9 +8475,12 @@ export type Unreadable = "set_aside" | "blocked"
  * DanyWhere: a restart into a package replaced on disk took the settings
  * window off the screen and asks it whether it holds text typed and not
  * saved: the window answers with `answer_unsaved_input` and this number,
- * after whatever it told before (`app_ports::package_replaced`).
+ * after whatever it told before (`app_ports::package_replaced`). Before a
+ * restart the person asked for the window stays and has the field with the
+ * cursor left first (`leave_field`), which saves one that saves as it is
+ * left (`src/lib/fieldSaves.ts`), and answers once that is stored.
  */
-export type UnsavedInputAsked = { asked: number }
+export type UnsavedInputAsked = { asked: number; leave_field: boolean }
 /**
  * DanyWhere: a new version was announced by itself (the system's
  * notification, or the window in front alone): the window shows its bar
@@ -8784,6 +8835,54 @@ replaced?: VersionStep }
  * only when the number changed.
  */
 export type WaitingKeysChanged = { keys: number }
+/**
+ * What a restart the person asked for waits for: whatever runs that a
+ * restart would cut off ([`Busy`], without the window, in which the person
+ * pressed it).
+ */
+export type WaitsFor = 
+/**
+ * A dictation records or is worked on.
+ */
+"dictation" | 
+/**
+ * A History job or other work beside a dictation ("Paste Last", a
+ * file transcribed).
+ */
+"work" | 
+/**
+ * A press of the collected context's keys.
+ */
+"context_keys" | 
+/**
+ * Keys typed during a dictation and held back.
+ */
+"typed_keys" | 
+/**
+ * A paste's clipboard still to be put back.
+ */
+"clipboard" | 
+/**
+ * A model's download.
+ */
+"download" | 
+/**
+ * A copy the person asked for.
+ */
+"copy" | 
+/**
+ * A notice waiting for the overlay.
+ */
+"notice" | 
+/**
+ * DanyWhere's own update.
+ */
+"update" | 
+/**
+ * Entries cleared from History: the seconds for "Undo", then their
+ * deletion.
+ */
+"history_clear"
 /**
  * DanyWhere: a fault of the app that only the window sees: a command that
  * failed or broke off where nothing the person did or can do explains it,

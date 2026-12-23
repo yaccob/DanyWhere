@@ -331,7 +331,43 @@ impl HistoryManager {
     ) -> Result<Option<(ClearBatch, Vec<i64>)>> {
         let mut conn = self.get_connection()?;
         // Until its commit: History's writes wait for it.
-        let hidden = self.step_on(&mut conn, |conn| {
+        let hidden = self.step_on(&mut conn, |conn| self.hide_on(conn, request, noted_up_to))?;
+        let Some((batch, ids)) = hidden else {
+            return Ok(None);
+        };
+        info!(
+            "History hid {} {} to clear (clearing {batch})",
+            ids.len(),
+            if request.recordings_only {
+                "recording(s)"
+            } else {
+                "entry(ies)"
+            }
+        );
+        for id in &ids {
+            if request.recordings_only {
+                self.emit_updated(&conn, *id);
+            } else {
+                self.announce(HistoryChange::Deleted { id: *id });
+            }
+        }
+        Ok(Some((
+            ClearBatch {
+                batch,
+                count: u32::try_from(ids.len()).unwrap_or(u32::MAX),
+            },
+            ids,
+        )))
+    }
+
+    /// The step of [`Self::hide_with_ids_by`]: the clearing's number and the
+    /// ids it took.
+    fn hide_on(
+        &self,
+        conn: &mut Connection,
+        request: &ClearRequest,
+        noted_up_to: Option<i64>,
+    ) -> Result<Option<(i64, Vec<i64>)>> {
         self.prepare_clearing(conn)?;
         let (condition, value) = condition(request, noted_up_to);
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -406,33 +442,6 @@ impl HistoryManager {
         }
         tx.commit()?;
         Ok(Some((batch, ids)))
-        })?;
-        let Some((batch, ids)) = hidden else {
-            return Ok(None);
-        };
-        info!(
-            "History hid {} {} to clear (clearing {batch})",
-            ids.len(),
-            if request.recordings_only {
-                "recording(s)"
-            } else {
-                "entry(ies)"
-            }
-        );
-        for id in &ids {
-            if request.recordings_only {
-                self.emit_updated(&conn, *id);
-            } else {
-                self.announce(HistoryChange::Deleted { id: *id });
-            }
-        }
-        Ok(Some((
-            ClearBatch {
-                batch,
-                count: u32::try_from(ids.len()).unwrap_or(u32::MAX),
-            },
-            ids,
-        )))
     }
 
     /// Brings clearing `batch` back as it was, where it isn't finished yet;
@@ -440,7 +449,29 @@ impl HistoryManager {
     pub fn undo_clearing(&self, batch: i64) -> Result<Vec<i64>> {
         let mut conn = self.get_connection()?;
         // One transaction as long as the hiding's.
-        let back = self.step_on(&mut conn, |conn| {
+        let back = self.step_on(&mut conn, |conn| self.bring_back_on(conn, batch))?;
+        let Some((recordings_only, ids)) = back else {
+            return Ok(Vec::new());
+        };
+        info!(
+            "History brought back clearing {batch}: {} entries",
+            ids.len()
+        );
+        for id in &ids {
+            if recordings_only {
+                self.emit_updated(&conn, *id);
+            } else if let Ok(entry) = Self::entry_with_conn(&conn, *id) {
+                self.announce(HistoryChange::Added {
+                    entry: Box::new(entry),
+                });
+            }
+        }
+        Ok(ids)
+    }
+
+    /// The step of [`Self::undo_clearing`]: whether the clearing took
+    /// recordings only, and the ids that came back.
+    fn bring_back_on(&self, conn: &mut Connection, batch: i64) -> Result<Option<(bool, Vec<i64>)>> {
         self.prepare_clearing(conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let recordings_only: Option<bool> = tx
@@ -480,24 +511,6 @@ impl HistoryManager {
         delete_batch_rows(&tx, batch, None)?;
         tx.commit()?;
         Ok(Some((recordings_only, ids)))
-        })?;
-        let Some((recordings_only, ids)) = back else {
-            return Ok(Vec::new());
-        };
-        info!(
-            "History brought back clearing {batch}: {} entries",
-            ids.len()
-        );
-        for id in &ids {
-            if recordings_only {
-                self.emit_updated(&conn, *id);
-            } else if let Ok(entry) = Self::entry_with_conn(&conn, *id) {
-                self.announce(HistoryChange::Added {
-                    entry: Box::new(entry),
-                });
-            }
-        }
-        Ok(ids)
     }
 
     /// The clearings not finished yet, oldest first.
@@ -750,14 +763,71 @@ impl HistoryManager {
     /// before History noted its clock. The first note notes nothing: what
     /// is there then is judged by its time alone, as it was before.
     fn note_clock(&self, limit: &AgeLimit) -> Result<(i64, TrustedClock, i64)> {
-        self.write(|conn| {
-            self.prepare_clearing(conn)?;
-            if !columns(conn, "history_clock")?.contains(&"stamped_up_to".to_string()) {
-                // A clock an earlier build of this kept, before entries were
-                // noted.
-                conn.execute(
-                    "ALTER TABLE history_clock ADD COLUMN stamped_up_to INTEGER",
-                    [],
+        // After each dictation, whose next writes wait behind this one.
+        self.write(|conn| self.note_clock_on(conn, limit))
+    }
+
+    /// [`Self::note_clock`] in its turn.
+    fn note_clock_on(
+        &self,
+        conn: &mut Connection,
+        limit: &AgeLimit,
+    ) -> Result<(i64, TrustedClock, i64)> {
+        self.prepare_clearing(conn)?;
+        if !columns(conn, "history_clock")?.contains(&"stamped_up_to".to_string()) {
+            // A clock an earlier build of this kept, before entries were
+            // noted.
+            conn.execute(
+                "ALTER TABLE history_clock ADD COLUMN stamped_up_to INTEGER",
+                [],
+            )?;
+        }
+        let now = (limit.clock)();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let before: Option<(TrustedClock, Option<i64>)> = tx
+            .query_row(
+                "SELECT trusted, uptime, stamped_up_to FROM history_clock WHERE id = 1",
+                [],
+                |row| {
+                    Ok((
+                        TrustedClock {
+                            trusted: row.get(0)?,
+                            uptime: row.get(1)?,
+                        },
+                        row.get(2)?,
+                    ))
+                },
+            )
+            .optional()?;
+        let newest: Option<i64> = tx.query_row(
+            "SELECT MAX(timestamp) FROM transcription_history",
+            [],
+            |row| row.get(0),
+        )?;
+        let clock = TrustedClock::advance(
+            before.map(|(clock, _)| clock),
+            now,
+            limit.uptime.since_boot(),
+            newest,
+        );
+        // Ids are never used twice (AUTOINCREMENT): the highest one handed
+        // out, the hidden entries' too.
+        let last_id: i64 = tx
+            .query_row(
+                "SELECT seq FROM sqlite_sequence WHERE name = 'transcription_history'",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?
+            .unwrap_or(0);
+        if let Some((_, Some(noted_up_to))) = before {
+            for table in ["transcription_history", "history_clear_entries"] {
+                tx.execute(
+                    &format!(
+                        "UPDATE {table} SET {CLOCK_NOTED_COLUMN} = ?1
+                         WHERE id > ?2 AND {CLOCK_NOTED_COLUMN} IS NULL"
+                    ),
+                    params![clock.trusted, noted_up_to],
                 )?;
             }
             let now = (limit.clock)();

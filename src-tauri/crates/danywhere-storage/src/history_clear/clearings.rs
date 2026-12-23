@@ -6,6 +6,7 @@
 //! back to the disk (`VACUUM`) once no dictation runs.
 
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -38,6 +39,25 @@ pub struct Clearings {
     on_hidden: Arc<OnHidden>,
     /// The clearings "Undo" can still take back.
     waiting: Arc<Mutex<HashSet<i64>>>,
+    /// How many of its steps run now: a hiding, an "Undo", a deletion with
+    /// the space given back after it ([`Clearings::at_work`]).
+    steps: Arc<AtomicUsize>,
+}
+
+/// One step under way; it ends when dropped.
+struct Step(Arc<AtomicUsize>);
+
+impl Step {
+    fn begin(steps: &Arc<AtomicUsize>) -> Self {
+        steps.fetch_add(1, Ordering::SeqCst);
+        Self(steps.clone())
+    }
+}
+
+impl Drop for Step {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 impl Clearings {
@@ -58,12 +78,14 @@ impl Clearings {
             idle,
             on_hidden,
             waiting: Arc::new(Mutex::new(HashSet::new())),
+            steps: Arc::default(),
         }
     }
 
     /// At the start: finishes what a crash, a quit or a locked file left,
     /// and gives the space back where it deleted anything.
     pub fn at_start(&self) {
+        let _step = Step::begin(&self.steps);
         match self.history.finish_every_clearing() {
             Ok(done) if done.deleted > 0 => self.give_space_back_when_idle(),
             Ok(_) => {}
@@ -74,6 +96,7 @@ impl Clearings {
     /// Hides what `request` takes and finishes it after the time for
     /// "Undo"; `None` where it takes nothing.
     pub fn clear(&self, request: &ClearRequest) -> Result<Option<ClearBatch>> {
+        let _step = Step::begin(&self.steps);
         let Some((batch, ids)) = self.history.hide_with_ids(request)? else {
             return Ok(None);
         };
@@ -84,6 +107,7 @@ impl Clearings {
             .insert(batch.batch);
         let history = self.history.clone();
         let waiting = self.waiting.clone();
+        let steps = self.steps.clone();
         let idle = self.idle.clone();
         let undo_for = self.undo_for;
         let number = batch.batch;
@@ -91,6 +115,8 @@ impl Clearings {
             .name("history-clearing".into())
             .spawn(move || {
                 std::thread::sleep(undo_for);
+                // Begun before it leaves `waiting`: at work without a gap.
+                let _step = Step::begin(&steps);
                 let due = waiting
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
@@ -106,6 +132,7 @@ impl Clearings {
     /// Takes clearing `batch` back while "Undo" can; how many entries came
     /// back (none once it was finished).
     pub fn undo(&self, batch: i64) -> Result<u32> {
+        let _step = Step::begin(&self.steps);
         let can = self
             .waiting
             .lock()
@@ -136,12 +163,30 @@ impl Clearings {
         }
     }
 
+    /// Whether a clearing is under way: entries that "Undo" can still bring
+    /// back, or ones being hidden, brought back or deleted, until the space
+    /// is given back. A restart into a replaced package waits for it, since
+    /// the app's end finishes every clearing at once ([`Self::finish_all`]).
+    pub fn at_work(&self) -> bool {
+        // `waiting` first: an entry leaves it only while a step runs.
+        let waits = !self
+            .waiting
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_empty();
+        waits || self.steps.load(Ordering::SeqCst) > 0
+    }
+
     fn give_space_back_when_idle(&self) {
         let history = self.history.clone();
         let idle = self.idle.clone();
+        let step = Step::begin(&self.steps);
         let _ = std::thread::Builder::new()
             .name("history-vacuum".into())
-            .spawn(move || give_space_back_when_idle(&history, &*idle));
+            .spawn(move || {
+                let _step = step;
+                give_space_back_when_idle(&history, &*idle);
+            });
     }
 }
 
@@ -261,6 +306,49 @@ mod tests {
         }
         assert_eq!(clearings.undo(batch.batch).unwrap(), 0);
         assert_eq!(count(&history), 0);
+    }
+
+    /// A restart waits while "Undo" can bring entries back, and while they
+    /// are being deleted; no longer than that.
+    #[test]
+    fn a_clearing_is_at_work_from_the_question_to_its_end() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = history(dir.path());
+        add(&history, "a");
+        let (clearings, _) = clearings(&history, Duration::from_millis(300));
+        assert!(!clearings.at_work());
+        clearings.clear(&all()).unwrap().unwrap();
+        assert!(clearings.at_work(), "\"Undo\" can bring it back");
+        let waited = std::time::Instant::now();
+        while clearings.at_work() {
+            assert!(waited.elapsed() < Duration::from_secs(10));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(
+            history.clearings_waiting().unwrap().is_empty(),
+            "over only once the entries are gone"
+        );
+    }
+
+    #[test]
+    fn a_clearing_taken_back_is_at_work_no_more() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = history(dir.path());
+        add(&history, "a");
+        let (clearings, _) = clearings(&history, Duration::from_secs(30));
+        let batch = clearings.clear(&all()).unwrap().unwrap();
+        assert!(clearings.at_work());
+        clearings.undo(batch.batch).unwrap();
+        assert!(!clearings.at_work());
+        // One that takes nothing isn't at work either.
+        add(&history, "b");
+        clearings
+            .clear(&ClearRequest {
+                scope: ClearScope::Entries { ids: vec![] },
+                ..all()
+            })
+            .unwrap();
+        assert!(!clearings.at_work());
     }
 
     #[test]
