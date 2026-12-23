@@ -934,6 +934,31 @@ describe("the picture stays where it is", () => {
     ).toBeTruthy();
   });
 
+  test("a long answer takes the place of the sentence above the diagram, on one line, so it moves nothing", async () => {
+    await atWork();
+    mockCommand("editWorkflow", async (_scope, edit) => {
+      const before = structuredClone(view);
+      change(edit as Record<string, unknown>);
+      return ok({
+        told: { kind: "removed_with" as const, circles: [4], exits: [] },
+        undo: { op: "replace", workflow: before, entries: [] } as never,
+      });
+    });
+    const hint = () =>
+      screen.queryByText("Click a box or a circle to change it.");
+    expect(hint() === null).toBe(false);
+    await click(boxOf("release ⌃ Space", "text recording keeps running"));
+    const before = drawing();
+    await press(inField().getByRole("button", { name: "Remove Exit" }));
+    await drawnAgain(before);
+    expect(isClosed()).toBe(true);
+    const said = screen.getByTestId("workflow-message");
+    expect(message()).toContain("Undo brings it back.");
+    expect(said.className).toContain("truncate");
+    expect(said.title).toBe(message());
+    expect(hint() === null).toBe(true);
+  });
+
   test("the box gone, the field closes and the circle it left stays in place", async () => {
     await atWork();
     /** The middle of the circle with this number, on the screen. */

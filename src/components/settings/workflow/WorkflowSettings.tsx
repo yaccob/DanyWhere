@@ -580,16 +580,21 @@ export const WorkflowSettings: React.FC = () => {
     for (const hint of view.hints) notes.push(hintSentence(hint, os, t));
   }
 
-  /** What came of the last change, where it was made. */
-  const said = (
+  const saying = [message?.text, drawing && t("settings.workflow.drawing.busy")]
+    .filter(Boolean)
+    .join(" ");
+  /** What came of the last change, where it was made; above the diagram
+   * `onOneLine`, since a second one would move the diagram. */
+  const said = (onOneLine: boolean) => (
     <p
       role="status"
       data-testid="workflow-message"
-      className={`text-sm ${message?.refused ? "text-error" : "text-ink-2"}`}
+      title={onOneLine ? saying : undefined}
+      className={`text-sm ${onOneLine ? "truncate " : ""}${
+        message?.refused ? "text-error" : "text-ink-2"
+      }`}
     >
-      {[message?.text, drawing && t("settings.workflow.drawing.busy")]
-        .filter(Boolean)
-        .join(" ")}
+      {saying}
     </p>
   );
   const saysAbove =
@@ -672,13 +677,14 @@ export const WorkflowSettings: React.FC = () => {
               }
             >
               {(clickable || saysAbove) && (
-                <div className="flex flex-wrap gap-x-3 px-1 text-sm">
-                  {clickable && (
+                <div className="px-1 text-sm">
+                  {saysAbove ? (
+                    said(true)
+                  ) : (
                     <p data-testid="workflow-click-hint">
                       {t("settings.workflow.edit.clickHint")}
                     </p>
                   )}
-                  {saysAbove && said}
                 </div>
               )}
             </WorkflowPicture>
@@ -725,7 +731,7 @@ export const WorkflowSettings: React.FC = () => {
               {editing.editable && (
                 <WorkflowTemplates onApply={(tp) => void applyTemplate(tp)} />
               )}
-              {saysBelow && said}
+              {saysBelow && said(false)}
               {!editing.editable ? (
                 <p className="text-sm text-ink-2">
                   {t("settings.workflow.edit.notEditable")}
