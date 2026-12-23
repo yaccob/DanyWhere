@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Скрыть при запуске",
-        "description": "Запускать в системный трей, не открывая окно."
+        "description": "Запускать в системный трей, не открывая окно.",
+        "descriptionMac": "Запускать в строке меню, не открывая окно."
       },
       "startPage": {
         "label": "Показывать при запуске DanyWhere",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Показывать в Dock",
-        "description": "Показывает ли Dock DanyWhere и при закрытом окне. Закрытие окна не завершает DanyWhere. Без значка в трее DanyWhere всегда остаётся в Dock.",
+        "description": "Показывает ли Dock DanyWhere и при закрытом окне. Закрытие окна не завершает DanyWhere. Без значка в строке меню DanyWhere всегда остаётся в Dock.",
         "whileWindowOpen": "Пока окно открыто",
         "always": "Всегда"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Показать значок в трее",
-        "description": "Отображать значок DanyWhere в системном трее."
+        "description": "Отображать значок DanyWhere в системном трее.",
+        "labelMac": "Показать значок в строке меню",
+        "descriptionMac": "Отображать значок DanyWhere в строке меню."
       },
       "overlay": {
         "style": {

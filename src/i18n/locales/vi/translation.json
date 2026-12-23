@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Khởi động ẩn",
-        "description": "Khởi động vào khay hệ thống mà không mở cửa sổ."
+        "description": "Khởi động vào khay hệ thống mà không mở cửa sổ.",
+        "descriptionMac": "Khởi động vào thanh menu mà không mở cửa sổ."
       },
       "startPage": {
         "label": "Hiển thị khi DanyWhere khởi động",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Hiển thị trong Dock",
-        "description": "Dock có hiển thị DanyWhere cả khi cửa sổ đã đóng hay không. Đóng cửa sổ không thoát DanyWhere. Nếu không có biểu tượng khay, DanyWhere luôn ở lại trong Dock.",
+        "description": "Dock có hiển thị DanyWhere cả khi cửa sổ đã đóng hay không. Đóng cửa sổ không thoát DanyWhere. Nếu không có biểu tượng trên thanh menu, DanyWhere luôn ở lại trong Dock.",
         "whileWindowOpen": "Khi cửa sổ đang mở",
         "always": "Luôn luôn"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Hiển thị biểu tượng khay",
-        "description": "Hiển thị biểu tượng DanyWhere trong khay hệ thống."
+        "description": "Hiển thị biểu tượng DanyWhere trong khay hệ thống.",
+        "labelMac": "Hiển thị biểu tượng trên thanh menu",
+        "descriptionMac": "Hiển thị biểu tượng DanyWhere trên thanh menu."
       },
       "overlay": {
         "style": {

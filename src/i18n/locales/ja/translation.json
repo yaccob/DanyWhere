@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "非表示で起動",
-        "description": "ウィンドウを開かずにシステムトレイに起動。"
+        "description": "ウィンドウを開かずにシステムトレイに起動。",
+        "descriptionMac": "ウィンドウを開かずにメニューバーに起動。"
       },
       "startPage": {
         "label": "DanyWhere の起動時に表示",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Dock に表示",
-        "description": "ウィンドウを閉じているときも Dock に DanyWhere を表示するかどうか。ウィンドウを閉じても DanyWhere は終了しません。トレイアイコンがない場合、DanyWhere は常に Dock に残ります。",
+        "description": "ウィンドウを閉じているときも Dock に DanyWhere を表示するかどうか。ウィンドウを閉じても DanyWhere は終了しません。メニューバーのアイコンがない場合、DanyWhere は常に Dock に残ります。",
         "whileWindowOpen": "ウィンドウが開いている間",
         "always": "常に"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "トレイアイコンを表示",
-        "description": "システムトレイに DanyWhere のアイコンを表示します。"
+        "description": "システムトレイに DanyWhere のアイコンを表示します。",
+        "labelMac": "メニューバーにアイコンを表示",
+        "descriptionMac": "メニューバーに DanyWhere のアイコンを表示します。"
       },
       "overlay": {
         "style": {
@@ -2093,7 +2096,7 @@
         "appTooltip": "エントリーが音声入力されたアプリに一致します",
         "profile": "プロファイル",
         "profileAll": "すべてのプロファイル",
-        "title": "ウインドウのタイトルまたはファイル",
+        "title": "ウインドウ名・ファイル名",
         "titleTooltip": "ウインドウのタイトル、または文字起こししたファイルの名前に一致します",
         "regex": "正規表現（3つの欄すべて）",
         "caseSensitive": "大文字と小文字を区別",

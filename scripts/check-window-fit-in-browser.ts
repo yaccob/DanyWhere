@@ -1,0 +1,609 @@
+// DanyWhere: measures the built settings window (`bun run build`, then
+// `bun scripts/check-window-fit-in-browser.ts [webkit|chromium]
+// [--measures]`, WebKit where nothing is said) in a headless browser of
+// Playwright, in every language of the app, at the size it opens with and at
+// its smallest (`MAIN_WINDOW_OPENING_SIZE`, `MAIN_WINDOW_MIN_SIZE`).
+//
+// It fails (exit code 1) where
+//
+// - the size it opens with hides a row of the sidebar of a new
+//   installation, on any system;
+// - rows are hidden and nothing at that edge says that the sidebar goes on;
+// - a button in History's head, in either of its forms, breaks its text into
+//   two lines or reaches out of the page, or a search field's placeholder
+//   is cut off;
+// - a part of the footer reaches out of the window or takes two lines, the
+//   line that says where speech and text go or the model's name is cut to
+//   less than 104 px, or any other text of the footer to less than 40;
+// - a text of the sidebar, of History's head or of the footer is cut off
+//   and neither pointing at it nor a screen reader gives it whole;
+// - larger text on Windows, which makes the smallest window narrower still,
+//   leaves a part of the footer outside the window;
+// - the page Workflow or Post Process lets the whole window scroll, breaks a
+//   button of the diagram's bar into two lines, or cuts a text off that
+//   pointing at it doesn't give whole.
+//
+// `--measures` prints the numbers of every case, not only the failures;
+// `--languages=de,bg` looks at these languages only; `--pictures=<folder>`
+// writes a picture of each case there.
+//
+// What it doesn't prove: Playwright's WebKit on a Mac draws with the Mac's
+// fonts and stands near the app's; on Windows and Linux the fonts differ by
+// a few percent in width. The cases on Windows, which stand for Linux too,
+// show what the window has there (the gear below the tree, a scroll bar
+// with room of its own), not its fonts.
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { chromium, webkit, type Page } from "playwright";
+import type { TranscriptionJobStatus } from "../src/bindings";
+import { modelInfo, type ProfileSpec } from "../src/test/fixtures";
+import {
+  answersWith,
+  installBackend,
+  serveBuild,
+  type System,
+} from "./built-window";
+
+const args = process.argv.slice(2);
+const measures = args.includes("--measures");
+const engine = args.find((arg) => !arg.startsWith("--")) ?? "webkit";
+if (engine !== "chromium" && engine !== "webkit") {
+  console.error(`No browser ${engine}; chromium or webkit`);
+  process.exit(2);
+}
+const only = args
+  .find((arg) => arg.startsWith("--languages="))
+  ?.slice("--languages=".length)
+  .split(",");
+
+const LANGUAGES = readdirSync(
+  fileURLToPath(new URL("../src/i18n/locales", import.meta.url)),
+)
+  .filter((name) => /^[a-z]{2}(-[A-Z]{2})?$/.test(name))
+  .filter((name) => !only || only.includes(name))
+  .sort();
+
+/** The sizes of `src-tauri/src/app_ports/main_window.rs`, and one in which
+ * History shows its list beside the chosen entry (`WIDE_FROM`). */
+const OPENING = { width: 960, height: 680 };
+const SMALLEST = { width: 720, height: 600 };
+const WIDE = { width: 1160, height: 680 };
+/** The smallest size with Windows' text at 150 %, which its web view zooms. */
+const SMALLEST_LARGE_TEXT = { width: 480, height: 400 };
+
+const PROFILES: ProfileSpec[] = [
+  { id: "profile_1795300000001", name: "Terminal" },
+  { id: "profile_1795300000002", name: "Chat", apps: ["com.example.chat"] },
+];
+
+const WHISPER = "Whisper Large v3 Turbo";
+/** The longest name among the models on offer. */
+const LONG_NAME = "Nemotron 3.5 ASR Streaming 0.6B";
+
+/** The least width of a text of the footer that is cut off, in pixels: the
+ * line that says where speech and text go and the model's name say
+ * something at 7 rem (of 15 px), the others beside their sign at less. */
+const LEAST_LINE = 104;
+const LEAST_TEXT = 40;
+
+type Case = {
+  name: string;
+  size: { width: number; height: number };
+  system: System;
+  profiles: ProfileSpec[];
+  /** The name of the model that is there, chosen and loaded. */
+  model?: string;
+  /** Whether an error and a warning stand in the footer. */
+  notices?: boolean;
+  /** What History's job under way does. */
+  job?: TranscriptionJobStatus;
+  /** Whether an update waits for the Quit, the update's longest text. */
+  updateAtQuit?: boolean;
+  /** Whether an update comes in, whose bar gives no room. */
+  updateLoading?: boolean;
+  /** Every row of the sidebar has to be in sight. */
+  allRows?: boolean;
+  /** Narrower than a window can be made by hand: a text may be cut to
+   * nothing, but no part of the footer may lie outside the window. */
+  largeText?: boolean;
+};
+
+const CASES: Case[] = [
+  {
+    name: "opening, macOS, no profile",
+    size: OPENING,
+    system: "macos",
+    profiles: [],
+    allRows: true,
+  },
+  {
+    name: "opening, Windows, no profile",
+    size: OPENING,
+    system: "windows",
+    profiles: [],
+    allRows: true,
+  },
+  {
+    name: "opening, macOS, two profiles",
+    size: OPENING,
+    system: "macos",
+    profiles: PROFILES,
+    model: WHISPER,
+  },
+  {
+    name: "smallest, macOS, no profile",
+    size: SMALLEST,
+    system: "macos",
+    profiles: [],
+  },
+  {
+    name: "smallest, macOS, two profiles",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: WHISPER,
+    notices: true,
+  },
+  {
+    name: "smallest, macOS, notices, an update at the Quit",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: WHISPER,
+    notices: true,
+    updateAtQuit: true,
+  },
+  {
+    name: "smallest, macOS, notices, a long model's name",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: LONG_NAME,
+    notices: true,
+  },
+  {
+    name: "smallest, macOS, notices, a transcription",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: WHISPER,
+    notices: true,
+    job: { state: "running", percent: 42 },
+  },
+  {
+    name: "smallest, macOS, all of it at once",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: LONG_NAME,
+    notices: true,
+    job: { state: "post_processing" },
+    updateAtQuit: true,
+  },
+  {
+    name: "smallest, macOS, all of it while an update loads",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: LONG_NAME,
+    notices: true,
+    job: { state: "post_processing" },
+    updateLoading: true,
+  },
+  {
+    name: "smallest, Windows, two profiles",
+    size: SMALLEST,
+    system: "windows",
+    profiles: PROFILES,
+    model: WHISPER,
+  },
+  {
+    name: "smallest, Windows, text at 150 %, all of it while an update loads",
+    size: SMALLEST_LARGE_TEXT,
+    system: "windows",
+    profiles: PROFILES,
+    model: LONG_NAME,
+    notices: true,
+    job: { state: "post_processing" },
+    updateLoading: true,
+    largeText: true,
+  },
+  {
+    name: "wide, macOS, two profiles",
+    size: WIDE,
+    system: "macos",
+    profiles: PROFILES,
+    model: WHISPER,
+  },
+];
+
+/** The smallest size with Windows' text at 125 %. */
+const SMALLEST_LARGER_TEXT = { width: 576, height: 480 };
+/** Pages beside History, with the sizes and systems to look at them in. */
+const PAGES: [string, { width: number; height: number }, System][] = [
+  ["defaults/workflow", OPENING, "macos"],
+  ["defaults/workflow", SMALLEST, "windows"],
+  ["defaults/workflow", SMALLEST_LARGER_TEXT, "windows"],
+  ["defaults/postprocessing", OPENING, "macos"],
+  ["defaults/postprocessing", SMALLEST, "windows"],
+];
+const LONG_PROMPT = "Translate into English and write it formally";
+const workflowViews = JSON.parse(
+  readFileSync(
+    new URL(
+      "../src/components/settings/workflow/testdata/views.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+) as Record<string, unknown>;
+
+/** Two notices as the backend tells them: a server away, no microphone. */
+const NOTICES = [
+  { code: "RecordingFailed", level: "error", source: "dictation" },
+  { code: "ServerDidNotTranscribe", level: "warning", source: "model" },
+].map((notice) => ({ ...notice, detail: null, cause: "person" }));
+
+type Measure = {
+  /** How many pixels of the sidebar's tree lie out of sight. */
+  navHidden: number;
+  /** The rows not wholly in sight. */
+  rowsHidden: string[];
+  /** Whether the edge with hidden rows says that the tree goes on. */
+  hint: boolean;
+  /** The sidebar's headings that take two lines. */
+  rowsWrapped: string[];
+  /** History's head: the height of its row, and what's wrong in it. */
+  head: number;
+  headFaults: string[];
+  /** The search: how many lines its fields take, and the placeholders cut
+   * off, each with the pixels that are missing. */
+  searchLines: number;
+  placeholders: string[];
+  /** What of the footer lies outside the window or takes two lines. */
+  footerFaults: string[];
+  /** The footer's texts that are cut off, each with the width it has left;
+   * `line`: the one that says where speech and text go, or the model's
+   * name. */
+  footerCut: { text: string; width: number; line: boolean }[];
+  /** Texts cut off: how many pixels are missing, and whether the whole text
+   * can be read by pointing at it and by a screen reader. */
+  cut: { text: string; missing: number; whole: boolean }[];
+};
+
+/** Runs in the page. */
+const measure = (): Measure => {
+  const box = (element: Element) => element.getBoundingClientRect();
+  const nav = document.querySelector("nav") as HTMLElement;
+  const seen = box(nav);
+  const rows = [...nav.querySelectorAll("button")];
+  const rowsHidden = rows
+    .filter((row) => {
+      const { top, bottom } = box(row);
+      return top < seen.top - 0.5 || bottom > seen.bottom + 0.5;
+    })
+    .map((row) => row.title);
+  const below = rowsHidden.length > 0;
+  const hintBelow = document.querySelector('[data-more="below"]');
+
+  /** The lines an element's text takes. */
+  const linesOf = (element: Element): number => {
+    const tops: number[] = [];
+    const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(texts.currentNode);
+      for (const rect of range.getClientRects()) {
+        if (rect.width < 1) continue;
+        if (!tops.some((top) => Math.abs(top - rect.top) < rect.height / 2))
+          tops.push(rect.top);
+      }
+    }
+    return tops.length;
+  };
+  const rowsWrapped = rows
+    .filter((row) => {
+      const text = row.querySelector("span");
+      return text !== null && linesOf(text) > 1;
+    })
+    .map((row) => row.title);
+
+  const page = document.querySelector("[data-scrolls-page]") as HTMLElement;
+  const title = page.querySelector("h2") as HTMLElement;
+  // The head: the row that holds the title and the last button before the
+  // search's first field.
+  const search = page.querySelector("input") as HTMLElement;
+  let head = title;
+  while (head.parentElement && !head.parentElement.contains(search))
+    head = head.parentElement;
+  const inner = box(page);
+  const headFaults: string[] = [];
+  for (const button of head.querySelectorAll("button")) {
+    const name = button.textContent || button.title;
+    const lines = linesOf(button);
+    if (button.textContent && lines > 1)
+      headFaults.push(`${name}: ${lines} lines`);
+    const { left, right } = box(button);
+    if (left < inner.left || right > inner.right)
+      headFaults.push(`${name}: out of the page`);
+  }
+
+  const fields = [...page.querySelectorAll("input")].filter(
+    (input) => input.placeholder,
+  );
+  const fieldTops = new Set<number>();
+  const placeholders: string[] = [];
+  const ruler = document.createElement("span");
+  ruler.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+  document.body.append(ruler);
+  for (const input of fields) {
+    fieldTops.add(Math.round(box(input).top));
+    const style = getComputedStyle(input);
+    ruler.style.font = style.font;
+    ruler.style.letterSpacing = style.letterSpacing;
+    ruler.textContent = input.placeholder;
+    const room =
+      input.clientWidth -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight);
+    const missing = Math.ceil(box(ruler).width - room);
+    if (missing > 0) placeholders.push(`${input.placeholder}: ${missing}`);
+  }
+  ruler.remove();
+
+  // The footer: the row that holds the model's state at the window's bottom.
+  const footerFaults: string[] = [];
+  const footer = document.querySelector("[data-footer]");
+  for (const part of footer?.querySelectorAll("button, span") ?? []) {
+    if (part.closest(".sr-only")) continue;
+    const { left, right } = box(part);
+    const text = part.textContent ?? "";
+    if (left < 0 || right > innerWidth + 0.5)
+      footerFaults.push(`${text}: out of the window`);
+    if (linesOf(part) > 1) footerFaults.push(`${text}: ${linesOf(part)} lines`);
+  }
+  const footerCut: Measure["footerCut"] = [];
+  for (const part of footer?.querySelectorAll<HTMLElement>("*") ?? []) {
+    if (getComputedStyle(part).textOverflow !== "ellipsis") continue;
+    if (part.scrollWidth <= part.clientWidth) continue;
+    footerCut.push({
+      text: part.textContent ?? "",
+      width: Math.round(box(part).width),
+      line: part.closest("[data-keeps-width]") !== null,
+    });
+  }
+
+  const cut: Measure["cut"] = [];
+  for (const element of document.querySelectorAll<HTMLElement>("body *")) {
+    const style = getComputedStyle(element);
+    if (style.textOverflow !== "ellipsis" && style.webkitLineClamp === "none")
+      continue;
+    const missing = Math.max(
+      element.scrollWidth - element.clientWidth,
+      element.scrollHeight - element.clientHeight,
+    );
+    if (missing <= 0) continue;
+    // Some controls take their title only as the mouse comes.
+    element.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    element.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    const text = (element.textContent ?? "").trim();
+    // Cut text is whole for a screen reader, which reads the element's
+    // text, not its box; pointing gives a title.
+    const titled = element.closest("[title]");
+    cut.push({
+      text,
+      missing,
+      whole: (titled?.getAttribute("title") ?? "").includes(text),
+    });
+  }
+
+  return {
+    navHidden: Math.max(0, nav.scrollHeight - nav.clientHeight),
+    rowsHidden,
+    hint: !below || hintBelow !== null,
+    rowsWrapped,
+    head: Math.round(box(head).height),
+    headFaults,
+    searchLines: fieldTops.size,
+    placeholders,
+    footerFaults,
+    footerCut,
+    cut,
+  };
+};
+
+/** Runs in the page: what is wrong on a page beside History. */
+const measurePage = (): string[] => {
+  const root = document.documentElement;
+  const faults: string[] = [];
+  const down = root.scrollHeight - innerHeight;
+  const across = root.scrollWidth - innerWidth;
+  if (down > 0) faults.push(`the window scrolls down by ${down} px`);
+  if (across > 0) faults.push(`the window scrolls sideways by ${across} px`);
+  const page = document.querySelector("[data-scrolls-page]") as HTMLElement;
+  for (const part of document.querySelectorAll("[data-picture-bar] > *")) {
+    const { right } = part.getBoundingClientRect();
+    if (right > page.getBoundingClientRect().right)
+      faults.push(`${part.textContent}: out of the page`);
+    if (part.hasAttribute("data-help")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(part);
+    const lines = new Set(
+      [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+    ).size;
+    if (lines > 1) faults.push(`${part.textContent}: ${lines} lines`);
+  }
+  for (const element of page.querySelectorAll<HTMLElement>("*")) {
+    if (getComputedStyle(element).textOverflow !== "ellipsis") continue;
+    if (element.scrollWidth <= element.clientWidth) continue;
+    element.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    element.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    const text = (element.textContent ?? "").trim();
+    const title = element.closest("[title]")?.getAttribute("title") ?? "";
+    if (!title.includes(text)) faults.push(`cut without a hint: ${text}`);
+  }
+  return faults;
+};
+
+const outOfWindow = (found: Measure): string[] =>
+  found.footerFaults
+    .filter((fault) => fault.endsWith("out of the window"))
+    .map((text) => `footer: ${text}`);
+
+const faultsOf = (test: Case, found: Measure): string[] => [
+  ...(test.allRows && found.rowsHidden.length > 0
+    ? [`${found.navHidden} px hide ${found.rowsHidden.join(", ")}`]
+    : []),
+  ...(found.hint ? [] : ["nothing says that the sidebar goes on"]),
+  ...found.headFaults,
+  ...found.footerFaults.map((text) => `footer: ${text}`),
+  ...found.footerCut
+    .filter(({ width, line }) => width < (line ? LEAST_LINE : LEAST_TEXT))
+    .map(({ text, width }) => `footer: only ${width} px left of ${text}`),
+  ...found.placeholders.map((text) => `placeholder cut: ${text}`),
+  ...found.cut
+    .filter(({ whole }) => !whole)
+    .map(({ text, missing }) => `cut without a hint: ${text}: ${missing}`),
+];
+
+const { server, origin } = serveBuild();
+const browser = await { chromium, webkit }[engine].launch();
+
+const open = async (
+  test: Case,
+  language: string,
+  shown?: string,
+): Promise<Page> => {
+  const context = await browser.newContext({ viewport: test.size });
+  const answers = {
+    ...answersWith(true, {
+      app: {
+        app_language: language,
+        selected_model: test.model ? "model" : "",
+        ...(shown
+          ? {
+              start_page: "last_shown",
+              last_shown_page: shown,
+              post_process_prompts: [
+                // The second runs alone, which its row says in a badge.
+                { id: "prompt_1795300000001", name: "Tone", prompt: "Mend." },
+                {
+                  id: "prompt_1795300000002",
+                  name: LONG_PROMPT,
+                  prompt: "Translate: ${output}",
+                },
+              ],
+            }
+          : {}),
+      },
+      ...(shown
+        ? {
+            defaults: {
+              post_process_prompt_order: [
+                { id: "prompt_1795300000001", active: true },
+                { id: "prompt_1795300000002", active: true },
+              ],
+            },
+          }
+        : {}),
+      profiles: test.profiles,
+    }),
+    "plugin:os|locale": language,
+    get_workflow_view: workflowViews[`factory-${test.system}`],
+    ...(test.model
+      ? {
+          get_available_models: [modelInfo("model", test.model)],
+          get_current_model: "model",
+          get_transcription_model_status: "model",
+          get_dictation_place: { kind: "local", model: test.model },
+          get_dictation_text_to: [{ kind: "provider", name: "OpenRouter" }],
+        }
+      : {}),
+    ...(test.notices ? { get_active_notices: NOTICES } : {}),
+    ...(test.job
+      ? { get_transcription_jobs: [{ entry_id: 1, status: test.job }] }
+      : {}),
+    ...(test.updateAtQuit
+      ? {
+          get_update_load: {
+            state: "loaded",
+            version: "0.12.0",
+            when: "at_quit",
+            failed_before: null,
+          },
+        }
+      : {}),
+    ...(test.updateLoading
+      ? {
+          get_update_load: {
+            state: "loading",
+            version: "0.12.0",
+            received_kb: 4200,
+            percent: 42,
+          },
+        }
+      : {}),
+  };
+  await context.addInitScript(installBackend("main", answers, test.system));
+  const page = await context.newPage();
+  await page.goto(`${origin}/`);
+  await page.waitForSelector("nav button", { timeout: 20000 });
+  await page.waitForFunction(
+    (tag) => document.documentElement.lang === tag,
+    language,
+  );
+  await page.waitForSelector(
+    shown === "defaults/workflow"
+      ? '[data-testid="workflow-picture"] svg'
+      : "[data-scrolls-page] input",
+  );
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.waitForTimeout(150);
+  return page;
+};
+
+const pictures = args
+  .find((arg) => arg.startsWith("--pictures="))
+  ?.slice("--pictures=".length);
+
+let failed = 0;
+for (const test of CASES) {
+  console.log(`\n${test.name} (${test.size.width} × ${test.size.height})`);
+  for (const language of LANGUAGES) {
+    const page = await open(test, language);
+    const found = await page.evaluate(measure);
+    if (pictures) {
+      const name = `${test.name.replaceAll(/[ ,]+/g, "-")}-${language}.png`;
+      await page.screenshot({ path: `${pictures}/${name}` });
+    }
+    await page.context().close();
+    const faults = test.largeText ? outOfWindow(found) : faultsOf(test, found);
+    if (measures) console.log(`  ${language} ${JSON.stringify(found)}`);
+    if (faults.length > 0) failed++;
+    for (const fault of faults) console.log(`  ${language} ✗ ${fault}`);
+  }
+}
+
+for (const [shown, size, system] of PAGES) {
+  const name = `${shown.replace("/", " ")}, ${system}`;
+  console.log(`\n${name} (${size.width} × ${size.height})`);
+  for (const language of LANGUAGES) {
+    const test: Case = { name, size, system, profiles: [], model: WHISPER };
+    const page = await open(test, language, shown);
+    const faults = await page.evaluate(measurePage);
+    if (pictures) {
+      const file = `${name.replaceAll(/[ ,]+/g, "-")}-${size.width}-${language}.png`;
+      await page.screenshot({ path: `${pictures}/${file}` });
+    }
+    await page.context().close();
+    if (faults.length > 0) failed++;
+    for (const fault of faults) console.log(`  ${language} ✗ ${fault}`);
+  }
+}
+
+await browser.close();
+server.stop();
+
+const total = (CASES.length + PAGES.length) * LANGUAGES.length;
+console.log(`\n${total - failed} of ${total} cases fit.`);
+process.exit(failed > 0 ? 1 : 0);

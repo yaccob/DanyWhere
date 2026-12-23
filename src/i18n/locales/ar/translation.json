@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "بدء مخفي",
-        "description": ".التشغيل في صينية النظام دون فتح النافذة"
+        "description": ".التشغيل في صينية النظام دون فتح النافذة",
+        "descriptionMac": "التشغيل في شريط القوائم دون فتح النافذة."
       },
       "startPage": {
         "label": "ما يُعرض عند بدء تشغيل DanyWhere",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "إظهار في Dock",
-        "description": "هل يعرض Dock تطبيق DanyWhere أيضًا عندما تكون نافذته مغلقة. إغلاق النافذة لا يُنهي DanyWhere. من دون أيقونة شريط النظام يبقى DanyWhere دائمًا في Dock.",
+        "description": "هل يعرض Dock تطبيق DanyWhere أيضًا عندما تكون نافذته مغلقة. إغلاق النافذة لا يُنهي DanyWhere. من دون الأيقونة في شريط القوائم يبقى DanyWhere دائمًا في Dock.",
         "whileWindowOpen": "ما دامت النافذة مفتوحة",
         "always": "دائمًا"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "إظهار أيقونة شريط النظام",
-        "description": ".عرض أيقونة DanyWhere في شريط النظام"
+        "description": ".عرض أيقونة DanyWhere في شريط النظام",
+        "labelMac": "إظهار الأيقونة في شريط القوائم",
+        "descriptionMac": "عرض أيقونة DanyWhere في شريط القوائم."
       },
       "overlay": {
         "style": {

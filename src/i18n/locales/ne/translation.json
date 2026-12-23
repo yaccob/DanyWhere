@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "लुकेर सुरु गर्नुहोस्",
-        "description": "विन्डो नखोली सिस्टम ट्रेमा सुरु गर्नुहोस्।"
+        "description": "विन्डो नखोली सिस्टम ट्रेमा सुरु गर्नुहोस्।",
+        "descriptionMac": "विन्डो नखोली मेनु बारमा सुरु गर्नुहोस्।"
       },
       "startPage": {
         "label": "DanyWhere सुरु हुँदा देखाउने",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Dock मा देखाउनुहोस्",
-        "description": "विन्डो बन्द हुँदा पनि Dock मा DanyWhere देखिने कि नदेखिने। विन्डो बन्द गर्दा DanyWhere अन्त्य हुँदैन। ट्रे आइकन बिना DanyWhere सधैँ Dock मा रहन्छ।",
+        "description": "विन्डो बन्द हुँदा पनि Dock मा DanyWhere देखिने कि नदेखिने। विन्डो बन्द गर्दा DanyWhere अन्त्य हुँदैन। मेनु बारको आइकन बिना DanyWhere सधैँ Dock मा रहन्छ।",
         "whileWindowOpen": "विन्डो खुला रहुन्जेल",
         "always": "सधैँ"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "ट्रे आइकन देखाउनुहोस्",
-        "description": "सिस्टम ट्रेमा DanyWhere आइकन देखाउनुहोस्।"
+        "description": "सिस्टम ट्रेमा DanyWhere आइकन देखाउनुहोस्।",
+        "labelMac": "मेनु बारमा आइकन देखाउनुहोस्",
+        "descriptionMac": "मेनु बारमा DanyWhere आइकन देखाउनुहोस्।"
       },
       "overlay": {
         "style": {

@@ -485,10 +485,13 @@ function App() {
             <ErrorBoundary context="Update">
               <UpdateBarSlot />
             </ErrorBoundary>
+            {/* `relative`: a text for screen readers only (`sr-only`) is
+                placed, and one below the fold would else lengthen the
+                window, which then scrolls as a whole. */}
             <div
               ref={settingsScrollRef}
               data-scrolls-page=""
-              className="flex-1 overflow-y-auto"
+              className="relative flex-1 overflow-y-auto"
             >
               {/* Models and History fill the window: the table and the list
                   scroll, not the page. The manual fills it edge to edge:

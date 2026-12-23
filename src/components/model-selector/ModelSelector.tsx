@@ -221,7 +221,12 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
   return (
     <>
       {/* Model Status and Switcher */}
-      <div className="relative" ref={dropdownRef}>
+      {/* 7 rem of the name with its dot and arrow in any window but one
+          narrowed by larger text, and the room that is left (`Footer`). */}
+      <div
+        className="relative min-w-0 max-w-max shrink-0 grow basis-38 max-[639px]:shrink"
+        ref={dropdownRef}
+      >
         <ModelStatusButton
           status={getDisplayStatus()}
           displayText={getModelDisplayText()}

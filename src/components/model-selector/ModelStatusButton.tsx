@@ -86,19 +86,21 @@ const ModelStatusButton: React.FC<ModelStatusButtonProps> = ({
     <>
       <button
         onClick={onClick}
-        className={`flex items-center gap-2 hover:text-text transition-colors ${className}`}
-        title={`Model status: ${displayText}`}
+        className={`flex max-w-full items-center gap-2 hover:text-text transition-colors ${className}`}
+        title={displayText}
         aria-describedby={wordsId}
         aria-expanded={isDropdownOpen}
       >
         <div
           aria-hidden="true"
-          className={`w-2 h-2 rounded-full ${getStatusColor(status)}`}
+          className={`w-2 h-2 shrink-0 rounded-full ${getStatusColor(status)}`}
         />
-        <span className="max-w-28 truncate">{displayText}</span>
+        <span data-keeps-width="" className="max-w-64 truncate">
+          {displayText}
+        </span>
         <svg
           aria-hidden="true"
-          className={`w-3 h-3 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
+          className={`w-3 h-3 shrink-0 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"

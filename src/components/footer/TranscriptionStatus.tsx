@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { titleWhenCut } from "@/lib/cutText";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 
 interface TranscriptionStatusProps {
@@ -31,7 +32,9 @@ const TranscriptionStatus: React.FC<TranscriptionStatusProps> = ({
     <button
       type="button"
       onClick={onShowHistory}
-      className="cursor-pointer tabular-nums text-ink-3 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      data-may-cut=""
+      onMouseEnter={(event) => titleWhenCut(event)}
+      className="min-w-0 cursor-pointer truncate tabular-nums text-ink-3 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
     >
       {text}
     </button>

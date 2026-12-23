@@ -4,11 +4,12 @@
 // The updater plugin's answers are made up here; nothing reaches a release
 // server.
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { InstallFailure, UpdateLoad } from "@/bindings";
 import { callsOf, emitEvent, mockCommand } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
+import { withSizes } from "@/test/layout";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
@@ -464,5 +465,46 @@ describe("the portable version's update button", () => {
       screen.queryByRole("button", { name: "Update available" }) !== null,
     ).toBe(true);
     expect(callsOf("reportUpdateAddressNotOurs")).toHaveLength(0);
+  });
+});
+
+// DanyWhere: the footer's row cuts this text first where it has no room.
+describe("the text cut off in the footer", () => {
+  const point = (text: string) => {
+    const shown = screen.getByText(text);
+    fireEvent.mouseEnter(shown);
+    return shown;
+  };
+  const cut = () =>
+    withSizes({ "[data-may-cut]": { scrollWidth: 140, clientWidth: 60 } });
+  const fits = () =>
+    withSizes({ "[data-may-cut]": { scrollWidth: 60, clientWidth: 60 } });
+
+  test("shows whole when the mouse points at it, and only then", async () => {
+    looksAnswer(null);
+    await render();
+    cut();
+    expect(point("Check for updates").title).toBe("Check for updates");
+    fits();
+    expect(point("Check for updates").hasAttribute("title")).toBe(false);
+  });
+
+  test("a text that can't be clicked shows whole too", async () => {
+    looksAnswer(null);
+    await render(false);
+    cut();
+    expect(point("Update Checking Disabled").title).toBe(
+      "Update Checking Disabled",
+    );
+  });
+
+  test("a failed look keeps its reason, below the text that is cut", async () => {
+    looksAnswer(new Error(OFFLINE));
+    await render();
+    fits();
+    const text = "Update check failed";
+    expect(point(text).title).toBe(OFFLINE_SENTENCE);
+    cut();
+    expect(point(text).title).toBe(`${text}\n${OFFLINE_SENTENCE}`);
   });
 });

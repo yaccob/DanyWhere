@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import React, { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Dropdown, type DropdownOption } from "./Dropdown";
+import { withSizes } from "@/test/layout";
 import { expectSame } from "@/test/same";
 
 const COLOURS: DropdownOption[] = [
@@ -411,5 +412,43 @@ describe("lists of every length", () => {
     expect(active()).toBe("بني");
     await key("Enter");
     expect(field().textContent).toBe("بني");
+  });
+});
+
+// DanyWhere: a chosen entry that doesn't fit the button ends in "…"; the
+// mouse over it shows it whole. One that fits gets no title, which a screen
+// reader would read a second time.
+describe("a chosen entry cut off", () => {
+  const point = () => fireEvent.pointerEnter(field());
+
+  test("shows whole when the mouse points at it", () => {
+    withSizes({ "[data-may-cut]": { scrollWidth: 140, clientWidth: 119 } });
+    render(<Field options={COLOURS} initial="black" />);
+    point();
+    expect(field().title).toBe("Black");
+  });
+
+  test("is cut too where its second line isn't its last", () => {
+    withSizes({ "[data-may-cut]": { scrollHeight: 49, clientHeight: 33 } });
+    render(<Field options={COLOURS} initial="black" />);
+    point();
+    expect(field().title).toBe("Black");
+  });
+
+  test("loses the title once it fits", () => {
+    withSizes({ "[data-may-cut]": { scrollWidth: 140, clientWidth: 119 } });
+    render(<Field options={COLOURS} initial="black" />);
+    point();
+    withSizes({ "[data-may-cut]": { scrollWidth: 119, clientWidth: 119 } });
+    point();
+    expect(field().hasAttribute("title")).toBe(false);
+  });
+
+  // A disabled button gets no mouse events, only pointer events.
+  test("shows whole in a dropdown that is switched off", () => {
+    withSizes({ "[data-may-cut]": { scrollWidth: 140, clientWidth: 119 } });
+    render(<Field options={COLOURS} initial="black" disabled />);
+    point();
+    expect(field().title).toBe("Black");
   });
 });

@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Start skjult",
-        "description": "Vis på meddelelsesområdet uden at åbne vinduet."
+        "description": "Start i meddelelsesområdet uden at åbne vinduet.",
+        "descriptionMac": "Start i menulinjen uden at åbne vinduet."
       },
       "startPage": {
         "label": "Vis, når DanyWhere starter",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Vis i Dock",
-        "description": "Om Dock også viser DanyWhere, når vinduet er lukket. At lukke vinduet afslutter ikke DanyWhere. Uden proceslinjeikonet bliver DanyWhere altid i Dock.",
+        "description": "Om Dock også viser DanyWhere, når vinduet er lukket. At lukke vinduet afslutter ikke DanyWhere. Uden ikonet i menulinjen bliver DanyWhere altid i Dock.",
         "whileWindowOpen": "Mens vinduet er åbent",
         "always": "Altid"
       },
@@ -1232,8 +1233,10 @@
         "description": "Start DanyWhere automatisk, når du logger ind på din computer."
       },
       "showTrayIcon": {
-        "label": "Vis proceslinjeikon",
-        "description": "Vis DanyWhere-ikonet i meddelelsesområdet."
+        "label": "Vis ikon i meddelelsesområdet",
+        "description": "Vis DanyWhere-ikonet i meddelelsesområdet.",
+        "labelMac": "Vis ikon i menulinjen",
+        "descriptionMac": "Vis DanyWhere-ikonet i menulinjen."
       },
       "overlay": {
         "style": {

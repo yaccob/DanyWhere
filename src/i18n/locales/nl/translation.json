@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Geminimaliseerd opstarten",
-        "description": "Start op de achtergrond in het systeemvak zonder het hoofdvenster te openen."
+        "description": "Start op de achtergrond in het systeemvak zonder het hoofdvenster te openen.",
+        "descriptionMac": "Start op de achtergrond in de menubalk zonder het hoofdvenster te openen."
       },
       "startPage": {
         "label": "Tonen bij het starten van DanyWhere",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "In het Dock tonen",
-        "description": "Of het Dock DanyWhere ook toont als het venster gesloten is. Het venster sluiten sluit DanyWhere niet af. Zonder het pictogram in het systeemvak blijft DanyWhere altijd in het Dock.",
+        "description": "Of het Dock DanyWhere ook toont als het venster gesloten is. Het venster sluiten sluit DanyWhere niet af. Zonder het pictogram in de menubalk blijft DanyWhere altijd in het Dock.",
         "whileWindowOpen": "Zolang het venster open is",
         "always": "Altijd"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Pictogram in systeemvak tonen",
-        "description": "Toon het DanyWhere-pictogram in het systeemvak."
+        "description": "Toon het DanyWhere-pictogram in het systeemvak.",
+        "labelMac": "Pictogram in menubalk tonen",
+        "descriptionMac": "Toon het DanyWhere-pictogram in de menubalk."
       },
       "overlay": {
         "style": {

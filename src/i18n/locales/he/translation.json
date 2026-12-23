@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "התחל מוסתר",
-        "description": "הפעל לתוך מגש המערכת בלי לפתוח את החלון."
+        "description": "הפעל לתוך מגש המערכת בלי לפתוח את החלון.",
+        "descriptionMac": "הפעל לתוך שורת התפריטים בלי לפתוח את החלון."
       },
       "startPage": {
         "label": "מה להציג כש-DanyWhere מופעל",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "הצג ב-Dock",
-        "description": "האם ה-Dock מציג את DanyWhere גם כשהחלון שלו סגור. סגירת החלון אינה סוגרת את DanyWhere. בלי האייקון במגש, DanyWhere נשאר תמיד ב-Dock.",
+        "description": "האם ה-Dock מציג את DanyWhere גם כשהחלון שלו סגור. סגירת החלון אינה סוגרת את DanyWhere. בלי האייקון בשורת התפריטים, DanyWhere נשאר תמיד ב-Dock.",
         "whileWindowOpen": "כל עוד החלון פתוח",
         "always": "תמיד"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "הצג אייקון במגש",
-        "description": "הצג את האייקון של DanyWhere במגש המערכת."
+        "description": "הצג את האייקון של DanyWhere במגש המערכת.",
+        "labelMac": "הצג אייקון בשורת התפריטים",
+        "descriptionMac": "הצג את האייקון של DanyWhere בשורת התפריטים."
       },
       "overlay": {
         "style": {

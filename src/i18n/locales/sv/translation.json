@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Starta dold",
-        "description": "Starta i systemfältet utan att öppna fönstret."
+        "description": "Starta i systemfältet utan att öppna fönstret.",
+        "descriptionMac": "Starta i menyraden utan att öppna fönstret."
       },
       "startPage": {
         "label": "Visa när DanyWhere startar",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Visa i Dock",
-        "description": "Om Dock visar DanyWhere även när fönstret är stängt. Att stänga fönstret avslutar inte DanyWhere. Utan ikonen i systemfältet stannar DanyWhere alltid i Dock.",
+        "description": "Om Dock visar DanyWhere även när fönstret är stängt. Att stänga fönstret avslutar inte DanyWhere. Utan ikonen i menyraden stannar DanyWhere alltid i Dock.",
         "whileWindowOpen": "Så länge fönstret är öppet",
         "always": "Alltid"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Visa ikon i systemfältet",
-        "description": "Visa DanyWhere-ikonen i systemfältet."
+        "description": "Visa DanyWhere-ikonen i systemfältet.",
+        "labelMac": "Visa ikon i menyraden",
+        "descriptionMac": "Visa DanyWhere-ikonen i menyraden."
       },
       "overlay": {
         "style": {

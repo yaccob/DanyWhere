@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Zaženi skrito",
-        "description": "Ob zagonu ostane samo v sistemski vrstici, okno se ne odpre."
+        "description": "Ob zagonu ostane samo v sistemski vrstici, okno se ne odpre.",
+        "descriptionMac": "Ob zagonu ostane samo v menijski vrstici, okno se ne odpre."
       },
       "startPage": {
         "label": "Pokaži ob zagonu DanyWhere",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Pokaži v Docku",
-        "description": "Ali Dock pokaže DanyWhere tudi, ko je okno zaprto. Zapiranje okna ne konča DanyWhere. Brez ikone v sistemski vrstici DanyWhere vedno ostane v Docku.",
+        "description": "Ali Dock pokaže DanyWhere tudi, ko je okno zaprto. Zapiranje okna ne konča DanyWhere. Brez ikone v menijski vrstici DanyWhere vedno ostane v Docku.",
         "whileWindowOpen": "Dokler je okno odprto",
         "always": "Vedno"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Pokaži ikono v sistemski vrstici",
-        "description": "Prikaži ikono aplikacije DanyWhere v sistemski vrstici."
+        "description": "Prikaži ikono aplikacije DanyWhere v sistemski vrstici.",
+        "labelMac": "Pokaži ikono v menijski vrstici",
+        "descriptionMac": "Prikaži ikono aplikacije DanyWhere v menijski vrstici."
       },
       "overlay": {
         "style": {
