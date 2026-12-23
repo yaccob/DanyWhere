@@ -204,6 +204,10 @@ export const Combobox = <T extends ComboboxOption>({
       MENU_MARGIN;
     setHeight(Math.max(3 * ROW, Math.min(LIST_HEIGHT, room)));
   }, [showsList]);
+  // The entry the list opened on stays in sight in a list this short.
+  useLayoutEffect(() => {
+    if (active >= 0) reveal(active);
+  }, [height]);
 
   // Escape closes the open list and nothing behind it, as a dropdown's.
   useEffect(() => {

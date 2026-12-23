@@ -416,6 +416,19 @@ describe("a long list", () => {
     expect(options().length).toBeLessThan(40);
   });
 
+  test("low in the window it is shorter, and the last entry is in sight all the same", async () => {
+    render(<Field load={async () => MANY} />);
+    const bottom = window.innerHeight - 140;
+    field().parentElement!.getBoundingClientRect = () =>
+      ({ left: 0, right: 0, width: 0, bottom }) as DOMRect;
+    await key("ArrowUp");
+    expect(active()).toBe("Plant 4999");
+    const height = parseFloat(list()!.style.maxHeight);
+    expect(height).toBeLessThan(140);
+    const inSight = list()!.scrollTop + height - 2 * 4;
+    expect(inSight).toBeGreaterThanOrEqual(5000 * 32);
+  });
+
   test("scrolled, it draws what is in sight then", async () => {
     render(<Field load={async () => MANY} />);
     await click(field());
