@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Spouštět skrytě",
-        "description": "Spustit do systémové lišty bez otevření okna."
+        "description": "Spustit do systémové lišty bez otevření okna.",
+        "descriptionMac": "Spustit na řádku nabídek bez otevření okna."
       },
       "startPage": {
         "label": "Zobrazit po spuštění DanyWhere",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Zobrazit v Docku",
-        "description": "Zda Dock zobrazuje DanyWhere i při zavřeném okně. Zavřením okna se DanyWhere neukončí. Bez ikony v systémové liště zůstává DanyWhere v Docku vždy.",
+        "description": "Zda Dock zobrazuje DanyWhere i při zavřeném okně. Zavřením okna se DanyWhere neukončí. Bez ikony na řádku nabídek zůstává DanyWhere v Docku vždy.",
         "whileWindowOpen": "Dokud je okno otevřené",
         "always": "Vždy"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Zobrazit ikonu v systémové liště",
-        "description": "Zobrazit ikonu DanyWhere v systémové liště."
+        "description": "Zobrazit ikonu DanyWhere v systémové liště.",
+        "labelMac": "Zobrazit ikonu na řádku nabídek",
+        "descriptionMac": "Zobrazit ikonu DanyWhere na řádku nabídek."
       },
       "overlay": {
         "style": {

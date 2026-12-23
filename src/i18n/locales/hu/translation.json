@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Indítás rejtve",
-        "description": "Indítás a rendszertálcára, az ablak megnyitása nélkül."
+        "description": "Indítás a rendszertálcára, az ablak megnyitása nélkül.",
+        "descriptionMac": "Indítás a menüsorba, az ablak megnyitása nélkül."
       },
       "startPage": {
         "label": "A DanyWhere indulásakor megjelenik",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Megjelenítés a Dockban",
-        "description": "A Dock zárt ablaknál is mutassa-e a DanyWhere-t. Az ablak bezárása nem lépteti ki a DanyWhere-t. Tálcaikon nélkül a DanyWhere mindig a Dockban marad.",
+        "description": "A Dock zárt ablaknál is mutassa-e a DanyWhere-t. Az ablak bezárása nem lépteti ki a DanyWhere-t. A menüsorban lévő ikon nélkül a DanyWhere mindig a Dockban marad.",
         "whileWindowOpen": "Amíg az ablak nyitva van",
         "always": "Mindig"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Tálcaikon megjelenítése",
-        "description": "A DanyWhere ikonjának megjelenítése a rendszertálcán."
+        "description": "A DanyWhere ikonjának megjelenítése a rendszertálcán.",
+        "labelMac": "Ikon megjelenítése a menüsorban",
+        "descriptionMac": "A DanyWhere ikonjának megjelenítése a menüsorban."
       },
       "overlay": {
         "style": {

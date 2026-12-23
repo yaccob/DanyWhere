@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { cancelOnEscape } from "@/lib/escapeLayers";
+import { titleWhenCut } from "@/lib/cutText";
 import { menuOffset } from "@/lib/menuPlacement";
 
 export interface DropdownOption {
@@ -75,6 +76,10 @@ interface DropdownBaseProps {
   tone?: "brand" | "neutral";
   /** DanyWhere: no minimum width, for a narrow column such as the sidebar. */
   compact?: boolean;
+  /** DanyWhere: how many lines the chosen entry may take on the button, one
+   * by default. What still doesn't fit ends in "…" and shows whole when one
+   * points at it. */
+  lines?: 1 | 2;
 }
 
 type DropdownProps = DropdownBaseProps & DropdownName;
@@ -98,6 +103,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   placement = "below",
   tone = "brand",
   compact = false,
+  lines = 1,
   ariaLabel,
   ariaLabelledBy,
 }) => {
@@ -323,12 +329,13 @@ export const Dropdown: React.FC<DropdownProps> = ({
       <button
         type="button"
         ref={triggerRef}
-        className={`px-2 py-[5px] text-sm font-semibold bg-wash border border-line-strong rounded-md ${compact ? "min-w-0" : "min-w-[200px]"} w-full text-start grid grid-cols-[1fr_auto] gap-2 items-center transition-all duration-150 ${
+        className={`px-2 py-[5px] text-sm font-semibold bg-wash border border-line-strong rounded-md ${compact ? "min-w-0" : "min-w-[200px]"} w-full text-start grid grid-cols-[minmax(0,1fr)_auto] ${lines === 1 ? "gap-2" : "gap-1"} items-center transition-all duration-150 ${
           disabled
             ? "opacity-50 cursor-not-allowed"
             : `${hover} cursor-pointer ${tone === "neutral" ? "hover:border-ink-3" : "hover:border-logo-primary"}`
         }`}
         onClick={handleToggle}
+        onMouseEnter={(event) => titleWhenCut(event)}
         onKeyDown={onKeyDown}
         // Space's click comes with its release; the press already did it.
         onKeyUp={(event) => {
@@ -342,7 +349,16 @@ export const Dropdown: React.FC<DropdownProps> = ({
         aria-controls={showsList ? listId : undefined}
         aria-activedescendant={activeId}
       >
-        <span className="truncate">{selectedOption?.label || placeholder}</span>
+        <span
+          data-may-cut=""
+          className={
+            lines === 1
+              ? "truncate"
+              : "line-clamp-2 hyphens-auto break-words leading-tight"
+          }
+        >
+          {selectedOption?.label || placeholder}
+        </span>
         <svg
           aria-hidden="true"
           className={`w-4 h-4 transition-transform duration-200 ${isOpen ? "transform rotate-180" : ""}`}

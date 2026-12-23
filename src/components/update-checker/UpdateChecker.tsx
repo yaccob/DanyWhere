@@ -4,6 +4,7 @@ import { check } from "@tauri-apps/plugin-updater";
 import { ProgressBar } from "../shared";
 import { useSettings } from "../../hooks/useSettings";
 import { commands, events } from "../../bindings";
+import { titleWhenCut } from "@/lib/cutText";
 import { useNoticeStore } from "@/stores/noticeStore";
 import { useUpdateStore } from "@/stores/updateStore";
 import { ASK_EVERY_MS, type CheckHistory, isCheckDue } from "./schedule";
@@ -14,11 +15,11 @@ import {
   type UpdateFailure,
 } from "./updateFailure";
 
-interface UpdateCheckerProps {
-  className?: string;
-}
+/** The update's text in the footer's row: at its end, and the first to be
+ * cut where the row has no room, down to 4 rem. */
+const GIVES_WAY = "ms-auto min-w-16 shrink-[9999] truncate text-end";
 
-const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
+const UpdateChecker: React.FC = () => {
   const { t } = useTranslation();
   // Update checking state
   const [isChecking, setIsChecking] = useState(false);
@@ -303,13 +304,17 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   return (
     <>
       <WhatsNewBeforeUpdate />
-      <div className={`flex items-center gap-3 ${className}`}>
+      {/* Its parts stand in the footer's row themselves, so that the text
+          gives way there (`Footer`). */}
+      <div className="contents">
         {isUpdateClickable ? (
           <button
             onClick={getUpdateStatusAction()}
             disabled={isUpdateDisabled}
             title={statusTitle}
-            className={`transition-colors disabled:opacity-50 tabular-nums ${
+            data-may-cut=""
+            onMouseEnter={(event) => titleWhenCut(event, statusTitle)}
+            className={`${GIVES_WAY} transition-colors disabled:opacity-50 tabular-nums ${
               shownVersion
                 ? "text-logo-primary hover:text-logo-primary font-medium"
                 : "text-ink-2 hover:text-text"
@@ -318,7 +323,12 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
             {getUpdateStatusText()}
           </button>
         ) : (
-          <span className="text-ink-2 tabular-nums" title={statusTitle}>
+          <span
+            title={statusTitle}
+            data-may-cut=""
+            onMouseEnter={(event) => titleWhenCut(event, statusTitle)}
+            className={`${GIVES_WAY} text-ink-2 tabular-nums`}
+          >
             {getUpdateStatusText()}
           </span>
         )}

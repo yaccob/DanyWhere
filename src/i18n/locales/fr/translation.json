@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Démarrer masqué",
-        "description": "Lancer dans la barre système sans ouvrir la fenêtre."
+        "description": "Lancer dans la barre système sans ouvrir la fenêtre.",
+        "descriptionMac": "Lancer dans la barre des menus sans ouvrir la fenêtre."
       },
       "startPage": {
         "label": "Afficher au démarrage de DanyWhere",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Afficher dans le Dock",
-        "description": "Indique si le Dock affiche DanyWhere même quand sa fenêtre est fermée. Fermer la fenêtre ne quitte pas DanyWhere. Sans l'icône de la barre, DanyWhere reste toujours dans le Dock.",
+        "description": "Indique si le Dock affiche DanyWhere même quand sa fenêtre est fermée. Fermer la fenêtre ne quitte pas DanyWhere. Sans l'icône dans la barre des menus, DanyWhere reste toujours dans le Dock.",
         "whileWindowOpen": "Tant que la fenêtre est ouverte",
         "always": "Toujours"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Afficher l'icône de la barre",
-        "description": "Afficher l'icône de DanyWhere dans la barre système."
+        "description": "Afficher l'icône de DanyWhere dans la barre système.",
+        "labelMac": "Afficher l'icône dans la barre des menus",
+        "descriptionMac": "Afficher l'icône de DanyWhere dans la barre des menus."
       },
       "overlay": {
         "style": {

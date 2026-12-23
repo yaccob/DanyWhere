@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Uruchom ukryty",
-        "description": "Uruchom w zasobniku systemowym bez otwierania okna."
+        "description": "Uruchom w zasobniku systemowym bez otwierania okna.",
+        "descriptionMac": "Uruchom na pasku menu bez otwierania okna."
       },
       "startPage": {
         "label": "Pokaż po uruchomieniu DanyWhere",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Pokaż w Docku",
-        "description": "Czy Dock pokazuje DanyWhere także przy zamkniętym oknie. Zamknięcie okna nie kończy DanyWhere. Bez ikony w zasobniku DanyWhere zawsze zostaje w Docku.",
+        "description": "Czy Dock pokazuje DanyWhere także przy zamkniętym oknie. Zamknięcie okna nie kończy DanyWhere. Bez ikony na pasku menu DanyWhere zawsze zostaje w Docku.",
         "whileWindowOpen": "Dopóki okno jest otwarte",
         "always": "Zawsze"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Pokaż ikonę w zasobniku",
-        "description": "Wyświetlaj ikonę DanyWhere w zasobniku systemowym."
+        "description": "Wyświetlaj ikonę DanyWhere w zasobniku systemowym.",
+        "labelMac": "Pokaż ikonę na pasku menu",
+        "descriptionMac": "Wyświetlaj ikonę DanyWhere na pasku menu."
       },
       "overlay": {
         "style": {

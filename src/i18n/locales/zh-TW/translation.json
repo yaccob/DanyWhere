@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "隱藏啟動",
-        "description": "啟動至系統匣而不開啟視窗"
+        "description": "啟動至系統匣而不開啟視窗",
+        "descriptionMac": "啟動至選單列而不開啟視窗"
       },
       "startPage": {
         "label": "DanyWhere 啟動時顯示",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "在 Dock 中顯示",
-        "description": "視窗關閉時，Dock 是否仍顯示 DanyWhere。關閉視窗並不會結束 DanyWhere。沒有系統匣圖示時，DanyWhere 一律留在 Dock 中。",
+        "description": "視窗關閉時，Dock 是否仍顯示 DanyWhere。關閉視窗並不會結束 DanyWhere。選單列中沒有圖示時，DanyWhere 一律留在 Dock 中。",
         "whileWindowOpen": "視窗開啟時",
         "always": "一律顯示"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "顯示系統匣圖示",
-        "description": "在系統匣中顯示 DanyWhere 圖示"
+        "description": "在系統匣中顯示 DanyWhere 圖示",
+        "labelMac": "在選單列顯示圖示",
+        "descriptionMac": "在選單列中顯示 DanyWhere 圖示"
       },
       "overlay": {
         "style": {

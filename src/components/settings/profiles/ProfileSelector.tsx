@@ -16,7 +16,7 @@ export const ProfileSelector: React.FC = () => {
   const labelId = useId();
 
   return (
-    <div className="w-full mb-3 rounded-lg border border-line p-2">
+    <div className="w-full shrink-0 mb-2 rounded-lg border border-line p-2">
       <p
         id={labelId}
         className="px-1 pb-1 text-xs font-medium text-ink-3 uppercase tracking-wide"
@@ -26,6 +26,9 @@ export const ProfileSelector: React.FC = () => {
       <Dropdown
         ariaLabelledBy={labelId}
         compact
+        // The defaults' name and most profiles' fit; a longer one takes two
+        // lines.
+        lines={2}
         selectedValue={activeId}
         options={[
           { value: DEFAULT_PROFILE_ID, label: defaultName },

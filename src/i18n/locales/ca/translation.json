@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Inicia ocult",
-        "description": "Inicia a la safata del sistema sense obrir la finestra."
+        "description": "Inicia a la safata del sistema sense obrir la finestra.",
+        "descriptionMac": "Inicia a la barra de menús sense obrir la finestra."
       },
       "startPage": {
         "label": "Mostra en iniciar DanyWhere",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Mostra al Dock",
-        "description": "Si el Dock mostra el DanyWhere també amb la finestra tancada. Tancar la finestra no fa sortir del DanyWhere. Sense la icona de la safata, el DanyWhere sempre es queda al Dock.",
+        "description": "Si el Dock mostra el DanyWhere també amb la finestra tancada. Tancar la finestra no fa sortir del DanyWhere. Sense la icona a la barra de menús, el DanyWhere sempre es queda al Dock.",
         "whileWindowOpen": "Mentre la finestra és oberta",
         "always": "Sempre"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Mostra la icona a la safata",
-        "description": "Mostra la icona del DanyWhere a la safata del sistema."
+        "description": "Mostra la icona del DanyWhere a la safata del sistema.",
+        "labelMac": "Mostra la icona a la barra de menús",
+        "descriptionMac": "Mostra la icona del DanyWhere a la barra de menús."
       },
       "overlay": {
         "style": {

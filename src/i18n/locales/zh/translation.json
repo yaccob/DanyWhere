@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "隐藏启动",
-        "description": "启动到系统托盘而不打开窗口。"
+        "description": "启动到系统托盘而不打开窗口。",
+        "descriptionMac": "启动到菜单栏而不打开窗口。"
       },
       "startPage": {
         "label": "DanyWhere 启动时显示",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "在程序坞中显示",
-        "description": "窗口关闭时，程序坞是否仍显示 DanyWhere。关闭窗口并不会退出 DanyWhere。没有托盘图标时，DanyWhere 始终留在程序坞中。",
+        "description": "窗口关闭时，程序坞是否仍显示 DanyWhere。关闭窗口并不会退出 DanyWhere。菜单栏中没有图标时，DanyWhere 始终留在程序坞中。",
         "whileWindowOpen": "窗口打开时",
         "always": "始终"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "显示托盘图标",
-        "description": "在系统托盘中显示 DanyWhere 图标。"
+        "description": "在系统托盘中显示 DanyWhere 图标。",
+        "labelMac": "在菜单栏显示图标",
+        "descriptionMac": "在菜单栏中显示 DanyWhere 图标。"
       },
       "overlay": {
         "style": {

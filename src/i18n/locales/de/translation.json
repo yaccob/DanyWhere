@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Versteckt starten",
-        "description": "In den Systembereich starten, ohne das Fenster zu öffnen."
+        "description": "Im Infobereich starten, ohne das Fenster zu öffnen.",
+        "descriptionMac": "In der Menüleiste starten, ohne das Fenster zu öffnen."
       },
       "startPage": {
         "label": "Beim Start von DanyWhere zeigen",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Im Dock zeigen",
-        "description": "Ob das Dock DanyWhere auch bei geschlossenem Fenster zeigt. Das Schließen des Fensters beendet DanyWhere nicht. Ohne das Taskleistensymbol bleibt DanyWhere immer im Dock.",
+        "description": "Ob das Dock DanyWhere auch bei geschlossenem Fenster zeigt. Das Schließen des Fensters beendet DanyWhere nicht. Ohne das Symbol in der Menüleiste bleibt DanyWhere immer im Dock.",
         "whileWindowOpen": "Solange das Fenster offen ist",
         "always": "Immer"
       },
@@ -1232,8 +1233,10 @@
         "description": "DanyWhere automatisch beim Anmelden starten."
       },
       "showTrayIcon": {
-        "label": "Taskleistensymbol anzeigen",
-        "description": "Das DanyWhere-Symbol in der Taskleiste anzeigen."
+        "label": "Symbol im Infobereich anzeigen",
+        "description": "Das DanyWhere-Symbol im Infobereich anzeigen.",
+        "labelMac": "Symbol in der Menüleiste anzeigen",
+        "descriptionMac": "Das DanyWhere-Symbol in der Menüleiste anzeigen."
       },
       "overlay": {
         "style": {

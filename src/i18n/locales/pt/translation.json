@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Iniciar Oculto",
-        "description": "Iniciar na bandeja do sistema sem abrir a janela."
+        "description": "Iniciar na bandeja do sistema sem abrir a janela.",
+        "descriptionMac": "Iniciar na barra de menus sem abrir a janela."
       },
       "startPage": {
         "label": "Mostrar ao iniciar o DanyWhere",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Mostrar no Dock",
-        "description": "Se o Dock mostra o DanyWhere também com a janela fechada. Fechar a janela não encerra o DanyWhere. Sem o ícone na bandeja, o DanyWhere fica sempre no Dock.",
+        "description": "Se o Dock mostra o DanyWhere também com a janela fechada. Fechar a janela não encerra o DanyWhere. Sem o ícone na barra de menus, o DanyWhere fica sempre no Dock.",
         "whileWindowOpen": "Enquanto a janela está aberta",
         "always": "Sempre"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Mostrar ícone na bandeja",
-        "description": "Exibir o ícone do DanyWhere na bandeja do sistema."
+        "description": "Exibir o ícone do DanyWhere na bandeja do sistema.",
+        "labelMac": "Mostrar ícone na barra de menus",
+        "descriptionMac": "Exibir o ícone do DanyWhere na barra de menus."
       },
       "overlay": {
         "style": {

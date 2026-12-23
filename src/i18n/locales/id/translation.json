@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Mulai dalam Keadaan Tersembunyi",
-        "description": "Jalankan ke baki sistem tanpa membuka jendela."
+        "description": "Jalankan ke baki sistem tanpa membuka jendela.",
+        "descriptionMac": "Jalankan ke bilah menu tanpa membuka jendela."
       },
       "startPage": {
         "label": "Tampilkan Saat DanyWhere Dimulai",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Tampilkan di Dock",
-        "description": "Apakah Dock juga menampilkan DanyWhere saat jendelanya ditutup. Menutup jendela tidak menghentikan DanyWhere. Tanpa ikon baki sistem, DanyWhere selalu tetap di Dock.",
+        "description": "Apakah Dock juga menampilkan DanyWhere saat jendelanya ditutup. Menutup jendela tidak menghentikan DanyWhere. Tanpa ikon di bilah menu, DanyWhere selalu tetap di Dock.",
         "whileWindowOpen": "Selama jendela terbuka",
         "always": "Selalu"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Tampilkan Ikon Baki Sistem",
-        "description": "Tampilkan ikon DanyWhere di baki sistem."
+        "description": "Tampilkan ikon DanyWhere di baki sistem.",
+        "labelMac": "Tampilkan Ikon di Bilah Menu",
+        "descriptionMac": "Tampilkan ikon DanyWhere di bilah menu."
       },
       "overlay": {
         "style": {

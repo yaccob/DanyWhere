@@ -1214,7 +1214,8 @@
       },
       "startHidden": {
         "label": "Gizli Başlat",
-        "description": "Pencereyi açmadan sistem tepsisinde başlatır."
+        "description": "Pencereyi açmadan sistem tepsisinde başlatır.",
+        "descriptionMac": "Pencereyi açmadan menü çubuğunda başlatır."
       },
       "startPage": {
         "label": "DanyWhere Başladığında Göster",
@@ -1223,7 +1224,7 @@
       },
       "showInDock": {
         "label": "Dock'ta Göster",
-        "description": "Penceresi kapalıyken de Dock'un DanyWhere'i gösterip göstermeyeceği. Pencereyi kapatmak DanyWhere'den çıkmaz. Tepsi simgesi olmadan DanyWhere her zaman Dock'ta kalır.",
+        "description": "Penceresi kapalıyken de Dock'un DanyWhere'i gösterip göstermeyeceği. Pencereyi kapatmak DanyWhere'den çıkmaz. Menü çubuğu simgesi olmadan DanyWhere her zaman Dock'ta kalır.",
         "whileWindowOpen": "Pencere açıkken",
         "always": "Her zaman"
       },
@@ -1233,7 +1234,9 @@
       },
       "showTrayIcon": {
         "label": "Tepsi Simgesini Göster",
-        "description": "DanyWhere simgesini sistem tepsisinde göster."
+        "description": "DanyWhere simgesini sistem tepsisinde göster.",
+        "labelMac": "Menü Çubuğu Simgesini Göster",
+        "descriptionMac": "DanyWhere simgesini menü çubuğunda göster."
       },
       "overlay": {
         "style": {
