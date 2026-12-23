@@ -260,6 +260,7 @@ describe("in the additional word lists", () => {
     await type(listName(), "Pflanzen");
     await act(async () => answer());
     await settle();
+    expect(createButton() === null).toBe(false);
     expect(listName().value).toBe("Pflanzen");
     await show(page(WORK, "advanced"));
     expect(createButton() === null).toBe(true);
