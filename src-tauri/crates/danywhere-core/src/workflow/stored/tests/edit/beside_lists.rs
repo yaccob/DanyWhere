@@ -9,7 +9,7 @@ use crate::settings::PostProcessMode;
 use crate::workflow::planned::{replaced_by, PlannedChange};
 use crate::workflow::stored::ReplacedWorkflows;
 
-const SECOND: &str = "end_1795307930035";
+pub(super) const SECOND: &str = "end_1795307930035";
 
 /// The settings with a second end (F6) in the defaults' lists.
 fn with_a_second_end() -> MemoryFile {
@@ -43,7 +43,7 @@ fn scope_of(id: &str) -> Scope {
 
 /// The settings with the press end of layer `id` changed in the diagram to
 /// F5, which its lists can't say.
-fn changed_in(id: &str) -> MemoryFile {
+pub(super) fn changed_in(id: &str) -> MemoryFile {
     let memory = with_a_second_end();
     let end = press_end(&crate::settings::load(&memory), id);
     change_stored(
