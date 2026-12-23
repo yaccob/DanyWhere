@@ -25,6 +25,9 @@ use std::time::Duration;
 pub(crate) mod run;
 use run::Ran;
 
+#[cfg(test)]
+mod wtype_tests;
+
 /// The desktop as the choice of a key's way sees it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Desktop {
@@ -478,9 +481,27 @@ fn ended_well(
     }
 }
 
+/// The last arguments of every call of wtype: one more key in its keymap,
+/// which is only let go of, never pressed.
+///
+/// wtype makes a keymap of its own for each call, with the keys that call
+/// names in their order. GTK 3 leaves a keymap's last key out when it looks
+/// for the keys of its shortcuts (`keycode < max_keycode` in its
+/// gdkkeys-wayland.c), so a paste's only key did nothing in a GTK 3 window
+/// and a WebKitGTK page, Shift+Insert nothing in Firefox, and an Enter didn't
+/// send a one-line field. With this key behind it, the key meant isn't the
+/// last.
+///
+/// `VoidSymbol` is XKB's name for a key that means nothing: no character
+/// and no modifier. `-p` sends its release alone. sway hands no window the
+/// release of a key whose press it didn't send; a compositor that hands it
+/// on (labwc) gives a window the release of a key it never saw go down.
+/// wtype knows `-p` since its first version, 0.1.
+const WTYPE_SPARE_KEY: [&str; 2] = ["-p", "VoidSymbol"];
+
 /// wtype's arguments for `chord`: `-M` presses a modifier, `-k` taps an
 /// XKB keysym, `-m` releases a modifier (wtype's `mod_names`: `ctrl`,
-/// `shift`, `logo`).
+/// `shift`, `logo`), and [`WTYPE_SPARE_KEY`].
 pub(crate) fn wtype_args(chord: Chord) -> Vec<&'static str> {
     let name = |modifier: &Modifier| match modifier {
         Modifier::Ctrl => "ctrl",
@@ -501,6 +522,21 @@ pub(crate) fn wtype_args(chord: Chord) -> Vec<&'static str> {
     for modifier in chord.modifiers.iter().rev() {
         args.extend(["-m", name(modifier)]);
     }
+    args.extend(WTYPE_SPARE_KEY);
+    args
+}
+
+/// wtype's arguments that type `text`, and [`WTYPE_SPARE_KEY`], since a
+/// text may end in an Enter or a Tab. An option can't follow wtype's `--`,
+/// so the hyphens a text begins with, which would make it an option, are
+/// typed as keys.
+fn wtype_text_args(text: &str) -> Vec<&str> {
+    let rest = text.trim_start_matches('-');
+    let mut args = ["-k", "minus"].repeat(text.len() - rest.len());
+    if !rest.is_empty() {
+        args.push(rest);
+    }
+    args.extend(WTYPE_SPARE_KEY);
     args
 }
 
@@ -854,10 +890,7 @@ pub(super) fn type_text_via_wtype(text: &str) -> Result<(), String> {
 
 fn type_with_wtype(tools: &Tools, text: &str) -> Result<(), String> {
     let output = tools.run_typing(
-        tools
-            .command("wtype")
-            .arg("--") // Protect against text starting with -
-            .arg(text),
+        tools.command("wtype").args(wtype_text_args(text)),
         None,
         "wtype",
         text,
@@ -1164,15 +1197,37 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
     fn the_paste_keys_are_written_as_before() {
         assert_eq!(
             wtype_args(paste(PasteMethod::CtrlV)),
-            ["-M", "ctrl", "-k", "v", "-m", "ctrl"]
+            ["-M", "ctrl", "-k", "v", "-m", "ctrl", "-p", "VoidSymbol"]
         );
         assert_eq!(
             wtype_args(paste(PasteMethod::ShiftInsert)),
-            ["-M", "shift", "-k", "Insert", "-m", "shift"]
+            [
+                "-M",
+                "shift",
+                "-k",
+                "Insert",
+                "-m",
+                "shift",
+                "-p",
+                "VoidSymbol"
+            ]
         );
         assert_eq!(
             wtype_args(paste(PasteMethod::CtrlShiftV)),
-            ["-M", "ctrl", "-M", "shift", "-k", "v", "-m", "shift", "-m", "ctrl"]
+            [
+                "-M",
+                "ctrl",
+                "-M",
+                "shift",
+                "-k",
+                "v",
+                "-m",
+                "shift",
+                "-m",
+                "ctrl",
+                "-p",
+                "VoidSymbol"
+            ]
         );
         assert_eq!(dotool_line(paste(PasteMethod::CtrlV)), "key ctrl+v\n");
         assert_eq!(
@@ -1209,7 +1264,8 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             (CmdEnter, &["-M", "logo", "-k", "Return", "-m", "logo"]),
         ];
         for (key, args) in wtype {
-            assert_eq!(wtype_args(Chord::of(*key)), *args, "wtype {key:?}");
+            let args = [*args, &["-p", "VoidSymbol"]].concat();
+            assert_eq!(wtype_args(Chord::of(*key)), args, "wtype {key:?}");
         }
         let dotool = [
             (Enter, "key enter\n"),
@@ -1484,7 +1540,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             quick(took);
             let error = sent.unwrap_err();
             assert!(error.contains("may have sent"), "{error}");
-            assert_eq!(log(dir.path()), "wtype -k Return\n");
+            assert_eq!(log(dir.path()), "wtype -k Return -p VoidSymbol\n");
         }
 
         #[test]
