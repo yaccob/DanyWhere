@@ -55,6 +55,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
 
+use crate::json_conversion::{JsonConversion, Serde};
 use crate::profiles::{self, Profile, ProfileValues, DEFAULT_PROFILE_ID, WORKFLOW_FIELD};
 use crate::settings::{self, AppSettings};
 
@@ -184,7 +185,11 @@ pub struct ProfileField {
 pub type Fields = serde_json::Map<String, Value>;
 
 fn to_fields(values: &ProfileValues) -> Fields {
-    match serde_json::to_value(values) {
+    to_fields_through(Serde, values)
+}
+
+fn to_fields_through(json: impl JsonConversion, values: &ProfileValues) -> Fields {
+    match json.write(values) {
         Ok(Value::Object(fields)) => fields,
         // A struct of plain data always serializes to an object.
         _ => Fields::new(),
@@ -192,7 +197,12 @@ fn to_fields(values: &ProfileValues) -> Fields {
 }
 
 fn from_fields(fields: Fields) -> Result<ProfileValues, String> {
-    serde_json::from_value(Value::Object(fields)).map_err(|e| format!("Invalid profile value: {e}"))
+    from_fields_through(Serde, fields)
+}
+
+fn from_fields_through(json: impl JsonConversion, fields: Fields) -> Result<ProfileValues, String> {
+    json.read(Value::Object(fields))
+        .map_err(|e| format!("Invalid profile value: {e}"))
 }
 
 /// How the entries of `field` are told apart, if it deviates entry by entry.
@@ -484,8 +494,8 @@ fn in_use_values(settings: &AppSettings) -> ProfileValues {
 
 /// Recomputes `profile`'s effective values from `defaults` and tidies what
 /// it holds as its own. Returns whether anything changed.
-fn recompute(profile: &mut Profile, defaults: &Fields) -> bool {
-    let fields = to_fields(&profile.values);
+fn recompute(json: impl JsonConversion, profile: &mut Profile, defaults: &Fields) -> bool {
+    let fields = to_fields_through(json, &profile.values);
     let before = (profile.own.clone(), profile.own_entries.clone());
     // A field that became a list since: its entries become own instead.
     let lists: Vec<String> = profile
@@ -525,7 +535,7 @@ fn recompute(profile: &mut Profile, defaults: &Fields) -> bool {
         &profile.own_entries,
     );
     if effective != fields {
-        match from_fields(effective) {
+        match from_fields_through(json, effective) {
             Ok(values) => {
                 profile.values = values;
                 changed = true;
@@ -666,10 +676,15 @@ pub fn own_where_different(profile: &mut Profile, defaults: &ProfileValues, fiel
 /// Copies the defaults into every profile's coupled fields and entries and
 /// the values in use into the flat fields. Returns whether anything changed.
 pub fn propagate(settings: &mut AppSettings) -> bool {
-    let defaults = defaults_fields(settings);
+    propagate_through(Serde, settings)
+}
+
+/// [`propagate`] with the values converted through `json`.
+pub(crate) fn propagate_through(json: impl JsonConversion, settings: &mut AppSettings) -> bool {
+    let defaults = to_fields_through(json, &profiles::default_values(settings));
     let mut changed = false;
     for profile in settings.profiles.iter_mut() {
-        if recompute(profile, &defaults) {
+        if recompute(json, profile, &defaults) {
             changed = true;
         }
     }
@@ -685,22 +700,36 @@ pub fn propagate(settings: &mut AppSettings) -> bool {
 /// use where its value came from (rule in the module comment), then
 /// [`propagate`]s. Returns whether anything changed.
 pub fn route_flat(settings: &mut AppSettings) -> bool {
+    route_flat_through(Serde, settings)
+}
+
+/// [`route_flat`] with the values converted through `json`.
+pub(crate) fn route_flat_through(json: impl JsonConversion, settings: &mut AppSettings) -> bool {
     let mut flat = ProfileValues::from_settings(settings);
     flat.workflow = in_use_values(settings).workflow; // a copy only (workflow::stored)
     let in_use = settings.active_profile_id.clone();
-    let routed = route(settings, &in_use, &flat);
-    propagate(settings) || routed
+    let routed = route_through(json, settings, &in_use, &flat);
+    propagate_through(json, settings) || routed
 }
 
 /// [`route_flat`] for profile `id` (or the defaults) instead of what is in
 /// use: `values` are its values after a change through an old write path.
 pub fn route(settings: &mut AppSettings, id: &str, values: &ProfileValues) -> bool {
+    route_through(Serde, settings, id, values)
+}
+
+fn route_through(
+    json: impl JsonConversion,
+    settings: &mut AppSettings,
+    id: &str,
+    values: &ProfileValues,
+) -> bool {
     if id == DEFAULT_PROFILE_ID {
         if settings.default_values.as_ref() == Some(values) {
             return false;
         }
         settings.default_values = Some(values.clone());
-        propagate(settings);
+        propagate_through(json, settings);
         return true;
     }
     let Some(index) = settings
@@ -711,12 +740,12 @@ pub fn route(settings: &mut AppSettings, id: &str, values: &ProfileValues) -> bo
         log::warn!("A change for profile {id}, which doesn't exist, is dropped");
         return false;
     };
-    let old = to_fields(&settings.profiles[index].values);
-    let new = to_fields(values);
+    let old = to_fields_through(json, &settings.profiles[index].values);
+    let new = to_fields_through(json, values);
     if old == new {
         return false;
     }
-    let mut defaults = defaults_fields(settings);
+    let mut defaults = to_fields_through(json, &profiles::default_values(settings));
     let profile = &mut settings.profiles[index];
     let mut fields = old.clone();
     route_fields(
@@ -728,7 +757,10 @@ pub fn route(settings: &mut AppSettings, id: &str, values: &ProfileValues) -> bo
         &old,
         &new,
     );
-    match (from_fields(defaults), from_fields(fields)) {
+    match (
+        from_fields_through(json, defaults),
+        from_fields_through(json, fields),
+    ) {
         (Ok(defaults), Ok(values)) => {
             settings.default_values = Some(defaults);
             settings.profiles[index].values = values;
@@ -738,7 +770,7 @@ pub fn route(settings: &mut AppSettings, id: &str, values: &ProfileValues) -> bo
             return false;
         }
     }
-    propagate(settings);
+    propagate_through(json, settings);
     true
 }
 

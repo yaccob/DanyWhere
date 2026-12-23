@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::json_conversion::{JsonConversion, Serde};
+
 /// The version of the file form.
 pub const FORMAT: u32 = 1;
 /// Rest: no recording runs. Every workflow has it; the other circles are
@@ -361,10 +363,15 @@ pub enum Stored {
 impl Stored {
     /// The stored workflow of file form `value`.
     pub fn read(value: &Value) -> Self {
+        Self::read_through(Serde, value)
+    }
+
+    /// [`Self::read`] with the workflow converted through `json`.
+    pub(crate) fn read_through(json: impl JsonConversion, value: &Value) -> Self {
         let format = value.get("format").and_then(Value::as_u64);
         match format {
             Some(newer) if newer > u64::from(FORMAT) => Self::Newer(value.clone()),
-            Some(_) => match Workflow::from_json(value) {
+            Some(_) => match Workflow::from_json_through(json, value) {
                 Ok(workflow) => Self::Known(workflow),
                 Err(reason) => Self::Unreadable {
                     value: value.clone(),
@@ -416,7 +423,16 @@ impl Workflow {
     /// of a newer form is refused (`workflow-newer:<format>`, see
     /// [`Stored::read`]).
     pub fn from_json(value: &Value) -> Result<Self, String> {
-        let workflow: Workflow = serde_json::from_value(value.clone())
+        Self::from_json_through(Serde, value)
+    }
+
+    /// [`Self::from_json`] converted through `json`.
+    pub(crate) fn from_json_through(
+        json: impl JsonConversion,
+        value: &Value,
+    ) -> Result<Self, String> {
+        let workflow: Workflow = json
+            .read(value.clone())
             .map_err(|error| format!("workflow-unreadable:{error}"))?;
         if workflow.format > FORMAT {
             return Err(format!("workflow-newer:{}", workflow.format));
