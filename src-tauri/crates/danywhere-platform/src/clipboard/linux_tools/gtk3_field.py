@@ -55,5 +55,5 @@ window.connect("focus-in-event", focused)
 window.show_all()
 field.grab_focus()
 # A test that ended early leaves no window behind.
-GLib.timeout_add_seconds(120, Gtk.main_quit)
+GLib.timeout_add_seconds(600, Gtk.main_quit)
 Gtk.main()
