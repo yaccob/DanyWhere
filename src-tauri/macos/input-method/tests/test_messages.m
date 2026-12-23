@@ -55,6 +55,17 @@ DW_TEST(outgoing_caught_matches_protocol) {
                  @"{\"type\":\"caught\",\"id\":10,\"code\":76,\"mods\":131072}\n");
 }
 
+DW_TEST(outgoing_held_matches_protocol) {
+    CHECK_EQ_OBJ(DWString([DWOutgoing heldWithID:9 outcome:DWHeldReleased client:@"com.apple.TextEdit" reason:nil]),
+                 @"{\"type\":\"held\",\"id\":9,\"outcome\":\"released\",\"client\":\"com.apple.TextEdit\"}\n");
+    CHECK_EQ_OBJ(DWString([DWOutgoing heldWithID:9 outcome:DWHeldInsertFailed client:nil reason:DWReasonError]),
+                 @"{\"type\":\"held\",\"id\":9,\"outcome\":\"insert_failed\",\"reason\":\"error\"}\n");
+    CHECK_EQ_OBJ(DWString([DWOutgoing heldWithID:10 outcome:DWHeldTimedOut client:nil reason:nil]),
+                 @"{\"type\":\"held\",\"id\":10,\"outcome\":\"timed_out\"}\n");
+    CHECK_EQ_OBJ(DWString([DWOutgoing heldWithID:10 outcome:DWHeldNotHeld client:nil reason:nil]),
+                 @"{\"type\":\"held\",\"id\":10,\"outcome\":\"not_held\"}\n");
+}
+
 DW_TEST(outgoing_ids_keep_64_bits) {
     CHECK_EQ_OBJ(DWString([DWOutgoing insertedFailedWithID:9007199254740993LL reason:DWReasonError]),
                  @"{\"type\":\"inserted\",\"id\":9007199254740993,\"ok\":false,\"reason\":\"error\"}\n");
