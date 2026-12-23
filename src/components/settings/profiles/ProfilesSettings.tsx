@@ -46,7 +46,7 @@ export const ProfilesSettings: React.FC = () => {
     create,
     rename,
     remove,
-    setApps,
+    changeApps,
   } = useProfiles();
   const [pending, setPending] = useState<Pending>(null);
   const close = () => setPending(null);
@@ -165,7 +165,7 @@ export const ProfilesSettings: React.FC = () => {
                   applications={applications}
                   displayName={displayName}
                   busy={busy}
-                  onChange={(apps) => void setApps(profile.id, apps)}
+                  onChange={(change) => void changeApps(profile.id, change)}
                 />
               )}
             </div>

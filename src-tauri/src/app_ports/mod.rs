@@ -27,6 +27,8 @@ pub(crate) mod own_keys;
 pub(crate) mod platform;
 // What "Report a Problem" fills in (`danywhere_core::problem_report`).
 pub(crate) mod problem_report;
+// DanyWhere's own Quit (`danywhere_core::quit`).
+pub(crate) mod quit;
 pub(crate) mod redo;
 pub(crate) mod secure_input;
 pub(crate) mod settings_reset;

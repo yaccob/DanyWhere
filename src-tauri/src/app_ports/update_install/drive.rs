@@ -12,7 +12,7 @@
 //!
 //!   load now        `load_update("after_dictation")`, as the view's button
 //!   load at_quit    `load_update("at_quit")`, "Only at the next start"
-//!   quit            the tray's Quit (`update_install::quit`)
+//!   quit            the tray's Quit (`danywhere_core::quit::asked`)
 //!   terminate       macOS: the app menu's Quit item on ⌘Q, its action
 //!                   sent as a press of ⌘Q sends it
 //!                   (`danywhere_platform::menu_quit`)
@@ -553,7 +553,7 @@ fn run(app: &AppHandle, command: Command, work: &mut Option<WorkGuard>) -> Resul
                 .map(|started| format!("started: {started}"))
         }
         Command::Quit => {
-            super::quit(app);
+            danywhere_core::quit::asked(&crate::app_ports::quit::AppQuits(app));
             Ok("quitting".into())
         }
         Command::Terminate => terminate(app),

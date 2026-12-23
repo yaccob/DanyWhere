@@ -15,6 +15,7 @@ import {
   clampBoxHeight,
   dragHeight,
   editBoxHeight,
+  fitEditBoxHeight,
   heightOnRelease,
   linesHeight,
   maxBoxHeight,
@@ -114,6 +115,17 @@ check("the edit field starts at the box's height, at least two lines", () => {
   assert.equal(editBoxHeight(34, metrics), 54);
   assert.equal(editBoxHeight(200.4, metrics), 200);
 });
+
+check(
+  "a fitted edit field follows its text, between two lines and its maximum",
+  () => {
+    assert.equal(fitEditBoxHeight(34, 254, metrics), 54);
+    assert.equal(fitEditBoxHeight(54, 254, metrics), 54);
+    assert.equal(fitEditBoxHeight(114, 254, metrics), 114);
+    assert.equal(fitEditBoxHeight(414, 254, metrics), 254);
+    assert.equal(fitEditBoxHeight(114, 94, metrics), 94);
+  },
+);
 
 check("a shown box is as tall as its text up to the maximum", () => {
   assert.deepEqual(

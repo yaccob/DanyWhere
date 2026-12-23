@@ -9,11 +9,13 @@ import { commands, type AppSettings, type JsonValue } from "@/bindings";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { notify } from "@/stores/noticeStore";
 import { saving } from "@/lib/fieldSaves";
+import { inTurn } from "@/lib/inTurn";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import { storeKeyRefLabel, storeLayerName } from "../../end-keys/keyRefLabel";
 import {
   becomesOwn,
   patchScope,
+  placeOfScope,
   scopeValues,
   type LayeredProfile,
   type LayeredSettings,
@@ -37,7 +39,7 @@ const profileOf = (scope: Scope): LayeredProfile | null =>
 
 /** Where a value of `scope` is stored, as one name. */
 const placeOf = (scope: Scope, ...path: string[]) =>
-  [scope.kind === "profile" ? scope.id : scope.kind, ...path].join("/");
+  [placeOfScope(scope), ...path].join("/");
 
 /** A value as the commands take it: plain JSON. */
 const json = (value: unknown): JsonValue =>
@@ -134,6 +136,18 @@ export const writeValue = (
   );
 };
 
+/** Changes `field` of `scope` from what it holds once the changes of it
+ * before this one are over: a word added while another one is still being
+ * stored joins it. */
+export const changeValue = (
+  scope: Scope,
+  field: string,
+  change: (value: unknown) => unknown,
+): Promise<boolean> =>
+  inTurn(placeOf(scope, field), () =>
+    writeValue(scope, field, change(scopeValues(layered(), scope)?.[field])),
+  );
+
 /** Sets or adds entry `entryId` of list field `field` in `scope`. */
 export const writeEntry = (
   scope: Scope,
@@ -150,9 +164,6 @@ export const writeEntry = (
     describe,
   );
 
-/** The entries being changed, each with its last change. */
-const changing = new Map<string, Promise<boolean>>();
-
 /** Changes a part of entry `entryId` of list field `field` in `scope`: the
  * entry goes to the backend as a whole, so a change waits for those of the
  * same entry before it and builds on what is stored then. */
@@ -161,22 +172,14 @@ export const changeEntry = (
   field: string,
   entryId: string,
   change: (entry: Record<string, unknown>) => unknown,
-): Promise<boolean> => {
-  const place = placeOf(scope, field, entryId);
-  const run = async () => {
+): Promise<boolean> =>
+  inTurn(placeOf(scope, field, entryId), async () => {
     const list = scopeValues(layered(), scope)?.[field];
     const entry = Array.isArray(list)
       ? list.find((item) => item.id === entryId)
       : undefined;
     return entry ? writeEntry(scope, field, entryId, change(entry)) : false;
-  };
-  const before = changing.get(place);
-  const own = (before ? before.then(run) : run()).finally(() => {
-    if (changing.get(place) === own) changing.delete(place);
   });
-  changing.set(place, own);
-  return own;
-};
 
 /** DanyWhere: a refusal for a shortcut's combination as its sentence
  * (`shortcutRefusalText`, a start, hold or end shortcut by its keys or

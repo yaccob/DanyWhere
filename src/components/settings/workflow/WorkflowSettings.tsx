@@ -34,6 +34,7 @@ import { WorkflowList } from "./WorkflowList";
 import { useDarkTheme } from "./useDarkTheme";
 import { APP_BINDINGS, PIECE_BINDINGS } from "@/lib/appKeys";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { forgetDrafts } from "@/stores/scopedDraftStore";
 import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
 import { Button } from "../../ui/Button";
 import { WorkflowDefaults, useRowText } from "./WorkflowDefaults";
@@ -43,6 +44,7 @@ import { WorkflowEditor, type Chosen } from "./WorkflowEditor";
 import { WorkflowTemplates } from "./WorkflowTemplates";
 import {
   commandAsTyped,
+  NEW_EXIT_DRAFTS,
   refusalSentence,
   toldSentence,
   type WorkflowEdit,
@@ -280,6 +282,12 @@ export const WorkflowSettings: React.FC = () => {
     }
     if (await send(last.edit, true)) setUndos((before) => before.slice(0, -1));
   };
+  /** Another workflow took the place of the layer's: an exit begun in the
+   * one before names its circles and exits, which may be others now. */
+  const replaced = () => {
+    forgetDrafts(JSON.parse(scopeKey), "workflow", NEW_EXIT_DRAFTS);
+    readAgain();
+  };
   /** Makes the layer's workflow from `template`, once the page asked. */
   const applyTemplate = async (template: Template) => {
     if (busy.current) return;
@@ -296,7 +304,7 @@ export const WorkflowSettings: React.FC = () => {
         });
         return;
       }
-      readAgain();
+      replaced();
       if (layer.current !== scopeKey) return;
       const undone = answer.data;
       setUndos((before) => [...before, { template: undone }]);
@@ -331,7 +339,7 @@ export const WorkflowSettings: React.FC = () => {
         text: t("settings.workflow.edit.told.undone"),
         refused: false,
       });
-      readAgain();
+      replaced();
       return true;
     } catch {
       setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
@@ -354,7 +362,7 @@ export const WorkflowSettings: React.FC = () => {
         text: t("settings.workflow.edit.told.startedOver"),
         refused: false,
       });
-      readAgain();
+      replaced();
     } catch {
       setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
     }

@@ -335,7 +335,7 @@ pub(super) fn apply_settings_migrations_with(
     // (`effective_language` only uses a lone language). Must run before the
     // Chinese script migrations: it reads `zh-Hans`/`zh-Hant`, and they read it.
     if settings.onboarding_completed && settings.spoken_languages.is_empty() {
-        settings.spoken_languages = guessed_spoken_languages(settings, settings_value);
+        settings.spoken_languages = guessed_spoken_languages(facts, settings, settings_value);
         updated = true;
     }
 
@@ -592,6 +592,7 @@ pub(super) fn apply_settings_migrations_with(
 
 /// Likely spoken languages from existing settings and the OS; always includes English.
 pub(super) fn guessed_spoken_languages(
+    facts: &SystemFacts,
     settings: &AppSettings,
     settings_value: &serde_json::Value,
 ) -> Vec<String> {
@@ -610,7 +611,7 @@ pub(super) fn guessed_spoken_languages(
     ]
     .into_iter()
     .flatten()
-    .chain(os_languages().iter().map(String::as_str));
+    .chain(facts.languages.iter().map(String::as_str));
     crate::language_guess::suggested_languages(tags)
 }
 
