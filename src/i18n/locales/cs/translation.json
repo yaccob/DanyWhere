@@ -1723,7 +1723,6 @@
             "paymentFree": "Bezplatné modely žádnou platební metodu nepotřebují. Pokud se na ni OpenRouter zeptá, můžete to přeskočit.",
             "paymentCredit": "K dobití kreditu potřebujete platební metodu. Můžete ji zadat při registraci nebo později.",
             "keyNotNeeded": "Pokud vám OpenRouter ukáže API klíč, nemusíte ho kopírovat: DanyWhere dostane vlastní.",
-            "comeBack": "Až bude účet připravený, vraťte se sem.",
             "allowTitle": "Povolte DanyWhere přístup",
             "allowBody": "OpenRouter se zeptá, zda smí DanyWhere používat váš účet. Povolte to a DanyWhere se připojí sám.",
             "continue": "Pokračovat",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Návrh: vaše předplatné ChatGPT",
           "body": "Běží přes vaše předplatné ChatGPT: žádný klíč, žádné další náklady. Přihlaste se v prohlížeči do ChatGPT a povolte DanyWhere přístup.",
+          "waitingHint": "Dokončete to v prohlížeči. Pokud jste se nejdřív museli zaregistrovat, stiskněte „Otevřít stránku znovu“.",
           "firstUse": "Oprávněné využití v této aplikaci čerpá z vašeho předplatného ChatGPT. Využití spravujete v nastavení ChatGPT.",
           "dataNotDescribed": "OpenAI nepopisuje, jak zachází s požadavky, které platí vaše předplatné.",
           "continue": "Pokračovat s ChatGPT"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "Čekám na prohlížeč …",
           "title": "Přihlášení k „{{provider}}“",
-          "waitingHint": "Dokončete to v prohlížeči. Pokud jste se nejdřív museli zaregistrovat, stiskněte „Otevřít stránku znovu“.",
+          "waitingHint": "Dokončete to v prohlížeči.",
           "reopen": "Otevřít stránku znovu",
           "cancel": "Zrušit",
           "timedOut": "Přihlášení čekalo 30 minut a vypršelo.",

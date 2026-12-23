@@ -1723,7 +1723,6 @@
             "paymentFree": "De gratis modeller kræver ingen betalingsmetode. Hvis OpenRouter beder om en, kan du springe det over.",
             "paymentCredit": "For at fylde op skal du bruge en betalingsmetode. Du kan tilføje den, når du tilmelder dig, eller senere.",
             "keyNotNeeded": "Hvis OpenRouter viser dig en API-nøgle, behøver du ikke at kopiere den: DanyWhere får sin egen.",
-            "comeBack": "Når din konto er klar, så kom tilbage hertil.",
             "allowTitle": "Giv DanyWhere adgang",
             "allowBody": "OpenRouter spørger, om DanyWhere må bruge din konto. Tillad det, så opretter DanyWhere selv forbindelsen.",
             "continue": "Fortsæt",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Forslag: dit ChatGPT-abonnement",
           "body": "Kører via dit ChatGPT-abonnement: ingen nøgle, ingen ekstra udgifter. Log ind på ChatGPT i browseren, og giv DanyWhere adgang.",
+          "waitingHint": "Gør det færdigt i browseren. Skulle du først oprette en konto, så tryk på »Åbn siden igen«.",
           "firstUse": "Berettiget brug i denne app kører via dit ChatGPT-abonnement. Administrer brugen i dine ChatGPT-indstillinger.",
           "dataNotDescribed": "OpenAI beskriver ikke, hvordan det behandler forespørgsler, som dit abonnement betaler for.",
           "continue": "Fortsæt med ChatGPT"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "Venter på browseren …",
           "title": "Login hos »{{provider}}«",
-          "waitingHint": "Gør det færdigt i browseren. Skulle du først oprette en konto, så tryk på »Åbn siden igen«.",
+          "waitingHint": "Gør det færdigt i browseren.",
           "reopen": "Åbn siden igen",
           "cancel": "Annuller",
           "timedOut": "Login ventede i 30 minutter og er udløbet.",
