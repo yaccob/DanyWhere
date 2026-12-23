@@ -1298,7 +1298,7 @@ mod tests {
 mod app_end_tests {
     use super::*;
     use danywhere_core::app_paths::SystemDirs;
-    use danywhere_core::app_windows::{MAIN, SETTINGS};
+    use danywhere_core::app_windows::MAIN;
     use danywhere_core::updates::install::StartsGate;
     use danywhere_core::updates::replaced::{OnDisk, PackageOnDisk, Step, SETTLED_AFTER};
 
