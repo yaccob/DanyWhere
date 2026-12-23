@@ -5,10 +5,10 @@ use super::{body, changed_checksum, checksum, from_lists_of, lossless, made_from
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::KeyboardImplementation;
-use crate::workflow::checks::{check, errors, CheckContext};
-use crate::workflow::edit::noted_origins;
+use crate::workflow::checks::{self, check, errors, CheckContext};
+use crate::workflow::edit::{self, noted_origins};
 use crate::workflow::from_lists::{from_lists, Made, Origin};
-use crate::workflow::model::Workflow;
+use crate::workflow::model::{Stored, Workflow};
 
 /// Where the workflow that runs came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,11 +24,11 @@ pub enum Source {
 /// hold time `hold_ms`: the stored one where it is noted as made from
 /// these very values (a changed one without the switch of the names' check,
 /// [`changed_checksum`]), with the entries of the lists its exits stand for
-/// ([`crate::workflow::edit::origins_of`]); else what the lists make. A stored one
+/// ([`edit::origins_of`]); else what the lists make. A stored one
 /// the lists say all of runs only where it is what they make in this build
 /// (else it is stale, and [`super::settle`] makes it anew); one they can't say
 /// (a person changed it, W10) runs where no check finds an error in it and
-/// the app can carry out every exit ([`crate::workflow::edit::nameable`]).
+/// the app can carry out every exit ([`edit::nameable`]).
 pub fn runs(
     values: &ProfileValues,
     hold_ms: u64,
@@ -77,19 +77,19 @@ pub fn runs(
         );
         return (made, Source::Lists);
     }
-    if let Err(exit) = crate::workflow::edit::keys_taken(&workflow, &made, library) {
+    if let Err(exit) = edit::keys_taken(&workflow, &made, library) {
         log::warn!(
             "The stored workflow's exit {exit} has a key the keyboard library doesn't take; the lists' runs"
         );
         return (made, Source::Lists);
     }
-    if let Err(code) = crate::workflow::edit::carried_out(&workflow, &made, context.never_post_processes) {
+    if let Err(code) = edit::carried_out(&workflow, &made, context.never_post_processes) {
         log::warn!(
             "The stored workflow says what its end doesn't carry out ({code}); the lists' runs"
         );
         return (made, Source::Lists);
     }
-    match crate::workflow::edit::nameable(&workflow, &made) {
+    match edit::nameable(&workflow, &made) {
         Ok(own) => (own, Source::Stored),
         Err(unnamed) => {
             log::warn!(
@@ -192,10 +192,10 @@ pub fn end_steps_in(
 /// out of any other circle.
 pub fn ends_out_of(kept: &crate::workflow::Kept, id: &str, spoken: bool) -> bool {
     let key = crate::end_keys::EndChoice::Key(id.to_string());
-    let phases = crate::workflow::checks::phases_of(&kept.made.workflow);
+    let phases = checks::phases_of(&kept.made.workflow);
     kept.made.workflow.exits.iter().any(|exit| {
         let phase = phases.get(&exit.from);
-        let read = |end| crate::workflow::edit::read_as(end, phase);
+        let read = |end| edit::read_as(end, phase);
         match kept.made.origins.get(&exit.id) {
             Some(Origin::Ends(end)) => read(end) == read(&key) && read(end).1 == spoken,
             _ => false,
@@ -215,14 +215,14 @@ fn changed_steps(
     library: KeyboardImplementation,
 ) -> Option<crate::end_steps::ExitSteps> {
     let lists = from_lists(values, hold_ms, platform, library);
-    let phases = crate::workflow::checks::phases_of(&made.workflow);
-    let listed_phases = crate::workflow::checks::phases_of(&lists.workflow);
+    let phases = checks::phases_of(&made.workflow);
+    let listed_phases = checks::phases_of(&lists.workflow);
     // The end as it reads: an instruction shortcut's end always after its
     // spoken instruction, any other after one where `spoken` says so.
     let spoken = spoken || matches!(choice, crate::end_keys::EndChoice::Instruction(_));
-    let read = crate::workflow::edit::read_as(choice, spoken.then_some(&crate::workflow::checks::Phase::Instruction));
+    let read = edit::read_as(choice, spoken.then_some(&checks::Phase::Instruction));
     let stands_for = |exit: &crate::workflow::model::Exit| match made.origins.get(&exit.id) {
-        Some(Origin::Ends(end)) => crate::workflow::edit::read_as(end, phases.get(&exit.from)) == read,
+        Some(Origin::Ends(end)) => edit::read_as(end, phases.get(&exit.from)) == read,
         _ => false,
     };
     let mut exits: Vec<_> = made
@@ -247,7 +247,7 @@ fn changed_steps(
             })
         })
         .map(|exit| crate::end_steps::ExitSteps {
-            steps: crate::workflow::edit::as_carried_out(&exit.steps).to_vec(),
+            steps: edit::as_carried_out(&exit.steps).to_vec(),
             pieces: exit.pieces.clone(),
         })
 }
