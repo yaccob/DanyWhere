@@ -795,6 +795,40 @@ describe("the templates", () => {
     ).toBe(true);
   });
 
+  // A circle is a number and an exit's steps are named by its id: both may
+  // mean something else in the workflow that takes the place of the one
+  // before.
+  for (const replacedBy of ["Use Template", "Undo", "Starting Picture"]) {
+    test(`an exit begun at a circle goes with the workflow it was begun in: "${replacedBy}"`, async () => {
+      await showWithTemplates({ kind: "profile", id: WORK });
+      const click = (name: string) =>
+        press(screen.getByRole("button", { name }));
+      const replace = async () => {
+        if (replacedBy === "Use Template") await click(TEMPLATE_NAMES[2]);
+        await click(replacedBy);
+      };
+      if (replacedBy === "Undo") {
+        await click(TEMPLATE_NAMES[2]);
+        await click("Use Template");
+      }
+      const circle = async () =>
+        clickOn(
+          svg().querySelector('[data-state]:not([data-state="0"]) circle')!,
+        );
+      const form = () => screen.getByTestId("workflow-add");
+      await circle();
+      const fresh = form().textContent;
+      await press(within(form()).getByRole("button", { name: "Choose Key" }));
+      await pressKeys("ControlLeft", "KeyE");
+      expect(form().textContent === fresh).toBe(false);
+
+      await replace();
+      expect(screen.queryByTestId("workflow-add") === null).toBe(true);
+      await circle();
+      expect(form().textContent).toBe(fresh);
+    });
+  }
+
   test("a refusal is said, and nothing is to undo", async () => {
     await showWithTemplates();
     mockCommand("applyWorkflowTemplate", async () =>

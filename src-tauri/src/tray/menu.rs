@@ -125,7 +125,7 @@ pub(super) fn build_menu(
             // DanyWhere: looking by hand always works, also with the
             // setting `never` (A232).
             Line::CheckUpdates => add("check_updates", &strings.check_updates, true)?,
-            Line::Quit => add("quit", &strings.quit, true)?,
+            Line::Quit => add(tray_menu::QUIT_ID, &strings.quit, true)?,
         }
     }
 
