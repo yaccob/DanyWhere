@@ -30,7 +30,7 @@ use crate::json_conversion::JsonConversion;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::workflow::from_lists::{Made, Origin};
-use crate::workflow::model::{Action, Exit, Stored, Workflow};
+use crate::workflow::model::{Action, Exit, On, Stored, Workflow};
 
 /// The switch's name among a layer's values.
 pub(super) const CHECK_SWITCH: &str = "word_list_llm_check";
@@ -314,12 +314,32 @@ pub(crate) fn at_end_in(
 /// `None` as for [`at_end`].
 pub fn at_any_end(values: &ProfileValues, by: &MadeBy) -> Option<bool> {
     let made = changed(values, by)?;
+    let phases = crate::workflow::checks::phases_of(&made.workflow);
     Some(
         made.workflow
             .exits
             .iter()
-            .any(|exit| checks_names(&exit.steps)),
+            .any(|exit| exit_checks(&made, values, exit, phases.get(&exit.from))),
     )
+}
+
+/// Whether a dictation that ends through `exit` of `made`, out of a circle of
+/// `phase`, checks the names: a command's exit as it is carried out, by the
+/// box of a key (`super::no_exit`).
+fn exit_checks(
+    made: &Made,
+    values: &ProfileValues,
+    exit: &Exit,
+    phase: Option<&crate::workflow::checks::Phase>,
+) -> bool {
+    let instead = match made.origins.get(&exit.id) {
+        Some(Origin::Ends(end)) if exit.on == On::Command => {
+            let spoken = phase == Some(&crate::workflow::checks::Phase::Instruction);
+            super::no_exit::steps_for(made, values, end, spoken)
+        }
+        _ => None,
+    };
+    checks_names(&instead.map_or_else(|| exit.steps.clone(), |exit| exit.steps))
 }
 
 /// What a layer's workflow is made by beside its values.
@@ -407,10 +427,13 @@ fn made_checks(made: &Made, values: &ProfileValues, end: End<'_>, spoken: bool) 
             }
         }
     };
+    let checks = |exit: &Exit| exit_checks(made, values, exit, phases.get(&exit.from));
     if exits.is_empty() {
-        return values.word_list_llm_check && every_end_checks(&made.workflow);
+        // [`every_end_checks`], each command's end as it is carried out.
+        let mut ends = made.workflow.exits.iter();
+        return values.word_list_llm_check && ends.all(|exit| !could_check(exit) || checks(exit));
     }
-    exits.iter().all(|exit| checks_names(&exit.steps))
+    exits.into_iter().all(checks)
 }
 
 impl<J: JsonConversion> Making<J> {
