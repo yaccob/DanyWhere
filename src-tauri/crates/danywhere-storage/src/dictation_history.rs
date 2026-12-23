@@ -2,7 +2,7 @@
 //! (`dictation_flow::ports::History`): saving a dictation's recording in the
 //! background. The app's `AppPorts` and the dictation tests' fakes answer
 //! the port with this and with
-//! [`HistoryManager`]'s own methods; what a dictation remembers for a redo
+//! `HistoryManager`'s own methods; what a dictation remembers for a redo
 //! (`remember`) is the core's, not the History's.
 
 use std::path::Path;
