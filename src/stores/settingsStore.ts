@@ -50,6 +50,9 @@ interface SettingsStore {
   /** The keys whose write was answered since that read began: its answer
    * may be older than the write. */
   answeredSince: Partial<Record<keyof Settings, true>>;
+  /** DanyWhere: the same for the values of the defaults and the profiles
+   * (`profileWriter.ts`), by where each is stored. */
+  shownValues: Record<string, ShownValue>;
 
   // Actions
   initialize: () => Promise<void>;
@@ -99,6 +102,13 @@ interface SettingsStore {
   fetchPostProcessModels: (providerId: string) => Promise<string[]>;
   setPostProcessModelOptions: (providerId: string, models: string[]) => void;
 
+  /** DanyWhere: shows a value of the defaults or a profile at once, and
+   * over every read of the settings until one that began after the
+   * backend's answer (`valueAnswered`). Returns the write's number. */
+  showValue: (place: string, show: ShownValue["show"]) => number;
+  /** The backend stored the value of this write, or refused it. */
+  valueAnswered: (place: string, write: number, stored: boolean) => void;
+
   // Internal state setters
   setSettings: (settings: Settings | null) => void;
   setDefaultSettings: (defaultSettings: Settings | null) => void;
@@ -126,8 +136,17 @@ interface PendingWrite {
 
 type PendingWrites = Partial<Record<keyof Settings, PendingWrite>>;
 
-/** Counts the writes of `updateSetting`, so a write knows whether a newer
- * one of the same key followed it. */
+/** A value of the defaults or a profile that the window shows although the
+ * settings it read may not have it yet: `show` puts it into them. */
+interface ShownValue {
+  show: (settings: Settings) => Settings;
+  write: number;
+  /** The backend stored it; a read that begins now has it. */
+  answered: boolean;
+}
+
+/** Counts the writes, so a write knows whether a newer one of the same
+ * value followed it. */
 let writeCount = 0;
 
 /** `settings` as the page should show them: the backend's, and on top the
@@ -158,6 +177,14 @@ const withAnswered = (
   ]);
   return { ...read, ...Object.fromEntries(kept) } as Settings;
 };
+
+/** `settings` with the values of the defaults and the profiles that they
+ * may not have yet. */
+const withShownValues = (
+  settings: Settings,
+  values: Record<string, ShownValue>,
+): Settings =>
+  Object.values(values).reduce((next, { show }) => show(next), settings);
 
 /** The backend's reason when a command's answer is a refusal
  * (`{ status: "error" }`), else `null`. */
@@ -373,6 +400,7 @@ export const useSettingsStore = create<SettingsStore>()(
     reading: null,
     readAgain: false,
     answeredSince: {},
+    shownValues: {},
 
     // Internal setters
     setSettings: (settings) => set({ settings }),
@@ -390,6 +418,29 @@ export const useSettingsStore = create<SettingsStore>()(
     getSetting: (key) => get().settings?.[key],
     isUpdatingKey: (key) => get().isUpdating[key] || false,
 
+    showValue: (place, show) => {
+      writeCount += 1;
+      const write = writeCount;
+      set((state) => ({
+        settings: state.settings ? show(state.settings) : null,
+        shownValues: {
+          ...state.shownValues,
+          [place]: { show, write, answered: false },
+        },
+      }));
+      return write;
+    },
+    valueAnswered: (place, write, stored) =>
+      set((state) => {
+        const value = state.shownValues[place];
+        // A newer value of the same place, still on its way, stays.
+        if (value?.write !== write) return {};
+        const shownValues = { ...state.shownValues };
+        if (stored) shownValues[place] = { ...value, answered: true };
+        else delete shownValues[place];
+        return { shownValues };
+      }),
+
     // Load settings from store
     refreshSettings: () => {
       const { reading } = get();
@@ -399,7 +450,15 @@ export const useSettingsStore = create<SettingsStore>()(
       }
       const read = async () => {
         do {
-          set({ readAgain: false, answeredSince: {} });
+          set((state) => ({
+            readAgain: false,
+            answeredSince: {},
+            shownValues: Object.fromEntries(
+              Object.entries(state.shownValues).filter(
+                ([, value]) => !value.answered,
+              ),
+            ),
+          }));
           try {
             const result = await commands.getAppSettings();
             if (result.status === "ok") {
@@ -418,9 +477,12 @@ export const useSettingsStore = create<SettingsStore>()(
               // answered since this read began, which then reads once more
               // (`updateSetting`).
               set((state) => ({
-                settings: withPendingWrites(
-                  withAnswered(normalizedSettings, state),
-                  state.pendingWrites,
+                settings: withShownValues(
+                  withPendingWrites(
+                    withAnswered(normalizedSettings, state),
+                    state.pendingWrites,
+                  ),
+                  state.shownValues,
                 ),
                 isLoading: false,
               }));
