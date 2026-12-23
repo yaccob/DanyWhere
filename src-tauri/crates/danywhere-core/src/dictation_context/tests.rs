@@ -240,6 +240,34 @@ fn the_block_is_the_tested_one_in_english() {
         ));
 }
 
+/// The block says once, right behind its sentence on names, that numbers
+/// aren't matched to the earlier dictations, also where the known terms go
+/// first; without earlier dictations there is no block to say it.
+#[test]
+fn the_block_keeps_numbers_as_dictated_once() {
+    const NUMBERS: &str = "Numbers, amounts, dates and identifiers are the exception: never change one to match the context, since a similar one there is usually a different thing.";
+    for transcript_tags in [true, false] {
+        let block = build_context_block(
+            &texts(&["Bestellung 4711-B ging heute raus. Write names and technical terms as in the context."]),
+            &[],
+            transcript_tags,
+        );
+        let known = known_terms_first(&block);
+        for (block, names) in [
+            (&block, "Write names and technical terms as in the context."),
+            (
+                &known,
+                "except a name among the known terms: write it as listed there.",
+            ),
+        ] {
+            let expected = format!("{names} {NUMBERS} If the dictation continues a sentence");
+            assert_eq!(block.matches(&expected).count(), 1, "{block}");
+            assert_eq!(block.matches(NUMBERS).count(), 1, "{block}");
+        }
+    }
+    assert_eq!(context_from_parts(&[], &[], "Fix this: ${output}"), None);
+}
+
 #[test]
 fn without_a_replacement_there_is_no_hint() {
     let block = build_context_block(&texts(&["a"]), &[], true);
