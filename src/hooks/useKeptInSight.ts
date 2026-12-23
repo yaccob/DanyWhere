@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 /** The pixels at an edge of the box that a sign may cover (`MoreRows` in
- * `components/Sidebar.tsx`: 2.25 rem of 15 px, with some to spare). */
+ * `components/ui/MoreRows.tsx`: 2.25 rem of 15 px, with some to spare). */
 export const EDGE = 36;
 
 type Box = Pick<Element, "scrollTop" | "scrollHeight" | "clientHeight">;
