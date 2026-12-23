@@ -672,6 +672,8 @@ mod step_values_tests;
 #[cfg(test)]
 mod check_names_tests;
 #[cfg(test)]
+mod command_end_tests;
+#[cfg(test)]
 mod instruction_exit_tests;
 #[cfg(test)]
 mod no_exit_tests;

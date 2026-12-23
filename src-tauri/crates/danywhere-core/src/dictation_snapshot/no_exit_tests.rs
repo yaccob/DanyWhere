@@ -611,11 +611,11 @@ fn as_a_press_of_its_start_shortcut_it_checks_the_names_as_that_key_s_end() {
 }
 
 /// The page shows and changes the exits of keys; a command's own exit it
-/// can't. So the copy follows the box of its key, not the exit of
-/// `--toggle-transcription`, which ends a recording as the same press and
-/// stays as it is.
+/// can't. So the copy follows the box of its key, and so does
+/// `--toggle-transcription`, which ends a recording as the same press
+/// (`command_end_tests`).
 #[test]
-fn it_follows_its_key_s_exit_not_the_command_s() {
+fn it_follows_its_key_s_exit_as_the_command_does() {
     let stored = builtin(PostProcessMode::Always);
     let keys_only = edited(&stored, |exit, end| {
         end.filter(|_| exit.on != On::Command)?;
@@ -628,7 +628,7 @@ fn it_follows_its_key_s_exit_not_the_command_s() {
     let EndChoice::ByNoKey(command) = copy else {
         panic!("an end no key made");
     };
-    assert!(ended(&keys_only, *command, false).post_process);
+    assert!(!ended(&keys_only, *command, false).post_process);
 }
 
 /// A recording a hold shortcut began: as its release, which no key made.
