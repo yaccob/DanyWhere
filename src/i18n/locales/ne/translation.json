@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "लुकेर सुरु गर्नुहोस्",
-        "description": "विन्डो नखोली सिस्टम ट्रेमा सुरु गर्नुहोस्।"
+        "description": "विन्डो नखोली सिस्टम ट्रेमा सुरु गर्नुहोस्।",
+        "descriptionMac": "विन्डो नखोली मेनु बारमा सुरु गर्नुहोस्।"
       },
       "startPage": {
         "label": "DanyWhere सुरु हुँदा देखाउने",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "ट्रे आइकन देखाउनुहोस्",
-        "description": "सिस्टम ट्रेमा DanyWhere आइकन देखाउनुहोस्।"
+        "description": "सिस्टम ट्रेमा DanyWhere आइकन देखाउनुहोस्।",
+        "labelMac": "मेनु बारमा आइकन देखाउनुहोस्",
+        "descriptionMac": "मेनु बारमा DanyWhere आइकन देखाउनुहोस्।"
       },
       "overlay": {
         "style": {

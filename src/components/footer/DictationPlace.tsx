@@ -40,7 +40,8 @@ const DictationPlace: React.FC = () => {
       type="button"
       onClick={() => openLocation(SERVER_PAGE)}
       title={pointing}
-      className="min-w-0 max-w-[22rem] cursor-pointer truncate text-ink-3 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      // The room the model's name leaves, up to the whole line.
+      className="min-w-0 max-w-max flex-1 cursor-pointer truncate text-ink-3 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
     >
       {text}
     </button>

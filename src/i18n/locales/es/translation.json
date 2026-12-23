@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Iniciar oculto",
-        "description": "Lanzar en la bandeja del sistema sin abrir la ventana."
+        "description": "Lanzar en la bandeja del sistema sin abrir la ventana.",
+        "descriptionMac": "Iniciar en la barra de menús sin abrir la ventana."
       },
       "startPage": {
         "label": "Mostrar al iniciar DanyWhere",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "Mostrar icono de bandeja",
-        "description": "Mostrar el icono de DanyWhere en la bandeja del sistema."
+        "description": "Mostrar el icono de DanyWhere en la bandeja del sistema.",
+        "labelMac": "Mostrar icono en la barra de menús",
+        "descriptionMac": "Mostrar el icono de DanyWhere en la barra de menús."
       },
       "overlay": {
         "style": {

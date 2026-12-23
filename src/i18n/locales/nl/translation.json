@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Geminimaliseerd opstarten",
-        "description": "Start op de achtergrond in het systeemvak zonder het hoofdvenster te openen."
+        "description": "Start op de achtergrond in het systeemvak zonder het hoofdvenster te openen.",
+        "descriptionMac": "Start op de achtergrond in de menubalk zonder het hoofdvenster te openen."
       },
       "startPage": {
         "label": "Tonen bij het starten van DanyWhere",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "Pictogram in systeemvak tonen",
-        "description": "Toon het DanyWhere-pictogram in het systeemvak."
+        "description": "Toon het DanyWhere-pictogram in het systeemvak.",
+        "labelMac": "Pictogram in menubalk tonen",
+        "descriptionMac": "Toon het DanyWhere-pictogram in de menubalk."
       },
       "overlay": {
         "style": {

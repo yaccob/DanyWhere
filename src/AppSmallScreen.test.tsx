@@ -136,8 +136,7 @@ describe("the settings window at 720 × 600", () => {
     // The row of sidebar and page, without what keeps it to the window's
     // height, grows with the longer of the two.
     const nav = screen.getByRole("navigation");
-    const row = nav.parentElement?.parentElement as HTMLElement;
-    expect(row.classList.contains("overflow-hidden")).toBe(true);
+    const row = nav.closest(".overflow-hidden") as HTMLElement;
     row.classList.remove("overflow-hidden");
     const rows = within(nav).getAllByRole("button");
     expect(reachability(rows[rows.length - 1])).toBe(

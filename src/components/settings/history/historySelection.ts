@@ -7,7 +7,7 @@
 /** From this width of the page on, in pixels, the list and the chosen entry
  * stand side by side: the list's 26rem, a gap and an entry not narrower
  * than its lines and its buttons need. With the sidebar a window of about
- * 1140 pixels; the one DanyWhere opens with is narrower. */
+ * 1155 pixels; the one DanyWhere opens with is narrower. */
 export const WIDE_FROM = 900;
 
 export const isWide = (width: number): boolean => width >= WIDE_FROM;

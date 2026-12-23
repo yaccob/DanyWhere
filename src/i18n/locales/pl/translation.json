@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Uruchom ukryty",
-        "description": "Uruchom w zasobniku systemowym bez otwierania okna."
+        "description": "Uruchom w zasobniku systemowym bez otwierania okna.",
+        "descriptionMac": "Uruchom na pasku menu bez otwierania okna."
       },
       "startPage": {
         "label": "Pokaż po uruchomieniu DanyWhere",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "Pokaż ikonę w zasobniku",
-        "description": "Wyświetlaj ikonę DanyWhere w zasobniku systemowym."
+        "description": "Wyświetlaj ikonę DanyWhere w zasobniku systemowym.",
+        "labelMac": "Pokaż ikonę na pasku menu",
+        "descriptionMac": "Wyświetlaj ikonę DanyWhere na pasku menu."
       },
       "overlay": {
         "style": {

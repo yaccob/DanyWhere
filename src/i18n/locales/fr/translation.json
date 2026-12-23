@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Démarrer masqué",
-        "description": "Lancer dans la barre système sans ouvrir la fenêtre."
+        "description": "Lancer dans la barre système sans ouvrir la fenêtre.",
+        "descriptionMac": "Lancer dans la barre des menus sans ouvrir la fenêtre."
       },
       "startPage": {
         "label": "Afficher au démarrage de DanyWhere",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "Afficher l'icône de la barre",
-        "description": "Afficher l'icône de DanyWhere dans la barre système."
+        "description": "Afficher l'icône de DanyWhere dans la barre système.",
+        "labelMac": "Afficher l'icône dans la barre des menus",
+        "descriptionMac": "Afficher l'icône de DanyWhere dans la barre des menus."
       },
       "overlay": {
         "style": {

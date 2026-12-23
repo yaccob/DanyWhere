@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Starta dold",
-        "description": "Starta i systemfältet utan att öppna fönstret."
+        "description": "Starta i systemfältet utan att öppna fönstret.",
+        "descriptionMac": "Starta i menyraden utan att öppna fönstret."
       },
       "startPage": {
         "label": "Visa när DanyWhere startar",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "Visa ikon i systemfältet",
-        "description": "Visa DanyWhere-ikonen i systemfältet."
+        "description": "Visa DanyWhere-ikonen i systemfältet.",
+        "labelMac": "Visa ikon i menyraden",
+        "descriptionMac": "Visa DanyWhere-ikonen i menyraden."
       },
       "overlay": {
         "style": {

@@ -76,7 +76,12 @@ const Field: React.FC<{
 }) => {
   const { t } = useTranslation();
   return (
-    <div className={`relative flex items-center min-w-0 ${className ?? ""}`}>
+    // Never narrower than its placeholder, which the line of no height before
+    // the field measures: the row breaks instead.
+    <div
+      data-room-for={placeholder}
+      className={`relative grid min-w-min items-center before:invisible before:col-start-1 before:row-start-1 before:h-0 before:whitespace-pre before:border-x before:ps-7 before:pe-2.5 before:text-sm before:content-[attr(data-room-for)] ${className ?? ""}`}
+    >
       <span className="absolute start-2 text-ink-3 pointer-events-none">
         {icon}
       </span>
@@ -84,6 +89,8 @@ const Field: React.FC<{
         ref={inputRef}
         data-not-a-draft
         type="text"
+        // The wrapper gives the width, not the field's twenty letters.
+        size={1}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
@@ -98,7 +105,7 @@ const Field: React.FC<{
         aria-invalid={invalid || undefined}
         spellCheck={false}
         autoComplete="off"
-        className={`w-full ps-7 pe-7 py-1.5 text-sm bg-wash border rounded-md transition-colors focus:outline-none ${
+        className={`col-start-1 row-start-1 w-full min-w-0 ps-7 ${value.length > 0 ? "pe-7" : "pe-2"} py-1.5 text-sm bg-wash border rounded-md transition-colors focus:outline-none ${
           invalid
             ? "border-error focus:border-error"
             : "border-line-strong hover:border-logo-primary focus:border-logo-primary"
@@ -124,7 +131,8 @@ const Field: React.FC<{
  * profiles"; `onProfilesOpen`: its list opens, so the profiles History
  * knows are read again. `asked`: the place the window was asked for; each
  * asking for the search puts the cursor into the text's field and marks what
- * is in it. */
+ * is in it. `wide`: the form with the entry beside the list, whose fields
+ * share one line where the language leaves room. */
 export const HistorySearchBar: React.FC<{
   fields: SearchFields;
   onChange: (fields: SearchFields) => void;
@@ -132,7 +140,16 @@ export const HistorySearchBar: React.FC<{
   profiles: ProfileOption[];
   onProfilesOpen?: () => void;
   asked?: { search?: true };
-}> = ({ fields, onChange, invalid, profiles, onProfilesOpen, asked }) => {
+  wide?: boolean;
+}> = ({
+  fields,
+  onChange,
+  invalid,
+  profiles,
+  onProfilesOpen,
+  asked,
+  wide = false,
+}) => {
   const { t } = useTranslation();
   const textField = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -146,7 +163,7 @@ export const HistorySearchBar: React.FC<{
     <div className="px-4 flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
         <Field
-          className="flex-[2_1_14rem]"
+          className={wide ? "flex-[2_1_8rem]" : "flex-[2_1_14rem]"}
           inputRef={textField}
           value={fields.text}
           onChange={(text) => set({ text })}
@@ -155,7 +172,7 @@ export const HistorySearchBar: React.FC<{
           invalid={invalid === "text"}
           icon={<Search width={14} height={14} />}
         />
-        <div className="flex items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-0.5">
           <Toggle
             active={fields.case_sensitive}
             onClick={() => set({ case_sensitive: !fields.case_sensitive })}
@@ -212,7 +229,7 @@ export const HistorySearchBar: React.FC<{
         <div
           role="group"
           aria-label={t("settings.history.search.filters")}
-          className="flex items-center gap-0.5"
+          className="flex shrink-0 items-center gap-0.5"
         >
           <Toggle
             active={fields.saved}

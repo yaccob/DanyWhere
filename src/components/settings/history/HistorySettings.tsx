@@ -7,7 +7,7 @@ import React, {
   useState,
 } from "react";
 import { readFile } from "@tauri-apps/plugin-fs";
-import { FileAudio, FilePlus, FolderOpen, Trash2 } from "lucide-react";
+import { FileAudio } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSettings } from "../../../hooks/useSettings";
 import { notify } from "@/stores/noticeStore";
@@ -23,7 +23,6 @@ import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { useDictationInProgress } from "@/hooks/useDictationInProgress";
 import { InProgressRow } from "./InProgressRow";
 import { AudioPlayerGroup } from "../../ui/AudioPlayer";
-import { Button } from "../../ui/Button";
 import { copyText } from "@/lib/clipboard";
 import {
   canRunChosenPrompt,
@@ -60,6 +59,7 @@ import {
   type PatternField,
   type SearchFields,
 } from "./historySearch";
+import { HistoryHead } from "./HistoryHead";
 import { HistorySearchBar } from "./HistorySearchBar";
 import { ProfileFilterChip } from "./ProfileFilterChip";
 import { useProfileChoice } from "./useProfileChoice";
@@ -103,12 +103,10 @@ import { useEntryWorks } from "./useEntryWorks";
 import { useSteady } from "@/hooks/useSteady";
 import { computePlace, transcriptStep } from "./computePlace";
 import { contextUsersOf } from "./sent";
-import { ManualHelpButton } from "../../ui/ManualHelpButton";
 // DanyWhere: clearing History and its limit by age.
 import { ClearHistoryDialog } from "./ClearHistoryDialog";
 import { HistoryClearNotice } from "./HistoryClearNotice";
 import { HistoryKeepLine } from "./HistoryKeepLine";
-import { MANUAL_PAGES } from "@/lib/manual";
 
 const PAGE_SIZE = 30;
 // DanyWhere: the pages the question "Clear …" reads the shown entries' ids in.
@@ -165,29 +163,6 @@ const DayHeading: React.FC<{
     </h3>
   );
 };
-
-interface HeaderButtonProps {
-  onClick: () => void;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const HeaderButton: React.FC<HeaderButtonProps> = ({
-  onClick,
-  label,
-  icon: Icon,
-}) => (
-  <Button
-    onClick={onClick}
-    variant="secondary"
-    size="sm"
-    className="flex items-center gap-2"
-    title={label}
-  >
-    <Icon className="w-4 h-4" />
-    <span>{label}</span>
-  </Button>
-);
 
 interface HistorySettingsProps {
   /** The place the window was asked for, anew at each asking; with `search`
@@ -1137,40 +1112,15 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
           wide ? "" : "max-w-3xl"
         }`}
       >
-        <div className="px-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1">
-              <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide">
-                {t("settings.history.title")}
-              </h2>
-              {/* DanyWhere: the manual's chapter on History. */}
-              <ManualHelpButton
-                page={MANUAL_PAGES.history}
-                chapter={t("manual.chapters.history")}
-              />
-            </div>
-            {/* DanyWhere (V5): compact or detailed. */}
-            {/* DanyWhere: beside the list one entry is open. */}
-            {!wide && <HistoryViewSwitch view={view} onChange={chooseView} />}
-          </div>
-          <div className="flex items-center gap-2">
-            <HeaderButton
-              onClick={transcribeFile}
-              label={t("settings.history.transcribeFile")}
-              icon={FilePlus}
-            />
-            <HeaderButton
-              onClick={() => setClearOpen(true)}
-              label={t("settings.history.clear.button")}
-              icon={Trash2}
-            />
-            <HeaderButton
-              onClick={openRecordingsFolder}
-              label={t("settings.history.openFolder")}
-              icon={FolderOpen}
-            />
-          </div>
-        </div>
+        {/* DanyWhere: beside the list one entry is open, so there is no
+            view to choose. */}
+        <HistoryHead
+          view={view}
+          onView={wide ? null : chooseView}
+          onTranscribeFile={transcribeFile}
+          onClear={() => setClearOpen(true)}
+          onOpenFolder={openRecordingsFolder}
+        />
         {/* DanyWhere: searching History. */}
         <HistorySearchBar
           fields={searchFields}
@@ -1179,6 +1129,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
           profiles={profileChoice.options}
           onProfilesOpen={profileChoice.refresh}
           asked={asked}
+          wide={wide}
         />
         {windowFilter && (
           <WindowFilterChip

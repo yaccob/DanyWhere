@@ -65,6 +65,15 @@ describe("the model's state in words", () => {
   });
 });
 
+describe("pointing at the model", () => {
+  test("shows the whole text, in the app's language", async () => {
+    await switchTestLanguage("de");
+    const text = "Kein Modell - Download erforderlich";
+    render(button("none", text));
+    expect(screen.getByRole("button", { name: text }).title).toBe(text);
+  });
+});
+
 describe("a change is said politely", () => {
   test("the live region is polite and says the state", () => {
     render(button("ready", "Parakeet V3"));

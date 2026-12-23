@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Zaženi skrito",
-        "description": "Ob zagonu ostane samo v sistemski vrstici, okno se ne odpre."
+        "description": "Ob zagonu ostane samo v sistemski vrstici, okno se ne odpre.",
+        "descriptionMac": "Ob zagonu ostane samo v menijski vrstici, okno se ne odpre."
       },
       "startPage": {
         "label": "Pokaži ob zagonu DanyWhere",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "Pokaži ikono v sistemski vrstici",
-        "description": "Prikaži ikono aplikacije DanyWhere v sistemski vrstici."
+        "description": "Prikaži ikono aplikacije DanyWhere v sistemski vrstici.",
+        "labelMac": "Pokaži ikono v menijski vrstici",
+        "descriptionMac": "Prikaži ikono aplikacije DanyWhere v menijski vrstici."
       },
       "overlay": {
         "style": {

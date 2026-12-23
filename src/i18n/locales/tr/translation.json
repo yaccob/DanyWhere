@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Gizli Başlat",
-        "description": "Pencereyi açmadan sistem tepsisinde başlatır."
+        "description": "Pencereyi açmadan sistem tepsisinde başlatır.",
+        "descriptionMac": "Pencereyi açmadan menü çubuğunda başlatır."
       },
       "startPage": {
         "label": "DanyWhere Başladığında Göster",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "Tepsi Simgesini Göster",
-        "description": "DanyWhere simgesini sistem tepsisinde göster."
+        "description": "DanyWhere simgesini sistem tepsisinde göster.",
+        "labelMac": "Menü Çubuğu Simgesini Göster",
+        "descriptionMac": "DanyWhere simgesini menü çubuğunda göster."
       },
       "overlay": {
         "style": {

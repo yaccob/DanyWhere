@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "התחל מוסתר",
-        "description": "הפעל לתוך מגש המערכת בלי לפתוח את החלון."
+        "description": "הפעל לתוך מגש המערכת בלי לפתוח את החלון.",
+        "descriptionMac": "הפעל לתוך שורת התפריטים בלי לפתוח את החלון."
       },
       "startPage": {
         "label": "מה להציג כש-DanyWhere מופעל",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "הצג אייקון במגש",
-        "description": "הצג את האייקון של DanyWhere במגש המערכת."
+        "description": "הצג את האייקון של DanyWhere במגש המערכת.",
+        "labelMac": "הצג אייקון בשורת התפריטים",
+        "descriptionMac": "הצג את האייקון של DanyWhere בשורת התפריטים."
       },
       "overlay": {
         "style": {

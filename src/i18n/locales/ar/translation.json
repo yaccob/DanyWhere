@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "بدء مخفي",
-        "description": ".التشغيل في صينية النظام دون فتح النافذة"
+        "description": ".التشغيل في صينية النظام دون فتح النافذة",
+        "descriptionMac": "التشغيل في شريط القوائم دون فتح النافذة."
       },
       "startPage": {
         "label": "ما يُعرض عند بدء تشغيل DanyWhere",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "إظهار أيقونة شريط النظام",
-        "description": ".عرض أيقونة DanyWhere في شريط النظام"
+        "description": ".عرض أيقونة DanyWhere في شريط النظام",
+        "labelMac": "إظهار الأيقونة في شريط القوائم",
+        "descriptionMac": "عرض أيقونة DanyWhere في شريط القوائم."
       },
       "overlay": {
         "style": {

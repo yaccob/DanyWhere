@@ -25,7 +25,7 @@ const SAVE_FAILED = "Couldn't save the change";
 const checkbox = (name: string) =>
   screen.getByRole("checkbox", { name }) as HTMLInputElement;
 const startHidden = () => checkbox("Start Hidden");
-const trayIcon = () => checkbox("Show Tray Icon");
+const trayIcon = () => checkbox("Show Menu Bar Icon");
 
 const page = () => (
   <>

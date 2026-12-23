@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Start skjult",
-        "description": "Vis på meddelelsesområdet uden at åbne vinduet."
+        "description": "Vis på meddelelsesområdet uden at åbne vinduet.",
+        "descriptionMac": "Start i menulinjen uden at åbne vinduet."
       },
       "startPage": {
         "label": "Vis, når DanyWhere starter",
@@ -1224,8 +1225,10 @@
         "description": "Start DanyWhere automatisk, når du logger ind på din computer."
       },
       "showTrayIcon": {
-        "label": "Vis proceslinjeikon",
-        "description": "Vis DanyWhere-ikonet i meddelelsesområdet."
+        "label": "Vis ikon i meddelelsesområdet",
+        "description": "Vis DanyWhere-ikonet i meddelelsesområdet.",
+        "labelMac": "Vis ikon i menulinjen",
+        "descriptionMac": "Vis DanyWhere-ikonet i menulinjen."
       },
       "overlay": {
         "style": {

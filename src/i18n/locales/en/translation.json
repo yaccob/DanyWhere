@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Start Hidden",
-        "description": "Launch to system tray without opening the window."
+        "description": "Launch to system tray without opening the window.",
+        "descriptionMac": "Launch to the menu bar without opening the window."
       },
       "startPage": {
         "label": "When DanyWhere Starts, Show",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "Show Tray Icon",
-        "description": "Display the DanyWhere icon in the system tray."
+        "description": "Display the DanyWhere icon in the system tray.",
+        "labelMac": "Show Menu Bar Icon",
+        "descriptionMac": "Display the DanyWhere icon in the menu bar."
       },
       "overlay": {
         "style": {

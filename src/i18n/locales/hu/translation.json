@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Indítás rejtve",
-        "description": "Indítás a rendszertálcára, az ablak megnyitása nélkül."
+        "description": "Indítás a rendszertálcára, az ablak megnyitása nélkül.",
+        "descriptionMac": "Indítás a menüsorba, az ablak megnyitása nélkül."
       },
       "startPage": {
         "label": "A DanyWhere indulásakor megjelenik",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "Tálcaikon megjelenítése",
-        "description": "A DanyWhere ikonjának megjelenítése a rendszertálcán."
+        "description": "A DanyWhere ikonjának megjelenítése a rendszertálcán.",
+        "labelMac": "Ikon megjelenítése a menüsorban",
+        "descriptionMac": "A DanyWhere ikonjának megjelenítése a menüsorban."
       },
       "overlay": {
         "style": {

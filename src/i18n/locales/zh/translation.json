@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "隐藏启动",
-        "description": "启动到系统托盘而不打开窗口。"
+        "description": "启动到系统托盘而不打开窗口。",
+        "descriptionMac": "启动到菜单栏而不打开窗口。"
       },
       "startPage": {
         "label": "DanyWhere 启动时显示",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "显示托盘图标",
-        "description": "在系统托盘中显示 DanyWhere 图标。"
+        "description": "在系统托盘中显示 DanyWhere 图标。",
+        "labelMac": "在菜单栏显示图标",
+        "descriptionMac": "在菜单栏中显示 DanyWhere 图标。"
       },
       "overlay": {
         "style": {

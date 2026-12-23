@@ -1212,7 +1212,8 @@
       },
       "startHidden": {
         "label": "Avvia in Background",
-        "description": "Avvia l'applicazione in background senza aprire la finestra."
+        "description": "Avvia l'applicazione in background senza aprire la finestra.",
+        "descriptionMac": "Avvia nella barra dei menu senza aprire la finestra."
       },
       "startPage": {
         "label": "Mostra all'avvio di DanyWhere",
@@ -1225,7 +1226,9 @@
       },
       "showTrayIcon": {
         "label": "Mostra icona nella barra di sistema",
-        "description": "Mostra l'icona di DanyWhere nella barra di sistema."
+        "description": "Mostra l'icona di DanyWhere nella barra di sistema.",
+        "labelMac": "Mostra icona nella barra dei menu",
+        "descriptionMac": "Mostra l'icona di DanyWhere nella barra dei menu."
       },
       "overlay": {
         "style": {
