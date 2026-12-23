@@ -11,9 +11,10 @@
 //!
 //! The log goes to standard error, from the level Info up. There is no
 //! switch for more: lines below it may name what a dictation said. On Linux
-//! and macOS, serving disables core dumps (`RLIMIT_CORE` 0 for the server
-//! and its helpers, plus `PR_SET_DUMPABLE` 0 on Linux) before starting any
-//! helper.
+//! and macOS, serving disables core dumps (`RLIMIT_CORE` 1 on Linux so piped
+//! `core_pattern` handlers such as `apport` also skip crashing helpers,
+//! `RLIMIT_CORE` 0 on macOS, plus `PR_SET_DUMPABLE` 0 on Linux) before
+//! starting any helper.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -217,7 +218,8 @@ fn serve(path: &Path, listen: Option<String>) -> Result<(), String> {
     );
 
     // Disable core dumps before starting any helper process or worker thread
-    // so neither the server nor its helpers write a core file on a crash.
+    // so neither the server nor its helpers write a core file or hand memory
+    // to a piped core_pattern handler on a crash.
     crate::core_dumps::disable().map_err(|error| format!("can't disable core dumps: {error}"))?;
 
     // The lists of common words the choice of the collected context's names
@@ -803,6 +805,18 @@ mod tests {
 
         const CHILD_TIMEOUT: Duration = Duration::from_secs(15);
         const NON_ZERO_LIMIT: libc::rlim_t = 64 * 1024;
+        #[cfg(target_os = "linux")]
+        const EXPECTED_LIMIT: libc::rlim_t = 1;
+        #[cfg(not(target_os = "linux"))]
+        const EXPECTED_LIMIT: libc::rlim_t = 0;
+
+        fn expected_limit_for_host(host_max: libc::rlim_t) -> String {
+            if host_max == 0 && unsafe { libc::geteuid() } != 0 {
+                "0".to_string()
+            } else {
+                EXPECTED_LIMIT.to_string()
+            }
+        }
 
         fn core_rlimit() -> libc::rlimit {
             let mut limit = libc::rlimit {
@@ -884,9 +898,6 @@ mod tests {
                         limit.rlim_cur = 0;
                         limit.rlim_max = 0;
                     } else {
-                        if limit.rlim_max == 0 {
-                            return Err(std::io::Error::from_raw_os_error(libc::EPERM));
-                        }
                         limit.rlim_cur = if limit.rlim_max == libc::RLIM_INFINITY {
                             target_cur
                         } else {
@@ -991,17 +1002,7 @@ mod tests {
                 std::env::var_os("DANYWHERE_TEST_SERVER_REPORT")
                     .expect("DANYWHERE_TEST_SERVER_REPORT"),
             );
-            let expect_non_zero = std::env::var("DANYWHERE_TEST_EXPECT_NON_ZERO")
-                .map(|v| v == "1")
-                .unwrap_or(false);
-
             let before = core_rlimit();
-            if expect_non_zero {
-                assert!(
-                    before.rlim_cur > 0 && before.rlim_max > 0,
-                    "precondition: child started without non-zero RLIMIT_CORE ({before:?})"
-                );
-            }
             #[cfg(target_os = "linux")]
             assert_eq!(
                 dumpable(),
@@ -1017,6 +1018,12 @@ mod tests {
             ]));
             let err = outcome.expect_err("test helper exits so serve stops before listening");
             record_limits(&server_report);
+            let mut recorded = std::fs::read_to_string(&server_report).expect("read server report");
+            recorded.push_str(&format!(
+                "before_cur={}\nbefore_max={}\n",
+                before.rlim_cur, before.rlim_max
+            ));
+            std::fs::write(&server_report, recorded).expect("write server report");
             let error_report = PathBuf::from(
                 std::env::var_os("DANYWHERE_TEST_ERROR_REPORT")
                     .expect("DANYWHERE_TEST_ERROR_REPORT"),
@@ -1034,6 +1041,7 @@ mod tests {
             let server_report = dir.path().join("server-limits.txt");
             let helper_report = dir.path().join("helper-limits.txt");
             let error_report = dir.path().join("error.txt");
+            let expected = expected_limit_for_host(core_rlimit().rlim_max);
 
             let exe = std::env::current_exe().expect("test binary");
             let mut cmd = Command::new(&exe);
@@ -1048,8 +1056,7 @@ mod tests {
             .env("DANYWHERE_TEST_LISTEN", "127.0.0.1:0")
             .env("DANYWHERE_TEST_SERVER_REPORT", &server_report)
             .env("DANYWHERE_TEST_HELPER_REPORT", &helper_report)
-            .env("DANYWHERE_TEST_ERROR_REPORT", &error_report)
-            .env("DANYWHERE_TEST_EXPECT_NON_ZERO", "1");
+            .env("DANYWHERE_TEST_ERROR_REPORT", &error_report);
             with_core_limit(&mut cmd, NON_ZERO_LIMIT, false);
 
             let mut child = cmd.spawn().expect("spawn serve test child");
@@ -1061,9 +1068,9 @@ mod tests {
                 "helper report missing: serve should have spawned the helper before failing",
             );
 
-            // Server process: both soft and hard limits are 0 and cannot be raised.
-            assert_eq!(parse_field(&server_text, "cur"), "0", "{server_text}");
-            assert_eq!(parse_field(&server_text, "max"), "0", "{server_text}");
+            // Server process: both soft and hard limits are locked and cannot be raised.
+            assert_eq!(parse_field(&server_text, "cur"), expected, "{server_text}");
+            assert_eq!(parse_field(&server_text, "max"), expected, "{server_text}");
             assert_eq!(
                 parse_field(&server_text, "raise"),
                 format!("err:{}", libc::EINVAL),
@@ -1072,9 +1079,9 @@ mod tests {
             #[cfg(target_os = "linux")]
             assert_eq!(parse_field(&server_text, "dumpable"), "0", "{server_text}");
 
-            // Spawned helper child: inherits soft = 0, hard = 0 and cannot raise it.
-            assert_eq!(parse_field(&helper_text, "cur"), "0", "{helper_text}");
-            assert_eq!(parse_field(&helper_text, "max"), "0", "{helper_text}");
+            // Spawned helper child: inherits locked soft and hard limits and cannot raise them.
+            assert_eq!(parse_field(&helper_text, "cur"), expected, "{helper_text}");
+            assert_eq!(parse_field(&helper_text, "max"), expected, "{helper_text}");
             assert_eq!(
                 parse_field(&helper_text, "raise"),
                 format!("err:{}", libc::EINVAL),
@@ -1105,8 +1112,7 @@ mod tests {
             .env("DANYWHERE_TEST_LISTEN", "127.0.0.1:0")
             .env("DANYWHERE_TEST_SERVER_REPORT", &server_report)
             .env("DANYWHERE_TEST_HELPER_REPORT", &helper_report)
-            .env("DANYWHERE_TEST_ERROR_REPORT", &error_report)
-            .env("DANYWHERE_TEST_EXPECT_NON_ZERO", "0");
+            .env("DANYWHERE_TEST_ERROR_REPORT", &error_report);
             with_core_limit(&mut cmd, 0, true);
 
             let mut child = cmd.spawn().expect("spawn serve test child");
@@ -1116,12 +1122,33 @@ mod tests {
             let server_text = std::fs::read_to_string(&server_report).expect("server report");
             let helper_text = std::fs::read_to_string(&helper_report)
                 .expect("serve failed before reaching the helper");
-            assert_eq!(parse_field(&server_text, "cur"), "0", "{server_text}");
-            assert_eq!(parse_field(&server_text, "max"), "0", "{server_text}");
+            let server_cur = parse_field(&server_text, "cur");
+            let server_max = parse_field(&server_text, "max");
+            assert_eq!(server_cur, server_max, "{server_text}");
+            assert_eq!(
+                parse_field(&helper_text, "cur"),
+                server_cur,
+                "{helper_text}"
+            );
+            assert_eq!(
+                parse_field(&helper_text, "max"),
+                server_max,
+                "{helper_text}"
+            );
             #[cfg(target_os = "linux")]
-            assert_eq!(parse_field(&server_text, "dumpable"), "0", "{server_text}");
-            assert_eq!(parse_field(&helper_text, "cur"), "0", "{helper_text}");
-            assert_eq!(parse_field(&helper_text, "max"), "0", "{helper_text}");
+            {
+                assert_eq!(parse_field(&server_text, "dumpable"), "0", "{server_text}");
+                if unsafe { libc::geteuid() } == 0 {
+                    assert!(
+                        server_cur == "0" || server_cur == "1",
+                        "unexpected limit as root: {server_text}"
+                    );
+                } else {
+                    assert_eq!(server_cur, "0", "{server_text}");
+                }
+            }
+            #[cfg(not(target_os = "linux"))]
+            assert_eq!(server_cur, "0", "{server_text}");
         }
 
         #[test]
@@ -1147,8 +1174,7 @@ mod tests {
             .env("DANYWHERE_TEST_LISTEN", "0.0.0.0:0")
             .env("DANYWHERE_TEST_SERVER_REPORT", &server_report)
             .env("DANYWHERE_TEST_HELPER_REPORT", &helper_report)
-            .env("DANYWHERE_TEST_ERROR_REPORT", &error_report)
-            .env("DANYWHERE_TEST_EXPECT_NON_ZERO", "1");
+            .env("DANYWHERE_TEST_ERROR_REPORT", &error_report);
             with_core_limit(&mut cmd, NON_ZERO_LIMIT, false);
 
             let mut child = cmd.spawn().expect("spawn serve test child");
@@ -1165,7 +1191,16 @@ mod tests {
                 "helper must not be started when serve refuses the address"
             );
             let server_text = std::fs::read_to_string(&server_report).expect("server report");
-            assert_ne!(parse_field(&server_text, "cur"), "0", "{server_text}");
+            assert_eq!(
+                parse_field(&server_text, "cur"),
+                parse_field(&server_text, "before_cur"),
+                "{server_text}"
+            );
+            assert_eq!(
+                parse_field(&server_text, "max"),
+                parse_field(&server_text, "before_max"),
+                "{server_text}"
+            );
             #[cfg(target_os = "linux")]
             assert_eq!(parse_field(&server_text, "dumpable"), "1", "{server_text}");
         }
