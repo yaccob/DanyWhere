@@ -333,11 +333,15 @@ impl ReplacedHost for ReadsWhileTold {
     }
     fn reopen_window(&self, _focus: bool) {}
     fn forget_stop(&self) {}
-    fn start_restarter(&self) -> bool {
+    fn start_restarter(&self, _shown: bool) -> bool {
         false
     }
     fn stop_starter(&self) {}
     fn exit(&self) {}
+    fn holds_unsaved_text(&self) -> bool {
+        false
+    }
+    fn restart_now_changed(&self, _now: &RestartNow) {}
 }
 
 /// The person was told to quit and open DanyWhere for `NEW`; a newer

@@ -181,3 +181,20 @@ pub fn answer_unsaved_input(
         unsaved,
     );
 }
+
+/// DanyWhere: what the notice "New version installed" offers with its
+/// button "Restart Now" (`replaced::RestartNow`).
+#[tauri::command]
+#[specta::specta]
+pub fn get_restart_now(app: AppHandle) -> danywhere_core::updates::replaced::RestartNow {
+    crate::app_ports::package_replaced::restart_now_state(&app)
+}
+
+/// DanyWhere: the person pressed "Restart Now": DanyWhere starts again as
+/// the version on disk, with its window, as soon as nothing runs that a
+/// restart would cut off; `RestartNowChanged` says what it waits for.
+#[tauri::command]
+#[specta::specta]
+pub fn restart_now(app: AppHandle) {
+    crate::app_ports::package_replaced::restart_now(&app);
+}

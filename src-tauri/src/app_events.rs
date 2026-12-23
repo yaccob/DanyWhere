@@ -302,6 +302,12 @@ pub struct UpdateNewsAsked {
     pub version: String,
 }
 
+/// DanyWhere: what the notice "New version installed" offers with its
+/// button "Restart Now", at each change (`app_ports::package_replaced`);
+/// the command `get_restart_now` answers the same at any time.
+#[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct RestartNowChanged(pub danywhere_core::updates::replaced::RestartNow);
+
 /// DanyWhere: how far loading and installing an update are, at each
 /// change (`app_ports::update_install`); the command `get_update_load`
 /// answers the same at any time.
@@ -644,6 +650,7 @@ mod tests {
         assert_eq!(QuitAsked::NAME, "quit-asked");
         assert_eq!(UpdateAnnounced::NAME, "update-announced");
         assert_eq!(UnsavedInputAsked::NAME, "unsaved-input-asked");
+        assert_eq!(RestartNowChanged::NAME, "restart-now-changed");
         assert_eq!(UpdateNewsAsked::NAME, "update-news-asked");
         assert_eq!(
             crate::shortcut::handy_keys::HandyKeysEvent::NAME,

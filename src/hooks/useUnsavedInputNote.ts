@@ -18,8 +18,8 @@
 // `data-saved-text`: it holds a draft exactly while its text, white space
 // at its ends aside, differs from that. A field nobody marked holds the restart up longer than it would
 // have to, never shorter. Text a page keeps for a field that isn't there
-// now (a profile's, while another profile shows) counts too
-// (`lib/heldDrafts.ts`).
+// now (a profile's, while another profile shows; an entry's in History,
+// while another entry shows) counts too (`lib/heldDrafts.ts`).
 //
 // The restart, once it took the window off the screen, asks it
 // (`UnsavedInputAsked`), and the window answers with what it holds now

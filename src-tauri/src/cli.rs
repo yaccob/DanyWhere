@@ -14,6 +14,11 @@ pub struct CliArgs {
     #[arg(long)]
     pub start_hidden: bool,
 
+    /// Start with the main window shown, whatever the setting to start
+    /// hidden says (a restart the person asked for in the window)
+    #[arg(long)]
+    pub show_window: bool,
+
     /// Disable the system tray icon
     #[arg(long)]
     pub no_tray: bool,
@@ -79,6 +84,13 @@ pub struct CliArgs {
 }
 
 impl CliArgs {
+    /// DanyWhere: whether the app starts with its main window hidden, the
+    /// setting to start hidden being `setting`: `--show-window` shows it
+    /// whatever that and `--start-hidden` say.
+    pub fn starts_hidden(&self, setting: bool) -> bool {
+        !self.show_window && (setting || self.start_hidden)
+    }
+
     /// Whether this run is one of the windowless one-shots, which runs as
     /// an instance of its own even while the app is open.
     pub fn runs_headless(&self) -> bool {
@@ -110,6 +122,19 @@ mod tests {
         // The process carries this name in Activity Monitor, pkill and UI
         // scripting; Handy's is "handy", so the two must differ.
         assert_eq!(shipped_binary_name(), "danywhere");
+    }
+
+    /// DanyWhere: the restart the person asked for ("Restart Now") starts
+    /// the new version with its window shown, also where the setting or an
+    /// argument of the start before says hidden.
+    #[test]
+    fn show_window_shows_it_whatever_says_hidden() {
+        let parse = |args: &[&str]| CliArgs::try_parse_from(args).expect("taken");
+        assert!(!parse(&["danywhere"]).starts_hidden(false));
+        assert!(parse(&["danywhere"]).starts_hidden(true));
+        assert!(parse(&["danywhere", "--start-hidden"]).starts_hidden(false));
+        assert!(!parse(&["danywhere", "--show-window"]).starts_hidden(true));
+        assert!(!parse(&["danywhere", "--show-window", "--start-hidden"]).starts_hidden(true));
     }
 
     #[test]

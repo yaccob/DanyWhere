@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Version til en anden processor",
     "packageReplacedTitle": "Ny version installeret",
     "packageReplaced": "DanyWhere {{version}} blev installeret, mens DanyWhere fortsat kørte. Det genstarter af sig selv som den nye version, så snart ingen arbejder i dette vindue (lukket, minimeret eller forladt i ti minutter), der ikke er skrevet tekst i det, som ikke er gemt, og ingen diktering eller download er i gang. Du kan også selv afslutte DanyWhere og åbne det igen.",
+    "restartNow": {
+      "button": "Genstart nu",
+      "unsavedText": "Tekst, der er skrevet i dette vindue og ikke gemt, går tabt.",
+      "waiting": "Genstarter, så snart dette er overstået: {{what}}.",
+      "restarting": "Genstarter…",
+      "waitsFor": {
+        "dictation": "dikteringen",
+        "work": "et job i historikken",
+        "contextKeys": "tilføjelse af en brik",
+        "typedKeys": "tasterne skrevet under dikteringen",
+        "clipboard": "tilbagelevering af udklipsholderen",
+        "download": "downloadet",
+        "copy": "en kopi",
+        "notice": "en meddelelse, der venter på overlayet",
+        "update": "DanyWheres egen opdatering",
+        "historyClear": "sletningen fra historikken"
+      }
+    },
     "packageReplacedNoRestartTitle": "Åbn DanyWhere igen",
     "packageReplacedNoRestart": "DanyWhere {{version}} blev installeret, mens DanyWhere kørte, og DanyWhere kunne ikke selv starte igen som den nye version. Afslut DanyWhere, og åbn det igen.",
     "keyNotSentTitle": "Tekst indsat, tast ikke sendt",

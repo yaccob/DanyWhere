@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Version för en annan processor",
     "packageReplacedTitle": "Ny version installerad",
     "packageReplaced": "DanyWhere {{version}} installerades medan DanyWhere fortsatte att köra. Det startar om av sig självt som den nya versionen så snart ingen arbetar i det här fönstret (stängt, minimerat eller lämnat i tio minuter), inget som skrivits i det är osparat och ingen diktering eller nedladdning pågår. Du kan också avsluta DanyWhere och öppna det igen själv.",
+    "restartNow": {
+      "button": "Starta om nu",
+      "unsavedText": "Text som skrivits i det här fönstret och inte sparats går förlorad.",
+      "waiting": "Startar om så snart detta är klart: {{what}}.",
+      "restarting": "Startar om…",
+      "waitsFor": {
+        "dictation": "dikteringen",
+        "work": "ett jobb i historiken",
+        "contextKeys": "att lägga till en bit",
+        "typedKeys": "tangenterna som skrevs under dikteringen",
+        "clipboard": "att lämna tillbaka urklippet",
+        "download": "nedladdningen",
+        "copy": "en kopia",
+        "notice": "ett meddelande som väntar på överlägget",
+        "update": "DanyWheres egen uppdatering",
+        "historyClear": "borttagningen från historiken"
+      }
+    },
     "packageReplacedNoRestartTitle": "Öppna DanyWhere igen",
     "packageReplacedNoRestart": "DanyWhere {{version}} installerades medan DanyWhere körde, och DanyWhere kunde inte själv starta om som den nya versionen. Avsluta DanyWhere och öppna det igen.",
     "keyNotSentTitle": "Text infogad, tangent inte skickad",

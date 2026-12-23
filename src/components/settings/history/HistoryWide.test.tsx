@@ -9,6 +9,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import React from "react";
 import type { HistoryEntry, HistoryVersion } from "@/bindings";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
+import { anyDraftHeld } from "@/lib/heldDrafts";
 import { prompt, settingsWith } from "@/test/fixtures";
 import {
   press,
@@ -684,6 +685,21 @@ describe("what is being typed into an entry", () => {
     expect(callsOf("saveHistoryVersion")).toEqual([
       [7, 0, "the meeting moves to ten", "new"],
     ]);
+  });
+
+  test("a correction that waits counts as text not saved, until it is", async () => {
+    mockCommand("saveHistoryVersion", async () => ok(E8));
+    await show(WIDE);
+    await press(rowOf(8));
+    await press(buttonOf(8, CORRECTION));
+    expect(anyDraftHeld()).toBe(false);
+    await typeInto(8, CORRECTION, "apples, bread and tea");
+    await press(rowOf(7));
+    expect(fieldsOf(8, CORRECTION)).toHaveLength(0);
+    expect(anyDraftHeld()).toBe(true);
+    await press(rowOf(8));
+    await press(buttonOf(8, "Save as New Version"));
+    expect(anyDraftHeld()).toBe(false);
   });
 
   test("an entry deleted takes what was typed into it along", async () => {

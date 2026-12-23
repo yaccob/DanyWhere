@@ -1412,6 +1412,21 @@ async answerUnsavedInput(asked: number, unsaved: boolean) : Promise<void> {
     await TAURI_INVOKE("answer_unsaved_input", { asked, unsaved });
 },
 /**
+ * DanyWhere: what the notice "New version installed" offers with its
+ * button "Restart Now" (`replaced::RestartNow`).
+ */
+async getRestartNow() : Promise<RestartNow> {
+    return await TAURI_INVOKE("get_restart_now");
+},
+/**
+ * DanyWhere: the person pressed "Restart Now": DanyWhere starts again as
+ * the version on disk, with its window, as soon as nothing runs that a
+ * restart would cut off; `RestartNowChanged` says what it waits for.
+ */
+async restartNow() : Promise<void> {
+    await TAURI_INVOKE("restart_now");
+},
+/**
  * What `found`, the version `latest.json` named, is to the person now:
  * `None` where it is no update.
  */
@@ -3046,6 +3061,7 @@ postProcessSignInFinished: PostProcessSignInFinished,
 quitAsked: QuitAsked,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
+restartNowChanged: RestartNowChanged,
 secureInputChanged: SecureInputChanged,
 serverSignChanged: ServerSignChanged,
 serverSignInFinished: ServerSignInFinished,
@@ -3100,6 +3116,7 @@ postProcessSignInFinished: "post-process-sign-in-finished",
 quitAsked: "quit-asked",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
+restartNowChanged: "restart-now-changed",
 secureInputChanged: "secure-input-changed",
 serverSignChanged: "server-sign-changed",
 serverSignInFinished: "server-sign-in-finished",
@@ -7025,6 +7042,36 @@ export type RequestKind =
  */
 "word_check"
 /**
+ * What the notice "New version installed" offers with its button
+ * "Restart Now", and what came of a press ([`Replaced::restart_now`]): told
+ * to the window at each change ([`ReplacedHost::restart_now_changed`]).
+ */
+export type RestartNow = 
+/**
+ * No version waits for a restart: no button.
+ */
+{ state: "not_offered" } | 
+/**
+ * `version` waits for a restart: the button. `unsaved_text`: the
+ * window holds text typed and not saved, which a restart now loses.
+ */
+{ state: "offered"; version: string; unsaved_text: boolean } | 
+/**
+ * Pressed: DanyWhere restarts as `version` as soon as what it
+ * `waits_for` is over.
+ */
+{ state: "waiting"; version: string; waits_for: WaitsFor[]; unsaved_text: boolean } | 
+/**
+ * Pressed: DanyWhere ends and starts again as `version`.
+ */
+{ state: "restarting"; version: string }
+/**
+ * DanyWhere: what the notice "New version installed" offers with its
+ * button "Restart Now", at each change (`app_ports::package_replaced`);
+ * the command `get_restart_now` answers the same at any time.
+ */
+export type RestartNowChanged = RestartNow
+/**
  * A retired ONNX model found on disk.
  */
 export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
@@ -8784,6 +8831,54 @@ replaced?: VersionStep }
  * only when the number changed.
  */
 export type WaitingKeysChanged = { keys: number }
+/**
+ * What a restart the person asked for waits for: whatever runs that a
+ * restart would cut off ([`Busy`], without the window, in which the person
+ * pressed it).
+ */
+export type WaitsFor = 
+/**
+ * A dictation records or is worked on.
+ */
+"dictation" | 
+/**
+ * A History job or other work beside a dictation ("Paste Last", a
+ * file transcribed).
+ */
+"work" | 
+/**
+ * A press of the collected context's keys.
+ */
+"context_keys" | 
+/**
+ * Keys typed during a dictation and held back.
+ */
+"typed_keys" | 
+/**
+ * A paste's clipboard still to be put back.
+ */
+"clipboard" | 
+/**
+ * A model's download.
+ */
+"download" | 
+/**
+ * A copy the person asked for.
+ */
+"copy" | 
+/**
+ * A notice waiting for the overlay.
+ */
+"notice" | 
+/**
+ * DanyWhere's own update.
+ */
+"update" | 
+/**
+ * Entries cleared from History: the seconds for "Undo", then their
+ * deletion.
+ */
+"history_clear"
 /**
  * DanyWhere: a fault of the app that only the window sees: a command that
  * failed or broke off where nothing the person did or can do explains it,

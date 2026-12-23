@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "Verze pro jiný procesor",
     "packageReplacedTitle": "Nainstalována nová verze",
     "packageReplaced": "DanyWhere {{version}} bylo nainstalováno, zatímco DanyWhere dál běželo. Samo se restartuje do nové verze, jakmile v tomto okně nikdo nepracuje (zavřené, minimalizované nebo opuštěné deset minut), není v něm napsaný neuložený text a nepoběží žádné diktování ani stahování. DanyWhere můžete také sami ukončit a znovu otevřít.",
+    "restartNow": {
+      "button": "Restartovat nyní",
+      "unsavedText": "Text napsaný v tomto okně, který není uložený, bude ztracen.",
+      "waiting": "Restartuje se, jakmile skončí: {{what}}.",
+      "restarting": "Restartování…",
+      "waitsFor": {
+        "dictation": "diktování",
+        "work": "úloha v historii",
+        "contextKeys": "přidávání kousku",
+        "typedKeys": "klávesy napsané během diktování",
+        "clipboard": "vrácení schránky",
+        "download": "stahování",
+        "copy": "kopírování",
+        "notice": "oznámení čekající na překryv",
+        "update": "vlastní aktualizace DanyWhere",
+        "historyClear": "mazání z historie"
+      }
+    },
     "packageReplacedNoRestartTitle": "Otevřete DanyWhere znovu",
     "packageReplacedNoRestart": "DanyWhere {{version}} byl nainstalován, zatímco DanyWhere běžel, a DanyWhere se nedokázal sám znovu spustit jako nová verze. Ukončete DanyWhere a otevřete ho znovu.",
     "keyNotSentTitle": "Text vložen, klávesa neodeslána",

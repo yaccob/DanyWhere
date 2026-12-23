@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "إصدار لمعالج آخر",
     "packageReplacedTitle": "تم تثبيت إصدار جديد",
     "packageReplaced": "تم تثبيت DanyWhere {{version}} بينما ظل DanyWhere قيد التشغيل. سيُعاد تشغيله تلقائيًا بالإصدار الجديد بمجرد ألا يعمل أحد في هذه النافذة (مغلقة أو مصغّرة أو متروكة منذ عشر دقائق) وعدم وجود نص مكتوب فيها لم يُحفظ بعد وعدم وجود إملاء أو تنزيل جارٍ. يمكنك أيضًا إنهاء DanyWhere وفتحه مجددًا بنفسك.",
+    "restartNow": {
+      "button": "إعادة التشغيل الآن",
+      "unsavedText": "سيُفقد النص المكتوب في هذه النافذة وغير المحفوظ.",
+      "waiting": "سيُعاد التشغيل فور انتهاء: {{what}}.",
+      "restarting": "جارٍ إعادة التشغيل…",
+      "waitsFor": {
+        "dictation": "الإملاء",
+        "work": "مهمة في السجل",
+        "contextKeys": "إضافة قطعة",
+        "typedKeys": "المفاتيح المكتوبة أثناء الإملاء",
+        "clipboard": "إعادة الحافظة",
+        "download": "التنزيل",
+        "copy": "نسخ",
+        "notice": "إشعار ينتظر الطبقة العلوية",
+        "update": "تحديث DanyWhere نفسه",
+        "historyClear": "الحذف من السجل"
+      }
+    },
     "packageReplacedNoRestartTitle": "أعد فتح DanyWhere",
     "packageReplacedNoRestart": "تم تثبيت DanyWhere {{version}} بينما كان DanyWhere يعمل، ولم يتمكن DanyWhere من إعادة التشغيل بنفسه بالإصدار الجديد. أغلق DanyWhere ثم افتحه مرة أخرى.",
     "keyNotSentTitle": "أُدرج النص ولم يُرسل المفتاح",

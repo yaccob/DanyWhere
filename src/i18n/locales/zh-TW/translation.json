@@ -3431,6 +3431,24 @@
     "wrongPackageTitle": "適用於其他處理器的版本",
     "packageReplacedTitle": "已安裝新版本",
     "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 執行期間安裝。一旦沒有人在此視窗中操作（已關閉、已最小化或已離開十分鐘）、視窗中沒有已輸入但未儲存的內容、也沒有進行中的聽寫或下載，它會自動以新版本重新啟動。你也可以自行結束 DanyWhere 後再開啟。",
+    "restartNow": {
+      "button": "立即重新啟動",
+      "unsavedText": "在此視窗中輸入但未儲存的文字將會遺失。",
+      "waiting": "以下完成後立即重新啟動：{{what}}。",
+      "restarting": "正在重新啟動…",
+      "waitsFor": {
+        "dictation": "聽寫",
+        "work": "歷史紀錄中的工作",
+        "contextKeys": "加入片段",
+        "typedKeys": "聽寫期間輸入的按鍵",
+        "clipboard": "歸還剪貼簿",
+        "download": "下載",
+        "copy": "複製",
+        "notice": "等待浮層的通知",
+        "update": "DanyWhere 本身的更新",
+        "historyClear": "從歷史紀錄中刪除"
+      }
+    },
     "packageReplacedNoRestartTitle": "請重新開啟 DanyWhere",
     "packageReplacedNoRestart": "DanyWhere {{version}} 在 DanyWhere 執行時被安裝，DanyWhere 無法自行以新版本重新啟動。請結束 DanyWhere 並重新開啟。",
     "keyNotSentTitle": "文字已插入，按鍵未送出",
