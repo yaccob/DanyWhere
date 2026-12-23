@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -87,6 +88,19 @@ import {
   type HistoryView,
 } from "./historyRow";
 import { HistoryViewSwitch } from "./HistoryViewSwitch";
+// DanyWhere: the list beside the chosen entry, in a wide window.
+import {
+  NOTHING_CHOSEN,
+  besideList,
+  choose,
+  intoNarrow,
+  neighbourOf,
+  rowAfterKey,
+  setOpenIn,
+} from "./historySelection";
+import { useWidePage } from "./useWidePage";
+import { useEntryWorks } from "./useEntryWorks";
+import { useSteady } from "@/hooks/useSteady";
 import { computePlace, transcriptStep } from "./computePlace";
 import { contextUsersOf } from "./sent";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
@@ -99,6 +113,12 @@ import { MANUAL_PAGES } from "@/lib/manual";
 const PAGE_SIZE = 30;
 // DanyWhere: the pages the question "Clear …" reads the shown entries' ids in.
 const CLEAR_PAGE_SIZE = 500;
+
+// DanyWhere: the frame of the entry beside the list, which places itself
+// over it (`VIEW_BESIDE` in `HistoryEntryItem.tsx`): the list's 26rem and a
+// gap from the start, to the page's end.
+const PLACE_BESIDE =
+  "absolute inset-y-0 end-0 start-[27rem] rounded-lg border border-line bg-background";
 
 // A dropped or picked file while its audio is read, before it's an entry.
 // DanyWhere (V5): one line, like a compact row.
@@ -205,17 +225,32 @@ export const HistorySettings: React.FC = () => {
   const [view, setView] = useState<HistoryView>(() =>
     readView(browserStorage()),
   );
-  const [opened, setOpened] = useState<ReadonlyMap<number, boolean>>(
-    () => new Map(),
-  );
+  const [selection, setSelection] = useState(NOTHING_CHOSEN);
   const chooseView = (next: HistoryView) => {
     setView(next);
     writeView(browserStorage(), next);
-    setOpened(new Map());
+    setSelection(NOTHING_CHOSEN);
   };
-  const setOpen = useCallback((id: number, open: boolean) => {
-    setOpened((previous) => new Map(previous).set(id, open));
-  }, []);
+  // DanyWhere: wide enough for the list beside the chosen entry. Made
+  // narrow, the page shows that entry open in the same step, so what is
+  // typed in it never goes in between.
+  const [page, wide] = useWidePage<HTMLDivElement>(
+    useCallback(() => setSelection(intoNarrow), []),
+  );
+  const setOpen = useCallback(
+    (id: number, open: boolean) =>
+      setSelection((previous) =>
+        wide ? choose(previous, id) : setOpenIn(previous, id, open),
+      ),
+    [wide],
+  );
+  const workIn = useCallback(
+    (id: number) => setSelection((previous) => choose(previous, id)),
+    [],
+  );
+  // DanyWhere: what is typed or dictated into an entry waits here while
+  // the entry doesn't show.
+  const { works, dictation } = useEntryWorks();
   // DanyWhere (V5): "Today" turns into "Yesterday" at midnight.
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -586,8 +621,10 @@ export const HistorySettings: React.FC = () => {
   // Infinite scroll via IntersectionObserver
   // DanyWhere: a search pages through its own results; the observer starts
   // again after each page, so a short page that leaves the end in view
-  // loads the next.
+  // loads the next; so does the plain list, whose rows are all one line
+  // beside an entry and may leave a tall window's end in view.
   const searchCount = searchEntries.length;
+  const plainCount = entries.length;
   useEffect(() => {
     if (loading) return;
 
@@ -624,6 +661,7 @@ export const HistorySettings: React.FC = () => {
     searchHasMore,
     searchLoading,
     searchCount,
+    plainCount,
     loadSearchPage,
   ]);
 
@@ -671,6 +709,9 @@ export const HistorySettings: React.FC = () => {
       }
       // "deleted" and "toggled" are handled by optimistic updates only,
       // so we intentionally ignore them here to avoid double-mutation.
+      // DanyWhere: a dictation into the instruction of an entry that is
+      // gone, also by a clearing, goes its usual way.
+      if (payload.action === "deleted") dictation.release(payload.id);
       // DanyWhere: the number of the shown app's dictations is counted
       // again; an entry kept or let go doesn't change it.
       if (payload.action !== "toggled" && appFilterRef.current) {
@@ -696,9 +737,9 @@ export const HistorySettings: React.FC = () => {
     return () => {
       unlisten.then((fn) => fn());
     };
-  }, [updateSearch, countApp, countSearch, recountProfile]);
+  }, [updateSearch, countApp, countSearch, recountProfile, dictation]);
 
-  const toggleSaved = async (id: number) => {
+  const toggleSaved = useSteady(async (id: number) => {
     // Optimistic update
     updateEntries((prev) =>
       prev.map((e) => (e.id === id ? { ...e, saved: !e.saved } : e)),
@@ -718,7 +759,7 @@ export const HistorySettings: React.FC = () => {
         prev.map((e) => (e.id === id ? { ...e, saved: !e.saved } : e)),
       );
     }
-  };
+  });
 
   // Recordings are Opus, which older webviews can't play: the backend hands
   // over a WAV (decoded if need be, raised where the recording is quiet),
@@ -738,7 +779,22 @@ export const HistorySettings: React.FC = () => {
     }
   }, []);
 
-  const deleteAudioEntry = async (id: number) => {
+  const deleteAudioEntry = useSteady(async (id: number) => {
+    // DanyWhere: beside the list the next entry takes its place, and the
+    // keyboard, if it was in the entry, goes on from there.
+    if (id === besideId) {
+      const next = neighbourOf(
+        shownEntries.map((shown) => shown.id),
+        id,
+      );
+      const element = document.getElementById(`history-entry-${id}`);
+      if (element?.contains(document.activeElement)) focusRow.current = next;
+      // Where none was chosen the newest shows, also after this one.
+      setSelection((previous) =>
+        previous.chosen === id ? { ...previous, chosen: next } : previous,
+      );
+    }
+    dictation.release(id);
     // Optimistically remove
     updateEntries((prev) => prev.filter((e) => e.id !== id));
     try {
@@ -746,6 +802,7 @@ export const HistorySettings: React.FC = () => {
       if (result.status !== "ok") {
         throw new Error(String(result.error));
       }
+      works.forget(id);
     } catch (error) {
       console.error("Failed to delete entry:", error);
       loadPage();
@@ -753,7 +810,7 @@ export const HistorySettings: React.FC = () => {
       if (queryRef.current) void loadSearchPage(queryRef.current);
       throw error;
     }
-  };
+  });
 
   const transcribeFile = async () => {
     try {
@@ -820,6 +877,57 @@ export const HistorySettings: React.FC = () => {
   const placeColumn = shownEntries.some(
     (shown) => computePlace(transcriptStep(shown)?.step.server) !== null,
   );
+  // DanyWhere: the entry beside the list; null in the narrow form, and
+  // where the list has none.
+  const besideId = wide
+    ? besideList(
+        shownEntries.map((shown) => shown.id),
+        selection.chosen,
+      )
+    : null;
+  const beside = besideId !== null;
+  // DanyWhere: the row the keyboard goes on from once a deleted entry left.
+  const focusRow = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const id = focusRow.current;
+    if (id === null) return;
+    focusRow.current = null;
+    document.querySelector<HTMLElement>(`[data-history-row="${id}"]`)?.focus();
+  });
+  // DanyWhere: in the other form the chosen entry lies elsewhere in the list.
+  const chosenId = selection.chosen;
+  const drawnWide = useRef(wide);
+  useLayoutEffect(() => {
+    if (drawnWide.current === wide) return;
+    drawnWide.current = wide;
+    if (chosenId === null) return;
+    document
+      .getElementById(`history-entry-${chosenId}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [wide, chosenId]);
+  // DanyWhere: the arrow keys lead from row to row; beside the list the
+  // entry follows them.
+  const moveAlongRows = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    const row = (event.target as Element).closest("[data-history-row]");
+    if (!row || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
+    event.preventDefault();
+    const rows = [
+      ...event.currentTarget.querySelectorAll<HTMLElement>(
+        "[data-history-row]",
+      ),
+    ];
+    const next = rowAfterKey(
+      event.key,
+      rows.indexOf(row as HTMLElement),
+      rows.length,
+    );
+    if (next === null) return;
+    rows[next].focus();
+    if (beside) workIn(Number(rows[next].dataset.historyRow));
+  };
   // DanyWhere: the dictation in progress as the newest row of the plain
   // list: not under a search or a filter, and no longer once its entry is
   // there, which the backend adds before it says the dictation ended.
@@ -836,22 +944,24 @@ export const HistorySettings: React.FC = () => {
 
   // DanyWhere: with the profile's active prompts, or the one chosen in the
   // wand's menu (`prompt_library`).
-  const reprocess = (
-    id: number,
-    mode: Parameters<typeof commands.reprocessHistoryEntry>[1],
-    version: number | null,
-    promptIds: string[] | null,
-    useInstruction: boolean,
-    instruction?: string | null,
-  ) =>
-    commands.reprocessHistoryEntry(
-      id,
-      mode,
-      version,
-      promptIds,
-      useInstruction,
-      instruction ?? null,
-    );
+  const reprocess = useSteady(
+    (
+      id: number,
+      mode: Parameters<typeof commands.reprocessHistoryEntry>[1],
+      version: number | null,
+      promptIds: string[] | null,
+      useInstruction: boolean,
+      instruction?: string | null,
+    ) =>
+      commands.reprocessHistoryEntry(
+        id,
+        mode,
+        version,
+        promptIds,
+        useInstruction,
+        instruction ?? null,
+      ),
+  );
 
   // DanyWhere (V2): for every entry, the later ones loaded that took it as
   // context, whichever list holds them.
@@ -862,15 +972,20 @@ export const HistorySettings: React.FC = () => {
 
   const renderEntry = (entry: HistoryEntry) => {
     const newest = entry === shownEntries[0];
-    const expanded = isExpanded(view, newest ? 0 : 1, opened.get(entry.id));
+    const expanded = beside
+      ? entry.id === besideId
+      : isExpanded(view, newest ? 0 : 1, selection.opened.get(entry.id));
     return (
       <HistoryEntryItem
         key={entry.id}
         entry={entry}
         newest={newest}
         expanded={expanded}
-        onToggle={() => setOpen(entry.id, !expanded)}
-        onOpen={() => setOpen(entry.id, true)}
+        onOpenChange={setOpen}
+        beside={beside}
+        onWorkIn={workIn}
+        works={works}
+        dictation={dictation}
         onShowWindow={showWindow}
         onShowApp={showApp}
         onShowProfile={showProfile}
@@ -878,8 +993,8 @@ export const HistorySettings: React.FC = () => {
         appHighlight={appHighlight}
         titleHighlight={titleHighlight}
         job={jobs[entry.id]}
-        onToggleSaved={() => toggleSaved(entry.id)}
-        onCopyText={(text) => copyText(text)}
+        onToggleSaved={toggleSaved}
+        onCopyText={copyText}
         getAudioUrl={getAudioUrl}
         deleteAudio={deleteAudioEntry}
         postProcess={postProcess}
@@ -968,7 +1083,7 @@ export const HistorySettings: React.FC = () => {
                 first={reads.length === 0}
               />
               <div className="divide-y divide-line border-b border-line">
-                <InProgressRow dictation={inProgress} />
+                <InProgressRow dictation={inProgress} beside={beside} />
               </div>
             </section>
           )}
@@ -992,7 +1107,7 @@ export const HistorySettings: React.FC = () => {
                   {index === 0 &&
                     inProgress !== null &&
                     inProgressDay === null && (
-                      <InProgressRow dictation={inProgress} />
+                      <InProgressRow dictation={inProgress} beside={beside} />
                     )}
                   {day.entries.map(renderEntry)}
                 </div>
@@ -1008,8 +1123,14 @@ export const HistorySettings: React.FC = () => {
   }
 
   return (
-    <div className="max-w-3xl w-full mx-auto space-y-6">
-      <div className="space-y-2">
+    // DanyWhere: the page fills the window (`fillsWindow`): the list scrolls,
+    // or the entry beside it, never the page.
+    <div ref={page} className="flex min-h-0 w-full flex-1 flex-col">
+      <div
+        className={`mx-auto flex min-h-0 w-full flex-1 flex-col gap-2 ${
+          wide ? "" : "max-w-3xl"
+        }`}
+      >
         <div className="px-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1">
@@ -1023,7 +1144,8 @@ export const HistorySettings: React.FC = () => {
               />
             </div>
             {/* DanyWhere (V5): compact or detailed. */}
-            <HistoryViewSwitch view={view} onChange={chooseView} />
+            {/* DanyWhere: beside the list one entry is open. */}
+            {!wide && <HistoryViewSwitch view={view} onChange={chooseView} />}
           </div>
           <div className="flex items-center gap-2">
             <HeaderButton
@@ -1078,8 +1200,26 @@ export const HistorySettings: React.FC = () => {
         )}
         <HistoryClearNotice />
         <HistoryKeepLine />
-        <div className="bg-background border border-line rounded-lg overflow-visible">
-          {content}
+        {/* DanyWhere: the entry beside the list lies over its frame, though
+            it is its row's child: the box that scrolls has no position of
+            its own, so it doesn't hold the entry. */}
+        <div className="relative flex min-h-48 flex-1 flex-col">
+          {beside && <div aria-hidden="true" className={PLACE_BESIDE} />}
+          <div
+            data-history-list=""
+            onKeyDown={moveAlongRows}
+            className={`min-h-0 flex-1 overflow-y-auto scroll-pt-9 ${
+              beside ? "w-[26rem]" : ""
+            }`}
+          >
+            <div
+              className={`bg-background border border-line rounded-lg overflow-visible ${
+                beside ? "min-h-full" : ""
+              }`}
+            >
+              {content}
+            </div>
+          </div>
         </div>
         <ClearHistoryDialog
           open={clearOpen}

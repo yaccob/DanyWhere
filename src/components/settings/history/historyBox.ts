@@ -14,6 +14,10 @@ export const DEFAULT_BOX_LINES: Record<HistoryBoxKind, number> = {
   other: 4,
 };
 
+/** The same beside the list, where the entry has a half of a wide window to
+ * itself, whichever entry it is. */
+export const BESIDE_BOX_LINES = 12;
+
 /** No drag makes a box smaller than this many lines. */
 export const MIN_BOX_LINES = 2;
 
@@ -95,15 +99,16 @@ export const clampBoxHeight = (height: number, metrics: BoxMetrics): number =>
   );
 
 /** How tall a box of `kind` may grow before it scrolls: the dragged height
- * if there is one, else its default lines. */
+ * if there is one, else its default lines (`beside`: beside the list). */
 export const maxBoxHeight = (
   kind: HistoryBoxKind,
   stored: number | null | undefined,
   metrics: BoxMetrics,
+  beside = false,
 ): number =>
   stored !== null && stored !== undefined
     ? clampBoxHeight(stored, metrics)
-    : linesHeight(DEFAULT_BOX_LINES[kind], metrics);
+    : linesHeight(beside ? BESIDE_BOX_LINES : DEFAULT_BOX_LINES[kind], metrics);
 
 /** The height while the grip is dragged from `startY` to `y`. */
 export const dragHeight = (
