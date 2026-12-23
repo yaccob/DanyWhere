@@ -32,7 +32,10 @@ import {
   type SettingsLocation,
 } from "@/lib/navigation";
 import { keepPageOfThisWindow, pageOfThisWindow } from "@/lib/shownPage";
-import { showManual, useNavigationRequest } from "@/stores/navigationRequestStore";
+import {
+  showManual,
+  useNavigationRequest,
+} from "@/stores/navigationRequestStore";
 
 /** The page the window begins with: the one it showed before its page was
  * loaded anew, else its first one or the one it was open at last. */

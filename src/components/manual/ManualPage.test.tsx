@@ -1,24 +1,28 @@
-// DanyWhere: the user manual as a page of the settings window, like History
-// and About (not a window of its own, which on macOS opened on another
-// Space). The sidebar's Manual and the "?" next to Workflow, Profile
-// Settings and a profile's page Profile show it;
-// a frame fills the content area with the manual in the interface's
-// language. Inside it, links to other pages of the manual stay there, links
-// leaving the app open in the default browser, and the page on screen
-// follows Application Theme. A page the build lacks gives way to its
-// language's home page; a build without the manual says so.
-import { describe, expect, test } from "bun:test";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import React, { useState } from "react";
-import type { SettingsLocation } from "@/lib/navigation";
-import { Sidebar } from "@/components/Sidebar";
-import { SettingsPage } from "@/components/SettingsPage";
+// DanyWhere: the manual window (user, 2026-12-23: beside the settings, so
+// that the setting one asks about stays in sight). A frame fills it with the
+// manual in the interface's language, at the chapter a "?" asked for or
+// where one read last. Inside it, links to other pages of the manual stay
+// there, paths to a setting lead to the settings window, links leaving the
+// app open in the default browser, and the page on screen follows Application
+// Theme. A page the build lacks gives way to its language's home page; a
+// build without the manual says so.
+import { afterEach, describe, expect, test } from "bun:test";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import ManualWindow from "@/ManualWindow";
 import { ThemeSelector } from "@/components/settings/ThemeSelector";
+import { lastRead } from "@/lib/lastRead";
+import type { ManualLocation } from "@/lib/navigation";
+import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import { useNoticeStore } from "@/stores/noticeStore";
+import { callsOf, emitEvent } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
+import { putBack } from "@/test/putBack";
+import { expectSame } from "@/test/same";
 import { press, renderPage, settle } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { ipcCalls } from "@/test/tauri-mock";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
+import { askedOfTheOther, asWindow, playBackend } from "@/test/windows";
 import {
   APP_INDEX,
   manualPage,
@@ -28,23 +32,48 @@ import {
 } from "@/test/manual-frame";
 
 const CHAPTER = "how-it-works/start-and-end-shortcuts/";
+const HISTORY = "how-it-works/history/";
 
-/** The settings window's sidebar and page, with the navigation
- * `SettingsWindow` keeps. */
-const Window: React.FC<{ start: SettingsLocation }> = ({ start }) => {
-  const [location, setLocation] = useState(start);
-  return (
+let stop = () => {};
+afterEach(() => stop());
+
+/** The manual window made for `asked`, as `main.tsx` makes it: with its
+ * place taken before its page is drawn. */
+const renderWindow = async (
+  asked: ManualLocation = { kind: "manual" },
+  settings = settingsWith(),
+  beside: React.ReactNode = null,
+) => {
+  asWindow("manual");
+  ({ stop } = await playBackend(
+    asked.page
+      ? {
+          manual: {
+            kind: "named",
+            value: {
+              page: "manual",
+              opens: { kind: "manual_chapter", value: asked.page },
+            },
+          },
+        }
+      : {},
+  ));
+  return renderPage(
     <>
-      <Sidebar location={location} onNavigate={setLocation} />
-      <SettingsPage location={location} onNavigate={setLocation} />
-    </>
+      <ManualWindow />
+      {beside}
+    </>,
+    { settings },
   );
 };
 
-const renderWindow = (
-  start: SettingsLocation = { kind: "about" },
-  settings = settingsWith(),
-) => renderPage(<Window start={start} />, { settings });
+/** Asks for the manual in the window that is there, as a "?" does. */
+const ask = async (page?: string) => {
+  await act(async () =>
+    useNavigationRequest.getState().open({ kind: "manual", page }),
+  );
+  await settle();
+};
 
 const frame = (): HTMLIFrameElement | null => document.querySelector("iframe");
 
@@ -59,10 +88,8 @@ const loadedFrame = async (): Promise<HTMLIFrameElement> => {
   return frame() as HTMLIFrameElement;
 };
 
-const isCurrent = (name: string): boolean =>
-  within(screen.getByRole("navigation"))
-    .getByRole("button", { name })
-    .getAttribute("aria-current") === "page";
+const times = (path: string) =>
+  manualRequests().filter((requested) => requested === path).length;
 
 /** The addresses the default browser was asked to open. */
 const openedInBrowser = (): string[] =>
@@ -70,40 +97,30 @@ const openedInBrowser = (): string[] =>
     .filter((call) => call.cmd === "plugin:opener|open_url")
     .map((call) => (call.args as { url: string }).url);
 
-describe("the manual's page in the settings window", () => {
-  test("the sidebar's Manual shows the English manual's home page", async () => {
+describe("the manual window", () => {
+  test("shows the English manual's home page the first time", async () => {
     await renderWindow();
-    expect(frame() === null).toBe(true);
-
-    await press(screen.getByRole("button", { name: "Manual" }));
-
     expect(frame()?.getAttribute("src")).toBe("/manual/");
-    expect(isCurrent("Manual")).toBe(true);
-    expect(isCurrent("About")).toBe(false);
+    expect(screen.queryAllByRole("navigation").length).toBe(0);
     expect(rawTextIn()).toEqual([]);
   });
 
   test("in German it shows the German manual", async () => {
     await switchTestLanguage("de");
     await renderWindow();
-
-    await press(screen.getByRole("button", { name: "Handbuch" }));
-
     expect(frame()?.getAttribute("src")).toBe("/manual/de/");
   });
 
   test("every other interface language gets the English manual", async () => {
-    await switchTestLanguage("ja");
-    await renderWindow({ kind: "manual" });
-
-    expect(frame()?.getAttribute("src")).toBe("/manual/");
+    await switchTestLanguage("ar");
+    await renderWindow({ kind: "manual", page: CHAPTER });
+    expect(frame()?.getAttribute("src")).toBe(`/manual/${CHAPTER}`);
   });
 
-  test("the frame fills the content area, without a border", async () => {
-    await renderWindow({ kind: "manual" });
-
+  test("the frame fills the window, without a border", async () => {
+    await renderWindow();
     // happy-dom lays nothing out: the frame takes the column's whole width
-    // and the height left, in a column as high as the content area.
+    // and the height left, in a column as high as the window.
     const classes = frame()?.getAttribute("class")?.split(/\s+/) ?? [];
     expect(classes).toContain("border-0");
     expect(classes).toContain("w-full");
@@ -111,126 +128,185 @@ describe("the manual's page in the settings window", () => {
     expect(frame()?.getAttribute("title")).toBe("Manual");
   });
 
-  test("the ? next to Workflow opens the manual at its chapter", async () => {
-    await renderWindow({ kind: "defaults", page: "workflow" });
-
-    await press(
-      screen.getByRole("button", {
-        name: "Open the manual: Workflow",
-      }),
-    );
-
-    expect(frame()?.getAttribute("src")).toBe("/manual/how-it-works/workflow/");
-    expect(isCurrent("Manual")).toBe(true);
-  });
-
-  test("in German the ? opens the German chapter", async () => {
+  test("made for a chapter it loads that one and nothing before it", async () => {
     await switchTestLanguage("de");
-    await renderWindow({ kind: "defaults", page: "workflow" });
-
-    await press(
-      screen.getByRole("button", {
-        name: "Handbuch öffnen: Workflow",
-      }),
-    );
-
-    expect(frame()?.getAttribute("src")).toBe(
-      "/manual/de/how-it-works/workflow/",
-    );
+    await renderWindow({ kind: "manual", page: CHAPTER });
+    await loadedFrame();
+    expect(manualRequests()).toEqual([`/manual/de/${CHAPTER}`]);
   });
 
-  // The "?" on the profile pages: the chapter on the defaults and profiles.
-  const WORK = "profile_1795300000001";
-  const withWork = settingsWith({ profiles: [{ id: WORK, name: "Work" }] });
-
-  test("the ? on Profile Settings opens the manual at its chapter", async () => {
-    await renderWindow({ kind: "profiles" }, withWork);
-
-    await press(
-      screen.getByRole("button", {
-        name: "Open the manual: Defaults and Profiles",
-      }),
-    );
-
-    expect(frame()?.getAttribute("src")).toBe(
-      "/manual/how-it-works/defaults-and-profiles/",
-    );
-    expect(isCurrent("Manual")).toBe(true);
-    expect(isCurrent("Profile Settings")).toBe(false);
-  });
-
-  test("in German the ? on Profile Settings opens the German chapter", async () => {
-    await switchTestLanguage("de");
-    await renderWindow({ kind: "profiles" }, withWork);
-
-    await press(
-      screen.getByRole("button", {
-        name: "Handbuch öffnen: Grundeinstellungen und Profile",
-      }),
-    );
-
-    expect(frame()?.getAttribute("src")).toBe(
-      "/manual/de/how-it-works/defaults-and-profiles/",
-    );
-  });
-
-  test("the ? on a profile's page Profile opens the manual at its chapter", async () => {
-    await renderWindow(
-      { kind: "profile", profileId: WORK, page: "profile" },
-      withWork,
-    );
-
-    await press(
-      screen.getByRole("button", {
-        name: "Open the manual: Defaults and Profiles",
-      }),
-    );
-
-    expect(frame()?.getAttribute("src")).toBe(
-      "/manual/how-it-works/defaults-and-profiles/",
-    );
-    expect(isCurrent("Manual")).toBe(true);
-  });
-
-  test("in German the ? on a profile's page Profile opens the German chapter", async () => {
-    await switchTestLanguage("de");
-    await renderWindow(
-      { kind: "profile", profileId: WORK, page: "profile" },
-      withWork,
-    );
-
-    await press(
-      screen.getByRole("button", {
-        name: "Handbuch öffnen: Grundeinstellungen und Profile",
-      }),
-    );
-
-    expect(frame()?.getAttribute("src")).toBe(
-      "/manual/de/how-it-works/defaults-and-profiles/",
-    );
-    expect(isCurrent("Handbuch")).toBe(true);
-  });
-
-  test("a manual on screen goes to the chapter asked for", async () => {
-    const page = (location: SettingsLocation) => (
-      <SettingsPage location={location} onNavigate={() => {}} />
-    );
-    const { rerender } = await renderPage(page({ kind: "manual" }));
+  test("open already it goes to the chapter asked for, in the same frame", async () => {
+    await renderWindow();
     const shown = await loadedFrame();
-
-    rerender(page({ kind: "manual", page: CHAPTER }));
-    await settle();
-
-    // The same frame, not a new one.
+    await ask(CHAPTER);
+    await waitFor(() => expect(times(`/manual/${CHAPTER}`)).toBe(1));
     expect(frame() === shown).toBe(true);
-    expect(shown.getAttribute("src")).toBe(
-      "/manual/how-it-works/start-and-end-shortcuts/",
+  });
+
+  test("the same chapter asked for again shows again, wherever one read on", async () => {
+    await renderWindow({ kind: "manual", page: CHAPTER });
+    await loadedFrame();
+    await ask(CHAPTER);
+    await waitFor(() => expect(times(`/manual/${CHAPTER}`)).toBe(2));
+    await settle();
+    await ask(CHAPTER);
+    await waitFor(() => expect(times(`/manual/${CHAPTER}`)).toBe(3));
+  });
+
+  test("asked for without a chapter it stays where one reads", async () => {
+    await renderWindow({ kind: "manual", page: CHAPTER });
+    await loadedFrame();
+    await ask();
+    expect(manualRequests()).toEqual([`/manual/${CHAPTER}`]);
+    expect(useNavigationRequest.getState().requested).toBeNull();
+  });
+
+  test("a change of the language shows the page one reads in the new one", async () => {
+    await renderWindow({ kind: "manual", page: CHAPTER });
+    await loadedFrame();
+    await act(async () => {
+      await switchTestLanguage("fr");
+    });
+    await waitFor(() => expect(times(`/manual/fr/${CHAPTER}`)).toBe(1));
+    await settle();
+    // Japanese has the English manual, and so has Arabic: nothing to load.
+    await act(async () => {
+      await switchTestLanguage("ja");
+    });
+    await waitFor(() => expect(times(`/manual/${CHAPTER}`)).toBe(2));
+    await settle();
+    await act(async () => {
+      await switchTestLanguage("ar");
+    });
+    await settle();
+    expect(manualRequests().length).toBe(3);
+  });
+});
+
+describe("where one read last", () => {
+  /** A new start of the app: local storage stays, all else is new. */
+  const startAnew = async (asked?: ManualLocation) => {
+    const kept = localStorage.getItem("danywhere.manualLastRead");
+    stop();
+    await putBack();
+    if (kept !== null) localStorage.setItem("danywhere.manualLastRead", kept);
+    await renderWindow(asked);
+  };
+
+  test("is where a window made anew begins, and how far down", async () => {
+    await renderWindow({ kind: "manual", page: HISTORY });
+    const view = (await loadedFrame()).contentWindow as Window;
+    await act(async () => {
+      Object.defineProperty(view, "scrollY", { value: 1234 });
+      view.dispatchEvent(new Event("scroll"));
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    });
+    expect(lastRead()).toEqual({ page: HISTORY, top: 1234 });
+
+    await startAnew();
+    expect(frame()?.getAttribute("src")).toBe(`/manual/${HISTORY}`);
+    const again = (await loadedFrame()).contentWindow as Window;
+    expect(again.scrollY).toBe(1234);
+  });
+
+  test("gives way to a chapter asked for", async () => {
+    await renderWindow({ kind: "manual", page: HISTORY });
+    await loadedFrame();
+    await startAnew({ kind: "manual", page: CHAPTER });
+    await loadedFrame();
+    expect(manualRequests()).toEqual([`/manual/${CHAPTER}`]);
+  });
+
+  test("is the home page where nothing readable was kept", async () => {
+    for (const kept of ["", "{", "7", '{"page":3,"top":0}', '{"page":"a/"}']) {
+      localStorage.setItem("danywhere.manualLastRead", kept);
+      expect(lastRead()).toEqual({ page: "", top: 0 });
+    }
+  });
+});
+
+describe("what every window does", () => {
+  test("work in the frame counts as use of the window, which holds a restart off", async () => {
+    await renderWindow();
+    const shown = await loadedFrame();
+    expect(callsOf("noteWindowUse").length).toBe(0);
+    fireEvent.wheel(shown.contentDocument?.body as HTMLElement);
+    expect(callsOf("noteWindowUse").length).toBe(1);
+  });
+
+  test("a Quit and a restart get its answer", async () => {
+    await renderWindow();
+    await act(async () => emitEvent("quitAsked", null));
+    await settle();
+    expect(callsOf("answerQuit").length).toBe(1);
+    await act(async () =>
+      emitEvent("unsavedInputAsked", { asked: 7, leave_field: false }),
     );
+    await settle();
+    expect(callsOf("answerUnsavedInput")).toEqual([[7, false]]);
+  });
+
+  test("a message of its own that waits to be read has its chip", async () => {
+    await renderWindow();
+    expect(
+      screen.queryAllByRole("button", { name: /warning|error/ }).length,
+    ).toBe(0);
+    await act(async () =>
+      useNoticeStore
+        .getState()
+        .notify({ title: "Made up", key: "made-up", cause: "person" }),
+    );
+    expect(screen.getAllByRole("button", { name: "1 error" }).length).toBe(1);
+  });
+});
+
+describe("a path to a setting", () => {
+  const PATHS =
+    "<strong id='prompts'>Defaults › Post Process › Prompts</strong>" +
+    "<strong id='terminal'>Profile Settings › Terminal › Workflow</strong>" +
+    "<strong id='system'>System Settings › Keyboard › Shortcuts</strong>";
+
+  test("leads to its page in the settings window, and the manual stays", async () => {
+    serveManualPages({ "/manual/": manualPage(PATHS) });
+    await renderWindow();
+    const doc = (await loadedFrame()).contentDocument as Document;
+    const link = (id: string) => doc.querySelector(`#${id} a`);
+    expectSame(link("system"), null);
+    expect(link("prompts")?.textContent).toBe(
+      "Defaults › Post Process › Prompts",
+    );
+    expect(fireEvent.click(link("prompts") as Element)).toBe(false);
+    expect(fireEvent.click(link("terminal") as Element)).toBe(false);
+    expect(askedOfTheOther()).toEqual(["defaults/postprocessing", "profiles"]);
+    expect(openedInBrowser()).toEqual([]);
+    expect(manualRequests()).toEqual(["/manual/"]);
+  });
+
+  test("goes by the language of the page shown", async () => {
+    await switchTestLanguage("ja");
+    serveManualPages({
+      "/manual/": manualPage(PATHS),
+      "/manual/fr/": manualPage(
+        "<strong>Paramètres de l’application › Mises à jour</strong>",
+      ).replace('lang="en"', 'lang="fr"'),
+    });
+    await renderWindow();
+    await loadedFrame();
+    expect(frame()?.contentDocument?.querySelectorAll("strong a").length).toBe(
+      2,
+    );
+    await act(async () => {
+      await switchTestLanguage("fr");
+    });
     await waitFor(() =>
-      expect(manualRequests()).toContain(
-        "/manual/how-it-works/start-and-end-shortcuts/",
-      ),
+      expect(
+        frame()?.contentDocument?.querySelector("strong a")?.textContent,
+      ).toContain("Mises"),
     );
+    fireEvent.click(
+      frame()?.contentDocument?.querySelector("strong a") as Element,
+    );
+    expect(askedOfTheOther()).toEqual(["application/updates"]);
   });
 });
 
@@ -318,13 +394,10 @@ describe("links inside the manual", () => {
       "/manual/": manualPage("<h1>Home</h1>"),
       "/manual/how-it-works/start-and-end-shortcuts/": manualPage(LINKS),
     });
-    const page = (location: SettingsLocation) => (
-      <SettingsPage location={location} onNavigate={() => {}} />
-    );
-    const { rerender } = await renderPage(page({ kind: "manual" }));
+    await renderWindow();
     const shown = await loadedFrame();
 
-    rerender(page({ kind: "manual", page: CHAPTER }));
+    await ask(CHAPTER);
     await waitFor(() =>
       expect(shown.contentDocument?.getElementById("web")).toBeTruthy(),
     );
@@ -353,7 +426,7 @@ describe("links inside the manual", () => {
     expect(openedInBrowser()).toEqual([]);
   });
 
-  test("a page of the manual can't take over the settings window", async () => {
+  test("a page of the manual can't take over the window", async () => {
     const shown = await showLinks();
 
     expect(click(shown, "top")).toBe(false);
@@ -383,12 +456,10 @@ describe("the manual and Application Theme", () => {
   });
 
   test("the page on screen follows a change of the theme", async () => {
-    await renderPage(
-      <>
-        <Window start={{ kind: "manual" }} />
-        <ThemeSelector />
-      </>,
-      { settings: settingsWith({ app: { theme: "dark" } }) },
+    await renderWindow(
+      { kind: "manual" },
+      settingsWith({ app: { theme: "dark" } }),
+      <ThemeSelector />,
     );
     const shown = await loadedFrame();
 

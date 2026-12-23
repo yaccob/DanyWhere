@@ -134,23 +134,29 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
   const theme = settings?.theme ?? "system";
   const frame = useRef<HTMLIFrameElement>(null);
 
-  // What the frame was sent to, in which language, and which of its
-  // candidates it is at.
+  // What the frame was sent to, in which language, which of its candidates
+  // it is at, and how many frames went before it.
   const [sent, setSent] = useState({
     asked: place,
     place,
     language: i18n.language,
     index: 0,
+    frame: 0,
   });
   const candidates = manualCandidates(sent.language, sent.place.page);
   useEffect(() => {
     if (sent.asked !== place) {
+      // The frame's address already, but whoever read on is elsewhere by
+      // now: a frame of its own goes there again.
       const again =
         candidates[sent.index] === manualUrl(i18n.language, place.page);
-      setSent({ asked: place, place, language: i18n.language, index: 0 });
-      // The address stands in the frame already, but whoever read on is
-      // elsewhere by now.
-      if (again && frame.current) frame.current.src = candidates[sent.index];
+      setSent({
+        asked: place,
+        place,
+        language: i18n.language,
+        index: 0,
+        frame: sent.frame + (again ? 1 : 0),
+      });
     } else if (manualUrl(sent.language) !== manualUrl(i18n.language)) {
       // The interface's language changed: the page read, in the new one.
       setSent({
@@ -158,6 +164,7 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
         place: { page: lastRead().page, top: 0 },
         language: i18n.language,
         index: 0,
+        frame: sent.frame,
       });
     }
   }, [place, sent, candidates, i18n.language]);
@@ -220,6 +227,7 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
   }
   return (
     <iframe
+      key={sent.frame}
       ref={frame}
       src={candidates[sent.index]}
       title={t("sidebar.manual")}
