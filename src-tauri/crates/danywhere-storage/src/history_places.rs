@@ -1,7 +1,8 @@
 //! DanyWhere: the apps and the windows History's entries were dictated in,
 //! read from the database for the lists of its search fields. Which app and
 //! which window a row belongs to is the core's (`history_places`); this
-//! reads how many entries there are of each.
+//! reads how many entries there are of each. Giving an entry another app
+//! and window is [`assign`].
 
 use anyhow::Result;
 use danywhere_core::history_places::{
@@ -11,6 +12,8 @@ use rusqlite::Connection;
 
 use crate::history::HistoryManager;
 use crate::history_query::text_ref;
+
+pub mod assign;
 
 /// The index the lists are read from instead of the rows, which hold a
 /// post-processing's whole request and are many times its size: every

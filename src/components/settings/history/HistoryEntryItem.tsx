@@ -70,10 +70,10 @@ import {
 // DanyWhere: the window a dictation was made in, and its context.
 import {
   EntryContextInfo,
-  EntryWindowLine,
   type ShowApp,
   type ShowWindow,
 } from "../dictation-context/EntryContext";
+import { EntryPlaceLine } from "./EntryPlaceLine";
 import { matchRanges, type TextMatcher } from "./historySearch";
 import { Highlighted } from "../../ui/Highlighted";
 // DanyWhere: the text in a box that scrolls and can be resized.
@@ -333,6 +333,8 @@ export interface HistoryEntryItemProps {
   onCopyText: (text: string) => Promise<CopyOutcome>;
   getAudioUrl: (fileName: string) => Promise<string | null>;
   deleteAudio: (id: number) => Promise<void>;
+  // DanyWhere: the entry turned out to be deleted already.
+  onGone: (id: number) => void;
   postProcess: PostProcessAvailability;
   // DanyWhere: `version` is the version a post-processing starts from
   // (null: the top); `promptIds` the prompts to run instead of the active
@@ -419,6 +421,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   onCopyText,
   getAudioUrl,
   deleteAudio,
+  onGone,
   postProcess,
   reprocess,
   promptItems,
@@ -1054,13 +1057,14 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
             }`}
           >
             {/* DanyWhere: the app and the window it was dictated in; each
-              shows its dictations. */}
-            <EntryWindowLine
+              shows its dictations, and the button at it changes it. */}
+            <EntryPlaceLine
               entry={entry}
               onShowWindow={onShowWindow}
               onShowApp={onShowApp}
               highlightApp={appHighlight}
               highlightTitle={titleHighlight}
+              onGone={onGone}
             />
 
             <div className="flex flex-col items-start gap-1">

@@ -19,6 +19,7 @@ import {
   type HistoryUpdatePayload,
   type StepProfile,
 } from "@/bindings";
+import { useHistoryPlaceStore } from "@/stores/historyPlaceStore";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { useDictationInProgress } from "@/hooks/useDictationInProgress";
 import { InProgressRow } from "./InProgressRow";
@@ -106,9 +107,17 @@ import { contextUsersOf } from "./sent";
 // DanyWhere: clearing History and its limit by age.
 import { ClearHistoryDialog } from "./ClearHistoryDialog";
 import { HistoryClearNotice } from "./HistoryClearNotice";
+import { HistoryPlaceNotice } from "./HistoryPlaceNotice";
 import { HistoryKeepLine } from "./HistoryKeepLine";
 
 const PAGE_SIZE = 30;
+
+/** DanyWhere: the entries of `list`, the ones shown for the window of
+ * `filter`, that were made there. One given another window stays in the list
+ * until it is read again, so nothing vanishes under one's hands; it counts
+ * there no more, and clearing the ones shown leaves it. */
+const madeIn = (list: HistoryEntry[], filter: WindowFilter): HistoryEntry[] =>
+  list.filter((entry) => inWindow(entry.window_context, filter));
 // DanyWhere: the pages the question "Clear …" reads the shown entries' ids in.
 const CLEAR_PAGE_SIZE = 500;
 
@@ -692,7 +701,11 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       // so we intentionally ignore them here to avoid double-mutation.
       // DanyWhere: a dictation into the instruction of an entry that is
       // gone, also by a clearing, goes its usual way.
-      if (payload.action === "deleted") dictation.release(payload.id);
+      if (payload.action === "deleted") {
+        dictation.release(payload.id);
+        // And there is nothing left to undo about its app.
+        useHistoryPlaceStore.getState().forget(payload.id);
+      }
       // DanyWhere: the number of the shown app's dictations is counted
       // again; an entry kept or let go doesn't change it.
       if (payload.action !== "toggled" && appFilterRef.current) {
@@ -793,6 +806,15 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     }
   });
 
+  // DanyWhere: an entry somebody else deleted, a limit say, leaves the lists
+  // once a change of it finds it gone.
+  const dropGone = useSteady((id: number) => {
+    dictation.release(id);
+    updateEntries((prev) => prev.filter((e) => e.id !== id));
+    works.forget(id);
+    useHistoryPlaceStore.getState().forget(id);
+  });
+
   const transcribeFile = async () => {
     try {
       await pickAndTranscribeFiles();
@@ -811,8 +833,9 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   const loadShownIds = useCallback(async (): Promise<number[]> => {
     const shownQuery = queryRef.current;
     if (!shownQuery) {
-      return windowFilterRef.current
-        ? windowEntriesRef.current.map((entry) => entry.id)
+      const filter = windowFilterRef.current;
+      return filter
+        ? madeIn(windowEntriesRef.current, filter).map((entry) => entry.id)
         : [];
     }
     const ids: number[] = [];
@@ -978,6 +1001,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         onCopyText={copyText}
         getAudioUrl={getAudioUrl}
         deleteAudio={deleteAudioEntry}
+        onGone={dropGone}
         postProcess={postProcess}
         reprocess={reprocess}
         promptItems={promptItems}
@@ -1135,7 +1159,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         {windowFilter && (
           <WindowFilterChip
             filter={windowFilter}
-            count={windowEntries.length}
+            count={madeIn(windowEntries, windowFilter).length}
             onClear={() => {
               setWindowFilter(null);
               setWindowEntries([]);
@@ -1158,6 +1182,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
           />
         )}
         <HistoryClearNotice />
+        <HistoryPlaceNotice />
         <HistoryKeepLine />
         {/* DanyWhere: the entry beside the list lies over its frame, though
             it is its row's child: the box that scrolls has no position of

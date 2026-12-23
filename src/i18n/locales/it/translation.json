@@ -2090,6 +2090,19 @@
       "showAll": "Mostra tutto",
       "showWindowEntries": "Mostra solo le dettature di questa finestra",
       "showAppEntries": "Mostra solo le dettature di questa app",
+      "place": {
+        "changeApp": "Cambia app",
+        "changeWindow": "Cambia finestra",
+        "assignApp": "Assegna un'app…",
+        "assignWindow": "Assegna una finestra…",
+        "chooseApp": "Scegli un'app",
+        "chooseWindow": "Scegli una finestra",
+        "noApps": "Nessun elemento della cronologia ha ancora un'app",
+        "noWindows": "La cronologia non ha finestre di questa app",
+        "moved": "L'elemento ora appartiene a “{{place}}”.",
+        "failed": "Impossibile cambiare l'app o la finestra. Riprova.",
+        "gone": "Questa app o finestra non è più nella cronologia. Scegline un'altra."
+      },
       "search": {
         "text": "Cerca nella cronologia",
         "textTooltip": "Cerca nelle trascrizioni, nei testi post-elaborati e nelle tue correzioni",

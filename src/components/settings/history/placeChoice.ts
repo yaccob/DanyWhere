@@ -2,7 +2,7 @@
 // fields "App" and "Window title or file" (user, 2026-12-23). The lists hold
 // what History's entries were made in (`history_places.rs`), the one used
 // last first; a value chosen is exactly that app or that window.
-import type { ChosenApp, ChosenWindow } from "@/bindings";
+import type { ChosenApp, ChosenWindow, EntryWindowContext } from "@/bindings";
 import type { AppChoice, SearchFields, WindowChoice } from "./historySearch";
 
 /** What tells an app from every other one. */
@@ -19,6 +19,25 @@ export const windowId = (window: ChosenWindow): string =>
  * show it. */
 export const windowName = (window: ChosenWindow): string =>
   window.kind === "file" ? window.name : window.title;
+
+/** The app an entry was dictated in, as the lists name it (the backend's
+ * `ChosenApp::of`): by its id, else by its name; null where it keeps none. */
+export const appOf = (
+  context: EntryWindowContext | null | undefined,
+): ChosenApp | null => {
+  if (context?.window_app_id) return { kind: "id", id: context.window_app_id };
+  const name = context?.window_app_name?.trim();
+  return name ? { kind: "name", name } : null;
+};
+
+/** The window an entry was dictated in, as the lists name it; null where it
+ * keeps no title. */
+export const windowOf = (
+  context: EntryWindowContext | null | undefined,
+): ChosenWindow | null => {
+  const title = context?.window_title?.trim();
+  return title ? { kind: "window", app: appOf(context), title } : null;
+};
 
 /** `fields` with these apps chosen. A window stays chosen only while its
  * app is: one of an app taken away goes with it, and once an app is chosen
