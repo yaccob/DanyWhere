@@ -44,11 +44,13 @@ fn record(test: &Setup) {
     feed(test);
 }
 
-/// [`record`] with `preview` beside the dictation's model, once it began.
-fn record_previewed(test: &Setup, preview: &RecordingPreview) {
+/// [`record`] with a preview beside the dictation's model, once it hears
+/// the recording.
+fn record_previewed(test: &Setup) {
     test.manager.start_stream(test.settings.clone());
+    let router = test.manager.stream_router();
     assert!(
-        wait_until(|| preview.languages().len() == 1),
+        wait_until(|| router.previews()),
         "the preview begins with the recording"
     );
     feed(test);
@@ -104,7 +106,7 @@ fn previewed(preview: &RecordingPreview) -> (Setup, Fakes) {
 /// and ends the recording: the live texts from the moment it shows.
 fn preview_then_end(preview: &RecordingPreview) -> Vec<(String, String, bool)> {
     let (test, fakes) = previewed(preview);
-    record_previewed(&test, preview);
+    record_previewed(&test);
     assert!(
         wait_until(|| preview.samples() == FRAMES * FRAME.len()),
         "the preview hears the recording"
@@ -211,7 +213,7 @@ fn an_empty_final_text_shows_nothing_new() {
         text: "  ".to_string(),
         language: None,
     }));
-    record_previewed(&test, &preview);
+    record_previewed(&test);
     assert!(wait_until(|| preview.samples() == FRAMES * FRAME.len()));
     fakes.events.take();
     assert!(preview.show("Heute", ""));
