@@ -93,18 +93,22 @@ impl HistoryManager {
     /// See [`record_entry_selection`]; tells the frontend about the entry.
     #[cfg(any(test, feature = "test-support"))]
     pub fn record_entry_selection(&self, id: i64, selection: &EntrySelection) -> Result<()> {
-        let conn = self.get_connection()?;
-        record_entry_selection(&conn, id, selection)?;
-        let entry = HistoryManager::entry_with_conn(&conn, id)?;
+        let entry = self.write(|conn| {
+            record_entry_selection(conn, id, selection)?;
+            HistoryManager::entry_with_conn(conn, id)
+        })?;
         self.emit_entry(&entry);
         Ok(())
     }
 
     /// See [`mark_selection_sent`], now; tells the frontend when it changed.
     pub fn mark_selection_sent(&self, id: i64) -> Result<()> {
-        let conn = self.get_connection()?;
-        if mark_selection_sent(&conn, id, chrono::Utc::now().timestamp())? {
-            let entry = HistoryManager::entry_with_conn(&conn, id)?;
+        let entry = self.write(|conn| {
+            mark_selection_sent(conn, id, chrono::Utc::now().timestamp())?
+                .then(|| HistoryManager::entry_with_conn(conn, id))
+                .transpose()
+        })?;
+        if let Some(entry) = entry {
             self.emit_entry(&entry);
         }
         Ok(())

@@ -270,24 +270,22 @@ impl HistoryManager {
         text: &str,
         mode: SaveVersionMode,
     ) -> Result<HistoryEntry> {
-        let conn = self.get_connection()?;
-        let entry = save_version_with_conn(&conn, id, base, text, mode, now_millis())?;
+        let entry =
+            self.write(|conn| save_version_with_conn(conn, id, base, text, mode, now_millis()))?;
         self.emit_entry(&entry);
         Ok(entry)
     }
 
     /// See [`delete_version_with_conn`]; tells the frontend.
     pub fn delete_version(&self, id: i64, index: u32) -> Result<HistoryEntry> {
-        let conn = self.get_connection()?;
-        let entry = delete_version_with_conn(&conn, id, index)?;
+        let entry = self.write(|conn| delete_version_with_conn(conn, id, index))?;
         self.emit_entry(&entry);
         Ok(entry)
     }
 
     /// See [`move_version_with_conn`]; tells the frontend.
     pub fn move_version(&self, id: i64, from: u32, to: u32) -> Result<HistoryEntry> {
-        let conn = self.get_connection()?;
-        let entry = move_version_with_conn(&conn, id, from, to)?;
+        let entry = self.write(|conn| move_version_with_conn(conn, id, from, to))?;
         self.emit_entry(&entry);
         Ok(entry)
     }
@@ -299,16 +297,16 @@ impl HistoryManager {
         target: PostProcessTarget,
         result: PostProcessed,
     ) -> Result<StoredPostProcessing> {
-        let conn = self.get_connection()?;
-        let stored = store_post_processing_with_conn(&conn, id, target, result, now_millis())?;
+        let stored = self.write(|conn| {
+            store_post_processing_with_conn(conn, id, target, result, now_millis())
+        })?;
         self.emit_entry(&stored.entry);
         Ok(stored)
     }
 
     /// See [`add_transcription_with_conn`]; tells the frontend.
     pub fn add_transcription(&self, id: i64, new: NewTranscription) -> Result<HistoryEntry> {
-        let conn = self.get_connection()?;
-        let entry = add_transcription_with_conn(&conn, id, new, now_millis())?;
+        let entry = self.write(|conn| add_transcription_with_conn(conn, id, new, now_millis()))?;
         self.emit_entry(&entry);
         Ok(entry)
     }

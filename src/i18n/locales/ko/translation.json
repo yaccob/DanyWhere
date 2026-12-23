@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "클램셸 마이크",
-        "description": "노트북 덮개가 닫혀 있을 때 사용할 마이크"
+        "description": "노트북 덮개가 닫혀 있을 때 사용할 마이크",
+        "asUsual": "평소와 동일"
       },
       "muteWhileRecording": {
         "label": "녹음 중 음소거",

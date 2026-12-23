@@ -637,7 +637,9 @@ impl AudioRecordingManager {
     /// The persisted microphone preference currently in effect. Only runs the
     /// clamshell probe (the host's `is_clamshell`, in the app an `ioreg`
     /// subprocess, ~10-20ms) when a clamshell microphone is actually
-    /// configured.
+    /// configured. DanyWhere: for the closed lid, nothing stored is the
+    /// microphone used otherwise, and "Default" (the device lists' name,
+    /// also written "default") is the system's default device.
     fn desired_microphone(&self, settings: &AppSettings) -> DesiredMicrophone {
         if let Some(clamshell_microphone) = &settings.clamshell_microphone {
             let clamshell_started = Instant::now();
@@ -648,7 +650,10 @@ impl AudioRecordingManager {
                 is_clamshell
             );
             if is_clamshell {
-                return DesiredMicrophone::Clamshell(clamshell_microphone.clone());
+                return match clamshell_microphone.as_str() {
+                    "Default" | "default" => DesiredMicrophone::Default,
+                    name => DesiredMicrophone::Clamshell(name.to_string()),
+                };
             }
         }
         match &settings.selected_microphone {
@@ -717,7 +722,7 @@ impl AudioRecordingManager {
         let desired = self.desired_microphone(settings);
         let (device_name, selected_microphone) = match desired {
             DesiredMicrophone::Default => {
-                debug!("device resolve: no mic configured -> system default");
+                debug!("device resolve: system default");
                 return MicrophoneResolution {
                     device: None,
                     from_cache: false,

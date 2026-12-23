@@ -201,12 +201,12 @@ impl HistoryManager {
         if pieces.is_empty() {
             return Ok(());
         }
-        let mut conn = self.get_connection()?;
-        let turn = self.write_turn.wait();
-        record_entry_text_pieces(&mut conn, id, pieces)?;
-        drop(turn);
+        let entry = self.write(|conn| {
+            record_entry_text_pieces(conn, id, pieces)?;
+            Ok(HistoryManager::entry_with_conn(conn, id))
+        })?;
         // The window shows the entry's parts once they are there.
-        match HistoryManager::entry_with_conn(&conn, id) {
+        match entry {
             Ok(entry) => self.emit_entry(&entry),
             Err(e) => log::warn!("Failed to read history entry {id} after its text pieces: {e}"),
         }
@@ -226,26 +226,30 @@ impl HistoryManager {
     /// `update_transcription`, which derives the stack from the columns
     /// alone. A top without an AI step stays as it is. Tells the frontend.
     pub fn count_text_pieces_on_top(&self, id: i64, count: usize) -> Result<HistoryEntry> {
-        let conn = self.get_connection()?;
-        let mut entry = Self::entry_with_conn(&conn, id)?;
-        let step = entry.versions.last_mut().and_then(|top| {
-            top.steps
-                .iter_mut()
-                .rev()
-                .find(|step| step.by == danywhere_core::history_versions::VersionAuthor::Ai)
-        });
-        let Some(step) = step else {
-            return Ok(entry);
-        };
-        step.text_pieces = u32::try_from(count).unwrap_or(u32::MAX);
-        conn.execute(
-            "UPDATE transcription_history SET versions = ?1 WHERE id = ?2",
-            params![
-                danywhere_core::history_versions::stored_json(&entry.versions)?,
-                id
-            ],
-        )?;
-        self.emit_entry(&entry);
+        let (entry, counted) = self.write(|conn| {
+            let mut entry = Self::entry_with_conn(conn, id)?;
+            let step = entry.versions.last_mut().and_then(|top| {
+                top.steps
+                    .iter_mut()
+                    .rev()
+                    .find(|step| step.by == danywhere_core::history_versions::VersionAuthor::Ai)
+            });
+            let Some(step) = step else {
+                return Ok((entry, false));
+            };
+            step.text_pieces = u32::try_from(count).unwrap_or(u32::MAX);
+            conn.execute(
+                "UPDATE transcription_history SET versions = ?1 WHERE id = ?2",
+                params![
+                    danywhere_core::history_versions::stored_json(&entry.versions)?,
+                    id
+                ],
+            )?;
+            Ok((entry, true))
+        })?;
+        if counted {
+            self.emit_entry(&entry);
+        }
         Ok(entry)
     }
 

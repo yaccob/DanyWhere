@@ -1,7 +1,10 @@
 //! DanyWhere: History and its recordings as the background jobs of
 //! `danywhere-transcription` reach them: the core's ports
 //! `job_history::EntryAudio` and `job_history::JobHistory` on
-//! [`HistoryManager`].
+//! [`HistoryManager`]. What a job stores waits for a clearing's step under
+//! way (`history_clear::write_turn`), and so does what it reads of its
+//! entry: a large step keeps reading from everybody too, and the job would
+//! fail, or go on as if the entry had no pieces.
 
 use std::path::Path;
 
@@ -33,6 +36,7 @@ impl EntryAudio for HistoryManager {
 
 impl JobHistory for HistoryManager {
     fn entry(&self, id: i64) -> Result<Option<HistoryEntry>> {
+        let _turn = self.write_turn.wait();
         danywhere_core::runtime::block_on(self.get_entry_by_id(id))
     }
 
@@ -61,10 +65,12 @@ impl JobHistory for HistoryManager {
     }
 
     fn text_pieces(&self, id: i64) -> EntryTextPieces {
+        let _turn = self.write_turn.wait();
         self.entry_text_pieces_or_none(id)
     }
 
     fn context_pieces(&self, id: i64) -> Vec<ContextPiece> {
+        let _turn = self.write_turn.wait();
         self.entry_pieces_or_none(id)
     }
 

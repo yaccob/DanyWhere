@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Microfone em Modo Fechado",
-        "description": "Microfone a ser usado quando a tampa do laptop está fechada"
+        "description": "Microfone a ser usado quando a tampa do laptop está fechada",
+        "asUsual": "Como de costume"
       },
       "muteWhileRecording": {
         "label": "Silenciar Durante Gravação",

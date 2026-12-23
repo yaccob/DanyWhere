@@ -448,6 +448,12 @@ fn removing_a_recording_keeps_the_entry_and_its_text() {
     assert!(dir.path().join("b.opus").exists());
 }
 
+fn convert_wavs(conn: &Connection, recordings_dir: &Path) -> Result<Vec<i64>> {
+    HistoryManager::convert_wav_recordings_with(conn, recordings_dir, |id, wav, opus| {
+        HistoryManager::point_at_converted(conn, id, wav, opus)
+    })
+}
+
 #[test]
 fn converts_wav_recordings_to_opus() {
     let conn = setup_conn();
@@ -455,8 +461,7 @@ fn converts_wav_recordings_to_opus() {
     crate::recording::save_wav_file(dir.path().join("handy-1.wav"), &tone(16_000)).unwrap();
     let id = insert_recording(&conn, 1, "handy-1.wav", false, None);
 
-    let converted = HistoryManager::convert_wav_recordings_with_conn(&conn, dir.path())
-        .expect("convert recordings");
+    let converted = convert_wavs(&conn, dir.path()).expect("convert recordings");
 
     assert_eq!(converted, vec![id]);
     let entry = entry_by_id(&conn, id).unwrap();
@@ -479,8 +484,7 @@ fn a_wav_that_cannot_be_read_stays_as_it_is() {
     std::fs::write(dir.path().join("broken.wav"), b"not a wav at all").unwrap();
     let id = insert_recording(&conn, 1, "broken.wav", false, None);
 
-    let converted = HistoryManager::convert_wav_recordings_with_conn(&conn, dir.path())
-        .expect("conversion runs");
+    let converted = convert_wavs(&conn, dir.path()).expect("conversion runs");
 
     assert!(converted.is_empty());
     assert_eq!(entry_by_id(&conn, id).unwrap().file_name, "broken.wav");
@@ -506,8 +510,7 @@ fn conversion_leaves_opus_missing_and_removed_recordings_alone() {
     )
     .unwrap();
 
-    let converted = HistoryManager::convert_wav_recordings_with_conn(&conn, dir.path())
-        .expect("conversion runs");
+    let converted = convert_wavs(&conn, dir.path()).expect("conversion runs");
 
     assert!(converted.is_empty());
     assert_eq!(entry_by_id(&conn, removed).unwrap().file_name, "old.wav");
@@ -916,7 +919,7 @@ fn a_storage_limit_that_cant_be_applied_keeps_the_saved_entry() {
     open.save("a.opus", "first");
     // Marking a recording removed fails, as on a full disk.
     open.history
-        .get_connection()
+        .connection_for_a_test()
         .unwrap()
         .execute_batch(
             "CREATE TRIGGER no_room BEFORE UPDATE OF recording_removed
@@ -1744,7 +1747,7 @@ fn deleting_an_entry_takes_the_servers_that_got_its_recording_with_it() {
     let open = open_history(RecordingStorageLimit::Unlimited);
     open.recording("a.opus", 1_000);
     let entry = open.save("a.opus", "gone soon");
-    let conn = open.history.get_connection().expect("connection");
+    let conn = open.history.connection_for_a_test().expect("connection");
     kept_server(&conn, entry.id);
     assert_eq!(open.entry(entry.id).unwrap().recording_servers.len(), 1);
 

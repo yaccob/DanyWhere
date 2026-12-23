@@ -778,7 +778,7 @@ mod tests {
                     danywhere_core::history_entry::TranscribedWith::default(),
                 )
                 .unwrap();
-            let conn = history.get_connection().unwrap();
+            let conn = history.connection_for_a_test().unwrap();
             conn.execute(
                 "UPDATE transcription_history SET versions = ?1, \
                  dictation_profile = '{\"id\":\"profile_1795300000001\",\"name\":\"Work\"}' \
@@ -788,7 +788,7 @@ mod tests {
             .unwrap();
             ids.push(entry.id);
         }
-        let conn = history.get_connection().unwrap();
+        let conn = history.connection_for_a_test().unwrap();
         conn.execute_batch("DROP INDEX IF EXISTS transcription_history_by_profile")
             .unwrap();
         ids

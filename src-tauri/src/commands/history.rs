@@ -37,14 +37,14 @@ pub fn get_dictation_in_progress(
 #[tauri::command]
 #[specta::specta]
 pub async fn toggle_history_entry_saved(
-    _app: AppHandle,
     history_manager: State<'_, Arc<HistoryManager>>,
     id: i64,
 ) -> Result<(), String> {
-    history_manager
-        .toggle_saved_status(id)
-        .await
-        .map_err(|e| e.to_string())
+    // DanyWhere: it waits for a clearing's step, as an entry's other changes.
+    super::history_view::change_entry(&history_manager, move |history| {
+        danywhere_core::runtime::block_on(history.toggle_saved_status(id))
+    })
+    .await
 }
 
 /// A WAV of the recording for the history player: Opus recordings are

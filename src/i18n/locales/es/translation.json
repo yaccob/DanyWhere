@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Micrófono en modo clamshell",
-        "description": "Micrófono a usar cuando la tapa del portátil está cerrada"
+        "description": "Micrófono a usar cuando la tapa del portátil está cerrada",
+        "asUsual": "Como siempre"
       },
       "muteWhileRecording": {
         "label": "Silenciar durante la grabación",

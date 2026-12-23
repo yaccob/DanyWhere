@@ -2478,7 +2478,8 @@
       },
       "clamshellMicrophone": {
         "title": "Kapalı Kapak Mikrofonu",
-        "description": "Dizüstü bilgisayar kapağı kapalıyken kullanılacak mikrofon"
+        "description": "Dizüstü bilgisayar kapağı kapalıyken kullanılacak mikrofon",
+        "asUsual": "Her zamanki gibi"
       },
       "muteWhileRecording": {
         "label": "Kayıt Sırasında Sessize Al",
