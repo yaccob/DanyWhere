@@ -41,8 +41,9 @@ const PREVIEW = process.env.MANUAL_SCREENSHOTS_PREVIEW;
 const LANGUAGES = ["en", "de", "es", "fr"] as const;
 const THEMES = ["light", "dark"] as const;
 
-/** The settings window as DanyWhere opens it (`MAIN_WINDOW_SIZE` in
- * src-tauri/src/utils.rs); its height grows so nothing scrolls. */
+/** The main window at its smallest size (`MAIN_WINDOW_MIN_SIZE` in
+ * src-tauri/src/app_ports/main_window.rs); its height grows so nothing
+ * scrolls. */
 const WINDOW = { width: 720, height: 600 };
 /** Room around a shot's part, in CSS pixels, so its border doesn't touch
  * the picture's edge. */
