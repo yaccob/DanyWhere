@@ -78,6 +78,7 @@
     "debug": "Debug",
     "about": "About",
     "areas": {
+      "settings": "Settings",
       "defaults": "Defaults",
       "profiles": "Profile Settings",
       "application": "App Settings"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Start Hidden",
         "description": "Launch to system tray without opening the window."
+      },
+      "startPage": {
+        "label": "When DanyWhere Starts, Show",
+        "description": "The page the window shows after DanyWhere starts anew, for example after it was quit or the computer restarted. Closing the window doesn't quit DanyWhere: when the window comes back, it always shows the page it last showed.",
+        "lastShown": "The page shown last"
       },
       "autostart": {
         "label": "Launch on Startup",

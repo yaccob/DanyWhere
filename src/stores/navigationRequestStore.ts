@@ -24,11 +24,11 @@ export const openLocation = (location: NavLocation) =>
   useNavigationRequest.getState().open(location);
 
 /** The place of each page the backend may ask for (`SettingsPage`). The
- * settings are the defaults' first page, whatever page the window opens
+ * settings are their group in the sidebar, whatever page the window opens
  * with. */
 const PAGE_LOCATIONS: Record<SettingsPage, NavLocation> = {
   history: selectArea("history"),
-  settings: selectArea("defaults"),
+  settings: selectArea("settings"),
   server: SERVER_PAGE,
 };
 

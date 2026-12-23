@@ -78,6 +78,7 @@
     "debug": "Fejlfinding",
     "about": "Om",
     "areas": {
+      "settings": "Indstillinger",
       "defaults": "Grundindstillinger",
       "profiles": "Profilindstillinger",
       "application": "Programindstillinger"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Start skjult",
         "description": "Vis på meddelelsesområdet uden at åbne vinduet."
+      },
+      "startPage": {
+        "label": "Vis, når DanyWhere starter",
+        "description": "Den side, vinduet viser, når DanyWhere er startet på ny, for eksempel efter at det blev afsluttet, eller computeren blev genstartet. At lukke vinduet afslutter ikke DanyWhere: Når vinduet kommer tilbage, viser det altid den side, det viste senest.",
+        "lastShown": "Den senest viste side"
       },
       "autostart": {
         "label": "Start ved opstart",

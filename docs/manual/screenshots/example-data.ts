@@ -489,6 +489,10 @@ export const answerAsFreshMac = (
     start: false,
     stop: false,
   }));
+  // An empty History, which the window opens with.
+  answerCommand("getHistoryEntries", async () =>
+    ok({ entries: [], has_more: false }),
+  );
   // No news after an update: the window asks at its start.
   answerCommand("getNewsAfterUpdate", async () => ({
     versions: [],

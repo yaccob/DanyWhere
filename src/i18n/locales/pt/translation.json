@@ -78,6 +78,7 @@
     "debug": "Depuração",
     "about": "Sobre",
     "areas": {
+      "settings": "Configurações",
       "defaults": "Configurações básicas",
       "profiles": "Configurações dos perfis",
       "application": "Configurações do aplicativo"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Iniciar Oculto",
         "description": "Iniciar na bandeja do sistema sem abrir a janela."
+      },
+      "startPage": {
+        "label": "Mostrar ao iniciar o DanyWhere",
+        "description": "A página que a janela mostra depois que o DanyWhere é iniciado de novo, por exemplo depois de ser encerrado ou de o computador ser reiniciado. Fechar a janela não encerra o DanyWhere: quando a janela volta, ela sempre mostra a última página que mostrava.",
+        "lastShown": "A última página mostrada"
       },
       "autostart": {
         "label": "Iniciar na Inicialização",
