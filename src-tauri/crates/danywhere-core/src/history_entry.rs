@@ -126,7 +126,7 @@ pub struct EntrySelection {
 
 /// DanyWhere: an instruction spoken for a dictation's post-processing, as
 /// the dictation hands it to History
-/// (`managers::history::HistoryManager::save_entry_with_instruction`).
+/// (`managers::history::HistoryManager::save_new_entry`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SpokenInstruction {
     /// What was heard; empty when nothing was.
@@ -148,11 +148,143 @@ pub struct TranscribedWith {
     pub server: Option<crate::history_versions::StepServer>,
 }
 
+/// DanyWhere: what a finished dictation's entry is made of
+/// ([`of_dictation`]).
+#[derive(Clone, Debug, Default)]
+pub struct NewDictation {
+    /// Its recording's file.
+    pub file_name: String,
+    pub transcription_text: String,
+    pub post_process_requested: bool,
+    /// What its own post-processing came back with, its prompt's name
+    /// included.
+    pub post_processed: Option<crate::history_versions::PostProcessed>,
+    pub made_with: TranscribedWith,
+    /// Its spoken instruction as heard, also as nothing; `None`: dictated
+    /// without one.
+    pub spoken_instruction: Option<String>,
+    /// What it keeps of its making (`dictation_record`).
+    pub record: Option<crate::dictation_record::DictationRecord>,
+}
+
+/// DanyWhere: a new entry with all History keeps beside it, which it stores
+/// in one write (`HistoryManager::save_new_entry`).
+#[derive(Clone, Copy)]
+pub struct NewEntry<'a> {
+    /// The entry but for its number and its title, with its window and its
+    /// context ([`HistoryEntry::window_context`]).
+    pub entry: &'a HistoryEntry,
+    /// The audio of its spoken instruction; empty without any.
+    pub instruction_audio: &'a [f32],
+    /// The collected context's pieces that went along with it.
+    pub pieces: &'a [crate::collected_context::ContextPiece],
+    /// The text pieces that went in with what was spoken.
+    pub text_pieces: Option<&'a EntryTextPieces>,
+    /// Asked once, when nothing is waited for any more and the entry is
+    /// about to be written: adds what came to be known meanwhile, or says
+    /// that it is no longer to be saved (`false`).
+    pub ready: &'a dyn Fn(&mut HistoryEntry) -> bool,
+}
+
+impl<'a> NewEntry<'a> {
+    /// `entry` with nothing beside it.
+    pub fn alone(entry: &'a HistoryEntry) -> Self {
+        Self {
+            entry,
+            instruction_audio: &[],
+            pieces: &[],
+            text_pieces: None,
+            ready: &|_| true,
+        }
+    }
+}
+
+/// DanyWhere: the entry of `dictation`, finished at `timestamp` (Unix
+/// seconds), as reading it back from History gives it, but for its number
+/// and its title, which it gets when it is saved, and the audio of its
+/// spoken instruction, whose file is written then
+/// (`HistoryManager::save_new_entry`).
+pub fn of_dictation(dictation: NewDictation, timestamp: i64) -> HistoryEntry {
+    let NewDictation {
+        file_name,
+        transcription_text,
+        post_process_requested,
+        post_processed,
+        made_with,
+        spoken_instruction,
+        record,
+    } = dictation;
+    let spoken_instruction = spoken_instruction.map(|text| text.trim().to_string());
+    let (language, language_source) = match made_with.language {
+        Some(decision) => (decision.language, Some(decision.source)),
+        None => (None, None),
+    };
+    let (post_processed_text, post_process_prompt, prompt_name, details) = match post_processed {
+        Some(processed) => (
+            Some(processed.text),
+            processed.prompt,
+            processed.prompt_name,
+            processed.details,
+        ),
+        None => (None, None, None, Default::default()),
+    };
+    // DanyWhere: as reading it back gives it (`history_versions`), with
+    // the prompt's name on its ✨ step.
+    let mut versions = crate::history_versions::versions_of_new_entry(
+        &transcription_text,
+        post_processed_text.as_deref(),
+        Some(timestamp.saturating_mul(1000)),
+        made_with.model.as_deref(),
+    );
+    crate::history_versions::name_the_prompt(&mut versions, prompt_name.as_deref());
+    // DanyWhere: what a DanyWhere server had to do with the
+    // transcription, where one was set.
+    crate::history_versions::note_the_server(&mut versions, made_with.server.as_ref());
+    // DanyWhere: and what else made it (user, 2026-11-29).
+    crate::history_versions::describe_ai_steps(&mut versions, &details);
+    // DanyWhere: its ✨ step ran with the instruction; one heard as
+    // nothing went to no model.
+    if spoken_instruction
+        .as_deref()
+        .is_some_and(|text| !text.is_empty())
+    {
+        crate::history_versions::mark_spoken_instruction(&mut versions);
+    }
+    HistoryEntry {
+        text_parts: Vec::new(),
+        id: 0,
+        file_name,
+        timestamp,
+        saved: false,
+        title: String::new(),
+        transcription_text,
+        post_processed_text,
+        post_process_prompt,
+        post_process_requested,
+        own_post_process_requested: None,
+        source_name: None,
+        language,
+        language_source,
+        transcription_model: made_with.model,
+        recording_removed: false,
+        recording_not_saved: false,
+        versions,
+        window_context: Default::default(),
+        spoken_instruction,
+        spoken_instruction_file: None,
+        selection: None,
+        dictation: record.filter(|record| !record.is_empty()),
+        recording_servers: Vec::new(),
+        recording_servers_unreadable: false,
+    }
+}
+
 /// DanyWhere: one text piece an entry's dictation put in with what was
 /// spoken (`context_collection::text`), as History keeps it: its text, the
 /// application it came from, its id in the collection and when its key was
 /// pressed.
-#[derive(Clone, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct EntryTextPiece {
     pub text: String,
     pub app: Option<String>,
@@ -213,7 +345,8 @@ impl std::fmt::Debug for EntryTextPiece {
 /// transcript, with the moment its recording began: what post-processing
 /// it again, transcribing it again or redoing it for another application's
 /// profile puts in with what was spoken, in the order the dictation had.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct EntryTextPieces {
     pub pieces: Vec<EntryTextPiece>,
     /// When the entry's recording began, in milliseconds since the Unix

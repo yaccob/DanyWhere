@@ -358,6 +358,12 @@ pub struct ContextQuery {
     /// spoken and each piece, in their order, for the request to the
     /// language model; empty: the text is one spoken part.
     pub text_parts: Vec<crate::context_collection::TextPart>,
+    /// DanyWhere: how many of the jobs handed over to History
+    /// (`dictation_flow::ports::History::jobs_for_history`) the answer
+    /// waits for: those from before the asking dictation's own, whose entry
+    /// may still be on its way (`profile_redo::on_its_way`) and is never
+    /// among the earlier ones; `None`: all there are.
+    pub waits_for: Option<u64>,
 }
 
 /// Why a [`ContextQuery`] names no app.
@@ -392,6 +398,7 @@ impl ContextQuery {
             dictation_language: None,
             pieces: Vec::new(),
             text_parts: Vec::new(),
+            waits_for: None,
         }
     }
 
@@ -460,6 +467,7 @@ impl ContextQuery {
             dictation_language: entry.language.clone(),
             pieces: Vec::new(),
             text_parts: Vec::new(),
+            waits_for: None,
         }
     }
 }

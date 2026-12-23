@@ -79,7 +79,7 @@ const TRANSLATED: &str = "polished";
 
 /// A collection of a folder of its own with `pieces` (text, role, when),
 /// each from the application "Mail".
-fn collection_with(dir: &Path, pieces: &[(&str, Role, i64)]) -> Arc<ContextCollection> {
+pub(super) fn collection_with(dir: &Path, pieces: &[(&str, Role, i64)]) -> Arc<ContextCollection> {
     let (collection, _) = danywhere_storage::context_file::open(dir);
     for (text, role, at) in pieces {
         collection
@@ -101,7 +101,7 @@ fn collection_with(dir: &Path, pieces: &[(&str, Role, i64)]) -> Arc<ContextColle
 /// The snapshot of a dictation with `settings`, begun at [`BEGAN`], that
 /// ends as `end`, taking from `collection` what it takes when its
 /// recording ends.
-fn taking(
+pub(super) fn taking(
     settings: AppSettings,
     end: EndChoice,
     collection: &dyn danywhere_core::context_collection::CollectedPieces,

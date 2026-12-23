@@ -647,6 +647,10 @@ pub(crate) fn end_of_app(app: &AppHandle) {
         typed.let_out_at_exit();
     }
     local_llm::shutdown();
+    // DanyWhere: the last dictation's entry gets a moment to be saved; past
+    // it the next start saves it, from the note beside its recording
+    // (`danywhere_storage::save_queue`).
+    last_dictation::save_before_the_end(app);
     // DanyWhere: a clearing of History still within its ten seconds is
     // finished now (`history_clear::clearings`).
     if let Some(clearings) =

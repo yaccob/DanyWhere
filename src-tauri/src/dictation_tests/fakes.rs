@@ -27,14 +27,13 @@ use danywhere_core::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use danywhere_core::dictation_key_inserts::ClipboardReason;
 use danywhere_core::events::{CoreEvent, EventSink, HistoryChange};
 use danywhere_core::history_entry::HistoryEntry;
-use danywhere_core::history_entry::{SpokenInstruction, TranscribedWith};
-use danywhere_core::history_versions::PostProcessed;
 use danywhere_core::insertion::testing::{inserted, FakeInputMethod, ImCall};
 use danywhere_core::insertion::PasteOutcome;
 use danywhere_core::insertion::{InputMethod, InsertFailure, Inserted};
 use danywhere_core::language_decision::LanguageDecision;
 use danywhere_core::notices::Notice;
 use danywhere_core::post_processing::ProcessedTranscription;
+use danywhere_core::profile_redo::on_its_way::OnItsWay;
 use danywhere_core::profile_redo::{ForInsert, MadeWith, Working};
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::settings::{AppSettings, RecordingStorageLimit};
@@ -42,6 +41,7 @@ use danywhere_core::transcription_coordinator::{FlowStep, TranscriptionCoordinat
 use danywhere_core::transcription_result::Transcription;
 use danywhere_storage::dictation_history::{entry_in, save_recording_with_note};
 use danywhere_storage::history::HistoryManager;
+use danywhere_storage::save_queue::BesideTheText;
 
 /// The number of samples a scripted recording has: one second.
 pub const SAMPLES: usize = 16_000;
@@ -231,6 +231,11 @@ pub struct Script {
     /// over (`chosen_server::PostProcessServer::port`), in place of
     /// `server_session`.
     pub server_port: Option<Arc<dyn danywhere_core::post_process_place::ServerPostProcess>>,
+    /// DanyWhere: the test holds History's database, or may: the fakes
+    /// count no entries in it, which would wait for it, and what the flow
+    /// hands over for History runs on a thread of its own, one job after
+    /// the other, as in the app. `false`: at once, in the flow's order.
+    pub history_apart: bool,
 }
 
 /// DanyWhere: what a test hands [`Script::speech`]: the app's
@@ -346,6 +351,7 @@ impl Default for Script {
             speech: None,
             ear: None,
             server_port: None,
+            history_apart: false,
         }
     }
 }
@@ -514,7 +520,9 @@ pub struct Fake {
     /// notices for one failure, in any test (checked when the ports go).
     raised: Mutex<Vec<Notice>>,
     raised_twice: Mutex<Vec<Vec<Notice>>>,
-    history: HistoryManager,
+    history: Arc<HistoryManager>,
+    /// [`FakePorts::when_an_entry_is_there`].
+    on_added: OnAdded,
     _dir: tempfile::TempDir,
     /// DanyWhere: the collection a dictation's text pieces are given back
     /// to or disabled in ([`FakePorts::with_collection`]); none: they go
@@ -559,11 +567,20 @@ impl Drop for Fake {
     }
 }
 
+/// What a test does when History tells of a new entry
+/// ([`FakePorts::when_an_entry_is_there`]).
+type OnAdded = Arc<Mutex<Option<Box<dyn FnMut() + Send>>>>;
+
 /// History's events as the test dictation's: an entry added or updated.
-struct HistoryEvents(Arc<Mutex<Vec<Event>>>);
+struct HistoryEvents(Arc<Mutex<Vec<Event>>>, OnAdded);
 
 impl EventSink for HistoryEvents {
     fn send(&self, event: CoreEvent) {
+        if matches!(&event, CoreEvent::History(HistoryChange::Added { .. })) {
+            if let Some(on_added) = self.1.lock().unwrap().as_mut() {
+                on_added();
+            }
+        }
         let event = match event {
             CoreEvent::History(HistoryChange::Added { entry }) => Event::HistoryAdded(entry.id),
             CoreEvent::History(HistoryChange::Updated { entry }) => Event::HistoryUpdated(entry.id),
@@ -633,9 +650,16 @@ impl FakePorts {
             .clone()
     }
 
+    /// DanyWhere: runs `then` each time an entry was just stored, before
+    /// anything else is done about it: where an app may end.
+    pub fn when_an_entry_is_there(&self, then: impl FnMut() + Send + 'static) {
+        *self.0.on_added.lock().unwrap() = Some(Box::new(then));
+    }
+
     pub fn new(script: Script) -> Self {
         let dir = tempfile::tempdir().expect("temp dir");
         let events: Arc<Mutex<Vec<Event>>> = Arc::default();
+        let on_added = OnAdded::default();
         // A real History, whose commits don't wait for the disk: a flush
         // takes as long as the machine's disk does, seconds on a busy CI
         // machine, longer than a dictation may take here.
@@ -643,7 +667,7 @@ impl FakePorts {
             let events = Arc::clone(&events);
             HistoryManager::open_without_flushes(
                 dir.path(),
-                Arc::new(HistoryEvents(events)),
+                Arc::new(HistoryEvents(events, Arc::clone(&on_added))),
                 Arc::new(|| RecordingStorageLimit::Unlimited),
             )
             .expect("open history")
@@ -679,7 +703,8 @@ impl FakePorts {
             saves_ended: AtomicUsize::new(0),
             raised: Mutex::new(Vec::new()),
             raised_twice: Mutex::new(Vec::new()),
-            history,
+            history: Arc::new(history),
+            on_added,
             _dir: dir,
             collection: Mutex::new(None),
             pieces_over: Mutex::new(Vec::new()),
@@ -765,14 +790,23 @@ impl FakePorts {
     }
 
     /// DanyWhere: what is known of the dictation now, as at a checkpoint
-    /// `at`: the note beside its recording, the row, History's entries.
+    /// `at`: the note beside its recording, the row, History's entries. The
+    /// note without the whole entry, which goes into it once it is made
+    /// (`dictation_flow::saving`): `flow/history_held_flow.rs` looks at
+    /// that.
     pub fn look(&self, at: &'static str) -> Checkpoint {
         let recording = self.0.recording.lock().unwrap().clone();
+        let note = recording.and_then(|name| self.0.history.read_note(&name));
         Checkpoint {
             at,
-            note: recording.and_then(|name| self.0.history.read_note(&name)),
+            note: note.map(|note| DictationNote {
+                unsaved: None,
+                pieces: Vec::new(),
+                text_pieces: None,
+                ..note
+            }),
             row: self.row(),
-            entries: self.entries().len(),
+            entries: self.entries_there(),
         }
     }
 
@@ -903,6 +937,32 @@ impl FakePorts {
             .expect("rows")
             .map(|row| row.expect("row"))
             .collect()
+    }
+
+    /// DanyWhere: a redo at a dictation's end works on the entry as it was
+    /// made, so that has to be what History reads back of it: checked in
+    /// every test in which the text looks at the application in front.
+    fn is_what_history_has(&self, made: HistoryEntry) {
+        let read = entry_in(&self.0.history, made.id).expect("the entry in History");
+        let made = HistoryEntry {
+            // What it gets as it is saved.
+            title: read.title.clone(),
+            spoken_instruction_file: read.spoken_instruction_file.clone(),
+            // What the window shows of its pieces.
+            text_parts: read.text_parts.clone(),
+            ..made
+        };
+        assert_eq!(made, read, "the entry made and the entry read back");
+    }
+
+    /// How many entries History has; 0 where the test may hold its
+    /// database ([`Script::history_apart`]).
+    fn entries_there(&self) -> usize {
+        if self.script().history_apart {
+            0
+        } else {
+            self.entries().len()
+        }
     }
 
     /// The files in History's recordings folder, by name, once every
@@ -1322,12 +1382,18 @@ impl PostProcess for FakePorts {
                     pieces_sent: Vec::new(),
                 };
             }
+            // As the app asks History, or, without a hold on it, at once.
+            let beside_the_text = BesideTheText(Arc::clone(&self.0.history));
             let processed = post_process_dictation(
                 port.as_deref().or(server.as_ref().map(|server| {
                     server as &dyn danywhere_core::post_process_place::ServerPostProcess
                 })),
                 None,
-                &self.0.history,
+                if self.script().history_apart {
+                    &beside_the_text as &dyn crate::actions::HistoryAsked
+                } else {
+                    self.0.history.as_ref()
+                },
                 settings,
                 transcription,
                 spoken_instruction,
@@ -1476,7 +1542,7 @@ impl InProgress for FakePorts {
             drop(written);
             assert!(!waited.timed_out(), "the recording was written");
         }
-        let entries = self.entries().len();
+        let entries = self.entries_there();
         self.0
             .rows
             .lock()
@@ -1492,7 +1558,7 @@ impl InProgress for FakePorts {
             .row()
             .is_some_and(|dictation| dictation.file_name == file_name)
         {
-            let entries = self.entries().len();
+            let entries = self.entries_there();
             self.0.rows.lock().unwrap().push((None, entries));
         }
     }
@@ -1521,11 +1587,15 @@ impl Deliver for FakePorts {
 
     fn redo_for_app_in_front(
         &self,
-        entry: &HistoryEntry,
+        dictation: &OnItsWay,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert> {
         let _visit = self.0.whereabouts.enter("redo_for_app_in_front");
+        let entry = dictation.entry();
         self.record(Event::RedoLookedAt(entry.id));
+        if !self.script().history_apart {
+            self.is_what_history_has(entry);
+        }
         let shows = self.script().redo_shows.clone();
         for working in shows {
             show(working);

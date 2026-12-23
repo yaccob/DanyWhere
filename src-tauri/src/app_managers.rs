@@ -123,8 +123,12 @@ impl JobPostProcessing for AppSide {
         prompt_ids: Option<&[String]>,
         spoken_instruction: Option<&str>,
     ) -> ProcessedTranscription {
+        let history = self.0.try_state::<Arc<HistoryManager>>();
         danywhere_core::runtime::block_on(crate::actions::process_transcription_output_with(
             &self.0,
+            history
+                .as_deref()
+                .map(|history| history.as_ref() as &dyn crate::actions::HistoryAsked),
             settings,
             transcription,
             post_process,
