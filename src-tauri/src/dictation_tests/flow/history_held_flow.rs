@@ -789,6 +789,7 @@ fn an_instruction_right_after_a_dictation_works_on_the_text_piece_it_took() {
 #[test]
 fn an_entry_deleted_as_soon_as_it_is_there_stays_deleted() {
     use danywhere_core::history_clear::{ClearRequest, ClearScope};
+    type Delete = fn(&HistoryManager);
     let one = |history: &HistoryManager| {
         let last = danywhere_storage::latest_dictation::latest_dictation_in(history);
         let id = last.expect("the entry").entry.id;
@@ -805,8 +806,7 @@ fn an_entry_deleted_as_soon_as_it_is_there_stays_deleted() {
         let batch = hidden.expect("the entry").batch;
         history.finish_clearing(batch).expect("cleared");
     };
-    let ways: [(&str, fn(&HistoryManager)); 2] = [("deleted", one), ("cleared", all)];
-    for (how, delete) in ways {
+    for (how, delete) in [("deleted", one as Delete), ("cleared", all)] {
         for text_first in [true, false] {
             let case = format!("{how}, the text in first: {text_first}");
             let paste = Gate::default();
