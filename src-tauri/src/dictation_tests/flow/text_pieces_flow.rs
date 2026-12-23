@@ -58,6 +58,10 @@ mod exit_steps_pieces_flow;
 #[path = "prompt_along_flow.rs"]
 mod prompt_along_flow;
 
+// DanyWhere: the workflow's own defaults, on each layer.
+#[path = "workflow_defaults_flow.rs"]
+mod workflow_defaults_flow;
+
 const LONG: Duration = Duration::from_secs(10);
 
 /// When the recordings of these tests begin.

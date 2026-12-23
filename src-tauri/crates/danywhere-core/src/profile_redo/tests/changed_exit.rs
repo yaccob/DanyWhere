@@ -301,3 +301,97 @@ fn a_redo_for_another_profile_sends_the_prompt_of_its_changed_exit() {
         .collect();
     assert_eq!(instructions, vec![Some("Make it formal.".to_string())]);
 }
+
+/// `settings` with profile `id`'s workflow changed at its own defaults only
+/// (the page "Workflow", "Defaults"), as the profile's own.
+fn with_changed_defaults(
+    settings: AppSettings,
+    id: &str,
+    change: impl Fn(&mut crate::workflow::Defaults),
+) -> AppSettings {
+    let mut settings = with_changed_exit(settings, id, |steps| {
+        // A change beside the end, so that it runs as a changed one.
+        steps.push(Step::type_text("."));
+    });
+    let profile = settings
+        .profiles
+        .iter_mut()
+        .find(|profile| profile.id == id)
+        .expect("the profile");
+    let stored = profile.values.workflow.take().expect("a workflow");
+    let mut workflow = crate::workflow::Workflow::from_json(&stored).expect("readable");
+    for exit in &mut workflow.exits {
+        exit.steps.retain(|step| *step != Step::type_text("."));
+    }
+    change(&mut workflow.defaults);
+    profile.values.workflow = Some(workflow.to_json());
+    settings
+}
+
+/// What goes along where the exit says nothing is the target's workflow's
+/// default, as a dictation there takes it.
+#[test]
+fn a_redo_for_another_profile_takes_along_what_its_workflow_s_defaults_say() {
+    for goes in [false, true] {
+        let settings = with_changed_defaults(
+            choosing_mail(|values| {
+                values.post_process_mode = crate::settings::PostProcessMode::Always;
+            }),
+            "mail",
+            |defaults| {
+                defaults.earlier_dictations = goes;
+                defaults.pieces.context = Some(crate::workflow::RuleOverride {
+                    along: Some(goes),
+                    ..Default::default()
+                });
+            },
+        );
+        let mut e = entry(vec![transcription("hallo")]);
+        e.window_context.window_app_id = Some("com.apple.mail".to_string());
+        e.window_context.window_title = Some("Kaffee".to_string());
+        let made = made_through_plain(&settings, e.id);
+        let mut ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        ports.entry_pieces = kept_pieces();
+        for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+        let asked: Vec<bool> = ports
+            .take()
+            .into_iter()
+            .filter_map(|call| match call {
+                RedoCall::PostProcess { with_context, .. } => Some(with_context),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(asked, [goes]);
+        let pieces = if goes { kept_pieces() } else { Vec::new() };
+        assert_eq!(ports.pieces_sent(), [pieces]);
+    }
+}
+
+/// A dictation in mail took along what mail's defaults say: inserted into
+/// mail it is what mail makes, so nothing is asked again.
+#[test]
+fn a_dictation_by_its_workflow_s_defaults_is_not_post_processed_again_in_its_own_profile() {
+    let settings = with_changed_defaults(
+        choosing_mail(|values| {
+            values.post_process_mode = crate::settings::PostProcessMode::Always;
+        }),
+        "mail",
+        |defaults| defaults.earlier_dictations = true,
+    );
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let made = made_by_snapshot_in(&settings, "mail", e.id);
+    assert!(made.end.send_context, "the default counts for its end");
+    let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+    let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+    let calls = ports.take();
+    assert!(
+        !calls
+            .iter()
+            .any(|call| matches!(call, RedoCall::PostProcess { .. })),
+        "post-processed a second time: {calls:?}"
+    );
+    assert_eq!(insert.text, None);
+}

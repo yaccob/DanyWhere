@@ -8,10 +8,11 @@
 //! whether earlier dictations go along ([`Defaults::earlier_dictations`],
 //! out of the box no) and whether the collected context goes along (the
 //! context's [`super::PieceRule::along`] in [`Defaults::pieces`], out of the
-//! box yes). Until workflows are stored, those two are the factory's
-//! ([`Defaults::factory`]), which every workflow [`super::from_lists`] makes
-//! has; an end key that differs from them becomes the step's or the exit's
-//! own value there (`end_steps::steps_of`).
+//! box yes). Every workflow [`super::from_lists`] makes has the factory's
+//! ([`Defaults::factory`]); an end key that differs from them becomes the
+//! step's or the exit's own value there (`end_steps::steps_of`). In one a
+//! person changed they are what the page set, and a dictation reads them of
+//! the workflow it runs with (`stored::defaults_in`, `stored::defaults_for`).
 //!
 //! **A step's own values** are [`Step::values`]: a value of one of the 43
 //! by its name, only where it differs. Beside them a post-processing step
