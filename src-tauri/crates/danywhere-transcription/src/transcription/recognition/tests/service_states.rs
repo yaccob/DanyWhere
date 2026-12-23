@@ -267,22 +267,17 @@ impl Rig {
     /// start's ask has answered ([`Speaking::PastTheStartsAsk`]) or after a
     /// time; gives up after `bound` and some room from the recording's end.
     fn dictate(&self, model: &str, speaking: Speaking, bound: Duration) -> anyhow::Result<String> {
-        self.dictate_measured(model, speaking, bound).0
+        self.dictate_measured(model, speaking, bound).text
     }
 
-    /// [`dictate`](Self::dictate), with how long the dictation took after
-    /// its recording's end.
-    fn dictate_measured(
-        &self,
-        model: &str,
-        speaking: Speaking,
-        bound: Duration,
-    ) -> (anyhow::Result<String>, Duration) {
+    /// [`dictate`](Self::dictate), with who held the model when the
+    /// recording ended and how long the dictation took after that.
+    fn dictate_measured(&self, model: &str, speaking: Speaking, bound: Duration) -> Dictated {
         let started = Instant::now();
         self.client.before_use();
         self.test.manager.initiate_model_load(model, false);
         let length = match speaking {
-            Speaking::PastTheStartsAsk => {
+            Speaking::PastTheStartsAsk | Speaking::PastTheStartsAskAndItsTakeBack => {
                 // The start's ask runs its whole limit at most, on the
                 // computer's clock, as in the app; nothing else is waited for.
                 let limit = self.rhythm.models_limit + bound + ROOM;
@@ -301,7 +296,18 @@ impl Rig {
                     within(limit, || self.test.manager.holder() != Holder::Loading),
                     "the start's load never ended"
                 );
-                within(Duration::from_millis(300), || self.start_settled());
+                match speaking {
+                    Speaking::PastTheStartsAskAndItsTakeBack => {
+                        // A model taken back leaves the server's slot before
+                        // its load here begins; meanwhile nobody holds it.
+                        within(limit, || {
+                            self.start_settled() && self.test.manager.holder() != Holder::Nobody
+                        });
+                    }
+                    _ => {
+                        within(Duration::from_millis(300), || self.start_settled());
+                    }
+                }
                 speaking_length()
             }
             Speaking::For(length) => {
@@ -310,6 +316,7 @@ impl Rig {
             }
         };
         let ended = Instant::now();
+        let held_at_the_end = self.test.manager.holder();
         let (done, text) = std::sync::mpsc::channel();
         let manager = self.test.manager.clone();
         let mut settings = self.test.settings.clone();
@@ -321,7 +328,11 @@ impl Rig {
         let result = text
             .recv_timeout(bound + ROOM)
             .unwrap_or_else(|_| panic!("the dictation lost more than {bound:?} and {ROOM:?}"));
-        (result, ended.elapsed())
+        Dictated {
+            text: result,
+            held_at_the_end,
+            lost: ended.elapsed(),
+        }
     }
 
     /// The dictation's start has done what it usually does while the
@@ -386,12 +397,27 @@ impl Rig {
     }
 }
 
+/// What [`Rig::dictate_measured`] saw of a dictation.
+struct Dictated {
+    /// Its text.
+    text: anyhow::Result<String>,
+    /// Who held its model when its recording ended.
+    held_at_the_end: Holder,
+    /// How long it took after its recording's end.
+    lost: Duration,
+}
+
 /// How long a dictation speaks.
 #[derive(Clone, Copy)]
 enum Speaking {
     /// Until the start's ask answered, which a hanging server lets run its
     /// whole limit: the recording holds [`speaking_length`] of audio.
     PastTheStartsAsk,
+    /// As [`PastTheStartsAsk`](Self::PastTheStartsAsk), and on until the
+    /// start settled ([`Rig::start_settled`]) and somebody holds the model,
+    /// however long a busy machine lets its threads wait: a person speaks
+    /// for seconds, the tests for as long as their machine needs.
+    PastTheStartsAskAndItsTakeBack,
     /// This long, whatever the start's ask does meanwhile.
     For(Duration),
 }
@@ -818,6 +844,44 @@ fn state_3_a_token_refused_for_pieces_alone_says_not_let_in() {
 
 #[test]
 fn state_4_a_server_busy_at_the_start_hands_the_model_back_at_once_and_takes_it_again() {
+    busy_at_the_start(Duration::ZERO);
+}
+
+/// On a busy machine the run on this computer takes long, as everything
+/// does there: that is no wait for the busy server. (Measured under load:
+/// the recording's end took up to 870 ms, of which its threads were on the
+/// processor for 15 to 20 ms and waited for it the rest.)
+#[test]
+fn state_4_on_a_busy_machine_a_slow_run_here_is_no_wait_for_the_busy_server() {
+    busy_at_the_start(Duration::from_millis(500));
+}
+
+/// Nothing waited for the busy server after the recording's end: no piece
+/// went to it, and the model was back here when the recording ended, taken
+/// back while the person spoke, so the end neither loads it nor asks the
+/// server. (These two are what the end's time showed; the time itself
+/// isn't held to a limit, since on a busy machine the end's threads wait
+/// for the processor far longer than they work: measured, 15 to 20 ms on
+/// it in an end of 560 to 990 ms. It is printed.)
+fn nothing_waited_for_the_busy_server(rig: &Rig, status: u16, dictated: &Dictated, model: &str) {
+    assert_eq!(
+        rig.stub().seen_at("/v1/audio/transcriptions").len(),
+        0,
+        "{status}: no piece waits for the busy server"
+    );
+    assert_eq!(
+        dictated.held_at_the_end,
+        Holder::Here {
+            model_id: model.to_string()
+        },
+        "{status}: the model is back here while the person speaks"
+    );
+    println!("{status}: the recording's end took {:?}", dictated.lost);
+}
+
+/// [`state_4_a_server_busy_at_the_start_hands_the_model_back_at_once_and_takes_it_again`],
+/// each run on this computer taking `run_here_takes`.
+fn busy_at_the_start(run_here_takes: Duration) {
     for status in [429, 503] {
         let state = State::new(
             "busy at the start",
@@ -825,25 +889,24 @@ fn state_4_a_server_busy_at_the_start_hands_the_model_back_at_once_and_takes_it_
             ServerNeeded::Busy,
         );
         let rig = rig(&state, false);
+        *lock(&rig.test.helper.during_run) =
+            Some(Box::new(move || std::thread::sleep(run_here_takes)));
         // The pause after a busy server, on a clock the test moves.
         let pause = Duration::from_secs(1);
         let clock = rig.test.manager.pause_after_refusal_moved(pause);
         let model = id(ULTRA);
-        let (text, lost) = rig.dictate_measured(&model, Speaking::PastTheStartsAsk, bound());
+        let dictated =
+            rig.dictate_measured(&model, Speaking::PastTheStartsAskAndItsTakeBack, bound());
         assert_eq!(
-            text.map_err(|error| error.to_string()).as_deref(),
+            dictated
+                .text
+                .as_ref()
+                .map_err(|error| error.to_string())
+                .map(String::as_str),
             Ok(RecordingRuns::TEXT),
             "{status}: this computer writes the text"
         );
-        assert_eq!(
-            rig.stub().seen_at("/v1/audio/transcriptions").len(),
-            0,
-            "{status}: no piece waits for the busy server"
-        );
-        assert!(
-            lost < Duration::from_millis(400),
-            "{status}: the recording's end waited {lost:?}"
-        );
+        nothing_waited_for_the_busy_server(&rig, status, &dictated, &model);
         // The link asks again by itself after the dictation and finds the
         // server answering: the next dictation is the server's.
         assert!(

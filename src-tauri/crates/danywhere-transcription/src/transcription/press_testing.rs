@@ -7,7 +7,7 @@
 //! (`coordinator_effects::AppEffects`: the start begins the stream, a
 //! discard cancels it, the hold time lets the audio go).
 
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -105,9 +105,12 @@ impl Previewed {
 }
 
 /// The recorder: hands the router a frame every 32 ms of audio from its
-/// start on, until it is stopped.
+/// start on, until it is stopped; as a microphone records whether or not
+/// its thread runs, every frame due by the stop is handed out, also by a
+/// thread a busy machine ran late.
 pub(crate) struct Recorder {
-    stop: Arc<AtomicBool>,
+    /// When it was stopped.
+    stop: Arc<Mutex<Option<Instant>>>,
     fed: Arc<AtomicU32>,
     thread: Option<JoinHandle<()>>,
 }
@@ -117,7 +120,7 @@ impl Recorder {
     /// after `pressed`.
     pub(crate) fn start(manager: &TranscriptionManager, pressed: Instant) -> Self {
         let router = manager.stream_router();
-        let stop = Arc::new(AtomicBool::new(false));
+        let stop = Arc::new(Mutex::new(None::<Instant>));
         let fed = Arc::new(AtomicU32::new(0));
         let thread = {
             let stop = Arc::clone(&stop);
@@ -129,7 +132,7 @@ impl Recorder {
                     if let Some(wait) = due.checked_duration_since(Instant::now()) {
                         std::thread::sleep(wait);
                     }
-                    if stop.load(Ordering::Acquire) {
+                    if stop.lock().unwrap().is_some_and(|stopped| due > stopped) {
                         return;
                     }
                     router.feed(&frame(k));
@@ -148,7 +151,7 @@ impl Recorder {
     /// Stops it, as the recorder stops before the stream ends; how many
     /// frames it handed out.
     pub(crate) fn stop(mut self) -> u32 {
-        self.stop.store(true, Ordering::Release);
+        self.stop.lock().unwrap().get_or_insert_with(Instant::now);
         if let Some(thread) = self.thread.take() {
             thread.join().unwrap();
         }
@@ -158,7 +161,7 @@ impl Recorder {
 
 impl Drop for Recorder {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::Release);
+        self.stop.lock().unwrap().get_or_insert_with(Instant::now);
     }
 }
 
@@ -313,11 +316,19 @@ impl Coordinated {
         at
     }
 
-    /// The hold shortcut goes up at `pressed + held`, sent then.
+    /// The hold shortcut goes up at `pressed + held`. Before the hold time
+    /// its release is sent at once, stamped then: it reaches the coordinator
+    /// before the hold time, as these tests mean, however late a busy
+    /// machine runs this thread (a release that arrives past its grace lets
+    /// the audio go by design, A245, which
+    /// `a_release_that_happened_before_the_hold_time_and_arrives_after_it_lets_nothing_go`
+    /// holds within the grace). From the hold time on it is sent then.
     pub(crate) fn release(&self, pressed: Instant, held: Duration) {
         let at = pressed + held;
-        if let Some(wait) = at.checked_duration_since(Instant::now()) {
-            std::thread::sleep(wait);
+        if held >= HOLD_TIME {
+            if let Some(wait) = at.checked_duration_since(Instant::now()) {
+                std::thread::sleep(wait);
+            }
         }
         self.coordinator
             .send_input(HOLD_KEY, "ctrl+alt+space", false, HOLD_TIME, at);
