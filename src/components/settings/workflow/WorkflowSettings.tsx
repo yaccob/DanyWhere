@@ -149,7 +149,24 @@ export const WorkflowSettings: React.FC = () => {
   const [undos, setUndos] = useState<Undo[]>([]);
   const [round, setRound] = useState(0);
   const busy = useRef(false);
+  // The layer the page shows now: what an answer that comes later brings
+  // for the one before (its undo, its sentence) is nothing for this one.
+  const layer = useRef(scopeKey);
+  // An edit names the steps or pieces of an exit as a whole, as the page
+  // shows them: until it has read what the last change left, or the layer
+  // it turned to, the next one would take that change back.
+  const rounds = useRef(0);
+  const readFor = useRef("");
+  const readAgain = useCallback(() => {
+    rounds.current += 1;
+    setRound(rounds.current);
+  }, []);
+  const behind = useCallback(
+    () => readFor.current !== `${rounds.current} ${scopeKey}`,
+    [scopeKey],
+  );
   useEffect(() => {
+    layer.current = scopeKey;
     setUndos([]);
     setChosen(null);
     setPicking(false);
@@ -204,11 +221,11 @@ export const WorkflowSettings: React.FC = () => {
     let current = true;
     void commands
       .getWorkflowEditing(JSON.parse(scopeKey))
+      .catch(() => null)
       .then((answer) => {
-        if (current) setEditing(answer);
-      })
-      .catch(() => {
-        if (current) setEditing(null);
+        if (!current) return;
+        readFor.current = `${round} ${scopeKey}`;
+        setEditing(answer);
       });
     return () => {
       current = false;
@@ -218,7 +235,7 @@ export const WorkflowSettings: React.FC = () => {
   /** Hands `edit` to the core; true where it went in. */
   const send = useCallback(
     async (edit: JsonValue, undoing: boolean): Promise<boolean> => {
-      if (busy.current) return false;
+      if (busy.current || behind()) return false;
       busy.current = true;
       try {
         const answer = await saving(
@@ -228,6 +245,8 @@ export const WorkflowSettings: React.FC = () => {
           setMessage({ text: refusalSentence(answer.error, t), refused: true });
           return false;
         }
+        readAgain();
+        if (layer.current !== scopeKey) return true;
         const { told, undo } = answer.data;
         if (!undoing && undo != null)
           setUndos((before) => [...before, { edit: undo }]);
@@ -237,7 +256,6 @@ export const WorkflowSettings: React.FC = () => {
             : toldSentence(told, t),
           refused: false,
         });
-        setRound((r) => r + 1);
         return true;
       } catch {
         setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
@@ -246,7 +264,7 @@ export const WorkflowSettings: React.FC = () => {
         busy.current = false;
       }
     },
-    [scopeKey, t],
+    [scopeKey, t, behind, readAgain],
   );
   const onEdit = useCallback(
     (edit: WorkflowEdit) => send(edit as unknown as JsonValue, false),
@@ -278,6 +296,8 @@ export const WorkflowSettings: React.FC = () => {
         });
         return;
       }
+      readAgain();
+      if (layer.current !== scopeKey) return;
       const undone = answer.data;
       setUndos((before) => [...before, { template: undone }]);
       setChosen(null);
@@ -287,7 +307,6 @@ export const WorkflowSettings: React.FC = () => {
         }),
         refused: false,
       });
-      setRound((r) => r + 1);
     } catch {
       setMessage({
         text: t("settings.workflow.templates.failed"),
@@ -312,7 +331,7 @@ export const WorkflowSettings: React.FC = () => {
         text: t("settings.workflow.edit.told.undone"),
         refused: false,
       });
-      setRound((r) => r + 1);
+      readAgain();
       return true;
     } catch {
       setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
@@ -335,7 +354,7 @@ export const WorkflowSettings: React.FC = () => {
         text: t("settings.workflow.edit.told.startedOver"),
         refused: false,
       });
-      setRound((r) => r + 1);
+      readAgain();
     } catch {
       setMessage({ text: t("settings.workflow.edit.failed"), refused: true });
     }

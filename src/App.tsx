@@ -124,7 +124,9 @@ function App() {
   const showsPages = onboardingStep === "done" && asked !== null;
   // DanyWhere: the one way to another page. A field that saves as it is left
   // is left first (`lib/fieldSaves.ts`): nothing tells it once its page is
-  // gone. The same page again leaves the cursor where it is.
+  // gone, and a page that turns to another profile keeps its fields
+  // (`hooks/useDraft.ts`). The same page again leaves the cursor where it
+  // is.
   const goTo = useCallback(
     (to: NavLocation) => {
       const next = settings ? resolveLocation(to, navContext(settings)) : to;
