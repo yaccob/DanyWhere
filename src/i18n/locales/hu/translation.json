@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Utolsó átirat beillesztése",
-            "description": "Beilleszti a legutóbbi átiratot oda, ahol most a kurzor áll, például ha nem érkezett meg, mert nem volt aktív szövegmező. A Kisegítő lehetőségek engedély nélkül egy macOS-szolgáltatás szúrja be, és előtte befejezi a folyamatban lévő diktálást; a már megnyitott appok csak újraindítás után veszik át a módosított billentyűparancsot."
+            "description": "Beilleszti a legutóbbi átiratot oda, ahol most a kurzor áll, például ha nem érkezett meg, mert nem volt aktív szövegmező.",
+            "restartHint": "A már megnyitott appok csak újraindítás után veszik át a módosított billentyűparancsot."
           },
           "copy_last_transcript": {
             "name": "Befejezés beillesztés nélkül",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Beillesztési mód",
         "description": "Hogyan kerül a kész diktált szöveg az előtérben lévő appba. Vágólap (Ctrl+V): a DanyWhere a vágólapra teszi a szöveget, és Ön helyett lenyomja a Ctrl+V billentyűkombinációt; a Ctrl+Shift+V és a Shift+Insert ugyanezt teszi ezekkel a billentyűkkel, pl. terminálokhoz. Közvetlen: a szöveget a rendszer bevitelén keresztül gépeli be. Külső szkript (csak Linux): átadja a szöveget az Ön szkriptjének. Nincs: a DanyWhere semmit sem szúr be; a szöveg az előzményekben van, és a „Vágólap kezelése” beállítástól függően a vágólapon. Az „Utolsó átirat beillesztése” ugyanígy szúr be; „Nincs” esetén a vágólapra teszi a szöveget.",
-        "descriptionMacos": "Hogyan kerül a kész diktált szöveg az előtérben lévő appba. Vágólap (Cmd+V): a DanyWhere a vágólapra teszi a szöveget, és Ön helyett lenyomja a ⌘V billentyűkombinációt; ehhez a Kisegítő lehetőségek engedélyre van szükség. Nincs: a DanyWhere semmit sem szúr be; a szöveg az előzményekben van, és a „Vágólap kezelése” beállítástól függően a vágólapon. Az „Utolsó átirat beillesztése” ugyanígy szúr be; „Nincs” esetén a vágólapra teszi a szöveget. Kisegítő lehetőségek engedély nélkül egy macOS-szolgáltatás szúrja be helyette a diktált szöveget.",
+        "descriptionMacos": "Hogyan kerül a kész diktált szöveg az előtérben lévő appba. Vágólap (Cmd+V): a DanyWhere a vágólapra teszi a szöveget, és Ön helyett lenyomja a ⌘V billentyűkombinációt; ehhez a Kisegítő lehetőségek engedélyre van szükség. Nincs: a DanyWhere semmit sem szúr be; a szöveg az előzményekben van, és a „Vágólap kezelése” beállítástól függően a vágólapon. Az „Utolsó átirat beillesztése” ugyanígy szúr be; „Nincs” esetén a vágólapra teszi a szöveget.",
         "options": {
           "clipboard": "Vágólap ({{keys}})",
           "clipboardCtrlShiftV": "Vágólap (Ctrl+Shift+V)",

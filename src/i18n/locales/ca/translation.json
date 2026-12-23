@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Enganxa l'última transcripció",
-            "description": "Enganxa l'última transcripció on hi ha el cursor ara, per exemple si no ha arribat perquè cap camp de text tenia el focus. Sense accessibilitat la insereix un servei de macOS, que primer acaba el dictat en curs; les aplicacions que ja estan obertes apliquen una drecera canviada després de reiniciar-les."
+            "description": "Enganxa l'última transcripció on hi ha el cursor ara, per exemple si no ha arribat perquè cap camp de text tenia el focus.",
+            "restartHint": "Les aplicacions que ja estan obertes apliquen una drecera canviada després de reiniciar-les."
           },
           "copy_last_transcript": {
             "name": "Acaba sense inserir",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Mètode d'enganxament",
         "description": "Com arriba un dictat acabat a l'aplicació de davant. Porta-retalls (Ctrl+V): DanyWhere posa el text al porta-retalls i prem Ctrl+V per tu; Ctrl+Maj+V i Maj+Insert fan el mateix amb aquestes tecles, per exemple per a terminals. Directe: escriu el text mitjançant l'entrada del sistema. Script extern (només Linux): passa el text al teu script. Cap: DanyWhere no insereix res; el text queda a l'historial i, segons «Gestió del porta-retalls», al porta-retalls. «Enganxa l'última transcripció» insereix de la mateixa manera; amb «Cap» posa el text al porta-retalls.",
-        "descriptionMacos": "Com arriba un dictat acabat a l'aplicació de davant. Porta-retalls (Cmd+V): DanyWhere posa el text al porta-retalls i prem ⌘V per tu; cal l'accessibilitat. Cap: DanyWhere no insereix res; el text queda a l'historial i, segons «Gestió del porta-retalls», al porta-retalls. «Enganxa l'última transcripció» insereix de la mateixa manera; amb «Cap» posa el text al porta-retalls. Sense accessibilitat, en lloc d'això un servei de macOS insereix el dictat.",
+        "descriptionMacos": "Com arriba un dictat acabat a l'aplicació de davant. Porta-retalls (Cmd+V): DanyWhere posa el text al porta-retalls i prem ⌘V per tu; cal l'accessibilitat. Cap: DanyWhere no insereix res; el text queda a l'historial i, segons «Gestió del porta-retalls», al porta-retalls. «Enganxa l'última transcripció» insereix de la mateixa manera; amb «Cap» posa el text al porta-retalls.",
         "options": {
           "clipboard": "Porta-retalls ({{keys}})",
           "clipboardCtrlShiftV": "Porta-retalls (Ctrl+Maj+V)",

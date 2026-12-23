@@ -4,6 +4,7 @@ import { formatKeyCombination } from "../../lib/utils/keyboard";
 import { FactoryResetButton } from "../ui/FactoryResetButton";
 import { SettingContainer } from "../ui/SettingContainer";
 import { useSettings } from "../../hooks/useSettings";
+import { useAccessibility } from "../../hooks/useAccessibility";
 import { useOsType } from "../../hooks/useOsType";
 import { useShortcutCapture } from "../../hooks/useShortcutCapture";
 import { KeyChoiceRefusal } from "../shared/KeyChoiceRefusal";
@@ -42,6 +43,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
   const { t } = useTranslation();
   const { getSetting, resetBinding, isUpdating, isLoading } = useSettings();
   const osType = useOsType();
+  const { runsWithoutAccessibility } = useAccessibility();
   const shortcutRef = useRef<HTMLButtonElement | null>(null);
   // Whether the field had the keyboard focus when its capture began; a
   // press elsewhere ends the capture without taking it back.
@@ -119,10 +121,19 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
     `settings.general.shortcut.bindings.${shortcutId}.name`,
     binding.name,
   );
-  const translatedDescription = t(
+  const ownDescription = t(
     `settings.general.shortcut.bindings.${shortcutId}.description`,
     binding.description,
   );
+  // DanyWhere: without Accessibility this shortcut is a macOS service's
+  // (insert_service.rs), and an app that is already open learns a changed
+  // one only after a restart.
+  const translatedDescription =
+    runsWithoutAccessibility && shortcutId === "paste_last_transcript"
+      ? `${ownDescription}${ownDescription.endsWith("。") ? "" : " "}${t(
+          "settings.general.shortcut.bindings.paste_last_transcript.restartHint",
+        )}`
+      : ownDescription;
   // DanyWhere: a shortcut may have no combination ("Remove All Pieces",
   // "End Without Inserting" out of the box).
   const currentKeys = binding.current_binding.trim()

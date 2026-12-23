@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Prilepi zadnji prepis",
-            "description": "Prilepi zadnji prepis tja, kjer je zdaj kazalec, npr. če ni prispel, ker nobeno besedilno polje ni bilo v fokusu. Brez dovoljenja za Dostopnost ga vstavi storitev macOS, ki pred tem konča tekoče narekovanje; aplikacije, ki so že odprte, spremenjeno bližnjico upoštevajo šele po ponovnem zagonu."
+            "description": "Prilepi zadnji prepis tja, kjer je zdaj kazalec, npr. če ni prispel, ker nobeno besedilno polje ni bilo v fokusu.",
+            "restartHint": "Aplikacije, ki so že odprte, spremenjeno bližnjico upoštevajo šele po ponovnem zagonu."
           },
           "copy_last_transcript": {
             "name": "Končaj brez vstavljanja",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Način lepljenja",
         "description": "Kako končani narek pride v aplikacijo v ospredju. Odložišče (Ctrl+V): aplikacija DanyWhere kopira besedilo v odložišče in namesto vas pritisne Ctrl+V; Ctrl+Shift+V in Shift+Insert storita enako s tema tipkama, npr. za terminale. Neposredno: besedilo natipka prek sistemskega vnosa. Zunanji skript (samo Linux): besedilo preda vašemu skriptu. Brez: aplikacija DanyWhere ne vstavi ničesar; besedilo je v zgodovini in, odvisno od nastavitve »Ravnanje z odložiščem«, v odložišču. »Prilepi zadnji prepis« vstavi na enak način; pri »Brez« besedilo kopira v odložišče.",
-        "descriptionMacos": "Kako končani narek pride v aplikacijo v ospredju. Odložišče (Cmd+V): aplikacija DanyWhere kopira besedilo v odložišče in namesto vas pritisne ⌘V; za to potrebuje dovoljenje za Dostopnost. Brez: aplikacija DanyWhere ne vstavi ničesar; besedilo je v zgodovini in, odvisno od nastavitve »Ravnanje z odložiščem«, v odložišču. »Prilepi zadnji prepis« vstavi na enak način; pri »Brez« besedilo kopira v odložišče. Brez dovoljenja za Dostopnost narek namesto tega vstavi storitev macOS.",
+        "descriptionMacos": "Kako končani narek pride v aplikacijo v ospredju. Odložišče (Cmd+V): aplikacija DanyWhere kopira besedilo v odložišče in namesto vas pritisne ⌘V; za to potrebuje dovoljenje za Dostopnost. Brez: aplikacija DanyWhere ne vstavi ničesar; besedilo je v zgodovini in, odvisno od nastavitve »Ravnanje z odložiščem«, v odložišču. »Prilepi zadnji prepis« vstavi na enak način; pri »Brez« besedilo kopira v odložišče.",
         "options": {
           "clipboard": "Odložišče ({{keys}})",
           "clipboardCtrlShiftV": "Odložišče (Ctrl+Shift+V)",
