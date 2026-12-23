@@ -1723,7 +1723,6 @@
             "paymentFree": "無料モデルには支払い方法は不要です。OpenRouter に聞かれても、スキップできます。",
             "paymentCredit": "チャージには支払い方法が必要です。登録時に追加しても、あとで追加してもかまいません。",
             "keyNotNeeded": "OpenRouter に API キーが表示されても、コピーする必要はありません。DanyWhere は専用のキーを受け取ります。",
-            "comeBack": "アカウントの準備ができたら、ここに戻ってください。",
             "allowTitle": "DanyWhere を許可",
             "allowBody": "OpenRouter から、DanyWhere がアカウントを使ってよいか確認されます。許可すると、DanyWhere が自動で接続します。",
             "continue": "続ける",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "おすすめ：ChatGPT プラン",
           "body": "ChatGPT プランで使えます。キーも追加料金も不要です。ブラウザで ChatGPT にログインし、DanyWhere を許可してください。",
+          "waitingHint": "ブラウザで完了してください。先に登録が必要だった場合は「ページをもう一度開く」を押してください。",
           "firstUse": "このアプリでの対象となる利用には、ChatGPT プランが使われます。利用状況は ChatGPT の設定で管理できます。",
           "dataNotDescribed": "プランで支払われるリクエストを OpenAI がどう扱うかは、説明されていません。",
           "continue": "ChatGPT で続ける"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "ブラウザを待っています …",
           "title": "「{{provider}}」へのログイン",
-          "waitingHint": "ブラウザで完了してください。先に登録が必要だった場合は「ページをもう一度開く」を押してください。",
+          "waitingHint": "ブラウザで完了してください。",
           "reopen": "ページをもう一度開く",
           "cancel": "キャンセル",
           "timedOut": "ログインの待ち時間が 30 分を過ぎたため、期限切れになりました。",

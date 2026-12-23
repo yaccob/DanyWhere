@@ -1723,7 +1723,6 @@
             "paymentFree": "Az ingyenes modellekhez nem kell fizetési mód. Ha az OpenRouter kér egyet, ezt kihagyhatja.",
             "paymentCredit": "A feltöltéshez fizetési mód kell. Megadhatja a regisztrációkor vagy később.",
             "keyNotNeeded": "Ha az OpenRouter API-kulcsot mutat, nem kell kimásolnia: a DanyWhere saját kulcsot kap.",
-            "comeBack": "Ha elkészült a fiókja, jöjjön vissza ide.",
             "allowTitle": "Engedélyezze a DanyWhere hozzáférését",
             "allowBody": "Az OpenRouter megkérdezi, használhatja-e a DanyWhere a fiókját. Engedélyezze, és a DanyWhere magától csatlakozik.",
             "continue": "Folytatás",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Javaslat: az Ön ChatGPT-előfizetése",
           "body": "A ChatGPT-előfizetésén keresztül működik: nem kell kulcs, nincs többletköltség. Jelentkezzen be a ChatGPT-be a böngészőben, és engedélyezze a DanyWhere hozzáférését.",
+          "waitingHint": "Fejezze be a böngészőben. Ha előbb regisztrálnia kellett, nyomja meg az „Oldal újbóli megnyitása” gombot.",
           "firstUse": "Ebben az appban a jogosult használat az Ön ChatGPT-előfizetését veszi igénybe. A használatot a ChatGPT-beállításaiban kezelheti.",
           "dataNotDescribed": "Az OpenAI nem írja le, hogyan kezeli azokat a kéréseket, amelyeket az előfizetése fizet.",
           "continue": "Folytatás a ChatGPT-vel"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "Várakozás a böngészőre …",
           "title": "Bejelentkezés: „{{provider}}”",
-          "waitingHint": "Fejezze be a böngészőben. Ha előbb regisztrálnia kellett, nyomja meg az „Oldal újbóli megnyitása” gombot.",
+          "waitingHint": "Fejezze be a böngészőben.",
           "reopen": "Oldal újbóli megnyitása",
           "cancel": "Mégsem",
           "timedOut": "A bejelentkezés 30 percig várt, és lejárt.",

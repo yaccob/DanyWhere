@@ -1723,7 +1723,6 @@
             "paymentFree": "무료 모델에는 결제 수단이 필요 없습니다. OpenRouter가 결제 수단을 물으면 건너뛰어도 됩니다.",
             "paymentCredit": "충전하려면 결제 수단이 필요합니다. 가입할 때 추가해도 되고 나중에 추가해도 됩니다.",
             "keyNotNeeded": "OpenRouter가 API 키를 보여 줘도 복사할 필요는 없습니다. DanyWhere는 자체 키를 받습니다.",
-            "comeBack": "계정이 준비되면 여기로 돌아오세요.",
             "allowTitle": "DanyWhere 허용",
             "allowBody": "OpenRouter가 DanyWhere에서 계정을 사용해도 되는지 묻습니다. 허용하면 DanyWhere가 알아서 연결됩니다.",
             "continue": "계속",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "추천: ChatGPT 플랜",
           "body": "ChatGPT 플랜으로 이용합니다. 키도 추가 비용도 없습니다. 브라우저에서 ChatGPT에 로그인하고 DanyWhere를 허용하세요.",
+          "waitingHint": "브라우저에서 마무리하세요. 먼저 가입해야 했다면 ‘페이지 다시 열기’를 누르세요.",
           "firstUse": "이 앱에서 해당되는 사용량은 ChatGPT 플랜으로 처리됩니다. 사용량은 ChatGPT 설정에서 관리할 수 있습니다.",
           "dataNotDescribed": "플랜으로 결제되는 요청을 OpenAI가 어떻게 다루는지는 설명되어 있지 않습니다.",
           "continue": "ChatGPT로 계속하기"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "브라우저를 기다리는 중 …",
           "title": "‘{{provider}}’ 로그인",
-          "waitingHint": "브라우저에서 마무리하세요. 먼저 가입해야 했다면 ‘페이지 다시 열기’를 누르세요.",
+          "waitingHint": "브라우저에서 마무리하세요.",
           "reopen": "페이지 다시 열기",
           "cancel": "취소",
           "timedOut": "로그인을 30분 동안 기다려 만료되었습니다.",

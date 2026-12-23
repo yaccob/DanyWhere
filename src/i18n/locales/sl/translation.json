@@ -1723,7 +1723,6 @@
             "paymentFree": "Brezplačni modeli ne potrebujejo načina plačila. Če ga OpenRouter zahteva, lahko ta korak preskočite.",
             "paymentCredit": "Za polnjenje dobroimetja potrebujete način plačila. Dodate ga lahko ob registraciji ali pozneje.",
             "keyNotNeeded": "Če vam OpenRouter prikaže ključ API, ga ni treba kopirati: DanyWhere dobi svojega.",
-            "comeBack": "Ko bo račun pripravljen, se vrnite sem.",
             "allowTitle": "Dovolite dostop aplikaciji DanyWhere",
             "allowBody": "OpenRouter vas vpraša, ali sme DanyWhere uporabljati vaš račun. Dovolite in DanyWhere se poveže samodejno.",
             "continue": "Nadaljuj",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Predlog: vaša naročnina ChatGPT",
           "body": "Deluje prek vaše naročnine ChatGPT: brez ključa, brez dodatnih stroškov. V brskalniku se prijavite v ChatGPT in dovolite dostop aplikaciji DanyWhere.",
+          "waitingHint": "Dokončajte v brskalniku. Če ste se morali najprej registrirati, pritisnite »Znova odpri stran«.",
           "firstUse": "Upravičena uporaba v tej aplikaciji gre prek vaše naročnine ChatGPT. Uporabo upravljate v nastavitvah ChatGPT.",
           "dataNotDescribed": "OpenAI ne opisuje, kako ravna z zahtevami, ki jih plača vaša naročnina.",
           "continue": "Nadaljuj s ChatGPT"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "Čakanje na brskalnik …",
           "title": "Prijava pri ponudniku »{{provider}}«",
-          "waitingHint": "Dokončajte v brskalniku. Če ste se morali najprej registrirati, pritisnite »Znova odpri stran«.",
+          "waitingHint": "Dokončajte v brskalniku.",
           "reopen": "Znova odpri stran",
           "cancel": "Prekliči",
           "timedOut": "Prijava je čakala 30 minut in je potekla.",

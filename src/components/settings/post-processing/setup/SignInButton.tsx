@@ -33,6 +33,14 @@ const FAILURE_TEXTS: Record<Exclude<SignInFailure, "cancelled">, string> = {
   failed: "didNotWork",
 };
 
+/** The line under "Waiting for the browser …". ChatGPT's also says what to
+ * do after signing up; OpenRouter brings a new account back to its
+ * authorization page by itself, so its line doesn't. */
+const WAITING_HINT: Record<SignInProvider, string> = {
+  chatgpt: "settings.postProcessing.setup.chatgpt.waitingHint",
+  openrouter: `${KEY}.waitingHint`,
+};
+
 const isFailureCode = (error: string): error is keyof typeof FAILURE_TEXTS =>
   Object.prototype.hasOwnProperty.call(FAILURE_TEXTS, error);
 
@@ -72,11 +80,11 @@ const OR_KEY = "settings.postProcessing.setup.openrouter";
 /**
  * DanyWhere: the two steps of connecting OpenRouter without an account
  * (sidecar qa 2026-11-29_2005_auftrag-openrouter-registrierung). OpenRouter
- * sends a new user from its authorization page to its sign-up, and its
- * welcome then ends elsewhere, so the authorization page has to be opened
- * again: "Continue". Coming back to DanyWhere moves on to the second step
- * and puts the focus on "Continue". The texts say what comes without
- * quoting OpenRouter's buttons, which may change.
+ * sends a new user from its authorization page to its sign-up and back.
+ * "Continue" opens that page again, for example after it was closed. Coming
+ * back to DanyWhere moves on to the second step and puts the focus on
+ * "Continue". The texts say what comes without quoting OpenRouter's buttons,
+ * which may change.
  */
 const NewAccountSteps: React.FC<{ signIn: SignInState }> = ({ signIn }) => {
   const { t } = useTranslation();
@@ -148,9 +156,6 @@ const NewAccountSteps: React.FC<{ signIn: SignInState }> = ({ signIn }) => {
               </li>
               <li className="text-pretty">
                 {t(`${OR_KEY}.newAccount.keyNotNeeded`)}
-              </li>
-              <li className="text-pretty font-medium text-ink-2">
-                {t(`${OR_KEY}.newAccount.comeBack`)}
               </li>
             </ul>
           )}
@@ -226,7 +231,7 @@ export const SignInButton: React.FC<SignInButtonProps> = ({
           <Spinner className="shrink-0" />
           {t(`${KEY}.waiting`)}
         </p>
-        <CardLine tone="quiet">{t(`${KEY}.waitingHint`)}</CardLine>
+        <CardLine tone="quiet">{t(WAITING_HINT[provider])}</CardLine>
         {provider === "openrouter" && (
           <CardLine tone="quiet">{t(`${OR_KEY}.emailCode`)}</CardLine>
         )}

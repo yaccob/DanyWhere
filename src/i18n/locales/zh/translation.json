@@ -1723,7 +1723,6 @@
             "paymentFree": "免费模型不需要付款方式。如果 OpenRouter 要求填写，可以跳过。",
             "paymentCredit": "充值需要付款方式。你可以在注册时添加，也可以以后再添加。",
             "keyNotNeeded": "如果 OpenRouter 显示 API 密钥，你不需要复制：DanyWhere 会获得自己的密钥。",
-            "comeBack": "账号准备好后，请回到这里。",
             "allowTitle": "允许 DanyWhere 访问",
             "allowBody": "OpenRouter 会询问是否允许 DanyWhere 使用你的账号。允许后，DanyWhere 会自动连接。",
             "continue": "继续",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "建议：你的 ChatGPT 套餐",
           "body": "通过你的 ChatGPT 套餐使用：不需要密钥，也没有额外费用。在浏览器中登录 ChatGPT，并允许 DanyWhere 访问。",
+          "waitingHint": "请在浏览器中完成。如果你需要先注册，请点“重新打开页面”。",
           "firstUse": "此应用中符合条件的使用会计入你的 ChatGPT 套餐。你可以在 ChatGPT 设置中管理用量。",
           "dataNotDescribed": "OpenAI 没有说明它如何处理由你的套餐付费的请求。",
           "continue": "使用 ChatGPT 继续"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "正在等待浏览器 …",
           "title": "登录“{{provider}}”",
-          "waitingHint": "请在浏览器中完成。如果你需要先注册，请点“重新打开页面”。",
+          "waitingHint": "请在浏览器中完成。",
           "reopen": "重新打开页面",
           "cancel": "取消",
           "timedOut": "登录已等待 30 分钟，已过期。",

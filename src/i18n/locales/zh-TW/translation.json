@@ -1723,7 +1723,6 @@
             "paymentFree": "免費模型不需要付款方式。如果 OpenRouter 要求填寫，可以略過。",
             "paymentCredit": "儲值需要付款方式。你可以在註冊時新增，也可以之後再新增。",
             "keyNotNeeded": "如果 OpenRouter 顯示 API 金鑰，你不需要複製：DanyWhere 會取得自己的金鑰。",
-            "comeBack": "帳號準備好後，請回到這裡。",
             "allowTitle": "允許 DanyWhere 存取",
             "allowBody": "OpenRouter 會詢問是否允許 DanyWhere 使用你的帳號。允許後，DanyWhere 會自動連結。",
             "continue": "繼續",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "建議：你的 ChatGPT 方案",
           "body": "透過你的 ChatGPT 方案使用：不需要金鑰，也沒有額外費用。在瀏覽器中登入 ChatGPT，並允許 DanyWhere 存取。",
+          "waitingHint": "請在瀏覽器中完成。如果你得先註冊，請按「重新開啟頁面」。",
           "firstUse": "在此應用程式中符合資格的使用量會計入你的 ChatGPT 方案。你可以在 ChatGPT 設定中管理使用量。",
           "dataNotDescribed": "OpenAI 沒有說明它如何處理由你的方案付費的請求。",
           "continue": "使用 ChatGPT 繼續"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "正在等待瀏覽器 …",
           "title": "登入「{{provider}}」",
-          "waitingHint": "請在瀏覽器中完成。如果你得先註冊，請按「重新開啟頁面」。",
+          "waitingHint": "請在瀏覽器中完成。",
           "reopen": "重新開啟頁面",
           "cancel": "取消",
           "timedOut": "登入已等候 30 分鐘，已經逾時。",

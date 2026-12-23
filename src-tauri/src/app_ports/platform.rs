@@ -14,6 +14,7 @@ use super::AppSide;
 use danywhere_platform::input::EnigoState;
 #[cfg(target_os = "macos")]
 use danywhere_platform::insert_service::ServiceKind;
+use danywhere_platform::pasteboard_turn::in_turn;
 use danywhere_platform::platform_host::{ClipboardImage, Host, PendingRestore, PlatformHost};
 
 /// The app as the platform adapters' [`Host`].
@@ -30,19 +31,27 @@ impl PlatformHost for AppSide {
         self.0.try_state::<EnigoState>().map(|state| state.inner())
     }
 
+    // The clipboard plugin's calls take the turn every access to a pasteboard
+    // takes on macOS (`pasteboard_turn`); elsewhere they run as they are.
     fn clipboard_read_text(&self) -> Result<String, String> {
-        self.0.clipboard().read_text().map_err(|e| e.to_string())
+        in_turn("Reading text from the clipboard", || {
+            self.0.clipboard().read_text().map_err(|e| e.to_string())
+        })?
     }
 
     fn clipboard_write_text(&self, text: &str) -> Result<(), String> {
-        self.0
-            .clipboard()
-            .write_text(text)
-            .map_err(|e| e.to_string())
+        in_turn("Writing text to the clipboard", || {
+            self.0
+                .clipboard()
+                .write_text(text)
+                .map_err(|e| e.to_string())
+        })?
     }
 
     fn clipboard_read_image(&self) -> Result<ClipboardImage, String> {
-        let image = self.0.clipboard().read_image().map_err(|e| e.to_string())?;
+        let image = in_turn("Reading an image from the clipboard", || {
+            self.0.clipboard().read_image().map_err(|e| e.to_string())
+        })??;
         Ok(ClipboardImage {
             rgba: image.rgba().to_vec(),
             width: image.width(),
@@ -52,10 +61,12 @@ impl PlatformHost for AppSide {
 
     fn clipboard_write_image(&self, image: &ClipboardImage) -> Result<(), String> {
         let image = Image::new_owned(image.rgba.clone(), image.width, image.height);
-        self.0
-            .clipboard()
-            .write_image(&image)
-            .map_err(|e| e.to_string())
+        in_turn("Writing an image to the clipboard", || {
+            self.0
+                .clipboard()
+                .write_image(&image)
+                .map_err(|e| e.to_string())
+        })?
     }
 
     fn clipboard_clear(&self) -> Result<(), String> {
@@ -64,24 +75,22 @@ impl PlatformHost for AppSide {
         if danywhere_platform::clipboard_snapshot::whole_clipboard() {
             return danywhere_platform::clipboard_snapshot::write_back_general(&Default::default());
         }
-        self.0.clipboard().clear().map_err(|e| e.to_string())
+        in_turn("Emptying the clipboard", || {
+            self.0.clipboard().clear().map_err(|e| e.to_string())
+        })?
     }
 
     fn clipboard_is_empty(&self) -> Result<bool, String> {
         danywhere_platform::clipboard_probe::is_empty()
     }
 
-    fn clipboard_marks(&self) -> Vec<String> {
-        danywhere_platform::clipboard_probe::marks()
+    fn clipboard_marks(&self) -> Option<Vec<String>> {
+        danywhere_platform::clipboard_probe::marks_readable()
     }
 
     #[cfg(windows)]
     fn clipboard_owner(&self) -> danywhere_core::selection_request::automation::ClipboardOwner {
         danywhere_platform::selected_text::clipboard_owner()
-    }
-
-    fn clipboard_concealed(&self) -> Option<bool> {
-        danywhere_platform::clipboard_probe::marks_readable().map(|marks| !marks.is_empty())
     }
 
     fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String> {

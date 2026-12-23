@@ -1723,7 +1723,6 @@
             "paymentFree": "I modelli gratuiti non richiedono un metodo di pagamento. Se OpenRouter te ne chiede uno, puoi saltare questo passaggio.",
             "paymentCredit": "Per ricaricare serve un metodo di pagamento. Puoi aggiungerlo durante la registrazione o più tardi.",
             "keyNotNeeded": "Se OpenRouter ti mostra una chiave API, non serve copiarla: DanyWhere ne riceve una tutta sua.",
-            "comeBack": "Quando il tuo account è pronto, torna qui.",
             "allowTitle": "Consenti l'accesso a DanyWhere",
             "allowBody": "OpenRouter ti chiede se DanyWhere può usare il tuo account. Consentilo, e DanyWhere si collega da solo.",
             "continue": "Continua",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Suggerimento: il tuo abbonamento ChatGPT",
           "body": "Passa dal tuo abbonamento ChatGPT: niente chiave, nessun costo aggiuntivo. Accedi a ChatGPT nel browser e consenti l'accesso a DanyWhere.",
+          "waitingHint": "Completa nel browser. Se prima hai dovuto registrarti, premi «Riapri la pagina».",
           "firstUse": "L'utilizzo idoneo in questa app usa il tuo abbonamento ChatGPT. Gestisci l'utilizzo nelle impostazioni di ChatGPT.",
           "dataNotDescribed": "OpenAI non descrive come tratta le richieste pagate dal tuo abbonamento.",
           "continue": "Continua con ChatGPT"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "In attesa del browser …",
           "title": "Accesso a «{{provider}}»",
-          "waitingHint": "Completa nel browser. Se prima hai dovuto registrarti, premi «Riapri la pagina».",
+          "waitingHint": "Completa nel browser.",
           "reopen": "Riapri la pagina",
           "cancel": "Annulla",
           "timedOut": "L'accesso ha atteso 30 minuti ed è scaduto.",

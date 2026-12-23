@@ -1723,7 +1723,6 @@
             "paymentFree": "Ücretsiz modeller ödeme yöntemi gerektirmez. OpenRouter bir ödeme yöntemi isterse bu adımı atlayabilirsiniz.",
             "paymentCredit": "Kredi yüklemek için bir ödeme yöntemi gerekir. Bunu kaydolurken veya daha sonra ekleyebilirsiniz.",
             "keyNotNeeded": "OpenRouter size bir API anahtarı gösterirse onu kopyalamanız gerekmez: DanyWhere kendi anahtarını alır.",
-            "comeBack": "Hesabınız hazır olunca buraya dönün.",
             "allowTitle": "DanyWhere için izin verin",
             "allowBody": "OpenRouter, DanyWhere'in hesabınızı kullanıp kullanamayacağını sorar. İzin verin, DanyWhere kendiliğinden bağlanır.",
             "continue": "Devam et",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Öneri: ChatGPT aboneliğiniz",
           "body": "ChatGPT aboneliğiniz üzerinden çalışır: anahtar yok, ek ücret yok. Tarayıcıda ChatGPT hesabınızla oturum açın ve DanyWhere için izin verin.",
+          "waitingHint": "İşlemi tarayıcıda tamamlayın. Önce kaydolmanız gerektiyse “Sayfayı yeniden aç” düğmesine basın.",
           "firstUse": "Bu uygulamadaki uygun kullanım ChatGPT aboneliğinizden karşılanır. Kullanımı ChatGPT ayarlarınızdan yönetebilirsiniz.",
           "dataNotDescribed": "OpenAI, aboneliğinizin ödediği istekleri nasıl işlediğini açıklamıyor.",
           "continue": "ChatGPT ile devam et"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "Tarayıcı bekleniyor …",
           "title": "“{{provider}}” oturumu",
-          "waitingHint": "İşlemi tarayıcıda tamamlayın. Önce kaydolmanız gerektiyse “Sayfayı yeniden aç” düğmesine basın.",
+          "waitingHint": "İşlemi tarayıcıda tamamlayın.",
           "reopen": "Sayfayı yeniden aç",
           "cancel": "İptal",
           "timedOut": "Oturum açma 30 dakika bekledi ve süresi doldu.",

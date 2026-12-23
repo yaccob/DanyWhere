@@ -878,13 +878,19 @@ mod macos {
             let Some(text) = self.ivars().host.answer_service(kind, &mut pump) else {
                 return;
             };
-            pasteboard.clearContents();
-            // SAFETY: NSPasteboardTypeString is a read-only framework static.
-            let written = pasteboard.setString_forType(&NSString::from_str(&text), unsafe {
-                NSPasteboardTypeString
+            // The service's own pasteboard, in the turn every access to a
+            // pasteboard takes (`pasteboard_turn`).
+            let written = crate::pasteboard_turn::in_turn("Answering the service", || {
+                pasteboard.clearContents();
+                // SAFETY: NSPasteboardTypeString is a read-only framework static.
+                pasteboard.setString_forType(&NSString::from_str(&text), unsafe {
+                    NSPasteboardTypeString
+                })
             });
-            if !written {
-                error!("{kind:?}: could not write to the service pasteboard.");
+            match written {
+                Ok(true) => {}
+                Ok(false) => error!("{kind:?}: could not write to the service pasteboard."),
+                Err(why) => error!("{kind:?}: {why}"),
             }
         }
     }
