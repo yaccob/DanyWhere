@@ -10,7 +10,24 @@
 // also while a version is edited (V1, V2, V5 of the sidecar's
 // qa/2026-12-06_0515_verlauf-angaben-einheitlich.md). The players show their
 // slider only while they play.
-import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
+//
+// In a wide window (`beside`) the open entry stands beside the list instead:
+// its line stays a line of the list, and its actions and its full view are
+// placed over the free half of the page (`HistorySettings.tsx`). They stay
+// the row's children all the same, so a window dragged from one form to the
+// other only moves them: a correction being typed, the caret, a recording
+// that plays go on, and Tab leads from the row into its entry in both.
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   Check,
   ChevronRight,
@@ -75,6 +92,9 @@ import {
   wentOutAsContext,
 } from "./sent";
 import { InstructionField } from "./InstructionField";
+// DanyWhere: what the user has under way in the entry; the page keeps it.
+import type { EntryWork, EntryWorks } from "./entryWork";
+import type { FieldDictation } from "./fieldDictation";
 import {
   missingButton,
   missingText as missingTextOf,
@@ -188,7 +208,10 @@ const RowBadges: React.FC<{
   entry: HistoryEntry;
   shown: number;
   sent: string | null;
-}> = ({ entry, shown, sent }) => {
+  /** Beside an entry the list is too narrow for them and the row's
+   * actions, which take their place on hover and on keyboard focus. */
+  giveWay?: boolean;
+}> = ({ entry, shown, sent, giveWay = false }) => {
   const { t } = useTranslation();
   const badges = rowBadges(entry, shown, sent !== null);
   if (badges.length === 0) return null;
@@ -244,7 +267,13 @@ const RowBadges: React.FC<{
   };
 
   return (
-    <span className="flex shrink-0 items-center gap-1.5">
+    <span
+      className={`flex shrink-0 items-center gap-1.5 ${
+        giveWay
+          ? "group-hover/row:hidden group-has-[:focus-visible]/row:hidden group-has-[[aria-expanded=true]]/row:hidden"
+          : ""
+      }`}
+    >
       {badges.map((badge) => (
         <span
           key={badge}
@@ -277,8 +306,16 @@ export interface HistoryEntryItemProps {
   // DanyWhere (V5): whether the entry shows in full; a click on its line
   // toggles it, ✨ "With an Instruction …" opens it for its field.
   expanded: boolean;
-  onToggle: () => void;
-  onOpen: () => void;
+  onOpenChange: (id: number, open: boolean) => void;
+  // DanyWhere: the full view stands beside the list, whose rows stay lines
+  // and choose the entry shown there.
+  beside?: boolean;
+  // DanyWhere: the user works in the entry's full view.
+  onWorkIn?: (id: number) => void;
+  // DanyWhere: what is being typed into the page's entries, and the
+  // dictation into an instruction of theirs (`useEntryWorks`).
+  works: EntryWorks;
+  dictation: FieldDictation;
   // DanyWhere: shows the History of one window, or of one app.
   onShowWindow: ShowWindow;
   onShowApp: ShowApp;
@@ -291,7 +328,7 @@ export interface HistoryEntryItemProps {
   appHighlight: TextMatcher | null;
   titleHighlight: TextMatcher | null;
   job?: ActiveJobStatus;
-  onToggleSaved: () => void;
+  onToggleSaved: (id: number) => void;
   // DanyWhere: a copy refused for a restart says so itself.
   onCopyText: (text: string) => Promise<CopyOutcome>;
   getAudioUrl: (fileName: string) => Promise<string | null>;
@@ -353,12 +390,24 @@ const VERSIONS = "settings.history.versions";
 
 const NO_CONTEXT_USERS: readonly HistoryEntry[] = [];
 
-export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
+// DanyWhere: the actions of the entry beside the list, at the top of its
+// half of the page, over its head.
+const ACTIONS_BESIDE =
+  "absolute end-2 top-px z-20 flex h-9 items-center bg-background ps-2";
+
+// DanyWhere: the half of the page beside the list (`PLACE_BESIDE` in
+// `HistorySettings.tsx` draws its frame).
+const VIEW_BESIDE = "absolute inset-y-0 end-0 start-[27rem] flex flex-col";
+
+const Entry: React.FC<HistoryEntryItemProps> = ({
   entry,
   newest,
   expanded,
-  onToggle,
-  onOpen,
+  onOpenChange,
+  beside = false,
+  onWorkIn,
+  works,
+  dictation,
   onShowWindow,
   onShowApp,
   onShowProfile,
@@ -393,17 +442,35 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
     ? "settings.history.recordingNotSaved"
     : "settings.history.recordingRemoved";
   const detailsId = useId();
+  const headId = useId();
+  // DanyWhere: open in its row's place; beside the list its row is a line.
+  const openInPlace = expanded && !beside;
+  const rowRef = useRef<HTMLButtonElement>(null);
+  const toggle = () => {
+    // WebKit gives a clicked button no focus; the arrow keys go on from it.
+    rowRef.current?.focus({ preventScroll: true });
+    // Beside the list a click chooses, and the chosen one stays.
+    onOpenChange(entry.id, beside || !expanded);
+  };
+  const workIn = () => onWorkIn?.(entry.id);
+  // Beside the list a button of the entry's works in it as well, but for
+  // the bin, after which there is nothing to stay with.
+  const binRef = useRef<HTMLSpanElement>(null);
+  const workWithButton = (event: React.MouseEvent) => {
+    if (!binRef.current?.contains(event.target as Node)) workIn();
+  };
   const [showCopied, setShowCopied] = useState(false);
   // Pressed cancel: a running job stops after its current chunk.
   const [cancelling, setCancelling] = useState(false);
-  // DanyWhere: the version the user chose on the track (null: the top), and
-  // the search during which they chose it; during that search the entry
-  // keeps their choice instead of showing the version that matches.
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [switchedIn, setSwitchedIn] = useState<TextMatcher | null>(null);
-  // DanyWhere: the version being edited, and the text typed so far.
-  const [editing, setEditing] = useState<number | null>(null);
-  const [draft, setDraft] = useState("");
+  // DanyWhere: the version chosen, a correction and an instruction being
+  // typed, which wait in the page while the entry doesn't show.
+  const { id } = entry;
+  const { chosen, switchedIn, editing, draft, instructing, instruction } =
+    useSyncExternalStore(
+      useCallback((tell) => works.subscribe(id, tell), [works, id]),
+      () => works.of(id),
+    );
+  const setWork = (change: Partial<EntryWork>) => works.change(id, change);
   const [saving, setSaving] = useState(false);
 
   // Queued, or being transcribed or post-processed in the background.
@@ -462,8 +529,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
 
   /** Shows version `index` (null: the top) as the user's choice. */
   const show = (index: number | null) => {
-    setChosen(index);
-    setSwitchedIn(highlight);
+    setWork({ chosen: index, switchedIn: highlight });
   };
 
   const handleLoadAudio = useCallback(
@@ -492,8 +558,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   // version; nothing goes, so nothing asks.
   const startEditing = (base: number) => {
     if (retrying || editing !== null || saving) return;
-    setDraft(versionText(entry, base));
-    setEditing(base);
+    setWork({ editing: base, draft: versionText(entry, base) });
   };
 
   const saveModesOfEdit = editing === null ? [] : saveModes(entry, editing);
@@ -503,14 +568,14 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
     if (editing === null || saving || draft.trim().length === 0) return;
     // Unchanged: nothing to save, and nothing above it goes.
     if (draft.trim() === versionText(entry, editing).trim()) {
-      setEditing(null);
+      setWork({ editing: null });
       return;
     }
     setSaving(true);
     try {
       const result = await saveVersion(entry.id, editing, draft, mode);
       if (result.status !== "ok") throw new Error(String(result.error));
-      setEditing(null);
+      setWork({ editing: null });
       // What was saved is the top now.
       show(null);
     } catch (error) {
@@ -529,7 +594,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   ) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      setEditing(null);
+      setWork({ editing: null });
     } else if (isSaveShortcut(event) && defaultMode !== null) {
       event.preventDefault();
       void saveEdit(defaultMode);
@@ -591,15 +656,27 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   // DanyWhere (user, 2026-11-29): the same with an instruction of one's
   // own, typed or dictated in its field, instead of the spoken one. The
   // field lives in the open entry, so a closed one opens for it.
-  const [instructing, setInstructing] = useState(false);
-  const closeInstruction = useCallback(() => setInstructing(false), []);
+  const instructionRef = useRef<HTMLTextAreaElement>(null);
+  // Opened there, the field takes the focus as soon as it shows.
+  const leadIntoField = useRef(false);
+  useLayoutEffect(() => {
+    if (!leadIntoField.current || !instructionRef.current) return;
+    leadIntoField.current = false;
+    instructionRef.current.focus({ preventScroll: true });
+  });
+  const closeInstruction = useCallback(() => {
+    works.change(id, { instructing: false, instruction: "" });
+    // A dictation still under way then goes its usual way.
+    dictation.release(id);
+  }, [works, dictation, id]);
   const openInstruction = () => {
-    setInstructing(true);
-    onOpen();
+    leadIntoField.current = true;
+    setWork({ instructing: true });
+    onOpenChange(entry.id, true);
   };
-  const runWithInstruction = (instruction: string) => {
-    setInstructing(false);
-    void reprocess(entry.id, "post_process", shown, null, true, instruction);
+  const runWithInstruction = (own: string) => {
+    closeInstruction();
+    void reprocess(entry.id, "post_process", shown, null, true, own);
     show(null);
   };
   const hasSpokenInstruction =
@@ -691,7 +768,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   // A click on the line, but on none of its controls, opens or closes it.
   const handleLineClick = (event: React.MouseEvent<HTMLDivElement>) => {
     if ((event.target as Element).closest(INTERACTIVE)) return;
-    onToggle();
+    toggle();
   };
 
   // The star, ✨, transcribing again and deleting: on hover, while the
@@ -703,28 +780,36 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   return (
     <div
       id={`history-entry-${entry.id}`}
-      className={`group/row ${expanded ? "pb-3" : ""}`}
+      className={`group/row ${openInPlace ? "pb-3" : ""}`}
     >
       <div
         onClick={handleLineClick}
-        className="flex items-center gap-1 px-2 cursor-pointer transition-colors hover:bg-wash"
+        className={`flex items-center gap-1 px-2 cursor-pointer transition-colors ${
+          beside && expanded
+            ? "border-s-2 border-logo-primary bg-logo-primary/15"
+            : `hover:bg-wash ${beside ? "border-s-2 border-transparent" : ""}`
+        }`}
       >
         <button
+          ref={rowRef}
           type="button"
-          data-history-row
-          aria-expanded={expanded}
+          data-history-row={entry.id}
+          aria-expanded={beside ? undefined : expanded}
+          aria-current={beside && expanded ? "true" : undefined}
           aria-controls={expanded ? detailsId : undefined}
-          onClick={onToggle}
+          onClick={toggle}
           className="flex flex-1 min-w-0 items-center gap-2 py-2.5 ps-1 rounded-md text-start text-sm cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
         >
-          <ChevronRight
-            width={14}
-            height={14}
-            aria-hidden="true"
-            className={`shrink-0 text-ink-3 transition-transform ${
-              expanded ? "rotate-90" : "rtl:rotate-180"
-            }`}
-          />
+          {!beside && (
+            <ChevronRight
+              width={14}
+              height={14}
+              aria-hidden="true"
+              className={`shrink-0 text-ink-3 transition-transform ${
+                expanded ? "rotate-90" : "rtl:rotate-180"
+              }`}
+            />
+          )}
           <time
             dateTime={new Date(entry.timestamp * 1000).toISOString()}
             title={timeTitle}
@@ -768,7 +853,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
           )}
           <span
             className={`flex shrink-0 items-center gap-1 min-w-0 text-ink-2 ${
-              expanded ? "max-w-[60%]" : "w-20"
+              openInPlace ? "max-w-[60%]" : "w-20"
             }`}
             title={source?.label}
           >
@@ -787,7 +872,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
             )}
           </span>
           <span className="min-w-0 flex-1 truncate">
-            {!expanded &&
+            {!openInPlace &&
               (retrying ? (
                 <span className="italic" style={TRANSCRIBE_PULSE}>
                   {progressText}
@@ -798,14 +883,24 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                 <span className="italic text-ink-3">{missingText}</span>
               ))}
           </span>
-          {!expanded && (
-            <RowBadges entry={entry} shown={shown} sent={sentBadge} />
+          {!openInPlace && (
+            <RowBadges
+              entry={entry}
+              shown={shown}
+              sent={sentBadge}
+              giveWay={beside && !expanded}
+            />
           )}
         </button>
-        <div className="flex shrink-0 items-center">
+        <div
+          onClickCapture={beside && expanded ? workWithButton : undefined}
+          className={
+            beside && expanded ? ACTIONS_BESIDE : "flex shrink-0 items-center"
+          }
+        >
           <div className={actionsClass}>
             <IconButton
-              onClick={onToggleSaved}
+              onClick={() => onToggleSaved(entry.id)}
               active={entry.saved}
               title={keepRecordingTooltip(entry.saved, (key) => t(key))}
               label={t("settings.history.keepRecording.label")}
@@ -870,19 +965,21 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
             {/* DanyWhere (user, 2026-12-06, option a): an entry that went
                 out as context stays in the later dictations' stored
                 requests when it is deleted; the tooltip says so. */}
-            <IconButton
-              onClick={handleDeleteEntry}
-              title={
-                wentOutAsContext(sent)
-                  ? `${t("settings.history.delete")}\n${t(
-                      "settings.history.sent.deleteKeepsText",
-                    )}`
-                  : t("settings.history.delete")
-              }
-              label={t("settings.history.delete")}
-            >
-              <Trash2 width={16} height={16} />
-            </IconButton>
+            <span ref={binRef} className="flex">
+              <IconButton
+                onClick={handleDeleteEntry}
+                title={
+                  wentOutAsContext(sent)
+                    ? `${t("settings.history.delete")}\n${t(
+                        "settings.history.sent.deleteKeepsText",
+                      )}`
+                    : t("settings.history.delete")
+                }
+                label={t("settings.history.delete")}
+              >
+                <Trash2 width={16} height={16} />
+              </IconButton>
+            </span>
           </div>
           {/* A running job can always be cancelled. */}
           {retrying && (
@@ -927,180 +1024,215 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
       </div>
 
       {expanded && (
-        <div id={detailsId} className="flex flex-col gap-2 ps-9 pe-4">
-          {/* DanyWhere: the app and the window it was dictated in; each
+        <div
+          id={detailsId}
+          role={beside ? "region" : undefined}
+          aria-labelledby={beside ? headId : undefined}
+          onFocusCapture={workIn}
+          onPointerDownCapture={workIn}
+          className={beside ? VIEW_BESIDE : undefined}
+        >
+          {beside && (
+            <h3
+              id={headId}
+              title={timeTitle}
+              className="flex h-10 shrink-0 items-center border-b border-line ps-4 pe-56 text-sm font-medium text-ink-2"
+            >
+              <span className="truncate">{formattedDate}</span>
+            </h3>
+          )}
+          <div
+            className={`flex flex-col gap-2 pe-4 ${
+              beside
+                ? "min-h-0 flex-1 overflow-y-auto overscroll-contain ps-4 py-3"
+                : "ps-9"
+            }`}
+          >
+            {/* DanyWhere: the app and the window it was dictated in; each
               shows its dictations. */}
-          <EntryWindowLine
-            entry={entry}
-            onShowWindow={onShowWindow}
-            onShowApp={onShowApp}
-            highlightApp={appHighlight}
-            highlightTitle={titleHighlight}
-          />
+            <EntryWindowLine
+              entry={entry}
+              onShowWindow={onShowWindow}
+              onShowApp={onShowApp}
+              highlightApp={appHighlight}
+              highlightTitle={titleHighlight}
+            />
 
-          <div className="flex flex-col items-start gap-1">
-            {/* DanyWhere: the text in a box that scrolls and can be resized;
+            <div className="flex flex-col items-start gap-1">
+              {/* DanyWhere: the text in a box that scrolls and can be resized;
                 a click into it, or its hidden edit button (Tab, then Enter
                 or Space), edits the version shown (no pencil since the user
                 found it superfluous, 2026-11-16). */}
-            {hasTranscription && !retrying && (
-              <HistoryTextBox
-                text={text}
-                highlights={highlights}
-                newest={newest}
-                editing={editing !== null}
-                draft={draft}
-                onDraftChange={setDraft}
-                onKeyDown={handleEditKeyDown}
-                onActivate={
-                  editing === null && !saving
-                    ? () => startEditing(shown)
-                    : undefined
-                }
-                editLabel={t("settings.history.edit")}
-                className="italic"
-              />
-            )}
-            {(retrying || !hasTranscription) && (
-              <p
-                className={`italic text-sm w-full ${retrying ? "" : "text-ink-3"}`}
-                style={retrying ? TRANSCRIBE_PULSE : undefined}
-              >
-                {retrying ? progressText : missingText}
-              </p>
-            )}
-            {/* DanyWhere: where what keeps the server from taking it is
+              {hasTranscription && !retrying && (
+                <HistoryTextBox
+                  text={text}
+                  highlights={highlights}
+                  newest={newest}
+                  beside={beside}
+                  editing={editing !== null}
+                  draft={draft}
+                  onDraftChange={(next) => setWork({ draft: next })}
+                  onKeyDown={handleEditKeyDown}
+                  onActivate={
+                    editing === null && !saving
+                      ? () => startEditing(shown)
+                      : undefined
+                  }
+                  editLabel={t("settings.history.edit")}
+                  className="italic"
+                />
+              )}
+              {(retrying || !hasTranscription) && (
+                <p
+                  className={`italic text-sm w-full ${retrying ? "" : "text-ink-3"}`}
+                  style={retrying ? TRANSCRIBE_PULSE : undefined}
+                >
+                  {retrying ? progressText : missingText}
+                </p>
+              )}
+              {/* DanyWhere: where what keeps the server from taking it is
                 mended: the page Server, where one signs in. */}
-            {!retrying && !hasTranscription && missingBecause && (
-              <div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => openLocation(SERVER_PAGE)}
-                >
-                  {t(missingButton(missingBecause))}
-                </Button>
-              </div>
-            )}
-            {/* DanyWhere: the saves the version allows; the default one is
+              {!retrying && !hasTranscription && missingBecause && (
+                <div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => openLocation(SERVER_PAGE)}
+                  >
+                    {t(missingButton(missingBecause))}
+                  </Button>
+                </div>
+              )}
+              {/* DanyWhere: the saves the version allows; the default one is
                 highlighted and on ⌘↩. */}
-            {editing !== null && !retrying && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {saveModesOfEdit.map((mode) => {
-                  const label =
-                    mode === "replace"
-                      ? t(`${VERSIONS}.save`)
-                      : t(`${VERSIONS}.saveAsNew`);
-                  const hint =
-                    mode === "replace"
-                      ? t(`${VERSIONS}.saveHint`)
-                      : t(`${VERSIONS}.saveAsNewHint`);
-                  return (
-                    <Button
-                      key={mode}
-                      size="sm"
-                      variant={mode === defaultMode ? "primary" : "secondary"}
-                      onClick={() => void saveEdit(mode)}
-                      disabled={saving || draft.trim().length === 0}
-                      title={
-                        mode === defaultMode
-                          ? t(`${VERSIONS}.withShortcut`, {
-                              hint,
-                              keys: saveKeys,
-                            })
-                          : hint
-                      }
-                    >
-                      {label}
-                    </Button>
-                  );
-                })}
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setEditing(null)}
-                >
-                  {t(`${VERSIONS}.cancel`)}
-                </Button>
-              </div>
-            )}
-            {/* DanyWhere: an instruction of one's own for ✨. */}
-            {instructing && !retrying && editing === null && (
-              <InstructionField
-                onRun={runWithInstruction}
-                onCancel={closeInstruction}
-              />
-            )}
-            {/* DanyWhere (V1): the same lines for every entry, in this
+              {editing !== null && !retrying && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {saveModesOfEdit.map((mode) => {
+                    const label =
+                      mode === "replace"
+                        ? t(`${VERSIONS}.save`)
+                        : t(`${VERSIONS}.saveAsNew`);
+                    const hint =
+                      mode === "replace"
+                        ? t(`${VERSIONS}.saveHint`)
+                        : t(`${VERSIONS}.saveAsNewHint`);
+                    return (
+                      <Button
+                        key={mode}
+                        size="sm"
+                        variant={mode === defaultMode ? "primary" : "secondary"}
+                        onClick={() => void saveEdit(mode)}
+                        disabled={saving || draft.trim().length === 0}
+                        title={
+                          mode === defaultMode
+                            ? t(`${VERSIONS}.withShortcut`, {
+                                hint,
+                                keys: saveKeys,
+                              })
+                            : hint
+                        }
+                      >
+                        {label}
+                      </Button>
+                    );
+                  })}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setWork({ editing: null })}
+                  >
+                    {t(`${VERSIONS}.cancel`)}
+                  </Button>
+                </div>
+              )}
+              {/* DanyWhere: an instruction of one's own for ✨. */}
+              {instructing && !retrying && editing === null && (
+                <InstructionField
+                  entryId={entry.id}
+                  text={instruction}
+                  onChange={(next) => setWork({ instruction: next })}
+                  dictation={dictation}
+                  boxRef={instructionRef}
+                  onRun={runWithInstruction}
+                  onCancel={closeInstruction}
+                />
+              )}
+              {/* DanyWhere (V1): the same lines for every entry, in this
                 order; while a version is edited they all stay (V5), and
                 only the track can't be used: showing another version
                 would drop the draft. First the versions: one named as one,
                 more on the track. */}
-            {hasTranscription && !retrying && (
-              <VersionTrack
-                entry={entry}
-                shown={shown}
-                matching={matching}
-                onShow={show}
-                onMove={moveVersionTo}
-                onDelete={deleteVersionAt}
-                disabled={saving || editing !== null}
-              />
-            )}
-            {/* DanyWhere: the post-processing of the version shown (user,
+              {hasTranscription && !retrying && (
+                <VersionTrack
+                  entry={entry}
+                  shown={shown}
+                  matching={matching}
+                  onShow={show}
+                  onMove={moveVersionTo}
+                  onDelete={deleteVersionAt}
+                  disabled={saving || editing !== null}
+                />
+              )}
+              {/* DanyWhere: the post-processing of the version shown (user,
                 2026-11-29), or that it had none. */}
-            {hasTranscription && !retrying && (
-              <MadeWithLine
-                entry={entry}
-                shown={shown}
-                onShowProfile={
-                  onShowProfile
-                    ? (profile) => onShowProfile(profile, entry.timestamp)
-                    : undefined
-                }
-              />
-            )}
-            {/* DanyWhere: the last post-processing that gave no text,
+              {hasTranscription && !retrying && (
+                <MadeWithLine
+                  entry={entry}
+                  shown={shown}
+                  onShowProfile={
+                    onShowProfile
+                      ? (profile) => onShowProfile(profile, entry.timestamp)
+                      : undefined
+                  }
+                />
+              )}
+              {/* DanyWhere: the last post-processing that gave no text,
                 marked as failed (`FailedStepLine`). */}
-            {!retrying && entry.dictation?.failed_step && (
-              <FailedStepLine step={entry.dictation.failed_step} />
-            )}
-            {/* DanyWhere: the parts its text was made of, each with where
+              {!retrying && entry.dictation?.failed_step && (
+                <FailedStepLine step={entry.dictation.failed_step} />
+              )}
+              {/* DanyWhere: the parts its text was made of, each with where
                 it came from, where its dictation had text pieces. */}
-            {!retrying && <TextPartsLine parts={entry.text_parts} />}
-            {/* DanyWhere: the instruction spoken for its post-processing,
+              {!retrying && <TextPartsLine parts={entry.text_parts} />}
+              {/* DanyWhere: the instruction spoken for its post-processing,
                 with its audio (F6). */}
-            {!retrying && (
-              <SpokenInstructionLine
-                instruction={entry.spoken_instruction}
-                audioFile={entry.spoken_instruction_file}
-                recordingRemoved={entry.recording_removed}
-                highlight={highlight}
-                getAudioUrl={getAudioUrl}
-              />
-            )}
-            {/* DanyWhere: its context and the selected text; the line
+              {!retrying && (
+                <SpokenInstructionLine
+                  instruction={entry.spoken_instruction}
+                  audioFile={entry.spoken_instruction_file}
+                  recordingRemoved={entry.recording_removed}
+                  highlight={highlight}
+                  getAudioUrl={getAudioUrl}
+                />
+              )}
+              {/* DanyWhere: its context and the selected text; the line
                 "Context" stands above the line "Sent" (user, 2026-12-08,
                 "88"). */}
-            {!retrying && (
-              <EntryContextInfo entry={entry} onShowWindow={onShowWindow} />
-            )}
-            {/* DanyWhere (V2): what left this computer, and on request
+              {!retrying && (
+                <EntryContextInfo entry={entry} onShowWindow={onShowWindow} />
+              )}
+              {/* DanyWhere (V2): what left this computer, and on request
                 every request word for word. */}
-            {!retrying && (
-              <SentLine
-                entry={entry}
-                contextUsers={contextUsers}
-                providers={providers}
-              />
+              {!retrying && (
+                <SentLine
+                  entry={entry}
+                  contextUsers={contextUsers}
+                  providers={providers}
+                />
+              )}
+            </div>
+
+            {entry.recording_removed && (
+              <p className="text-xs text-ink-3">{t(recordingGoneKey)}</p>
             )}
           </div>
-
-          {entry.recording_removed && (
-            <p className="text-xs text-ink-3">{t(recordingGoneKey)}</p>
-          )}
         </div>
       )}
     </div>
   );
 };
+
+/** DanyWhere: drawn again only when its own values change: History keeps
+ * every entry it loaded, thousands in a long one, and each step in it (an
+ * entry chosen, a dictation added, a letter typed) concerns a few. */
+export const HistoryEntryItem = memo(Entry);

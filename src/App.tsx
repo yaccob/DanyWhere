@@ -463,8 +463,9 @@ function App() {
               data-scrolls-page=""
               className="flex-1 overflow-y-auto"
             >
-              {/* Models fills the window: its table scrolls, not the page.
-                  The manual fills it edge to edge: its frame scrolls. */}
+              {/* Models and History fill the window: the table and the list
+                  scroll, not the page. The manual fills it edge to edge:
+                  its frame scrolls. */}
               <div
                 className={`flex flex-col items-center ${edgeToEdge(shown) ? "" : "p-4 gap-4"} ${fillsWindow(shown) ? "h-full" : ""}`}
               >

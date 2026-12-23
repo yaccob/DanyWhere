@@ -5,95 +5,94 @@
 // dictated with the field's microphone button (option b): that starts an
 // ordinary dictation whose text comes back into the field instead of being
 // pasted (`field_dictation`), so the microphone, sounds, overlay and Escape
-// work as in every dictation.
-import React, { useEffect, useId, useRef, useState } from "react";
+// work as in every dictation. What stands in it and the dictation belong to
+// the page (`useEntryWorks.ts`), so both go on while another entry shows.
+import React, { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Mic, Square } from "lucide-react";
-import { commands, events } from "@/bindings";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import { notify } from "@/stores/noticeStore";
 import { Button } from "../../ui/Button";
+import type { FieldDictation } from "./fieldDictation";
 import { isSaveShortcut } from "./versions";
 
 const KEYS = "settings.history.instructionField";
 
 export interface InstructionFieldProps {
+  /** The entry the instruction is for. */
+  entryId: number;
+  /** What stands in the field. */
+  text: string;
+  onChange: (text: string) => void;
+  /** The page's dictation into such a field, this one's or another's. */
+  dictation: FieldDictation;
+  /** The text box, for who opens the field to lead into it. A field that
+   * shows again with its entry takes the focus from nobody. */
+  boxRef: React.RefObject<HTMLTextAreaElement>;
   /** Post-processes the version shown with `instruction` (trimmed). */
   onRun: (instruction: string) => void;
   /** Closes the field. */
   onCancel: () => void;
 }
 
-/** `text` with `dictated` after it, a space between them. */
-export const withDictated = (text: string, dictated: string): string => {
-  const before = text.trimEnd();
-  return before ? `${before} ${dictated}` : dictated;
-};
-
 export const InstructionField: React.FC<InstructionFieldProps> = ({
+  entryId,
+  text,
+  onChange,
+  dictation,
+  boxRef,
   onRun,
   onCancel,
 }) => {
   const { t } = useTranslation();
-  const [text, setText] = useState("");
-  const [listening, setListening] = useState(false);
-  const boxRef = useRef<HTMLTextAreaElement>(null);
+  const dictatedInto = useSyncExternalStore(
+    dictation.subscribe,
+    dictation.entry,
+  );
+  const listening = dictatedInto === entryId;
+  const dictating = dictatedInto !== null;
+  const fieldRef = useRef<HTMLDivElement>(null);
   const boxId = useId();
   const hintId = useId();
   const instruction = text.trim();
 
+  // Shown again, the caret stands behind what was typed.
   useEffect(() => {
-    boxRef.current?.focus({ preventScroll: true });
-  }, []);
+    const box = boxRef.current;
+    box?.setSelectionRange(box.value.length, box.value.length);
+  }, [boxRef]);
 
-  // The dictation's text, or that none came.
+  // The dictation over, the keyboard goes on in the field, unless it is
+  // somewhere else by now: in the list, or in another entry's field.
+  const listened = useRef(listening);
   useEffect(() => {
-    const unlisten = events.fieldDictation.listen((event) => {
-      setListening(false);
-      const dictated = event.payload.text?.trim();
-      if (dictated) setText((current) => withDictated(current, dictated));
+    const ended = listened.current && !listening;
+    listened.current = listening;
+    if (!ended) return;
+    const active = document.activeElement;
+    if (
+      active === null ||
+      active === document.body ||
+      fieldRef.current?.contains(active)
+    ) {
       boxRef.current?.focus({ preventScroll: true });
-    });
-    return () => {
-      void unlisten.then((stop) => stop());
-    };
-  }, []);
+    }
+  }, [listening, boxRef]);
 
-  // A field closed while it dictates gives its wait up: the dictation then
-  // goes its usual way instead of into a field that is gone.
-  const listeningRef = useRef(false);
+  // Escape closes the field, except during a dictation into this one or
+  // another: there Escape ends the dictation, as in every dictation.
   useEffect(() => {
-    listeningRef.current = listening;
-  }, [listening]);
-  useEffect(
-    () => () => {
-      if (listeningRef.current) void commands.releaseFieldDictation();
-    },
-    [],
-  );
-
-  // Escape closes the field, except while it dictates: there Escape ends
-  // the dictation, as in every dictation.
-  useEffect(() => {
-    if (listening) return;
+    if (dictating) return;
     return cancelOnEscape(window, onCancel);
-  }, [listening, onCancel]);
+  }, [dictating, onCancel]);
 
   const run = () => {
     if (instruction) onRun(instruction);
   };
 
   const toggleDictation = async () => {
-    if (listening) {
-      await commands.stopFieldDictation();
-      return;
-    }
-    const started = await commands.dictateIntoField();
-    if (started.status === "ok") {
-      setListening(true);
-    } else {
-      notify({ cause: "person", title: t(`${KEYS}.dictateFailed`) });
-    }
+    if (await dictation.toggle(entryId)) return;
+    notify({ cause: "person", title: t(`${KEYS}.dictateFailed`) });
   };
 
   const micLabel = listening
@@ -101,7 +100,7 @@ export const InstructionField: React.FC<InstructionFieldProps> = ({
     : t(`${KEYS}.dictate`);
 
   return (
-    <div className="flex w-full flex-col gap-1.5 pt-1">
+    <div ref={fieldRef} className="flex w-full flex-col gap-1.5 pt-1">
       <label htmlFor={boxId} className="text-xs font-medium text-ink-2">
         {t(`${KEYS}.label`)}
       </label>
@@ -111,7 +110,7 @@ export const InstructionField: React.FC<InstructionFieldProps> = ({
           id={boxId}
           value={text}
           rows={2}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (isSaveShortcut(event)) {
               event.preventDefault();
