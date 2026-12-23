@@ -120,7 +120,9 @@ fn the_request_is_the_measured_one_character_for_character() {
 
 /// The measurement's program's whole output, one case a line, where
 /// `DANYWHERE_REQUEST_REFERENCE` names a file of it: run once by hand with
-/// all 84 cases, since the program itself is not in the repository.
+/// all 84 cases, since the program itself is not in the repository. Its
+/// output needs what was changed here since in it as well, as the
+/// fixture's cases have it: [`NUMBERS_RULE`] where earlier dictations go.
 #[test]
 fn every_case_of_the_measurement_where_its_output_is_given() {
     let Some(path) = std::env::var_os("DANYWHERE_REQUEST_REFERENCE") else {
@@ -743,4 +745,86 @@ fn an_instruction_alone_is_repeated_with_what_its_result_is() {
         ),
         system.replace(" Return the result as one entry.", "")
     );
+}
+
+/// The sentence on numbers as it was measured, written out so that no
+/// change of the constant passes unseen.
+const NUMBERS_SENTENCE: &str = "Numbers, amounts, dates and identifiers are the exception: never change one to match them, since a similar one there is usually a different thing.";
+
+/// With earlier dictations the request says once, right behind the clause
+/// on names, that numbers aren't matched to them: in both wordings of
+/// their rule, with a schema and as one message, whatever else goes along.
+#[test]
+fn a_request_with_earlier_dictations_keeps_numbers_as_dictated_once() {
+    let parts = [spoken("Die Bestellung 4171-B ist noch nicht verschickt.")];
+    let earlier = vec![
+        "Bestellung 4711-B ging heute raus.".to_string(),
+        "Danke!".to_string(),
+    ];
+    let terms = vec!["Marek".to_string()];
+    let prompts = prompts(&["Fix the spelling."]);
+    for instruction in [None, Some("Mach es kürzer")] {
+        for (names_from_context, names) in [
+            (false, "write names and technical terms as in them."),
+            (
+                true,
+                "except a name among the known terms: write it as listed there.",
+            ),
+        ] {
+            let contents = Contents {
+                terms: &terms,
+                earlier: &earlier,
+                instruction,
+                ..contents(&prompts, &parts)
+            };
+            let expected = format!(
+                "{names} {NUMBERS_SENTENCE} If the text continues a sentence from them, start it"
+            );
+            for answering in [Answering::Entries, Answering::Text] {
+                let (system, message) = build_naming(&contents, answering, names_from_context);
+                assert_eq!(system.matches(&expected).count(), 1, "{system}");
+                assert_eq!(system.matches(NUMBERS_SENTENCE).count(), 1, "{system}");
+                assert!(!message.contains(NUMBERS_SENTENCE), "{message}");
+            }
+            let one = one_message(&contents, Answering::Text);
+            assert_eq!(one.matches(NUMBERS_SENTENCE).count(), 1, "{one}");
+        }
+    }
+}
+
+/// Without earlier dictations in the request nothing speaks of them: none
+/// there, only blank ones, or left out since a spoken instruction works on
+/// the collected pieces.
+#[test]
+fn a_request_without_earlier_dictations_says_nothing_of_numbers() {
+    let parts = [spoken("Die Bestellung 4171-B ist noch nicht verschickt.")];
+    let blank = vec![" ".to_string()];
+    let earlier = vec!["Bestellung 4711-B ging heute raus.".to_string()];
+    let pieces = [ContextPiece {
+        text: "Bestellung 4711-B".to_string(),
+        app: None,
+    }];
+    let cases = [
+        contents(&[], &parts),
+        Contents {
+            earlier: &blank,
+            pieces: &pieces,
+            ..contents(&[], &parts)
+        },
+        Contents {
+            earlier: &earlier,
+            pieces: &pieces,
+            instruction: Some("Fass das zusammen"),
+            ..contents(&[], &[])
+        },
+    ];
+    for contents in cases {
+        for answering in [Answering::Entries, Answering::Text] {
+            for names_from_context in [false, true] {
+                let (system, message) = build_naming(&contents, answering, names_from_context);
+                assert!(!system.contains("Numbers, amounts"), "{system}");
+                assert!(!message.contains("Numbers, amounts"), "{message}");
+            }
+        }
+    }
 }
