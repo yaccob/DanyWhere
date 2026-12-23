@@ -958,8 +958,10 @@ pub fn begin_instruction(
     let ports = AppPorts::for_recording(app, settings.clone());
     let values = ProfileValues::from_settings(&settings);
     let session = crate::actions::current_recording_session(app);
-    let sends_context = instruction::sends_context_at_the_cut(&values, instruction_key_id);
-    let sends_collected = instruction::sends_collected_at_the_cut(&values, instruction_key_id);
+    let sends_context =
+        instruction::sends_context_at_the_cut(&settings, &values, instruction_key_id);
+    let sends_collected =
+        instruction::sends_collected_at_the_cut(&settings, &values, instruction_key_id);
     let cut = instruction::begin(
         &ports,
         super::dictation_state(app).instruction(),

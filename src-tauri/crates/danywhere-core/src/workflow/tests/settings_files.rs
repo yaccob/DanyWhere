@@ -147,7 +147,7 @@ fn every_kept_settings_file_runs_its_steps_with_its_profiles_values_as_before() 
                     .chain(&values.instruction_keys);
                 for end in ends {
                     let taken = crate::end_steps::ExitSteps::of_end(end, values.post_process_mode)
-                        .values_in(&values);
+                        .values_in(&values, &crate::workflow::Defaults::factory());
                     assert_eq!(
                         taken.earlier_dictations,
                         end.send_context,

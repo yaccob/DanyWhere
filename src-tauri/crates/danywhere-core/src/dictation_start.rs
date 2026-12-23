@@ -270,9 +270,13 @@ pub fn plan_start(
         crate::start_keys::hold_id_of(binding_id).is_some() && expected_end.post_processes;
     let post_process = crate::dictation_snapshot::wants_post_processing(values, false, end_box);
     // Whether earlier dictations and the collected context go along: as
-    // the expected end's steps say (`workflow::step_values`).
+    // the expected end's steps say (`workflow::step_values`), else the
+    // workflow's defaults.
     let taken = crate::end_steps::ExitSteps::of_end(&expected_end, values.post_process_mode)
-        .values_in(values);
+        .values_in(
+            values,
+            &crate::workflow::stored::defaults_for(settings, values),
+        );
     StartPlan {
         vad_policy,
         live_decode,
@@ -323,8 +327,10 @@ pub fn plan_tapped(settings: &AppSettings, values: &ProfileValues, binding_id: &
     let post_process =
         crate::dictation_snapshot::wants_post_processing(values, false, end.post_processes)
             && !crate::not_set_up_notice::stays_quiet(settings, false, &end.id);
-    let taken =
-        crate::end_steps::ExitSteps::of_end(&end, values.post_process_mode).values_in(values);
+    let taken = crate::end_steps::ExitSteps::of_end(&end, values.post_process_mode).values_in(
+        values,
+        &crate::workflow::stored::defaults_for(settings, values),
+    );
     TappedPlan {
         post_process,
         sends_context: post_process && taken.earlier_dictations,
@@ -383,7 +389,8 @@ impl ProfileStart {
         let layer = own_values
             .clone()
             .unwrap_or_else(|| ProfileValues::from_settings(stored));
-        let taken = start.values_in(&layer);
+        // A start takes nothing along, so no default of the workflow counts.
+        let taken = start.values_in(&layer, &crate::workflow::Defaults::factory());
         if taken.own {
             return Self {
                 settings: crate::app_profiles::with_values(stored, Some(&taken.values)),

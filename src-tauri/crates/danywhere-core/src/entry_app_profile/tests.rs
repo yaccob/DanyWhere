@@ -132,6 +132,7 @@ fn a_job_runs_with_the_settings_a_dictation_into_the_application_gets_today() {
         Some(OUTLOOK),
         MAIL,
         Some(&recorded(POST_PROCESS_ID)),
+        false,
     )
     .expect("runs");
     // A dictation into Outlook now, ended with the same end shortcut.
@@ -177,7 +178,7 @@ fn without_the_end_in_that_profile_the_entry_keeps_what_it_had() {
     let stored = settings();
     let mut kept = recorded("end_1797000000009");
     kept.prompt_id = FORMAL.to_string();
-    let run = resolve(&stored, Some(OUTLOOK), MAIL, Some(&kept)).expect("runs");
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, Some(&kept), false).expect("runs");
     assert_eq!(run.end, None);
     assert!(run.with_context(true));
     assert!(!run.with_context(false));
@@ -187,7 +188,7 @@ fn without_the_end_in_that_profile_the_entry_keeps_what_it_had() {
         Some("Write it as a formal mail.".to_string())
     );
     // An entry that kept no end has none in the profile either.
-    let run = resolve(&stored, Some(OUTLOOK), MAIL, None).expect("runs");
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, None, false).expect("runs");
     assert_eq!(run.end, None);
 }
 
@@ -197,7 +198,7 @@ fn the_end_with_the_same_id_takes_its_boxes_from_that_profile() {
     // "plain" in Mail: no box, so no prompt and no context, the pieces go.
     let mut kept = recorded(PLAIN_ID);
     kept.prompt_id = FORMAL.to_string();
-    let run = resolve(&stored, Some(OUTLOOK), MAIL, Some(&kept)).expect("runs");
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, Some(&kept), false).expect("runs");
     assert_eq!(run.end.as_ref().map(|end| end.id.as_str()), Some(PLAIN_ID));
     assert!(!run.with_context(true));
     assert!(run.sends_pieces());
@@ -221,7 +222,7 @@ fn a_renamed_profile_runs_under_its_new_name() {
         .find(|profile| profile.id == MAIL)
         .unwrap()
         .name = "Post".to_string();
-    let run = resolve(&stored, Some(OUTLOOK), MAIL, None).expect("runs");
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, None, false).expect("runs");
     assert_eq!(
         (run.profile_id.as_str(), run.profile_name.as_str()),
         (MAIL, "Post")
@@ -238,14 +239,14 @@ fn a_reassigned_application_runs_with_the_profile_it_has_now() {
             Vec::new()
         };
     }
-    let run = resolve(&stored, Some(OUTLOOK), MAIL, None).expect("runs");
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, None, false).expect("runs");
     assert_eq!(run.profile_id, CHAT);
     assert_eq!(run.profile_name, "Chat");
     // Assigned to nothing now: the profile in use, as a dictation gets.
     for profile in &mut stored.profiles {
         profile.apps.clear();
     }
-    let run = resolve(&stored, Some(OUTLOOK), MAIL, None).expect("runs");
+    let run = resolve(&stored, Some(OUTLOOK), MAIL, None, false).expect("runs");
     assert_eq!(run.profile_id, DEFAULT_PROFILE_ID);
     assert_eq!(json(&run.settings), json(&stored));
 }
@@ -255,7 +256,7 @@ fn a_deleted_profile_runs_nothing() {
     let mut stored = settings();
     stored.profiles.retain(|profile| profile.id != MAIL);
     assert_eq!(
-        resolve(&stored, Some(OUTLOOK), MAIL, None).err(),
+        resolve(&stored, Some(OUTLOOK), MAIL, None, false).err(),
         Some(NotRun::ProfileGone)
     );
 }
@@ -269,6 +270,7 @@ fn the_stored_settings_are_left_as_they_are() {
         Some(OUTLOOK),
         MAIL,
         Some(&recorded(POST_PROCESS_ID)),
+        false,
     );
     assert_eq!(json(&stored), json(&before));
 }
@@ -292,7 +294,8 @@ fn the_job_goes_where_that_profile_post_processes() {
                 .insert("anthropic".to_string(), "test-key-mail".to_string());
         }
     }
-    let run = |stored: &AppSettings| resolve(stored, Some(OUTLOOK), MAIL, None).expect("runs");
+    let run =
+        |stored: &AppSettings| resolve(stored, Some(OUTLOOK), MAIL, None, false).expect("runs");
 
     // A provider, asked from this computer without a server.
     assert_eq!(place_for(&run(&stored).settings, None), Place::Here);
@@ -333,4 +336,83 @@ fn the_job_goes_where_that_profile_post_processes() {
     }
     assert_eq!(own_model(&run(&stored).settings), Some(OwnModel::Local));
     assert_eq!(own_model(&stored), None);
+}
+
+/// Where mail's workflow was changed on the page, what goes along is what a
+/// dictation into the application would take along: its exit's word, else
+/// the workflow's own default.
+#[test]
+fn what_goes_along_follows_that_profile_s_workflow() {
+    use crate::append_text::KeyPlatform;
+    use crate::workflow::edit::Edit;
+    use crate::workflow::{Origin, PiecesOverride, RuleOverride, Workflow};
+    let context = |along| PiecesOverride {
+        context: Some(RuleOverride {
+            along: Some(along),
+            ..RuleOverride::default()
+        }),
+        ..PiecesOverride::default()
+    };
+    let mut held = settings();
+    held.default_values = Some(ProfileValues::from_settings(&held));
+    crate::workflow::stored::settle(&mut held, KeyPlatform::current(), None);
+    let mail = |settings: &AppSettings| {
+        let values = crate::profiles::values_of(settings, MAIL).expect("mail");
+        crate::workflow::stored::followed(settings, values)
+    };
+    let change = |edit: Edit| {
+        let mut changed = held.clone();
+        crate::workflow::stored::edit_layer(&mut changed, MAIL, &edit, KeyPlatform::current())
+            .expect("the page takes the change");
+        crate::workflow::stored::settle(&mut changed, KeyPlatform::current(), None);
+        changed
+    };
+    let run = |settings: &AppSettings, spoken| {
+        resolve(
+            settings,
+            Some(OUTLOOK),
+            MAIL,
+            Some(&recorded(PLAIN_ID)),
+            spoken,
+        )
+        .expect("runs")
+    };
+    for spoken in [false, true] {
+        // As the lists make it: no earlier dictations, the pieces go.
+        assert!(!run(&held, spoken).with_context(true));
+        assert!(run(&held, spoken).sends_pieces());
+        // The workflow's own defaults.
+        let changed = change(Edit::Several {
+            edits: vec![
+                Edit::SetEarlierDictations { value: true },
+                Edit::SetDefaultPieces {
+                    pieces: context(false),
+                },
+            ],
+        });
+        assert!(run(&changed, spoken).with_context(false));
+        assert!(!run(&changed, spoken).sends_pieces());
+        // The exit's own word.
+        let values = mail(&held);
+        let made = crate::workflow::from_lists(
+            &values,
+            held.hold_threshold_ms,
+            KeyPlatform::current(),
+            held.keyboard_implementation,
+        );
+        let workflow = Workflow::from_json(values.workflow.as_ref().unwrap()).unwrap();
+        let plain = Origin::Ends(EndChoice::Key(PLAIN_ID.to_string()));
+        let changed = change(Edit::Several {
+            edits: workflow
+                .exits
+                .iter()
+                .filter(|exit| made.origins.get(&exit.id) == Some(&plain))
+                .map(|exit| Edit::SetPieces {
+                    exit: exit.id.clone(),
+                    pieces: Some(context(false)),
+                })
+                .collect(),
+        });
+        assert!(!run(&changed, spoken).sends_pieces());
+    }
 }

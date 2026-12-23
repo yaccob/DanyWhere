@@ -6,7 +6,9 @@
 //! post-processes the version shown as a dictation into that application
 //! would be today ([`resolve`]): that profile's prompts, provider, model,
 //! effort, word lists and context limits, and its end shortcut with the id
-//! the dictation took, with that end's prompt and boxes (`profile_redo::end_in`).
+//! the dictation took, with that end's prompt and boxes (`profile_redo::end_in`),
+//! in a workflow a person changed those of its exit, with the workflow's own
+//! defaults where the exit says nothing itself.
 //! The entry gives what it gives the plain click: the version shown, its
 //! spoken instruction, the earlier dictations of its window and the
 //! collected pieces it kept. The profile in use, the settings and the
@@ -15,7 +17,7 @@
 
 use crate::dictation_record::RecordedEnd;
 use crate::end_keys::EndKey;
-use crate::profiles::Profile;
+use crate::profiles::{Profile, ProfileValues};
 use crate::settings::{AppSettings, LLMPrompt};
 
 /// The profile the menu offers for an entry dictated into `app`: the one a
@@ -59,11 +61,14 @@ pub struct AppProfileRun {
 /// `recorded_end`, runs with when the menu named profile `named`: the
 /// profile `app` has in `stored` now, also where it was renamed or `app`
 /// reassigned since the menu opened; nothing where `named` is gone.
+/// `spoken`: the entry has a spoken instruction, so its end is the exit out
+/// of the instruction's circle.
 pub fn resolve(
     stored: &AppSettings,
     app: Option<&str>,
     named: &str,
     recorded_end: Option<&RecordedEnd>,
+    spoken: bool,
 ) -> Result<AppProfileRun, NotRun> {
     if !stored.profiles.iter().any(|profile| profile.id == named) {
         return Err(NotRun::ProfileGone);
@@ -82,13 +87,47 @@ pub fn resolve(
         .find(|profile| profile.id == profile_id)
         .map(|profile| profile.name.clone())
         .unwrap_or_default();
-    let end = recorded_end.and_then(|recorded| crate::end_keys::find_end(&values, &recorded.id));
+    let end = recorded_end
+        .and_then(|recorded| crate::end_keys::find_end(&values, &recorded.id))
+        .map(|end| end_there(stored, &values, end, spoken));
     Ok(AppProfileRun {
         settings: crate::app_profiles::with_values(stored, Some(&values)),
         profile_id,
         profile_name,
         end,
     })
+}
+
+/// `end`, the end of a dictation in the profile with `values`, with its
+/// prompt and what goes along as its exit says in that profile's workflow
+/// (`dictation_snapshot::changed_exit`), else as its entry and the workflow's
+/// own defaults do. Whether it post-processes isn't asked: the click does.
+fn end_there(stored: &AppSettings, values: &ProfileValues, end: EndKey, spoken: bool) -> EndKey {
+    let defaults = crate::workflow::stored::defaults_for(stored, values);
+    let listed = crate::end_steps::ExitSteps::of_end(&end, values.post_process_mode);
+    let choice = crate::end_keys::choice_of_id(values, &end.id);
+    let changed = crate::dictation_snapshot::changed_exit(stored, values, &choice, spoken);
+    let asks = |exit: &crate::end_steps::ExitSteps| {
+        exit.steps
+            .iter()
+            .any(|step| crate::workflow::step_values::post_processes(&step.action))
+    };
+    match changed {
+        Some(exit) if asks(&exit) => {
+            let taken = exit.over(listed).values_in(values, &defaults);
+            crate::dictation_snapshot::end_as_exit(end, &taken, true)
+        }
+        // An exit without post-processing says nothing of its prompt and of
+        // earlier dictations: the entry does, as before.
+        changed => {
+            let read = crate::end_steps::ExitSteps {
+                pieces: changed.and_then(|exit| exit.pieces).or(listed.pieces),
+                steps: listed.steps,
+            };
+            let taken = read.values_in(values, &defaults);
+            crate::dictation_snapshot::end_taking_along(end, &taken)
+        }
+    }
 }
 
 impl AppProfileRun {
