@@ -30,9 +30,9 @@ fn the_app_s_menu_has_the_settings_and_danywhere_s_own_quit() {
         read(Menu::App, "de"),
         [
             "Über DanyWhere",
-            "Nach Updates suchen...",
+            "Nach Updates suchen …",
             "-",
-            "Einstellungen... [Cmd+,]",
+            "Einstellungen … [Cmd+,]",
             "-",
             "Dienste",
             "-",
@@ -52,7 +52,7 @@ fn the_view_leads_to_the_pages_and_the_search() {
         [
             "Verlauf [Cmd+1]",
             "Einstellungen [Cmd+,]",
-            "Handbuch [Cmd+Shift+/]",
+            "Handbuch [Cmd+2]",
             "-",
             "Im Verlauf suchen [Cmd+F]",
             "-",
@@ -128,6 +128,33 @@ fn every_language_has_every_text() {
                 assert!(seen.insert(label.to_string()), "{locale}: {label} twice");
             }
         }
+    }
+}
+
+/// Each language sets the ellipsis one way in the whole bar: the sign, never
+/// three dots, with a space before it or without.
+#[test]
+fn every_language_sets_its_ellipsis_one_way() {
+    for (locale, strings) in TRANSLATIONS.iter() {
+        let spaced = strings.menu_bar_report_problem.ends_with(" …");
+        for own in [Own::Settings, Own::CheckUpdates, Own::ReportProblem] {
+            let label = own.label(strings);
+            assert!(label.ends_with('…'), "{locale}: {label}");
+            assert_eq!(label.ends_with(" …"), spaced, "{locale}: {label}");
+        }
+        for own in Own::ALL {
+            assert!(!own.label(strings).contains("..."), "{locale} {own:?}");
+        }
+    }
+}
+
+/// ⇧⌘/, which is ⌘?, is macOS's own key for the Help menu: it takes it from
+/// every item of a menu once that menu was open.
+#[test]
+fn no_entry_is_on_the_key_macos_has_for_the_help_menu() {
+    for own in Own::ALL {
+        let key = own.key().unwrap_or_default();
+        assert!(!key.contains(['/', '?']), "{own:?}: {key}");
     }
 }
 

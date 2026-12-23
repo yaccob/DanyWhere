@@ -5,7 +5,8 @@ import HandyHand from "./icons/HandyHand";
 import { transcribeFiles } from "./settings/history/transcribeFiles";
 
 interface FileDropOverlayProps {
-  // Called as files are dropped, to show them in History.
+  // Called as files are dropped, to show them in History, unless a dialog is
+  // open.
   onDropped: () => void;
 }
 

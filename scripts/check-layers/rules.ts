@@ -404,6 +404,8 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
 export const TAURI_OWN_EVENTS: Record<string, string> = {
   "log://log":
     "tauri-plugin-log's own event, each log line for the Debug page's live log",
+  "tauri://drag-drop":
+    "Tauri's own event for files dropped on a window, which its onDragDropEvent listens to; the tests of the window's keys send it as Tauri does",
 };
 
 /** R9: the most lines a `.rs` file under src-tauri/ may have without an

@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "الإعدادات...",
-    "checkUpdates": "التحقق من وجود تحديثات...",
+    "settings": "الإعدادات…",
+    "checkUpdates": "التحقق من وجود تحديثات…",
     "updateLine": "إصدار جديد {{version}}: ما الجديد؟ …",
     "updateAnnouncedTitle": "DanyWhere {{version}} متاح الآن",
     "updateAnnouncedBody": "انقر هنا لترى ما الجديد.",

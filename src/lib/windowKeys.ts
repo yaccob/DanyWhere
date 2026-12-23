@@ -2,23 +2,35 @@
  * DanyWhere: the window's own keys. On Windows and Linux Ctrl+, opens the
  * settings, Ctrl+1 History, Ctrl+F its search, and Ctrl+Q ends DanyWhere as
  * the tray's Quit does. On macOS the menu bar has them with ⌘
- * (`danywhere_core::menu_bar`) and one more, ⌘? for the manual; it gets a key
+ * (`danywhere_core::menu_bar`) and one more, ⌘2 for the manual; it gets a key
  * only after the window's page left it, so the window keeps from it what a
  * press may not do now.
+ *
+ * ⌘? opens the manual too, and that one the window runs itself: macOS has it
+ * for its own Help menu (System Settings › Keyboard, "Show Help menu") and
+ * takes it from every item of a menu that was open once, so no item can keep
+ * it. macOS sees the key only where the page left it.
  *
  * They are keys of the window, never registered with the system: they work
  * while the window is in front. A field that records a combination gets them
  * itself (`keyCapture.ts`). The pages' keys do nothing where the window shows
- * no pages (the first setup) or a dialog is open over one, whose text a
- * change of the page would drop; Quit always works, once what is typed in a
- * field that saves as it is left is saved (`fieldSaves.ts`).
+ * no pages (the first setup), nor, as any ask for a page, while a dialog is
+ * open (`openLocation` in `stores/navigationRequestStore.ts`); Quit always
+ * works, once what is typed in a field that saves as it is left is saved
+ * (`fieldSaves.ts`).
  */
 import { commands, type SettingsPage } from "@/bindings";
 import { quitOnceSaved } from "./fieldSaves";
 import { keyCaptureRuns } from "./keyCapture";
 import type { OSType } from "./utils/keyboard";
 
-export type WindowKey = "settings" | "history" | "search" | "manual" | "quit";
+export type WindowKey =
+  | "settings"
+  | "history"
+  | "search"
+  | "manual"
+  | "help"
+  | "quit";
 
 /** The settings' key where the window itself has it (Windows and Linux), for
  * `formatKeyCombination`. */
@@ -39,6 +51,20 @@ const says = (press: Press, latin: string, code: string): boolean =>
     (/^[^\p{ASCII}]$/u.test(press.key) ||
       (code === "KeyQ" && press.key === "/")));
 
+/** Whether `press`, with ⌘ held, is Shift and the key of "?". With ⌘ WebKit
+ * tells what a key says in the keyboard's ⌘ layer, which on most (the
+ * English ones, German) is "/" for it. Where "?" lies on the key beside "0"
+ * it may be "+" (Swedish, Danish, Norwegian, Finnish), "'" (Swiss, Spanish,
+ * Portuguese, Italian) or "*" (Turkish): of macOS's 262 keyboards none says
+ * one of these there without having "?" on it. The few with yet another
+ * character (Hungarian, Polish) aren't known, and macOS opens its Help
+ * menu. */
+const asksForHelp = (press: Press): boolean =>
+  press.key === "?" ||
+  (press.shiftKey &&
+    (press.key === "/" ||
+      (press.code === "Minus" && ["+", "'", "*"].includes(press.key))));
+
 /** The window's key that `press` is, if any. AltGr is Ctrl+Alt on Windows
  * and never one of them: "@" is AltGr+Q on a German keyboard. */
 export const windowKeyOf = (press: Press, os: OSType): WindowKey | null => {
@@ -47,19 +73,16 @@ export const windowKeyOf = (press: Press, os: OSType): WindowKey | null => {
     ? [press.metaKey, press.ctrlKey]
     : [press.ctrlKey, press.metaKey];
   if (!main || other || press.altKey) return null;
-  // The manual's key is a "?", which most layouts have on Shift.
-  if (mac && press.key === "?") return "manual";
+  if (mac && asksForHelp(press)) return "help";
   if (press.shiftKey) return null;
   if (says(press, ",", "Comma")) return "settings";
   // The digit's key, whatever it types without Shift ("&" in French).
   if (press.key === "1" || press.code === "Digit1") return "history";
+  if (mac && (press.key === "2" || press.code === "Digit2")) return "manual";
   if (says(press, "f", "KeyF")) return "search";
   if (says(press, "q", "KeyQ")) return "quit";
   return null;
 };
-
-const dialogOpen = (): boolean =>
-  document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
 
 /** The page each key asks for. The backend opens it, at the one place that
  * opens it for the tray's menu and macOS's menu bar too. */
@@ -68,6 +91,7 @@ const PAGES: Record<Exclude<WindowKey, "quit">, SettingsPage> = {
   history: "history",
   search: "history_search",
   manual: "manual",
+  help: "manual",
 };
 
 const run = (key: WindowKey): void => {
@@ -86,9 +110,9 @@ export const pressWindowKey = (
   if (keyCaptureRuns()) return;
   const key = windowKeyOf(event, os);
   if (!key) return;
-  const works = key === "quit" || (pagesShown && !dialogOpen());
+  const works = key === "quit" || pagesShown;
   // The menu bar runs it once the page left it.
-  if (os === "macos" && works) return;
+  if (os === "macos" && works && key !== "help") return;
   event.preventDefault();
   if (works && !event.repeat) run(key);
 };

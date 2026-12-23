@@ -25,9 +25,20 @@ export const useNavigationRequest = create<NavigationRequest>()((set) => ({
   done: () => set({ requested: null }),
 }));
 
-/** Asks the settings window to show `location`. */
-export const openLocation = (location: NavLocation) =>
+/** Whether a dialog is open over the page (`components/ui/Dialog.tsx`). */
+const dialogOpen = (): boolean =>
+  document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
+
+/** Asks the settings window to show `location`; whether it will. The one
+ * place every such ask comes through: the window's keys, macOS's menu bar,
+ * the tray's menu, a notice's button, files dropped on the window. A change
+ * of the page would drop an open dialog with what is typed in it, so the ask
+ * is refused then, and nothing shows it later. */
+export const openLocation = (location: NavLocation): boolean => {
+  if (dialogOpen()) return false;
   useNavigationRequest.getState().open(location);
+  return true;
+};
 
 /** The place of each page the backend may ask for (`SettingsPage`). The
  * settings are their group in the sidebar, whatever page the window opens

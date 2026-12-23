@@ -9,6 +9,8 @@ import type { Notice } from "@/bindings";
 import type { NavLocation } from "@/lib/navigation";
 import { useNoticeStore } from "@/stores/noticeStore";
 import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
+import { Dialog } from "@/components/ui/Dialog";
 import { callsOf } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
@@ -60,6 +62,27 @@ describe("a post-processing notice with its next step", () => {
       expect(rawTextIn()).toEqual([]);
     });
   }
+
+  // The toast lies above a dialog, whose text a change of the page would
+  // drop (`openLocation`).
+  test("Set up leaves an open dialog and its page alone", async () => {
+    await renderPage(
+      <>
+        <NoticePanel />
+        <Dialog open title="Typing" closeLabel="Close" onOpenChange={() => {}}>
+          <input />
+        </Dialog>
+      </>,
+    );
+    const shown = failedWith("no-provider", OPENAI);
+    await act(async () => {
+      useNoticeStore.setState({ notices: [shown], toasts: [shown.source] });
+    });
+    const before = usePostProcessSetupStore.getState();
+    await press(button("Set up")!);
+    expect(useNavigationRequest.getState().requested).toBeNull();
+    expect(usePostProcessSetupStore.getState() === before).toBe(true);
+  });
 
   test("free-daily-limit: the sentence, and Top up opens OpenRouter's credit", async () => {
     await showToast(failedWith("free-daily-limit", OPENROUTER));

@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "Nastavení...",
-    "checkUpdates": "Zkontrolovat aktualizace...",
+    "settings": "Nastavení…",
+    "checkUpdates": "Zkontrolovat aktualizace…",
     "updateLine": "Nová verze {{version}}: Co je nového? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} je k dispozici",
     "updateAnnouncedBody": "Klikněte sem a podívejte se, co je nového.",

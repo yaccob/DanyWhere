@@ -2,7 +2,8 @@
 // settings, Ctrl+1 History, Ctrl+F its search, Ctrl+Q ends DanyWhere as the
 // tray's Quit does. On macOS the menu bar has them (⌘,, ⌘1, ⌘F, ⌘Q) and asks
 // the window for its pages; the window only keeps a key from the menu bar
-// where it is a field's or a dialog is open. The keys are the window's: it
+// where it is a field's or the first setup runs, and takes ⌘? itself, which
+// macOS has for its Help menu. The keys are the window's: it
 // hears them only while it is in front, and nothing is registered for them.
 import { afterEach, describe, expect, test } from "bun:test";
 import {
@@ -12,8 +13,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { emit } from "@tauri-apps/api/event";
 import type { ClearCount, SettingsPage } from "@/bindings";
 import App from "./App";
+import {
+  listenForPieceRequests,
+  useCollectedPieceRequest,
+} from "@/stores/collectedPieceRequest";
 import { listenForPageRequests } from "@/stores/navigationRequestStore";
 import {
   callsOf,
@@ -102,6 +108,7 @@ type Key = { key: string; code: string } & Partial<
 
 const COMMA: Key = { key: ",", code: "Comma" };
 const ONE: Key = { key: "1", code: "Digit1" };
+const TWO: Key = { key: "2", code: "Digit2" };
 const F: Key = { key: "f", code: "KeyF" };
 const Q: Key = { key: "q", code: "KeyQ" };
 
@@ -122,6 +129,22 @@ const type = async (key: Key, at?: EventTarget): Promise<boolean> => {
 
 const ctrl = (key: Key): Key => ({ ...key, ctrlKey: true });
 const cmd = (key: Key): Key => ({ ...key, metaKey: true });
+
+/** The backend asks the window for `page`, as for a line of macOS's menu bar
+ * or of the tray's menu. */
+const asks = (page: string) =>
+  act(async () => {
+    emitEvent("showSettingsPage", { page: page as SettingsPage });
+    await Promise.resolve();
+  });
+
+/** Files dropped on the window. */
+const drop = async (...paths: string[]) => {
+  await act(async () => {
+    await emit("tauri://drag-drop", { paths, position: { x: 1, y: 1 } });
+  });
+  await settle();
+};
 
 const search = () => screen.getByRole("textbox", { name: "Search History" });
 
@@ -318,7 +341,7 @@ describe("the window beside macOS's menu bar", () => {
   test("leaves the keys to it", async () => {
     await start("macos");
     await open("About");
-    for (const key of [COMMA, ONE, F, Q]) {
+    for (const key of [COMMA, ONE, TWO, F, Q]) {
       expect(await type(cmd(key))).toBe(false);
       expect(await type(ctrl(key))).toBe(false);
     }
@@ -329,25 +352,75 @@ describe("the window beside macOS's menu bar", () => {
     ).toBe(0);
   });
 
-  test("keeps the pages' keys from it while a dialog is open, never ⌘Q", async () => {
+  // What WebKit tells the page of ⌘?, by the keyboard: with ⌘ held, most say
+  // "/" for Shift and the key of "?", and those with "?" on the key beside "0"
+  // another sign.
+  for (const [keyboard, key] of [
+    ["US", { key: "/", code: "Slash", shiftKey: true }],
+    ["German", { key: "/", code: "Minus", shiftKey: true }],
+    ["French", { key: "?", code: "KeyM", shiftKey: true }],
+    ["Swedish", { key: "+", code: "Minus", shiftKey: true }],
+    ["Spanish", { key: "'", code: "Minus", shiftKey: true }],
+    ["Turkish", { key: "*", code: "Minus", shiftKey: true }],
+  ] as const) {
+    describe(`⌘? on a ${keyboard} keyboard`, () => {
+      test("opens the manual, again and again, and never macOS's Help menu", async () => {
+        await start("macos");
+        for (let time = 0; time < 3; time += 1) {
+          await open("About");
+          // Taken: macOS would open its Help menu for a key left to it.
+          expect(await type(cmd(key))).toBe(true);
+          expect(current()).toEqual(["Manual"]);
+        }
+        expect(callsOf("openPage")).toEqual([
+          ["manual"],
+          ["manual"],
+          ["manual"],
+        ]);
+      });
+
+      test("does nothing over a dialog", async () => {
+        await start("macos");
+        await press(screen.getByRole("button", { name: "Clear…" }));
+        expect(await type(cmd(key))).toBe(true);
+        expect(screen.queryAllByRole("dialog").length).toBe(1);
+        expect(current()).toEqual(["History"]);
+      });
+
+      test("does nothing in the first setup", async () => {
+        await start("macos", { onboarding_completed: false });
+        expect(await type(cmd(key))).toBe(true);
+        expect(callsOf("openPage")).toEqual([]);
+      });
+    });
+  }
+
+  test("⌘/ and ⌥⌘? stay what they are", async () => {
     await start("macos");
-    await press(screen.getByRole("button", { name: "Clear…" }));
+    const slash = { key: "/", code: "Slash" };
+    expect(await type(cmd(slash))).toBe(false);
+    expect(await type({ ...cmd(slash), shiftKey: true, altKey: true })).toBe(
+      false,
+    );
+    // ⌘+ on a Swedish and on an English keyboard, ⇧⌘- on an English one.
     for (const key of [
-      COMMA,
-      ONE,
-      F,
-      { key: "?", code: "Slash", shiftKey: true },
+      { key: "+", code: "Minus" },
+      { key: "+", code: "Equal", shiftKey: true },
+      { key: "-", code: "Minus", shiftKey: true },
+      { key: "_", code: "Minus", shiftKey: true },
     ]) {
+      expect(await type(cmd(key))).toBe(false);
+    }
+    expect(callsOf("openPage")).toEqual([]);
+  });
+
+  test("keeps the pages' keys from it in the first setup, never ⌘Q", async () => {
+    await start("macos", { onboarding_completed: false });
+    for (const key of [COMMA, ONE, TWO, F]) {
       expect(await type(cmd(key))).toBe(true);
     }
     expect(await type(cmd(Q))).toBe(false);
   });
-
-  const asks = (page: string) =>
-    act(async () => {
-      emitEvent("showSettingsPage", { page: page as SettingsPage });
-      await Promise.resolve();
-    });
 
   test("shows each page it asks for", async () => {
     await start("macos");
@@ -373,6 +446,108 @@ describe("the window beside macOS's menu bar", () => {
     expect(callsOf("getProblemReport")).toEqual([[null]]);
   });
 });
+
+// A dialog has text nobody saved yet, so no way to another page takes it
+// away: not a key's, a menu line's nor the tray's. They all come through one
+// place (`openLocation`).
+for (const os of ["windows", "linux", "macos"] as const) {
+  describe(`an open dialog on ${os}`, () => {
+    const TYPED = "Half a na";
+
+    /** Half a name typed for a new profile. */
+    const typeName = async (): Promise<HTMLInputElement> => {
+      await start(os);
+      await open("Profile Settings");
+      await press(screen.getByRole("button", { name: "New Profile" }));
+      const field = within(screen.getByRole("dialog")).getByRole(
+        "textbox",
+      ) as HTMLInputElement;
+      await act(async () => {
+        fireEvent.change(field, { target: { value: TYPED } });
+      });
+      return field;
+    };
+
+    const stays = (field: HTMLInputElement, page: string[]) => {
+      expect(field.isConnected).toBe(true);
+      expect(field.value).toBe(TYPED);
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+      expect(current()).toEqual(page);
+    };
+
+    for (const page of [
+      "history",
+      "history_search",
+      "settings",
+      "server",
+      "manual",
+      "about",
+      "report_problem",
+    ]) {
+      test(`stays with its text where ${page} is asked for`, async () => {
+        const field = await typeName();
+        const shown = current();
+        await asks(page);
+        await settle();
+        stays(field, shown);
+        expect(callsOf("getProblemReport")).toEqual([]);
+      });
+    }
+
+    test("stays where the tray asks for a collected piece, which isn't shown later either", async () => {
+      const stop = await listenForPieceRequests();
+      try {
+        const field = await typeName();
+        const shown = current();
+        await act(async () => {
+          emitEvent("showCollectedPiece", { id: "piece_1" });
+          await Promise.resolve();
+        });
+        await settle();
+        stays(field, shown);
+        expect(useCollectedPieceRequest.getState().pending).toBe(false);
+        expect(useCollectedPieceRequest.getState().piece).toBeNull();
+      } finally {
+        stop();
+      }
+    });
+
+    test("stays where files are dropped, which are transcribed all the same", async () => {
+      mockCommand("transcribeFile", async () => ok(null) as never);
+      const field = await typeName();
+      const shown = current();
+      await drop("/made/up.wav");
+      stays(field, shown);
+      expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
+    });
+
+    test("none open, files dropped show History", async () => {
+      mockCommand("transcribeFile", async () => ok(null) as never);
+      await start(os);
+      await open("About");
+      await drop("/made/up.wav");
+      expect(current()).toEqual(["History"]);
+      expect(callsOf("transcribeFile")).toEqual([["/made/up.wav"]]);
+    });
+
+    test("closed, the page asked for shows, and none asked for before", async () => {
+      await typeName();
+      const shown = current();
+      for (const page of ["history_search", "about", "manual", "history"]) {
+        await asks(page);
+      }
+      await press(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Cancel",
+        }),
+      );
+      await settle();
+      expect(current()).toEqual(shown);
+      await asks("about");
+      expect(current()).toEqual(["About"]);
+    });
+  });
+}
 
 // A field that saves as it is left (`onBlur`) saves too where a key, the menu
 // bar or any other asking for a page takes it off the page, and before
@@ -465,6 +640,16 @@ describe("a field that saves as it is left", () => {
       expect(callsOf("changeServerAddressSetting")).toEqual([]);
     });
   }
+
+  test("saves at ⌘? on macOS", async () => {
+    await typeAddress("macos");
+    expect(await type(cmd({ key: "/", code: "Minus", shiftKey: true }))).toBe(
+      true,
+    );
+    await settle();
+    expect(current()).toEqual(["Manual"]);
+    expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
+  });
 
   test("a row of the sidebar pressed by keyboard keeps the focus", async () => {
     await start("linux");
