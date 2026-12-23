@@ -830,67 +830,18 @@ impl HistoryManager {
                     params![clock.trusted, noted_up_to],
                 )?;
             }
-            let now = (limit.clock)();
-            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            let before: Option<(TrustedClock, Option<i64>)> = tx
-                .query_row(
-                    "SELECT trusted, uptime, stamped_up_to FROM history_clock WHERE id = 1",
-                    [],
-                    |row| {
-                        Ok((
-                            TrustedClock {
-                                trusted: row.get(0)?,
-                                uptime: row.get(1)?,
-                            },
-                            row.get(2)?,
-                        ))
-                    },
-                )
-                .optional()?;
-            let newest: Option<i64> = tx.query_row(
-                "SELECT MAX(timestamp) FROM transcription_history",
-                [],
-                |row| row.get(0),
-            )?;
-            let clock = TrustedClock::advance(
-                before.map(|(clock, _)| clock),
-                now,
-                limit.uptime.since_boot(),
-                newest,
-            );
-            // Ids are never used twice (AUTOINCREMENT): the highest one handed
-            // out, the hidden entries' too.
-            let last_id: i64 = tx
-                .query_row(
-                    "SELECT seq FROM sqlite_sequence WHERE name = 'transcription_history'",
-                    [],
-                    |row| row.get(0),
-                )
-                .optional()?
-                .unwrap_or(0);
-            if let Some((_, Some(noted_up_to))) = before {
-                for table in ["transcription_history", "history_clear_entries"] {
-                    tx.execute(
-                        &format!(
-                            "UPDATE {table} SET {CLOCK_NOTED_COLUMN} = ?1
-                         WHERE id > ?2 AND {CLOCK_NOTED_COLUMN} IS NULL"
-                        ),
-                        params![clock.trusted, noted_up_to],
-                    )?;
-                }
-            }
-            let noted_up_to = match before {
-                Some((_, Some(noted_up_to))) => noted_up_to.max(last_id),
-                _ => last_id,
-            };
-            tx.execute(
+        }
+        let noted_up_to = match before {
+            Some((_, Some(noted_up_to))) => noted_up_to.max(last_id),
+            _ => last_id,
+        };
+        tx.execute(
             "INSERT INTO history_clock (id, trusted, uptime, stamped_up_to) VALUES (1, ?1, ?2, ?3)
              ON CONFLICT(id) DO UPDATE SET trusted = ?1, uptime = ?2, stamped_up_to = ?3",
             params![clock.trusted, clock.uptime, noted_up_to],
         )?;
-            tx.commit()?;
-            Ok((now, clock, noted_up_to))
-        })
+        tx.commit()?;
+        Ok((now, clock, noted_up_to))
     }
 
     /// The scope the limit `keep` takes now, by the clock as [`Self::
