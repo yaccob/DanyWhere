@@ -33,6 +33,7 @@ pub(crate) fn closed(app: &AppHandle, label: &str) {
         },
         label,
     );
+    super::windows::closed(app, label);
 }
 
 /// Has the Dock follow the choice as it is stored now. Only macOS has one.

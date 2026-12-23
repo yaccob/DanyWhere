@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
 import type { ShownVersion, UpdateNotesShown } from "@/bindings";
-import { selectArea } from "@/lib/navigation";
+import { HISTORY_LOCATION } from "@/lib/navigation";
 import {
   openLocation,
   useNavigationRequest,
@@ -105,18 +105,18 @@ describe("the news after an update", () => {
     expect(screen.queryAllByRole("dialog")).toHaveLength(0);
   });
 
-  test("closed by a navigation request, they count as seen and open the requested page", async () => {
+  test("closed by an ask for History, they count as seen and it shows", async () => {
     await started("0.12.0", THREE);
-    const about = selectArea("about");
+    const history = HISTORY_LOCATION;
     let accepted = false;
     await act(async () => {
-      accepted = openLocation(about);
+      accepted = openLocation(history);
     });
     await settle();
     expect(accepted).toBe(true);
     expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
     expect(screen.queryAllByRole("dialog")).toHaveLength(0);
-    expect(useNavigationRequest.getState().requested).toEqual(about);
+    expect(useNavigationRequest.getState().requested).toEqual(history);
     // A subsequent settings update does not re-open it for the same version.
     await act(async () => {
       const current = useSettingsStore.getState().settings;
@@ -133,14 +133,14 @@ describe("the news after an update", () => {
 
   test("asked for a page while the window wasn't on the screen, they stay and don't count as seen", async () => {
     await started("0.12.0", THREE);
-    const about = selectArea("about");
+    const history = HISTORY_LOCATION;
     let accepted = false;
     await act(async () => {
-      accepted = openLocation(about, false);
+      accepted = openLocation(history, null, false);
     });
     await settle();
     expect(accepted).toBe(true);
-    expect(useNavigationRequest.getState().requested).toEqual(about);
+    expect(useNavigationRequest.getState().requested).toEqual(history);
     expect(screen.queryAllByRole("dialog")).toHaveLength(1);
     expect(callsOf("updateNewsSeen")).toEqual([]);
     await press(screen.getByRole("button", { name: "Close" }));

@@ -41,7 +41,7 @@ const PREVIEW = process.env.MANUAL_SCREENSHOTS_PREVIEW;
 const LANGUAGES = ["en", "de", "es", "fr"] as const;
 const THEMES = ["light", "dark"] as const;
 
-/** The main window at its smallest size (`MAIN_WINDOW_MIN_SIZE` in
+/** The settings window at its smallest size (`WINDOW_MIN_SIZE` in
  * src-tauri/src/app_ports/main_window.rs); its height grows so nothing
  * scrolls. */
 const WINDOW = { width: 720, height: 600 };
@@ -74,8 +74,8 @@ interface Shot {
   scene?: Scene;
   /** The sidebar rows clicked one after the other to reach the page, each
    * the first with its label below the one before (a profile's page below
-   * the profile); none for History, where the window opens
-   * (`START_LOCATION`). */
+   * the profile); none for the defaults' General, where the window opens
+   * (`FIRST_SETTINGS_PAGE`). */
   path?: NavStep[];
   /** The settings group shown, by its title's translation key. */
   groupTitleKey: string;
@@ -231,7 +231,7 @@ const openWindow = async (
     `/docs/manual/screenshots/app.html?lang=${language}&theme=${theme}` +
       (scene === "fresh" ? "" : `&scene=${scene}`),
   );
-  // History opens first; its heading shows once the settings are read.
+  // General opens first; its heading shows once the settings are read.
   await page.waitForFunction(
     ([lang, mode]) =>
       document.documentElement.lang === lang &&

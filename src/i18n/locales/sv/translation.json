@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Visa när DanyWhere startar",
-        "description": "Sidan som fönstret visar när DanyWhere har startats på nytt, till exempel efter att det avslutats eller datorn startats om. Att stänga fönstret avslutar inte DanyWhere: när fönstret kommer tillbaka visar det alltid sidan som det visade senast.",
-        "lastShown": "Sidan som visades senast"
+        "description": "Vad DanyWhere visar när det har startats på nytt, till exempel efter att det avslutats eller datorn startats om: historiken, eller alla fönster som senast var öppna, med inställningarna på sin senaste sida. Att stänga ett fönster avslutar inte DanyWhere; ett fönster som kommer tillbaka är som du lämnade det.",
+        "lastShown": "Fönstren som senast var öppna"
       },
       "showInDock": {
         "label": "Visa i Dock",
-        "description": "Om Dock visar DanyWhere även när fönstret är stängt. Att stänga fönstret avslutar inte DanyWhere. Utan ikonen i menyraden stannar DanyWhere alltid i Dock.",
-        "whileWindowOpen": "Så länge fönstret är öppet",
+        "description": "Om Dock visar DanyWhere även när inget fönster är öppet. Att stänga ett fönster avslutar inte DanyWhere. Utan ikonen i menyraden stannar DanyWhere alltid i Dock.",
+        "whileWindowOpen": "Så länge ett fönster är öppet",
         "always": "Alltid"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Klar – starta om appen",
     "restartAppForInputMethod": "{{app}} var redan öppen när DanyWheres inmatningskälla blev tillgänglig i den, så den tar emot text från inmatningskällan först efter en omstart. Starta om {{app}} en gång; den här gången infogar Klistra in senaste transkriptionen texten.",
     "updateAvailableTitle": "Uppdatering tillgänglig",
-    "updateAvailable": "DanyWhere {{version}} är redo att installeras: klicka på ”{{button}}” längst ned i fönstret.",
+    "updateAvailable": "DanyWhere {{version}} är redo att installeras: klicka på ”{{button}}” längst ned i fönstret med historiken.",
     "outdatedPromptsTitle": "Uppdatera prompterna",
     "outdatedPrompts": "DanyWhere skickar nu transkriptionen och en förklaring av den tillsammans med varje prompt. Ta bort ${output}, <transcript>-taggarna och varje mening som förklarar dem från de här prompterna: {{prompts}}. Fram till dess skickas en prompt med ${output} som tidigare.",
     "outdatedPromptsAlone": "Så länge en prompt med ${output} är aktiv körs den ensam, och profilens andra aktiva prompter utelämnas.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Den talade instruktionen kunde inte transkriberas, så inget infogades. Texten före den är klar: Klistra in senaste transkriptionen infogar den, och via Öppna historik i menyn i menyfältet kan du kopiera den.",
     "wrongPackageTitle": "Version för en annan processor",
     "packageReplacedTitle": "Ny version installerad",
-    "packageReplaced": "DanyWhere {{version}} installerades medan DanyWhere fortsatte att köra. Det startar om av sig självt som den nya versionen så snart ingen arbetar i det här fönstret (stängt, minimerat eller lämnat i tio minuter), inget som skrivits i det är osparat och ingen diktering eller nedladdning pågår. Du kan också avsluta DanyWhere och öppna det igen själv.",
+    "packageReplaced": "DanyWhere {{version}} installerades medan DanyWhere fortsatte att köra. Det startar om av sig självt som den nya versionen så snart ingen arbetar i dess fönster (stängda, minimerade eller lämnade i tio minuter), inget som skrivits i dem är osparat och ingen diktering eller nedladdning pågår. Du kan också avsluta DanyWhere och öppna det igen själv.",
     "restartNow": {
       "button": "Starta om nu",
-      "unsavedText": "Text som skrivits i det här fönstret och inte sparats går förlorad.",
+      "unsavedText": "Text som skrivits i DanyWheres fönster och inte sparats går förlorad.",
       "waiting": "Startar om så snart detta är klart: {{what}}.",
       "restarting": "Startar om…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Bara vid start",
         "never": "Aldrig"
       },
-      "neverHint": "Du kan alltid titta själv längst ned i fönstret.",
+      "neverHint": "Du kan alltid titta själv längst ned i fönstret med historiken.",
       "skipped": "Överhoppad: version {{version}}",
       "showAgain": "Visa igen"
     }

@@ -8,7 +8,7 @@
 // other shortcuts', here Cancel on ⌃⇧V, since the shortcuts of the whole app
 // are in no scope (application/ApplicationGeneralSettings.test.tsx).
 import { describe, expect, test } from "bun:test";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
@@ -24,7 +24,8 @@ import {
   settle,
   typeKeys,
 } from "@/test/render";
-import { ipcCalls, setOsType } from "@/test/tauri-mock";
+import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
+import { asWindow } from "@/test/windows";
 import recordedKeys from "../../../src-tauri/src/shortcut/recorded_keys_cases.json";
 
 const WORK = "profile_1795300000001";
@@ -320,6 +321,39 @@ describe("the field without a mouse", () => {
     expect(callsOf("setProfileEntry").length).toBe(0);
     expect(callsOf("resumeAllBindings").length).toBe(1);
     expect(screen.getAllByText("⌃⇧V").length).toBe(1);
+  });
+
+  // DanyWhere reading the keyboard hears every key of the system, whichever
+  // window it is for.
+  test("a capture left for DanyWhere's other window, or closed away, records nothing more", async () => {
+    for (const [other, visible, recorded] of [
+      ["main", true, 0],
+      [null, false, 0],
+      // Another application in front, as at a system dialog: it goes on.
+      [null, true, 1],
+    ] as const) {
+      cleanup();
+      const stored = callsOf("setProfileEntry").length;
+      const stopped = callsOf("stopHandyKeysRecording").length;
+      asWindow("settings");
+      mockIpc("plugin:window|get_all_windows", () => ["main", "settings"]);
+      mockIpc(
+        "plugin:window|is_focused",
+        (args) => (args as { label: string }).label === other,
+      );
+      mockIpc("plugin:window|is_visible", () => visible);
+      await renderWith("handy_keys");
+      await press(screen.getByText("⌃⇧V"));
+      await act(async () => {
+        window.dispatchEvent(new Event("blur"));
+      });
+      await settle();
+      await backendKey("e", true, "ctrl+e", ["ctrl"]);
+      await backendKey("e", false, "ctrl+e", ["ctrl"]);
+
+      expect(callsOf("setProfileEntry").length - stored).toBe(recorded);
+      expect(callsOf("stopHandyKeysRecording").length - stopped).toBe(1);
+    }
   });
 
   test("with DanyWhere reading the keyboard, Escape ends it too", async () => {

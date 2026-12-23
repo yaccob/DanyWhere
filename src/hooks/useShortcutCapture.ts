@@ -6,6 +6,7 @@ import { useShowManualPage } from "@/hooks/useOpenManual";
 import { useScopePlace } from "@/hooks/useScopedDraft";
 import { useSettings } from "@/hooks/useSettings";
 import { MANUAL_PAGES } from "@/lib/manual";
+import { leftForOwnWindow } from "@/lib/thisWindow";
 import { RefusalShown } from "@/components/settings/profiles/scope/profileWriter";
 import { keyChoiceText } from "@/lib/keyChoice";
 import { beginKeyCapture } from "@/lib/keyCapture";
@@ -263,6 +264,28 @@ export const useShortcutCapture = (
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [capturing, escapeCancels, finish]);
+
+  // DanyWhere: a click in the app's other window ends a capture as one
+  // beside the field does, and so does closing this window: the backend
+  // reports what is typed there as well. Another app in front ends none,
+  // since the keys pressed may be what brought it there.
+  useEffect(() => {
+    if (!capturing) return;
+    let over = false;
+    const onBlur = () =>
+      leftForOwnWindow()
+        .then((left) => {
+          if (left && !over) finish();
+        })
+        .catch((error) =>
+          console.error("Couldn't see which window is in front:", error),
+        );
+    window.addEventListener("blur", onBlur);
+    return () => {
+      over = true;
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [capturing, finish]);
 
   // DanyWhere: every key is the field's while it records: the window's own
   // keys rest, and what a key does by itself doesn't happen. On macOS the

@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Beim Start von DanyWhere zeigen",
-        "description": "Die Seite, die das Fenster zeigt, wenn DanyWhere neu gestartet wurde, zum Beispiel nach dem Beenden oder nach einem Neustart des Computers. Das Schließen des Fensters beendet DanyWhere nicht: Kommt das Fenster zurück, zeigt es immer die Seite, die es zuletzt gezeigt hat.",
-        "lastShown": "Die zuletzt gezeigte Seite"
+        "description": "Was DanyWhere zeigt, wenn es neu gestartet wurde, zum Beispiel nach dem Beenden oder nach einem Neustart des Computers: den Verlauf oder alle Fenster, die zuletzt offen waren, die Einstellungen auf ihrer letzten Seite. Das Schließen eines Fensters beendet DanyWhere nicht; kommt es zurück, ist es so, wie du es verlassen hast.",
+        "lastShown": "Die zuletzt offenen Fenster"
       },
       "showInDock": {
         "label": "Im Dock zeigen",
-        "description": "Ob das Dock DanyWhere auch bei geschlossenem Fenster zeigt. Das Schließen des Fensters beendet DanyWhere nicht. Ohne das Symbol in der Menüleiste bleibt DanyWhere immer im Dock.",
-        "whileWindowOpen": "Solange das Fenster offen ist",
+        "description": "Ob das Dock DanyWhere auch zeigt, wenn kein Fenster offen ist. Das Schließen eines Fensters beendet DanyWhere nicht. Ohne das Symbol in der Menüleiste bleibt DanyWhere immer im Dock.",
+        "whileWindowOpen": "Solange ein Fenster offen ist",
         "always": "Immer"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Bereit – App neu starten",
     "restartAppForInputMethod": "{{app}} war schon offen, als die Eingabequelle von DanyWhere dort nutzbar wurde, und nimmt Text von ihr erst nach einem Neustart an. Starte {{app}} einmal neu; diesmal fügt „Letzte Transkription einfügen“ den Text ein.",
     "updateAvailableTitle": "Update verfügbar",
-    "updateAvailable": "DanyWhere {{version}} kann installiert werden: Klicke unten im Fenster auf „{{button}}“.",
+    "updateAvailable": "DanyWhere {{version}} kann installiert werden: Klicke unten im Fenster mit dem Verlauf auf „{{button}}“.",
     "outdatedPromptsTitle": "Prompts anpassen",
     "outdatedPrompts": "DanyWhere schickt die Transkription und eine Erklärung dazu jetzt mit jedem Prompt mit. Entferne aus diesen Prompts ${output}, die <transcript>-Tags und jeden Satz, der sie erklärt: {{prompts}}. Bis dahin geht ein Prompt mit ${output} wie bisher hinaus.",
     "outdatedPromptsAlone": "Solange ein Prompt mit ${output} aktiv ist, läuft er allein, und die anderen aktiven Prompts des Profils bleiben unberücksichtigt.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, und über „Verlauf öffnen“ im Tray-Menü kannst du ihn kopieren.",
     "wrongPackageTitle": "Version für einen anderen Prozessor",
     "packageReplacedTitle": "Neue Version installiert",
-    "packageReplaced": "DanyWhere {{version}} wurde installiert, während DanyWhere weiterlief. Es startet von selbst als neue Version neu, sobald niemand in diesem Fenster arbeitet (geschlossen, minimiert oder seit zehn Minuten verlassen), darin nichts Getipptes ungespeichert ist und kein Diktat und kein Download läuft. Du kannst DanyWhere auch selbst beenden und wieder öffnen.",
+    "packageReplaced": "DanyWhere {{version}} wurde installiert, während DanyWhere weiterlief. Es startet von selbst als neue Version neu, sobald niemand in seinen Fenstern arbeitet (geschlossen, minimiert oder seit zehn Minuten verlassen), dort nichts Getipptes ungespeichert ist und kein Diktat und kein Download läuft. Du kannst DanyWhere auch selbst beenden und wieder öffnen.",
     "restartNow": {
       "button": "Jetzt neu starten",
-      "unsavedText": "In diesem Fenster Getipptes, das nicht gespeichert ist, geht verloren.",
+      "unsavedText": "In den Fenstern von DanyWhere Getipptes, das nicht gespeichert ist, geht verloren.",
       "waiting": "Startet neu, sobald das vorbei ist: {{what}}.",
       "restarting": "Startet neu …",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Nur beim Start",
         "never": "Nie"
       },
-      "neverHint": "Unten im Fenster kannst du jederzeit selbst nachsehen.",
+      "neverHint": "Unten im Fenster mit dem Verlauf kannst du jederzeit selbst nachsehen.",
       "skipped": "Ausgelassen: Version {{version}}",
       "showAgain": "Doch wieder zeigen"
     }

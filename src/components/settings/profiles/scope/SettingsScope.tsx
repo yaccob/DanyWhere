@@ -14,7 +14,7 @@ import React, {
 } from "react";
 import type { Scope } from "@/lib/profileScope";
 import type { JumpTarget } from "@/lib/settingJump";
-import type { NavLocation } from "@/lib/navigation";
+import type { SettingsLocation } from "@/lib/navigation";
 
 const SettingsScopeContext = createContext<Scope | null>(null);
 
@@ -133,7 +133,7 @@ export const useOpenProfilePage = (): OpenProfilePage | null =>
 
 /** Shows another place of the settings window, e.g. a page of the same
  * scope (`scopePage`); the settings page provides it. */
-export type OpenLocation = (location: NavLocation) => void;
+export type OpenLocation = (location: SettingsLocation) => void;
 
 const OpenLocationContext = createContext<OpenLocation | null>(null);
 

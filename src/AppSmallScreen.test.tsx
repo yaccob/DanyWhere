@@ -1,5 +1,5 @@
-// DanyWhere: the main window at its smallest size, 720 × 600 inside
-// (`MAIN_WINDOW_MIN_SIZE` in `src-tauri/src/app_ports/main_window.rs`), which
+// DanyWhere: the settings window at its smallest size, 720 × 600 inside
+// (`WINDOW_MIN_SIZE` in `src-tauri/src/app_ports/main_window.rs`), which
 // a small screen makes it (`src-tauri/crates/danywhere-core/src/window_fit.rs`)
 // and the person may make it.
 // Every entry of the sidebar and every setting of a long page must be
@@ -16,10 +16,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { screen, within } from "@testing-library/react";
 import type { AppSettings } from "@/bindings";
-import App from "./App";
+import SettingsWindow from "./SettingsWindow";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage } from "@/test/render";
 import { mockIpc } from "@/test/tauri-mock";
+import { asWindow } from "@/test/windows";
 
 /** The window's smallest inner size, in CSS pixels. */
 const INNER = { width: 720, height: 600 };
@@ -91,7 +92,8 @@ const start = async () => {
   mockIpc("plugin:macos-permissions|check_microphone_permission", () => true);
   viewport(INNER);
   const app: Partial<AppSettings> = { onboarding_completed: true };
-  return renderPage(<App />, { settings: settingsWith({ app }) });
+  asWindow("settings");
+  return renderPage(<SettingsWindow />, { settings: settingsWith({ app }) });
 };
 
 describe("the settings window at 720 × 600", () => {
@@ -133,14 +135,15 @@ describe("the settings window at 720 × 600", () => {
 
   test("a box that grows with its content is caught", async () => {
     await start();
-    // The row of sidebar and page, without what keeps it to the window's
-    // height, grows with the longer of the two.
+    // The box around the tree, without what lets it be lower than the tree,
+    // grows with it.
     const nav = screen.getByRole("navigation");
-    const row = nav.closest(".overflow-hidden") as HTMLElement;
-    row.classList.remove("overflow-hidden");
+    const box = nav.parentElement as HTMLElement;
+    expect(box.classList.contains("min-h-0")).toBe(true);
+    box.classList.remove("min-h-0");
     const rows = within(nav).getAllByRole("button");
     expect(reachability(rows[rows.length - 1])).toBe(
-      `pushed out of the window by div.${classes(row).join(".")}`,
+      `pushed out of the window by div.${classes(box).join(".")}`,
     );
   });
 });

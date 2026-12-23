@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Tonen bij het starten van DanyWhere",
-        "description": "De pagina die het venster toont nadat DanyWhere opnieuw is gestart, bijvoorbeeld na het afsluiten of na het herstarten van de computer. Het venster sluiten sluit DanyWhere niet af: als het venster terugkomt, toont het altijd de pagina die het het laatst toonde.",
-        "lastShown": "De laatst getoonde pagina"
+        "description": "Wat DanyWhere toont nadat het opnieuw is gestart, bijvoorbeeld na het afsluiten of na het herstarten van de computer: de geschiedenis, of alle vensters die het laatst open waren, met de instellingen op hun laatste pagina. Een venster sluiten sluit DanyWhere niet af; een venster dat terugkomt, is zoals je het achterliet.",
+        "lastShown": "De laatst geopende vensters"
       },
       "showInDock": {
         "label": "In het Dock tonen",
-        "description": "Of het Dock DanyWhere ook toont als het venster gesloten is. Het venster sluiten sluit DanyWhere niet af. Zonder het pictogram in de menubalk blijft DanyWhere altijd in het Dock.",
-        "whileWindowOpen": "Zolang het venster open is",
+        "description": "Of het Dock DanyWhere ook toont als er geen venster open is. Een venster sluiten sluit DanyWhere niet af. Zonder het pictogram in de menubalk blijft DanyWhere altijd in het Dock.",
+        "whileWindowOpen": "Zolang er een venster open is",
         "always": "Altijd"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Klaar – herstart de app",
     "restartAppForInputMethod": "{{app}} was al open toen de invoerbron van DanyWhere daarin beschikbaar werd, dus accepteert die pas na een herstart tekst van de invoerbron. Herstart {{app}} één keer; deze keer voegt Laatste transcriptie plakken de tekst in.",
     "updateAvailableTitle": "Update beschikbaar",
-    "updateAvailable": "DanyWhere {{version}} staat klaar om te installeren: klik onderaan het venster op ‘{{button}}’.",
+    "updateAvailable": "DanyWhere {{version}} staat klaar om te installeren: klik onderaan het venster met de geschiedenis op ‘{{button}}’.",
     "outdatedPromptsTitle": "Prompts bijwerken",
     "outdatedPrompts": "DanyWhere stuurt nu bij elke prompt de transcriptie en een uitleg ervan mee. Verwijder uit deze prompts ${output}, de <transcript>-tags en elke zin die ze uitlegt: {{prompts}}. Tot dan wordt een prompt met ${output} verstuurd zoals voorheen.",
     "outdatedPromptsAlone": "Zolang een prompt met ${output} actief is, draait die alleen, en blijven de andere actieve prompts van het profiel buiten beschouwing.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "De gesproken instructie kon niet worden getranscribeerd, dus er is niets ingevoegd. De tekst ervoor staat klaar: Laatste transcriptie plakken voegt hem in, en via Geschiedenis openen in het menu in het systeemvak kun je hem kopiëren.",
     "wrongPackageTitle": "Versie voor een andere processor",
     "packageReplacedTitle": "Nieuwe versie geïnstalleerd",
-    "packageReplaced": "DanyWhere {{version}} is geïnstalleerd terwijl DanyWhere bleef draaien. Het start vanzelf opnieuw als de nieuwe versie zodra niemand in dit venster werkt (gesloten, geminimaliseerd of tien minuten niet gebruikt), er niets getypts in staat dat nog niet is opgeslagen en er geen dictaat of download bezig is. Je kunt DanyWhere ook zelf afsluiten en weer openen.",
+    "packageReplaced": "DanyWhere {{version}} is geïnstalleerd terwijl DanyWhere bleef draaien. Het start vanzelf opnieuw als de nieuwe versie zodra niemand in de vensters ervan werkt (gesloten, geminimaliseerd of tien minuten niet gebruikt), er niets getypts in staat dat nog niet is opgeslagen en er geen dictaat of download bezig is. Je kunt DanyWhere ook zelf afsluiten en weer openen.",
     "restartNow": {
       "button": "Nu opnieuw starten",
-      "unsavedText": "Tekst die in dit venster is getypt en niet is opgeslagen, gaat verloren.",
+      "unsavedText": "Tekst die in de vensters van DanyWhere is getypt en niet is opgeslagen, gaat verloren.",
       "waiting": "Start opnieuw zodra dit voorbij is: {{what}}.",
       "restarting": "Opnieuw starten…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Alleen bij het starten",
         "never": "Nooit"
       },
-      "neverHint": "Je kunt altijd zelf kijken onderaan het venster.",
+      "neverHint": "Je kunt altijd zelf kijken onderaan het venster met de geschiedenis.",
       "skipped": "Overgeslagen: versie {{version}}",
       "showAgain": "Weer tonen"
     }

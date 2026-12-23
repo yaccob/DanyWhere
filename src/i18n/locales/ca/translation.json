@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Mostra en iniciar DanyWhere",
-        "description": "La pàgina que mostra la finestra quan DanyWhere s'inicia de nou, per exemple després de sortir-ne o de reiniciar l'ordinador. Tancar la finestra no fa sortir de DanyWhere: quan la finestra torna, sempre mostra l'última pàgina que mostrava.",
-        "lastShown": "L'última pàgina mostrada"
+        "description": "Què mostra DanyWhere quan s'inicia de nou, per exemple després de sortir-ne o de reiniciar l'ordinador: l'historial o totes les finestres que estaven obertes per última vegada, amb la configuració a la seva última pàgina. Tancar una finestra no fa sortir de DanyWhere; una finestra que torna és tal com l'has deixada.",
+        "lastShown": "Les finestres obertes per última vegada"
       },
       "showInDock": {
         "label": "Mostra al Dock",
-        "description": "Si el Dock mostra el DanyWhere també amb la finestra tancada. Tancar la finestra no fa sortir del DanyWhere. Sense la icona a la barra de menús, el DanyWhere sempre es queda al Dock.",
-        "whileWindowOpen": "Mentre la finestra és oberta",
+        "description": "Si el Dock mostra el DanyWhere també quan no hi ha cap finestra oberta. Tancar una finestra no fa sortir del DanyWhere. Sense la icona a la barra de menús, el DanyWhere sempre es queda al Dock.",
+        "whileWindowOpen": "Mentre hi ha una finestra oberta",
         "always": "Sempre"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "A punt – reinicia l'app",
     "restartAppForInputMethod": "{{app}} ja estava obert quan la font d'entrada del DanyWhere s'hi va poder fer servir, així que només n'accepta text després de reiniciar-lo. Reinicia {{app}} un cop; aquesta vegada, «Enganxa l'última transcripció» insereix el text.",
     "updateAvailableTitle": "Actualització disponible",
-    "updateAvailable": "El DanyWhere {{version}} està a punt per instal·lar: fes clic a «{{button}}» a la part inferior de la finestra.",
+    "updateAvailable": "El DanyWhere {{version}} està a punt per instal·lar: fes clic a «{{button}}» a la part inferior de la finestra de l'historial.",
     "outdatedPromptsTitle": "Actualitzeu les indicacions",
     "outdatedPrompts": "Ara DanyWhere envia amb cada indicació la transcripció i una explicació sobre ella. Elimineu d'aquestes indicacions ${output}, les etiquetes <transcript> i qualsevol frase que les expliqui: {{prompts}}. Fins aleshores, una indicació amb ${output} s'envia com abans.",
     "outdatedPromptsAlone": "Mentre una indicació amb ${output} és activa, s'executa sola i les altres indicacions actives del perfil queden fora.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i, amb «Obre l'Historial» al menú de la safata, el pots copiar.",
     "wrongPackageTitle": "Versió per a un altre processador",
     "packageReplacedTitle": "Nova versió instal·lada",
-    "packageReplaced": "DanyWhere {{version}} s’ha instal·lat mentre DanyWhere continuava funcionant. Es reiniciarà sol amb la nova versió tan bon punt ningú no treballi en aquesta finestra (tancada, minimitzada o sense fer servir des de fa deu minuts), no hi quedi cap text escrit sense desar i no hi hagi cap dictat ni descàrrega en curs. També pots sortir de DanyWhere i tornar-lo a obrir tu mateix.",
+    "packageReplaced": "DanyWhere {{version}} s’ha instal·lat mentre DanyWhere continuava funcionant. Es reiniciarà sol amb la nova versió tan bon punt ningú no treballi a les seves finestres (tancades, minimitzades o sense fer servir des de fa deu minuts), no hi quedi cap text escrit sense desar i no hi hagi cap dictat ni descàrrega en curs. També pots sortir de DanyWhere i tornar-lo a obrir tu mateix.",
     "restartNow": {
       "button": "Reinicia ara",
-      "unsavedText": "Es perdrà el text escrit en aquesta finestra que no s'hagi desat.",
+      "unsavedText": "Es perdrà el text escrit a les finestres de DanyWhere que no s'hagi desat.",
       "waiting": "Es reinicia tan aviat com acabi: {{what}}.",
       "restarting": "S'està reiniciant…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Només a l'inici",
         "never": "Mai"
       },
-      "neverHint": "Sempre podeu mirar-ho vosaltres mateixos a la part inferior de la finestra.",
+      "neverHint": "Sempre podeu mirar-ho vosaltres mateixos a la part inferior de la finestra de l'historial.",
       "skipped": "Omesa: versió {{version}}",
       "showAgain": "Mostra-ho de nou"
     }

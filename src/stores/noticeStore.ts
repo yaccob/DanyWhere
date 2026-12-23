@@ -7,6 +7,7 @@ import {
   type NoticeSource,
   type WindowFault,
 } from "@/bindings";
+import { thisWindow } from "@/lib/thisWindow";
 
 /** A message from the frontend, so the backend doesn't hold it. */
 export interface LocalNotice {
@@ -71,6 +72,12 @@ interface NoticeStore {
   setFooterShown: (shown: boolean) => void;
 }
 
+/** DanyWhere: those of the backend's notices the open list shows: all of
+ * them in the main window, whose footer counts them, none in the settings
+ * window, which lists its own messages alone. */
+export const listed = (notices: Notice[]): Notice[] =>
+  thisWindow() === "main" ? notices : [];
+
 // Drops toasts whose notice has ended, and closes the panel once it's empty.
 const prune = (
   state: Pick<NoticeStore, "notices" | "local" | "toasts" | "panelOpen">,
@@ -81,7 +88,8 @@ const prune = (
       state.local.some((notice) => notice.id === id) ||
       state.notices.some((notice) => notice.source === id),
   ),
-  panelOpen: state.panelOpen && state.notices.length + state.local.length > 0,
+  panelOpen:
+    state.panelOpen && listed(state.notices).length + state.local.length > 0,
 });
 
 export const useNoticeStore = create<NoticeStore>()((set, get) => ({
@@ -99,12 +107,17 @@ export const useNoticeStore = create<NoticeStore>()((set, get) => ({
     // Listen first so nothing is missed. An event then outranks the snapshot,
     // which may have been read before it.
     let changed = false;
-    await events.noticesChanged.listen(({ payload: { notices, raised } }) => {
+    await events.noticesChanged.listen(({ payload }) => {
+      const { notices, raised, tell_in } = payload;
       changed = true;
       set(({ toasts, panelOpen, local }) => {
-        // The open panel is already showing it.
-        const popped: NoticeSource[] =
-          raised && !panelOpen ? [raised.source] : [];
+        // DanyWhere: one window shows it as it comes, the one in front, else
+        // the main one. The open panel is already showing it.
+        const shows =
+          raised !== null &&
+          tell_in === thisWindow() &&
+          !(panelOpen && listed([raised]).length > 0);
+        const popped: NoticeSource[] = shows ? [raised.source] : [];
         return prune({
           notices,
           local,

@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "When DanyWhere Starts, Show",
-        "description": "The page the window shows after DanyWhere starts anew, for example after it was quit or the computer restarted. Closing the window doesn't quit DanyWhere: when the window comes back, it always shows the page it last showed.",
-        "lastShown": "The page shown last"
+        "description": "What DanyWhere shows when it starts anew, for example after it was quit or the computer restarted: History, or every window that was open last, the settings at their last page. Closing a window doesn't quit DanyWhere; a window that comes back is as you left it.",
+        "lastShown": "The windows open last"
       },
       "showInDock": {
         "label": "Show in Dock",
-        "description": "Whether the Dock also shows DanyWhere while its window is closed. Closing the window doesn't quit DanyWhere. Without the menu bar icon, DanyWhere always stays in the Dock.",
-        "whileWindowOpen": "While the window is open",
+        "description": "Whether the Dock also shows DanyWhere while no window is open. Closing a window doesn't quit DanyWhere. Without the menu bar icon, DanyWhere always stays in the Dock.",
+        "whileWindowOpen": "While a window is open",
         "always": "Always"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Ready – Restart the App",
     "restartAppForInputMethod": "{{app}} was already open when DanyWhere's input source became usable in it, so it only takes text from the input source after a restart. Restart {{app}} once; this time, Paste Last Transcript inserts the text.",
     "updateAvailableTitle": "Update Available",
-    "updateAvailable": "DanyWhere {{version}} is ready to install: click “{{button}}” at the bottom of the window.",
+    "updateAvailable": "DanyWhere {{version}} is ready to install: click “{{button}}” at the bottom of the window with History.",
     "outdatedPromptsTitle": "Prompts Need Updating",
     "outdatedPrompts": "DanyWhere now sends the transcript and an explanation of it along with every prompt. Remove ${output}, the <transcript> tags and any sentence that explains them from these prompts: {{prompts}}. Until then, a prompt with ${output} is sent as before.",
     "outdatedPromptsAlone": "While a prompt with ${output} is active, it runs alone, and the profile's other active prompts are left out.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, and with Open History in the tray menu you can copy it.",
     "wrongPackageTitle": "Version for Another Processor",
     "packageReplacedTitle": "New Version Installed",
-    "packageReplaced": "DanyWhere {{version}} was installed while DanyWhere kept running. It starts again as the new version by itself once nobody works in this window (closed, minimized or left for ten minutes), nothing typed in it is unsaved and no dictation or download is at work. You can also quit DanyWhere and open it again yourself.",
+    "packageReplaced": "DanyWhere {{version}} was installed while DanyWhere kept running. It starts again as the new version by itself once nobody works in its windows (closed, minimized or left for ten minutes), nothing typed there is unsaved and no dictation or download is at work. You can also quit DanyWhere and open it again yourself.",
     "restartNow": {
       "button": "Restart Now",
-      "unsavedText": "Text typed in this window and not saved will be lost.",
+      "unsavedText": "Text typed in DanyWhere's windows and not saved will be lost.",
       "waiting": "Restarts as soon as this is over: {{what}}.",
       "restarting": "Restarting…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Only at start",
         "never": "Never"
       },
-      "neverHint": "You can always look yourself at the bottom of the window.",
+      "neverHint": "You can always look yourself at the bottom of the window with History.",
       "skipped": "Skipped: version {{version}}",
       "showAgain": "Show it again"
     }

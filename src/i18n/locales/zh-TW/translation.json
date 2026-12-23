@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "DanyWhere 啟動時顯示",
-        "description": "DanyWhere 重新啟動後視窗顯示的頁面，例如在結束 DanyWhere 或重新啟動電腦之後。關閉視窗並不會結束 DanyWhere：視窗再次出現時，一律顯示它上次顯示的頁面。",
-        "lastShown": "上次顯示的頁面"
+        "description": "DanyWhere 重新啟動後顯示的內容，例如在結束 DanyWhere 或重新啟動電腦之後：歷史紀錄，或上次開啟的所有視窗，設定停留在其最後一頁。關閉視窗並不會結束 DanyWhere；再次出現的視窗與你離開時一樣。",
+        "lastShown": "上次開啟的視窗"
       },
       "showInDock": {
         "label": "在 Dock 中顯示",
-        "description": "視窗關閉時，Dock 是否仍顯示 DanyWhere。關閉視窗並不會結束 DanyWhere。選單列中沒有圖示時，DanyWhere 一律留在 Dock 中。",
-        "whileWindowOpen": "視窗開啟時",
+        "description": "沒有視窗開啟時，Dock 是否仍顯示 DanyWhere。關閉視窗並不會結束 DanyWhere。選單列中沒有圖示時，DanyWhere 一律留在 Dock 中。",
+        "whileWindowOpen": "有視窗開啟時",
         "always": "一律顯示"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "就緒 – 請重新啟動該 App",
     "restartAppForInputMethod": "DanyWhere 的輸入方式變為可用時 {{app}} 已經開著，因此要重新啟動後才會接收來自該輸入方式的文字。請將 {{app}} 重新啟動一次；這次可用「貼上最近的轉錄」插入文字。",
     "updateAvailableTitle": "有可用更新",
-    "updateAvailable": "DanyWhere {{version}} 已可安裝：請點選視窗底部的「{{button}}」。",
+    "updateAvailable": "DanyWhere {{version}} 已可安裝：請點選歷史紀錄視窗底部的「{{button}}」。",
     "outdatedPromptsTitle": "請更新提示詞",
     "outdatedPrompts": "DanyWhere 現在會隨每個提示詞一起傳送轉錄及其說明。請從以下提示詞中刪除 ${output}、<transcript> 標籤以及解釋它們的每個句子：{{prompts}}。在此之前，包含 ${output} 的提示詞仍按原本的方式傳送。",
     "outdatedPromptsAlone": "當包含 ${output} 的提示詞為啟用狀態時，它會單獨執行，設定檔中其他已啟用的提示詞不會被使用。",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "無法轉錄語音指令，因此沒有插入任何內容。指令之前的文字已就緒：「貼上最近的轉錄」可將其插入，也可以透過系統匣選單中的「開啟歷史紀錄」複製。",
     "wrongPackageTitle": "適用於其他處理器的版本",
     "packageReplacedTitle": "已安裝新版本",
-    "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 執行期間安裝。一旦沒有人在此視窗中操作（已關閉、已最小化或已離開十分鐘）、視窗中沒有已輸入但未儲存的內容、也沒有進行中的聽寫或下載，它會自動以新版本重新啟動。你也可以自行結束 DanyWhere 後再開啟。",
+    "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 執行期間安裝。一旦沒有人在它的視窗中操作（已關閉、已最小化或已離開十分鐘）、視窗中沒有已輸入但未儲存的內容、也沒有進行中的聽寫或下載，它會自動以新版本重新啟動。你也可以自行結束 DanyWhere 後再開啟。",
     "restartNow": {
       "button": "立即重新啟動",
-      "unsavedText": "在此視窗中輸入但未儲存的文字將會遺失。",
+      "unsavedText": "在 DanyWhere 的視窗中輸入但未儲存的文字將會遺失。",
       "waiting": "以下完成後立即重新啟動：{{what}}。",
       "restarting": "正在重新啟動…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "僅在啟動時",
         "never": "永不"
       },
-      "neverHint": "您隨時可以在視窗底部自行檢查。",
+      "neverHint": "您隨時可以在歷史紀錄視窗底部自行檢查。",
       "skipped": "已略過：版本 {{version}}",
       "showAgain": "重新顯示"
     }

@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "DanyWhere の起動時に表示",
-        "description": "DanyWhere を終了したあとやコンピューターを再起動したあとなど、DanyWhere が新しく起動したときにウィンドウに表示されるページです。ウィンドウを閉じても DanyWhere は終了しません。ウィンドウを再び開くと、いつも最後に表示していたページが表示されます。",
-        "lastShown": "最後に表示したページ"
+        "description": "DanyWhere を終了したあとやコンピューターを再起動したあとなど、DanyWhere が新しく起動したときに表示するものです。履歴、または最後に開いていたすべてのウィンドウ（設定は最後のページ）を表示します。ウィンドウを閉じても DanyWhere は終了しません。再び開いたウィンドウは、閉じたときのままです。",
+        "lastShown": "最後に開いていたウィンドウ"
       },
       "showInDock": {
         "label": "Dock に表示",
-        "description": "ウィンドウを閉じているときも Dock に DanyWhere を表示するかどうか。ウィンドウを閉じても DanyWhere は終了しません。メニューバーのアイコンがない場合、DanyWhere は常に Dock に残ります。",
-        "whileWindowOpen": "ウィンドウが開いている間",
+        "description": "開いているウィンドウがないときも Dock に DanyWhere を表示するかどうか。ウィンドウを閉じても DanyWhere は終了しません。メニューバーのアイコンがない場合、DanyWhere は常に Dock に残ります。",
+        "whileWindowOpen": "いずれかのウィンドウが開いている間",
         "always": "常に"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "準備完了 – アプリを再起動",
     "restartAppForInputMethod": "DanyWhere の入力ソースが使えるようになったとき {{app}} はすでに開いていたため、再起動するまで入力ソースからのテキストを受け付けません。{{app}} を一度再起動してください。今回は「最後の文字起こしを貼り付け」でテキストを挿入できます。",
     "updateAvailableTitle": "アップデートあり",
-    "updateAvailable": "DanyWhere {{version}} をインストールできます。ウィンドウ下部の「{{button}}」をクリックしてください。",
+    "updateAvailable": "DanyWhere {{version}} をインストールできます。履歴ウィンドウ下部の「{{button}}」をクリックしてください。",
     "outdatedPromptsTitle": "プロンプトの更新が必要です",
     "outdatedPrompts": "DanyWhere は、すべてのプロンプトと一緒に文字起こしとその説明を送信するようになりました。次のプロンプトから ${output}、<transcript> タグ、およびそれらを説明する文を削除してください：{{prompts}}。それまでは、${output} を含むプロンプトは以前と同じように送信されます。",
     "outdatedPromptsAlone": "${output} を含むプロンプトが有効な間は、そのプロンプトが単独で実行され、プロファイルのほかの有効なプロンプトは使われません。",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "音声指示を文字起こしできなかったため、何も挿入されませんでした。その前のテキストは準備できています。「最後の文字起こしを貼り付け」で挿入でき、トレイメニューの「履歴を開く」からコピーできます。",
     "wrongPackageTitle": "別のプロセッサ用のバージョン",
     "packageReplacedTitle": "新しいバージョンをインストールしました",
-    "packageReplaced": "DanyWhere の実行中に DanyWhere {{version}} がインストールされました。このウィンドウで作業している人がいなくなり（閉じた、最小化した、または 10 分間離れた）、入力して保存していない内容がなく、音声入力やダウンロードが行われていなければ、新しいバージョンとして自動的に再起動します。DanyWhere を自分で終了して開き直すこともできます。",
+    "packageReplaced": "DanyWhere の実行中に DanyWhere {{version}} がインストールされました。DanyWhere のウィンドウで作業している人がいなくなり（閉じた、最小化した、または 10 分間離れた）、入力して保存していない内容がなく、音声入力やダウンロードが行われていなければ、新しいバージョンとして自動的に再起動します。DanyWhere を自分で終了して開き直すこともできます。",
     "restartNow": {
       "button": "今すぐ再起動",
-      "unsavedText": "このウィンドウで入力して保存していないテキストは失われます。",
+      "unsavedText": "DanyWhere のウィンドウで入力して保存していないテキストは失われます。",
       "waiting": "次が終わりしだい再起動します: {{what}}。",
       "restarting": "再起動しています…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "起動時のみ",
         "never": "しない"
       },
-      "neverHint": "ウィンドウの下部から、いつでも自分で確認できます。",
+      "neverHint": "履歴ウィンドウの下部から、いつでも自分で確認できます。",
       "skipped": "スキップ済み: バージョン {{version}}",
       "showAgain": "再び表示"
     }

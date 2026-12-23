@@ -64,12 +64,13 @@ pub struct AppSettings {
     pub done_sound: bool,
     #[serde(default = "default_start_hidden")]
     pub start_hidden: bool,
-    /// DanyWhere: what the window shows after DanyWhere starts, History or
-    /// the page it last showed (`start_page`).
+    /// DanyWhere: which windows show after DanyWhere starts, the main one
+    /// with History or those that were open last (`start_page`).
     #[serde(default)]
     pub start_page: crate::start_page::StartPage,
-    /// DanyWhere: the page the window last showed, by the window's name for
-    /// it, kept only while `start_page` asks for it.
+    /// DanyWhere: the page of the settings window while it was open last, by
+    /// the window's name for it, else History's; kept only while `start_page`
+    /// asks for it.
     #[serde(default)]
     pub last_shown_page: Option<String>,
     /// DanyWhere: whether macOS's Dock shows DanyWhere while no window is

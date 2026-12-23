@@ -7,7 +7,6 @@ import {
   AdvancedSettings,
   DebugSettings,
   GeneralSettings,
-  HistorySettings,
   ModelsSettings,
   PostProcessingSettings,
 } from "./settings";
@@ -32,26 +31,24 @@ import {
 } from "./settings/profiles/scope/SettingsScope";
 import { useSettingJump } from "./settings/profiles/scope/settingJumpStore";
 import type { JumpTarget } from "@/lib/settingJump";
-import type { OnboardingStep } from "./onboarding/onboardingStore";
+import { openLocation } from "@/stores/navigationRequestStore";
 import { useProfiles } from "@/hooks/useProfiles";
 import {
+  HISTORY_LOCATION,
   PROFILE_PAGES,
   navPath,
   selectArea,
   showsPath,
   type DefaultsPage,
-  type NavLocation,
+  type SettingsLocation,
   type ProfilePage,
 } from "@/lib/navigation";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 
 interface SettingsPageProps {
   /** What to show, already resolved (`resolveLocation`). */
-  location: NavLocation;
-  onNavigate: (location: NavLocation) => void;
-  onPreviewOnboarding: (step: OnboardingStep) => void;
-  onRunOnboarding: () => void;
-  onRunModelMigration: () => void;
+  location: SettingsLocation;
+  onNavigate: (location: SettingsLocation) => void;
 }
 
 /** DanyWhere: the path above a page ("Defaults › General"), since pages of
@@ -60,7 +57,7 @@ interface SettingsPageProps {
  * profiles exist, across from it, the one hint that its values apply to
  * every profile not named under them (V3 of qa 2026-12-02_2350), with the
  * layers icon of the button that names one. */
-const PagePath: React.FC<{ location: NavLocation }> = ({ location }) => {
+const PagePath: React.FC<{ location: SettingsLocation }> = ({ location }) => {
   const { t } = useTranslation();
   const { profiles, displayName } = useProfiles();
   if (!showsPath(location)) return null;
@@ -102,19 +99,16 @@ const PagePath: React.FC<{ location: NavLocation }> = ({ location }) => {
   );
 };
 
-/** DanyWhere: the page the navigation shows, in the three areas
+/** DanyWhere: the page the settings window shows, in the three areas
  * (qa 2026-11-19_1711 P6, P11). */
 export const SettingsPage: React.FC<SettingsPageProps> = ({
   location,
   onNavigate,
-  onPreviewOnboarding,
-  onRunOnboarding,
-  onRunModelMigration,
 }) => {
   // A page of the defaults; a profile shows the same pages (P4).
   const defaultsPage = (
     which: DefaultsPage,
-    languages: NavLocation,
+    languages: SettingsLocation,
   ): React.ReactNode => {
     switch (which) {
       case "general":
@@ -182,18 +176,27 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           page = <AccessibilitySettings />;
           break;
         case "debug":
+          // The setup and its screens show in the main window.
           page = (
             <DebugSettings
-              onPreviewOnboarding={onPreviewOnboarding}
-              onRunOnboarding={onRunOnboarding}
-              onRunModelMigration={onRunModelMigration}
+              onPreviewOnboarding={(step) =>
+                openLocation(HISTORY_LOCATION, {
+                  kind: "setup_preview",
+                  value: step,
+                })
+              }
+              onRunOnboarding={() =>
+                openLocation(HISTORY_LOCATION, { kind: "run_setup" })
+              }
+              onRunModelMigration={() =>
+                openLocation(HISTORY_LOCATION, {
+                  kind: "run_model_migration",
+                })
+              }
             />
           );
           break;
       }
-      break;
-    case "history":
-      page = <HistorySettings asked={location} />;
       break;
     case "manual":
       page = <ManualPage page={location.page} />;

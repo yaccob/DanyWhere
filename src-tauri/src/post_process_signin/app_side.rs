@@ -58,9 +58,8 @@ pub(crate) trait SignInAppPorts: Send + Sync + 'static {
     fn settings_changed(&self, before: &AppSettings, after: &AppSettings);
     /// Tells the frontend how a sign-in ended.
     fn sign_in_finished(&self, event: SignInFinished);
-    /// Brings DanyWhere's window to the front, as the tray's "Settings"
-    /// does.
-    fn show_main_window(&self);
+    /// Brings the window the sign-in began in to the front.
+    fn show_window(&self);
 }
 
 /// The app's [`SignInAppPorts`], kept in Tauri's state.
@@ -189,10 +188,10 @@ impl SignInHost for TauriHost {
         self.ports().sign_in_finished(event);
     }
 
-    /// As the tray's "Settings" does. macOS may leave the browser in front
+    /// The window it began in. macOS may leave the browser in front
     /// all the same; the browser's page then says to go back to DanyWhere.
     fn bring_to_front(&self) {
-        self.ports().show_main_window();
+        self.ports().show_window();
     }
 }
 
@@ -445,7 +444,7 @@ mod tests {
                 .push((before.chatgpt_signed_in, after.chatgpt_signed_in));
         }
         fn sign_in_finished(&self, _event: SignInFinished) {}
-        fn show_main_window(&self) {}
+        fn show_window(&self) {}
     }
 
     /// A dictation finds the sign-in dead while the page "Post Process" is

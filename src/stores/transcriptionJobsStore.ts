@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { commands, events, type TranscriptionJobStatus } from "@/bindings";
 import i18n from "@/i18n";
+import { thisWindow } from "@/lib/thisWindow";
 import { notify } from "@/stores/noticeStore";
 
 export type ActiveJobStatus = Extract<
@@ -49,8 +50,9 @@ export const useTranscriptionJobsStore = create<TranscriptionJobsStore>()(
           console.error(`Transcription of entry ${entryId} failed:`, status);
         }
         // DanyWhere: ✨ came back with the top version's text, so the entry
-        // has no new version; without this nothing visible would happen.
-        if (status.state === "unchanged") {
+        // has no new version; without this nothing visible would happen. Said
+        // once, in the window with History.
+        if (status.state === "unchanged" && thisWindow() === "main") {
           notify({
             cause: "person",
             title: i18n.t("settings.history.versions.unchanged"),

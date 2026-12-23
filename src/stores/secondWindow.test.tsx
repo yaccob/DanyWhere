@@ -7,16 +7,18 @@ import { describe, expect, test } from "bun:test";
 import { mockWindows } from "@tauri-apps/api/mocks";
 import { act, fireEvent, screen } from "@testing-library/react";
 import i18n from "i18next";
-import type { AppSettings } from "@/bindings";
+import type { AppSettings, Notice } from "@/bindings";
+import { NoticePanel } from "@/components/notices/NoticePanel";
 import { AppLanguageSelector } from "@/components/settings/AppLanguageSelector";
 import { RecordingBuffer } from "@/components/settings/debug/RecordingBuffer";
 import { ThemeSelector } from "@/components/settings/ThemeSelector";
 import { followStoredAppearance } from "@/lib/followAppearance";
 import { useModelStore } from "@/stores/modelStore";
+import { notify, useNoticeStore } from "@/stores/noticeStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
-import { settingsWith } from "@/test/fixtures";
+import { modelInfo, settingsWith } from "@/test/fixtures";
 import { putBack } from "@/test/putBack";
 import {
   press,
@@ -239,6 +241,113 @@ describe("the background jobs", () => {
     });
     await start();
     expect(jobs()).toEqual({ 9: { state: "running", percent: 0 } });
+  });
+
+  test("a text that came back as it was is said once, in the window with History", async () => {
+    for (const [label, said] of [
+      ["main", 1],
+      ["settings", 0],
+    ] as const) {
+      await asWindow(label);
+      await start();
+      await act(async () =>
+        emitEvent("transcriptionJob", {
+          entry_id: 7,
+          status: { state: "unchanged" },
+        }),
+      );
+      expect(useNoticeStore.getState().local.length).toBe(said);
+    }
+  });
+});
+
+describe("a notice", () => {
+  const NOTICE: Notice = {
+    code: "PasteFailed",
+    level: "error",
+    source: "dictation",
+    detail: null,
+    cause: "person",
+  };
+  const raised = (tell_in: string) =>
+    act(async () =>
+      emitEvent("noticesChanged", {
+        notices: [NOTICE],
+        raised: NOTICE,
+        tell_in,
+      }),
+    );
+  const shown = () => document.querySelectorAll("[data-notice-row]").length;
+
+  for (const front of ["main", "settings"]) {
+    test(`pops up in the window ${front} alone where that is in front`, async () => {
+      const popped: string[] = [];
+      for (const label of ["main", "settings"]) {
+        await asWindow(label);
+        await act(async () => {
+          await useNoticeStore.getState().initialize();
+        });
+        await renderPage(<NoticePanel />);
+        await raised(front);
+        if (shown() > 0) popped.push(label);
+      }
+      expect(popped).toEqual([front]);
+    });
+  }
+
+  test("the settings list only what they said themselves, and the main window everything", async () => {
+    for (const [label, rows] of [
+      ["main", 2],
+      ["settings", 1],
+    ] as const) {
+      await asWindow(label);
+      await act(async () => {
+        await useNoticeStore.getState().initialize();
+      });
+      await renderPage(<NoticePanel />);
+      await raised("neither");
+      await act(async () => {
+        notify({ title: "No space left", key: "download", cause: "person" });
+        useNoticeStore.getState().hide();
+        useNoticeStore.getState().openPanel();
+      });
+      expect(shown()).toBe(rows);
+      // One raised while the settings' list is open shows there all the same.
+      await raised(label);
+      expect(shown()).toBe(2);
+    }
+  });
+});
+
+describe("a download under way", () => {
+  test("shows in a window opened meanwhile, and goes on there", async () => {
+    await asWindow("settings");
+    mockCommand("getAvailableModels", async () =>
+      ok([
+        modelInfo(MODEL, "Whisper", {
+          is_downloaded: false,
+          is_downloading: true,
+        }),
+      ]),
+    );
+    await act(async () => {
+      await useModelStore.getState().initialize();
+    });
+    expect(useModelStore.getState().downloadingModels).toEqual({
+      [MODEL]: true,
+    });
+    await act(async () =>
+      emitEvent("modelDownloadProgress", {
+        model_id: MODEL,
+        downloaded: 400,
+        total: 1000,
+        percentage: 40,
+        bytes_per_sec: 100,
+      }),
+    );
+    expect(useModelStore.getState().downloadProgress[MODEL]?.percentage).toBe(
+      40,
+    );
   });
 });
 

@@ -25,7 +25,8 @@ export const installTauriMocks = (locale: string): void => {
   mockIPC((cmd, args) => answers[cmd]?.(args) ?? null, {
     shouldMockEvents: true,
   });
-  mockWindows("main");
+  // Every picture is of the settings.
+  mockWindows("settings");
   (window as unknown as Record<string, unknown>).__TAURI_OS_PLUGIN_INTERNALS__ =
     {
       os_type: "macos",

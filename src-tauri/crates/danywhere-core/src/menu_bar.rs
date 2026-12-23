@@ -6,14 +6,14 @@
 //!
 //! Only macOS has a menu bar; on Windows and Linux the window hears the same
 //! keys itself, with Ctrl (`src/lib/windowKeys.ts`), and the settings have a
-//! gear in the sidebar. The menu's keys act while DanyWhere is in front and
+//! gear in the head of History. The menu's keys act while DanyWhere is in front and
 //! are never registered with the system; a field that records a combination
 //! keeps its keys from the menu bar (`src/lib/keyCapture.ts`).
 
-use crate::events::SettingsPage;
+use crate::places::AskedPage;
 use crate::quit::{self, Quits};
 use crate::tray_i18n::TrayStrings;
-use crate::tray_menu::{self, MainWindow, Opens};
+use crate::tray_menu::{self, AppWindows, Opens};
 
 /// A menu of the bar, in its order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -111,15 +111,7 @@ pub fn menus(check_updates: bool) -> Vec<(Menu, Vec<Entry>)> {
         ),
         (
             Menu::View,
-            vec![
-                O(Own::ViewHistory),
-                O(Own::ViewSettings),
-                O(Own::ViewManual),
-                Separator,
-                O(Own::SearchHistory),
-                Separator,
-                S(System::FullScreen),
-            ],
+            vec![O(Own::SearchHistory), Separator, S(System::FullScreen)],
         ),
         (
             Menu::Window,
@@ -129,6 +121,11 @@ pub fn menus(check_updates: bool) -> Vec<(Menu, Vec<Entry>)> {
                 Separator,
                 S(System::Close),
                 Separator,
+                O(Own::ViewHistory),
+                O(Own::ViewSettings),
+                O(Own::ViewManual),
+                Separator,
+                // Below it macOS lists the windows that are open.
                 S(System::BringAllToFront),
             ],
         ),
@@ -231,23 +228,23 @@ impl Own {
         }
     }
 
-    /// The page of the main window it asks for, if it asks for one.
-    fn page(self) -> Option<SettingsPage> {
+    /// The page it asks for, if it asks for one.
+    fn page(self) -> Option<AskedPage> {
         match self {
-            Own::About => Some(SettingsPage::About),
-            Own::Settings | Own::ViewSettings => Some(SettingsPage::Settings),
-            Own::ViewHistory => Some(SettingsPage::History),
-            Own::ViewManual | Own::HelpManual => Some(SettingsPage::Manual),
-            Own::SearchHistory => Some(SettingsPage::HistorySearch),
-            Own::ReportProblem => Some(SettingsPage::ReportProblem),
+            Own::About => Some(AskedPage::About),
+            Own::Settings | Own::ViewSettings => Some(AskedPage::Settings),
+            Own::ViewHistory => Some(AskedPage::History),
+            Own::ViewManual | Own::HelpManual => Some(AskedPage::Manual),
+            Own::SearchHistory => Some(AskedPage::HistorySearch),
+            Own::ReportProblem => Some(AskedPage::ReportProblem),
             Own::CheckUpdates | Own::Quit => None,
         }
     }
 }
 
-/// The app as its menu bar asks it: its main window, and what the tray's
-/// lines of the same name do.
-pub trait App: MainWindow {
+/// The app as its menu bar asks it: its windows, and what the tray's lines
+/// of the same name do.
+pub trait App: AppWindows {
     fn look_for_updates(&self);
 }
 

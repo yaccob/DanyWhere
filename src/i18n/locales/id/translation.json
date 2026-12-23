@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Tampilkan Saat DanyWhere Dimulai",
-        "description": "Halaman yang ditampilkan jendela setelah DanyWhere dimulai kembali, misalnya setelah aplikasi ditutup sepenuhnya atau komputer dimulai ulang. Menutup jendela tidak menghentikan DanyWhere: saat kembali, jendela selalu menampilkan halaman yang terakhir ditampilkannya.",
-        "lastShown": "Halaman yang terakhir ditampilkan"
+        "description": "Yang ditampilkan DanyWhere setelah dimulai kembali, misalnya setelah aplikasi ditutup sepenuhnya atau komputer dimulai ulang: riwayat, atau semua jendela yang terakhir terbuka, dengan pengaturan pada halaman terakhirnya. Menutup jendela tidak menghentikan DanyWhere; jendela yang kembali tetap seperti saat Anda tinggalkan.",
+        "lastShown": "Jendela yang terakhir terbuka"
       },
       "showInDock": {
         "label": "Tampilkan di Dock",
-        "description": "Apakah Dock juga menampilkan DanyWhere saat jendelanya ditutup. Menutup jendela tidak menghentikan DanyWhere. Tanpa ikon di bilah menu, DanyWhere selalu tetap di Dock.",
-        "whileWindowOpen": "Selama jendela terbuka",
+        "description": "Apakah Dock juga menampilkan DanyWhere saat tidak ada jendela yang terbuka. Menutup jendela tidak menghentikan DanyWhere. Tanpa ikon di bilah menu, DanyWhere selalu tetap di Dock.",
+        "whileWindowOpen": "Selama ada jendela terbuka",
         "always": "Selalu"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Siap – Mulai Ulang Aplikasi",
     "restartAppForInputMethod": "{{app}} sudah terbuka saat sumber input DanyWhere mulai dapat dipakai di dalamnya, jadi aplikasi itu baru menerima teks dari sumber input setelah dimulai ulang. Mulai ulang {{app}} sekali; kali ini, Tempel transkripsi terakhir menyisipkan teksnya.",
     "updateAvailableTitle": "Pembaruan Tersedia",
-    "updateAvailable": "DanyWhere {{version}} siap dipasang: klik \"{{button}}\" di bagian bawah jendela.",
+    "updateAvailable": "DanyWhere {{version}} siap dipasang: klik \"{{button}}\" di bagian bawah jendela riwayat.",
     "outdatedPromptsTitle": "Perbarui Prompt",
     "outdatedPrompts": "Kini DanyWhere mengirimkan transkripsi beserta penjelasannya bersama setiap prompt. Hapus ${output}, tag <transcript>, dan setiap kalimat yang menjelaskannya dari prompt berikut: {{prompts}}. Sampai saat itu, prompt dengan ${output} dikirim seperti sebelumnya.",
     "outdatedPromptsAlone": "Selama prompt dengan ${output} aktif, ia berjalan sendiri, dan prompt aktif lainnya di profil tidak diikutkan.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, dan lewat Buka Riwayat di menu baki Anda dapat menyalinnya.",
     "wrongPackageTitle": "Versi untuk Prosesor Lain",
     "packageReplacedTitle": "Versi baru terpasang",
-    "packageReplaced": "DanyWhere {{version}} dipasang saat DanyWhere tetap berjalan. DanyWhere akan memulai ulang sendiri sebagai versi baru begitu tidak ada yang bekerja di jendela ini (ditutup, diminimalkan, atau ditinggalkan selama sepuluh menit), tidak ada ketikan di dalamnya yang belum disimpan, dan tidak ada dikte atau unduhan yang berjalan. Anda juga bisa keluar dari DanyWhere dan membukanya lagi sendiri.",
+    "packageReplaced": "DanyWhere {{version}} dipasang saat DanyWhere tetap berjalan. DanyWhere akan memulai ulang sendiri sebagai versi baru begitu tidak ada yang bekerja di jendela-jendelanya (ditutup, diminimalkan, atau ditinggalkan selama sepuluh menit), tidak ada ketikan di dalamnya yang belum disimpan, dan tidak ada dikte atau unduhan yang berjalan. Anda juga bisa keluar dari DanyWhere dan membukanya lagi sendiri.",
     "restartNow": {
       "button": "Mulai Ulang Sekarang",
-      "unsavedText": "Teks yang diketik di jendela ini dan belum disimpan akan hilang.",
+      "unsavedText": "Teks yang diketik di jendela DanyWhere dan belum disimpan akan hilang.",
       "waiting": "Mulai ulang segera setelah ini selesai: {{what}}.",
       "restarting": "Memulai ulang…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Hanya saat dimulai",
         "never": "Tidak pernah"
       },
-      "neverHint": "Anda selalu dapat memeriksa sendiri di bagian bawah jendela.",
+      "neverHint": "Anda selalu dapat memeriksa sendiri di bagian bawah jendela riwayat.",
       "skipped": "Dilewati: versi {{version}}",
       "showAgain": "Tampilkan lagi"
     }

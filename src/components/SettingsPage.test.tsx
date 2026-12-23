@@ -13,7 +13,7 @@ import {
   within,
 } from "@testing-library/react";
 import React, { useState } from "react";
-import type { NavLocation } from "@/lib/navigation";
+import type { SettingsLocation } from "@/lib/navigation";
 import { SettingsPage } from "./SettingsPage";
 import { useSettingJump } from "./settings/profiles/scope/settingJumpStore";
 import {
@@ -61,10 +61,10 @@ const spec: SettingsSpec = {
   ],
 };
 
-const navigated: NavLocation[] = [];
+const navigated: SettingsLocation[] = [];
 
-/** The settings window's navigation around the page, as App keeps it. */
-const Window: React.FC<{ start: NavLocation }> = ({ start }) => {
+/** The settings window's navigation around the page, as `SettingsWindow` keeps it. */
+const Window: React.FC<{ start: SettingsLocation }> = ({ start }) => {
   const [location, setLocation] = useState(start);
   return (
     <SettingsPage
@@ -73,9 +73,6 @@ const Window: React.FC<{ start: NavLocation }> = ({ start }) => {
         navigated.push(next);
         setLocation(next);
       }}
-      onPreviewOnboarding={() => {}}
-      onRunOnboarding={() => {}}
-      onRunModelMigration={() => {}}
     />
   );
 };
@@ -93,7 +90,7 @@ afterEach(() => {
   stopRecording();
 });
 
-const openWindow = (start: NavLocation) =>
+const openWindow = (start: SettingsLocation) =>
   renderPage(<Window start={start} />, { settings: settingsWith(spec) });
 
 /** The "Open in Work" of the deviating profile's row that says `summary`. */

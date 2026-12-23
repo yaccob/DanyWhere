@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "DanyWhere Başladığında Göster",
-        "description": "DanyWhere yeniden başlatıldıktan sonra, örneğin programdan çıkıldıktan ya da bilgisayar yeniden başlatıldıktan sonra pencerenin gösterdiği sayfa. Pencereyi kapatmak DanyWhere'den çıkmaz: pencere geri geldiğinde her zaman son gösterdiği sayfayı gösterir.",
-        "lastShown": "Son gösterilen sayfa"
+        "description": "DanyWhere yeniden başlatıldıktan sonra, örneğin programdan çıkıldıktan ya da bilgisayar yeniden başlatıldıktan sonra ne gösterir: geçmişi ya da son açık olan tüm pencereleri, ayarları son sayfalarında. Bir pencereyi kapatmak DanyWhere'den çıkmaz; geri gelen pencere bıraktığınız gibidir.",
+        "lastShown": "Son açık olan pencereler"
       },
       "showInDock": {
         "label": "Dock'ta Göster",
-        "description": "Penceresi kapalıyken de Dock'un DanyWhere'i gösterip göstermeyeceği. Pencereyi kapatmak DanyWhere'den çıkmaz. Menü çubuğu simgesi olmadan DanyWhere her zaman Dock'ta kalır.",
-        "whileWindowOpen": "Pencere açıkken",
+        "description": "Hiçbir pencere açık değilken de Dock'un DanyWhere'i gösterip göstermeyeceği. Bir pencereyi kapatmak DanyWhere'den çıkmaz. Menü çubuğu simgesi olmadan DanyWhere her zaman Dock'ta kalır.",
+        "whileWindowOpen": "Bir pencere açıkken",
         "always": "Her zaman"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Hazır – yeniden başlatın",
     "restartAppForInputMethod": "DanyWhere'in giriş kaynağı kullanılabilir hale geldiğinde {{app}} zaten açıktı, bu yüzden giriş kaynağından gelen metni ancak yeniden başlatıldıktan sonra kabul eder. {{app}} uygulamasını bir kez yeniden başlatın; bu kez metni Son transkripti yapıştır ekler.",
     "updateAvailableTitle": "Güncelleme Mevcut",
-    "updateAvailable": "DanyWhere {{version}} yüklenmeye hazır: pencerenin altındaki \"{{button}}\" öğesine tıklayın.",
+    "updateAvailable": "DanyWhere {{version}} yüklenmeye hazır: geçmiş penceresinin altındaki \"{{button}}\" öğesine tıklayın.",
     "outdatedPromptsTitle": "Promptları güncelleyin",
     "outdatedPrompts": "DanyWhere artık her promptla birlikte transkripti ve onun bir açıklamasını gönderiyor. Bu promptlardan ${output} ifadesini, <transcript> etiketlerini ve bunları açıklayan her cümleyi kaldırın: {{prompts}}. O zamana kadar ${output} içeren bir prompt eskisi gibi gönderilir.",
     "outdatedPromptsAlone": "${output} içeren bir prompt etkin olduğu sürece tek başına çalışır ve profilin diğer etkin promptları dışarıda kalır.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Sesli talimat transkribe edilemedi, bu yüzden hiçbir şey eklenmedi. Ondan önceki metin hazır: Son transkripti yapıştır onu ekler, tepsi menüsündeki Geçmişi Aç ile de onu kopyalayabilirsiniz.",
     "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm",
     "packageReplacedTitle": "Yeni sürüm yüklendi",
-    "packageReplaced": "DanyWhere {{version}}, DanyWhere çalışmaya devam ederken yüklendi. Bu pencerede kimse çalışmadığında (kapalı, simge durumunda ya da on dakikadır bırakılmış), içinde kaydedilmemiş yazılı bir şey kalmadığında ve hiçbir dikte veya indirme sürmediğinde kendiliğinden yeni sürümle yeniden başlar. DanyWhere'den kendiniz çıkıp yeniden de açabilirsiniz.",
+    "packageReplaced": "DanyWhere {{version}}, DanyWhere çalışmaya devam ederken yüklendi. Pencerelerinde kimse çalışmadığında (kapalı, simge durumunda ya da on dakikadır bırakılmış), içlerinde kaydedilmemiş yazılı bir şey kalmadığında ve hiçbir dikte veya indirme sürmediğinde kendiliğinden yeni sürümle yeniden başlar. DanyWhere'den kendiniz çıkıp yeniden de açabilirsiniz.",
     "restartNow": {
       "button": "Şimdi Yeniden Başlat",
-      "unsavedText": "Bu pencerede yazılıp kaydedilmeyen metin kaybolacak.",
+      "unsavedText": "DanyWhere'in pencerelerinde yazılıp kaydedilmeyen metin kaybolacak.",
       "waiting": "Şu biter bitmez yeniden başlar: {{what}}.",
       "restarting": "Yeniden başlatılıyor…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Yalnızca başlangıçta",
         "never": "Hiçbir zaman"
       },
-      "neverHint": "Pencerenin altından her zaman kendiniz de bakabilirsiniz.",
+      "neverHint": "Geçmiş penceresinin altından her zaman kendiniz de bakabilirsiniz.",
       "skipped": "Atlandı: {{version}} sürümü",
       "showAgain": "Yine göster"
     }

@@ -66,6 +66,7 @@ use specta::Type;
 
 use super::install::StartsGate;
 use super::version::Version;
+use crate::app_windows::{self, OwnWindow};
 
 /// How often the package on disk is looked at.
 pub const LOOK_EVERY: Duration = Duration::from_secs(30);
@@ -224,7 +225,7 @@ pub struct Busy {
     /// in front picked the dictation up: a restart would put it back at
     /// once, before a slow application read the dictation.
     pub clipboard: bool,
-    /// The settings window is in use or holds text typed and not saved
+    /// A window of the app's own is in use or holds text typed and not saved
     /// ([`WindowUse::in_use`]).
     pub window: bool,
     /// A model downloads.
@@ -258,7 +259,7 @@ impl Busy {
     }
 }
 
-/// The settings window as the system shows it now.
+/// The app's own windows, as one, as the system shows them now.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct WindowLook {
     /// Shown: not hidden (closed to the tray).
@@ -267,6 +268,18 @@ pub struct WindowLook {
     /// so (GTK learns nothing of it there): a minimized window counts as
     /// shown, and holds the restart up only as long as a shown one does.
     pub minimized: bool,
+}
+
+impl WindowLook {
+    /// All of the app's own `windows` as one: shown where any of them is.
+    pub fn of(windows: &[OwnWindow]) -> Self {
+        Self {
+            shown: windows
+                .iter()
+                .any(|window| app_windows::is_own(&window.label) && window.on_screen()),
+            minimized: false,
+        }
+    }
 }
 
 /// Whether the settings window holds the restart up: while it, or any other
@@ -557,18 +570,18 @@ pub trait ReplacedHost: Send + Sync + 'static {
     fn not_restarting(&self, version: &str);
     /// Keeps the note on disk, or lets it go.
     fn keep_note(&self, note: Option<&RestartNote>);
-    /// Takes the settings window off the screen where it shows, so nothing
-    /// more can be typed into it, and asks it whether it holds text typed
-    /// and not saved, waiting for its answer ([`WindowUse::ask`]): what
-    /// came of it.
+    /// Takes the app's own windows off the screen where they show, so
+    /// nothing more can be typed into them, and asks each whether it holds
+    /// text typed and not saved, waiting for their answers
+    /// ([`WindowUse::ask`]): what came of it, all windows as one.
     fn shut_window(&self) -> WindowShut;
     /// Whether the settings window was used at `since` or later
     /// ([`WindowUse::used_since`]): a key or click in it, or the person
     /// opening it, also while it was being taken off the screen.
     fn window_used_since(&self, since: Instant) -> bool;
-    /// Shows the settings window again after [`ReplacedHost::shut_window`]
-    /// took it off for a restart that doesn't come: with the focus and in
-    /// front (`focus`), else without taking the focus or coming in front of
+    /// Shows the windows again that [`ReplacedHost::shut_window`] took off
+    /// for a restart that doesn't come: with the focus and in front the one
+    /// that had it (`focus`), else without taking the focus or coming in front of
     /// the application in front now.
     fn reopen_window(&self, focus: bool);
     /// Lets go of a word to a starter to start nothing that an earlier
@@ -614,12 +627,12 @@ pub enum Pressed {
 /// What [`ReplacedHost::shut_window`] came to.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct WindowShut {
-    /// The window showed and was taken off the screen.
+    /// A window showed and was taken off the screen.
     pub was_shown: bool,
-    /// It had the focus then.
+    /// One had the focus then.
     pub had_focus: bool,
-    /// The window holds text typed and not saved, by its answer, or no
-    /// answer came: either keeps the restart off.
+    /// A window holds text typed and not saved, by its answer, or one
+    /// didn't answer: either keeps the restart off.
     pub unsaved_or_unknown: bool,
 }
 

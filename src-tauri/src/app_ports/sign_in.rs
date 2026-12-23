@@ -28,8 +28,8 @@ impl SignInAppPorts for AppSide {
         self.send(CoreEvent::SignInFinished(event));
     }
 
-    fn show_main_window(&self) {
-        crate::app_ports::main_window::show_main_window(&self.0);
+    fn show_window(&self) {
+        crate::app_ports::windows::show_signing_in(&self.0);
     }
 }
 

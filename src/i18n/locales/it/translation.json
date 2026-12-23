@@ -1220,13 +1220,13 @@
       },
       "startPage": {
         "label": "Mostra all'avvio di DanyWhere",
-        "description": "La pagina che la finestra mostra dopo un nuovo avvio di DanyWhere, per esempio dopo averlo chiuso del tutto o dopo un riavvio del computer. Chiudere la finestra non chiude DanyWhere: quando la finestra torna, mostra sempre l'ultima pagina che mostrava.",
-        "lastShown": "L'ultima pagina mostrata"
+        "description": "Che cosa mostra DanyWhere dopo un nuovo avvio, per esempio dopo averlo chiuso del tutto o dopo un riavvio del computer: la cronologia oppure tutte le finestre aperte per ultime, con le impostazioni sulla loro ultima pagina. Chiudere una finestra non chiude DanyWhere; una finestra che torna è come l'hai lasciata.",
+        "lastShown": "Le finestre aperte per ultime"
       },
       "showInDock": {
         "label": "Mostra nel Dock",
-        "description": "Se il Dock mostra DanyWhere anche con la finestra chiusa. Chiudere la finestra non chiude DanyWhere. Senza l'icona nella barra dei menu, DanyWhere resta sempre nel Dock.",
-        "whileWindowOpen": "Finché la finestra è aperta",
+        "description": "Se il Dock mostra DanyWhere anche quando nessuna finestra è aperta. Chiudere una finestra non chiude DanyWhere. Senza l'icona nella barra dei menu, DanyWhere resta sempre nel Dock.",
+        "whileWindowOpen": "Finché una finestra è aperta",
         "always": "Sempre"
       },
       "autostart": {
@@ -3460,7 +3460,7 @@
     "restartAppForInputMethodTitle": "Pronto – riavvia l'app",
     "restartAppForInputMethod": "{{app}} era già aperta quando la sorgente di input di DanyWhere è diventata disponibile al suo interno, quindi accetta il testo della sorgente di input solo dopo un riavvio. Riavvia {{app}} una volta; questa volta, «Incolla l'ultima trascrizione» inserisce il testo.",
     "updateAvailableTitle": "Aggiornamento disponibile",
-    "updateAvailable": "DanyWhere {{version}} è pronto da installare: fai clic su «{{button}}» in fondo alla finestra.",
+    "updateAvailable": "DanyWhere {{version}} è pronto da installare: fai clic su «{{button}}» in fondo alla finestra della cronologia.",
     "outdatedPromptsTitle": "Aggiorna i prompt",
     "outdatedPrompts": "Ora DanyWhere invia con ogni prompt la trascrizione e una sua spiegazione. Rimuovi da questi prompt ${output}, i tag <transcript> e ogni frase che li spiega: {{prompts}}. Fino ad allora, un prompt con ${output} viene inviato come prima.",
     "outdatedPromptsAlone": "Finché è attivo un prompt con ${output}, viene eseguito da solo e gli altri prompt attivi del profilo restano esclusi.",
@@ -3493,10 +3493,10 @@
     "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, e con «Apri la cronologia» nel menu della barra puoi copiarlo.",
     "wrongPackageTitle": "Versione per un altro processore",
     "packageReplacedTitle": "Nuova versione installata",
-    "packageReplaced": "DanyWhere {{version}} è stato installato mentre DanyWhere era in esecuzione. Si riavvierà da solo con la nuova versione non appena nessuno lavorerà in questa finestra (chiusa, ridotta a icona o lasciata da dieci minuti), non ci sarà testo digitato non salvato e nessuna dettatura o download sarà in corso. Puoi anche chiudere DanyWhere e riaprirlo tu stesso.",
+    "packageReplaced": "DanyWhere {{version}} è stato installato mentre DanyWhere era in esecuzione. Si riavvierà da solo con la nuova versione non appena nessuno lavorerà nelle sue finestre (chiuse, ridotte a icona o lasciate da dieci minuti), non ci sarà testo digitato non salvato e nessuna dettatura o download sarà in corso. Puoi anche chiudere DanyWhere e riaprirlo tu stesso.",
     "restartNow": {
       "button": "Riavvia ora",
-      "unsavedText": "Il testo digitato in questa finestra e non salvato andrà perso.",
+      "unsavedText": "Il testo digitato nelle finestre di DanyWhere e non salvato andrà perso.",
       "waiting": "Si riavvia appena questo è finito: {{what}}.",
       "restarting": "Riavvio…",
       "waitsFor": {
@@ -3730,7 +3730,7 @@
         "start": "Solo all'avvio",
         "never": "Mai"
       },
-      "neverHint": "Puoi sempre controllare tu stesso in fondo alla finestra.",
+      "neverHint": "Puoi sempre controllare tu stesso in fondo alla finestra della cronologia.",
       "skipped": "Saltata: versione {{version}}",
       "showAgain": "Mostra di nuovo"
     }
