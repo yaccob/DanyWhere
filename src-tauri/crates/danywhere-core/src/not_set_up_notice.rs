@@ -25,10 +25,17 @@ use crate::settings::{AppSettings, PostProcessMode};
 /// `instruction_key`, and the mode "On Request"), the notice was told
 /// before or the first setup isn't finished yet, the setup of
 /// post-processing was never finished and nothing but this computer would
-/// post-process it (no server is to).
+/// post-process it (no server is to). The end that only inserts asks
+/// through the first end shortcut's exit (`workflow::stored::no_exit`),
+/// so it is as quiet as that one.
 pub fn stays_quiet(settings: &AppSettings, instruction_key: bool, end_id: &str) -> bool {
+    let first = settings.end_keys.first().map(|end| end.id.as_str());
+    let asks_through = match end_id {
+        crate::end_keys::INSERT_ONLY_ID => first,
+        own => Some(own),
+    };
     !instruction_key
-        && end_id == crate::end_keys::PRESS_ID
+        && asks_through == Some(crate::end_keys::PRESS_ID)
         && settings.post_process_mode == PostProcessMode::WithInstructionKey
         && (settings.not_set_up_told || !settings.onboarding_completed)
         && settings.server_post_processing == ServerPostProcessing::Off

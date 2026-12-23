@@ -209,14 +209,14 @@ fn taking_by(
 
 /// Where a piece is afterwards: gone, new or disabled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Left {
+pub(super) enum Left {
     Gone,
     New,
     Disabled,
 }
 
 /// Where the piece `text` of `role` is in `collection`.
-fn where_is(collection: &ContextCollection, text: &str, role: Role) -> Left {
+pub(super) fn where_is(collection: &ContextCollection, text: &str, role: Role) -> Left {
     match collection
         .pieces()
         .into_iter()

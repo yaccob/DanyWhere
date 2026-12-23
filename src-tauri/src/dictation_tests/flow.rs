@@ -1329,6 +1329,13 @@ struct FlowRunner {
     /// The running recording's hold on DanyWhere's input source, as the
     /// app keeps it (`delivery::RecordingHold::keep`).
     hold: Option<danywhere_core::delivery::InputSourceHold>,
+    /// What a dictation takes its pieces from when its recording ends.
+    collected:
+        std::sync::Arc<dyn danywhere_core::context_collection::CollectedPieces + Send + Sync>,
+    /// Another app holds the keys and an end shortcut doesn't get through,
+    /// so the start shortcut, which no end shortcut shares its combination
+    /// with, ends the recording (`key_lock::way_out`).
+    way_out: bool,
 }
 
 impl EffectRunner for FlowRunner {
@@ -1353,7 +1360,7 @@ impl EffectRunner for FlowRunner {
             streaming: false,
             session: 1,
             cancel_generation: 0,
-            collected: &danywhere_core::context_collection::NoCollection,
+            collected: self.collected.as_ref(),
         });
         stopped(&snapshot, &self.ports);
         danywhere_core::runtime::spawn(finish_dictation(
@@ -1390,9 +1397,18 @@ impl EffectRunner for FlowRunner {
     fn roles(&mut self, binding_id: &str) -> danywhere_core::start_keys::Roles {
         let values = ProfileValues::from_settings(&self.settings);
         let taken = danywhere_core::instruction_keys::taken(&self.settings);
-        danywhere_core::start_keys::Roles {
+        let roles = danywhere_core::start_keys::Roles {
             hold: None,
             ..danywhere_core::start_keys::roles_of(&values, binding_id, taken)
+        };
+        if self.way_out {
+            danywhere_core::start_keys::Roles {
+                end: None,
+                way_out: true,
+                ..roles
+            }
+        } else {
+            roles
         }
     }
 
@@ -1404,12 +1420,32 @@ impl EffectRunner for FlowRunner {
 
 /// The coordinator thread ending recordings through the flow.
 fn coordinator_with(ports: &FakePorts, settings: AppSettings) -> TranscriptionCoordinator {
+    coordinator_taking(
+        ports,
+        settings,
+        std::sync::Arc::new(danywhere_core::context_collection::NoCollection),
+        false,
+    )
+}
+
+/// [`coordinator_with`], its dictations taking their pieces from
+/// `collected`, while another app holds the keys where `way_out`.
+fn coordinator_taking(
+    ports: &FakePorts,
+    settings: AppSettings,
+    collected: std::sync::Arc<
+        dyn danywhere_core::context_collection::CollectedPieces + Send + Sync,
+    >,
+    way_out: bool,
+) -> TranscriptionCoordinator {
     let mut settings = settings;
     ensure_profiles(&mut settings);
     TranscriptionCoordinator::with_runner(FlowRunner {
         ports: ports.clone(),
         settings,
         hold: None,
+        collected,
+        way_out,
     })
 }
 
@@ -1703,6 +1739,17 @@ mod end_steps_flow;
 // DanyWhere: a dictation's end carries out the steps of its exit
 // (`flow/exit_steps_flow.rs`).
 mod exit_steps_flow;
+
+// DanyWhere: the overlay's button "Insert" while another app holds the keys
+// (`flow/insert_button_flow.rs`).
+mod insert_button_flow;
+
+// DanyWhere: settings whose workflow a person changed on the page.
+mod changed_workflow;
+
+// DanyWhere: "Copy Last Transcript" during a recording and the service that
+// ends a dictation (`flow/ends_without_exit_flow.rs`).
+mod ends_without_exit_flow;
 
 // DanyWhere: each step of the work tells what it may take
 // (`Session::work_step`).

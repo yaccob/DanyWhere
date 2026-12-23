@@ -971,6 +971,7 @@ impl TranscriptionJobManager {
                         .dictation
                         .as_ref()
                         .and_then(|record| record.end.as_ref()),
+                    entry.spoken_instruction.is_some(),
                 ) {
                     Ok(run) => Some(run),
                     Err(NotRun::ProfileGone) => {

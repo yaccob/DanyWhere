@@ -38,6 +38,7 @@ fn every_end_s_entry_does_what_its_steps_do_in_every_case() {
                         EndChoice::InsertOnly => "insert only",
                         EndChoice::Instruction(_) => "instruction",
                         EndChoice::AfterInstructionKey(_) => "after instruction key",
+                        EndChoice::ByNoKey(_) => "by no key",
                     })
                     .or_default() += 1;
                 let position = Position {

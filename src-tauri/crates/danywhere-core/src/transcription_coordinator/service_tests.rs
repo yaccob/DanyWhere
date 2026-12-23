@@ -16,7 +16,7 @@ fn finish_stops_a_toggle_recording() {
         state.on_input(toggle_input(false), now),
         Some(Effect::Start { .. })
     ));
-    assert_stop(state.on_finish(), BINDING, BINDING);
+    assert_stop_by_no_key(state.on_finish(), BINDING, BINDING);
     assert_eq!(state.stage, Stage::Processing);
 }
 
@@ -28,7 +28,7 @@ fn finish_keeps_the_post_process_action_of_the_recording() {
         state.on_input(toggle_input_for(OTHER_BINDING, false), now),
         Some(Effect::Start { .. })
     ));
-    assert_stop(state.on_finish(), OTHER_BINDING, OTHER_BINDING);
+    assert_stop_by_no_key(state.on_finish(), OTHER_BINDING, OTHER_BINDING);
 }
 
 #[test]
@@ -45,7 +45,7 @@ fn finish_stops_a_held_push_to_talk_recording_and_drops_its_release() {
         .is_none());
     assert!(state.grace_deadline().is_some());
 
-    assert_stop(state.on_finish(), BINDING, BINDING);
+    assert_stop_by_no_key(state.on_finish(), BINDING, BINDING);
     assert!(
         state.grace_deadline().is_none(),
         "the stopped recording's release must not be resolved again"
@@ -62,7 +62,7 @@ fn finish_with_post_processing_stops_a_plain_recording_with_post_processing() {
         state.on_input(toggle_input(false), now),
         Some(Effect::Start { .. })
     ));
-    assert_stop(
+    assert_stop_by_no_key(
         state.on_finish_as(Some(EndChoice::Start(OTHER_BINDING.to_string()))),
         BINDING,
         OTHER_BINDING,
@@ -78,7 +78,7 @@ fn finish_with_post_processing_keeps_a_post_process_recording() {
         state.on_input(toggle_input_for(OTHER_BINDING, false), now),
         Some(Effect::Start { .. })
     ));
-    assert_stop(
+    assert_stop_by_no_key(
         state.on_finish_as(Some(EndChoice::Start(OTHER_BINDING.to_string()))),
         OTHER_BINDING,
         OTHER_BINDING,
@@ -116,7 +116,7 @@ fn a_service_call_while_idle_starts_a_locked_recording() {
         "the next press of the shortcut must end it"
     );
     // That next press ends it, with the binding that started it.
-    assert_stop(state.on_finish(), OTHER_BINDING, OTHER_BINDING);
+    assert_stop_by_no_key(state.on_finish(), OTHER_BINDING, OTHER_BINDING);
 }
 
 #[test]

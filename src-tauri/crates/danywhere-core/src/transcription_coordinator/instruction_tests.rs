@@ -367,7 +367,7 @@ fn remote_control_and_the_services_end_the_instruction() {
     );
     let mut service = CoordinatorState::new();
     instructing(&mut service, t0);
-    assert_stop(service.on_finish_as(None), START, "start");
+    assert_stop_by_no_key(service.on_finish_as(None), START, "start");
 }
 
 #[test]
