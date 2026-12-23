@@ -36,6 +36,8 @@ mod log_file;
 mod llm_responses;
 mod logging;
 mod managers;
+// DanyWhere: macOS's menu bar.
+mod menu_bar;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
 mod overlay;
@@ -499,14 +501,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             // their pages, a warning and a notice at whatever it shows
             // (`danywhere_core::tray_menu`).
             id if tray::opened_main_window(app, id) => {}
-            // DanyWhere: looking by hand always works, also with the
-            // setting `never` (A232); only a copy whose updates are locked
-            // has no such line.
             "check_updates" => {
-                if !update_checks::looking_locked() {
-                    app_ports::main_window::show_main_window(app);
-                    let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
-                }
+                app_ports::update_announce::look_by_hand(app);
             }
             // DanyWhere: the top line of a new version: the window with
             // what is new (`app_ports::update_announce`).
@@ -604,6 +600,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         .build(app_handle)
         .unwrap();
     app_handle.manage(tray);
+
+    // DanyWhere: macOS's menu bar, in place of Tauri's own.
+    menu_bar::start(app_handle);
 
     // Initialize tray menu with idle state
     tray::update_tray_menu(app_handle);
@@ -1019,6 +1018,8 @@ pub fn run(cli_args: CliArgs) {
             commands::history::get_recording_storage_usage,
             commands::history::update_recording_storage_limit,
             commands::system::is_laptop,
+            commands::system::open_page,
+            commands::system::quit_app,
             commands::notices::get_active_notices,
             commands::notices::dismiss_notice,
             commands::notices::dismiss_overlay_notice,
@@ -1073,6 +1074,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::ThemeChanged,
             app_events::UserThemeChanged,
             app_events::CheckForUpdates,
+            app_events::QuitAsked,
             app_events::UpdateAnnounced,
             app_events::UnsavedInputAsked,
             app_events::UpdateNewsAsked,
@@ -1730,9 +1732,10 @@ pub fn run(cli_args: CliArgs) {
                 app,
                 danywhere_core::updates::replaced::Ending::Other,
             );
-            // DanyWhere: on macOS ⌘Q, the app menu and the Dock end the app
-            // here without the tray's Quit; what waits for the Quit is
-            // installed first (`app_ports::update_install::at_exit`).
+            // DanyWhere: on macOS the Dock's Quit and a log-out end the app
+            // here without the tray's Quit, whose way ⌘Q takes too; what
+            // waits for the Quit is installed first
+            // (`app_ports::update_install::at_exit`).
             app_ports::update_install::at_exit(app);
             end_of_app(app);
         }

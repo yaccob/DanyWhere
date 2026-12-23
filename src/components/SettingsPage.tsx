@@ -193,13 +193,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       }
       break;
     case "history":
-      page = <HistorySettings />;
+      page = <HistorySettings asked={location} />;
       break;
     case "manual":
       page = <ManualPage page={location.page} />;
       break;
     case "about":
-      page = <AboutSettings />;
+      page = <AboutSettings asked={location} />;
       break;
   }
   // "Open in …" under a default and the page "Profile"'s list open a
