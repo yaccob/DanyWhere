@@ -947,6 +947,14 @@ export const useSettingsStore = create<SettingsStore>()(
       events.modelStateChanged.listen(() => {
         get().refreshSettings();
       });
+      // DanyWhere: a deleted model is chosen no more, and a new look at the
+      // models' folder may choose one.
+      events.modelDeleted.listen(() => {
+        get().refreshSettings();
+      });
+      events.modelsUpdated.listen(() => {
+        get().refreshSettings();
+      });
       events.settingsChanged.listen((event) => {
         get().refreshSettings();
         if (event.payload.setting === "selected_microphone") {

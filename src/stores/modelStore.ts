@@ -368,6 +368,13 @@ export const useModelStore = create<ModelsStore>()(
         get().loadModels();
         get().loadCurrentModel();
       });
+
+      // DanyWhere: the model in use is the settings': a profile put in use
+      // by the tray or a shortcut brings its own, also none, for which
+      // nothing loads and no model's state changes.
+      events.settingsChanged.listen(() => {
+        get().loadCurrentModel();
+      });
     },
   })),
 );

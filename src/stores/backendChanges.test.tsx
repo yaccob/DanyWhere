@@ -10,8 +10,9 @@ import type { AppSettings, ServerState } from "@/bindings";
 import { ServerSettings } from "@/components/settings/application/ServerSettings";
 import { PreferredLanguages } from "@/components/settings/PreferredLanguages";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
+import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { mockCommand, ok } from "@/test/bindings-mock";
+import { emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith, type SettingsSpec } from "@/test/fixtures";
 import {
   renderPage,
@@ -21,12 +22,17 @@ import {
 } from "@/test/render";
 import { visibleText } from "@/test/visible";
 
+const WORK = "profile_1795300000001";
+const TURBO = "whisper-large-v3-turbo";
+const ULTRA = "parakeet-ultra";
+
 /** The window with `settings` read and its listeners on, as after its
  * start. */
 const started = async (settings: AppSettings) => {
   setBackendSettings(settings);
   await act(async () => {
     await useSettingsStore.getState().initialize();
+    await useModelStore.getState().initialize();
   });
 };
 
@@ -140,5 +146,57 @@ describe("a change that brings another one along", () => {
 
     expect(seen).not.toContain(100);
     expect(shown()?.extra_recording_buffer_ms).toBe(300);
+  });
+});
+
+describe("a change the window didn't ask for", () => {
+  test("a deleted model is chosen no more", async () => {
+    await started(settingsWith({ defaults: { selected_model: TURBO } }));
+    expect(shown()?.default_values?.selected_model).toBe(TURBO);
+
+    // The choice is emptied before the files go (`model_removal`).
+    stores(settingsWith({ defaults: { selected_model: "" } }));
+    await act(async () => emitEvent("modelDeleted", TURBO));
+    await settle();
+
+    expect(shown()?.default_values?.selected_model).toBe("");
+  });
+
+  test("a new look at the models' folder that chooses one shows it as chosen", async () => {
+    await started(settingsWith({ defaults: { selected_model: "" } }));
+
+    stores(settingsWith({ defaults: { selected_model: ULTRA } }));
+    await act(async () => emitEvent("modelsUpdated", null));
+    await settle();
+
+    expect(shown()?.default_values?.selected_model).toBe(ULTRA);
+  });
+
+  test("the tray puts a profile without a model in use: the footer names the defaults' model no more", async () => {
+    const spec: SettingsSpec = {
+      defaults: { selected_model: TURBO },
+      profiles: [
+        {
+          id: WORK,
+          name: "Arbeit",
+          own: ["selected_model"],
+          values: { selected_model: "" },
+        },
+      ],
+    };
+    mockCommand("getCurrentModel", async () => ok(TURBO));
+    await started(settingsWith(spec));
+    expect(useModelStore.getState().currentModel).toBe(TURBO);
+
+    // Nothing loads, so no model's state changes; the switch is told as a
+    // change of the settings.
+    mockCommand("getCurrentModel", async () => ok(""));
+    stores(settingsWith({ ...spec, app: { active_profile_id: WORK } }));
+    await act(async () =>
+      emitEvent("settingsChanged", { setting: "profiles" }),
+    );
+    await settle();
+
+    expect(useModelStore.getState().currentModel).toBe("");
   });
 });
