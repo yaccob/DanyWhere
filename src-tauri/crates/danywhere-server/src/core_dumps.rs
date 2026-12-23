@@ -21,6 +21,9 @@
 //!   - `PR_SET_DUMPABLE = 0` makes the kernel skip core dumping for the server
 //!     process before `core_pattern` is evaluated (covering pipe and Linux 6.16+
 //!     socket handlers) and blocks same-user `ptrace` / `/proc/<pid>/mem`.
+//!   - Not covered: a socket handler (`core_pattern` beginning with `@`, Linux
+//!     6.16+) for a crashing helper. The kernel checks `RLIMIT_CORE` for files
+//!     and pipes only, so such a handler still gets the helper's memory.
 //! - On macOS (and other non-Linux Unix), both the soft and hard `RLIMIT_CORE`
 //!   limits are set to `0`. Child helpers inherit this limit across `execve`
 //!   and cannot raise it again without privileges.
@@ -168,6 +171,7 @@ mod tests {
     }
 
     fn expected_limit_for_host(host_max: libc::rlim_t) -> libc::rlim_t {
+        // SAFETY: `geteuid` has no preconditions.
         if host_max == 0 && unsafe { libc::geteuid() } != 0 {
             0
         } else {
@@ -313,6 +317,7 @@ mod tests {
         #[cfg(target_os = "linux")]
         {
             assert_eq!(dumpable(), 0);
+            // SAFETY: `geteuid` has no preconditions.
             if unsafe { libc::geteuid() } == 0 {
                 assert!(
                     (after.rlim_cur == 1 && after.rlim_max == 1)

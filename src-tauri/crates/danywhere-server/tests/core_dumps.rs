@@ -35,6 +35,7 @@ fn core_rlimit() -> libc::rlimit {
 
 #[cfg(target_os = "linux")]
 fn expected_linux_limit_for_host(host_max: libc::rlim_t) -> &'static str {
+    // SAFETY: `geteuid` has no preconditions.
     if host_max == 0 && unsafe { libc::geteuid() } != 0 {
         "0"
     } else {
