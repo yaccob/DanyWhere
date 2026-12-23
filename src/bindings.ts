@@ -3035,6 +3035,7 @@ overlayNotice: OverlayNotice,
 overlayProfile: ProfileSwitchShown,
 overlayReady: OverlayReady,
 postProcessSignInFinished: PostProcessSignInFinished,
+quitAsked: QuitAsked,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
 secureInputChanged: SecureInputChanged,
@@ -3088,6 +3089,7 @@ overlayNotice: "overlay-notice",
 overlayProfile: "overlay-profile",
 overlayReady: "overlay-ready",
 postProcessSignInFinished: "post-process-sign-in-finished",
+quitAsked: "quit-asked",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
 secureInputChanged: "secure-input-changed",
@@ -6679,6 +6681,12 @@ export type Purpose =
  * The check of the word lists' names.
  */
 "name_check"
+/**
+ * macOS's menu bar was asked to quit: the main window saves what is typed
+ * in the field with the cursor and calls `quit_app`
+ * (`src/lib/fieldSaves.ts`).
+ */
+export type QuitAsked = null
 /**
  * Whether a request reached whoever was to get it. Ordered: a request
  * asked twice reached them as far as the furthest of its tries.

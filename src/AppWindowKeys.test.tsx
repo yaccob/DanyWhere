@@ -15,7 +15,13 @@ import {
 import type { ClearCount, SettingsPage } from "@/bindings";
 import App from "./App";
 import { listenForPageRequests } from "@/stores/navigationRequestStore";
-import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import {
+  callsOf,
+  commandCalls,
+  emitEvent,
+  mockCommand,
+  ok,
+} from "@/test/bindings-mock";
 import { binding, settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
@@ -46,6 +52,7 @@ const LISTENS = /^Switch Profile: press the new keys/;
 const start = async (
   os: TestOsType,
   app: Record<string, unknown> = {},
+  defaults: Record<string, unknown> = {},
 ): Promise<void> => {
   setOsType(os);
   for (const permission of ["accessibility", "microphone"]) {
@@ -66,6 +73,7 @@ const start = async (
   mockCommand("getNewsAfterUpdate", async () => NO_NEWS);
   await renderPage(<App />, {
     settings: settingsWith({
+      defaults,
       app: {
         onboarding_completed: true,
         bindings: { cycle_profile: binding("cycle_profile", "ctrl+shift+p") },
@@ -205,6 +213,12 @@ for (const os of ["windows", "linux"] as const) {
       expectSame(document.activeElement, search());
       await type(ctrl({ key: "й", code: "KeyQ" }));
       expect(callsOf("quitApp").length).toBe(2);
+      // Hebrew: "/" on the key of Q; Dvorak has "'" there.
+      await type(ctrl({ key: "/", code: "KeyQ" }));
+      expect(callsOf("quitApp").length).toBe(3);
+      await type(ctrl({ key: "'", code: "KeyQ" }));
+      await type(ctrl({ key: "/", code: "Slash" }));
+      expect(callsOf("quitApp").length).toBe(3);
     });
 
     test("they work from inside the manual's frame", async () => {
@@ -357,5 +371,192 @@ describe("the window beside macOS's menu bar", () => {
     expect(current()).toEqual(["About"]);
     expect(screen.queryAllByRole("dialog").length).toBe(1);
     expect(callsOf("getProblemReport")).toEqual([[null]]);
+  });
+});
+
+// A field that saves as it is left (`onBlur`) saves too where a key, the menu
+// bar or any other asking for a page takes it off the page, and before
+// DanyWhere quits: a page taken away tells its fields nothing.
+describe("a field that saves as it is left", () => {
+  const TYPED = "wss://typed.example";
+
+  /** Opens the page Server and types an address, the field focused still. */
+  const typeAddress = async (
+    os: TestOsType,
+    app: Record<string, unknown> = {},
+  ): Promise<HTMLInputElement> => {
+    await start(os, { server_kind: "danywhere", server_address: "", ...app });
+    await open("App Settings");
+    await open("Server");
+    const field = screen.getByLabelText("Address") as HTMLInputElement;
+    await enter(field, TYPED);
+    expect(callsOf("changeServerAddressSetting")).toEqual([]);
+    return field;
+  };
+
+  const enter = (field: HTMLElement, value: string) =>
+    act(async () => {
+      field.focus();
+      fireEvent.change(field, { target: { value } });
+    });
+
+  const emits = async (send: () => void): Promise<void> => {
+    await act(async () => {
+      send();
+      await Promise.resolve();
+    });
+    await settle();
+  };
+
+  /** The saving and the Quit, in the order the backend hears them. */
+  const heard = (...names: string[]) =>
+    commandCalls()
+      .map((call) => call.command)
+      .filter((name) => names.includes(name));
+
+  for (const os of ["windows", "linux"] as const) {
+    for (const [name, key, page] of [
+      ["Ctrl+1", ONE, "History"],
+      ["Ctrl+,", COMMA, "General"],
+      ["Ctrl+F", F, "History"],
+    ] as const) {
+      test(`saves at ${name} on ${os}`, async () => {
+        await typeAddress(os);
+        await type(ctrl(key));
+        expect(current()).toEqual([page]);
+        expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
+      });
+    }
+
+    test(`saves before Ctrl+Q quits on ${os}`, async () => {
+      await typeAddress(os);
+      let answer = () => {};
+      mockCommand("changeServerAddressSetting", async () => {
+        await new Promise<void>((resolve) => (answer = resolve));
+        return ok(null);
+      });
+      await type(ctrl(Q));
+      // Not before the backend has stored it.
+      expect(heard("changeServerAddressSetting", "quitApp")).toEqual([
+        "changeServerAddressSetting",
+      ]);
+      await act(async () => answer());
+      await settle();
+      expect(heard("changeServerAddressSetting", "quitApp")).toEqual([
+        "changeServerAddressSetting",
+        "quitApp",
+      ]);
+    });
+  }
+
+  for (const os of ["windows", "linux", "macos"] as const) {
+    test(`saves where any page is asked for on ${os}`, async () => {
+      await typeAddress(os);
+      await emits(() => emitEvent("showSettingsPage", { page: "about" }));
+      expect(current()).toEqual(["About"]);
+      expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
+    });
+
+    test(`keeps the cursor where the page stays on ${os}`, async () => {
+      const field = await typeAddress(os);
+      await emits(() => emitEvent("showSettingsPage", { page: "server" }));
+      expectSame(document.activeElement, field);
+      expect(field.value).toBe(TYPED);
+      expect(callsOf("changeServerAddressSetting")).toEqual([]);
+    });
+  }
+
+  test("a row of the sidebar pressed by keyboard keeps the focus", async () => {
+    await start("linux");
+    const row = rows().find((each) => each.textContent === "About")!;
+    await act(async () => row.focus());
+    await press(row);
+    expect(current()).toEqual(["About"]);
+    expect(document.activeElement?.textContent).toBe("About");
+  });
+
+  test("Ctrl+1 on History leaves the cursor in the search", async () => {
+    await start("linux");
+    await act(async () => search().focus());
+    await type(ctrl(ONE));
+    expectSame(document.activeElement, search());
+  });
+
+  test("saves before the menu bar's Quit quits on macOS", async () => {
+    await typeAddress("macos");
+    // ⌘Q goes to the menu bar, whose Quit asks the window first.
+    expect(await type(cmd(Q))).toBe(false);
+    expect(callsOf("quitApp")).toEqual([]);
+    await emits(() => emitEvent("quitAsked", null));
+    expect(heard("changeServerAddressSetting", "quitApp")).toEqual([
+      "changeServerAddressSetting",
+      "quitApp",
+    ]);
+  });
+
+  test("the menu bar's Quit quits at once where nothing is typed", async () => {
+    await start("macos", { onboarding_completed: false });
+    await emits(() => emitEvent("quitAsked", null));
+    expect(callsOf("quitApp")).toEqual([[]]);
+  });
+
+  test("a Sharplight server's key is saved before the Quit", async () => {
+    await start("linux", { server_kind: "sharplight" });
+    await open("App Settings");
+    await open("Server");
+    await enter(screen.getByLabelText("Access Key"), "typed-key");
+    await type(ctrl(Q));
+    expect(heard("setSharplightAccessKey", "quitApp")).toEqual([
+      "setSharplightAccessKey",
+      "quitApp",
+    ]);
+  });
+
+  test("a provider's address and its emptied model are saved before the Quit", async () => {
+    await start(
+      "linux",
+      {},
+      {
+        post_process_provider_id: "custom",
+        post_process_providers: [
+          {
+            id: "custom",
+            label: "Custom",
+            base_url: "https://old.example/v1",
+            allow_base_url_edit: true,
+          },
+        ],
+        post_process_models: { custom: "old-model" },
+      },
+    );
+    await open("Post Process");
+    await press(screen.getByRole("button", { name: "All providers …" }));
+    await enter(
+      screen.getByDisplayValue("https://old.example/v1"),
+      "https://new.example/v1",
+    );
+    await type(ctrl(Q));
+    expect(heard("setProfileEntry", "quitApp")).toEqual([
+      "setProfileEntry",
+      "setProfileEntry",
+      "quitApp",
+    ]);
+    expect(callsOf("setProfileEntry").map((call) => call[1])).toEqual([
+      "post_process_providers",
+      "post_process_models",
+    ]);
+  });
+
+  test("a Quit doesn't wait for ever for a saving", async () => {
+    await typeAddress("linux");
+    mockCommand(
+      "changeServerAddressSetting",
+      () => new Promise<never>(() => {}),
+    );
+    await type(ctrl(Q));
+    expect(callsOf("quitApp")).toEqual([]);
+    await waitFor(() => expect(callsOf("quitApp")).toEqual([[]]), {
+      timeout: 4000,
+    });
   });
 });

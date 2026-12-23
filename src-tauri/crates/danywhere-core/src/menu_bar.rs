@@ -10,6 +10,8 @@
 //! are never registered with the system; a field that records a combination
 //! keeps its keys from the menu bar (`src/lib/keyCapture.ts`).
 
+use std::time::Duration;
+
 use crate::events::SettingsPage;
 use crate::tray_i18n::TrayStrings;
 use crate::tray_menu::{self, MainWindow, Opens};
@@ -243,12 +245,22 @@ impl Own {
     }
 }
 
+/// How long the window has to save and quit; longer than its own wait for a
+/// saving (`src/lib/fieldSaves.ts`).
+const WINDOW_QUITS_WITHIN: Duration = Duration::from_secs(3);
+
 /// The app as its menu bar asks it: its main window, and what the tray's
 /// lines of the same name do.
 pub trait App: MainWindow {
     fn look_for_updates(&self);
+    /// Asks the main window, where it shows, to save what is typed in the
+    /// field with the cursor and then to quit; whether it was asked.
+    fn ask_window_to_quit(&self) -> bool;
     /// The tray's Quit: an update that waits for it is installed first.
+    /// Asked again while it quits, it does nothing more.
     fn quit(&self);
+    /// The same Quit once `limit` is over, unless one came before.
+    fn quit_after(&self, limit: Duration);
 }
 
 /// Does what the menu item `id` is for; whether it was the menu bar's.
@@ -258,6 +270,9 @@ pub fn clicked(app: &impl App, id: &str) -> bool {
     };
     match own {
         Own::CheckUpdates => app.look_for_updates(),
+        // The menu leaves the cursor in its field, which saves only as it
+        // is left.
+        Own::Quit if app.ask_window_to_quit() => app.quit_after(WINDOW_QUITS_WITHIN),
         Own::Quit => app.quit(),
         _ => {
             if let Some(page) = own.page() {

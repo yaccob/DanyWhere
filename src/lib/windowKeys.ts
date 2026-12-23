@@ -10,9 +10,11 @@
  * while the window is in front. A field that records a combination gets them
  * itself (`keyCapture.ts`). The pages' keys do nothing where the window shows
  * no pages (the first setup) or a dialog is open over one, whose text a
- * change of the page would drop; Quit always works.
+ * change of the page would drop; Quit always works, once what is typed in a
+ * field that saves as it is left is saved (`fieldSaves.ts`).
  */
 import { commands, type SettingsPage } from "@/bindings";
+import { quitOnceSaved } from "./fieldSaves";
 import { keyCaptureRuns } from "./keyCapture";
 import type { OSType } from "./utils/keyboard";
 
@@ -28,10 +30,14 @@ type Press = Pick<
 >;
 
 /** Whether the key says `latin`, or, on a layout whose key has a letter of
- * another script there, lies where `latin` does on an English keyboard. */
+ * another script there, lies where `latin` does on an English keyboard.
+ * Hebrew has no letter but "/" on the key of Q, where no layout with Latin
+ * letters has it. */
 const says = (press: Press, latin: string, code: string): boolean =>
   press.key.toLowerCase() === latin ||
-  (press.code === code && /^[^\p{ASCII}]$/u.test(press.key));
+  (press.code === code &&
+    (/^[^\p{ASCII}]$/u.test(press.key) ||
+      (code === "KeyQ" && press.key === "/")));
 
 /** The window's key that `press` is, if any. AltGr is Ctrl+Alt on Windows
  * and never one of them: "@" is AltGr+Q on a German keyboard. */
@@ -65,7 +71,7 @@ const PAGES: Record<Exclude<WindowKey, "quit">, SettingsPage> = {
 };
 
 const run = (key: WindowKey): void => {
-  if (key === "quit") void commands.quitApp();
+  if (key === "quit") void quitOnceSaved();
   else void commands.openPage(PAGES[key]);
 };
 

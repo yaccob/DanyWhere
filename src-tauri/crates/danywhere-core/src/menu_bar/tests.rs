@@ -2,6 +2,7 @@ use super::*;
 use crate::tray_i18n::{get_tray_translations, TRANSLATIONS};
 use std::cell::RefCell;
 use std::collections::HashSet;
+use std::time::Duration;
 
 /// `menu` as a person reads it, one entry per line, "-" between groups.
 fn read(menu: Menu, locale: &str) -> Vec<String> {
@@ -160,7 +161,7 @@ fn every_menu_is_well_formed() {
 }
 
 #[derive(Default)]
-struct Asked(RefCell<Vec<String>>);
+struct Asked(RefCell<Vec<String>>, bool);
 
 impl Asked {
     fn note(&self, what: impl Into<String>) {
@@ -181,8 +182,15 @@ impl App for Asked {
     fn look_for_updates(&self) {
         self.note("updates");
     }
+    fn ask_window_to_quit(&self) -> bool {
+        self.note("ask window");
+        self.1
+    }
     fn quit(&self) {
         self.note("quit");
+    }
+    fn quit_after(&self, limit: Duration) {
+        self.note(format!("quit after {limit:?}"));
     }
 }
 
@@ -195,8 +203,17 @@ fn asked(own: Own) -> Vec<String> {
 
 #[test]
 fn quit_takes_the_tray_s_way_and_shows_no_window() {
-    assert_eq!(asked(Own::Quit), ["quit"]);
+    assert_eq!(asked(Own::Quit), ["ask window", "quit"]);
     assert_eq!(asked(Own::CheckUpdates), ["updates"]);
+}
+
+/// A field with the cursor saves only as it is left, so a window that shows
+/// saves first and quits itself; one that doesn't answer keeps nobody.
+#[test]
+fn a_shown_window_saves_first_and_the_quit_comes_in_any_case() {
+    let app = Asked(RefCell::default(), true);
+    assert!(clicked(&app, Own::Quit.id()));
+    assert_eq!(app.0.into_inner(), ["ask window", "quit after 3s"]);
 }
 
 /// The window comes forward first: without a tray icon the menu bar stays

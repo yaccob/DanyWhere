@@ -1073,6 +1073,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::ThemeChanged,
             app_events::UserThemeChanged,
             app_events::CheckForUpdates,
+            app_events::QuitAsked,
             app_events::UpdateAnnounced,
             app_events::UnsavedInputAsked,
             app_events::UpdateNewsAsked,

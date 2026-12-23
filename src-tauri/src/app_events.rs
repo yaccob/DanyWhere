@@ -256,6 +256,12 @@ pub struct UserThemeChanged(pub Option<String>);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct CheckForUpdates;
 
+/// macOS's menu bar was asked to quit: the main window saves what is typed
+/// in the field with the cursor and calls `quit_app`
+/// (`src/lib/fieldSaves.ts`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct QuitAsked;
+
 /// DanyWhere: a new version was announced by itself (the system's
 /// notification, or the window in front alone): the window shows its bar
 /// (`app_ports::update_announce`).
@@ -614,6 +620,7 @@ mod tests {
         assert_eq!(ThemeChanged::NAME, "theme-changed");
         assert_eq!(UserThemeChanged::NAME, "user-theme-changed");
         assert_eq!(CheckForUpdates::NAME, "check-for-updates");
+        assert_eq!(QuitAsked::NAME, "quit-asked");
         assert_eq!(UpdateAnnounced::NAME, "update-announced");
         assert_eq!(UnsavedInputAsked::NAME, "unsaved-input-asked");
         assert_eq!(UpdateNewsAsked::NAME, "update-news-asked");
@@ -640,6 +647,7 @@ mod tests {
             json!("a {}")
         );
         assert_eq!(serde_json::to_value(CheckForUpdates).unwrap(), json!(null));
+        assert_eq!(serde_json::to_value(QuitAsked).unwrap(), json!(null));
     }
 
     // The settings and the overlay read the model's state, which model it is

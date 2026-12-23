@@ -6,6 +6,8 @@
 //! Tauri's own menu stays where this one can't be built, so ⌘C and ⌘V work in
 //! any case.
 
+use std::time::Duration;
+
 use danywhere_core::events::SettingsPage;
 use danywhere_core::menu_bar::{self, Entry, Own, System};
 use danywhere_core::tray_i18n::{get_tray_translations, TrayStrings};
@@ -14,7 +16,8 @@ use log::{error, warn};
 use tauri::menu::{
     IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu, HELP_SUBMENU_ID, WINDOW_SUBMENU_ID,
 };
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
+use tauri_specta::Event as _;
 
 use crate::app_ports::main_window::MainWindowPages;
 
@@ -36,8 +39,28 @@ impl menu_bar::App for MenuBarApp<'_> {
         crate::app_ports::update_announce::look_by_hand(self.0);
     }
 
+    fn ask_window_to_quit(&self) -> bool {
+        let shown = self
+            .0
+            .get_webview_window("main")
+            .is_some_and(|window| window.is_visible().unwrap_or(false));
+        shown
+            && crate::app_events::QuitAsked
+                .emit(self.0)
+                .inspect_err(|e| warn!("Menu bar: cannot ask the window to quit: {e}"))
+                .is_ok()
+    }
+
     fn quit(&self) {
         crate::app_ports::update_install::quit(self.0);
+    }
+
+    fn quit_after(&self, limit: Duration) {
+        let app = self.0.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(limit);
+            crate::app_ports::update_install::quit(&app);
+        });
     }
 }
 
