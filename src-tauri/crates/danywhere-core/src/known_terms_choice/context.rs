@@ -53,9 +53,10 @@
 //!   aren't it heard as two, together near it ("Hans Jörg Slabinger",
 //!   "Otto Kar Slabinger", "Otto Karl Slabinger" and "Otto K. Slabinger"
 //!   are "Hansjörg Zlabinger" and "Ottokar Zlabinger"; an initial counts
-//!   only as the first name's next letter before a surname, so another
-//!   letter and a middle initial, "Otto B. Slabinger" and "Johan K.
-//!   Slabinger" for "Johann Zlabinger", make no first name). One heard word
+//!   only as the first name's next letter before a word near the surname by
+//!   itself, so another letter, a middle initial and another surname, "Otto
+//!   B. Slabinger", "Johan K. Slabinger" for "Johann Zlabinger" and "Elisa
+//!   B. Müller" for "Elisabeth Huber", make no first name). One heard word
 //!   stands for a whole name only where it is near none of its words by itself
 //!   ("Slabinger" brings "Zlabinger", never "Jens Zlabinger"). Each heard
 //!   word may stand there without one of [`NAME_ENDINGS`] as well ("Jakob
@@ -1369,9 +1370,9 @@ impl Heard {
     /// `name` heard as two (the coordinators' proposal of round nine,
     /// 2026-12-19): together near the name's first word ("Hans Jörg" for
     /// "Hansjörg", "Otto Kar" and "Otto Karl" for "Ottokar"), or a word and
-    /// an initial before a surname, the first name's beginning and its next
-    /// letter ("Otto K. Slabinger"). A second word that makes nothing near
-    /// the first name with the first is none ("Otto und").
+    /// an initial before a word near the surname, the first name's beginning
+    /// and its next letter ("Otto K. Slabinger"). A second word that makes
+    /// nothing near the first name with the first is none ("Otto und").
     fn first_name_in_two(
         &self,
         name: &Name,
@@ -1386,14 +1387,17 @@ impl Heard {
         let joined = format!("{first}{second}");
         *comparisons += 1;
         if second.chars().count() < 2 {
-            // An initial: only before a surname ("Otto K." alone is
+            // An initial: only before the surname ("Otto K." alone is
             // nothing), the first name's beginning with the initial its
             // next letter ("Otto K. Slabinger" for "Ottokar Zlabinger").
             // The first heard word near the whole first name is no
             // beginning, so a middle initial ("Johann K. Huber") stays one.
             return length > 2
                 && self.texts[text].initials[start + 1]
-                && self.beginning_and_initial(name, &joined, second);
+                && self.beginning_and_initial(name, &joined, second)
+                && keys[start + 2]
+                    .as_deref()
+                    .is_some_and(|surname| self.surname_is_near(name, surname, comparisons));
         }
         word_distance(&name.words[0], &Spoken::of(&joined)).is_some()
     }
@@ -1411,6 +1415,29 @@ impl Heard {
         let beginning: String = name_letters[..joined_letters].iter().collect();
         beginning.ends_with(initial)
             && word_distance(&Spoken::of(&beginning), &Spoken::of(joined)).is_some()
+    }
+
+    /// Whether `heard`, the word after an initial, is near what follows the
+    /// name's first word, also without one of [`NAME_ENDINGS`]
+    /// ("Swetnicks"). The whole name's distance doesn't tell: a long first
+    /// name leaves room for another surname ("Elisa B. Müller" is as a
+    /// whole near "Elisabeth Huber").
+    fn surname_is_near(&self, name: &Name, heard: &str, comparisons: &mut usize) -> bool {
+        let joined;
+        let surname = match &name.words[1..] {
+            [surname] => surname,
+            _ => {
+                joined = Spoken::of(&name.keys[1..].concat());
+                &joined
+            }
+        };
+        *comparisons += 1;
+        self.spoken(heard)
+            .is_some_and(|heard| word_distance(surname, heard).is_some())
+            || name_stems(heard).any(|stem| {
+                *comparisons += 1;
+                word_distance(surname, &Spoken::of(stem)).is_some()
+            })
     }
 }
 

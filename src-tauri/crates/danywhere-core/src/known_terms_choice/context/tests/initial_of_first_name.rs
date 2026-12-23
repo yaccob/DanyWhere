@@ -67,6 +67,35 @@ fn an_initial_without_a_near_surname_brings_nothing() {
 }
 
 #[test]
+fn an_initial_before_another_surname_brings_nothing() {
+    hold(&[
+        // Near only as a whole, since the first name is long enough to
+        // carry the difference: "Müller" by itself is no "Huber".
+        (
+            "Rückruf an Elisabeth Huber.",
+            "Bitte ruf Elisa B. Müller an.",
+            &[],
+        ),
+        (
+            "Rückruf an Markus Maier.",
+            "Bitte ruf Mark U. Bauer an.",
+            &[],
+        ),
+        (
+            "Rückruf an Philipp Wimmer.",
+            "Bitte ruf Phil I. Weber an.",
+            &[],
+        ),
+        // A name's ending on the surname heard is none of its letters.
+        (
+            "Rückruf an Leopold Zwettnik.",
+            "Das ist Leo P. Swetnicks Auto.",
+            &["Leopold Zwettnik"],
+        ),
+    ]);
+}
+
+#[test]
 fn an_initial_never_reaches_across_a_sentence_end() {
     hold(&[
         (
