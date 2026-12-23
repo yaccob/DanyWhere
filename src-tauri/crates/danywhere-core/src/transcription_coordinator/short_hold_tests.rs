@@ -4,6 +4,7 @@
 //! counts as such a press.
 
 use super::*;
+use std::sync::{Arc, Mutex};
 
 const HOLD: &str = "hold_key:hold_space";
 
@@ -375,4 +376,78 @@ fn the_overlay_is_asked_before_the_discard_lets_the_profile_s_look_go() {
         thread.press_and_release(NEVER_REACHED);
         assert_eq!(thread.runner.told_with, vec![profile_has_it_on]);
     }
+}
+
+/// What [`SlowStart`] was asked to do.
+#[derive(Default)]
+struct SlowStartDid {
+    let_go: u32,
+    discarded: u32,
+}
+
+/// A runner whose start takes long, as the app's may that opens a
+/// microphone for the first time, on the coordinator's thread: until the
+/// key's release waits for that thread (`released`) and `until` is past.
+struct SlowStart {
+    released: std::sync::mpsc::Receiver<()>,
+    until: Instant,
+    did: Arc<Mutex<SlowStartDid>>,
+}
+
+impl EffectRunner for SlowStart {
+    fn start(&mut self, _binding_id: &str, _hotkey: &str) -> bool {
+        self.released.recv().expect("the release was sent");
+        std::thread::sleep(self.until.saturating_duration_since(Instant::now()));
+        true
+    }
+    fn stop(&mut self, _binding_id: &str, _hotkey: &str, _end: &EndChoice) {}
+    fn discard(&mut self, _binding_id: &str) {
+        self.did.lock().unwrap().discarded += 1;
+    }
+    fn server_audio_may_go(&mut self) {
+        self.did.lock().unwrap().let_go += 1;
+    }
+    fn phase(&mut self, _phase: RecordingPhase) {}
+    fn phase_changed(&mut self, _from: DictationPhase, _to: DictationPhase) {}
+    fn cancel(&mut self, _cancelling: &Cancelling) {}
+    fn roles(&mut self, binding_id: &str) -> crate::start_keys::Roles {
+        crate::start_keys::Roles {
+            hold: Some(binding_id.to_string()),
+            ..Default::default()
+        }
+    }
+}
+
+/// A start that takes longer than the hold time and its grace: the
+/// release, which happened before the hold time and is waiting for the
+/// coordinator's thread once the start is done, discards the press, and
+/// nothing of it goes to a server meanwhile.
+#[test]
+fn a_release_waiting_behind_a_slow_start_lets_nothing_go() {
+    let threshold = Duration::from_millis(300);
+    let did = Arc::new(Mutex::new(SlowStartDid::default()));
+    let (release_sent, released) = std::sync::mpsc::channel();
+    let pressed = Instant::now();
+    let coordinator = TranscriptionCoordinator::with_runner(SlowStart {
+        released,
+        until: pressed + threshold + RELEASE_GRACE + Duration::from_millis(50),
+        did: Arc::clone(&did),
+    });
+    coordinator.send_input(HOLD, "ctrl+shift+space", true, threshold, pressed);
+    // The key went up 290 ms after its press, and its release reaches the
+    // coordinator while the start still runs.
+    coordinator.send_input(
+        HOLD,
+        "ctrl+shift+space",
+        false,
+        threshold,
+        pressed + Duration::from_millis(290),
+    );
+    release_sent.send(()).unwrap();
+    let limit = Instant::now() + Duration::from_secs(10);
+    while did.lock().unwrap().discarded == 0 {
+        assert!(Instant::now() < limit, "the press was never discarded");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(did.lock().unwrap().let_go, 0, "nothing goes to a server");
 }
