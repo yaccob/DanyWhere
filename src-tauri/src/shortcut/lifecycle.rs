@@ -200,6 +200,9 @@ pub(crate) fn start(host: &dyn ShortcutHost) {
                 });
 
                 start_tauri(host);
+                // DanyWhere: the window read the settings before it asked
+                // for the shortcuts.
+                host.announce("tauri", &[]);
             }
         }
         KeyboardImplementation::None => {
@@ -693,6 +696,21 @@ mod tests {
             "{lines:#?}"
         );
         assert_eq!(host.registered_ids(), host.start_ids());
+    }
+
+    /// DanyWhere: the window read the settings before it asked for the
+    /// shortcuts, so it hears of the implementation the fallback stored.
+    #[test]
+    fn a_fallback_at_the_start_is_told_to_the_window() {
+        let mut host = FakeHost::new(KeyboardImplementation::HandyKeys);
+        host.handy_keys_fails = Some(danywhere_core::notices::ShortcutsFailure::new(
+            danywhere_core::notices::ShortcutsFailureKind::NotInTime,
+            "no event tap",
+        ));
+        start(&host);
+        let lines = host.lines();
+        let told = at(&lines, "announce tauri []");
+        assert!(at(&lines, "write tauri") < told, "{lines:#?}");
     }
 
     #[test]
