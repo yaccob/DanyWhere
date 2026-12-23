@@ -133,6 +133,15 @@ export const editBoxHeight = (
   metrics: BoxMetrics,
 ): number => clampBoxHeight(viewHeight, metrics);
 
+/** The edit field's height fitted to its text (`contentHeight`: the
+ * textarea's `scrollHeight` plus its vertical borders): as tall as its text
+ * up to `maxHeight`, at least two lines. */
+export const fitEditBoxHeight = (
+  contentHeight: number,
+  maxHeight: number,
+  metrics: BoxMetrics,
+): number => clampBoxHeight(Math.min(maxHeight, contentHeight), metrics);
+
 /** The box's height style: shown, as tall as its text up to `maxHeight`;
  * edited, `editHeight`; while dragged, exactly the dragged height. */
 export const boxSize = (state: {

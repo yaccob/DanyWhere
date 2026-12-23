@@ -32,7 +32,7 @@ import {
   type LayeredSettings,
   type Scope,
 } from "@/lib/profileScope";
-import { deviceLabel } from "@/lib/displayNames";
+import { deviceLabel, isDefaultDevice } from "@/lib/displayNames";
 import { normalizedOrder, type PromptOrderEntry } from "@/lib/promptLibrary";
 import type { OSType } from "@/lib/utils/keyboard";
 import { useDraft } from "@/hooks/useDraft";
@@ -192,7 +192,8 @@ export const WorkflowDefaults: React.FC<Props> = ({
   // A factory value may be none (`null`: no microphone chosen), never missing.
   const known = (row: DefaultsRow) => factory[row.field] !== undefined;
   const differs = (row: DefaultsRow) =>
-    known(row) && !sameValue(values[row.field], factory[row.field]);
+    known(row) &&
+    !sameRowValue(row.field, values[row.field], factory[row.field]);
   const rowsOf = (of: DefaultsTab) => rows.filter((row) => row.tab === of);
   const differing = (of: DefaultsTab) => rowsOf(of).filter(differs);
 
@@ -465,6 +466,14 @@ const DEVICE_FIELDS = new Set([
   "selected_output_device",
 ]);
 
+/** Whether two values of `field` mean the same thing: for audio devices,
+ * nothing stored and an explicit "Default" / "default" are both the
+ * system's default device. */
+const sameRowValue = (field: string, a: unknown, b: unknown): boolean =>
+  DEVICE_FIELDS.has(field) && isDefaultDevice(a) && isDefaultDevice(b)
+    ? true
+    : sameValue(a, b);
+
 const ValueRow: React.FC<{
   row: DefaultsRow;
   label: string;
@@ -668,17 +677,21 @@ export const ValueControl: React.FC<{
         }}
       />
     );
-  const options: Choice[] = DEVICE_FIELDS.has(row.field)
+  const isDevice = DEVICE_FIELDS.has(row.field);
+  const shownValue = isDevice && isDefaultDevice(value) ? null : value;
+  const options: Choice[] = isDevice
     ? [
-        { value: "Default", label: deviceLabel("Default", t) },
+        { value: null, label: deviceLabel("Default", t) },
         ...(devices ?? [])
-          .filter((device) => device.name !== "Default")
+          .filter((device) => !isDefaultDevice(device.name))
           .map((device) => ({ value: device.name, label: device.name })),
       ]
     : (choices ?? []);
   // The value held stays a choice, also where it is none of them now.
-  if (!options.some((choice) => sameValue(choice.value, value)))
-    options.unshift({ value });
+  if (
+    !options.some((choice) => sameRowValue(row.field, choice.value, shownValue))
+  )
+    options.unshift({ value: shownValue });
   return (
     <Dropdown
       ariaLabel={label}
@@ -687,7 +700,7 @@ export const ValueControl: React.FC<{
         value: JSON.stringify(choice.value ?? null),
         label: choice.label ?? text(choice.value),
       }))}
-      selectedValue={JSON.stringify(value ?? null)}
+      selectedValue={JSON.stringify(shownValue ?? null)}
       onSelect={(chosen) => onWrite(JSON.parse(chosen))}
     />
   );

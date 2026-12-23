@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { notify } from "@/stores/noticeStore";
+import { useScopedDraft } from "../../hooks/useScopedDraft";
+import type { DraftEntry } from "../../stores/scopedDraftStore";
 import { useSettings } from "../../hooks/useSettings";
 import { isComposingKeyEvent } from "../../lib/utils/keyboard";
 import {
@@ -18,21 +20,37 @@ interface CustomWordsProps {
   grouped?: boolean;
 }
 
+/** Makes a list's words of those it has when it is the change's turn. */
+export type ChangeWords = (change: (words: string[]) => string[]) => void;
+
 interface WordInputProps {
+  /** Tells the page's fields for words apart: what is typed and not added
+   * stays with the profile it was typed for. */
+  name: string;
+  /** The list the words are for, where it can be deleted. */
+  entry?: DraftEntry;
   words: string[];
-  onChange: (words: string[]) => void;
-  disabled?: boolean;
+  onChange: ChangeWords;
+  /** Told at each key typed. */
+  onType?: () => void;
 }
 
 /** Field and button that add a word to `words`; shared by the global list
- * and the additional word lists. */
+ * and the additional word lists. DanyWhere: it is never switched off: a word
+ * typed while the one before it is being stored waits for its turn
+ * (`changeValue`, `changeEntry`). */
 export const WordInput: React.FC<WordInputProps> = ({
+  name,
+  entry,
   words,
   onChange,
-  disabled = false,
+  onType,
 }) => {
   const { t } = useTranslation();
-  const [newWord, setNewWord] = useState("");
+  const [newWord, setNewWord] = useScopedDraft(name, "", {
+    unsaved: (word) => word.trim() !== "",
+    entry,
+  });
   const normalizedWord = normalizeWord(newWord);
 
   const handleAddWord = () => {
@@ -47,7 +65,10 @@ export const WordInput: React.FC<WordInputProps> = ({
       return;
     }
     if (result.kind === "added") {
-      onChange(result.words);
+      onChange((stored) => {
+        const now = addWord(stored, newWord);
+        return now.kind === "added" ? now.words : stored;
+      });
       setNewWord("");
     }
   };
@@ -66,17 +87,17 @@ export const WordInput: React.FC<WordInputProps> = ({
         type="text"
         className="max-w-40"
         value={newWord}
-        onChange={(e) => setNewWord(e.target.value)}
+        onChange={(e) => {
+          setNewWord(e.target.value);
+          onType?.();
+        }}
         onKeyDown={handleKeyPress}
         placeholder={t("settings.advanced.customWords.placeholder")}
         variant="compact"
-        disabled={disabled}
       />
       <Button
         onClick={handleAddWord}
-        disabled={
-          !normalizedWord || normalizedWord.length > MAX_WORD_LENGTH || disabled
-        }
+        disabled={!normalizedWord || normalizedWord.length > MAX_WORD_LENGTH}
         variant="primary"
         size="md"
       >
@@ -88,7 +109,7 @@ export const WordInput: React.FC<WordInputProps> = ({
 
 interface WordChipsProps {
   words: string[];
-  onChange: (words: string[]) => void;
+  onChange: ChangeWords;
   disabled?: boolean;
   className?: string;
 }
@@ -107,7 +128,7 @@ export const WordChips: React.FC<WordChipsProps> = ({
       {words.map((word) => (
         <Button
           key={word}
-          onClick={() => onChange(removeWord(words, word))}
+          onClick={() => onChange((stored) => removeWord(stored, word))}
           disabled={disabled}
           variant="secondary"
           size="sm"
@@ -139,10 +160,11 @@ export const WordChips: React.FC<WordChipsProps> = ({
 export const ProfileWords: React.FC<CustomWordsProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
-    const { getSetting, updateSetting, isUpdating } = useSettings();
+    const { getSetting, changeList, isUpdating } = useSettings();
     const words = getSetting("profile_words") || [];
     const updating = isUpdating("profile_words");
-    const save = (next: string[]) => updateSetting("profile_words", next);
+    const save: ChangeWords = (change) =>
+      void changeList("profile_words", change);
 
     return (
       <>
@@ -152,7 +174,7 @@ export const ProfileWords: React.FC<CustomWordsProps> = React.memo(
           descriptionMode={descriptionMode}
           grouped={grouped}
         >
-          <WordInput words={words} onChange={save} disabled={updating} />
+          <WordInput name="profile_words" words={words} onChange={save} />
         </SettingContainer>
         <WordChips
           words={words}
@@ -171,10 +193,11 @@ ProfileWords.displayName = "ProfileWords";
 export const CustomWords: React.FC<CustomWordsProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
-    const { getSetting, updateSetting, isUpdating } = useSettings();
+    const { getSetting, changeList, isUpdating } = useSettings();
     const customWords = getSetting("custom_words") || [];
     const updating = isUpdating("custom_words");
-    const save = (words: string[]) => updateSetting("custom_words", words);
+    const save: ChangeWords = (change) =>
+      void changeList("custom_words", change);
 
     return (
       <>
@@ -184,7 +207,7 @@ export const CustomWords: React.FC<CustomWordsProps> = React.memo(
           descriptionMode={descriptionMode}
           grouped={grouped}
         >
-          <WordInput words={customWords} onChange={save} disabled={updating} />
+          <WordInput name="custom_words" words={customWords} onChange={save} />
         </SettingContainer>
         <WordChips
           words={customWords}

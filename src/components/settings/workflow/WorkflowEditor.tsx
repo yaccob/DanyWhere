@@ -5,6 +5,7 @@ import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { useDraft } from "@/hooks/useDraft";
+import { useScopedDraft } from "@/hooks/useScopedDraft";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import type { Scope } from "@/lib/profileScope";
@@ -183,7 +184,7 @@ export const WorkflowEditor: React.FC<Props> = ({
         key={chosen?.kind === "circle" ? chosen.circles.join(",") : "add"}
         editing={editing}
         os={os}
-        from={chosen?.kind === "circle" ? chosen.circles : null}
+        chosen={chosen?.kind === "circle" ? chosen : null}
         circleOptions={circleOptions}
         exitName={(exit) => exitName(exit, drawn, os, t)}
         onEdit={onEdit}
@@ -446,35 +447,66 @@ const BoxPanel: React.FC<{
   );
 };
 
+/** A new exit as far as it is chosen: the values of its form. */
+interface NewExit {
+  open: boolean;
+  from: string;
+  on: string;
+  keys: string;
+  command: string;
+  to: string;
+  like: string;
+  backKeys: string;
+  backLike: string;
+}
+
 /** A new exit: from a circle, on an event, to a circle or a new one with
- * its way back, doing nothing or what an exit of that circle does. */
+ * its way back, doing nothing or what an exit of that circle does. What is
+ * chosen and not added stays with the profile it was chosen in. */
 const AddExit: React.FC<{
   editing: WorkflowEditing;
   os: OSType;
-  from: number[] | null;
+  /** The circle clicked in the picture: a new value at each click. */
+  chosen: Extract<Chosen, { kind: "circle" }> | null;
   circleOptions: (withNew: boolean) => { value: string; label: string }[];
   exitName: (exit: EditableExit) => string;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
   several: (edits: WorkflowEdit[]) => WorkflowEdit;
-}> = ({
-  editing,
-  os,
-  from: chosenFrom,
-  circleOptions,
-  exitName,
-  onEdit,
-  several,
-}) => {
+}> = ({ editing, os, chosen, circleOptions, exitName, onEdit, several }) => {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(chosenFrom !== null);
-  const [from, setFrom] = useState(String(chosenFrom?.[0] ?? 0));
-  const [on, setOn] = useState("press");
-  const [keys, setKeys] = useState("");
-  const [command, setCommand] = useState(COMMANDS[0]);
-  const [to, setTo] = useState("0");
-  const [like, setLike] = useState("");
-  const [backKeys, setBackKeys] = useState("");
-  const [backLike, setBackLike] = useState("");
+  const chosenFrom = chosen?.circles ?? null;
+  const fresh: NewExit = {
+    open: false,
+    from: String(chosenFrom?.[0] ?? 0),
+    on: "press",
+    keys: "",
+    command: COMMANDS[0],
+    to: "0",
+    like: "",
+    backKeys: "",
+    backLike: "",
+  };
+  const [form, setForm] = useScopedDraft<NewExit>(
+    `workflow/add/${chosenFrom?.join(",") ?? ""}`,
+    fresh,
+  );
+  const { from, on, keys, command, to, like, backKeys, backLike } = form;
+  const put = (part: Partial<NewExit>) =>
+    setForm((now) => ({ ...now, ...part }));
+  // A click on a circle in the picture opens the form for it, until it is
+  // closed; the next click opens it again.
+  const [closed, setClosed] = useState<typeof chosen>(null);
+  const open = chosen ? closed !== chosen : form.open;
+  const reopen = () => {
+    setClosed(null);
+    put({ open: true });
+  };
+  // Cancelled or added, the draft is over: the next exit begins afresh,
+  // from the circle clicked then.
+  const close = () => {
+    setClosed(chosen);
+    setForm(fresh);
+  };
 
   const fromCircles =
     chosenFrom && chosenFrom.includes(Number(from))
@@ -498,7 +530,7 @@ const AddExit: React.FC<{
 
   if (!open)
     return (
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="sm" onClick={reopen}>
         {t("settings.workflow.edit.add")}
       </Button>
     );
@@ -523,11 +555,7 @@ const AddExit: React.FC<{
         steps: backLike ? stepsOf(backLike) : [],
         like: backLike || null,
       });
-    if (await onEdit(several(edits))) {
-      setKeys("");
-      setBackKeys("");
-      setOpen(false);
-    }
+    if (await onEdit(several(edits))) close();
   };
 
   return (
@@ -544,11 +572,7 @@ const AddExit: React.FC<{
           compact
           options={circleOptions(false)}
           selectedValue={from}
-          onSelect={(value) => {
-            setFrom(value);
-            setLike("");
-            setBackLike("");
-          }}
+          onSelect={(value) => put({ from: value, like: "", backLike: "" })}
         />
         <span>{t("settings.workflow.edit.event")}</span>
         <Dropdown
@@ -559,7 +583,7 @@ const AddExit: React.FC<{
             label: t(`settings.workflow.edit.events.${value}`),
           }))}
           selectedValue={on}
-          onSelect={setOn}
+          onSelect={(value) => put({ on: value })}
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -574,7 +598,7 @@ const AddExit: React.FC<{
                 label: commandAsTyped(value),
               }))}
               selectedValue={command}
-              onSelect={setCommand}
+              onSelect={(value) => put({ command: value })}
             />
           </>
         ) : (
@@ -590,7 +614,7 @@ const AddExit: React.FC<{
               captureId={(now) => `workflow:new:${now}`}
               label={t("settings.workflow.edit.chooseKey")}
               pressKeys={t("settings.workflow.edit.pressKeys")}
-              onAdd={(captured) => setKeys(captured)}
+              onAdd={(captured) => put({ keys: captured })}
             />
           </>
         )}
@@ -602,7 +626,7 @@ const AddExit: React.FC<{
           compact
           options={circleOptions(true)}
           selectedValue={to}
-          onSelect={setTo}
+          onSelect={(value) => put({ to: value })}
         />
         <span>{t("settings.workflow.edit.does")}</span>
         <Dropdown
@@ -610,7 +634,7 @@ const AddExit: React.FC<{
           compact
           options={doesOptions}
           selectedValue={like}
-          onSelect={setLike}
+          onSelect={(value) => put({ like: value })}
         />
       </div>
       {to === NEW && !backKeys && (
@@ -631,7 +655,7 @@ const AddExit: React.FC<{
             captureId={(now) => `workflow:back:${now}`}
             label={t("settings.workflow.edit.chooseBackKey")}
             pressKeys={t("settings.workflow.edit.pressKeys")}
-            onAdd={(captured) => setBackKeys(captured)}
+            onAdd={(captured) => put({ backKeys: captured })}
           />
           <span>{t("settings.workflow.edit.backDoes")}</span>
           <Dropdown
@@ -639,7 +663,7 @@ const AddExit: React.FC<{
             compact
             options={doesOptions}
             selectedValue={backLike}
-            onSelect={setBackLike}
+            onSelect={(value) => put({ backLike: value })}
           />
         </div>
       )}
@@ -647,7 +671,7 @@ const AddExit: React.FC<{
         <Button size="sm" disabled={!ready} onClick={() => void add()}>
           {t("settings.workflow.edit.addConfirm")}
         </Button>
-        <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
+        <Button variant="secondary" size="sm" onClick={close}>
           {t("settings.workflow.edit.cancel")}
         </Button>
       </div>

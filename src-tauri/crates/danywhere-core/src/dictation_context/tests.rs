@@ -354,6 +354,7 @@ fn the_block_follows_the_prompt() {
 fn query(win: Option<CapturedWindow>, before: i64, before_id: i64) -> ContextQuery {
     ContextQuery {
         text_parts: Vec::new(),
+        waits_for: None,
         app: win.clone().map(CapturedApp::from),
         window: win,
         // It asked for context: without a window, none was captured.

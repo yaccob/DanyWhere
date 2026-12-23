@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
+import { useScopedDraft, useScopePlace } from "../../hooks/useScopedDraft";
 import { useSettings } from "../../hooks/useSettings";
+import { inTurn } from "../../lib/inTurn";
 import {
   NO_WORD_LIST,
   activeListOption,
@@ -12,18 +14,22 @@ import {
 // DanyWhere (strand E2): the lists of the page's scope, entry by entry
 // (P10): a list changed or added in a profile is its own entry there, one of
 // the defaults it deletes is switched off.
-import { useProfileWriter } from "./profiles/scope/profileWriter";
+import { changeEntry, useProfileWriter } from "./profiles/scope/profileWriter";
+import type { DraftEntry } from "../../stores/scopedDraftStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { Button } from "../ui/Button";
 import { Dropdown } from "../ui/Dropdown";
 import { Input } from "../ui/Input";
 import { SettingContainer } from "../ui/SettingContainer";
-import { WordChips, WordInput } from "./CustomWords";
+import { WordChips, WordInput, type ChangeWords } from "./CustomWords";
 
 interface WordListsProps {
   descriptionMode?: "inline" | "tooltip";
   grouped?: boolean;
 }
+
+/** Another name begun for the list `id`. */
+type Renaming = { id: string; name: string } | null;
 
 export const WordLists: React.FC<WordListsProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
@@ -33,10 +39,20 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
     const lists = getSetting("word_lists") || [];
     const activeId = getSetting("active_word_list_id") ?? null;
 
-    const [editingId, setEditingId] = useState<string | null>(null);
-    const [isCreating, setIsCreating] = useState(false);
-    const [draftName, setDraftName] = useState("");
-    const [busy, setBusy] = useState(false);
+    // What is begun here stays with the profile it was begun in: the list
+    // chosen (what is typed is for it), the open form for a new one with its
+    // name (`null`: closed) and another name for the chosen one (`null`: the
+    // field shows the stored one).
+    const [editingId, setEditingId] = useScopedDraft<string | null>(
+      "word_lists/chosen",
+      null,
+    );
+    const [newName, setNewName] = useScopedDraft<string | null>(
+      "word_lists/new",
+      null,
+      { unsaved: (name) => !!name?.trim() },
+    );
+    const isCreating = newName !== null;
 
     // Edit the active list by default, else the first; follow deletions.
     const editing =
@@ -45,33 +61,51 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
       lists[0] ??
       null;
 
+    // The list shown, whose drafts go once it is deleted, wherever.
+    const entry: DraftEntry | undefined = editing
+      ? { field: "word_lists", id: editing.id }
+      : undefined;
+    const [renaming, setRenaming] = useScopedDraft<Renaming>(
+      "word_lists/name",
+      null,
+      {
+        unsaved: (now) => now !== null && now.name.trim() !== editing?.name,
+        entry,
+      },
+    );
+    // How many changes are under way, per profile: one may be asked for
+    // during another, and one of the profile shown before holds up nothing.
+    const place = useScopePlace();
+    const [running, setRunning] = useState<Record<string, number>>({});
+    const busy = (running[place] ?? 0) > 0;
+    const count = (by: number) =>
+      setRunning((now) => ({ ...now, [place]: (now[place] ?? 0) + by }));
+
     // The field shows the list's name, and follows one given elsewhere
     // unless another is being typed; a name is stored without white space
-    // at its ends.
-    const followed = useRef({ id: editing?.id, name: "" });
+    // at its ends. A name begun for a list that isn't shown any more, or
+    // that the list has by now, is over.
+    const shownName =
+      renaming && renaming.id === editing?.id
+        ? renaming.name
+        : (editing?.name ?? "");
     useEffect(() => {
-      if (isCreating) return;
-      const before = followed.current;
-      const now = { id: editing?.id, name: editing?.name ?? "" };
-      followed.current = now;
-      setDraftName((draft) =>
-        before.id === now.id &&
-        draft !== before.name &&
-        draft.trim() !== now.name
-          ? draft
-          : now.name,
+      setRenaming((now) =>
+        now && (now.id !== editing?.id || now.name.trim() === editing.name)
+          ? null
+          : now,
       );
-    }, [isCreating, editing?.id, editing?.name]);
+    }, [editing?.id, editing?.name]);
 
     const run = async (action: () => Promise<unknown>) => {
-      setBusy(true);
+      count(1);
       try {
         await action();
         await refreshSettings();
       } catch (error) {
         console.error("Word list change failed:", error);
       } finally {
-        setBusy(false);
+        count(-1);
       }
     };
 
@@ -85,10 +119,18 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
       ].map((list) => list.id);
     };
 
-    const handleCreate = () =>
-      run(async () => {
+    const handleCreate = () => {
+      // An Enter while the list is being made makes no second one.
+      if (busy || newName === null) return;
+      const asked = newName;
+      /** The form closes, unless somebody typed on meanwhile. */
+      const made = (id: string) => {
+        setEditingId(id);
+        setNewName((now) => (now === asked ? null : now));
+      };
+      void run(async () => {
         if (writer.scope) {
-          const name = cleanListName(draftName);
+          const name = cleanListName(asked);
           if (!name) return;
           const id = newWordListId(takenIds(), Date.now());
           const saved = await writer.setEntry("word_lists", id, {
@@ -96,32 +138,33 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
             name,
             words: [],
           });
-          if (saved) {
-            setEditingId(id);
-            setIsCreating(false);
-          }
+          if (saved) made(id);
           return;
         }
-        const result = await commands.addWordList(draftName.trim());
-        if (result.status === "ok") {
-          setEditingId(result.data.id);
-          setIsCreating(false);
-        }
+        const result = await commands.addWordList(asked.trim());
+        if (result.status === "ok") made(result.data.id);
       });
+    };
 
     const handleRename = () =>
       editing &&
       run(async () => {
         if (writer.scope) {
-          const name = cleanListName(draftName);
-          if (name)
-            await writer.setEntry("word_lists", editing.id, {
-              ...editing,
-              name,
-            });
+          const name = cleanListName(shownName);
+          const renamed =
+            name !== null &&
+            (await changeEntry(
+              writer.scope,
+              "word_lists",
+              editing.id,
+              (stored) => ({ ...stored, name }),
+            ));
+          // Also where the page shows another profile by now.
+          if (renamed)
+            setRenaming((now) => (now?.name === shownName ? null : now));
           return;
         }
-        await commands.renameWordList(editing.id, draftName.trim());
+        await commands.renameWordList(editing.id, shownName.trim());
       });
 
     const handleDelete = () =>
@@ -141,25 +184,26 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
 
     const editingWords = editing?.words ?? [];
 
-    const handleWords = (words: string[]) =>
-      editing &&
-      run(() =>
-        writer.scope
-          ? writer.setEntry("word_lists", editing.id, {
-              ...editing,
-              words: cleanListWords(words),
-            })
-          : commands.setWordListWords(editing.id, words),
-      );
-
-    const startCreate = () => {
-      setIsCreating(true);
-      setDraftName("");
-    };
-
-    const cancelCreate = () => {
-      setIsCreating(false);
-      setDraftName(editing?.name ?? "");
+    const handleWords: ChangeWords = (change) => {
+      if (!editing) return;
+      const { id } = editing;
+      void run(async () => {
+        if (writer.scope) {
+          await changeEntry(writer.scope, "word_lists", id, (stored) => ({
+            ...stored,
+            words: cleanListWords(change((stored.words ?? []) as string[])),
+          }));
+          return;
+        }
+        await inTurn(`word_lists/${id}`, async () => {
+          const stored = useSettingsStore
+            .getState()
+            .settings?.word_lists?.find((list) => list.id === id);
+          if (!stored) return;
+          await commands.setWordListWords(id, change(stored.words ?? []));
+          await refreshSettings();
+        });
+      });
     };
 
     return (
@@ -181,7 +225,6 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
               }))}
               onSelect={(value) => {
                 setEditingId(value);
-                setIsCreating(false);
               }}
               placeholder={
                 lists.length === 0
@@ -192,7 +235,10 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
               className="flex-1 min-w-0"
             />
             <Button
-              onClick={startCreate}
+              onClick={() => {
+                setRenaming(null);
+                setNewName("");
+              }}
               variant="primary"
               size="md"
               disabled={isCreating || busy}
@@ -206,10 +252,10 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
             <div className="flex gap-2 items-center">
               <Input
                 type="text"
-                value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && draftName.trim()) handleCreate();
+                  if (e.key === "Enter" && newName.trim()) handleCreate();
                 }}
                 placeholder={t("settings.advanced.wordLists.namePlaceholder")}
                 variant="compact"
@@ -219,11 +265,15 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
                 onClick={handleCreate}
                 variant="primary"
                 size="md"
-                disabled={!draftName.trim() || busy}
+                disabled={!newName.trim() || busy}
               >
                 {t("settings.advanced.wordLists.create")}
               </Button>
-              <Button onClick={cancelCreate} variant="secondary" size="md">
+              <Button
+                onClick={() => setNewName(null)}
+                variant="secondary"
+                size="md"
+              >
                 {t("settings.postProcessing.prompts.cancel")}
               </Button>
             </div>
@@ -234,9 +284,12 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
               <div className="flex gap-2 items-center">
                 <Input
                   type="text"
-                  value={draftName}
+                  value={shownName}
                   data-saved-text={editing.name}
-                  onChange={(e) => setDraftName(e.target.value)}
+                  onChange={(e) => {
+                    setEditingId(editing.id);
+                    setRenaming({ id: editing.id, name: e.target.value });
+                  }}
                   placeholder={t("settings.advanced.wordLists.namePlaceholder")}
                   variant="compact"
                   className="flex-1"
@@ -246,8 +299,8 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
                   variant="primary"
                   size="md"
                   disabled={
-                    !draftName.trim() ||
-                    draftName.trim() === editing.name ||
+                    !shownName.trim() ||
+                    shownName.trim() === editing.name ||
                     busy
                   }
                 >
@@ -263,9 +316,15 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
                 </Button>
               </div>
               <WordInput
+                // The word is for the list it was typed for: another one
+                // chosen or made meanwhile has a word of its own.
+                name={`word_lists/word/${editing.id}`}
+                entry={entry}
                 words={editingWords}
                 onChange={handleWords}
-                disabled={busy}
+                // The page stays at that list, whichever is the active one
+                // by the time the word is added.
+                onType={() => setEditingId(editing.id)}
               />
               <WordChips
                 words={editingWords}

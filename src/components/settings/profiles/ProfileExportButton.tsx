@@ -5,6 +5,7 @@ import { commands, type TransferError } from "@/bindings";
 import { Button } from "../../ui/Button";
 import { ProfilePasswordDialog } from "./ProfilePasswordDialog";
 import { exportFileName, transferErrorKey } from "@/lib/profileTransfer";
+import { useScopedState } from "@/hooks/useScopedDraft";
 import { notify } from "@/stores/noticeStore";
 import { useTransientStatus } from "./useTransientStatus";
 
@@ -26,7 +27,7 @@ export const ProfileExportButton: React.FC<ProfileExportButtonProps> = ({
   disabled = false,
 }) => {
   const { t } = useTranslation();
-  const [askPassword, setAskPassword] = useState(false);
+  const [askPassword, setAskPassword] = useScopedState(false, profileId);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useTransientStatus();
 

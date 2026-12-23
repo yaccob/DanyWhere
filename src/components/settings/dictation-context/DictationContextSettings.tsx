@@ -20,6 +20,7 @@ import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { Input } from "../../ui/Input";
 import { useDraft } from "../../../hooks/useDraft";
+import { useScopedState } from "../../../hooks/useScopedDraft";
 import { useSettings } from "../../../hooks/useSettings";
 // DanyWhere: each row with its own profile wrapper (qa 2026-11-22_1603).
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
@@ -62,7 +63,7 @@ const LimitField: React.FC<{
   const { settings, save, disabled } = useContextSettings();
   const stored = settings[field];
   const { draft, type, put } = useDraft(String(stored));
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useScopedState(false);
   const range = LIMITS[field];
 
   const commit = () => {

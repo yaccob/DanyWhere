@@ -148,7 +148,9 @@ pub struct AppSettings {
     #[serde(default = "default_selected_language")]
     pub selected_language: String,
     /// Every language the person dictates in (codes, e.g. ["en", "zh"]),
-    /// picked during onboarding. Empty until then.
+    /// guessed from the OS's languages on a new installation and picked
+    /// during onboarding. Missing in a store from before it existed, which
+    /// the migration fills in.
     #[serde(default)]
     pub spoken_languages: Vec<String>,
     #[serde(default = "default_overlay_position")]

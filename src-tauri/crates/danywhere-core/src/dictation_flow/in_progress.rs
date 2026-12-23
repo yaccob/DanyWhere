@@ -9,9 +9,10 @@
 //!   taken and its spoken instruction once heard. A quit, a crash or an
 //!   update's restart before the entry leaves it for the next start, which
 //!   makes the recording's entry from it
-//!   (`HistoryManager::keep_recordings_without_entry`). An entry that
-//!   couldn't be saved goes into it as a whole ([`DictationNote::unsaved`]),
-//!   and the next start saves that one. It goes when the entry is saved and
+//!   (`HistoryManager::keep_recordings_without_entry`). Once the entry is
+//!   made it goes into it as a whole ([`DictationNote::unsaved`]), before
+//!   its text goes in and before it is saved (`super::saving`), and the
+//!   next start saves that one. The note goes when the entry is saved and
 //!   when the dictation is cancelled.
 //! - in memory, the [`DictationInProgress`] the flow tells through the port
 //!   `ports::InProgress`: History's page shows it as its newest row until
@@ -27,10 +28,11 @@ use std::sync::{Mutex, PoisonError};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::collected_context::ContextPiece;
 use crate::dictation_context::{CapturedApp, FrontCapture};
 use crate::dictation_record::DictationRecord;
 use crate::dictation_snapshot::DictationSnapshot;
-use crate::history_entry::HistoryEntry;
+use crate::history_entry::{EntryTextPieces, HistoryEntry};
 
 /// What is known of a dictation whose entry isn't saved yet, as the note
 /// beside its recording keeps it (JSON, named fields). Every field may be
@@ -68,25 +70,42 @@ pub struct DictationNote {
     /// (`word_list_check::request_kept`); `None` without one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub word_check: Option<crate::failed_request::FailedRequest>,
-    /// The entry as it was to be saved, where History couldn't save it: with
+    /// The entry as it is to be saved, from before it is until it was: with
     /// its post-processed version and the prompt's name, its language and
-    /// its speech model, which the fields above don't know. `None` before
-    /// that, and where it can't be read (another version's form of an
-    /// entry), which leaves the rest of the note.
+    /// its speech model, its window and context, and how its text went in,
+    /// which the fields above don't know. It stays where History couldn't
+    /// save it. `None` before that, and where it can't be read (another
+    /// version's form of an entry), which leaves the rest of the note.
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "entry_or_none"
+        deserialize_with = "known_or_none"
     )]
     pub unsaved: Option<Box<HistoryEntry>>,
+    /// The collected context's pieces that went along with it, which
+    /// History keeps beside the entry ([`Self::unsaved`]).
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "known_or_none"
+    )]
+    pub pieces: Vec<ContextPiece>,
+    /// The text pieces that went in with what was spoken, kept the same
+    /// way.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "known_or_none"
+    )]
+    pub text_pieces: Option<EntryTextPieces>,
 }
 
-/// An entry in the form this version knows, else none.
-fn entry_or_none<'de, D: serde::Deserializer<'de>>(
+/// A value in the form this version knows, else none.
+fn known_or_none<'de, D: serde::Deserializer<'de>, T: serde::de::DeserializeOwned + Default>(
     note: D,
-) -> Result<Option<Box<HistoryEntry>>, D::Error> {
+) -> Result<T, D::Error> {
     let value = serde_json::Value::deserialize(note)?;
-    Ok(serde_json::from_value(value).ok())
+    Ok(serde_json::from_value(value).unwrap_or_default())
 }
 
 /// The window a dictation ended in, as its note keeps it: the fields of
@@ -139,8 +158,7 @@ impl DictationNote {
                 crate::speech_server::server_in_use(&snapshot.settings).is_some()
                     || crate::sharplight_server::sharplight_in_use(&snapshot.settings).is_some(),
             ),
-            word_check: None,
-            unsaved: None,
+            ..Self::default()
         }
     }
 

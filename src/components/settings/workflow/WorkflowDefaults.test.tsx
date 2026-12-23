@@ -528,4 +528,54 @@ describe("the field of the workflow's defaults", () => {
     await press(tab(/^Insert/));
     expect(visibleText(panel())).toContain("Typing Tool");
   });
+
+  for (const [deviceField, label, command] of [
+    ["selected_microphone", "Microphone", "getAvailableMicrophones"],
+    ["clamshell_microphone", "Clamshell Microphone", "getAvailableMicrophones"],
+    ["selected_output_device", "Output Device", "getAvailableOutputDevices"],
+  ] as const) {
+    test(`${deviceField}: stored "Default" and "default" match factory null`, async () => {
+      for (const stored of ["Default", "default"]) {
+        await show({ defaults: { [deviceField]: stored } });
+        expect(tab(/^Recording/).textContent).toBe("Recording");
+        const text = visibleText(panel());
+        expect(text).toContain(
+          "Nothing. Everything is as it comes from the factory.",
+        );
+        expect(text).not.toContain("from the factory:");
+      }
+    });
+
+    test(`${deviceField}: offers System default once and writes null when chosen`, async () => {
+      for (const stored of [null, "Default", "default"]) {
+        mockCommand(command, async () => ({
+          status: "ok",
+          data: [
+            { index: "default", name: "Default", is_default: true },
+            { index: "usb", name: "USB Device", is_default: false },
+          ],
+        }));
+        await show({ defaults: { [deviceField]: stored } });
+        await press(
+          within(field()).getByRole("radio", { name: "everything at once" }),
+        );
+        const row = within(panel()).getByTestId(`defaults-row-${deviceField}`);
+        await press(
+          within(row).getByRole("button", { name: `Change ${label}` }),
+        );
+        await press(within(row).getByRole("combobox", { name: label }));
+        const options = screen
+          .getAllByRole("option")
+          .map((option) => option.textContent);
+        expect(options).toEqual(["System default", "USB Device"]);
+        await press(screen.getByRole("option", { name: "System default" }));
+        const writes = callsOf("setProfileValue");
+        expect(writes[writes.length - 1]).toEqual([
+          DEFAULTS_SCOPE,
+          deviceField,
+          null,
+        ]);
+      }
+    });
+  }
 });

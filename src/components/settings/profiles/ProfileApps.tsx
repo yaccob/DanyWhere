@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import type { ApplicationInfo, Profile } from "@/bindings";
+import { useScopedDraft } from "@/hooks/useScopedDraft";
 import {
   appChoices,
   appLabel,
@@ -23,7 +24,8 @@ interface ProfileAppsProps {
   applications: ApplicationInfo[];
   displayName: (profile: Profile) => string;
   busy: boolean;
-  onChange: (apps: string[]) => void;
+  /** Changes the profile's applications from what they are at its turn. */
+  onChange: (change: (apps: string[]) => string[]) => void;
 }
 
 /** DanyWhere: the applications profile `profile` is used for automatically
@@ -38,13 +40,16 @@ export const ProfileApps: React.FC<ProfileAppsProps> = ({
   onChange,
 }) => {
   const { t } = useTranslation();
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useScopedDraft("application", "", {
+    place: profile.id,
+    unsaved: (id) => id.trim() !== "",
+  });
   const assigned = appsOf(profile);
   const choices = appChoices(applications, assigned);
 
   const add = (appId: string) => {
-    const apps = withApp(assigned, appId);
-    if (apps !== assigned) onChange(apps);
+    if (withApp(assigned, appId) !== assigned)
+      onChange((apps) => withApp(apps, appId));
   };
 
   return (
@@ -66,7 +71,7 @@ export const ProfileApps: React.FC<ProfileAppsProps> = ({
               name: appLabel(appId, applications),
             })}
             disabled={busy}
-            onClick={() => onChange(withoutApp(assigned, appId))}
+            onClick={() => onChange((apps) => withoutApp(apps, appId))}
           >
             <X className="w-3 h-3" />
           </button>
@@ -102,12 +107,13 @@ export const ProfileApps: React.FC<ProfileAppsProps> = ({
             value={typed}
             placeholder={t("settings.profiles.apps.idPlaceholder")}
             onChange={(event) => setTyped(event.target.value)}
-            disabled={busy}
           />
           <Button
             variant="secondary"
             size="sm"
-            disabled={busy || typed.trim() === ""}
+            // Neither waits for a change under way: what is typed and
+            // added meanwhile comes after it.
+            disabled={typed.trim() === ""}
             onClick={() => {
               add(typed);
               setTyped("");
