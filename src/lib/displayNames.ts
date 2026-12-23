@@ -21,6 +21,14 @@ export const showsFactoryReset = (scope: Scope | null): boolean =>
  * lists (`commands/audio.rs`), and a profile's stored form of it. */
 const DEFAULT_DEVICE_NAMES = new Set(["Default", "default"]);
 
+/** Whether a stored audio-device setting means the system's default device
+ * (nothing stored, or the string "Default" / "default"). */
+export const isDefaultDevice = (value: unknown): boolean =>
+  value === null ||
+  value === undefined ||
+  value === "" ||
+  (typeof value === "string" && DEFAULT_DEVICE_NAMES.has(value));
+
 /** What a device list shows for a device: the system's default device by a
  * translated name, every other device by its own. */
 export const deviceLabel = (name: string, t: Translate): string =>
