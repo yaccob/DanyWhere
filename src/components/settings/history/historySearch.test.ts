@@ -8,12 +8,12 @@ import {
   matchRanges,
   mergeSearchUpdate,
   searchQuery,
-  splitHighlights,
   textMatcher,
   titleMatcher,
   windowLineParts,
   type SearchFields,
 } from "./historySearch";
+import { splitHighlights } from "@/lib/highlight";
 
 let failures = 0;
 const check = (name: string, run: () => void) => {

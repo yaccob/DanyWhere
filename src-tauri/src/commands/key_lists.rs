@@ -223,6 +223,23 @@ pub fn undo_workflow_template(app: AppHandle, undo: serde_json::Value) -> Result
     Ok(())
 }
 
+/// DanyWhere: which layers' workflows, changed by the person, the changes
+/// `planned` would replace, so that the window asks before it makes them
+/// (`danywhere_core::workflow::planned::replaced_by`); with what brings
+/// them back (`undo_workflow_template`).
+#[tauri::command]
+#[specta::specta]
+pub fn get_workflows_replaced_by(
+    app: AppHandle,
+    planned: Vec<danywhere_core::workflow::planned::PlannedChange>,
+) -> danywhere_core::workflow::stored::ReplacedWorkflows {
+    danywhere_core::workflow::planned::replaced_by(
+        &crate::settings_store::get_settings(&app),
+        &planned,
+        system_platform(),
+    )
+}
+
 /// After a change of a workflow: what the values in use need, the
 /// shortcuts of the workflow that runs registered, the windows told.
 fn workflow_changed(

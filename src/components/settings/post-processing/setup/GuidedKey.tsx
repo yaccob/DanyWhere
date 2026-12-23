@@ -7,7 +7,10 @@ import { Input } from "../../../ui/Input";
 import { GUIDES } from "@/lib/postProcessSetup/guides";
 import type { GuidedKeyProvider } from "@/lib/postProcessSetup/questions";
 import { failureSentence } from "@/lib/postProcessFailure";
-import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
+import {
+  mayBeSetUp,
+  usePostProcessSetupStore,
+} from "@/stores/postProcessSetupStore";
 import { CardLine, SetupCard } from "./SetupCard";
 
 const KEY = "settings.postProcessing.setup.guidedKey";
@@ -53,6 +56,7 @@ export const GuidedKey: React.FC<GuidedKeyProps> = ({
         setFailure(checked.error);
         return;
       }
+      if (!(await mayBeSetUp())) return;
       const applied = await commands.applyPostProcessChoice({
         provider_id: provider,
         model: checked.data.recommended ?? checked.data.models[0] ?? null,

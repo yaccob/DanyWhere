@@ -478,23 +478,40 @@ const workflowShown = () =>
     { timeout: 10_000 },
   );
 
+/** Opens the field of a new exit from rest, by the list. */
+const beginExit = async () => {
+  expect(screen.queryAllByTestId("workflow-add").length).toBe(0);
+  const list = await screen.findByTestId(
+    "workflow-list",
+    {},
+    { timeout: 10_000 },
+  );
+  if (!list.closest("details")!.open)
+    await press(screen.getByText(i18n.t("settings.workflow.list.title")));
+  await press(
+    within(list).getByRole("button", {
+      name: i18n.t("settings.workflow.edit.addFrom", {
+        circle: i18n.t("settings.workflow.list.circleNumber", { n: 0 }),
+      }),
+    }),
+  );
+};
+const chooseKey = () =>
+  press(
+    within(screen.getByTestId("workflow-add")).getByRole("button", {
+      name: i18n.t("settings.workflow.edit.chooseKey"),
+    }),
+  );
+
 describe("on the page Workflow", () => {
   test("an exit begun in one profile stays there with its key", async () => {
     await start();
     mockWorkflow();
-    const add = () =>
-      screen.getByRole("button", {
-        name: i18n.t("settings.workflow.edit.add"),
-      });
     const form = () => screen.queryByTestId("workflow-add");
     await show(page(WORK, "workflow"));
     await workflowShown();
-    await press(add());
-    await press(
-      within(form()!).getByRole("button", {
-        name: i18n.t("settings.workflow.edit.chooseKey"),
-      }),
-    );
+    await beginExit();
+    await chooseKey();
     await pressKeys("ControlLeft", "KeyE");
     expect(form()!.textContent).not.toContain(
       i18n.t("settings.workflow.edit.noKeyYet"),
@@ -504,11 +521,12 @@ describe("on the page Workflow", () => {
     await show(page(HOME, "workflow"));
     await workflowShown();
     expect(form() === null).toBe(true);
-    await press(add());
+    await beginExit();
     expect(form()!.textContent === begun).toBe(false);
 
     await show(page(WORK, "workflow"));
     await workflowShown();
+    await beginExit();
     expect(form()!.textContent === begun).toBe(true);
     await press(
       within(form()!).getByRole("button", {
@@ -526,22 +544,15 @@ describe("on the page Workflow", () => {
     mockWorkflow();
     await show(page(WORK, "workflow"));
     await workflowShown();
-    await press(
-      screen.getByRole("button", {
-        name: i18n.t("settings.workflow.edit.add"),
-      }),
-    );
-    await press(
-      screen.getByRole("button", {
-        name: i18n.t("settings.workflow.edit.chooseKey"),
-      }),
-    );
+    await beginExit();
+    await chooseKey();
     await show(page(HOME, "workflow"));
     await workflowShown();
     expect(callsOf("resumeAllBindings").length).toBe(1);
     await pressKeys("ControlLeft", "KeyE");
     await show(page(WORK, "workflow"));
     await workflowShown();
+    await beginExit();
     expect(screen.getByTestId("workflow-add").textContent).toContain(
       i18n.t("settings.workflow.edit.noKeyYet"),
     );
@@ -555,12 +566,12 @@ describe("on the page Workflow", () => {
     for (const profile of [WORK, HOME]) {
       await show(page(profile, "workflow"));
       await workflowShown();
-      await press(
-        screen.getByRole("button", {
-          name: i18n.t("settings.workflow.edit.add"),
-        }),
+      await beginExit();
+      await chooseKey();
+      await pressKeys("ControlLeft", "KeyE");
+      expect(form()!.textContent).not.toContain(
+        i18n.t("settings.workflow.edit.noKeyYet"),
       );
-      expect(form() === null).toBe(false);
     }
 
     await show({ kind: "defaults", page: "workflow" });
@@ -579,10 +590,16 @@ describe("on the page Workflow", () => {
 
     await show(page(HOME, "workflow"));
     await workflowShown();
-    expect(form() === null).toBe(false);
+    await beginExit();
+    expect(form()!.textContent).not.toContain(
+      i18n.t("settings.workflow.edit.noKeyYet"),
+    );
     await show(page(WORK, "workflow"));
     await workflowShown();
-    expect(form() === null).toBe(true);
+    await beginExit();
+    expect(form()!.textContent).toContain(
+      i18n.t("settings.workflow.edit.noKeyYet"),
+    );
   }, 30_000);
 
   test("a template asked about in one profile replaces no other's workflow", async () => {

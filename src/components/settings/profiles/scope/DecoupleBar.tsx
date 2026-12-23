@@ -12,7 +12,7 @@ import { entriesOf } from "@/lib/profileScope";
 import { Button } from "@/components/ui/Button";
 import { DECOUPLE_BAR_MS, useDecoupleBar } from "./decoupleBarStore";
 import { kindOf } from "./fieldKinds";
-import { runCoupling } from "./profileWriter";
+import { plannedReset, runCoupling } from "./profileWriter";
 import { useValueLabels } from "./useValueLabels";
 
 export const DecoupleBar: React.FC<{ profileId: string }> = ({ profileId }) => {
@@ -73,8 +73,9 @@ export const DecoupleBar: React.FC<{ profileId: string }> = ({ profileId }) => {
   const changeDefault = () => {
     hide();
     if (bar.entry === undefined) {
-      void runCoupling(() =>
-        commands.useProfileValueAsDefault(profileId, bar.field),
+      void runCoupling(
+        () => commands.useProfileValueAsDefault(profileId, bar.field),
+        [{ kind: "use_as_default", id: profileId, field: bar.field }],
       );
       return;
     }
@@ -95,17 +96,28 @@ export const DecoupleBar: React.FC<{ profileId: string }> = ({ profileId }) => {
       );
       if (set.status === "error") return set;
       return commands.resetProfileEntry(profileId, bar.field, entry);
-    });
+    }, [
+      {
+        kind: "set_entry",
+        scope: { kind: "defaults" },
+        field: bar.field,
+        entry_id: entry,
+        entry: (value ?? null) as JsonValue,
+      },
+      plannedReset(profileId, [bar.field], entry),
+    ]);
   };
 
   /** Couples the value again: back to the default it had before. */
   const undo = () => {
     hide();
     const entry = bar.entry;
-    void runCoupling(() =>
-      entry === undefined
-        ? commands.resetProfileValues(profileId, [bar.field])
-        : commands.resetProfileEntry(profileId, bar.field, entry),
+    void runCoupling(
+      () =>
+        entry === undefined
+          ? commands.resetProfileValues(profileId, [bar.field])
+          : commands.resetProfileEntry(profileId, bar.field, entry),
+      [plannedReset(profileId, [bar.field], entry)],
     );
   };
 

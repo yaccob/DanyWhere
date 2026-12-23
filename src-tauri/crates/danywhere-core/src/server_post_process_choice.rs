@@ -402,9 +402,10 @@ pub fn model_to_choose(settings: &AppSettings, offer: Option<&PostProcessOffer>)
 
 /// Chooses the model [`model_to_choose`] names, in `settings`: the setting
 /// names it, and where it was off, the defaults become usable as a finished
-/// setup makes them (`post_process_setup::make_usable`: the factory prompt
-/// active where none is, "On Request" where they never post-processed), so
-/// the same dictations are post-processed as after a setup on the page
+/// setup makes them (`post_process_setup::make_usable_unasked`: the factory
+/// prompt active where none is, "On Request" where they never
+/// post-processed, unless that would replace a workflow a person changed),
+/// so the same dictations are post-processed as after a setup on the page
 /// "Improve your texts". `Ok(Some(id))` with the model chosen, `Ok(None)`
 /// where the setting stays.
 pub fn apply(
@@ -416,7 +417,7 @@ pub fn apply(
     };
     let mut next = settings.clone();
     if next.server_post_processing == ServerPostProcessing::Off {
-        crate::post_process_setup::make_usable(&mut next)?;
+        crate::post_process_setup::make_usable_unasked(&mut next)?;
     }
     next.server_post_processing = ServerPostProcessing::Model { id: id.clone() };
     *settings = next;

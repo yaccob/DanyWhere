@@ -735,6 +735,14 @@ const JUMP = 5,
   CLEAR = 8,
   CLEAR_ARROW = 17;
 
+/** Where a box or a circle lies in the picture, in its own units. */
+export interface DrawnAt {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** A box as the list beside the picture reads it. */
 export interface DrawnBox {
   from: number;
@@ -751,6 +759,11 @@ export interface DrawnBox {
   k: number;
   /** The workflow's exits it stands for. */
   exits: string[];
+  /** The key that moves and how, as the workflow names them. */
+  on: Moves;
+  key: string;
+  /** Where its frame lies, without the ball of a way back to rest. */
+  at: DrawnAt;
 }
 
 /** A circle as a page that changes the workflow reads it. */
@@ -761,6 +774,9 @@ export interface DrawnCircle {
   number: number;
   /** The workflow's circles it shows. */
   circles: number[];
+  /** The keys down in it, as the workflow names them. */
+  held: string[];
+  at: DrawnAt;
 }
 
 export interface Drawn {
@@ -773,6 +789,8 @@ export interface Drawn {
   boxes: DrawnBox[];
   /** Every circle, by its number. */
   states: DrawnCircle[];
+  /** The lines, each by the box it leads to (`into`) or away from. */
+  lines: { k: number; into: boolean; points: [number, number][] }[];
   /** What didn't fit the drawing's rules (none for a good picture). */
   problems: string[];
 }
@@ -1032,7 +1050,7 @@ function render(
     `<rect width="100%" height="100%" fill="${palette.background}"/>\n` +
     head.concat(parts).join("\n") +
     "\n</svg>\n";
-  return { svg, W, H, num, problems };
+  return { svg, W, H, num, problems, lines };
 }
 
 export interface DrawInput {
@@ -1078,11 +1096,27 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
     input.ids,
   );
   const numbered = (s: number) => r.num.get(s)!;
+  const nodes = new Map(L.children!.map((n) => [n.id, n]));
+  const place = (id: string, width?: number, height?: number): DrawnAt => {
+    const n = nodes.get(id)!;
+    return {
+      x: n.x! + M,
+      y: n.y! + TOP,
+      width: width ?? n.width!,
+      height: height ?? n.height!,
+    };
+  };
   return {
     svg: r.svg,
     width: Number(f1(r.W, 0)),
     height: Number(f1(r.H, 0)),
     problems: r.problems,
+    // An edge is called `e<box>a` on its way in and `e<box>b` on its way out.
+    lines: r.lines.map(({ id, pts }) => ({
+      k: Number(id.slice(1, -1)),
+      into: id.endsWith("a"),
+      points: pts,
+    })),
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
     boxes: boxes
       .map((b) => ({
@@ -1095,10 +1129,19 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
         muted: b.muted,
         k: b.k!,
         exits: b.exits ?? [],
+        on: b.on,
+        key: b.key,
+        at: place(`b${b.k}`, b.bw, b.bh),
       }))
       .sort((a, b) => a.from - b.from),
     states: merged.states
-      .map((s) => ({ id: s.id, number: numbered(s.id), circles: s.circles }))
+      .map((s) => ({
+        id: s.id,
+        number: numbered(s.id),
+        circles: s.circles,
+        held: s.held,
+        at: place(`s${s.id}`),
+      }))
       .sort((a, b) => a.number - b.number),
   };
 }

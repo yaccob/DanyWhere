@@ -75,6 +75,7 @@ pub mod history_box;
 pub mod heard_again;
 pub mod history_entry;
 // DanyWhere: searching History.
+pub mod history_places;
 pub mod history_search;
 // DanyWhere: versions of History entries.
 pub mod history_clear;

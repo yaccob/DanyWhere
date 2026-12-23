@@ -12,10 +12,11 @@
 // (`get_word_list_recognition`, user, 2026-12-22); unless a test answers
 // otherwise, as this computer would for the page's model, with words.
 import { beforeEach, describe, expect, test } from "bun:test";
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import React, { useState } from "react";
 import type { CheckAsks, ModelInfo, WordListRecognition } from "@/bindings";
 import type { NavLocation } from "@/lib/navigation";
+import { WorkflowGuard } from "@/components/shared/WorkflowGuard";
 import { SettingsPage } from "../SettingsPage";
 import { useModelStore } from "@/stores/modelStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
@@ -155,10 +156,16 @@ const openAdvanced = async (
   mockCommand("getWordListCheckAsks", () => asks);
   mockCommand("getWordListRecognition", () => recognition);
   mockCommand("getAvailableModels", () => ok(models));
-  await renderPage(<Window start={start} />, {
-    settings: settingsWith(spec),
-    acceptWrites: true,
-  });
+  await renderPage(
+    <>
+      <Window start={start} />
+      <WorkflowGuard />
+    </>,
+    {
+      settings: settingsWith(spec),
+      acceptWrites: true,
+    },
+  );
 };
 
 /** The line of the names' check, when the page shows it. */
@@ -679,6 +686,28 @@ describe("Set Up Post-Processing", () => {
       [{ kind: "defaults" }, "post_process_mode", "with_instruction_key"],
     ]);
     expect(navigated).toEqual([{ kind: "defaults", page: "postprocessing" }]);
+  });
+
+  test("where that would replace a changed workflow it asks first, and Cancel leaves the page and Never", async () => {
+    await openAdvanced({
+      defaults: {
+        selected_model: CANARY.id,
+        ...NOT_READY,
+        post_process_mode: "never",
+      },
+    });
+    navigated.length = 0;
+    mockCommand("getWorkflowsReplacedBy", async () => ({
+      layers: ["default"],
+      undo: [],
+    }));
+
+    await pressShown(button(SET_UP));
+    const dialog = screen.getByRole("dialog");
+    await press(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(callsOf("setProfileValue")).toEqual([]);
+    expect(navigated).toEqual([]);
   });
 
   test("opens the profile's page, post-processing already allowed", async () => {

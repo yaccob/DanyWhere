@@ -12,6 +12,9 @@
 // - a button in History's head, in either of its forms, breaks its text into
 //   two lines or reaches out of the page, or a search field's placeholder
 //   is cut off;
+// - with five apps and windows chosen in History's search a mark is cut off
+//   or reaches out of the page, or the open list of a field reaches out of
+//   the window;
 // - a part of the footer reaches out of the window or takes two lines, the
 //   line that says where speech and text go or the model's name is cut to
 //   less than 104 px, or any other text of the footer to less than 40;
@@ -412,6 +415,73 @@ const measure = (): Measure => {
   };
 };
 
+/** What History was dictated in, made up, for the lists of its search. */
+const SOME_APP = { kind: "id", id: "com.example.letters" };
+const HISTORY_APPS = [
+  { app: SOME_APP, name: "Letters", count: 1240 },
+  {
+    app: { kind: "id", id: "com.example.tables" },
+    name: "Spreadsheets",
+    count: 9,
+  },
+];
+const HISTORY_WINDOWS = [
+  "Meeting notes, planning round with the whole team and all of the suppliers",
+  "Letter to Ada about the summer party",
+  "Budget 2027 – first draft",
+  ...Array.from({ length: 40 }, (_, i) => `Garden plan ${i}`),
+].map((title) => ({
+  window: { kind: "window", app: SOME_APP, title },
+  app_name: "Letters",
+  count: 12,
+}));
+
+/** Chooses two apps and three windows, and opens each list in turn. */
+const chosenFaults = async (page: Page): Promise<string[]> => {
+  const field = (index: number) =>
+    page.locator("[data-history-search] input[role=combobox]").nth(index);
+  const faults: string[] = [];
+  for (const [index, count] of [
+    [0, 2],
+    [1, 3],
+  ]) {
+    await field(index).click();
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+    }
+    faults.push(...(await page.evaluate(measureChosen)));
+    await page.keyboard.press("Escape");
+  }
+  const marks = await page.locator("[data-history-search] li").count();
+  if (marks !== 5) faults.push(`${marks} marks instead of 5`);
+  return faults;
+};
+
+/** Runs in the page: what of the marks and the open list doesn't fit. */
+const measureChosen = (): string[] => {
+  const faults: string[] = [];
+  const page = document.querySelector("[data-scrolls-page]") as HTMLElement;
+  const inner = page.getBoundingClientRect();
+  for (const mark of document.querySelectorAll("[data-history-search] li")) {
+    const { left, right } = mark.getBoundingClientRect();
+    const text = mark.querySelector("[data-may-cut]") as HTMLElement;
+    if (left < inner.left || right > inner.right)
+      faults.push(`mark out of the page: ${mark.textContent}`);
+    if (
+      text.scrollWidth > text.clientWidth ||
+      text.scrollHeight > text.clientHeight
+    )
+      faults.push(`mark cut: ${mark.textContent}`);
+  }
+  const list = document.querySelector("[role=listbox]");
+  if (!list) return [...faults, "no list opened"];
+  const { left, right, bottom } = list.getBoundingClientRect();
+  if (left < 0 || right > innerWidth || bottom > innerHeight)
+    faults.push("the open list reaches out of the window");
+  return faults;
+};
+
 /** Runs in the page: what is wrong on a page beside History. */
 const measurePage = (): string[] => {
   const root = document.documentElement;
@@ -509,6 +579,8 @@ const open = async (
       profiles: test.profiles,
     }),
     "plugin:os|locale": language,
+    get_history_apps: HISTORY_APPS,
+    get_history_windows: HISTORY_WINDOWS,
     get_workflow_view: workflowViews[`factory-${test.system}`],
     ...(test.model
       ? {
@@ -576,8 +648,15 @@ for (const test of CASES) {
       const name = `${test.name.replaceAll(/[ ,]+/g, "-")}-${language}.png`;
       await page.screenshot({ path: `${pictures}/${name}` });
     }
+    const chosen = test.largeText ? [] : await chosenFaults(page);
+    if (pictures && !test.largeText) {
+      const name = `${test.name.replaceAll(/[ ,]+/g, "-")}-${language}-chosen.png`;
+      await page.screenshot({ path: `${pictures}/${name}` });
+    }
     await page.context().close();
-    const faults = test.largeText ? outOfWindow(found) : faultsOf(test, found);
+    const faults = test.largeText
+      ? outOfWindow(found)
+      : [...faultsOf(test, found), ...chosen];
     if (measures) console.log(`  ${language} ${JSON.stringify(found)}`);
     if (faults.length > 0) failed++;
     for (const fault of faults) console.log(`  ${language} ✗ ${fault}`);

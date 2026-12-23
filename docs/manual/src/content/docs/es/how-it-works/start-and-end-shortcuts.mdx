@@ -54,7 +54,7 @@ Una combinación mantenida cuenta como soltada en cuanto sueltas su tecla princi
 
 ## Qué hace un final
 
-Lo que sigue al final de una grabación son los pasos del recuadro que la terminó, en su orden, como **terminar, reconocer, postprocesar, con dictados anteriores, al historial, insertar, espacio**. Haz clic en un recuadro de la página **Flujo de trabajo** para verlos en **Pasos, en su orden**:
+Lo que sigue al final de una grabación son los pasos del recuadro que la terminó, en su orden, como **terminar, reconocer, postprocesar, con dictados anteriores, al historial, insertar, espacio**. Haz clic en un recuadro de la página **Flujo de trabajo** para verlos en el campo que se abre al lado; los pasos que tiene todo final, como **reconocer**, están allí en **Más**:
 
 - **terminar**, **reconocer** y **al historial** forman parte de todo final; quedan en gris.
 - **postprocesar:** el texto va a un modelo de lenguaje antes de entrar, como después de un atajo de instrucción, sin que digas ninguna instrucción. Después de un atajo de instrucción, el paso es **postprocesar con la instrucción**. Un dictado se posprocesa con este paso solo mientras **Post procesamiento**, junto al diagrama, esté en **A petición**; con **Nunca** no se posprocesa ninguno, y con **Siempre** todos. De fábrica, solo lo tiene el final con la combinación del atajo de inicio.
@@ -62,7 +62,7 @@ Lo que sigue al final de una grabación son los pasos del recuadro que la termin
 - **añadir un texto:** lo que va detrás del texto, como un espacio, una línea nueva o cualquier texto. Se añade llegue como llegue el dictado.
 - **pulsar una tecla:** una pulsación de tecla, como Intro, que se envía cuando el texto ya está dentro, y después otra si añades un segundo paso.
 
-**Añadir un paso** añade un paso que inserta, añade o pulsa una tecla; las flechas lo mueven y **Quitar** lo quita. Un paso puede trabajar con un valor propio: en **Diferir en** eliges, por ejemplo, otro prompt para **postprocesar**, que se suma a los prompts del perfil en lugar de una instrucción hablada, así que reglas como la de los párrafos siguen valiendo; donde las contradice, gana él. **Predeterminado** devuelve el valor. Los pasos de un final valen para todas las formas de llegar a él.
+**Añadir un paso** añade un paso que inserta, añade o pulsa una tecla; las flechas lo mueven y **×** lo quita. Un paso puede trabajar con un valor propio: haz clic en él y en **Diferir en** eliges, por ejemplo, otro prompt para **postprocesar**, que se suma a los prompts del perfil en lugar de una instrucción hablada, así que reglas como la de los párrafos siguen valiendo; donde las contradice, gana él. **Predeterminado** devuelve el valor. Los pasos de un final valen para todas las formas de llegar a él.
 
 Con qué trabaja un paso donde no dice otra cosa está en **Valores predeterminados del flujo de trabajo**, debajo del diagrama:
 
@@ -124,9 +124,9 @@ Estos son los ajustes de fábrica de una instalación nueva. Si ya usabas DanyWh
 
 ## Añadir o cambiar una tecla
 
-Las teclas se cambian en la página **Flujo de trabajo**, en **Configuración básica › Flujo de trabajo** o en el lugar propio de un perfil. [Flujo de trabajo](../workflow/) muestra el diagrama y su panel completos; aquí va el camino corto.
+Las teclas se cambian en la página **Flujo de trabajo**, en **Configuración básica › Flujo de trabajo** o en el lugar propio de un perfil. [Flujo de trabajo](../workflow/) muestra completos el diagrama y el campo de un recuadro; aquí va el camino corto.
 
-Para cambiar una tecla, haz clic en su recuadro, luego en **Cambiar tecla**, y pulsa la combinación nueva. Para añadir una, haz clic en el círculo del que debe salir, por ejemplo el de una grabación en curso, y en **Añadir una salida**: elige el evento y la tecla, en **Lleva a** el círculo al que debe ir y en **Hace** qué pasos de una salida existente toma. Luego haz clic en el recuadro nuevo y cambia sus pasos en **Pasos, en su orden**. **Quitar salida** quita un recuadro. La página no deja una grabación sin camino para terminar.
+Para cambiar una tecla, haz clic en su recuadro, luego en la tecla, arriba en el campo, y pulsa la combinación nueva. Para añadir una, haz clic en el círculo del que debe salir, por ejemplo el de una grabación en curso: elige la tecla y el evento, en **Lleva a** el círculo al que debe ir y en **Hace** qué pasos de una salida existente toma. Después el campo se abre en el recuadro nuevo, y allí cambias sus pasos. **Quitar salida** quita un recuadro. La página no deja una grabación sin camino para terminar.
 
 El **Atajo de cancelar**, <kbd>Esc</kbd> de fábrica, está en la esquina del diagrama: durante una grabación la cancela, y no se inserta ni se guarda nada. Lo cambias en **Configuración básica › General**. Linux no tiene ninguno.
 
@@ -140,9 +140,9 @@ En un chat sueles querer decir tu mensaje y que se envíe, sin tocar el ratón. 
 
 1. Abre **Configuración básica › Flujo de trabajo** y haz clic en el círculo de una grabación tocada, aquel al que lleva el recuadro **soltar** de tu tecla de inicio.
 
-2. Haz clic en **Añadir una salida**, elige el evento **pulsar** y pulsa la combinación con la que quieres enviar, por ejemplo <kbd>Ctrl+Intro</kbd> en Windows o <kbd>⌘↩</kbd> en un Mac. En **Lleva a** elige el reposo (0) y en **Hace** la salida que termina la grabación como quieres; luego **Añadir**.
+2. En el campo que se abre, haz clic en **Elegir tecla** y pulsa la combinación con la que quieres enviar, por ejemplo <kbd>Ctrl+Intro</kbd> en Windows o <kbd>⌘↩</kbd> en un Mac. Luego haz clic en el diagrama en el círculo **0**, el reposo. En **Hace** elige la salida que termina la grabación como quieres; luego **Añadir**.
 
-3. Haz clic en el recuadro nuevo. En **Pasos, en su orden**, haz clic en **Añadir un paso**, elige **pulsar una tecla** y pulsa <kbd>↩</kbd> (Intro).
+3. El campo se abre en el recuadro nuevo. Haz clic en **Añadir un paso** y elige **pulsar una tecla**; el paso pulsa <kbd>↩</kbd> (Intro).
 
 4. Pruébalo: en un chat, dicta tu mensaje y termina con la combinación nueva. El texto aparece y se envía. Para pulirlo antes, toca la tecla de instrucción antes de terminar.
 
@@ -156,7 +156,7 @@ Si a menudo quieres que tus prompts pulan un dictado sin decir nada al respecto,
 
 1. Como en la receta anterior, añade una salida desde el círculo de una grabación tocada, con una combinación que aún esté libre, por ejemplo <kbd>⌘⌥↩</kbd> en un Mac.
 
-2. Haz clic en el recuadro nuevo y, en **Pasos, en su orden**, añade **postprocesar** justo después de **reconocer**. Para que esta tecla haga algo propio, como traducir al inglés, da al paso otro prompt en **Diferir en**.
+2. En el campo del recuadro nuevo, haz clic en **Añadir un paso** y elige **postprocesar**. Para que esta tecla haga algo propio, como traducir al inglés, haz clic en el paso y elige otro **Prompt**.
 
 3. Pruébalo: dicta y termina con la combinación nueva. El texto se posprocesa con los prompts del perfil, como tras una tecla de instrucción, pero sin decir ninguna instrucción.
 
