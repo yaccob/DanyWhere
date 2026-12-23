@@ -133,6 +133,18 @@ pub(super) fn chinese_script_from(facts: &SystemFacts) -> ChineseScript {
         .unwrap_or_default()
 }
 
+/// The spoken languages a new installation starts with: guessed from the
+/// OS's preferred languages, or its locale when the OS gave none, always
+/// with English included (`language_guess::suggested_languages`).
+pub(super) fn spoken_languages_from(facts: &SystemFacts) -> Vec<String> {
+    if facts.languages.is_empty() {
+        let app_language = app_language_from(facts);
+        crate::language_guess::suggested_languages([app_language.as_str()])
+    } else {
+        crate::language_guess::suggested_languages(facts.languages.iter().map(String::as_str))
+    }
+}
+
 pub(super) fn default_debug_mode() -> bool {
     false
 }
@@ -689,7 +701,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         dictation_service_shortcuts_written_at: None,
         input_method_guide_seen: false,
         always_on_microphone: false,
-        spoken_languages: Vec::new(),
+        spoken_languages: spoken_languages_from(facts),
         selected_microphone: None,
         selected_channel: None,
         clamshell_microphone: None,

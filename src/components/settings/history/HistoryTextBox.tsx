@@ -19,9 +19,9 @@ import {
   boxKind,
   boxMetrics,
   boxSize,
-  clampBoxHeight,
   dragHeight,
   editBoxHeight,
+  fitEditBoxHeight,
   heightOnRelease,
   maxBoxHeight,
   returnsFocusAfterEditing,
@@ -95,6 +95,19 @@ const clickedOffset = (
 const BOX =
   "relative block w-full overflow-y-auto rounded-md border px-2 py-1.5 text-sm text-text whitespace-pre-wrap break-words";
 
+/** Measures `area`'s natural height (content + padding + borders) without
+ * letting its current inline `height` inflate `scrollHeight`. */
+const textareaContentHeight = (area: HTMLTextAreaElement): number => {
+  const previousHeight = area.style.height;
+  const previousScrollTop = area.scrollTop;
+  const borders = area.offsetHeight - area.clientHeight;
+  area.style.height = "0px";
+  const contentHeight = area.scrollHeight + borders;
+  area.style.height = previousHeight;
+  area.scrollTop = previousScrollTop;
+  return contentHeight;
+};
+
 export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
   text,
   highlights,
@@ -132,14 +145,28 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
 
   // The edit field's height, set when editing starts (during render, so
   // the textarea never shows at another height). A box that starts out
-  // editing has no shown height yet and takes its kind's maximum.
+  // editing has no shown height yet; the layout effect below fits it to its
+  // text before paint.
   const [wasEditing, setWasEditing] = useState(editing);
   const [editHeight, setEditHeight] = useState(() =>
     maxBoxHeight(kind, stored, FALLBACK_METRICS, beside),
   );
+  const needsInitialFit = useRef(editing);
+  const userDraggedThisEdit = useRef(false);
   if (editing !== wasEditing) {
     setWasEditing(editing);
-    if (editing) setEditHeight(editBoxHeight(viewHeight.current, metrics));
+    if (editing) {
+      userDraggedThisEdit.current = false;
+      if (viewHeight.current > 0) {
+        needsInitialFit.current = false;
+        setEditHeight(editBoxHeight(viewHeight.current, metrics));
+      } else {
+        needsInitialFit.current = true;
+      }
+    } else {
+      userDraggedThisEdit.current = false;
+      needsInitialFit.current = false;
+    }
   }
 
   const maxHeight = maxBoxHeight(kind, stored, metrics, beside);
@@ -228,6 +255,50 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
     return () => observer.disconnect();
   }, [editing]);
 
+  // Fit the edit field to its text when mounting already editing (switching
+  // entries and back, or opening a draft after a window resize), when
+  // `beside` changes its line limit, and when its width changes — unless
+  // the person dragged the grip during this edit.
+  const lastAreaWidth = useRef<number | null>(null);
+  const prevBeside = useRef(beside);
+  useLayoutEffect(() => {
+    if (!editing) {
+      lastAreaWidth.current = null;
+      prevBeside.current = beside;
+      return;
+    }
+    const area = areaRef.current;
+    if (!area) return;
+    const fit = () => {
+      const measured = boxMetrics(getComputedStyle(area));
+      const max = maxBoxHeight(kind, stored, measured, beside);
+      const fitted = fitEditBoxHeight(
+        textareaContentHeight(area),
+        max,
+        measured,
+      );
+      setEditHeight((previous) => (previous === fitted ? previous : fitted));
+    };
+    const besideChanged = prevBeside.current !== beside;
+    prevBeside.current = beside;
+    if (
+      needsInitialFit.current ||
+      (besideChanged && !userDraggedThisEdit.current)
+    ) {
+      needsInitialFit.current = false;
+      fit();
+    }
+    lastAreaWidth.current = area.clientWidth;
+    const observer = new ResizeObserver(() => {
+      const width = area.clientWidth;
+      if (width === lastAreaWidth.current) return;
+      lastAreaWidth.current = width;
+      if (!userDraggedThisEdit.current) fit();
+    });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [editing, beside, kind, stored]);
+
   // A search match the box hides is scrolled into view.
   useLayoutEffect(() => {
     const view = viewRef.current;
@@ -289,7 +360,10 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
     );
     endDrag();
     if (height === null) return;
-    if (editing) setEditHeight(height);
+    if (editing) {
+      userDraggedThisEdit.current = true;
+      setEditHeight(height);
+    }
     void updateSetting(setting, height);
   };
 
@@ -302,13 +376,11 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
     const area = areaRef.current;
     if (editing && area) {
       // The edit field shrinks to its text, up to the default lines.
-      const borders = area.offsetHeight - area.clientHeight;
+      userDraggedThisEdit.current = false;
       setEditHeight(
-        clampBoxHeight(
-          Math.min(
-            maxBoxHeight(kind, null, metrics, beside),
-            area.scrollHeight + borders,
-          ),
+        fitEditBoxHeight(
+          textareaContentHeight(area),
+          maxBoxHeight(kind, null, metrics, beside),
           metrics,
         ),
       );

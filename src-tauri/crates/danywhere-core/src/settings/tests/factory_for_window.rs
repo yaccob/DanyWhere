@@ -275,3 +275,100 @@ fn the_workflow_s_own_defaults_go_back_too_in_the_defaults_and_in_a_profile() {
         }
     }
 }
+
+/// After onboarding completes and the store is saved and loaded again,
+/// fresh settings still match `factory_for_window` in every value
+/// (including `spoken_languages`, which the backfill fills when empty).
+#[test]
+fn fresh_onboarded_settings_match_the_factory_after_reload() {
+    let mut cases = systems();
+    cases.push((
+        "macos in Germany",
+        SystemFacts {
+            locale: Some("de-DE".to_string()),
+            languages: vec!["de-DE".to_string(), "en-US".to_string()],
+            platform: Some(KeyPlatform::Macos),
+            ..SystemFacts::default()
+        },
+    ));
+    for (system, facts) in cases {
+        let mut settings = first_start(&facts);
+        settings.onboarding_completed = true;
+        let saved = stored_value(&settings);
+        let reloaded = loaded_with(&facts, Some(saved)).0;
+        let factory = json_of(&factory_for_window_on(&facts));
+        let stored = json_of(&reloaded);
+        assert_eq!(
+            differing(&factory, &stored["default_values"]),
+            Vec::<&str>::new(),
+            "{system}: spoken_languages factory={:?} stored={:?}",
+            factory["default_values"]["spoken_languages"],
+            stored["default_values"]["spoken_languages"]
+        );
+    }
+}
+
+/// "From the Factory" on `spoken_languages` restores the system's guessed
+/// languages and survives a save and reload when onboarding is completed.
+#[test]
+fn from_the_factory_restores_spoken_languages_and_survives_reload() {
+    let cases = [
+        (
+            "default system",
+            SystemFacts {
+                platform: Some(KeyPlatform::Macos),
+                ..SystemFacts::default()
+            },
+            json!(["en"]),
+        ),
+        (
+            "macos in Germany",
+            SystemFacts {
+                locale: Some("de-DE".to_string()),
+                languages: vec!["de-DE".to_string(), "en-US".to_string()],
+                platform: Some(KeyPlatform::Macos),
+                ..SystemFacts::default()
+            },
+            json!(["de", "en"]),
+        ),
+        (
+            "macos in Taiwan",
+            SystemFacts {
+                locale: Some("zh-TW".to_string()),
+                languages: vec!["zh-Hant-TW".to_string()],
+                platform: Some(KeyPlatform::Macos),
+                ..SystemFacts::default()
+            },
+            json!(["zh", "en"]),
+        ),
+    ];
+    for (system, facts, expected) in cases {
+        let factory = json_of(&factory_for_window_on(&facts));
+        assert_eq!(
+            factory["default_values"]["spoken_languages"], expected,
+            "{system}: factory spoken_languages"
+        );
+        for scope in scopes() {
+            let mut settings = with_profile(first_start(&facts));
+            settings.onboarding_completed = true;
+            set_value(&mut settings, &scope, "spoken_languages", json!(["fr"])).unwrap();
+            let value = factory["default_values"]["spoken_languages"].clone();
+            set_value(&mut settings, &scope, "spoken_languages", value).unwrap();
+            let saved = stored_value(&settings);
+            let reloaded = json_of(&loaded_with(&facts, Some(saved)).0);
+            let layer = match &scope {
+                Scope::Defaults => &reloaded["default_values"],
+                Scope::Profile { .. } => &reloaded["profiles"][0]["values"],
+            };
+            assert_eq!(
+                layer["spoken_languages"], expected,
+                "{system}, {scope:?}: after reload"
+            );
+            assert_eq!(
+                differing(&factory, layer),
+                Vec::<&str>::new(),
+                "{system}, {scope:?}"
+            );
+        }
+    }
+}
