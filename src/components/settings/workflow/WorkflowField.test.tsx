@@ -501,6 +501,8 @@ describe("the field at the box", () => {
     expect(arrows()).toEqual(["above", "below"]);
     await scrollTo(227);
     expect(arrows()).toEqual(["above"]);
+    // At its end the wheel doesn't go on to the page behind it.
+    expect(body.className).toContain("overscroll-contain");
   });
 
   test("a small diagram begins at the top of its frame, which reaches down to the window's bottom", async () => {
@@ -665,6 +667,40 @@ describe("the field at the box", () => {
     // Up to 4 pixels it is a click, and nothing moves.
     await clickAt(tapped().querySelector("rect")!, { x: 8, y: 12 });
     expect(isClosed()).toBe(false);
+  });
+
+  test("a press isn't handed on to the browser, which would scroll the diagram against the drag once the pointer leaves it; the frame takes the focus", async () => {
+    await show();
+    const target = tapped().querySelector("rect")!;
+    let handedOn = true;
+    await act(async () => {
+      handedOn = fireEvent.mouseDown(target, { button: 0 });
+    });
+    expect(handedOn).toBe(false);
+    expect(document.activeElement === frame()).toBe(true);
+  });
+
+  test("the scroll bars stay the browser's: a press on one is no drag of the diagram", async () => {
+    withSizes({
+      '[data-testid="workflow-picture"]': {
+        clientWidth: FRAME.width,
+        clientHeight: FRAME.height,
+        offsetWidth: FRAME.width,
+        // A bar below, which takes room of its own.
+        offsetHeight: FRAME.height + 15,
+        width: FRAME.width,
+      },
+    });
+    await show();
+    const at = frame().scrollLeft;
+    const bar = { button: 0, clientX: 300, clientY: FRAME.height + 5 };
+    await act(async () => {
+      fireEvent.pointerDown(frame(), bar);
+      expect(fireEvent.mouseDown(frame(), bar)).toBe(true);
+      fireEvent.pointerMove(frame(), { ...bar, clientX: 200 });
+      fireEvent.pointerUp(frame(), { ...bar, clientX: 200 });
+    });
+    expect(frame().scrollLeft).toBe(at);
   });
 });
 

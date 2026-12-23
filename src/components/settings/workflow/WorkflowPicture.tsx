@@ -58,6 +58,21 @@ const scrollingArea = (element: HTMLElement): HTMLElement | null => {
   return null;
 };
 
+/** Whether a press at `x`, `y` of the window is on a scroll bar of `el` that
+ * takes room of its own. */
+const onScrollBar = (
+  el: HTMLElement,
+  { clientX: x, clientY: y }: { clientX: number; clientY: number },
+): boolean => {
+  const lies = el.getBoundingClientRect();
+  return (
+    (el.offsetWidth > el.clientWidth + 2 * el.clientLeft &&
+      x - lies.left - el.clientLeft >= el.clientWidth) ||
+    (el.offsetHeight > el.clientHeight + 2 * el.clientTop &&
+      y - lies.top - el.clientTop >= el.clientHeight)
+  );
+};
+
 /** How high the frame is: from its top down to the bottom of the area that
  * scrolls the page, as that area lies scrolled to its top, less a margin;
  * `LEAST_HEIGHT` at least, but never more than the area. */
@@ -761,9 +776,18 @@ export const WorkflowPicture: React.FC<Props> = ({
           className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
           onKeyDown={onKeyDown}
           onScroll={onScroll}
+          // A press the browser handles itself has WebKit scroll the frame
+          // towards the pointer once that leaves it, against the drag. So the
+          // frame takes the focus here; its scroll bars stay the browser's.
+          onMouseDown={(event) => {
+            const el = frame.current;
+            if (!el || event.button !== 0 || onScrollBar(el, event)) return;
+            event.preventDefault();
+            el.focus({ preventScroll: true });
+          }}
           onPointerDown={(event) => {
             const el = frame.current;
-            if (!el || event.button !== 0) return;
+            if (!el || event.button !== 0 || onScrollBar(el, event)) return;
             drag.current = {
               x: event.clientX,
               y: event.clientY,
