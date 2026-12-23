@@ -650,11 +650,7 @@ pub(crate) fn end_of_app(app: &AppHandle) {
     // DanyWhere: the last dictation's entry gets a moment to be saved; past
     // it the next start saves it, from the note beside its recording
     // (`danywhere_storage::save_queue`).
-    if let Some(history) = app.try_state::<Arc<danywhere_storage::history::HistoryManager>>() {
-        history
-            .save_queue()
-            .wait_until_done(std::time::Duration::from_secs(1));
-    }
+    last_dictation::save_before_the_end(app);
     // DanyWhere: a clearing of History still within its ten seconds is
     // finished now (`history_clear::clearings`).
     if let Some(clearings) =

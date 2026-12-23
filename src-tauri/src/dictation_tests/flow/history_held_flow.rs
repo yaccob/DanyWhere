@@ -647,3 +647,196 @@ fn a_cancel_after_the_entry_was_saved_keeps_it() {
     assert_eq!(entries.len(), 1);
     assert_eq!(ports.recordings(), [entries[0].file_name.clone()]);
 }
+
+/// The text doesn't get into the application in front, since the paste
+/// failed or the application runs as administrator: that is said at once,
+/// and once the database is free the text is the last dictation, for
+/// "Paste Last Transcript", with how it went.
+#[test]
+fn a_text_that_could_not_go_in_is_the_last_dictation_all_the_same() {
+    use danywhere_core::dictation_record::DeliveryWay;
+    for (paste, code, way) in [
+        (
+            Err("no keyboard".into()),
+            NoticeCode::PasteFailed,
+            DeliveryWay::Failed,
+        ),
+        (
+            Ok(PasteOutcome::Blocked),
+            NoticeCode::PasteBlockedElevated,
+            DeliveryWay::Blocked,
+        ),
+    ] {
+        let ports = FakePorts::new(apart(Script {
+            paste,
+            ..Script::default()
+        }));
+        let settings = pasting_with_keys(Access::With, "");
+        let did = while_held(
+            &ports,
+            Held::Everything,
+            vec![dictation(settings, plain())],
+            |_| (),
+        );
+        assert_eq!(times_raised(&did[0], code), 1, "{did:#?}");
+        let entries = entries_once_there(&ports, 1);
+        let delivered = entries[0].dictation.clone().and_then(|made| made.delivered);
+        assert_eq!(
+            delivered.map(|delivered| (delivered.way, delivered.text)),
+            Some((way, "hello".to_string()))
+        );
+        let last = danywhere_storage::latest_dictation::latest_dictation_in(ports.history());
+        assert_eq!(last.expect("a last dictation").text, "hello");
+        no_note_left(&ports);
+    }
+}
+
+/// How often a notice with `code` was raised among `events`.
+fn times_raised(events: &[Event], code: NoticeCode) -> usize {
+    events
+        .iter()
+        .filter(|event| matches!(event, Event::Raise(notice) if notice.code == code))
+        .count()
+}
+
+/// Recognized on this computer or by a server, the text goes in at once and
+/// the entry says who did it; where a server was needed and didn't take it,
+/// that is said at once, and the entry keeps the reason and the recording.
+#[test]
+fn it_is_the_same_whoever_recognized_the_dictation() {
+    use danywhere_core::history_versions::StepServer;
+    use danywhere_core::server_dictation::ServerNeeded;
+    let settings = pasting_with_keys(Access::With, "");
+    for server in [None, Some(StepServer::ran(Some("the office".to_string())))] {
+        let ports = FakePorts::new(apart(Script {
+            server: server.clone(),
+            ..Script::default()
+        }));
+        let did = while_held(
+            &ports,
+            Held::Everything,
+            vec![dictation(settings.clone(), plain())],
+            |_| (),
+        );
+        assert_eq!(texts(&did[0]), ["hello"], "{server:?}");
+        let entry = &entries_once_there(&ports, 1)[0];
+        assert_eq!(entry.versions[0].steps[0].server, server);
+        no_note_left(&ports);
+    }
+
+    let reason = ServerNeeded::ALL[0];
+    let ports = FakePorts::new(apart(Script {
+        needs_server: Some(reason),
+        ..Script::default()
+    }));
+    let did = while_held(
+        &ports,
+        Held::Everything,
+        vec![dictation(settings, plain())],
+        |_| (),
+    );
+    let said = times_raised(&did[0], NoticeCode::ServerNeededForDictation);
+    assert_eq!(said, 1, "{did:#?}");
+    assert!(ports.history().save_queue().wait_until_done(LONG));
+    let entries = ports.entries();
+    assert_eq!(entries.len(), 1);
+    let kept = entries[0].dictation.as_ref();
+    assert_eq!(kept.and_then(|made| made.server_needed), Some(reason));
+    assert_eq!(ports.recordings(), [entries[0].file_name.clone()]);
+}
+
+/// A spoken instruction alone right after a dictation that isn't in History
+/// yet: it works on the text piece that dictation took, which is the
+/// collection's, and never waits for the dictation's entry.
+#[test]
+fn an_instruction_right_after_a_dictation_works_on_the_text_piece_it_took() {
+    use super::text_pieces_flow::{collection_with, taking};
+    use danywhere_core::context_collection::Role;
+    let collected = tempfile::tempdir().expect("a folder");
+    let collection = collection_with(collected.path(), &[("a paragraph", Role::Text, 1_000)]);
+    let answer = r#"{"choices":[{"message":{"content":"a paragraph\n\npolished"}}]}"#;
+    let (url, requests) = llm_server(vec![("200 OK", answer), ("200 OK", POLISHED)]);
+    let settings = post_process_settings(&url);
+    let ports = FakePorts::new(apart(Script::default())).with_collection(collection.clone());
+    let first: Run = {
+        let snapshot = taking(settings.clone(), post_processing(), collection.as_ref());
+        Box::new(move |ports| finish(ports, snapshot))
+    };
+    let instruction: Run = Box::new(move |ports| {
+        ports.set_script(apart(script(tone(0), tone(8_000), "translate it")));
+        let slot = slot();
+        cut(ports, slot);
+        let snapshot = taking(settings, post_processing(), collection.as_ref());
+        end(ports, slot, snapshot);
+    });
+    let did = while_held(&ports, Held::Everything, vec![first, instruction], |_| ());
+    assert_eq!(texts(&did[0]), ["a paragraph\n\npolished"]);
+    assert_eq!(texts(&did[1]), ["polished"]);
+    let _first = requests.recv_timeout(LONG).expect("the first request");
+    let second = requests.recv_timeout(LONG).expect("the second request");
+    let second = second.to_string();
+    assert!(second.contains("a paragraph"), "{second}");
+    assert!(second.contains("translate it"), "{second}");
+    let entries = entries_once_there(&ports, 2);
+    let spoken = |entry: &HistoryEntry| entry.spoken_instruction.clone();
+    assert_eq!(spoken(&entries[0]), None);
+    assert_eq!(spoken(&entries[1]).as_deref(), Some("translate it"));
+}
+
+/// The person deletes the entry, or clears History, the moment the entry is
+/// there: before its text is in, or once it is. It stays deleted, nothing of
+/// it is left beside it, and no later start brings it back.
+#[test]
+fn an_entry_deleted_as_soon_as_it_is_there_stays_deleted() {
+    use danywhere_core::history_clear::{ClearRequest, ClearScope};
+    let one = |history: &HistoryManager| {
+        let last = danywhere_storage::latest_dictation::latest_dictation_in(history);
+        let id = last.expect("the entry").entry.id;
+        danywhere_core::runtime::block_on(history.delete_entry(id)).expect("deleted");
+    };
+    let all = |history: &HistoryManager| {
+        let request = ClearRequest {
+            scope: ClearScope::All,
+            include_saved: true,
+            recordings_only: false,
+            counted_up_to: None,
+        };
+        let hidden = history.hide_for_clearing(&request).expect("hidden");
+        let batch = hidden.expect("the entry").batch;
+        history.finish_clearing(batch).expect("cleared");
+    };
+    let ways: [(&str, fn(&HistoryManager)); 2] = [("deleted", one), ("cleared", all)];
+    for (how, delete) in ways {
+        for text_first in [true, false] {
+            let case = format!("{how}, the text in first: {text_first}");
+            let paste = Gate::default();
+            let ports = FakePorts::new(apart(Script {
+                hold_paste: Some(paste.clone()),
+                ..Script::default()
+            }));
+            let data = data_of(ports.history());
+            // As History's page does it, on another thread than the save's.
+            let page = start_in(&data);
+            ports.when_an_entry_is_there(move || delete(&page));
+            let go_on = hold_the_queue(&ports);
+            finish(&ports, snapshot_with(pasting_with_keys(Access::With, "")));
+            if text_first {
+                paste.open();
+                ports.join_paste();
+                drop(go_on);
+            } else {
+                drop(go_on);
+                assert!(ports.history().save_queue().wait_until_done(LONG));
+                paste.open();
+                ports.join_paste();
+            }
+            assert!(ports.history().save_queue().wait_until_done(LONG));
+            assert_eq!(texts(&ports.take_events()), ["hello"], "{case}");
+            assert_eq!(ports.entries(), [], "{case}");
+            assert_eq!(ports.recordings(), Vec::<String>::new(), "{case}");
+            std::thread::sleep(Duration::from_millis(1_100));
+            let made = start_in(&data).keep_recordings_without_entry();
+            assert_eq!(made.expect("a start"), [], "{case}");
+        }
+    }
+}
