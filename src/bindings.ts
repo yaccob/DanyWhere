@@ -527,7 +527,7 @@ async runPostProcessSample(text: string) : Promise<Result<SampleResult, FailureD
  * and never a free model); `null` as before, no effect on ChatGPT.
  * `post-process-sign-in-finished` says how it ended.
  */
-async startPostProcessSignIn(provider: SignInProvider, page: CallbackPage, intent: SignInIntent | null) : Promise<Result<SignInStarted, string>> {
+async startPostProcessSignIn(provider: SignInProvider, page: CallbackPage, intent: SignInIntent | null) : Promise<Result<SignInStarted, SignInFailure>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("start_post_process_sign_in", { provider, page, intent }) };
 } catch (e) {

@@ -1838,7 +1838,6 @@
           "waitingHint": "Hoàn tất trong trình duyệt. Nếu bạn phải đăng ký trước, hãy nhấn “Mở lại trang”.",
           "reopen": "Mở lại trang",
           "cancel": "Hủy",
-          "failed": "Đăng nhập không thành công: {{error}}",
           "timedOut": "Phiên đăng nhập đã chờ 30 phút và đã hết hạn.",
           "denied": "Quyền truy cập không được cho phép.",
           "notEligible": "Tài khoản ChatGPT này không có gói đăng ký nào mà DanyWhere dùng được (Go, Plus, Pro hoặc Business).",

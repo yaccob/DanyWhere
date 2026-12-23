@@ -13,6 +13,7 @@ import {
   type SampleResult,
   type SetupAnswers,
   type SetupStatus,
+  type SignInFailure,
   type SignInIntent,
   type SignInProvider,
 } from "@/bindings";
@@ -55,7 +56,7 @@ export interface SignInState {
   /** Starting: the backend opens the browser; waiting: for its callback;
    * failed: `error` says why. */
   phase: "starting" | "waiting" | "failed";
-  error: string | null;
+  error: SignInFailure | null;
   /** OpenRouter for someone without an account yet ("No, create one"):
    * the card shows the two steps, kept for "Try again" (sidecar qa
    * 2026-11-29_2005_auftrag-openrouter-registrierung). */
@@ -282,9 +283,9 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
       });
       const started = await commands
         .startPostProcessSignIn(provider, callbackPage(), intent)
-        .catch((error: unknown) => ({
-          status: "error" as const,
-          error: String(error),
+        .catch((): { status: "error"; error: SignInFailure } => ({
+          status: "error",
+          error: "failed",
         }));
       const now = get().signIn;
       // Cancelled or finished meanwhile.
@@ -293,7 +294,11 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
         signIn:
           started.status === "ok"
             ? { ...now, phase: "waiting", error: null }
-            : { ...now, phase: "failed", error: started.error },
+            : {
+                ...now,
+                phase: "failed",
+                error: asSignInFailure(started.error),
+              },
       });
     },
 
@@ -507,6 +512,27 @@ const revokeUnconfirmed = () => {
     key: "chatgpt-revoke-unconfirmed",
   });
 };
+
+/** Every failure code the backend sends for a sign-in; a new code doesn't
+ * compile until it is listed here. */
+const SIGN_IN_FAILURES: Record<SignInFailure, true> = {
+  cancelled: true,
+  timed_out: true,
+  denied: true,
+  not_eligible: true,
+  no_free_model: true,
+  unreachable: true,
+  refused: true,
+  failed: true,
+};
+
+/** Normalises a start error to a known [`SignInFailure`] code, falling back
+ * to `"failed"` so an unexpected text never reaches the UI. */
+const asSignInFailure = (error: unknown): SignInFailure =>
+  typeof error === "string" &&
+  Object.prototype.hasOwnProperty.call(SIGN_IN_FAILURES, error)
+    ? (error as SignInFailure)
+    : "failed";
 
 /** How a sign-in ended, from the backend's event. */
 const signInFinished = async ({

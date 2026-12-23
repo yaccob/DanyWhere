@@ -1838,7 +1838,6 @@
           "waitingHint": "Dokończ w przeglądarce. Jeśli najpierw trzeba było się zarejestrować, naciśnij „Otwórz stronę ponownie”.",
           "reopen": "Otwórz stronę ponownie",
           "cancel": "Anuluj",
-          "failed": "Logowanie się nie udało: {{error}}",
           "timedOut": "Logowanie czekało 30 minut i wygasło.",
           "denied": "Nie zezwolono na dostęp.",
           "notEligible": "To konto ChatGPT nie ma subskrypcji, z której DanyWhere może korzystać (Go, Plus, Pro lub Business).",

@@ -63,19 +63,27 @@ impl Failed {
     }
 }
 
+/// Classifies a sign-in's error string (in `llm_client`'s forms, or a
+/// local failure of starting or storing) into the code sent to the
+/// frontend: an error answer is `Refused`, no connection or no answer in
+/// time is `Unreachable`, the rest `Failed`.
+pub(super) fn failure_code(error: &str) -> SignInFailure {
+    if danywhere_core::post_process_failure::error_status(error).is_some() {
+        SignInFailure::Refused
+    } else {
+        match danywhere_core::post_process_failure::classify_llm_error(error, true) {
+            FailureReason::Unreachable | FailureReason::Timeout => SignInFailure::Unreachable,
+            _ => SignInFailure::Failed,
+        }
+    }
+}
+
 impl From<String> for Failed {
     /// An error of a request (in `llm_client`'s forms) or of storing: an
     /// error answer is `Refused`, no connection or no answer in time is
     /// `Unreachable`, the rest `Failed`.
     fn from(error: String) -> Self {
-        let code = if danywhere_core::post_process_failure::error_status(&error).is_some() {
-            SignInFailure::Refused
-        } else {
-            match danywhere_core::post_process_failure::classify_llm_error(&error, true) {
-                FailureReason::Unreachable | FailureReason::Timeout => SignInFailure::Unreachable,
-                _ => SignInFailure::Failed,
-            }
-        };
+        let code = failure_code(&error);
         Failed { code, error }
     }
 }
