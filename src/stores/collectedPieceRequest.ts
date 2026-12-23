@@ -22,8 +22,9 @@ interface PieceRequest {
   /** The piece to show whole, until the group shows it. */
   piece: string | null;
   /** Shows the page, with the piece `id` open where it isn't empty; nothing
-   * while a dialog is open (`openLocation`). */
-  request: (id: string) => void;
+   * while a dialog is open that keeps its page (`openLocation`, which
+   * `windowWasShown` goes to). */
+  request: (id: string, windowWasShown?: boolean) => void;
   /** The group showed it. */
   taken: () => void;
 }
@@ -31,8 +32,8 @@ interface PieceRequest {
 export const useCollectedPieceRequest = create<PieceRequest>()((set) => ({
   pending: false,
   piece: null,
-  request: (id) => {
-    if (!openLocation(PIECES_PAGE)) return;
+  request: (id, windowWasShown) => {
+    if (!openLocation(PIECES_PAGE, windowWasShown)) return;
     set({ pending: true, piece: id === "" ? null : id });
   },
   taken: () => set({ pending: false, piece: null }),
@@ -41,5 +42,7 @@ export const useCollectedPieceRequest = create<PieceRequest>()((set) => ({
 /** Listens for the tray's asks; what it returns ends the listening. */
 export const listenForPieceRequests = (): Promise<() => void> =>
   events.showCollectedPiece.listen(({ payload }) =>
-    useCollectedPieceRequest.getState().request(payload.id),
+    useCollectedPieceRequest
+      .getState()
+      .request(payload.id, payload.window_was_shown),
   );

@@ -23,12 +23,12 @@ use crate::app_ports::quit::AppQuits;
 struct MenuBarApp<'a>(&'a AppHandle);
 
 impl MainWindow for MenuBarApp<'_> {
-    fn bring_forward(&self) {
-        MainWindowPages(self.0).bring_forward();
+    fn bring_forward(&self) -> bool {
+        MainWindowPages(self.0).bring_forward()
     }
 
-    fn show_page(&self, page: SettingsPage) {
-        MainWindowPages(self.0).show_page(page);
+    fn show_page(&self, page: SettingsPage, window_was_shown: bool) {
+        MainWindowPages(self.0).show_page(page, window_was_shown);
     }
 }
 
