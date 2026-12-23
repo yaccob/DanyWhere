@@ -703,7 +703,7 @@ mod tests {
         let (history, start, _) = recover(dir.path(), quick());
 
         assert_eq!(start, HistoryStart::Opened);
-        assert!(history.opened().0, "history.db was there");
+        assert!(history.there_before().is_some(), "history.db was there");
         assert_eq!(history.keep_recordings_without_entry().unwrap().len(), 1);
     }
 
@@ -715,7 +715,7 @@ mod tests {
         let (history, start, _) = recover(dir.path(), quick());
 
         assert_eq!(start, HistoryStart::Opened);
-        assert!(!history.opened().0, "history.db is new");
+        assert!(history.there_before().is_none(), "history.db is new");
         assert_eq!(history.keep_recordings_without_entry().unwrap(), vec![]);
     }
 
@@ -729,7 +729,7 @@ mod tests {
 
         assert!(matches!(start, HistoryStart::SetAside { .. }));
         assert!(
-            !history.opened().0,
+            history.there_before().is_none(),
             "the recordings may belong to the file set aside"
         );
         assert_eq!(history.keep_recordings_without_entry().unwrap(), vec![]);
@@ -750,7 +750,7 @@ mod tests {
         holder.execute_batch("ROLLBACK").unwrap();
         drop(holder);
         assert_eq!(entries(&history), 0, "opens once free");
-        assert!(!history.opened().0, "not made up for later");
+        assert!(history.there_before().is_none(), "not made up for later");
         assert_eq!(history.keep_recordings_without_entry().unwrap(), vec![]);
     }
 

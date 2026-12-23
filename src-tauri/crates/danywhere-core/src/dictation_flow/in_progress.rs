@@ -65,6 +65,13 @@ pub struct DictationNote {
     /// the note says so in History's line "Sent" (`failed_request`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server_in_use: Option<bool>,
+    /// No transcription of its recording has ended: from the recording's end
+    /// until then, for good where nothing was said in it and it goes to no
+    /// model. The entry made from the note keeps it
+    /// (`DictationRecord::not_transcribed`); not so in a note from before
+    /// this was kept, which can't tell.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub not_transcribed: bool,
     /// The word lists' check's request, from before it went out (it may
     /// have reached its provider) and as it ended
     /// (`word_list_check::request_kept`); `None` without one.
@@ -146,7 +153,8 @@ impl From<&NoteWindow> for CapturedApp {
 
 impl DictationNote {
     /// What is known when the recording of the dictation `snapshot` ends:
-    /// whether it post-processes, its profile and its end.
+    /// whether it post-processes, its profile and its end, and that it isn't
+    /// transcribed yet.
     pub fn of_dictation(snapshot: &DictationSnapshot) -> Self {
         Self {
             text: None,
@@ -161,17 +169,19 @@ impl DictationNote {
             window: None,
             instruction: None,
             server_in_use: Some(server_in_use(&snapshot.settings)),
+            not_transcribed: true,
             ..Self::default()
         }
     }
 
     /// DanyWhere: what is known of a recording the app's end cut short
     /// (`dictation_flow::at_exit`), with the stored `settings`: whether a
-    /// server may have heard it. No end was chosen, so nothing says that
+    /// server may have heard it, and that nothing transcribed it. No end was chosen, so nothing says that
     /// post-processing was asked for.
     pub fn of_cut_short(settings: &crate::settings::AppSettings) -> Self {
         Self {
             server_in_use: Some(server_in_use(settings)),
+            not_transcribed: true,
             ..Self::default()
         }
     }

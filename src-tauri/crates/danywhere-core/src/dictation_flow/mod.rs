@@ -610,10 +610,16 @@ async fn finish_transcribed<P: DictationPorts>(
     // update's restart) leaves them for the next start, which gives the
     // recording an entry with them (review finding 12). A cancel drops the
     // note with the recording. History's page shows the text meanwhile.
-    let mut note = DictationNote::of_dictation(&snapshot)
-        .with_text(&transcription)
-        .with_instruction(instruction.as_ref().map(|heard| heard.text.as_str()));
-    if note.text.is_some() || note.instruction.is_some() {
+    // It says too that the recording was transcribed, also where nothing was
+    // heard in it; a pause went to no model (`only_own_sound`, `HeardBefore`).
+    let not_transcribed = spoken.pause;
+    let mut note = DictationNote {
+        not_transcribed,
+        ..DictationNote::of_dictation(&snapshot)
+    }
+    .with_text(&transcription)
+    .with_instruction(instruction.as_ref().map(|heard| heard.text.as_str()));
+    if note.text.is_some() || note.instruction.is_some() || !not_transcribed {
         ports.keep_note(&file_name, &note);
     }
     let stage_after_check = if snapshot.post_process {
@@ -940,6 +946,7 @@ async fn finish_transcribed<P: DictationPorts>(
     );
     // DanyWhere: and the word lists' check, sent before it.
     record.failed_requests.splice(0..0, word_check_sent);
+    record.not_transcribed = not_transcribed;
     // DanyWhere: and the failed step, as History shows it (`failed_step`),
     // in the profile it ends with.
     record.failed_step = processed
@@ -1232,7 +1239,10 @@ fn fail_transcription<P: DictationPorts>(
         entry.recording_removed = failure.wav_saved.is_err();
         saving::hand_over(
             ports,
-            DictationNote::of_dictation(snapshot),
+            DictationNote {
+                not_transcribed: false,
+                ..DictationNote::of_dictation(snapshot)
+            },
             saving::Finished {
                 entry,
                 instruction_audio,
