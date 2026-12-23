@@ -164,24 +164,26 @@ fn probe_y_with_a_mark_is_y() {
 }
 
 #[test]
-fn probe_a_middle_initial_is_no_part_of_the_first_name() {
+fn probe_a_beginning_and_its_next_letter_as_an_initial_are_the_first_name() {
     hold(&[
-        // "Mark U.", "Wolf G." and "Anna B." are a first name and a middle
-        // initial: round seven sent the surname alone.
+        // "Mark U.", "Wolf G." and "Anna B." are the first name's beginning
+        // and its next letter before a near surname, as "Otto K." is for
+        // "Ottokar": the whole name goes. A middle initial after a whole
+        // first name stays one (`initial_of_first_name`).
         (
             "Rückruf an Markus Wozniak.",
             "Bitte ruf Mark U. Vosnyak an.",
-            &["Wozniak"],
+            &["Markus Wozniak"],
         ),
         (
             "Rückruf an Wolfgang Wozniak.",
             "Bitte ruf Wolf G. Vosnyak an.",
-            &["Wozniak"],
+            &["Wolfgang Wozniak"],
         ),
         (
             "Rückruf an Annabel Wozniak.",
             "Bitte ruf Anna B. Vosnyak an.",
-            &["Wozniak"],
+            &["Annabel Wozniak"],
         ),
         // The initial begins the next sentence.
         (
@@ -392,13 +394,8 @@ fn a_name_spelled_the_english_way_at_its_start_is_set_right_too() {
 }
 
 #[test]
-fn an_initial_and_other_second_words_are_no_part_of_a_first_name() {
+fn another_initial_and_other_second_words_are_no_part_of_a_first_name() {
     hold(&[
-        (
-            "Rückruf an Ottokar Zlabinger.",
-            "Bitte ruf Otto K. Slabinger an.",
-            &["Zlabinger"],
-        ),
         (
             "Rückruf an Ottokar Zlabinger.",
             "Bitte ruf Otto B. Slabinger an.",
@@ -426,12 +423,6 @@ fn an_initial_and_other_second_words_are_no_part_of_a_first_name() {
         (
             "Rückruf an Hansjakob Zlabinger.",
             "Bitte ruf Hans Jörg Slabinger an.",
-            &["Zlabinger"],
-        ),
-        // An initial written without its dot is an initial too.
-        (
-            "Rückruf an Ottokar Zlabinger.",
-            "Bitte ruf Otto K Slabinger an.",
             &["Zlabinger"],
         ),
         // A surname has to be left after the first name for the whole;

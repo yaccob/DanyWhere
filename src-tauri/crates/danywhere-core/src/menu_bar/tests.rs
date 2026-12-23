@@ -1,8 +1,8 @@
 use super::*;
+use crate::quit::tests::{main, Fake};
 use crate::tray_i18n::{get_tray_translations, TRANSLATIONS};
 use std::cell::RefCell;
 use std::collections::HashSet;
-use std::time::Duration;
 
 /// `menu` as a person reads it, one entry per line, "-" between groups.
 fn read(menu: Menu, locale: &str) -> Vec<String> {
@@ -161,7 +161,7 @@ fn every_menu_is_well_formed() {
 }
 
 #[derive(Default)]
-struct Asked(RefCell<Vec<String>>, bool);
+struct Asked(RefCell<Vec<String>>);
 
 impl Asked {
     fn note(&self, what: impl Into<String>) {
@@ -182,38 +182,33 @@ impl App for Asked {
     fn look_for_updates(&self) {
         self.note("updates");
     }
-    fn ask_window_to_quit(&self) -> bool {
-        self.note("ask window");
-        self.1
-    }
-    fn quit(&self) {
-        self.note("quit");
-    }
-    fn quit_after(&self, limit: Duration) {
-        self.note(format!("quit after {limit:?}"));
-    }
 }
 
-/// What a click on `own` comes to.
+/// What a click on `own`, no Quit, comes to.
 fn asked(own: Own) -> Vec<String> {
     let app = Asked::default();
-    assert!(clicked(&app, own.id()));
+    let quits = Fake::with(vec![main(true, false, true)]);
+    assert!(clicked(&app, &quits, own.id()));
+    assert!(quits.did().is_empty(), "{own:?} quits nothing");
     app.0.into_inner()
 }
 
 #[test]
-fn quit_takes_the_tray_s_way_and_shows_no_window() {
-    assert_eq!(asked(Own::Quit), ["ask window", "quit"]);
+fn the_look_for_updates_shows_no_window() {
     assert_eq!(asked(Own::CheckUpdates), ["updates"]);
 }
 
-/// A field with the cursor saves only as it is left, so a window that shows
-/// saves first and quits itself; one that doesn't answer keeps nobody.
+/// ⌘Q, also with the window closed: the one way of every Quit
+/// (`crate::quit`), without showing a window.
 #[test]
-fn a_shown_window_saves_first_and_the_quit_comes_in_any_case() {
-    let app = Asked(RefCell::default(), true);
-    assert!(clicked(&app, Own::Quit.id()));
-    assert_eq!(app.0.into_inner(), ["ask window", "quit after 3s"]);
+fn quit_asks_the_window_first_and_shows_none() {
+    for window in [main(true, false, true), main(false, false, false)] {
+        let app = Asked::default();
+        let quits = Fake::with(vec![window]);
+        assert!(clicked(&app, &quits, Own::Quit.id()));
+        assert_eq!(quits.did(), ["ask windows", "quit after 3s"]);
+        assert!(app.0.into_inner().is_empty());
+    }
 }
 
 /// The window comes forward first: without a tray icon the menu bar stays
@@ -238,6 +233,7 @@ fn an_entry_of_a_page_shows_the_window_with_it() {
 #[test]
 fn the_tray_s_items_are_not_the_menu_bar_s() {
     let app = Asked::default();
+    let quits = Fake::with(vec![]);
     for id in [
         "quit",
         "check_updates",
@@ -247,9 +243,10 @@ fn the_tray_s_items_are_not_the_menu_bar_s() {
         "cancel",
         "",
     ] {
-        assert!(!clicked(&app, id), "{id}");
+        assert!(!clicked(&app, &quits, id), "{id}");
     }
     assert!(app.0.into_inner().is_empty());
+    assert!(quits.did().is_empty());
     for own in Own::ALL {
         assert_eq!(tray_menu::opens(own.id()), None, "{own:?}");
     }

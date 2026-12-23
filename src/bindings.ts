@@ -3238,7 +3238,9 @@ input_method_guide_seen?: boolean; always_on_microphone?: boolean; selected_micr
 selected_channel?: number | null; clamshell_microphone?: string | null; selected_output_device?: string | null; translate_to_english?: boolean; selected_language?: string; 
 /**
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
- * picked during onboarding. Empty until then.
+ * guessed from the OS's languages on a new installation and picked
+ * during onboarding. Missing in a store from before it existed, which
+ * the migration fills in.
  */
 spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; 
 /**
@@ -6692,8 +6694,9 @@ export type Purpose =
  */
 "name_check"
 /**
- * macOS's menu bar was asked to quit: the main window saves what is typed
- * in the field with the cursor and calls `quit_app`
+ * The tray's menu or macOS's menu bar was asked to quit
+ * (`danywhere_core::quit`): the main window, shown or not, saves what is
+ * typed in the field with the cursor and calls `quit_app`
  * (`src/lib/fieldSaves.ts`).
  */
 export type QuitAsked = null
