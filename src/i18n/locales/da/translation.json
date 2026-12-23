@@ -2090,6 +2090,19 @@
       "showAll": "Vis alle",
       "showWindowEntries": "Vis kun dikteringer fra dette vindue",
       "showAppEntries": "Vis kun dikteringer fra denne app",
+      "place": {
+        "changeApp": "Skift app",
+        "changeWindow": "Skift vindue",
+        "assignApp": "Tildel app…",
+        "assignWindow": "Tildel vindue…",
+        "chooseApp": "Vælg en app",
+        "chooseWindow": "Vælg et vindue",
+        "noApps": "Ingen post i historikken har en app endnu",
+        "noWindows": "Historikken har intet vindue fra denne app",
+        "moved": "Posten hører nu til „{{place}}“.",
+        "failed": "Appen eller vinduet kunne ikke ændres. Prøv igen.",
+        "gone": "Denne app eller dette vindue er ikke længere i historikken. Vælg noget andet."
+      },
       "search": {
         "text": "Søg i historikken",
         "textTooltip": "Søger i transskriptionerne, de efterbehandlede tekster og dine rettelser",

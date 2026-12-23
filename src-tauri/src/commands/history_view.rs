@@ -12,6 +12,7 @@ use danywhere_core::dictation_context::DictationContextSettings;
 use danywhere_core::history_box;
 use danywhere_core::history_box::HistoryBoxKind;
 use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_places::assign::{ChosenPlace, EntryPlace, PlaceChange};
 use danywhere_core::history_places::{ChosenApp, KnownApp, KnownWindow};
 use danywhere_core::history_search::{HistorySearchQuery, KnownProfile};
 use danywhere_core::history_versions::SaveVersionMode;
@@ -227,6 +228,34 @@ pub async fn get_history_windows(
     .map_err(|e| e.to_string())?
 }
 
+/// Gives the entry `id` the app and the window `chosen`, of those History
+/// has: from then on it counts for that app everywhere, and nothing else of
+/// it changes. The answer says what it had, which
+/// [`restore_history_entry_place`] puts back. An entry deleted meanwhile is
+/// no error (`PlaceChange::EntryGone`). Errors: the database's message.
+#[tauri::command]
+#[specta::specta]
+pub async fn change_history_entry_place(
+    history: State<'_, Arc<HistoryManager>>,
+    id: i64,
+    chosen: ChosenPlace,
+) -> std::result::Result<PlaceChange, String> {
+    change_entry(&history, move |history| history.change_place(id, &chosen)).await
+}
+
+/// Takes a change of the entry's app and window back: it has exactly
+/// `before` again. Whether the entry is still there. Errors: the database's
+/// message.
+#[tauri::command]
+#[specta::specta]
+pub async fn restore_history_entry_place(
+    history: State<'_, Arc<HistoryManager>>,
+    id: i64,
+    before: EntryPlace,
+) -> std::result::Result<bool, String> {
+    change_entry(&history, move |history| history.restore_place(id, &before)).await
+}
+
 /// Whether the entry `id` matches `query`: a new or changed entry joins a
 /// search History shows only if it does. Errors as for
 /// [`search_history_entries`].
@@ -281,7 +310,7 @@ mod tests {
         let state = || app.state::<Arc<HistoryManager>>();
 
         type Change<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + 'a>>;
-        let changes: [(&str, Change); 4] = [
+        let changes: [(&str, Change); 6] = [
             (
                 "saved",
                 Box::pin(async {
@@ -302,6 +331,30 @@ mod tests {
             (
                 "starred",
                 Box::pin(async { toggle_history_entry_saved(state(), id).await }),
+            ),
+            (
+                "given back its app",
+                Box::pin(async {
+                    let before = EntryPlace {
+                        app_id: Some("com.example.notes".into()),
+                        ..EntryPlace::default()
+                    };
+                    let there = restore_history_entry_place(state(), id, before).await;
+                    there.map(|there| assert!(there))
+                }),
+            ),
+            (
+                "given an app",
+                Box::pin(async {
+                    let chosen = ChosenPlace {
+                        app: ChosenApp::Id {
+                            id: "com.example.notes".into(),
+                        },
+                        title: None,
+                    };
+                    let change = change_history_entry_place(state(), id, chosen).await;
+                    change.map(|change| assert_eq!(change, PlaceChange::Unchanged))
+                }),
             ),
         ];
         let asking = tokio::runtime::Builder::new_current_thread()

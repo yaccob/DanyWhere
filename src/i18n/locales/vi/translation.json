@@ -2090,6 +2090,19 @@
       "showAll": "Hiện tất cả",
       "showWindowEntries": "Chỉ hiện các lần đọc chính tả từ cửa sổ này",
       "showAppEntries": "Chỉ hiện các lần đọc chính tả từ ứng dụng này",
+      "place": {
+        "changeApp": "Đổi ứng dụng",
+        "changeWindow": "Đổi cửa sổ",
+        "assignApp": "Gán ứng dụng…",
+        "assignWindow": "Gán cửa sổ…",
+        "chooseApp": "Chọn một ứng dụng",
+        "chooseWindow": "Chọn một cửa sổ",
+        "noApps": "Chưa có mục nào trong lịch sử có ứng dụng",
+        "noWindows": "Lịch sử không có cửa sổ nào của ứng dụng này",
+        "moved": "Mục này giờ thuộc về “{{place}}”.",
+        "failed": "Không thể đổi ứng dụng hoặc cửa sổ. Vui lòng thử lại.",
+        "gone": "Ứng dụng hoặc cửa sổ này không còn trong lịch sử. Vui lòng chọn mục khác."
+      },
       "search": {
         "text": "Tìm trong lịch sử",
         "textTooltip": "Tìm trong các bản phiên âm, văn bản đã xử lý và các chỉnh sửa của bạn",

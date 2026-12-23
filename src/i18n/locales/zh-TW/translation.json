@@ -2090,6 +2090,19 @@
       "showAll": "全部顯示",
       "showWindowEntries": "僅顯示此視窗的聽寫",
       "showAppEntries": "僅顯示此應用程式的聽寫",
+      "place": {
+        "changeApp": "變更應用程式",
+        "changeWindow": "變更視窗",
+        "assignApp": "指定應用程式…",
+        "assignWindow": "指定視窗…",
+        "chooseApp": "選擇應用程式",
+        "chooseWindow": "選擇視窗",
+        "noApps": "歷史紀錄中還沒有帶應用程式的項目",
+        "noWindows": "歷史紀錄中沒有此應用程式的視窗",
+        "moved": "該項目現在屬於「{{place}}」。",
+        "failed": "無法變更應用程式或視窗。請再試一次。",
+        "gone": "歷史紀錄中已沒有此應用程式或視窗。請選擇其他的。"
+      },
       "search": {
         "text": "搜尋歷史紀錄",
         "textTooltip": "在轉錄、後處理後的文字和你的更正中搜尋",

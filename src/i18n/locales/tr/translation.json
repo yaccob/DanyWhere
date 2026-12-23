@@ -2090,6 +2090,19 @@
       "showAll": "Tümünü göster",
       "showWindowEntries": "Yalnızca bu pencerenin diktelerini göster",
       "showAppEntries": "Yalnızca bu uygulamanın diktelerini göster",
+      "place": {
+        "changeApp": "Uygulamayı Değiştir",
+        "changeWindow": "Pencereyi Değiştir",
+        "assignApp": "Uygulama Ata…",
+        "assignWindow": "Pencere Ata…",
+        "chooseApp": "Bir uygulama seçin",
+        "chooseWindow": "Bir pencere seçin",
+        "noApps": "Geçmişte henüz uygulaması olan bir kayıt yok",
+        "noWindows": "Geçmişte bu uygulamanın penceresi yok",
+        "moved": "Kayıt artık “{{place}}” altında.",
+        "failed": "Uygulama veya pencere değiştirilemedi. Lütfen tekrar deneyin.",
+        "gone": "Bu uygulama veya pencere artık geçmişte yok. Lütfen başka birini seçin."
+      },
       "search": {
         "text": "Geçmişte ara",
         "textTooltip": "Transkripsiyonlarda, son işlemden geçmiş metinlerde ve düzeltmelerinizde arar",

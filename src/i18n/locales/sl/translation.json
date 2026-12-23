@@ -2090,6 +2090,19 @@
       "showAll": "Pokaži vse",
       "showWindowEntries": "Pokaži samo nareke iz tega okna",
       "showAppEntries": "Pokaži samo nareke iz te aplikacije",
+      "place": {
+        "changeApp": "Spremeni aplikacijo",
+        "changeWindow": "Spremeni okno",
+        "assignApp": "Dodeli aplikacijo …",
+        "assignWindow": "Dodeli okno …",
+        "chooseApp": "Izberite aplikacijo",
+        "chooseWindow": "Izberite okno",
+        "noApps": "Noben vnos v zgodovini še nima aplikacije",
+        "noWindows": "V zgodovini ni okna te aplikacije",
+        "moved": "Vnos zdaj pripada »{{place}}«.",
+        "failed": "Aplikacije ali okna ni bilo mogoče spremeniti. Poskusite znova.",
+        "gone": "Te aplikacije ali tega okna ni več v zgodovini. Izberite nekaj drugega."
+      },
       "search": {
         "text": "Išči po zgodovini",
         "textTooltip": "Išče po prepisih, naknadno obdelanih besedilih in vaših popravkih",

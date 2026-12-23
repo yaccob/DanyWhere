@@ -2090,6 +2090,19 @@
       "showAll": "Visa alla",
       "showWindowEntries": "Visa bara dikteringar från det här fönstret",
       "showAppEntries": "Visa bara dikteringar från den här appen",
+      "place": {
+        "changeApp": "Byt app",
+        "changeWindow": "Byt fönster",
+        "assignApp": "Tilldela app…",
+        "assignWindow": "Tilldela fönster…",
+        "chooseApp": "Välj en app",
+        "chooseWindow": "Välj ett fönster",
+        "noApps": "Ingen post i historiken har någon app än",
+        "noWindows": "Historiken har inget fönster från den här appen",
+        "moved": "Posten hör nu till ”{{place}}”.",
+        "failed": "Det gick inte att ändra appen eller fönstret. Försök igen.",
+        "gone": "Den här appen eller det här fönstret finns inte längre i historiken. Välj något annat."
+      },
       "search": {
         "text": "Sök i historiken",
         "textTooltip": "Söker i transkriptionerna, de efterbearbetade texterna och dina rättelser",

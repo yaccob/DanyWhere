@@ -2090,6 +2090,19 @@
       "showAll": "Zobrazit vše",
       "showWindowEntries": "Zobrazit jen diktáty z tohoto okna",
       "showAppEntries": "Zobrazit jen diktáty z této aplikace",
+      "place": {
+        "changeApp": "Změnit aplikaci",
+        "changeWindow": "Změnit okno",
+        "assignApp": "Přiřadit aplikaci…",
+        "assignWindow": "Přiřadit okno…",
+        "chooseApp": "Vyberte aplikaci",
+        "chooseWindow": "Vyberte okno",
+        "noApps": "Žádný záznam v historii zatím nemá aplikaci",
+        "noWindows": "Historie neobsahuje žádné okno této aplikace",
+        "moved": "Záznam teď patří k „{{place}}“.",
+        "failed": "Aplikaci nebo okno se nepodařilo změnit. Zkuste to znovu.",
+        "gone": "Tato aplikace nebo okno už v historii není. Vyberte jinou položku."
+      },
       "search": {
         "text": "Hledat v historii",
         "textTooltip": "Hledá v přepisech, zpracovaných textech a vašich opravách",

@@ -2090,6 +2090,19 @@
       "showAll": "Tampilkan semua",
       "showWindowEntries": "Tampilkan hanya dikte dari jendela ini",
       "showAppEntries": "Tampilkan hanya dikte dari aplikasi ini",
+      "place": {
+        "changeApp": "Ubah Aplikasi",
+        "changeWindow": "Ubah Jendela",
+        "assignApp": "Tetapkan Aplikasi…",
+        "assignWindow": "Tetapkan Jendela…",
+        "chooseApp": "Pilih aplikasi",
+        "chooseWindow": "Pilih jendela",
+        "noApps": "Belum ada entri di riwayat yang memiliki aplikasi",
+        "noWindows": "Riwayat tidak memiliki jendela dari aplikasi ini",
+        "moved": "Entri ini sekarang milik “{{place}}”.",
+        "failed": "Aplikasi atau jendela tidak dapat diubah. Silakan coba lagi.",
+        "gone": "Aplikasi atau jendela ini sudah tidak ada di riwayat. Silakan pilih yang lain."
+      },
       "search": {
         "text": "Cari di Riwayat",
         "textTooltip": "Mencari di transkripsi, teks hasil pascaproses, dan koreksi Anda",
