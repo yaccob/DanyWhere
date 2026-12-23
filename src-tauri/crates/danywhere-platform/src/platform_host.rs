@@ -95,10 +95,12 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     }
     /// A count that moves whenever anything is put on the clipboard, by
     /// any program (macOS: the pasteboard's `changeCount`, Windows: the
-    /// clipboard's sequence number; Linux: the number of DanyWhere's own
-    /// offer while it holds the clipboard, 0 once another program took it);
-    /// a paste reads in it whether the dictation is still what the clipboard
-    /// holds. None where the platform has no such count (GNOME on Wayland).
+    /// clipboard's sequence number, 0 until the first copy after the sign-in;
+    /// Linux: the number of DanyWhere's own offer while it holds the
+    /// clipboard, 0 once another program took it); a paste reads in it
+    /// whether the dictation is still what the clipboard holds. None where
+    /// the platform has no such count (GNOME on Wayland) or refuses it
+    /// (Windows).
     fn clipboard_change_count(&self) -> Option<i64>;
     /// Where a paste keeps the clipboard it puts back once the app in
     /// front could pick up the dictation (`clipboard_restore`). None where
@@ -256,6 +258,10 @@ pub mod testing {
         /// Windows and Linux mostly do, GNOME's Wayland not); without,
         /// `clipboard_change_count` says none.
         pub counts_changes: bool,
+        /// Whether that count is Windows' sequence number, read as the app
+        /// reads it there (`clipboard_probe::count_of_sequence`): 0 until
+        /// something was copied since the sign-in.
+        pub counts_as_windows: bool,
         /// The clipboard's change count: one more with every write.
         pub changes: AtomicI64,
         /// Whether the clipboard's marks can be read
@@ -297,6 +303,7 @@ pub mod testing {
                 tells_empty: true,
                 clipboard_writes: Mutex::new(Vec::new()),
                 counts_changes: true,
+                counts_as_windows: false,
                 changes: AtomicI64::new(0),
                 marks_readable: true,
                 owner: Mutex::new(
@@ -495,9 +502,12 @@ pub mod testing {
         }
 
         fn clipboard_change_count(&self) -> Option<i64> {
-            let count = self
-                .counts_changes
-                .then(|| self.changes.load(Ordering::SeqCst));
+            let changes = self.changes.load(Ordering::SeqCst);
+            let count = if self.counts_as_windows {
+                crate::clipboard_probe::count_of_sequence(changes as u32, false)
+            } else {
+                self.counts_changes.then_some(changes)
+            };
             let hook = self.after_change_count.lock().unwrap().take();
             if let Some(hook) = hook {
                 hook();
