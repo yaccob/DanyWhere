@@ -143,17 +143,20 @@ pub fn opens(id: &str) -> Option<Opens> {
 
 /// The main window as the tray opens it.
 pub trait MainWindow {
-    /// Shows it in front, with the focus, whatever it shows.
-    fn bring_forward(&self);
-    /// Asks it to show `page`.
-    fn show_page(&self, page: SettingsPage);
+    /// Shows it in front, with the focus, whatever it shows; whether it was
+    /// on the screen before (`app_windows::OwnWindow::on_screen`).
+    fn bring_forward(&self) -> bool;
+    /// Asks it to show `page`; `window_was_shown` says whether it was on the
+    /// screen before the click, so that the person could have seen what it
+    /// shows ("What's New" after an update closes only then).
+    fn show_page(&self, page: SettingsPage, window_was_shown: bool);
 }
 
 /// Opens `window` as the click asked.
 pub fn open(window: &impl MainWindow, what: Opens) {
-    window.bring_forward();
+    let window_was_shown = window.bring_forward();
     if let Opens::At(page) = what {
-        window.show_page(page);
+        window.show_page(page, window_was_shown);
     }
 }
 
@@ -175,7 +178,7 @@ pub fn clicked(window: &impl MainWindow, quits: &impl Quits, id: &str) -> bool {
 mod tests {
     use super::*;
     use crate::quit::tests::{main, Fake};
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
 
     /// Everything that comes and goes is there.
     const ALL: Shown = Shown {
@@ -316,15 +319,20 @@ mod tests {
         }
     }
 
-    /// What the window was asked for, in order.
+    /// What the window was asked for, in order, and whether it is on the
+    /// screen.
     #[derive(Default)]
-    struct Asked(RefCell<Vec<&'static str>>);
+    struct Asked(RefCell<Vec<&'static str>>, Cell<bool>);
 
     impl MainWindow for Asked {
-        fn bring_forward(&self) {
+        fn bring_forward(&self) -> bool {
             self.0.borrow_mut().push("front");
+            self.1.replace(true)
         }
-        fn show_page(&self, page: SettingsPage) {
+        fn show_page(&self, page: SettingsPage, window_was_shown: bool) {
+            if window_was_shown {
+                self.0.borrow_mut().push("was shown");
+            }
             self.0.borrow_mut().push(match page {
                 SettingsPage::History => "history",
                 SettingsPage::Settings => "settings",
@@ -345,6 +353,26 @@ mod tests {
         assert_eq!(asked(opens(OPEN_HISTORY_ID).unwrap()), ["front", "history"]);
         assert_eq!(asked(opens(SETTINGS_ID).unwrap()), ["front", "settings"]);
         assert_eq!(asked(opens(SERVER_ID).unwrap()), ["front", "server"]);
+    }
+
+    /// Asked before the click brings it forward: the same line a second time
+    /// finds the window on the screen.
+    #[test]
+    fn a_page_is_asked_for_with_whether_the_window_was_on_the_screen() {
+        for (id, page) in [
+            (OPEN_HISTORY_ID, "history"),
+            (SETTINGS_ID, "settings"),
+            (SERVER_ID, "server"),
+        ] {
+            let window = Asked::default();
+            let quits = Fake::with(vec![]);
+            assert!(clicked(&window, &quits, id));
+            assert!(clicked(&window, &quits, id));
+            assert_eq!(
+                window.0.into_inner(),
+                ["front", page, "front", "was shown", page]
+            );
+        }
     }
 
     #[test]

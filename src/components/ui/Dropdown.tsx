@@ -1,7 +1,15 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, {
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import { titleWhenCut } from "@/lib/cutText";
+import { MENU_MARGIN, menuOffset } from "@/lib/menuPlacement";
 import { useMenuLeft } from "./useMenuLeft";
 
 export interface DropdownOption {
@@ -28,6 +36,16 @@ const detailLines = (option: DropdownOption): readonly string[] =>
  * thus never break it into two lines (qa 2026-11-22_0233); longer entries
  * still wrap. Descriptions don't widen it: they wrap at the entries' width. */
 const MENU_WIDTH = "min-w-full w-max max-w-[min(20rem,calc(100vw-16px))]";
+
+/** DanyWhere: whether the menus of the dropdowns within lie over the window
+ * instead of in the element around them: in a field that scrolls in itself
+ * (the one at a box of the workflow's diagram) they would be cut off. */
+export const FloatingMenus = React.createContext(false);
+
+/** The gap between the button and a floating menu, and the height a menu
+ * takes at most (`max-h-60`). */
+const FLOAT_GAP = 4;
+const FLOAT_HEIGHT = 240;
 
 /** DanyWhere: what a screen reader names the field and its list by: the
  * text of the label already on the screen beside it (`ariaLabel`), or the
@@ -102,6 +120,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   ariaLabelledBy,
 }) => {
   const { t } = useTranslation();
+  const floats = useContext(FloatingMenus);
   const [isOpen, setIsOpen] = useState(false);
   // DanyWhere: the option the keys are on, and whether a key moved it
   // there (only then is it marked, so the mouse sees what it saw before).
@@ -115,6 +134,8 @@ export const Dropdown: React.FC<DropdownProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  // Where a floating menu lies in the window.
+  const [floating, setFloating] = useState<React.CSSProperties | null>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -151,6 +172,63 @@ export const Dropdown: React.FC<DropdownProps> = ({
     options,
     selectedValue,
   );
+
+  // DanyWhere: a floating menu lies at its button wherever the window has
+  // more room, below or above, and goes along as something scrolls.
+  useLayoutEffect(() => {
+    if (!isOpen || disabled || !floats) {
+      setFloating(null);
+      return;
+    }
+    const lay = () => {
+      const button = triggerRef.current?.getBoundingClientRect();
+      const menu = menuRef.current;
+      if (!button || !menu) return;
+      const viewport = document.documentElement;
+      const below = viewport.clientHeight - button.bottom - FLOAT_GAP;
+      const above = button.top - FLOAT_GAP;
+      const wanted = Math.min(menu.scrollHeight + 2, FLOAT_HEIGHT);
+      const up =
+        placement === "above"
+          ? above >= wanted || above > below
+          : below < wanted && above > below;
+      setFloating({
+        position: "fixed",
+        right: "auto",
+        minWidth: button.width,
+        left:
+          button.left +
+          menuOffset({
+            anchorLeft: button.left,
+            anchorRight: button.right,
+            menuWidth: menu.getBoundingClientRect().width,
+            viewportWidth: viewport.clientWidth,
+            rtl: getComputedStyle(menu).direction === "rtl",
+          }),
+        maxHeight: Math.min(FLOAT_HEIGHT, up ? above : below) - MENU_MARGIN,
+        margin: 0,
+        ...(up
+          ? {
+              top: "auto",
+              bottom: viewport.clientHeight - button.top + FLOAT_GAP,
+            }
+          : { top: button.bottom + FLOAT_GAP, bottom: "auto" }),
+      });
+    };
+    lay();
+    let asked = 0;
+    const again = () => {
+      cancelAnimationFrame(asked);
+      asked = requestAnimationFrame(lay);
+    };
+    window.addEventListener("resize", again);
+    window.addEventListener("scroll", again, true);
+    return () => {
+      cancelAnimationFrame(asked);
+      window.removeEventListener("resize", again);
+      window.removeEventListener("scroll", again, true);
+    };
+  }, [isOpen, disabled, floats, options, selectedValue, placement]);
 
   // DanyWhere: the option the keys are on stays in view.
   useEffect(() => {
@@ -366,7 +444,8 @@ export const Dropdown: React.FC<DropdownProps> = ({
           // A press in the list leaves the focus on the field.
           onMouseDown={(event) => event.preventDefault()}
           style={
-            menuLeft === null ? undefined : { left: menuLeft, right: "auto" }
+            floating ??
+            (menuLeft === null ? undefined : { left: menuLeft, right: "auto" })
           }
           className={`absolute start-0 ${placement === "above" ? "bottom-full mb-1" : "top-full mt-1"} bg-background border border-line rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto p-1 ${
             menuClassName ?? MENU_WIDTH

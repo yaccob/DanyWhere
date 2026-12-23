@@ -1,0 +1,155 @@
+import React, { useEffect, useLayoutEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { X } from "lucide-react";
+import { cancelOnEscape } from "@/lib/escapeLayers";
+import { Button } from "../../ui/Button";
+import { FloatingMenus } from "../../ui/Dropdown";
+import { FIELD_BUTTON } from "./fieldStyle";
+
+/** What takes the focus as the field opens by keyboard. */
+const FOCUSABLE =
+  'button:not([disabled]), input:not([disabled]), [tabindex="0"]';
+
+/**
+ * DanyWhere: the small field at a clicked box or circle of the diagram
+ * (user, 2026-12-23: "dass man direkt ein Kästchen oder einen Kreis oder
+ * was anklickt und dort bearbeiten kann"): its title and cross, what one can
+ * change, and what came of the last change. `WorkflowPicture` puts it beside
+ * the box, and by its title the person puts it elsewhere. What is higher
+ * than its place scrolls inside, and a list opened in it lies over it.
+ */
+export const WorkflowField: React.FC<{
+  title: string;
+  onClose: () => void;
+  /** Said in its place, with the way back, while a circle of the picture is
+   * chosen: the field would cover the circles. */
+  line?: { text: string; onStop: () => void } | null;
+  /** A field in it records a key: Escape is that one's. */
+  capturing: boolean;
+  /** Whether it was opened by keyboard and so takes the focus. */
+  takesFocus: boolean;
+  message: { text: string; refused: boolean } | null;
+  /** Said while the diagram is still being drawn after a change. */
+  busy?: string | null;
+  children: React.ReactNode;
+}> = ({
+  title,
+  onClose,
+  line = null,
+  capturing,
+  takesFocus,
+  message,
+  busy = null,
+  children,
+}) => {
+  const { t } = useTranslation();
+  const field = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // Whether the keys are on something in it: a step taken away takes its
+  // button along, and the focus stays in the field.
+  const focused = useRef(false);
+
+  const escape = useRef(onClose);
+  escape.current = line?.onStop ?? onClose;
+  const inPicking = line !== null;
+  useEffect(() => {
+    if (capturing) return;
+    let end = () => {};
+    const listen = () => {
+      end = cancelOnEscape(window, () => {
+        escape.current();
+        // It only ended a part: the next Escape is the field's again.
+        if (inPicking) listen();
+      });
+    };
+    listen();
+    return () => end();
+  }, [capturing, inPicking]);
+
+  useEffect(() => {
+    if (!takesFocus) return;
+    const first = body.current?.querySelector<HTMLElement>(FOCUSABLE);
+    (first ?? field.current)?.focus({ preventScroll: true });
+  }, [takesFocus]);
+
+  useEffect(() => {
+    const away = (event: PointerEvent) => {
+      if (!field.current?.contains(event.target as Node))
+        focused.current = false;
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, []);
+  useLayoutEffect(() => {
+    const on = document.activeElement;
+    if (focused.current && (on === null || on === document.body))
+      field.current?.focus({ preventScroll: true });
+  });
+
+  return (
+    <section
+      ref={field}
+      role="dialog"
+      aria-label={title}
+      aria-busy={busy !== null}
+      tabIndex={-1}
+      data-testid="workflow-field"
+      className="flex min-h-0 flex-col rounded-lg border border-line-strong bg-background text-sm shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+      onFocus={() => {
+        focused.current = true;
+      }}
+      onBlur={(event) => {
+        if (
+          event.relatedTarget &&
+          !field.current?.contains(event.relatedTarget as Node)
+        )
+          focused.current = false;
+      }}
+    >
+      {line && (
+        <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
+          <p role="status">{line.text}</p>
+          <Button variant="secondary" size="sm" onClick={line.onStop}>
+            {t("settings.workflow.edit.cancel")}
+          </Button>
+        </div>
+      )}
+      <div
+        data-field-title=""
+        className={`${line ? "hidden" : "flex"} touch-none cursor-move select-none items-start justify-between gap-2 px-3 pt-2 pb-1`}
+      >
+        <p className="min-w-0 font-semibold break-words">{title}</p>
+        <button
+          type="button"
+          className={FIELD_BUTTON}
+          aria-label={t("settings.workflow.edit.close")}
+          title={t("settings.workflow.edit.close")}
+          onClick={onClose}
+        >
+          <X className="size-3.5" aria-hidden="true" />
+        </button>
+      </div>
+      <div
+        ref={body}
+        data-field-body=""
+        hidden={line !== null}
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-2"
+      >
+        <div data-field-content="" className="space-y-2">
+          <FloatingMenus.Provider value={true}>
+            {children}
+          </FloatingMenus.Provider>
+        </div>
+      </div>
+      {(message || busy) && (
+        <p
+          role="status"
+          data-testid="workflow-message"
+          className={`border-t border-line px-3 py-1.5 ${message?.refused ? "text-error" : "text-ink-2"}`}
+        >
+          {[message?.text, busy].filter(Boolean).join(" ")}
+        </p>
+      )}
+    </section>
+  );
+};

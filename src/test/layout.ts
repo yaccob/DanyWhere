@@ -8,7 +8,13 @@ import { afterEach } from "bun:test";
  * `getBoundingClientRect`. */
 export type Sizes = Partial<
   Record<
-    "clientWidth" | "scrollWidth" | "clientHeight" | "scrollHeight" | "width",
+    | "clientWidth"
+    | "scrollWidth"
+    | "clientHeight"
+    | "scrollHeight"
+    | "offsetWidth"
+    | "offsetHeight"
+    | "width",
     number | ((element: Element) => number)
   >
 >;
@@ -30,6 +36,8 @@ const install = () => {
     "scrollWidth",
     "clientHeight",
     "scrollHeight",
+    "offsetWidth",
+    "offsetHeight",
   ] as const;
   for (const name of names) {
     Object.defineProperty(HTMLElement.prototype, name, {

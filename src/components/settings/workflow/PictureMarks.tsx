@@ -1,0 +1,159 @@
+import React from "react";
+import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
+import type { Chosen } from "./followPicture";
+
+/** How far each frame lies outside its box or circle, and how thick it is,
+ * in the window's pixels whatever the picture's size: the chosen one's
+ * solid, the last change's dashed, so the two differ in more than their
+ * colour. A box has one frame only: the chosen one's goes first. */
+const CHOSEN = { out: 3, width: 3 };
+const CHANGED = { out: 3, width: 2.5, dash: "7 4" };
+const PICKABLE = { out: 3, width: 2 };
+
+/** A frame around `at`: a box's rectangle or a circle, `out` further out. */
+const Shape: React.FC<
+  { at: DrawnAt; round: boolean; out?: number } & React.SVGProps<
+    SVGRectElement & SVGCircleElement
+  >
+> = ({ at, round, out = 0, ...rest }) =>
+  round ? (
+    <circle
+      cx={at.x + at.width / 2}
+      cy={at.y + at.height / 2}
+      r={at.width / 2 + out}
+      {...rest}
+    />
+  ) : (
+    <rect
+      x={at.x - out}
+      y={at.y - out}
+      width={at.width + 2 * out}
+      height={at.height + 2 * out}
+      {...rest}
+    />
+  );
+
+interface Props {
+  drawn: Drawn;
+  scale: number;
+  /** What a click takes: boxes and circles, only circles (a target is
+   * being chosen), or nothing. */
+  takes: "all" | "circles" | "none";
+  chosen: Chosen | null;
+  /** The boxes the last change changed, by their number. */
+  changed: ReadonlySet<number>;
+}
+
+/**
+ * DanyWhere: what lies over the diagram and never in it: the places one can
+ * click, lit as the pointer comes over them, a solid frame around the
+ * chosen box or circle and a dashed one around each other box the last
+ * change changed. The picture below stays the drawer's, byte for byte.
+ */
+export const PictureMarks: React.FC<Props> = React.memo(
+  ({ drawn, scale, takes, chosen, changed }) => {
+    const line = (width: number) => ({
+      fill: "none",
+      strokeWidth: width,
+      vectorEffect: "non-scaling-stroke" as const,
+    });
+    const hit =
+      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent hover:fill-logo-primary/15 hover:stroke-logo-primary group-active:cursor-grabbing";
+    const all = [
+      ...drawn.boxes.map((box) => ({
+        round: false,
+        at: box.at,
+        mark: { "data-box": box.k },
+        takes: takes === "all",
+        chosen: chosen?.kind === "box" && chosen.k === box.k,
+        changed: changed.has(box.k),
+        id: box.k,
+        key: `b${box.k}`,
+      })),
+      ...drawn.states.map((state) => ({
+        round: true,
+        at: state.at,
+        mark: { "data-state": state.id },
+        takes: takes !== "none",
+        chosen: chosen?.kind === "circle" && chosen.id === state.id,
+        changed: false,
+        id: state.id,
+        key: `s${state.id}`,
+      })),
+    ];
+    return (
+      <svg
+        aria-hidden="true"
+        data-testid="workflow-marks"
+        viewBox={`0 0 ${drawn.width} ${drawn.height}`}
+        className="pointer-events-none absolute"
+        style={{ width: drawn.width * scale, height: drawn.height * scale }}
+      >
+        {all.map(
+          ({ takes: takesIt, round, at, mark, key }) =>
+            takesIt && (
+              <Shape
+                key={key}
+                at={at}
+                round={round}
+                className={hit}
+                strokeWidth={1.5}
+                vectorEffect="non-scaling-stroke"
+                {...mark}
+              />
+            ),
+        )}
+        <g className="pointer-events-none">
+          {takes === "circles" &&
+            all.map(
+              ({ round, at, key }) =>
+                round && (
+                  <Shape
+                    key={key}
+                    at={at}
+                    round
+                    out={PICKABLE.out / scale}
+                    data-pickable=""
+                    className="stroke-logo-primary"
+                    {...line(PICKABLE.width)}
+                  />
+                ),
+            )}
+          {all.map(
+            ({ changed: changedIt, chosen: chosenIt, round, at, id, key }) =>
+              changedIt &&
+              !chosenIt && (
+                <Shape
+                  key={key}
+                  at={at}
+                  round={round}
+                  out={CHANGED.out / scale}
+                  data-changed=""
+                  data-of={id}
+                  className="stroke-plum"
+                  {...line(CHANGED.width)}
+                  strokeDasharray={CHANGED.dash}
+                />
+              ),
+          )}
+          {all.map(
+            ({ chosen: chosenIt, round, at, id, key }) =>
+              chosenIt && (
+                <Shape
+                  key={key}
+                  at={at}
+                  round={round}
+                  out={CHOSEN.out / scale}
+                  data-chosen=""
+                  data-of={id}
+                  className="stroke-logo-primary"
+                  {...line(CHOSEN.width)}
+                />
+              ),
+          )}
+        </g>
+      </svg>
+    );
+  },
+);
+PictureMarks.displayName = "PictureMarks";

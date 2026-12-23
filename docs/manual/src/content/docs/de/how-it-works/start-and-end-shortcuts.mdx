@@ -54,7 +54,7 @@ Eine gehaltene Kombination gilt als losgelassen, sobald du ihre Haupttaste losl�
 
 ## Was ein Ende tut
 
-Was auf das Ende einer Aufnahme folgt, sind die Schritte des Kastens, der sie beendet hat, in ihrer Reihenfolge, etwa **beenden, erkennen, nachbearbeiten, mit früheren Diktaten, In den Verlauf, einfügen, Leerzeichen**. Klick auf der Seite **Workflow** auf einen Kasten, und du siehst sie unter **Schritte, in ihrer Reihenfolge**:
+Was auf das Ende einer Aufnahme folgt, sind die Schritte des Kastens, der sie beendet hat, in ihrer Reihenfolge, etwa **beenden, erkennen, nachbearbeiten, mit früheren Diktaten, In den Verlauf, einfügen, Leerzeichen**. Klick auf der Seite **Workflow** auf einen Kasten, und du siehst sie im Feld daneben; die Schritte, die jedes Ende hat, etwa **erkennen**, stehen dort unter **Mehr**:
 
 - **beenden**, **erkennen** und **In den Verlauf** gehören zu jedem Ende; sie bleiben grau.
 - **nachbearbeiten:** Der Text geht an ein KI-Modell, bevor er eingefügt wird, wie nach einer Anweisungstaste, ohne dass du eine Anweisung sprichst. Nach einer Anweisungstaste heißt der Schritt **mit der Anweisung nachbearbeiten**. Durch diesen Schritt wird ein Diktat nur nachbearbeitet, solange **Nachbearbeitung** neben dem Diagramm auf **Auf Wunsch** steht; bei **Nie** wird keins nachbearbeitet, bei **Immer** jedes. Ab Werk hat ihn nur das Ende auf der Tastenkombination der Starttaste.
@@ -62,7 +62,7 @@ Was auf das Ende einer Aufnahme folgt, sind die Schritte des Kastens, der sie be
 - **Text anhängen:** was nach dem Text kommt, etwa ein Leerzeichen, eine neue Zeile oder ein beliebiger Text. Er wird angehängt, wie auch immer das Diktat ankommt.
 - **Taste drücken:** ein Tastendruck wie Enter, gesendet, nachdem der Text drin ist, und danach noch einer, wenn du einen zweiten Schritt hinzufügst.
 
-**Einen Schritt hinzufügen** fügt einen Schritt hinzu, der einfügt, anhängt oder eine Taste drückt; die Pfeile verschieben ihn, und **Entfernen** nimmt ihn weg. Ein Schritt kann mit einem eigenen Wert arbeiten: Unter **Abweichen bei** wählst du etwa einen anderen Prompt für **nachbearbeiten**. Er kommt zu den Prompts des Profils dazu, an der Stelle einer gesprochenen Anweisung; Regeln wie deine Absatzregel gelten also weiter, und wo er ihnen widerspricht, gewinnt er. **Vorgabe** nimmt den Wert zurück. Die Schritte eines Endes gelten für alle Wege, auf denen es erreicht wird.
+**Einen Schritt hinzufügen** fügt einen Schritt hinzu, der einfügt, anhängt oder eine Taste drückt; die Pfeile verschieben ihn, und **×** nimmt ihn weg. Ein Schritt kann mit einem eigenen Wert arbeiten: Klick ihn an, und unter **Abweichen bei** wählst du etwa einen anderen Prompt für **nachbearbeiten**. Er kommt zu den Prompts des Profils dazu, an der Stelle einer gesprochenen Anweisung; Regeln wie deine Absatzregel gelten also weiter, und wo er ihnen widerspricht, gewinnt er. **Vorgabe** nimmt den Wert zurück. Die Schritte eines Endes gelten für alle Wege, auf denen es erreicht wird.
 
 Womit ein Schritt arbeitet, wo er nichts anderes sagt, steht in den **Vorgaben des Workflows** unter dem Diagramm:
 
@@ -126,7 +126,7 @@ Das sind die Werkseinstellungen einer neuen Installation. Hast du DanyWhere scho
 
 Die Tasten änderst du auf der Seite **Workflow**, unter **Grundeinstellungen › Workflow** oder am eigenen Platz eines Profils. [Workflow](../workflow/) zeigt das Diagramm und sein Feld ganz; hier der kurze Weg.
 
-Um eine Taste zu ändern, klick auf ihren Kasten, dann auf **Taste ändern**, und drück die neue Tastenkombination. Um eine Taste hinzuzufügen, klick auf den Kreis, den sie verlassen soll, etwa den einer laufenden Aufnahme, und auf **Ausgang hinzufügen**: Wähl das Ereignis und die Taste, unter **Führt zu** den Kreis, zu dem sie gehen soll, und unter **Bewirkt**, welche Schritte eines vorhandenen Ausgangs sie übernimmt. Dann klick auf den neuen Kasten und ändere seine Schritte unter **Schritte, in ihrer Reihenfolge**. **Ausgang entfernen** nimmt einen Kasten weg. Eine Aufnahme ohne Weg zum Ende lässt die Seite nicht zu.
+Um eine Taste zu ändern, klick auf ihren Kasten, dann oben im Feld auf die Taste, und drück die neue Tastenkombination. Um eine Taste hinzuzufügen, klick auf den Kreis, den sie verlassen soll, etwa den einer laufenden Aufnahme: Wähl die Taste und das Ereignis, unter **Führt zu** den Kreis, zu dem sie gehen soll, und unter **Bewirkt**, welche Schritte eines vorhandenen Ausgangs sie übernimmt. Danach öffnet sich das Feld am neuen Kasten, und du änderst dort seine Schritte. **Ausgang entfernen** nimmt einen Kasten weg. Eine Aufnahme ohne Weg zum Ende lässt die Seite nicht zu.
 
 Die **Abbruchtaste**, ab Werk <kbd>Esc</kbd>, steht in der Ecke des Diagramms: Während einer Aufnahme bricht sie sie ab, und nichts wird eingefügt oder behalten. Du änderst sie unter **Grundeinstellungen › Allgemein**. Linux hat keine.
 
@@ -140,9 +140,9 @@ In einem Chat willst du deine Nachricht meist sagen und abschicken, ohne zur Mau
 
 1. Öffne **Grundeinstellungen › Workflow** und klick auf den Kreis einer angetippten Aufnahme, den, zu dem der Kasten **loslassen** deiner Starttaste führt.
 
-2. Klick auf **Ausgang hinzufügen**, wähl das Ereignis **drücken** und drück die Tastenkombination, mit der du abschicken willst, etwa <kbd>Strg+Eingabe</kbd> unter Windows oder <kbd>⌘↩</kbd> auf dem Mac. Unter **Führt zu** wählst du die Ruhe (0) und unter **Bewirkt** den Ausgang, der die Aufnahme so beendet, wie du willst; dann **Hinzufügen**.
+2. Klick im Feld, das sich öffnet, auf **Taste wählen** und drück die Tastenkombination, mit der du abschicken willst, etwa <kbd>Strg+Eingabe</kbd> unter Windows oder <kbd>⌘↩</kbd> auf dem Mac. Dann klick im Diagramm auf den Kreis **0**, die Ruhe. Unter **Bewirkt** wählst du den Ausgang, der die Aufnahme so beendet, wie du willst; dann **Hinzufügen**.
 
-3. Klick auf den neuen Kasten. Unter **Schritte, in ihrer Reihenfolge** klick auf **Einen Schritt hinzufügen**, wähl **Taste drücken** und drück <kbd>↩</kbd> (Enter).
+3. Das Feld öffnet sich am neuen Kasten. Klick auf **Einen Schritt hinzufügen** und wähl **Taste drücken**; der Schritt drückt <kbd>↩</kbd> (Enter).
 
 4. Probier es aus: Diktier in einem Chat deine Nachricht und beende mit der neuen Tastenkombination. Der Text erscheint und wird abgeschickt. Soll er vorher geglättet werden, tipp vor dem Ende die Anweisungstaste an.
 
@@ -156,7 +156,7 @@ Willst du ein Diktat oft von deinen Prompts glätten lassen, ohne etwas dazu zu 
 
 1. Füg wie im Rezept oben einen Ausgang aus dem Kreis einer angetippten Aufnahme hinzu, mit einer Tastenkombination, die noch frei ist, etwa <kbd>⌘⌥↩</kbd> auf dem Mac.
 
-2. Klick auf den neuen Kasten und füg unter **Schritte, in ihrer Reihenfolge** gleich nach **erkennen** den Schritt **nachbearbeiten** hinzu. Soll diese Taste etwas Eigenes tun, etwa ins Englische übersetzen, gib dem Schritt unter **Abweichen bei** einen anderen Prompt.
+2. Klick im Feld am neuen Kasten auf **Einen Schritt hinzufügen** und wähl **nachbearbeiten**. Soll diese Taste etwas Eigenes tun, etwa ins Englische übersetzen, klick auf den Schritt und wähl einen anderen **Prompt**.
 
 3. Probier es aus: Diktier und beende mit der neuen Tastenkombination. Der Text wird mit den Prompts des Profils nachbearbeitet, wie nach einer Anweisungstaste, aber ohne eine Anweisung zu sprechen.
 
