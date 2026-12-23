@@ -5,7 +5,7 @@
 //!
 //! [`apply`] is the one place these effects run after a switch, a delete or
 //! a change through `profile_layers`' commands: the speech model, the
-//! post-processing shortcuts, the window, the tray and the prompts' warning,
+//! post-processing shortcuts, the tray and the prompts' warning,
 //! and [`apply_profile_value_effects`]. Strand D adds the shortcuts
 //! (`shortcut::sync_profile_shortcuts`) there at integration.
 //!
@@ -22,7 +22,6 @@
 //! any of this (`app_profiles::choose_at_start`); its microphone is opened
 //! for its recording (`AudioRecordingManager::try_start_recording`).
 
-use crate::events::CoreEvent;
 use crate::machinery::{Machinery, MicrophoneStep};
 use crate::notices::NoticeStoreHost;
 use crate::settings::{AppSettings, OverlayStyle};
@@ -33,8 +32,9 @@ use crate::settings_access::SettingsAccess;
 /// the effects of the profile values ([`apply_profile_value_effects`]),
 /// register the shortcuts of the profile that applies now
 /// (`shortcut::profile_sync::sync_profile_shortcuts`, which also covers the
-/// post-processing shortcuts), tell the window, the tray and the prompts'
-/// warning. Call it after the settings are written.
+/// post-processing shortcuts), tell the tray and the prompts' warning. Call
+/// it after the settings are written, of which the windows hear by itself
+/// (`SettingsFile::changed`).
 pub fn apply<A: Machinery + NoticeStoreHost + SettingsAccess>(
     app: &A,
     before: &AppSettings,
@@ -45,9 +45,6 @@ pub fn apply<A: Machinery + NoticeStoreHost + SettingsAccess>(
     }
     apply_profile_value_effects(app, before, after);
     app.sync_profile_shortcuts(before, after);
-    app.send(CoreEvent::SettingsChanged {
-        setting: "profiles",
-    });
     app.rebuild_tray_menu();
     crate::prompt_frame::prompts_changed(app);
 }
@@ -256,10 +253,9 @@ mod tests {
 
     // DanyWhere: the effects go through the ports (strand W4b): the
     // machinery loads the model, runs the microphone's steps and registers
-    // the shortcuts; the window and the tray hear of it.
+    // the shortcuts; the tray hears of it.
     #[test]
-    fn a_change_runs_through_the_machinery_and_tells_the_window_and_the_tray() {
-        use crate::events::CoreEvent;
+    fn a_change_runs_through_the_machinery_and_tells_the_tray() {
         use crate::machinery::testing::MachineryCall;
         use crate::surface::testing::SurfaceCall;
         let before = settings();
@@ -293,12 +289,6 @@ mod tests {
                 SurfaceCall::RebuildTrayMenu
             ]
         );
-        assert!(matches!(
-            app.sink.take().as_slice(),
-            [CoreEvent::SettingsChanged {
-                setting: "profiles"
-            }]
-        ));
     }
 
     #[test]

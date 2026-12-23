@@ -386,7 +386,8 @@ pub fn change_binding_to(
     // ones where they apply. A change ends a capture in the settings, so the
     // others come back too. Where the new keys can't be registered, the
     // shortcuts' thread puts the old ones back in the same job; past the
-    // limit the window hears of that through `SettingsChanged`.
+    // limit the window hears of that as of every stored change
+    // (`SettingsChanged`).
     match profile_sync::changed(&app, id.clone(), tried, previous) {
         profile_sync::ChangeOutcome::Registered => {}
         profile_sync::ChangeOutcome::Failed(e) => {
@@ -584,9 +585,13 @@ pub fn apply_window_theme(app: &AppHandle, theme: settings::Theme) {
         settings::Theme::Light => Some(tauri::Theme::Light),
         settings::Theme::Dark => Some(tauri::Theme::Dark),
     };
-    if let Some(window) = app.get_webview_window("main") {
+    for (label, window) in app.webview_windows() {
+        // DanyWhere: every window with a title bar; the overlay has none.
+        if !danywhere_core::app_windows::is_own(&label) {
+            continue;
+        }
         if let Err(e) = window.set_theme(window_theme) {
-            warn!("Failed to apply window theme: {}", e);
+            warn!("Failed to apply window theme to {label}: {}", e);
         }
     }
 }

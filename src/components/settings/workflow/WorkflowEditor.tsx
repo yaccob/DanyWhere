@@ -1,9 +1,10 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { T } from "@/lib/workflowDiagram/fromView";
+import { useDraft } from "@/hooks/useDraft";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import type { Scope } from "@/lib/profileScope";
@@ -104,8 +105,7 @@ export const WorkflowEditor: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const id = useId();
-  const [holdMs, setHoldMs] = useState(String(editing.hold_ms));
-  useEffect(() => setHoldMs(String(editing.hold_ms)), [editing.hold_ms]);
+  const hold = useDraft(String(editing.hold_ms));
 
   const circleOptions = (withNew: boolean) => [
     ...editing.circles.map((c) => ({
@@ -128,11 +128,12 @@ export const WorkflowEditor: React.FC<Props> = ({
     edits.length === 1 ? edits[0] : { op: "several", edits };
 
   const commitHold = () => {
-    const ms = Number(holdMs);
-    if (holdMs.trim() === "" || !Number.isFinite(ms)) {
-      setHoldMs(String(editing.hold_ms));
+    const ms = Number(hold.draft);
+    if (hold.draft.trim() === "" || !Number.isFinite(ms)) {
+      hold.put(String(editing.hold_ms));
       return;
     }
+    hold.put(hold.draft);
     if (ms !== editing.hold_ms) void onEdit({ op: "set_hold_ms", ms });
   };
 
@@ -151,8 +152,8 @@ export const WorkflowEditor: React.FC<Props> = ({
           max={3000}
           step={10}
           className="w-24 px-2 py-1 rounded border border-line bg-transparent"
-          value={holdMs}
-          onChange={(event) => setHoldMs(event.target.value)}
+          value={hold.draft}
+          onChange={(event) => hold.type(event.target.value)}
           onBlur={commitHold}
           onKeyDown={(event) => {
             if (event.key === "Enter") commitHold();
@@ -273,11 +274,7 @@ const BoxPanel: React.FC<{
   scope,
 }) => {
   const { t } = useTranslation();
-  const [ms, setMs] = useState(first?.ms == null ? "" : String(first.ms));
-  useEffect(
-    () => setMs(first?.ms == null ? "" : String(first.ms)),
-    [first?.ms],
-  );
+  const own = useDraft(first?.ms == null ? "" : String(first.ms));
   const title = t("settings.workflow.edit.boxIn", {
     event: box.event,
     circle: t("settings.workflow.list.circleNumber", { n: box.from }),
@@ -356,10 +353,12 @@ const BoxPanel: React.FC<{
                 max={3000}
                 step={10}
                 className="w-24 px-2 py-1 rounded border border-line bg-transparent"
-                value={ms}
-                onChange={(event) => setMs(event.target.value)}
+                value={own.draft}
+                onChange={(event) => own.type(event.target.value)}
                 onBlur={() => {
-                  const value = ms.trim() === "" ? null : Number(ms);
+                  own.put(own.draft);
+                  const value =
+                    own.draft.trim() === "" ? null : Number(own.draft);
                   if (value === first.ms) return;
                   void onEdit(
                     several(

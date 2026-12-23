@@ -35,6 +35,7 @@ import {
 } from "@/lib/profileScope";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { useAskedScope } from "@/hooks/useAskedScope";
+import { useDraft } from "@/hooks/useDraft";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -580,8 +581,7 @@ const EntryName: React.FC<{
     : [];
   const held = list.find((item) => item.id === entry.id);
   const stored = held?.name ?? "";
-  const [name, setName] = React.useState(stored);
-  React.useEffect(() => setName(stored), [stored]);
+  const { draft: name, type, put } = useDraft(stored);
   if (!held) return null;
   const format = (keys: string) => formatKeyCombination(keys, os, t);
   const followed =
@@ -592,7 +592,7 @@ const EntryName: React.FC<{
       : format(held.shortcut);
   const store = () => {
     const next = nameToStore(name, followed);
-    setName(next);
+    put(next);
     if (next !== stored)
       void writeEntry(
         scope,
@@ -612,7 +612,7 @@ const EntryName: React.FC<{
         variant="compact"
         value={name}
         placeholder={followed}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => type(event.target.value)}
         onBlur={store}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();

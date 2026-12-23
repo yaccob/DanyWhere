@@ -4,8 +4,6 @@
 //! shows and the news counted as seen. Each command gets the state, asks a
 //! rule of the core and stores what it answers.
 
-use crate::app_events::EventSinkExt;
-use danywhere_core::events::CoreEvent;
 use danywhere_core::update_notes::VersionNotes;
 use danywhere_core::update_notes::{NotesFailure, NotesKept};
 use danywhere_core::updates::after_update::{news_shown_after_update, seen_after};
@@ -49,9 +47,6 @@ fn store_notice(
         settings.update_notice = change(&settings.update_notice);
         Ok(())
     })?;
-    app.send(CoreEvent::SettingsChanged {
-        setting: "update_notice",
-    });
     Ok(())
 }
 
@@ -143,9 +138,6 @@ pub fn update_news_seen(app: AppHandle, opened: String) -> Result<(), String> {
             seen_after(&settings.whats_new_last_seen_version, &opened);
         Ok(())
     })?;
-    app.send(CoreEvent::SettingsChanged {
-        setting: "whats_new_last_seen_version",
-    });
     Ok(())
 }
 
@@ -161,14 +153,14 @@ pub fn note_window_use(app: AppHandle) {
     );
 }
 
-/// DanyWhere: whether the settings window holds text the person typed and
+/// DanyWhere: whether the window that asks holds text the person typed and
 /// nothing saved yet (`useUnsavedInputNote`): a restart into a package
 /// replaced on disk waits for it, whether the window is shown, closed to
 /// the tray or minimized.
 #[tauri::command]
 #[specta::specta]
-pub fn note_unsaved_input(app: AppHandle, unsaved: bool) {
-    crate::app_ports::package_replaced::unsaved_input(&app, unsaved);
+pub fn note_unsaved_input(app: AppHandle, window: tauri::WebviewWindow, unsaved: bool) {
+    crate::app_ports::package_replaced::unsaved_input(&app, window.label(), unsaved);
 }
 
 /// DanyWhere: the window's answer to `UnsavedInputAsked` (the restart into
@@ -176,6 +168,16 @@ pub fn note_unsaved_input(app: AppHandle, unsaved: bool) {
 /// holds text typed and not saved.
 #[tauri::command]
 #[specta::specta]
-pub fn answer_unsaved_input(app: AppHandle, asked: u32, unsaved: bool) {
-    crate::app_ports::package_replaced::unsaved_input_answered(&app, asked, unsaved);
+pub fn answer_unsaved_input(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    asked: u32,
+    unsaved: bool,
+) {
+    crate::app_ports::package_replaced::unsaved_input_answered(
+        &app,
+        window.label(),
+        asked,
+        unsaved,
+    );
 }

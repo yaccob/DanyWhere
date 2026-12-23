@@ -46,6 +46,7 @@
 //! so whoever reads what the last look found ([`Replaced::last_seen_on_disk`],
 //! a command on the main thread) never waits for either.
 
+use std::collections::BTreeSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -251,19 +252,19 @@ pub struct WindowLook {
     pub minimized: bool,
 }
 
-/// Whether the settings window holds the restart up: while it holds text
-/// typed and not saved (told by the window at each change, `unsaved`),
-/// however it shows, since only the window keeps that text and a restart
-/// would take it; else while somebody works in it: it is shown, not
-/// minimized, and was used less than [`WINDOW_LEFT_AFTER`] ago: a key, a
-/// click or a scroll in it (told by the window, at most every
-/// [`WINDOW_USE_TOLD_EVERY`]), or the person opening it (the tray, the
-/// Dock, a second start) ([`WindowSignal`]). Its focus is no use: DanyWhere
-/// shows and focuses the window itself at a start that asks for a
-/// permission or offers something, also one started hidden, while nobody
-/// may be at the computer. A window shown and left alone, focused or not,
-/// doesn't hold the restart up for longer; the restart comes back without
-/// a window, as it started.
+/// Whether the settings window holds the restart up: while it, or any other
+/// window of the app's own, holds text typed and not saved (told by each
+/// window at each change, `unsaved`), however it shows, since only that
+/// window keeps the text and a restart would take it; else while somebody
+/// works in it: it is shown, not minimized, and was used less than
+/// [`WINDOW_LEFT_AFTER`] ago: a key, a click or a scroll in it (told by the
+/// window, at most every [`WINDOW_USE_TOLD_EVERY`]), or the person opening
+/// it (the tray, the Dock, a second start) ([`WindowSignal`]). Its focus is
+/// no use: DanyWhere shows and focuses the window itself at a start that
+/// asks for a permission or offers something, also one started hidden,
+/// while nobody may be at the computer. A window shown and left alone,
+/// focused or not, doesn't hold the restart up for longer; the restart
+/// comes back without a window, as it started.
 #[derive(Debug, Default)]
 pub struct WindowUse {
     state: Mutex<WindowState>,
@@ -274,13 +275,32 @@ pub struct WindowUse {
 #[derive(Debug, Default)]
 struct WindowState {
     last_used: Option<Instant>,
-    unsaved: bool,
-    /// The number of the last question to the window, and its answer once
-    /// it came.
+    /// The windows that hold text typed and not saved, by their labels.
+    unsaved: BTreeSet<String>,
+    /// The number of the last question to the windows, those that haven't
+    /// answered it yet, and whether one answered that it holds text.
     asked: u32,
-    answer: Option<(u32, bool)>,
+    unheard: BTreeSet<String>,
+    typed: bool,
     /// Questions in a row that got no answer.
     unanswered: u32,
+}
+
+impl WindowState {
+    /// `window` holds text typed and not saved (`unsaved`), or no more.
+    fn tells(&mut self, window: &str, unsaved: bool) {
+        if unsaved {
+            self.unsaved.insert(window.to_string());
+        } else {
+            self.unsaved.remove(window);
+        }
+    }
+
+    /// What the windows answered the last question; `None` while one that
+    /// may hold text hasn't.
+    fn answer(&self) -> Option<bool> {
+        (self.typed || self.unheard.is_empty()).then_some(self.typed)
+    }
 }
 
 /// How many questions in a row the window may leave without an answer
@@ -326,9 +346,10 @@ impl WindowUse {
         }
     }
 
-    /// Whether the window holds text typed and not saved.
-    pub fn unsaved(&self, unsaved: bool) {
-        self.state().unsaved = unsaved;
+    /// Whether `window` holds text typed and not saved: its own word, which
+    /// says nothing of another window's text.
+    pub fn unsaved(&self, window: &str, unsaved: bool) {
+        self.state().tells(window, unsaved);
     }
 
     /// Whether the window was used at `since` or later: a key, a click or
@@ -338,50 +359,54 @@ impl WindowUse {
         self.state().last_used.is_some_and(|last| last >= since)
     }
 
-    /// A new question to the window whether it holds text typed and not
-    /// saved: its number, which its answer names ([`WindowUse::answered`]).
+    /// A new question to `windows` whether they hold text typed and not
+    /// saved: its number, which each answer names ([`WindowUse::answered`]).
     /// Asked once the window is off the screen, so its answer comes after
     /// whatever it told before, however slow its way to the app is.
-    pub fn ask(&self) -> u32 {
+    pub fn ask(&self, windows: &[String]) -> u32 {
         let mut state = self.state();
         state.asked = state.asked.wrapping_add(1);
-        state.answer = None;
+        state.unheard = windows.iter().cloned().collect();
+        state.typed = false;
         state.asked
     }
 
-    /// The window answered question `asked`: it holds text typed and not
+    /// `window` answered question `asked`: it holds text typed and not
     /// saved (`unsaved`) or not. An answer to an older question is only
     /// what it holds now.
-    pub fn answered(&self, asked: u32, unsaved: bool) {
+    pub fn answered(&self, window: &str, asked: u32, unsaved: bool) {
         let mut state = self.state();
-        state.unsaved = unsaved;
+        state.tells(window, unsaved);
         if asked == state.asked {
-            state.answer = Some((asked, unsaved));
+            state.unheard.remove(window);
+            state.typed |= unsaved;
             self.answered.notify_all();
         }
     }
 
-    /// Waits up to `within` for the answer to question `asked`: whether
-    /// the window holds text typed and not saved, `None` where no answer
-    /// came (a page that doesn't run, a window gone).
+    /// Waits up to `within` for the answers to question `asked`: whether
+    /// one of the windows holds text typed and not saved, which the first
+    /// that does settles; `None` where a window didn't answer (a page that
+    /// doesn't run, a window gone) and no other holds any.
     pub fn answer_within(&self, asked: u32, within: Duration) -> Option<bool> {
         let state = self.state();
         let (state, _) = self
             .answered
             .wait_timeout_while(state, within, |state| {
-                state.asked == asked && state.answer.is_none()
+                state.asked == asked && state.answer().is_none()
             })
             .unwrap_or_else(PoisonError::into_inner);
-        state
-            .answer
-            .filter(|(answered, _)| *answered == asked)
-            .map(|(_, unsaved)| unsaved)
+        if state.asked == asked {
+            state.answer()
+        } else {
+            None
+        }
     }
 
     /// What a question's answer (`None`: none came in time) means for the
     /// restart: text typed and not saved, or not known, keeps it off,
     /// except that after [`UNANSWERED_AT_MOST`] questions in a row without
-    /// an answer the window's last word counts.
+    /// an answer the windows' last word counts.
     pub fn unsaved_by_answer(&self, answer: Option<bool>) -> bool {
         let mut state = self.state();
         match answer {
@@ -391,22 +416,22 @@ impl WindowUse {
             }
             None => {
                 state.unanswered = state.unanswered.saturating_add(1);
-                state.unanswered < UNANSWERED_AT_MOST || state.unsaved
+                state.unanswered < UNANSWERED_AT_MOST || !state.unsaved.is_empty()
             }
         }
     }
 
-    /// The window's page was loaded anew (a reload, a web process that
+    /// The page of `window` was loaded anew (a reload, a web process that
     /// crashed and was loaded again) or the window is gone: whatever was
     /// typed there is gone with it, and holds nothing up any more.
-    pub fn page_gone(&self) {
-        self.unsaved(false);
+    pub fn page_gone(&self, window: &str) {
+        self.unsaved(window, false);
     }
 
     /// Whether the window looked at as `look` is in use at `now`.
     pub fn in_use(&self, look: WindowLook, now: Instant) -> bool {
         let state = self.state();
-        if state.unsaved {
+        if !state.unsaved.is_empty() {
             return true;
         }
         if !look.shown || look.minimized {

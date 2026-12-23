@@ -11,10 +11,9 @@
 //!
 //! The log goes to standard error, from the level Info up. There is no
 //! switch for more: lines below it may name what a dictation said. On Linux
-//! and macOS, serving disables core dumps (`RLIMIT_CORE` 1 on Linux so piped
-//! `core_pattern` handlers such as `apport` also skip crashing helpers,
-//! `RLIMIT_CORE` 0 on macOS, plus `PR_SET_DUMPABLE` 0 on Linux) before
-//! starting any helper.
+//! and macOS, serving disables core dumps before starting any helper
+//! (`core_dumps.rs`: `RLIMIT_CORE` 0 on macOS and 1 on Linux for the server
+//! and its helpers, plus `PR_SET_DUMPABLE` 0 for the server on Linux).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -219,7 +218,8 @@ fn serve(path: &Path, listen: Option<String>) -> Result<(), String> {
 
     // Disable core dumps before starting any helper process or worker thread
     // so neither the server nor its helpers write a core file or hand memory
-    // to a piped core_pattern handler on a crash.
+    // to a piped core_pattern handler on a crash (`core_dumps` names what
+    // stays uncovered).
     crate::core_dumps::disable().map_err(|error| format!("can't disable core dumps: {error}"))?;
 
     // The lists of common words the choice of the collected context's names
@@ -811,6 +811,7 @@ mod tests {
         const EXPECTED_LIMIT: libc::rlim_t = 0;
 
         fn expected_limit_for_host(host_max: libc::rlim_t) -> String {
+            // SAFETY: `geteuid` has no preconditions.
             if host_max == 0 && unsafe { libc::geteuid() } != 0 {
                 "0".to_string()
             } else {
@@ -884,7 +885,7 @@ mod tests {
 
         fn with_core_limit(cmd: &mut Command, target_cur: libc::rlim_t, zero_max: bool) {
             // SAFETY: `getrlimit` and `setrlimit` are async-signal-safe and
-            // `from_raw_os_error` performs no allocation.
+            // `last_os_error` performs no allocation.
             unsafe {
                 cmd.pre_exec(move || {
                     let mut limit = libc::rlimit {
@@ -1138,6 +1139,7 @@ mod tests {
             #[cfg(target_os = "linux")]
             {
                 assert_eq!(parse_field(&server_text, "dumpable"), "0", "{server_text}");
+                // SAFETY: `geteuid` has no preconditions.
                 if unsafe { libc::geteuid() } == 0 {
                     assert!(
                         server_cur == "0" || server_cur == "1",

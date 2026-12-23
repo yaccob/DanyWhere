@@ -37,9 +37,6 @@ pub trait EventSink: Send + Sync {
 /// each goes out under is in brackets.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CoreEvent {
-    /// A setting changed (`settings-changed`); `setting` names it. The
-    /// frontend loads the settings again.
-    SettingsChanged { setting: &'static str },
     /// The speech model's state changed (`model-state-changed`).
     ModelState(ModelState),
     /// The models on offer changed (`models-updated`).
@@ -312,8 +309,8 @@ mod tests {
         let events: Arc<dyn EventSink> = sink.clone();
         std::thread::spawn(move || {
             events.send(CoreEvent::ModelsUpdated);
-            events.send(CoreEvent::SettingsChanged {
-                setting: "profiles",
+            events.send(CoreEvent::ModelDeleted {
+                model_id: "parakeet".to_string(),
             });
         })
         .join()
@@ -322,8 +319,8 @@ mod tests {
             sink.take(),
             vec![
                 CoreEvent::ModelsUpdated,
-                CoreEvent::SettingsChanged {
-                    setting: "profiles"
+                CoreEvent::ModelDeleted {
+                    model_id: "parakeet".to_string()
                 }
             ]
         );

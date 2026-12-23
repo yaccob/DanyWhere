@@ -630,10 +630,12 @@ pub trait SettingsFile {
     /// Notes `generation` as settled; only [`load`] calls it.
     fn note_settled(&self, _generation: Generation) {}
     /// A change [`update`] stored, told once it let go of its lock, so
-    /// whoever hears it may read and change the settings (the app looks at
-    /// the tray's and the footer's line again: where a dictation's words go
-    /// follows the post-processing's settings, `words_go`). Not told for a
-    /// write-back of the migrations nor for a change that failed.
+    /// whoever hears it may read and change the settings. The one place
+    /// that tells of a change: the app has every window read the settings
+    /// again, and looks at the tray's and the footer's line, so whoever
+    /// changes a setting tells nobody. It returns at once, since a
+    /// dictation changes settings too. Not told for a write-back of the
+    /// migrations nor for a change that failed.
     fn changed(&self) {}
 }
 
@@ -837,6 +839,7 @@ pub mod testing {
     pub struct MemoryFile {
         stored: Mutex<Option<serde_json::Value>>,
         writes: Mutex<usize>,
+        told: Mutex<usize>,
         at_next_read: Mutex<Option<OtherChange>>,
         /// The workflows kept beside the settings (`workflows.json`).
         kept_workflows: Mutex<Option<serde_json::Value>>,
@@ -869,6 +872,11 @@ pub mod testing {
 
         pub fn writes(&self) -> usize {
             *self.writes.lock().unwrap()
+        }
+
+        /// How often a stored change was told ([`SettingsFile::changed`]).
+        pub fn told(&self) -> usize {
+            *self.told.lock().unwrap()
         }
 
         /// The workflows kept beside the settings, as written last.
@@ -954,6 +962,10 @@ pub mod testing {
 
         fn note_settled(&self, generation: Generation) {
             *self.settled_at.lock().unwrap() = Some(generation);
+        }
+
+        fn changed(&self) {
+            *self.told.lock().unwrap() += 1;
         }
     }
 }

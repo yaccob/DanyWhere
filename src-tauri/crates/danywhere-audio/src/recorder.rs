@@ -13,7 +13,6 @@ use danywhere_core::decode_policy::VadPolicy;
 use danywhere_core::dictation_flow::after_start_sound::StartSound;
 use danywhere_core::dictation_flow::ports::RecordingFault;
 use danywhere_core::dictation_microphone::MicrophoneChoice;
-use danywhere_core::events::{CoreEvent, EventSink};
 use danywhere_core::notices::{NoticeCode, NoticeOrigin};
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::settings::{AppSettings, SettingsFile};
@@ -388,7 +387,7 @@ pub struct AudioHost {
     /// The stored settings, read each time they are needed.
     pub settings: Arc<dyn Fn() -> AppSettings + Send + Sync>,
     /// Clears the selected microphone of this name from the settings after
-    /// the default stood in for it, and tells the frontend.
+    /// the default stood in for it.
     pub forget_microphone: Arc<dyn Fn(&str) + Send + Sync>,
     /// A recording's VAD.
     pub create_vad: Arc<dyn Fn() -> Result<CaptureVad, anyhow::Error> + Send + Sync>,
@@ -415,24 +414,16 @@ pub struct AudioHost {
 /// Keep persisted settings and the UI aligned with a successful runtime
 /// fallback. Re-read first so recovery cannot clear a microphone the user
 /// selected concurrently while the stream was being rebuilt.
-fn forget_microphone(
-    settings_file: &dyn SettingsFile,
-    events: &dyn EventSink,
-    unavailable_name: &str,
-) {
-    let forgot = danywhere_core::settings::update(settings_file, |settings| {
+///
+/// The windows hear of it as of every stored change.
+fn forget_microphone(settings_file: &dyn SettingsFile, unavailable_name: &str) {
+    let _ = danywhere_core::settings::update(settings_file, |settings| {
         if settings.selected_microphone.as_deref() != Some(unavailable_name) {
             // Chosen anew meanwhile: nothing to write.
             return Err("another microphone".to_string());
         }
         settings.selected_microphone = None;
         Ok(())
-    });
-    if forgot.is_err() {
-        return;
-    }
-    events.send(CoreEvent::SettingsChanged {
-        setting: "selected_microphone",
     });
 }
 
@@ -541,14 +532,13 @@ impl AudioRecordingManager {
 
     /// The system's devices: the settings in `settings`, the selected
     /// device opened through `microphone` ([`system_microphone`], or a test
-    /// build's file), levels to the overlay (`surface`), a forgotten
-    /// microphone told to `events` and frames to the live stream
-    /// (`live_frames`, the core's port that the transcription implements). Needs no app (layer rework, step 1e-a)
+    /// build's file), levels to the overlay (`surface`) and frames to the
+    /// live stream (`live_frames`, the core's port that the transcription
+    /// implements). Needs no app (layer rework, step 1e-a)
     /// and nothing of the transcription (strand A2).
     pub fn new(
         live_frames: Arc<dyn LiveFrames>,
         settings: Arc<dyn SettingsFile + Send + Sync>,
-        events: Arc<dyn EventSink>,
         surface: Arc<dyn Surface>,
         microphone: OpenRecorder,
         input_level: InputLevelHost,
@@ -558,7 +548,7 @@ impl AudioRecordingManager {
         let host = AudioHost {
             settings: Arc::new(move || danywhere_core::settings::load(&*settings)),
             forget_microphone: Arc::new(move |name: &str| {
-                forget_microphone(&*forget_settings, &*events, name)
+                forget_microphone(&*forget_settings, name)
             }),
             create_vad: Arc::new(create_capture_vad),
             open_recorder: microphone,
