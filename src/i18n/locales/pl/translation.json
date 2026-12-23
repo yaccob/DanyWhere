@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Wklej ostatnią transkrypcję",
-            "description": "Wkleja ostatnią transkrypcję tam, gdzie jest teraz kursor, np. gdy nie dotarła, bo żadne pole tekstowe nie miało fokusu. Bez dostępności wstawia ją usługa macOS, która najpierw kończy trwające dyktowanie; aplikacje, które są już otwarte, uwzględnią zmieniony skrót dopiero po ponownym uruchomieniu."
+            "description": "Wkleja ostatnią transkrypcję tam, gdzie jest teraz kursor, np. gdy nie dotarła, bo żadne pole tekstowe nie miało fokusu.",
+            "restartHint": "Aplikacje, które są już otwarte, uwzględnią zmieniony skrót dopiero po ponownym uruchomieniu."
           },
           "copy_last_transcript": {
             "name": "Zakończ bez wstawiania",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Metoda wklejania",
         "description": "Jak gotowe dyktowanie trafia do aplikacji na pierwszym planie. Schowek (Ctrl+V): DanyWhere umieszcza tekst w schowku i naciska za Ciebie Ctrl+V; Ctrl+Shift+V i Shift+Insert robią to samo tymi klawiszami, np. dla terminali. Bezpośrednio: wpisuje tekst przez wejście systemowe. Skrypt zewnętrzny (tylko Linux): przekazuje tekst do Twojego skryptu. Brak: DanyWhere niczego nie wstawia; tekst jest w historii i, zależnie od ustawienia „Obsługa schowka”, w schowku. „Wklej ostatnią transkrypcję” wstawia w ten sam sposób; przy „Brak” umieszcza tekst w schowku.",
-        "descriptionMacos": "Jak gotowe dyktowanie trafia do aplikacji na pierwszym planie. Schowek (Cmd+V): DanyWhere umieszcza tekst w schowku i naciska za Ciebie ⌘V; wymaga to dostępności. Brak: DanyWhere niczego nie wstawia; tekst jest w historii i, zależnie od ustawienia „Obsługa schowka”, w schowku. „Wklej ostatnią transkrypcję” wstawia w ten sam sposób; przy „Brak” umieszcza tekst w schowku. Bez dostępności zamiast tego dyktowanie wstawia usługa macOS.",
+        "descriptionMacos": "Jak gotowe dyktowanie trafia do aplikacji na pierwszym planie. Schowek (Cmd+V): DanyWhere umieszcza tekst w schowku i naciska za Ciebie ⌘V; wymaga to dostępności. Brak: DanyWhere niczego nie wstawia; tekst jest w historii i, zależnie od ustawienia „Obsługa schowka”, w schowku. „Wklej ostatnią transkrypcję” wstawia w ten sam sposób; przy „Brak” umieszcza tekst w schowku.",
         "options": {
           "clipboard": "Schowek ({{keys}})",
           "clipboardCtrlShiftV": "Schowek (Ctrl+Shift+V)",

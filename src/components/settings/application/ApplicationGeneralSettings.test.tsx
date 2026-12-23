@@ -11,7 +11,7 @@ import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { appBindings, binding, settingsWith, startKey } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, pressKeys, raisedNotices, renderPage } from "@/test/render";
-import { setOsType } from "@/test/tauri-mock";
+import { setOsType, type TestOsType } from "@/test/tauri-mock";
 import { rawTextIn, readableTexts, visibleTexts } from "@/test/visible";
 
 const WORK = "profile_1795300000001";
@@ -430,6 +430,68 @@ describe("a change of one of them that the backend refuses", () => {
       "Start shortcut ⌃ Space in “Defaults” already uses this shortcut",
     );
   });
+});
+
+// Without Accessibility "Paste Last Transcript" is the shortcut of a macOS
+// service, and an app that is already open learns a changed one only after a
+// restart (`insert_service.rs`). Everywhere else it is DanyWhere's own.
+describe("a changed shortcut and the apps already open", () => {
+  /** What the info button of the shortcut `name` explains. */
+  const explained = (name: string, label = "More information") => {
+    const info = screen.getByRole("button", { name: `${label} ${name}` });
+    return (info.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+  };
+
+  const PASTES =
+    "Pastes the most recent transcript where the cursor is now, e.g. when it did not arrive because no text field had focus.";
+  const RESTART =
+    "Apps that are already open pick up a changed shortcut after a restart.";
+
+  const renderOn = (os: TestOsType, skipped: boolean) => {
+    setOsType(os);
+    return renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({ app: { accessibility_skipped: skipped } }),
+    });
+  };
+
+  test("without Accessibility, Paste Last Transcript alone says they need a restart", async () => {
+    await renderOn("macos", true);
+
+    expect(explained("Paste Last Transcript")).toBe(`${PASTES} ${RESTART}`);
+    expect(NAMES.filter((name) => explained(name).includes("restart"))).toEqual(
+      ["Paste Last Transcript"],
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in Japanese no space follows the full stop", async () => {
+    await switchTestLanguage("ja");
+    await renderOn("macos", true);
+
+    expect(explained("最後の文字起こしを貼り付け", "詳細情報")).toEndWith(
+      "使います。すでに開いているアプリでは、変更したショートカットは再起動後に反映されます。",
+    );
+  });
+
+  for (const [os, skipped] of [
+    ["macos", false],
+    ["windows", false],
+    ["windows", true],
+    ["linux", false],
+    ["linux", true],
+  ] as const) {
+    test(`${os}, Accessibility skipped ${skipped}: nothing about a restart`, async () => {
+      await renderOn(os, skipped);
+
+      expect(explained("Paste Last Transcript")).toBe(PASTES);
+      expect(
+        NAMES.filter((name) => explained(name).includes("restart")),
+      ).toEqual([]);
+    });
+  }
 });
 
 describe("what DanyWhere shows when it starts", () => {

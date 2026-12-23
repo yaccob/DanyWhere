@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Tempel transkripsi terakhir",
-            "description": "Menempelkan transkripsi terakhir di posisi kursor saat ini, misalnya jika tidak sampai karena tidak ada kolom teks yang fokus. Tanpa Aksesibilitas, layanan macOS menyisipkannya dan lebih dulu mengakhiri dikte yang sedang berjalan; aplikasi yang sudah terbuka baru menerapkan pintasan yang diubah setelah dimulai ulang."
+            "description": "Menempelkan transkripsi terakhir di posisi kursor saat ini, misalnya jika tidak sampai karena tidak ada kolom teks yang fokus.",
+            "restartHint": "Aplikasi yang sudah terbuka baru menerapkan pintasan yang diubah setelah dimulai ulang."
           },
           "copy_last_transcript": {
             "name": "Akhiri Tanpa Menyisipkan",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Metode Tempel",
         "description": "Cara dikte yang sudah selesai sampai ke aplikasi di depan. Papan klip (Ctrl+V): DanyWhere menaruh teks di papan klip dan menekan Ctrl+V untuk Anda; Ctrl+Shift+V dan Shift+Insert melakukan hal yang sama dengan tombol tersebut, misalnya untuk terminal. Langsung: mengetik teks melalui masukan sistem. Skrip Eksternal (hanya Linux): meneruskan teks ke skrip Anda. Tidak Ada: DanyWhere tidak menyisipkan apa pun; teks ada di riwayat dan, tergantung Penanganan Papan Klip, di papan klip. Tempel transkripsi terakhir menyisipkan dengan cara yang sama; dengan Tidak Ada, teks ditaruh di papan klip.",
-        "descriptionMacos": "Cara dikte yang sudah selesai sampai ke aplikasi di depan. Papan klip (Cmd+V): DanyWhere menaruh teks di papan klip dan menekan ⌘V untuk Anda; ini memerlukan Aksesibilitas. Tidak Ada: DanyWhere tidak menyisipkan apa pun; teks ada di riwayat dan, tergantung Penanganan Papan Klip, di papan klip. Tempel transkripsi terakhir menyisipkan dengan cara yang sama; dengan Tidak Ada, teks ditaruh di papan klip. Tanpa Aksesibilitas, layanan macOS yang menyisipkan dikte sebagai gantinya.",
+        "descriptionMacos": "Cara dikte yang sudah selesai sampai ke aplikasi di depan. Papan klip (Cmd+V): DanyWhere menaruh teks di papan klip dan menekan ⌘V untuk Anda; ini memerlukan Aksesibilitas. Tidak Ada: DanyWhere tidak menyisipkan apa pun; teks ada di riwayat dan, tergantung Penanganan Papan Klip, di papan klip. Tempel transkripsi terakhir menyisipkan dengan cara yang sama; dengan Tidak Ada, teks ditaruh di papan klip.",
         "options": {
           "clipboard": "Papan klip ({{keys}})",
           "clipboardCtrlShiftV": "Papan klip (Ctrl+Shift+V)",
