@@ -234,7 +234,9 @@ export const Combobox = <T extends ComboboxOption>({
       if (text === "" && !event.repeat) onRemoveLast?.();
       return;
     }
-    if (key === "Tab") {
+    // Escape reaches here only without a list on the screen: the field it
+    // clears doesn't open one.
+    if (key === "Tab" || key === "Escape") {
       close();
       return;
     }
