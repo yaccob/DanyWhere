@@ -1284,11 +1284,14 @@ fn fail_transcription<P: DictationPorts>(
     // else couldn't be saved weighs less than the failed transcription.
     if let Some(saving) = saving.filter(|_| saved && text_kept) {
         let told = ports.clone();
-        let _ = saving.notice_or_later(move |notice| {
+        let tell = move |notice: Notice| {
             if notice.code == NoticeCode::HistoryNotSaved {
                 told.raise(notice);
             }
-        });
+        };
+        if let Some(notice) = saving.notice_or_later(tell.clone()) {
+            tell(notice);
+        }
     }
     ports.complete(
         TranscriptionOutcome::Failed,

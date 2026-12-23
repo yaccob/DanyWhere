@@ -231,17 +231,25 @@ impl HistoryManager {
     }
 
     /// DanyWhere: keeps `entry`, which couldn't be saved, in the note of its
-    /// recording, for the next start. The error of the save is the one told;
-    /// one of the note is only logged, and the note stays as it was.
+    /// recording, for the next start. A note that holds the entry already
+    /// (`dictation_flow::saving`) stays as it is: it may say more by now,
+    /// how the text went in while the entry waited to be saved. The error of
+    /// the save is the one told; one of the note is only logged, and the
+    /// note stays as it was.
     pub(crate) fn keep_unsaved(&self, entry: HistoryEntry) {
         let file_name = entry.file_name.clone();
+        let kept = self.read_note(&file_name).unwrap_or_default();
+        if kept.unsaved.is_some() {
+            info!("The next start saves the entry of {file_name}, which its note has");
+            return;
+        }
         let note = DictationNote {
             unsaved: Some(Box::new(HistoryEntry {
                 // Its instruction's audio isn't kept without its entry.
                 spoken_instruction_file: None,
                 ..entry
             })),
-            ..self.read_note(&file_name).unwrap_or_default()
+            ..kept
         };
         match self.keep_note(&file_name, &note) {
             Ok(()) => info!("The next start saves the entry of {file_name}, kept in its note"),

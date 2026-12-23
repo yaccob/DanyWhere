@@ -502,6 +502,30 @@ fn what_history_could_not_save_is_said_once_it_is_known() {
     }
 }
 
+/// History refuses the entry only after the text went in: its note, from
+/// which the next start saves it, still says how the text went.
+#[test]
+fn an_entry_that_fails_late_keeps_how_its_text_went() {
+    let ports = FakePorts::new(apart(Script::default()));
+    let go_on = hold_the_queue(&ports);
+    finish(&ports, snapshot_with(pasting_with_keys(Access::With, "")));
+    let conn = ports.history().get_connection().expect("a connection");
+    conn.execute_batch(
+        "CREATE TRIGGER refused BEFORE INSERT ON transcription_history
+         BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    )
+    .expect("the trigger");
+    drop(go_on);
+    assert!(ports.history().save_queue().wait_until_done(LONG));
+    assert!(ports.entries().is_empty());
+    let recordings = ports.recordings();
+    let recording = recordings.iter().find(|name| name.ends_with(".opus"));
+    let note = recording.and_then(|name| ports.history().read_note(name));
+    let entry = note.and_then(|note| note.unsaved).expect("its entry");
+    let delivered = entry.dictation.and_then(|record| record.delivered);
+    assert_eq!(delivered.expect("how it went").text, "hello");
+}
+
 /// Escape once the entry was handed over: the text doesn't go in, and the
 /// entry stays, whether it was saved by then or not.
 #[test]
