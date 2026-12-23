@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Vložit poslední přepis",
-            "description": "Vloží poslední přepis tam, kde je právě kurzor, např. když nedorazil, protože žádné textové pole nemělo fokus. Bez usnadnění ho vloží služba macOS, která nejprve ukončí probíhající diktování; již otevřené aplikace převezmou změněnou zkratku až po restartu."
+            "description": "Vloží poslední přepis tam, kde je právě kurzor, např. když nedorazil, protože žádné textové pole nemělo fokus.",
+            "restartHint": "Již otevřené aplikace převezmou změněnou zkratku až po restartu."
           },
           "copy_last_transcript": {
             "name": "Ukončit bez vložení",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Způsob vložení",
         "description": "Jak se hotový diktát dostane do aplikace v popředí. Schránka (Ctrl+V): DanyWhere vloží text do schránky a stiskne za vás Ctrl+V; Ctrl+Shift+V a Shift+Insert dělají totéž s těmito klávesami, např. pro terminály. Přímé: napíše text přes systémový vstup. Externí skript (jen Linux): předá text vašemu skriptu. Žádné: DanyWhere nic nevloží; text je v historii a podle nastavení „Práce se schránkou“ ve schránce. „Vložit poslední přepis“ vkládá stejně, při „Žádné“ dá text do schránky.",
-        "descriptionMacos": "Jak se hotový diktát dostane do aplikace v popředí. Schránka (Cmd+V): DanyWhere vloží text do schránky a stiskne za vás ⌘V; k tomu je potřeba zpřístupnění. Žádné: DanyWhere nic nevloží; text je v historii a podle nastavení „Práce se schránkou“ ve schránce. „Vložit poslední přepis“ vkládá stejně, při „Žádné“ dá text do schránky. Bez zpřístupnění diktát místo toho vloží služba macOS.",
+        "descriptionMacos": "Jak se hotový diktát dostane do aplikace v popředí. Schránka (Cmd+V): DanyWhere vloží text do schránky a stiskne za vás ⌘V; k tomu je potřeba zpřístupnění. Žádné: DanyWhere nic nevloží; text je v historii a podle nastavení „Práce se schránkou“ ve schránce. „Vložit poslední přepis“ vkládá stejně, při „Žádné“ dá text do schránky.",
         "options": {
           "clipboard": "Schránka ({{keys}})",
           "clipboardCtrlShiftV": "Schránka (Ctrl+Shift+V)",

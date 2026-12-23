@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Klistra in senaste transkriptionen",
-            "description": "Klistrar in den senaste transkriptionen där markören står nu, t.ex. om den inte kom fram eftersom inget textfält hade fokus. Utan hjälpmedel infogar en macOS-tjänst den och avslutar först en pågående diktering; appar som redan är öppna tar till sig ett ändrat kortkommando först efter en omstart."
+            "description": "Klistrar in den senaste transkriptionen där markören står nu, t.ex. om den inte kom fram eftersom inget textfält hade fokus.",
+            "restartHint": "Appar som redan är öppna tar till sig ett ändrat kortkommando först efter en omstart."
           },
           "copy_last_transcript": {
             "name": "Avsluta utan att infoga",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Klistra-in-metod",
         "description": "Hur en färdig diktering når appen längst fram. Urklipp (Ctrl+V): DanyWhere lägger texten i urklipp och trycker Ctrl+V åt dig; Ctrl+Shift+V och Shift+Insert gör samma sak med de tangenterna, t.ex. för terminaler. Direkt: skriver texten via systeminmatning. Externt skript (endast Linux): skickar texten till ditt skript. Ingen: DanyWhere infogar ingenting; texten finns i historiken och, beroende på Hantering av urklipp, i urklipp. Klistra in senaste transkriptionen infogar på samma sätt; med Ingen lägger den texten i urklipp.",
-        "descriptionMacos": "Hur en färdig diktering når appen längst fram. Urklipp (Cmd+V): DanyWhere lägger texten i urklipp och trycker ⌘V åt dig; det kräver hjälpmedel. Ingen: DanyWhere infogar ingenting; texten finns i historiken och, beroende på Hantering av urklipp, i urklipp. Klistra in senaste transkriptionen infogar på samma sätt; med Ingen lägger den texten i urklipp. Utan hjälpmedel infogar i stället en macOS-tjänst dikteringen.",
+        "descriptionMacos": "Hur en färdig diktering når appen längst fram. Urklipp (Cmd+V): DanyWhere lägger texten i urklipp och trycker ⌘V åt dig; det kräver hjälpmedel. Ingen: DanyWhere infogar ingenting; texten finns i historiken och, beroende på Hantering av urklipp, i urklipp. Klistra in senaste transkriptionen infogar på samma sätt; med Ingen lägger den texten i urklipp.",
         "options": {
           "clipboard": "Urklipp ({{keys}})",
           "clipboardCtrlShiftV": "Urklipp (Ctrl+Shift+V)",
