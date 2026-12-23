@@ -23,6 +23,7 @@ import React, {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -202,7 +203,10 @@ const RowBadges: React.FC<{
   entry: HistoryEntry;
   shown: number;
   sent: string | null;
-}> = ({ entry, shown, sent }) => {
+  /** Beside an entry the list is too narrow for them and the row's
+   * actions, which take their place on hover and on keyboard focus. */
+  giveWay?: boolean;
+}> = ({ entry, shown, sent, giveWay = false }) => {
   const { t } = useTranslation();
   const badges = rowBadges(entry, shown, sent !== null);
   if (badges.length === 0) return null;
@@ -258,7 +262,13 @@ const RowBadges: React.FC<{
   };
 
   return (
-    <span className="flex shrink-0 items-center gap-1.5">
+    <span
+      className={`flex shrink-0 items-center gap-1.5 ${
+        giveWay
+          ? "group-hover/row:hidden group-has-[:focus-visible]/row:hidden group-has-[[aria-expanded=true]]/row:hidden"
+          : ""
+      }`}
+    >
       {badges.map((badge) => (
         <span
           key={badge}
@@ -374,11 +384,11 @@ const NO_CONTEXT_USERS: readonly HistoryEntry[] = [];
 // DanyWhere: the actions of the entry beside the list, at the top of its
 // half of the page, over its head.
 const ACTIONS_BESIDE =
-  "absolute end-2 top-0 z-20 flex h-10 items-center bg-background ps-2";
+  "absolute end-2 top-px z-20 flex h-9 items-center bg-background ps-2";
 
 // DanyWhere: the half of the page beside the list (`PLACE_BESIDE` in
 // `HistorySettings.tsx` draws its frame).
-const VIEW_BESIDE = "absolute inset-y-0 end-0 start-[25rem] flex flex-col";
+const VIEW_BESIDE = "absolute inset-y-0 end-0 start-[27rem] flex flex-col";
 
 const Entry: React.FC<HistoryEntryItemProps> = ({
   entry,
@@ -425,7 +435,12 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   // DanyWhere: open in its row's place; beside the list its row is a line.
   const openInPlace = expanded && !beside;
   // Beside the list a click chooses, and the chosen one stays.
-  const toggle = () => onOpenChange(entry.id, beside || !expanded);
+  // WebKit gives a clicked button no focus: the arrow keys go on from here.
+  const rowRef = useRef<HTMLButtonElement>(null);
+  const toggle = () => {
+    rowRef.current?.focus({ preventScroll: true });
+    onOpenChange(entry.id, beside || !expanded);
+  };
   const workIn = () => onWorkIn?.(entry.id);
   const [showCopied, setShowCopied] = useState(false);
   // Pressed cancel: a running job stops after its current chunk.
@@ -748,6 +763,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
         }`}
       >
         <button
+          ref={rowRef}
           type="button"
           data-history-row={entry.id}
           aria-expanded={beside ? undefined : expanded}
@@ -840,7 +856,12 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
               ))}
           </span>
           {!openInPlace && (
-            <RowBadges entry={entry} shown={shown} sent={sentBadge} />
+            <RowBadges
+              entry={entry}
+              shown={shown}
+              sent={sentBadge}
+              giveWay={beside && !expanded}
+            />
           )}
         </button>
         <div

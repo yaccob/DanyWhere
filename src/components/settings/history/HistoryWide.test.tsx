@@ -388,6 +388,44 @@ describe("what an entry can do, beside the list", () => {
   });
 });
 
+describe("a tall window", () => {
+  const RealIntersection = globalThis.IntersectionObserver;
+  afterEach(() => {
+    globalThis.IntersectionObserver = RealIntersection;
+  });
+
+  test("loads on while the pages loaded leave the list's end in view", async () => {
+    // The end of the list never leaves the view: the observer says so once
+    // for each time it starts, and nothing while it stays there.
+    globalThis.IntersectionObserver = class {
+      private readonly told: IntersectionObserverCallback;
+      constructor(callback: IntersectionObserverCallback) {
+        this.told = callback;
+      }
+      observe() {
+        queueMicrotask(() =>
+          this.told(
+            [{ isIntersecting: true } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          ),
+        );
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof IntersectionObserver;
+    pageWidth = WIDE;
+    mockCommand("getHistoryEntries", async (cursor) => {
+      const next =
+        cursor === null ? 0 : ALL.findIndex((e) => e.id === cursor) + 1;
+      return ok({ entries: [ALL[next]], has_more: next < 2 });
+    });
+    await renderPage(<HistorySettings />);
+    await settle();
+    await settle();
+    expect(document.querySelectorAll("[data-history-row]")).toHaveLength(3);
+  });
+});
+
 describe("the arrow keys in the list", () => {
   const arrow = (key: string) =>
     act(async () => {
@@ -406,6 +444,14 @@ describe("the arrow keys in the list", () => {
     expect(chosenRows()).toEqual(["history-entry-7"]);
     await arrow("ArrowUp");
     expectSame(document.activeElement, rowOf(8));
+    expect(chosenRows()).toEqual(["history-entry-8"]);
+  });
+
+  test("they go on from a row that was clicked", async () => {
+    await show(WIDE);
+    // WebKit gives a clicked button no focus, and neither does this click.
+    await act(async () => fireEvent.click(rowOf(9)));
+    await arrow("ArrowDown");
     expect(chosenRows()).toEqual(["history-entry-8"]);
   });
 

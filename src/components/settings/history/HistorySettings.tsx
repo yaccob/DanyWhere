@@ -114,10 +114,10 @@ const PAGE_SIZE = 30;
 const CLEAR_PAGE_SIZE = 500;
 
 // DanyWhere: the frame of the entry beside the list, which places itself
-// over it (`VIEW_BESIDE` in `HistoryEntryItem.tsx`): the list's 24rem and a
+// over it (`VIEW_BESIDE` in `HistoryEntryItem.tsx`): the list's 26rem and a
 // gap from the start, to the page's end.
 const PLACE_BESIDE =
-  "absolute inset-y-0 end-0 start-[25rem] rounded-lg border border-line bg-background";
+  "absolute inset-y-0 end-0 start-[27rem] rounded-lg border border-line bg-background";
 
 // A dropped or picked file while its audio is read, before it's an entry.
 // DanyWhere (V5): one line, like a compact row.
@@ -882,7 +882,7 @@ export const HistorySettings: React.FC = () => {
     focusRow.current = null;
     document.querySelector<HTMLElement>(`[data-history-row="${id}"]`)?.focus();
   });
-  // DanyWhere: in the other form the chosen entry's row lies elsewhere.
+  // DanyWhere: in the other form the chosen entry lies elsewhere in the list.
   const chosenId = selection.chosen;
   const drawnWide = useRef(wide);
   useLayoutEffect(() => {
@@ -890,7 +890,7 @@ export const HistorySettings: React.FC = () => {
     drawnWide.current = wide;
     if (chosenId === null) return;
     document
-      .querySelector(`[data-history-row="${chosenId}"]`)
+      .getElementById(`history-entry-${chosenId}`)
       ?.scrollIntoView({ block: "nearest" });
   }, [wide, chosenId]);
   // DanyWhere: the arrow keys lead from row to row; beside the list the
@@ -1195,7 +1195,7 @@ export const HistorySettings: React.FC = () => {
             data-history-list=""
             onKeyDown={moveAlongRows}
             className={`min-h-0 flex-1 overflow-y-auto scroll-pt-9 ${
-              beside ? "w-96" : ""
+              beside ? "w-[26rem]" : ""
             }`}
           >
             <div
