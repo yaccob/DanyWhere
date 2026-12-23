@@ -72,6 +72,10 @@ mod tests {
 
     const CHILD_TIMEOUT: Duration = Duration::from_secs(15);
     const NON_ZERO_LIMIT: libc::rlim_t = 64 * 1024;
+    #[cfg(target_os = "linux")]
+    const EXPECTED_LIMIT: libc::rlim_t = 1;
+    #[cfg(not(target_os = "linux"))]
+    const EXPECTED_LIMIT: libc::rlim_t = 0;
 
     fn core_rlimit() -> libc::rlimit {
         let mut limit = libc::rlimit {
@@ -87,6 +91,14 @@ mod tests {
             std::io::Error::last_os_error()
         );
         limit
+    }
+
+    fn expected_limit_for_host(host_max: libc::rlim_t) -> libc::rlim_t {
+        if host_max == 0 && unsafe { libc::geteuid() } != 0 {
+            0
+        } else {
+            EXPECTED_LIMIT
+        }
     }
 
     #[cfg(target_os = "linux")]
@@ -110,39 +122,140 @@ mod tests {
         value
     }
 
-    #[test]
-    #[ignore]
-    fn disable_child() {
-        let before = core_rlimit();
-        assert!(
-            before.rlim_cur > 0 && before.rlim_max > 0,
-            "precondition: expected non-zero RLIMIT_CORE, got {before:?}"
-        );
+    fn spawn_and_wait(mut cmd: Command, name: &str) {
+        let mut child = cmd.spawn().unwrap_or_else(|e| panic!("spawn {name}: {e}"));
+        let deadline = Instant::now() + CHILD_TIMEOUT;
+        let status = loop {
+            if let Some(status) = child
+                .try_wait()
+                .unwrap_or_else(|e| panic!("wait for {name}: {e}"))
+            {
+                break status;
+            }
+            if Instant::now() >= deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("{name} did not finish within {CHILD_TIMEOUT:?}");
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        assert!(status.success(), "{name} failed: {status}");
+    }
+
+    fn configure_start_limit(cmd: &mut Command, target_cur: libc::rlim_t, zero_max: bool) {
+        // SAFETY: `getrlimit` and `setrlimit` are async-signal-safe and
+        // `last_os_error` performs no allocation.
+        unsafe {
+            cmd.pre_exec(move || {
+                let mut limit = libc::rlimit {
+                    rlim_cur: 0,
+                    rlim_max: 0,
+                };
+                if libc::getrlimit(libc::RLIMIT_CORE, &mut limit) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                if zero_max {
+                    limit.rlim_cur = 0;
+                    limit.rlim_max = 0;
+                } else {
+                    limit.rlim_cur = if limit.rlim_max == libc::RLIM_INFINITY {
+                        target_cur
+                    } else {
+                        limit.rlim_max.min(target_cur)
+                    };
+                }
+                if libc::setrlimit(libc::RLIMIT_CORE, &limit) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+    }
+
+    fn assert_disabled_and_idempotent(expected: libc::rlim_t) {
         #[cfg(target_os = "linux")]
         assert_eq!(dumpable(), 1, "precondition: expected PR_GET_DUMPABLE == 1");
 
         disable().expect("first disable() call succeeds");
 
         let after = core_rlimit();
-        assert_eq!(after.rlim_cur, 0);
-        assert_eq!(after.rlim_max, 0);
+        assert_eq!(after.rlim_cur, expected, "unexpected soft RLIMIT_CORE");
+        assert_eq!(after.rlim_max, expected, "unexpected hard RLIMIT_CORE");
         #[cfg(target_os = "linux")]
         assert_eq!(dumpable(), 0);
 
-        // Raising the soft limit back up must fail because the hard limit is 0.
+        // Raising the soft limit above the locked hard limit must fail.
         let raised = libc::rlimit {
-            rlim_cur: 1024,
-            rlim_max: 0,
+            rlim_cur: expected + 1024,
+            rlim_max: expected,
         };
         // SAFETY: `raised` is a valid pointer for `setrlimit`.
         let rc = unsafe { libc::setrlimit(libc::RLIMIT_CORE, &raised) };
-        assert_ne!(rc, 0, "raising soft limit above hard limit 0 must fail");
+        assert_ne!(
+            rc, 0,
+            "raising soft limit above hard limit {expected} must fail"
+        );
         assert_eq!(
             std::io::Error::last_os_error().raw_os_error(),
             Some(libc::EINVAL)
         );
 
-        // Calling disable() again when limits are already 0 must still succeed.
+        // Calling disable() again must still succeed and keep the same limits.
+        disable().expect("second disable() call succeeds");
+        let after_second = core_rlimit();
+        assert_eq!(after_second.rlim_cur, expected);
+        assert_eq!(after_second.rlim_max, expected);
+    }
+
+    #[test]
+    #[ignore]
+    fn disable_child() {
+        let before = core_rlimit();
+        let expected = expected_limit_for_host(before.rlim_max);
+        assert_disabled_and_idempotent(expected);
+    }
+
+    #[test]
+    #[ignore]
+    fn disable_from_soft_zero_child() {
+        let before = core_rlimit();
+        assert_eq!(before.rlim_cur, 0, "precondition: expected soft limit 0");
+        let expected = expected_limit_for_host(before.rlim_max);
+        assert_disabled_and_idempotent(expected);
+    }
+
+    #[test]
+    #[ignore]
+    fn disable_from_hard_zero_child() {
+        let before = core_rlimit();
+        assert_eq!(before.rlim_cur, 0);
+        assert_eq!(before.rlim_max, 0);
+        #[cfg(target_os = "linux")]
+        assert_eq!(dumpable(), 1, "precondition: expected PR_GET_DUMPABLE == 1");
+
+        disable().expect("disable() must still succeed when hard RLIMIT_CORE is 0");
+
+        let after = core_rlimit();
+        #[cfg(target_os = "linux")]
+        {
+            assert_eq!(dumpable(), 0);
+            if unsafe { libc::geteuid() } == 0 {
+                assert!(
+                    (after.rlim_cur == 1 && after.rlim_max == 1)
+                        || (after.rlim_cur == 0 && after.rlim_max == 0),
+                    "unexpected limits after disable() as root: {after:?}"
+                );
+            } else {
+                assert_eq!(after.rlim_cur, 0);
+                assert_eq!(after.rlim_max, 0);
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            assert_eq!(after.rlim_cur, 0);
+            assert_eq!(after.rlim_max, 0);
+        }
+
         disable().expect("second disable() call succeeds");
     }
 
@@ -155,45 +268,33 @@ mod tests {
             "--ignored",
             "--nocapture",
         ]);
-        // SAFETY: `getrlimit` and `setrlimit` are async-signal-safe and
-        // `from_raw_os_error` performs no allocation.
-        unsafe {
-            cmd.pre_exec(|| {
-                let mut limit = libc::rlimit {
-                    rlim_cur: 0,
-                    rlim_max: 0,
-                };
-                if libc::getrlimit(libc::RLIMIT_CORE, &mut limit) != 0 {
-                    return Err(std::io::Error::last_os_error());
-                }
-                if limit.rlim_max == 0 {
-                    return Err(std::io::Error::from_raw_os_error(libc::EPERM));
-                }
-                limit.rlim_cur = if limit.rlim_max == libc::RLIM_INFINITY {
-                    NON_ZERO_LIMIT
-                } else {
-                    limit.rlim_max.min(NON_ZERO_LIMIT)
-                };
-                if libc::setrlimit(libc::RLIMIT_CORE, &limit) != 0 {
-                    return Err(std::io::Error::last_os_error());
-                }
-                Ok(())
-            });
-        }
+        configure_start_limit(&mut cmd, NON_ZERO_LIMIT, false);
+        spawn_and_wait(cmd, "disable_child");
+    }
 
-        let mut child = cmd.spawn().expect("spawn disable_child");
-        let deadline = Instant::now() + CHILD_TIMEOUT;
-        let status = loop {
-            if let Some(status) = child.try_wait().expect("wait for disable_child") {
-                break status;
-            }
-            if Instant::now() >= deadline {
-                let _ = child.kill();
-                let _ = child.wait();
-                panic!("disable_child did not finish within {CHILD_TIMEOUT:?}");
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        };
-        assert!(status.success(), "disable_child failed: {status}");
+    #[test]
+    fn disable_from_soft_zero_sets_platform_limit() {
+        let mut cmd = Command::new(std::env::current_exe().expect("test binary"));
+        cmd.args([
+            "core_dumps::tests::disable_from_soft_zero_child",
+            "--exact",
+            "--ignored",
+            "--nocapture",
+        ]);
+        configure_start_limit(&mut cmd, 0, false);
+        spawn_and_wait(cmd, "disable_from_soft_zero_child");
+    }
+
+    #[test]
+    fn disable_succeeds_when_hard_limit_is_already_zero() {
+        let mut cmd = Command::new(std::env::current_exe().expect("test binary"));
+        cmd.args([
+            "core_dumps::tests::disable_from_hard_zero_child",
+            "--exact",
+            "--ignored",
+            "--nocapture",
+        ]);
+        configure_start_limit(&mut cmd, 0, true);
+        spawn_and_wait(cmd, "disable_from_hard_zero_child");
     }
 }
