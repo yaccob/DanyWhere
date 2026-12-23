@@ -15,14 +15,25 @@ import { useNoticeStore } from "@/stores/noticeStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useFieldKinds } from "@/components/settings/profiles/scope/fieldKinds";
 import { SettingsScopeProvider } from "@/components/settings/profiles/scope/SettingsScope";
-import { PROFILE_LIST_FIELDS, mockCommand, ok } from "./bindings-mock";
+import {
+  PROFILE_LIST_FIELDS,
+  mockCommand,
+  ok,
+  onTaken,
+  type CommandName,
+} from "./bindings-mock";
 import { settingsWith } from "./fixtures";
 
+/** What the backend stores now. */
+let backendSettings: AppSettings | null = null;
+
 /** What `get_app_settings` (and `get_default_settings`) answer from now
- * on, as the backend's state after a change. */
+ * on, as the backend's state after a change. Each answer is a copy of its
+ * own, as each one that crosses from the backend is. */
 export const setBackendSettings = (settings: AppSettings): void => {
-  mockCommand("getAppSettings", () => ok(settings));
-  mockCommand("getDefaultSettings", () => ok(settings));
+  backendSettings = settings;
+  mockCommand("getAppSettings", () => ok(structuredClone(settings)));
+  mockCommand("getDefaultSettings", () => ok(structuredClone(settings)));
 };
 
 type Layered = Omit<AppSettings, "default_values" | "profiles"> & {
@@ -113,6 +124,29 @@ export const acceptEntryWrites = (settings: AppSettings): void => {
   });
 };
 
+/** The commands that store one setting outside the profiles' values, with
+ * the setting each stores: those a page shows the stored value of. */
+const APP_WRITES: Partial<Record<CommandName, keyof AppSettings>> = {
+  changeThemeSetting: "theme",
+  changeStartPageSetting: "start_page",
+  changeServerEnabledSetting: "server_enabled",
+  changeServerKindSetting: "server_kind",
+  changeServerAddressSetting: "server_address",
+  changeServerAccessKeySetting: "server_access_key",
+  changeSharplightAddressSetting: "sharplight_address",
+  changeServerPostProcessingSetting: "server_post_processing",
+  changeServerPostProcessingFallbackSetting: "server_post_processing_fallback",
+};
+
+/** From now on the backend stores what a command of `APP_WRITES` sent,
+ * unless it answers with an error, before the page reads it again. */
+const acceptAppWrites = (): void =>
+  onTaken((command, [value]) => {
+    const key = APP_WRITES[command as CommandName];
+    if (!key || !backendSettings) return;
+    setBackendSettings({ ...backendSettings, [key]: value } as AppSettings);
+  });
+
 export interface RenderPageOptions {
   /** The settings the backend has (`settingsWith`); its defaults if missing. */
   settings?: AppSettings;
@@ -139,6 +173,7 @@ export const renderPage = async (
 ): Promise<RenderResult> => {
   if (acceptWrites) acceptValueWrites(settings);
   else setBackendSettings(settings);
+  acceptAppWrites();
   useSettingsStore.setState({
     settings,
     defaultSettings: settings,

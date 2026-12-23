@@ -243,12 +243,8 @@ impl SessionStore for AppSessionStore {
     }
 
     fn expire(&self) {
-        let ended = vault::for_app(&self.app).and_then(|vault| {
-            update_settings(&*app_ports(&self.app), |settings| {
-                end_chatgpt_sign_in(vault, settings)
-            })
-            .map(|_| ())
-        });
+        let ended = vault::for_app(&self.app)
+            .and_then(|vault| end_expired_chatgpt(&*app_ports(&self.app), vault));
         if let Err(error) = ended {
             log::error!("Cannot end the expired ChatGPT sign-in: {error}");
         }
@@ -260,6 +256,15 @@ impl SessionStore for AppSessionStore {
             log::error!("Cannot forget ChatGPT's dead client id: {error}");
         }
     }
+}
+
+/// Ends a ChatGPT sign-in whose refresh token is dead, with the effects any
+/// change of the settings has: a dictation finds it dead while the page
+/// "Post Process" may be open.
+fn end_expired_chatgpt(ports: &dyn SignInAppPorts, vault: &vault::Vault) -> Result<(), String> {
+    let (before, after) = update_settings(ports, |settings| end_chatgpt_sign_in(vault, settings))?;
+    ports.settings_changed(&before, &after);
+    Ok(())
 }
 
 fn host(app: &AppHandle) -> Arc<dyn SignInHost> {
@@ -405,4 +410,61 @@ pub(crate) async fn refresh_openrouter(app: AppHandle) -> Result<OpenRouterConne
         })
         .map_err(|error| failure(FailureReason::other(&error)))?;
     connection.ok_or_else(|| failure(FailureReason::Unknown))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::post_process_signin::test_support::{chatgpt_session, new_install};
+    use std::sync::Mutex;
+
+    /// The app's settings, and every change it was told of.
+    struct FakePorts {
+        stored: Mutex<AppSettings>,
+        told: Mutex<Vec<(bool, bool)>>,
+    }
+
+    impl SignInAppPorts for FakePorts {
+        fn settings(&self) -> AppSettings {
+            self.stored.lock().unwrap().clone()
+        }
+        fn update_settings(
+            &self,
+            change: SettingsChange<'_>,
+        ) -> Result<(AppSettings, AppSettings), String> {
+            let before = self.settings();
+            let mut after = before.clone();
+            change(&mut after)?;
+            *self.stored.lock().unwrap() = after.clone();
+            Ok((before, after))
+        }
+        fn settings_changed(&self, before: &AppSettings, after: &AppSettings) {
+            self.told
+                .lock()
+                .unwrap()
+                .push((before.chatgpt_signed_in, after.chatgpt_signed_in));
+        }
+        fn sign_in_finished(&self, _event: SignInFinished) {}
+        fn show_main_window(&self) {}
+    }
+
+    /// A dictation finds the sign-in dead while the page "Post Process" is
+    /// open: the page goes on saying "signed in" unless it is told, and the
+    /// shortcuts that need post-processing stay registered.
+    #[test]
+    fn an_expired_chatgpt_sign_in_is_told_as_any_change_of_the_settings() {
+        let dir = tempfile::tempdir().unwrap();
+        let vault = vault::Vault::new(dir.path().join(vault::FILE_NAME));
+        let mut settings = new_install();
+        store_chatgpt_sign_in(&vault, &mut settings, &chatgpt_session()).unwrap();
+        let ports = FakePorts {
+            stored: Mutex::new(settings),
+            told: Mutex::default(),
+        };
+
+        end_expired_chatgpt(&ports, &vault).unwrap();
+
+        assert!(!ports.settings().chatgpt_signed_in);
+        assert_eq!(*ports.told.lock().unwrap(), [(true, false)]);
+    }
 }
