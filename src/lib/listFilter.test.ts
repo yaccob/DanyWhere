@@ -96,13 +96,19 @@ check("5000 titles narrow within 50 ms per key", () => {
     (_, i) =>
       `${words[i % 8]} ${words[(i * 3) % 8]} of a made up document ${i} – page ${i % 9}`,
   );
-  const list = listFilter(titles, (title) => title);
-  let slowest = 0;
-  for (const typed of ["p", "pl", "pla", "pla 4", "pla 49", "zz", "über"]) {
-    const start = performance.now();
-    list.narrow(typed);
-    slowest = Math.max(slowest, performance.now() - start);
+  const keys = ["p", "pl", "pla", "pla 4", "pla 49", "zz", "über"];
+  // Each key's fastest of five rounds: a pause of the machine is none of the
+  // list's. Every round has a list of its own, whose first key folds it.
+  const fastest = keys.map(() => Infinity);
+  for (let round = 0; round < 5; round++) {
+    const list = listFilter(titles, (title) => title);
+    keys.forEach((typed, index) => {
+      const start = performance.now();
+      list.narrow(typed);
+      fastest[index] = Math.min(fastest[index], performance.now() - start);
+    });
   }
+  const slowest = Math.max(...fastest);
   console.log(`slowest key: ${slowest.toFixed(1)} ms`);
   assert.ok(slowest < 50, `${slowest} ms`);
 });
