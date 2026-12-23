@@ -303,7 +303,9 @@ impl SentAsContext for HistoryManager {
             Reached::No => return,
         };
         let marked = self.get_connection().and_then(|conn| {
+            let turn = self.write_turn.wait();
             let changed = mark(&conn, ids, chrono::Utc::now().timestamp())?;
+            drop(turn);
             for id in changed {
                 match HistoryManager::entry_with_conn(&conn, id) {
                     Ok(entry) => self.emit_entry(&entry),
@@ -355,7 +357,10 @@ impl HistoryManager {
         outcome: Option<&EntryContextOutcome>,
     ) -> Result<()> {
         let conn = self.get_connection()?;
-        if record_context_outcome(&conn, id, outcome)? {
+        let turn = self.write_turn.wait();
+        let changed = record_context_outcome(&conn, id, outcome)?;
+        drop(turn);
+        if changed {
             match HistoryManager::entry_with_conn(&conn, id) {
                 Ok(entry) => self.emit_entry(&entry),
                 Err(e) => log::warn!("Could not reload history entry {id}: {e}"),
@@ -385,7 +390,9 @@ impl HistoryManager {
         context_ids: Option<&[i64]>,
     ) -> Result<()> {
         let conn = self.get_connection()?;
+        let turn = self.write_turn.wait();
         record_entry_context(&conn, id, window, replacements, context_ids)?;
+        drop(turn);
         match HistoryManager::entry_with_conn(&conn, id) {
             Ok(entry) => self.emit_entry(&entry),
             Err(e) => log::warn!("Could not reload history entry {id}: {e}"),

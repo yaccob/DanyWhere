@@ -11,8 +11,10 @@
 //! the recording until the entry is saved ([`HistoryManager::keep_note`],
 //! `dictation_flow::in_progress`): its text, its profile and end, its
 //! window, its spoken instruction and whether post-processing was asked
-//! for; that entry takes them. A version before kept only the text, which a
-//! start still reads.
+//! for; that entry takes them. An entry that couldn't be saved goes into the
+//! note as a whole ([`HistoryManager::keep_unsaved`]), and the next start
+//! saves it as it was. A version before kept only the text, which a start
+//! still reads.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -200,6 +202,25 @@ impl HistoryManager {
         write_note(self.recordings_dir(), file_name, note)
     }
 
+    /// DanyWhere: keeps `entry`, which couldn't be saved, in the note of its
+    /// recording, for the next start. The error of the save is the one told;
+    /// one of the note is only logged, and the note stays as it was.
+    pub(crate) fn keep_unsaved(&self, entry: HistoryEntry) {
+        let file_name = entry.file_name.clone();
+        let note = DictationNote {
+            unsaved: Some(Box::new(HistoryEntry {
+                // Its instruction's audio isn't kept without its entry.
+                spoken_instruction_file: None,
+                ..entry
+            })),
+            ..self.read_note(&file_name).unwrap_or_default()
+        };
+        match self.keep_note(&file_name, &note) {
+            Ok(()) => info!("The next start saves the entry of {file_name}, kept in its note"),
+            Err(e) => warn!("Couldn't keep the unsaved entry of {file_name} in its note: {e}"),
+        }
+    }
+
     /// DanyWhere: the note kept for recording `file_name`, if one is there
     /// and can be read; one that can't counts as none, with a warning that
     /// doesn't quote it.
@@ -364,8 +385,17 @@ impl HistoryManager {
 /// seconds), with what the `note` kept for it says: its text (with none, as
 /// after a failed transcription), whether post-processing was asked for,
 /// its profile and end, and its spoken instruction. Its window is stored
-/// after it ([`HistoryManager::with_its_window`]).
+/// after it ([`HistoryManager::with_its_window`]). An entry that couldn't be
+/// saved is in the note as it was to be ([`HistoryManager::keep_unsaved`]),
+/// with its own time and its own word on what was sent where.
 fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry {
+    if let Some(unsaved) = &note.unsaved {
+        return HistoryEntry {
+            id: 0,
+            file_name,
+            ..(**unsaved).clone()
+        };
+    }
     let transcript = note.text.as_deref().unwrap_or_default();
     HistoryEntry {
         text_parts: Vec::new(),
@@ -833,6 +863,7 @@ mod tests {
             instruction: None,
             server_in_use: Some(false),
             word_check: None,
+            unsaved: None,
         }
     }
 
@@ -1147,6 +1178,188 @@ mod tests {
         assert_eq!(history.read_note(&cancelled), Some(note));
         assert!(history.discard_recording(&cancelled));
         assert_eq!(files_in(&history), [kept]);
+    }
+
+    /// Has every new entry of `history` refused, as a full disk or a
+    /// database another program holds refuses it.
+    fn refuse_entries(history: &HistoryManager) {
+        history
+            .get_connection()
+            .expect("connection")
+            .execute_batch(
+                "CREATE TRIGGER refused BEFORE INSERT ON transcription_history BEGIN
+                     SELECT RAISE(ABORT, 'refused by the test');
+                 END;",
+            )
+            .expect("the trigger");
+    }
+
+    /// Takes the refusal of [`refuse_entries`] back.
+    fn take_entries_again(dir: &Path) {
+        rusqlite::Connection::open(dir.join("history.db"))
+            .expect("open the database")
+            .execute_batch("DROP TRIGGER IF EXISTS refused; DROP TRIGGER IF EXISTS refused_record;")
+            .expect("drop the triggers");
+    }
+
+    /// Saves a post-processed dictation whose recording is `name`, with all
+    /// its entry keeps.
+    fn save_post_processed(history: &HistoryManager, name: &str) -> Result<HistoryEntry> {
+        use danywhere_core::history_entry::SpokenInstruction;
+        use danywhere_core::history_versions::{
+            AiStepDetails, PostProcessed, ServerPart, StepPrompt, StepServer,
+        };
+        use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
+        history.save_entry_with_record(
+            name.to_string(),
+            "danke für das angebot".to_string(),
+            true,
+            Some(PostProcessed {
+                text: "Vielen Dank für Ihr Angebot.".to_string(),
+                prompt: Some("Mach es förmlich.".to_string()),
+                prompt_name: Some("Förmlich".to_string()),
+                spoken_instruction: true,
+                details: AiStepDetails {
+                    prompts: vec![StepPrompt {
+                        name: "Förmlich".to_string(),
+                        text: "Mach es förmlich.".to_string(),
+                    }],
+                    provider: Some("openai".to_string()),
+                    model: Some("a-language-model".to_string()),
+                    instruction: Some("mach es kürzer".to_string()),
+                    took_ms: Some(1_200),
+                    ..Default::default()
+                },
+            }),
+            TranscribedWith {
+                language: Some(LanguageDecision {
+                    language: Some("de".to_string()),
+                    source: LanguageSource::Detected,
+                }),
+                model: Some("whisper-large-v3-turbo".to_string()),
+                server: Some(StepServer {
+                    name: Some("Server".to_string()),
+                    part: ServerPart::Ran,
+                    sent: true,
+                    with_key: false,
+                    unsure: false,
+                }),
+            },
+            Some(SpokenInstruction {
+                text: "mach es kürzer".to_string(),
+                samples: Vec::new(),
+            }),
+            recorded_note().record,
+        )
+    }
+
+    /// `entry` without what differs between two entries of the same
+    /// dictation: its number, its recording's name and its time.
+    fn alike(entry: &HistoryEntry) -> HistoryEntry {
+        let mut entry = entry.clone();
+        entry.id = 0;
+        entry.file_name = String::new();
+        entry.timestamp = 0;
+        entry.title = String::new();
+        for step in entry.versions.iter_mut().flat_map(|v| v.steps.iter_mut()) {
+            step.at = None;
+        }
+        entry
+    }
+
+    /// The entry a dictation gets where saving it works.
+    fn as_saved() -> HistoryEntry {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let history = open(dir.path());
+        let name = left_behind(&history, 5);
+        let entry = save_post_processed(&history, &name).expect("save the entry");
+        drop(history);
+        stored(dir.path(), entry.id)
+    }
+
+    #[test]
+    fn a_dictation_whose_entry_could_not_be_saved_gets_all_of_it_at_the_next_start() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let name = {
+            let history = open(dir.path());
+            let name = left_behind(&history, 300);
+            let note = with_window(DictationNote {
+                text: Some("danke für das angebot".to_string()),
+                instruction: Some("mach es kürzer".to_string()),
+                server_in_use: Some(true),
+                ..recorded_note()
+            });
+            history.keep_note(&name, &note).expect("keep the note");
+            refuse_entries(&history);
+            save_post_processed(&history, &name).expect_err("the entry is refused");
+            name
+        };
+        take_entries_again(dir.path());
+        let made = open(dir.path())
+            .keep_recordings_without_entry()
+            .expect("keep the recordings");
+        assert_eq!(made.len(), 1, "{made:?}");
+        let entry = stored(dir.path(), made[0].id);
+        assert_eq!(made[0], entry, "as stored");
+        assert_eq!(entry.file_name, name);
+        assert_eq!(
+            entry.window_context.window_app_id.as_deref(),
+            Some("com.apple.mail"),
+            "and its window, as the note has it"
+        );
+        let entry = HistoryEntry {
+            window_context: Default::default(),
+            ..entry
+        };
+        assert_eq!(alike(&entry), alike(&as_saved()));
+        assert_eq!(files_in(&open(dir.path())), [name], "the note went");
+    }
+
+    /// The row and what it keeps of its dictation are one write: an entry
+    /// told as not saved isn't there in half, which the next start would
+    /// take for the whole.
+    #[test]
+    fn an_entry_is_saved_with_its_record_or_not_at_all() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        {
+            let history = open(dir.path());
+            let name = left_behind(&history, 300);
+            history
+                .get_connection()
+                .expect("connection")
+                .execute_batch(
+                    "CREATE TRIGGER refused_record BEFORE UPDATE ON transcription_history BEGIN
+                         SELECT RAISE(ABORT, 'refused by the test');
+                     END;",
+                )
+                .expect("the trigger");
+            save_post_processed(&history, &name).expect_err("the record is refused");
+        }
+        take_entries_again(dir.path());
+        let made = open(dir.path())
+            .keep_recordings_without_entry()
+            .expect("keep the recordings");
+        assert_eq!(made.len(), 1, "no half of it was there: {made:?}");
+        assert_eq!(alike(&made[0]), alike(&as_saved()));
+    }
+
+    #[test]
+    fn a_note_whose_unsaved_entry_cant_be_read_still_gives_the_rest() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        {
+            let history = open(dir.path());
+            let name = left_behind(&history, 300);
+            // As a later version might write it.
+            let note = r#"{"text":"what was said","post_process_requested":false,
+                "server_in_use":false,"unsaved":{"id":"another form"}}"#;
+            std::fs::write(history.recordings_dir().join(note_file_name(&name)), note)
+                .expect("write the note");
+        }
+        let made = open(dir.path())
+            .keep_recordings_without_entry()
+            .expect("keep the recordings");
+        assert_eq!(made.len(), 1);
+        assert_eq!(made[0].transcription_text, "what was said");
     }
 
     /// The lines of the log that hold `marker`, from every test of the
