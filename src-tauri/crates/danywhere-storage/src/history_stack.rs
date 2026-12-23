@@ -39,7 +39,10 @@ pub fn stack_columns<'a>(row: &'a Row<'_>) -> rusqlite::Result<StackColumns<'a>>
 /// the one it writes, so a writer elsewhere is waited for before the read
 /// instead of being overwritten with an old stand (or refusing at once with
 /// "database is locked" in the middle of a deferred transaction).
-fn in_write<T>(conn: &Connection, change: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+pub(crate) fn in_write<T>(
+    conn: &Connection,
+    change: impl FnOnce(&Connection) -> Result<T>,
+) -> Result<T> {
     let transaction =
         rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)?;
     let out = change(&transaction)?;

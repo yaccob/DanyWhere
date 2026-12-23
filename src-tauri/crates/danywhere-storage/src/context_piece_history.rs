@@ -143,6 +143,7 @@ impl HistoryManager {
             return Ok(());
         }
         let mut conn = self.get_connection()?;
+        let _turn = self.write_turn.wait();
         record_entry_pieces(&mut conn, id, pieces)
     }
 

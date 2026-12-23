@@ -42,6 +42,7 @@ pub(super) fn first_note(snapshot: &DictationSnapshot) -> DictationNote {
         // No server in the tests' settings: the recording stays here.
         server_in_use: Some(false),
         word_check: None,
+        unsaved: None,
     }
 }
 

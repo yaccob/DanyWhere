@@ -247,7 +247,9 @@ impl HistoryManager {
     /// See [`record_entry_delivered`]; tells the frontend about the entry.
     pub fn record_entry_delivered(&self, id: i64, delivered: &RecordedDelivery) -> Result<()> {
         let conn = self.get_connection()?;
+        let turn = self.write_turn.wait();
         record_entry_delivered(&conn, id, delivered)?;
+        drop(turn);
         let entry = HistoryManager::entry_with_conn(&conn, id)?;
         self.emit_entry(&entry);
         Ok(())
