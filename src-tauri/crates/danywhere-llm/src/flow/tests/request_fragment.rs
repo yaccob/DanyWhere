@@ -36,8 +36,12 @@ fn a_fragment_of_the_request_fails_on_every_way() {
             }
         }
         // A job off the wire, as a DanyWhere server runs it.
+        let job = Job {
+            instruction: None,
+            ..job()
+        };
         let model = Scripted::new("openai", true, vec![json(fragment)]);
-        if block_on(run_job(&job(), &model)) != Outcome::Failed(FailureReason::ImplausibleReply)
+        if block_on(run_job(&job, &model)) != Outcome::Failed(FailureReason::ImplausibleReply)
             || model.unusable().len() != 1
         {
             went_in.push(format!("{fragment:?} in a job"));
@@ -54,4 +58,23 @@ fn a_placeholder_the_dictation_says_goes_in() {
         done_text(block_on(run(&dictation(said), &model))),
         "{paragraph}"
     );
+}
+
+/// With a spoken instruction a section's opening is no text either, while a
+/// lone placeholder may be what the instruction asks for.
+#[test]
+fn an_instruction_may_ask_for_a_placeholder_but_not_for_a_section_of_the_request() {
+    for fragment in MEASURED {
+        let model = Scripted::new("openai", true, vec![json(fragment)]);
+        let outcome = block_on(run_job(&job(), &model));
+        if fragment.starts_with("/section ") {
+            assert_eq!(
+                outcome,
+                Outcome::Failed(FailureReason::ImplausibleReply),
+                "{fragment:?}"
+            );
+        } else {
+            assert_eq!(done_text(outcome), fragment);
+        }
+    }
 }
