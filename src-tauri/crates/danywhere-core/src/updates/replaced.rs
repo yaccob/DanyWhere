@@ -274,9 +274,9 @@ impl WindowLook {
     /// All of the app's own `windows` as one: shown where any of them is.
     pub fn of(windows: &[OwnWindow]) -> Self {
         Self {
-            shown: windows.iter().any(|window| {
-                app_windows::is_own(&window.label) && window.visible && !window.minimized
-            }),
+            shown: windows
+                .iter()
+                .any(|window| app_windows::is_own(&window.label) && window.on_screen()),
             minimized: false,
         }
     }

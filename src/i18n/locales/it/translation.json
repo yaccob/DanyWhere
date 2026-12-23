@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Incolla l'ultima trascrizione",
-            "description": "Incolla l'ultima trascrizione dove si trova ora il cursore, ad esempio se non è arrivata perché nessun campo di testo aveva il focus. Senza Accessibilità la inserisce un servizio di macOS, che prima termina la dettatura in corso; le app già aperte applicano una scorciatoia modificata dopo un riavvio."
+            "description": "Incolla l'ultima trascrizione dove si trova ora il cursore, ad esempio se non è arrivata perché nessun campo di testo aveva il focus.",
+            "restartHint": "Le app già aperte applicano una scorciatoia modificata dopo un riavvio."
           },
           "copy_last_transcript": {
             "name": "Termina senza inserire",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Metodo di Incollaggio",
         "description": "Come una dettatura finita arriva nell'app in primo piano. Appunti (Ctrl+V): DanyWhere mette il testo negli appunti e preme Ctrl+V per te; Ctrl+Shift+V e Shift+Insert fanno lo stesso con questi tasti, ad esempio per i terminali. Diretto: digita il testo tramite l'input di sistema. Script esterno (solo Linux): passa il testo al tuo script. Nessuno: DanyWhere non inserisce nulla; il testo è nella cronologia e, secondo «Gestione Appunti», negli appunti. «Incolla l'ultima trascrizione» inserisce allo stesso modo; con «Nessuno» mette il testo negli appunti.",
-        "descriptionMacos": "Come una dettatura finita arriva nell'app in primo piano. Appunti (Cmd+V): DanyWhere mette il testo negli appunti e preme ⌘V per te; serve l'Accessibilità. Nessuno: DanyWhere non inserisce nulla; il testo è nella cronologia e, secondo «Gestione Appunti», negli appunti. «Incolla l'ultima trascrizione» inserisce allo stesso modo; con «Nessuno» mette il testo negli appunti. Senza Accessibilità, al suo posto un servizio di macOS inserisce la dettatura.",
+        "descriptionMacos": "Come una dettatura finita arriva nell'app in primo piano. Appunti (Cmd+V): DanyWhere mette il testo negli appunti e preme ⌘V per te; serve l'Accessibilità. Nessuno: DanyWhere non inserisce nulla; il testo è nella cronologia e, secondo «Gestione Appunti», negli appunti. «Incolla l'ultima trascrizione» inserisce allo stesso modo; con «Nessuno» mette il testo negli appunti.",
         "options": {
           "clipboard": "Appunti ({{keys}})",
           "clipboardCtrlShiftV": "Appunti (Ctrl+Shift+V)",

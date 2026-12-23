@@ -616,16 +616,6 @@ for (const os of ["windows", "linux", "macos"] as const) {
       expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
     });
 
-    test("one for History with the window closed leaves it: nobody has seen it yet", async () => {
-      await startWithNews();
-      backend.shown = false;
-      await asks("history");
-      await settle();
-      expect(backend.forward).toEqual(["main"]);
-      expect(dialogs()).toBe(1);
-      expect(callsOf("updateNewsSeen")).toEqual([]);
-    });
-
     test("one for the search closes it and focuses the search", async () => {
       await startWithNews();
       await asks("history_search");
@@ -672,6 +662,58 @@ for (const os of ["windows", "linux", "macos"] as const) {
       await asks("history_search");
       expect(dialogs()).toBe(2);
       expect(callsOf("updateNewsSeen")).toEqual([]);
+    });
+  });
+}
+
+// A start without a window (the restart after a package manager's update)
+// opens "What's New" where nobody sees it. The click that brings the window
+// there leaves it to be read.
+for (const os of ["windows", "linux", "macos"] as const) {
+  describe(`What's New in a window that wasn't on the screen on ${os}`, () => {
+    const startUnseen = async () => {
+      await start("main", os, { news: async () => NEWS_AFTER_UPDATE });
+      expect(dialogs()).toBe(1);
+      backend.shown = false;
+    };
+    const closeNews = async () => {
+      await press(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Close",
+        }),
+      );
+      await settle();
+    };
+
+    test("stays over History until it is closed", async () => {
+      await startUnseen();
+      await asks("history");
+      await settle();
+      expect(dialogs()).toBe(1);
+      expect(callsOf("updateNewsSeen")).toEqual([]);
+      await closeNews();
+      expect(dialogs()).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+    });
+
+    test("gives way to the next request, once the window is on the screen", async () => {
+      await startUnseen();
+      await asks("history");
+      backend.shown = true;
+      await asks("history");
+      await settle();
+      expect(dialogs()).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+    });
+
+    test("keeps the cursor from History's search until it is closed", async () => {
+      await startUnseen();
+      const news = screen.getByRole("dialog");
+      await asks("history_search");
+      await settle();
+      expect(news.contains(document.activeElement)).toBe(true);
+      await closeNews();
+      expectSame(document.activeElement, search());
     });
   });
 }

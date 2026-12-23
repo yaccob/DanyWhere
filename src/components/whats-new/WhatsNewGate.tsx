@@ -41,7 +41,8 @@ export const WhatsNewGate: React.FC = () => {
           bundledNotes(),
           language,
         );
-        if (cancelled) return;
+        // Closed while the answer was on its way: it stays closed.
+        if (cancelled || dismissedRef.current === version) return;
         setInstalled(version);
         setNews(shown.versions.length > 0 ? shown : null);
       } catch (error) {
@@ -56,9 +57,10 @@ export const WhatsNewGate: React.FC = () => {
   if (!news || !installed) return null;
 
   const dismiss = () => {
+    setNews(null);
+    // Kept as seen once, however often it is closed.
     if (dismissedRef.current === installed) return;
     dismissedRef.current = installed;
-    setNews(null);
     void commands
       .updateNewsSeen(installed)
       .catch((error) =>

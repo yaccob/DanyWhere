@@ -153,7 +153,7 @@ pub(crate) fn show(app: &AppHandle, window: AppWindow) -> bool {
     // as does a maximized or full-screen one; any other coming from
     // hidden or minimized is fitted into a screen's free part first,
     // after `unminimize` gave back its real place and state.
-    let looked_at = shown.is_visible().unwrap_or(false) && !shown.is_minimized().unwrap_or(false);
+    let looked_at = on_screen(app, window);
     if let Err(e) = shown.unminimize() {
         log::error!("Failed to unminimize webview window: {}", e);
     }
@@ -193,13 +193,24 @@ pub(crate) fn own_windows(app: &AppHandle) -> Vec<OwnWindow> {
     app.webview_windows()
         .into_iter()
         .filter(|(label, _)| app_windows::is_own(label))
-        .map(|(label, window)| OwnWindow {
-            label,
-            visible: window.is_visible().unwrap_or(false),
-            minimized: window.is_minimized().unwrap_or(false),
-            focused: window.is_focused().unwrap_or(false),
-        })
+        .map(|(label, window)| own_window(label, &window))
         .collect()
+}
+
+/// `window` as the system shows it now.
+fn own_window(label: String, window: &tauri::WebviewWindow) -> OwnWindow {
+    OwnWindow {
+        label,
+        visible: window.is_visible().unwrap_or(false),
+        minimized: window.is_minimized().unwrap_or(false),
+        focused: window.is_focused().unwrap_or(false),
+    }
+}
+
+/// Whether `window` is on the screen now (`OwnWindow::on_screen`).
+pub(crate) fn on_screen(app: &AppHandle, window: AppWindow) -> bool {
+    app.get_webview_window(window.label())
+        .is_some_and(|shown| own_window(window.label().to_string(), &shown).on_screen())
 }
 
 /// Whether the person has a window of DanyWhere's in front, whichever.

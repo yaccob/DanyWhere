@@ -16,6 +16,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
+import { switchTestLanguage } from "@/test/i18n";
 import { mockIpc } from "@/test/tauri-mock";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { WhatsNewGate } from "./WhatsNewGate";
@@ -128,6 +129,46 @@ describe("the news after an update", () => {
     await settle();
     expect(screen.queryAllByRole("dialog")).toHaveLength(0);
     expect(callsOf("getNewsAfterUpdate")).toHaveLength(1);
+  });
+
+  test("asked for a page while the window wasn't on the screen, they stay and don't count as seen", async () => {
+    await started("0.12.0", THREE);
+    const history = HISTORY_LOCATION;
+    let accepted = false;
+    await act(async () => {
+      accepted = openLocation(history, null, false);
+    });
+    await settle();
+    expect(accepted).toBe(true);
+    expect(useNavigationRequest.getState().requested).toEqual(history);
+    expect(screen.queryAllByRole("dialog")).toHaveLength(1);
+    expect(callsOf("updateNewsSeen")).toEqual([]);
+    await press(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+  });
+
+  test("closed while the notes are asked for again, the late answer doesn't bring them back", async () => {
+    await started("0.12.0", THREE);
+    let answer!: (news: UpdateNotesShown) => void;
+    mockCommand(
+      "getNewsAfterUpdate",
+      () =>
+        new Promise<UpdateNotesShown>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    // Another language: the notes are asked for in it.
+    await act(async () => switchTestLanguage("de"));
+    await settle();
+    expect(callsOf("getNewsAfterUpdate")).toHaveLength(2);
+    await press(screen.getByRole("button", { name: "Schließen" }));
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+
+    await act(async () => answer(THREE));
+    await settle();
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
   });
 
   test("nothing to show (a new installation, news read before, the switch off): no dialog", async () => {

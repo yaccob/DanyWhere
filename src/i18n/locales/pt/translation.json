@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Colar a última transcrição",
-            "description": "Cola a última transcrição onde o cursor está agora, por exemplo se não chegou porque nenhum campo de texto estava em foco. Sem Acessibilidade, um serviço do macOS a insere e termina primeiro o ditado em andamento; os apps que já estão abertos só aplicam um atalho alterado depois de reiniciados."
+            "description": "Cola a última transcrição onde o cursor está agora, por exemplo se não chegou porque nenhum campo de texto estava em foco.",
+            "restartHint": "Os apps que já estão abertos só aplicam um atalho alterado depois de reiniciados."
           },
           "copy_last_transcript": {
             "name": "Terminar sem Inserir",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Método de Colar",
         "description": "Como um ditado terminado chega ao app em primeiro plano. Área de Transferência (Ctrl+V): o DanyWhere coloca o texto na área de transferência e pressiona Ctrl+V por conta própria; Ctrl+Shift+V e Shift+Insert fazem o mesmo com essas teclas, por exemplo para terminais. Direto: escreve o texto através da entrada do sistema. Script externo (só Linux): passa o texto ao seu script. Nenhum: o DanyWhere não insere nada; o texto fica no histórico e, conforme “Manipulação da Área de Transferência”, na área de transferência. “Colar a última transcrição” insere da mesma forma; com “Nenhum” coloca o texto na área de transferência.",
-        "descriptionMacos": "Como um ditado terminado chega ao app em primeiro plano. Área de Transferência (Cmd+V): o DanyWhere coloca o texto na área de transferência e pressiona ⌘V por conta própria; isto requer Acessibilidade. Nenhum: o DanyWhere não insere nada; o texto fica no histórico e, conforme “Manipulação da Área de Transferência”, na área de transferência. “Colar a última transcrição” insere da mesma forma; com “Nenhum” coloca o texto na área de transferência. Sem Acessibilidade, em vez disso um serviço do macOS insere o ditado.",
+        "descriptionMacos": "Como um ditado terminado chega ao app em primeiro plano. Área de Transferência (Cmd+V): o DanyWhere coloca o texto na área de transferência e pressiona ⌘V por conta própria; isto requer Acessibilidade. Nenhum: o DanyWhere não insere nada; o texto fica no histórico e, conforme “Manipulação da Área de Transferência”, na área de transferência. “Colar a última transcrição” insere da mesma forma; com “Nenhum” coloca o texto na área de transferência.",
         "options": {
           "clipboard": "Área de Transferência ({{keys}})",
           "clipboardCtrlShiftV": "Área de Transferência (Ctrl+Shift+V)",

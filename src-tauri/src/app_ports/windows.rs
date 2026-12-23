@@ -58,11 +58,7 @@ impl Windows for OpenWindows<'_> {
     }
 
     fn shows(&self, window: AppWindow) -> bool {
-        self.0
-            .get_webview_window(window.label())
-            .is_some_and(|window| {
-                window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
-            })
+        main_window::on_screen(self.0, window)
     }
 
     fn bring_forward(&self, window: AppWindow) {

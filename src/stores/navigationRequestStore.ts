@@ -66,8 +66,9 @@ export const registerNavigationYield = (
   };
 };
 
-/** Modal dialogs currently open over the page (`components/ui/Dialog.tsx`). */
-const openModalDialogs = (): Element[] =>
+/** Modal dialogs currently open over the page (`components/ui/Dialog.tsx`),
+ * the one in front last. */
+export const openModalDialogs = (): Element[] =>
   Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'));
 
 /** Shows `location`, a place of this window, and opens `opens` there;
