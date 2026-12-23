@@ -14,7 +14,7 @@ use danywhere_core::transcription_coordinator::DictationPhase;
 use danywhere_platform::window_capture::SystemFrontmost;
 use tauri::{AppHandle, Manager};
 
-use super::screen::{overlay_monitor_quietly, screen_of};
+use super::screen::overlay_monitor_quietly;
 
 /// The system and session the app runs in, as far as following goes.
 fn this_system() -> System {
@@ -108,16 +108,14 @@ fn run(app: AppHandle, poll: u64) {
 fn look_on_main(app: &AppHandle, poll: u64) {
     let began = std::time::Instant::now();
     let dictation = crate::app_ports::dictation_state(app);
-    let monitor = overlay_monitor_quietly(app);
+    let (monitor, found) = overlay_monitor_quietly(app).unzip();
     // Placed under the follower's lock: a hide or a show from another
     // thread comes before the look or after the placement.
-    dictation
-        .overlay_follow()
-        .look(poll, monitor.as_ref().map(screen_of), |_, state| {
-            if let Some(monitor) = &monitor {
-                super::move_overlay_on_main(app, state, monitor);
-            }
-        });
+    dictation.overlay_follow().look(poll, found, |_, state| {
+        if let Some(monitor) = &monitor {
+            super::move_overlay_on_main(app, state, monitor);
+        }
+    });
     let took = began.elapsed();
     if took > SLOW_LOOK {
         log::debug!("A look of the overlay's poll took {took:?}");

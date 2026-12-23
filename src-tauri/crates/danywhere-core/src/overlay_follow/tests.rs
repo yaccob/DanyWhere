@@ -1,8 +1,21 @@
 use super::*;
 use crate::app_profiles::ProfileMode;
 
-/// A look of `poll` that finds `now`, the placement noted in its answer.
+/// A look of `poll` that finds the window in front on `now`, the placement
+/// noted in its answer.
 fn look(follow: &OverlayFollow, poll: u64, now: Option<Screen>) -> Look {
+    let by_window = true;
+    look_by(follow, poll, now.map(|screen| Found { screen, by_window }))
+}
+
+/// A look of `poll` that finds no window in front, and the mouse pointer on
+/// `screen`.
+fn look_without_window(follow: &OverlayFollow, poll: u64, screen: Screen) -> Look {
+    let by_window = false;
+    look_by(follow, poll, Some(Found { screen, by_window }))
+}
+
+fn look_by(follow: &OverlayFollow, poll: u64, now: Option<Found>) -> Look {
     let mut placed = None;
     let look = follow.look(poll, now, |screen, state| {
         placed = Some((*screen, state.to_string()))
@@ -407,7 +420,11 @@ fn a_hide_that_comes_while_the_overlay_moves_waits_for_the_move() {
     let follow = std::sync::Arc::new(follow);
     let stopped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let mut hide = None;
-    let moved = follow.look(poll, Some(RIGHT), |_, _| {
+    let on = |screen| {
+        let by_window = true;
+        Some(Found { screen, by_window })
+    };
+    let moved = follow.look(poll, on(RIGHT), |_, _| {
         let (hider, hidden) = (follow.clone(), stopped.clone());
         hide = Some(std::thread::spawn(move || {
             hider.stop();
@@ -425,7 +442,7 @@ fn a_hide_that_comes_while_the_overlay_moves_waits_for_the_move() {
     // Hidden: the next look places nothing.
     let mut placed = false;
     assert_eq!(
-        follow.look(poll, Some(LEFT), |_, _| placed = true),
+        follow.look(poll, on(LEFT), |_, _| placed = true),
         Look::Stop
     );
     assert!(!placed);
@@ -485,4 +502,167 @@ fn the_end_that_settles_on_what_the_poll_named_tells_nothing() {
     let (quiet, _) = showing("recording", LEFT);
     quiet.at_the_end(1, || ((), named("Mail")), |profile| told.push(profile));
     assert_eq!(told, Vec::<Option<OverlayProfile>>::new());
+}
+
+/// A screen left of the main one and higher, so its position is negative.
+const FAR_LEFT: Screen = Screen {
+    x: -2560,
+    y: -200,
+    width: 2560,
+    height: 1440,
+};
+
+#[test]
+fn a_moment_without_a_window_in_front_moves_nothing() {
+    // While the application in front changes the system may name no window
+    // for a moment, and the mouse pointer rests on the other screen: the
+    // overlay doesn't go there and back.
+    let (follow, poll) = showing("recording", LEFT);
+    for _ in 0..3 {
+        assert_eq!(look(&follow, poll, Some(LEFT)), Look::Stay);
+        for _ in 1..LOOKS_WITHOUT_WINDOW {
+            assert_eq!(look_without_window(&follow, poll, RIGHT), Look::Stay);
+        }
+    }
+    // The window that comes to the front has the overlay at once.
+    assert!(matches!(
+        look(&follow, poll, Some(RIGHT)),
+        Look::Move { screen: RIGHT, .. }
+    ));
+}
+
+#[test]
+fn where_no_window_is_in_front_the_overlay_goes_to_the_pointer_s_screen() {
+    let (follow, poll) = showing("recording", LEFT);
+    for _ in 1..LOOKS_WITHOUT_WINDOW {
+        assert_eq!(look_without_window(&follow, poll, RIGHT), Look::Stay);
+    }
+    // Another screen, and the same again: each counts from its first look.
+    for _ in 1..LOOKS_WITHOUT_WINDOW {
+        assert_eq!(look_without_window(&follow, poll, FAR_LEFT), Look::Stay);
+    }
+    // No screen told, or a show, begins the count again too.
+    assert_eq!(look(&follow, poll, None), Look::Stay);
+    for _ in 1..LOOKS_WITHOUT_WINDOW {
+        assert_eq!(look_without_window(&follow, poll, FAR_LEFT), Look::Stay);
+    }
+    assert_eq!(follow.placed("transcribing", Some(LEFT), true), None);
+    for _ in 1..LOOKS_WITHOUT_WINDOW {
+        assert_eq!(look_without_window(&follow, poll, FAR_LEFT), Look::Stay);
+    }
+    assert_eq!(
+        look_without_window(&follow, poll, FAR_LEFT),
+        Look::Move {
+            screen: FAR_LEFT,
+            state: "transcribing".to_string()
+        }
+    );
+    assert_eq!(look_without_window(&follow, poll, FAR_LEFT), Look::Stay);
+}
+
+#[test]
+fn an_overlay_on_no_known_screen_goes_to_the_first_one_told() {
+    let follow = OverlayFollow::default();
+    let poll = follow.placed("recording", None, true).expect("a poll");
+    assert!(matches!(
+        look_without_window(&follow, poll, RIGHT),
+        Look::Move { screen: RIGHT, .. }
+    ));
+}
+
+#[test]
+fn whatever_happens_the_overlay_is_where_it_belongs_and_one_poll_runs_at_most() {
+    // Random sequences of what the app tells the follower: shows of every
+    // look, hides, the window in front on another screen or none told, the
+    // pointer elsewhere, screens unplugged and plugged in again, a main
+    // thread that carries a look out late. The overlay as it is placed:
+    // on the screen of the window in front after each look that finds one,
+    // never placed while it is hidden or shows a short message, never
+    // placed where it already is; and no thread of a poll goes on beside
+    // another, or after the overlay hid.
+    let mut seed = 0x0f01_10e5_u64;
+    let mut below = move |n: usize| {
+        seed ^= seed >> 12;
+        seed ^= seed << 25;
+        seed ^= seed >> 27;
+        (seed.wrapping_mul(0x2545_f491_4f6c_dd1d) % n as u64) as usize
+    };
+    const SHOWS: [&str; 7] = [
+        "recording",
+        "streaming",
+        "transcribing",
+        "processing",
+        "notice",
+        "clipboard",
+        "ready",
+    ];
+    let every = [LEFT, RIGHT, FAR_LEFT];
+    let follow = OverlayFollow::default();
+    let mut plugged = every.to_vec();
+    let (mut window, mut pointer) = (Some(LEFT), LEFT);
+    let mut shows: Option<(&str, Screen)> = None;
+    let (mut threads, mut sent): (Vec<u64>, Option<u64>) = (Vec::new(), None);
+    let (mut moves, mut looks, mut late) = (0, 0, 0);
+    for _ in 0..60_000 {
+        match below(14) {
+            0 | 1 => {
+                let (state, screen) = (SHOWS[below(SHOWS.len())], window.unwrap_or(pointer));
+                shows = Some((state, screen));
+                threads.extend(follow.placed(state, Some(screen), true));
+            }
+            2 => {
+                follow.stop();
+                shows = None;
+            }
+            3 => window = Some(plugged[below(plugged.len())]),
+            4 => window = None,
+            5 => pointer = plugged[below(plugged.len())],
+            6 if plugged.len() > 1 => {
+                let gone = plugged.remove(below(plugged.len()));
+                // The system puts what was there on a screen that is left.
+                window = window.map(|on| if on == gone { plugged[0] } else { on });
+                pointer = if pointer == gone { plugged[0] } else { pointer };
+            }
+            7 => plugged = every.to_vec(),
+            // The poll's threads wake.
+            _ => {
+                threads.retain(|poll| follow.polling(*poll));
+                assert!(threads.len() <= 1, "{threads:?} run");
+                let following = shows.is_some_and(|(state, _)| follows(state));
+                assert_eq!(!threads.is_empty(), following, "{shows:?}");
+                if let Some(poll) = threads.first() {
+                    if follow.begin_look(*poll) {
+                        sent = Some(*poll);
+                    }
+                }
+            }
+        }
+        // The main thread carries the look out, now or later.
+        let Some(poll) = sent else { continue };
+        if below(4) == 0 {
+            late += 1;
+            continue;
+        }
+        sent = None;
+        looks += 1;
+        let before = shows;
+        let found = Found {
+            screen: window.unwrap_or(pointer),
+            by_window: window.is_some(),
+        };
+        let look = follow.look(poll, Some(found), |screen, state| {
+            let (shown, on) = shows.expect("placed while hidden");
+            assert!(follows(shown), "{shown} doesn't follow");
+            assert_eq!(state, shown);
+            assert_ne!(*screen, on, "placed where it is");
+            shows = Some((shown, *screen));
+        });
+        assert_eq!(matches!(look, Look::Move { .. }), shows != before);
+        moves += usize::from(shows != before);
+        if let (true, Some((_, on)), Some(window)) = (look != Look::Stop, shows, window) {
+            assert_eq!(on, window, "the window in front has the overlay");
+        }
+    }
+    println!("{looks} looks, {late} times late, {moves} moves");
+    assert!(moves > 300 && looks > 5000 && late > 1000);
 }

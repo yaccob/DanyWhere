@@ -4,7 +4,7 @@
 //! by the poll that has it follow the screen with the focus
 //! (`danywhere_core::overlay_follow`, `overlay::follow`).
 
-use danywhere_core::overlay_follow::Screen;
+use danywhere_core::overlay_follow::{Found, Screen};
 use danywhere_platform::input;
 use danywhere_platform::window_capture;
 use danywhere_platform::window_capture::ScreenRect;
@@ -34,16 +34,22 @@ pub(super) fn screen_of(monitor: &tauri::Monitor) -> Screen {
 /// now come from `window_capture`, which needs no permission on macOS or
 /// Windows; Enigo still tells the pointer on Linux.
 pub(super) fn overlay_monitor(app_handle: &AppHandle) -> Option<tauri::Monitor> {
-    monitor_told(app_handle, true)
+    monitor_told(app_handle, true).map(|(monitor, _)| monitor)
 }
 
 /// [`overlay_monitor`] without its log line, for the poll's looks, four a
-/// second.
-pub(super) fn overlay_monitor_quietly(app_handle: &AppHandle) -> Option<tauri::Monitor> {
-    monitor_told(app_handle, false)
+/// second, and what such a look found.
+pub(super) fn overlay_monitor_quietly(app_handle: &AppHandle) -> Option<(tauri::Monitor, Found)> {
+    monitor_told(app_handle, false).map(|(monitor, choice)| {
+        let found = Found {
+            screen: screen_of(&monitor),
+            by_window: matches!(choice, OverlayScreen::Window(_)),
+        };
+        (monitor, found)
+    })
 }
 
-fn monitor_told(app_handle: &AppHandle, logged: bool) -> Option<tauri::Monitor> {
+fn monitor_told(app_handle: &AppHandle, logged: bool) -> Option<(tauri::Monitor, OverlayScreen)> {
     let monitors = app_handle.available_monitors().unwrap_or_default();
     let screens: Vec<ScreenRect> = monitors
         .iter()
@@ -72,12 +78,13 @@ fn monitor_told(app_handle: &AppHandle, logged: bool) -> Option<tauri::Monitor> 
             screens.len()
         );
     }
-    match choice {
+    let monitor = match choice {
         OverlayScreen::Window(index) | OverlayScreen::Cursor(index) => {
             monitors.into_iter().nth(index)
         }
         OverlayScreen::Primary => app_handle.primary_monitor().ok().flatten(),
-    }
+    };
+    monitor.map(|monitor| (monitor, choice))
 }
 
 /// DanyWhere: which screen the overlay goes to, and why (for the log).

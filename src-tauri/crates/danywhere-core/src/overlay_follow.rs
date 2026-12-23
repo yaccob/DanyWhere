@@ -13,6 +13,12 @@
 //!   clipboard's, "ready" and every other short message stays where it
 //!   appeared, and stops the poll; a recording given back after a notice
 //!   follows again.
+//! - Where no window in front can be told, the overlay goes to the screen
+//!   with the mouse pointer, or the main one, only once that lasted
+//!   [`LOOKS_WITHOUT_WINDOW`] looks: while another application comes to the
+//!   front a system may name no window for a moment (Windows'
+//!   `GetForegroundWindow` then gives none), and the overlay would jump to
+//!   the pointer and back.
 //! - A screen is its position and size ([`Screen`]): a screen whose
 //!   resolution changes counts as another and the overlay is placed again.
 //! - Only where the app knows the window in front ([`runs_on`]): macOS and
@@ -43,6 +49,11 @@ use crate::settings::AppSettings;
 
 /// How often the overlay's screen is looked at while it follows.
 pub const LOOK_EVERY: Duration = Duration::from_millis(250);
+
+/// How many looks in a row must find no window in front, and the same other
+/// screen by the mouse pointer or as the main screen, before the overlay
+/// goes there: a second.
+pub const LOOKS_WITHOUT_WINDOW: u32 = 4;
 
 /// Whether the overlay's state `state` (the app's names: "recording",
 /// "streaming", "transcribing", "processing", "notice", …) is a
@@ -77,6 +88,15 @@ pub struct Screen {
     pub y: i32,
     pub width: u32,
     pub height: u32,
+}
+
+/// The screen a look of the poll found, and by what.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Found {
+    pub screen: Screen,
+    /// It holds most of the window in front; else no window could be told,
+    /// and it is the one with the mouse pointer or the main screen.
+    pub by_window: bool,
 }
 
 /// What a look of the poll comes to.
@@ -143,6 +163,9 @@ struct Follow {
     state: Option<String>,
     /// The screen the overlay was placed on last.
     screen: Option<Screen>,
+    /// The other screen the last looks found without a window in front, and
+    /// how many of them in a row.
+    without_window: Option<(Screen, u32)>,
     /// A look of the running poll was sent and isn't back yet.
     looking: bool,
     /// The profile the pill names, as far as the poll is concerned.
@@ -176,6 +199,7 @@ impl OverlayFollow {
         }
         follow.state = Some(state.to_string());
         follow.screen = screen;
+        follow.without_window = None;
         if follow.poll != 0 {
             return None;
         }
@@ -194,6 +218,7 @@ impl OverlayFollow {
         let mut follow = self.lock();
         if follow.poll != 0 && screen.is_some() {
             follow.screen = screen;
+            follow.without_window = None;
         }
     }
 
@@ -220,24 +245,26 @@ impl OverlayFollow {
     }
 
     /// A look of `poll`, which found the overlay's screen to be `now`
-    /// (`None`: no screen could be told, and the overlay stays); `place`
+    /// (`None`: no screen could be told, and the overlay stays; one found
+    /// without a window in front counts only after
+    /// [`LOOKS_WITHOUT_WINDOW`] looks); `place`
     /// places the overlay on the screen it moves to, for the look it shows,
     /// under this lock: a hide ([`OverlayFollow::stop`]) or a show
     /// ([`OverlayFollow::placed`]) from another thread comes before the
     /// look, which then places nothing, or after the placement, never in
     /// between. The look is back: the next may be sent.
-    pub fn look(&self, poll: u64, now: Option<Screen>, place: impl FnOnce(&Screen, &str)) -> Look {
+    pub fn look(&self, poll: u64, now: Option<Found>, place: impl FnOnce(&Screen, &str)) -> Look {
         let mut follow = self.lock();
         if poll == 0 || follow.poll != poll {
             return Look::Stop;
         }
         follow.looking = false;
-        let Some(now) = now else {
-            return Look::Stay;
-        };
-        if follow.screen == Some(now) {
+        if !follow.goes_to(now) {
             return Look::Stay;
         }
+        let Some(Found { screen: now, .. }) = now else {
+            return Look::Stay;
+        };
         let Some(state) = follow.state.clone() else {
             return Look::Stop;
         };
@@ -319,10 +346,33 @@ impl OverlayFollow {
 }
 
 impl Follow {
+    /// Whether the overlay goes to the screen a look found: to another one
+    /// than it is on, at once where the window in front is there or where
+    /// the overlay is on no known one, else once enough looks in a row found
+    /// that one ([`LOOKS_WITHOUT_WINDOW`]).
+    fn goes_to(&mut self, found: Option<Found>) -> bool {
+        let before = self.without_window.take();
+        let Some(found) = found.filter(|found| self.screen != Some(found.screen)) else {
+            return false;
+        };
+        if found.by_window || self.screen.is_none() {
+            return true;
+        }
+        let looks = match before {
+            Some((screen, looks)) if screen == found.screen => looks + 1,
+            _ => 1,
+        };
+        if looks < LOOKS_WITHOUT_WINDOW {
+            self.without_window = Some((found.screen, looks));
+        }
+        looks >= LOOKS_WITHOUT_WINDOW
+    }
+
     fn end_poll(&mut self) {
         self.poll = 0;
         self.state = None;
         self.screen = None;
+        self.without_window = None;
         self.looking = false;
     }
 
