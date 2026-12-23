@@ -6,6 +6,8 @@
 // carrying one.
 import assert from "node:assert/strict";
 import {
+  DOCS,
+  docsIn,
   headingBase,
   looksLikePath,
   type Mention,
@@ -184,6 +186,20 @@ const TREE = tree([
 // A file the app writes at run time may be named
 {
   assert.deepEqual(bad("Kept in `settings_store.json`.", TREE), []);
+}
+
+// Which documents are read: the fixed ones and every area's
+{
+  assert.deepEqual(
+    docsIn([
+      "docs/architecture/keys.md",
+      "docs/architecture/deep/app.md",
+      "docs/architecture/picture.svg",
+      "docs/troubleshooting/README.md",
+      "README.md",
+    ]),
+    [...DOCS, "docs/architecture/deep/app.md", "docs/architecture/keys.md"],
+  );
 }
 
 console.log("check-doc-paths: all checks passed");

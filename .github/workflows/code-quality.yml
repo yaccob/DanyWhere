@@ -35,8 +35,12 @@ on:
       - "src-tauri/src/overlay.rs"
       - "src-tauri/crates/danywhere-core/src/model_selection.toml"
       - "src-tauri/crates/danywhere-core/data/local-models.toml"
-      # The developer docs, whose paths check:docs looks up
-      - "AGENTS.md"
+      # The developer docs, whose paths check:docs looks up; a CLAUDE.md or
+      # its like in any subfolder is one it refuses
+      - "**/AGENTS.md"
+      - "**/CLAUDE.md"
+      - "**/GEMINI.md"
+      - "docs/architecture/**"
       - "CONTRIBUTING.md"
       - "BUILD.md"
       # The places that name the version (bun run check:version)
@@ -77,8 +81,12 @@ on:
       - "src-tauri/src/overlay.rs"
       - "src-tauri/crates/danywhere-core/src/model_selection.toml"
       - "src-tauri/crates/danywhere-core/data/local-models.toml"
-      # The developer docs, whose paths check:docs looks up
-      - "AGENTS.md"
+      # The developer docs, whose paths check:docs looks up; a CLAUDE.md or
+      # its like in any subfolder is one it refuses
+      - "**/AGENTS.md"
+      - "**/CLAUDE.md"
+      - "**/GEMINI.md"
+      - "docs/architecture/**"
       - "CONTRIBUTING.md"
       - "BUILD.md"
       # The places that name the version (bun run check:version)
@@ -132,8 +140,11 @@ jobs:
       - name: Check the workflows keep secrets from foreign code
         run: bun run check:workflows
 
-      # Every path AGENTS.md, CONTRIBUTING.md and BUILD.md name exists
-      # (scripts/check-doc-paths.ts; its own tests run with the test scripts).
+      # Every path AGENTS.md, the files under docs/architecture/,
+      # CONTRIBUTING.md and BUILD.md name exists (scripts/check-doc-paths.ts),
+      # and AGENTS.md stays small and names every file under
+      # docs/architecture/ (scripts/check-agents-md.ts); their own tests run
+      # with the test scripts.
       - name: Check the paths the developer docs name
         run: bun run check:docs
 
