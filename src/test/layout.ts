@@ -13,6 +13,7 @@ export type Sizes = Partial<
     | "clientHeight"
     | "scrollHeight"
     | "offsetTop"
+    | "offsetWidth"
     | "offsetHeight"
     | "width",
     number | ((element: Element) => number)
@@ -37,6 +38,7 @@ const install = () => {
     "clientHeight",
     "scrollHeight",
     "offsetTop",
+    "offsetWidth",
     "offsetHeight",
   ] as const;
   const own = names.map((name) =>

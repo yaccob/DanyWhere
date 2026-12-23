@@ -5,9 +5,15 @@
 // `useSettings` goes through it, and so do the few components that called
 // a command of their own (word lists, effort, end shortcuts).
 import i18n from "i18next";
-import { commands, type AppSettings, type JsonValue } from "@/bindings";
+import {
+  commands,
+  type AppSettings,
+  type JsonValue,
+  type PlannedChange,
+} from "@/bindings";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { notify } from "@/stores/noticeStore";
+import { guardWorkflows, makesWorkflow } from "@/stores/workflowGuardStore";
 import { saving } from "@/lib/fieldSaves";
 import { inTurn } from "@/lib/inTurn";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
@@ -105,6 +111,15 @@ const writeNow = async (
  * second write may follow (a provider's address, then its model). */
 const write: typeof writeNow = (...args) => saving(writeNow(...args));
 
+/** Makes `planned`, a change of `field`, with `make`; where it would replace
+ * a workflow the person changed, only after they said so. */
+const guarded = (
+  field: string,
+  planned: PlannedChange,
+  make: () => Promise<boolean>,
+): Promise<boolean> =>
+  makesWorkflow(field) ? guardWorkflows([planned], make) : make();
+
 /** Sets `field` in `scope`; the page shows the new value at once, and a
  * read of the settings that began before doesn't take it back, so that a
  * change that follows builds on it. */
@@ -113,7 +128,17 @@ export const writeValue = (
   field: string,
   value: unknown,
   describe?: Describe,
-) => {
+): Promise<boolean> =>
+  guarded(field, { kind: "set_value", scope, field, value: json(value) }, () =>
+    storeValue(scope, field, value, describe),
+  );
+
+const storeValue = (
+  scope: Scope,
+  field: string,
+  value: unknown,
+  describe?: Describe,
+): Promise<boolean> => {
   const place = placeOf(scope, field);
   const { showValue, valueAnswered } = useSettingsStore.getState();
   const number = showValue(
@@ -156,12 +181,23 @@ export const writeEntry = (
   entry: unknown,
   describe?: Describe,
 ) =>
-  write(
-    scope,
+  guarded(
     field,
-    entryId,
-    () => commands.setProfileEntry(scope, field, entryId, json(entry)),
-    describe,
+    {
+      kind: "set_entry",
+      scope,
+      field,
+      entry_id: entryId,
+      entry: json(entry),
+    },
+    () =>
+      write(
+        scope,
+        field,
+        entryId,
+        () => commands.setProfileEntry(scope, field, entryId, json(entry)),
+        describe,
+      ),
   );
 
 /** Changes a part of entry `entryId` of list field `field` in `scope`: the
@@ -203,14 +239,45 @@ export class RefusalShown extends Error {}
 /** Removes entry `entryId` from the defaults, or switches it off in a
  * profile (P10). */
 export const removeEntry = (scope: Scope, field: string, entryId: string) =>
-  write(scope, field, entryId, () =>
-    commands.removeProfileEntry(scope, field, entryId),
+  guarded(
+    field,
+    { kind: "remove_entry", scope, field, entry_id: entryId },
+    () =>
+      write(scope, field, entryId, () =>
+        commands.removeProfileEntry(scope, field, entryId),
+      ),
   );
 
-/** Runs a coupling command (reset, hold, …) and refreshes the settings. */
-export const runCoupling = async (
+/** Runs a coupling command (reset, hold, …) and refreshes the settings.
+ * `planned` says what it changes, and where that replaces a workflow the
+ * person changed, they are asked first. */
+export const runCoupling = (
   command: () => Promise<Outcome>,
-): Promise<boolean> => {
+  planned: PlannedChange[] = [],
+): Promise<boolean> =>
+  planned.some(couples)
+    ? guardWorkflows(planned, () => coupling(command))
+    : coupling(command);
+
+/** The planned reset of `fields`, or of the entry `entry` of the first one,
+ * in profile `id`. */
+export const plannedReset = (
+  id: string,
+  fields: readonly string[],
+  entry: string | undefined,
+): PlannedChange =>
+  entry === undefined
+    ? { kind: "reset_values", id, fields: [...fields] }
+    : { kind: "reset_entry", id, field: fields[0], entry_id: entry };
+
+/** Whether `planned` touches a value a workflow is made from. */
+const couples = (planned: PlannedChange): boolean => {
+  if ("fields" in planned) return planned.fields.some(makesWorkflow);
+  if ("field" in planned) return makesWorkflow(planned.field);
+  return true;
+};
+
+const coupling = async (command: () => Promise<Outcome>): Promise<boolean> => {
   try {
     const result = await command();
     if (result.status === "error") {

@@ -187,8 +187,9 @@ fn every_menu_is_well_formed() {
     assert!(Own::ALL.iter().all(|each| own.contains(each)));
 }
 
+/// What the app was asked for, and whether its window is on the screen.
 #[derive(Default)]
-struct Asked(RefCell<Vec<String>>);
+struct Asked(RefCell<Vec<String>>, bool);
 
 impl Asked {
     fn note(&self, what: impl Into<String>) {
@@ -197,11 +198,15 @@ impl Asked {
 }
 
 impl MainWindow for Asked {
-    fn bring_forward(&self) {
+    fn bring_forward(&self) -> bool {
         self.note("front");
+        self.1
     }
-    fn show_page(&self, page: SettingsPage) {
-        self.note(format!("{page:?}"));
+    fn show_page(&self, page: SettingsPage, window_was_shown: bool) {
+        self.note(format!(
+            "{page:?}{}",
+            if window_was_shown { ", was shown" } else { "" }
+        ));
     }
 }
 
@@ -211,9 +216,13 @@ impl App for Asked {
     }
 }
 
-/// What a click on `own`, no Quit, comes to.
+/// What a click on `own`, no Quit, comes to with the window closed.
 fn asked(own: Own) -> Vec<String> {
-    let app = Asked::default();
+    asked_where(own, false)
+}
+
+fn asked_where(own: Own, window_shown: bool) -> Vec<String> {
+    let app = Asked(RefCell::default(), window_shown);
     let quits = Fake::with(vec![main(true, false, true)]);
     assert!(clicked(&app, &quits, own.id()));
     assert!(quits.did().is_empty(), "{own:?} quits nothing");
@@ -253,6 +262,11 @@ fn an_entry_of_a_page_shows_the_window_with_it() {
         (Own::ReportProblem, "ReportProblem"),
     ] {
         assert_eq!(asked(own), ["front", page], "{own:?}");
+        assert_eq!(
+            asked_where(own, true),
+            ["front".to_string(), format!("{page}, was shown")],
+            "{own:?}"
+        );
     }
 }
 
