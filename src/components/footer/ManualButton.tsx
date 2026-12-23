@@ -17,7 +17,7 @@ const ManualButton: React.FC = () => {
       aria-label={label}
       title={`${label} (${formatKeyCombination(manualKeys(os), os, t)})`}
       onClick={() => showManual()}
-      className="-mx-1 shrink-0 cursor-pointer rounded-sm p-0.5 text-ink-2 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      className="-mx-1 max-[899px]:-mx-1.5 max-[899px]:p-0 shrink-0 cursor-pointer rounded-sm p-0.5 text-ink-2 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
     >
       <BookOpen className="size-3.5" aria-hidden="true" />
     </button>
