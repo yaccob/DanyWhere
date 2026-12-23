@@ -8,7 +8,7 @@
 //! (`end_keys::followed`): where it means nothing there, the dictation
 //! stays in the profile it began in.
 
-use super::{choose_at_end, CurrentDictation};
+use super::{choose_at_end, CurrentDictation, DictationProfile};
 use crate::end_keys::{followed, EndChoice, Followed};
 use crate::profiles::ProfileValues;
 use crate::server_sign::SignRun;
@@ -37,16 +37,7 @@ pub fn settle_at_end(
     let Some(change) = choose_at_end(stored, start.as_ref(), frontmost) else {
         return Settled::unchanged(end);
     };
-    // The key it ends by, followed into the profile it ends in (A239, 4):
-    // where it means nothing there, the dictation stays in the profile it
-    // began in, and ends with that profile's end.
-    let values_of = |profile: &Option<crate::app_profiles::DictationProfile>| {
-        profile.as_ref().map_or_else(
-            || ProfileValues::from_settings(stored),
-            |profile| profile.values.clone(),
-        )
-    };
-    let end = match followed(&values_of(&start), &values_of(&change.own), end) {
+    let end = match key_followed(stored, start.as_ref(), change.own.as_ref(), end) {
         Followed::In(end) => end,
         Followed::Began(end) => {
             log::info!(
@@ -77,6 +68,27 @@ pub fn settle_at_end(
         transcription_differs: change.transcription_differs,
         end,
     }
+}
+
+/// The key a dictation that runs with `start` ends by (`end`), followed
+/// into `own`, the profile the end chose (`None` for either: the active
+/// one), A239, 4: where it means nothing there, the dictation stays in the
+/// profile it began in, and ends with that profile's end. The one rule for
+/// the end ([`settle_at_end`]) and for what the pill names while the
+/// recording runs ([`super::shown_if_it_ended_now`]).
+pub(super) fn key_followed(
+    stored: &AppSettings,
+    start: Option<&DictationProfile>,
+    own: Option<&DictationProfile>,
+    end: &EndChoice,
+) -> Followed {
+    let values_of = |profile: Option<&DictationProfile>| {
+        profile.map_or_else(
+            || ProfileValues::from_settings(stored),
+            |profile| profile.values.clone(),
+        )
+    };
+    followed(&values_of(start), &values_of(own), end)
 }
 
 /// What [`settle_at_end`] settled.
@@ -297,5 +309,69 @@ mod tests {
         );
         assert_eq!(current.own(), None, "the profile in use stays");
         assert!(surface.take().is_empty(), "the pills keep their profile");
+    }
+
+    fn mail_shown() -> Option<crate::app_profiles::OverlayProfile> {
+        Some(crate::app_profiles::OverlayProfile {
+            name: "Mail".to_string(),
+            mode: crate::app_profiles::ProfileMode::Auto,
+        })
+    }
+
+    #[test]
+    fn while_a_key_that_means_nothing_in_front_holds_the_recording_the_pill_names_the_profile_it_began_in(
+    ) {
+        // Mail holds on Space and starts on F5: ⌃Space means nothing
+        // there. Held into Mail, its release would end the dictation in
+        // the profile it began in, the defaults, which the pill doesn't
+        // name; as the end does.
+        let mut space = crate::workflow::tests::users_keys::users_keys().hold_keys;
+        space.retain(|hold| !crate::key_sides::same_press(&hold.shortcut, "ctrl+space"));
+        let settings = keys_apart(space, "f5");
+        let held = EndChoice::Held(hold_of(&settings, "ctrl+space"));
+        assert_eq!(
+            crate::app_profiles::shown_if_it_ended_now(&settings, None, Some(MAIL), || Some(
+                held.clone()
+            )),
+            None
+        );
+        let current = CurrentDictation::default();
+        settle_at_end(
+            &settings,
+            &current,
+            Some(MAIL),
+            &RecordingSurface::default(),
+            &|_| {},
+            &held,
+        );
+        assert_eq!(current.own(), None, "the end stays in the defaults too");
+        // Locked, no key holds it: a press in Mail would end it there.
+        assert_eq!(
+            crate::app_profiles::shown_if_it_ended_now(&settings, None, Some(MAIL), || None),
+            mail_shown()
+        );
+    }
+
+    #[test]
+    fn while_a_key_that_means_something_in_front_holds_the_recording_the_pill_names_that_profile() {
+        let users = crate::workflow::tests::users_keys::users_keys();
+        let settings = keys_apart(users.hold_keys.clone(), "ctrl+space");
+        let held = EndChoice::Held(hold_of(&settings, "ctrl+space"));
+        assert_eq!(
+            crate::app_profiles::shown_if_it_ended_now(&settings, None, Some(MAIL), || Some(
+                held.clone()
+            )),
+            mail_shown()
+        );
+        let current = CurrentDictation::default();
+        settle_at_end(
+            &settings,
+            &current,
+            Some(MAIL),
+            &RecordingSurface::default(),
+            &|_| {},
+            &held,
+        );
+        assert_eq!(current.own().map(|own| own.id), Some("mail".to_string()));
     }
 }

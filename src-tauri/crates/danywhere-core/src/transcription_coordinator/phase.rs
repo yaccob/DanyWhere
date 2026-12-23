@@ -126,7 +126,7 @@ impl PhaseChange {
 pub struct PhaseBoard(Arc<Mutex<Published>>);
 
 #[derive(Debug, Default)]
-struct Published {
+pub(super) struct Published {
     phase: DictationPhase,
     /// Counts the starts: each `Starting` published after another phase.
     start: u64,
@@ -135,6 +135,9 @@ struct Published {
     /// again into a package replaced on disk; each holder apart, so one
     /// letting go never lets go of the other's hold.
     starts_held: StartsHolders,
+    /// The coordinator's state while a key holds the recording
+    /// ([`PhaseBoard::end_if_let_go`]).
+    pub(super) held: super::if_let_go::HeldState,
 }
 
 /// DanyWhere: who holds new starts off (or new work, `AppWork`): each holds
@@ -194,7 +197,7 @@ impl StartsHolders {
 }
 
 impl PhaseBoard {
-    fn published(&self) -> std::sync::MutexGuard<'_, Published> {
+    pub(super) fn published(&self) -> std::sync::MutexGuard<'_, Published> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
