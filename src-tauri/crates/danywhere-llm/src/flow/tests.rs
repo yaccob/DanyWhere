@@ -15,6 +15,7 @@ mod memory;
 mod noted;
 mod parts;
 mod reach;
+mod request_fragment;
 mod request_path;
 mod self_talk;
 mod terms;
