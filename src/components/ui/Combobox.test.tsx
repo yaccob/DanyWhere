@@ -252,6 +252,7 @@ describe("typing", () => {
     expect(field().getAttribute("aria-expanded")).toBe("false");
     await key("Escape");
     expect(field().value).toBe("");
+    expectSame(list(), null);
   });
 
   test("an arrow key where nothing matched chooses nothing later", async () => {
