@@ -4,8 +4,9 @@
 // and to a screen reader.
 
 /** The order in which the buttons give up their texts: the folder's first,
- * the longest and the least used, the transcription of a file last. */
-export const GIVES_WAY = ["folder", "clear", "transcribe"] as const;
+ * the longest and the least used, the settings' last, the one way there that
+ * is in sight. */
+export const GIVES_WAY = ["folder", "clear", "transcribe", "settings"] as const;
 export type HeadButton = (typeof GIVES_WAY)[number];
 
 export type TextsShown = Record<HeadButton, boolean>;
@@ -26,7 +27,12 @@ export const textsShown = (
   was: TextsShown,
 ): TextsShown => {
   const fitting = (space: number): TextsShown => {
-    const shown = { folder: true, clear: true, transcribe: true };
+    const shown = {
+      folder: true,
+      clear: true,
+      transcribe: true,
+      settings: true,
+    };
     let width = rest + GIVES_WAY.reduce((sum, name) => sum + texts[name], 0);
     for (const name of GIVES_WAY) {
       if (width <= space) break;

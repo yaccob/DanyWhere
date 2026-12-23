@@ -1,22 +1,21 @@
-//! DanyWhere: the main window's size and its title bar, for the app's
-//! setup (`lib.rs`). Moved here from `utils` (strand A4 of the backend
-//! rework): it works on a Tauri window.
+//! DanyWhere: the app's own windows as Tauri's: how each is made and shown,
+//! its size, its title bar and its place on a screen. Which window shows
+//! what is `app_ports::windows`' (`danywhere_core::places`).
 
 #[cfg(target_os = "macos")]
 use crate::cli::CliArgs;
-use danywhere_core::app_windows::{self, OwnWindow};
-use danywhere_core::events::{CoreEvent, SettingsPage};
-use danywhere_core::tray_menu::{self, MainWindow, Opens};
+use danywhere_core::app_windows::{self, AppWindow, OwnWindow};
 use danywhere_core::window_fit::{self, Rect, Screen};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalRect, PhysicalSize};
 
-/// Main window's opening page size, in logical pixels: room for History
+/// The opening page size of a window of the app's own, in logical pixels:
+/// room for History's list beside an entry, and for a page of the settings
 /// beside the sidebar. A screen too small for it gets a smaller window
-/// (`fit_main_window`), never below [`MAIN_WINDOW_MIN_SIZE`].
-pub const MAIN_WINDOW_OPENING_SIZE: (f64, f64) = (960.0, 680.0);
+/// ([`fit`]), never below [`WINDOW_MIN_SIZE`].
+pub const WINDOW_OPENING_SIZE: (f64, f64) = (960.0, 680.0);
 
-/// Main window's minimum page size, in logical pixels.
-pub const MAIN_WINDOW_MIN_SIZE: (f64, f64) = (720.0, 600.0);
+/// The smallest page size of a window of the app's own, in logical pixels.
+pub const WINDOW_MIN_SIZE: (f64, f64) = (720.0, 600.0);
 
 /// Title bar height in logical pixels (macOS draws it inside the inner size).
 /// Call on the main thread.
@@ -31,89 +30,152 @@ pub fn measure_title_bar(window: &tauri::WebviewWindow) -> f64 {
     (ns_window.frame().size.height - ns_window.contentLayoutRect().size.height).max(0.0)
 }
 
-/// The main window's smallest inner size in logical pixels as setup set it
-/// (on macOS with the title bar it measured), kept in Tauri's state for
-/// `fit_main_window`.
+/// How high the title bar inside a window's inner size is, in logical
+/// pixels, as the start measured it on the main window (macOS; 0 elsewhere):
+/// the same for every window, kept in Tauri's state.
 #[derive(Debug, Clone, Copy)]
-pub struct MainWindowMinSize(pub f64, pub f64);
+pub(crate) struct TitleBar(pub(crate) f64);
 
-/// The one place that opens the main window at a page the person asked for:
-/// from the tray's menu, macOS's menu bar, the window's own keys and its gear.
-pub(crate) struct MainWindowPages<'a>(pub(crate) &'a AppHandle);
+/// The builder of a window of the app's own, the same for each: its sizes,
+/// and in the portable version WebView2's cache in the folder Data (every
+/// window of a process has to name the same one).
+pub(crate) fn builder<'a>(
+    app: &'a AppHandle,
+    window: AppWindow,
+    title: &str,
+) -> tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+    let builder =
+        tauri::WebviewWindowBuilder::new(app, window.label(), tauri::WebviewUrl::App("/".into()))
+            .title(title)
+            .inner_size(WINDOW_OPENING_SIZE.0, WINDOW_OPENING_SIZE.1)
+            .min_inner_size(WINDOW_MIN_SIZE.0, WINDOW_MIN_SIZE.1)
+            .resizable(true)
+            .maximizable(true)
+            .visible(false);
+    match crate::portable::data_dir() {
+        Some(data_dir) => builder.data_directory(data_dir.join("webview")),
+        None => builder,
+    }
+}
 
-impl MainWindow for MainWindowPages<'_> {
-    fn bring_forward(&self) -> bool {
-        show_main_window(self.0)
+/// What a window of the app's own gets once it is made, before it shows.
+/// `bar`: how high macOS's title bar is, which it draws inside the inner
+/// size; the window and its smallest size grow to fit it.
+pub(crate) fn finish(app: &AppHandle, window: &tauri::WebviewWindow, bar: f64) {
+    if bar > 0.0 {
+        let (width, height) = WINDOW_OPENING_SIZE;
+        let _ = window.set_min_size(Some(tauri::LogicalSize::new(
+            WINDOW_MIN_SIZE.0,
+            WINDOW_MIN_SIZE.1 + bar,
+        )));
+        let _ = window.set_size(tauri::LogicalSize::new(width, height + bar));
     }
 
-    fn show_page(&self, page: SettingsPage, window_was_shown: bool) {
-        crate::app_events::EventSinkExt::send(
-            self.0,
-            CoreEvent::ShowSettingsPage {
-                page,
-                window_was_shown,
-            },
+    // Disable WebView2 browser accelerators (F5, F6, Ctrl+F, F12, ...).
+    // A settings window has no use for them, and pressing F6 while
+    // recording a shortcut was reported to turn the whole window white
+    // (cjpais/Handy#1940), likely by triggering WebView2 focus cycling.
+    // DevTools stays enabled; only the F12 accelerator is lost.
+    #[cfg(target_os = "windows")]
+    {
+        let _ = window.with_webview(|webview| unsafe {
+            use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings3;
+            use windows::core::Interface;
+
+            let result = webview
+                .controller()
+                .CoreWebView2()
+                .and_then(|core| core.Settings())
+                .and_then(|settings| settings.cast::<ICoreWebView2Settings3>())
+                .and_then(|settings| settings.SetAreBrowserAcceleratorKeysEnabled(false));
+
+            if let Err(error) = result {
+                log::warn!("Failed to disable WebView2 browser accelerators: {error}");
+            }
+        });
+    }
+
+    // Apply the persisted appearance theme to the native title bar before
+    // the window is shown, so it matches the in-app palette without a flash
+    // of the wrong theme. See `apply_window_theme` for what this does per
+    // platform.
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    crate::shortcut::apply_window_theme(app, crate::settings_store::get_settings(app).theme);
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let _ = app;
+}
+
+/// Makes the main window at the app's start, hidden, on the main thread.
+/// Built by the app rather than by its configuration, so that the portable
+/// version can say where WebView2 keeps its data.
+pub(crate) fn make(app: &AppHandle) -> tauri::Result<()> {
+    let title = danywhere_core::variant::main_window_title(&app.package_info().name);
+    let window = builder(app, AppWindow::Main, &title).build()?;
+    #[cfg(target_os = "macos")]
+    let bar = measure_title_bar(&window);
+    #[cfg(not(target_os = "macos"))]
+    let bar = 0.0;
+    app.manage(TitleBar(bar));
+    finish(app, &window, bar);
+    if bar > 0.0 {
+        let _ = window.center();
+    }
+    Ok(())
+}
+
+/// Shows the main window as the person asked for it (a click in a notice,
+/// an update's news): a use of the window, which holds a restart for a
+/// package replaced on disk off for a while.
+pub(crate) fn show_main_window(app: &AppHandle) {
+    super::windows::opened_by_person(app);
+    show_main_window_by_app(app);
+}
+
+/// Shows the main window as DanyWhere does by itself (at the start, for a
+/// permission or an offer the page asks for): nobody opened it.
+pub(crate) fn show_main_window_by_app(app: &AppHandle) {
+    if !show(app, AppWindow::Main) {
+        log::error!(
+            "Main window not found. Webview labels: {:?}",
+            app.webview_windows().keys().collect::<Vec<_>>()
         );
     }
 }
 
-/// Opens the main window at `page`.
-pub(crate) fn open_page(app: &AppHandle, page: SettingsPage) {
-    tray_menu::open(&MainWindowPages(app), Opens::At(page));
-}
-
-/// Shows the main window as the person asked for it (the tray, the Dock, a
-/// second start, a click in a notice): a use of the window, which holds a
-/// restart for a package replaced on disk off for a while. Whether it was on
-/// the screen before (`OwnWindow::on_screen`).
-pub(crate) fn show_main_window(app: &AppHandle) -> bool {
-    crate::app_ports::package_replaced::window_heard(
-        app,
-        danywhere_core::updates::replaced::WindowSignal::OpenedByPerson,
-    );
-    show_main_window_by_app(app)
-}
-
-/// Shows the main window as DanyWhere does by itself (at the start, for a
-/// permission or an offer the page asks for): nobody opened it. Whether it
-/// was on the screen before.
-pub(crate) fn show_main_window_by_app(app: &AppHandle) -> bool {
-    log::info!("Showing the main window");
-    if let Some(main_window) = app.get_webview_window("main") {
-        // DanyWhere: a window the person is looking at stays where it is,
-        // as does a maximized or full-screen one; any other coming from
-        // hidden or minimized is fitted into a screen's free part first,
-        // after `unminimize` gave back its real place and state.
-        let looked_at = own_window(app_windows::MAIN.to_string(), &main_window).on_screen();
-        if let Err(e) = main_window.unminimize() {
-            log::error!("Failed to unminimize webview window: {}", e);
-        }
-        let state = window_fit::WindowState {
-            looked_at,
-            // A state the system doesn't tell counts as the one that leaves
-            // the window alone.
-            maximized: main_window.is_maximized().unwrap_or(true),
-            full_screen: main_window.is_fullscreen().unwrap_or(true),
-        };
-        if window_fit::fits_before_showing(state) {
-            fit_main_window(app, &main_window);
-        }
-        if let Err(e) = main_window.show() {
-            log::error!("Failed to show webview window: {}", e);
-        }
-        if let Err(e) = main_window.set_focus() {
-            log::error!("Failed to focus webview window: {}", e);
-        }
-        super::window_close::show_in_dock(app, true);
-        return looked_at;
+/// Shows a window of the app's own in front, with the focus; whether there
+/// is one yet.
+pub(crate) fn show(app: &AppHandle, window: AppWindow) -> bool {
+    let Some(shown) = app.get_webview_window(window.label()) else {
+        return false;
+    };
+    log::info!("Showing the window {}", window.label());
+    // DanyWhere: a window the person is looking at stays where it is,
+    // as does a maximized or full-screen one; any other coming from
+    // hidden or minimized is fitted into a screen's free part first,
+    // after `unminimize` gave back its real place and state.
+    let looked_at = on_screen(app, window);
+    if let Err(e) = shown.unminimize() {
+        log::error!("Failed to unminimize webview window: {}", e);
     }
-
-    let webview_labels = app.webview_windows().keys().cloned().collect::<Vec<_>>();
-    log::error!(
-        "Main window not found. Webview labels: {:?}",
-        webview_labels
-    );
-    false
+    let state = window_fit::WindowState {
+        looked_at,
+        // A state the system doesn't tell counts as the one that leaves
+        // the window alone.
+        maximized: shown.is_maximized().unwrap_or(true),
+        full_screen: shown.is_fullscreen().unwrap_or(true),
+    };
+    if window_fit::fits_before_showing(state) {
+        fit(app, &shown);
+    }
+    if let Err(e) = shown.show() {
+        log::error!("Failed to show webview window: {}", e);
+    }
+    if let Err(e) = shown.set_focus() {
+        log::error!("Failed to focus webview window: {}", e);
+    }
+    super::window_close::show_in_dock(app, true);
+    super::windows::shown(app, window);
+    true
 }
 
 /// The labels of the app's own windows there are now, shown or not
@@ -135,6 +197,7 @@ pub(crate) fn own_windows(app: &AppHandle) -> Vec<OwnWindow> {
         .collect()
 }
 
+/// `window` as the system shows it now.
 fn own_window(label: String, window: &tauri::WebviewWindow) -> OwnWindow {
     OwnWindow {
         label,
@@ -144,15 +207,15 @@ fn own_window(label: String, window: &tauri::WebviewWindow) -> OwnWindow {
     }
 }
 
+/// Whether `window` is on the screen now (`OwnWindow::on_screen`).
+pub(crate) fn on_screen(app: &AppHandle, window: AppWindow) -> bool {
+    app.get_webview_window(window.label())
+        .is_some_and(|shown| own_window(window.label().to_string(), &shown).on_screen())
+}
+
 /// Whether the person has a window of DanyWhere's in front, whichever.
 pub(crate) fn any_in_front(app: &AppHandle) -> bool {
     app_windows::in_front(&own_windows(app))
-}
-
-/// The label of the one window that says what every window hears of and
-/// the person is to read once (`app_windows::telling`).
-pub(crate) fn telling(app: &AppHandle) -> String {
-    app_windows::telling(&own_windows(app)).to_string()
 }
 
 /// Choose the macOS activation policy the process *launches* with.
@@ -409,7 +472,7 @@ fn invisible_borders(window: &tauri::WebviewWindow) -> InvisibleBorders {
     };
     let mut outer = RECT::default();
     let mut visible = RECT::default();
-    // SAFETY: `hwnd` is the live main window; both calls only write the RECT
+    // SAFETY: `hwnd` is the live window; both calls only write the RECT
     // they are handed, whose size is passed along.
     let measured = unsafe {
         GetWindowRect(hwnd, &mut outer).is_ok()
@@ -453,10 +516,10 @@ fn outer_as_laid_out(
     }
 }
 
-/// Fits the main window into the free part of a screen before it is shown
-/// (`danywhere_core::window_fit`): at the start, and when it comes back from
-/// the tray or the Dock. Nothing happens where the system tells no screens.
-fn fit_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
+/// Fits a window into the free part of a screen before it is shown
+/// (`danywhere_core::window_fit`): at the start, as it is made, and when it
+/// comes back from the tray or the Dock. Nothing happens where the system tells no screens.
+fn fit(app: &AppHandle, window: &tauri::WebviewWindow) {
     let monitors = match window.available_monitors() {
         Ok(monitors) if !monitors.is_empty() => monitors,
         _ => return,
@@ -480,10 +543,8 @@ fn fit_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
         .iter()
         .map(|m| screen_in_space(m.work_area(), m.scale_factor(), PHYSICAL_SPACE))
         .collect();
-    let min = app
-        .try_state::<MainWindowMinSize>()
-        .map(|min| (min.0, min.1))
-        .unwrap_or(MAIN_WINDOW_MIN_SIZE);
+    let bar = app.try_state::<TitleBar>().map_or(0.0, |bar| bar.0);
+    let min = (WINDOW_MIN_SIZE.0, WINDOW_MIN_SIZE.1 + bar);
     let (place, outer) = outer_as_laid_out(window.outer_position().ok(), outer, inner);
     let now = window_in_space(
         place,
@@ -503,7 +564,8 @@ fn fit_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
         })
     {
         log::info!(
-            "Main window fitted into a screen's free part: {:?} of {} screen(s), was {:?}",
+            "Window {} fitted into a screen's free part: {:?} of {} screen(s), was {:?}",
+            window.label(),
             fitting,
             screens.len(),
             now
@@ -519,7 +581,7 @@ fn fit_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
             window.set_size(tauri::LogicalSize::new(width, height))
         };
         if let Err(e) = result {
-            log::warn!("Failed to fit the main window's size: {e}");
+            log::warn!("Failed to fit the window's size: {e}");
         }
     }
     if let Some((x, y)) = fitting.place {
@@ -529,7 +591,7 @@ fn fit_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
             window.set_position(tauri::LogicalPosition::new(x, y))
         };
         if let Err(e) = result {
-            log::warn!("Failed to fit the main window's place: {e}");
+            log::warn!("Failed to fit the window's place: {e}");
         }
     }
 }
@@ -553,7 +615,7 @@ mod tests {
         frame: (u32, u32),
         free: PhysicalRect<i32, u32>,
     ) -> ((f64, f64), (f64, f64)) {
-        let (width, height) = MAIN_WINDOW_OPENING_SIZE;
+        let (width, height) = WINDOW_OPENING_SIZE;
         let now = window_in_space(
             Some(PhysicalPosition::new(place.0, place.1)),
             PhysicalSize::new(width as u32 + frame.0, height as u32 + frame.1),
@@ -563,19 +625,19 @@ mod tests {
             InvisibleBorders::None,
         );
         let screens = [screen_in_space(&free, 1.0, true)];
-        let fitting = fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0);
+        let fitting = fitting(now, WINDOW_MIN_SIZE, &screens, 0);
         (
             fitting
                 .place
                 .unwrap_or((f64::from(place.0), f64::from(place.1))),
-            fitting.inner.unwrap_or(MAIN_WINDOW_OPENING_SIZE),
+            fitting.inner.unwrap_or(WINDOW_OPENING_SIZE),
         )
     }
 
     #[test]
     fn window_opens_larger_than_its_smallest_size() {
-        assert_eq!(MAIN_WINDOW_OPENING_SIZE, (960.0, 680.0));
-        assert_eq!(MAIN_WINDOW_MIN_SIZE, (720.0, 600.0));
+        assert_eq!(WINDOW_OPENING_SIZE, (960.0, 680.0));
+        assert_eq!(WINDOW_MIN_SIZE, (720.0, 600.0));
     }
 
     #[test]
@@ -614,10 +676,7 @@ mod tests {
         // system places it.
         for scale in [1.0, 2.0] {
             let px = |points: f64| (points * scale) as u32;
-            let inner = PhysicalSize::new(
-                px(MAIN_WINDOW_OPENING_SIZE.0),
-                px(MAIN_WINDOW_OPENING_SIZE.1),
-            );
+            let inner = PhysicalSize::new(px(WINDOW_OPENING_SIZE.0), px(WINDOW_OPENING_SIZE.1));
             let (place, outer) = outer_as_laid_out(
                 Some(PhysicalPosition::new(0, 0)),
                 PhysicalSize::new(0, 0),
@@ -627,7 +686,7 @@ mod tests {
             let free = work_area(0, 27, px(900.0), px(640.0));
             let screens = [screen_in_space(&free, scale, false)];
             assert_eq!(
-                fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
+                fitting(now, WINDOW_MIN_SIZE, &screens, 0),
                 Fitting {
                     place: None,
                     inner: Some((900.0, 640.0))
@@ -661,7 +720,7 @@ mod tests {
             true,
             InvisibleBorders::None,
         );
-        let fitting = fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0);
+        let fitting = fitting(now, WINDOW_MIN_SIZE, &screens, 0);
         assert_eq!(
             fitting,
             Fitting {
@@ -683,7 +742,7 @@ mod tests {
             InvisibleBorders::None,
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
+            fitting(now, WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: None,
                 inner: None
@@ -730,7 +789,7 @@ mod tests {
             InvisibleBorders::None,
         );
         assert_eq!(now.frame_logical, (16.0, 39.333333333333336));
-        let fitting = fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0);
+        let fitting = fitting(now, WINDOW_MIN_SIZE, &screens, 0);
         // Its smallest outer height there is (600 + 39⅓) × 1.5 = 959 > 720:
         // the corner shows, the height is the smallest.
         assert_eq!(fitting.place, Some((100.0, 0.0)));
@@ -752,7 +811,7 @@ mod tests {
             InvisibleBorders::None,
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
+            fitting(now, WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: None,
                 inner: Some((1024.0, 768.0))
@@ -771,7 +830,7 @@ mod tests {
             InvisibleBorders::None,
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_MIN_SIZE, &[], 0),
+            fitting(now, WINDOW_MIN_SIZE, &[], 0),
             Fitting {
                 place: None,
                 inner: None
@@ -821,14 +880,14 @@ mod tests {
             1.0,
             Some([0, 0, 960, 1032]),
         );
-        assert_eq!(fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
+        assert_eq!(fitting(now, WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
     }
 
     #[test]
     fn window_at_the_left_edge_at_100_percent_is_not_touched() {
         let screens = [screen_in_space(&work_area(0, 0, 1024, 720), 1.0, true)];
         let now = windows_window((-7, 50, 736, 639), (720, 600), 1.0, Some([0, 50, 722, 682]));
-        assert_eq!(fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
+        assert_eq!(fitting(now, WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
     }
 
     #[test]
@@ -843,7 +902,7 @@ mod tests {
             Some([137, 129, 859, 761]),
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
+            fitting(now, WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: Some((130.0, 88.0)),
                 inner: None
@@ -861,7 +920,7 @@ mod tests {
             1.5,
             Some([0, 0, 960, 1008]),
         );
-        assert_eq!(fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
+        assert_eq!(fitting(now, WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
     }
 
     #[test]
@@ -873,7 +932,7 @@ mod tests {
             1.5,
             Some([0, 20, 1082, 967]),
         );
-        assert_eq!(fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
+        assert_eq!(fitting(now, WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
     }
 
     #[test]
@@ -886,7 +945,7 @@ mod tests {
             Some([211, 150, 1293, 1097]),
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
+            fitting(now, WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: Some((200.0, 61.0)),
                 inner: None
@@ -906,7 +965,7 @@ mod tests {
             Some([107, 0, 993, 893]),
         );
         assert_eq!(
-            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
+            fitting(now, WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: None,
                 inner: Some((884.0, 688.0))
@@ -920,7 +979,7 @@ mod tests {
         // width, left, right and below: the overhang of a snapped window.
         let screens = [screen_in_space(&work_area(0, 0, 1920, 1032), 1.0, true)];
         let now = windows_window((-7, 0, 974, 1039), (958, 1000), 1.0, None);
-        assert_eq!(fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
+        assert_eq!(fitting(now, WINDOW_MIN_SIZE, &screens, 0), UNCHANGED);
     }
 
     #[test]
@@ -928,7 +987,7 @@ mod tests {
         let screens = [screen_in_space(&work_area(0, 0, 1024, 720), 1.0, true)];
         let now = windows_window((130, 129, 736, 639), (720, 600), 1.0, None);
         assert_eq!(
-            fitting(now, MAIN_WINDOW_MIN_SIZE, &screens, 0),
+            fitting(now, WINDOW_MIN_SIZE, &screens, 0),
             Fitting {
                 place: Some((130.0, 89.0)),
                 inner: None

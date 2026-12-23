@@ -1,8 +1,8 @@
 /**
- * DanyWhere: where the main window is. The sidebar is a tree: History, the
- * settings as one group of three areas (qa 2026-11-19_1711 P3, P6, P11), the
- * defaults, the profile settings and the application settings, then the user
- * manual and About.
+ * DanyWhere: the places of the app's two windows. The main window has one,
+ * History. The settings window has all others and a sidebar that is a tree:
+ * its three areas (qa 2026-11-19_1711 P3, P6, P11), the defaults, the profile
+ * settings and the application settings, then the user manual and About.
  * Everything here is pure, so it can be checked without a window
  * (navigation.test.ts).
  */
@@ -11,6 +11,7 @@ import { DEFAULT_PROFILE_ID } from "./utils/profiles";
 import { ownValues, type OwnEntriesLike, type Scope } from "./profileScope";
 import { pageOfValue } from "./profileFields";
 import type { StartPage } from "@/bindings";
+import type { AppWindow } from "./thisWindow";
 
 /** The pages of the defaults: today's pages minus the application settings. */
 export const DEFAULTS_PAGES = [
@@ -39,55 +40,67 @@ export const APPLICATION_PAGES = [
 ] as const;
 export type ApplicationPage = (typeof APPLICATION_PAGES)[number];
 
+/** The settings window's areas, and its two single pages. */
 export type NavArea =
-  /** The group of the three areas of the settings. */
-  | "settings"
   | "defaults"
   | "profiles"
   | "application"
-  | "history"
   | "manual"
   | "about";
 
-/** What the content area shows. */
-export type NavLocation =
+/** What the settings window shows. */
+export type SettingsLocation =
   | { kind: "defaults"; page: DefaultsPage }
   /** The overview of all profiles. */
   | { kind: "profiles" }
   | { kind: "profile"; profileId: string; page: ProfilePage }
   | { kind: "application"; page: ApplicationPage }
-  /** `search`: with the cursor in the search field, as Ctrl+F (⌘F) opens
-   * it; the same place. */
-  | { kind: "history"; search?: true }
   /** The user manual, at `page` (a page's slug, `MANUAL_PAGES`) or at its
    * home page; every page of it is the same place. */
   | { kind: "manual"; page?: string }
   /** `report`: with "Report a Problem" open; the same place. */
   | { kind: "about"; report?: true };
 
-/** What the window shows after the app's start, unless the person wants
- * the page shown last (`startLocation`). */
-export const START_LOCATION: NavLocation = { kind: "history" };
+/** What the main window shows. `search`: with the cursor in the search
+ * field, as Ctrl+F (⌘F) opens it; the same place. */
+export type HistoryLocation = { kind: "history"; search?: true };
 
-/** Where the first setup ends: on the settings, since History holds
- * nothing yet but what was tried. */
-export const AFTER_SETUP_LOCATION: NavLocation = {
+/** A place of either window. */
+export type NavLocation = HistoryLocation | SettingsLocation;
+
+/** The window that shows `location`; the backend's own rule is
+ * `danywhere_core::places`. */
+export const windowOf = (location: NavLocation): AppWindow =>
+  location.kind === "history" ? "main" : "settings";
+
+export const HISTORY_LOCATION: HistoryLocation = { kind: "history" };
+
+/** What the settings window shows as it is made, unless it is to be where
+ * it was open last (`startLocation`). The first setup ends there too: beside
+ * a History that holds nothing yet but what was tried. */
+export const FIRST_SETTINGS_PAGE: SettingsLocation = {
   kind: "defaults",
   page: "general",
 };
 
 /** DanyWhere: the page of the DanyWhere server, which a notice's button and
  * the tray's line about the server open. */
-export const SERVER_PAGE: NavLocation = {
+export const SERVER_PAGE: SettingsLocation = {
   kind: "application",
   page: "server",
 };
 
 /** DanyWhere: History with the cursor in its search field. */
-export const SEARCH_HISTORY: NavLocation = { kind: "history", search: true };
+export const SEARCH_HISTORY: HistoryLocation = {
+  kind: "history",
+  search: true,
+};
 
 /** DanyWhere: the page About with "Report a Problem" open. */
-export const REPORT_PROBLEM: NavLocation = { kind: "about", report: true };
+export const REPORT_PROBLEM: SettingsLocation = {
+  kind: "about",
+  report: true,
+};
 
 /** The part of the settings the tree depends on. */
 export interface NavSettings {
@@ -101,10 +114,11 @@ export interface NavSettings {
   debug_mode?: boolean | null;
 }
 
-/** The part of the settings the app's start depends on. */
+/** The part of the settings the window's first page depends on. */
 export interface StartSettings extends NavSettings {
   start_page?: StartPage | null;
-  /** The key of the page shown last (`locationKey`). */
+  /** The key of the page the settings window showed as it was open last
+   * (`locationKey`), or History's where it was closed. */
   last_shown_page?: string | null;
 }
 
@@ -136,12 +150,12 @@ export type NavIcon = NavArea;
 export interface NavItem {
   /** Unique among the rows, usable as a React key. */
   id: string;
-  /** 0 = History, the group of the settings, the manual or About, 1 = an
-   * area of the settings, 2 = its page or profile, 3 = a profile's page. */
-  level: 0 | 1 | 2 | 3;
+  /** 0 = an area, the manual or About, 1 = an area's page or profile, 2 = a
+   * profile's page. */
+  level: 0 | 1 | 2;
   label: NavLabel;
   /** What a click on the row shows. */
-  target: NavLocation;
+  target: SettingsLocation;
   /** The row of what the content area shows. */
   current: boolean;
   /** A profile row whose pages are listed under it. */
@@ -149,7 +163,7 @@ export interface NavItem {
   /** How many own values a profile, or its page, has (P5); missing for
    * none and on every other row. */
   count?: number;
-  /** History, the group, its areas, the manual and About carry an icon. */
+  /** The areas, the manual and About carry an icon. */
   icon?: NavIcon;
 }
 
@@ -230,11 +244,9 @@ export const pageLabelKey = (
 ): string => PAGE_LABELS[page];
 
 const AREA_LABELS: Record<NavArea, string> = {
-  settings: "sidebar.areas.settings",
   defaults: "sidebar.areas.defaults",
   profiles: "sidebar.areas.profiles",
   application: "sidebar.areas.application",
-  history: "sidebar.history",
   manual: "sidebar.manual",
   about: "sidebar.about",
 };
@@ -296,21 +308,17 @@ export const locationOfKey = (key: string): NavLocation | null => {
 export const sameLocation = (a: NavLocation, b: NavLocation): boolean =>
   locationKey(a) === locationKey(b);
 
-/** What a click on an area's row (or History, Manual, About) shows: its
- * first page, for the group of the settings that of its first area, for the
- * profile settings the overview of all profiles, for the manual its home
- * page. */
-export const selectArea = (area: NavArea): NavLocation => {
+/** What a click on an area's row (or Manual, About) shows: its first page,
+ * for the profile settings the overview of all profiles, for the manual its
+ * home page. */
+export const selectArea = (area: NavArea): SettingsLocation => {
   switch (area) {
-    case "settings":
     case "defaults":
       return { kind: "defaults", page: DEFAULTS_PAGES[0] };
     case "profiles":
       return { kind: "profiles" };
     case "application":
       return { kind: "application", page: APPLICATION_PAGES[0] };
-    case "history":
-      return { kind: "history" };
     case "manual":
       return { kind: "manual" };
     case "about":
@@ -323,9 +331,9 @@ export const selectArea = (area: NavArea): NavLocation => {
  * or when the profile lacks that page, its page "Profile". */
 export const selectProfile = (
   profileId: string,
-  current: NavLocation,
+  current: SettingsLocation,
   ctx: NavContext,
-): NavLocation => {
+): SettingsLocation => {
   const profile = ctx.profiles.find((p) => p.id === profileId);
   const keep =
     current.kind === "profile" &&
@@ -338,22 +346,23 @@ export const selectProfile = (
   };
 };
 
-/** What the window shows for `location` now. A page that is gone (Debug
- * without debug mode) gives way to its area's first page; a removed profile to the overview of all profiles;
- * the profile settings without profiles to the start. */
+/** What the settings window shows for `location` now. A page that is gone
+ * (Debug without debug mode) gives way to its area's first page; a removed
+ * profile to the overview of all profiles; the profile settings without
+ * profiles to the first page. */
 export const resolveLocation = (
-  location: NavLocation,
+  location: SettingsLocation,
   ctx: NavContext,
-): NavLocation => {
+): SettingsLocation => {
   switch (location.kind) {
     case "defaults":
       return defaultsPages(ctx).includes(location.page)
         ? location
         : selectArea("defaults");
     case "profiles":
-      return ctx.profilesEnabled ? location : START_LOCATION;
+      return ctx.profilesEnabled ? location : FIRST_SETTINGS_PAGE;
     case "profile": {
-      if (!ctx.profilesEnabled) return START_LOCATION;
+      if (!ctx.profilesEnabled) return FIRST_SETTINGS_PAGE;
       const profile = ctx.profiles.find((p) => p.id === location.profileId);
       if (!profile) return { kind: "profiles" };
       return profilePages(profile).includes(location.page)
@@ -369,77 +378,79 @@ export const resolveLocation = (
   }
 };
 
-/** The place `key` names where it is there as it stands; History for a page
- * that is gone (a deleted profile's, Debug without debug mode) and for a key
- * that names none. */
+/** The page of the settings window `key` names where it is there as it
+ * stands; the first page for one that is gone (a deleted profile's, Debug
+ * without debug mode), for History, which is the other window's, and for a
+ * key that names none. */
 export const placeStillThere = (
   key: string | null | undefined,
   settings: NavSettings | null | undefined,
-): NavLocation => {
+): SettingsLocation => {
   const place = key ? locationOfKey(key) : null;
   return place &&
+    place.kind !== "history" &&
     sameLocation(resolveLocation(place, navContext(settings)), place)
     ? place
-    : START_LOCATION;
+    : FIRST_SETTINGS_PAGE;
 };
 
-/** What the window shows after the app's start: History, or, where the
- * person chose so (`start_page`), the page it last showed, as far as that is
- * still there. A window that comes back while the app runs doesn't ask
+/** What the settings window shows as it is made: its first page, or, where
+ * the person wants the windows open last back (`start_page`), the page it
+ * was open at then. A window that comes back while the app runs doesn't ask
  * this: it shows what it last showed. */
 export const startLocation = (
   settings: StartSettings | null | undefined,
-): NavLocation =>
+): SettingsLocation =>
   settings?.start_page === "last_shown"
     ? placeStillThere(settings.last_shown_page, settings)
-    : START_LOCATION;
+    : FIRST_SETTINGS_PAGE;
 
 /** The rows of the sidebar's tree for `location` (already resolved). */
-export const navTree = (ctx: NavContext, location: NavLocation): NavItem[] => {
+export const navTree = (
+  ctx: NavContext,
+  location: SettingsLocation,
+): NavItem[] => {
   const shown = locationKey(location);
-  const page = (target: NavLocation, label: string, level: 2 | 3): NavItem => ({
+  const page = (
+    target: SettingsLocation,
+    label: string,
+    level: 1 | 2,
+  ): NavItem => ({
     id: locationKey(target),
     level,
     label: { key: label },
     target,
     current: locationKey(target) === shown,
   });
-  const area = (which: NavArea, level: 0 | 1): NavItem => {
+  const area = (which: NavArea): NavItem => {
     const target = selectArea(which);
     return {
       id: which,
-      level,
+      level: 0,
       label: { key: areaLabelKey(which) },
       target,
-      // An area whose click shows a page of its own (the overview, History,
-      // the manual, About) is current then; the group, Defaults and
-      // Application settings never are, their page is.
+      // An area whose click shows a page of its own (the overview, the
+      // manual, About) is current then; Defaults and Application settings
+      // never are, their page is.
       current:
-        (which === "profiles" ||
-          which === "history" ||
-          which === "manual" ||
-          which === "about") &&
+        (which === "profiles" || which === "manual" || which === "about") &&
         locationKey(target) === shown,
       icon: which,
     };
   };
 
-  const items: NavItem[] = [
-    area("history", 0),
-    area("settings", 0),
-    area("defaults", 1),
-  ];
+  const items: NavItem[] = [area("defaults")];
   for (const p of defaultsPages(ctx)) {
-    items.push(page({ kind: "defaults", page: p }, pageLabelKey(p), 2));
+    items.push(page({ kind: "defaults", page: p }, pageLabelKey(p), 1));
   }
   if (ctx.profilesEnabled) {
-    items.push(area("profiles", 1));
+    items.push(area("profiles"));
     for (const profile of ctx.profiles) {
       const open =
         location.kind === "profile" && location.profileId === profile.id;
       items.push({
         id: `profile/${profile.id}`,
-        level: 2,
+        level: 1,
         label: { profileId: profile.id },
         target: selectProfile(profile.id, location, ctx),
         current: false,
@@ -451,23 +462,23 @@ export const navTree = (ctx: NavContext, location: NavLocation): NavItem[] => {
         const row = page(
           { kind: "profile", profileId: profile.id, page: p },
           pageLabelKey(p),
-          3,
+          2,
         );
         const count = p === "profile" ? 0 : (profile.pageCounts[p] ?? 0);
         items.push(count > 0 ? { ...row, count } : row);
       }
     }
   }
-  items.push(area("application", 1));
+  items.push(area("application"));
   for (const p of applicationPages(ctx)) {
-    items.push(page({ kind: "application", page: p }, pageLabelKey(p), 2));
+    items.push(page({ kind: "application", page: p }, pageLabelKey(p), 1));
   }
-  items.push(area("manual", 0), area("about", 0));
+  items.push(area("manual"), area("about"));
   return items;
 };
 
 /** The path above a page: its area, the profile, the page. */
-export const navPath = (location: NavLocation): NavLabel[] => {
+export const navPath = (location: SettingsLocation): NavLabel[] => {
   switch (location.kind) {
     case "defaults":
       return [
@@ -487,8 +498,6 @@ export const navPath = (location: NavLocation): NavLabel[] => {
         { key: areaLabelKey("application") },
         { key: pageLabelKey(location.page) },
       ];
-    case "history":
-      return [{ key: areaLabelKey("history") }];
     case "manual":
       return [{ key: areaLabelKey("manual") }];
     case "about":
@@ -498,30 +507,30 @@ export const navPath = (location: NavLocation): NavLabel[] => {
 
 /** Whether the page shows its path above it: every page of the three
  * areas, the overview of the profiles too (qa 2026-11-22_0107, A3); not
- * History, the manual and About, which are no area's. */
-export const showsPath = (location: NavLocation): boolean =>
-  location.kind !== "history" &&
-  location.kind !== "manual" &&
-  location.kind !== "about";
+ * the manual and About, which are no area's. */
+export const showsPath = (location: SettingsLocation): boolean =>
+  location.kind !== "manual" && location.kind !== "about";
 
 /** The Models page fills the window, the defaults' and a profile's: its
- * table scrolls, not the page. So does History, whose list scrolls, and the
- * manual, which scrolls in its frame. */
-export const fillsWindow = (location: NavLocation): boolean =>
-  location.kind === "history" ||
+ * table scrolls, not the page. So does the manual, which scrolls in its
+ * frame. */
+export const fillsWindow = (location: SettingsLocation): boolean =>
   location.kind === "manual" ||
   ((location.kind === "defaults" || location.kind === "profile") &&
     location.page === "models");
 
 /** The manual's page has no margin: its frame reaches the content area's
  * edges. */
-export const edgeToEdge = (location: NavLocation): boolean =>
+export const edgeToEdge = (location: SettingsLocation): boolean =>
   location.kind === "manual";
 
 /** Page `page` of the scope a page reads and writes: the defaults' page, or
  * that profile's. A setting points to another page of its scope with it,
  * e.g. the word lists to Post Process. */
-export const scopePage = (scope: Scope, page: DefaultsPage): NavLocation =>
+export const scopePage = (
+  scope: Scope,
+  page: DefaultsPage,
+): SettingsLocation =>
   scope.kind === "defaults"
     ? { kind: "defaults", page }
     : { kind: "profile", profileId: scope.id, page };

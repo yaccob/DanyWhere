@@ -1,6 +1,6 @@
 // DanyWhere: what the app's windows may reach (`bun scripts/webview-access.test.ts`).
 //
-// The windows read files of the app's data folder only to play History's
+// The main window reads files of the app's data folder only to play History's
 // recordings (`HistorySettings.tsx`: the recording, or the player's copy in
 // `recording-playback`), and the settings window to draw a workflow in the
 // colours the person chose (`workflow-colors.json`,
@@ -82,17 +82,30 @@ test("the windows may read the recordings, the workflow's colours and nothing el
 });
 
 test("only the settings window, which draws a workflow, reads its colours", () => {
-  assert.equal(fsPaths("main").includes("$APPDATA/workflow-colors.json"), true);
-  assert.equal(permissionsFor("main").includes("fs:allow-exists"), true);
-  // The recording overlay draws no workflow.
+  assert.deepEqual(fsPaths("settings"), READABLE_FILES);
+  assert.equal(permissionsFor("settings").includes("fs:allow-exists"), true);
   assert.equal(
-    fsPaths("recording_overlay").includes("$APPDATA/workflow-colors.json"),
-    false,
+    permissionsFor("settings").includes("fs:allow-read-text-file"),
+    true,
   );
-  assert.equal(
-    permissionsFor("recording_overlay").includes("fs:allow-exists"),
-    false,
-  );
+  for (const window of ["main", "recording_overlay"]) {
+    assert.equal(fsPaths(window).includes(READABLE_FILES[0]), false, window);
+    assert.equal(permissionsFor(window).includes("fs:allow-exists"), false);
+  }
+});
+
+test("the settings window may do what its pages do and no more", () => {
+  assert.deepEqual(permissionsFor("settings").sort(), [
+    // The page: its events, its own window.
+    "core:default",
+    // A profile's export and import, and the question before a prompt goes.
+    "dialog:default",
+    "fs:allow-exists",
+    "fs:allow-read-text-file",
+    // The page Accessibility.
+    "macos-permissions:default",
+    "opener:default",
+  ]);
 });
 
 test("no path reaches the files with keys", () => {

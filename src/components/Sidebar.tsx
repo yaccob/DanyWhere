@@ -2,15 +2,12 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import {
   BookOpen,
-  History,
   Info,
   Layers,
   MonitorCog,
-  Settings,
   SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
-import { commands } from "@/bindings";
 import HandyTextLogo from "./icons/HandyTextLogo";
 import { useSettings } from "../hooks/useSettings";
 // DanyWhere: the profile in use, on every page ("In Use", qa 2026-11-19_1711 P2).
@@ -24,35 +21,31 @@ import { MoreRows } from "./ui/MoreRows";
 import { isFieldHiddenOn } from "./settings/workflow/defaultsTable";
 // DanyWhere: names a test build (Dev, NoAX) under the wordmark.
 import VariantBadge from "./VariantBadge";
-// DanyWhere: the tree of History, the settings' three areas (P3, P6, P11),
-// the manual and About.
+// DanyWhere: the settings' own messages that wait to be read.
+import NoticeChip from "./footer/NoticeChip";
+// DanyWhere: the tree of the settings' three areas (P3, P6, P11), the manual
+// and About.
 import {
   locationKey,
   navContext,
   navTree,
-  areaLabelKey,
   type NavIcon,
   type NavItem,
-  type NavLocation,
+  type SettingsLocation,
 } from "@/lib/navigation";
-import { formatKeyCombination } from "@/lib/utils/keyboard";
-import { SETTINGS_KEYS } from "@/lib/windowKeys";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
-  settings: Settings,
   defaults: SlidersHorizontal,
   profiles: Layers,
   application: MonitorCog,
-  history: History,
   // DanyWhere: the user manual's page.
   manual: BookOpen,
   about: Info,
 };
 
-/** The settings' areas stand one step under their group, the rows of an
- * area's pages line up with the area's name, a profile's pages stand one
- * step further in. */
-const INDENT = ["ps-2", "ps-4", "ps-[40px]", "ps-[50px]"] as const;
+/** The rows of an area's pages line up with the area's name, a profile's
+ * pages stand one step further in. */
+const INDENT = ["ps-2", "ps-[34px]", "ps-[44px]"] as const;
 
 interface NavRowProps {
   item: NavItem;
@@ -62,19 +55,17 @@ interface NavRowProps {
 
 const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
   const Icon = item.icon ? ICONS[item.icon] : null;
-  // The group of the settings and its three areas head what is under them;
-  // History, Manual and About are single pages.
+  // The three areas head what is under them; Manual and About are single
+  // pages.
   const heading =
-    item.icon === "settings" ||
     item.icon === "defaults" ||
     item.icon === "profiles" ||
     item.icon === "application";
   // Manual and About stand apart from the settings above them.
-  const apart = item.icon === "settings" || item.icon === "manual";
+  const apart = item.icon === "manual";
   // A profile's name may be as long as somebody likes; ours take a second
   // line where they need it.
   const ownName = "profileId" in item.label;
-  const size = item.level === 0 ? 18 : 16;
   return (
     <button
       type="button"
@@ -96,7 +87,7 @@ const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
           : "hover:bg-line hover:opacity-100 opacity-85"
       }`}
     >
-      {Icon && <Icon width={size} height={size} className="shrink-0" />}
+      {Icon && <Icon width={18} height={18} className="shrink-0" />}
       <span
         className={`min-w-0 text-sm leading-tight ${
           ownName ? "truncate" : "break-words hyphens-auto"
@@ -119,42 +110,17 @@ const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
   );
 };
 
-/** DanyWhere: the way to the settings on Windows and Linux, always in sight
- * below the tree, with its key. On macOS the menu bar has it. */
-const SettingsButton: React.FC = () => {
-  const { t } = useTranslation();
-  const osType = useOsType();
-  if (osType === "macos") return null;
-  const name = t(areaLabelKey("settings"));
-  const keys = formatKeyCombination(SETTINGS_KEYS, osType, t);
-  const label = `${name} (${keys})`;
-  return (
-    <button
-      type="button"
-      // As its key does (`lib/windowKeys.ts`).
-      onClick={() => void commands.openPage("settings")}
-      title={label}
-      aria-label={label}
-      className="flex shrink-0 items-center gap-2 border-t border-line px-2 py-2 text-start text-sm font-medium opacity-85 transition-colors hover:bg-line hover:opacity-100 cursor-pointer"
-    >
-      <Settings width={18} height={18} className="shrink-0" />
-      <span className="min-w-0 truncate">{name}</span>
-      <span className="ms-auto shrink-0 text-xs text-ink-3">{keys}</span>
-    </button>
-  );
-};
-
 interface SidebarProps {
   /** What the content area shows, already resolved (`resolveLocation`). */
-  location: NavLocation;
-  onNavigate: (location: NavLocation) => void;
+  location: SettingsLocation;
+  onNavigate: (location: SettingsLocation) => void;
 }
 
-/** DanyWhere: the sidebar. On top the profile in use ("In Use"), below it
- * the tree: History, then under the group "Settings" Defaults, Profile
- * settings (the overview, then each profile, the chosen one open with its
- * pages) and Application settings, then Manual and About. On Windows and
- * Linux a gear below the tree opens the settings (`SettingsButton`).
+/** DanyWhere: the settings window's sidebar. On top the profile in use ("In
+ * Use"), below it the tree: Defaults, Profile settings (the overview, then
+ * each profile, the chosen one open with its pages) and Application settings,
+ * then Manual and About. A message of this window's own that waits to be read
+ * has its chip at the bottom.
  *
  * A new installation's tree is whole in sight in the window as it opens, in
  * every language (`scripts/check-window-fit-in-browser.ts`): the rows move
@@ -211,7 +177,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
         {more.above && <MoreRows edge="above" />}
         {more.below && <MoreRows edge="below" />}
       </div>
-      <SettingsButton />
+      <div className="flex shrink-0 text-xs py-2 ps-3 empty:hidden">
+        <NoticeChip />
+      </div>
     </div>
   );
 };

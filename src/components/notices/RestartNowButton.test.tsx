@@ -61,7 +61,8 @@ describe("Restart Now in the notice that a new version waits", () => {
 
   test("names text typed and not saved, which a restart loses", async () => {
     await show(notice("PackageReplaced", "0.12.0"), offered(true));
-    const lost = "Text typed in this window and not saved will be lost.";
+    const lost =
+      "Text typed in DanyWhere's windows and not saved will be lost.";
     expect(visibleText()).toContain(lost);
     const described = button()!.getAttribute("aria-describedby") ?? "";
     const named = described
@@ -132,7 +133,7 @@ describe("Restart Now in the notice that a new version waits", () => {
       "Restarts as soon as this is over: adding a piece, the keys typed during the dictation, giving back the clipboard, a copy, a notice waiting for the overlay, DanyWhere's own update, and deleting from History.",
     );
     expect(text).toContain(
-      "Text typed in this window and not saved will be lost.",
+      "Text typed in DanyWhere's windows and not saved will be lost.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -144,7 +145,7 @@ describe("Restart Now in the notice that a new version waits", () => {
       screen.queryByRole("button", { name: "Jetzt neu starten" }),
     ).not.toBeNull();
     expect(visibleText()).toContain(
-      "In diesem Fenster Getipptes, das nicht gespeichert ist, geht verloren.",
+      "In den Fenstern von DanyWhere Getipptes, das nicht gespeichert ist, geht verloren.",
     );
     expect(rawTextIn()).toEqual([]);
   });

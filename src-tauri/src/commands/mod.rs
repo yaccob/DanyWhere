@@ -30,6 +30,7 @@ pub mod transcription_settings;
 pub mod update_notice;
 pub mod updates;
 pub mod user_files;
+pub mod windows;
 pub mod word_lists;
 
 use crate::app_ports::cancel::cancel_current_operation;

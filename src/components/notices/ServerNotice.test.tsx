@@ -2,25 +2,17 @@
 // in the settings didn't answer or couldn't run a recording, and this
 // computer transcribed instead) offers the way to the page Server, where
 // the reason and the settings are (sidecar
-// qa/2026-12-08_1220_auftrag-server-seite-verlauf-und-menue-bauen.md). The
-// tray's line about the server asks the window for the same page.
+// qa/2026-12-08_1220_auftrag-server-seite-verlauf-und-menue-bauen.md).
 import { describe, expect, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
 import type { Notice } from "@/bindings";
-import type { NavLocation } from "@/lib/navigation";
 import { useNoticeStore } from "@/stores/noticeStore";
-import {
-  listenForPageRequests,
-  useNavigationRequest,
-} from "@/stores/navigationRequestStore";
-import { emitEvent } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
-import { press, renderPage, settle } from "@/test/render";
+import { press, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { askedOfTheOther } from "@/test/windows";
 import { NoticePanel } from "./NoticePanel";
 import { expectSame } from "@/test/same";
-
-const SERVER_PAGE: NavLocation = { kind: "application", page: "server" };
 
 const serverDidNotTranscribe: Notice = {
   code: "ServerDidNotTranscribe",
@@ -47,12 +39,11 @@ describe("the notice that the server didn't transcribe", () => {
     expect(toast).toContain(
       "The server didn't answer or couldn't do it, so this computer transcribed instead.",
     );
-    expect(useNavigationRequest.getState().requested).toBeNull();
 
     const open = button("Open Server Settings");
     expect(open === null).toBe(false);
     await press(open!);
-    expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
+    expect(askedOfTheOther()).toEqual(["application/server"]);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -63,7 +54,7 @@ describe("the notice that the server didn't transcribe", () => {
     const open = button("Server-Einstellungen öffnen");
     expect(open === null).toBe(false);
     await press(open!);
-    expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
+    expect(askedOfTheOther()).toEqual(["application/server"]);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -141,7 +132,7 @@ describe("the notice that the server didn't transcribe, by its reason", () => {
       const next = button(action);
       expect(next === null).toBe(false);
       await press(next!);
-      expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
+      expect(askedOfTheOther()).toEqual(["application/server"]);
       expect(rawTextIn()).toEqual([]);
     });
   }
@@ -187,7 +178,7 @@ describe("the notice that a dictation needs the server", () => {
     const open = button("Open Server Settings");
     expect(open === null).toBe(false);
     await press(open!);
-    expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
+    expect(askedOfTheOther()).toEqual(["application/server"]);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -203,7 +194,7 @@ describe("the notice that a dictation needs the server", () => {
     const signIn = button("Sign In");
     expect(signIn === null).toBe(false);
     await press(signIn!);
-    expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
+    expect(askedOfTheOther()).toEqual(["application/server"]);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -225,25 +216,5 @@ describe("the notice that a dictation needs the server", () => {
       "Der Server ist ausgelastet: Versuche es gleich noch einmal. Dieser Computer hat kein eigenes Sprachmodell",
     );
     expect(button("Server-Einstellungen öffnen") === null).toBe(false);
-  });
-});
-
-describe("a page asked for from outside the window", () => {
-  test("the tray's line about the server asks for the page Server, and the window is told", async () => {
-    const unlisten = await listenForPageRequests();
-    expect(useNavigationRequest.getState().requested).toBeNull();
-    await act(async () => {
-      emitEvent("showSettingsPage", { page: "server", window_was_shown: true });
-    });
-    await settle();
-    expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
-
-    // Once nobody listens any more, a request changes nothing.
-    useNavigationRequest.getState().done();
-    unlisten();
-    await act(async () => {
-      emitEvent("showSettingsPage", { page: "server", window_was_shown: true });
-    });
-    expect(useNavigationRequest.getState().requested).toBeNull();
   });
 });

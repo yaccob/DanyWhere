@@ -58,7 +58,7 @@ describe("how often DanyWhere looks (picture 14)", () => {
     await render({ update_checks: "never" });
     expect(
       visibleText().includes(
-        "You can always look yourself at the bottom of the window.",
+        "You can always look yourself at the bottom of the window with History.",
       ),
     ).toBe(true);
   });
