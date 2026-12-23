@@ -36,10 +36,12 @@ export const ProfileNameDialog: React.FC<ProfileNameDialogProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
 
-  // A rename starts from the stored name, a duplicate from nothing.
+  // A rename starts from the stored name, a duplicate from nothing; only
+  // when it opens, so that a name being typed survives a change made
+  // elsewhere, which hands it the profile anew.
   useEffect(() => {
     if (profile) setDraft(mode === "rename" ? profile.name : "");
-  }, [mode, profile]);
+  }, [mode, profile?.id]);
 
   if (!profile) return null;
 

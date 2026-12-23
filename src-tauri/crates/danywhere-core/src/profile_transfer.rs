@@ -657,7 +657,7 @@ pub fn import_stored<A: SettingsAccess + NoticeStoreHost>(
         TransferError::with_detail(TransferErrorCode::Internal, "settings change refused")
     })?;
     if result.profile.is_some() {
-        profiles::changed(app);
+        app.rebuild_tray_menu();
         // Its prompts, now in the library, may still contain ${output}.
         crate::prompt_frame::prompts_changed(app);
     }
@@ -1054,7 +1054,6 @@ mod tests {
     // hear of it.
     #[test]
     fn an_import_lands_in_the_stored_settings_and_tells_the_window_and_the_tray() {
-        use crate::events::CoreEvent;
         use crate::surface::testing::SurfaceCall;
         let s = settings();
         let yaml = export(&s, "work", None).expect("export");
@@ -1073,12 +1072,7 @@ mod tests {
         let stored = app.settings();
         assert_eq!(stored.profiles.len(), before + 1);
         assert!(stored.profiles.iter().any(|p| p.id == profile.id));
-        assert!(matches!(
-            app.sink.take().first(),
-            Some(CoreEvent::SettingsChanged {
-                setting: "profiles"
-            })
-        ));
+        assert_eq!(app.file.told(), 1);
         assert!(app.surface.take().contains(&SurfaceCall::RebuildTrayMenu));
     }
 

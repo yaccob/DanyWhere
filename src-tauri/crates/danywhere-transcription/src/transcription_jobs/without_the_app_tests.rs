@@ -495,6 +495,55 @@ fn a_job_queued_as_another_ends_is_told_queued_before_it_is_at_work() {
     );
 }
 
+/// A window that opens while jobs run hears only of what follows; it asks
+/// which there are, each in the state told last, and an ended one is none.
+#[test]
+fn a_window_opened_later_learns_of_the_jobs_under_way() {
+    let dir = tempfile::tempdir().unwrap();
+    let go = Arc::new(Latch::default());
+    let post = Arc::new(WaitingPostProcessing {
+        answers: FakePostProcessing::answering(Some("Hello, world.")),
+        began: Latch::default(),
+        go: go.clone(),
+    });
+    let events = Arc::new(RecordingSink::default());
+    let built = jobs_telling(dir.path(), post.clone(), events.clone(), events);
+    let first = built.entry_id;
+    let second = built
+        .history
+        .save_entry(
+            "b.opus".to_string(),
+            "good morning".to_string(),
+            false,
+            None,
+            Default::default(),
+        )
+        .expect("save")
+        .id;
+    assert_eq!(built.jobs.under_way(), []);
+
+    built
+        .jobs
+        .reprocess(first, ReprocessMode::PostProcess, None);
+    assert!(post.began.wait(Duration::from_secs(10)), "at work");
+    built
+        .jobs
+        .reprocess(second, ReprocessMode::PostProcess, None);
+    assert_eq!(
+        built.jobs.under_way(),
+        [(first, PostProcessing), (second, Queued)]
+    );
+
+    built.jobs.cancel(second);
+    assert_eq!(built.jobs.under_way(), [(first, PostProcessing)]);
+    go.open();
+    assert_eq!(
+        states_until_done(&built.events, first),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(built.jobs.under_way(), []);
+}
+
 /// A sink that holds back the thread about to tell that `entry`'s job is
 /// finished, the first time once `requeue` is set, as the system may take
 /// any thread off its processor there: meanwhile `requeue` puts the same

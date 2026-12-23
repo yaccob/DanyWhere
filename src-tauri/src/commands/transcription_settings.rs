@@ -3,11 +3,9 @@
 //! detection, long recordings, filler words, the Chinese script and the
 //! accelerator.
 
-use crate::app_events::EventSinkExt;
 use tauri::{AppHandle, Manager};
 
 use crate::tray;
-use danywhere_core::events::CoreEvent;
 use danywhere_core::settings;
 use danywhere_core::settings::{ChineseScript, LanguageDetectionMode};
 use danywhere_transcription::server_client::{LinkState, ServerClient, ServerState};
@@ -42,10 +40,6 @@ pub fn change_selected_language_setting(app: AppHandle, language: String) -> Res
     })?;
     tray::update_tray_menu(&app);
 
-    // The tray can change it too; keep the settings window in sync.
-    app.send(CoreEvent::SettingsChanged {
-        setting: "selected_language",
-    });
     Ok(())
 }
 
@@ -406,13 +400,9 @@ pub fn get_server_state(app: AppHandle) -> ServerState {
             // window gets the focus again, and while it stays open only
             // while the server isn't reached (`SharplightClient::look`). A
             // window behind others, hidden in the tray or minimized looks at
-            // nothing.
-            let in_front = app.get_webview_window("main").is_some_and(|window| {
-                window.is_visible().unwrap_or(false)
-                    && !window.is_minimized().unwrap_or(false)
-                    && window.is_focused().unwrap_or(false)
-            });
-            link.looked_at(in_front);
+            // nothing; whichever of DanyWhere's windows is in front, the
+            // person is at one that may show the page.
+            link.looked_at(crate::app_ports::main_window::any_in_front(&app));
             link.settings_state(crate::chosen_server::credential(&app, &settings))
         }
         // A run without a window has no link.

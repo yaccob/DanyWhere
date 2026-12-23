@@ -5,7 +5,7 @@
 // profile reset to the defaults; the "?" opens the manual's chapter on the
 // defaults and profiles.
 import { describe, expect, test } from "bun:test";
-import { screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { JumpTarget } from "@/lib/settingJump";
 import { ProfileOverview } from "./ProfileOverview";
 import { OpenProfilePageProvider } from "./scope/SettingsScope";
@@ -20,6 +20,7 @@ import {
   wordList,
 } from "@/test/fixtures";
 import { press, renderPage } from "@/test/render";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
@@ -312,5 +313,25 @@ describe("the page Profile: a model on this computer", () => {
     expect(visibleText()).toContain(
       "Model: DanyWhere (local): gemma-3-12b-old",
     );
+  });
+});
+
+describe("a profile's new name being typed", () => {
+  test("survives the settings being read again", async () => {
+    await renderPage(<ProfileOverview profileId={WORK} />, { settings });
+    await press(screen.getByRole("button", { name: "Rename" }));
+    const field = () =>
+      screen.getByPlaceholderText("e.g. Work") as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(field(), { target: { value: "Pruefkopie zwei" } });
+    });
+
+    // Read again, as after each change made elsewhere: the tray, a model
+    // that unloads, another window.
+    await act(async () => {
+      await useSettingsStore.getState().refreshSettings();
+    });
+
+    expect(field().value).toBe("Pruefkopie zwei");
   });
 });

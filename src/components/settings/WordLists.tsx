@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
 import { useSettings } from "../../hooks/useSettings";
@@ -45,8 +45,22 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
       lists[0] ??
       null;
 
+    // The field shows the list's name, and follows one given elsewhere
+    // unless another is being typed; a name is stored without white space
+    // at its ends.
+    const followed = useRef({ id: editing?.id, name: "" });
     useEffect(() => {
-      if (!isCreating) setDraftName(editing?.name ?? "");
+      if (isCreating) return;
+      const before = followed.current;
+      const now = { id: editing?.id, name: editing?.name ?? "" };
+      followed.current = now;
+      setDraftName((draft) =>
+        before.id === now.id &&
+        draft !== before.name &&
+        draft.trim() !== now.name
+          ? draft
+          : now.name,
+      );
     }, [isCreating, editing?.id, editing?.name]);
 
     const run = async (action: () => Promise<unknown>) => {

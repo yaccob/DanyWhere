@@ -202,7 +202,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         danywhere_audio::recorder::AudioRecordingManager::new(
             transcription_manager.stream_router(),
             settings.clone(),
-            events.clone(),
             app_managers::surface(app_handle),
             app_managers::microphone(app_handle),
             app_managers::input_level(app_handle),
@@ -338,15 +337,16 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: a new version announced by itself, once, never during a
     // dictation (`app_ports::update_announce`).
     app_ports::update_announce::start(app_handle);
-    // DanyWhere: the tray and the footer look again after each stored
-    // change of the settings (`SettingsFile::changed`), which may change
-    // where a dictation's words go.
-    // DanyWhere: first the workflows of the keys are worked out again, so
-    // that a press finds them (`shortcut::profile_sync::work_out_workflows`),
-    // once here at the start too.
+    // DanyWhere: after each stored change of the settings
+    // (`SettingsFile::changed`) the windows read them again, the one place
+    // that tells them; the workflows of the keys are worked out again, so
+    // that a press finds them (`shortcut::profile_sync::work_out_workflows`);
+    // then the tray and the footer look again, since it may change where a
+    // dictation's words go. Once here at the start too.
     let after_change = tray::AfterChange::start({
         let app = app_handle.clone();
         move || {
+            app_events::Bus::put(&app, app_events::SettingsChanged);
             shortcut::profile_sync::work_out_workflows(&app);
             tray::update_tray_menu(&app)
         }
@@ -1011,6 +1011,7 @@ pub fn run(cli_args: CliArgs) {
             commands::system::get_window_title_access,
             commands::system::request_window_title_access,
             commands::history::cancel_history_entry_transcription,
+            commands::history::get_transcription_jobs,
             commands::history::transcribe_file,
             commands::history::update_history_limit,
             commands::history::update_recording_retention_period,
@@ -1634,12 +1635,11 @@ pub fn run(cli_args: CliArgs) {
 
             Ok(())
         })
-        // DanyWhere: the main window's page loaded anew (a reload, a web
-        // process that ended and was loaded again) holds nothing typed.
+        // DanyWhere: a window's page loaded anew (a reload, a web process
+        // that ended and was loaded again) holds nothing typed.
         .on_page_load(|webview, payload| {
-            if webview.label() == "main" && payload.event() == tauri::webview::PageLoadEvent::Started
-            {
-                app_ports::package_replaced::main_page_gone(webview.app_handle());
+            if payload.event() == tauri::webview::PageLoadEvent::Started {
+                app_ports::package_replaced::page_gone(webview.app_handle(), webview.label());
             }
         })
         .on_window_event(|window, event| match event {
@@ -1673,8 +1673,8 @@ pub fn run(cli_args: CliArgs) {
                 );
             }
             // DanyWhere: a window that is gone holds nothing typed.
-            tauri::WindowEvent::Destroyed if window.label() == "main" => {
-                app_ports::package_replaced::main_page_gone(window.app_handle());
+            tauri::WindowEvent::Destroyed => {
+                app_ports::package_replaced::page_gone(window.app_handle(), window.label());
             }
             tauri::WindowEvent::ThemeChanged(theme) => {
                 log::info!("Theme changed to: {:?}", theme);

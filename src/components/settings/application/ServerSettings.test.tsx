@@ -476,9 +476,11 @@ describe("the page Server", () => {
 
   test("an address the backend refuses goes back to what it was, and a notice says why", async () => {
     await backend(state("off"));
-    mockCommand("changeServerAddressSetting", async () =>
-      err("the settings file can't be written"),
-    );
+    mockCommand("changeServerAddressSetting", async () => {
+      // A turn of the event loop later, as every answer of the backend.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return err("the settings file can't be written");
+    });
     await renderServer();
 
     await type(addressField(), ADDRESS);

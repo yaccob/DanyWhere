@@ -34,7 +34,7 @@ pub fn install(app: &AppHandle) {
 
 /// Tells a person the server let in after it refused them (231 b) with the
 /// system's notification, titled with the app's name and in the app's
-/// language, unless the app's window is in front and shows it itself
+/// language, unless a window of the app's own is in front and shows it itself
 /// (`danywhere_core::server_let_in::told_by_system`). The plugin hands it to
 /// the system: Notification Center on macOS (the system decides at the
 /// app's first notification whether to ask the person), a toast on Windows
@@ -42,9 +42,7 @@ pub fn install(app: &AppHandle) {
 /// D-Bus on Linux, under X11 and Wayland alike. Whether it was shown, the
 /// app can't learn; a failure to hand it over is logged.
 fn tell_let_in(app: &AppHandle) {
-    let in_front = app.get_webview_window("main").is_some_and(|window| {
-        window.is_visible().unwrap_or(false) && window.is_focused().unwrap_or(false)
-    });
+    let in_front = crate::app_ports::main_window::any_in_front(app);
     if !danywhere_core::server_let_in::told_by_system(in_front) {
         log::info!("The server lets the person in; the window in front shows it");
         return;
