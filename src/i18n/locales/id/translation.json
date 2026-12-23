@@ -1723,7 +1723,6 @@
             "paymentFree": "Model gratis tidak memerlukan metode pembayaran. Jika OpenRouter memintanya, Anda bisa melewatinya.",
             "paymentCredit": "Untuk mengisi ulang diperlukan metode pembayaran. Anda bisa menambahkannya saat mendaftar atau nanti.",
             "keyNotNeeded": "Jika OpenRouter menampilkan kunci API, Anda tidak perlu menyalinnya: DanyWhere mendapat kuncinya sendiri.",
-            "comeBack": "Setelah akun Anda siap, kembali ke sini.",
             "allowTitle": "Izinkan DanyWhere",
             "allowBody": "OpenRouter menanyakan apakah DanyWhere boleh memakai akun Anda. Izinkan, dan DanyWhere akan terhubung sendiri.",
             "continue": "Lanjutkan",
@@ -1733,6 +1732,7 @@
         "chatgpt": {
           "title": "Saran: langganan ChatGPT Anda",
           "body": "Berjalan lewat langganan ChatGPT Anda: tanpa kunci, tanpa biaya tambahan. Masuk ke ChatGPT di browser dan izinkan DanyWhere.",
+          "waitingHint": "Selesaikan di browser. Jika Anda harus mendaftar dulu, tekan “Buka halaman lagi”.",
           "firstUse": "Penggunaan yang memenuhi syarat di aplikasi ini memakai langganan ChatGPT Anda. Kelola penggunaan di pengaturan ChatGPT Anda.",
           "dataNotDescribed": "OpenAI tidak menjelaskan cara mereka memperlakukan permintaan yang dibayar oleh langganan Anda.",
           "continue": "Lanjutkan dengan ChatGPT"
@@ -1873,7 +1873,7 @@
         "signIn": {
           "waiting": "Menunggu browser …",
           "title": "Masuk ke “{{provider}}”",
-          "waitingHint": "Selesaikan di browser. Jika Anda harus mendaftar dulu, tekan “Buka halaman lagi”.",
+          "waitingHint": "Selesaikan di browser.",
           "reopen": "Buka halaman lagi",
           "cancel": "Batal",
           "timedOut": "Proses masuk sudah menunggu 30 menit dan kedaluwarsa.",
