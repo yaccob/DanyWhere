@@ -10,6 +10,12 @@ NS_ASSUME_NONNULL_BEGIN
 extern NSString *const DWReasonNoClient; // "no_client": no text field has the input method
 extern NSString *const DWReasonError;    // "error"
 
+/// The outcomes of a held key in `held` (PROTOCOL.md, stage 2).
+extern NSString *const DWHeldReleased;     // "released": the text is in, the key went through
+extern NSString *const DWHeldInsertFailed; // "insert_failed": the text didn't go in, the key was swallowed
+extern NSString *const DWHeldTimedOut;     // "timed_out": no `release` in time, the key was swallowed
+extern NSString *const DWHeldNotHeld;      // "not_held": a `release` that found no key held for it
+
 /// The longest `hold_ms` a `catch` may ask for. The app in front waits while
 /// a key is held, so a larger value is cut down to this.
 extern const NSInteger DWMaxHoldMs;
@@ -66,6 +72,13 @@ typedef NS_ENUM(NSInteger, DWMessageKind) {
 + (NSData *)insertedOKWithID:(long long)messageID client:(nullable NSString *)client;
 + (NSData *)insertedFailedWithID:(long long)messageID reason:(NSString *)reason;
 + (NSData *)caughtWithID:(long long)messageID code:(uint16_t)code mods:(NSUInteger)mods;
+/// How the hold of a caught key ended, or the answer to a `release` that
+/// found none. `client` only with DWHeldReleased, `reason` only with
+/// DWHeldInsertFailed.
++ (NSData *)heldWithID:(long long)messageID
+               outcome:(NSString *)outcome
+                client:(nullable NSString *)client
+                reason:(nullable NSString *)reason;
 @end
 
 /// Splits a byte stream into lines at "\n". Keeps a partial line until its

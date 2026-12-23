@@ -26,6 +26,7 @@ pub(crate) mod cancel;
 pub(crate) mod door;
 mod handler;
 pub mod handy_keys;
+pub mod input_method_keys;
 mod lifecycle;
 pub mod profile_sync;
 pub mod tauri_impl;

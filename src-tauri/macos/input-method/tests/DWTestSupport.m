@@ -193,6 +193,8 @@ static BOOL WaitReadable(int fd, NSTimeInterval timeout) {
         _insertCalls++;
         if (self.failure) return self.failure;
         [_inserted addObject:[text copy]];
+        self.fieldLength += (NSInteger)text.length;
+        self.caretLocation += (NSInteger)text.length;
         return nil;
     }
 }
@@ -220,6 +222,20 @@ static BOOL WaitReadable(int fd, NSTimeInterval timeout) {
 
 - (NSString *)currentInputSourceID {
     return self.current;
+}
+
+- (NSString *)frontmostApplicationID {
+    return self.front;
+}
+
+- (NSSet<NSString *> *)applicationsOfFieldIn:(NSString *)bundleID {
+    id owners = self.fieldOwners[bundleID];
+    if (!owners) return [NSSet setWithObject:bundleID];
+    NSMutableSet<NSString *> *told = [NSMutableSet set];
+    for (NSString *owner in [owners isKindOfClass:[NSArray class]] ? owners : @[owners]) {
+        if (![owner isEqual:@"?"]) [told addObject:owner];
+    }
+    return told.count > 0 ? told : nil;
 }
 
 - (BOOL)selectInputSourceWithID:(NSString *)sourceID reason:(NSString **)reason {

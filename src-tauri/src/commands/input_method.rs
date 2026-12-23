@@ -12,13 +12,18 @@ use danywhere_platform::input_method;
 /// (input sources) and for the link.
 #[tauri::command]
 #[specta::specta]
-pub async fn get_input_method_status() -> InputMethodStatus {
-    danywhere_core::runtime::spawn_blocking(|| input_method::current().status())
-        .await
-        .unwrap_or_else(|e| {
-            log::warn!("Reading the input method's status stopped: {e}");
-            InputMethodStatus::default()
-        })
+pub async fn get_input_method_status(app: AppHandle) -> InputMethodStatus {
+    danywhere_core::runtime::spawn_blocking(move || {
+        let status = input_method::current().status();
+        // DanyWhere: the factory ends that press a key follow the source.
+        crate::shortcut::input_method_keys::follow_input_method(&app, Some(status.added));
+        status
+    })
+    .await
+    .unwrap_or_else(|e| {
+        log::warn!("Reading the input method's status stopped: {e}");
+        InputMethodStatus::default()
+    })
 }
 
 /// Installs or updates the input method, registers it and opens System
