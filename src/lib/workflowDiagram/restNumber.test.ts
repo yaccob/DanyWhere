@@ -1,5 +1,5 @@
-// Rest is circle 0 wherever the layout places it, and the other circles
-// count on from 1. Checked with three keys to hold, each of which takes
+// Rest is circle 0 and the leftmost one, and the other circles count on
+// from 1. Checked with three keys to hold, each of which takes
 // over from the others, and every choice of them taken away at rest: the
 // others' circles still lead to their circles then, and the ways between
 // those run in a circle.
@@ -67,6 +67,9 @@ for (let chosen = 1; chosen < 1 << HOLD.length; chosen++) {
   const named = atRest.map((i) => HOLD[i]).join(", ");
   const rest = drawn.states.find((s) => s.circles.includes(0))!;
   if (rest.number !== 0) wrong.push(`${named}: rest is ${rest.number}`);
+  const before = drawn.states.filter((s) => s !== rest && s.at.x <= rest.at.x);
+  if (before.length)
+    wrong.push(`${named}: ${before.length} circles not right of rest`);
   assert.deepEqual(
     drawn.states.map((s) => s.number),
     drawn.states.map((_, i) => i),
