@@ -99,6 +99,7 @@ import {
   setOpenIn,
 } from "./historySelection";
 import { useWidePage } from "./useWidePage";
+import { useEntryWorks } from "./useEntryWorks";
 import { useSteady } from "@/hooks/useSteady";
 import { computePlace, transcriptStep } from "./computePlace";
 import { contextUsersOf } from "./sent";
@@ -247,6 +248,9 @@ export const HistorySettings: React.FC = () => {
     (id: number) => setSelection((previous) => choose(previous, id)),
     [],
   );
+  // DanyWhere: what is typed or dictated into an entry waits here while
+  // the entry doesn't show.
+  const { works, dictation } = useEntryWorks();
   // DanyWhere (V5): "Today" turns into "Yesterday" at midnight.
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -705,6 +709,9 @@ export const HistorySettings: React.FC = () => {
       }
       // "deleted" and "toggled" are handled by optimistic updates only,
       // so we intentionally ignore them here to avoid double-mutation.
+      // DanyWhere: a dictation into the instruction of an entry that is
+      // gone, also by a clearing, goes its usual way.
+      if (payload.action === "deleted") dictation.release(payload.id);
       // DanyWhere: the number of the shown app's dictations is counted
       // again; an entry kept or let go doesn't change it.
       if (payload.action !== "toggled" && appFilterRef.current) {
@@ -730,7 +737,7 @@ export const HistorySettings: React.FC = () => {
     return () => {
       unlisten.then((fn) => fn());
     };
-  }, [updateSearch, countApp, countSearch, recountProfile]);
+  }, [updateSearch, countApp, countSearch, recountProfile, dictation]);
 
   const toggleSaved = useSteady(async (id: number) => {
     // Optimistic update
@@ -787,6 +794,7 @@ export const HistorySettings: React.FC = () => {
         previous.chosen === id ? { ...previous, chosen: next } : previous,
       );
     }
+    dictation.release(id);
     // Optimistically remove
     updateEntries((prev) => prev.filter((e) => e.id !== id));
     try {
@@ -794,6 +802,7 @@ export const HistorySettings: React.FC = () => {
       if (result.status !== "ok") {
         throw new Error(String(result.error));
       }
+      works.forget(id);
     } catch (error) {
       console.error("Failed to delete entry:", error);
       loadPage();
@@ -975,6 +984,8 @@ export const HistorySettings: React.FC = () => {
         onOpenChange={setOpen}
         beside={beside}
         onWorkIn={workIn}
+        works={works}
+        dictation={dictation}
         onShowWindow={showWindow}
         onShowApp={showApp}
         onShowProfile={showProfile}

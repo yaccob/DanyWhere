@@ -22,9 +22,11 @@ import React, {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import {
   Check,
@@ -90,6 +92,9 @@ import {
   wentOutAsContext,
 } from "./sent";
 import { InstructionField } from "./InstructionField";
+// DanyWhere: what the user has under way in the entry; the page keeps it.
+import type { EntryWork, EntryWorks } from "./entryWork";
+import type { FieldDictation } from "./fieldDictation";
 import {
   missingButton,
   missingText as missingTextOf,
@@ -307,6 +312,10 @@ export interface HistoryEntryItemProps {
   beside?: boolean;
   // DanyWhere: the user works in the entry's full view.
   onWorkIn?: (id: number) => void;
+  // DanyWhere: what is being typed into the page's entries, and the
+  // dictation into an instruction of theirs (`useEntryWorks`).
+  works: EntryWorks;
+  dictation: FieldDictation;
   // DanyWhere: shows the History of one window, or of one app.
   onShowWindow: ShowWindow;
   onShowApp: ShowApp;
@@ -397,6 +406,8 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   onOpenChange,
   beside = false,
   onWorkIn,
+  works,
+  dictation,
   onShowWindow,
   onShowApp,
   onShowProfile,
@@ -442,17 +453,24 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
     onOpenChange(entry.id, beside || !expanded);
   };
   const workIn = () => onWorkIn?.(entry.id);
+  // Beside the list a button of the entry's works in it as well, but for
+  // the bin, after which there is nothing to stay with.
+  const binRef = useRef<HTMLSpanElement>(null);
+  const workWithButton = (event: React.MouseEvent) => {
+    if (!binRef.current?.contains(event.target as Node)) workIn();
+  };
   const [showCopied, setShowCopied] = useState(false);
   // Pressed cancel: a running job stops after its current chunk.
   const [cancelling, setCancelling] = useState(false);
-  // DanyWhere: the version the user chose on the track (null: the top), and
-  // the search during which they chose it; during that search the entry
-  // keeps their choice instead of showing the version that matches.
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [switchedIn, setSwitchedIn] = useState<TextMatcher | null>(null);
-  // DanyWhere: the version being edited, and the text typed so far.
-  const [editing, setEditing] = useState<number | null>(null);
-  const [draft, setDraft] = useState("");
+  // DanyWhere: the version chosen, a correction and an instruction being
+  // typed, which wait in the page while the entry doesn't show.
+  const { id } = entry;
+  const { chosen, switchedIn, editing, draft, instructing, instruction } =
+    useSyncExternalStore(
+      useCallback((tell) => works.subscribe(id, tell), [works, id]),
+      () => works.of(id),
+    );
+  const setWork = (change: Partial<EntryWork>) => works.change(id, change);
   const [saving, setSaving] = useState(false);
 
   // Queued, or being transcribed or post-processed in the background.
@@ -511,8 +529,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
 
   /** Shows version `index` (null: the top) as the user's choice. */
   const show = (index: number | null) => {
-    setChosen(index);
-    setSwitchedIn(highlight);
+    setWork({ chosen: index, switchedIn: highlight });
   };
 
   const handleLoadAudio = useCallback(
@@ -541,8 +558,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   // version; nothing goes, so nothing asks.
   const startEditing = (base: number) => {
     if (retrying || editing !== null || saving) return;
-    setDraft(versionText(entry, base));
-    setEditing(base);
+    setWork({ editing: base, draft: versionText(entry, base) });
   };
 
   const saveModesOfEdit = editing === null ? [] : saveModes(entry, editing);
@@ -552,14 +568,14 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
     if (editing === null || saving || draft.trim().length === 0) return;
     // Unchanged: nothing to save, and nothing above it goes.
     if (draft.trim() === versionText(entry, editing).trim()) {
-      setEditing(null);
+      setWork({ editing: null });
       return;
     }
     setSaving(true);
     try {
       const result = await saveVersion(entry.id, editing, draft, mode);
       if (result.status !== "ok") throw new Error(String(result.error));
-      setEditing(null);
+      setWork({ editing: null });
       // What was saved is the top now.
       show(null);
     } catch (error) {
@@ -578,7 +594,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   ) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      setEditing(null);
+      setWork({ editing: null });
     } else if (isSaveShortcut(event) && defaultMode !== null) {
       event.preventDefault();
       void saveEdit(defaultMode);
@@ -640,15 +656,27 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   // DanyWhere (user, 2026-11-29): the same with an instruction of one's
   // own, typed or dictated in its field, instead of the spoken one. The
   // field lives in the open entry, so a closed one opens for it.
-  const [instructing, setInstructing] = useState(false);
-  const closeInstruction = useCallback(() => setInstructing(false), []);
+  const instructionRef = useRef<HTMLTextAreaElement>(null);
+  // Opened there, the field takes the focus as soon as it shows.
+  const leadIntoField = useRef(false);
+  useLayoutEffect(() => {
+    if (!leadIntoField.current || !instructionRef.current) return;
+    leadIntoField.current = false;
+    instructionRef.current.focus({ preventScroll: true });
+  });
+  const closeInstruction = useCallback(() => {
+    works.change(id, { instructing: false, instruction: "" });
+    // A dictation still under way then goes its usual way.
+    dictation.release(id);
+  }, [works, dictation, id]);
   const openInstruction = () => {
-    setInstructing(true);
+    leadIntoField.current = true;
+    setWork({ instructing: true });
     onOpenChange(entry.id, true);
   };
-  const runWithInstruction = (instruction: string) => {
-    setInstructing(false);
-    void reprocess(entry.id, "post_process", shown, null, true, instruction);
+  const runWithInstruction = (own: string) => {
+    closeInstruction();
+    void reprocess(entry.id, "post_process", shown, null, true, own);
     show(null);
   };
   const hasSpokenInstruction =
@@ -865,6 +893,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
           )}
         </button>
         <div
+          onClickCapture={beside && expanded ? workWithButton : undefined}
           className={
             beside && expanded ? ACTIONS_BESIDE : "flex shrink-0 items-center"
           }
@@ -936,19 +965,21 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
             {/* DanyWhere (user, 2026-12-06, option a): an entry that went
                 out as context stays in the later dictations' stored
                 requests when it is deleted; the tooltip says so. */}
-            <IconButton
-              onClick={handleDeleteEntry}
-              title={
-                wentOutAsContext(sent)
-                  ? `${t("settings.history.delete")}\n${t(
-                      "settings.history.sent.deleteKeepsText",
-                    )}`
-                  : t("settings.history.delete")
-              }
-              label={t("settings.history.delete")}
-            >
-              <Trash2 width={16} height={16} />
-            </IconButton>
+            <span ref={binRef} className="flex">
+              <IconButton
+                onClick={handleDeleteEntry}
+                title={
+                  wentOutAsContext(sent)
+                    ? `${t("settings.history.delete")}\n${t(
+                        "settings.history.sent.deleteKeepsText",
+                      )}`
+                    : t("settings.history.delete")
+                }
+                label={t("settings.history.delete")}
+              >
+                <Trash2 width={16} height={16} />
+              </IconButton>
+            </span>
           </div>
           {/* A running job can always be cancelled. */}
           {retrying && (
@@ -1040,7 +1071,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
                   beside={beside}
                   editing={editing !== null}
                   draft={draft}
-                  onDraftChange={setDraft}
+                  onDraftChange={(next) => setWork({ draft: next })}
                   onKeyDown={handleEditKeyDown}
                   onActivate={
                     editing === null && !saving
@@ -1108,7 +1139,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={() => setEditing(null)}
+                    onClick={() => setWork({ editing: null })}
                   >
                     {t(`${VERSIONS}.cancel`)}
                   </Button>
@@ -1117,6 +1148,11 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
               {/* DanyWhere: an instruction of one's own for ✨. */}
               {instructing && !retrying && editing === null && (
                 <InstructionField
+                  entryId={entry.id}
+                  text={instruction}
+                  onChange={(next) => setWork({ instruction: next })}
+                  dictation={dictation}
+                  boxRef={instructionRef}
                   onRun={runWithInstruction}
                   onCancel={closeInstruction}
                 />

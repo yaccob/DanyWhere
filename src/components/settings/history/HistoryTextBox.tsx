@@ -178,12 +178,15 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
   }, [editing]);
 
   // Each field takes over the other's scroll position; the edit field
-  // also the focus and the caret where the text was clicked, and the edit
+  // also the caret where the text was clicked, and the focus when editing
+  // begins in this box, not when an entry being corrected shows again (the
+  // arrow keys pass it in the list, a search gives it back); and the edit
   // button the focus back when a key ended the edit (Escape, ⌘↩, Enter on
   // Save or Cancel), so the keyboard goes on from the entry instead of the
   // window's start.
   const editedBefore = useRef(editing);
   useLayoutEffect(() => {
+    const beganEditing = !editedBefore.current && editing;
     const endedEditing = editedBefore.current && !editing;
     editedBefore.current = editing;
     if (editing) {
@@ -195,7 +198,7 @@ export const HistoryTextBox: React.FC<HistoryTextBoxProps> = ({
         area.value.length,
       );
       pendingCaret.current = null;
-      area.focus({ preventScroll: true });
+      if (beganEditing) area.focus({ preventScroll: true });
       area.setSelectionRange(caret, caret);
     } else if (viewRef.current) {
       const view = viewRef.current;
