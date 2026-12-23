@@ -3,11 +3,12 @@
 // dialog first when all open modal dialogs declare it.
 import React, { useState } from "react";
 import { describe, expect, test } from "bun:test";
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { Dialog } from "@/components/ui/Dialog";
 import { selectArea } from "@/lib/navigation";
 import { openLocation, useNavigationRequest } from "./navigationRequestStore";
-import { renderPage } from "@/test/render";
+import { press, renderPage } from "@/test/render";
+import { expectSame } from "@/test/same";
 
 const ABOUT = selectArea("about");
 const HISTORY = selectArea("history");
@@ -37,6 +38,11 @@ const ControlledDialog: React.FC<{
     </Dialog>
   );
 };
+
+const escape = () =>
+  act(async () => {
+    fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+  });
 
 describe("openLocation with modal dialogs", () => {
   test("a dialog with closeOnNavigation closes and lets the request through", async () => {
@@ -266,5 +272,94 @@ describe("openLocation with modal dialogs", () => {
     expect(accepted).toBe(false);
     expect(closed).toBe(0);
     expect(useNavigationRequest.getState().requested).toBeNull();
+  });
+
+  test("where the window wasn't on the screen, a yielding dialog stays and the page is asked for", async () => {
+    let closed = 0;
+    await renderPage(
+      <ControlledDialog
+        title="Notice"
+        closeOnNavigation
+        onClose={() => {
+          closed += 1;
+        }}
+      />,
+    );
+
+    let accepted = false;
+    await act(async () => {
+      accepted = openLocation(ABOUT, false);
+    });
+    expect(accepted).toBe(true);
+    expect(closed).toBe(0);
+    expect(screen.queryAllByRole("dialog").length).toBe(1);
+    expect(useNavigationRequest.getState().requested).toEqual(ABOUT);
+
+    // Seen by now, it gives way as ever.
+    await act(async () => {
+      accepted = openLocation(HISTORY);
+    });
+    expect(accepted).toBe(true);
+    expect(closed).toBe(1);
+    expect(screen.queryAllByRole("dialog").length).toBe(0);
+    expect(useNavigationRequest.getState().requested).toEqual(HISTORY);
+  });
+
+  test("where the window wasn't on the screen, a protected dialog beside a yielding one refuses the request", async () => {
+    const closed: string[] = [];
+    await renderPage(
+      <>
+        <ControlledDialog
+          title="Yielding"
+          closeOnNavigation
+          onClose={() => closed.push("yielding")}
+        />
+        <ControlledDialog
+          title="Protected"
+          onClose={() => closed.push("protected")}
+        />
+      </>,
+    );
+
+    let accepted = true;
+    await act(async () => {
+      accepted = openLocation(ABOUT, false);
+    });
+    expect(accepted).toBe(false);
+    expect(closed).toEqual([]);
+    expect(screen.queryAllByRole("dialog").length).toBe(2);
+    expect(useNavigationRequest.getState().requested).toBeNull();
+  });
+
+  test("a yielding dialog keeps the focus from the page behind, which gets it once the dialog closes", async () => {
+    await renderPage(
+      <>
+        <input aria-label="Behind" />
+        <ControlledDialog title="Notice" closeOnNavigation />
+      </>,
+    );
+    const dialog = screen.getByRole("dialog");
+    const behind = screen.getByRole("textbox", { name: "Behind" });
+    await act(async () => behind.focus());
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await press(screen.getByRole("button", { name: "Close" }));
+    expectSame(document.activeElement, behind);
+  });
+
+  test("Escape closes only the dialog in front", async () => {
+    const closed: string[] = [];
+    await renderPage(
+      <>
+        <ControlledDialog
+          title="Behind"
+          onClose={() => closed.push("behind")}
+        />
+        <ControlledDialog title="Front" onClose={() => closed.push("front")} />
+      </>,
+    );
+    await escape();
+    expect(closed).toEqual(["front"]);
+    await escape();
+    expect(closed).toEqual(["front", "behind"]);
   });
 });
