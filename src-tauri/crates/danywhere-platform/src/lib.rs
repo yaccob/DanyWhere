@@ -19,7 +19,8 @@
 
 pub mod accessibility;
 pub mod account_name;
-pub mod app_menu;
+#[cfg(target_os = "macos")]
+mod app_menu;
 pub mod clipboard;
 pub mod clipboard_copy;
 pub mod clipboard_probe;

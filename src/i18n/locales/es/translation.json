@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "Configuración...",
-    "checkUpdates": "Buscar actualizaciones...",
+    "settings": "Configuración…",
+    "checkUpdates": "Buscar actualizaciones…",
     "updateLine": "Nueva versión {{version}}: ¿Qué hay de nuevo? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} ya está aquí",
     "updateAnnouncedBody": "Haz clic aquí para ver las novedades.",

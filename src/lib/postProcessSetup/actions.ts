@@ -47,8 +47,7 @@ export const runFailureAction = (action: FailureAction): void => {
       return;
     case "set_up":
     case "change_setup":
-      setup.openQuestions();
-      openLocation(POST_PROCESS_SETUP_PAGE);
+      if (openLocation(POST_PROCESS_SETUP_PAGE)) setup.openQuestions();
       return;
     case "sign_in_again":
       // OpenRouter for the way the answers chose (free, or only with

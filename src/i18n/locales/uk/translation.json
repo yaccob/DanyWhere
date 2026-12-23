@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "Налаштування...",
-    "checkUpdates": "Перевірити оновлення...",
+    "settings": "Налаштування…",
+    "checkUpdates": "Перевірити оновлення…",
     "updateLine": "Нова версія {{version}}: Що нового? …",
     "updateAnnouncedTitle": "Вийшла DanyWhere {{version}}",
     "updateAnnouncedBody": "Натисніть тут, щоб дізнатися, що нового.",

@@ -43,7 +43,7 @@ fn secure_input_label(strings: &TrayStrings) -> String {
 /// `update_checks::looking_locked()`, which cannot change during a run.
 ///
 /// No line names a key: a tray menu's keys act only while it is open, if at
-/// all, so one beside "Settings..." would promise what it doesn't do.
+/// all, so one beside "Settings…" would promise what it doesn't do.
 pub(super) fn build_menu(
     app: &AppHandle,
     inputs: &MenuInputs,
