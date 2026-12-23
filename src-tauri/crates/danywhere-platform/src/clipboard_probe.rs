@@ -101,8 +101,9 @@ pub fn change_count() -> Option<i64> {
 
 /// What Windows' clipboard sequence number says as a change count. The
 /// window station counts from 0, so the number is 0 from the sign-in until
-/// something is copied for the first time, a count like any other (seen on
-/// fresh CI runners, and so in Wine and ReactOS; Microsoft doesn't say it).
+/// something is copied for the first time, a count like any other (inferred
+/// from a CI run whose first clipboard test read 0, and so in Wine and
+/// ReactOS; Microsoft doesn't say it).
 /// The call also answers 0 where the window station refuses this process
 /// its clipboard (`WINSTA_ACCESSCLIPBOARD`), `refused`, and only that is
 /// none. No other error counts as a refusal: taking a clipboard nobody
