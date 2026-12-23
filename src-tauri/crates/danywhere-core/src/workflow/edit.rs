@@ -368,7 +368,7 @@ pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> 
             let starts = exit.from == REST
                 && matches!(
                     exit.steps.first().map(|step| &step.action),
-                    Some(Action::StartRecording | Action::StartSecret)
+                    Some(Action::StartRecording | Action::StartSecret | Action::StartInstruction)
                 );
             starts.then(|| Origin::Starts {
                 binding_id: decide::binding_of_exit(&exit.id),

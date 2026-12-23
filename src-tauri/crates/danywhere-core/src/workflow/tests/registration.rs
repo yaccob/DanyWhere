@@ -417,6 +417,57 @@ fn the_lists_workflow_has_no_start_of_its_own() {
     }
 }
 
+/// A key that starts a spoken instruction at rest, as the templates have
+/// one, stands for no entry of the lists either: it is registered under a
+/// binding of its own, the one its recording runs under.
+#[test]
+fn a_key_that_starts_an_instruction_at_rest_is_registered_under_a_binding_of_its_own() {
+    use super::super::decide::{of_exit, Decision};
+    use super::super::stored;
+    use super::super::templates::{Template, INSTRUCTION_FROM_REST};
+    use crate::profiles::DEFAULT_PROFILE_ID;
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        for library in [
+            KeyboardImplementation::HandyKeys,
+            KeyboardImplementation::Tauri,
+        ] {
+            for template in Template::ALL {
+                let mut settings = crate::settings::get_default_settings_for(&SystemFacts {
+                    platform: Some(platform),
+                    ..SystemFacts::default()
+                });
+                settings.keyboard_implementation = library;
+                settings.default_values = Some(ProfileValues::from_settings(&settings));
+                stored::apply_template(&mut settings, DEFAULT_PROFILE_ID, template, platform)
+                    .unwrap();
+                stored::settle(&mut settings, platform, None);
+                let made = KeptWorkflows::default()
+                    .of(&settings, platform, library)
+                    .made
+                    .clone();
+                let exit = made
+                    .workflow
+                    .exits_from(REST)
+                    .find(|exit| exit.keys.as_deref() == Some(INSTRUCTION_FROM_REST))
+                    .expect("the template's key at rest");
+                let decided = of_exit(&made, exit).unwrap();
+                let [Decision::StartInstruction { binding_id }] = decided.as_slice() else {
+                    panic!("{platform:?} {template:?}: it starts an instruction");
+                };
+                let own: Vec<(String, String)> = registration::starts_of_their_own(&made)
+                    .into_iter()
+                    .map(|binding| (binding.id, binding.current_binding))
+                    .collect();
+                assert_eq!(
+                    own,
+                    [(binding_id.clone(), INSTRUCTION_FROM_REST.to_string())],
+                    "{platform:?} {library:?} {template:?}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn a_binding_of_an_exit_is_told_apart_from_every_other() {
     use super::super::decide::{binding_of_exit, is_exit_binding};

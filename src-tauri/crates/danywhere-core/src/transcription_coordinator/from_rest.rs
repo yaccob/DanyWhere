@@ -49,6 +49,22 @@ impl CoordinatorState {
         }
     }
 
+    /// `press` of `binding_id` as its release counts: a key whose exit at
+    /// rest starts the spoken instruction may send at its release as an
+    /// instruction shortcut's does, an end no hold shortcut has
+    /// (`workflow::roles`), so what the release does is the workflow's to
+    /// say, and the press doesn't lock the recording.
+    pub(super) fn instruction_press(&self, press: Press, binding_id: &str) -> Press {
+        let tap = press.mode == PressMode::Tap && press.by_key;
+        if tap && self.follow.instruction_binding(binding_id) {
+            return Press {
+                mode: PressMode::Auto,
+                ..press
+            };
+        }
+        press
+    }
+
     /// The press of `pending`, remembered while a dictation was at work,
     /// starts the spoken instruction its exit at rest takes: locked where
     /// it was let go of meanwhile.
