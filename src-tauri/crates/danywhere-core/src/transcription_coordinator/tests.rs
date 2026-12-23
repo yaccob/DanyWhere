@@ -1793,6 +1793,9 @@ mod workflow_moved;
 #[path = "workflow_sha256.rs"]
 mod sha;
 
+#[path = "workflow_taken_down_tests.rs"]
+mod workflow_taken_down;
+
 #[path = "workflow_decide_tests.rs"]
 mod workflow_decide;
 

@@ -18,9 +18,9 @@ import { setLaptop } from "@/test/laptop";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { withSizes } from "@/test/layout";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { asWindow } from "@/test/windows";
 import { notify, useNoticeStore } from "@/stores/noticeStore";
-import { useSettingsStore } from "@/stores/settingsStore";
 
 const CHAPTER = "how-it-works/start-and-end-shortcuts/";
 const navigated: SettingsLocation[] = [];
@@ -417,14 +417,14 @@ describe("the sidebar's row of the page shown", () => {
 
   test("a row in sight and clear stays where it is", async () => {
     const view = await renderSidebar(undefined, PROFILES);
-    scrollByHand(60);
+    scrollByHand(30);
     view.rerender(
       <Sidebar
-        location={{ kind: "defaults", page: "postprocessing" }}
+        location={{ kind: "defaults", page: "models" }}
         onNavigate={() => {}}
       />,
     );
-    expect(nav().scrollTop).toBe(60);
+    expect(nav().scrollTop).toBe(30);
   });
 
   test("whoever scrolls isn't pulled back, by a drawing nor a new size", async () => {
@@ -476,6 +476,16 @@ describe("the sidebar's row of the page shown", () => {
     );
     told();
     expect(shownRow()).toBe("clear");
+  });
+
+  // The row clicked comes clear of the arrow, and another one lies under the
+  // pointer as the second click comes.
+  test("a double click opens only the row it began on", async () => {
+    await renderSidebar(undefined, PROFILES);
+    const row = (name: string) => screen.getByRole("button", { name });
+    fireEvent.click(row("Updates"), { detail: 1 });
+    fireEvent.click(row("Storage"), { detail: 2 });
+    expect(navigated).toEqual([{ kind: "application", page: "updates" }]);
   });
 
   test("back where its row is in sight, it is kept there again", async () => {

@@ -6,6 +6,7 @@
 //! The recording overlay is none of them: it shows over other applications
 //! and never means that the person looks at DanyWhere.
 
+use std::collections::BTreeSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// The main window's label: History.
@@ -116,8 +117,8 @@ pub fn brought_back(windows: &[OwnWindow], last: &str) -> Vec<AppWindow> {
     back
 }
 
-/// Which window of the app's own is in front, as the system told of each
-/// change: whoever asks here waits for no window, as a dictation that
+/// Which window of the app's own is in front and which are open, as each
+/// change was told: whoever asks here waits for no window, as a dictation that
 /// raises a notice must not (asking a window waits for the main thread).
 #[derive(Debug, Default)]
 pub struct WindowInFront(Mutex<Front>);
@@ -126,6 +127,7 @@ pub struct WindowInFront(Mutex<Front>);
 struct Front {
     now: Option<String>,
     last: Option<String>,
+    open: BTreeSet<String>,
 }
 
 impl WindowInFront {
@@ -142,8 +144,16 @@ impl WindowInFront {
         if focused {
             front.now = Some(label.to_string());
             front.last = front.now.clone();
+            front.open.insert(label.to_string());
         } else if front.now.as_deref() == Some(label) {
             front.now = None;
+        }
+    }
+
+    /// The window `label` shows now, in front or not.
+    pub fn shown(&self, label: &str) {
+        if is_own(label) {
+            self.front().open.insert(label.to_string());
         }
     }
 
@@ -151,6 +161,7 @@ impl WindowInFront {
     /// tells as a focus lost.
     pub fn hidden(&self, label: &str) {
         self.focused(label, false);
+        self.front().open.remove(label);
     }
 
     /// Whether the window `label` is in front now.
@@ -159,9 +170,21 @@ impl WindowInFront {
     }
 
     /// The label of the one window that says what every window hears of and
-    /// the person is to read once: the one in front, else the main window.
+    /// the person is to read once: the one in front, else the main window,
+    /// or another one that is open while the main window is closed.
     pub fn telling(&self) -> String {
-        self.front().now.clone().unwrap_or_else(|| MAIN.to_string())
+        let front = self.front();
+        if let Some(now) = &front.now {
+            return now.clone();
+        }
+        if front.open.contains(MAIN) {
+            return MAIN.to_string();
+        }
+        front
+            .open
+            .first()
+            .cloned()
+            .unwrap_or_else(|| MAIN.to_string())
     }
 
     /// The label of the window that was in front last, in front or not.
@@ -275,6 +298,41 @@ mod tests {
         kept.hidden(SETTINGS);
         assert_eq!(kept.telling(), MAIN);
         assert_eq!(kept.last(), SETTINGS);
+    }
+
+    #[test]
+    fn behind_another_application_the_window_that_is_open_tells() {
+        // The main window was closed, the settings are open.
+        let kept = WindowInFront::default();
+        kept.shown(MAIN);
+        kept.shown(SETTINGS);
+        kept.focused(SETTINGS, true);
+        kept.hidden(MAIN);
+        kept.focused(SETTINGS, false);
+        assert_eq!(kept.telling(), SETTINGS);
+
+        // Opened again it tells, as with both open.
+        kept.shown(MAIN);
+        assert_eq!(kept.telling(), MAIN);
+        kept.hidden(SETTINGS);
+        assert_eq!(kept.telling(), MAIN);
+        kept.hidden(MAIN);
+        assert_eq!(kept.telling(), MAIN, "every window is closed");
+    }
+
+    #[test]
+    fn a_window_only_ever_seen_in_front_counts_as_open() {
+        let kept = WindowInFront::default();
+        kept.focused(SETTINGS, true);
+        kept.focused(SETTINGS, false);
+        assert_eq!(kept.telling(), SETTINGS);
+    }
+
+    #[test]
+    fn the_overlay_open_alone_tells_nothing() {
+        let kept = WindowInFront::default();
+        kept.shown(OVERLAY);
+        assert_eq!(kept.telling(), MAIN);
     }
 
     use AppWindow::{Main, Settings};

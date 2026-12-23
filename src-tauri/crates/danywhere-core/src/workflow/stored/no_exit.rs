@@ -254,6 +254,11 @@ impl Asks {
     }
 }
 
+/// Whether `steps` ask no language model for anything.
+pub(super) fn asks_nobody(steps: &[Step]) -> bool {
+    Asks::of(steps) == Asks::Nothing
+}
+
 fn post_processing(steps: &[Step]) -> Option<&Step> {
     steps.iter().find(|step| post_processes(&step.action))
 }

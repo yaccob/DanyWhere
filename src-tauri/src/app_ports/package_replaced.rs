@@ -386,6 +386,29 @@ fn answer_of(
     answer
 }
 
+/// Has every window save what is typed in the field with the cursor, before
+/// the person's restart ends the process: the page's part of a Quit
+/// (`src/lib/fieldSaves.ts`), with an answer. Whatever comes of it, the
+/// restart goes on. Off the main thread, which the windows' pages need.
+pub(crate) fn save_fields(app: &AppHandle) {
+    let Some(window_use) = app.try_state::<MainWindowUse>() else {
+        return;
+    };
+    let _ = answer_of(
+        &window_use.windows,
+        &super::main_window::own_labels(app),
+        |asked| {
+            (crate::app_events::UnsavedInputAsked {
+                asked,
+                leave_field: true,
+            })
+            .emit(app)
+            .map_err(|error| error.to_string())
+        },
+        WINDOW_ANSWERS_WITHIN,
+    );
+}
+
 /// The app's own windows there are now, shown or not.
 fn own_windows(app: &AppHandle) -> Vec<tauri::WebviewWindow> {
     app.webview_windows()
@@ -522,25 +545,8 @@ impl ReplacedHost for Host {
         shut
     }
 
-    // The page's part of a Quit (`src/lib/fieldSaves.ts`), with an answer:
-    // whatever comes of it, the restart goes on.
     fn save_fields(&self) {
-        let Some(window_use) = self.0.try_state::<MainWindowUse>() else {
-            return;
-        };
-        let _ = answer_of(
-            &window_use.windows,
-            &super::main_window::own_labels(&self.0),
-            |asked| {
-                (crate::app_events::UnsavedInputAsked {
-                    asked,
-                    leave_field: true,
-                })
-                .emit(&self.0)
-                .map_err(|error| error.to_string())
-            },
-            WINDOW_ANSWERS_WITHIN,
-        );
+        save_fields(&self.0);
     }
 
     fn window_used_since(&self, since: Instant) -> bool {

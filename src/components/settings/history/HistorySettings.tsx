@@ -111,6 +111,13 @@ import { HistoryPlaceNotice } from "./HistoryPlaceNotice";
 import { HistoryKeepLine } from "./HistoryKeepLine";
 
 const PAGE_SIZE = 30;
+
+/** DanyWhere: the entries of `list`, the ones shown for the window of
+ * `filter`, that were made there. One given another window stays in the list
+ * until it is read again, so nothing vanishes under one's hands; it counts
+ * there no more, and clearing the ones shown leaves it. */
+const madeIn = (list: HistoryEntry[], filter: WindowFilter): HistoryEntry[] =>
+  list.filter((entry) => inWindow(entry.window_context, filter));
 // DanyWhere: the pages the question "Clear …" reads the shown entries' ids in.
 const CLEAR_PAGE_SIZE = 500;
 
@@ -826,8 +833,9 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   const loadShownIds = useCallback(async (): Promise<number[]> => {
     const shownQuery = queryRef.current;
     if (!shownQuery) {
-      return windowFilterRef.current
-        ? windowEntriesRef.current.map((entry) => entry.id)
+      const filter = windowFilterRef.current;
+      return filter
+        ? madeIn(windowEntriesRef.current, filter).map((entry) => entry.id)
         : [];
     }
     const ids: number[] = [];
@@ -1151,14 +1159,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         {windowFilter && (
           <WindowFilterChip
             filter={windowFilter}
-            // An entry given another window stays in the list until it is
-            // read again, so nothing vanishes under one's hands, and counts
-            // no more.
-            count={
-              windowEntries.filter((entry) =>
-                inWindow(entry.window_context, windowFilter),
-              ).length
-            }
+            count={madeIn(windowEntries, windowFilter).length}
             onClear={() => {
               setWindowFilter(null);
               setWindowEntries([]);

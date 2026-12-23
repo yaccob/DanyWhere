@@ -2854,7 +2854,7 @@
       "failed": "No se pudo dibujar el diagrama.",
       "viewFailed": "No se pudo calcular el flujo de trabajo.",
       "commands": "No se dibujan: los comandos externos (--toggle-transcription, --toggle-post-process), que en reposo inician una grabación del texto y completan cualquier grabación que se vea.",
-      "unregistered": "Recuadros grises y discontinuos: este equipo no registra estas teclas con los ajustes actuales, así que aquí no hacen nada.",
+      "grey": "En gris y con línea discontinua: ahora mismo ninguna tecla lleva ahí. Estos recuadros no hacen nada.",
       "unheard": {
         "no_library": "Implementación del teclado está en Ninguna: DanyWhere no registra ninguna tecla, por lo que las teclas del diagrama no hacen nada aquí; los comandos externos inician una grabación del texto y la completan.",
         "desktop": "En Wayland, el escritorio reparte los atajos: las teclas del diagrama solo funcionan cuando las asignas en los ajustes del escritorio."

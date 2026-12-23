@@ -36,6 +36,8 @@ struct Script {
     at_load_end: Option<Hook>,
     /// Runs while the files are replaced.
     while_installing: Option<Hook>,
+    /// Runs while the windows save what is typed in them.
+    while_saving: Option<Hook>,
     /// `find` panics, as a bug in the updater would.
     find_panics: bool,
     /// The version of the package on disk, where another way (Homebrew,
@@ -53,6 +55,7 @@ impl Default for Script {
             ends_process: false,
             at_load_end: None,
             while_installing: None,
+            while_saving: None,
             find_panics: false,
             on_disk: None,
         }
@@ -62,6 +65,8 @@ impl Default for Script {
 struct FakePackage {
     script: Arc<Mutex<Script>>,
     calls: Arc<Mutex<Vec<String>>>,
+    /// The last call before each time the windows were asked to save.
+    saved_after: Arc<Mutex<Vec<String>>>,
     /// What `remember` was told, in order.
     remembered: Arc<Mutex<Vec<Option<QuitWish>>>>,
     /// While set, each chunk waits for a word on it.
@@ -127,6 +132,22 @@ impl UpdatePackage for FakePackage {
         self.script().ends_process
     }
 
+    fn save_fields(&self) {
+        let last = self
+            .calls
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .last()
+            .cloned();
+        self.saved_after
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(last.unwrap_or_default());
+        if let Some(hook) = &self.script().while_saving {
+            hook();
+        }
+    }
+
     fn restart(&self) {
         self.note("restart".into());
     }
@@ -162,6 +183,7 @@ struct Run {
     work: AppWork,
     script: Arc<Mutex<Script>>,
     calls: Arc<Mutex<Vec<String>>>,
+    saved_after: Arc<Mutex<Vec<String>>>,
     remembered: Arc<Mutex<Vec<Option<QuitWish>>>>,
     told: Told,
     /// Lets one chunk of a gated loading in.
@@ -173,6 +195,7 @@ fn run_with(script: Script, gated: bool) -> Run {
     let jobs = Arc::new(AtomicBool::new(false));
     let script = Arc::new(Mutex::new(script));
     let calls = Arc::new(Mutex::new(Vec::new()));
+    let saved_after = Arc::new(Mutex::new(Vec::new()));
     let remembered = Arc::new(Mutex::new(Vec::new()));
     let work = AppWork::default();
     let told = Told::default();
@@ -187,6 +210,7 @@ fn run_with(script: Script, gated: bool) -> Run {
         FakePackage {
             script: script.clone(),
             calls: calls.clone(),
+            saved_after: saved_after.clone(),
             remembered: remembered.clone(),
             chunk_gate: Mutex::new(chunk_gate),
         },
@@ -202,6 +226,7 @@ fn run_with(script: Script, gated: bool) -> Run {
         work,
         script,
         calls,
+        saved_after,
         remembered,
         told,
         next_chunk,
@@ -487,6 +512,51 @@ fn a_dictation_that_begins_between_installed_and_restart_ends_first() {
         ],
         "installed once, then the restart",
     );
+}
+
+/// A field with the cursor in a window that isn't in front saves only when
+/// it is asked to; asked right before the process ends, it holds nothing
+/// typed later.
+#[test]
+fn the_windows_save_what_is_typed_right_before_the_process_ends() {
+    const INSTALLED: &str = "install restart_after=true";
+    for (ends_process, asked_after) in [
+        (false, vec![INSTALLED]),
+        // Before the installer, which ends the process; should it come
+        // back, as this one does, the restart asks once more.
+        (true, vec!["load 0.11.0", INSTALLED]),
+    ] {
+        let run = run(Script {
+            ends_process,
+            ..Script::default()
+        });
+        run.installer.begin(InstallWhen::AfterDictation, None);
+        run.until_calls(
+            &["find", "load 0.11.0", INSTALLED, "restart"],
+            "installed, then the restart",
+        );
+        assert_eq!(*run.saved_after.lock().unwrap(), asked_after);
+    }
+}
+
+#[test]
+fn a_quit_while_the_windows_save_ends_the_app_and_nothing_starts_it_again() {
+    let run = run(Script::default());
+    let (hook, saving, go_on) = held_hook();
+    run.script.lock().unwrap().while_saving = Some(hook);
+    run.installer.begin(InstallWhen::AfterDictation, None);
+    saving.recv_timeout(WITHIN).expect("the windows are asked");
+    let quits = run.installer.clone();
+    let quit = std::thread::spawn(move || quits.at_quit());
+    let start = Instant::now();
+    while !run.installer.quitting() {
+        assert!(start.elapsed() < WITHIN, "never quitting");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    go_on.send(()).unwrap();
+    assert!(!quit.join().unwrap(), "the version is installed already");
+    run.stays(&restarting());
+    assert!(!run.calls().contains(&"restart".to_string()));
 }
 
 #[test]
@@ -1142,6 +1212,7 @@ fn a_start_notes_its_try_before_it_installs_so_it_never_comes_round_again() {
             ..Script::default()
         })),
         calls: calls.clone(),
+        saved_after: Arc::default(),
         remembered: remembered.clone(),
         chunk_gate: Mutex::new(None),
     };

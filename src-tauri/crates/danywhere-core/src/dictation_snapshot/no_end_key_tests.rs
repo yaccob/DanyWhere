@@ -414,6 +414,37 @@ fn no_names_go_to_a_model_where_no_key_s_box_is_left_that_checks_them() {
     }
 }
 
+/// With the hold shortcut's box gone too, no exit stands for the end the
+/// entry of a held recording's copy keeps, and every end left, a command's
+/// or an instruction's, post-processes: nobody was asked for its text, and
+/// "Transcribe Again" asks nobody for its names, whatever the switch says.
+#[test]
+fn transcribed_again_no_names_go_out_of_an_entry_whose_text_went_to_nobody() {
+    for mut stored in [
+        factory(PostProcessMode::Always),
+        with_own_hold(PostProcessMode::Always, false),
+        with_own_hold(PostProcessMode::Always, true),
+    ] {
+        stored.word_list_llm_check = true;
+        let changed = without_end_boxes(&as_held(stored), remove);
+        let values = ProfileValues::from_settings(&changed);
+        let by = MadeBy::of(&changed);
+        for (who, end) in ends_without_a_key(&changed) {
+            for spoken in [false, true] {
+                let snapshot = ended(&changed, &end, spoken);
+                assert!(!snapshot.post_process, "{who} {spoken}");
+                assert!(!snapshot.values.word_list_llm_check, "{who} {spoken}");
+                assert_eq!(
+                    at_end(&values, End::Id(&snapshot.end.id), spoken, &by),
+                    Some(false),
+                    "{who} {spoken}: {}",
+                    snapshot.end.id
+                );
+            }
+        }
+    }
+}
+
 // ---- The hold shortcuts' boxes come after the end shortcuts' ----------------
 
 #[test]

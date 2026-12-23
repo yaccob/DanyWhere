@@ -2854,7 +2854,7 @@
       "failed": "Diagrammet kunne ikke tegnes.",
       "viewFailed": "Arbejdsgangen kunne ikke beregnes.",
       "commands": "Tegnes ikke: kommandoerne udefra (--toggle-transcription, --toggle-post-process), som i hvile starter en tekstoptagelse og afslutter enhver optagelse, der vises.",
-      "unregistered": "Grå, stiplede bokse: denne computer registrerer ikke disse taster med de nuværende indstillinger, så de gør ingenting her.",
+      "grey": "Gråt og stiplet: ingen tast fører derhen lige nu. Disse bokse gør ingenting.",
       "unheard": {
         "no_library": "Tastaturimplementering er sat til Ingen: DanyWhere registrerer ingen taster, så tasterne i diagrammet gør ingenting her; kommandoerne udefra starter en tekstoptagelse og afslutter den.",
         "desktop": "På Wayland deler skrivebordet genvejene ud: tasterne i diagrammet virker først, når du binder dem i skrivebordets indstillinger."

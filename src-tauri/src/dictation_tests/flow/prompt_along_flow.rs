@@ -953,7 +953,13 @@ fn compare(case: &Case, requests: &Requests, found: &mut Found) {
     let says = |what: String| format!("{what}\n    {}", case.says.join(", "));
 
     // The ends the page goes by are those the keys come to.
-    let taken: Vec<Ended> = ends_taken(&kept.made, case.platform, library)
+    let heard = danywhere_core::workflow::registration::heard(
+        &kept.values,
+        &kept.made,
+        case.platform,
+        library,
+    );
+    let taken: Vec<Ended> = ends_taken(&kept.made, &heard)
         .into_iter()
         .map(|end| Ended {
             choice: end.choice.clone(),

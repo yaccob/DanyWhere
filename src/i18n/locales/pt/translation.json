@@ -2854,7 +2854,7 @@
       "failed": "Não foi possível desenhar o diagrama.",
       "viewFailed": "Não foi possível calcular o fluxo de trabalho.",
       "commands": "Não desenhados: os comandos externos (--toggle-transcription, --toggle-post-process), que em repouso iniciam uma gravação do texto e concluem qualquer gravação que esteja visível.",
-      "unregistered": "Caixas cinzentas e tracejadas: este computador não regista estas teclas com as configurações atuais, por isso aqui não fazem nada.",
+      "grey": "A cinzento e tracejado: neste momento, nenhuma tecla leva até lá. Estas caixas não fazem nada.",
       "unheard": {
         "no_library": "Implementação do Teclado está definida como Nenhuma: o DanyWhere não regista nenhuma tecla, por isso as teclas do diagrama não fazem nada aqui; os comandos externos iniciam uma gravação do texto e concluem-na.",
         "desktop": "No Wayland, o ambiente de trabalho distribui os atalhos: as teclas do diagrama só funcionam depois de as associares nas configurações do ambiente de trabalho."

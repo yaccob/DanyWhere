@@ -2854,7 +2854,7 @@
       "failed": "No s'ha pogut dibuixar el diagrama.",
       "viewFailed": "No s'ha pogut calcular el flux de treball.",
       "commands": "No es dibuixen: les ordres externes (--toggle-transcription, --toggle-post-process), que en repòs inicien un enregistrament del text i completen qualsevol enregistrament que es vegi.",
-      "unregistered": "Requadres grisos i discontinus: aquest ordinador no registra aquestes tecles amb la configuració actual, així que aquí no fan res.",
+      "grey": "En gris i amb línia discontínua: ara mateix cap tecla hi porta. Aquests requadres no fan res.",
       "unheard": {
         "no_library": "Implementació del teclat està en Cap: DanyWhere no registra cap tecla, de manera que les tecles del diagrama aquí no fan res; les ordres externes inicien un enregistrament del text i el completen.",
         "desktop": "A Wayland, l'escriptori reparteix les dreceres: les tecles del diagrama només funcionen quan les assignes a la configuració de l'escriptori."

@@ -2854,7 +2854,7 @@
       "failed": "Das Diagramm ließ sich nicht zeichnen.",
       "viewFailed": "Der Workflow ließ sich nicht ermitteln.",
       "commands": "Nicht gezeichnet: die Befehle von außen (--toggle-transcription, --toggle-post-process), die in der Ruhe eine Textaufnahme starten und jede Aufnahme abschließen, die zu sehen ist.",
-      "unregistered": "Graue, gestrichelte Kästen: Diese Tasten meldet dieser Computer mit den jetzigen Einstellungen nicht an, hier bewirken sie nichts.",
+      "grey": "Grau und gestrichelt: Dorthin führt im Moment keine Taste. Diese Kästen bewirken nichts.",
       "unheard": {
         "no_library": "Als Tastatur-Implementierung ist „Keine“ gewählt: DanyWhere meldet keine Tasten an, die Tasten im Diagramm bewirken hier also nichts; die Befehle von außen starten eine Textaufnahme und schließen sie ab.",
         "desktop": "Unter Wayland vergibt der Desktop die Tastenkürzel: Die Tasten im Diagramm wirken erst, wenn du sie in den Einstellungen des Desktops belegst."

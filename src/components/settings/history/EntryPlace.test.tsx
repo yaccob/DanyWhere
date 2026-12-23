@@ -440,6 +440,28 @@ describe("while History shows one window alone", () => {
     await press(button("Undo"));
     expect(visibleText()).toContain("Window: Letters – Overview (1)");
   });
+
+  test("clearing the entries shown there leaves it out", async () => {
+    await showHistory(IN_LETTERS);
+    const older = entryAt(IN_LETTERS, { id: 2, timestamp: 1_795_300_000 });
+    mockCommand("getHistoryEntriesInWindow", async () =>
+      ok([entryAt(IN_LETTERS), older]),
+    );
+    mockCommand("countHistoryToClear", async () =>
+      ok({ entries: 1, saved: 0, newest: 2, set_aside: 0 }),
+    );
+    await press(button("Overview"));
+    await press(button("Change App"));
+    await press(option("Browser"));
+    expect(visibleText()).toContain("Window: Letters – Overview (1)");
+    await press(button("Clear…"));
+    await settle();
+    const asked = callsOf("countHistoryToClear");
+    expect(asked[asked.length - 1]?.[0].scope).toEqual({
+      kind: "entries",
+      ids: [2],
+    });
+  });
 });
 
 test("in German", async () => {
