@@ -1589,9 +1589,51 @@
         "selectToEdit": "Wybierz prompt powyżej, aby zobaczyć i edytować jego szczegóły.",
         "createFirst": "Kliknij 'Utwórz nowy prompt' powyżej, aby utworzyć pierwszy prompt postprocessingu.",
         "frame": {
-          "tip": "DanyWhere wysyła Twoje instrukcje we własnej, stałej formie: przed nimi wstęp wyjaśniający prośbę, po nich dyktat i, zależnie od profilu, Twoje listy słów, wcześniejsze dyktaty i kawałki. Napisz tylko, co ma się stać z tekstem. Historia pokazuje każdą prośbę pod „Pokaż, co zostało wysłane”.",
           "placeholder": "Napisz, co ma się stać z transkrypcją. Przykład: Popraw gramatykę i jasność.",
           "legacyHint": "Ten prompt nadal zawiera ${output} lub znaczniki <transcript>. DanyWhere wysyła teraz dyktat sam, we własnej, stałej formie: usuń ${output}, znaczniki i każde zdanie, które je wyjaśnia, np. „Transkrypcja jest między znacznikami <transcript>.” Do tego czasu prompt z ${output} jest wysyłany w starej formie i działa sam."
+        },
+        "along": {
+          "lead": "DanyWhere wysyła też:",
+          "leadOwnForm": "Z ${output} ten prompt idzie sam, we własnej formie, a DanyWhere wysyła też:",
+          "end": ".",
+          "nothing": "Ten profil nigdy nie wykonuje obróbki, więc ten prompt nie jest wysyłany.",
+          "commandOnly": "Żaden skrót tego profilu nie przetwarza dyktowania końcowo, robi to tylko polecenie z innego programu.",
+          "alsoByCommand": "Polecenie z innego programu wysyła też:",
+          "parts": {
+            "introduction": "krótkie wprowadzenie",
+            "terms_zero": "Twoich {{count}} terminu",
+            "terms_one": "Twój {{count}} termin",
+            "terms_two": "Twoich {{count}} terminu",
+            "terms_few": "Twoje {{count}} terminy",
+            "terms_many": "Twoich {{count}} terminów",
+            "terms_other": "Twoich {{count}} terminu",
+            "piece_names": "nazwy z Twoich kawałków",
+            "earlier_dictations": "Twoje ostatnie dyktowania",
+            "pieces": "Twoje kawałki",
+            "step_prompts": "„{{names}}” z przepływu pracy",
+            "dictation": "Twoje dyktowanie",
+            "instruction": "to, co mówisz skrótem instrukcji"
+          },
+          "why": {
+            "introduction": "Mówi modelowi, że dostaje dyktowanie, ma poprawić źle usłyszane słowa i zwrócić tylko gotowy tekst.",
+            "terms": "Aby nazwy i terminy z Twoich list słów były zapisane tak, jak je wpisałeś. Idą tylko te, które brzmią jak coś w dyktowaniu.",
+            "piece_names": "Nazwy z Twoich kawałków kontekstu, które brzmią jak coś, co zostało powiedziane, aby były zapisane tak jak w kawałku.",
+            "earlier_dictations": "To, co podyktowałeś chwilę wcześniej w tym samym miejscu, aby model wiedział, o co chodzi. Idzie ze skrótami, które je wysyłają.",
+            "pieces": "Tekst zebrany wcześniej. Kawałek tekstu model opracowuje razem z Twoim dyktowaniem; kawałek kontekstu tylko czyta, by zrozumieć, i nie wpisuje go do Twojego tekstu. Idą ze skrótami, które je dołączają.",
+            "step_prompts": "Prompt, który wskazuje krok w przepływie pracy. Idzie tylko ze skrótami, które prowadzą do tego kroku, i ma pierwszeństwo przed Twoimi innymi promptami.",
+            "dictation": "To, co rozpoznawanie mowy zapisało z Twoich słów. Nad tym pracuje model.",
+            "instruction": "Twoja mówiona instrukcja dotyczy tylko tego jednego dyktowania i ma pierwszeństwo przed promptami."
+          },
+          "english": "To, co DanyWhere dopisuje sam, jest po angielsku, bo tego modele trzymają się najlepiej.",
+          "placeholder": {
+            "dictation": "[Tu stoi Twoje dyktowanie]",
+            "earlier": "[Tu stoi wcześniejsze dyktowanie]",
+            "piece": "[Tu stoi zebrany kawałek]",
+            "text_piece": "[Tu stoi zebrany kawałek tekstu]",
+            "name": "[Tu stoi nazwa z kawałka kontekstu]",
+            "app": "[Aplikacja, z której pochodzi]",
+            "instruction": "[Tu stoi to, co mówisz skrótem instrukcji]"
+          }
         },
         "library": {
           "title": "Prompty",

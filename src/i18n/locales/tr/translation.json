@@ -1589,9 +1589,51 @@
         "selectToEdit": "Ayrıntılarını görüntülemek ve düzenlemek için yukarıdan bir prompt seçin.",
         "createFirst": "İlk son işlem promptunuzu oluşturmak için yukarıdaki “Yeni Prompt Oluştur” seçeneğine tıklayın.",
         "frame": {
-          "tip": "DanyWhere talimatlarınızı kendine ait sabit bir biçimde gönderir: önlerinde isteği açıklayan bir giriş, arkalarında dikte ve profile göre kelime listeleriniz, önceki dikteleriniz ve parçalar. Yalnızca metne ne olması gerektiğini yazın. Geçmiş her isteği “Gönderileni göster” altında gösterir.",
           "placeholder": "Transkripte ne olması gerektiğini yazın. Örnek: Dilbilgisini ve açıklığı iyileştir.",
           "legacyHint": "Bu istem hâlâ ${output} veya <transcript> etiketleri içeriyor. DanyWhere artık dikteyi kendisi, kendine ait sabit bir biçimde gönderiyor: ${output} öğesini, etiketleri ve bunları açıklayan her cümleyi kaldırın; örneğin “Transkript <transcript> etiketleri arasındadır.” O zamana kadar ${output} içeren bir istem eski biçimde gönderilir ve tek başına çalışır."
+        },
+        "along": {
+          "lead": "DanyWhere bunları da gönderir:",
+          "leadOwnForm": "${output} ile bu istem kendi biçiminde tek başına gider ve DanyWhere bunları da gönderir:",
+          "end": ".",
+          "nothing": "Bu profil hiçbir zaman sonradan işleme yapmaz, bu yüzden bu istem gönderilmez.",
+          "commandOnly": "Bu profilin hiçbir kısayolu bir dikteyi son işlemden geçirmez, bunu yalnızca başka bir programdan gelen komut yapar.",
+          "alsoByCommand": "Başka bir programdan gelen komut bunları da gönderir:",
+          "parts": {
+            "introduction": "kısa bir giriş",
+            "terms_zero": "{{count}} teriminiz",
+            "terms_one": "{{count}} teriminiz",
+            "terms_two": "{{count}} teriminiz",
+            "terms_few": "{{count}} teriminiz",
+            "terms_many": "{{count}} teriminiz",
+            "terms_other": "{{count}} teriminiz",
+            "piece_names": "parçalarınızdaki adlar",
+            "earlier_dictations": "son dikteleriniz",
+            "pieces": "parçalarınız",
+            "step_prompts": "iş akışından “{{names}}”",
+            "dictation": "dikteniz",
+            "instruction": "talimat kısayoluyla söyledikleriniz"
+          },
+          "why": {
+            "introduction": "Modele bir dikte aldığını, yanlış duyulan sözcükleri düzeltmesi ve yalnızca bitmiş metni döndürmesi gerektiğini söyler.",
+            "terms": "Kelime listelerinizdeki adlar ve terimler girdiğiniz gibi yazılsın diye. Yalnızca dikteki bir şeye benzer sesli olanlar gider.",
+            "piece_names": "Bağlam parçalarınızda geçen ve söylediğiniz bir şeye benzeyen adlar; parçadaki gibi yazılsınlar diye.",
+            "earlier_dictations": "Kısa süre önce aynı yerde dikte ettikleriniz; model konuyu bilsin diye. Onu gönderen kısayollarla gider.",
+            "pieces": "Önceden topladığınız metin. Model bir metin parçasını diktenizle birlikte işler; bir bağlam parçasını yalnızca anlamak için okur ve metninize yazmaz. Onları götüren kısayollarla giderler.",
+            "step_prompts": "İş akışındaki bir adımın adını verdiği prompt. Yalnızca o adıma götüren kısayollarla gider ve diğer promptlarınızdan önce gelir.",
+            "dictation": "Konuşma tanımanın sözlerinizden yazdığı. Model bunun üzerinde çalışır.",
+            "instruction": "Söylediğiniz talimat yalnızca bu dikte için geçerlidir ve promptlarınızdan önce gelir."
+          },
+          "english": "DanyWhere'in kendi eklediği kısım İngilizcedir; modeller en iyi buna uyar.",
+          "placeholder": {
+            "dictation": "[Dikteniz burada]",
+            "earlier": "[Daha önceki bir dikte burada]",
+            "piece": "[Toplanan bir parça burada]",
+            "text_piece": "[Toplanan bir metin parçası burada]",
+            "name": "[Bir bağlam parçasından bir ad burada]",
+            "app": "[Geldiği uygulama]",
+            "instruction": "[Talimat kısayoluyla söyledikleriniz burada]"
+          }
         },
         "library": {
           "title": "Promptlar",

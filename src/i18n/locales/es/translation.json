@@ -1589,9 +1589,51 @@
         "selectToEdit": "Selecciona un prompt arriba para ver y editar sus detalles.",
         "createFirst": "Haz clic en 'Crear nuevo prompt' arriba para crear tu primer prompt de post procesamiento.",
         "frame": {
-          "tip": "DanyWhere envía tus instrucciones en una forma fija propia: antes, una apertura que explica la solicitud; después, el dictado y, según el perfil, tus listas de palabras, dictados anteriores y piezas. Escribe solo lo que debe pasar con el texto. El historial muestra cada solicitud en «Mostrar lo que se envió».",
           "placeholder": "Escribe lo que debe pasar con la transcripción. Ejemplo: Mejora la gramática y claridad.",
           "legacyHint": "Este prompt aún contiene ${output} o etiquetas <transcript>. DanyWhere ahora envía el dictado por sí mismo, en una forma fija propia: elimina ${output}, las etiquetas y cualquier frase que las explique, como «La transcripción está entre etiquetas <transcript>.» Hasta entonces, un prompt con ${output} se envía en la forma antigua y se ejecuta solo."
+        },
+        "along": {
+          "lead": "DanyWhere envía además:",
+          "leadOwnForm": "Con ${output}, este prompt va solo, en su propia forma, y DanyWhere envía además:",
+          "end": ".",
+          "nothing": "Este perfil nunca hace posprocesamiento, así que este prompt no se envía.",
+          "commandOnly": "Ningún atajo de este perfil posprocesa un dictado; solo lo hace una orden de otro programa.",
+          "alsoByCommand": "Una orden de otro programa envía además:",
+          "parts": {
+            "introduction": "una breve introducción",
+            "terms_zero": "tus {{count}} términos",
+            "terms_one": "tu {{count}} término",
+            "terms_two": "tus {{count}} términos",
+            "terms_few": "tus {{count}} términos",
+            "terms_many": "tus {{count}} términos",
+            "terms_other": "tus {{count}} términos",
+            "piece_names": "nombres de tus piezas",
+            "earlier_dictations": "tus últimos dictados",
+            "pieces": "tus piezas",
+            "step_prompts": "«{{names}}» del flujo de trabajo",
+            "dictation": "tu dictado",
+            "instruction": "lo que dices con un atajo de instrucción"
+          },
+          "why": {
+            "introduction": "Le dice al modelo que recibe un dictado, que corrija las palabras mal oídas y que devuelva solo el texto terminado.",
+            "terms": "Para que los nombres y términos de tus listas de palabras se escriban como los anotaste. Solo van los que suenan como algo del dictado.",
+            "piece_names": "Nombres de tus piezas de contexto que suenan como algo que dijiste, para que se escriban como en la pieza.",
+            "earlier_dictations": "Lo que dictaste poco antes en el mismo lugar, para que el modelo sepa de qué se trata. Va con los atajos que lo envían.",
+            "pieces": "Texto que reuniste antes. El modelo trabaja una pieza de texto junto con tu dictado; una pieza de contexto solo la lee para entender y no la escribe en tu texto. Van con los atajos que las llevan.",
+            "step_prompts": "Un prompt que nombra un paso del flujo de trabajo. Va solo con los atajos que llevan a ese paso y tiene prioridad sobre tus otros prompts.",
+            "dictation": "Lo que el reconocimiento de voz escribió de tus palabras. Es lo que trabaja el modelo.",
+            "instruction": "Tu instrucción hablada vale solo para este dictado y va antes que tus prompts."
+          },
+          "english": "Lo que añade DanyWhere está en inglés, que es lo que mejor siguen los modelos.",
+          "placeholder": {
+            "dictation": "[Aquí va tu dictado]",
+            "earlier": "[Aquí va un dictado anterior]",
+            "piece": "[Aquí va una pieza reunida]",
+            "text_piece": "[Aquí va una pieza de texto reunida]",
+            "name": "[Aquí va un nombre de una pieza de contexto]",
+            "app": "[La app de la que viene]",
+            "instruction": "[Aquí va lo que dices con el atajo de instrucción]"
+          }
         },
         "library": {
           "title": "Prompts",

@@ -1589,9 +1589,51 @@
         "selectToEdit": "Sélectionnez un prompt ci-dessus pour voir et modifier ses détails.",
         "createFirst": "Cliquez sur 'Créer un nouveau prompt' ci-dessus pour créer votre premier prompt de post-traitement.",
         "frame": {
-          "tip": "DanyWhere envoie vos instructions sous une forme fixe qui lui est propre : avant elles, une ouverture qui explique la demande ; après elles, la dictée et, selon le profil, vos listes de mots, vos dictées précédentes et vos morceaux. N'écrivez que ce qui doit arriver au texte. L'historique montre chaque demande sous « Afficher ce qui a été envoyé ».",
           "placeholder": "Écrivez ce qu'il faut faire de la transcription. Exemple : Améliorer la grammaire et la clarté.",
           "legacyHint": "Ce prompt contient encore ${output} ou des balises <transcript>. DanyWhere envoie désormais la dictée lui-même, sous une forme fixe qui lui est propre : supprimez ${output}, les balises et toute phrase qui les explique, comme « La transcription se trouve entre des balises <transcript>. » D'ici là, un prompt avec ${output} part sous l'ancienne forme et s'exécute seul."
+        },
+        "along": {
+          "lead": "DanyWhere envoie aussi :",
+          "leadOwnForm": "Avec ${output}, ce prompt part seul, sous sa propre forme, et DanyWhere envoie aussi :",
+          "end": ".",
+          "nothing": "Ce profil n'effectue jamais de post-traitement, ce prompt n'est donc pas envoyé.",
+          "commandOnly": "Aucun raccourci de ce profil ne post-traite une dictée ; seule une commande d'un autre programme le fait.",
+          "alsoByCommand": "Une commande d'un autre programme envoie aussi :",
+          "parts": {
+            "introduction": "une courte introduction",
+            "terms_zero": "vos {{count}} termes",
+            "terms_one": "votre {{count}} terme",
+            "terms_two": "vos {{count}} termes",
+            "terms_few": "vos {{count}} termes",
+            "terms_many": "vos {{count}} termes",
+            "terms_other": "vos {{count}} termes",
+            "piece_names": "des noms de vos morceaux",
+            "earlier_dictations": "vos dernières dictées",
+            "pieces": "vos morceaux",
+            "step_prompts": "« {{names}} » du flux de travail",
+            "dictation": "votre dictée",
+            "instruction": "ce que vous dites avec un raccourci d'instruction"
+          },
+          "why": {
+            "introduction": "Indique au modèle qu'il reçoit une dictée, qu'il doit corriger les mots mal entendus et ne rendre que le texte fini.",
+            "terms": "Pour que les noms et termes de vos listes de mots s'écrivent comme vous les avez saisis. Seuls ceux qui ressemblent à quelque chose de la dictée sont envoyés.",
+            "piece_names": "Des noms de vos morceaux de contexte qui ressemblent à quelque chose que vous avez dit, pour qu'ils s'écrivent comme dans le morceau.",
+            "earlier_dictations": "Ce que vous avez dicté peu avant au même endroit, pour que le modèle sache de quoi il s'agit. Envoyé avec les raccourcis qui l'envoient.",
+            "pieces": "Du texte que vous avez collecté avant. Le modèle travaille un morceau de texte avec votre dictée ; il lit un morceau de contexte seulement pour comprendre et ne l'écrit pas dans votre texte. Ils partent avec les raccourcis qui les emportent.",
+            "step_prompts": "Un prompt que nomme une étape du flux de travail. Il part seulement avec les raccourcis qui mènent à cette étape et passe avant vos autres prompts.",
+            "dictation": "Ce que la reconnaissance vocale a écrit de vos paroles. C'est ce que le modèle traite.",
+            "instruction": "Votre instruction parlée ne vaut que pour cette dictée et passe avant vos prompts."
+          },
+          "english": "Ce que DanyWhere ajoute lui-même est en anglais, que les modèles suivent le mieux.",
+          "placeholder": {
+            "dictation": "[Votre dictée ici]",
+            "earlier": "[Une dictée précédente ici]",
+            "piece": "[Un morceau collecté ici]",
+            "text_piece": "[Un morceau de texte collecté ici]",
+            "name": "[Un nom d'un morceau de contexte ici]",
+            "app": "[L'app d'où il vient]",
+            "instruction": "[Ce que vous dites avec le raccourci d'instruction ici]"
+          }
         },
         "library": {
           "title": "Prompts",

@@ -1589,9 +1589,51 @@
         "selectToEdit": "Seleccioneu una indicació more amunt per veure'n i editar-ne els detalls.",
         "createFirst": "Feu clic a «Creeu una indicació nova» més amunt per crear la primera indicació de postprocessament.",
         "frame": {
-          "tip": "DanyWhere envia les teves instruccions en una forma fixa pròpia: abans, una obertura que explica la sol·licitud; després, el dictat i, segons el perfil, les teves llistes de paraules, els dictats anteriors i les peces. Escriu només el que ha de passar amb el text. L'historial mostra cada sol·licitud a «Mostra què s'ha enviat».",
           "placeholder": "Escriviu què ha de passar amb la transcripció. Exemple: Millora la gramàtica i la claredat.",
           "legacyHint": "Aquest prompt encara conté ${output} o etiquetes <transcript>. Ara DanyWhere envia el dictat per si mateix, en una forma fixa pròpia: elimina ${output}, les etiquetes i qualsevol frase que les expliqui, com ara «La transcripció és entre etiquetes <transcript>.» Fins aleshores, un prompt amb ${output} s'envia en la forma antiga i s'executa sol."
+        },
+        "along": {
+          "lead": "DanyWhere també envia:",
+          "leadOwnForm": "Amb ${output}, aquest prompt va sol, en la seva pròpia forma, i DanyWhere també envia:",
+          "end": ".",
+          "nothing": "Aquest perfil mai no fa postprocessament, així que aquest prompt no s'envia.",
+          "commandOnly": "Cap drecera d'aquest perfil no postprocessa un dictat; només ho fa una ordre d'un altre programa.",
+          "alsoByCommand": "Una ordre d'un altre programa també envia:",
+          "parts": {
+            "introduction": "una breu introducció",
+            "terms_zero": "els teus {{count}} termes",
+            "terms_one": "el teu {{count}} terme",
+            "terms_two": "els teus {{count}} termes",
+            "terms_few": "els teus {{count}} termes",
+            "terms_many": "els teus {{count}} termes",
+            "terms_other": "els teus {{count}} termes",
+            "piece_names": "noms de les teves peces",
+            "earlier_dictations": "els teus darrers dictats",
+            "pieces": "les teves peces",
+            "step_prompts": "«{{names}}» del flux de treball",
+            "dictation": "el teu dictat",
+            "instruction": "el que dius amb una drecera d'instrucció"
+          },
+          "why": {
+            "introduction": "Diu al model que rep un dictat, que ha de corregir les paraules mal sentides i tornar només el text acabat.",
+            "terms": "Perquè els noms i termes de les teves llistes de paraules s'escriguin com els vas posar. Només hi van els que sonen com alguna cosa del dictat.",
+            "piece_names": "Noms de les teves peces de context que sonen com alguna cosa que has dit, perquè s'escriguin com a la peça.",
+            "earlier_dictations": "El que vas dictar poc abans al mateix lloc, perquè el model sàpiga de què va. Hi va amb les dreceres que l'envien.",
+            "pieces": "Text que vas recollir abans. El model treballa una peça de text juntament amb el teu dictat; una peça de context només la llegeix per entendre i no l'escriu al teu text. Hi van amb les dreceres que les porten.",
+            "step_prompts": "Una indicació que anomena un pas del flux de treball. Hi va només amb les dreceres que porten a aquest pas i passa davant de les teves altres indicacions.",
+            "dictation": "El que el reconeixement de veu va escriure de les teves paraules. És el que treballa el model.",
+            "instruction": "La teva instrucció parlada val només per a aquest dictat i passa davant de les teves indicacions."
+          },
+          "english": "El que DanyWhere hi afegeix és en anglès, que és el que millor segueixen els models.",
+          "placeholder": {
+            "dictation": "[Aquí va el teu dictat]",
+            "earlier": "[Aquí va un dictat anterior]",
+            "piece": "[Aquí va una peça recollida]",
+            "text_piece": "[Aquí va una peça de text recollida]",
+            "name": "[Aquí va un nom d'una peça de context]",
+            "app": "[L'app d'on ve]",
+            "instruction": "[Aquí va el que dius amb la drecera d'instrucció]"
+          }
         },
         "library": {
           "title": "Indicacions",
