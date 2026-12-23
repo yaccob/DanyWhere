@@ -13,14 +13,16 @@
 //     Windows, which is fine).
 //   - every adapter crate: no Tauri anywhere in its normal dependencies.
 //   - every crate under crates/: no other workspace crate except
-//     danywhere-core, and danywhere-audio and danywhere-storage for
-//     danywhere-transcription; danywhere-server, the program beside the
-//     app, may name danywhere-transcription and with it those two, and
+//     danywhere-core, and danywhere-audio for danywhere-transcription;
+//     danywhere-server, the program beside the app, may name
+//     danywhere-transcription, danywhere-audio, danywhere-storage and
 //     danywhere-llm, which itself names the core only.
 //   - R1: the core's direct dependencies (normal, build, dev) are an
 //     allowlist, and an entry it no longer uses fails.
 //   - R2: build and dev dependencies of every crate under crates/ reach no
-//     Tauri and no workspace crate beyond the edges of normal ones.
+//     Tauri and no workspace crate beyond the edges of normal ones; a dev
+//     dependency alone may be one of ALLOWED_DEV_EDGES, and an entry there
+//     that its crate no longer has fails.
 //   - R3: each adapter names no library of the kinds of outside world that
 //     aren't its own.
 //   - R4: outside test code the core names no process, file or socket API
@@ -707,7 +709,14 @@ export function checkLayers(
             where("R2", "ADAPTER_FORBIDDEN_ANYWHERE"),
         );
       }
-      if (members.includes(node.name) && !allowedMembers.has(node.name)) {
+      const inTests =
+        node.kind === "dev" &&
+        node.name in (rules.adapterDevEdges[crate.name] ?? {});
+      if (
+        members.includes(node.name) &&
+        !allowedMembers.has(node.name) &&
+        !inTests
+      ) {
         report(
           `${crate.name} depends on the workspace crate ${node.name} as a ${node.kind} dependency (${path})` +
             where("R2", "ALLOWED_ADAPTER_EDGES"),
@@ -848,6 +857,21 @@ export function checkLayers(
       }
     };
     walk("default", ["default"]);
+  }
+
+  // R2: the edges of tests alone are still there.
+  if (whole) {
+    for (const [name, edges] of Object.entries(rules.adapterDevEdges)) {
+      const deps = crates.find((crate) => crate.name === name)?.deps ?? [];
+      for (const edge of Object.keys(edges)) {
+        if (!deps.some((dep) => dep.kind === "dev" && dep.name === edge)) {
+          report(
+            `ALLOWED_DEV_EDGES names ${edge}, which ${name} no longer has as a dev dependency; remove the entry` +
+              where("R2", "ALLOWED_DEV_EDGES"),
+          );
+        }
+      }
+    }
   }
 
   // R7: AppHandle in the app.
