@@ -45,6 +45,10 @@ futures-util = { version = "0.3", default-features = false, features = ["sink"] 
 # The log's timestamps.
 chrono = "0.4"
 
+# Disabling core dumps on Linux and macOS (`core_dumps`: setrlimit, prctl).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 # Windows on ARM: libopus as plain C, as the app builds it and for the app's
 # reason (src-tauri/Cargo.toml: its ARM CPU probe, celt/arm/armcpu.c, calls
 # MSVC's __emit, which clang-cl lacks). The server uses no Opus itself; the

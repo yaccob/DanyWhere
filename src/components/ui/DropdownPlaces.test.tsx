@@ -237,6 +237,11 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     tested: "here",
   },
   "components/settings/RecordingStorageLimit.tsx": { count: 1, tested: "here" },
+  "components/settings/StartPageChoice.tsx": {
+    count: 1,
+    tested:
+      "components/settings/application/ApplicationGeneralSettings.test.tsx",
+  },
   "components/settings/UpdateChecksChoice.tsx": {
     count: 1,
     tested: "components/settings/application/UpdatesSettings.test.tsx",

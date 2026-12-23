@@ -35,15 +35,19 @@ import { Sidebar } from "./components/Sidebar";
 // DanyWhere: the settings in three areas, the page the navigation shows.
 import { SettingsPage } from "./components/SettingsPage";
 import {
+  AFTER_SETUP_LOCATION,
   START_LOCATION,
   edgeToEdge,
   fillsWindow,
   locationKey,
   navContext,
+  placeStillThere,
   resolveLocation,
   sameLocation,
+  startLocation,
   type NavLocation,
 } from "@/lib/navigation";
+import { keepPageOfThisWindow, pageOfThisWindow } from "@/lib/shownPage";
 import { WhatsNewGate } from "./components/whats-new";
 import { UpdateBarSlot } from "./components/update-checker/UpdateBar";
 import { useSettings } from "./hooks/useSettings";
@@ -95,8 +99,11 @@ function App() {
   // DanyWhere: the one-time offer to dictate on DanyWhere's server, where
   // it is due at this start (`get_server_offer`); after the other screens.
   const [serverOffer, setServerOffer] = useState<ServerOffer | null>(null);
-  // DanyWhere: where the navigation is (lib/navigation.ts).
-  const [location, setLocation] = useState<NavLocation>(START_LOCATION);
+  // DanyWhere: where the navigation is (lib/navigation.ts); nowhere yet
+  // until the app's start is known to show the window's pages, or a page was
+  // asked for.
+  const [asked, setLocation] = useState<NavLocation | null>(null);
+  const location = asked ?? START_LOCATION;
   const showHistory = useCallback(() => setLocation({ kind: "history" }), []);
   // DanyWhere: the Secure Input bar's "How to fix" shows its chapter on the
   // manual's page, as the "?" of a settings page does.
@@ -116,6 +123,20 @@ function App() {
     if (moved) setLocation(shown);
   }, [moved, shown]);
   const shownKey = locationKey(shown);
+  // DanyWhere: the page shown is kept for this window, should its page be
+  // loaded anew, and, where the person wants the start of the app to show
+  // it, for the next start (`start_page`).
+  const showsPages = onboardingStep === "done" && asked !== null;
+  const keepsLastPage = settings?.start_page === "last_shown";
+  useEffect(() => {
+    if (showsPages) keepPageOfThisWindow(shownKey);
+  }, [showsPages, shownKey]);
+  useEffect(() => {
+    if (!showsPages || !keepsLastPage) return;
+    commands
+      .noteShownPage(shownKey)
+      .catch((e) => console.warn("Failed to keep the page shown:", e));
+  }, [showsPages, keepsLastPage, shownKey]);
   // DanyWhere: a place asked for from outside the settings page, e.g. a
   // notice's "Set up" (stores/navigationRequestStore.ts).
   const requested = useNavigationRequest((s) => s.requested);
@@ -238,6 +259,14 @@ function App() {
       const currentPlatform = platform();
 
       if (hasCompletedOnboarding) {
+        // DanyWhere: the page this window showed before it was loaded anew,
+        // else what the start of the app shows; a page asked for meanwhile
+        // (the tray's line about the server) goes before both.
+        const before = pageOfThisWindow();
+        const first = before
+          ? placeStillThere(before, settingsResult.data)
+          : startLocation(settingsResult.data);
+        setLocation((current) => current ?? first);
         // Returning user - check if they need to grant permissions first
         const retiredModelId = await getMigrationModelId(
           settingsResult.data.selected_model ?? "",
@@ -365,7 +394,16 @@ function App() {
       </>
     );
   } else if (onboardingStep === "flow") {
-    content = <OnboardingFlow onComplete={() => setOnboardingStep("done")} />;
+    content = (
+      <OnboardingFlow
+        onComplete={() => {
+          // A page asked for on the way, or the one the setup was started
+          // from (Debug), stays.
+          setLocation((current) => current ?? AFTER_SETUP_LOCATION);
+          setOnboardingStep("done");
+        }}
+      />
+    );
   } else if (onboardingStep === "permissions") {
     content = (
       <ReturningPermissions

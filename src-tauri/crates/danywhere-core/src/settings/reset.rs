@@ -100,6 +100,8 @@ pub const RESET: &[&str] = &[
     "sound_theme",
     "done_sound",
     "start_hidden",
+    "start_page",
+    "last_shown_page",
     "autostart_enabled",
     "update_checks",
     "update_checks_enabled",
