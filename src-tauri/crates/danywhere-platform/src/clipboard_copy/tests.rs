@@ -324,6 +324,26 @@ fn something_copied_after_the_copy_was_asked_for_stays() {
 }
 
 #[test]
+fn the_first_copy_after_the_sign_in_made_while_a_copy_waits_stays() {
+    // Windows' count is 0 until something was copied since the sign-in.
+    let (fake, host) = FakeHost {
+        counts_as_windows: true,
+        ..FakeHost::with_settings(&get_default_settings())
+    }
+    .host();
+    let (copies, heard) = copies_with(host.clone(), AT_MOST);
+    let copied;
+    {
+        let _paste = paste_lock().take_plain();
+        copied = copy(&copies, "kopiert");
+        waits(&heard);
+        fake.copy(text("anderswo"));
+    }
+    assert_eq!(done(&copied), Ok(Copied::Superseded));
+    assert_eq!(fake.clip(), text("anderswo"));
+}
+
+#[test]
 fn without_a_change_count_a_copy_can_not_tell_and_is_written() {
     // GNOME's Wayland says nothing of other programs' copies.
     let (fake, host) = host_holding(text("vorher"), false);
