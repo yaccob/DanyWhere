@@ -447,8 +447,8 @@ fn a_tapped_recording_shows_what_the_tray_says_after_the_workflow_changed() {
 
     // What the tray, the footer and `text_goes` read.
     let expected = crate::end_keys::expected_end(&values, &start);
-    let taken =
-        crate::end_steps::ExitSteps::of_end(&expected, values.post_process_mode).values_in(&values);
+    let taken = crate::end_steps::ExitSteps::of_end(&expected, values.post_process_mode)
+        .values_in(&values, &crate::workflow::Defaults::factory());
     let tray_post_processes =
         crate::dictation_snapshot::wants_post_processing(&values, false, expected.post_processes)
             && !crate::not_set_up_notice::stays_quiet(&settings, false, &expected.id);

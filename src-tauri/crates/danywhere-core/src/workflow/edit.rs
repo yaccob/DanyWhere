@@ -461,7 +461,7 @@ pub fn keys_taken(
 
 /// Whether `action` takes the dictation's text where it goes once it is
 /// recognized and post-processed (`end_run::plan`).
-fn delivers(action: &Action) -> bool {
+pub(super) fn delivers(action: &Action) -> bool {
     matches!(
         action,
         Action::Insert | Action::Clipboard | Action::TypeText | Action::SendKey

@@ -25,17 +25,57 @@ export const useNavigationRequest = create<NavigationRequest>()((set) => ({
   done: () => set({ requested: null }),
 }));
 
-/** Whether a dialog is open over the page (`components/ui/Dialog.tsx`). */
-const dialogOpen = (): boolean =>
-  document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
+interface YieldingDialog {
+  close: () => void;
+  closed: boolean;
+}
+
+/** Modal dialogs that explicitly declared they may close for navigation
+ * (`Dialog`'s `closeOnNavigation`), keyed by their `[role="dialog"]` element
+ * so entries disappear with the element. */
+const yieldingDialogs = new WeakMap<Element, YieldingDialog>();
+
+/** Marks `element` (`[role="dialog"][aria-modal="true"]`) as a dialog that
+ * yields to `openLocation` by calling `close`, instead of blocking the page
+ * request. Returns a cleanup that removes the mark. */
+export const registerNavigationYield = (
+  element: Element,
+  close: () => void,
+): (() => void) => {
+  const entry: YieldingDialog = { close, closed: false };
+  yieldingDialogs.set(element, entry);
+  return () => {
+    if (yieldingDialogs.get(element) === entry) {
+      yieldingDialogs.delete(element);
+    }
+  };
+};
+
+/** Modal dialogs currently open over the page (`components/ui/Dialog.tsx`). */
+const openModalDialogs = (): Element[] =>
+  Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'));
 
 /** Asks the settings window to show `location`; whether it will. The one
  * place every such ask comes through: the window's keys, macOS's menu bar,
  * the tray's menu, a notice's button, files dropped on the window. A change
  * of the page would drop an open dialog with what is typed in it, so the ask
- * is refused then, and nothing shows it later. */
+ * is refused whenever any open modal dialog has not declared
+ * `closeOnNavigation`, and nothing shows it later. Where every open modal
+ * dialog declared `closeOnNavigation`, each is closed first and the page
+ * opens in the same turn. */
 export const openLocation = (location: NavLocation): boolean => {
-  if (dialogOpen()) return false;
+  const dialogs = openModalDialogs();
+  const entries: YieldingDialog[] = [];
+  for (const dialog of dialogs) {
+    const entry = yieldingDialogs.get(dialog);
+    if (!entry) return false;
+    entries.push(entry);
+  }
+  for (const entry of entries) {
+    if (entry.closed) continue;
+    entry.closed = true;
+    entry.close();
+  }
   useNavigationRequest.getState().open(location);
   return true;
 };

@@ -81,6 +81,11 @@ pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) 
                 None => Followed::In(choice.clone()),
             }
         }
+        // Followed as what it says, and still made by no key.
+        EndChoice::ByNoKey(said) => match followed(start, end, said) {
+            Followed::In(there) => Followed::In(there.by_no_key()),
+            Followed::Began(said) => Followed::Began(said.by_no_key()),
+        },
         _ => Followed::In(choice.clone()),
     }
 }
@@ -232,6 +237,24 @@ mod tests {
         ] {
             assert_eq!(followed(&a, &b, &choice), Followed::In(choice.clone()));
         }
+    }
+
+    /// "Copy Last Transcript" during a recording a held key began: followed
+    /// as that key's release, and still an end no key made.
+    #[test]
+    fn an_end_no_key_made_is_followed_as_what_it_says() {
+        let a = mac_factory();
+        let b = crate::workflow::tests::users_keys::users_keys();
+        for hold in &a.hold_keys {
+            let said = EndChoice::Held(hold.id.clone());
+            let expected = match followed(&a, &b, &said) {
+                Followed::In(there) => Followed::In(EndChoice::ByNoKey(Box::new(there))),
+                Followed::Began(said) => Followed::Began(EndChoice::ByNoKey(Box::new(said))),
+            };
+            assert_eq!(followed(&a, &b, &said.by_no_key()), expected);
+        }
+        let start = EndChoice::Start("start".to_string()).by_no_key();
+        assert_eq!(followed(&a, &b, &start), Followed::In(start.clone()));
     }
 
     #[test]

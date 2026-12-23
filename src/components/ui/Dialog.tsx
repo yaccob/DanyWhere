@@ -1,6 +1,7 @@
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { registerNavigationYield } from "@/stores/navigationRequestStore";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -21,6 +22,10 @@ interface DialogProps {
   closeLabel: string;
   dismissible?: boolean;
   closeOnBackdrop?: boolean;
+  /** Whether a page request through `openLocation` (menu bar, tray, window
+   * keys, notice actions, dropped files) may close this dialog instead of
+   * refusing the request. Off by default to protect dialogs with user input. */
+  closeOnNavigation?: boolean;
   showCloseButton?: boolean;
   initialFocusRef?: React.RefObject<HTMLElement>;
   className?: string;
@@ -53,6 +58,7 @@ export const Dialog: React.FC<DialogProps> = ({
   closeLabel,
   dismissible = true,
   closeOnBackdrop = true,
+  closeOnNavigation = false,
   showCloseButton = true,
   initialFocusRef,
   className = "",
@@ -63,6 +69,16 @@ export const Dialog: React.FC<DialogProps> = ({
   const descriptionId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
+
+  useLayoutEffect(() => {
+    const element = contentRef.current;
+    if (!open || !dismissible || !closeOnNavigation || !element) return;
+    return registerNavigationYield(element, () =>
+      onOpenChangeRef.current(false),
+    );
+  }, [open, dismissible, closeOnNavigation]);
 
   useEffect(() => {
     if (!open) return;

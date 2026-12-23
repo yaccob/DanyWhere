@@ -1,0 +1,270 @@
+// DanyWhere: `openLocation` refuses page requests whenever any open modal
+// dialog has not declared `closeOnNavigation`, and closes every yielding
+// dialog first when all open modal dialogs declare it.
+import React, { useState } from "react";
+import { describe, expect, test } from "bun:test";
+import { act, screen } from "@testing-library/react";
+import { Dialog } from "@/components/ui/Dialog";
+import { selectArea } from "@/lib/navigation";
+import { openLocation, useNavigationRequest } from "./navigationRequestStore";
+import { renderPage } from "@/test/render";
+
+const ABOUT = selectArea("about");
+const HISTORY = selectArea("history");
+
+const ControlledDialog: React.FC<{
+  title: string;
+  closeOnNavigation?: boolean;
+  dismissible?: boolean;
+  onClose?: () => void;
+}> = ({ title, closeOnNavigation, dismissible, onClose }) => {
+  const [open, setOpen] = useState(true);
+  return (
+    <Dialog
+      open={open}
+      title={title}
+      closeLabel="Close"
+      closeOnNavigation={closeOnNavigation}
+      dismissible={dismissible}
+      onOpenChange={(next) => {
+        if (!next) {
+          onClose?.();
+          setOpen(false);
+        }
+      }}
+    >
+      <p>{title}</p>
+    </Dialog>
+  );
+};
+
+describe("openLocation with modal dialogs", () => {
+  test("a dialog with closeOnNavigation closes and lets the request through", async () => {
+    let closed = 0;
+    await renderPage(
+      <ControlledDialog
+        title="Notice"
+        closeOnNavigation
+        onClose={() => {
+          closed += 1;
+        }}
+      />,
+    );
+    expect(screen.queryAllByRole("dialog").length).toBe(1);
+
+    let accepted = false;
+    await act(async () => {
+      accepted = openLocation(ABOUT);
+    });
+    expect(accepted).toBe(true);
+    expect(closed).toBe(1);
+    expect(screen.queryAllByRole("dialog").length).toBe(0);
+    expect(useNavigationRequest.getState().requested).toEqual(ABOUT);
+  });
+
+  test("a dialog without closeOnNavigation blocks the request and stays open", async () => {
+    let closed = 0;
+    await renderPage(
+      <ControlledDialog
+        title="Protected"
+        onClose={() => {
+          closed += 1;
+        }}
+      />,
+    );
+
+    let accepted = true;
+    await act(async () => {
+      accepted = openLocation(ABOUT);
+    });
+    expect(accepted).toBe(false);
+    expect(closed).toBe(0);
+    expect(screen.queryAllByRole("dialog").length).toBe(1);
+    expect(useNavigationRequest.getState().requested).toBeNull();
+  });
+
+  test("a non-dismissible dialog never yields even with closeOnNavigation", async () => {
+    let closed = 0;
+    await renderPage(
+      <ControlledDialog
+        title="Locked"
+        closeOnNavigation
+        dismissible={false}
+        onClose={() => {
+          closed += 1;
+        }}
+      />,
+    );
+
+    let accepted = true;
+    await act(async () => {
+      accepted = openLocation(ABOUT);
+    });
+    expect(accepted).toBe(false);
+    expect(closed).toBe(0);
+    expect(screen.queryAllByRole("dialog").length).toBe(1);
+    expect(useNavigationRequest.getState().requested).toBeNull();
+  });
+
+  test("two dialogs with closeOnNavigation both close and let the request through", async () => {
+    const closed: string[] = [];
+    await renderPage(
+      <>
+        <ControlledDialog
+          title="First"
+          closeOnNavigation
+          onClose={() => closed.push("first")}
+        />
+        <ControlledDialog
+          title="Second"
+          closeOnNavigation
+          onClose={() => closed.push("second")}
+        />
+      </>,
+    );
+    expect(screen.queryAllByRole("dialog").length).toBe(2);
+
+    let accepted = false;
+    await act(async () => {
+      accepted = openLocation(ABOUT);
+    });
+    expect(accepted).toBe(true);
+    expect(closed).toEqual(["first", "second"]);
+    expect(screen.queryAllByRole("dialog").length).toBe(0);
+    expect(useNavigationRequest.getState().requested).toEqual(ABOUT);
+  });
+
+  for (const order of ["yielding-first", "protected-first"] as const) {
+    test(`a protected dialog beside a yielding one (${order}) keeps both open`, async () => {
+      const closed: string[] = [];
+      const yielding = (
+        <ControlledDialog
+          title="Yielding"
+          closeOnNavigation
+          onClose={() => closed.push("yielding")}
+        />
+      );
+      const protectedDialog = (
+        <ControlledDialog
+          title="Protected"
+          onClose={() => closed.push("protected")}
+        />
+      );
+      await renderPage(
+        order === "yielding-first" ? (
+          <>
+            {yielding}
+            {protectedDialog}
+          </>
+        ) : (
+          <>
+            {protectedDialog}
+            {yielding}
+          </>
+        ),
+      );
+      expect(screen.queryAllByRole("dialog").length).toBe(2);
+
+      let accepted = true;
+      await act(async () => {
+        accepted = openLocation(ABOUT);
+      });
+      expect(accepted).toBe(false);
+      expect(closed).toEqual([]);
+      expect(screen.queryAllByRole("dialog").length).toBe(2);
+      expect(useNavigationRequest.getState().requested).toBeNull();
+    });
+  }
+
+  test("an unmarked modal dialog beside a yielding one keeps both open", async () => {
+    let closed = 0;
+    await renderPage(
+      <>
+        <ControlledDialog
+          title="Yielding"
+          closeOnNavigation
+          onClose={() => {
+            closed += 1;
+          }}
+        />
+        <div role="dialog" aria-modal="true">
+          <input />
+        </div>
+      </>,
+    );
+
+    let accepted = true;
+    await act(async () => {
+      accepted = openLocation(ABOUT);
+    });
+    expect(accepted).toBe(false);
+    expect(closed).toBe(0);
+    expect(screen.queryAllByRole("dialog").length).toBe(2);
+    expect(useNavigationRequest.getState().requested).toBeNull();
+  });
+
+  test("two synchronous openLocation calls close a yielding dialog only once", async () => {
+    let closed = 0;
+    await renderPage(
+      <ControlledDialog
+        title="Notice"
+        closeOnNavigation
+        onClose={() => {
+          closed += 1;
+        }}
+      />,
+    );
+
+    let first = false;
+    let second = false;
+    await act(async () => {
+      first = openLocation(ABOUT);
+      second = openLocation(HISTORY);
+    });
+    expect(first).toBe(true);
+    expect(second).toBe(true);
+    expect(closed).toBe(1);
+    expect(screen.queryAllByRole("dialog").length).toBe(0);
+    expect(useNavigationRequest.getState().requested).toEqual(HISTORY);
+  });
+
+  test("turning closeOnNavigation off protects an already open dialog", async () => {
+    let closed = 0;
+    const body = <input />;
+    const { rerender } = await renderPage(
+      <Dialog
+        open
+        title="Changing"
+        closeLabel="Close"
+        closeOnNavigation
+        onOpenChange={(next) => {
+          if (!next) closed += 1;
+        }}
+      >
+        {body}
+      </Dialog>,
+    );
+
+    rerender(
+      <Dialog
+        open
+        title="Changing"
+        closeLabel="Close"
+        closeOnNavigation={false}
+        onOpenChange={(next) => {
+          if (!next) closed += 1;
+        }}
+      >
+        {body}
+      </Dialog>,
+    );
+
+    let accepted = true;
+    await act(async () => {
+      accepted = openLocation(ABOUT);
+    });
+    expect(accepted).toBe(false);
+    expect(closed).toBe(0);
+    expect(useNavigationRequest.getState().requested).toBeNull();
+  });
+});

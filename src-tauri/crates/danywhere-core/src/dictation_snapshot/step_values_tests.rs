@@ -297,7 +297,8 @@ fn the_end_reads_as_before_where_no_step_has_a_value_of_its_own() {
                         prompt_id: " prompt_1797000000001 ".to_string(),
                         send_collected_context,
                     };
-                    let taken = ExitSteps::of_end(&end, mode).values_in(&values);
+                    let taken = ExitSteps::of_end(&end, mode)
+                        .values_in(&values, &crate::workflow::Defaults::factory());
                     let case = format!(
                         "{mode:?} {post_processes} {send_context} {send_collected_context}"
                     );
