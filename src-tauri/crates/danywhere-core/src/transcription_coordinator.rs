@@ -565,7 +565,9 @@ impl CoordinatorState {
         }
         self.follow_input(&input, now);
 
-        let press = input.press();
+        let press = input
+            .press()
+            .map(|press| self.instruction_press(press, &input.binding_id));
 
         // A busy pipeline can't accept lifecycle changes now: classify the
         // input against any already-remembered press instead of dropping it

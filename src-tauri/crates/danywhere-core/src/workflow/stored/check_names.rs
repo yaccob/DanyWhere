@@ -286,7 +286,7 @@ pub enum End<'a> {
 /// (`word_list_check::names_checked`); else what the steps of the exit that
 /// stands for that end say, for an end no exit stands for those it takes
 /// instead (`super::no_exit`). Where no exit does, it checks where the switch is on
-/// and every end does.
+/// and every end does, and never where no key's box is left that says it.
 pub fn at_end(values: &ProfileValues, end: End<'_>, spoken: bool, by: &MadeBy) -> Option<bool> {
     let made = changed(values, by)?;
     Some(made_checks(&made, values, end, spoken))
@@ -429,6 +429,16 @@ fn made_checks(made: &Made, values: &ProfileValues, end: End<'_>, spoken: bool) 
     };
     let checks = |exit: &Exit| exit_checks(made, values, exit, phases.get(&exit.from));
     if exits.is_empty() {
+        // An entry's end no exit stands for: where no key's box is left that
+        // says it, its text goes to nobody.
+        if let End::Id(id) = end {
+            let kept = crate::end_keys::choice_of_id(values, id);
+            let by_no_key = EndChoice::ByNoKey(Box::new(kept));
+            let taken = super::no_exit::steps_for(made, values, &by_no_key, spoken);
+            if taken.is_some_and(|exit| super::no_exit::asks_nobody(&exit.steps)) {
+                return false;
+            }
+        }
         // [`every_end_checks`], each command's end as it is carried out.
         let mut ends = made.workflow.exits.iter();
         return values.word_list_llm_check && ends.all(|exit| !could_check(exit) || checks(exit));

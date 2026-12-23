@@ -348,14 +348,17 @@ export function graphOf(
   valueWords?: ValueWords,
 ): Graph & { trans: LinedTransition[] } {
   const unregistered = new Set(view.unregistered);
+  const deadStates = new Set(view.unreached_states);
+  const deadTransitions = new Set(view.unreached_transitions);
   const own = new Map(view.exit_pieces.map((e) => [e.exit, e.pieces]));
   const phases = phasesOf(view);
   return {
-    states: view.diagram.states.map((state) => ({
+    states: view.diagram.states.map((state, index) => ({
       held: state.held,
       circle: state.circle,
+      dead: deadStates.has(index),
     })),
-    trans: view.diagram.transitions.map((transition) => {
+    trans: view.diagram.transitions.map((transition, index) => {
       const phase = phases[transition.from];
       const pieces = piecesWords(
         transition.exit ? own.get(transition.exit) : undefined,
@@ -387,6 +390,7 @@ export function graphOf(
         text: lines.join(t("settings.workflow.steps.separator")),
         steps: lines,
         muted,
+        dead: deadTransitions.has(index),
         exit: transition.exit,
       };
     }),

@@ -525,6 +525,10 @@ impl UpdatePackage for PluginPackage {
         cfg!(windows)
     }
 
+    fn save_fields(&self) {
+        super::package_replaced::save_fields(&self.app);
+    }
+
     fn restart(&self) {
         restart_app(&self.app);
     }

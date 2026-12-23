@@ -154,6 +154,52 @@ fn a_first_name_before_a_far_misheard_surname_still_carries_it() {
 }
 
 #[test]
+fn the_end_of_a_name_heard_as_no_common_word_may_be_further_off() {
+    // Up to half an edit per letter, more than a common word after a name
+    // may be: nobody says "Zlabugei" for something else.
+    let mut wrong = Vec::new();
+    for (whole, said) in [
+        ("Severin Zlabinger", "Sewerin Zlabugei"),
+        ("Kristof Djordjevic", "Christoph Georgewitsch"),
+        ("Gabriele Kjaergaard", "Gabriela Kergor"),
+        ("Bozena Chatterjee", "Boschena Tschatterdschi"),
+        // The surname first.
+        ("Zwettnik Youssef", "Swetnick Jussuf"),
+        // Two surnames.
+        ("Kristof Zwettnik Kjaergaard", "Christoph Swetnick Kergor"),
+    ] {
+        let piece = format!("Die Freigabe kommt von {whole}.");
+        for heard in [
+            format!("Hat {said} geschrieben?"),
+            format!("hat {said} geschrieben").to_lowercase(),
+            format!("{said} kommt morgen vorbei."),
+        ] {
+            let went = from_context(&[&piece], &[&heard], &[]);
+            if went != names(&[whole]) {
+                wrong.push(format!("{piece:?} / {heard:?}: {went:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+#[test]
+fn a_surname_that_is_no_common_word_may_be_written_small_after_its_first_name() {
+    hold(&[
+        (
+            "Rückruf an Kristof Wrzesniowski.",
+            "Hat Christoph reschnewsky geschrieben?",
+            &["Kristof Wrzesniowski"],
+        ),
+        (
+            "Rückruf an Gabriele Skrzypek.",
+            "Bitte ruf Gabriela schipek an.",
+            &["Gabriele Skrzypek"],
+        ),
+    ]);
+}
+
+#[test]
 fn a_word_in_small_letters_after_a_name_with_a_capital_is_no_first_name() {
     // "gerade" sounds somewhat like "Gerlinde", which only the way it is
     // written tells apart; all in small letters nothing does.

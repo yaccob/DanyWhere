@@ -2854,7 +2854,7 @@
       "failed": "Diagrama ni bilo mogoče narisati.",
       "viewFailed": "Poteka dela ni bilo mogoče izračunati.",
       "commands": "Ni narisano: zunanji ukazi (--toggle-transcription, --toggle-post-process), ki v mirovanju začnejo snemanje besedila in dokončajo vsako snemanje, ki je vidno.",
-      "unregistered": "Sivi črtkani okvirji: ta računalnik teh tipk s trenutnimi nastavitvami ne registrira, zato tu ne naredijo ničesar.",
+      "grey": "Sivo in črtkano: trenutno tja ne vodi nobena tipka. Ti okvirji ne naredijo ničesar.",
       "unheard": {
         "no_library": "Implementacija tipkovnice je nastavljena na Brez: DanyWhere ne registrira nobenih tipk, zato tipke v diagramu tu ne naredijo ničesar; zunanji ukazi začnejo snemanje besedila in ga dokončajo.",
         "desktop": "V Waylandu bližnjice razdeli namizje: tipke v diagramu delujejo šele, ko jih določiš v nastavitvah namizja."

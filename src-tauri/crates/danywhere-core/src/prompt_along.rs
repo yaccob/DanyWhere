@@ -316,7 +316,8 @@ fn requests(
     // Exits of one end run with the same (`workflow::edit::carried_out`).
     let mut seen = Vec::new();
     let mut requests: Vec<Request> = Vec::new();
-    for end in ends_taken(&kept.made, platform, library) {
+    let heard = crate::workflow::registration::heard(&kept.values, &kept.made, platform, library);
+    for end in ends_taken(&kept.made, &heard) {
         let same = (end.choice, end.said, end.by_command());
         if seen.contains(&same) {
             continue;

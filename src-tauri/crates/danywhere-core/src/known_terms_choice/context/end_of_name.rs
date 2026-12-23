@@ -17,12 +17,18 @@
 //! - or at most [`END_NEAR_BY_CONSONANTS`], where the consonants alone are
 //!   within [`NEAR`]: a misheard name keeps them ("Bretschek" for
 //!   "Brzeczyszczyk", also 4 of 9);
-//! - a word heard in small letters after one with a capital is no name as the
-//!   recognition wrote it, and must be near by itself ("Swetnick gerade" for
-//!   "Zwettnik Gerlinde"). A dictation all in small letters says nothing of
-//!   that kind.
+//! - or at most [`END_NEAR_OF_NO_COMMON_WORD`], where no list of common words
+//!   has what was heard: nobody says "Zlabugei" for anything but a name, so
+//!   "Sewerin Zlabugei" is "Severin Zlabinger" (4 of 9 with other
+//!   consonants), while the words that follow a name are nearly all common.
+//!   The lists only ever let more of the context's names through here; no
+//!   word heard is kept from a name by standing in one;
+//! - a common word heard in small letters after one with a capital is no name
+//!   as the recognition wrote it, and must be near by itself ("Swetnick
+//!   gerade" for "Zwettnik Gerlinde"). A dictation all in small letters says
+//!   nothing of that kind.
 
-use super::{surname_forms, within, word_distance, Heard, Name, Spoken, NEAR};
+use super::{surname_forms, within, word_distance, Heard, Name, Spoken, Words, NEAR};
 
 /// How many edits per letter of the longer the end of a name and what was
 /// heard in its place may be apart.
@@ -30,6 +36,10 @@ const END_NEAR: f64 = 0.43;
 
 /// The same where their consonants are within [`NEAR`].
 const END_NEAR_BY_CONSONANTS: f64 = 0.45;
+
+/// The same where what was heard holds no common word of any language's list
+/// ([`super::COMMON_RANK`]).
+const END_NEAR_OF_NO_COMMON_WORD: f64 = 0.50;
 
 impl Heard {
     /// Whether the end of `name`, a name of several words, was heard at the
@@ -43,25 +53,28 @@ impl Heard {
         &self,
         name: &Name,
         (text, start, length): (usize, usize, usize),
+        words: &Words,
         comparisons: &mut usize,
     ) -> bool {
         let heard = &self.texts[text];
         let capitals = &heard.capitals[start..start + length];
-        let words = name.keys.len();
+        let count = name.keys.len();
         (1..length).any(|from| {
-            let joined: Option<String> = heard.keys[start + from..start + length]
+            let keys: Option<Vec<&str>> = heard.keys[start + from..start + length]
                 .iter()
                 .map(|key| key.as_deref())
                 .collect();
-            let Some(joined) = joined else {
+            let Some(keys) = keys else {
                 return false;
             };
-            let small = capitals[0] && !capitals[from..].contains(&true);
-            let forms = surname_forms(&joined);
-            let first_end = if from == length - 1 { 1 } else { words - 1 };
-            (first_end..words).any(|at| {
+            *comparisons += keys.len();
+            let common = keys.iter().any(|key| words.common(key));
+            let small = common && capitals[0] && !capitals[from..].contains(&true);
+            let forms = surname_forms(&keys.concat());
+            let first_end = if from == length - 1 { 1 } else { count - 1 };
+            (first_end..count).any(|at| {
                 let several;
-                let end = if at == words - 1 {
+                let end = if at == count - 1 {
                     &name.words[at]
                 } else {
                     several = Spoken::of(&name.keys[at..].concat());
@@ -72,7 +85,7 @@ impl Heard {
                     if small {
                         word_distance(end, form).is_some()
                     } else {
-                        somewhat_alike(end, form)
+                        somewhat_alike(end, form, common)
                     }
                 })
             })
@@ -80,16 +93,21 @@ impl Heard {
     }
 }
 
-/// Whether `heard` may be the name's end `end` misheard, see the module's
-/// comment.
-fn somewhat_alike(end: &Spoken, heard: &Spoken) -> bool {
+/// Whether `heard`, which holds a common word or none (`common`), may be the
+/// name's end `end` misheard, see the module's comment.
+fn somewhat_alike(end: &Spoken, heard: &Spoken, common: bool) -> bool {
+    let near = if common {
+        END_NEAR
+    } else {
+        END_NEAR_OF_NO_COMMON_WORD
+    };
     match (&end.sounds, &heard.sounds) {
         (Some(end), Some(heard)) => end.iter().zip(heard).any(|(end, heard)| {
-            apart_at_most(end, heard, END_NEAR)
+            apart_at_most(end, heard, near)
                 || (apart_at_most(end, heard, END_NEAR_BY_CONSONANTS)
                     && apart_at_most(&consonants(end), &consonants(heard), NEAR))
         }),
-        (None, None) => apart_at_most(&end.letters, &heard.letters, END_NEAR),
+        (None, None) => apart_at_most(&end.letters, &heard.letters, near),
         _ => false,
     }
 }

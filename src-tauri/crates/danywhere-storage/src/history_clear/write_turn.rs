@@ -10,8 +10,11 @@
 //! between two steps only by chance. So neither side leaves the other to
 //! SQLite: a write waits here until no step runs ([`WriteTurn::wait`]), as
 //! long as the step takes, and a step begins only once no write waits or
-//! runs ([`WriteTurn::begin_step`]). SQLite's own wait is for other
-//! programs, and for two writes at once. The dictation's text waits for
+//! runs ([`WriteTurn::begin_step`]). What a clearing reads between and
+//! after its steps is a step as well: a write let go at a step's end
+//! can't be committed while a statement still reads, and would be left to
+//! SQLite's wait again. SQLite's own wait is for other programs, for two
+//! writes at once, and for what the window reads. The dictation's text waits for
 //! none of this: its writes run on a thread of their own (`save_queue`).
 //!
 //! No write can leave this out: a connection of `HistoryManager::
@@ -65,6 +68,12 @@ pub(crate) struct Step<'a>(&'a WriteTurn);
 impl WriteTurn {
     fn turns(&self) -> MutexGuard<'_, Turns> {
         self.turns.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Whether a clearing's step runs now.
+    #[cfg(test)]
+    pub(crate) fn step_runs(&self) -> bool {
+        self.turns().steps > 0
     }
 
     /// Notes a write, or a job's reading (`job_history`), until the guard
@@ -167,7 +176,8 @@ impl HistoryManager {
         while_writing(conn, change)
     }
 
-    /// Runs `step`, one of a clearing's (a transaction or a `VACUUM`), on
+    /// Runs `step`, one of a clearing's (a transaction, a `VACUUM` or what
+    /// it reads for the next step or for the window), on
     /// `conn`, one of [`Self::get_connection`]'s, in its turn: once no
     /// write waits or runs.
     pub(crate) fn step_on<T>(

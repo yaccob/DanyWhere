@@ -214,12 +214,14 @@ export const ModelTable: React.FC<ModelTableProps> = ({
     const list = listRef.current;
     if (!panel || !list) return;
     panel.toggleAttribute("data-scrolled", list.scrollTop > 0);
-    const beside = filtersRef.current?.previousElementSibling;
+    const tags = filtersRef.current;
+    const search = tags?.previousElementSibling?.getBoundingClientRect();
+    // By the search's middle: the edge the two share comes out as two numbers
+    // on a scaled screen.
     panel.toggleAttribute(
       "data-filters-below",
-      !!beside &&
-        filtersRef.current!.getBoundingClientRect().top >=
-          beside.getBoundingClientRect().bottom,
+      !!search &&
+        tags!.getBoundingClientRect().top > search.top + search.height / 2,
     );
     list.toggleAttribute(
       "data-more",
