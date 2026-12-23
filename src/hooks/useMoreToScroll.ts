@@ -25,7 +25,8 @@ export const moreToScroll = (
 /** DanyWhere: whether a box that scrolls goes on above and below what it
  * shows, for a sign at that edge: macOS shows its scroll bar only while one
  * scrolls. Looked at again after each drawing of the component that holds
- * the box, at each scroll and at each change of the box's size. */
+ * the box, at each scroll and at each change of the box's size or of what it
+ * held as it was first drawn. */
 export const useMoreToScroll = <T extends HTMLElement>(): [
   RefObject<T>,
   MoreToScroll,
@@ -49,6 +50,7 @@ export const useMoreToScroll = <T extends HTMLElement>(): [
     element.addEventListener("scroll", look, { passive: true });
     const observer = new ResizeObserver(look);
     observer.observe(element);
+    for (const held of element.children) observer.observe(held);
     return () => {
       element.removeEventListener("scroll", look);
       observer.disconnect();

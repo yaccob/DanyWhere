@@ -182,7 +182,7 @@ pub fn from_lists(
 /// the first registered keeps it: the start shortcuts, the hold shortcuts,
 /// the ends, the instruction keys. The very same combination in two lists
 /// is no problem: one press, several roles (`start_keys::roles_for`).
-fn usable(values: &ProfileValues) -> (ProfileValues, Vec<ListProblem>) {
+pub(super) fn usable(values: &ProfileValues) -> (ProfileValues, Vec<ListProblem>) {
     let mut values = values.clone();
     let mut left_out = Vec::new();
     let mut kept: Vec<(&'static str, String)> = Vec::new();

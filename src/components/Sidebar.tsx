@@ -2,8 +2,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import {
   BookOpen,
-  ChevronDown,
-  ChevronUp,
   Info,
   Layers,
   MonitorCog,
@@ -19,6 +17,7 @@ import { useKeptInSight } from "@/hooks/useKeptInSight";
 import { useMoreToScroll } from "@/hooks/useMoreToScroll";
 import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
+import { MoreRows } from "./ui/MoreRows";
 import { isFieldHiddenOn } from "./settings/workflow/defaultsTable";
 // DanyWhere: names a test build (Dev, NoAX) under the wordmark.
 import VariantBadge from "./VariantBadge";
@@ -70,7 +69,11 @@ const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
   return (
     <button
       type="button"
-      onClick={onClick}
+      // A double click's second click may meet another row: the one clicked
+      // comes into sight and moves away under the pointer.
+      onClick={(event) => {
+        if (event.detail < 2) onClick();
+      }}
       aria-current={item.current ? "page" : undefined}
       aria-expanded={item.open === undefined ? undefined : item.open}
       title={label}
@@ -104,28 +107,6 @@ const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
         </span>
       )}
     </button>
-  );
-};
-
-/** DanyWhere: the sign at an edge of the tree behind which it goes on: the
- * rows fade out there under an arrow. Pointing and clicking reach the row
- * beneath. */
-const MoreRows: React.FC<{ edge: "above" | "below" }> = ({ edge }) => {
-  const Arrow = edge === "above" ? ChevronUp : ChevronDown;
-  // Beside the scroll bar, which takes room of its own except on macOS.
-  const end = useOsType() === "macos" ? "end-0" : "end-3.5";
-  return (
-    <div
-      aria-hidden="true"
-      data-more={edge}
-      className={`pointer-events-none absolute start-0 ${end} flex h-9 justify-center from-background from-35% to-transparent text-ink-2 ${
-        edge === "above"
-          ? "top-0 items-start bg-gradient-to-b"
-          : "bottom-0 items-end bg-gradient-to-t"
-      }`}
-    >
-      <Arrow width={14} height={14} />
-    </div>
   );
 };
 

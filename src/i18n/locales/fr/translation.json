@@ -2854,7 +2854,7 @@
       "failed": "Le schéma n'a pas pu être dessiné.",
       "viewFailed": "Le flux de travail n'a pas pu être calculé.",
       "commands": "Non dessinées : les commandes venues de l'extérieur (--toggle-transcription, --toggle-post-process), qui au repos démarrent un enregistrement du texte et achèvent tout enregistrement affiché.",
-      "unregistered": "Boîtes grises en pointillés : cet ordinateur n'enregistre pas ces touches avec les réglages actuels ; elles ne font rien ici.",
+      "grey": "En gris et en pointillés : aucune touche n'y mène pour le moment. Ces boîtes ne font rien.",
       "unheard": {
         "no_library": "Gestion du clavier est réglée sur Aucune : DanyWhere n'enregistre aucune touche, donc les touches du schéma ne font rien ici ; les commandes venues de l'extérieur démarrent un enregistrement du texte et l'achèvent.",
         "desktop": "Sous Wayland, le bureau distribue les raccourcis : les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau."

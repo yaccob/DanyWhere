@@ -641,8 +641,8 @@ export const WorkflowSettings: React.FC = () => {
   if (view) {
     if (view.keys_unheard)
       notes.push(t(`settings.workflow.unheard.${view.keys_unheard}`));
-    else if (view.unregistered.length)
-      notes.push(t("settings.workflow.unregistered"));
+    else if (view.unreached_transitions.length)
+      notes.push(t("settings.workflow.grey"));
     for (const entry of view.left_out)
       notes.push(leftOutSentence(entry, os, t));
     for (const hint of view.hints) notes.push(hintSentence(hint, os, t));
@@ -690,15 +690,6 @@ export const WorkflowSettings: React.FC = () => {
             <p className="text-sm text-ink-2" data-testid="workflow-follows">
               {t("settings.workflow.follows")}
             </p>
-          )}
-          {view && (
-            <div className="text-sm text-ink-2" data-testid="workflow-pieces">
-              <p>{t("settings.workflow.pieces.heading")}</p>
-              <ul className="list-disc ps-5">
-                <li>{ruleLine(t, "text", view.pieces.text)}</li>
-                <li>{ruleLine(t, "context", view.pieces.context)}</li>
-              </ul>
-            </div>
           )}
           {viewFailed && (
             <p className="text-sm text-error">
@@ -756,6 +747,15 @@ export const WorkflowSettings: React.FC = () => {
                 </div>
               )}
             </WorkflowPicture>
+          )}
+          {view && (
+            <div className="text-sm text-ink-2" data-testid="workflow-pieces">
+              <p>{t("settings.workflow.pieces.heading")}</p>
+              <ul className="list-disc ps-5">
+                <li>{ruleLine(t, "text", view.pieces.text)}</li>
+                <li>{ruleLine(t, "context", view.pieces.context)}</li>
+              </ul>
+            </div>
           )}
           {view && editing && (
             <div className="space-y-3 border-t border-line pt-3">

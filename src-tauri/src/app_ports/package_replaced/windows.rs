@@ -48,6 +48,9 @@ impl RestartWindow for tauri::WebviewWindow {
     }
     fn show_without_focus(&self) {
         show_without_focus(self);
+        if let Some(window) = AppWindow::of(self.label()) {
+            crate::app_ports::windows::shown(self.app_handle(), window);
+        }
     }
     fn show_with_focus(&self) {
         if let Some(window) = AppWindow::of(self.label()) {

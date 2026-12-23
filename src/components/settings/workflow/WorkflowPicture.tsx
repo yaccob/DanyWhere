@@ -27,12 +27,10 @@ const LARGEST = 4;
 const STEP = 1.25;
 /** How far an arrow key moves the picture, in pixels. */
 const MOVE = 48;
-/** The least height of the frame below the page's texts. Where a short
- * window has less there, the page has to scroll to it anyway, and the frame
- * gets `SCROLLED_HEIGHT`: the picture to move about in, with room for the
- * field beside a box of it. And the room kept under it, in pixels. */
-const LEAST_HEIGHT = 340;
-const SCROLLED_HEIGHT = 440;
+/** The least height of the frame, in pixels: where the window has less left
+ * below the page's texts, the page scrolls to the rest of it. And the room
+ * kept under it. */
+const LEAST_HEIGHT = 440;
 const BELOW = 16;
 /** Where a picture lower than its frame lies in it: at the top, so that the
  * field at a box finds free room below the drawing. The one place that says
@@ -58,8 +56,7 @@ const scrollingArea = (element: HTMLElement): HTMLElement | null => {
 
 /** How high the frame is: from its top down to the bottom of the area that
  * scrolls the page, as that area lies scrolled to its top, less a margin;
- * with less than `LEAST_HEIGHT` there, `SCROLLED_HEIGHT`, never more than
- * the area. */
+ * `LEAST_HEIGHT` at least, but never more than the area. */
 const heightToBottom = (frame: HTMLElement): number | null => {
   const area = scrollingArea(frame);
   const areaHeight = area?.clientHeight ?? window.innerHeight;
@@ -69,9 +66,7 @@ const heightToBottom = (frame: HTMLElement): number | null => {
     frame.getBoundingClientRect().top - areaTop + (area?.scrollTop ?? 0);
   const below = areaHeight - top - BELOW;
   return Math.round(
-    below >= LEAST_HEIGHT
-      ? below
-      : Math.min(SCROLLED_HEIGHT, areaHeight - BELOW),
+    Math.max(below, Math.min(LEAST_HEIGHT, areaHeight - BELOW)),
   );
 };
 

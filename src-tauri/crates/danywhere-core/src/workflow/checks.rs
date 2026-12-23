@@ -72,6 +72,10 @@ pub struct CheckContext {
     /// spoken instruction started at rest records an ordinary dictation
     /// there ([`Problem::InstructionAsDictation`]).
     pub never_post_processes: bool,
+    /// The press exits whose keys come to DanyWhere here
+    /// (`registration::heard`), where the lists the workflow stands on are
+    /// known; `None` goes by the workflow alone.
+    pub heard: Option<HashSet<String>>,
 }
 
 impl CheckContext {
@@ -82,6 +86,7 @@ impl CheckContext {
             library,
             prompts: None,
             never_post_processes: false,
+            heard: None,
         }
     }
 
@@ -307,8 +312,11 @@ fn not_here(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
         .exits
         .iter()
         .filter(|exit| exit.on == On::Press && exit.keys.as_deref() != Some(OTHER_KEY))
-        .filter(|exit| {
-            !super::registration::registers(workflow, exit, context.platform, context.library)
+        .filter(|exit| match &context.heard {
+            Some(heard) => !heard.contains(&exit.id),
+            None => {
+                !super::registration::registers(workflow, exit, context.platform, context.library)
+            }
         })
         .map(|exit| Problem::NotOnThisSystem {
             exit: exit.id.clone(),
@@ -725,7 +733,7 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
 
 /// The recording's phase in each circle reached from rest, as the first
 /// way into it leaves it.
-pub(super) fn phases_of(workflow: &Workflow) -> HashMap<u32, Phase> {
+pub(crate) fn phases_of(workflow: &Workflow) -> HashMap<u32, Phase> {
     let context = CheckContext::new(KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
     let mut phase_of: HashMap<u32, Phase> = HashMap::from([(REST, Phase::Idle)]);
     let mut queue = VecDeque::from([REST]);

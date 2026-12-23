@@ -80,6 +80,7 @@ const LANGUAGES = readdirSync(
  * smallest the list alone. */
 const OPENING = { width: 960, height: 680 };
 const SMALLEST = { width: 720, height: 600 };
+/** A window made wider by hand. */
 const WIDE = { width: 1160, height: 680 };
 /** The smallest size with Windows' text at 150 %, which its web view zooms. */
 const SMALLEST_LARGE_TEXT = { width: 480, height: 400 };
@@ -378,6 +379,7 @@ const measure = (): Measure => {
       headFaults.push(`${name}: out of the page`);
   }
 
+  // History's search is the main window's.
   const fields = nav
     ? []
     : [...page.querySelectorAll("input")].filter((input) => input.placeholder);
@@ -440,60 +442,6 @@ const measure = (): Measure => {
     footerFaults,
     footerCut,
     cut,
-  };
-};
-
-/** Runs in the page: each placeholder of the content area with the pixels
- * its field has left over for it, less than none where it is cut off. */
-const measurePlaceholders = (): { text: string; left: number }[] => {
-  const page = document.querySelector("[data-scrolls-page]") as HTMLElement;
-  const ruler = document.createElement("span");
-  ruler.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
-  document.body.append(ruler);
-  const found = [...page.querySelectorAll("input")]
-    .filter((input) => input.placeholder)
-    .map((input) => {
-      const style = getComputedStyle(input);
-      ruler.style.font = style.font;
-      ruler.style.letterSpacing = style.letterSpacing;
-      ruler.textContent = input.placeholder;
-      const room =
-        input.clientWidth -
-        parseFloat(style.paddingLeft) -
-        parseFloat(style.paddingRight);
-      const left = Math.floor(room - ruler.getBoundingClientRect().width);
-      return { text: input.placeholder, left };
-    });
-  ruler.remove();
-  return found;
-};
-
-type Placeholders = ReturnType<typeof measurePlaceholders>;
-
-const placeholderFaults = (found: Placeholders): string[] =>
-  found
-    .filter(({ left }) => left < 0)
-    .map(({ text, left }) => `placeholder cut: ${text}: ${-left}`);
-
-/** Runs in the page: the sidebar's row of the page shown, how many pixels of
- * it lie outside the tree's box and how many under an arrow. */
-const measureShownRow = () => {
-  const nav = document.querySelector("nav") as HTMLElement;
-  const row = nav.querySelector('[aria-current="page"]') as HTMLElement;
-  const { top, bottom } = row.getBoundingClientRect();
-  const seen = nav.getBoundingClientRect();
-  const outside = Math.max(0, seen.top - top, bottom - seen.bottom);
-  const under = [...document.querySelectorAll("[data-more]")].map((arrow) => {
-    const sign = arrow.getBoundingClientRect();
-    return Math.min(bottom, sign.bottom) - Math.max(top, sign.top);
-  });
-  return {
-    name: row.title,
-    index: [...nav.querySelectorAll("button")].indexOf(
-      row as HTMLButtonElement,
-    ),
-    outside: Math.round(outside),
-    under: Math.round(Math.max(0, ...under)),
   };
 };
 
@@ -564,6 +512,60 @@ const measureChosen = (): string[] => {
   return faults;
 };
 
+/** Runs in the page: each placeholder of the content area with the pixels
+ * its field has left over for it, less than none where it is cut off. */
+const measurePlaceholders = (): { text: string; left: number }[] => {
+  const page = document.querySelector("[data-scrolls-page]") as HTMLElement;
+  const ruler = document.createElement("span");
+  ruler.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+  document.body.append(ruler);
+  const found = [...page.querySelectorAll("input")]
+    .filter((input) => input.placeholder)
+    .map((input) => {
+      const style = getComputedStyle(input);
+      ruler.style.font = style.font;
+      ruler.style.letterSpacing = style.letterSpacing;
+      ruler.textContent = input.placeholder;
+      const room =
+        input.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+      const left = Math.floor(room - ruler.getBoundingClientRect().width);
+      return { text: input.placeholder, left };
+    });
+  ruler.remove();
+  return found;
+};
+
+type Placeholders = ReturnType<typeof measurePlaceholders>;
+
+const placeholderFaults = (found: Placeholders): string[] =>
+  found
+    .filter(({ left }) => left < 0)
+    .map(({ text, left }) => `placeholder cut: ${text}: ${-left}`);
+
+/** Runs in the page: the sidebar's row of the page shown, how many pixels of
+ * it lie outside the tree's box and how many under an arrow. */
+const measureShownRow = () => {
+  const nav = document.querySelector("nav") as HTMLElement;
+  const row = nav.querySelector('[aria-current="page"]') as HTMLElement;
+  const { top, bottom } = row.getBoundingClientRect();
+  const seen = nav.getBoundingClientRect();
+  const outside = Math.max(0, seen.top - top, bottom - seen.bottom);
+  const under = [...document.querySelectorAll("[data-more]")].map((arrow) => {
+    const sign = arrow.getBoundingClientRect();
+    return Math.min(bottom, sign.bottom) - Math.max(top, sign.top);
+  });
+  return {
+    name: row.title,
+    index: [...nav.querySelectorAll("button")].indexOf(
+      row as HTMLButtonElement,
+    ),
+    outside: Math.round(outside),
+    under: Math.round(Math.max(0, ...under)),
+  };
+};
+
 /** Runs in the page: what is wrong on a page of the settings; `roomy`: the
  * window has room for the filters beside the search for models. */
 const measurePage = (roomy: boolean): string[] => {
@@ -582,7 +584,8 @@ const measurePage = (roomy: boolean): string[] => {
     const inner = bar!.getBoundingClientRect();
     if (left < inner.left || right > inner.right)
       faults.push(`${filter.textContent}: out of the bar`);
-    if (roomy && top > search!.getBoundingClientRect().bottom)
+    const { top: from, height } = search!.getBoundingClientRect();
+    if (roomy && top > from + height / 2)
       faults.push(`${filter.textContent}: under the search`);
   }
   for (const part of [

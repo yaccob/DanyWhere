@@ -411,6 +411,43 @@ mod tests {
         assert_eq!(made.updates(), Vec::<i64>::new());
     }
 
+    /// A second change, a new dictation and a clearing taken back come in
+    /// between: what the first change answered still gives the row back, and
+    /// no other row was touched.
+    #[test]
+    fn undo_gives_the_row_back_whatever_came_in_between() {
+        let made = history();
+        let odd = Some(("com.example.odd", "\u{200e}Odd"));
+        let shopping = made.dictate("shopping", NOTES, Some("Shopping"));
+        let wrong = made.dictate("milk", odd, Some(" Letter to Ada – “Ä”\t"));
+        let neighbour = made.dictate("bread", odd, Some("Other"));
+        let rows = |made: &Made| [shopping, wrong, neighbour].map(|id| made.row(id));
+        let before = rows(&made);
+        let give = |title| {
+            let there = chosen("com.example.notes", title);
+            match made.history.change_place(wrong, &there).expect("change") {
+                PlaceChange::Changed { before, .. } => before,
+                other => panic!("{other:?}"),
+            }
+        };
+        let had = give(None);
+        give(Some("Shopping"));
+        made.dictate("eggs", NOTES, Some("Shopping"));
+        let everything = ClearRequest {
+            scope: ClearScope::All,
+            include_saved: true,
+            recordings_only: false,
+            counted_up_to: None,
+        };
+        let hidden = made.history.hide_for_clearing(&everything).expect("hide");
+        assert!(!made.history.restore_place(wrong, &had).expect("no error"));
+        let batch = hidden.expect("a batch").batch;
+        made.history.undo_clearing(batch).expect("back");
+        assert_ne!(rows(&made), before);
+        assert!(made.history.restore_place(wrong, &had).expect("undo"));
+        assert_eq!(rows(&made), before);
+    }
+
     /// While a clearing's step holds the database the change waits for its
     /// turn, and what it then gives the entry is what History has by then.
     #[test]
