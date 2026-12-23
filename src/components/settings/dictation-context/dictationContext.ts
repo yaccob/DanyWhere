@@ -53,11 +53,17 @@ export const parseExcludedApps = (text: string): string[] =>
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
 
+/** Where an entry was dictated, of all it keeps about its window. */
+type Place = Pick<
+  EntryWindowContext,
+  "window_app_id" | "window_app_name" | "window_title"
+>;
+
 /** The two parts of the window an entry was dictated in, as History shows
  * and searches them, each null when the entry has none: the app by its name,
  * or else its id, and the window's title (the backend's `window_parts`). */
 export const windowParts = (
-  context: EntryWindowContext | null | undefined,
+  context: Place | null | undefined,
 ): { app: string | null; title: string | null } => ({
   app: context?.window_app_name?.trim() || context?.window_app_id || null,
   title: context?.window_title?.trim() || null,
@@ -68,7 +74,7 @@ export const windowParts = (
  * (Signal and WhatsApp call every window just "Signal" and "WhatsApp"). The
  * dash is History's alone: no search and no filter looks at it. */
 export const windowLabel = (
-  context: EntryWindowContext | null | undefined,
+  context: Place | null | undefined,
 ): string | null => {
   const { app, title } = windowParts(context);
   if (app && title) return `${app} – ${title}`;

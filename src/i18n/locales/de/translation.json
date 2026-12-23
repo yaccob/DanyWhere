@@ -2090,6 +2090,19 @@
       "showAll": "Alle anzeigen",
       "showWindowEntries": "Nur Diktate aus diesem Fenster zeigen",
       "showAppEntries": "Nur Diktate aus dieser App zeigen",
+      "place": {
+        "changeApp": "App ändern",
+        "changeWindow": "Fenster ändern",
+        "assignApp": "App zuordnen …",
+        "assignWindow": "Fenster zuordnen …",
+        "chooseApp": "App wählen",
+        "chooseWindow": "Fenster wählen",
+        "noApps": "Noch kein Eintrag im Verlauf hat eine App",
+        "noWindows": "Im Verlauf gibt es kein Fenster dieser App",
+        "moved": "Der Eintrag gehört jetzt zu „{{place}}“.",
+        "failed": "App oder Fenster ließ sich nicht ändern. Bitte versuche es noch einmal.",
+        "gone": "Diese App oder dieses Fenster gibt es im Verlauf nicht mehr. Bitte wähle etwas anderes."
+      },
       "search": {
         "text": "Verlauf durchsuchen",
         "textTooltip": "Sucht in den Transkriptionen, den nachbearbeiteten Texten und deinen Korrekturen",

@@ -2809,6 +2809,34 @@ async getHistoryWindows(within: ChosenApp[]) : Promise<Result<KnownWindow[], str
 }
 },
 /**
+ * Gives the entry `id` the app and the window `chosen`, of those History
+ * has: from then on it counts for that app everywhere, and nothing else of
+ * it changes. The answer says what it had, which
+ * [`restore_history_entry_place`] puts back. An entry deleted meanwhile is
+ * no error (`PlaceChange::EntryGone`). Errors: the database's message.
+ */
+async changeHistoryEntryPlace(id: number, chosen: ChosenPlace) : Promise<Result<PlaceChange, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_history_entry_place", { id, chosen }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes a change of the entry's app and window back: it has exactly
+ * `before` again. Whether the entry is still there. Errors: the database's
+ * message.
+ */
+async restoreHistoryEntryPlace(id: number, before: EntryPlace) : Promise<Result<boolean, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_history_entry_place", { id, before }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The entries that went along as context, for the History to show them.
  */
 async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], string>> {
@@ -4004,6 +4032,37 @@ export type ChosenApp =
  * The entries that keep no app id, only this name.
  */
 { kind: "name"; name: string }
+/**
+ * What is chosen for an entry: an app, and at most one window of it.
+ */
+export type ChosenPlace = { app: ChosenApp; 
+/**
+ * The window's title, as [`super::ChosenWindow`] names it; `None`: only
+ * the app was chosen.
+ */
+title: string | null }
+/**
+ * Where an entry was made, exactly as its row keeps it.
+ */
+export type EntryPlace = { app_id: string | null; app_name: string | null; title: string | null }
+export type PlaceChange = 
+/**
+ * The entry had `before` and has `after` now; giving it `before` again
+ * takes the change back.
+ */
+{ kind: "changed"; before: EntryPlace; after: EntryPlace } | 
+/**
+ * It was made there already.
+ */
+{ kind: "unchanged" } | 
+/**
+ * The entry was deleted meanwhile.
+ */
+{ kind: "entry_gone" } | 
+/**
+ * No entry of the app or of the window chosen is left in History.
+ */
+{ kind: "place_gone" }
 /**
  * A window, or a transcribed file, chosen from the list: exactly this one.
  */

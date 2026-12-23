@@ -2090,6 +2090,19 @@
       "showAll": "Show all",
       "showWindowEntries": "Show only dictations from this window",
       "showAppEntries": "Show only dictations from this app",
+      "place": {
+        "changeApp": "Change App",
+        "changeWindow": "Change Window",
+        "assignApp": "Assign App…",
+        "assignWindow": "Assign Window…",
+        "chooseApp": "Choose an app",
+        "chooseWindow": "Choose a window",
+        "noApps": "No entry in History has an app yet",
+        "noWindows": "History has no window of this app",
+        "moved": "The entry now belongs to “{{place}}”.",
+        "failed": "The app or window couldn't be changed. Please try again.",
+        "gone": "This app or window is no longer in History. Please choose another one."
+      },
       "search": {
         "text": "Search History",
         "textTooltip": "Searches the transcriptions, the post-processed texts and your corrections",

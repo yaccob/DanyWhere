@@ -2090,6 +2090,19 @@
       "showAll": "显示全部",
       "showWindowEntries": "仅显示此窗口的听写",
       "showAppEntries": "仅显示此应用的听写",
+      "place": {
+        "changeApp": "更改应用",
+        "changeWindow": "更改窗口",
+        "assignApp": "指定应用…",
+        "assignWindow": "指定窗口…",
+        "chooseApp": "选择应用",
+        "chooseWindow": "选择窗口",
+        "noApps": "历史记录中还没有带应用的条目",
+        "noWindows": "历史记录中没有此应用的窗口",
+        "moved": "该条目现在属于“{{place}}”。",
+        "failed": "无法更改应用或窗口。请重试。",
+        "gone": "历史记录中已没有此应用或窗口。请选择其他的。"
+      },
       "search": {
         "text": "搜索历史记录",
         "textTooltip": "在转录、后处理后的文本和你的更正中搜索",
