@@ -5,11 +5,19 @@
 // profile reset to the defaults; the "?" opens the manual's chapter on the
 // defaults and profiles.
 import { describe, expect, test } from "bun:test";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
 import type { JumpTarget } from "@/lib/settingJump";
 import { ProfileOverview } from "./ProfileOverview";
 import { OpenProfilePageProvider } from "./scope/SettingsScope";
 import { callsOf } from "@/test/bindings-mock";
+import { setLaptop } from "@/test/laptop";
+import { setOsType } from "@/test/tauri-mock";
 import {
   defaultValues,
   endKey,
@@ -333,5 +341,136 @@ describe("a profile's new name being typed", () => {
     });
 
     expect(field().value).toBe("Pruefkopie zwei");
+  });
+});
+
+describe("clamshell microphone in a profile overview", () => {
+  test("not counted and left untouched on Windows, Linux, and a desktop Mac", async () => {
+    for (const os of ["windows", "linux", "macos"] as const) {
+      cleanup();
+      setOsType(os);
+      setLaptop(false);
+      await renderPage(<ProfileOverview profileId={WORK} />, {
+        settings: settingsWith({
+          profiles: [
+            {
+              id: WORK,
+              name: "Work",
+              own: ["clamshell_microphone"],
+              values: { clamshell_microphone: "Desk Mic" },
+            },
+          ],
+        }),
+      });
+      await act(async () => {});
+      expect(screen.getByText("Own Values (0)")).toBeTruthy();
+      expect(visibleText()).not.toContain("Clamshell Microphone");
+      const reset = screen.getByRole("button", {
+        name: "Whole Profile to Defaults",
+      }) as HTMLButtonElement;
+      expect(reset.disabled).toBe(true);
+    }
+
+    // With another own value beside it, Whole Profile to Defaults resets only
+    // the visible value and keeps the stored clamshell microphone intact.
+    cleanup();
+    setOsType("linux");
+    await renderPage(<ProfileOverview profileId={WORK} />, {
+      settings: settingsWith({
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            own: ["clamshell_microphone", "paste_method"],
+            values: {
+              clamshell_microphone: "Desk Mic",
+              paste_method: "none",
+            },
+          },
+        ],
+      }),
+    });
+    expect(screen.getByText("Own Values (1)")).toBeTruthy();
+    expect(visibleText()).not.toContain("Clamshell Microphone");
+    await press(
+      screen.getByRole("button", { name: "Whole Profile to Defaults" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(visibleText(dialog)).toContain("Paste Method");
+    expect(visibleText(dialog)).not.toContain("Clamshell Microphone");
+    await press(within(dialog).getByRole("button", { name: "Reset" }));
+    expect(callsOf("resetWholeProfile")).toEqual([]);
+    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["paste_method"]]]);
+
+    // On a laptop Mac it is listed and counted normally.
+    cleanup();
+    setOsType("macos");
+    setLaptop(true);
+    await renderPage(<ProfileOverview profileId={WORK} />, {
+      settings: settingsWith({
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            own: ["clamshell_microphone"],
+            values: { clamshell_microphone: "Desk Mic" },
+          },
+        ],
+      }),
+    });
+    await act(async () => {});
+    expect(screen.getByText("Own Values (1)")).toBeTruthy();
+    expect(visibleText()).toContain("Workflow Clamshell Microphone: Desk Mic");
+    const reset = screen.getByRole("button", {
+      name: "Whole Profile to Defaults",
+    }) as HTMLButtonElement;
+    expect(reset.disabled).toBe(false);
+  });
+
+  // Entry by entry, a shortcut given back alone may meet one of the
+  // profile's that still stands, and a failure would leave half of it.
+  test("beside a hidden value the whole profile goes back in one change, its lists too", async () => {
+    setOsType("windows");
+    await renderPage(<ProfileOverview profileId={WORK} />, {
+      settings: settingsWith({
+        defaults: { word_lists: [GLISTE] },
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            own: ["clamshell_microphone", "airpods_mode", "paste_method"],
+            ownEntries: {
+              hold_keys: { own: [POLIEREN.id] },
+              end_keys: { own: [PENDE.id] },
+              word_lists: { own: [PLISTE.id], off: [GLISTE.id] },
+            },
+            values: {
+              clamshell_microphone: "Default",
+              paste_method: "none",
+              hold_keys: [POLIEREN],
+              end_keys: [PENDE],
+              word_lists: [PLISTE],
+            },
+          },
+        ],
+      }),
+    });
+    expect(screen.getByText("Own Values (5)")).toBeTruthy();
+    await press(
+      screen.getByRole("button", { name: "Whole Profile to Defaults" }),
+    );
+    await press(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }),
+    );
+    expect(callsOf("resetWholeProfile")).toEqual([]);
+    expect(callsOf("resetProfileEntry")).toEqual([]);
+    expect(
+      callsOf("resetProfileValues").map(([id, fields]) => [
+        id,
+        [...fields].sort(),
+      ]),
+    ).toEqual([
+      [WORK, ["end_keys", "hold_keys", "paste_method", "word_lists"]],
+    ]);
   });
 });

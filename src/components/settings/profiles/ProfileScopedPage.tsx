@@ -8,12 +8,15 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link2, Link2Off, RotateCcw } from "lucide-react";
 import { commands } from "@/bindings";
+import { useIsLaptop } from "@/hooks/useIsLaptop";
+import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useScopedState } from "@/hooks/useScopedDraft";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { pageLabelKey, type DefaultsPage } from "@/lib/navigation";
 import { pageOfValue, resetPlan } from "@/lib/profileFields";
 import { ownValues, type LayeredProfile } from "@/lib/profileScope";
+import { isFieldHiddenOn } from "../workflow/defaultsTable";
 import { Button } from "@/components/ui/Button";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { SettingsScopeProvider } from "./scope/SettingsScope";
@@ -55,6 +58,8 @@ export const ProfileScopedPage: React.FC<ProfileScopedPageProps> = ({
   children,
 }) => {
   const { t } = useTranslation();
+  const os = useOsType();
+  const laptop = useIsLaptop(os);
   const { profiles, displayName } = useProfiles();
   const { ownValueLabel } = useValueLabels();
   const layered = useSettingsStore(
@@ -67,7 +72,9 @@ export const ProfileScopedPage: React.FC<ProfileScopedPageProps> = ({
   const stored = layered.find((p) => p.id === profileId);
   if (!profile || !stored) return null;
 
-  const own = ownValues(stored);
+  const own = ownValues(stored).filter(
+    (value) => !isFieldHiddenOn(value.field, os, laptop),
+  );
   const plan = resetPlan(own, page);
   const named = own
     .filter((value) => pageOfValue(value.field, value.entry) === page)

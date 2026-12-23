@@ -8,6 +8,8 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link2Off, RotateCcw } from "lucide-react";
 import { commands, type ApplicationInfo } from "@/bindings";
+import { useIsLaptop } from "@/hooks/useIsLaptop";
+import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useScopedState } from "@/hooks/useScopedDraft";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -25,6 +27,7 @@ import { SettingsGroup } from "@/components/ui/SettingsGroup";
 // DanyWhere: the "?" to the manual's chapter on the defaults and profiles.
 import { ManualHelpButton } from "@/components/ui/ManualHelpButton";
 import { MANUAL_PAGES } from "@/lib/manual";
+import { isFieldHiddenOn } from "../workflow/defaultsTable";
 import { ProfileApps } from "./ProfileApps";
 import { ProfileExportButton } from "./ProfileExportButton";
 import { ProfileNameDialog } from "./ProfileNameDialog";
@@ -39,6 +42,8 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
   profileId,
 }) => {
   const { t } = useTranslation();
+  const os = useOsType();
+  const laptop = useIsLaptop(os);
   const {
     profiles,
     activeId,
@@ -71,7 +76,10 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
   const stored = layered.find((p) => p.id === profileId);
   if (!profile || !stored) return null;
   const name = displayName(profile);
-  const own = ownValues(stored);
+  const allOwn = ownValues(stored);
+  const own = allOwn.filter(
+    (value) => !isFieldHiddenOn(value.field, os, laptop),
+  );
   const close = () => setPending(null);
 
   /** "Setting: value" for an own value; a switched-off entry says so. */
@@ -88,7 +96,14 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
     );
 
   const resetWhole = async () => {
-    await runCoupling(() => commands.resetWholeProfile(profileId));
+    // A value of another computer isn't among those the question names: it
+    // stays, and the rest goes back in one change, whole lists included.
+    const fields = [...new Set(own.map((value) => value.field))];
+    await runCoupling(() =>
+      own.length === allOwn.length
+        ? commands.resetWholeProfile(profileId)
+        : commands.resetProfileValues(profileId, fields),
+    );
     close();
   };
 
