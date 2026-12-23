@@ -390,16 +390,36 @@ pub fn make_usable(settings: &mut AppSettings) -> Result<(), String> {
                 .map_err(|error| error.to_string())?,
         )?;
     }
-    if let Some(order) = prompt_order_once_usable(&layer) {
-        profile_layers::set_value(
-            &mut next,
-            &Scope::Defaults,
-            "post_process_prompt_order",
-            serde_json::to_value(&order).map_err(|error| error.to_string())?,
-        )?;
-    }
+    activate_a_prompt(&mut next)?;
     *settings = next;
     Ok(())
+}
+
+/// [`make_usable`] where nobody is there to ask: the defaults keep their
+/// mode where another one would replace a workflow a person changed
+/// (`workflow::stored::replaced_by`).
+pub fn make_usable_unasked(settings: &mut AppSettings) -> Result<(), String> {
+    let platform = settings::system_platform();
+    let replaced = crate::workflow::stored::replaced_by(settings, platform, &[], make_usable);
+    if replaced.layers.is_empty() {
+        make_usable(settings)
+    } else {
+        activate_a_prompt(settings)
+    }
+}
+
+/// Makes a prompt active in the defaults where none is
+/// ([`prompt_order_once_usable`]).
+fn activate_a_prompt(settings: &mut AppSettings) -> Result<(), String> {
+    let Some(order) = prompt_order_once_usable(&with_defaults(settings)) else {
+        return Ok(());
+    };
+    profile_layers::set_value(
+        settings,
+        &Scope::Defaults,
+        "post_process_prompt_order",
+        serde_json::to_value(&order).map_err(|error| error.to_string())?,
+    )
 }
 
 /// The defaults' prompt order once a setup is finished ([`make_usable`]):

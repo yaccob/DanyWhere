@@ -1,0 +1,317 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { commands, type WorkflowEditing, type WorkflowView } from "@/bindings";
+import type { Scope } from "@/lib/profileScope";
+import type { OSType } from "@/lib/utils/keyboard";
+import { workflowColours } from "@/lib/workflowDiagram/appColours";
+import type { Drawn } from "@/lib/workflowDiagram/draw";
+import { drawView } from "@/lib/workflowDiagram/drawView";
+import type { ValueWords } from "@/lib/workflowDiagram/fromView";
+import {
+  atOf,
+  changedBoxes,
+  chosenThere,
+  followPicture,
+  type Chosen,
+  type Followed,
+  type Renamed,
+} from "./followPicture";
+import type { AddedExit } from "./NewExitField";
+import type { Moved } from "./WorkflowPicture";
+
+/** A layer's workflow as the program says it, and what the page can change
+ * of it: read together, so the field never offers one picture's box with
+ * another one's steps. */
+interface Read {
+  scopeKey: string;
+  round: number;
+  view: WorkflowView | null;
+  editing: WorkflowEditing | null;
+}
+
+/** What the page shows: what was read, with its picture. */
+export interface Shown extends Read {
+  drawn: Drawn | null;
+  /** What of the picture before is where in this one. */
+  moved?: { first: Moved | null; all: Moved[] };
+}
+
+/** A change on its way, from the moment it is handed over until its picture
+ * is there. */
+interface Pending {
+  /** The picture it was made in, and what was chosen there. */
+  drawn: Drawn;
+  chosen: Chosen | null;
+  renamed: Renamed | null;
+  /** The round of reads that brings it; none while no answer came. */
+  round: number | null;
+  /** The exit it added, whose box is then chosen. */
+  added?: AddedExit;
+}
+
+/** After how long the page says that a picture is still being drawn, in
+ * milliseconds: a small one is there before that. */
+const SLOW = 400;
+
+const NOTHING: ReadonlySet<number> = new Set();
+
+/** Every box and circle followed, where it was and where it is. */
+const allMoved = (before: Drawn, followed: Followed): Moved[] => [
+  ...before.boxes.flatMap((box) => {
+    const there = followed.boxes.get(box.k);
+    return there ? [{ from: box.at, to: there.at }] : [];
+  }),
+  ...before.states.flatMap((state) => {
+    const there = followed.circles.get(state.id);
+    return there ? [{ from: state.at, to: there.at }] : [];
+  }),
+];
+
+/** What stays at its place: the chosen box or circle, else, for a box
+ * that's gone, the circle it left. */
+const firstMoved = (
+  before: Drawn,
+  after: Drawn,
+  chosen: Chosen | null,
+  followed: Followed,
+): Moved | null => {
+  const pair = (one: Chosen | null): Moved | null => {
+    const from = atOf(before, one);
+    const to = atOf(after, chosenThere(one, followed));
+    return from && to ? { from, to } : null;
+  };
+  const found = pair(chosen);
+  if (found || chosen?.kind !== "box") return found;
+  const left = before.boxes.find((box) => box.k === chosen.k)?.from;
+  const circle = before.states.find((state) => state.number === left);
+  return circle ? pair({ kind: "circle", id: circle.id }) : null;
+};
+
+/**
+ * DanyWhere: the workflow of the page's layer, read from the program and
+ * drawn, again after each change of it or of the settings; and what is
+ * chosen in the picture, followed from one picture into the next
+ * (`followPicture.ts`), with the boxes the last change changed.
+ */
+export const useDrawnWorkflow = (
+  scope: Scope,
+  settings: unknown,
+  os: OSType,
+  dark: boolean,
+  valueWords: ValueWords,
+) => {
+  const { t } = useTranslation();
+  const scopeKey = JSON.stringify(scope);
+  const [read, setRead] = useState<Read | undefined>(undefined);
+  const [viewFailed, setViewFailed] = useState(false);
+  const [shown, setShown] = useState<Shown | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [chosen, setChosen] = useState<Chosen | null>(null);
+  const [changed, setChanged] = useState<ReadonlySet<number>>(NOTHING);
+  const [round, setRound] = useState(0);
+  const pending = useRef<Pending | null>(null);
+  // As they are now, for the answers that come later.
+  const now = useRef({ read, shown, chosen, changed, scopeKey });
+  now.current = { read, shown, chosen, changed, scopeKey };
+
+  // An edit names the steps or pieces of an exit as a whole, as the page
+  // shows them: until it has read what the last change left, or the layer it
+  // turned to, the next one would take that change back. The field shows
+  // what stands in the picture, so its edits wait for that.
+  const rounds = useRef(0);
+  const readAgain = useCallback(() => {
+    rounds.current += 1;
+    if (pending.current) pending.current.round = rounds.current;
+    setRound(rounds.current);
+  }, []);
+  const behind = useCallback((inField: boolean) => {
+    const { read, shown, scopeKey } = now.current;
+    const seen = inField ? shown : read;
+    return seen?.round !== rounds.current || seen.scopeKey !== scopeKey;
+  }, []);
+
+  /** A change goes out from the picture shown. */
+  const begin = useCallback((renamed: Renamed | null) => {
+    const { shown, chosen } = now.current;
+    pending.current = shown?.drawn
+      ? { drawn: shown.drawn, chosen, renamed, round: null }
+      : null;
+  }, []);
+  /** It was refused: nothing changes. */
+  const refuse = useCallback(() => {
+    pending.current = null;
+  }, []);
+  /** It added an exit, whose box the field opens at once it is drawn. */
+  const added = useCallback((exit: AddedExit) => {
+    if (pending.current) pending.current.added = exit;
+  }, []);
+
+  /** Another workflow took the place of this one: no box of it changed. */
+  const unmark = useCallback(() => setChanged(NOTHING), []);
+
+  useEffect(() => {
+    setChosen(null);
+    setChanged(NOTHING);
+    pending.current = null;
+  }, [scopeKey]);
+
+  useEffect(() => {
+    let current = true;
+    const asked = JSON.parse(scopeKey) as Scope;
+    void Promise.all([
+      commands.getWorkflowView(asked),
+      commands.getWorkflowEditing(asked).catch(() => null),
+    ])
+      .then(([answer, editing]) => {
+        if (!current) return;
+        // A view the program couldn't work out is no profile that is gone.
+        if (answer.status !== "ok") throw new Error(answer.error);
+        setViewFailed(false);
+        setRead({ scopeKey, round, view: answer.data, editing });
+      })
+      .catch(() => {
+        if (!current) return;
+        setViewFailed(true);
+        setRead(undefined);
+        setShown(null);
+      });
+    return () => {
+      current = false;
+    };
+  }, [scopeKey, settings, round]);
+
+  /** Puts `drawn` in the place of the picture before. */
+  const put = useCallback((read: Read, drawn: Drawn | null) => {
+    const { shown: before, chosen, changed } = now.current;
+    const change = pending.current;
+    if (change?.round != null && read.round >= change.round)
+      pending.current = null;
+    if (!drawn || !before?.drawn || before.scopeKey !== read.scopeKey) {
+      setShown({ ...read, drawn });
+      return;
+    }
+    // A picture drawn before the change shows it (another stored value) has
+    // the key by its old name still.
+    const followed = followPicture(before.drawn, drawn, change?.renamed);
+    const plain = change?.renamed ? followPicture(before.drawn, drawn) : null;
+    const follow =
+      chosen && !chosenThere(chosen, followed) && plain ? plain : followed;
+    let next = chosenThere(chosen, follow);
+    const added = change?.added;
+    if (added && change.round != null && read.round >= change.round) {
+      const box = drawn.boxes.find(
+        (box) =>
+          box.on === added.on &&
+          box.key === added.key &&
+          drawn.states.some(
+            (state) =>
+              state.number === box.from &&
+              state.circles.some((circle) => added.from.includes(circle)),
+          ),
+      );
+      if (box) next = { kind: "box", k: box.k };
+    }
+    setShown({
+      ...read,
+      drawn,
+      moved: {
+        first: firstMoved(
+          before.drawn,
+          drawn,
+          chosen ?? change?.chosen ?? null,
+          follow,
+        ),
+        all: allMoved(before.drawn, follow),
+      },
+    });
+    setChosen(next);
+    setChanged(
+      change
+        ? changedBoxes(
+            change.drawn,
+            drawn,
+            change.drawn === before.drawn
+              ? follow
+              : followPicture(change.drawn, drawn, change.renamed),
+          )
+        : new Set(
+            [...changed].flatMap((k) => {
+              const box = follow.boxes.get(k);
+              return box ? [box.k] : [];
+            }),
+          ),
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!read) return;
+    const { view } = read;
+    if (!view) {
+      setShown({ ...read, drawn: null });
+      return;
+    }
+    let current = true;
+    // The colours as workflow-colors.json in the data folder says them
+    // now, read again for each picture (`appColours.ts`).
+    workflowColours()
+      .then((colours) => {
+        if (colours.problems.length)
+          console.warn(`workflow-colors.json: ${colours.problems.join("; ")}`);
+        return drawView(
+          view,
+          os,
+          t,
+          dark ? colours.dark : colours.light,
+          true,
+          valueWords,
+        );
+      })
+      .then((drawn) => {
+        if (!current) return;
+        put(read, drawn);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (!current) return;
+        put(read, null);
+        setFailed(true);
+      });
+    return () => {
+      current = false;
+    };
+  }, [read, os, t, dark, valueWords, put]);
+
+  // A large picture takes seconds: until it is there, the field shows what
+  // stood before the change and takes no other.
+  const waiting =
+    shown !== null &&
+    (shown.round !== round || (read !== undefined && shown.view !== read.view));
+  const [drawing, setDrawing] = useState(false);
+  useEffect(() => {
+    if (!waiting) {
+      setDrawing(false);
+      return;
+    }
+    const timer = setTimeout(() => setDrawing(true), SLOW);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+
+  return {
+    /** `undefined` until the program answered; no view for a profile that
+     * is gone. */
+    read,
+    viewFailed,
+    shown,
+    failed,
+    drawing,
+    chosen,
+    setChosen,
+    changed,
+    behind,
+    begin,
+    refuse,
+    added,
+    unmark,
+    readAgain,
+  };
+};

@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Colar a última transcrição",
-            "description": "Cola a última transcrição onde o cursor está agora, por exemplo se não chegou porque nenhum campo de texto estava em foco. Sem Acessibilidade, um serviço do macOS a insere e termina primeiro o ditado em andamento; os apps que já estão abertos só aplicam um atalho alterado depois de reiniciados."
+            "description": "Cola a última transcrição onde o cursor está agora, por exemplo se não chegou porque nenhum campo de texto estava em foco.",
+            "restartHint": "Os apps que já estão abertos só aplicam um atalho alterado depois de reiniciados."
           },
           "copy_last_transcript": {
             "name": "Terminar sem Inserir",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Método de Colar",
         "description": "Como um ditado terminado chega ao app em primeiro plano. Área de Transferência (Ctrl+V): o DanyWhere coloca o texto na área de transferência e pressiona Ctrl+V por conta própria; Ctrl+Shift+V e Shift+Insert fazem o mesmo com essas teclas, por exemplo para terminais. Direto: escreve o texto através da entrada do sistema. Script externo (só Linux): passa o texto ao seu script. Nenhum: o DanyWhere não insere nada; o texto fica no histórico e, conforme “Manipulação da Área de Transferência”, na área de transferência. “Colar a última transcrição” insere da mesma forma; com “Nenhum” coloca o texto na área de transferência.",
-        "descriptionMacos": "Como um ditado terminado chega ao app em primeiro plano. Área de Transferência (Cmd+V): o DanyWhere coloca o texto na área de transferência e pressiona ⌘V por conta própria; isto requer Acessibilidade. Nenhum: o DanyWhere não insere nada; o texto fica no histórico e, conforme “Manipulação da Área de Transferência”, na área de transferência. “Colar a última transcrição” insere da mesma forma; com “Nenhum” coloca o texto na área de transferência. Sem Acessibilidade, em vez disso um serviço do macOS insere o ditado.",
+        "descriptionMacos": "Como um ditado terminado chega ao app em primeiro plano. Área de Transferência (Cmd+V): o DanyWhere coloca o texto na área de transferência e pressiona ⌘V por conta própria; isto requer Acessibilidade. Nenhum: o DanyWhere não insere nada; o texto fica no histórico e, conforme “Manipulação da Área de Transferência”, na área de transferência. “Colar a última transcrição” insere da mesma forma; com “Nenhum” coloca o texto na área de transferência.",
         "options": {
           "clipboard": "Área de Transferência ({{keys}})",
           "clipboardCtrlShiftV": "Área de Transferência (Ctrl+Shift+V)",
@@ -2093,11 +2094,14 @@
         "text": "Pesquisar no histórico",
         "textTooltip": "Pesquisa nas transcrições, nos textos pós-processados e nas suas correções",
         "app": "App",
-        "appTooltip": "Corresponde ao app em que uma entrada foi ditada",
+        "appTooltip": "Escolha apps na lista ou digite parte de um nome",
         "profile": "Perfil",
         "profileAll": "Todos os perfis",
         "title": "Título da janela ou arquivo",
-        "titleTooltip": "Corresponde ao título da janela ou ao nome de um arquivo transcrito",
+        "titleTooltip": "Escolha janelas e arquivos transcritos na lista ou digite parte de um título ou nome",
+        "file": "Arquivo",
+        "chosen": "Apps e janelas escolhidos",
+        "removeChoice": "Remover {{name}}",
         "regex": "Expressões regulares (os três campos)",
         "caseSensitive": "Diferenciar maiúsculas e minúsculas",
         "wholeWord": "Somente palavras inteiras",
@@ -2831,7 +2835,7 @@
     },
     "workflow": {
       "title": "Fluxo de trabalho",
-      "description": "O que suas teclas fazem, em um só diagrama: cada círculo é um estado, cada caixa uma tecla que se move, e o que vem em seguida. Clique em uma caixa ou em um círculo para alterá-lo; cada alteração é salva na hora.",
+      "description": "O que suas teclas fazem, em um só diagrama: cada círculo é um estado, cada caixa uma tecla que se move, e o que vem em seguida. Cada alteração é salva na hora.",
       "none": "Este perfil já não existe.",
       "follows": "Este perfil segue o fluxo de trabalho das configurações básicas; o diagrama mostra o delas.",
       "failed": "Não foi possível desenhar o diagrama.",
@@ -2967,12 +2971,14 @@
       },
       "edit": {
         "heading": "Alterar o fluxo de trabalho",
-        "help": "Clique em uma caixa para alterar a tecla, o evento, para onde ela leva e os passos dela, ou em um círculo para adicionar uma saída a partir dele; a lista abaixo oferece o mesmo em botões. Cada alteração é salva na hora; Desfazer a desfaz. Os valores padrão do fluxo de trabalho ficam abaixo da imagem.",
+        "clickHint": "Clique em uma caixa ou em um círculo para alterá-lo.",
+        "more": "Mais",
         "undo": "Desfazer",
         "startOver": "Diagrama inicial",
-        "startOverAsk": "Voltar ao fluxo de trabalho de fábrica? Os atalhos de início, de segurar, de fim e de instrução das configurações básicas voltam aos de fábrica, e suas alterações aqui também.",
+        "startOverAsk": "Voltar ao fluxo de trabalho de fábrica? Os atalhos de início, de segurar, de fim e de instrução das configurações básicas voltam aos de fábrica, e suas alterações aqui também. Desfazer não consegue recuperá-los.",
         "startOverYes": "Voltar ao de fábrica",
         "startOverProfileAsk": "Voltar ao fluxo de trabalho das configurações básicas? Os atalhos próprios deste perfil ou desativados nele são perdidos para sempre, e Desfazer não consegue recuperá-los: {{n}} no total.",
+        "startOverProfileWorkflowAsk": "Voltar ao fluxo de trabalho das configurações básicas? O fluxo de trabalho próprio deste perfil é perdido para sempre, e Desfazer não consegue recuperá-lo.",
         "startOverProfileYes": "Voltar às configurações básicas",
         "cancel": "Cancelar",
         "close": "Fechar",
@@ -3006,10 +3012,10 @@
         "circleNotDrawn": "círculo {{n}} do fluxo de trabalho (não está no diagrama)",
         "newCircle": "um novo círculo",
         "pickTarget": "Escolher no diagrama",
-        "stopPicking": "Parar de escolher",
-        "picking": "Clique no círculo para onde ela deve levar; para {{rest}}, use a lista ao lado.",
+        "picking": "Clique no círculo para onde ela deve levar; o círculo 0 é o repouso.",
         "remove": "Remover saída",
         "add": "Adicionar uma saída",
+        "addFrom": "Adicionar uma saída: {{circle}}",
         "addConfirm": "Adicionar",
         "from": "De",
         "does": "Faz",
@@ -3182,11 +3188,9 @@
         "defaultIs": "Padrão: {{value}}",
         "deviateIn": "Divergir em",
         "deviatePlaceholder": "Valor que deve divergir aqui",
-        "remove": "Remover",
         "removeStep": "Remover “{{step}}”",
         "up": "Mover “{{step}}” para cima",
         "down": "Mover “{{step}}” para baixo",
-        "add": "Adicionar",
         "addStep": "Adicionar um passo",
         "text": "Texto",
         "keyOf": "Tecla: {{key}}",
@@ -3252,6 +3256,11 @@
         "ask": "Criar o fluxo de trabalho a partir de “{{name}}”? As teclas dele e as alterações feitas aqui são substituídas; “Desfazer” as traz de volta.",
         "yes": "Usar modelo",
         "failed": "Não foi possível usar o modelo."
+      },
+      "replaces": {
+        "title": "Substituir o fluxo de trabalho alterado?",
+        "ask": "Esta alteração substitui um fluxo de trabalho que você mesmo alterou, e as suas alterações nele são perdidas. Afeta:",
+        "yes": "Substituir"
       },
       "checkNames": {
         "goesTo": "Verificar nomes – o texto vai para {{who}}",

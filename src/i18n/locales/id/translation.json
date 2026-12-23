@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Tempel transkripsi terakhir",
-            "description": "Menempelkan transkripsi terakhir di posisi kursor saat ini, misalnya jika tidak sampai karena tidak ada kolom teks yang fokus. Tanpa Aksesibilitas, layanan macOS menyisipkannya dan lebih dulu mengakhiri dikte yang sedang berjalan; aplikasi yang sudah terbuka baru menerapkan pintasan yang diubah setelah dimulai ulang."
+            "description": "Menempelkan transkripsi terakhir di posisi kursor saat ini, misalnya jika tidak sampai karena tidak ada kolom teks yang fokus.",
+            "restartHint": "Aplikasi yang sudah terbuka baru menerapkan pintasan yang diubah setelah dimulai ulang."
           },
           "copy_last_transcript": {
             "name": "Akhiri Tanpa Menyisipkan",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Metode Tempel",
         "description": "Cara dikte yang sudah selesai sampai ke aplikasi di depan. Papan klip (Ctrl+V): DanyWhere menaruh teks di papan klip dan menekan Ctrl+V untuk Anda; Ctrl+Shift+V dan Shift+Insert melakukan hal yang sama dengan tombol tersebut, misalnya untuk terminal. Langsung: mengetik teks melalui masukan sistem. Skrip Eksternal (hanya Linux): meneruskan teks ke skrip Anda. Tidak Ada: DanyWhere tidak menyisipkan apa pun; teks ada di riwayat dan, tergantung Penanganan Papan Klip, di papan klip. Tempel transkripsi terakhir menyisipkan dengan cara yang sama; dengan Tidak Ada, teks ditaruh di papan klip.",
-        "descriptionMacos": "Cara dikte yang sudah selesai sampai ke aplikasi di depan. Papan klip (Cmd+V): DanyWhere menaruh teks di papan klip dan menekan ⌘V untuk Anda; ini memerlukan Aksesibilitas. Tidak Ada: DanyWhere tidak menyisipkan apa pun; teks ada di riwayat dan, tergantung Penanganan Papan Klip, di papan klip. Tempel transkripsi terakhir menyisipkan dengan cara yang sama; dengan Tidak Ada, teks ditaruh di papan klip. Tanpa Aksesibilitas, layanan macOS yang menyisipkan dikte sebagai gantinya.",
+        "descriptionMacos": "Cara dikte yang sudah selesai sampai ke aplikasi di depan. Papan klip (Cmd+V): DanyWhere menaruh teks di papan klip dan menekan ⌘V untuk Anda; ini memerlukan Aksesibilitas. Tidak Ada: DanyWhere tidak menyisipkan apa pun; teks ada di riwayat dan, tergantung Penanganan Papan Klip, di papan klip. Tempel transkripsi terakhir menyisipkan dengan cara yang sama; dengan Tidak Ada, teks ditaruh di papan klip.",
         "options": {
           "clipboard": "Papan klip ({{keys}})",
           "clipboardCtrlShiftV": "Papan klip (Ctrl+Shift+V)",
@@ -2093,11 +2094,14 @@
         "text": "Cari di Riwayat",
         "textTooltip": "Mencari di transkripsi, teks hasil pascaproses, dan koreksi Anda",
         "app": "Aplikasi",
-        "appTooltip": "Cocok dengan aplikasi tempat entri didiktekan",
+        "appTooltip": "Pilih aplikasi dari daftar, atau ketik sebagian nama",
         "profile": "Profil",
         "profileAll": "Semua profil",
         "title": "Judul jendela atau file",
-        "titleTooltip": "Cocok dengan judul jendela atau nama file yang ditranskripsikan",
+        "titleTooltip": "Pilih jendela dan file yang ditranskripsikan dari daftar, atau ketik sebagian judul atau nama",
+        "file": "File",
+        "chosen": "Aplikasi dan jendela yang dipilih",
+        "removeChoice": "Hapus {{name}}",
         "regex": "Ekspresi reguler (ketiga kolom)",
         "caseSensitive": "Cocokkan huruf besar/kecil",
         "wholeWord": "Hanya kata utuh",
@@ -2831,7 +2835,7 @@
     },
     "workflow": {
       "title": "Alur Kerja",
-      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Klik sebuah kotak atau lingkaran untuk mengubahnya; setiap perubahan disimpan seketika.",
+      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Setiap perubahan disimpan seketika.",
       "none": "Profil ini sudah tidak ada.",
       "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
       "failed": "Diagram tidak dapat digambar.",
@@ -2967,12 +2971,14 @@
       },
       "edit": {
         "heading": "Ubah Alur Kerja",
-        "help": "Klik sebuah kotak untuk mengubah tombol, peristiwa, tujuan, dan langkahnya, atau klik sebuah lingkaran untuk menambahkan jalur keluar darinya; daftar di bawah menawarkan hal yang sama sebagai tombol. Setiap perubahan disimpan seketika; Urungkan membatalkannya. Nilai bawaan alur kerja ada di bawah gambar.",
+        "clickHint": "Klik sebuah kotak atau lingkaran untuk mengubahnya.",
+        "more": "Lainnya",
         "undo": "Urungkan",
         "startOver": "Gambar Awal",
-        "startOverAsk": "Kembali ke alur kerja bawaan pabrik? Pintasan mulai, tahan, akhir, dan instruksi milik pengaturan bawaan kembali ke bawaan pabrik, begitu juga perubahanmu di sini.",
+        "startOverAsk": "Kembali ke alur kerja bawaan pabrik? Pintasan mulai, tahan, akhir, dan instruksi milik pengaturan bawaan kembali ke bawaan pabrik, begitu juga perubahanmu di sini. Urungkan tidak dapat mengembalikannya.",
         "startOverYes": "Kembali ke Bawaan Pabrik",
         "startOverProfileAsk": "Kembali ke alur kerja pengaturan bawaan? Pintasan milik profil ini sendiri atau yang dimatikan di dalamnya hilang selamanya, dan urungkan tidak dapat mengembalikannya: total {{n}}.",
+        "startOverProfileWorkflowAsk": "Kembali ke alur kerja pengaturan bawaan? Alur kerja milik profil ini sendiri hilang selamanya, dan urungkan tidak dapat mengembalikannya.",
         "startOverProfileYes": "Kembali ke Pengaturan Bawaan",
         "cancel": "Batal",
         "close": "Tutup",
@@ -3006,10 +3012,10 @@
         "circleNotDrawn": "lingkaran {{n}} dari alur kerja (tidak ada di gambar)",
         "newCircle": "lingkaran baru",
         "pickTarget": "Pilih di Gambar",
-        "stopPicking": "Berhenti Memilih",
-        "picking": "Klik lingkaran tujuannya; untuk {{rest}}, pakai daftar di sebelahnya.",
+        "picking": "Klik lingkaran tujuannya; lingkaran 0 adalah diam.",
         "remove": "Hapus Jalur Keluar",
         "add": "Tambah Jalur Keluar",
+        "addFrom": "Tambah Jalur Keluar: {{circle}}",
         "addConfirm": "Tambah",
         "from": "Dari",
         "does": "Melakukan",
@@ -3182,11 +3188,9 @@
         "defaultIs": "Bawaan: {{value}}",
         "deviateIn": "Berbeda di",
         "deviatePlaceholder": "Nilai yang harus berbeda di sini",
-        "remove": "Hapus",
         "removeStep": "Hapus “{{step}}”",
         "up": "Pindahkan “{{step}}” ke atas",
         "down": "Pindahkan “{{step}}” ke bawah",
-        "add": "Tambah",
         "addStep": "Tambah langkah",
         "text": "Teks",
         "keyOf": "Tombol: {{key}}",
@@ -3252,6 +3256,11 @@
         "ask": "Buat alur kerja dari “{{name}}”? Tombolnya dan perubahan yang dibuat di sini diganti; “Urungkan” mengembalikannya.",
         "yes": "Gunakan Templat",
         "failed": "Templat tidak dapat digunakan."
+      },
+      "replaces": {
+        "title": "Ganti alur kerja yang sudah diubah?",
+        "ask": "Perubahan ini menggantikan alur kerja yang Anda ubah sendiri, dan perubahan Anda di dalamnya hilang. Yang terdampak:",
+        "yes": "Ganti"
       },
       "checkNames": {
         "goesTo": "Periksa nama – teks dikirim ke {{who}}",

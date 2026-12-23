@@ -135,6 +135,8 @@ const DEFAULT_ANSWERS: Partial<
   // A Mac, where "Add to Context" and "Add to Text" read a selection
   // (`selection_request::reads_on_request`).
   getSelectionOnRequest: () => true,
+  // No workflow changed by the person that a change would replace.
+  getWorkflowsReplacedBy: () => ({ layers: [], undo: [] }),
   // A build without an input method (`input_method::NotAvailable`).
   getInputMethodStatus: () => ({
     available: false,

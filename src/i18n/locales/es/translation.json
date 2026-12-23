@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Pegar la última transcripción",
-            "description": "Pega la última transcripción donde está ahora el cursor, por ejemplo si no llegó porque ningún campo de texto tenía el foco. Sin accesibilidad la inserta un servicio de macOS, que antes termina el dictado en curso; las apps que ya están abiertas aplican un atajo cambiado después de reiniciarlas."
+            "description": "Pega la última transcripción donde está ahora el cursor, por ejemplo si no llegó porque ningún campo de texto tenía el foco.",
+            "restartHint": "Las apps que ya están abiertas aplican un atajo cambiado después de reiniciarlas."
           },
           "copy_last_transcript": {
             "name": "Terminar sin insertar",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Método de pegado",
         "description": "Cómo llega un dictado terminado a la app en primer plano. Portapapeles (Ctrl+V): DanyWhere pone el texto en el portapapeles y pulsa Ctrl+V por ti; Ctrl+Shift+V y Shift+Insert hacen lo mismo con esas teclas, por ejemplo para terminales. Directo: escribe el texto mediante la entrada del sistema. Script externo (solo Linux): pasa el texto a tu script. Ninguno: DanyWhere no inserta nada; el texto queda en el historial y, según «Manejo del portapapeles», en el portapapeles. «Pegar la última transcripción» inserta de la misma forma; con «Ninguno» pone el texto en el portapapeles.",
-        "descriptionMacos": "Cómo llega un dictado terminado a la app en primer plano. Portapapeles (Cmd+V): DanyWhere pone el texto en el portapapeles y pulsa ⌘V por ti; esto requiere Accesibilidad. Ninguno: DanyWhere no inserta nada; el texto queda en el historial y, según «Manejo del portapapeles», en el portapapeles. «Pegar la última transcripción» inserta de la misma forma; con «Ninguno» pone el texto en el portapapeles. Sin Accesibilidad, en su lugar un servicio de macOS inserta el dictado.",
+        "descriptionMacos": "Cómo llega un dictado terminado a la app en primer plano. Portapapeles (Cmd+V): DanyWhere pone el texto en el portapapeles y pulsa ⌘V por ti; esto requiere Accesibilidad. Ninguno: DanyWhere no inserta nada; el texto queda en el historial y, según «Manejo del portapapeles», en el portapapeles. «Pegar la última transcripción» inserta de la misma forma; con «Ninguno» pone el texto en el portapapeles.",
         "options": {
           "clipboard": "Portapapeles ({{keys}})",
           "clipboardCtrlShiftV": "Portapapeles (Ctrl+Shift+V)",
@@ -2093,11 +2094,14 @@
         "text": "Buscar en el historial",
         "textTooltip": "Busca en las transcripciones, los textos post procesados y tus correcciones",
         "app": "Aplicación",
-        "appTooltip": "Coincide con la aplicación en la que se dictó una entrada",
+        "appTooltip": "Elige aplicaciones de la lista o escribe parte de un nombre",
         "profile": "Perfil",
         "profileAll": "Todos los perfiles",
         "title": "Título de ventana o archivo",
-        "titleTooltip": "Coincide con el título de la ventana o el nombre de un archivo transcrito",
+        "titleTooltip": "Elige ventanas y archivos transcritos de la lista o escribe parte de un título o nombre",
+        "file": "Archivo",
+        "chosen": "Aplicaciones y ventanas elegidas",
+        "removeChoice": "Quitar {{name}}",
         "regex": "Expresiones regulares (los tres campos)",
         "caseSensitive": "Distinguir mayúsculas y minúsculas",
         "wholeWord": "Solo palabras completas",
@@ -2831,7 +2835,7 @@
     },
     "workflow": {
       "title": "Flujo de trabajo",
-      "description": "Lo que hacen tus teclas, en un solo diagrama: cada círculo es un estado, cada recuadro una tecla que avanza, y lo que sigue. Haz clic en un recuadro o un círculo para cambiarlo; cada cambio se guarda al instante.",
+      "description": "Lo que hacen tus teclas, en un solo diagrama: cada círculo es un estado, cada recuadro una tecla que avanza, y lo que sigue. Cada cambio se guarda al instante.",
       "none": "Este perfil ya no existe.",
       "follows": "Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.",
       "failed": "No se pudo dibujar el diagrama.",
@@ -2967,12 +2971,14 @@
       },
       "edit": {
         "heading": "Cambiar el flujo de trabajo",
-        "help": "Haz clic en un recuadro para cambiar su tecla, su evento, adónde lleva y sus pasos, o en un círculo para añadir una salida desde él; la lista de abajo ofrece lo mismo con botones. Cada cambio se guarda al instante; Deshacer lo revierte. Los valores predeterminados del flujo de trabajo están debajo de la imagen.",
+        "clickHint": "Haz clic en un recuadro o un círculo para cambiarlo.",
+        "more": "Más",
         "undo": "Deshacer",
         "startOver": "Imagen inicial",
-        "startOverAsk": "¿Volver al flujo de trabajo de fábrica? Los atajos de inicio, mantener, fin e instrucción de los valores predeterminados vuelven a los de fábrica, y también tus cambios aquí.",
+        "startOverAsk": "¿Volver al flujo de trabajo de fábrica? Los atajos de inicio, mantener, fin e instrucción de los valores predeterminados vuelven a los de fábrica, y también tus cambios aquí. Deshacer no puede recuperarlos.",
         "startOverYes": "Volver al de fábrica",
         "startOverProfileAsk": "¿Volver al flujo de trabajo de los valores predeterminados? Los atajos propios de este perfil o desactivados en él se pierden para siempre y deshacer no puede recuperarlos: {{n}} en total.",
+        "startOverProfileWorkflowAsk": "¿Volver al flujo de trabajo de los valores predeterminados? El flujo de trabajo propio de este perfil se pierde para siempre y deshacer no puede recuperarlo.",
         "startOverProfileYes": "Volver a los predeterminados",
         "cancel": "Cancelar",
         "close": "Cerrar",
@@ -3006,10 +3012,10 @@
         "circleNotDrawn": "círculo {{n}} del flujo de trabajo (no está en el diagrama)",
         "newCircle": "un círculo nuevo",
         "pickTarget": "Elegir en el diagrama",
-        "stopPicking": "Dejar de elegir",
-        "picking": "Haz clic en el círculo al que debe llevar; para {{rest}}, usa la lista de al lado.",
+        "picking": "Haz clic en el círculo al que debe llevar; el círculo 0 es el reposo.",
         "remove": "Quitar salida",
         "add": "Añadir una salida",
+        "addFrom": "Añadir una salida: {{circle}}",
         "addConfirm": "Añadir",
         "from": "Desde",
         "does": "Hace",
@@ -3182,11 +3188,9 @@
         "defaultIs": "Predeterminado: {{value}}",
         "deviateIn": "Diferir en",
         "deviatePlaceholder": "Valor que debe diferir aquí",
-        "remove": "Quitar",
         "removeStep": "Quitar «{{step}}»",
         "up": "Subir «{{step}}»",
         "down": "Bajar «{{step}}»",
-        "add": "Añadir",
         "addStep": "Añadir un paso",
         "text": "Texto",
         "keyOf": "Tecla: {{key}}",
@@ -3252,6 +3256,11 @@
         "ask": "¿Crear el flujo de trabajo a partir de «{{name}}»? Sus teclas y los cambios hechos aquí se sustituyen; «Deshacer» los recupera.",
         "yes": "Usar plantilla",
         "failed": "No se pudo usar la plantilla."
+      },
+      "replaces": {
+        "title": "¿Reemplazar el flujo de trabajo modificado?",
+        "ask": "Este cambio reemplaza un flujo de trabajo que has modificado tú, y tus modificaciones se pierden. Afecta a:",
+        "yes": "Reemplazar"
       },
       "checkNames": {
         "goesTo": "Comprobar nombres – el texto va a {{who}}",

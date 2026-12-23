@@ -233,7 +233,7 @@ describe("a page asked for from outside the window", () => {
     const unlisten = await listenForPageRequests();
     expect(useNavigationRequest.getState().requested).toBeNull();
     await act(async () => {
-      emitEvent("showSettingsPage", { page: "server" });
+      emitEvent("showSettingsPage", { page: "server", window_was_shown: true });
     });
     await settle();
     expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
@@ -242,7 +242,7 @@ describe("a page asked for from outside the window", () => {
     useNavigationRequest.getState().done();
     unlisten();
     await act(async () => {
-      emitEvent("showSettingsPage", { page: "server" });
+      emitEvent("showSettingsPage", { page: "server", window_was_shown: true });
     });
     expect(useNavigationRequest.getState().requested).toBeNull();
   });
