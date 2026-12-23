@@ -2717,7 +2717,8 @@
         "customFillerWords": "Własne wtrącenia",
         "customWords": "Lista słów",
         "profileWords": "Dodatkowe słowa",
-        "wordLists": "Dodatkowe listy"
+        "wordLists": "Dodatkowe listy",
+        "ownWorkflow": "Własny przepływ pracy"
       },
       "state": {
         "coupled": "Wartość podstawowa",

@@ -2717,7 +2717,8 @@
         "customFillerWords": "आफ्नै भराइ शब्दहरू",
         "customWords": "शब्द सूची",
         "profileWords": "थप शब्दहरू",
-        "wordLists": "थप सूचीहरू"
+        "wordLists": "थप सूचीहरू",
+        "ownWorkflow": "आफ्नै वर्कफ्लो"
       },
       "state": {
         "coupled": "आधारभूत मान",

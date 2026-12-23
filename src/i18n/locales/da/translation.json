@@ -2717,7 +2717,8 @@
         "customFillerWords": "Egne fyldord",
         "customWords": "Ordliste",
         "profileWords": "Ekstra ord",
-        "wordLists": "Ekstra lister"
+        "wordLists": "Ekstra lister",
+        "ownWorkflow": "Egen arbejdsgang"
       },
       "state": {
         "coupled": "Grundværdi",

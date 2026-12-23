@@ -2717,7 +2717,8 @@
         "customFillerWords": "独自のフィラー語",
         "customWords": "単語リスト",
         "profileWords": "追加の単語",
-        "wordLists": "追加のリスト"
+        "wordLists": "追加のリスト",
+        "ownWorkflow": "独自のワークフロー"
       },
       "state": {
         "coupled": "基本値",

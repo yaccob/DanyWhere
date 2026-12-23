@@ -2717,7 +2717,8 @@
         "customFillerWords": "自定义填充词",
         "customWords": "词表",
         "profileWords": "附加词",
-        "wordLists": "附加词表"
+        "wordLists": "附加词表",
+        "ownWorkflow": "自有工作流"
       },
       "state": {
         "coupled": "基本值",

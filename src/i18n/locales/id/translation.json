@@ -2717,7 +2717,8 @@
         "customFillerWords": "Kata pengisi sendiri",
         "customWords": "Daftar kata",
         "profileWords": "Kata tambahan",
-        "wordLists": "Daftar tambahan"
+        "wordLists": "Daftar tambahan",
+        "ownWorkflow": "Alur Kerja Sendiri"
       },
       "state": {
         "coupled": "Nilai dasar",

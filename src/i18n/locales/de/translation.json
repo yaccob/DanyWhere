@@ -2717,7 +2717,8 @@
         "customFillerWords": "Eigene Füllwörter",
         "customWords": "Wortliste",
         "profileWords": "Zusätzliche Wörter",
-        "wordLists": "Zusätzliche Listen"
+        "wordLists": "Zusätzliche Listen",
+        "ownWorkflow": "Eigener Workflow"
       },
       "state": {
         "coupled": "Grundwert",

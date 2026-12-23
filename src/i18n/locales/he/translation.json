@@ -2717,7 +2717,8 @@
         "customFillerWords": "מילות מילוי משלך",
         "customWords": "רשימת מילים",
         "profileWords": "מילים נוספות",
-        "wordLists": "רשימות נוספות"
+        "wordLists": "רשימות נוספות",
+        "ownWorkflow": "תהליך עבודה משלו"
       },
       "state": {
         "coupled": "ערך בסיס",

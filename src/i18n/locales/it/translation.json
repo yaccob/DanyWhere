@@ -2717,7 +2717,8 @@
         "customFillerWords": "Intercalari propri",
         "customWords": "Elenco di parole",
         "profileWords": "Parole aggiuntive",
-        "wordLists": "Elenchi aggiuntivi"
+        "wordLists": "Elenchi aggiuntivi",
+        "ownWorkflow": "Flusso di lavoro proprio"
       },
       "state": {
         "coupled": "Valore di base",

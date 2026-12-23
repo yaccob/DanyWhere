@@ -2717,7 +2717,8 @@
         "customFillerWords": "Từ đệm riêng",
         "customWords": "Danh sách từ",
         "profileWords": "Từ bổ sung",
-        "wordLists": "Danh sách bổ sung"
+        "wordLists": "Danh sách bổ sung",
+        "ownWorkflow": "Quy trình riêng"
       },
       "state": {
         "coupled": "Giá trị cơ bản",

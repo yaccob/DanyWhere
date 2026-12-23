@@ -235,6 +235,31 @@ describe("the sidebar's own-value counts for hidden fields", () => {
   });
 });
 
+describe("the sidebar's count of a profile's own workflow", () => {
+  test("one changed in the diagram counts at the profile and at its page", async () => {
+    const id = "profile_1795300000001";
+    await renderPage(
+      <Sidebar
+        location={{ kind: "profile", profileId: id, page: "workflow" }}
+        onNavigate={() => {}}
+      />,
+      {
+        settings: settingsWith({
+          profiles: [{ id, name: "Work", own: ["workflow"] }],
+        }),
+      },
+    );
+    expect(screen.getByRole("button", { name: /^Work\b/ }).textContent).toBe(
+      "Work1",
+    );
+    expect(
+      screen
+        .getAllByRole("button", { name: /^Workflow\b/ })
+        .map((button) => button.textContent),
+    ).toEqual(["Workflow", "Workflow1"]);
+  });
+});
+
 // Where the tree doesn't fit, more profiles or a small window, an arrow at
 // the edge says that it goes on there: macOS shows no scroll bar. Whether it
 // fits is `scripts/check-window-fit-in-browser.ts`'s to say.

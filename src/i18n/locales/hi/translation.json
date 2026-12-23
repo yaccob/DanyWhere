@@ -2717,7 +2717,8 @@
         "customFillerWords": "अपने भराव शब्द",
         "customWords": "शब्द सूची",
         "profileWords": "अतिरिक्त शब्द",
-        "wordLists": "अतिरिक्त सूचियाँ"
+        "wordLists": "अतिरिक्त सूचियाँ",
+        "ownWorkflow": "अपना वर्कफ़्लो"
       },
       "state": {
         "coupled": "मूल मान",

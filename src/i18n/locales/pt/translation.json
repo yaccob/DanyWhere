@@ -2717,7 +2717,8 @@
         "customFillerWords": "Palavras de preenchimento próprias",
         "customWords": "Lista de palavras",
         "profileWords": "Palavras adicionais",
-        "wordLists": "Listas adicionais"
+        "wordLists": "Listas adicionais",
+        "ownWorkflow": "Fluxo de trabalho próprio"
       },
       "state": {
         "coupled": "Valor básico",

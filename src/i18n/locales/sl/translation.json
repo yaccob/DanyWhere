@@ -2717,7 +2717,8 @@
         "customFillerWords": "Lastna mašila",
         "customWords": "Seznam besed",
         "profileWords": "Dodatne besede",
-        "wordLists": "Dodatni seznami"
+        "wordLists": "Dodatni seznami",
+        "ownWorkflow": "Lasten potek dela"
       },
       "state": {
         "coupled": "Privzeto",

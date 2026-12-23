@@ -2717,7 +2717,8 @@
         "customFillerWords": "직접 정한 군말",
         "customWords": "단어 목록",
         "profileWords": "추가 단어",
-        "wordLists": "추가 목록"
+        "wordLists": "추가 목록",
+        "ownWorkflow": "자체 워크플로"
       },
       "state": {
         "coupled": "기본값",

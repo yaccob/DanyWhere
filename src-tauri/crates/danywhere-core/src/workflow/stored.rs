@@ -1751,10 +1751,28 @@ pub fn window_fields() -> Vec<crate::profile_layers::ProfileField> {
         .collect()
 }
 
-/// A profile as the window may see it ([`for_window`]).
+/// A profile as the window may see it ([`for_window`]). Its workflow counts
+/// among its own values there where a person changed it in the diagram; one
+/// its lists make is its own only by their entries, which count themselves.
 pub fn profile_for_window(profile: &mut Profile) {
-    profile.values.workflow = None;
-    profile.own.remove(FIELD);
+    let stored = profile.values.workflow.take();
+    if stored.is_none_or(|stored| lossless(&stored)) {
+        profile.own.remove(FIELD);
+    }
+}
+
+/// Couples `profile`'s workflow to the defaults' again, as its lists and
+/// mode are: one a person changed goes, kept to restore. Noted as made from
+/// no values here, [`settle`] keeps it as earlier rather than take it for
+/// the profile's or bring it back from `workflows.json`.
+pub(crate) fn couple(profile: &mut Profile) {
+    let own = profile.own.remove(FIELD);
+    profile.values.workflow = profile
+        .values
+        .workflow
+        .take()
+        .filter(|stored| own && !lossless(stored))
+        .map(made_from_nothing_here);
 }
 
 mod beside_lists;

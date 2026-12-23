@@ -2717,7 +2717,8 @@
         "customFillerWords": "Kendi dolgu sözcükleri",
         "customWords": "Sözcük listesi",
         "profileWords": "Ek sözcükler",
-        "wordLists": "Ek listeler"
+        "wordLists": "Ek listeler",
+        "ownWorkflow": "Kendi İş Akışı"
       },
       "state": {
         "coupled": "Temel değer",

@@ -2717,7 +2717,8 @@
         "customFillerWords": "Власні слова-паразити",
         "customWords": "Список слів",
         "profileWords": "Додаткові слова",
-        "wordLists": "Додаткові списки"
+        "wordLists": "Додаткові списки",
+        "ownWorkflow": "Власний робочий процес"
       },
       "state": {
         "coupled": "Основне значення",
