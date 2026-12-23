@@ -500,7 +500,13 @@ fn with_a_hold_shortcut_alone_the_button_still_inserts_as_spoken() {
     let stored = with_own_hold(PostProcessMode::Always, true);
     let start = stored.start_keys[0].shortcut.clone();
     let changed = edited(&stored, |exit, end| {
-        let starts = exit.from == REST && exit.keys.as_deref() == Some(start.as_str());
+        // At rest, and where macOS records in secret while the hold
+        // shortcut's key may still be typed.
+        let starts = exit.keys.as_deref() == Some(start.as_str())
+            && exit
+                .steps
+                .iter()
+                .any(|step| step.action == Action::StartRecording);
         let instructs = exit
             .steps
             .iter()
