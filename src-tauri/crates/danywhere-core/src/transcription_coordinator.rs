@@ -300,36 +300,6 @@ enum Effect {
     Cancel(Cancelling),
 }
 
-/// DanyWhere: what a cancel found when the coordinator took it, for the
-/// executor that cleans up after it ([`EffectRunner::cancel`]).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Cancelling {
-    /// A recording ran, shown or secret; it is dropped, no stop follows.
-    pub recording: bool,
-    /// The dictation flow was working on a stopped recording; it is cut
-    /// short and ends by itself.
-    pub processing: bool,
-    /// That flow had been cancelled before.
-    pub again: bool,
-    /// The flow had ended and its paste thread put the text in
-    /// (`DictationPhase::Inserting`); it is cut short where it still can be.
-    pub inserting: bool,
-}
-
-impl Cancelling {
-    /// Whether the cancel ends a dictation the person sees running: it
-    /// sounds, and the output muted while recording comes back. A second
-    /// cancel of a dictation already cancelled doesn't.
-    pub fn ends_a_running_dictation(&self) -> bool {
-        self.recording || (self.processing && !self.again) || self.inserting
-    }
-
-    /// Whether the windows that follow along hear `Cancelled`.
-    fn told(&self) -> bool {
-        self.recording || self.processing
-    }
-}
-
 /// Commands processed sequentially by the coordinator thread.
 enum Command {
     Input(InputEvent),
@@ -1981,6 +1951,8 @@ fn run_effect(
     }
 }
 
+mod cancel;
+pub use cancel::{clean_up_audio, Cancelling, CleanUp, CleanUpAudio};
 mod classify;
 use classify::{classify_busy_input, classify_ptt_event, BusyAction, PttAction};
 mod follow;
