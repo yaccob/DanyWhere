@@ -3,11 +3,13 @@
 // the entry for the user manual, which like History and About shows a page of
 // its own (`ManualPage`), marked as the current page while shown.
 import { describe, expect, test } from "bun:test";
-import { screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import type { NavLocation } from "@/lib/navigation";
 import { Sidebar } from "./Sidebar";
 import { press, renderPage } from "@/test/render";
 import { settingsWith } from "@/test/fixtures";
+import { setLaptop } from "@/test/laptop";
+import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 
 const CHAPTER = "how-it-works/start-and-end-shortcuts/";
@@ -143,5 +145,61 @@ describe("the sidebar's Manual entry", () => {
     await press(screen.getByRole("button", { name: "Handbuch" }));
 
     expect(navigated).toEqual([{ kind: "manual" }]);
+  });
+});
+
+describe("the sidebar's own-value counts for hidden fields", () => {
+  const WORK = "profile_1795300000001";
+  const settings = settingsWith({
+    profiles: [
+      {
+        id: WORK,
+        name: "Work",
+        own: ["clamshell_microphone"],
+        values: { clamshell_microphone: "Desk Mic" },
+      },
+    ],
+  });
+
+  test("does not count clamshell_microphone off a laptop Mac", async () => {
+    for (const os of ["windows", "linux", "macos"] as const) {
+      cleanup();
+      setOsType(os);
+      setLaptop(false);
+      await renderPage(
+        <Sidebar
+          location={{ kind: "profile", profileId: WORK, page: "workflow" }}
+          onNavigate={() => {}}
+        />,
+        { settings },
+      );
+      await act(async () => {});
+      expect(screen.getByRole("button", { name: "Work" }).textContent).toBe(
+        "Work",
+      );
+      const workflowRows = screen
+        .getAllByRole("button", { name: "Workflow" })
+        .map((button) => button.textContent);
+      expect(workflowRows).toEqual(["Workflow", "Workflow"]);
+    }
+
+    cleanup();
+    setOsType("macos");
+    setLaptop(true);
+    await renderPage(
+      <Sidebar
+        location={{ kind: "profile", profileId: WORK, page: "workflow" }}
+        onNavigate={() => {}}
+      />,
+      { settings },
+    );
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: /^Work\b/ }).textContent).toBe(
+      "Work1",
+    );
+    const workflowRows = screen
+      .getAllByRole("button", { name: /^Workflow\b/ })
+      .map((button) => button.textContent);
+    expect(workflowRows).toEqual(["Workflow", "Workflow1"]);
   });
 });

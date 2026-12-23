@@ -24,8 +24,9 @@ pub fn quit_app(app: AppHandle) {
 /// Checks if the Mac is a laptop by detecting battery presence
 ///
 /// This uses pmset to check for battery information.
-/// Returns true if a battery is detected (laptop), false otherwise (desktop)
-#[tauri::command]
+/// Returns true if a battery is detected (laptop), false otherwise (desktop).
+/// Off the main thread, which would wait for that program.
+#[tauri::command(async)]
 #[specta::specta]
 pub fn is_laptop() -> Result<bool, String> {
     danywhere_audio::helpers::clamshell::is_laptop()

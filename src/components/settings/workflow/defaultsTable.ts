@@ -73,6 +73,8 @@ export interface DefaultsRow {
   workflow?: WorkflowValue;
   /** The systems it exists on; all where none. */
   os?: readonly OSType[];
+  /** Shown only on a laptop (`is_laptop`, a Mac with a lid). */
+  laptop?: true;
   when?: readonly Condition[];
   number?: NumberShape;
   /** Its own name under `settings.workflow.defaults.labels`, where the
@@ -102,7 +104,13 @@ export const DEFAULTS_ROWS: readonly DefaultsRow[] = [
   // Recording.
   { field: "selected_microphone", tab: "recording", kind: "select" },
   { field: "selected_channel", tab: "recording", kind: "page" },
-  { field: "clamshell_microphone", tab: "recording", kind: "select" },
+  {
+    field: "clamshell_microphone",
+    tab: "recording",
+    kind: "select",
+    os: ["macos"],
+    laptop: true,
+  },
   { field: "audio_feedback", tab: "recording", kind: "bool" },
   {
     field: "audio_feedback_volume",
@@ -325,9 +333,28 @@ export const DEFAULTS_ROWS: readonly DefaultsRow[] = [
 /** What becomes of pieces after use, as the file names it. */
 export const PIECE_AFTER = ["disabled", "removed", "kept"] as const;
 
-/** The rows on `os`, in the table's order. */
-export const rowsOn = (os: OSType): DefaultsRow[] =>
-  DEFAULTS_ROWS.filter((row) => !row.os || row.os.includes(os));
+/** Whether `row` is shown on `os` (and a laptop where required). */
+export const rowShown = (
+  row: DefaultsRow,
+  os: OSType,
+  laptop = false,
+): boolean => (!row.os || row.os.includes(os)) && (!row.laptop || laptop);
+
+/** The rows on `os`, in the table's order; rows that need a laptop appear
+ * only once `laptop` is true. */
+export const rowsOn = (os: OSType, laptop = false): DefaultsRow[] =>
+  DEFAULTS_ROWS.filter((row) => rowShown(row, os, laptop));
+
+/** Whether a layer's `field` is hidden on `os` / `laptop` because its row
+ * in `DEFAULTS_ROWS` has no effect on this computer. */
+export const isFieldHiddenOn = (
+  field: string,
+  os: OSType,
+  laptop = false,
+): boolean => {
+  const row = DEFAULTS_ROWS.find((r) => r.field === field && !r.workflow);
+  return row !== undefined && !rowShown(row, os, laptop);
+};
 
 /** The reason `row` has no effect with `values`, or null where it has. */
 export const greyReason = (

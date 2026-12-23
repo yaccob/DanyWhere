@@ -17,6 +17,7 @@ import type {
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { setLaptop } from "@/test/laptop";
 import { setOsType } from "@/test/tauri-mock";
 import { press, renderPage } from "@/test/render";
 import { expectSame } from "@/test/same";
@@ -97,16 +98,19 @@ const show = async (
     own = changed ? cases.other : {},
     library = FACTORY_LIBRARY,
     answer = factoryAnswer(os),
+    laptop = os === "macos",
   }: {
     changed?: boolean;
     own?: Values;
     library?: LLMPrompt[];
     answer?: AppSettings;
+    laptop?: boolean;
   } = {},
 ) => {
   cleanup();
   edits.length = 0;
   setOsType(os);
+  if (os === "macos") setLaptop(laptop);
   const inProfile = scope.kind === "profile";
   const editing: WorkflowEditing = {
     editable: true,
@@ -199,7 +203,9 @@ describe("the workflow's defaults beside the backend's factory values", () => {
       await show(os, scope, { changed: true });
       for (const tab of DEFAULTS_TABS) {
         await openTab(tab);
-        for (const row of rowsOn(os).filter((r) => r.tab === tab)) {
+        for (const row of rowsOn(os, os === "macos").filter(
+          (r) => r.tab === tab,
+        )) {
           const id = `defaults-row-${row.field}`;
           const writesBefore = callsOf("setProfileValue").length;
           await press(
@@ -295,7 +301,7 @@ describe("the workflow's defaults beside the backend's factory values", () => {
             name: /: from the factory$/,
           }).length,
         ).toBe(0);
-        for (const row of rowsOn("macos").filter((r) => r.tab === tab))
+        for (const row of rowsOn("macos", true).filter((r) => r.tab === tab))
           within(panel()).getByTestId(`defaults-row-${row.field}`);
       }
       expect(tabTexts().slice(0, 2)).toEqual(["Recording", "Recognize"]);

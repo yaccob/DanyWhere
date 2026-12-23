@@ -158,6 +158,7 @@ export interface NavItem {
  * under the profile settings; the overview still lists every profile. */
 export const navContext = (
   settings: NavSettings | null | undefined,
+  hiddenField?: (field: string) => boolean,
 ): NavContext => {
   const stored = settings?.profiles ?? [];
   return {
@@ -171,7 +172,7 @@ export const navContext = (
           values: {},
           own: profile.own,
           own_entries: profile.own_entries,
-        });
+        }).filter((value) => !hiddenField?.(value.field));
         const pageCounts: Partial<Record<DefaultsPage, number>> = {};
         for (const value of own) {
           const page = pageOfValue(value.field, value.entry);

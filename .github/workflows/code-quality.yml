@@ -121,6 +121,9 @@ jobs:
       - name: Check the tray's language names match the window's
         run: bun run check:language-names
 
+      - name: Check the CJK subset font has the app's own names and samples
+        run: bun run check:cjk-font
+
       - name: Check the license notices match the app
         run: bun run check:licenses
 
