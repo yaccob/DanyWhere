@@ -57,7 +57,9 @@ libc = "0.2"
 # (branch feat/sluice-linux-windows at d41b158e), the same commit as the
 # app's.
 handy-keys = { git = "https://github.com/yaccob/handy-keys", rev = "d41b158e6e7a215dfa3ef9a1e50c65f8f4ba7e83" }
-objc2 = "0.6"
+# `exception`: an Objective-C exception an access to a pasteboard raises is
+# caught (`pasteboard_turn`); already in the tree through tao.
+objc2 = { version = "0.6", features = ["exception"] }
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
 # `menu_quit`: the block the main run loop runs; already in the tree through

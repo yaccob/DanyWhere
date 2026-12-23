@@ -379,6 +379,10 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
     max: 1,
     why: "the paste that holds the clipboard, settled by the next one",
   },
+  "src-tauri/crates/danywhere-platform/src/pasteboard_turn.rs": {
+    max: 2,
+    why: "the one turn of the process at NSPasteboard, which crashes when several threads use it at once, and whether this thread holds it: AppKit calls the paste's provider with the pasteboard alone, and the clipboard plugin and the tests take the same turn; no domain data",
+  },
   "src-tauri/crates/danywhere-platform/src/selected_text/uia.rs": {
     max: 1,
     why: "UI Automation's one client for the process, never let go of: clients made and let go of on overlapping threads failed their first calls with E_FAIL",

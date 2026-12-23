@@ -16,14 +16,14 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use log::{error, info};
+use log::{error, info, warn};
 use objc2::rc::Retained;
 use objc2::{define_class, msg_send, AnyThread, DefinedClass};
 use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 use objc2_foundation::{NSArray, NSInteger, NSObject, NSString};
 
 use super::{evaluate, send_chord, TxState, WaitDecision};
-use crate::clipboard::{restore_clipboard, save_clipboard, SavedClipboard};
+use crate::clipboard::{restore_clipboard, save_clipboard_on_main_thread, SavedClipboard};
 use crate::platform_host::Host;
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::own_keys::FrontWindow;
@@ -74,7 +74,15 @@ define_class!(
                 // Concealment marker types are never handed out.
                 NSString::from_str("")
             };
-            let _ = pasteboard.setString_forType(&payload, data_type);
+            // In the pasteboards' turn: AppKit calls this on the main thread
+            // when the application in front reads, while a worker thread may
+            // be at the same pasteboard (`pasteboard_turn`).
+            if let Err(error) = crate::pasteboard_turn::in_turn(
+                "Handing the dictation to the application that pastes",
+                || pasteboard.setString_forType(&payload, data_type),
+            ) {
+                warn!("[reliable-paste] {error}");
+            }
         }
 
         #[unsafe(method(pasteboardChangedOwner:))]
@@ -175,8 +183,12 @@ fn settle(pending: &Arc<Mutex<MacPending>>, host: &Host, enigo: Option<&mut enig
         Ok(())
     });
 
-    let still_ours =
-        !ownership_lost && NSPasteboard::generalPasteboard().changeCount() == p.change_count;
+    // A change count that can't be read counts as another program's: the
+    // clipboard is left as it is.
+    let still_ours = !ownership_lost
+        && crate::pasteboard_turn::general("Reading the clipboard's change count", |board| {
+            board.changeCount()
+        }) == Ok(p.change_count);
     if !still_ours {
         info!("[reliable-paste] clipboard changed externally; leaving it untouched");
     } else if p.preserve_transcript {
@@ -281,12 +293,13 @@ pub(super) fn run(
     // user's original clipboard, not the previous transcript.
     flush_pending(host, enigo);
 
-    // Text first, an image only without text, as the legacy path does.
-    let saved = save_clipboard(&**host);
+    // Text first, an image only without text, as the legacy path does. Where
+    // it can't be read without waiting for another program, nothing was
+    // published yet, and the legacy path waits for it on the paste's thread.
+    let saved = save_clipboard_on_main_thread(&**host)?;
 
     let state = Arc::new(Mutex::new(TxState::new()));
     let provider = HandyPasteProvider::new(state.clone(), text.to_string());
-    let pasteboard = NSPasteboard::generalPasteboard();
 
     let mut types: Vec<Retained<NSString>> = Vec::with_capacity(1 + CONCEALMENT_TYPES.len());
     types.push(NSString::from_str("public.utf8-plain-text"));
@@ -298,7 +311,13 @@ pub(super) fn run(
     // declareTypes:owner: clears the pasteboard and puts our promise on it;
     // the return value is the new changeCount.
     let change_count: NSInteger =
-        unsafe { msg_send![&*pasteboard, declareTypes: &*types, owner: &*provider] };
+        crate::pasteboard_turn::general("Putting the dictation on the clipboard", |pasteboard| {
+            // SAFETY: `declareTypes:owner:` takes an array of type names and
+            // an owner the pasteboard keeps; both outlive the call.
+            let count: NSInteger =
+                unsafe { msg_send![pasteboard, declareTypes: &*types, owner: &*provider] };
+            count
+        })?;
     if change_count <= 0 {
         return Err("declareTypes:owner: failed".to_string());
     }
