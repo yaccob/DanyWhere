@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { notify } from "@/stores/noticeStore";
 import { commands, events } from "@/bindings";
 import { useShowManualPage } from "@/hooks/useOpenManual";
+import { useScopePlace } from "@/hooks/useScopedDraft";
 import { useSettings } from "@/hooks/useSettings";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { RefusalShown } from "@/components/settings/profiles/scope/profileWriter";
@@ -135,9 +136,16 @@ export const useShortcutCapture = (
   });
   latest.current = { bindingId, inert, onCapture, t, updateBinding, osType };
 
+  // DanyWhere: the profile whose page is around: keys pressed for one are
+  // stored in no other, so the page's turn to another one ends a capture.
+  const place = useScopePlace();
+  const placeNow = useRef(place);
+  placeNow.current = place;
+
   const commit = useCallback(
     async (binding: string) => {
       const now = latest.current;
+      const pressedFor = placeNow.current;
       if (!now.inert) {
         const problem = await commands
           .checkKeyChoice(now.bindingId, binding)
@@ -145,6 +153,7 @@ export const useShortcutCapture = (
             console.error("Couldn't check the keys:", error);
             return null;
           });
+        if (placeNow.current !== pressedFor) return;
         if (problem) {
           setPartial("");
           setRefusal(keyChoiceText(problem, now.t, now.osType));
@@ -173,6 +182,7 @@ export const useShortcutCapture = (
   /** Resolves to whether capture began. */
   const start = useCallback(async () => {
     if (held.current) return false;
+    const askedFor = placeNow.current;
     if (handyKeys) {
       // Refused while macOS Secure Input is on (no key events would arrive);
       // the backend also shows the warning banner the notice points at.
@@ -221,15 +231,26 @@ export const useShortcutCapture = (
       }
       held.current = "bindings";
     }
+    if (placeNow.current !== askedFor) {
+      await release();
+      return false;
+    }
     setPartial("");
     setRefusal(null);
     setCapturing(true);
     return true;
-  }, [bindingId, handyKeys, inert, showManualPage, t]);
+  }, [bindingId, handyKeys, inert, release, showManualPage, t]);
 
   const cancel = useCallback(() => {
     if (capturing) finish();
   }, [capturing, finish]);
+
+  const begunFor = useRef(place);
+  useEffect(() => {
+    if (begunFor.current === place) return;
+    begunFor.current = place;
+    cancel();
+  }, [place, cancel]);
 
   useEffect(() => {
     if (!capturing || !escapeCancels) return;

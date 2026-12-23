@@ -18,6 +18,10 @@ export type Scope = { kind: "defaults" } | { kind: "profile"; id: string };
 
 export const DEFAULTS_SCOPE: Scope = { kind: "defaults" };
 
+/** A scope as one name: a profile's id, or the defaults'. */
+export const placeOfScope = (scope: Scope): string =>
+  scope.kind === "profile" ? scope.id : scope.kind;
+
 /** How a field couples (backend `profile_layers::FieldKind`). */
 export type FieldKind =
   | { kind: "value" }

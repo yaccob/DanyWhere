@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Link2, Link2Off, RotateCcw } from "lucide-react";
 import { commands } from "@/bindings";
 import { useProfiles } from "@/hooks/useProfiles";
+import { useScopedState } from "@/hooks/useScopedDraft";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { pageLabelKey, type DefaultsPage } from "@/lib/navigation";
 import { pageOfValue, resetPlan } from "@/lib/profileFields";
@@ -59,7 +60,8 @@ export const ProfileScopedPage: React.FC<ProfileScopedPageProps> = ({
   const layered = useSettingsStore(
     (s) => (s.settings?.profiles ?? []) as unknown as readonly LayeredProfile[],
   );
-  const [asking, setAsking] = useState(false);
+  // Asked for this page of this profile, and for no other.
+  const [asking, setAsking] = useScopedState(false, `${profileId}/${page}`);
   const [busy, setBusy] = useState(false);
   const profile = profiles.find((p) => p.id === profileId);
   const stored = layered.find((p) => p.id === profileId);

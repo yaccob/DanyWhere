@@ -7,9 +7,11 @@ import {
   profileDisplayName,
   type ProfileLike,
 } from "@/lib/utils/profiles";
-import { hasAssignments } from "@/lib/utils/profileApps";
+import { inTurn } from "@/lib/inTurn";
+import { appsOf, hasAssignments } from "@/lib/utils/profileApps";
 import { useModelStore } from "@/stores/modelStore";
 import { notify } from "@/stores/noticeStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useSettings } from "./useSettings";
 
 /** Whether a profile command went through; a failure was already shown. */
@@ -106,11 +108,19 @@ export const useProfiles = () => {
       true,
     );
 
-  const setApps = (id: string, apps: string[]) =>
-    run(
-      () => commands.setProfileApps(id, apps),
-      t("settings.profiles.errors.apps"),
-    );
+  /** Changes the applications of profile `id` from what they are once the
+   * changes before this one are over. */
+  const changeApps = (id: string, change: (apps: string[]) => string[]) =>
+    inTurn(`${id}/apps`, async () => {
+      const now = useSettingsStore
+        .getState()
+        .settings?.profiles?.find((profile) => profile.id === id);
+      if (!now) return;
+      await run(
+        () => commands.setProfileApps(id, change(appsOf(now))),
+        t("settings.profiles.errors.apps"),
+      );
+    });
 
   const setAutoByApp = (enabled: boolean) =>
     run(
@@ -124,7 +134,7 @@ export const useProfiles = () => {
     activeId,
     autoByApp,
     assigned,
-    setApps,
+    changeApps,
     setAutoByApp,
     busy,
     defaultName,

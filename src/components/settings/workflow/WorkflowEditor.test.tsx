@@ -453,6 +453,51 @@ describe("changing the workflow", () => {
     expect(edit).toContain('"to":{"circle":0}');
   });
 
+  for (const end of ["Cancel", "Add"]) {
+    test(`after "${end}" a circle clicked again offers a new exit from it, with nothing of the one before`, async () => {
+      await show();
+      // The stand-in stores nothing, so the picture stays as it is.
+      const click = async (state: string) =>
+        clickOn(svg().querySelector(`[data-state="${state}"] circle`)!);
+      const circles = [...svg().querySelectorAll("[data-state]")]
+        .map((g) => g.getAttribute("data-state")!)
+        .filter((state) => state !== "0");
+      const [one, other] = [circles[0], circles[circles.length - 1]];
+      const form = () => screen.getByTestId("workflow-add");
+      await click(one);
+      const fresh = form().textContent;
+      await press(within(form()).getByRole("button", { name: "Choose Key" }));
+      await pressKeys("ControlLeft", "KeyE");
+      await choose("From", "rest", "keyboard");
+      await choose("Where the new exit leads", "a new circle", "keyboard");
+      await press(
+        within(form()).getByRole("button", { name: "Choose Key Back" }),
+      );
+      await pressKeys("ControlLeft", "KeyB");
+      expect(form().textContent === fresh).toBe(false);
+      await press(within(form()).getByRole("button", { name: end }));
+      expect(screen.queryByTestId("workflow-add") === null).toBe(true);
+      const before = callsOf("editWorkflow").length;
+      expect(before).toBe(end === "Add" ? 1 : 0);
+
+      await click(other);
+      await click(one);
+      expect(form().textContent).toBe(fresh);
+      // Closed again, the circle still chosen opens it with the next click.
+      await press(within(form()).getByRole("button", { name: "Cancel" }));
+      await click(one);
+      expect(form().textContent).toBe(fresh);
+      await press(within(form()).getByRole("button", { name: "Choose Key" }));
+      await pressKeys("ControlLeft", "KeyG");
+      await press(within(form()).getByRole("button", { name: "Add" }));
+      expect(callsOf("editWorkflow").length).toBe(before + 1);
+      const edit = JSON.stringify(lastEdit()[1]);
+      expect(edit).toContain('"keys":"ctrl+g"');
+      expect(edit).not.toContain('"from":{"circle":0}');
+      expect(edit).toContain('"to":{"circle":0}');
+    });
+  }
+
   test("by keyboard: an exit into a new circle comes with its way back", async () => {
     await show();
     await press(screen.getByRole("button", { name: "Add an Exit" }));
