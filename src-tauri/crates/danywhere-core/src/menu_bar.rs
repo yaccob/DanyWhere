@@ -131,10 +131,7 @@ pub fn menus(check_updates: bool) -> Vec<(Menu, Vec<Entry>)> {
                 S(System::BringAllToFront),
             ],
         ),
-        (
-            Menu::Help,
-            vec![O(Own::HelpManual), O(Own::ReportProblem)],
-        ),
+        (Menu::Help, vec![O(Own::HelpManual), O(Own::ReportProblem)]),
     ]
 }
 

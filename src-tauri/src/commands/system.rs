@@ -6,6 +6,21 @@ use tauri::AppHandle;
 use danywhere_platform::window_capture;
 use danywhere_platform::window_capture::{AutomationStatus, WindowTitleAccess};
 
+/// DanyWhere: opens the main window at `page`, for the window's own keys and
+/// the sidebar's gear, as the tray's menu does.
+#[tauri::command]
+#[specta::specta]
+pub fn open_page(app: AppHandle, page: danywhere_core::events::SettingsPage) {
+    crate::app_ports::main_window::open_page(&app, page);
+}
+
+/// DanyWhere: ends the app as the tray's Quit does, for the window's Ctrl+Q.
+#[tauri::command]
+#[specta::specta]
+pub fn quit_app(app: AppHandle) {
+    crate::app_ports::update_install::quit(&app);
+}
+
 /// Checks if the Mac is a laptop by detecting battery presence
 ///
 /// This uses pmset to check for battery information.
