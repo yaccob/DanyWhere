@@ -279,6 +279,27 @@ pub struct HandyKeysEvent {
     pub hotkey_string: String,
 }
 
+impl HandyKeysEvent {
+    /// DanyWhere: `key_event` as the field that records a shortcut hears it.
+    fn of(key_event: &handy_keys::KeyEvent) -> Self {
+        Self {
+            modifiers: modifiers_to_strings(key_event.modifiers),
+            key: key_event.key.map(|k| k.to_string().to_lowercase()),
+            is_key_down: key_event.is_key_down,
+            // DanyWhere: with a main key, either side of each modifier
+            // (`key_sides`).
+            hotkey_string: key_event
+                .as_hotkey()
+                .ok()
+                .and_then(to_core)
+                .map(|hotkey| {
+                    danywhere_core::key_sides::recorded_string(hotkey, KeyPlatform::current())
+                })
+                .unwrap_or_default(),
+        }
+    }
+}
+
 impl HandyKeysState {
     /// Create a new HandyKeysState
     pub fn new(app: AppHandle) -> Result<Self, ShortcutsFailure> {
@@ -643,25 +664,7 @@ impl HandyKeysState {
             };
 
             if let Some(key_event) = event {
-                // Convert to frontend-friendly format
-                let frontend_event = HandyKeysEvent {
-                    modifiers: modifiers_to_strings(key_event.modifiers),
-                    key: key_event.key.map(|k| k.to_string().to_lowercase()),
-                    is_key_down: key_event.is_key_down,
-                    // DanyWhere: with a main key, either side of each
-                    // modifier (`key_sides`).
-                    hotkey_string: key_event
-                        .as_hotkey()
-                        .ok()
-                        .and_then(to_core)
-                        .map(|hotkey| {
-                            danywhere_core::key_sides::recorded_string(
-                                hotkey,
-                                danywhere_core::append_text::KeyPlatform::current(),
-                            )
-                        })
-                        .unwrap_or_default(),
-                };
+                let frontend_event = HandyKeysEvent::of(&key_event);
 
                 // Emit to frontend
                 if let Err(e) = tauri_specta::Event::emit(&frontend_event, &app) {
@@ -940,29 +943,32 @@ impl ShortcutBackend for HandyKeysBackend {
     }
 }
 
-/// Convert handy-keys Modifiers to a list of strings
+/// Convert handy-keys Modifiers to a list of strings. DanyWhere: a modifier
+/// is named where either side of it is held: handy-keys reports the side,
+/// and `CTRL` and the like are both sides together, which `contains` asks
+/// for.
 fn modifiers_to_strings(modifiers: handy_keys::Modifiers) -> Vec<String> {
     let mut result = Vec::new();
 
-    if modifiers.contains(handy_keys::Modifiers::CTRL) {
+    if modifiers.intersects(handy_keys::Modifiers::CTRL) {
         result.push("ctrl".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::OPT) {
+    if modifiers.intersects(handy_keys::Modifiers::OPT) {
         #[cfg(target_os = "macos")]
         result.push("option".to_string());
         #[cfg(not(target_os = "macos"))]
         result.push("alt".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::SHIFT) {
+    if modifiers.intersects(handy_keys::Modifiers::SHIFT) {
         result.push("shift".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::CMD) {
+    if modifiers.intersects(handy_keys::Modifiers::CMD) {
         #[cfg(target_os = "macos")]
         result.push("command".to_string());
         #[cfg(not(target_os = "macos"))]
         result.push("super".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::FN) {
+    if modifiers.intersects(handy_keys::Modifiers::FN) {
         result.push("fn".to_string());
     }
 
@@ -1228,6 +1234,155 @@ mod tests {
         ];
         for error in &ours {
             assert_eq!(failure_kind(error), ShortcutsFailureKind::Other, "{error}");
+        }
+    }
+
+    /// A keyboard's edge as handy-keys' listener reports it on every system:
+    /// each modifier with its side, held or just pressed.
+    fn heard(modifiers: &str, key: Option<&str>, is_key_down: bool) -> handy_keys::KeyEvent {
+        handy_keys::KeyEvent {
+            modifiers: modifiers
+                .split('+')
+                .filter(|name| !name.is_empty())
+                .map(|name| name.parse::<handy_keys::Modifiers>().unwrap())
+                .fold(handy_keys::Modifiers::empty(), |all, one| all | one),
+            key: key.map(|key| key.parse().unwrap()),
+            is_key_down,
+            changed_modifier: None,
+        }
+    }
+
+    /// DanyWhere: a modifier held on one side is a modifier held, as every
+    /// keyboard has it: with none named, the field takes ⌃Esc for the Escape
+    /// that ends the recording of a shortcut, and keeps the old keys.
+    #[test]
+    fn a_recorded_key_names_a_modifier_held_on_either_side() {
+        let alt = if cfg!(target_os = "macos") {
+            "option"
+        } else {
+            "alt"
+        };
+        let win = if cfg!(target_os = "macos") {
+            "command"
+        } else {
+            "super"
+        };
+        for (held, named) in [
+            ("ctrl_left", vec!["ctrl"]),
+            ("ctrl_right", vec!["ctrl"]),
+            ("ctrl_left+ctrl_right", vec!["ctrl"]),
+            ("alt_left", vec![alt]),
+            ("alt_right", vec![alt]),
+            ("shift_left", vec!["shift"]),
+            ("shift_right", vec!["shift"]),
+            ("super_left", vec![win]),
+            ("super_right", vec![win]),
+            ("fn", vec!["fn"]),
+            ("ctrl_left+shift_right", vec!["ctrl", "shift"]),
+            ("", vec![]),
+        ] {
+            assert_eq!(
+                HandyKeysEvent::of(&heard(held, Some("escape"), true)).modifiers,
+                named,
+                "{held}"
+            );
+        }
+    }
+
+    /// One of the sequences `recorded_keys_cases.json` holds.
+    #[derive(serde::Deserialize)]
+    struct RecordedCase {
+        name: String,
+        /// What the keyboard's listener hears, and what the field is told.
+        edges: Vec<RecordedEdge>,
+        /// What the field stores; `None` where it keeps the old keys.
+        stored: Option<String>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct RecordedEdge {
+        held: String,
+        key: Option<String>,
+        down: bool,
+        event: serde_json::Value,
+    }
+
+    fn recorded_cases() -> Vec<RecordedCase> {
+        serde_json::from_str(include_str!("recorded_keys_cases.json")).unwrap()
+    }
+
+    /// DanyWhere: what the field is told of each sequence is what the
+    /// window's test plays to it (`src/components/settings/
+    /// ShortcutInput.test.tsx`, by the same table), so neither side can
+    /// assume what the other doesn't do.
+    #[test]
+    fn the_field_is_told_the_edges_its_test_plays() {
+        for case in recorded_cases() {
+            for (at, edge) in case.edges.iter().enumerate() {
+                let told = HandyKeysEvent::of(&heard(&edge.held, edge.key.as_deref(), edge.down));
+                assert_eq!(
+                    serde_json::to_value(&told).unwrap(),
+                    edge.event,
+                    "{}, edge {at}",
+                    case.name
+                );
+            }
+        }
+    }
+
+    /// DanyWhere: what the field records for the cancel shortcut can be
+    /// chosen and is stored, in the defaults and in a profile, on every
+    /// system.
+    #[test]
+    fn the_cancel_shortcut_takes_what_the_field_records() {
+        use danywhere_core::key_choice::{problem, KeysTaken};
+        use danywhere_core::profile_layers::{set_entry, Scope};
+
+        struct NobodyElse;
+        impl KeysTaken for NobodyElse {
+            fn taken_elsewhere(&self, _combination: &str) -> bool {
+                false
+            }
+        }
+
+        for case in recorded_cases() {
+            let Some(keys) = case.stored else { continue };
+            for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+                for implementation in [
+                    KeyboardImplementation::HandyKeys,
+                    KeyboardImplementation::Tauri,
+                ] {
+                    assert_eq!(
+                        problem("cancel", &keys, platform, implementation, &NobodyElse),
+                        None,
+                        "{}",
+                        case.name
+                    );
+                }
+            }
+            let mut settings = settings::get_default_settings();
+            // What reads the keys for the field; Linux' factory choice is
+            // the other one.
+            settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
+            danywhere_core::profiles::ensure_profiles(&mut settings);
+            let work =
+                danywhere_core::profiles::profile_for_test(&settings, "work", "Work", |_| {});
+            settings.profiles.push(work);
+            let mut cancel = settings.bindings["cancel"].clone();
+            cancel.current_binding = keys.clone();
+            let entry = serde_json::to_value(&cancel).unwrap();
+            let in_profile = Scope::Profile {
+                id: "work".to_string(),
+            };
+            for scope in [&in_profile, &Scope::Defaults] {
+                set_entry(&mut settings, scope, "bindings", "cancel", entry.clone()).unwrap();
+            }
+            for bindings in [
+                &settings.default_values.as_ref().unwrap().bindings,
+                &settings.profiles[0].values.bindings,
+            ] {
+                assert_eq!(bindings["cancel"].current_binding, keys, "{}", case.name);
+            }
         }
     }
 
