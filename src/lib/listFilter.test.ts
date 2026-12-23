@@ -70,6 +70,10 @@ check("a letter written with its mark apart is the same letter", () => {
   assert.deepEqual(narrow([apart], "müll"), [apart]);
   assert.deepEqual(marked(apart, "müll"), ["Müll"]);
   assert.deepEqual(narrow(["Müller"], "mü"), ["Müller"]);
+  // A Korean syllable's vowel and last consonant are no letters of their own.
+  const korean = "한글 문서".normalize("NFD");
+  assert.deepEqual(narrow([korean], "문서"), [korean]);
+  assert.deepEqual(marked(korean, "문서"), ["문서".normalize("NFD")]);
 });
 
 check("where no space parts words, one may begin anywhere", () => {
