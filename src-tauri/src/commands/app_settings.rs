@@ -103,7 +103,7 @@ pub fn change_start_hidden_setting(app: AppHandle, enabled: bool) -> Result<(), 
     Ok(())
 }
 
-/// DanyWhere: what the window shows after DanyWhere starts (`start_page`).
+/// DanyWhere: which windows show after DanyWhere starts (`start_page`).
 #[tauri::command]
 #[specta::specta]
 pub fn change_start_page_setting(
@@ -114,6 +114,7 @@ pub fn change_start_page_setting(
         settings.start_page = page;
         Ok(())
     })?;
+    crate::app_ports::windows::keep_for_next_start(&app);
 
     Ok(())
 }
@@ -133,14 +134,6 @@ pub fn change_show_in_dock_setting(
     crate::app_ports::window_close::follow_choice(&app);
 
     Ok(())
-}
-
-/// DanyWhere: keeps the page the window shows for the next start, by the
-/// window's name for it.
-#[tauri::command]
-#[specta::specta]
-pub fn note_shown_page(app: AppHandle, page: String) -> Result<(), String> {
-    danywhere_core::start_page::note_shown(&crate::app_ports::AppSide::of(&app), &page)
 }
 
 #[tauri::command]
@@ -211,9 +204,11 @@ pub fn change_app_language_setting(app: AppHandle, language: String) -> Result<(
         Ok(())
     })?;
 
-    // Refresh the tray menu and macOS's menu bar with the new language
+    // Refresh the tray menu, macOS's menu bar and the settings window's
+    // title with the new language
     tray::update_tray_menu(&app);
     crate::menu_bar::follow_language(&app);
+    crate::app_ports::windows::follow_language(&app);
 
     Ok(())
 }

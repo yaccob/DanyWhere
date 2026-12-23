@@ -1,7 +1,7 @@
-// DanyWhere: the sidebar's order: History on top, the three areas of the
-// settings under their group "Settings", Manual and About at the bottom; and
-// the entry for the user manual, which like History and About shows a page of
-// its own (`ManualPage`), marked as the current page while shown.
+// DanyWhere: the order of the settings window's sidebar: its three areas, then
+// Manual and About, and no History, which has a window of its own; and the
+// entry for the user manual, which like About shows a page of its own
+// (`ManualPage`), marked as the current page while shown.
 import { describe, expect, test } from "bun:test";
 import {
   act,
@@ -10,7 +10,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import type { NavLocation } from "@/lib/navigation";
+import type { SettingsLocation } from "@/lib/navigation";
 import { Sidebar } from "./Sidebar";
 import { press, renderPage } from "@/test/render";
 import { settingsWith } from "@/test/fixtures";
@@ -18,12 +18,14 @@ import { setLaptop } from "@/test/laptop";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { withSizes } from "@/test/layout";
+import { asWindow } from "@/test/windows";
+import { notify, useNoticeStore } from "@/stores/noticeStore";
 
 const CHAPTER = "how-it-works/start-and-end-shortcuts/";
-const navigated: NavLocation[] = [];
+const navigated: SettingsLocation[] = [];
 
 const renderSidebar = (
-  location: NavLocation = { kind: "history" },
+  location: SettingsLocation = { kind: "defaults", page: "general" },
   profiles: { id: string; name: string }[] = [],
 ) => {
   navigated.length = 0;
@@ -48,12 +50,10 @@ const PROFILES = [
 ];
 
 describe("the sidebar's order", () => {
-  test("History on top, the settings in one group, Manual and About last", async () => {
-    await renderSidebar({ kind: "history" }, PROFILES);
+  test("the three areas on top, Manual and About last, and no History", async () => {
+    await renderSidebar(undefined, PROFILES);
 
     expect(rowNames()).toEqual([
-      "History",
-      "Settings",
       "Defaults",
       "General",
       "Workflow",
@@ -74,7 +74,7 @@ describe("the sidebar's order", () => {
     ]);
   });
 
-  test("the rows of the group are indented under it, step by step", async () => {
+  test("the rows of an area are indented under it, step by step", async () => {
     await renderSidebar(
       { kind: "profile", profileId: PROFILES[0].id, page: "models" },
       PROFILES,
@@ -86,33 +86,57 @@ describe("the sidebar's order", () => {
       const px = step?.match(/^ps-\[(\d+)px\]$/)?.[1];
       return px ? Number(px) : Number(step?.slice(3)) * 4;
     };
-    expect(indent("Settings")).toBe(indent("History"));
-    expect(indent("Manual")).toBe(indent("History"));
-    for (const area of ["Defaults", "Profile Settings", "App Settings"]) {
-      expect(indent(area)).toBeGreaterThan(indent("Settings"));
+    for (const area of ["Profile Settings", "App Settings", "Manual"]) {
+      expect(indent(area)).toBe(indent("Defaults"));
     }
     expect(indent("Server")).toBeGreaterThan(indent("App Settings"));
     expect(indent("Terminal")).toBe(indent("Server"));
     expect(indent("Profile")).toBeGreaterThan(indent("Terminal"));
   });
 
-  test("a click on Settings opens the settings' first page", async () => {
-    await renderSidebar();
+  test("an area's name opens its first page", async () => {
+    await renderSidebar({ kind: "about" });
 
-    await press(screen.getByRole("button", { name: "Settings" }));
+    await press(screen.getByRole("button", { name: "Defaults" }));
+    await press(screen.getByRole("button", { name: "App Settings" }));
 
-    expect(navigated).toEqual([{ kind: "defaults", page: "general" }]);
+    expect(navigated).toEqual([
+      { kind: "defaults", page: "general" },
+      { kind: "application", page: "general" },
+    ]);
   });
 
-  test("reads Verlauf and Einstellungen in German", async () => {
+  test("reads Grundeinstellungen in German", async () => {
     await switchTestLanguage("de");
     await renderSidebar();
 
-    expect(rowNames().slice(0, 3)).toEqual([
-      "Verlauf",
-      "Einstellungen",
-      "Grundeinstellungen",
-    ]);
+    expect(rowNames().slice(0, 2)).toEqual(["Grundeinstellungen", "Allgemein"]);
+  });
+});
+
+// The settings' own messages that wait to be read; the backend's are counted
+// in the main window's footer.
+describe("the sidebar's chip of the window's own messages", () => {
+  const chip = () => screen.queryAllByRole("button", { name: /warning|error/ });
+
+  test("counts what this window said and kept, no notice of the app's", async () => {
+    asWindow("settings");
+    await renderSidebar();
+    await act(async () => {
+      useNoticeStore.setState({
+        notices: [{ code: "PasteFailed", source: "Dictation" } as never],
+      });
+    });
+    expect(chip().length).toBe(0);
+    await act(async () =>
+      notify({
+        title: "Download failed",
+        key: "download:whisper",
+        cause: "person",
+      }),
+    );
+    expect(chip().length).toBe(1);
+    expect(chip()[0].textContent).toBe("1 error");
   });
 });
 
@@ -129,7 +153,6 @@ describe("the sidebar's Manual entry", () => {
     await renderSidebar({ kind: "manual" });
 
     expect(isCurrent("Manual")).toBe(true);
-    expect(isCurrent("History")).toBe(false);
     expect(isCurrent("About")).toBe(false);
   });
 
@@ -140,7 +163,7 @@ describe("the sidebar's Manual entry", () => {
   });
 
   test("isn't current on another page", async () => {
-    await renderSidebar({ kind: "history" });
+    await renderSidebar({ kind: "about" });
 
     expect(isCurrent("Manual")).toBe(false);
   });
@@ -239,7 +262,7 @@ describe("the sidebar's sign that it goes on", () => {
 
   test("below at the start, on both sides on the way, above at the end", async () => {
     withSizes({ nav: { scrollHeight: 611, clientHeight: 500 } });
-    await renderSidebar({ kind: "history" }, PROFILES);
+    await renderSidebar(undefined, PROFILES);
     expect(signs()).toEqual(["below"]);
     scrollTo(50);
     expect(signs()).toEqual(["above", "below"]);
@@ -251,7 +274,7 @@ describe("the sidebar's sign that it goes on", () => {
 
   test("it is for the eye only and takes no click from the row beneath", async () => {
     withSizes({ nav: { scrollHeight: 611, clientHeight: 500 } });
-    await renderSidebar({ kind: "history" }, PROFILES);
+    await renderSidebar(undefined, PROFILES);
     const sign = document.querySelector('[data-more="below"]');
     expect(sign?.getAttribute("aria-hidden")).toBe("true");
     expect(sign?.classList.contains("pointer-events-none")).toBe(true);

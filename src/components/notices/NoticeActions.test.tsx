@@ -6,7 +6,6 @@
 import { describe, expect, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
 import type { Notice, UpdateNotesShown } from "@/bindings";
-import type { NavLocation } from "@/lib/navigation";
 import { useNoticeStore } from "@/stores/noticeStore";
 import { useNavigationRequest } from "@/stores/navigationRequestStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
@@ -18,6 +17,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { mockIpc } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { askedOfTheOther, asWindow } from "@/test/windows";
 import {
   BROWSER_PAGE,
   openedUrls,
@@ -49,9 +49,12 @@ const showToast = async (shown: Notice) => {
 };
 
 const button = (name: string) => screen.queryByRole("button", { name });
-const POST_PROCESS_PAGE: NavLocation = {
-  kind: "defaults",
-  page: "postprocessing",
+
+/** The setup's page in the settings window, with its questions open: these
+ * tests play the main window, where most notices show. */
+const QUESTIONS = {
+  page: "defaults/postprocessing",
+  opens: { kind: "post_process_questions" as const },
 };
 
 describe("a post-processing notice with its next step", () => {
@@ -59,16 +62,15 @@ describe("a post-processing notice with its next step", () => {
     test(`${reason}: Set up opens the setup`, async () => {
       await showToast(failedWith(reason, OPENAI));
       await press(button("Set up")!);
-      expect(useNavigationRequest.getState().requested).toEqual(
-        POST_PROCESS_PAGE,
-      );
+      expect(askedOfTheOther()).toEqual([QUESTIONS]);
       expect(rawTextIn()).toEqual([]);
     });
   }
 
   // The toast lies above a dialog, whose text a change of the page would
   // drop (`openLocation`).
-  test("Set up leaves an open dialog and its page alone", async () => {
+  test("Set up leaves an open dialog in the settings and its page alone", async () => {
+    asWindow("settings");
     await renderPage(
       <>
         <NoticePanel />
@@ -87,85 +89,22 @@ describe("a post-processing notice with its next step", () => {
     expect(usePostProcessSetupStore.getState() === before).toBe(true);
   });
 
-  test("Set up closes What's New and opens the setup", async () => {
-    const news: UpdateNotesShown = {
-      versions: [
-        {
-          version: "0.12.0",
-          date: "2026-12-20",
-          markdown: "## Headline\n\nNews.",
-          english_instead: false,
-        },
-      ],
-      folded: false,
-      newest_has_note: true,
-    };
-    mockIpc("plugin:app|version", () => "0.12.0");
-    mockCommand("getNewsAfterUpdate", async () => news);
-    mockCommand("updateNewsSeen", async () => ok(null));
+  test("Set up over a dialog of the main window leaves it and opens the setup beside it", async () => {
     await renderPage(
       <>
         <NoticePanel />
-        <WhatsNewGate />
+        <Dialog open title="Typing" closeLabel="Close" onOpenChange={() => {}}>
+          <input />
+        </Dialog>
       </>,
-      { settings: settingsWith() },
     );
-    await settle();
+    const shown = failedWith("no-provider", OPENAI);
+    await act(async () => {
+      useNoticeStore.setState({ notices: [shown], toasts: [shown.source] });
+    });
+    await press(button("Set up")!);
     expect(screen.queryAllByRole("dialog").length).toBe(1);
-
-    const shown = failedWith("no-provider", OPENAI);
-    await act(async () => {
-      useNoticeStore.setState({ notices: [shown], toasts: [shown.source] });
-    });
-    await press(button("Set up")!);
-    await settle();
-    expect(screen.queryAllByRole("dialog").length).toBe(0);
-    expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
-    expect(useNavigationRequest.getState().requested).toEqual(
-      POST_PROCESS_PAGE,
-    );
-  });
-
-  test("Set up leaves both open when a protected dialog sits beside What's New", async () => {
-    const news: UpdateNotesShown = {
-      versions: [
-        {
-          version: "0.12.0",
-          date: "2026-12-20",
-          markdown: "## Headline\n\nNews.",
-          english_instead: false,
-        },
-      ],
-      folded: false,
-      newest_has_note: true,
-    };
-    mockIpc("plugin:app|version", () => "0.12.0");
-    mockCommand("getNewsAfterUpdate", async () => news);
-    mockCommand("updateNewsSeen", async () => ok(null));
-    await renderPage(
-      <>
-        <NoticePanel />
-        <WhatsNewGate />
-        <Dialog open title="Typing" closeLabel="Close" onOpenChange={() => {}}>
-          <input />
-        </Dialog>
-      </>,
-      { settings: settingsWith() },
-    );
-    await settle();
-    expect(screen.queryAllByRole("dialog").length).toBe(2);
-
-    const shown = failedWith("no-provider", OPENAI);
-    await act(async () => {
-      useNoticeStore.setState({ notices: [shown], toasts: [shown.source] });
-    });
-    const before = usePostProcessSetupStore.getState();
-    await press(button("Set up")!);
-    await settle();
-    expect(screen.queryAllByRole("dialog").length).toBe(2);
-    expect(callsOf("updateNewsSeen")).toEqual([]);
-    expect(useNavigationRequest.getState().requested).toBeNull();
-    expect(usePostProcessSetupStore.getState() === before).toBe(true);
+    expect(askedOfTheOther()).toEqual([QUESTIONS]);
   });
 
   test("free-daily-limit: the sentence, and Top up opens OpenRouter's credit", async () => {
@@ -222,29 +161,42 @@ describe("a post-processing notice with its next step", () => {
       "Your plan with “ChatGPT” doesn't include use in other apps.",
     );
     await press(button("Change setup")!);
-    expect(useNavigationRequest.getState().requested).toEqual(
-      POST_PROCESS_PAGE,
-    );
+    expect(askedOfTheOther()).toEqual([QUESTIONS]);
   });
 
-  test("sign-in-expired: Sign in again starts the sign-in", async () => {
-    signInStarts();
+  test("sign-in-expired: Sign in again leads to the setup's page, which starts it", async () => {
     await showToast(failedWith("sign-in-expired", CHATGPT));
     expect(visibleText()).toContain(
       "The sign-in with “ChatGPT” has expired; sign in again.",
     );
     await press(button("Sign in again")!);
+    expect(callsOf("startPostProcessSignIn")).toEqual([]);
+    expect(askedOfTheOther()).toEqual([
+      {
+        page: "defaults/postprocessing",
+        opens: { kind: "sign_in_again", value: "chatgpt" },
+      },
+    ]);
+  });
+
+  test("sign-in-expired in the settings: Sign in again starts the sign-in", async () => {
+    asWindow("settings");
+    signInStarts();
+    await showToast(failedWith("sign-in-expired", CHATGPT));
+    await press(button("Sign in again")!);
     expect(callsOf("startPostProcessSignIn")).toEqual([
       ["chatgpt", BROWSER_PAGE, null],
     ]);
-    expect(useNavigationRequest.getState().requested).toEqual(
-      POST_PROCESS_PAGE,
-    );
+    expect(useNavigationRequest.getState().requested).toEqual({
+      kind: "defaults",
+      page: "postprocessing",
+    });
   });
 
   // The answers say which way the new sign-in is for (sidecar qa
   // 2026-11-26_2250, D, H1).
   test("sign-in-expired at OpenRouter: Sign in again keeps to the way with credit", async () => {
+    asWindow("settings");
     signInStarts();
     await renderPage(<NoticePanel />, {
       settings: setupSettings({
@@ -273,9 +225,7 @@ describe("a post-processing notice with its next step", () => {
     expect(text).not.toContain("Without Post-Processing");
     expect(text).toContain("Post-processing isn't set up yet.");
     await press(button("Set up")!);
-    expect(useNavigationRequest.getState().requested).toEqual(
-      POST_PROCESS_PAGE,
-    );
+    expect(askedOfTheOther()).toEqual([QUESTIONS]);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -293,14 +243,13 @@ describe("a post-processing notice with its next step", () => {
       "The model on this computer isn't downloaded; set it up again under Post Process.",
     );
     await press(button("Set up")!);
-    expect(useNavigationRequest.getState().requested).toEqual(
-      POST_PROCESS_PAGE,
-    );
+    expect(askedOfTheOther()).toEqual([QUESTIONS]);
     expect(rawTextIn()).toEqual([]);
   });
 
   // ChatGPT after Disconnect, or a session OpenAI no longer takes (D, M2).
   test("no-sign-in at ChatGPT: the sentence, and Sign in again", async () => {
+    asWindow("settings");
     signInStarts();
     await showToast(failedWith("no-sign-in", CHATGPT));
     expect(visibleText()).toContain("You aren't signed in with “ChatGPT”.");

@@ -20,6 +20,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use danywhere_core::app_paths::AppPaths;
+use danywhere_core::app_windows::{self, AppWindow};
 use danywhere_core::transcription_coordinator::StartsHolder;
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 use danywhere_core::updates::install::{AppWork, DictationGate};
@@ -71,17 +72,28 @@ const TRY_SWITCH: &str = "DANYWHERE_PACKAGE_WATCH_TRY";
 /// Kept in Tauri's state where this copy looks.
 pub(crate) struct Watching(Arc<Replaced>);
 
-/// Whether the settings window is in use, fed by its focus events and its
-/// word of a key or a click, and which windows hold text typed and not
-/// saved; kept in Tauri's state from the start on, wherever this copy looks
+/// Whether one of the app's own windows is in use, fed by their focus events
+/// and their word of a key or a click, and which of them hold text typed and
+/// not saved; kept in Tauri's state from the start on, wherever this copy looks
 /// or not.
-pub(crate) struct MainWindowUse(WindowUse);
+pub(crate) struct MainWindowUse {
+    windows: WindowUse,
+    /// The windows a restart took off the screen, until it gives them back.
+    taken_off: std::sync::Mutex<Vec<TakenOff>>,
+}
 
-/// `signal` came from the main window: its focus, an input in it, or the
+/// A window a restart took off the screen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct TakenOff {
+    label: String,
+    had_focus: bool,
+}
+
+/// `signal` came from a window of the app's own: its focus, an input in it, or the
 /// person opening it (`replaced::WindowSignal`).
 pub(crate) fn window_heard(app: &AppHandle, signal: WindowSignal) {
     if let Some(window) = app.try_state::<MainWindowUse>() {
-        window.0.heard(signal, Instant::now());
+        window.windows.heard(signal, Instant::now());
     }
 }
 
@@ -89,8 +101,8 @@ pub(crate) fn window_heard(app: &AppHandle, signal: WindowSignal) {
 /// and whether a restart the person asks for loses any of it (`lost`).
 pub(crate) fn unsaved_input(app: &AppHandle, window: &str, unsaved: bool, lost: bool) {
     if let Some(window_use) = app.try_state::<MainWindowUse>() {
-        window_use.0.unsaved(window, unsaved);
-        window_use.0.loses(window, lost);
+        window_use.windows.unsaved(window, unsaved);
+        window_use.windows.loses(window, lost);
     }
     tell_restart_now(app);
 }
@@ -137,7 +149,7 @@ pub(crate) fn restart_now(app: &AppHandle) {
 /// (`UnsavedInputAsked`): it holds text typed and not saved, or not.
 pub(crate) fn unsaved_input_answered(app: &AppHandle, window: &str, asked: u32, unsaved: bool) {
     if let Some(window_use) = app.try_state::<MainWindowUse>() {
-        window_use.0.answered(window, asked, unsaved);
+        window_use.windows.answered(window, asked, unsaved);
     }
     tell_restart_now(app);
 }
@@ -147,7 +159,7 @@ pub(crate) fn unsaved_input_answered(app: &AppHandle, window: &str, asked: u32, 
 /// what was typed there went with it.
 pub(crate) fn page_gone(app: &AppHandle, window: &str) {
     if let Some(window_use) = app.try_state::<MainWindowUse>() {
-        window_use.0.page_gone(window);
+        window_use.windows.page_gone(window);
     }
     tell_restart_now(app);
 }
@@ -249,7 +261,10 @@ fn write_stop_at(path: &std::path::Path, word: &str) -> std::io::Result<()> {
 
 /// Kept in Tauri's state before any window opens.
 pub(crate) fn keep_window_use(app: &AppHandle) {
-    app.manage(MainWindowUse(WindowUse::default()));
+    app.manage(MainWindowUse {
+        windows: WindowUse::default(),
+        taken_off: std::sync::Mutex::default(),
+    });
 }
 
 /// What kind of copy runs, and its package on disk where it has one.
@@ -375,8 +390,8 @@ fn answer_of(
     answer
 }
 
-/// The settings window as the restart takes it off the screen and gives
-/// it back: Tauri's window, a test's fake.
+/// A window of the app's own as the restart takes it off the screen and
+/// gives it back: Tauri's window, a test's fake.
 trait RestartWindow {
     /// On the screen: shown and not minimized (a state the system doesn't
     /// tell counts as not).
@@ -409,7 +424,9 @@ impl RestartWindow for tauri::WebviewWindow {
         show_without_focus(self);
     }
     fn show_with_focus(&self) {
-        super::main_window::show_main_window_by_app(self.app_handle());
+        if let Some(window) = AppWindow::of(self.label()) {
+            super::main_window::show(self.app_handle(), window);
+        }
     }
 }
 
@@ -513,47 +530,79 @@ fn restore_user_time(gtk_window: &gtk::ApplicationWindow) {
     }
 }
 
-/// Takes `window` off the screen where it shows, after reading whether it
-/// showed and had the focus, and asks every window of the app's own
-/// (`asked_windows`, `ask`, the window's use) whether it holds text typed
-/// and not saved, also where it was hidden already: what it told last may
-/// still be on its way, and its answer comes after it.
+/// Takes the app's own `windows` (each with its label) off the screen where
+/// they show, after reading which of them showed and had the focus, and asks
+/// every one (`ask`, the windows' use) whether it holds text typed and not
+/// saved, also one that was hidden already: what it told last may still be
+/// on its way, and its answer comes after it. What came of it, and the
+/// windows taken off.
 fn shut(
-    window: Option<&dyn RestartWindow>,
+    windows: &[(String, &dyn RestartWindow)],
     window_use: Option<&WindowUse>,
-    asked_windows: &[String],
     ask: impl FnOnce(u32) -> Result<(), String>,
-) -> WindowShut {
-    let Some(window) = window else {
-        return WindowShut::default();
-    };
-    let was_shown = window.on_screen();
-    let had_focus = was_shown && window.focused();
-    if was_shown {
+) -> (WindowShut, Vec<TakenOff>) {
+    if windows.is_empty() {
+        return (WindowShut::default(), Vec::new());
+    }
+    // All of them before the first one goes: macOS hands its focus to the
+    // next window of the app.
+    let taken: Vec<(TakenOff, &dyn RestartWindow)> = windows
+        .iter()
+        .filter(|(_, window)| window.on_screen())
+        .map(|(label, window)| {
+            let taken = TakenOff {
+                label: label.clone(),
+                had_focus: window.focused(),
+            };
+            (taken, *window)
+        })
+        .collect();
+    for (_, window) in &taken {
         window.hide();
     }
-    let unsaved_or_unknown = window_use.is_some_and(|window_use| {
-        ask_windows(window_use, asked_windows, ask, WINDOW_ANSWERS_WITHIN)
-    });
-    WindowShut {
-        was_shown,
-        had_focus,
-        unsaved_or_unknown,
+    let labels: Vec<String> = windows.iter().map(|(label, _)| label.clone()).collect();
+    let unsaved_or_unknown = window_use
+        .is_some_and(|window_use| ask_windows(window_use, &labels, ask, WINDOW_ANSWERS_WITHIN));
+    let taken: Vec<TakenOff> = taken.into_iter().map(|(taken, _)| taken).collect();
+    (
+        WindowShut {
+            was_shown: !taken.is_empty(),
+            had_focus: taken.iter().any(|taken| taken.had_focus),
+            unsaved_or_unknown,
+        },
+        taken,
+    )
+}
+
+/// Gives the windows [`shut`] took off back (`window` by its label), the
+/// one that had the focus last, so that it lies in front of the others: with
+/// the focus and in front (`focus`), as the others and without it where the
+/// focus isn't theirs any more.
+fn reopen<'a>(
+    mut taken: Vec<TakenOff>,
+    window: impl Fn(&str) -> Option<&'a dyn RestartWindow>,
+    focus: bool,
+) {
+    info!("Package: the restart doesn't come; the windows come back");
+    taken.sort_by_key(|taken| taken.had_focus);
+    for TakenOff { label, had_focus } in taken {
+        let Some(window) = window(&label) else {
+            continue;
+        };
+        if focus && had_focus {
+            window.show_with_focus();
+        } else {
+            window.show_without_focus();
+        }
     }
 }
 
-/// Gives `window` back after [`shut`]: with the focus and in front
-/// (`focus`), else without either.
-fn reopen(window: Option<&dyn RestartWindow>, focus: bool) {
-    info!("Package: the restart doesn't come; the window comes back");
-    let Some(window) = window else {
-        return;
-    };
-    if focus {
-        window.show_with_focus();
-    } else {
-        window.show_without_focus();
-    }
+/// The app's own windows there are now, shown or not.
+fn own_windows(app: &AppHandle) -> Vec<tauri::WebviewWindow> {
+    app.webview_windows()
+        .into_values()
+        .filter(|window| app_windows::is_own(window.label()))
+        .collect()
 }
 
 /// The app as the restart asks it.
@@ -577,7 +626,7 @@ fn busy_in<R: tauri::Runtime>(
     // Without a main window text typed in another one still counts.
     let window = app
         .try_state::<MainWindowUse>()
-        .is_some_and(|window_use| window_use.0.in_use(window.unwrap_or_default(), now));
+        .is_some_and(|window_use| window_use.windows.in_use(window.unwrap_or_default(), now));
     let download = app
         .try_state::<Arc<danywhere_transcription::model::ModelManager>>()
         .is_some_and(|models| {
@@ -615,12 +664,8 @@ impl ReplacedHost for Host {
     fn busy(&self) -> Busy {
         let app = &self.0;
         // Asked on this thread, which holds no lock the main thread takes:
-        // the window's getters wait for the main thread.
-        let window = app.get_webview_window("main").map(|window| WindowLook {
-            shown: window.is_visible().unwrap_or(false),
-            // A state the system doesn't tell counts as not minimized.
-            minimized: window.is_minimized().unwrap_or(false),
-        });
+        // the windows' getters wait for the main thread.
+        let window = Some(WindowLook::of(&super::main_window::own_windows(app)));
         Busy {
             typed_keys: crate::shortcut::typed_keys::of(app).is_some_and(|keys| keys.holding()),
             clipboard: danywhere_platform::clipboard_restore::restore_pending(
@@ -661,12 +706,15 @@ impl ReplacedHost for Host {
     // Asked on the looking thread: the window's getters wait for the main
     // thread, which holds no lock this thread does.
     fn shut_window(&self) -> WindowShut {
-        let window = self.0.get_webview_window("main");
+        let windows = own_windows(&self.0);
+        let shown: Vec<(String, &dyn RestartWindow)> = windows
+            .iter()
+            .map(|window| (window.label().to_string(), window as &dyn RestartWindow))
+            .collect();
         let window_use = self.0.try_state::<MainWindowUse>();
-        shut(
-            window.as_ref().map(|window| window as &dyn RestartWindow),
-            window_use.as_ref().map(|window_use| &window_use.0),
-            &super::main_window::own_labels(&self.0),
+        let (shut, taken) = shut(
+            &shown,
+            window_use.as_ref().map(|window_use| &window_use.windows),
             |asked| {
                 (crate::app_events::UnsavedInputAsked {
                     asked,
@@ -675,7 +723,14 @@ impl ReplacedHost for Host {
                 .emit(&self.0)
                 .map_err(|error| error.to_string())
             },
-        )
+        );
+        if let Some(window_use) = window_use {
+            *window_use
+                .taken_off
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = taken;
+        }
+        shut
     }
 
     // The page's part of a Quit (`src/lib/fieldSaves.ts`), with an answer:
@@ -685,7 +740,7 @@ impl ReplacedHost for Host {
             return;
         };
         let _ = answer_of(
-            &window_use.0,
+            &window_use.windows,
             &super::main_window::own_labels(&self.0),
             |asked| {
                 (crate::app_events::UnsavedInputAsked {
@@ -702,13 +757,28 @@ impl ReplacedHost for Host {
     fn window_used_since(&self, since: Instant) -> bool {
         self.0
             .try_state::<MainWindowUse>()
-            .is_some_and(|window| window.0.used_since(since))
+            .is_some_and(|window| window.windows.used_since(since))
     }
 
     fn reopen_window(&self, focus: bool) {
-        let window = self.0.get_webview_window("main");
+        let Some(window_use) = self.0.try_state::<MainWindowUse>() else {
+            return;
+        };
+        let taken = std::mem::take(
+            &mut *window_use
+                .taken_off
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
+        let windows = own_windows(&self.0);
         reopen(
-            window.as_ref().map(|window| window as &dyn RestartWindow),
+            taken,
+            |label| {
+                windows
+                    .iter()
+                    .find(|window| window.label() == label)
+                    .map(|window| window as &dyn RestartWindow)
+            },
             focus,
         );
     }
@@ -736,7 +806,7 @@ impl ReplacedHost for Host {
     fn holds_unsaved_text(&self) -> bool {
         self.0
             .try_state::<MainWindowUse>()
-            .is_some_and(|window| window.0.loses_typed())
+            .is_some_and(|window| window.windows.loses_typed())
     }
 
     fn restart_now_changed(&self, now: &RestartNow) {
@@ -1439,7 +1509,7 @@ mod tests {
 mod app_end_tests {
     use super::*;
     use danywhere_core::app_paths::SystemDirs;
-    use danywhere_core::app_windows::MAIN;
+    use danywhere_core::app_windows::{MAIN, SETTINGS};
     use danywhere_core::updates::install::StartsGate;
     use danywhere_core::updates::replaced::{OnDisk, PackageOnDisk, Step, SETTLED_AFTER};
 
@@ -1584,7 +1654,10 @@ mod app_end_tests {
             .expect("the mock app");
         let now = Instant::now();
         assert_eq!(busy_in(app.handle(), None, now), Busy::default());
-        app.manage(MainWindowUse(WindowUse::default()));
+        app.manage(MainWindowUse {
+            windows: WindowUse::default(),
+            taken_off: std::sync::Mutex::default(),
+        });
         let shown = WindowLook {
             shown: true,
             minimized: false,
@@ -1593,14 +1666,14 @@ mod app_end_tests {
             !busy_in(app.handle(), Some(shown), now).window,
             "never used"
         );
-        app.state::<MainWindowUse>().0.used(now);
+        app.state::<MainWindowUse>().windows.used(now);
         assert!(busy_in(app.handle(), Some(shown), now).window, "used");
         assert!(
             !busy_in(app.handle(), Some(WindowLook::default()), now).window,
             "hidden"
         );
         assert!(!busy_in(app.handle(), None, now).window, "no window");
-        app.state::<MainWindowUse>().0.unsaved(MAIN, true);
+        app.state::<MainWindowUse>().windows.unsaved(MAIN, true);
         assert!(
             busy_in(app.handle(), Some(WindowLook::default()), now).window,
             "text typed, hidden"
@@ -1799,23 +1872,50 @@ mod app_end_tests {
         }
     }
 
+    /// [`shut`] of `windows`, each answering whether it holds text typed
+    /// and not saved; which of them were asked.
+    fn shut_answering(
+        windows: &[(&str, &FakeWindow, bool)],
+    ) -> (WindowShut, Vec<TakenOff>, Vec<String>) {
+        let window_use = WindowUse::default();
+        let shown: Vec<(String, &dyn RestartWindow)> = windows
+            .iter()
+            .map(|(label, window, _)| (label.to_string(), *window as &dyn RestartWindow))
+            .collect();
+        let mut asked = Vec::new();
+        let (shut, taken) = shut(&shown, Some(&window_use), |question| {
+            for (label, window, unsaved) in windows {
+                assert!(!window.shown.get(), "asked once every window is off");
+                window_use.answered(label, question, *unsaved);
+                asked.push(label.to_string());
+            }
+            Ok(())
+        });
+        (shut, taken, asked)
+    }
+
+    fn showing(focused: bool) -> FakeWindow {
+        let window = FakeWindow::default();
+        window.shown.set(true);
+        window.focused.set(focused);
+        window
+    }
+
+    fn taken(label: &str, had_focus: bool) -> TakenOff {
+        TakenOff {
+            label: label.to_string(),
+            had_focus,
+        }
+    }
+
     /// The window shown with the focus: both are read before it is hidden
     /// (hidden, it shows nothing and has no focus), then it is asked.
     /// A window off the screen isn't hidden again, its focus isn't asked,
     /// and it is asked all the same; with no window there is nothing.
     #[test]
     fn the_window_is_read_then_hidden_then_asked() {
-        let window = FakeWindow::default();
-        window.shown.set(true);
-        window.focused.set(true);
-        let window_use = WindowUse::default();
-        let asked = std::cell::Cell::new(false);
-        let main = [MAIN.to_string()];
-        let shut_now = shut(Some(&window), Some(&window_use), &main, |asked_now| {
-            asked.set(true);
-            window_use.answered(MAIN, asked_now, false);
-            Ok(())
-        });
+        let window = showing(true);
+        let (shut_now, off, asked) = shut_answering(&[(MAIN, &window, false)]);
         assert_eq!(
             shut_now,
             WindowShut {
@@ -1825,15 +1925,11 @@ mod app_end_tests {
             }
         );
         assert_eq!(*window.done.borrow(), ["on_screen", "focused", "hide"]);
-        assert!(asked.get());
+        assert_eq!(off, [taken(MAIN, true)]);
+        assert_eq!(asked, [MAIN]);
 
         let hidden = FakeWindow::default();
-        let asked = std::cell::Cell::new(false);
-        let shut_now = shut(Some(&hidden), Some(&window_use), &main, |asked_now| {
-            asked.set(true);
-            window_use.answered(MAIN, asked_now, true);
-            Ok(())
-        });
+        let (shut_now, off, asked) = shut_answering(&[(MAIN, &hidden, true)]);
         assert_eq!(
             shut_now,
             WindowShut {
@@ -1843,25 +1939,107 @@ mod app_end_tests {
             }
         );
         assert_eq!(*hidden.done.borrow(), ["on_screen"]);
-        assert!(asked.get(), "asked although hidden");
+        assert!(off.is_empty());
+        assert_eq!(asked, [MAIN], "asked although hidden");
 
-        assert_eq!(
-            shut(None, Some(&window_use), &main, |_| Ok(())),
-            WindowShut::default()
-        );
+        let (shut_now, off) = shut(&[], Some(&WindowUse::default()), |_| panic!("asked"));
+        assert_eq!(shut_now, WindowShut::default());
+        assert!(off.is_empty());
     }
 
-    /// Given back with the focus, the window is shown as DanyWhere shows
-    /// it by itself; without it, it is shown without the focus and behind
-    /// the application in front.
+    /// The settings window counts as the main one does: a restart takes both
+    /// off the screen, and text typed in either keeps it off, whichever is
+    /// closed.
     #[test]
-    fn the_window_comes_back_by_either_way() {
-        for (focus, way) in [(true, "show_with_focus"), (false, "show_without_focus")] {
-            let window = FakeWindow::default();
-            reopen(Some(&window), focus);
-            assert_eq!(*window.done.borrow(), [way]);
+    fn both_windows_are_taken_off_and_text_in_either_keeps_the_restart_off() {
+        for (main_typed, settings_typed) in [(true, false), (false, true), (false, false)] {
+            for settings_shown in [true, false] {
+                let main = showing(!settings_shown);
+                let settings = FakeWindow::default();
+                settings.shown.set(settings_shown);
+                settings.focused.set(settings_shown);
+                let (shut_now, off, asked) = shut_answering(&[
+                    (MAIN, &main, main_typed),
+                    (SETTINGS, &settings, settings_typed),
+                ]);
+                assert_eq!(
+                    shut_now,
+                    WindowShut {
+                        was_shown: true,
+                        had_focus: true,
+                        unsaved_or_unknown: main_typed || settings_typed,
+                    }
+                );
+                assert_eq!(asked, [MAIN, SETTINGS]);
+                let mut expected = vec![taken(MAIN, !settings_shown)];
+                if settings_shown {
+                    expected.push(taken(SETTINGS, true));
+                }
+                assert_eq!(off, expected);
+            }
         }
-        reopen(None, true);
+    }
+
+    /// What a restart that doesn't come does to the windows it took off.
+    fn given_back(off: Vec<TakenOff>, focus: bool) -> Vec<(String, &'static str)> {
+        struct Noting<'a>(&'a str, &'a std::cell::RefCell<Vec<(String, &'static str)>>);
+        impl RestartWindow for Noting<'_> {
+            fn on_screen(&self) -> bool {
+                false
+            }
+            fn focused(&self) -> bool {
+                false
+            }
+            fn hide(&self) {}
+            fn show_without_focus(&self) {
+                self.1.borrow_mut().push((self.0.into(), "without"));
+            }
+            fn show_with_focus(&self) {
+                self.1.borrow_mut().push((self.0.into(), "with"));
+            }
+        }
+        let done = std::cell::RefCell::default();
+        let (main, settings) = (Noting(MAIN, &done), Noting(SETTINGS, &done));
+        reopen(
+            off,
+            |label| match label {
+                MAIN => Some(&main as &dyn RestartWindow),
+                SETTINGS => Some(&settings),
+                _ => None,
+            },
+            focus,
+        );
+        done.into_inner()
+    }
+
+    /// Given back with the focus, the window that had it is shown as
+    /// DanyWhere shows it by itself; without it, and the others always,
+    /// without the focus and behind the application in front. The one that
+    /// had it comes last, in front of the other; one that didn't show stays
+    /// away.
+    #[test]
+    fn the_windows_come_back_each_by_its_way() {
+        for (off, focus, back) in [
+            (vec![taken(MAIN, true)], true, vec![(MAIN, "with")]),
+            (vec![taken(MAIN, true)], false, vec![(MAIN, "without")]),
+            (
+                vec![taken(MAIN, true), taken(SETTINGS, false)],
+                true,
+                vec![(SETTINGS, "without"), (MAIN, "with")],
+            ),
+            (
+                vec![taken(MAIN, false), taken(SETTINGS, true)],
+                false,
+                vec![(MAIN, "without"), (SETTINGS, "without")],
+            ),
+            (vec![taken("gone", true)], true, vec![]),
+        ] {
+            let back: Vec<(String, &str)> = back
+                .into_iter()
+                .map(|(label, way)| (label.to_string(), way))
+                .collect();
+            assert_eq!(given_back(off, focus), back);
+        }
     }
 
     /// A restart given up (no end heard within its limit): the end it

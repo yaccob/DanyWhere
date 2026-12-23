@@ -7,12 +7,14 @@ import { describe, expect, test } from "bun:test";
 import { mockWindows } from "@tauri-apps/api/mocks";
 import { act, fireEvent, screen } from "@testing-library/react";
 import i18n from "i18next";
-import type { AppSettings } from "@/bindings";
+import type { AppSettings, Notice } from "@/bindings";
+import { NoticePanel } from "@/components/notices/NoticePanel";
 import { AppLanguageSelector } from "@/components/settings/AppLanguageSelector";
 import { RecordingBuffer } from "@/components/settings/debug/RecordingBuffer";
 import { ThemeSelector } from "@/components/settings/ThemeSelector";
 import { followStoredAppearance } from "@/lib/followAppearance";
 import { useModelStore } from "@/stores/modelStore";
+import { notify, useNoticeStore } from "@/stores/noticeStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
@@ -239,6 +241,64 @@ describe("the background jobs", () => {
     });
     await start();
     expect(jobs()).toEqual({ 9: { state: "running", percent: 0 } });
+  });
+});
+
+describe("a notice", () => {
+  const NOTICE: Notice = {
+    code: "PasteFailed",
+    level: "error",
+    source: "dictation",
+    detail: null,
+    cause: "person",
+  };
+  const raised = (tell_in: string) =>
+    act(async () =>
+      emitEvent("noticesChanged", {
+        notices: [NOTICE],
+        raised: NOTICE,
+        tell_in,
+      }),
+    );
+  const shown = () => document.querySelectorAll("[data-notice-row]").length;
+
+  for (const front of ["main", "settings"]) {
+    test(`pops up in the window ${front} alone where that is in front`, async () => {
+      const popped: string[] = [];
+      for (const label of ["main", "settings"]) {
+        await asWindow(label);
+        await act(async () => {
+          await useNoticeStore.getState().initialize();
+        });
+        await renderPage(<NoticePanel />);
+        await raised(front);
+        if (shown() > 0) popped.push(label);
+      }
+      expect(popped).toEqual([front]);
+    });
+  }
+
+  test("the settings list only what they said themselves, and the main window everything", async () => {
+    for (const [label, rows] of [
+      ["main", 2],
+      ["settings", 1],
+    ] as const) {
+      await asWindow(label);
+      await act(async () => {
+        await useNoticeStore.getState().initialize();
+      });
+      await renderPage(<NoticePanel />);
+      await raised("neither");
+      await act(async () => {
+        notify({ title: "No space left", key: "download", cause: "person" });
+        useNoticeStore.getState().hide();
+        useNoticeStore.getState().openPanel();
+      });
+      expect(shown()).toBe(rows);
+      // One raised while the settings' list is open shows there all the same.
+      await raised(label);
+      expect(shown()).toBe(2);
+    }
   });
 });
 

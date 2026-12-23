@@ -1,10 +1,15 @@
 // DanyWhere: the head of the page History, on one line whatever the
 // window's width and the language: the title with the manual's chapter, the
-// choice of the view (narrow form only) and the page's buttons, whose texts
+// choice of the view (narrow form only), the page's buttons and the way to
+// the settings, whose texts
 // give way one after the other where they don't fit (`headButtons.ts`).
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FilePlus, FolderOpen, Trash2 } from "lucide-react";
+import { FilePlus, FolderOpen, Settings, Trash2 } from "lucide-react";
+import { commands } from "@/bindings";
+import { useOsType } from "@/hooks/useOsType";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
+import { settingsKeys } from "@/lib/windowKeys";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { Button } from "../../ui/Button";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
@@ -21,6 +26,7 @@ const ALL_SHOWN: TextsShown = {
   folder: true,
   clear: true,
   transcribe: true,
+  settings: true,
 };
 
 const same = (a: TextsShown, b: TextsShown) =>
@@ -39,7 +45,7 @@ const measured = (head: HTMLElement, was: TextsShown): TextsShown => {
   const room =
     head.clientWidth - pixels(style.paddingLeft) - pixels(style.paddingRight);
   const [start, end] = head.children;
-  const texts = { folder: 0, clear: 0, transcribe: 0 };
+  const texts = { folder: 0, clear: 0, transcribe: 0, settings: 0 };
   let shownTexts = 0;
   for (const name of GIVES_WAY) {
     const button = end.querySelector(`[data-head-button="${name}"]`);
@@ -58,14 +64,16 @@ const HeadButtonView: React.FC<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   showsText: boolean;
-}> = ({ name, onClick, label, icon: Icon, showsText }) => (
+  /** Said with the label when one points at it. */
+  keys?: string;
+}> = ({ name, onClick, label, icon: Icon, showsText, keys }) => (
   <Button
     data-head-button={name}
     onClick={onClick}
     variant="secondary"
     size="sm"
     className="flex shrink-0 items-center gap-2"
-    title={label}
+    title={keys ? `${label} (${keys})` : label}
   >
     <Icon className="w-4 h-4 shrink-0" />
     <span className={showsText ? "whitespace-nowrap" : "sr-only"}>{label}</span>
@@ -81,6 +89,7 @@ export const HistoryHead: React.FC<{
   onOpenFolder: () => void;
 }> = ({ view, onView, onTranscribeFile, onClear, onOpenFolder }) => {
   const { t } = useTranslation();
+  const osType = useOsType();
   const head = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(ALL_SHOWN);
   const look = useCallback(() => {
@@ -135,6 +144,18 @@ export const HistoryHead: React.FC<{
           label={t("settings.history.openFolder")}
           icon={FolderOpen}
           showsText={shown.folder}
+        />
+        {/* DanyWhere: the settings' window, apart from what the page itself
+            does; a button that begins something new goes before it. */}
+        <div aria-hidden="true" className="h-5 border-s border-line" />
+        <HeadButtonView
+          name="settings"
+          // As its key does (`lib/windowKeys.ts`).
+          onClick={() => void commands.openPage("settings")}
+          label={t("sidebar.areas.settings")}
+          keys={formatKeyCombination(settingsKeys(osType), osType, t)}
+          icon={Settings}
+          showsText={shown.settings}
         />
       </div>
     </div>

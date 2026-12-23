@@ -164,7 +164,7 @@ impl ServerSignInHost for TauriHost {
     }
 
     fn bring_to_front(&self) {
-        crate::app_ports::main_window::show_main_window(&self.app);
+        crate::app_ports::windows::show_signing_in(&self.app);
     }
 
     fn credentials_changed(&self) {

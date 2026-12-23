@@ -1,7 +1,10 @@
 use super::*;
+use crate::app_windows::AppWindow;
+use crate::places::{AskedPlaces, Windows as _};
 use crate::quit::tests::{main, Fake};
 use crate::tray_i18n::{get_tray_translations, TRANSLATIONS};
-use std::cell::RefCell;
+use crate::tray_menu::tests::Asked as Windows;
+use std::cell::Cell;
 use std::collections::HashSet;
 
 /// `menu` as a person reads it, one entry per line, "-" between groups.
@@ -46,23 +49,15 @@ fn the_app_s_menu_has_the_settings_and_danywhere_s_own_quit() {
 }
 
 #[test]
-fn the_view_leads_to_the_pages_and_the_search() {
+fn the_view_has_the_search_and_the_full_screen() {
     assert_eq!(
         read(Menu::View, "de"),
-        [
-            "Verlauf [Cmd+1]",
-            "Einstellungen [Cmd+,]",
-            "Handbuch [Cmd+2]",
-            "-",
-            "Im Verlauf suchen [Cmd+F]",
-            "-",
-            "Vollbild",
-        ]
+        ["Im Verlauf suchen [Cmd+F]", "-", "Vollbild",]
     );
 }
 
 #[test]
-fn edit_window_and_help_are_the_usual_ones() {
+fn the_window_menu_leads_to_each_window_and_edit_and_help_are_the_usual_ones() {
     assert_eq!(
         read(Menu::Edit, "de"),
         [
@@ -82,6 +77,10 @@ fn edit_window_and_help_are_the_usual_ones() {
             "Zoomen",
             "-",
             "Schließen",
+            "-",
+            "Verlauf [Cmd+1]",
+            "Einstellungen [Cmd+,]",
+            "Handbuch [Cmd+2]",
             "-",
             "Alle nach vorne bringen",
         ]
@@ -188,26 +187,48 @@ fn every_menu_is_well_formed() {
 }
 
 #[derive(Default)]
-struct Asked(RefCell<Vec<String>>);
+struct Asked {
+    windows: Windows,
+    updates: Cell<bool>,
+}
 
 impl Asked {
-    fn note(&self, what: impl Into<String>) {
-        self.0.borrow_mut().push(what.into());
+    fn did(self) -> Vec<String> {
+        let mut did = self.windows.did();
+        if self.updates.get() {
+            did.push("updates".into());
+        }
+        did
     }
 }
 
-impl MainWindow for Asked {
-    fn bring_forward(&self) {
-        self.note("front");
+impl crate::places::Windows for Asked {
+    fn setup_shows(&self) -> bool {
+        self.windows.setup_shows()
     }
-    fn show_page(&self, page: SettingsPage) {
-        self.note(format!("{page:?}"));
+    fn shows(&self, window: AppWindow) -> bool {
+        self.windows.shows(window)
+    }
+    fn bring_forward(&self, window: AppWindow) {
+        self.windows.bring_forward(window);
+    }
+    fn tell(&self, window: AppWindow) {
+        self.windows.tell(window);
+    }
+    fn places(&self) -> &AskedPlaces {
+        self.windows.places()
+    }
+}
+
+impl AppWindows for Asked {
+    fn bring_back(&self) {
+        self.windows.bring_back();
     }
 }
 
 impl App for Asked {
     fn look_for_updates(&self) {
-        self.note("updates");
+        self.updates.set(true);
     }
 }
 
@@ -217,7 +238,7 @@ fn asked(own: Own) -> Vec<String> {
     let quits = Fake::with(vec![main(true, false, true)]);
     assert!(clicked(&app, &quits, own.id()));
     assert!(quits.did().is_empty(), "{own:?} quits nothing");
-    app.0.into_inner()
+    app.did()
 }
 
 #[test]
@@ -234,25 +255,34 @@ fn quit_asks_the_window_first_and_shows_none() {
         let quits = Fake::with(vec![window]);
         assert!(clicked(&app, &quits, Own::Quit.id()));
         assert_eq!(quits.did(), ["ask windows", "quit after 3s"]);
-        assert!(app.0.into_inner().is_empty());
+        assert!(app.did().is_empty());
     }
 }
 
-/// The window comes forward first: without a tray icon the menu bar stays
-/// while the window is closed.
+/// Exactly its window comes, also one that was closed: without a tray icon
+/// the menu bar stays while every window is.
 #[test]
-fn an_entry_of_a_page_shows_the_window_with_it() {
-    for (own, page) in [
-        (Own::About, "About"),
-        (Own::Settings, "Settings"),
-        (Own::ViewSettings, "Settings"),
-        (Own::ViewHistory, "History"),
-        (Own::SearchHistory, "HistorySearch"),
-        (Own::ViewManual, "Manual"),
-        (Own::HelpManual, "Manual"),
-        (Own::ReportProblem, "ReportProblem"),
+fn an_entry_of_a_page_shows_its_window_with_it() {
+    for own in [Own::Settings, Own::ViewSettings] {
+        assert_eq!(asked(own), ["front settings"], "{own:?}: as it was left");
+    }
+    for (own, window, page) in [
+        (Own::About, "settings", "About"),
+        (Own::ViewHistory, "main", "History"),
+        (Own::SearchHistory, "main", "HistorySearch"),
+        (Own::ViewManual, "settings", "Manual"),
+        (Own::HelpManual, "settings", "Manual"),
+        (Own::ReportProblem, "settings", "ReportProblem"),
     ] {
-        assert_eq!(asked(own), ["front", page], "{own:?}");
+        assert_eq!(
+            asked(own),
+            [
+                format!("tell {window}"),
+                format!("front {window}"),
+                format!("{window} shows Page({page})"),
+            ],
+            "{own:?}"
+        );
     }
 }
 
@@ -272,7 +302,7 @@ fn the_tray_s_items_are_not_the_menu_bar_s() {
     ] {
         assert!(!clicked(&app, &quits, id), "{id}");
     }
-    assert!(app.0.into_inner().is_empty());
+    assert!(app.did().is_empty());
     assert!(quits.did().is_empty());
     for own in Own::ALL {
         assert_eq!(tray_menu::opens(own.id()), None, "{own:?}");

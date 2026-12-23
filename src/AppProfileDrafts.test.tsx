@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { AppSettings, WorkflowView } from "@/bindings";
-import App from "./App";
+import SettingsWindow from "./SettingsWindow";
 import views from "./components/settings/workflow/testdata/views.json";
 import i18n from "@/i18n";
 import type { NavLocation, ProfilePage } from "@/lib/navigation";
@@ -28,6 +28,7 @@ import {
 } from "@/test/render";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
+import { asWindow } from "@/test/windows";
 
 const WORK = "profile_1795300000001";
 const HOME = "profile_1795300000002";
@@ -78,7 +79,8 @@ const start = async ({ homeOwn = [] }: { homeOwn?: string[] } = {}) => {
     setBackendSettings(next);
     return ok(null);
   };
-  await renderPage(<App />, { settings: stored });
+  asWindow("settings");
+  await renderPage(<SettingsWindow />, { settings: stored });
   mockCommand("setProfileValue", async (scope, field, value) =>
     store(withValue(stored, scope, field, value)),
   );

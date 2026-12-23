@@ -1,16 +1,17 @@
-// DanyWhere: `openLocation` refuses page requests whenever any open modal
+// DanyWhere: for a page of its own window `openLocation` refuses requests whenever any open modal
 // dialog has not declared `closeOnNavigation`, and closes every yielding
 // dialog first when all open modal dialogs declare it.
 import React, { useState } from "react";
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
 import { Dialog } from "@/components/ui/Dialog";
 import { selectArea } from "@/lib/navigation";
 import { openLocation, useNavigationRequest } from "./navigationRequestStore";
 import { renderPage } from "@/test/render";
+import { asWindow } from "@/test/windows";
 
 const ABOUT = selectArea("about");
-const HISTORY = selectArea("history");
+const MANUAL = selectArea("manual");
 
 const ControlledDialog: React.FC<{
   title: string;
@@ -37,6 +38,9 @@ const ControlledDialog: React.FC<{
     </Dialog>
   );
 };
+
+// The settings window's own pages: a dialog there holds them up.
+beforeEach(() => asWindow("settings"));
 
 describe("openLocation with modal dialogs", () => {
   test("a dialog with closeOnNavigation closes and lets the request through", async () => {
@@ -219,13 +223,13 @@ describe("openLocation with modal dialogs", () => {
     let second = false;
     await act(async () => {
       first = openLocation(ABOUT);
-      second = openLocation(HISTORY);
+      second = openLocation(MANUAL);
     });
     expect(first).toBe(true);
     expect(second).toBe(true);
     expect(closed).toBe(1);
     expect(screen.queryAllByRole("dialog").length).toBe(0);
-    expect(useNavigationRequest.getState().requested).toEqual(HISTORY);
+    expect(useNavigationRequest.getState().requested).toEqual(MANUAL);
   });
 
   test("turning closeOnNavigation off protects an already open dialog", async () => {

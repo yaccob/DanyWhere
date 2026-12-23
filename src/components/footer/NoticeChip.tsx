@@ -2,9 +2,11 @@ import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
 import { titleWhenCut } from "@/lib/cutText";
-import { useNoticeStore } from "@/stores/noticeStore";
+import { listed, useNoticeStore } from "@/stores/noticeStore";
 
-/** Counts the active notices and opens the panel that lists them. */
+/** Counts the active notices and opens the panel that lists them: in the
+ * main window's footer all of them, below the settings' sidebar the
+ * settings' own that wait there. */
 const NoticeChip: React.FC = () => {
   const { t } = useTranslation();
   const backendNotices = useNoticeStore((s) => s.notices);
@@ -19,7 +21,7 @@ const NoticeChip: React.FC = () => {
     return () => setFooterShown(false);
   }, [setFooterShown]);
 
-  const notices = [...backendNotices, ...local.filter((n) => n.kept)];
+  const notices = [...listed(backendNotices), ...local.filter((n) => n.kept)];
   if (notices.length === 0) return null;
 
   // Plain keys, not plural ones: languages with more plural forms than this

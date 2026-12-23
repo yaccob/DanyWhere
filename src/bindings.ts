@@ -92,18 +92,6 @@ async changeShowInDockSetting(show: ShowInDock) : Promise<Result<null, string>> 
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * DanyWhere: keeps the page the window shows for the next start, by the
- * window's name for it.
- */
-async noteShownPage(page: string) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("note_shown_page", { page }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async changeAutostartSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_autostart_setting", { enabled }) };
@@ -2918,11 +2906,25 @@ async isLaptop() : Promise<Result<boolean, string>> {
 }
 },
 /**
- * DanyWhere: opens the main window at `page`, for the window's own keys and
- * the sidebar's gear, as the tray's menu does.
+ * Opens the window of `page` at it.
  */
-async openPage(page: SettingsPage) : Promise<void> {
+async openPage(page: AskedPage) : Promise<void> {
     await TAURI_INVOKE("open_page", { page });
+},
+async showPlace(place: Place) : Promise<void> {
+    await TAURI_INVOKE("show_place", { place });
+},
+async takeAskedPlace() : Promise<AskedPlace | null> {
+    return await TAURI_INVOKE("take_asked_place");
+},
+async noteSetupScreens(show: boolean) : Promise<void> {
+    await TAURI_INVOKE("note_setup_screens", { show });
+},
+async noteShownPage(page: string) : Promise<void> {
+    await TAURI_INVOKE("note_shown_page", { page });
+},
+async answerQuit() : Promise<void> {
+    await TAURI_INVOKE("answer_quit");
 },
 /**
  * DanyWhere: ends the app as the tray's Quit does, for the window's Ctrl+Q.
@@ -3096,9 +3098,8 @@ secureInputChanged: SecureInputChanged,
 serverSignChanged: ServerSignChanged,
 serverSignInFinished: ServerSignInFinished,
 settingsChanged: SettingsChanged,
-showCollectedPiece: ShowCollectedPiece,
 showOverlay: ShowOverlay,
-showSettingsPage: ShowSettingsPage,
+placeAsked: PlaceAsked,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
 themeChanged: ThemeChanged,
@@ -3151,9 +3152,8 @@ secureInputChanged: "secure-input-changed",
 serverSignChanged: "server-sign-changed",
 serverSignInFinished: "server-sign-in-finished",
 settingsChanged: "settings-changed",
-showCollectedPiece: "show-collected-piece",
 showOverlay: "show-overlay",
-showSettingsPage: "show-settings-page",
+placeAsked: "place-asked",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
 themeChanged: "theme-changed",
@@ -6251,6 +6251,11 @@ export type NoticeSource = "dictation" | "file" | "model" |
  * dictation's success ends; it ends when keys go out again.
  */
 "keys"
+export type AskedPage = "history" | "settings" | "server" | "history_search" | "manual" | "about" | "report_problem"
+export type PlaceOpens = { kind: "manual_chapter"; value: string } | { kind: "post_process_questions" } | { kind: "sign_in_again"; value: SignInProvider } | { kind: "setup_preview"; value: string } | { kind: "run_setup" } | { kind: "run_model_migration" }
+export type Place = { kind: "page"; value: AskedPage } | { kind: "piece"; value: string } | { kind: "named"; value: { page: string; opens: PlaceOpens | null } }
+export type AskedPlace = { place: Place; window_was_shown: boolean }
+export type PlaceAsked = { window: string }
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
@@ -6259,7 +6264,7 @@ notices: Notice[];
 /**
  * `None` when a notice was cleared (DanyWhere: or updated in place).
  */
-raised: Notice | null }
+raised: Notice | null; tell_in: string }
 /**
  * Whether a model fits this computer, as the frontend names it.
  */
@@ -7955,39 +7960,6 @@ made_at_ms: number }
  */
 export type SettingsChanged = null
 /**
- * A page of the settings window that something outside the window asks it
- * to show.
- */
-export type SettingsPage = 
-/**
- * History.
- */
-"history" | 
-/**
- * The settings, at their first page.
- */
-"settings" | 
-/**
- * Application settings › Server (`speech_server`).
- */
-"server" | 
-/**
- * History with the cursor in its search field.
- */
-"history_search" | 
-/**
- * The user manual.
- */
-"manual" | 
-/**
- * About.
- */
-"about" | 
-/**
- * About with "Report a Problem" open.
- */
-"report_problem"
-/**
  * The answers so far, in the names of `questions.ts` (snake_case there too).
  */
 export type SetupAnswers = { texts_may_go: TextsMayGo | null; subscription: Subscription | null; next_step: NextStep | null }
@@ -8103,12 +8075,6 @@ export type ShortcutsFailureKind =
  */
 "other"
 /**
- * DanyWhere: the tray's "Look at It …" of a piece asks the window to show
- * the page "Pieces" with that piece open
- * (`src/stores/collectedPieceRequest.ts`). Its id only, never a text.
- */
-export type ShowCollectedPiece = { id: string }
-/**
  * Whether macOS's Dock shows DanyWhere while no window is open.
  */
 export type ShowInDock = 
@@ -8125,13 +8091,6 @@ export type ShowInDock =
  * `transcribing`, `notice`, …), and fade in.
  */
 export type ShowOverlay = string
-/**
- * DanyWhere: the main window is to show `page`, as a click on the tray's
- * "Open History", "Settings…" or its line about the DanyWhere server asks
- * for; the window listens and goes there
- * (`src/stores/navigationRequestStore.ts`).
- */
-export type ShowSettingsPage = { page: SettingsPage }
 /**
  * One version as the view shows it.
  */

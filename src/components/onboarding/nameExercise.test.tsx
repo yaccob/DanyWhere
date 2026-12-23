@@ -16,7 +16,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
-import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import { askedOfTheOther } from "@/test/windows";
 import { askForLessMotion } from "@/test/postProcessSetupFixtures";
 import {
   freshNames,
@@ -522,10 +522,7 @@ describe("All set", () => {
     );
 
     expect(callsOf("completeOnboarding").length).toBe(1);
-    expect(useNavigationRequest.getState().requested).toEqual({
-      kind: "defaults",
-      page: "advanced",
-    });
+    expect(askedOfTheOther()).toEqual(["defaults/advanced"]);
   });
 
   test("without terms there is no line", async () => {

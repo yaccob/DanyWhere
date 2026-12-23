@@ -32,7 +32,7 @@ import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { settingsWith } from "@/test/fixtures";
 import { timeOfDay } from "./historyDays";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
-import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import { askedOfTheOther } from "@/test/windows";
 import { SERVER_PAGE } from "@/lib/navigation";
 import { expectSame } from "@/test/same";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
@@ -1901,9 +1901,7 @@ describe("an entry the server didn't transcribe", () => {
     await press(
       within(entryElement(40)).getByRole("button", { name: "Sign In" }),
     );
-    expect(useNavigationRequest.getState().requested === SERVER_PAGE).toBe(
-      true,
-    );
+    expect(askedOfTheOther()).toEqual(["application/server"]);
   });
 
   test("a closed row says it too", async () => {

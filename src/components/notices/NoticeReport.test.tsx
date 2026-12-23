@@ -171,7 +171,11 @@ describe("Report a Problem from a notice", () => {
     });
     for (let again = 0; again < 3; again++) {
       await act(async () => {
-        emitEvent("noticesChanged", { notices: [RESET], raised: RESET });
+        emitEvent("noticesChanged", {
+          notices: [RESET],
+          raised: RESET,
+          tell_in: "main",
+        });
       });
     }
     await settle();

@@ -859,9 +859,6 @@ describe("the page Server in the settings window", () => {
       <SettingsPage
         location={{ kind: "application", page: "server" }}
         onNavigate={() => {}}
-        onPreviewOnboarding={() => {}}
-        onRunOnboarding={() => {}}
-        onRunModelMigration={() => {}}
       />,
     );
     const page = visibleText();
