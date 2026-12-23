@@ -1066,7 +1066,11 @@ fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
     );
     none_wrong("the keys beside the picture", steps, &wrong);
     let known: Vec<&str> = known.iter().map(String::as_str).collect();
-    assert_eq!(known, HELD_BACK_AFTER_A_COMMAND);
+    let expected: &[&str] = match crate::settings::system_platform() {
+        KeyPlatform::Linux => &[],
+        _ => &HELD_BACK_AFTER_A_COMMAND,
+    };
+    assert_eq!(known, expected);
 }
 
 /// A workflow nobody changed, made of lists at random: at rest every start
