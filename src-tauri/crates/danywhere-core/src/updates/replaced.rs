@@ -255,16 +255,16 @@ pub struct WindowLook {
 /// Whether the settings window holds the restart up: while it, or any other
 /// window of the app's own, holds text typed and not saved (told by each
 /// window at each change, `unsaved`), however it shows, since only that
-/// window keeps the text and a restart would take it; else while somebody works in it: it is shown, not
-/// minimized, and was used less than [`WINDOW_LEFT_AFTER`] ago: a key, a
-/// click or a scroll in it (told by the window, at most every
-/// [`WINDOW_USE_TOLD_EVERY`]), or the person opening it (the tray, the
-/// Dock, a second start) ([`WindowSignal`]). Its focus is no use: DanyWhere
-/// shows and focuses the window itself at a start that asks for a
-/// permission or offers something, also one started hidden, while nobody
-/// may be at the computer. A window shown and left alone, focused or not,
-/// doesn't hold the restart up for longer; the restart comes back without
-/// a window, as it started.
+/// window keeps the text and a restart would take it; else while somebody
+/// works in it: it is shown, not minimized, and was used less than
+/// [`WINDOW_LEFT_AFTER`] ago: a key, a click or a scroll in it (told by the
+/// window, at most every [`WINDOW_USE_TOLD_EVERY`]), or the person opening
+/// it (the tray, the Dock, a second start) ([`WindowSignal`]). Its focus is
+/// no use: DanyWhere shows and focuses the window itself at a start that
+/// asks for a permission or offers something, also one started hidden,
+/// while nobody may be at the computer. A window shown and left alone,
+/// focused or not, doesn't hold the restart up for longer; the restart
+/// comes back without a window, as it started.
 #[derive(Debug, Default)]
 pub struct WindowUse {
     state: Mutex<WindowState>,
