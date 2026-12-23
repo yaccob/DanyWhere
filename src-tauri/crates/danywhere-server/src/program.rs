@@ -218,7 +218,8 @@ fn serve(path: &Path, listen: Option<String>) -> Result<(), String> {
     );
 
     // Disable core dumps before starting any helper process or worker thread
-    // so neither the server nor its helpers write a memory image on crash.
+    // so neither the server nor its helpers write a core file or hand memory
+    // to a piped core_pattern handler on a crash.
     crate::core_dumps::disable().map_err(|error| format!("can't disable core dumps: {error}"))?;
 
     // The lists of common words the choice of the collected context's names
