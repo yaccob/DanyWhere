@@ -261,7 +261,7 @@ function App() {
       if (hasCompletedOnboarding) {
         // DanyWhere: the page this window showed before it was loaded anew,
         // else what the start of the app shows; a page asked for meanwhile
-        // (the tray's line about the server) goes before both.
+        // (the tray's line that opens it) goes before both.
         const before = pageOfThisWindow();
         const first = before
           ? placeStillThere(before, settingsResult.data)

@@ -5,7 +5,7 @@
     "updateLine": "Versió nova {{version}}: Què hi ha de nou? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} ja és aquí",
     "updateAnnouncedBody": "Fes clic aquí per veure què hi ha de nou.",
-    "copyLastTranscript": "Copia l'última transcripció",
+    "openHistory": "Obre l'Historial",
     "unloadModel": "Allibera el model de la memòria",
     "model": "Model",
     "quit": "Surt",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "La drecera de dictat també insereix",
-        "description": "Torna a tocar la drecera de dictat per acabar el dictat i inserir-lo tan aviat com estigui llest, a les aplicacions que admeten els serveis de macOS. Les aplicacions que ja estan obertes ho apliquen després de reiniciar-les. On no es pot inserir res, fes servir «Copia l'última transcripció»."
+        "description": "Torna a tocar la drecera de dictat per acabar el dictat i inserir-lo tan aviat com estigui llest, a les aplicacions que admeten els serveis de macOS. Les aplicacions que ja estan obertes ho apliquen després de reiniciar-les. On no es pot inserir res, tria «Obre l'Historial» al menú de la safata i copia-hi el text."
       },
       "dictationServiceWhenIdle": {
         "title": "Quan no s'enregistra res",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "Model de veu malmès"
     },
     "instructionTranscriptionFailedTitle": "Instrucció fallida – text a punt",
-    "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls.",
+    "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i, amb «Obre l'Historial» al menú de la safata, el pots copiar.",
     "wrongPackageTitle": "Versió per a un altre processador",
     "packageReplacedTitle": "Nova versió instal·lada",
     "packageReplaced": "DanyWhere {{version}} s’ha instal·lat mentre DanyWhere continuava funcionant. Es reiniciarà sol amb la nova versió tan bon punt ningú no treballi en aquesta finestra (tancada, minimitzada o sense fer servir des de fa deu minuts), no hi quedi cap text escrit sense desar i no hi hagi cap dictat ni descàrrega en curs. També pots sortir de DanyWhere i tornar-lo a obrir tu mateix.",

@@ -238,6 +238,7 @@ pub mod transcript_text;
 pub mod transcription_coordinator;
 pub mod transcription_result;
 pub mod tray_i18n;
+pub mod tray_menu;
 pub mod tray_state;
 pub mod typed_keys;
 pub mod update_notes;

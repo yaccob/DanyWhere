@@ -5,7 +5,7 @@
     "updateLine": "Neue Version {{version}}: Was ist neu? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} ist da",
     "updateAnnouncedBody": "Klicke hier, um zu sehen, was neu ist.",
-    "copyLastTranscript": "Letzte Transkription kopieren",
+    "openHistory": "Verlauf öffnen",
     "unloadModel": "Modell entladen",
     "model": "Modell",
     "quit": "Beenden",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Tastenkombination fügt beim erneuten Antippen ein",
-        "description": "Tipp die Tastenkombination fürs Diktieren erneut an, um das Diktat zu beenden und einzufügen, sobald es fertig ist, in Apps, die macOS-Dienste unterstützen. Apps, die schon geöffnet sind, übernehmen das erst nach einem Neustart. Wo sich nichts einfügen lässt, nimm „Letzte Transkription kopieren“."
+        "description": "Tipp die Tastenkombination fürs Diktieren erneut an, um das Diktat zu beenden und einzufügen, sobald es fertig ist, in Apps, die macOS-Dienste unterstützen. Apps, die schon geöffnet sind, übernehmen das erst nach einem Neustart. Wo sich nichts einfügen lässt, wähl „Verlauf öffnen“ im Tray-Menü und kopier den Text dort."
       },
       "dictationServiceWhenIdle": {
         "title": "Wenn gerade nichts aufgenommen wird",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "Sprachmodell beschädigt"
     },
     "instructionTranscriptionFailedTitle": "Anweisung gescheitert – Text bereit",
-    "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage.",
+    "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, und über „Verlauf öffnen“ im Tray-Menü kannst du ihn kopieren.",
     "wrongPackageTitle": "Version für einen anderen Prozessor",
     "packageReplacedTitle": "Neue Version installiert",
     "packageReplaced": "DanyWhere {{version}} wurde installiert, während DanyWhere weiterlief. Es startet von selbst als neue Version neu, sobald niemand in diesem Fenster arbeitet (geschlossen, minimiert oder seit zehn Minuten verlassen), darin nichts Getipptes ungespeichert ist und kein Diktat und kein Download läuft. Du kannst DanyWhere auch selbst beenden und wieder öffnen.",

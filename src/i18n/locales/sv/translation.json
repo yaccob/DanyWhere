@@ -5,7 +5,7 @@
     "updateLine": "Ny version {{version}}: Vad är nytt? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} finns nu",
     "updateAnnouncedBody": "Klicka här för att se vad som är nytt.",
-    "copyLastTranscript": "Kopiera senaste transkriptionen",
+    "openHistory": "Öppna historik",
     "unloadModel": "Avlasta modell",
     "model": "Modell",
     "quit": "Avsluta",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Kortkommandot för diktering infogar också",
-        "description": "Tryck kort på kortkommandot för diktering en gång till för att avsluta dikteringen och infoga den så snart den är klar, i appar som stöder macOS-tjänster. Appar som redan är öppna tar till sig detta först efter en omstart. Där inget kan infogas använder du Kopiera senaste transkriptionen."
+        "description": "Tryck kort på kortkommandot för diktering en gång till för att avsluta dikteringen och infoga den så snart den är klar, i appar som stöder macOS-tjänster. Appar som redan är öppna tar till sig detta först efter en omstart. Där inget kan infogas väljer du Öppna historik i menyn i menyfältet och kopierar texten där."
       },
       "dictationServiceWhenIdle": {
         "title": "När inget spelas in",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "Talmodellen är skadad"
     },
     "instructionTranscriptionFailedTitle": "Instruktion misslyckad – text klar",
-    "instructionTranscriptionFailed": "Den talade instruktionen kunde inte transkriberas, så inget infogades. Texten före den är klar: Klistra in senaste transkriptionen infogar den, Kopiera senaste transkriptionen lägger den i urklipp.",
+    "instructionTranscriptionFailed": "Den talade instruktionen kunde inte transkriberas, så inget infogades. Texten före den är klar: Klistra in senaste transkriptionen infogar den, och via Öppna historik i menyn i menyfältet kan du kopiera den.",
     "wrongPackageTitle": "Version för en annan processor",
     "packageReplacedTitle": "Ny version installerad",
     "packageReplaced": "DanyWhere {{version}} installerades medan DanyWhere fortsatte att köra. Det startar om av sig självt som den nya versionen så snart ingen arbetar i det här fönstret (stängt, minimerat eller lämnat i tio minuter), inget som skrivits i det är osparat och ingen diktering eller nedladdning pågår. Du kan också avsluta DanyWhere och öppna det igen själv.",

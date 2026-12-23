@@ -5,7 +5,7 @@
     "updateLine": "Nová verze {{version}}: Co je nového? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} je k dispozici",
     "updateAnnouncedBody": "Klikněte sem a podívejte se, co je nového.",
-    "copyLastTranscript": "Zkopírovat poslední přepis",
+    "openHistory": "Otevřít historii",
     "unloadModel": "Uvolnit model",
     "model": "Model",
     "quit": "Ukončit",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Zkratka diktování také vkládá",
-        "description": "Klepněte na zkratku diktování znovu, aby se diktování ukončilo a vložilo, jakmile bude hotové, v aplikacích, které podporují služby macOS. Již otevřené aplikace to převezmou až po restartu. Kde nelze nic vložit, použijte „Zkopírovat poslední přepis“."
+        "description": "Klepněte na zkratku diktování znovu, aby se diktování ukončilo a vložilo, jakmile bude hotové, v aplikacích, které podporují služby macOS. Již otevřené aplikace to převezmou až po restartu. Kde nelze nic vložit, zvolte „Otevřít historii“ v nabídce v oznamovací oblasti a zkopírujte text tam."
       },
       "dictationServiceWhenIdle": {
         "title": "Když se nic nenahrává",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "Poškozený model řeči"
     },
     "instructionTranscriptionFailedTitle": "Pokyn selhal – text je připraven",
-    "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky.",
+    "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží a přes „Otevřít historii“ v nabídce v oznamovací oblasti ho můžete zkopírovat.",
     "wrongPackageTitle": "Verze pro jiný procesor",
     "packageReplacedTitle": "Nainstalována nová verze",
     "packageReplaced": "DanyWhere {{version}} bylo nainstalováno, zatímco DanyWhere dál běželo. Samo se restartuje do nové verze, jakmile v tomto okně nikdo nepracuje (zavřené, minimalizované nebo opuštěné deset minut), není v něm napsaný neuložený text a nepoběží žádné diktování ani stahování. DanyWhere můžete také sami ukončit a znovu otevřít.",

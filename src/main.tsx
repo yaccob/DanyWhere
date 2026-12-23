@@ -37,7 +37,7 @@ const startApp = () => {
   useModelStore.getState().initialize();
   useTranscriptionJobsStore.getState().initialize();
   // DanyWhere: the pages the backend asks the window to show (the tray's
-  // line about the DanyWhere server opens the page Server).
+  // "Open History", "Settings..." and its line about the DanyWhere server).
   void listenForPageRequests();
   // DanyWhere: the tray's lines of the collected pieces open their page.
   void listenForPieceRequests();

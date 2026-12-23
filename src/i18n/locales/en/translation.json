@@ -5,7 +5,7 @@
     "updateLine": "New Version {{version}}: What's New? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} is available",
     "updateAnnouncedBody": "Click here to see what's new.",
-    "copyLastTranscript": "Copy Last Transcript",
+    "openHistory": "Open History",
     "unloadModel": "Unload Model",
     "model": "Model",
     "quit": "Quit",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Dictation Shortcut Also Inserts",
-        "description": "Tap the dictation shortcut again to end the dictation and insert it as soon as it's ready, in apps that support macOS services. Apps that are already open pick this up after a restart. Where nothing can be inserted, use Copy Last Transcript."
+        "description": "Tap the dictation shortcut again to end the dictation and insert it as soon as it's ready, in apps that support macOS services. Apps that are already open pick this up after a restart. Where nothing can be inserted, choose Open History in the tray menu and copy the text there."
       },
       "dictationServiceWhenIdle": {
         "title": "When Nothing Is Being Recorded",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "Speech Model Damaged"
     },
     "instructionTranscriptionFailedTitle": "Instruction Failed – Text Ready",
-    "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, Copy Last Transcript puts it on the clipboard.",
+    "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, and with Open History in the tray menu you can copy it.",
     "wrongPackageTitle": "Version for Another Processor",
     "packageReplacedTitle": "New Version Installed",
     "packageReplaced": "DanyWhere {{version}} was installed while DanyWhere kept running. It starts again as the new version by itself once nobody works in this window (closed, minimized or left for ten minutes), nothing typed in it is unsaved and no dictation or download is at work. You can also quit DanyWhere and open it again yourself.",
