@@ -246,6 +246,7 @@ pub(crate) fn telling(app: &AppHandle) -> String {
 
 /// `window` shows now.
 pub(crate) fn shown(app: &AppHandle, window: AppWindow) {
+    kept(app).in_front.shown(window.label());
     if window == AppWindow::Settings {
         kept(app).settings.opened(true);
         keep_for_next_start(app);
