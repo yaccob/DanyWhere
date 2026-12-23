@@ -751,6 +751,8 @@ pub fn run(cli_args: CliArgs) {
             commands::sound::change_sound_theme_setting,
             commands::app_settings::change_theme_setting,
             commands::app_settings::change_start_hidden_setting,
+            commands::app_settings::change_start_page_setting,
+            commands::app_settings::note_shown_page,
             commands::app_settings::change_autostart_setting,
             commands::transcription_settings::change_translate_to_english_setting,
             commands::transcription_settings::change_selected_language_setting,
@@ -1449,12 +1451,12 @@ pub fn run(cli_args: CliArgs) {
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
                     .title(danywhere_core::variant::main_window_title(&app.package_info().name))
                     .inner_size(
-                        app_ports::main_window::MAIN_WINDOW_SIZE.0,
-                        app_ports::main_window::MAIN_WINDOW_SIZE.1,
+                        app_ports::main_window::MAIN_WINDOW_OPENING_SIZE.0,
+                        app_ports::main_window::MAIN_WINDOW_OPENING_SIZE.1,
                     )
                     .min_inner_size(
-                        app_ports::main_window::MAIN_WINDOW_SIZE.0,
-                        app_ports::main_window::MAIN_WINDOW_SIZE.1,
+                        app_ports::main_window::MAIN_WINDOW_MIN_SIZE.0,
+                        app_ports::main_window::MAIN_WINDOW_MIN_SIZE.1,
                     )
                     .resizable(true)
                     .maximizable(true)
@@ -1475,18 +1477,19 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: the smallest inner size, which `fit_main_window`
             // keeps the window at when it fits it into a screen.
             #[allow(unused_mut)]
-            let mut min_size = app_ports::main_window::MAIN_WINDOW_SIZE;
-            // macOS draws the title bar inside the inner size; grow the window to fit it.
+            let mut min_size = app_ports::main_window::MAIN_WINDOW_MIN_SIZE;
+            // macOS draws the title bar inside the inner size; grow the window
+            // and its smallest size to fit it.
             #[cfg(target_os = "macos")]
             {
                 let bar = app_ports::main_window::measure_title_bar(&main_window);
                 if bar > 0.0 {
-                    let (width, height) = app_ports::main_window::MAIN_WINDOW_SIZE;
-                    let size = tauri::LogicalSize::new(width, height + bar);
-                    let _ = main_window.set_min_size(Some(size));
-                    let _ = main_window.set_size(size);
+                    let (width, height) = app_ports::main_window::MAIN_WINDOW_OPENING_SIZE;
+                    min_size.1 += bar;
+                    let _ = main_window
+                        .set_min_size(Some(tauri::LogicalSize::new(min_size.0, min_size.1)));
+                    let _ = main_window.set_size(tauri::LogicalSize::new(width, height + bar));
                     let _ = main_window.center();
-                    min_size = (width, height + bar);
                 }
             }
             app.manage(app_ports::main_window::MainWindowMinSize(min_size.0, min_size.1));

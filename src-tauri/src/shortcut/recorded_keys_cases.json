@@ -1,0 +1,352 @@
+[
+  {
+    "name": "⌃Esc with the left Ctrl",
+    "edges": [
+      {
+        "held": "ctrl_left",
+        "key": null,
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": null,
+          "is_key_down": true,
+          "hotkey_string": "ctrl_left"
+        }
+      },
+      {
+        "held": "ctrl_left",
+        "key": "escape",
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": "escape",
+          "is_key_down": true,
+          "hotkey_string": "ctrl+escape"
+        }
+      },
+      {
+        "held": "ctrl_left",
+        "key": "escape",
+        "down": false,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": "escape",
+          "is_key_down": false,
+          "hotkey_string": "ctrl+escape"
+        }
+      },
+      {
+        "held": "",
+        "key": null,
+        "down": false,
+        "event": {
+          "modifiers": [],
+          "key": null,
+          "is_key_down": false,
+          "hotkey_string": ""
+        }
+      }
+    ],
+    "stored": "ctrl+escape"
+  },
+  {
+    "name": "⌃Esc with the right Ctrl",
+    "edges": [
+      {
+        "held": "ctrl_right",
+        "key": null,
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": null,
+          "is_key_down": true,
+          "hotkey_string": "ctrl_right"
+        }
+      },
+      {
+        "held": "ctrl_right",
+        "key": "escape",
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": "escape",
+          "is_key_down": true,
+          "hotkey_string": "ctrl+escape"
+        }
+      },
+      {
+        "held": "ctrl_right",
+        "key": "escape",
+        "down": false,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": "escape",
+          "is_key_down": false,
+          "hotkey_string": "ctrl+escape"
+        }
+      },
+      {
+        "held": "",
+        "key": null,
+        "down": false,
+        "event": {
+          "modifiers": [],
+          "key": null,
+          "is_key_down": false,
+          "hotkey_string": ""
+        }
+      }
+    ],
+    "stored": "ctrl+escape"
+  },
+  {
+    "name": "⌃Esc, Ctrl let go of first",
+    "edges": [
+      {
+        "held": "ctrl_left",
+        "key": null,
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": null,
+          "is_key_down": true,
+          "hotkey_string": "ctrl_left"
+        }
+      },
+      {
+        "held": "ctrl_left",
+        "key": "escape",
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": "escape",
+          "is_key_down": true,
+          "hotkey_string": "ctrl+escape"
+        }
+      },
+      {
+        "held": "",
+        "key": null,
+        "down": false,
+        "event": {
+          "modifiers": [],
+          "key": null,
+          "is_key_down": false,
+          "hotkey_string": ""
+        }
+      },
+      {
+        "held": "",
+        "key": "escape",
+        "down": false,
+        "event": {
+          "modifiers": [],
+          "key": "escape",
+          "is_key_down": false,
+          "hotkey_string": "escape"
+        }
+      }
+    ],
+    "stored": "ctrl+escape"
+  },
+  {
+    "name": "⇧Esc",
+    "edges": [
+      {
+        "held": "shift_left",
+        "key": null,
+        "down": true,
+        "event": {
+          "modifiers": ["shift"],
+          "key": null,
+          "is_key_down": true,
+          "hotkey_string": "shift_left"
+        }
+      },
+      {
+        "held": "shift_left",
+        "key": "escape",
+        "down": true,
+        "event": {
+          "modifiers": ["shift"],
+          "key": "escape",
+          "is_key_down": true,
+          "hotkey_string": "shift+escape"
+        }
+      },
+      {
+        "held": "shift_left",
+        "key": "escape",
+        "down": false,
+        "event": {
+          "modifiers": ["shift"],
+          "key": "escape",
+          "is_key_down": false,
+          "hotkey_string": "shift+escape"
+        }
+      },
+      {
+        "held": "",
+        "key": null,
+        "down": false,
+        "event": {
+          "modifiers": [],
+          "key": null,
+          "is_key_down": false,
+          "hotkey_string": ""
+        }
+      }
+    ],
+    "stored": "shift+escape"
+  },
+  {
+    "name": "Esc alone",
+    "edges": [
+      {
+        "held": "",
+        "key": "escape",
+        "down": true,
+        "event": {
+          "modifiers": [],
+          "key": "escape",
+          "is_key_down": true,
+          "hotkey_string": "escape"
+        }
+      },
+      {
+        "held": "",
+        "key": "escape",
+        "down": false,
+        "event": {
+          "modifiers": [],
+          "key": "escape",
+          "is_key_down": false,
+          "hotkey_string": "escape"
+        }
+      }
+    ],
+    "stored": null
+  },
+  {
+    "name": "Ctrl held, Shift tapped on the way to Esc",
+    "edges": [
+      {
+        "held": "ctrl_left",
+        "key": null,
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": null,
+          "is_key_down": true,
+          "hotkey_string": "ctrl_left"
+        }
+      },
+      {
+        "held": "ctrl_left+shift_left",
+        "key": null,
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl", "shift"],
+          "key": null,
+          "is_key_down": true,
+          "hotkey_string": "ctrl_left+shift_left"
+        }
+      },
+      {
+        "held": "ctrl_left",
+        "key": null,
+        "down": false,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": null,
+          "is_key_down": false,
+          "hotkey_string": "ctrl_left"
+        }
+      },
+      {
+        "held": "ctrl_left",
+        "key": "escape",
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": "escape",
+          "is_key_down": true,
+          "hotkey_string": "ctrl+escape"
+        }
+      },
+      {
+        "held": "ctrl_left",
+        "key": "escape",
+        "down": false,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": "escape",
+          "is_key_down": false,
+          "hotkey_string": "ctrl+escape"
+        }
+      },
+      {
+        "held": "",
+        "key": null,
+        "down": false,
+        "event": {
+          "modifiers": [],
+          "key": null,
+          "is_key_down": false,
+          "hotkey_string": ""
+        }
+      }
+    ],
+    "stored": "ctrl+escape"
+  },
+  {
+    "name": "⌃⇧ without another key, Shift let go of first",
+    "edges": [
+      {
+        "held": "ctrl_left",
+        "key": null,
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": null,
+          "is_key_down": true,
+          "hotkey_string": "ctrl_left"
+        }
+      },
+      {
+        "held": "ctrl_left+shift_left",
+        "key": null,
+        "down": true,
+        "event": {
+          "modifiers": ["ctrl", "shift"],
+          "key": null,
+          "is_key_down": true,
+          "hotkey_string": "ctrl_left+shift_left"
+        }
+      },
+      {
+        "held": "ctrl_left",
+        "key": null,
+        "down": false,
+        "event": {
+          "modifiers": ["ctrl"],
+          "key": null,
+          "is_key_down": false,
+          "hotkey_string": "ctrl_left"
+        }
+      },
+      {
+        "held": "",
+        "key": null,
+        "down": false,
+        "event": {
+          "modifiers": [],
+          "key": null,
+          "is_key_down": false,
+          "hotkey_string": ""
+        }
+      }
+    ],
+    "stored": "ctrl_left+shift_left"
+  }
+]
