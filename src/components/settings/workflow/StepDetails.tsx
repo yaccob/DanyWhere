@@ -7,6 +7,7 @@
 import React, { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { ParameterView } from "@/bindings";
+import { useDraft } from "@/hooks/useDraft";
 import { useIsLaptop } from "@/hooks/useIsLaptop";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { useModelStore } from "@/stores/modelStore";
@@ -54,7 +55,8 @@ interface Props {
   /** The values of the layer the workflow is of. */
   values: Values;
   os: OSType;
-  onChange: (step: Step) => void;
+  /** Makes the change; true where it went in. */
+  onChange: (step: Step) => Promise<boolean>;
   onCapturing: (capturing: boolean) => void;
 }
 
@@ -77,6 +79,8 @@ export const StepDetails: React.FC<Props> = ({
   const models = useModelStore((s) => s.models);
   const laptop = useIsLaptop(os);
   const own = ownOf(step);
+  const storedText = String(step.text ?? "");
+  const text = useDraft(storedText);
 
   const fieldName = (field: string) => {
     const row = rowOf(field);
@@ -86,7 +90,7 @@ export const StepDetails: React.FC<Props> = ({
   };
   const withValues = (next: Record<string, unknown>) => {
     const { values: _old, ...rest } = step;
-    onChange(
+    return onChange(
       (Object.keys(next).length ? { ...rest, values: next } : rest) as Step,
     );
   };
@@ -133,13 +137,19 @@ export const StepDetails: React.FC<Props> = ({
           type="text"
           aria-label={t(`${B}.text`)}
           className="w-full px-2 py-1 rounded border border-line bg-transparent"
-          defaultValue={String(step.text ?? "")}
+          value={text.draft}
+          onChange={(event) => text.type(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
-          onBlur={({ target }) => {
-            if (target.value !== step.text && target.value)
-              onChange({ ...step, text: target.value });
+          onBlur={() => {
+            const typed = text.draft;
+            text.put(typed || storedText);
+            if (!typed || typed === storedText) return;
+            void onChange({ ...step, text: typed }).then((done) => {
+              // Not stored, the field shows what is.
+              if (!done) text.put(storedText);
+            });
           }}
         />
       )}
@@ -154,7 +164,7 @@ export const StepDetails: React.FC<Props> = ({
             captureId={captureId}
             label={t(`${B}.changeStepKey`)}
             pressKeys={t("settings.workflow.edit.pressKeys")}
-            onAdd={(key) => onChange({ ...step, key })}
+            onAdd={(key) => void onChange({ ...step, key })}
             onCapturingChange={onCapturing}
           />
         </div>
@@ -170,7 +180,7 @@ export const StepDetails: React.FC<Props> = ({
             onSelect={(chosen) => {
               if (chosen === prompt) return;
               const { prompt_id: _old, ...rest } = step;
-              onChange(
+              void onChange(
                 (chosen === DEFAULT_PROMPT
                   ? rest
                   : { ...rest, prompt_id: chosen }) as Step,
@@ -202,7 +212,7 @@ export const StepDetails: React.FC<Props> = ({
                 aria-label={t(`${B}.backToDefaultOf`, { name: label })}
                 onClick={() => {
                   const { [field]: _gone, ...rest } = own;
-                  withValues(rest);
+                  void withValues(rest);
                 }}
               >
                 {t(`${B}.backToDefault`)}
@@ -232,7 +242,7 @@ export const StepDetails: React.FC<Props> = ({
           }))}
           selectedValue={null}
           onSelect={(field) =>
-            withValues({ ...own, [field]: values[field] ?? null })
+            void withValues({ ...own, [field]: values[field] ?? null })
           }
         />
       )}
