@@ -270,7 +270,7 @@ impl HistoryManager {
             || beside("collected_context.json").is_some_and(|file| file.exists());
         InstallSigns {
             settings_file_new,
-            history_was_there: self.opened.get().map(|(existed, _)| *existed),
+            history_was_there: self.opened.get().map(Option::is_some),
             other_traces,
         }
     }

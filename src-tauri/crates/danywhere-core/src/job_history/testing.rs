@@ -231,6 +231,14 @@ impl JobHistory for FakeJobHistory {
         Ok(())
     }
 
+    fn transcription_tried(&self, id: i64) -> Result<()> {
+        self.change("transcription_tried", id, |entry| {
+            if let Some(record) = entry.dictation.as_mut() {
+                record.not_transcribed = false;
+            }
+        })
+    }
+
     fn keep_server_needed(&self, id: i64, reason: Option<ServerNeeded>) -> Result<()> {
         self.write("keep_server_needed", id)?
             .server_needed

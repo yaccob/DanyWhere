@@ -247,9 +247,8 @@ pub fn add_transcription_with_conn(
         id,
         danywhere_core::sent_recording::server_of(new.server.as_ref(), Some(at)),
     )?;
-    // DanyWhere: with a text (`refuse_blank`), why the server didn't write
-    // one is over.
-    crate::dictation_record_history::forget_server_needed(&transaction, id)?;
+    // DanyWhere: with a text (`refuse_blank`), why it had none is over.
+    crate::dictation_record_history::forget_why_without_text(&transaction, id)?;
     // DanyWhere: the spoken instruction, heard again (F6 ii).
     if let Some(instruction) = &new.spoken_instruction {
         transaction.execute(
