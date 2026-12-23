@@ -208,8 +208,8 @@ fn paste(text: &str, values: &ProfileValues, append_text: &str) -> Event {
     }
 }
 
-/// What the first entry was saved with, before the paste: saved, its
-/// profile and end remembered, its window and context stored.
+/// What the first entry was saved with, before the paste: saved with its
+/// window and context, its profile and end remembered.
 fn saved_first(end_id: &str) -> Vec<Event> {
     vec![
         Event::HistoryAdded(1),
@@ -218,7 +218,6 @@ fn saved_first(end_id: &str) -> Vec<Event> {
             profile_id: DEFAULT_PROFILE_ID.to_string(),
             end_id: end_id.to_string(),
         },
-        Event::HistoryUpdated(1),
     ]
 }
 
@@ -408,7 +407,6 @@ fn a_dictation_without_post_processing_is_saved_and_delivered() {
                 profile_id: DEFAULT_PROFILE_ID.to_string(),
                 end_id,
             },
-            Event::HistoryUpdated(1),
             Event::Hook("hello".to_string()),
             Event::SpawnPaste,
         ];
@@ -918,7 +916,7 @@ fn a_cancel_ends_the_dictation_at_every_check_without_a_result() {
 
 /// DanyWhere (review of 2026-12-05, findings 12 and 24): a recording that
 /// read back otherwise leaves its History entry without it, and its file
-/// goes (`History::recording_not_saved`); cancelled after that, while the
+/// goes (`HistoryManager::recording_not_saved`); cancelled after that, while the
 /// hook runs or when the paste thread starts, the entry stays without a
 /// recording, and nothing of the file stays.
 #[test]
@@ -1657,6 +1655,10 @@ mod paste_failed_flow;
 // DanyWhere: a dictation whose History entry or recording can't be saved
 // (`flow/history_write_flow.rs`).
 mod history_write_flow;
+
+// DanyWhere: a dictation while a clearing holds History's database
+// (`flow/history_held_flow.rs`).
+mod history_held_flow;
 
 // DanyWhere: what a dictation's entry keeps of its making and delivery
 // (`flow/record_flow.rs`, V6).

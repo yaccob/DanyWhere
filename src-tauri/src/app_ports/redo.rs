@@ -20,6 +20,7 @@ use danywhere_core::settings::AppSettings;
 use danywhere_core::surface::Surface;
 use danywhere_core::transcription_result::Transcription;
 use danywhere_storage::history::HistoryManager;
+use danywhere_storage::save_queue::BesideTheText;
 use danywhere_transcription::transcription::TranscriptionManager;
 
 impl AppSide {
@@ -110,8 +111,12 @@ impl RedoPorts for AppSide {
             Box::new(move || crate::dictation_place::redo_fell_back(&app, sign))
                 as crate::actions::WayBack,
         );
+        // DanyWhere: a text waits for what a redo makes, so it never waits
+        // for History's database.
+        let history = BesideTheText(Arc::clone(&self.history()));
         danywhere_core::runtime::block_on(crate::actions::process_transcription_output_with(
             &self.0,
+            Some(&history),
             settings,
             transcription,
             post_process,

@@ -647,6 +647,10 @@ pub(crate) fn end_of_app(app: &AppHandle) {
         typed.let_out_at_exit();
     }
     local_llm::shutdown();
+    // DanyWhere: the last dictation's entry gets a moment to be saved; past
+    // it the next start saves it, from the note beside its recording
+    // (`danywhere_storage::save_queue`).
+    last_dictation::save_before_the_end(app);
     // DanyWhere: a clearing of History still within its ten seconds is
     // finished now (`history_clear::clearings`).
     if let Some(clearings) =
@@ -1587,6 +1591,18 @@ pub fn run(cli_args: CliArgs) {
                 &app_ports::platform::host(&app_handle),
                 &app_handle.state::<danywhere_core::app_paths::AppPaths>(),
             );
+            // DanyWhere: the end shortcuts it catches without Accessibility
+            // (shortcut/input_method_keys.rs).
+            #[cfg(target_os = "macos")]
+            {
+                shortcut::input_method_keys::listen(&app_handle);
+                // The factory ends that press a key follow the input source
+                // without Accessibility; asked off the main thread.
+                let app = app_handle.clone();
+                std::thread::spawn(move || {
+                    shortcut::input_method_keys::follow_input_method(&app, None)
+                });
+            }
 
             // Populate the overlay-enabled cache from initial settings so the
             // audio path (overlay::emit_levels, called ~24 Hz during recording)

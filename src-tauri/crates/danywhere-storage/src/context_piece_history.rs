@@ -95,23 +95,29 @@ fn text_id(conn: &Connection, text: &str) -> Result<i64> {
 /// kept; nothing for an entry that is gone.
 pub fn record_entry_pieces(conn: &mut Connection, id: i64, pieces: &[ContextPiece]) -> Result<()> {
     let tx = conn.transaction()?;
-    tx.execute("DELETE FROM entry_context_pieces WHERE entry_id = ?1", [id])?;
-    let there: bool = tx.query_row(
+    put_entry_pieces(&tx, id, pieces)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// [`record_entry_pieces`] within the caller's transaction.
+pub(crate) fn put_entry_pieces(conn: &Connection, id: i64, pieces: &[ContextPiece]) -> Result<()> {
+    conn.execute("DELETE FROM entry_context_pieces WHERE entry_id = ?1", [id])?;
+    let there: bool = conn.query_row(
         "SELECT EXISTS (SELECT 1 FROM transcription_history WHERE id = ?1)",
         [id],
         |row| row.get(0),
     )?;
     if there {
         for (position, piece) in pieces.iter().enumerate() {
-            let text_id = text_id(&tx, &piece.text)?;
-            tx.execute(
+            let text_id = text_id(conn, &piece.text)?;
+            conn.execute(
                 "INSERT INTO entry_context_pieces (entry_id, position, text_id, app)
                  VALUES (?1, ?2, ?3, ?4)",
                 params![id, position as i64, text_id, piece.app],
             )?;
         }
     }
-    tx.commit()?;
     Ok(())
 }
 

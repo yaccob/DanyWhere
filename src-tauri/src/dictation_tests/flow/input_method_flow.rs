@@ -174,6 +174,36 @@ fn without_accessibility_the_append_keys_are_dropped_after_the_input_method() {
     );
 }
 
+/// An "Append" line break is text, not a Return: through the input method
+/// it goes in with the dictation, without Accessibility too, and only a
+/// key press after it falls away there.
+#[test]
+fn without_accessibility_an_appended_line_break_goes_in_as_text_with_the_dictation() {
+    let access = Access::WithoutForService;
+    for (append, inserted_text) in [
+        (r"\n", "hello\n"),
+        (r"\n\n", "hello\n\n"),
+        (r"\n{Enter}", "hello\n"),
+    ] {
+        let ports = FakePorts::new(access.script(with_input_method(Script::default(), inserted())));
+        finish(&ports, snapshot_with(pasting_with_keys(access, append)));
+        assert_eq!(
+            after(&ports.take_events(), &Event::SpawnPaste),
+            [
+                vec![
+                    Event::RedoLookedAt(1),
+                    im_insert(inserted_text),
+                    Event::ClearNotice,
+                    im(ImCall::End),
+                ],
+                inserted_finish(),
+            ]
+            .concat(),
+            "{append}"
+        );
+    }
+}
+
 #[test]
 fn a_failed_insertion_with_accessibility_is_pasted_as_before() {
     for failure in [

@@ -167,3 +167,29 @@ DW_TEST(hold_release_without_a_hold_is_dropped) {
     CHECK(!gate.holding);
     CHECK(![gate releaseID:1 text:@"nobody waits"]);
 }
+
+// --- The caught key's auto-repeat -------------------------------------------------
+
+DW_TEST(catch_swallows_the_repeats_of_the_caught_key_until_another_press) {
+    // An Enter held past the key repeat delay repeats once it is let
+    // through; those repeats would send more Enters.
+    DWCatchState *state = [[DWCatchState alloc] init];
+    CHECK(![state swallowsRepeatOfCode:36 isRepeat:YES]); // nothing caught yet
+    [state armWithID:1 keys:EnterKeys() holdMs:100];
+    CHECK([state takeKeyCode:36 modifierFlags:0 isRepeat:NO hasClient:YES]);
+    CHECK([state swallowsRepeatOfCode:36 isRepeat:YES]);
+    CHECK([state swallowsRepeatOfCode:36 isRepeat:YES]);
+    CHECK(![state swallowsRepeatOfCode:0 isRepeat:YES]);  // another key's repeat: not ours,
+    CHECK(![state swallowsRepeatOfCode:36 isRepeat:YES]); // and the caught key was let go
+    [state armWithID:2 keys:EnterKeys() holdMs:100];
+    CHECK([state takeKeyCode:36 modifierFlags:0 isRepeat:NO hasClient:YES]);
+    CHECK(![state swallowsRepeatOfCode:36 isRepeat:NO]); // a fresh press is no repeat
+    CHECK(![state swallowsRepeatOfCode:36 isRepeat:YES]); // and ends the swallowing
+}
+
+DW_TEST(catch_swallows_no_repeat_of_a_key_it_didnt_catch) {
+    DWCatchState *state = [[DWCatchState alloc] init];
+    [state armWithID:3 keys:EnterKeys() holdMs:100];
+    CHECK(![state takeKeyCode:36 modifierFlags:0 isRepeat:NO hasClient:NO]); // no text field
+    CHECK(![state swallowsRepeatOfCode:36 isRepeat:YES]);
+}

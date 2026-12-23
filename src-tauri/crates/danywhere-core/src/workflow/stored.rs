@@ -65,7 +65,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use super::checks::{check, errors, CheckContext};
+use super::checks::CheckContext;
 use super::edit::{
     apply, bare, noted_origins, origins_of, with_origins, Edit, EditContext, ListEntry, Refused,
     Told,
@@ -73,6 +73,7 @@ use super::edit::{
 use super::from_lists::{from_lists, Made, Origin};
 use super::model::{Extra, Stored, Workflow};
 use crate::append_text::KeyPlatform;
+use crate::json_conversion::{JsonConversion, Serde};
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
 
@@ -217,6 +218,11 @@ pub fn from_lists_of(stored: &Value) -> Option<FromLists> {
 
 /// `workflow` in its file form, noted as made from values of `sha256`.
 pub fn stored_form(workflow: &Workflow, sha256: &str, lossless: bool) -> Value {
+    with_note(workflow, sha256, lossless).to_json()
+}
+
+/// `workflow` noted as made from values of `sha256`.
+fn with_note(workflow: &Workflow, sha256: &str, lossless: bool) -> Workflow {
     let mut workflow = workflow.clone();
     let note = FromLists {
         sha256: sha256.to_string(),
@@ -229,7 +235,7 @@ pub fn stored_form(workflow: &Workflow, sha256: &str, lossless: bool) -> Value {
         FROM_LISTS.to_string(),
         serde_json::to_value(note).unwrap_or(Value::Null),
     );
-    workflow.to_json()
+    workflow
 }
 
 /// `workflow` without its note of what it was made from.
@@ -347,7 +353,9 @@ pub struct Settled {
 /// The facts a layer's workflow is made with, and the workflows made so
 /// far by their [`checksum`]: layers with the same lists make the same
 /// workflow, made once (twenty profiles copied from one make it once).
-struct Making {
+struct Making<J = Serde> {
+    /// What the workflows are read and written through.
+    json: J,
     hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
@@ -356,7 +364,14 @@ struct Making {
 
 impl Making {
     fn of(settings: &AppSettings, platform: KeyPlatform) -> Self {
+        Self::through(Serde, settings, platform)
+    }
+}
+
+impl<J: JsonConversion> Making<J> {
+    fn through(json: J, settings: &AppSettings, platform: KeyPlatform) -> Self {
         Self {
+            json,
             hold_ms: settings.hold_threshold_ms,
             platform,
             library: settings.keyboard_implementation,
@@ -374,7 +389,10 @@ impl Making {
             return made.clone();
         }
         let made = from_lists(values, self.hold_ms, self.platform, self.library);
-        let made = stored_form(&made.workflow, sha256, true);
+        let made = self
+            .json
+            .write(&with_note(&made.workflow, sha256, true))
+            .unwrap_or(Value::Null);
         self.made
             .borrow_mut()
             .insert(sha256.to_string(), made.clone());
@@ -400,7 +418,7 @@ struct Layer {
 /// That last comparison runs only where `compare_lossless`: a read of the
 /// file, not a change this build made ([`settle_after_change`]).
 fn current(
-    making: &Making,
+    making: &Making<impl JsonConversion>,
     values: &ProfileValues,
     kept: Option<&KeptLayer>,
     compare_lossless: bool,
@@ -411,14 +429,17 @@ fn current(
     // the lists' numbering gives its exits' ids now: made anew, and kept
     // to restore ([`made_anew`]).
     if !lossless(&found) {
-        if let Stored::Known(workflow) = Stored::read(&found) {
+        if let Stored::Known(workflow) = Stored::read_through(making.json, &found) {
             noted_origins(&workflow)?;
         }
     }
     if compare_lossless && lossless(&found) {
         let made = making.made(values, &making.checksum(values));
         let same = matches!(
-            (Workflow::from_json(&found), Workflow::from_json(&made)),
+            (
+                Workflow::from_json_through(making.json, &found),
+                Workflow::from_json_through(making.json, &made),
+            ),
             (Ok(found), Ok(made)) if body(&found) == body(&made)
         );
         if !same {
@@ -430,7 +451,7 @@ fn current(
 
 /// [`current`] by the notes alone.
 fn current_noted(
-    making: &Making,
+    making: &Making<impl JsonConversion>,
     values: &ProfileValues,
     kept: Option<&KeptLayer>,
 ) -> Option<Value> {
@@ -438,7 +459,11 @@ fn current_noted(
     match &values.workflow {
         // A value that doesn't read is made anew, whatever it notes.
         Some(stored)
-            if is_theirs(stored) && !matches!(Stored::read(stored), Stored::Unreadable { .. }) =>
+            if is_theirs(stored)
+                && !matches!(
+                    Stored::read_through(making.json, stored),
+                    Stored::Unreadable { .. }
+                ) =>
         {
             Some(stored.clone())
         }
@@ -457,15 +482,23 @@ fn current_noted(
 /// form; for a layer an older app wrote without one, the one `kept` keeps,
 /// where it is such. One the old lists said all of is what they said: the
 /// lists as they are now replace it, as a change of them here does.
-fn made_anew(making: &Making, values: &ProfileValues, kept: Option<&KeptLayer>) -> Layer {
+fn made_anew(
+    making: &Making<impl JsonConversion>,
+    values: &ProfileValues,
+    kept: Option<&KeptLayer>,
+) -> Layer {
     let sha256 = making.checksum(values);
     let workflow = making.made(values, &sha256);
-    let same = |other: &Value| match (Workflow::from_json(other), Workflow::from_json(&workflow)) {
+    let same = |other: &Value| match (
+        Workflow::from_json_through(making.json, other),
+        Workflow::from_json_through(making.json, &workflow),
+    ) {
         (Ok(other), Ok(made)) => bare(&other) == bare(&made),
         _ => false,
     };
-    let says_more =
-        |stored: &Value| !matches!(Stored::read(stored), Stored::Known(_)) || !lossless(stored);
+    let says_more = |stored: &Value| {
+        !matches!(Stored::read_through(making.json, stored), Stored::Known(_)) || !lossless(stored)
+    };
     let earlier = match &values.workflow {
         Some(stored) => Some(stored),
         None => kept.map(|kept| &kept.workflow),
@@ -604,7 +637,17 @@ fn switch_own(profile: &Profile, defaults: bool) -> bool {
 /// makes anew what isn't, follows the lists' coupling, and sets the flat
 /// copy. Returns whether the settings changed, and the workflows to keep.
 pub fn settle(settings: &mut AppSettings, platform: KeyPlatform, kept: Option<&Kept>) -> Settled {
-    settle_with(settings, platform, kept, true)
+    settle_through(Serde, settings, platform, kept)
+}
+
+/// [`settle`] with the workflows converted through `json`.
+pub(crate) fn settle_through(
+    json: impl JsonConversion,
+    settings: &mut AppSettings,
+    platform: KeyPlatform,
+    kept: Option<&Kept>,
+) -> Settled {
+    settle_with(json, settings, platform, kept, true)
 }
 
 /// [`settle`] after a change this build made to settings it read and
@@ -617,16 +660,17 @@ pub fn settle_after_change(
     platform: KeyPlatform,
     kept: Option<&Kept>,
 ) -> Settled {
-    settle_with(settings, platform, kept, false)
+    settle_with(Serde, settings, platform, kept, false)
 }
 
 fn settle_with(
+    json: impl JsonConversion,
     settings: &mut AppSettings,
     platform: KeyPlatform,
     kept: Option<&Kept>,
     compare_lossless: bool,
 ) -> Settled {
-    let making = Making::of(settings, platform);
+    let making = Making::through(json, settings, platform);
     let kept_layer = |id: &str| kept.and_then(|kept| kept.layers.get(id));
     let mut layers: BTreeMap<String, Layer> = BTreeMap::new();
     let mut changed = false;
@@ -951,232 +995,6 @@ pub fn restore_earlier(
     *kept = settled.kept;
     *original = next;
     Ok(())
-}
-
-/// Where the workflow that runs came from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Source {
-    /// The layer's stored workflow, which is what its lists make.
-    Stored,
-    /// The lists: no stored workflow of these values, or one they can't
-    /// say, which doesn't run yet.
-    Lists,
-}
-
-/// The workflow that runs for `values` on `platform` with `library` and
-/// hold time `hold_ms`: the stored one where it is noted as made from
-/// these very values (a changed one without the switch of the names' check,
-/// [`changed_checksum`]), with the entries of the lists its exits stand for
-/// ([`super::edit::origins_of`]); else what the lists make. A stored one
-/// the lists say all of runs only where it is what they make in this build
-/// (else it is stale, and [`settle`] makes it anew); one they can't say
-/// (a person changed it, W10) runs where no check finds an error in it and
-/// the app can carry out every exit ([`super::edit::nameable`]).
-pub fn runs(
-    values: &ProfileValues,
-    hold_ms: u64,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-) -> (Made, Source) {
-    let made = from_lists(values, hold_ms, platform, library);
-    let Some(stored) = &values.workflow else {
-        return (made, Source::Lists);
-    };
-    let noted = if lossless(stored) {
-        checksum(values, hold_ms, platform, library)
-    } else {
-        changed_checksum(values, hold_ms, platform, library)
-    };
-    if !made_from(stored, &noted) {
-        return (made, Source::Lists);
-    }
-    let Ok(workflow) = Workflow::from_json(stored) else {
-        return (made, Source::Lists);
-    };
-    let workflow = body(&workflow);
-    if lossless(stored) {
-        if workflow == made.workflow {
-            return (Made { workflow, ..made }, Source::Stored);
-        }
-        log::info!("The stored workflow is not what the lists make in this build; the lists' runs");
-        return (made, Source::Lists);
-    }
-    if noted_origins(&workflow).is_none() {
-        log::warn!("The stored workflow doesn't say what its exits stand for; the lists' runs");
-        return (made, Source::Lists);
-    }
-    let mut context = CheckContext::new(platform, library);
-    context.never_post_processes =
-        values.post_process_mode == crate::settings::PostProcessMode::Never;
-    let problems = check(&workflow, &context);
-    let found = errors(&problems);
-    if !found.is_empty() {
-        log::warn!(
-            "The stored workflow has errors and doesn't run; the lists' runs: {:?}",
-            found
-                .iter()
-                .map(|problem| problem.code())
-                .collect::<Vec<_>>()
-        );
-        return (made, Source::Lists);
-    }
-    if let Err(exit) = super::edit::keys_taken(&workflow, &made, library) {
-        log::warn!(
-            "The stored workflow's exit {exit} has a key the keyboard library doesn't take; the lists' runs"
-        );
-        return (made, Source::Lists);
-    }
-    if let Err(code) = super::edit::carried_out(&workflow, &made, context.never_post_processes) {
-        log::warn!(
-            "The stored workflow says what its end doesn't carry out ({code}); the lists' runs"
-        );
-        return (made, Source::Lists);
-    }
-    match super::edit::nameable(&workflow, &made) {
-        Ok(own) => (own, Source::Stored),
-        Err(unnamed) => {
-            log::warn!(
-                "The stored workflow's exit {} stands for nothing the app can carry out; the lists' runs",
-                unnamed.exit
-            );
-            (made, Source::Lists)
-        }
-    }
-}
-
-/// The steps a dictation's end `choice` takes where `values`' stored
-/// workflow was changed (W10) and runs: those of the exit that stands for
-/// that end and whose steps or pieces differ from the exit of the same id
-/// the lists make, the first in the order of the circles, without the
-/// reveal a secret recording's exit begins with; `None` where no such
-/// exit differs, the workflow is the lists' or doesn't run, so the end
-/// reads its values as it always did (`end_steps::ExitSteps::of_end`).
-/// Several exits may stand for one end: out of a text recording (a secret
-/// recording's too), and, read with `spoken` (an end after a spoken
-/// instruction, an instruction shortcut's always), out of a recording of
-/// the spoken instruction as the entry after an instruction key
-/// (`edit::read_as`), so a change of one counts only for the ends of its
-/// phase; within a phase the run doesn't hand over which one it took, so
-/// a change counts for every way to that end there, and a workflow runs
-/// only where all those exits take the same steps (`edit::carried_out`,
-/// `end-steps-differ`).
-pub fn end_steps(
-    values: &ProfileValues,
-    choice: &crate::end_keys::EndChoice,
-    spoken: bool,
-    hold_ms: u64,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-) -> Option<crate::end_steps::ExitSteps> {
-    // Cheap first: only a stored workflow the lists can't say is looked at.
-    let stored = values.workflow.as_ref()?;
-    if from_lists_of(stored).is_none_or(|note| note.lossless) {
-        return None;
-    }
-    let (made, source) = runs(values, hold_ms, platform, library);
-    if source != Source::Stored {
-        return None;
-    }
-    changed_steps(&made, values, choice, spoken, hold_ms, platform, library)
-}
-
-/// The workflow `values` hold where a person changed it (the lists can't
-/// say it) and it runs; `None` where the lists' workflow runs, which says
-/// what the lists say.
-pub fn changed_that_runs(
-    values: &ProfileValues,
-    hold_ms: u64,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-) -> Option<Workflow> {
-    let stored = values.workflow.as_ref()?;
-    if from_lists_of(stored).is_none_or(|note| note.lossless) {
-        return None;
-    }
-    if runs(values, hold_ms, platform, library).1 != Source::Stored {
-        return None;
-    }
-    match Stored::read(stored) {
-        Stored::Known(workflow) => Some(workflow),
-        _ => None,
-    }
-}
-
-/// [`end_steps`] in the workflow `kept` that a recording followed until
-/// its end ([`super::Followed`]), as it was made then: the dictation's end
-/// reads the steps of the workflow the run ended in, not one the settings
-/// hold since (a change during the recording waits for rest).
-pub fn end_steps_in(
-    kept: &super::Kept,
-    choice: &crate::end_keys::EndChoice,
-    spoken: bool,
-) -> Option<crate::end_steps::ExitSteps> {
-    let (hold_ms, platform, library) = kept.made_with?;
-    if !kept.runs || kept.made.origins.is_empty() {
-        return None;
-    }
-    let stored = kept.values.workflow.as_ref()?;
-    if from_lists_of(stored).is_none_or(|note| note.lossless) {
-        return None;
-    }
-    changed_steps(
-        &kept.made,
-        &kept.values,
-        choice,
-        spoken,
-        hold_ms,
-        platform,
-        library,
-    )
-}
-
-/// The steps of the exit of `made`, the stored workflow that runs, that
-/// stands for `choice` and differs from the lists' ([`end_steps`]).
-fn changed_steps(
-    made: &Made,
-    values: &ProfileValues,
-    choice: &crate::end_keys::EndChoice,
-    spoken: bool,
-    hold_ms: u64,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-) -> Option<crate::end_steps::ExitSteps> {
-    let lists = from_lists(values, hold_ms, platform, library);
-    let phases = super::checks::phases_of(&made.workflow);
-    let listed_phases = super::checks::phases_of(&lists.workflow);
-    // The end as it reads: an instruction shortcut's end always after its
-    // spoken instruction, any other after one where `spoken` says so.
-    let spoken = spoken || matches!(choice, crate::end_keys::EndChoice::Instruction(_));
-    let read = super::edit::read_as(choice, spoken.then_some(&super::checks::Phase::Instruction));
-    let stands_for = |exit: &super::model::Exit| match made.origins.get(&exit.id) {
-        Some(Origin::Ends(end)) => super::edit::read_as(end, phases.get(&exit.from)) == read,
-        _ => false,
-    };
-    let mut exits: Vec<_> = made
-        .workflow
-        .exits
-        .iter()
-        .filter(|exit| stands_for(exit))
-        .collect();
-    exits.sort_by_key(|exit| exit.from);
-    // An exit differs where no exit of the lists for the same entry, out
-    // of a circle of the same phase, takes the same steps (the lists'
-    // numbers may be others').
-    let origin = |exit: &super::model::Exit| made.origins.get(&exit.id);
-    exits
-        .into_iter()
-        .find(|exit| {
-            !lists.workflow.exits.iter().any(|listed| {
-                lists.origins.get(&listed.id) == origin(exit)
-                    && listed_phases.get(&listed.from) == phases.get(&exit.from)
-                    && listed.steps == exit.steps
-                    && listed.pieces == exit.pieces
-            })
-        })
-        .map(|exit| crate::end_steps::ExitSteps {
-            steps: super::edit::as_carried_out(&exit.steps).to_vec(),
-            pieces: exit.pieces.clone(),
-        })
 }
 
 /// The values of layer `id` (`default` or a profile's id), with the
@@ -1932,8 +1750,10 @@ pub fn profile_for_window(profile: &mut Profile) {
 }
 
 pub mod check_names;
+mod runs;
 mod start_over;
 mod template;
+pub use runs::{changed_that_runs, end_steps, end_steps_in, ends_out_of, runs, Source};
 pub use start_over::start_over;
 pub use template::{apply_template, undo_template, TemplateUndo};
 

@@ -19,18 +19,16 @@ use crate::append_text::AppendKey;
 pub const HOOK_LIMIT: Duration = Duration::from_secs(30);
 
 use crate::delivery::{DictationEnd, DictationNotice};
-use crate::dictation_context::{
-    CapturedApp, ContextQuery, EntryContextOutcome, FrontCapture, WordReplacement,
-};
+use crate::dictation_context::{ContextQuery, FrontCapture};
 use crate::dictation_flow::in_progress::{DictationInProgress, DictationNote};
 use crate::dictation_flow::{RecordingSave, TranscriptionOutcome};
 use crate::dictation_key_inserts::ClipboardReason;
-use crate::history_entry::{HistoryEntry, SpokenInstruction, TranscribedWith};
-use crate::history_versions::PostProcessed;
+use crate::history_entry::{HistoryEntry, NewEntry};
 use crate::insertion::{InputMethod, PasteOutcome};
 use crate::notices::Notice;
 use crate::own_keys::FrontWindow;
 use crate::post_processing::ProcessedTranscription;
+use crate::profile_redo::on_its_way::OnItsWay;
 use crate::profile_redo::{ForInsert, MadeWith, Working};
 use crate::profiles::ProfileValues;
 use crate::settings::AppSettings;
@@ -510,21 +508,34 @@ pub trait History {
     /// `HistoryManager::keep_note`). A note that can't be written only
     /// warns.
     fn keep_note(&self, file_name: &str, note: &DictationNote);
-    /// Saves the dictation as a new entry, with the spoken `instruction`'s
-    /// text and audio, if any, and what it keeps of the dictation's making
-    /// (`record`: its profile, its end, why its post-processing failed;
-    /// `HistoryManager::save_entry_with_record`).
-    #[allow(clippy::too_many_arguments)]
-    fn save_entry(
-        &self,
-        file_name: String,
-        transcription_text: String,
-        post_process_requested: bool,
-        post_processed: Option<PostProcessed>,
-        made_with: TranscribedWith,
-        instruction: Option<SpokenInstruction>,
-        record: Option<crate::dictation_record::DictationRecord>,
-    ) -> anyhow::Result<HistoryEntry>;
+    /// DanyWhere: [`keep_note`](Self::keep_note) with the dictation's whole
+    /// entry ([`DictationNote::unsaved`]), written before the entry goes to
+    /// [`for_history`](Self::for_history), and again once its text went in
+    /// before it was saved (`super::saving`).
+    fn keep_entry(&self, file_name: &str, note: &DictationNote) {
+        self.keep_note(file_name, note);
+    }
+    /// DanyWhere: runs `job`, which stores something in History, on a
+    /// thread of its own, after every job handed over before it, and comes
+    /// back at once: whatever a job waits for, the dictation's text and the
+    /// next dictation don't (`danywhere_storage::save_queue`). Here, for a
+    /// History nobody else holds: at once.
+    fn for_history(&self, job: Box<dyn FnOnce() + Send>) {
+        job();
+    }
+    /// DanyWhere: how many jobs were handed over to
+    /// [`for_history`](Self::for_history) so far, by every dictation
+    /// (`ContextQuery::waits_for`).
+    fn jobs_for_history(&self) -> u64 {
+        0
+    }
+    /// Saves `new`, a finished dictation's entry
+    /// (`history_entry::of_dictation`) with all History keeps beside it, in
+    /// one write (`HistoryManager::save_new_entry`), and gives it back with
+    /// its number; `None`: it was no longer to be saved
+    /// ([`NewEntry::ready`]). Called in a job of
+    /// [`for_history`](Self::for_history).
+    fn save_entry(&self, new: NewEntry<'_>) -> anyhow::Result<Option<HistoryEntry>>;
     /// DanyWhere: stores how and where the text of entry `entry_id` went
     /// (`HistoryManager::record_entry_delivered`, V6).
     fn record_entry_delivered(
@@ -532,50 +543,9 @@ pub trait History {
         entry_id: i64,
         delivered: &crate::dictation_record::RecordedDelivery,
     ) -> anyhow::Result<()>;
-    /// Stores the entry's window, word replacements and the entries sent
-    /// along as context (`None`: none were asked for), and marks those as
-    /// sent (`HistoryManager::record_entry_context`).
-    fn record_entry_context(
-        &self,
-        entry_id: i64,
-        window: Option<&CapturedApp>,
-        word_replacements: &[WordReplacement],
-        context_entry_ids: Option<&[i64]>,
-    ) -> anyhow::Result<()>;
-    /// DanyWhere: stores what became of the entry's context when it was
-    /// post-processed: how many earlier dictations went along and from
-    /// where, or why none did; `None`: no context was looked for
-    /// (`HistoryManager::record_context_outcome`).
-    fn record_context_outcome(
-        &self,
-        entry_id: i64,
-        outcome: Option<&EntryContextOutcome>,
-    ) -> anyhow::Result<()>;
-    /// DanyWhere: stores the collected context's `pieces` that went along
-    /// with the entry's post-processing, in their order
-    /// (`HistoryManager::record_entry_pieces`).
-    fn record_entry_pieces(
-        &self,
-        entry_id: i64,
-        pieces: &[crate::collected_context::ContextPiece],
-    ) -> anyhow::Result<()>;
-    /// DanyWhere: stores the text pieces the entry's dictation put in with
-    /// what was spoken, beside its transcript
-    /// (`HistoryManager::record_entry_text_pieces`).
-    fn record_entry_text_pieces(
-        &self,
-        entry_id: i64,
-        pieces: &crate::history_entry::EntryTextPieces,
-    ) -> anyhow::Result<()>;
-    /// The entry `entry_id`; `None` when it is gone or can't be read.
-    fn entry(&self, entry_id: i64) -> Option<HistoryEntry>;
     /// Remembers what a saved dictation was made with, for redoing it for
     /// another profile (`profile_redo::LastDictation::remember`).
     fn remember(&self, made: MadeWith);
-    /// DanyWhere: the entry `entry_id` was saved, but its recording couldn't
-    /// be saved and checked: History keeps it without one, and deletes what
-    /// of the file is there (`HistoryManager::recording_not_saved`).
-    fn recording_not_saved(&self, entry_id: i64) -> anyhow::Result<()>;
 }
 
 /// DanyWhere: the dictation in progress, between the end of its recording
@@ -609,13 +579,15 @@ pub trait Deliver {
     fn copies_instead_of_pasting(&self, session: u64) -> bool;
     /// A call of the "Insert Last Dictation" service waits for this text.
     fn call_waiting(&self) -> bool;
-    /// Redoes `entry` for the profile of the application in front, when it
-    /// differs from the dictation's (`profile_redo::for_insert`), showing
-    /// on the overlay what runs; reads the settings as they are now, for
-    /// that profile. `None`: insert as it is.
+    /// Redoes `dictation` for the profile of the application in front, when
+    /// it differs from the dictation's, showing on the overlay what runs;
+    /// reads the settings as they are now, for that profile. `None`: insert
+    /// as it is. DanyWhere: its entry may still be on its way into History
+    /// (`profile_redo::on_its_way`): what the redo makes is stored after it,
+    /// through [`History::for_history`].
     fn redo_for_app_in_front(
         &self,
-        entry: &HistoryEntry,
+        dictation: &OnItsWay,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert>;
     /// The user's transcription hook (`danywhere_platform::transcription_hook::apply`).

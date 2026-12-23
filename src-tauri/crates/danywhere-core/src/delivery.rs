@@ -32,7 +32,7 @@ use crate::accessibility_choice::AccessibilityChoice;
 use crate::append_text::{AppendKey, KeyPlatform};
 use crate::end_keys::EndKey;
 use crate::history_entry::HistoryEntry;
-use crate::insertion::{InputMethod, PasteOutcome};
+use crate::insertion::{HoldId, HoldKind, InputMethod, PasteOutcome};
 use crate::own_keys::FrontWindow;
 use crate::profile_redo::ForInsert;
 use crate::profiles::ProfileValues;
@@ -249,13 +249,25 @@ pub fn goes_into_app_in_front(settings: &AppSettings, context: InsertionContext)
 /// recording starts while the previous dictation's text is still being
 /// inserted); the input method selects the source from before again only
 /// when the last hold ends.
-pub struct InputSourceHold(Arc<dyn InputMethod>);
+pub struct InputSourceHold(Arc<dyn InputMethod>, HoldId);
 
 impl InputSourceHold {
-    /// Begins a hold on `input_method`'s source.
+    /// Begins a hold on `input_method`'s source right before a text goes
+    /// in ([`HoldKind::Insertion`]).
     pub fn begin(input_method: Arc<dyn InputMethod>) -> Self {
-        input_method.begin();
-        Self(input_method)
+        Self::begin_as(input_method, HoldKind::Insertion)
+    }
+
+    /// Begins a hold of `kind` on `input_method`'s source.
+    pub fn begin_as(input_method: Arc<dyn InputMethod>, kind: HoldKind) -> Self {
+        let id = input_method.begin(kind);
+        Self(input_method, id)
+    }
+
+    /// The hold's id, which each insertion in it names
+    /// (`InputMethod::insert`).
+    pub fn id(&self) -> HoldId {
+        self.1
     }
 }
 
@@ -276,7 +288,7 @@ pub fn begin_input_source(
 ) -> Option<InputSourceHold> {
     inserts_through_input_method(settings, input_method.added()).then(|| {
         info!("Selecting DanyWhere's input source for this recording.");
-        InputSourceHold::begin(Arc::clone(input_method))
+        InputSourceHold::begin_as(Arc::clone(input_method), HoldKind::Recording)
     })
 }
 
@@ -305,6 +317,13 @@ impl RecordingHold {
     /// dictation, a cancel drops it.
     pub fn take(&self) -> Option<InputSourceHold> {
         self.lock().take()
+    }
+
+    /// The id of the running recording's hold, left where it is: the end
+    /// keys the input method catches are armed for it alone
+    /// (`InputMethod::catch_keys`).
+    pub fn id(&self) -> Option<HoldId> {
+        self.lock().as_ref().map(InputSourceHold::id)
     }
 }
 
@@ -589,7 +608,7 @@ fn paste_last_into<P: PasteLastPorts>(
     } else {
         None
     };
-    let outcome = match input_method.insert(&with_append) {
+    let outcome = match input_method.insert(&with_append, hold.id()) {
         Ok(inserted) => {
             info!(
                 "Inserted the last transcript through DanyWhere's input method (into {:?}).",
@@ -808,5 +827,20 @@ mod recording_hold_tests {
         assert!(other.take().is_none(), "the other owner holds nothing");
         assert!(one.take().is_some(), "the owner gets its hold back");
         assert!(one.take().is_none(), "once");
+    }
+
+    #[test]
+    fn the_id_of_the_running_recordings_hold_is_read_without_taking_it() {
+        let input_method: Arc<dyn InputMethod> =
+            Arc::new(FakeInputMethod::new(true, inserted(), |_| {}));
+        let holds = RecordingHold::default();
+        assert_eq!(holds.id(), None, "no recording holds the source");
+        let hold = InputSourceHold::begin(Arc::clone(&input_method));
+        let id = hold.id();
+        holds.keep(hold);
+        assert_eq!(holds.id(), Some(id));
+        assert_eq!(holds.id(), Some(id), "still there");
+        assert_eq!(holds.take().map(|hold| hold.id()), Some(id));
+        assert_eq!(holds.id(), None, "handed to its dictation");
     }
 }

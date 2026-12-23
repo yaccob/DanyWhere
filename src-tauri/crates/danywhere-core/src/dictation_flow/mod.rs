@@ -7,7 +7,8 @@
 //! and hands the rest to [`finish_dictation`], which runs as an async task.
 //! The paste runs on a thread of its own ([`deliver_dictation`]): it sleeps
 //! between steps, and a paste into DanyWhere's own windows needs the main
-//! thread free.
+//! thread free. What the dictation stores in History goes there on a thread
+//! of its own too ([`saving`]): the text never waits for it.
 //!
 //! Both reach the app only through the [`ports`]: the app's adapters are
 //! in the app module `app_ports::dictation_flow`, and a test
@@ -28,10 +29,11 @@ use crate::delivery::{DictationTarget, Insertion, InsertionContext};
 use crate::dictation_context::ContextQuery;
 use crate::dictation_record::DeliveryWay;
 use crate::dictation_snapshot::DictationSnapshot;
-use crate::history_entry::{SpokenInstruction, TranscribedWith};
+use crate::history_entry::{NewDictation, SpokenInstruction, TranscribedWith};
 use crate::insertion::{InputMethod, InsertError, InsertFailure, PasteOutcome};
 use crate::notices::{Notice, NoticeCode, NoticeOrigin, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
+use crate::profile_redo::on_its_way::OnItsWay;
 use crate::profile_redo::{ForInsert, Working};
 use crate::profiles::ProfileValues;
 use crate::redaction::redact_text;
@@ -61,6 +63,8 @@ mod by_steps;
 mod guards;
 mod into_field;
 mod only_own_sound;
+// DanyWhere: the entry's way into History, beside the text's.
+pub(crate) mod saving;
 mod spoken_parts;
 mod text_pieces;
 use text_pieces::pieces_outcome;
@@ -162,13 +166,15 @@ impl DictationInputSource {
     }
 
     /// Before inserting through the input method: a hold of the dictation's
-    /// own, unless its recording's start took one.
-    fn hold(&mut self) {
-        if self.hold.is_none() {
-            self.hold = Some(crate::delivery::InputSourceHold::begin(Arc::clone(
-                &self.input_method,
-            )));
-        }
+    /// own, unless its recording's start took one; the hold's id, which the
+    /// insertion names (a key caught at its recording's end goes out with
+    /// its text only).
+    fn hold(&mut self) -> crate::insertion::HoldId {
+        self.hold
+            .get_or_insert_with(|| {
+                crate::delivery::InputSourceHold::begin(Arc::clone(&self.input_method))
+            })
+            .id()
     }
 }
 
@@ -204,6 +210,20 @@ async fn end_cancelled_once_saved<P: History + InProgress + Report + Session>(
     end_cancelled(ports);
     let _ = saving.await;
     ports.discard_recording(file_name);
+}
+
+/// DanyWhere: [`end_cancelled`] for a dictation whose entry was handed over
+/// to History (`saving`): in History it stays; before it got there nothing
+/// of it does ([`saving::Saving::cancel`], [`end_cancelled_discarding`]), so
+/// no later start brings it back.
+fn end_cancelled_handed_over<P: History + InProgress + Report + Session>(
+    ports: &P,
+    saving: &saving::Saving,
+) {
+    match saving.cancel() {
+        Some(file_name) => end_cancelled_discarding(ports, file_name),
+        None => end_cancelled(ports),
+    }
 }
 
 /// Nothing to type: `Silent` if the microphone sent only zeros, else `Empty`.
@@ -767,8 +787,9 @@ async fn finish_transcribed<P: DictationPorts>(
     let window = captured.app().cloned();
     // DanyWhere: the window for the next start too; never an application
     // the settings exclude, as for the entry.
+    let note = note.with_window(&captured);
     if window.is_some() {
-        ports.keep_note(&file_name, &note.with_window(&captured));
+        ports.keep_note(&file_name, &note);
     }
     // DanyWhere: a spoken instruction alone, nothing dictated; it works on
     // the pieces that go along, or asks for a text of its own (F5 i).
@@ -873,9 +894,8 @@ async fn finish_transcribed<P: DictationPorts>(
     // Save to history. DanyWhere: also when its recording wasn't saved and
     // checked, without it, so its text is the one "Paste Last Transcript"
     // reaches; what couldn't be saved goes to the notice (review of
-    // 2026-12-05, finding 24).
-    let mut saved_entry_id: Option<i64> = None;
-    let mut history_notice: Option<Notice> = None;
+    // 2026-12-05, finding 24). The entry is made here and handed over to
+    // History, and its text goes in without waiting for it (`saving`).
     // DanyWhere: its text pieces as History keeps them, each at its cut in
     // the recording and its place in the transcript.
     // DanyWhere: kept where they went in (`pieces_kept`: they didn't).
@@ -890,117 +910,96 @@ async fn finish_transcribed<P: DictationPorts>(
         // What becomes of them once its text goes in later: the exit's rule.
         .with_after(snapshot.taken.pieces.text.after.clone())
     });
-    {
-        // DanyWhere: with the spoken instruction's text and audio, if
-        // any (`HistoryManager::save_entry_with_instruction`).
-        match ports.save_entry(
-            file_name.clone(),
-            transcription,
-            snapshot.post_process,
-            // DanyWhere: with its prompt's name, for the
-            // ✨ step (as a redo stores it).
-            processed.post_processed_text.clone().map(|text| {
-                crate::history_versions::PostProcessed {
-                    text,
-                    prompt: processed.post_process_prompt.clone(),
-                    prompt_name: processed.post_process_prompt_name.clone(),
-                    spoken_instruction: spoken_instruction.is_some(),
-                    // DanyWhere: and what else made it, in the profile
-                    // it ends with.
-                    details: processed
-                        .post_process_details
-                        .clone()
-                        .in_profile(&snapshot.settings.profiles, &snapshot.profile_id),
-                }
-            }),
-            TranscribedWith {
+    // DanyWhere: with its prompt's name, for the ✨ step (as a redo stores
+    // it).
+    let post_processed = processed.post_processed_text.clone().map(|text| {
+        crate::history_versions::PostProcessed {
+            text,
+            prompt: processed.post_process_prompt.clone(),
+            prompt_name: processed.post_process_prompt_name.clone(),
+            spoken_instruction: spoken_instruction.is_some(),
+            // DanyWhere: and what else made it, in the profile it ends with.
+            details: processed
+                .post_process_details
+                .clone()
+                .in_profile(&snapshot.settings.profiles, &snapshot.profile_id),
+        }
+    });
+    // DanyWhere (V6): its profile, its end, and why its post-processing
+    // failed, if it did.
+    let mut record = crate::dictation_record::DictationRecord::of_recorded_end(
+        &snapshot.settings.profiles,
+        &snapshot.profile_id,
+        snapshot.recorded_end(),
+        processed.post_process_failure.as_ref(),
+        // DanyWhere: and whom its request was for, and whether it reached
+        // them (`failed_request`).
+        processed.post_process_sent.as_ref(),
+    );
+    // DanyWhere: and the word lists' check, sent before it.
+    record.failed_requests.splice(0..0, word_check_sent);
+    // DanyWhere: and the failed step, as History shows it (`failed_step`),
+    // in the profile it ends with.
+    record.failed_step = processed
+        .post_process_failure
+        .as_ref()
+        .and(processed.post_process_failed_step.clone())
+        .map(|step| step.in_profile(&snapshot.settings.profiles, &snapshot.profile_id));
+    let mut entry = crate::history_entry::of_dictation(
+        NewDictation {
+            file_name,
+            transcription_text: transcription,
+            post_process_requested: snapshot.post_process,
+            post_processed,
+            made_with: TranscribedWith {
                 language,
                 model: model_id,
                 // DanyWhere: and what a DanyWhere server had to do with
                 // the transcript, for the entry's transcription step.
                 server,
             },
-            instruction,
-            // DanyWhere (V6): its profile, its end, and why its
-            // post-processing failed, if it did.
-            Some({
-                let mut record = crate::dictation_record::DictationRecord::of_recorded_end(
-                    &snapshot.settings.profiles,
-                    &snapshot.profile_id,
-                    snapshot.recorded_end(),
-                    processed.post_process_failure.as_ref(),
-                    // DanyWhere: and whom its request was for, and whether
-                    // it reached them (`failed_request`).
-                    processed.post_process_sent.as_ref(),
-                );
-                // DanyWhere: and the word lists' check, sent before it.
-                record.failed_requests.splice(0..0, word_check_sent);
-                // DanyWhere: and the failed step, as History shows it
-                // (`failed_step`), in the profile it ends with.
-                record.failed_step = processed
-                    .post_process_failure
-                    .as_ref()
-                    .and(processed.post_process_failed_step.clone())
-                    .map(|step| step.in_profile(&snapshot.settings.profiles, &snapshot.profile_id));
-                record
-            }),
-        ) {
-            // DanyWhere: its window and context, and
-            // what it was made with.
-            Ok(entry) => {
-                saved_entry_id = Some(entry.id);
-                let made = snapshot.made_with(entry.id).with_pause(spoken.pause);
-                ports.remember(made.with_misheard(names.misheard()));
-                if let Err(err) = ports.record_entry_context(
-                    entry.id,
-                    window.as_ref(),
-                    &word_replacements,
-                    snapshot
-                        .with_context
-                        .then_some(processed.context_entry_ids.as_slice()),
-                ) {
-                    warn!("Failed to store the dictation's window: {}", err);
-                }
-                // DanyWhere: and what became of its context, whether or not
-                // it asked for any: how many earlier dictations went along
-                // and from where, or why none did.
-                if let Err(err) =
-                    ports.record_context_outcome(entry.id, processed.context_outcome.as_ref())
-                {
-                    warn!(
-                        "Failed to store what became of the dictation's context: {}",
-                        err
-                    );
-                }
-                // DanyWhere: and the collected context that went along.
-                if let Err(err) = ports.record_entry_pieces(entry.id, &processed.pieces_sent) {
-                    warn!("Failed to store the dictation's collected context: {err}");
-                }
-                // DanyWhere: and its text pieces, beside the transcript.
-                if let Some(kept) = &kept_text_pieces {
-                    if let Err(err) = ports.record_entry_text_pieces(entry.id, kept) {
-                        warn!("Failed to store the dictation's text pieces: {err}");
-                    }
-                }
-                if let Err(reason) = &wav_saved {
-                    history_notice = Some(recording_not_saved(ports, entry.id, reason));
-                }
-            }
-            Err(err) => {
-                error!("Failed to save history entry: {}", err);
-                history_notice = Some(
-                    Notice::new(NoticeCode::HistoryNotSaved, NoticeSource::Dictation)
-                        .with_detail(err.to_string()),
-                );
-            }
-        }
-    }
-    // DanyWhere: its entry took the row's place on History's page, or none
-    // will; the note stays where the entry wasn't saved.
-    ports.end_in_progress(&file_name);
-    // DanyWhere: the recording while no entry names it (it wasn't saved and
-    // checked, or its entry wasn't saved): a cancel from here on deletes it.
-    let unnamed_recording = saved_entry_id.is_none().then_some(file_name);
+            spoken_instruction: instruction.as_ref().map(|heard| heard.text.clone()),
+            record: Some(record),
+        },
+        chrono::Utc::now().timestamp(),
+    );
+    // DanyWhere: its window, and its context with what became of it,
+    // whether or not it asked for any.
+    entry.window_context = crate::dictation_context::EntryWindowContext {
+        window_app_id: window.as_ref().map(|app| app.app_id.clone()),
+        window_app_name: window.as_ref().map(|app| app.app_name.clone()),
+        window_title: window.and_then(|app| app.title),
+        context_requested: snapshot.with_context,
+        context_entry_ids: if snapshot.with_context {
+            processed.context_entry_ids.clone()
+        } else {
+            Vec::new()
+        },
+        word_replacements,
+        context_outcome: processed.context_outcome.clone(),
+        ..Default::default()
+    };
+    entry.recording_not_saved = wav_saved.is_err();
+    entry.recording_removed = wav_saved.is_err();
+    // DanyWhere: what it was made with, for a redo.
+    let made = snapshot
+        .made_with(0)
+        .with_pause(spoken.pause)
+        .with_misheard(names.misheard());
+    let saving = saving::hand_over(
+        ports,
+        DictationNote {
+            pieces: processed.pieces_sent.clone(),
+            text_pieces: kept_text_pieces.clone(),
+            ..note
+        },
+        saving::Finished {
+            entry: entry.clone(),
+            instruction_audio: instruction.map(|heard| heard.samples).unwrap_or_default(),
+            made: Some(made.clone()),
+            recording_lost: wav_saved.err(),
+        },
+    );
 
     // The user's hook only changes what gets pasted;
     // history above keeps the text as produced.
@@ -1010,10 +1009,7 @@ async fn finish_transcribed<P: DictationPorts>(
             .await
     else {
         debug!("Transcription operation cancelled during hook");
-        match &unnamed_recording {
-            Some(file_name) => end_cancelled_discarding(ports, file_name),
-            None => end_cancelled(ports),
-        }
+        end_cancelled_handed_over(ports, &saving);
         return;
     };
 
@@ -1084,8 +1080,13 @@ async fn finish_transcribed<P: DictationPorts>(
             // next session starts only after this task.
             snapshot,
             text: final_text,
-            entry_id: saved_entry_id,
-            unnamed_recording,
+            handed_over: OnItsWay {
+                entry,
+                made,
+                pieces: processed.pieces_sent,
+                text_pieces: kept_text_pieces.unwrap_or_default(),
+                saving,
+            },
             post_process_failure: processed.post_process_failure.clone(),
             pieces_kept,
             pieces,
@@ -1097,7 +1098,6 @@ async fn finish_transcribed<P: DictationPorts>(
             stop_time,
             paste_time: Instant::now(),
             input_source,
-            history_notice,
         };
         // DanyWhere: the paste thread's ports carry the dictation's
         // settings from its snapshot, so its sounds and notices follow
@@ -1124,17 +1124,6 @@ async fn finish_transcribed<P: DictationPorts>(
             ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
         }
     }
-}
-
-/// DanyWhere: the entry `entry_id` was saved, but its recording wasn't
-/// saved and checked (`reason`): History keeps it without one, and the
-/// notice says so (review of 2026-12-05, finding 24).
-fn recording_not_saved<P: History>(ports: &P, entry_id: i64, reason: &str) -> Notice {
-    if let Err(err) = ports.recording_not_saved(entry_id) {
-        warn!("Failed to mark the dictation's recording as not saved: {err}");
-    }
-    Notice::new(NoticeCode::RecordingNotSaved, NoticeSource::Dictation)
-        .with_detail(reason.to_string())
 }
 
 /// What a dictation whose transcription failed keeps in History.
@@ -1182,11 +1171,10 @@ fn fail_transcription<P: DictationPorts>(
     // names it (`sent_recording`); the error is read as it was.
     let (err, server) = crate::sent_recording::RecordingSent::split(err);
     let server = crate::sent_recording::either(server, failure.server.clone());
-    // DanyWhere: its row on History's page goes once the entry is there.
-    let file_name = failure.file_name.clone();
     // Save the entry, with what was transcribed anyway, so the user can
-    // retry. DanyWhere: saved before the notice, which says whether a text
-    // was kept.
+    // retry. DanyWhere: the notice says whether a text was kept, as if the
+    // entry were saved where it is still on its way (`saving`): its note
+    // keeps it.
     let text_kept = !failure.text.trim().is_empty();
     // DanyWhere: its model has no files here and the server didn't take
     // it: why, as the link and the sign-in say it now (`server_dictation`),
@@ -1200,51 +1188,61 @@ fn fail_transcription<P: DictationPorts>(
     // DanyWhere: without its recording only when it keeps a text: an empty
     // entry without one couldn't be transcribed again (review of
     // 2026-12-05, finding 24).
-    let saved = (failure.wav_saved.is_ok() || text_kept)
-        && match ports.save_entry(
-            failure.file_name,
-            failure.text,
-            snapshot.post_process,
-            None,
-            crate::history_entry::TranscribedWith {
-                server,
-                ..Default::default()
-            },
-            failure.instruction,
-            // DanyWhere (V6): its profile and its end, and, where
-            // post-processing was asked for, that it never began: nobody
-            // got a request (`failed_request`).
-            Some(crate::dictation_record::DictationRecord {
-                server_needed,
-                ..crate::dictation_record::DictationRecord::of_recorded_end(
-                    &snapshot.settings.profiles,
-                    &snapshot.profile_id,
-                    snapshot.recorded_end(),
-                    None,
-                    snapshot
-                        .post_process
-                        .then(|| {
-                            crate::failed_request::FailedRequest::new(
-                                chrono::Utc::now().timestamp(),
-                            )
-                        })
-                        .as_ref(),
-                )
-            }),
-        ) {
-            Ok(entry) => {
-                if let Err(reason) = &failure.wav_saved {
-                    // The failed transcription's notice weighs more.
-                    recording_not_saved(ports, entry.id, reason);
-                }
-                true
-            }
-            Err(save_err) => {
-                error!("Failed to save failed history entry: {}", save_err);
-                false
-            }
+    let saving = (failure.wav_saved.is_ok() || text_kept).then(|| {
+        // DanyWhere (V6): its profile and its end, and, where
+        // post-processing was asked for, that it never began: nobody got a
+        // request (`failed_request`).
+        let record = crate::dictation_record::DictationRecord {
+            server_needed,
+            ..crate::dictation_record::DictationRecord::of_recorded_end(
+                &snapshot.settings.profiles,
+                &snapshot.profile_id,
+                snapshot.recorded_end(),
+                None,
+                snapshot
+                    .post_process
+                    .then(|| {
+                        crate::failed_request::FailedRequest::new(chrono::Utc::now().timestamp())
+                    })
+                    .as_ref(),
+            )
         };
-    ports.end_in_progress(&file_name);
+        let (spoken_instruction, instruction_audio) = match failure.instruction {
+            Some(heard) => (Some(heard.text), heard.samples),
+            None => (None, Vec::new()),
+        };
+        let mut entry = crate::history_entry::of_dictation(
+            NewDictation {
+                file_name: failure.file_name.clone(),
+                transcription_text: failure.text,
+                post_process_requested: snapshot.post_process,
+                post_processed: None,
+                made_with: TranscribedWith {
+                    server,
+                    ..Default::default()
+                },
+                spoken_instruction,
+                record: Some(record),
+            },
+            chrono::Utc::now().timestamp(),
+        );
+        entry.recording_not_saved = failure.wav_saved.is_err();
+        entry.recording_removed = failure.wav_saved.is_err();
+        saving::hand_over(
+            ports,
+            DictationNote::of_dictation(snapshot),
+            saving::Finished {
+                entry,
+                instruction_audio,
+                made: None,
+                recording_lost: failure.wav_saved.err(),
+            },
+        )
+    });
+    if saving.is_none() {
+        ports.end_in_progress(&failure.file_name);
+    }
+    let saved = saving.as_ref().is_some_and(|saving| !saving.failed());
     let (code, detail) = if saved && text_kept {
         log::info!("The text before the failed instruction waits for Paste Last Transcript.");
         (
@@ -1273,6 +1271,19 @@ fn fail_transcription<P: DictationPorts>(
             .with_detail(detail)
             .with_origin(origin),
     );
+    // DanyWhere: the text said to wait in History doesn't after all; what
+    // else couldn't be saved weighs less than the failed transcription.
+    if let Some(saving) = saving.filter(|_| saved && text_kept) {
+        let told = ports.clone();
+        let tell = move |notice: Notice| {
+            if notice.code == NoticeCode::HistoryNotSaved {
+                told.raise(notice);
+            }
+        };
+        if let Some(notice) = saving.notice_or_later(tell.clone()) {
+            tell(notice);
+        }
+    }
     ports.complete(
         TranscriptionOutcome::Failed,
         failure.sample_count,
@@ -1280,12 +1291,13 @@ fn fail_transcription<P: DictationPorts>(
     );
 }
 
-/// DanyWhere: looks at a finished dictation (`entry_id`, the History entry
-/// it was saved as) going into the application in front right away, pasted
-/// or inserted by the service call waiting for it, and redoes it for that
-/// application's profile when needed (`profile_redo::for_insert`). `None`:
-/// it goes as it is, with its own profile's values; as when it is copied
-/// ("Copy Last Transcript" during the dictation) or waits to be inserted.
+/// DanyWhere: looks at a finished dictation (`handed_over`, whose entry may
+/// still be on its way into History) going into the application in front
+/// right away, pasted or inserted by the service call waiting for it, and
+/// redoes it for that application's profile when needed
+/// (`profile_redo::on_its_way`). `None`: it goes as it is, with its own
+/// profile's values; as when it is copied ("Copy Last Transcript" during the
+/// dictation), waits to be inserted, or its entry couldn't be saved.
 /// `settings` are the dictation's (`dictation_snapshot`), with its paste
 /// method; `context` what else decides how its text is inserted
 /// (`delivery::insertion`): through DanyWhere's input method it goes into
@@ -1294,15 +1306,16 @@ fn redo_for_app_in_front<P: DictationPorts>(
     ports: &P,
     settings: &AppSettings,
     context: InsertionContext,
-    entry_id: Option<i64>,
+    handed_over: &OnItsWay,
     show: &dyn Fn(Working),
 ) -> Option<ForInsert> {
-    let entry_id = entry_id?;
-    if context.copy_requested || !crate::delivery::goes_into_app_in_front(settings, context) {
+    if handed_over.saving.failed()
+        || context.copy_requested
+        || !crate::delivery::goes_into_app_in_front(settings, context)
+    {
         return None;
     }
-    let entry = ports.entry(entry_id)?;
-    ports.redo_for_app_in_front(&entry, show)
+    ports.redo_for_app_in_front(handed_over, show)
 }
 
 /// DanyWhere: the notice a pasted dictation gets: a failed post-processing,
@@ -1399,14 +1412,14 @@ fn deliver_text<P: Deliver>(
         then_copy,
     } = insertion
     {
-        input_source.hold();
+        let hold = input_source.hold();
         // The place the keys after it go to, before the text goes in.
         let window = if then_keys {
             crate::delivery::key_window_for(append_text, || ports.key_window())
         } else {
             None
         };
-        match input_source.input_method().insert(with_append) {
+        match input_source.input_method().insert(with_append, hold) {
             Ok(inserted) => {
                 log::info!(
                     "Inserted this dictation through DanyWhere's input method (into {:?}).",
@@ -1484,11 +1497,9 @@ struct Delivery {
     snapshot: DictationSnapshot,
     /// The text, after the user's hook.
     text: String,
-    /// The History entry it was saved as.
-    entry_id: Option<i64>,
-    /// DanyWhere: its recording, when no History entry names it; deleted
-    /// when the dictation is cancelled before its text goes in.
-    unnamed_recording: Option<String>,
+    /// DanyWhere: its entry as it was handed over to History, saved by now
+    /// or on its way.
+    handed_over: OnItsWay,
     /// Why its post-processing failed, if it did.
     post_process_failure: Option<PostProcessFailure>,
     /// DanyWhere: post-processing failed; what was spoken went in, the text pieces stay.
@@ -1510,8 +1521,6 @@ struct Delivery {
     /// The dictation's hold on DanyWhere's input source, ended once the
     /// text is in.
     input_source: DictationInputSource,
-    /// DanyWhere: what of it History couldn't save, and why.
-    history_notice: Option<Notice>,
 }
 
 /// The paste thread: puts the dictation's text where it goes, says how it
@@ -1521,8 +1530,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     let Delivery {
         snapshot,
         text: final_text,
-        entry_id: saved_entry_id,
-        unnamed_recording,
+        handed_over,
         post_process_failure,
         pieces_kept,
         pieces,
@@ -1534,7 +1542,6 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         stop_time,
         paste_time,
         mut input_source,
-        history_notice,
     } = delivery;
     let session = snapshot.session;
     let use_streaming_overlay = snapshot.use_streaming_overlay;
@@ -1542,10 +1549,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     let service_available = ports.insert_service_available();
     if ports.cancelled() {
         debug!("Transcription operation cancelled before paste");
-        match &unnamed_recording {
-            Some(file_name) => end_cancelled_discarding(ports, file_name),
-            None => end_cancelled(ports),
-        }
+        end_cancelled_handed_over(ports, &handed_over.saving);
         return;
     }
 
@@ -1585,7 +1589,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         ports,
         &snapshot.settings,
         context,
-        saved_entry_id,
+        &handed_over,
         &|working| {
             ports.overlay(Overlay::Working {
                 working,
@@ -1829,10 +1833,11 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // DanyWhere (V6): History keeps how and where the text went, word for
     // word, so the entry shows what went into the application after its
     // version was changed.
-    if let Some(entry_id) = saved_entry_id {
-        let reached_app =
-            way.inserted() || matches!(way, DeliveryWay::Blocked | DeliveryWay::Failed);
-        let delivered = crate::dictation_record::RecordedDelivery {
+    let reached_app = way.inserted() || matches!(way, DeliveryWay::Blocked | DeliveryWay::Failed);
+    saving::text_went(
+        ports,
+        &handed_over.saving,
+        crate::dictation_record::RecordedDelivery {
             way,
             paste_method: (way == DeliveryWay::Pasted).then_some(settings.paste_method),
             app_name: if reached_app {
@@ -1843,11 +1848,8 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             text: record_text,
             append_text: record_append,
             at: chrono::Utc::now().timestamp(),
-        };
-        if let Err(err) = ports.record_entry_delivered(entry_id, &delivered) {
-            warn!("Failed to store where the dictation's text went: {err}");
-        }
-    }
+        },
+    );
     // DanyWhere: a text that waits because the app in front ignores
     // DanyWhere's input source until it restarts: the notice names the app
     // instead of "Ready – ⌃⇧V to insert" (user, 2026-11-29). Not once a
@@ -1888,8 +1890,19 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     });
     // DanyWhere: what History couldn't save, unless the dictation has a
     // notice of its own, which says what happened to its text (review of
-    // 2026-12-05, finding 24).
-    match (owns_ui(), notice.or(history_notice), put_on_clipboard) {
+    // 2026-12-05, finding 24); where its entry is still on its way, once it
+    // is known.
+    let notice = notice.or_else(|| {
+        let told = ports.clone();
+        handed_over.saving.notice_or_later(move |notice| {
+            if told.owns_ui() {
+                told.raise(notice);
+            } else {
+                told.raise_without_overlay(notice);
+            }
+        })
+    });
+    match (owns_ui(), notice, put_on_clipboard) {
         (true, Some(notice), _) => ports.raise(notice),
         (true, None, _) if inserted_by_service => ports.overlay(Overlay::Hide),
         (true, None, Some(reason)) => ports.overlay(Overlay::OnClipboard(reason)),
