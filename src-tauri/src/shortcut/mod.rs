@@ -386,7 +386,8 @@ pub fn change_binding_to(
     // ones where they apply. A change ends a capture in the settings, so the
     // others come back too. Where the new keys can't be registered, the
     // shortcuts' thread puts the old ones back in the same job; past the
-    // limit the window hears of that through `SettingsChanged`.
+    // limit the window hears of that as of every stored change
+    // (`SettingsChanged`).
     match profile_sync::changed(&app, id.clone(), tried, previous) {
         profile_sync::ChangeOutcome::Registered => {}
         profile_sync::ChangeOutcome::Failed(e) => {

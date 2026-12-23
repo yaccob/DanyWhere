@@ -4,8 +4,6 @@
 //! shows and the news counted as seen. Each command gets the state, asks a
 //! rule of the core and stores what it answers.
 
-use crate::app_events::EventSinkExt;
-use danywhere_core::events::CoreEvent;
 use danywhere_core::update_notes::VersionNotes;
 use danywhere_core::update_notes::{NotesFailure, NotesKept};
 use danywhere_core::updates::after_update::{news_shown_after_update, seen_after};
@@ -49,9 +47,6 @@ fn store_notice(
         settings.update_notice = change(&settings.update_notice);
         Ok(())
     })?;
-    app.send(CoreEvent::SettingsChanged {
-        setting: "update_notice",
-    });
     Ok(())
 }
 
@@ -143,9 +138,6 @@ pub fn update_news_seen(app: AppHandle, opened: String) -> Result<(), String> {
             seen_after(&settings.whats_new_last_seen_version, &opened);
         Ok(())
     })?;
-    app.send(CoreEvent::SettingsChanged {
-        setting: "whats_new_last_seen_version",
-    });
     Ok(())
 }
 

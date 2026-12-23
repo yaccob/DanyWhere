@@ -52,6 +52,9 @@ impl SettingsFile for Lent<'_> {
     fn write(&self, value: serde_json::Value) {
         self.0.write(value);
     }
+    fn changed(&self) {
+        self.0.changed();
+    }
 }
 
 impl SettingsAccess for FakeApp {

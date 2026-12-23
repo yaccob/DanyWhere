@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { events, type TranscriptionJobStatus } from "@/bindings";
+import { commands, events, type TranscriptionJobStatus } from "@/bindings";
 import i18n from "@/i18n";
 import { notify } from "@/stores/noticeStore";
 
@@ -7,6 +7,11 @@ export type ActiveJobStatus = Extract<
   TranscriptionJobStatus,
   { state: "queued" } | { state: "running" } | { state: "post_processing" }
 >;
+
+const isActive = (status: TranscriptionJobStatus): status is ActiveJobStatus =>
+  status.state === "queued" ||
+  status.state === "running" ||
+  status.state === "post_processing";
 
 // Background transcriptions (files, and History entries transcribed or
 // post-processed again), keyed by History entry id. Only unfinished jobs are
@@ -26,15 +31,14 @@ export const useTranscriptionJobsStore = create<TranscriptionJobsStore>()(
       if (get().initialized) return;
       set({ initialized: true });
 
+      // DanyWhere: the entries heard of before the jobs under way were read.
+      const heard = new Set<number>();
       await events.transcriptionJob.listen(({ payload }) => {
         const { entry_id: entryId, status } = payload;
+        heard.add(entryId);
         set((state) => {
           const jobs = { ...state.jobs };
-          if (
-            status.state === "queued" ||
-            status.state === "running" ||
-            status.state === "post_processing"
-          ) {
+          if (isActive(status)) {
             jobs[entryId] = status;
           } else {
             delete jobs[entryId];
@@ -54,6 +58,23 @@ export const useTranscriptionJobsStore = create<TranscriptionJobsStore>()(
           });
         }
       });
+      // DanyWhere: the jobs that began before this window opened. What was
+      // told of an entry meanwhile is newer than this answer.
+      try {
+        const underWay = await commands.getTranscriptionJobs();
+        set((state) => ({
+          jobs: {
+            ...Object.fromEntries(
+              underWay
+                .filter(({ entry_id }) => !heard.has(entry_id))
+                .map(({ entry_id, status }) => [entry_id, status]),
+            ),
+            ...state.jobs,
+          },
+        }));
+      } catch (error) {
+        console.error("Failed to read the background jobs under way:", error);
+      }
     },
   }),
 );

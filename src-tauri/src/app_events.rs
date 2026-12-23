@@ -102,9 +102,6 @@ pub fn sink(app: &AppHandle) -> Arc<dyn EventSink> {
 /// type's name is its name on the bus, so name and type stay together.
 pub fn deliver(event: CoreEvent, bus: &impl Bus) {
     match event {
-        CoreEvent::SettingsChanged { setting } => bus.put(SettingsChanged {
-            setting: setting.to_string(),
-        }),
         CoreEvent::ModelState(state) => bus.put(model_state(state)),
         CoreEvent::ModelsUpdated => bus.put(ModelsUpdated),
         CoreEvent::ModelDeleted { model_id } => bus.put(ModelDeleted(model_id)),
@@ -180,12 +177,13 @@ fn download(event: DownloadEvent, bus: &impl Bus) {
     }
 }
 
-/// A setting changed; the windows read it again (`stores/settingsStore.ts`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
-pub struct SettingsChanged {
-    /// The setting's name, such as `selected_microphone`.
-    pub setting: String,
-}
+/// The stored settings changed; every window reads them again
+/// (`stores/settingsStore.ts`). Sent in one place only, after each stored
+/// change, whoever made it (`SettingsFile::changed`, the look of
+/// `tray::AfterChange` in `lib.rs`): several changes in a row may be told
+/// once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct SettingsChanged;
 
 /// The speech model's state changed: a load began, ended or failed, the
 /// model was unloaded or another one selected.
@@ -678,20 +676,6 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&event).unwrap(),
             json!({ "model_id": null, "activity": { "state": "idle" }, "request_waits": false })
-        );
-    }
-
-    // The frontend reads only `setting` (`stores/settingsStore.ts`).
-    #[test]
-    fn a_changed_setting_names_only_the_setting() {
-        assert_eq!(
-            wire(CoreEvent::SettingsChanged {
-                setting: "selected_microphone"
-            }),
-            (
-                "settings-changed",
-                json!({ "setting": "selected_microphone" })
-            )
         );
     }
 

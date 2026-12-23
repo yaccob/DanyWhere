@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Dropdown } from "../ui/Dropdown";
 import { SettingContainer } from "../ui/SettingContainer";
 import { useSettings } from "@/hooks/useSettings";
-import { applyTheme, THEME_OPTIONS } from "@/lib/utils/theme";
+import { THEME_OPTIONS } from "@/lib/utils/theme";
 import type { Theme } from "@/bindings";
 
 interface ThemeSelectorProps {
@@ -23,10 +23,9 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = React.memo(
       label: t(`theme.options.${value}`),
     }));
 
+    // The window follows the stored value (`followStoredAppearance`).
     const handleThemeChange = (value: string) => {
-      const theme = value as Theme;
-      applyTheme(theme);
-      updateSetting("theme", theme);
+      updateSetting("theme", value as Theme);
     };
 
     return (

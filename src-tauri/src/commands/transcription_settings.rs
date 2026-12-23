@@ -3,11 +3,9 @@
 //! detection, long recordings, filler words, the Chinese script and the
 //! accelerator.
 
-use crate::app_events::EventSinkExt;
 use tauri::{AppHandle, Manager};
 
 use crate::tray;
-use danywhere_core::events::CoreEvent;
 use danywhere_core::settings;
 use danywhere_core::settings::{ChineseScript, LanguageDetectionMode};
 use danywhere_transcription::server_client::{LinkState, ServerClient, ServerState};
@@ -42,10 +40,6 @@ pub fn change_selected_language_setting(app: AppHandle, language: String) -> Res
     })?;
     tray::update_tray_menu(&app);
 
-    // The tray can change it too; keep the settings window in sync.
-    app.send(CoreEvent::SettingsChanged {
-        setting: "selected_language",
-    });
     Ok(())
 }
 

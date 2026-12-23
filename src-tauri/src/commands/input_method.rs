@@ -1,10 +1,8 @@
 //! DanyWhere: the input method for the settings and the setup guide
 //! (`input_method`; PROTOCOL.md in `src-tauri/macos/input-method/`).
 
-use crate::app_events::EventSinkExt;
 use tauri::AppHandle;
 
-use danywhere_core::events::CoreEvent;
 use danywhere_core::insertion::InputMethodStatus;
 use danywhere_platform::input_method;
 
@@ -42,8 +40,5 @@ pub fn set_input_method_guide_seen(app: AppHandle, seen: bool) -> Result<(), Str
         settings.input_method_guide_seen = seen;
         Ok(())
     })?;
-    app.send(CoreEvent::SettingsChanged {
-        setting: "input_method_guide_seen",
-    });
     Ok(())
 }

@@ -7,7 +7,7 @@ use log::{info, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::cell::Cell;
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -567,6 +567,9 @@ pub struct TranscriptionJobManager {
     host: JobHost,
     jobs: Mutex<Jobs>,
     wake: Condvar,
+    /// DanyWhere: the state last told of each job that hasn't ended, by its
+    /// entry's id ([`TranscriptionJobManager::under_way`]).
+    told: Mutex<BTreeMap<i64, TranscriptionJobStatus>>,
 }
 
 impl TranscriptionJobManager {
@@ -576,6 +579,7 @@ impl TranscriptionJobManager {
             host,
             jobs: Mutex::new(Jobs::default()),
             wake: Condvar::new(),
+            told: Mutex::default(),
         });
         let runner = Arc::clone(&manager);
         thread::Builder::new()
@@ -792,7 +796,36 @@ impl TranscriptionJobManager {
         danywhere_core::settings::load(&*self.host.settings)
     }
 
+    /// DanyWhere: every job that waits or runs, by its entry's id, in the
+    /// state told last, for a window that opens while they run: it hears of
+    /// what follows, and asks for this.
+    pub fn under_way(&self) -> Vec<(i64, TranscriptionJobStatus)> {
+        self.told()
+            .iter()
+            .map(|(id, status)| (*id, status.clone()))
+            .collect()
+    }
+
+    fn told(&self) -> MutexGuard<'_, BTreeMap<i64, TranscriptionJobStatus>> {
+        self.told
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
     fn tell_status(&self, entry_id: i64, status: TranscriptionJobStatus) {
+        // Kept before it is told: who asks after hearing it finds it so.
+        match &status {
+            TranscriptionJobStatus::Queued
+            | TranscriptionJobStatus::Running { .. }
+            | TranscriptionJobStatus::PostProcessing => {
+                self.told().insert(entry_id, status.clone());
+            }
+            TranscriptionJobStatus::Finished
+            | TranscriptionJobStatus::Unchanged
+            | TranscriptionJobStatus::Failed { .. } => {
+                self.told().remove(&entry_id);
+            }
+        }
         self.host
             .events
             .send(CoreEvent::TranscriptionJob { entry_id, status });

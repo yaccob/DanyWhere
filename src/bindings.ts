@@ -2787,6 +2787,14 @@ async cancelHistoryEntryTranscription(id: number) : Promise<void> {
     await TAURI_INVOKE("cancel_history_entry_transcription", { id });
 },
 /**
+ * DanyWhere: the background jobs of History's entries that wait or run
+ * now, for a window that opens while they do; what follows comes as
+ * `TranscriptionJob`.
+ */
+async getTranscriptionJobs() : Promise<TranscriptionJob[]> {
+    return await TAURI_INVOKE("get_transcription_jobs");
+},
+/**
  * Adds an audio or video file to History and queues its transcription.
  * Fails without adding anything if the file has no audio Handy can read.
  */
@@ -7700,13 +7708,13 @@ export type SettingsBackup = {
  */
 made_at_ms: number }
 /**
- * A setting changed; the windows read it again (`stores/settingsStore.ts`).
+ * The stored settings changed; every window reads them again
+ * (`stores/settingsStore.ts`). Sent in one place only, after each stored
+ * change, whoever made it (`SettingsFile::changed`, the look of
+ * `tray::AfterChange` in `lib.rs`): several changes in a row may be told
+ * once.
  */
-export type SettingsChanged = { 
-/**
- * The setting's name, such as `selected_microphone`.
- */
-setting: string }
+export type SettingsChanged = null
 /**
  * A page of the settings window that something outside the window asks it
  * to show.

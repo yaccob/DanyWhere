@@ -387,7 +387,10 @@ pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String
             &AppSide::of(app),
             transcription_manager.model_load_notice(model_id, &e, NoticeSource::Model),
         );
-        danywhere_core::selected_model::choose_back(&AppSide::of(app), old_model)?;
+        update_settings(app, |settings| {
+            settings.selected_model = old_model;
+            Ok(())
+        })?;
         return Err(e.to_string());
     }
 
