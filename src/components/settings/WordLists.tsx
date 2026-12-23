@@ -46,7 +46,8 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
       null;
 
     // The field shows the list's name, and follows one given elsewhere
-    // unless another is being typed.
+    // unless another is being typed; a name is stored without white space
+    // at its ends.
     const followed = useRef({ id: editing?.id, name: "" });
     useEffect(() => {
       if (isCreating) return;
@@ -54,7 +55,11 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
       const now = { id: editing?.id, name: editing?.name ?? "" };
       followed.current = now;
       setDraftName((draft) =>
-        before.id === now.id && draft !== before.name ? draft : now.name,
+        before.id === now.id &&
+        draft !== before.name &&
+        draft.trim() !== now.name
+          ? draft
+          : now.name,
       );
     }, [isCreating, editing?.id, editing?.name]);
 

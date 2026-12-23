@@ -6,9 +6,9 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { PostProcessTimeout } from "@/components/settings/PostProcessTimeouts";
 import { WordLists } from "@/components/settings/WordLists";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { callsOf } from "@/test/bindings-mock";
+import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith, wordList } from "@/test/fixtures";
-import { renderPage, setBackendSettings, settle } from "@/test/render";
+import { press, renderPage, setBackendSettings, settle } from "@/test/render";
 import { expectSame } from "@/test/same";
 
 const LIST = "word_list_1795306966443";
@@ -83,5 +83,21 @@ describe("a word list's name", () => {
     await renderPage(<WordLists />, { settings: withList("Namen") });
     await changedElsewhere(withList("Namen neu"));
     expect(name().value).toBe("Namen neu");
+  });
+
+  test("shows the name as stored after a rename, and follows again", async () => {
+    await renderPage(<WordLists />, { settings: withList("Namen") });
+    mockCommand("renameWordList", async (_id, name) => {
+      setBackendSettings(withList(name));
+      return ok(null);
+    });
+    const input = name();
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "Kunden " } });
+    });
+    await press(screen.getByRole("button", { name: "Rename" }));
+    expect(input.value).toBe("Kunden");
+    await changedElsewhere(withList("Firmen"));
+    expect(input.value).toBe("Firmen");
   });
 });
