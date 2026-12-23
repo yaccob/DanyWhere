@@ -16,7 +16,7 @@ const START: &str = "start_key:start";
 const PLAIN: &str = "plain";
 
 fn stored(switch: bool) -> AppSettings {
-    let mut settings = crate::end_keys::with_builtin_ends(crate::settings::get_default_settings());
+    let mut settings = crate::end_keys::with_two_ends(crate::settings::get_default_settings());
     settings.post_process_mode = PostProcessMode::WithInstructionKey;
     settings.word_list_llm_check = switch;
     ensure_profiles(&mut settings);

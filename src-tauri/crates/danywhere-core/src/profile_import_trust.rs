@@ -585,7 +585,7 @@ mod tests {
             (vec!["plain", "post_process"], true),
             (vec!["plain"], false),
         ] {
-            let mut theirs = crate::end_keys::with_builtin_ends(get_default_settings());
+            let mut theirs = crate::end_keys::with_two_ends(get_default_settings());
             theirs.word_list_llm_check = true;
             theirs.post_process_provider_id = "openai".to_string();
             crate::workflow::stored::check_names::testing::checking_at(

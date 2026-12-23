@@ -422,7 +422,7 @@ fn a_dictation_records_gives_its_cues_in_order_and_stops_with_the_microphones_sa
 fn the_signs_ask_for_the_check_of_the_end_only_once_the_microphone_runs() {
     use danywhere_core::workflow::stored::check_names::testing::checking_at;
     for switch in [false, true] {
-        let mut lists = bench_settings();
+        let mut lists = danywhere_core::end_keys::with_two_ends(bench_settings());
         lists.word_list_llm_check = switch;
         lists.custom_words = vec!["DanyWhere".to_string()];
         let mut changed = lists.clone();

@@ -69,6 +69,40 @@ pub(super) fn ends_without_post_processing(workflow: &Workflow) -> usize {
         .count()
 }
 
+/// The two ends the tests of the check tell apart
+/// (`end_keys::with_two_ends`) each have an exit on every system, and a
+/// read of the settings keeps both.
+#[test]
+fn both_ends_the_tests_tell_apart_have_an_exit_on_every_system() {
+    for platform in SYSTEMS {
+        let factory = crate::settings::loaded_for(&facts(platform), json!({}));
+        let mut settings = crate::end_keys::with_two_ends_on(factory, platform);
+        settings.default_values = Some(ProfileValues::from_settings(&settings));
+        let stored = serde_json::to_value(&settings).unwrap();
+        let read = crate::settings::loaded_for(&facts(platform), stored);
+        let values = layer(&read, DEFAULT_PROFILE_ID);
+        assert_eq!(values.end_keys, settings.end_keys, "{platform:?}");
+        assert_eq!(
+            values.instruction_keys, settings.instruction_keys,
+            "{platform:?}"
+        );
+        let made = from_lists(
+            &values,
+            read.hold_threshold_ms,
+            platform,
+            read.keyboard_implementation,
+        );
+        for end in &values.end_keys {
+            let exit = Origin::Ends(crate::end_keys::EndChoice::Key(end.id.clone()));
+            assert!(
+                made.origins.values().any(|origin| *origin == exit),
+                "{platform:?} {}",
+                end.id
+            );
+        }
+    }
+}
+
 /// `workflow` without the check and without its note of what it was made
 /// from, whose checksum follows the switch.
 fn without_checks(workflow: &Workflow) -> Workflow {

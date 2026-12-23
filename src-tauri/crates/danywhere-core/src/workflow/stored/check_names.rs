@@ -423,7 +423,10 @@ pub mod testing {
 
     /// Changes the workflow of layer `id` of `settings` on the page's way
     /// so that of its end shortcuts exactly `ends` check the names after a
-    /// text, and brings every layer in line; the switch stays.
+    /// text, and brings every layer in line; the switch stays. Every end
+    /// shortcut of the layer has to have an exit, as
+    /// `end_keys::with_two_ends` gives them on every system: one without
+    /// has no steps, and a test of it would say nothing.
     pub fn checking_at(settings: &mut AppSettings, id: &str, ends: &[&str]) {
         crate::profiles::ensure_profiles(settings);
         let platform = KeyPlatform::current();
@@ -431,6 +434,14 @@ pub mod testing {
         let values = layer_values(settings, id).expect("the layer");
         let by = MadeBy::of(settings);
         let (made, _) = runs(&values, by.hold_ms, platform, by.library);
+        for end in &values.end_keys {
+            let exit = Origin::Ends(EndChoice::Key(end.id.clone()));
+            assert!(
+                made.origins.values().any(|origin| *origin == exit),
+                "no exit stands for the end {}",
+                end.id
+            );
+        }
         let mut done: Vec<String> = Vec::new();
         for exit in made.workflow.exits.iter().filter(|exit| could_check(exit)) {
             let Some(Origin::Ends(EndChoice::Key(end))) = made.origins.get(&exit.id) else {

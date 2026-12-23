@@ -554,7 +554,8 @@ fn an_entry_is_checked_again_only_where_the_end_it_was_dictated_through_checks()
     use danywhere_core::workflow::stored::check_names::testing::checking_at;
     for switch in [false, true] {
         for (end, asked) in [("plain", 1), ("post_process", 0)] {
-            let mut settings = check_settings("http://localhost", true);
+            let mut settings =
+                danywhere_core::end_keys::with_two_ends(check_settings("http://localhost", true));
             settings.word_list_llm_check = switch;
             checking_at(&mut settings, "default", &["plain"]);
             assert_eq!(settings.word_list_llm_check, switch);

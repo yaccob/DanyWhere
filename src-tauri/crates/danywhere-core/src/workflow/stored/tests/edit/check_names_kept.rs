@@ -258,19 +258,29 @@ fn one_end_s_check_never_switches_the_others_on_when_the_lists_make_the_workflow
         for id in [DEFAULT_PROFILE_ID, FOLLOWS] {
             assert_eq!(checking_ends(&running(&memory, id)), 0, "{switch} {id}");
         }
-        // Other keys.
+        // Other keys: one more that starts and ends without post-processing
+        // (on Linux a start shortcut needs an end on its keys,
+        // `start_keys::still_starts`).
         let memory = one_end_otherwise(switch);
         crate::settings::update(&memory, |settings| {
-            let mut keys = settings.default_values.as_ref().unwrap().start_keys.clone();
-            let mut more = keys[0].clone();
-            more.id = "start_1795307930099".to_string();
-            more.shortcut = "f9".to_string();
-            keys.push(more);
-            crate::profile_layers::set_value(
+            let defaults = settings.default_values.as_ref().unwrap();
+            let mut starts = defaults.start_keys.clone();
+            let mut start = starts[0].clone();
+            start.id = "start_1795307930099".to_string();
+            start.shortcut = "f9".to_string();
+            starts.push(start);
+            let mut ends = defaults.end_keys.clone();
+            let mut end = ends[0].clone();
+            end.id = "end_1795307930099".to_string();
+            end.shortcut = "f9".to_string();
+            end.post_processes = false;
+            ends.push(end);
+            crate::profile_layers::set_default_values(
                 settings,
-                &Scope::Defaults,
-                "start_keys",
-                serde_json::to_value(keys).unwrap(),
+                &[
+                    ("start_keys", serde_json::to_value(starts).unwrap()),
+                    ("end_keys", serde_json::to_value(ends).unwrap()),
+                ],
             )
         })
         .unwrap();

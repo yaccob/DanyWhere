@@ -13,7 +13,7 @@ fn the_line_and_the_sign_name_the_check_by_the_end_a_dictation_would_take() {
     use crate::workflow::stored::check_names::testing::checking_at;
     let server = ServerSide::default();
     for switch in [false, true] {
-        let mut settings = checked(openai());
+        let mut settings = crate::end_keys::with_two_ends(checked(openai()));
         settings.word_list_llm_check = switch;
         crate::profiles::ensure_profiles(&mut settings);
         let values = crate::profiles::ProfileValues::from_settings(&settings);

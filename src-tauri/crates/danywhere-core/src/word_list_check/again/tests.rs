@@ -14,7 +14,7 @@ const MAIL: &str = "profile_1795300000001";
 /// Settings whose switch says `switch`, with a second profile whose own
 /// switch says `mail`; the defaults are in use.
 fn stored(switch: bool, mail: bool) -> AppSettings {
-    let mut settings = check_settings("http://localhost", true);
+    let mut settings = crate::end_keys::with_two_ends(check_settings("http://localhost", true));
     settings.word_list_llm_check = switch;
     crate::profiles::ensure_profiles(&mut settings);
     let mut profile = Profile::new(MAIL, "Mail", crate::profiles::default_values(&settings));
