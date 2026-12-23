@@ -943,29 +943,32 @@ impl ShortcutBackend for HandyKeysBackend {
     }
 }
 
-/// Convert handy-keys Modifiers to a list of strings
+/// Convert handy-keys Modifiers to a list of strings. DanyWhere: a modifier
+/// is named where either side of it is held: handy-keys reports the side,
+/// and `CTRL` and the like are both sides together, which `contains` asks
+/// for.
 fn modifiers_to_strings(modifiers: handy_keys::Modifiers) -> Vec<String> {
     let mut result = Vec::new();
 
-    if modifiers.contains(handy_keys::Modifiers::CTRL) {
+    if modifiers.intersects(handy_keys::Modifiers::CTRL) {
         result.push("ctrl".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::OPT) {
+    if modifiers.intersects(handy_keys::Modifiers::OPT) {
         #[cfg(target_os = "macos")]
         result.push("option".to_string());
         #[cfg(not(target_os = "macos"))]
         result.push("alt".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::SHIFT) {
+    if modifiers.intersects(handy_keys::Modifiers::SHIFT) {
         result.push("shift".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::CMD) {
+    if modifiers.intersects(handy_keys::Modifiers::CMD) {
         #[cfg(target_os = "macos")]
         result.push("command".to_string());
         #[cfg(not(target_os = "macos"))]
         result.push("super".to_string());
     }
-    if modifiers.contains(handy_keys::Modifiers::FN) {
+    if modifiers.intersects(handy_keys::Modifiers::FN) {
         result.push("fn".to_string());
     }
 
@@ -1358,17 +1361,25 @@ mod tests {
                 }
             }
             let mut settings = settings::get_default_settings();
+            danywhere_core::profiles::ensure_profiles(&mut settings);
+            let work =
+                danywhere_core::profiles::profile_for_test(&settings, "work", "Work", |_| {});
+            settings.profiles.push(work);
             let mut cancel = settings.bindings["cancel"].clone();
             cancel.current_binding = keys.clone();
-            set_entry(
-                &mut settings,
-                &Scope::Defaults,
-                "bindings",
-                "cancel",
-                serde_json::to_value(&cancel).unwrap(),
-            )
-            .unwrap();
-            assert_eq!(settings.bindings["cancel"].current_binding, keys);
+            let entry = serde_json::to_value(&cancel).unwrap();
+            let in_profile = Scope::Profile {
+                id: "work".to_string(),
+            };
+            for scope in [&in_profile, &Scope::Defaults] {
+                set_entry(&mut settings, scope, "bindings", "cancel", entry.clone()).unwrap();
+            }
+            for bindings in [
+                &settings.default_values.as_ref().unwrap().bindings,
+                &settings.profiles[0].values.bindings,
+            ] {
+                assert_eq!(bindings["cancel"].current_binding, keys, "{}", case.name);
+            }
         }
     }
 
