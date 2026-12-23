@@ -6,6 +6,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::input_method_catch::CatchKey;
 use crate::settings::PasteMethod;
 
 /// What a paste (`clipboard::paste_with_values`) did with the text.
@@ -113,6 +114,23 @@ pub struct InputMethodStatus {
     pub connected: bool,
 }
 
+/// Who took a hold on DanyWhere's input source ([`InputMethod::begin`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HoldKind {
+    /// A recording's start (`delivery::begin_input_source`): the input
+    /// method may catch the recording's end key for this hold's text.
+    Recording,
+    /// Right before a text goes in: a dictation whose recording took no
+    /// hold, or "Paste Last". No key is ever caught for it.
+    Insertion,
+}
+
+/// One hold on DanyWhere's input source, as [`InputMethod::begin`] gave it;
+/// an [`InputMethod::insert`] names the hold it runs in, so that a key
+/// caught for one dictation goes out with that dictation's text only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct HoldId(pub u64);
+
 /// An insertion through the input method that went through.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Inserted {
@@ -168,8 +186,9 @@ pub trait InputMethod: Send + Sync {
     /// selects the DanyWhere source; with it current already, nothing more.
     /// Selects nothing when the source isn't added or the current source
     /// can't be read. Every `begin` is ended by exactly one [`Self::end`]
-    /// (`delivery::InputSourceHold`).
-    fn begin(&self);
+    /// (`delivery::InputSourceHold`). The hold's id goes with each
+    /// [`Self::insert`] in it.
+    fn begin(&self, kind: HoldKind) -> HoldId;
 
     /// Inserts `text` into the focused text field through the input method,
     /// within a hold ([`Self::begin`]): selects the source first if it isn't
@@ -178,7 +197,59 @@ pub trait InputMethod: Send + Sync {
     /// field has selected, as typing does. `NotSelected` when the current
     /// source can't be read. Blocks for at most about two seconds; never
     /// call it on the main thread.
-    fn insert(&self, text: &str) -> Result<Inserted, InsertFailure>;
+    ///
+    /// Where the input method caught a key for it and still holds it
+    /// ([`Self::catch_keys`]), the text goes in with that key's release
+    /// and the key goes through right after it; where the text can't go in
+    /// there, the key goes nowhere; and where the hold ran out first, the
+    /// key went nowhere and the text goes in as without it. A caught key is
+    /// the end key of the recording whose hold its catch was armed for: it
+    /// goes out only with the text of that hold, never with another
+    /// dictation's or "Paste Last"'s, which go in as without it.
+    fn insert(&self, text: &str, hold: HoldId) -> Result<Inserted, InsertFailure>;
+
+    /// Stage 2 (`input_method_catch`): has the input method catch the next
+    /// press of one of `keys` in the text field it has and hold it for the
+    /// [`Self::insert`] of `hold`, the running recording's hold
+    /// ([`HoldKind::Recording`], `delivery::RecordingHold::id`), at most
+    /// `hold_ms`; an empty list stops catching, and so do keys without a
+    /// hold: a recording that took none has no text a key could go out
+    /// with, and its end keys stay the system's. Nothing without a link.
+    /// True where keys are armed while no text field has the input method:
+    /// the caller brings one back with [`Self::keep_field`], off its thread
+    /// (on the test stand a field went a millisecond before the catch was
+    /// armed, so no field's change came after it).
+    fn catch_keys(&self, keys: &[CatchKey], hold_ms: u64, hold: Option<HoldId>) -> bool {
+        let _ = (keys, hold_ms, hold);
+        false
+    }
+
+    /// Whether a text field has the input method now: only then does it see
+    /// the person's keys, and only then can it catch one.
+    fn has_field(&self) -> bool {
+        false
+    }
+
+    /// During a recording whose end keys the input method is armed for
+    /// ([`Self::catch_keys`]): no text field has it any more, so it would
+    /// see no end key. Brings the field of the application in front back to
+    /// it, once per armed catch: waits a moment for one to come by itself,
+    /// selects DanyWhere's source again where another one became current,
+    /// and takes the activation round where still none came. Blocks for up
+    /// to about two seconds; never call it on the main thread. Nothing
+    /// without a hold ([`Self::begin`]) or an armed catch.
+    fn keep_field(&self) {}
+
+    /// Tells `caught` of each key the input method caught, and `field` each
+    /// time a text field gets or loses the input method: on a thread of the
+    /// link, never under one of its locks. Set once, at startup.
+    fn when_keys_come(
+        &self,
+        caught: Box<dyn Fn(CatchKey) + Send + Sync>,
+        field: Box<dyn Fn() + Send + Sync>,
+    ) {
+        let _ = (caught, field);
+    }
 
     /// Ends one hold ([`Self::begin`]), whatever its operation's outcome.
     /// Only when the last hold ends: selects the remembered input source
@@ -226,9 +297,11 @@ impl InputMethod for NotAvailable {
         InputMethodStatus::default()
     }
 
-    fn begin(&self) {}
+    fn begin(&self, _kind: HoldKind) -> HoldId {
+        HoldId(0)
+    }
 
-    fn insert(&self, _text: &str) -> Result<Inserted, InsertFailure> {
+    fn insert(&self, _text: &str, _hold: HoldId) -> Result<Inserted, InsertFailure> {
         Err(InsertFailure::NotAdded)
     }
 
@@ -243,10 +316,10 @@ impl InputMethod for NotAvailable {
 /// test says, and telling the test each call in order.
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::{Arc, Mutex};
 
-    use super::{InputMethod, InputMethodStatus, InsertFailure, Inserted};
+    use super::{HoldId, HoldKind, InputMethod, InputMethodStatus, InsertFailure, Inserted};
 
     /// One call of a [`FakeInputMethod`].
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -274,6 +347,8 @@ pub mod testing {
         record: Box<dyn Fn(ImCall) + Send + Sync>,
         /// The bundle ids [`InputMethod::restart_needed`] says yes to.
         restart_needed: Mutex<Vec<String>>,
+        /// How many holds were begun, for their ids.
+        holds: AtomicU64,
     }
 
     impl FakeInputMethod {
@@ -289,6 +364,7 @@ pub mod testing {
                 insert: Mutex::new(insert),
                 record: Box::new(record),
                 restart_needed: Mutex::new(Vec::new()),
+                holds: AtomicU64::new(0),
             }
         }
 
@@ -331,11 +407,12 @@ pub mod testing {
             }
         }
 
-        fn begin(&self) {
+        fn begin(&self, _kind: HoldKind) -> HoldId {
             (self.record)(ImCall::Begin);
+            HoldId(self.holds.fetch_add(1, Ordering::SeqCst) + 1)
         }
 
-        fn insert(&self, text: &str) -> Result<Inserted, InsertFailure> {
+        fn insert(&self, text: &str, _hold: HoldId) -> Result<Inserted, InsertFailure> {
             (self.record)(ImCall::Insert(text.to_string()));
             if !self.added() {
                 return Err(InsertFailure::NotAdded);

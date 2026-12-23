@@ -1130,6 +1130,22 @@ pub fn end_steps_in(
     )
 }
 
+/// Whether the end shortcut `id` ends a recording in the workflow `kept`
+/// out of a circle where the spoken instruction is recorded (`spoken`), or
+/// out of any other circle.
+pub fn ends_out_of(kept: &super::Kept, id: &str, spoken: bool) -> bool {
+    let key = crate::end_keys::EndChoice::Key(id.to_string());
+    let phases = super::checks::phases_of(&kept.made.workflow);
+    kept.made.workflow.exits.iter().any(|exit| {
+        let phase = phases.get(&exit.from);
+        let read = |end| super::edit::read_as(end, phase);
+        match kept.made.origins.get(&exit.id) {
+            Some(Origin::Ends(end)) => read(end) == read(&key) && read(end).1 == spoken,
+            _ => false,
+        }
+    })
+}
+
 /// The steps of the exit of `made`, the stored workflow that runs, that
 /// stands for `choice` and differs from the lists' ([`end_steps`]).
 fn changed_steps(

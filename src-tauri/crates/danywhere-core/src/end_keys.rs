@@ -454,14 +454,66 @@ fn twelve_to_six(end_keys: &mut Vec<EndKey>, names: &FactoryEndNames) -> bool {
     true
 }
 
-/// Without Accessibility DanyWhere can't press keys, not even with its
-/// input method, so the factory ends whose "Append" presses one go; the
-/// others stay in their order. A list that isn't this system's factory list
-/// of variant b (a new installation's since 2026-12-16 presses no key) is
+/// Without Accessibility DanyWhere can't press keys, so where its input
+/// source isn't added the factory ends whose "Append" presses one go
+/// ([`follow_input_method_on`]); the others stay in their order. A list that
+/// isn't this system's factory list of variant b (a new installation's
+/// since 2026-12-16 presses no key) is
 /// the user's and stays as it is; the names don't count, as they are
 /// written in the language of the first start and a name changes nothing an
 /// end does. Returns whether any went.
 pub fn drop_factory_key_presses(end_keys: &mut Vec<EndKey>) -> bool {
+    follow_input_method_on(
+        crate::settings::system_platform(),
+        end_keys,
+        false,
+        &FactoryEndNames::default(),
+    )
+}
+
+/// The end shortcuts of `settings` as they follow the input source
+/// ([`follow_input_method_on`], named in the app's language); `None` where
+/// they stay as they are. They stay too while a person's changed workflow
+/// applies, which the lists can't say (`workflow::stored`): a change of the
+/// lists would put theirs in its place, and its ends are the person's.
+pub fn following_input_method(
+    settings: &AppSettings,
+    input_method_added: bool,
+    platform: KeyPlatform,
+) -> Option<Vec<EndKey>> {
+    if settings
+        .workflow
+        .as_ref()
+        .is_some_and(|workflow| !crate::workflow::stored::lossless(workflow))
+    {
+        return None;
+    }
+    let names = FactoryEndNames::for_locale(&settings.app_language);
+    let mut ends = settings.end_keys.clone();
+    follow_input_method_on(platform, &mut ends, input_method_added, &names).then_some(ends)
+}
+
+/// Without Accessibility, the factory ends that press a key follow
+/// DanyWhere's input source: where it is added, its input method lets an
+/// end's own key through after the text (`input_method_catch`), so ↩ with
+/// `{Enter}` and ⇧↩ with `{Shift+Enter}` send as with Accessibility and
+/// stay; where it isn't, they go ([`drop_factory_key_presses`]). The
+/// source added later brings them back into their place, named in `names`
+/// (the four that stayed keep their names), and removed again they go
+/// again. Only `platform`'s factory list of variant b follows, whole or
+/// without those ends; any other list is the user's. Returns whether the
+/// list changed.
+pub fn follow_input_method_on(
+    platform: KeyPlatform,
+    end_keys: &mut Vec<EndKey>,
+    input_method_added: bool,
+    names: &FactoryEndNames,
+) -> bool {
+    let presses_no_key = |end: &EndKey| {
+        crate::append_text::for_value(&end.append_text)
+            .keys
+            .is_empty()
+    };
     let unnamed = |ends: &[EndKey]| -> Vec<EndKey> {
         ends.iter()
             .map(|end| EndKey {
@@ -470,20 +522,39 @@ pub fn drop_factory_key_presses(end_keys: &mut Vec<EndKey>) -> bool {
             })
             .collect()
     };
-    let variant_b = variant_b_end_keys_on(
-        crate::settings::system_platform(),
-        &FactoryEndNames::default(),
-    );
-    if unnamed(end_keys) != unnamed(&variant_b) {
+    let variant_b = variant_b_end_keys_on(platform, names);
+    let without: Vec<EndKey> = variant_b
+        .iter()
+        .filter(|end| presses_no_key(end))
+        .cloned()
+        .collect();
+    if without.len() == variant_b.len() {
         return false;
     }
-    let before = end_keys.len();
-    end_keys.retain(|end| {
-        crate::append_text::for_value(&end.append_text)
-            .keys
-            .is_empty()
-    });
-    end_keys.len() != before
+    if !input_method_added {
+        if unnamed(end_keys) != unnamed(&variant_b) {
+            return false;
+        }
+        end_keys.retain(|end| presses_no_key(end));
+        return true;
+    }
+    if unnamed(end_keys) != unnamed(&without) {
+        return false;
+    }
+    let kept: Vec<(String, String)> = end_keys
+        .iter()
+        .map(|end| (end.id.clone(), end.name.clone()))
+        .collect();
+    *end_keys = variant_b
+        .into_iter()
+        .map(|mut end| {
+            if let Some((_, name)) = kept.iter().find(|(id, _)| *id == end.id) {
+                end.name = name.clone();
+            }
+            end
+        })
+        .collect();
+    true
 }
 
 /// How a recording ends.
