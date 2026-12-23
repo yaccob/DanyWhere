@@ -81,6 +81,18 @@ async changeStartPageSetting(page: StartPage) : Promise<Result<null, string>> {
 }
 },
 /**
+ * DanyWhere: whether macOS's Dock shows DanyWhere while no window is open
+ * (`window_close`); at once.
+ */
+async changeShowInDockSetting(show: ShowInDock) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_show_in_dock_setting", { show }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * DanyWhere: keeps the page the window shows for the next start, by the
  * window's name for it.
  */
@@ -3185,7 +3197,12 @@ start_page?: StartPage;
  * DanyWhere: the page the window last showed, by the window's name for
  * it, kept only while `start_page` asks for it.
  */
-last_shown_page?: string | null; autostart_enabled?: boolean; 
+last_shown_page?: string | null; 
+/**
+ * DanyWhere: whether macOS's Dock shows DanyWhere while no window is
+ * open (`window_close`); no other system has the setting.
+ */
+show_in_dock?: ShowInDock; autostart_enabled?: boolean; 
 /**
  * DanyWhere: how often DanyWhere looks for an update (`updates::checks`).
  * It replaced the switch `update_checks_enabled`: on is `daily`, off
@@ -3519,7 +3536,12 @@ not_set_up_told?: boolean;
  * they run as administrator (Windows; `key_hints::ElevatedFront`):
  * once for each.
  */
-elevated_programs_told?: string[]; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+elevated_programs_told?: string[]; 
+/**
+ * DanyWhere: closing the window said once that DanyWhere keeps running
+ * (`window_close::tell_keeps_running`).
+ */
+keeps_running_told?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Decode long audio in chunks cut at pauses, for models whose accuracy
  * degrades on long audio. Independent of `vad_enabled`, which only
@@ -5202,7 +5224,17 @@ export type KeyHint =
  * "DanyWhere can't hear your keys here: this program runs as
  * administrator."
  */
-"elevated"
+"elevated" | 
+/**
+ * The last window was closed: "DanyWhere keeps running in the tray. …"
+ * (`window_close`).
+ */
+"keeps_running_in_tray" | 
+/**
+ * The same where no tray icon shows: starting it again brings the
+ * window back.
+ */
+"keeps_running"
 /**
  * DanyWhere: what the overlay says for a moment of a press that came to
  * nothing (`danywhere_core::key_hints`), sent before it shows.
@@ -7943,6 +7975,18 @@ export type ShortcutsFailureKind =
  * (`src/stores/collectedPieceRequest.ts`). Its id only, never a text.
  */
 export type ShowCollectedPiece = { id: string }
+/**
+ * Whether macOS's Dock shows DanyWhere while no window is open.
+ */
+export type ShowInDock = 
+/**
+ * Only while a window is open.
+ */
+"while_window_open" | 
+/**
+ * Always, also after a hidden start.
+ */
+"always"
 /**
  * The overlay is to show `0`, one of its states (`recording`, `streaming`,
  * `transcribing`, `notice`, …), and fade in.

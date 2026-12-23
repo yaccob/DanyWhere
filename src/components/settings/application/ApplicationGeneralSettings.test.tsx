@@ -475,3 +475,58 @@ describe("what DanyWhere shows when it starts", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+describe("whether the Dock shows DanyWhere without a window", () => {
+  const choice = () => screen.queryByRole("combobox", { name: "Show in Dock" });
+
+  test("only while the window is open out of the box, and the other choice is stored", async () => {
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith(),
+    });
+    expect(choice()?.textContent).toContain("While the window is open");
+
+    await press(choice()!);
+    await press(screen.getByRole("option", { name: "Always" }));
+
+    expect(callsOf("changeShowInDockSetting")).toEqual([["always"]]);
+    expect(choice()?.textContent).toContain("Always");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("shows the stored choice and goes back", async () => {
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({ app: { show_in_dock: "always" } }),
+    });
+    expect(choice()?.textContent).toContain("Always");
+
+    await press(choice()!);
+    await press(
+      screen.getByRole("option", { name: "While the window is open" }),
+    );
+
+    expect(callsOf("changeShowInDockSetting")).toEqual([["while_window_open"]]);
+  });
+
+  test("says that closing the window doesn't quit DanyWhere", async () => {
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith(),
+    });
+    await press(
+      screen.getByRole("button", { name: "More information Show in Dock" }),
+    );
+    expect(readableTexts().join("\n")).toContain(
+      "Closing the window doesn't quit DanyWhere.",
+    );
+  });
+
+  for (const os of ["windows", "linux"] as const) {
+    test(`isn't there on ${os}, which has no Dock`, async () => {
+      setOsType(os);
+      await renderPage(<ApplicationGeneralSettings />, {
+        settings: settingsWith(),
+      });
+      expect(screen.queryAllByText("Show Tray Icon").length > 0).toBe(true);
+      expect(choice() === null).toBe(true);
+    });
+  }
+});

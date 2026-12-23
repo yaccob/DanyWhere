@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "Inställningar...",
-    "checkUpdates": "Sök efter uppdateringar...",
+    "settings": "Inställningar…",
+    "checkUpdates": "Sök efter uppdateringar…",
     "updateLine": "Ny version {{version}}: Vad är nytt? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} finns nu",
     "updateAnnouncedBody": "Klicka här för att se vad som är nytt.",
@@ -66,7 +66,9 @@
     "clearContext": "Töm kontext",
     "pieceInText": "Text: {{piece}}",
     "pieceInTextDisabled": "Textbit inaktiverad: {{piece}}",
-    "pieceInContext": "Kontext: {{piece}}"
+    "pieceInContext": "Kontext: {{piece}}",
+    "keepsRunningInTray": "DanyWhere fortsätter köra i systemfältet. Avsluta det från menyn där.",
+    "keepsRunning": "DanyWhere fortsätter köra. Starta det igen för att få tillbaka fönstret."
   },
   "menuBar": {
     "about": "Om DanyWhere",
@@ -1219,6 +1221,12 @@
         "label": "Visa när DanyWhere startar",
         "description": "Sidan som fönstret visar när DanyWhere har startats på nytt, till exempel efter att det avslutats eller datorn startats om. Att stänga fönstret avslutar inte DanyWhere: när fönstret kommer tillbaka visar det alltid sidan som det visade senast.",
         "lastShown": "Sidan som visades senast"
+      },
+      "showInDock": {
+        "label": "Visa i Dock",
+        "description": "Om Dock visar DanyWhere även när fönstret är stängt. Att stänga fönstret avslutar inte DanyWhere. Utan ikonen i systemfältet stannar DanyWhere alltid i Dock.",
+        "whileWindowOpen": "Så länge fönstret är öppet",
+        "always": "Alltid"
       },
       "autostart": {
         "label": "Starta vid uppstart",

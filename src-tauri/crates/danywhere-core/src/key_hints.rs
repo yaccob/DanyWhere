@@ -19,6 +19,10 @@
 //!   administrator itself.
 //!
 //! With the overlay switched off nothing is said and nothing counted.
+//!
+//! The same pill says once that DanyWhere keeps running with its window
+//! closed ([`KeyHint::KeepsRunningInTray`]); when, and what happens without
+//! the overlay, is `window_close`'s.
 
 use std::time::{Duration, Instant};
 
@@ -45,6 +49,12 @@ pub enum KeyHint {
     /// "DanyWhere can't hear your keys here: this program runs as
     /// administrator."
     Elevated,
+    /// The last window was closed: "DanyWhere keeps running in the tray. …"
+    /// (`window_close`).
+    KeepsRunningInTray,
+    /// The same where no tray icon shows: starting it again brings the
+    /// window back.
+    KeepsRunning,
 }
 
 impl KeyHint {
@@ -53,6 +63,7 @@ impl KeyHint {
         match self {
             Self::TooShort => Duration::from_secs(3),
             Self::Elevated => Duration::from_secs(6),
+            Self::KeepsRunningInTray | Self::KeepsRunning => Duration::from_secs(8),
         }
     }
 }

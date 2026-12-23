@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "Nastavení...",
-    "checkUpdates": "Zkontrolovat aktualizace...",
+    "settings": "Nastavení…",
+    "checkUpdates": "Zkontrolovat aktualizace…",
     "updateLine": "Nová verze {{version}}: Co je nového? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} je k dispozici",
     "updateAnnouncedBody": "Klikněte sem a podívejte se, co je nového.",
@@ -66,7 +66,9 @@
     "clearContext": "Vyprázdnit kontext",
     "pieceInText": "Text: {{piece}}",
     "pieceInTextDisabled": "Kousek textu vypnut: {{piece}}",
-    "pieceInContext": "Kontext: {{piece}}"
+    "pieceInContext": "Kontext: {{piece}}",
+    "keepsRunningInTray": "DanyWhere běží dál v systémové liště. Ukončíte ho z její nabídky.",
+    "keepsRunning": "DanyWhere běží dál. Dalším spuštěním okno znovu otevřete."
   },
   "menuBar": {
     "about": "O aplikaci DanyWhere",
@@ -1219,6 +1221,12 @@
         "label": "Zobrazit po spuštění DanyWhere",
         "description": "Stránka, kterou okno zobrazí po novém spuštění DanyWhere, například po jeho ukončení nebo po restartu počítače. Zavřením okna se DanyWhere neukončí: když se okno vrátí, vždy zobrazí stránku, kterou zobrazovalo naposledy.",
         "lastShown": "Naposledy zobrazená stránka"
+      },
+      "showInDock": {
+        "label": "Zobrazit v Docku",
+        "description": "Zda Dock zobrazuje DanyWhere i při zavřeném okně. Zavřením okna se DanyWhere neukončí. Bez ikony v systémové liště zůstává DanyWhere v Docku vždy.",
+        "whileWindowOpen": "Dokud je okno otevřené",
+        "always": "Vždy"
       },
       "autostart": {
         "label": "Spouštět při startu",

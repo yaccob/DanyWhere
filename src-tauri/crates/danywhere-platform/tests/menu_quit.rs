@@ -8,7 +8,8 @@
 //! tao's lock, which the handler held (the update try-out's `terminate`, seen
 //! on 2026-12-18 with `sample`).
 //!
-//! And the manual's item of the menu bar goes from ⇧⌘/ to ⌘? (`app_menu`).
+//! And every key of the menu bar's own items outlasts the opening of their
+//! menu, which ⌘?, the key macOS has for its Help menu, doesn't.
 
 #[cfg(not(target_os = "macos"))]
 fn main() {}
@@ -18,7 +19,7 @@ fn main() {
     // tao's application first, as Tauri makes it: its class and delegate.
     let event_loop = tao::event_loop::EventLoopBuilder::<()>::with_user_event().build();
     macos::without_a_quit_item_nothing_is_sent();
-    macos::the_help_item_goes_to_the_question_mark();
+    macos::the_menu_bar_s_keys_outlast_an_opened_menu();
     macos::the_quit_from_inside_a_handler_ends_the_loop(event_loop);
 }
 
@@ -27,10 +28,10 @@ mod macos {
     use std::io::Write as _;
     use std::time::Duration;
 
-    use danywhere_platform::app_menu::help_on_question_mark;
+    use danywhere_core::menu_bar::Own;
     use danywhere_platform::menu_quit::{quit_as_the_menu_does, NoQuitItem};
     use objc2::rc::Retained;
-    use objc2::{sel, MainThreadMarker, MainThreadOnly};
+    use objc2::{msg_send, sel, MainThreadMarker, MainThreadOnly};
     use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSMenu, NSMenuItem};
     use objc2_foundation::{ns_string, NSString};
     use tao::event::{Event, StartCause};
@@ -85,54 +86,58 @@ mod macos {
         println!("test without_a_quit_item_nothing_is_sent ... ok");
     }
 
-    pub fn the_help_item_goes_to_the_question_mark() {
-        let mtm = main_thread();
-        let app = NSApplication::sharedApplication(mtm);
-        let bar = app_menu(mtm, true);
-        app.setMainMenu(Some(&bar));
-        assert!(!help_on_question_mark());
-
-        let submenu = bar.itemArray().firstObject().unwrap().submenu().unwrap();
-        // Another item on "/" stays where it is.
-        for (title, modifiers) in [
-            ("Slash", NSEventModifierFlags::Command),
-            (
-                "Manual",
-                NSEventModifierFlags::Command | NSEventModifierFlags::Shift,
-            ),
-        ] {
-            let item = unsafe {
-                NSMenuItem::initWithTitle_action_keyEquivalent(
-                    NSMenuItem::alloc(mtm),
-                    &NSString::from_str(title),
-                    None,
-                    ns_string!("/"),
-                )
+    /// What an item on `key`, as `Own::key` writes one, has left of it once
+    /// AppKit did to its menu what it does right after `menuWillOpen:`: it
+    /// takes the key of "Show Help menu" (symbolic hot key 98, ⇧⌘/) from
+    /// each item there. A menu can't be opened without a screen.
+    fn key_after_opening(mtm: MainThreadMarker, key: &str) -> String {
+        let menu = NSMenu::new(mtm);
+        let (modifiers, character) = key.rsplit_once('+').expect("a key with ⌘");
+        let mut mask = NSEventModifierFlags::empty();
+        for modifier in modifiers.split('+') {
+            mask |= match modifier {
+                "Cmd" => NSEventModifierFlags::Command,
+                "Shift" => NSEventModifierFlags::Shift,
+                other => panic!("{other} in {key}"),
             };
-            item.setKeyEquivalentModifierMask(modifiers);
-            submenu.addItem(&item);
         }
-        assert!(help_on_question_mark());
-        let on = |title: &str| {
-            let item = submenu
-                .itemWithTitle(&NSString::from_str(title))
-                .expect("the item is there");
-            (
-                item.keyEquivalent().to_string(),
-                item.keyEquivalentModifierMask(),
+        let item = unsafe {
+            NSMenuItem::initWithTitle_action_keyEquivalent(
+                NSMenuItem::alloc(mtm),
+                ns_string!("Item"),
+                None,
+                &NSString::from_str(&character.to_lowercase()),
             )
         };
-        assert_eq!(
-            on("Manual"),
-            ("?".to_string(), NSEventModifierFlags::Command)
+        item.setKeyEquivalentModifierMask(mask);
+        menu.addItem(&item);
+        let _: () = unsafe { msg_send![&*menu, suppressMenuCommandKeys: false] };
+        item.keyEquivalent().to_string()
+    }
+
+    pub fn the_menu_bar_s_keys_outlast_an_opened_menu() {
+        let mtm = main_thread();
+        let known: bool = unsafe {
+            msg_send![&*NSMenu::new(mtm), respondsToSelector: sel!(suppressMenuCommandKeys:)]
+        };
+        if !known {
+            println!(
+                "test the_menu_bar_s_keys_outlast_an_opened_menu ... not here: another AppKit"
+            );
+            return;
+        }
+        // The key macOS takes, unless the person gave "Show Help menu"
+        // another one.
+        println!(
+            "⌘? after its menu was open: {:?}",
+            key_after_opening(mtm, "Cmd+?")
         );
-        assert_eq!(
-            on("Slash"),
-            ("/".to_string(), NSEventModifierFlags::Command)
-        );
-        assert_eq!(on("Quit"), ("q".to_string(), NSEventModifierFlags::Command));
-        app.setMainMenu(None);
-        println!("test the_help_item_goes_to_the_question_mark ... ok");
+        for own in Own::ALL {
+            if let Some(key) = own.key() {
+                assert!(!key_after_opening(mtm, key).is_empty(), "{own:?}: {key}");
+            }
+        }
+        println!("test the_menu_bar_s_keys_outlast_an_opened_menu ... ok");
     }
 
     pub fn the_quit_from_inside_a_handler_ends_the_loop(event_loop: EventLoop<()>) {

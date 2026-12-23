@@ -216,15 +216,16 @@ impl Own {
         }
     }
 
-    /// Its key, as Tauri reads one. "Cmd+Shift+/" is ⌘? on an English
-    /// keyboard only; the app puts it on "?" wherever that lies
-    /// (`danywhere_platform::app_menu`).
+    /// Its key, as Tauri reads one. None is on ⌘? (⇧⌘/): macOS has that for
+    /// "Show Help menu" and takes it from every item of a menu once the menu
+    /// was open (`danywhere-platform`'s `tests/menu_quit.rs`). The window
+    /// opens the manual at ⌘? itself (`src/lib/windowKeys.ts`).
     pub fn key(self) -> Option<&'static str> {
         match self {
             Own::Settings | Own::ViewSettings => Some("Cmd+,"),
             Own::Quit => Some("Cmd+Q"),
             Own::ViewHistory => Some("Cmd+1"),
-            Own::ViewManual => Some("Cmd+Shift+/"),
+            Own::ViewManual => Some("Cmd+2"),
             Own::SearchHistory => Some("Cmd+F"),
             Own::About | Own::CheckUpdates | Own::HelpManual | Own::ReportProblem => None,
         }

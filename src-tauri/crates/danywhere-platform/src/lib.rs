@@ -19,7 +19,8 @@
 
 pub mod accessibility;
 pub mod account_name;
-pub mod app_menu;
+#[cfg(target_os = "macos")]
+mod app_menu;
 pub mod clipboard;
 pub mod clipboard_copy;
 pub mod clipboard_probe;
@@ -49,6 +50,8 @@ pub mod system_languages;
 pub mod system_memory;
 pub mod system_proxy;
 pub mod system_uptime;
+#[cfg(target_os = "macos")]
+pub mod terminate;
 #[cfg(all(test, target_os = "macos"))]
 mod test_pasteboard;
 #[cfg(target_os = "macos")]
@@ -56,6 +59,7 @@ pub mod title_query;
 #[cfg(target_os = "linux")]
 mod tool_lookup;
 pub mod transcription_hook;
+pub mod tray_host;
 pub mod typing_tool_failure;
 pub mod utils;
 pub mod webkit_renderer;

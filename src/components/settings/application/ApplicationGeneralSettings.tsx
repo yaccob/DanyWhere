@@ -4,6 +4,7 @@ import { SettingsGroup } from "../../ui/SettingsGroup";
 import { AutostartToggle } from "../AutostartToggle";
 import { StartHidden } from "../StartHidden";
 import { StartPageChoice } from "../StartPageChoice";
+import { ShowInDockChoice } from "../ShowInDockChoice";
 import { ShowTrayIcon } from "../ShowTrayIcon";
 import { AppLanguageSelector } from "../AppLanguageSelector";
 import { ThemeSelector } from "../ThemeSelector";
@@ -44,6 +45,7 @@ export const ApplicationGeneralSettings: React.FC = () => {
         <StartHidden descriptionMode="tooltip" grouped={true} />
         <StartPageChoice descriptionMode="tooltip" grouped={true} />
         <ShowTrayIcon descriptionMode="tooltip" grouped={true} />
+        <ShowInDockChoice descriptionMode="tooltip" grouped={true} />
         <AppLanguageSelector descriptionMode="tooltip" grouped={true} />
         <ThemeSelector descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>

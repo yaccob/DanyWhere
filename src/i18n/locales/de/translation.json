@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "Einstellungen...",
-    "checkUpdates": "Nach Updates suchen...",
+    "settings": "Einstellungen …",
+    "checkUpdates": "Nach Updates suchen …",
     "updateLine": "Neue Version {{version}}: Was ist neu? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} ist da",
     "updateAnnouncedBody": "Klicke hier, um zu sehen, was neu ist.",
@@ -66,7 +66,9 @@
     "clearContext": "Kontext leeren",
     "pieceInText": "Text: {{piece}}",
     "pieceInTextDisabled": "Textbaustein deaktiviert: {{piece}}",
-    "pieceInContext": "Kontext: {{piece}}"
+    "pieceInContext": "Kontext: {{piece}}",
+    "keepsRunningInTray": "DanyWhere läuft weiter im Tray. Beenden über das Tray-Menü.",
+    "keepsRunning": "DanyWhere läuft weiter. Starte es erneut, um das Fenster zurückzuholen."
   },
   "menuBar": {
     "about": "Über DanyWhere",
@@ -1219,6 +1221,12 @@
         "label": "Beim Start von DanyWhere zeigen",
         "description": "Die Seite, die das Fenster zeigt, wenn DanyWhere neu gestartet wurde, zum Beispiel nach dem Beenden oder nach einem Neustart des Computers. Das Schließen des Fensters beendet DanyWhere nicht: Kommt das Fenster zurück, zeigt es immer die Seite, die es zuletzt gezeigt hat.",
         "lastShown": "Die zuletzt gezeigte Seite"
+      },
+      "showInDock": {
+        "label": "Im Dock zeigen",
+        "description": "Ob das Dock DanyWhere auch bei geschlossenem Fenster zeigt. Das Schließen des Fensters beendet DanyWhere nicht. Ohne das Taskleistensymbol bleibt DanyWhere immer im Dock.",
+        "whileWindowOpen": "Solange das Fenster offen ist",
+        "always": "Immer"
       },
       "autostart": {
         "label": "Beim Start ausführen",

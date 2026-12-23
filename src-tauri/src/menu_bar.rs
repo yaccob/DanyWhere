@@ -10,7 +10,7 @@ use danywhere_core::events::SettingsPage;
 use danywhere_core::menu_bar::{self, Entry, Own, System};
 use danywhere_core::tray_i18n::{get_tray_translations, TrayStrings};
 use danywhere_core::tray_menu::MainWindow;
-use log::{error, warn};
+use log::error;
 use tauri::menu::{
     IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu, HELP_SUBMENU_ID, WINDOW_SUBMENU_ID,
 };
@@ -67,10 +67,6 @@ fn put_up(app: &AppHandle) {
     let built = build(app, &strings, !crate::update_checks::looking_locked());
     if let Err(e) = built.and_then(|menu| app.set_menu(menu)) {
         error!("Failed to put up the menu bar: {e}");
-        return;
-    }
-    if !danywhere_platform::app_menu::help_on_question_mark() {
-        warn!("The menu bar has no item on ⇧⌘/ to put on ⌘?");
     }
 }
 

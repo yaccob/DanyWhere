@@ -11,7 +11,10 @@ import views from "./components/settings/workflow/testdata/views.json";
 import i18n from "@/i18n";
 import type { NavLocation, ProfilePage } from "@/lib/navigation";
 import type { Scope } from "@/lib/profileScope";
-import { openLocation } from "@/stores/navigationRequestStore";
+import {
+  openLocation,
+  useNavigationRequest,
+} from "@/stores/navigationRequestStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { prompt, settingsWith, wordList } from "@/test/fixtures";
@@ -111,6 +114,13 @@ const start = async ({ homeOwn = [] }: { homeOwn?: string[] } = {}) => {
 
 const show = async (location: NavLocation) => {
   await act(async () => openLocation(location));
+  await settle();
+};
+
+/** Turns the page although a dialog is open, which `openLocation` refuses:
+ * as where the page's profile goes away. */
+const turnTo = async (location: NavLocation) => {
+  await act(async () => useNavigationRequest.getState().open(location));
   await settle();
 };
 
@@ -618,7 +628,7 @@ describe("a dialog of one profile closes with its page", () => {
         }),
       );
       expect(screen.queryAllByRole("dialog").length).toBe(1);
-      await show(page(HOME, "profile"));
+      await turnTo(page(HOME, "profile"));
       expect(screen.queryAllByRole("dialog").length).toBe(0);
       await show(page(WORK, "profile"));
       expect(screen.queryAllByRole("dialog").length).toBe(0);
@@ -635,7 +645,7 @@ describe("a dialog of one profile closes with its page", () => {
       }),
     );
     expect(screen.queryAllByRole("dialog").length).toBe(1);
-    await show(page(HOME, "profile"));
+    await turnTo(page(HOME, "profile"));
     expect(screen.queryAllByRole("dialog").length).toBe(0);
   });
 
@@ -652,7 +662,7 @@ describe("a dialog of one profile closes with its page", () => {
       }),
     );
     expect(screen.queryAllByRole("dialog").length).toBe(1);
-    await show(page(HOME, "advanced"));
+    await turnTo(page(HOME, "advanced"));
     expect(screen.queryAllByRole("dialog").length).toBe(0);
   });
 });
