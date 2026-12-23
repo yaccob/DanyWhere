@@ -38,6 +38,7 @@ pub mod microphone_permission;
 pub mod own_keys_out;
 pub mod package_on_disk;
 pub mod paste_tx;
+pub mod pasteboard_turn;
 pub mod platform_host;
 #[cfg(target_os = "linux")]
 pub mod primary_selection;
@@ -48,6 +49,8 @@ pub mod system_languages;
 pub mod system_memory;
 pub mod system_proxy;
 pub mod system_uptime;
+#[cfg(all(test, target_os = "macos"))]
+mod test_pasteboard;
 #[cfg(target_os = "macos")]
 pub mod title_query;
 #[cfg(target_os = "linux")]
