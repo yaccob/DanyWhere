@@ -461,9 +461,9 @@ describe("a changed shortcut and the apps already open", () => {
     await renderOn("macos", true);
 
     expect(explained("Paste Last Transcript")).toBe(`${PASTES} ${RESTART}`);
-    expect(
-      NAMES.filter((name) => explained(name).includes("restart")),
-    ).toEqual(["Paste Last Transcript"]);
+    expect(NAMES.filter((name) => explained(name).includes("restart"))).toEqual(
+      ["Paste Last Transcript"],
+    );
     expect(rawTextIn()).toEqual([]);
   });
 
