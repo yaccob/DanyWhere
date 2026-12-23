@@ -9,7 +9,9 @@
 
 use std::collections::BTreeSet;
 
+use crate::events::{CoreEvent, EventSink};
 use crate::settings::AppSettings;
+use crate::settings_access::{self, SettingsAccess};
 
 /// Every model id the settings hold as a chosen speech model; never the
 /// empty one, which stands for no choice.
@@ -50,6 +52,20 @@ pub fn rename(settings: &mut AppSettings, from: &str, to: &str) -> bool {
         }
     }
     changed
+}
+
+/// DanyWhere: the model just chosen didn't load: `before`, the choice it
+/// replaced, is stored again, and the window, which read the one tried when
+/// its load began and failed, hears of it.
+pub fn choose_back<A: SettingsAccess + EventSink>(app: &A, before: String) -> Result<(), String> {
+    settings_access::update(app, |settings| {
+        settings.selected_model = before;
+        Ok(())
+    })?;
+    app.send(CoreEvent::SettingsChanged {
+        setting: "selected_model",
+    });
+    Ok(())
 }
 
 #[cfg(test)]
@@ -143,5 +159,21 @@ mod tests {
         assert!(!rename(&mut settings, OTHER, OTHER));
 
         assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    }
+
+    /// The window read the model tried when its load began and failed; it
+    /// hears of the choice put back after that.
+    #[test]
+    fn a_choice_put_back_is_told_to_the_window() {
+        let app = crate::fake_app::FakeApp::with(&settings_with(OTHER, &[]));
+        choose_back(&app, CATALOG.to_string()).unwrap();
+        assert_eq!(app.settings().selected_model, CATALOG);
+        assert!(
+            matches!(
+                app.sink.take().as_slice(),
+                [CoreEvent::SettingsChanged { .. }]
+            ),
+            "told once"
+        );
     }
 }
