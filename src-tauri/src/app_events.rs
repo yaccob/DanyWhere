@@ -830,11 +830,15 @@ mod tests {
     }
 
     #[test]
-    fn the_window_is_asked_for_each_page_the_tray_opens() {
+    fn the_window_is_asked_for_each_page_opened_from_outside_it() {
         for (page, name) in [
             (SettingsPage::History, "history"),
             (SettingsPage::Settings, "settings"),
             (SettingsPage::Server, "server"),
+            (SettingsPage::HistorySearch, "history_search"),
+            (SettingsPage::Manual, "manual"),
+            (SettingsPage::About, "about"),
+            (SettingsPage::ReportProblem, "report_problem"),
         ] {
             assert_eq!(
                 wire(CoreEvent::ShowSettingsPage(page)),

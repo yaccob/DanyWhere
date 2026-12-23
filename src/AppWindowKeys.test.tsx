@@ -291,7 +291,7 @@ for (const os of ["windows", "linux", "macos"] as const) {
         fireEvent.pointerDown(document.body);
       });
       await settle();
-      expect(screen.queryAllByRole("button", { name: LISTENS })).toEqual([]);
+      expect(screen.queryAllByRole("button", { name: LISTENS }).length).toBe(0);
       await open("About");
       const main = os === "macos" ? cmd : ctrl;
       expect(await type(main(COMMA))).toBe(os !== "macos");
@@ -310,9 +310,9 @@ describe("the window beside macOS's menu bar", () => {
     }
     expect(current()).toEqual(["About"]);
     expect(callsOf("quitApp")).toEqual([]);
-    expect(screen.queryAllByRole("button", { name: /^Settings \(/ })).toEqual(
-      [],
-    );
+    expect(
+      screen.queryAllByRole("button", { name: /^Settings \(/ }).length,
+    ).toBe(0);
   });
 
   test("keeps the pages' keys from it while a dialog is open, never ⌘Q", async () => {
