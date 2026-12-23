@@ -49,6 +49,7 @@ bun run format:backend    # cargo fmt only
 bun run check:layers        # no crate reaches past its layer
 bun run check:translations  # every locale has every key
 bun run check:language-names  # the tray's language names are the window's, for every locale
+bun run check:cjk-font      # the font for language names and samples (Windows, Linux) has every character of them
 bun run check:docs          # every path AGENTS.md, CONTRIBUTING.md and BUILD.md name exists
 bun run check:version       # every place names the version src-tauri/tauri.conf.json names
 bun run check:workflows     # the workflows keep secrets away, pin Bun and keep to the lockfiles
