@@ -218,10 +218,18 @@ pub struct HistoryManager {
     /// DanyWhere: whether a commit waits until the disk holds it (the
     /// app's History always; [`Self::open_without_flushes`] not).
     flushes: bool,
-    /// DanyWhere: the writes a person waits for, which go before a
-    /// clearing's next step (`history_clear::write_turn`).
+    /// DanyWhere: the writes a person waits for and the clearings' steps
+    /// take turns (`history_clear::write_turn`).
     pub(crate) write_turn: crate::history_clear::write_turn::WriteTurn,
+    /// DanyWhere: what a test does to each connection as it opens, so that
+    /// it can hold one in the middle of its work.
+    #[cfg(test)]
+    pub(crate) on_connect: std::sync::OnceLock<OnConnect>,
 }
+
+/// See [`HistoryManager::on_connect`].
+#[cfg(test)]
+pub(crate) type OnConnect = Box<dyn Fn(&mut Connection) + Send + Sync>;
 
 /// A transcription's language as its two columns.
 fn split_language(language: Option<LanguageDecision>) -> (Option<String>, Option<LanguageSource>) {
@@ -353,6 +361,8 @@ impl HistoryManager {
             age_limit: std::sync::OnceLock::new(),
             flushes: true,
             write_turn: Default::default(),
+            #[cfg(test)]
+            on_connect: std::sync::OnceLock::new(),
         }
     }
 
@@ -570,6 +580,14 @@ impl HistoryManager {
                 row.get::<_, String>(0)
             })?;
         }
+        #[cfg(test)]
+        let conn = {
+            let mut conn = conn;
+            if let Some(on_connect) = self.on_connect.get() {
+                on_connect(&mut conn);
+            }
+            conn
+        };
         Ok(conn)
     }
 
@@ -762,7 +780,7 @@ impl HistoryManager {
         {
             danywhere_core::history_versions::mark_spoken_instruction(&mut versions);
         }
-        let inserted = self.insert_entry(HistoryEntry {
+        let entry = HistoryEntry {
             text_parts: Vec::new(),
             id: 0,
             file_name,
@@ -788,10 +806,14 @@ impl HistoryManager {
             dictation: record.filter(|record| !record.is_empty()),
             recording_servers: Vec::new(),
             recording_servers_unreadable: false,
-        });
+        };
+        let inserted = self.insert_entry(entry.clone());
         let entry = match inserted {
             Ok(entry) => entry,
             Err(e) => {
+                // The next start saves it, from the note beside its
+                // recording.
+                self.keep_unsaved(entry);
                 // No entry names it, so nothing would ever delete it.
                 if let Some(file) = &spoken_instruction_file {
                     remove_recording_file(&self.recordings_dir, file);
@@ -897,10 +919,13 @@ impl HistoryManager {
     pub(crate) fn insert_entry(&self, mut entry: HistoryEntry) -> Result<HistoryEntry> {
         entry.title = self.format_timestamp_title(entry.timestamp);
 
-        // DanyWhere: before a clearing's next step.
-        let turn = self.write_turn.wait();
         let conn = self.get_connection()?;
-        entry.id = Self::insert_with_conn(&conn, &entry)?;
+        // DanyWhere: after a clearing's step under way, however long it
+        // holds the database, and before its next one.
+        let turn = self.write_turn.wait();
+        // The row with what it keeps of its dictation, or neither.
+        entry.id =
+            crate::history_stack::in_write(&conn, |conn| Self::insert_with_conn(conn, &entry))?;
         drop(turn);
 
         debug!("Saved history entry with id {}", entry.id);
@@ -1129,6 +1154,7 @@ impl HistoryManager {
         }
         let limit = (self.storage_limit)().bytes();
         let conn = self.get_connection()?;
+        let turn = self.write_turn.wait();
         let recordings = Self::stored_recordings_with_conn(&conn, &self.recordings_dir)?;
         let remove = recordings_to_remove(&recordings, limit);
         if remove.is_empty() {
@@ -1141,6 +1167,7 @@ impl HistoryManager {
             &remove,
             Utc::now().timestamp(),
         )?;
+        drop(turn);
         info!(
             "Removed {} recording(s) to stay within the storage limit",
             remove.len()
@@ -1157,6 +1184,7 @@ impl HistoryManager {
     /// is there is deleted.
     pub fn recording_not_saved(&self, id: i64) -> Result<()> {
         let conn = self.get_connection()?;
+        let turn = self.write_turn.wait();
         let now = Utc::now().timestamp();
         // As the storage limit removes one, the spoken instruction's audio
         // with it; marked removed also where the file can't be deleted.
@@ -1165,6 +1193,7 @@ impl HistoryManager {
             "UPDATE transcription_history SET recording_removed = ?1 WHERE id = ?2",
             params![RECORDING_NOT_SAVED, id],
         )?;
+        drop(turn);
         self.emit_updated(&conn, id);
         Ok(())
     }

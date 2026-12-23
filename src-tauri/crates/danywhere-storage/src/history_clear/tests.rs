@@ -965,11 +965,10 @@ fn entries_without_files(h: &Open, count: i64) {
 /// Measures clearing 20,000 entries while a dictation saves its entry at
 /// the same moment. Hiding is one transaction, so that the list and the
 /// search never show a clearing half done: a save that meets it waits for
-/// all of it, and then for SQLite's busy handler, which looks again at
-/// most every 100 ms, and the step of deleting ([`STEP`] entries) under
-/// way, since the clearing lets a waiting save go before its next step
-/// (`write_turn`; [`a_save_that_waits_goes_before_the_clearing_s_next_step`]
-/// holds that by itself). The
+/// all of it, however long that is (`write_turn`; `held_tests` hold it for
+/// longer than SQLite waits), and goes in before the clearing's next step
+/// ([`a_save_that_waits_goes_before_the_clearing_s_next_step`] holds that by
+/// itself). The
 /// bound is twice the hiding's own time and a quarter of a second, rather
 /// than a fixed time, since a loaded machine stretches both alike (`clearing_twenty_thousand_entries_holds_a_dictation_up_briefly`
 /// failed on a Mac at a load of 16 with a fixed second: hidden after

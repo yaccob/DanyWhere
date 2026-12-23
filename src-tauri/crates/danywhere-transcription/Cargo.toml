@@ -7,10 +7,10 @@ edition = "2021"
 license = "MIT"
 publish = false
 
-# An adapter of the backend: core < adapters < app. It depends on the core,
-# on the audio adapter (voice detection, decoding, the recorder's detector)
-# and on the storage adapter (the History its background jobs write), never
-# on tauri or on the platform adapter.
+# An adapter of the backend: core < adapters < app. It depends on the core
+# and on the audio adapter (voice detection, decoding, the recorder's
+# detector), never on tauri, the storage adapter (its background jobs reach
+# History through the core's port `job_history`) or the platform adapter.
 
 [features]
 # Makes the stub Sharplight server, the link's test rhythm and a manager
@@ -22,7 +22,6 @@ test-support = []
 [dependencies]
 danywhere-core = { path = "../danywhere-core" }
 danywhere-audio = { path = "../danywhere-audio" }
-danywhere-storage = { path = "../danywhere-storage" }
 anyhow = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }
@@ -64,6 +63,8 @@ windows = { version = "0.61.3", features = [
 # shortcut's tapped key (`transcription/tapped_secret_tests.rs`).
 danywhere-audio = { path = "../danywhere-audio", features = ["test-support"] }
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
+# The jobs' tests over a real History (ALLOWED_DEV_EDGES in
+# scripts/check-layers/rules.ts).
 danywhere-storage = { path = "../danywhere-storage", features = ["test-support"] }
 tempfile = { workspace = true }
 # Local socket servers for the resumable HTTP downloader's tests, and a paused

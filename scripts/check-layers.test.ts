@@ -170,9 +170,9 @@ test("An adapter may not use another adapter, except transcription → audio", (
   ]);
 });
 
-// transcription → storage is allowed too (its background jobs write the
-// History); storage → transcription stays forbidden
-test("transcription → storage is allowed too", () => {
+// Its background jobs reach History through the core's port JobHistory, so
+// transcription → storage is no edge; neither is storage → transcription
+test("transcription and storage name each other in neither direction", () => {
   const transcription = crate("danywhere-transcription", [
     "1danywhere-audio v0.1.0",
     "2danywhere-core v0.1.0",
@@ -180,7 +180,10 @@ test("transcription → storage is allowed too", () => {
     "2danywhere-core v0.1.0",
     "1danywhere-core v0.1.0",
   ]);
-  assert.deepEqual(findViolations([transcription], MEMBERS), []);
+  assert.deepEqual(findViolations([transcription], MEMBERS), [
+    "danywhere-transcription depends on the workspace crate danywhere-storage (danywhere-transcription -> danywhere-storage)" +
+      layers("ALLOWED_ADAPTER_EDGES"),
+  ]);
 
   const storageUp = crate("danywhere-storage", [
     "1danywhere-transcription v0.1.0",
@@ -390,6 +393,7 @@ const appWith = (...sources: { path: string; text: string }[]): CrateInfo => ({
 /** The lists empty, so a whole made-up workspace has nothing stale. */
 const EMPTY: Rules = {
   ...RULES,
+  adapterDevEdges: {},
   knownBreaches: [],
   appHandleFiles: {},
   globalStateCeilings: {},
@@ -545,11 +549,55 @@ test("R2: a dev dependency on another adapter fails, the allowed edges pass", ()
   const transcription = kindCrate("danywhere-transcription", [
     "├── danywhere-core v0.1.0 (/y)",
     "[dev-dependencies]",
+    "├── danywhere-audio v0.1.0 (/a)",
     "├── danywhere-core v0.1.0 (/y) (*)",
-    "├── danywhere-storage v0.1.0 (/s)",
     "└── tempfile v3.0.0",
   ]);
   assert.deepEqual(findViolations([transcription], MEMBERS), []);
+});
+
+// The jobs' tests open a real History (ALLOWED_DEV_EDGES)
+test("R2: an edge of the tests alone passes as a dev dependency only", () => {
+  const inTests = kindCrate("danywhere-transcription", [
+    "├── danywhere-core v0.1.0 (/y)",
+    "[dev-dependencies]",
+    "└── danywhere-storage v0.1.0 (/s)",
+  ]);
+  assert.deepEqual(findViolations([inTests], MEMBERS), []);
+
+  const inTheBuild = kindCrate("danywhere-transcription", [
+    "├── danywhere-core v0.1.0 (/y)",
+    "[build-dependencies]",
+    "└── danywhere-storage v0.1.0 (/s)",
+  ]);
+  const violations = findViolations([inTheBuild], MEMBERS);
+  assert.equal(violations.length, 1, violations.join("\n"));
+  assert.match(
+    violations[0],
+    /danywhere-transcription depends on the workspace crate danywhere-storage as a build dependency/,
+  );
+});
+
+test("R2: an edge of the tests alone that its crate no longer has fails", () => {
+  const transcription = (...dev: string[]): CrateInfo => ({
+    ...kindCrate("danywhere-transcription", []),
+    deps: dev.map((name) => dep(name, "dev")),
+  });
+  const check = (...crates: CrateInfo[]) =>
+    findViolations(crates, MEMBERS, appWith(), {
+      ...EMPTY,
+      adapterDevEdges: {
+        "danywhere-transcription": { "danywhere-storage": "its tests" },
+      },
+    });
+  assert.deepEqual(check(transcription("danywhere-storage")), []);
+  for (const violations of [check(transcription("tempfile")), check()]) {
+    assert.equal(violations.length, 1, violations.join("\n"));
+    assert.match(
+      violations[0],
+      /ALLOWED_DEV_EDGES names danywhere-storage, which danywhere-transcription no longer has as a dev dependency; remove the entry/,
+    );
+  }
 });
 
 // ---------------------------------------------------------------------------
