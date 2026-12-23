@@ -118,6 +118,23 @@ pub fn change_start_page_setting(
     Ok(())
 }
 
+/// DanyWhere: whether macOS's Dock shows DanyWhere while no window is open
+/// (`window_close`); at once.
+#[tauri::command]
+#[specta::specta]
+pub fn change_show_in_dock_setting(
+    app: AppHandle,
+    show: danywhere_core::window_close::ShowInDock,
+) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.show_in_dock = show;
+        Ok(())
+    })?;
+    crate::app_ports::window_close::follow_choice(&app);
+
+    Ok(())
+}
+
 /// DanyWhere: keeps the page the window shows for the next start, by the
 /// window's name for it.
 #[tauri::command]

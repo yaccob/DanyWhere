@@ -67,6 +67,9 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("start_hidden", AppPage::General),
     // DanyWhere: what the window shows after the app starts (`start_page`).
     ("start_page", AppPage::General),
+    // DanyWhere: whether the Dock shows DanyWhere without a window (macOS,
+    // `window_close`).
+    ("show_in_dock", AppPage::General),
     ("show_tray_icon", AppPage::General),
     ("app_language", AppPage::General),
     ("theme", AppPage::General),
@@ -177,6 +180,8 @@ pub const INTERNAL: &[&str] = &[
     "last_shown_page",
     // A dictation said that post-processing isn't set up (`not_set_up_notice`).
     "not_set_up_told",
+    // Closing the window said that DanyWhere keeps running (`window_close`).
+    "keeps_running_told",
 ];
 
 /// Fields only a migration reads: the storage limit replaced the first two,

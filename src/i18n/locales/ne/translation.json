@@ -66,7 +66,9 @@
     "clearContext": "सन्दर्भ खाली गर्नुहोस्",
     "pieceInText": "पाठ: {{piece}}",
     "pieceInTextDisabled": "पाठको टुक्रा निष्क्रिय: {{piece}}",
-    "pieceInContext": "सन्दर्भ: {{piece}}"
+    "pieceInContext": "सन्दर्भ: {{piece}}",
+    "keepsRunningInTray": "DanyWhere सिस्टम ट्रेमा चलिरहन्छ। ट्रे मेनुबाट यसलाई अन्त्य गर्नुहोस्।",
+    "keepsRunning": "DanyWhere चलिरहन्छ। विन्डो फर्काउन यसलाई फेरि सुरु गर्नुहोस्।"
   },
   "menuBar": {
     "about": "DanyWhere को बारेमा",
@@ -1218,6 +1220,12 @@
         "label": "DanyWhere सुरु हुँदा देखाउने",
         "description": "DanyWhere नयाँ गरी सुरु भएपछि विन्डोले देखाउने पृष्ठ, जस्तै यसलाई अन्त्य गरेपछि वा कम्प्युटर पुनः सुरु गरेपछि। विन्डो बन्द गर्दा DanyWhere अन्त्य हुँदैन: विन्डो फर्किँदा यसले सधैँ अन्तिम पटक देखाएको पृष्ठ देखाउँछ।",
         "lastShown": "अन्तिम पटक देखाइएको पृष्ठ"
+      },
+      "showInDock": {
+        "label": "Dock मा देखाउनुहोस्",
+        "description": "विन्डो बन्द हुँदा पनि Dock मा DanyWhere देखिने कि नदेखिने। विन्डो बन्द गर्दा DanyWhere अन्त्य हुँदैन। ट्रे आइकन बिना DanyWhere सधैँ Dock मा रहन्छ।",
+        "whileWindowOpen": "विन्डो खुला रहुन्जेल",
+        "always": "सधैँ"
       },
       "autostart": {
         "label": "स्टार्टअपमा सुरु गर्नुहोस्",

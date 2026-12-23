@@ -72,6 +72,10 @@ pub struct AppSettings {
     /// it, kept only while `start_page` asks for it.
     #[serde(default)]
     pub last_shown_page: Option<String>,
+    /// DanyWhere: whether macOS's Dock shows DanyWhere while no window is
+    /// open (`window_close`); no other system has the setting.
+    #[serde(default)]
+    pub show_in_dock: crate::window_close::ShowInDock,
     #[serde(default = "default_autostart_enabled")]
     pub autostart_enabled: bool,
     /// DanyWhere: how often DanyWhere looks for an update (`updates::checks`).
@@ -429,6 +433,10 @@ pub struct AppSettings {
     /// once for each.
     #[serde(default)]
     pub elevated_programs_told: Vec<String>,
+    /// DanyWhere: closing the window said once that DanyWhere keeps running
+    /// (`window_close::tell_keeps_running`).
+    #[serde(default)]
+    pub keeps_running_told: bool,
     #[serde(default)]
     pub extra_recording_buffer_ms: u64,
     #[serde(default = "default_vad_enabled")]

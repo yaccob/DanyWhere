@@ -3314,6 +3314,7 @@
         "shortcut": "ctrl+alt+shift+y"
       }
     ],
+    "keeps_running_told": true,
     "keyboard_implementation": "handy_keys",
     "language_detection": "always",
     "language_detection_window_secs": 9,
@@ -7710,6 +7711,7 @@
     "settings_schema_version": 5,
     "sharplight_access_key": "test-key-14",
     "sharplight_address": "https://sharplight.example.invalid/v1",
+    "show_in_dock": "always",
     "show_tray_icon": false,
     "show_whats_new_on_update": false,
     "sound_theme": "custom",

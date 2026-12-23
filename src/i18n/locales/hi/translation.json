@@ -66,7 +66,9 @@
     "clearContext": "संदर्भ खाली करें",
     "pieceInText": "टेक्स्ट: {{piece}}",
     "pieceInTextDisabled": "टेक्स्ट का टुकड़ा निष्क्रिय: {{piece}}",
-    "pieceInContext": "संदर्भ: {{piece}}"
+    "pieceInContext": "संदर्भ: {{piece}}",
+    "keepsRunningInTray": "DanyWhere सिस्टम ट्रे में चलता रहता है। ट्रे मेन्यू से इसे बंद करें।",
+    "keepsRunning": "DanyWhere चलता रहता है। विंडो वापस लाने के लिए इसे फिर से शुरू करें।"
   },
   "menuBar": {
     "about": "DanyWhere के बारे में",
@@ -1218,6 +1220,12 @@
         "label": "DanyWhere शुरू होने पर दिखाएँ",
         "description": "DanyWhere के नए सिरे से शुरू होने के बाद विंडो जो पेज दिखाती है, जैसे उसे बंद करने या कंप्यूटर रीस्टार्ट करने के बाद। विंडो बंद करने से DanyWhere बंद नहीं होता: विंडो वापस आने पर हमेशा वही पेज दिखाती है जो उसने पिछली बार दिखाया था।",
         "lastShown": "पिछली बार दिखाया गया पेज"
+      },
+      "showInDock": {
+        "label": "Dock में दिखाएं",
+        "description": "क्या विंडो बंद होने पर भी Dock में DanyWhere दिखता है। विंडो बंद करने से DanyWhere बंद नहीं होता। ट्रे आइकन के बिना DanyWhere हमेशा Dock में रहता है।",
+        "whileWindowOpen": "जब तक विंडो खुली है",
+        "always": "हमेशा"
       },
       "autostart": {
         "label": "स्टार्टअप पर लॉन्च करें",

@@ -66,7 +66,9 @@
     "clearContext": "Kosongkan Konteks",
     "pieceInText": "Teks: {{piece}}",
     "pieceInTextDisabled": "Potongan teks nonaktif: {{piece}}",
-    "pieceInContext": "Konteks: {{piece}}"
+    "pieceInContext": "Konteks: {{piece}}",
+    "keepsRunningInTray": "DanyWhere tetap berjalan di baki sistem. Keluar lewat menunya.",
+    "keepsRunning": "DanyWhere tetap berjalan. Mulai lagi untuk memunculkan jendelanya."
   },
   "menuBar": {
     "about": "Tentang DanyWhere",
@@ -1218,6 +1220,12 @@
         "label": "Tampilkan Saat DanyWhere Dimulai",
         "description": "Halaman yang ditampilkan jendela setelah DanyWhere dimulai kembali, misalnya setelah aplikasi ditutup sepenuhnya atau komputer dimulai ulang. Menutup jendela tidak menghentikan DanyWhere: saat kembali, jendela selalu menampilkan halaman yang terakhir ditampilkannya.",
         "lastShown": "Halaman yang terakhir ditampilkan"
+      },
+      "showInDock": {
+        "label": "Tampilkan di Dock",
+        "description": "Apakah Dock juga menampilkan DanyWhere saat jendelanya ditutup. Menutup jendela tidak menghentikan DanyWhere. Tanpa ikon baki sistem, DanyWhere selalu tetap di Dock.",
+        "whileWindowOpen": "Selama jendela terbuka",
+        "always": "Selalu"
       },
       "autostart": {
         "label": "Jalankan saat Komputer Dinyalakan",

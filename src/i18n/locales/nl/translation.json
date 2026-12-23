@@ -66,7 +66,9 @@
     "clearContext": "Context leegmaken",
     "pieceInText": "Tekst: {{piece}}",
     "pieceInTextDisabled": "Tekststukje uitgeschakeld: {{piece}}",
-    "pieceInContext": "Context: {{piece}}"
+    "pieceInContext": "Context: {{piece}}",
+    "keepsRunningInTray": "DanyWhere draait door in het systeemvak. Afsluiten kan via het menu daar.",
+    "keepsRunning": "DanyWhere draait door. Start het opnieuw om het venster terug te halen."
   },
   "menuBar": {
     "about": "Over DanyWhere",
@@ -1218,6 +1220,12 @@
         "label": "Tonen bij het starten van DanyWhere",
         "description": "De pagina die het venster toont nadat DanyWhere opnieuw is gestart, bijvoorbeeld na het afsluiten of na het herstarten van de computer. Het venster sluiten sluit DanyWhere niet af: als het venster terugkomt, toont het altijd de pagina die het het laatst toonde.",
         "lastShown": "De laatst getoonde pagina"
+      },
+      "showInDock": {
+        "label": "In het Dock tonen",
+        "description": "Of het Dock DanyWhere ook toont als het venster gesloten is. Het venster sluiten sluit DanyWhere niet af. Zonder het pictogram in het systeemvak blijft DanyWhere altijd in het Dock.",
+        "whileWindowOpen": "Zolang het venster open is",
+        "always": "Altijd"
       },
       "autostart": {
         "label": "Starten bij opstarten",

@@ -29,6 +29,12 @@ pub struct OwnWindow {
 }
 
 impl OwnWindow {
+    /// Open: it shows, or it is minimized, which macOS doesn't count as
+    /// shown.
+    fn open(&self) -> bool {
+        is_own(&self.label) && (self.visible || self.minimized)
+    }
+
     /// The person has this window in front: it shows, not minimized, with
     /// the focus.
     fn in_front(&self) -> bool {
@@ -39,6 +45,19 @@ impl OwnWindow {
 /// Whether the person has a window of the app's own in front.
 pub fn in_front(windows: &[OwnWindow]) -> bool {
     windows.iter().any(OwnWindow::in_front)
+}
+
+/// Whether a window of the app's own is open, minimized or behind others
+/// too.
+pub fn any_open(windows: &[OwnWindow]) -> bool {
+    windows.iter().any(OwnWindow::open)
+}
+
+/// [`any_open`] beside the window `label`, which is being closed.
+pub fn any_open_beside(windows: &[OwnWindow], label: &str) -> bool {
+    windows
+        .iter()
+        .any(|window| window.label != label && window.open())
 }
 
 /// The label of the one window that says what every window hears of and
@@ -93,6 +112,17 @@ mod tests {
             assert!(!in_front(&[window(label, false, false, true)]));
             assert!(!in_front(&[window(label, true, true, true)]));
         }
+    }
+
+    #[test]
+    fn a_window_is_open_until_it_is_closed_minimized_or_not() {
+        assert!(!any_open(&[]));
+        assert!(any_open(&[behind(MAIN)]));
+        assert!(any_open(&[window(MAIN, false, true, false)]), "minimized");
+        assert!(!any_open(&[window(MAIN, false, false, false)]), "closed");
+        assert!(!any_open(&[front(OVERLAY)]));
+        assert!(!any_open_beside(&[front(MAIN), front(OVERLAY)], MAIN));
+        assert!(any_open_beside(&[front(MAIN), behind(SETTINGS)], MAIN));
     }
 
     #[test]
