@@ -279,8 +279,8 @@ fn a_write_finds_the_entry_an_undo_brings_back_meanwhile() {
 /// reads the entry it brought back to tell the window of it.
 #[test]
 fn a_write_finds_the_entry_an_undo_reads_back_meanwhile() {
-    let brought_back = |path: &Path| {
-        read_from(path) && is_so(path, "SELECT COUNT(*) = 1 FROM transcription_history")
+    let brought_back = |probe: &Connection| {
+        read_from(probe) && is_so(probe, "SELECT COUNT(*) = 1 FROM transcription_history")
     };
     assert_eq!(failed_beside_an_undo(brought_back), NONE);
 }
@@ -288,7 +288,7 @@ fn a_write_finds_the_entry_an_undo_reads_back_meanwhile() {
 /// Runs each of [`WRITES`] on the one entry of a History of its own, side
 /// by side, while the "Undo" that brings it back is held at the moment
 /// `holds` names; those that failed, with why.
-fn failed_beside_an_undo(holds: fn(&Path) -> bool) -> Vec<String> {
+fn failed_beside_an_undo(holds: fn(&Connection) -> bool) -> Vec<String> {
     std::thread::scope(|scope| {
         let running = WRITES.map(
             |OtherWrite {
