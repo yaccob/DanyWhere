@@ -2,6 +2,11 @@
 
 NSString *const DWReasonNoClient = @"no_client";
 NSString *const DWReasonError = @"error";
+NSString *const DWHeldReleased = @"released";
+NSString *const DWHeldInsertFailed = @"insert_failed";
+NSString *const DWHeldTimedOut = @"timed_out";
+NSString *const DWHeldNotHeld = @"not_held";
+
 const NSInteger DWMaxHoldMs = 10000;
 const NSInteger DWDefaultHoldMs = 1500;
 
@@ -128,6 +133,15 @@ NSString *DWJSONQuote(NSString *string) {
     [line integer:messageID key:@"id"];
     [line integer:code key:@"code"];
     [line integer:(long long)mods key:@"mods"];
+    return line.data;
+}
+
++ (NSData *)heldWithID:(long long)messageID outcome:(NSString *)outcome client:(NSString *)client reason:(NSString *)reason {
+    DWJSONLine *line = [[DWJSONLine alloc] initWithType:@"held"];
+    [line integer:messageID key:@"id"];
+    [line string:outcome key:@"outcome"];
+    if (client) [line string:client key:@"client"];
+    if (reason) [line string:reason key:@"reason"];
     return line.data;
 }
 

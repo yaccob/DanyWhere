@@ -44,6 +44,19 @@ pub enum FromInputMethod {
         #[serde(default)]
         mods: u64,
     },
+    /// Stage 2: how the hold of the key caught for `id` ended, or the
+    /// answer to a `release` that found no key held.
+    Held {
+        id: u64,
+        /// `released`, `insert_failed`, `timed_out` or `not_held`; another
+        /// (a newer input method's) counts as `not_held`.
+        #[serde(default)]
+        outcome: String,
+        #[serde(default)]
+        client: Option<String>,
+        #[serde(default)]
+        reason: Option<String>,
+    },
     /// A type this app doesn't know (a newer input method).
     #[serde(other)]
     Unknown,
@@ -51,11 +64,7 @@ pub enum FromInputMethod {
 
 /// A key for stage 2's `catch`: key code and device-independent modifier
 /// flags.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub struct CatchKey {
-    pub code: u16,
-    pub mods: u64,
-}
+pub use danywhere_core::input_method_catch::CatchKey;
 
 /// A message to the input method.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -71,9 +80,6 @@ pub enum ToInputMethod {
     /// one; `None` clears it.
     Restore { source: Option<String> },
     /// Stage 2: catch the next key-down matching `keys` (none disarms).
-    /// The input method knows it already; the app sends it once stage 2
-    /// ("insert and send" with Enter) is built.
-    #[allow(dead_code)]
     Catch {
         id: u64,
         keys: Vec<CatchKey>,
@@ -81,8 +87,7 @@ pub enum ToInputMethod {
         hold_ms: Option<u64>,
     },
     /// Stage 2: insert `text` as for `Insert`, then let the held key
-    /// through.
-    #[allow(dead_code)]
+    /// through; answered with `held`.
     Release { id: u64, text: String },
     /// Exit (the app replaces the bundle).
     Quit,
@@ -177,6 +182,39 @@ mod tests {
                 id: 9,
                 code: 36,
                 mods: 0
+            })
+        );
+    }
+
+    #[test]
+    fn held_from_the_protocol() {
+        assert_eq!(
+            parse_line(
+                r#"{"type":"held","id":9,"outcome":"released","client":"com.apple.TextEdit"}"#
+            ),
+            Some(FromInputMethod::Held {
+                id: 9,
+                outcome: "released".into(),
+                client: Some("com.apple.TextEdit".into()),
+                reason: None
+            })
+        );
+        assert_eq!(
+            parse_line(r#"{"type":"held","id":9,"outcome":"insert_failed","reason":"error"}"#),
+            Some(FromInputMethod::Held {
+                id: 9,
+                outcome: "insert_failed".into(),
+                client: None,
+                reason: Some("error".into())
+            })
+        );
+        assert_eq!(
+            parse_line(r#"{"type":"held","id":10,"outcome":"timed_out"}"#),
+            Some(FromInputMethod::Held {
+                id: 10,
+                outcome: "timed_out".into(),
+                client: None,
+                reason: None
             })
         );
     }
