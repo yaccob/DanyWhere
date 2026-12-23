@@ -661,7 +661,8 @@
           },
           "paste_last_transcript": {
             "name": "Coller la dernière transcription",
-            "description": "Colle la dernière transcription à l'emplacement actuel du curseur, par exemple si elle n'est pas arrivée parce qu'aucun champ de texte n'avait le focus. Sans l'accessibilité, un service de macOS l'insère et termine d'abord la dictée en cours ; les apps déjà ouvertes tiennent compte d'un raccourci modifié après un redémarrage."
+            "description": "Colle la dernière transcription à l'emplacement actuel du curseur, par exemple si elle n'est pas arrivée parce qu'aucun champ de texte n'avait le focus.",
+            "restartHint": "Les apps déjà ouvertes tiennent compte d'un raccourci modifié après un redémarrage."
           },
           "copy_last_transcript": {
             "name": "Terminer sans insérer",
@@ -1271,7 +1272,7 @@
       "pasteMethod": {
         "title": "Méthode de collage",
         "description": "Comment une dictée terminée arrive dans l'app au premier plan. Presse-papiers (Ctrl+V) : DanyWhere place le texte dans le presse-papiers et appuie sur Ctrl+V pour vous ; Ctrl+Shift+V et Shift+Insert font de même avec ces touches, par exemple pour les terminaux. Direct : tape le texte via l'entrée système. Script externe (Linux uniquement) : transmet le texte à votre script. Aucun : DanyWhere n'insère rien ; le texte est dans l'historique et, selon « Gestion du presse-papiers », dans le presse-papiers. « Coller la dernière transcription » insère de la même façon ; avec « Aucun », il place le texte dans le presse-papiers.",
-        "descriptionMacos": "Comment une dictée terminée arrive dans l'app au premier plan. Presse-papiers (Cmd+V) : DanyWhere place le texte dans le presse-papiers et appuie sur ⌘V pour vous ; cela nécessite l'accessibilité. Aucun : DanyWhere n'insère rien ; le texte est dans l'historique et, selon « Gestion du presse-papiers », dans le presse-papiers. « Coller la dernière transcription » insère de la même façon ; avec « Aucun », il place le texte dans le presse-papiers. Sans l'accessibilité, un service de macOS insère la dictée à la place.",
+        "descriptionMacos": "Comment une dictée terminée arrive dans l'app au premier plan. Presse-papiers (Cmd+V) : DanyWhere place le texte dans le presse-papiers et appuie sur ⌘V pour vous ; cela nécessite l'accessibilité. Aucun : DanyWhere n'insère rien ; le texte est dans l'historique et, selon « Gestion du presse-papiers », dans le presse-papiers. « Coller la dernière transcription » insère de la même façon ; avec « Aucun », il place le texte dans le presse-papiers.",
         "options": {
           "clipboard": "Presse-papiers ({{keys}})",
           "clipboardCtrlShiftV": "Presse-papiers (Ctrl+Shift+V)",

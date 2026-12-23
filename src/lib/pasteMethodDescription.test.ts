@@ -1,21 +1,22 @@
 // Standalone assert check (no JS unit-test runner in this repo). Run with:
 //   bun src/lib/pasteMethodDescription.test.ts
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { pasteMethodDescriptionKey } from "./pasteMethodDescription";
 
-const english = JSON.parse(
-  readFileSync(
-    fileURLToPath(
-      new URL("../i18n/locales/en/translation.json", import.meta.url),
-    ),
-    "utf8",
-  ),
-);
+const LOCALES = fileURLToPath(new URL("../i18n/locales/", import.meta.url));
 
-/** The English text under `key`, or `undefined`. */
-const text = (key: string): unknown =>
+const read = (language: string): unknown =>
+  JSON.parse(readFileSync(`${LOCALES}${language}/translation.json`, "utf8"));
+
+const english = read("en");
+const languages = readdirSync(LOCALES, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
+
+/** The text under `key` in `locale` (English), or `undefined`. */
+const text = (key: string, locale: unknown = english): unknown =>
   key
     .split(".")
     .reduce<unknown>(
@@ -23,11 +24,13 @@ const text = (key: string): unknown =>
         node && typeof node === "object"
           ? (node as Record<string, unknown>)[part]
           : undefined,
-      english,
+      locale,
     );
 
 const MACOS = "settings.advanced.pasteMethod.descriptionMacos";
 const OTHERS = "settings.advanced.pasteMethod.description";
+const PASTE_LAST =
+  "settings.general.shortcut.bindings.paste_last_transcript.description";
 
 const cases: Array<[string, () => void]> = [
   [
@@ -65,6 +68,30 @@ const cases: Array<[string, () => void]> = [
       assert.match(value, /None/);
       assert.match(value, /Accessibility/);
       assert.doesNotMatch(value, /Direct/);
+    },
+  ],
+  [
+    // Without Accessibility DanyWhere's input source comes first and a
+    // macOS service only after it, so neither text names the service.
+    "neither the paste method nor Paste Last Transcript names a macOS service",
+    () => {
+      for (const key of [MACOS, PASTE_LAST]) {
+        assert.doesNotMatch(String(text(key)), /macOS service/i, key);
+      }
+    },
+  ],
+  [
+    // No language has another reason to write "macOS" in these two texts.
+    "nor do they in any other language",
+    () => {
+      assert.ok(languages.length > 1, "no other language found");
+      const naming = languages.flatMap((language) => {
+        const locale = read(language);
+        return [MACOS, PASTE_LAST]
+          .filter((key) => /macOS/i.test(String(text(key, locale))))
+          .map((key) => `${language}: ${key}`);
+      });
+      assert.equal(naming.length, 0, `${naming.length}: ${naming.join(", ")}`);
     },
   ],
   [
