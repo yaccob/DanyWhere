@@ -45,9 +45,9 @@
 //! A profile follows the defaults' workflow or has a whole one of its own;
 //! it doesn't inherit exit by exit (user, 2026-12-16, question 1 a).
 //!
-//! What the app uses already: which combinations are registered during a
-//! recording (`shortcut::profile_sync` asks
-//! [`registration::recording_bindings`] of the workflow of the profile that
+//! What the app uses already: which combinations are registered, at rest and
+//! during a recording (`shortcut::profile_sync` asks
+//! [`registration::registered_now`] of the workflow of the profile that
 //! applies now), with the workflows worked out at each stored change of the
 //! settings and kept ([`KeptWorkflows`]), so that a press never waits for
 //! one; a workflow with an error doesn't run, and the lists' keys are
@@ -139,6 +139,8 @@ pub mod templates;
 pub mod view;
 mod walk;
 
+#[cfg(test)]
+pub(crate) use checks::phases_of;
 pub use checks::{check, errors, CheckContext, Need, Phase, Problem, Severity};
 pub use from_lists::{
     for_settings, from_lists, LayerWorkflows, ListProblem, Made, Origin,

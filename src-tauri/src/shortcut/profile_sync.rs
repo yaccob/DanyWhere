@@ -7,7 +7,8 @@
 //! application in front while "Choose Profile by Application" is on, else
 //! the active one (`app_profiles::profile_now`). Another profile's
 //! shortcuts reach the application. Start and hold shortcuts are always
-//! registered, each combination once (`start_keys::bindings_to_register`).
+//! registered, each combination once (`start_keys::bindings_to_register`),
+//! as long as the workflow has an exit at rest for them.
 //! End shortcuts with a key combination are registered only while a
 //! recording runs, like Escape, and so are the instruction shortcuts while
 //! post-processing can run (`instruction_keys`; each also with each hold
@@ -17,9 +18,9 @@
 //! profile's), without those that have exactly a start or hold shortcut's
 //! combination: that one's press during a recording is theirs. Where that
 //! start or hold shortcut isn't registered itself
-//! (`key_combo::registration`), they are, so the press still counts. Which
-//! of them are registered during a recording is the workflow's of the
-//! profile that applies now (`workflow::registration::recording_bindings`,
+//! (`key_combo::registration`), they are, so the press still counts. What
+//! is registered at rest and during a recording is the workflow's of the
+//! profile that applies now (`workflow::registration::registered_now`,
 //! [`desired_with`]), worked out at each stored change of the settings
 //! ([`work_out_workflows`]), never at a press; the lists name the bindings.
 //! While
@@ -43,7 +44,6 @@ use tauri::{AppHandle, Manager};
 use super::backend::{register_all, unregister_all, ShortcutBackend, Unregistered};
 use super::work::{app_work, ShortcutWork, WAIT_LIMIT};
 use danywhere_core::append_text::KeyPlatform;
-use danywhere_core::key_combo::registration::key_registration;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 use danywhere_core::workflow::{Kept, KeptWorkflows};
 
@@ -306,20 +306,9 @@ pub fn desired_through(
 }
 
 /// [`desired`] on `platform` through `implementation` with the workflow
-/// `kept` of the keys of `settings_now`: the start and hold shortcuts and the
-/// whole app's shortcuts all along, and during a recording what the
-/// workflow registers in its circles besides
-/// (`workflow::registration::recording_bindings`: the ends and the
-/// instruction keys, those also with each hold shortcut's modifiers, which
-/// are still down when one is pressed during a held recording; none on
-/// Linux, where an instruction shortcut works only through a start or hold
-/// shortcut with its combination, registered all along, user, 2026-11-28),
-/// each where no registered shortcut of the whole app or the cancel
-/// shortcut has a combination one press fires with it: those go before
-/// every key of a workflow. A workflow with an error doesn't run
-/// ([`Kept::runs`]): then every end and instruction key of the lists is
-/// registered during a recording, as before there was a workflow, so that
-/// no key is dead.
+/// `kept` of the keys of `settings_now`: what
+/// `workflow::registration::registered_now` makes of the bindings the
+/// backends register at their start.
 pub fn desired_with(
     settings_now: &AppSettings,
     recording: bool,
@@ -328,86 +317,15 @@ pub fn desired_with(
     implementation: KeyboardImplementation,
     kept: &Kept,
 ) -> Registered {
-    // The bindings the backends register at their start, as they do.
-    let mut starting = super::backend::start_bindings(settings_now, service_available);
-    // The keys the workflow that runs gives its starts, where a person
-    // moved one (`workflow::registration::at_rest_of`), and the starts a
-    // person added at rest under a binding of their own, registered as a
-    // start shortcut is (`workflow::registration::starts_of_their_own`).
-    if kept.runs {
-        danywhere_core::workflow::registration::at_rest_of(&mut starting, &kept.made);
-        starting.extend(danywhere_core::workflow::registration::starts_of_their_own(
-            &kept.made,
-        ));
-    }
-    let mut wanted: Registered = starting
-        .into_iter()
-        .map(|binding| (binding.id.clone(), binding))
-        .collect();
-    if !recording {
-        return wanted;
-    }
-    // What takes its press before a key of the workflow: what is registered
-    // on this way of the shortcuts above (a start or hold shortcut that
-    // isn't, `key_combo::registration`, is the workflow's to place), and
-    // the cancel shortcut.
-    let mut taken: Vec<(String, String)> = wanted
-        .values()
-        .filter(|binding| {
-            key_registration(
-                &binding.id,
-                &binding.current_binding,
-                platform,
-                implementation,
-            )
-            .registers()
-        })
-        .chain(settings_now.bindings.get(CANCEL))
-        .map(|binding| (binding.id.clone(), keys_of(binding)))
-        .collect();
-    let values = danywhere_core::profiles::ProfileValues::from_settings(settings_now);
-    let during = if kept.runs {
-        danywhere_core::workflow::registration::recording_bindings_of(
-            &values,
-            &kept.made,
-            platform,
-            implementation,
-        )
-    } else {
-        log::error!("The workflow of the keys has errors: the lists' keys are registered");
-        danywhere_core::workflow::registration::list_bindings(&values, platform)
-    };
-    for binding in during {
-        let keys = keys_of(&binding);
-        if let Some((id, _)) = taken
-            .iter()
-            .find(|(_, other)| danywhere_core::key_sides::same_press(other, &keys))
-        {
-            if danywhere_core::instruction_keys::is_while_holding(&binding.id) {
-                // Not one of the user's own: the other shortcut keeps
-                // the combination, without a warning.
-                log::debug!(
-                    "{}: {} is {id}'s; left to it",
-                    binding.id,
-                    binding.current_binding
-                );
-            } else {
-                log::warn!(
-                    "{}: {} is {id}'s; not registered",
-                    binding.id,
-                    binding.current_binding
-                );
-            }
-            continue;
-        }
-        taken.push((binding.id.clone(), keys));
-        wanted.insert(binding.id.clone(), binding);
-    }
-    wanted
+    danywhere_core::workflow::registration::registered_now(
+        super::backend::start_bindings(settings_now, service_available),
+        settings_now,
+        recording,
+        platform,
+        implementation,
+        kept,
+    )
 }
-
-/// The cancel shortcut's binding id.
-const CANCEL: &str = "cancel";
 
 /// A binding's key combination, for comparing.
 fn keys_of(binding: &ShortcutBinding) -> String {

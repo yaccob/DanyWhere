@@ -265,10 +265,8 @@ fn nothing_moved_asks_for_what_the_lists_ask_for() {
             recording_bindings(&values, &made.workflow, platform, library),
             "{platform:?}"
         );
-        let mut bindings =
-            crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
-        let before = bindings.clone();
-        registration::at_rest_of(&mut bindings, &made);
+        let before = crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
+        let bindings = registration::at_rest_of(before.clone(), &values, &made);
         assert_eq!(bindings, before, "{platform:?}");
     }
 }
@@ -297,10 +295,10 @@ fn a_start_moved_to_another_key_is_registered_with_that_key_at_rest() {
         let Some(Origin::Starts { binding_id }) = made.origins.get(&exit).cloned() else {
             panic!("{platform:?}: the exit starts");
         };
-        let mut bindings =
+        let bindings =
             crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
         assert!(bindings.iter().any(|binding| binding.id == binding_id));
-        registration::at_rest_of(&mut bindings, &made);
+        let bindings = registration::at_rest_of(bindings, &values, &made);
         let start = bindings
             .iter()
             .find(|binding| binding.id == binding_id)

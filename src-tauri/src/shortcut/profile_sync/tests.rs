@@ -1259,6 +1259,164 @@ fn a_shortcut_that_cant_be_taken_off_is_an_error_and_the_others_come_back() {
     );
 }
 
+/// The settings on `platform` as stored, with a hold shortcut on ⌃M whose
+/// combination ends a recording too.
+fn a_hold_key_that_ends_too(platform: KeyPlatform) -> AppSettings {
+    let mut s = with_start_key(get_default_settings(), "ctrl+space");
+    s.keyboard_implementation = KeyboardImplementation::HandyKeys;
+    let mut hold = s.hold_keys[0].clone();
+    (hold.id, hold.shortcut) = ("m".to_string(), "ctrl+m".to_string());
+    s.hold_keys.push(hold);
+    let mut end = s.end_keys[0].clone();
+    (end.id, end.shortcut) = ("end_m".to_string(), "ctrl+m".to_string());
+    s.end_keys.push(end);
+    s.default_values = Some(danywhere_core::profiles::ProfileValues::from_settings(&s));
+    ensure_profiles(&mut s);
+    danywhere_core::workflow::stored::settle(&mut s, platform, None);
+    s
+}
+
+/// The box of `keys` at rest taken down in `layer`'s workflow, as the page
+/// "Workflow" does it; returns what undoes it.
+fn take_down(
+    s: &mut AppSettings,
+    layer: &str,
+    keys: &str,
+    platform: KeyPlatform,
+) -> danywhere_core::workflow::edit::Edit {
+    use danywhere_core::workflow::{edit::Edit, stored, On, REST};
+    let exit = KeptWorkflows::default()
+        .of(s, platform, s.keyboard_implementation)
+        .made
+        .workflow
+        .exits_from(REST)
+        .find(|exit| exit.on == On::Press && exit.keys.as_deref() == Some(keys))
+        .expect("a box at rest")
+        .id
+        .clone();
+    let done = stored::edit_layer(s, layer, &Edit::RemoveExit { exit }, platform).unwrap();
+    stored::settle(s, platform, None);
+    done.undo.expect("something changed")
+}
+
+/// DanyWhere: a hold shortcut's box at rest taken down on the page
+/// "Workflow": the pass right after the change lets go of its key, and the
+/// one after the box came back registers it again. Changed while a recording
+/// runs, the recording keeps its keys until its end, so it can still be
+/// ended by them; from the next recording on the end shortcut on that
+/// combination is registered by itself (none on Linux).
+#[test]
+fn a_box_taken_down_at_rest_takes_its_key_along_at_once() {
+    use danywhere_core::workflow::{stored, Followed};
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        let library = KeyboardImplementation::HandyKeys;
+        let whole = a_hold_key_that_ends_too(platform);
+        let mut without = whole.clone();
+        let undo = take_down(&mut without, "default", "ctrl+m", platform);
+        let mut back = without.clone();
+        stored::edit_layer(&mut back, "default", &undo, platform).unwrap();
+        stored::settle(&mut back, platform, None);
+
+        let wanted = |s: &AppSettings, recording: bool, followed: Option<&Followed>| Target {
+            wanted: desired_following(
+                s,
+                "default",
+                recording,
+                true,
+                platform,
+                KeptWorkflows::default().of(s, platform, library),
+                followed,
+            ),
+            frozen: Vec::new(),
+            label: "the active profile".to_string(),
+        };
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(library, &log);
+        let mut following = Following::new();
+        let mut pass = |target: Target| {
+            let before = log.lines().len();
+            following.sync(&backend, || target);
+            log.lines()[before..]
+                .iter()
+                .filter(|line| line.contains("ctrl+m") || line.contains("_key:m"))
+                .filter(|line| !line.contains("instruction"))
+                .cloned()
+                .collect::<Vec<String>>()
+        };
+        let at_rest = pass(wanted(&whole, false, None));
+        assert_eq!(at_rest.len(), 1, "{platform:?}: {at_rest:?}");
+        let gone = pass(wanted(&without, false, None));
+        assert!(
+            gone.len() == 1 && gone[0].contains("unregister hold_key:m"),
+            "{platform:?}: right after the change {gone:?}"
+        );
+        let again = pass(wanted(&back, false, None));
+        assert!(
+            again.len() == 1 && again[0].contains(": register hold_key:m"),
+            "{platform:?}: right after it came back {again:?}"
+        );
+
+        // A recording runs, and the box is taken down meanwhile.
+        let followed = Followed {
+            layer: "default".to_string(),
+            kept: KeptWorkflows::default().of(&whole, platform, library),
+        };
+        pass(wanted(&whole, true, Some(&followed)));
+        let meanwhile = pass(wanted(&without, true, Some(&followed)));
+        assert_eq!(meanwhile, Vec::<String>::new(), "{platform:?}");
+        let over = pass(wanted(&without, false, Some(&followed)));
+        assert!(
+            over.len() == 1 && over[0].contains("unregister hold_key:m"),
+            "{platform:?}: once the recording is over {over:?}"
+        );
+        let next = pass(wanted(&without, true, None));
+        if platform == KeyPlatform::Linux {
+            assert_eq!(next, Vec::<String>::new());
+        } else {
+            assert!(
+                next.len() == 1 && next[0].contains(": register end_key:end_m"),
+                "{platform:?}: during the next recording {next:?}"
+            );
+        }
+    }
+}
+
+/// DanyWhere: a box taken down in one profile's workflow takes its key off
+/// while that profile's keys apply only.
+#[test]
+fn a_box_taken_down_in_one_profile_leaves_the_others_keys() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        let mut s = a_hold_key_that_ends_too(platform);
+        let mut work = danywhere_core::profiles::profile_for_test(&s, "work", "Work", |_| {});
+        work.apps = vec!["com.microsoft.VSCode".to_string()];
+        s.profiles.push(work);
+        danywhere_core::workflow::stored::settle(&mut s, platform, None);
+        take_down(&mut s, "work", "ctrl+m", platform);
+        let of = |front: &str| {
+            let now = danywhere_core::app_profiles::settings_now(&s, Some(front));
+            let kept = KeptWorkflows::default().of(&now, platform, s.keyboard_implementation);
+            desired_with(
+                &now,
+                false,
+                true,
+                platform,
+                s.keyboard_implementation,
+                &kept,
+            )
+        };
+        assert_eq!(
+            keys(&of("com.apple.TextEdit"), "hold_key:m").as_deref(),
+            Some("ctrl+m"),
+            "{platform:?}: the defaults keep it"
+        );
+        assert_eq!(
+            keys(&of("com.microsoft.VSCode"), "hold_key:m"),
+            None,
+            "{platform:?}: gone where it was taken down"
+        );
+    }
+}
+
 /// DanyWhere: a start shortcut moved in the key lists while a locked
 /// recording runs: the recording keeps the workflow it began with, and so
 /// do the shortcuts registered during it, so its old combination still

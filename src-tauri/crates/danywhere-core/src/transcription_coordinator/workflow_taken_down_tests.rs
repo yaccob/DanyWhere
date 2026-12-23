@@ -1,0 +1,1017 @@
+//! A workflow whose boxes at rest a person takes down on the page
+//! "Workflow", one after the other, until none is left, the whole way the
+//! app goes: the change (`stored::edit_layer`), the settings as stored
+//! (`stored::settle`), the shortcuts registered (`registration::
+//! registered_now`), the coordinator that hears them with the run beside
+//! it, and what comes of a recording. After every step the keys are
+//! pressed: every box of the picture (`view`) does what it says and leads
+//! where it leads, a grey one does nothing, and no key does anything the
+//! picture doesn't show, so what is expected comes from the picture, never
+//! from the lists of keys. On every system with every keyboard library.
+//!
+//! [`played`] takes any settings; a workflow built up box by box can be
+//! played the same way.
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::rc::Rc;
+use std::sync::{Arc, OnceLock};
+
+use super::today::HOLD_MS;
+use super::workflow_proof::{facts, library_name, system_name, LIBRARIES, SYSTEMS};
+use super::*;
+use crate::append_text::KeyPlatform;
+use crate::end_keys::EndKey;
+use crate::key_combo::registration::{key_registration, KeyRegistration};
+use crate::profile_layers::Scope;
+use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
+use crate::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
+use crate::start_keys::StartKey;
+use crate::workflow::diagram::{WorkflowDiagram, WorkflowMoves, WorkflowTransition};
+use crate::workflow::edit::Edit;
+use crate::workflow::registration::{library_takes, registered_now};
+use crate::workflow::templates::Template;
+use crate::workflow::view::{view, WorkflowView};
+use crate::workflow::{stored, Kept, KeptWorkflows, On, OTHER_KEY, REST};
+
+/// A key no list names.
+const ANOTHER_KEY: &str = "f20";
+/// Before a press: past the debounce of the one before it.
+const APART: u64 = 40;
+/// Before a release: a key let go of right after a hold time of another one
+/// was down for less than its own.
+const LET_GO_AFTER: u64 = 5;
+
+/// A key down: its combination, since when, and the binding its press came
+/// under, none where nothing of DanyWhere's heard it.
+#[derive(Clone)]
+struct Down {
+    combo: String,
+    since: u64,
+    binding: Option<ShortcutBinding>,
+}
+
+/// The coordinator with the shortcuts of a workflow registered as the app
+/// registers them, and the keyboard before it; cloned, it goes on from
+/// where it is.
+#[derive(Clone)]
+struct Keyboard {
+    settings: Rc<AppSettings>,
+    kept: Arc<Kept>,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    /// What is registered at rest and while a recording shows.
+    at_rest: Rc<Vec<ShortcutBinding>>,
+    recording: Rc<Vec<ShortcutBinding>>,
+    state: CoordinatorState,
+    t0: Instant,
+    now: u64,
+    down: Vec<Down>,
+    /// The tap-through press handy-keys holds back.
+    held_back: Option<String>,
+    grace_until: Option<u64>,
+    did: Vec<String>,
+    /// The keys that reached the app in front.
+    reached: Vec<String>,
+}
+
+/// What the app registers for `settings`, as the keyboard library takes it.
+fn registered(
+    settings: &AppSettings,
+    kept: &Kept,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    recording: bool,
+) -> Vec<ShortcutBinding> {
+    let starting =
+        crate::start_keys::bindings_to_register(&settings.start_keys, &settings.hold_keys);
+    registered_now(starting, settings, recording, platform, library, kept)
+        .into_values()
+        .filter(|binding| {
+            key_registration(&binding.id, &binding.current_binding, platform, library).registers()
+                && library_takes(&binding.current_binding, library)
+        })
+        .collect()
+}
+
+impl Keyboard {
+    fn new(settings: &AppSettings, platform: KeyPlatform, library: KeyboardImplementation) -> Self {
+        let kept = KeptWorkflows::default().of(settings, platform, library);
+        assert!(kept.runs, "the workflow runs");
+        let on = |recording| Rc::new(registered(settings, &kept, platform, library, recording));
+        Self {
+            at_rest: on(false),
+            recording: on(true),
+            settings: Rc::new(settings.clone()),
+            kept,
+            platform,
+            library,
+            state: CoordinatorState::new(),
+            t0: Instant::now(),
+            now: 0,
+            down: Vec::new(),
+            held_back: None,
+            grace_until: None,
+            did: Vec::new(),
+            reached: Vec::new(),
+        }
+    }
+
+    fn at(&self) -> Instant {
+        self.t0 + Duration::from_millis(self.now)
+    }
+
+    fn hears(&self, combo: &str) -> Option<ShortcutBinding> {
+        let registered = if self.state.phase().records_shown() {
+            &self.recording
+        } else {
+            &self.at_rest
+        };
+        registered
+            .iter()
+            .find(|binding| crate::key_sides::identical_press(&binding.current_binding, combo))
+            .cloned()
+    }
+
+    fn edge(&mut self) {
+        let at = self.at();
+        self.state.follow.offer_in(
+            Some(self.kept.clone()),
+            Some(DEFAULT_PROFILE_ID.to_string()),
+            Some(at),
+        );
+    }
+
+    fn input(&self, id: &str, combo: &str, pressed: bool) -> InputEvent {
+        InputEvent {
+            binding_id: id.to_string(),
+            hotkey_string: combo.to_string(),
+            is_pressed: pressed,
+            hold_threshold: Duration::from_millis(HOLD_MS),
+            external: None,
+            received_at: self.at(),
+            roles: if pressed {
+                crate::workflow::roles::roles(&self.kept, &self.settings, id)
+            } else {
+                Roles::default()
+            },
+        }
+    }
+
+    fn took(&mut self, effect: Option<Effect>) {
+        let Some(effect) = effect else {
+            return;
+        };
+        self.state.follow.saw(&effect);
+        let mut did = |what: &str| self.did.push(what.to_string());
+        match effect {
+            Effect::Start { binding_id, .. } => {
+                did("start_recording");
+                self.state.on_start_result(&binding_id, true);
+            }
+            Effect::StartInstruction { binding_id, .. } => {
+                did("start_instruction");
+                self.state.on_start_result(&binding_id, true);
+            }
+            Effect::StartSecret { binding_id, .. } => {
+                did("start_secret");
+                self.state.on_start_result(&binding_id, true);
+            }
+            Effect::Reveal { .. } => did("reveal_recording"),
+            Effect::DiscardSecret { .. } | Effect::Discard { .. } => did("discard_recording"),
+            Effect::BeginInstruction { .. } => {
+                did("start_instruction");
+                self.state.on_instruction_result(true);
+            }
+            Effect::Cancel(_) => did("cancel"),
+            Effect::TellStartHeld { .. } => unreachable!("no start is held off here"),
+            Effect::Stop { end, .. } => {
+                did(&format!("stop_recording as {end:?}"));
+                let next = self.state.on_processing_finished();
+                self.took(next);
+            }
+        }
+    }
+
+    /// Time passes until `ms`: a held-back press turns out held, a
+    /// release's grace runs out.
+    fn until(&mut self, ms: u64) {
+        let held = self.held_back.clone().and_then(|combo| {
+            let down = self.down.iter().find(|down| down.combo == combo)?;
+            (down.since + HOLD_MS <= ms).then(|| (down.clone(), down.since + HOLD_MS))
+        });
+        if let Some((down, at)) = held {
+            self.held_back = None;
+            self.now = at;
+            self.tap_through(&down, TapThroughPhase::Held);
+        }
+        self.now = self.now.max(ms);
+        if self.grace_until.is_some_and(|until| until <= ms) {
+            self.grace_until = None;
+            while let Some(effect) = self.state.on_grace_expired() {
+                self.took(Some(effect));
+            }
+        }
+        self.state.settle_follow();
+    }
+
+    fn tap_through(&mut self, down: &Down, phase: TapThroughPhase) {
+        self.edge();
+        let id = &down.binding.as_ref().expect("heard").id;
+        let mut input = self.input(id, &down.combo, phase == TapThroughPhase::Pressed);
+        input.is_pressed = matches!(phase, TapThroughPhase::Pressed | TapThroughPhase::Held);
+        let at = self.at();
+        let effect = self.state.on_tap_through(input, phase, at);
+        if matches!(phase, TapThroughPhase::Released | TapThroughPhase::Tapped) {
+            self.grace_until = Some(self.now + RELEASE_GRACE.as_millis() as u64);
+        }
+        self.took(effect);
+        if phase == TapThroughPhase::Tapped {
+            self.did.push("pass_key".to_string());
+            self.reached.push(down.combo.clone());
+        }
+    }
+
+    /// Another key goes down before a held-back press's hold time: handy-keys
+    /// hands that press to the app in front.
+    fn interrupt(&mut self) {
+        if let Some(combo) = self.held_back.take() {
+            let down = self.down.iter().find(|down| down.combo == combo).cloned();
+            self.tap_through(&down.expect("held back is down"), TapThroughPhase::Tapped);
+        }
+    }
+
+    fn press(&mut self, combo: &str) {
+        self.until(self.now + APART);
+        self.interrupt();
+        let binding = self.hears(combo);
+        let down = Down {
+            combo: combo.to_string(),
+            since: self.now,
+            binding: binding.clone(),
+        };
+        self.down.push(down.clone());
+        let Some(binding) = binding else {
+            self.reached.push(combo.to_string());
+            return;
+        };
+        let through = key_registration(
+            &binding.id,
+            &binding.current_binding,
+            self.platform,
+            self.library,
+        ) == KeyRegistration::TapThrough;
+        if through && !self.state.tap_through_paused() {
+            self.held_back = Some(combo.to_string());
+            self.tap_through(&down, TapThroughPhase::Pressed);
+        } else {
+            self.edge();
+            let at = self.at();
+            let effect = if let Some(id) = crate::end_keys::end_id_of(&binding.id) {
+                self.state.on_end_key(id)
+            } else if let Some(id) = crate::instruction_keys::instruction_id_of(&binding.id) {
+                let hold = Duration::from_millis(HOLD_MS);
+                self.state.on_instruction_key(id, combo, true, at, hold)
+            } else {
+                self.state
+                    .on_input(self.input(&binding.id, combo, true), at)
+            };
+            self.took(effect);
+        }
+        self.state.settle_follow();
+    }
+
+    fn release(&mut self, combo: &str) {
+        self.until(self.now + LET_GO_AFTER);
+        let Some(index) = self.down.iter().rposition(|down| down.combo == combo) else {
+            panic!("{combo} isn't down");
+        };
+        let down = self.down.remove(index);
+        if let Some(binding) = &down.binding {
+            let through = key_registration(
+                &binding.id,
+                &binding.current_binding,
+                self.platform,
+                self.library,
+            ) == KeyRegistration::TapThrough;
+            if self.held_back.as_deref() == Some(combo) {
+                self.held_back = None;
+                self.tap_through(&down, TapThroughPhase::Tapped);
+            } else if through && down.since + HOLD_MS <= self.now {
+                self.tap_through(&down, TapThroughPhase::Released);
+            } else {
+                self.edge();
+                let at = self.at();
+                let effect = if crate::end_keys::end_id_of(&binding.id).is_some() {
+                    None
+                } else if let Some(id) = crate::instruction_keys::instruction_id_of(&binding.id) {
+                    let hold = Duration::from_millis(HOLD_MS);
+                    self.state.on_instruction_key(id, combo, false, at, hold)
+                } else {
+                    self.state
+                        .on_input(self.input(&binding.id, combo, false), at)
+                };
+                self.grace_until = Some(self.now + RELEASE_GRACE.as_millis() as u64);
+                self.took(effect);
+            }
+        }
+        self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
+    }
+
+    /// `transition` of the picture happens.
+    fn play(&mut self, transition: &WorkflowTransition) {
+        match transition.on {
+            WorkflowMoves::Press if transition.keys == OTHER_KEY => self.press(ANOTHER_KEY),
+            WorkflowMoves::Press => self.press(&transition.keys),
+            WorkflowMoves::Release => self.release(&transition.keys),
+            WorkflowMoves::Time => {
+                let down = self
+                    .down
+                    .iter()
+                    .find(|down| down.combo == transition.keys)
+                    .unwrap_or_else(|| panic!("{} isn't down", transition.keys));
+                self.until(down.since + HOLD_MS);
+            }
+        }
+    }
+
+    /// Whether a recording runs, and whether it shows.
+    fn phase(&self) -> (bool, bool) {
+        let phase = self.state.phase();
+        (
+            matches!(phase, DictationPhase::Recording { .. }),
+            phase.records_shown(),
+        )
+    }
+}
+
+/// What `transition` says happens, as [`Keyboard::did`] names it.
+fn says(transition: &WorkflowTransition, kept: &Kept) -> Vec<String> {
+    let has = |action: &str| transition.steps.iter().any(|step| step.action == action);
+    transition
+        .steps
+        .iter()
+        .filter_map(|step| match step.action.as_str() {
+            "stop_recording" if has("start_instruction") => None,
+            "stop_recording" => {
+                let exit = transition.exit.as_ref()?;
+                let crate::workflow::Origin::Ends(end) = kept.made.origins.get(exit)? else {
+                    return Some("stop_recording as nothing".to_string());
+                };
+                Some(format!("stop_recording as {end:?}"))
+            }
+            "start_recording" if has("start_instruction") => None,
+            // The other key itself goes on to the app in front, which
+            // `Keyboard::reached` tells.
+            "pass_key" if step.key.as_deref() == Some(OTHER_KEY) => None,
+            action @ ("start_recording" | "start_secret" | "reveal_recording"
+            | "discard_recording" | "pass_key" | "start_instruction") => Some(action.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The recording's phase after `transition` from `before`: whether one
+/// runs, and whether it shows.
+fn leads_to(transition: &WorkflowTransition, before: (bool, bool)) -> (bool, bool) {
+    transition
+        .steps
+        .iter()
+        .fold(before, |phase, step| match step.action.as_str() {
+            "start_secret" => (true, false),
+            "start_recording" | "start_instruction" | "reveal_recording" => (true, true),
+            "discard_recording" | "stop_recording" => (false, false),
+            _ => phase,
+        })
+}
+
+/// What a play of the picture came to.
+#[derive(Default)]
+struct Played {
+    /// The boxes pressed, and how many of them grey.
+    boxes: usize,
+    grey: usize,
+    /// The boxes no way leads to that passes no grey one.
+    out_of_reach: usize,
+    /// The keys [`only_after_a_command`].
+    after_a_command: BTreeSet<String>,
+    /// Each difference: the picture, the keyboard.
+    wrong: Vec<String>,
+}
+
+/// The key of `combo` its modifiers go with.
+fn main_key(combo: &str) -> &str {
+    combo.rsplit('+').next().unwrap_or(combo)
+}
+
+fn named(diagram: &WorkflowDiagram, transition: &WorkflowTransition) -> String {
+    let state = &diagram.states[transition.from as usize];
+    format!(
+        "circle {} with {:?} down: {:?} {}",
+        state.circle, state.held, transition.on, transition.keys
+    )
+}
+
+/// The one known exception to "no key is held back that the picture doesn't
+/// show": a key of a recording that only a command from outside begins
+/// (`--toggle-transcription`), which the picture doesn't draw. What is
+/// registered during a recording are the keys of all its circles
+/// (`registration::recording_bindings_of`), whichever way it began, so such
+/// a key is held back in a recording a key began too, and does nothing.
+fn only_after_a_command(kept: &Kept, diagram: &WorkflowDiagram, combo: &str) -> bool {
+    let drawn: BTreeSet<u32> = diagram.states.iter().map(|state| state.circle).collect();
+    let phases = crate::workflow::phases_of(&kept.made.workflow);
+    kept.made.workflow.exits.iter().any(|exit| {
+        exit.on == On::Press
+            && exit.keys.as_deref() == Some(combo)
+            && !drawn.contains(&exit.from)
+            && phases.contains_key(&exit.from)
+    })
+}
+
+/// Every key [`only_after_a_command`] on macOS and Windows; Linux registers
+/// none during a recording. The template's key that starts a spoken
+/// instruction is the only box left at rest then.
+const HELD_BACK_AFTER_A_COMMAND: [&str; 6] = [
+    "OneKeyAsSpoken, the first box first, 1 gone: ctrl+space",
+    "OneKeyAsSpoken, the first box first, 1 gone: tab",
+    "OneKeyTapPostProcesses, the first box first, 1 gone: ctrl+space",
+    "OneKeyTapPostProcesses, the first box first, 1 gone: tab",
+    "SeparateKeys, the first box first, 2 gone: ctrl+space",
+    "SeparateKeys, the first box first, 2 gone: tab",
+];
+
+/// Plays every box of the picture of `settings`, and beside them every key
+/// of `keys` the picture shows nothing for.
+fn played(
+    settings: &AppSettings,
+    keys: &BTreeSet<String>,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Played {
+    let WorkflowView {
+        diagram,
+        unregistered,
+        ..
+    } = view(settings, &Scope::Defaults, platform, false).expect("the page shows it");
+    let grey = |transition: &WorkflowTransition| {
+        transition.on == WorkflowMoves::Press
+            && transition
+                .exit
+                .as_ref()
+                .is_some_and(|exit| unregistered.contains(exit))
+    };
+    let start = Keyboard::new(settings, platform, library);
+    let mut out = Played::default();
+    let mut reached: BTreeMap<u32, Keyboard> = BTreeMap::from([(0, start.clone())]);
+    let mut queue = VecDeque::from([0_u32]);
+    while let Some(state) = queue.pop_front() {
+        let here = reached[&state].clone();
+        let from_here: Vec<&WorkflowTransition> = diagram
+            .transitions
+            .iter()
+            .filter(|transition| transition.from == state)
+            .collect();
+        let any_other = from_here
+            .iter()
+            .find(|transition| {
+                transition.on == WorkflowMoves::Press && transition.keys == OTHER_KEY
+            })
+            .copied();
+        for transition in &from_here {
+            let name = named(&diagram, transition);
+            let mut keyboard = here.clone();
+            keyboard.did.clear();
+            keyboard.reached.clear();
+            keyboard.play(transition);
+            out.boxes += 1;
+            if grey(transition) {
+                out.grey += 1;
+                // Grey: DanyWhere doesn't hear it. A key held back goes to
+                // the app in front, as at any other key.
+                let did = any_other.map_or(Vec::new(), |other| says(other, &start.kept));
+                if keyboard.did != did || !keyboard.reached.contains(&transition.keys) {
+                    out.wrong.push(format!(
+                        "{name} is grey, but did {:?}, reached the app in front: {:?}",
+                        keyboard.did, keyboard.reached
+                    ));
+                }
+                continue;
+            }
+            let does = says(transition, &start.kept);
+            let leads = leads_to(transition, here.phase());
+            let passes_on = transition
+                .steps
+                .iter()
+                .any(|step| step.action == "pass_key" && step.key.as_deref() == Some(OTHER_KEY));
+            let passed_on = keyboard.reached.iter().any(|key| key == ANOTHER_KEY);
+            if keyboard.did != does || keyboard.phase() != leads || passes_on && !passed_on {
+                out.wrong.push(format!(
+                    "{name} says {does:?} and a recording {leads:?}, but did {:?} and it is {:?}",
+                    keyboard.did,
+                    keyboard.phase()
+                ));
+                continue;
+            }
+            let to = transition.to.unwrap_or(0);
+            if let std::collections::btree_map::Entry::Vacant(entry) = reached.entry(to) {
+                entry.insert(keyboard);
+                queue.push_back(to);
+            }
+        }
+        if any_other.is_some() {
+            continue;
+        }
+        for combo in keys {
+            let drawn = from_here
+                .iter()
+                .any(|one| one.on == WorkflowMoves::Press && one.keys == *combo);
+            let main_key_down = here
+                .down
+                .iter()
+                .any(|down| main_key(&down.combo) == main_key(combo));
+            if drawn || main_key_down {
+                continue;
+            }
+            // A key drawn somewhere else is registered there, and here too
+            // while the same shortcuts are: it does nothing here.
+            let elsewhere = diagram.transitions.iter().any(|one| {
+                one.on == WorkflowMoves::Press
+                    && one.keys == *combo
+                    && !grey(one)
+                    && (one.from == 0 || here.phase().1)
+            });
+            for long in [false, true] {
+                let mut keyboard = here.clone();
+                keyboard.did.clear();
+                keyboard.reached.clear();
+                keyboard.press(combo);
+                if long {
+                    keyboard.until(keyboard.now + HOLD_MS + APART);
+                }
+                keyboard.release(combo);
+                let reached = keyboard.reached.contains(combo);
+                let held_back = keyboard.did.is_empty() && !reached;
+                if held_back
+                    && !elsewhere
+                    && here.phase().1
+                    && only_after_a_command(&start.kept, &diagram, combo)
+                {
+                    out.after_a_command.insert(combo.clone());
+                    continue;
+                }
+                if !keyboard.did.is_empty() && keyboard.did != ["pass_key"]
+                    || (!reached && !elsewhere)
+                {
+                    let circle = diagram.states[state as usize].circle;
+                    let how = if long { "held" } else { "tapped" };
+                    out.wrong.push(format!(
+                        "circle {circle} with {:?} down: {combo} {how} isn't drawn, but {:?} heard \
+                         it, did {:?}, reached the app in front: {:?}",
+                        diagram.states[state as usize].held,
+                        here.hears(combo).map(|binding| binding.id),
+                        keyboard.did,
+                        keyboard.reached
+                    ));
+                }
+            }
+        }
+    }
+    out.out_of_reach = diagram
+        .transitions
+        .iter()
+        .filter(|one| !reached.contains_key(&one.from))
+        .count();
+    out
+}
+
+fn end(id: &str, shortcut: &str) -> EndKey {
+    EndKey {
+        id: id.to_string(),
+        name: String::new(),
+        shortcut: shortcut.to_string(),
+        append_text: String::new(),
+        send_context: false,
+        post_processes: false,
+        prompt_id: String::new(),
+        send_collected_context: false,
+    }
+}
+
+fn start(id: &str, shortcut: &str) -> StartKey {
+    StartKey {
+        id: id.to_string(),
+        shortcut: shortcut.to_string(),
+    }
+}
+
+/// The settings as stored on `platform`, each layer with its workflow.
+fn stored_on(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings {
+    let mut settings = crate::settings::get_default_settings_for(&facts(platform));
+    settings.keyboard_implementation = library;
+    settings.hold_threshold_ms = HOLD_MS;
+    settings
+}
+
+fn settled(mut settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    settings.default_values = Some(ProfileValues::from_settings(&settings));
+    crate::profiles::ensure_profiles(&mut settings);
+    stored::settle(&mut settings, platform, None);
+    settings
+}
+
+/// What the tests take down: the factory's keys, each template, and lists
+/// where a hold shortcut's combination ends a recording too.
+fn cases(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(String, AppSettings)> {
+    let factory = settled(stored_on(platform, library), platform);
+    let mut cases = vec![("the factory's keys".to_string(), factory.clone())];
+    for template in Template::ALL {
+        let mut settings = factory.clone();
+        stored::apply_template(&mut settings, DEFAULT_PROFILE_ID, template, platform)
+            .expect("the template applies");
+        stored::settle(&mut settings, platform, None);
+        cases.push((format!("{template:?}"), settings));
+    }
+    let mut lists = stored_on(platform, library);
+    lists.start_keys = vec![start("start", "ctrl+space")];
+    lists.hold_keys = vec![
+        end("x", "ctrl+x"),
+        end("m", "ctrl+m"),
+        end("shift_m", "ctrl+shift+m"),
+        end("alt_m", "ctrl+alt+m"),
+    ];
+    lists.end_keys = vec![
+        end("press", "ctrl+space"),
+        end("end_shift_m", "ctrl+shift+m"),
+        end("enter", "return"),
+    ];
+    cases.push((
+        "a hold shortcut that ends too".to_string(),
+        settled(lists, platform),
+    ));
+    if platform == KeyPlatform::Macos {
+        let mut typed = stored_on(platform, library);
+        typed.start_keys = vec![start("start", "ctrl+space")];
+        typed.hold_keys = vec![end("x", "x"), end("m", "m"), end("shift_m", "shift+m")];
+        typed.end_keys = vec![end("press", "ctrl+space"), end("end_shift_m", "shift+m")];
+        cases.push(("typed keys that hold".to_string(), settled(typed, platform)));
+    }
+    cases
+}
+
+/// The keys of the boxes at rest, each with its exit.
+fn boxes_at_rest(settings: &AppSettings, platform: KeyPlatform) -> Vec<(String, String)> {
+    let library = settings.keyboard_implementation;
+    KeptWorkflows::default()
+        .of(settings, platform, library)
+        .made
+        .workflow
+        .exits_from(REST)
+        .filter(|exit| exit.on == On::Press)
+        .map(|exit| (exit.id.clone(), exit.keys.clone().unwrap_or_default()))
+        .collect()
+}
+
+/// `settings` with the box `exit` removed on the page.
+fn without_box(settings: &AppSettings, exit: &str, platform: KeyPlatform) -> AppSettings {
+    let mut settings = settings.clone();
+    let edit = Edit::RemoveExit {
+        exit: exit.to_string(),
+    };
+    stored::edit_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, platform)
+        .expect("the page takes the box away");
+    stored::settle(&mut settings, platform, None);
+    settings
+}
+
+/// Every key the lists of `settings` name.
+fn keys_of_the_lists(settings: &AppSettings, platform: KeyPlatform) -> BTreeSet<String> {
+    let library = settings.keyboard_implementation;
+    let kept = KeptWorkflows::default().of(settings, platform, library);
+    kept.made
+        .workflow
+        .exits
+        .iter()
+        .filter(|exit| exit.on == On::Press && exit.keys.as_deref() != Some(OTHER_KEY))
+        .filter_map(|exit| exit.keys.clone())
+        .collect()
+}
+
+/// One step of taking the boxes at rest of a case down.
+struct Step {
+    name: String,
+    /// How many boxes are gone.
+    gone: usize,
+    settings: AppSettings,
+    /// Every key the lists name.
+    keys: BTreeSet<String>,
+    platform: KeyPlatform,
+}
+
+/// Every step of taking the boxes at rest of every case down until none is
+/// left, the first box first and the last box first; made once for the
+/// tests that go through them.
+fn all_steps() -> &'static [Step] {
+    static STEPS: OnceLock<Vec<Step>> = OnceLock::new();
+    STEPS.get_or_init(|| {
+        let machines = SYSTEMS.map(|system| LIBRARIES.map(|library| (system, library)));
+        std::thread::scope(|scope| {
+            let running: Vec<_> = machines
+                .into_iter()
+                .flatten()
+                .map(|(platform, library)| scope.spawn(move || steps_on(platform, library)))
+                .collect();
+            running
+                .into_iter()
+                .flat_map(|steps| steps.join().expect("the steps"))
+                .collect()
+        })
+    })
+}
+
+fn steps_on(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Step> {
+    let mut steps = Vec::new();
+    for (case, whole) in cases(platform, library) {
+        let keys = keys_of_the_lists(&whole, platform);
+        for order in ["first", "last"] {
+            let mut settings = whole.clone();
+            for gone in 0.. {
+                steps.push(Step {
+                    name: format!(
+                        "{case} on {} with {}, the {order} box first",
+                        system_name(platform),
+                        library_name(library)
+                    ),
+                    gone,
+                    settings: settings.clone(),
+                    keys: keys.clone(),
+                    platform,
+                });
+                let boxes = boxes_at_rest(&settings, platform);
+                let next = match order {
+                    "first" => boxes.first(),
+                    _ => boxes.last(),
+                };
+                let Some((exit, _)) = next else {
+                    break;
+                };
+                settings = without_box(&settings, exit, platform);
+            }
+        }
+    }
+    steps
+}
+
+/// Goes through [`all_steps`].
+fn steps_down(mut each: impl FnMut(&str, usize, &AppSettings, &BTreeSet<String>, KeyPlatform)) {
+    for step in all_steps() {
+        each(
+            &step.name,
+            step.gone,
+            &step.settings,
+            &step.keys,
+            step.platform,
+        );
+    }
+}
+
+/// Counts what is wrong, says the first of it, and fails if anything is.
+fn none_wrong(what: &str, steps: usize, wrong: &[String]) {
+    eprintln!("{what}: {} of {steps} steps wrong", wrong.len());
+    for one in wrong.iter().take(12) {
+        eprintln!("  {one}");
+    }
+    assert!(wrong.is_empty(), "{what}: {} wrong", wrong.len());
+}
+
+/// At rest exactly the keys of the boxes at rest are registered, after the
+/// last one none, so every other key reaches the app in front, held too.
+#[test]
+fn a_box_taken_down_at_rest_lets_go_of_its_key() {
+    let (mut steps, mut wrong) = (0, Vec::new());
+    steps_down(|name, gone, settings, _, platform| {
+        steps += 1;
+        let library = settings.keyboard_implementation;
+        let kept = KeptWorkflows::default().of(settings, platform, library);
+        let registered: BTreeSet<String> = registered(settings, &kept, platform, library, false)
+            .into_iter()
+            .map(|binding| binding.current_binding.to_lowercase())
+            .collect();
+        let unheard: BTreeSet<String> = view(settings, &Scope::Defaults, platform, false)
+            .unwrap()
+            .unregistered
+            .into_iter()
+            .collect();
+        let boxes: BTreeSet<String> = boxes_at_rest(settings, platform)
+            .into_iter()
+            .filter(|(exit, _)| !unheard.contains(exit))
+            .map(|(_, keys)| keys.to_lowercase())
+            .collect();
+        if registered != boxes {
+            wrong.push(format!(
+                "{name}, {gone} gone: registered {registered:?}, the boxes {boxes:?}"
+            ));
+        }
+    });
+    none_wrong("registered at rest beside the boxes there", steps, &wrong);
+}
+
+/// A hold shortcut whose combination is an end shortcut's too, its box at
+/// rest taken down: during a recording the combination is registered as
+/// the end shortcut, ends the recording by it once, and its release does
+/// nothing. On Linux, which registers nothing during a recording, the box
+/// is grey.
+#[test]
+fn an_end_shortcut_on_a_key_taken_down_at_rest_ends_by_itself() {
+    let (mut steps, mut wrong) = (0, Vec::new());
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            for (case, whole) in cases(platform, library) {
+                let Some(shared) = whole
+                    .end_keys
+                    .iter()
+                    .find(|end| end.id == "end_shift_m")
+                    .map(|end| end.shortcut.clone())
+                else {
+                    continue;
+                };
+                let name = format!(
+                    "{case} on {} with {}",
+                    system_name(platform),
+                    library_name(library)
+                );
+                let boxes = boxes_at_rest(&whole, platform);
+                let (exit, _) = boxes.iter().find(|(_, keys)| *keys == shared).unwrap();
+                let settings = without_box(&whole, exit, platform);
+                steps += 1;
+                let mut keyboard = Keyboard::new(&settings, platform, library);
+                keyboard.press("ctrl+space");
+                keyboard.release("ctrl+space");
+                keyboard.did.clear();
+                let binding = keyboard.hears(&shared).map(|binding| binding.id);
+                keyboard.press(&shared);
+                keyboard.release(&shared);
+                let expected = (platform != KeyPlatform::Linux)
+                    .then(|| crate::end_keys::binding_id("end_shift_m"));
+                let ends: Vec<String> = expected
+                    .iter()
+                    .map(|_| {
+                        let end = EndChoice::Key("end_shift_m".to_string());
+                        format!("stop_recording as {end:?}")
+                    })
+                    .collect();
+                if binding != expected || keyboard.did != ends {
+                    wrong.push(format!(
+                        "{name}: {shared} comes under {binding:?} and did {:?}",
+                        keyboard.did
+                    ));
+                }
+            }
+        }
+    }
+    none_wrong("an end shortcut on a key taken down", steps, &wrong);
+}
+
+/// Every box the picture draws as heard is registered in its circle, every
+/// grey one isn't: at rest and in a secret recording what is registered all
+/// along, in a recording that shows its own keys besides.
+#[test]
+fn the_picture_and_the_registration_say_the_same() {
+    let (mut steps, mut wrong) = (0, Vec::new());
+    let (mut boxes, mut differ) = (0, 0);
+    steps_down(|name, gone, settings, _, platform| {
+        steps += 1;
+        let library = settings.keyboard_implementation;
+        let kept = KeptWorkflows::default().of(settings, platform, library);
+        let on = |recording| registered(settings, &kept, platform, library, recording);
+        let (at_rest, recording) = (on(false), on(true));
+        let unheard = view(settings, &Scope::Defaults, platform, false)
+            .unwrap()
+            .unregistered;
+        let phases = crate::workflow::phases_of(&kept.made.workflow);
+        let mut here = Vec::new();
+        for exit in &kept.made.workflow.exits {
+            let Some(keys) = exit.keys.as_deref().filter(|keys| *keys != OTHER_KEY) else {
+                continue;
+            };
+            let Some(phase) = phases.get(&exit.from).filter(|_| exit.on == On::Press) else {
+                continue;
+            };
+            boxes += 1;
+            let bindings = match phase {
+                crate::workflow::Phase::Idle | crate::workflow::Phase::Secret => &at_rest,
+                _ => &recording,
+            };
+            let heard = bindings
+                .iter()
+                .any(|one| crate::key_sides::identical_press(&one.current_binding, keys));
+            // A press that changes nothing isn't drawn.
+            let drawn = !exit.steps.is_empty() || exit.to != exit.from;
+            if drawn && heard == unheard.contains(&exit.id) {
+                differ += 1;
+                here.push(format!("{keys} in circle {}", exit.from));
+            }
+        }
+        if !here.is_empty() {
+            wrong.push(format!("{name}, {gone} gone: {here:?}"));
+        }
+    });
+    eprintln!("{differ} of {boxes} presses differ");
+    none_wrong("the picture beside the registration", steps, &wrong);
+}
+
+/// The keys pressed after every step: what the picture shows happens, and
+/// nothing else.
+#[test]
+fn the_keys_do_what_the_picture_shows_while_the_boxes_at_rest_are_taken_down() {
+    let (mut steps, mut wrong) = (0, Vec::new());
+    let mut sums = Played::default();
+    let mut known = BTreeSet::new();
+    steps_down(|name, gone, settings, keys, platform| {
+        steps += 1;
+        let played = played(settings, keys, platform, settings.keyboard_implementation);
+        sums.boxes += played.boxes;
+        sums.grey += played.grey;
+        sums.out_of_reach += played.out_of_reach;
+        for combo in played.after_a_command {
+            let on = format!(" on {} with ", system_name(platform));
+            let (case, rest) = name.split_once(&on).expect("the case's name");
+            let (_, order) = rest.split_once(", ").expect("the order");
+            known.insert(format!("{case}, {order}, {gone} gone: {combo}"));
+        }
+        if !played.wrong.is_empty() {
+            let count = played.wrong.len();
+            sums.wrong.extend(played.wrong.iter().cloned());
+            wrong.push(format!(
+                "{name}, {gone} gone: {count} wrong, first: {:?}",
+                &played.wrong[..count.min(3)]
+            ));
+        }
+    });
+    eprintln!(
+        "{} boxes played, {} grey, {} out of reach, {} differences",
+        sums.boxes,
+        sums.grey,
+        sums.out_of_reach,
+        sums.wrong.len()
+    );
+    none_wrong("the keys beside the picture", steps, &wrong);
+    let known: Vec<&str> = known.iter().map(String::as_str).collect();
+    assert_eq!(known, HELD_BACK_AFTER_A_COMMAND);
+}
+
+/// A workflow nobody changed, made of lists at random: at rest every start
+/// and hold shortcut of the lists is registered, as before there was a
+/// picture to change, and what is registered besides during a recording and
+/// what the picture draws grey are what the workflow says by itself.
+#[test]
+fn a_workflow_nobody_changed_registers_all_of_its_lists() {
+    use crate::workflow::registration::{
+        heard, recording_bindings, recording_bindings_of, registers,
+    };
+    use crate::workflow::tests::random_lists::{random_values, Numbers};
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let mut numbers = Numbers(0x5eed_2026_1224);
+            let stored = stored_on(platform, library);
+            let base = ProfileValues::from_settings(&stored);
+            for round in 0..40 {
+                let mut settings = stored.clone();
+                random_values(&mut numbers, &base).apply_to(&mut settings);
+                let settings = settled(settings, platform);
+                let kept = KeptWorkflows::default().of(&settings, platform, library);
+                let what = format!("{platform:?} {library:?}, lists {round}");
+                let starting = crate::start_keys::bindings_to_register(
+                    &settings.start_keys,
+                    &settings.hold_keys,
+                );
+                let at_rest =
+                    registered_now(starting.clone(), &settings, false, platform, library, &kept);
+                let starting: BTreeMap<String, ShortcutBinding> = starting
+                    .into_iter()
+                    .map(|binding| (binding.id.clone(), binding))
+                    .collect();
+                assert_eq!(at_rest, starting, "{what}: at rest");
+                assert_eq!(
+                    recording_bindings_of(&kept.values, &kept.made, platform, library),
+                    recording_bindings(&kept.values, &kept.made.workflow, platform, library),
+                    "{what}: during a recording"
+                );
+                let heard = heard(&kept.values, &kept.made, platform, library);
+                for exit in kept.made.workflow.exits.iter().filter(|exit| {
+                    // A press that changes nothing isn't drawn.
+                    exit.on == On::Press
+                        && exit.keys.as_deref() != Some(OTHER_KEY)
+                        && (!exit.steps.is_empty() || exit.to != exit.from)
+                }) {
+                    assert_eq!(
+                        heard.contains(&exit.id),
+                        registers(&kept.made.workflow, exit, platform, library),
+                        "{what}: {:?} in circle {}",
+                        exit.keys,
+                        exit.from
+                    );
+                }
+            }
+        }
+    }
+}
