@@ -10,7 +10,10 @@
 //! ```
 //!
 //! The log goes to standard error, from the level Info up. There is no
-//! switch for more: lines below it may name what a dictation said.
+//! switch for more: lines below it may name what a dictation said. On Linux
+//! and macOS, serving disables core dumps (`RLIMIT_CORE` 0 for the server
+//! and its helpers, plus `PR_SET_DUMPABLE` 0 on Linux) before starting any
+//! helper.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -212,6 +215,10 @@ fn serve(path: &Path, listen: Option<String>) -> Result<(), String> {
         env!("CARGO_PKG_VERSION"),
         config.name
     );
+
+    // Disable core dumps before starting any helper process or worker thread
+    // so neither the server nor its helpers write a core file on a crash.
+    crate::core_dumps::disable().map_err(|error| format!("can't disable core dumps: {error}"))?;
 
     // The lists of common words the choice of the collected context's names
     // reads, handed over before any job runs; a folder that is missing or
@@ -785,5 +792,382 @@ mod tests {
         );
         assert_eq!(launcher.exchange().asked().len(), 1);
         assert_eq!(launcher.launches(), 1);
+    }
+
+    #[cfg(unix)]
+    mod core_dump_tests {
+        use super::*;
+        use std::os::unix::process::CommandExt;
+        use std::process::{Child, Command, ExitStatus};
+        use std::time::Instant;
+
+        const CHILD_TIMEOUT: Duration = Duration::from_secs(15);
+        const NON_ZERO_LIMIT: libc::rlim_t = 64 * 1024;
+
+        fn core_rlimit() -> libc::rlimit {
+            let mut limit = libc::rlimit {
+                rlim_cur: 0,
+                rlim_max: 0,
+            };
+            // SAFETY: `limit` is a valid out-pointer for `getrlimit`.
+            let rc = unsafe { libc::getrlimit(libc::RLIMIT_CORE, &mut limit) };
+            assert_eq!(
+                rc,
+                0,
+                "getrlimit(RLIMIT_CORE): {}",
+                std::io::Error::last_os_error()
+            );
+            limit
+        }
+
+        fn try_raise_core_soft_limit() -> Result<(), i32> {
+            let mut limit = core_rlimit();
+            limit.rlim_cur = 1024;
+            // SAFETY: `limit` is a valid pointer for `setrlimit`.
+            let rc = unsafe { libc::setrlimit(libc::RLIMIT_CORE, &limit) };
+            if rc == 0 {
+                Ok(())
+            } else {
+                Err(std::io::Error::last_os_error().raw_os_error().unwrap_or(-1))
+            }
+        }
+
+        #[cfg(target_os = "linux")]
+        fn dumpable() -> i32 {
+            // SAFETY: `PR_GET_DUMPABLE` takes no pointers and returns the
+            // process's dumpable state or -1 on error.
+            let value = unsafe {
+                libc::prctl(
+                    libc::PR_GET_DUMPABLE,
+                    0 as libc::c_ulong,
+                    0 as libc::c_ulong,
+                    0 as libc::c_ulong,
+                    0 as libc::c_ulong,
+                )
+            };
+            assert!(
+                value >= 0,
+                "prctl(PR_GET_DUMPABLE): {}",
+                std::io::Error::last_os_error()
+            );
+            value
+        }
+
+        fn wait_with_timeout(child: &mut Child, limit: Duration) -> ExitStatus {
+            let deadline = Instant::now() + limit;
+            loop {
+                if let Some(status) = child.try_wait().expect("wait for test child") {
+                    return status;
+                }
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    panic!("test child did not finish within {limit:?}");
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        }
+
+        fn with_core_limit(cmd: &mut Command, target_cur: libc::rlim_t, zero_max: bool) {
+            // SAFETY: `getrlimit` and `setrlimit` are async-signal-safe and
+            // `from_raw_os_error` performs no allocation.
+            unsafe {
+                cmd.pre_exec(move || {
+                    let mut limit = libc::rlimit {
+                        rlim_cur: 0,
+                        rlim_max: 0,
+                    };
+                    if libc::getrlimit(libc::RLIMIT_CORE, &mut limit) != 0 {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    if zero_max {
+                        limit.rlim_cur = 0;
+                        limit.rlim_max = 0;
+                    } else {
+                        if limit.rlim_max == 0 {
+                            return Err(std::io::Error::from_raw_os_error(libc::EPERM));
+                        }
+                        limit.rlim_cur = if limit.rlim_max == libc::RLIM_INFINITY {
+                            target_cur
+                        } else {
+                            limit.rlim_max.min(target_cur)
+                        };
+                    }
+                    if libc::setrlimit(libc::RLIMIT_CORE, &limit) != 0 {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    Ok(())
+                });
+            }
+        }
+
+        fn write_helper_wrapper(path: &Path) {
+            // Execs this test binary's ignored helper entrypoint so the child
+            // inspects its inherited `RLIMIT_CORE` directly via `getrlimit`.
+            let script = "#!/bin/sh\nexec \"$DANYWHERE_TEST_BIN\" \
+                 program::tests::core_dump_tests::helper_child_records_core_limits \
+                 --exact --ignored --nocapture\n";
+            danywhere_core::test_program::write(path, script);
+        }
+
+        fn write_serve_config(dir: &Path, helper: &Path, listen_line: &str) -> PathBuf {
+            std::fs::write(dir.join("parakeet-ultra-Q8_0.gguf"), b"").expect("model file");
+            let file = dir.join("config.toml");
+            std::fs::write(
+                &file,
+                format!(
+                    r#"
+                    [[access]]
+                    name = "anna"
+                    key_sha256 = "{}"
+
+                    [helper]
+                    program = '{}'
+
+                    [models]
+                    dir = '{}'
+
+                    [[speech]]
+                    model = "parakeet-ultra"
+
+                    {listen_line}
+                    "#,
+                    key_sha256(ANNAS_KEY),
+                    helper.display(),
+                    dir.display(),
+                ),
+            )
+            .expect("config file");
+            file
+        }
+
+        fn parse_field(text: &str, key: &str) -> String {
+            text.lines()
+                .find_map(|line| line.strip_prefix(&format!("{key}=")))
+                .unwrap_or_else(|| panic!("missing `{key}=` in:\n{text}"))
+                .to_string()
+        }
+
+        fn record_limits(path: &Path) {
+            let limit = core_rlimit();
+            let raise = try_raise_core_soft_limit();
+            #[cfg(target_os = "linux")]
+            let extra = format!("dumpable={}\n", dumpable());
+            #[cfg(not(target_os = "linux"))]
+            let extra = "";
+            let out = format!(
+                "cur={}\nmax={}\nraise={}\n{extra}",
+                limit.rlim_cur,
+                limit.rlim_max,
+                match raise {
+                    Ok(()) => "ok".to_string(),
+                    Err(code) => format!("err:{code}"),
+                }
+            );
+            std::fs::write(path, out).expect("write recorded limits");
+        }
+
+        #[test]
+        #[ignore]
+        fn helper_child_records_core_limits() {
+            let report = PathBuf::from(
+                std::env::var_os("DANYWHERE_TEST_HELPER_REPORT")
+                    .expect("DANYWHERE_TEST_HELPER_REPORT"),
+            );
+            record_limits(&report);
+            // Exit immediately without speaking the helper protocol so
+            // `pool.load` ends cleanly right after spawning the helper.
+            std::process::exit(1);
+        }
+
+        #[test]
+        #[ignore]
+        fn serve_child_records_core_limits() {
+            let config = PathBuf::from(
+                std::env::var_os("DANYWHERE_TEST_CONFIG").expect("DANYWHERE_TEST_CONFIG"),
+            );
+            let listen = std::env::var("DANYWHERE_TEST_LISTEN").expect("DANYWHERE_TEST_LISTEN");
+            let server_report = PathBuf::from(
+                std::env::var_os("DANYWHERE_TEST_SERVER_REPORT")
+                    .expect("DANYWHERE_TEST_SERVER_REPORT"),
+            );
+            let expect_non_zero = std::env::var("DANYWHERE_TEST_EXPECT_NON_ZERO")
+                .map(|v| v == "1")
+                .unwrap_or(false);
+
+            let before = core_rlimit();
+            if expect_non_zero {
+                assert!(
+                    before.rlim_cur > 0 && before.rlim_max > 0,
+                    "precondition: child started without non-zero RLIMIT_CORE ({before:?})"
+                );
+            }
+            #[cfg(target_os = "linux")]
+            assert_eq!(
+                dumpable(),
+                1,
+                "precondition: child started with PR_GET_DUMPABLE != 1"
+            );
+
+            let outcome = run(&args(&[
+                "--config",
+                config.to_str().expect("utf-8 path"),
+                "--listen",
+                &listen,
+            ]));
+            let err = outcome.expect_err("test helper exits so serve stops before listening");
+            record_limits(&server_report);
+            let error_report = PathBuf::from(
+                std::env::var_os("DANYWHERE_TEST_ERROR_REPORT")
+                    .expect("DANYWHERE_TEST_ERROR_REPORT"),
+            );
+            std::fs::write(&error_report, format!("{}\n{}", err.code, err.message))
+                .expect("write error report");
+        }
+
+        #[test]
+        fn serve_disables_core_dumps_for_itself_and_its_helper() {
+            let dir = tempfile::tempdir().expect("tempdir");
+            let helper = dir.path().join("fake-helper");
+            write_helper_wrapper(&helper);
+            let config = write_serve_config(dir.path(), &helper, "");
+            let server_report = dir.path().join("server-limits.txt");
+            let helper_report = dir.path().join("helper-limits.txt");
+            let error_report = dir.path().join("error.txt");
+
+            let exe = std::env::current_exe().expect("test binary");
+            let mut cmd = Command::new(&exe);
+            cmd.args([
+                "program::tests::core_dump_tests::serve_child_records_core_limits",
+                "--exact",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("DANYWHERE_TEST_BIN", &exe)
+            .env("DANYWHERE_TEST_CONFIG", &config)
+            .env("DANYWHERE_TEST_LISTEN", "127.0.0.1:0")
+            .env("DANYWHERE_TEST_SERVER_REPORT", &server_report)
+            .env("DANYWHERE_TEST_HELPER_REPORT", &helper_report)
+            .env("DANYWHERE_TEST_ERROR_REPORT", &error_report)
+            .env("DANYWHERE_TEST_EXPECT_NON_ZERO", "1");
+            with_core_limit(&mut cmd, NON_ZERO_LIMIT, false);
+
+            let mut child = cmd.spawn().expect("spawn serve test child");
+            let status = wait_with_timeout(&mut child, CHILD_TIMEOUT);
+            assert!(status.success(), "serve test child failed: {status}");
+
+            let server_text = std::fs::read_to_string(&server_report).expect("server report");
+            let helper_text = std::fs::read_to_string(&helper_report).expect(
+                "helper report missing: serve should have spawned the helper before failing",
+            );
+
+            // Server process: both soft and hard limits are 0 and cannot be raised.
+            assert_eq!(parse_field(&server_text, "cur"), "0", "{server_text}");
+            assert_eq!(parse_field(&server_text, "max"), "0", "{server_text}");
+            assert_eq!(
+                parse_field(&server_text, "raise"),
+                format!("err:{}", libc::EINVAL),
+                "{server_text}"
+            );
+            #[cfg(target_os = "linux")]
+            assert_eq!(parse_field(&server_text, "dumpable"), "0", "{server_text}");
+
+            // Spawned helper child: inherits soft = 0, hard = 0 and cannot raise it.
+            assert_eq!(parse_field(&helper_text, "cur"), "0", "{helper_text}");
+            assert_eq!(parse_field(&helper_text, "max"), "0", "{helper_text}");
+            assert_eq!(
+                parse_field(&helper_text, "raise"),
+                format!("err:{}", libc::EINVAL),
+                "{helper_text}"
+            );
+        }
+
+        #[test]
+        fn serve_still_starts_when_core_limit_is_already_zero() {
+            let dir = tempfile::tempdir().expect("tempdir");
+            let helper = dir.path().join("fake-helper");
+            write_helper_wrapper(&helper);
+            let config = write_serve_config(dir.path(), &helper, "");
+            let server_report = dir.path().join("server-limits.txt");
+            let helper_report = dir.path().join("helper-limits.txt");
+            let error_report = dir.path().join("error.txt");
+
+            let exe = std::env::current_exe().expect("test binary");
+            let mut cmd = Command::new(&exe);
+            cmd.args([
+                "program::tests::core_dump_tests::serve_child_records_core_limits",
+                "--exact",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("DANYWHERE_TEST_BIN", &exe)
+            .env("DANYWHERE_TEST_CONFIG", &config)
+            .env("DANYWHERE_TEST_LISTEN", "127.0.0.1:0")
+            .env("DANYWHERE_TEST_SERVER_REPORT", &server_report)
+            .env("DANYWHERE_TEST_HELPER_REPORT", &helper_report)
+            .env("DANYWHERE_TEST_ERROR_REPORT", &error_report)
+            .env("DANYWHERE_TEST_EXPECT_NON_ZERO", "0");
+            with_core_limit(&mut cmd, 0, true);
+
+            let mut child = cmd.spawn().expect("spawn serve test child");
+            let status = wait_with_timeout(&mut child, CHILD_TIMEOUT);
+            assert!(status.success(), "serve test child failed: {status}");
+
+            let server_text = std::fs::read_to_string(&server_report).expect("server report");
+            let helper_text = std::fs::read_to_string(&helper_report)
+                .expect("serve failed before reaching the helper");
+            assert_eq!(parse_field(&server_text, "cur"), "0", "{server_text}");
+            assert_eq!(parse_field(&server_text, "max"), "0", "{server_text}");
+            #[cfg(target_os = "linux")]
+            assert_eq!(parse_field(&server_text, "dumpable"), "0", "{server_text}");
+            assert_eq!(parse_field(&helper_text, "cur"), "0", "{helper_text}");
+            assert_eq!(parse_field(&helper_text, "max"), "0", "{helper_text}");
+        }
+
+        #[test]
+        fn refused_serve_leaves_core_limits_alone() {
+            let dir = tempfile::tempdir().expect("tempdir");
+            let helper = dir.path().join("fake-helper");
+            write_helper_wrapper(&helper);
+            let config = write_serve_config(dir.path(), &helper, "");
+            let server_report = dir.path().join("server-limits.txt");
+            let helper_report = dir.path().join("helper-limits.txt");
+            let error_report = dir.path().join("error.txt");
+
+            let exe = std::env::current_exe().expect("test binary");
+            let mut cmd = Command::new(&exe);
+            cmd.args([
+                "program::tests::core_dump_tests::serve_child_records_core_limits",
+                "--exact",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("DANYWHERE_TEST_BIN", &exe)
+            .env("DANYWHERE_TEST_CONFIG", &config)
+            .env("DANYWHERE_TEST_LISTEN", "0.0.0.0:0")
+            .env("DANYWHERE_TEST_SERVER_REPORT", &server_report)
+            .env("DANYWHERE_TEST_HELPER_REPORT", &helper_report)
+            .env("DANYWHERE_TEST_ERROR_REPORT", &error_report)
+            .env("DANYWHERE_TEST_EXPECT_NON_ZERO", "1");
+            with_core_limit(&mut cmd, NON_ZERO_LIMIT, false);
+
+            let mut child = cmd.spawn().expect("spawn serve test child");
+            let status = wait_with_timeout(&mut child, CHILD_TIMEOUT);
+            assert!(status.success(), "serve test child failed: {status}");
+
+            let error_text = std::fs::read_to_string(&error_report).expect("error report");
+            assert!(
+                error_text.contains("allow_unencrypted_network"),
+                "{error_text}"
+            );
+            assert!(
+                !helper_report.exists(),
+                "helper must not be started when serve refuses the address"
+            );
+            let server_text = std::fs::read_to_string(&server_report).expect("server report");
+            assert_ne!(parse_field(&server_text, "cur"), "0", "{server_text}");
+            #[cfg(target_os = "linux")]
+            assert_eq!(parse_field(&server_text, "dumpable"), "1", "{server_text}");
+        }
     }
 }
