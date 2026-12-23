@@ -862,6 +862,8 @@ pub fn run(cli_args: CliArgs) {
             commands::update_notice::note_window_use,
             commands::update_notice::note_unsaved_input,
             commands::update_notice::answer_unsaved_input,
+            commands::update_notice::get_restart_now,
+            commands::update_notice::restart_now,
             commands::update_notice::get_update_offer,
             commands::update_notice::choose_for_update,
             commands::update_notice::take_back_update_skip,
@@ -1079,6 +1081,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::UnsavedInputAsked,
             app_events::UpdateNewsAsked,
             app_events::UpdateLoadChanged,
+            app_events::RestartNowChanged,
             shortcut::handy_keys::HandyKeysEvent,
             app_events::overlay::ShowOverlay,
             app_events::overlay::HideOverlay,
@@ -1636,7 +1639,7 @@ pub fn run(cli_args: CliArgs) {
             // Show main window only if not starting hidden.
             // CLI --start-hidden flag overrides the setting.
             // But if permission onboarding is required, always show the window.
-            let should_hide = settings.start_hidden || cli_args.start_hidden;
+            let should_hide = cli_args.starts_hidden(settings.start_hidden);
             let should_force_show = app_ports::main_window::should_force_show_permissions_window(&app_handle);
 
             // If start_hidden but tray is disabled, we must show the window

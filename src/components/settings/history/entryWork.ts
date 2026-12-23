@@ -4,6 +4,7 @@
 // list another entry takes the view's place, in the list an entry is closed,
 // and a search or a filter hides whole rows. What was being typed waits
 // here until its entry shows again. The page left, it is gone.
+import { type DraftHolder, draftsChanged } from "@/lib/heldDrafts";
 import type { TextMatcher } from "./historySearch";
 
 export interface EntryWork {
@@ -15,6 +16,8 @@ export interface EntryWork {
   /** The version being corrected (null: none), and the text so far. */
   editing: number | null;
   draft: string;
+  /** That version's text as the correction began: what is stored of it. */
+  stored: string;
   /** Whether the field for an instruction of one's own is open, and what
    * stands in it. */
   instructing: boolean;
@@ -26,13 +29,14 @@ export const NO_WORK: EntryWork = {
   switchedIn: null,
   editing: null,
   draft: "",
+  stored: "",
   instructing: false,
   instruction: "",
 };
 
 /** The work of every entry of the page. An entry hears of its own only
  * (`useSyncExternalStore`), so a key pressed in one draws no other. */
-export class EntryWorks {
+export class EntryWorks implements DraftHolder {
   private readonly works = new Map<number, EntryWork>();
   private readonly told = new Map<number, Set<() => void>>();
 
@@ -43,11 +47,24 @@ export class EntryWorks {
   change(id: number, change: Partial<EntryWork>): void {
     this.works.set(id, { ...this.of(id), ...change });
     this.tell(id);
+    draftsChanged();
   }
 
   /** The entry was deleted. */
   forget(id: number): void {
-    if (this.works.delete(id)) this.tell(id);
+    if (!this.works.delete(id)) return;
+    this.tell(id);
+    draftsChanged();
+  }
+
+  /** Whether an entry holds a correction that differs from what is stored,
+   * or an instruction, neither saved nor sent: whether it shows or not. */
+  holdsDraft(): boolean {
+    return [...this.works.values()].some(
+      (work) =>
+        (work.editing !== null && work.draft.trim() !== work.stored.trim()) ||
+        (work.instructing && work.instruction.trim() !== ""),
+    );
   }
 
   subscribe(id: number, tell: () => void): () => void {

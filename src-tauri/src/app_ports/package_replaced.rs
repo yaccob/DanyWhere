@@ -2,8 +2,9 @@
 //! package on disk (`danywhere_platform::package_on_disk`: the bundle on
 //! macOS, the deb's or rpm's program and its helpers' folders on Linux),
 //! what runs beside a dictation, the notice while the new version waits,
-//! the note against a second restart, and the restart itself, hidden, once
-//! this process ended. A thread of its own looks now and then
+//! the note against a second restart, and the restart itself once this
+//! process ended: hidden, or with the window shown where the person asked
+//! for it with the notice's "Restart Now" ([`restart_now`]). A thread of its own looks now and then
 //! (`replaced::LOOK_EVERY`, more often while a version waits). Whether the
 //! settings window is in use is the core's `WindowUse`, which the
 //! window's own word of a key or click and the person's opening of it feed
@@ -23,8 +24,8 @@ use danywhere_core::transcription_coordinator::StartsHolder;
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 use danywhere_core::updates::install::{AppWork, DictationGate};
 use danywhere_core::updates::replaced::{
-    self, AppEnd, Busy, CopyKind, Ending, Replaced, ReplacedHost, RestartNote, WindowLook,
-    WindowShut, WindowSignal, WindowUse,
+    self, AppEnd, Busy, CopyKind, Ending, Pressed, Replaced, ReplacedHost, RestartNote, RestartNow,
+    WindowLook, WindowShut, WindowSignal, WindowUse,
 };
 use danywhere_platform::package_on_disk::DiskPackage;
 use log::{info, warn};
@@ -84,10 +85,51 @@ pub(crate) fn window_heard(app: &AppHandle, signal: WindowSignal) {
     }
 }
 
-/// The window labelled `window` holds text typed and not saved, or no more.
-pub(crate) fn unsaved_input(app: &AppHandle, window: &str, unsaved: bool) {
+/// The window labelled `window` holds text typed and not saved, or no more,
+/// and whether a restart the person asks for loses any of it (`lost`).
+pub(crate) fn unsaved_input(app: &AppHandle, window: &str, unsaved: bool, lost: bool) {
     if let Some(window_use) = app.try_state::<MainWindowUse>() {
         window_use.0.unsaved(window, unsaved);
+        window_use.0.loses(window, lost);
+    }
+    tell_restart_now(app);
+}
+
+/// The window hears what "Restart Now" offers, where that changed: what it
+/// holds unsaved is named beside the button.
+fn tell_restart_now(app: &AppHandle) {
+    if let Some(watching) = app.try_state::<Watching>() {
+        watching.0.tell_restart_now();
+    }
+}
+
+/// What the notice's "Restart Now" offers now (`replaced::RestartNow`):
+/// nothing where this copy doesn't look.
+pub(crate) fn restart_now_state(app: &AppHandle) -> RestartNow {
+    app.try_state::<Watching>()
+        .map(|watching| watching.0.restart_now_state())
+        .unwrap_or_default()
+}
+
+/// The person pressed "Restart Now": a look at once, on a thread of its
+/// own, since a look asks the window, whose getters wait for the main
+/// thread; it restarts where nothing runs.
+pub(crate) fn restart_now(app: &AppHandle) {
+    let Some(watching) = app.try_state::<Watching>() else {
+        return;
+    };
+    if watching.0.restart_now() != Pressed::Asked {
+        return;
+    }
+    let replaced = watching.0.clone();
+    let spawned = std::thread::Builder::new()
+        .name("package-restart-now".into())
+        .spawn(move || {
+            replaced.look(Instant::now());
+        });
+    if let Err(error) = spawned {
+        // The looking thread's next look restarts all the same.
+        warn!("Package: no thread for the restart asked for: {error}");
     }
 }
 
@@ -97,6 +139,7 @@ pub(crate) fn unsaved_input_answered(app: &AppHandle, window: &str, asked: u32, 
     if let Some(window_use) = app.try_state::<MainWindowUse>() {
         window_use.0.answered(window, asked, unsaved);
     }
+    tell_restart_now(app);
 }
 
 /// The page of the window labelled `window` began to load anew (a reload, a
@@ -106,6 +149,7 @@ pub(crate) fn page_gone(app: &AppHandle, window: &str) {
     if let Some(window_use) = app.try_state::<MainWindowUse>() {
         window_use.0.page_gone(window);
     }
+    tell_restart_now(app);
 }
 
 /// The app ends, as `ending` says: a package replaced on disk restarts
@@ -302,6 +346,18 @@ fn ask_windows(
     ask: impl FnOnce(u32) -> Result<(), String>,
     within: std::time::Duration,
 ) -> bool {
+    let answer = answer_of(window_use, windows, ask, within);
+    window_use.unsaved_by_answer(answer)
+}
+
+/// The question itself, with the wait for its answers: `None` where one is
+/// missing.
+fn answer_of(
+    window_use: &WindowUse,
+    windows: &[String],
+    ask: impl FnOnce(u32) -> Result<(), String>,
+    within: std::time::Duration,
+) -> Option<bool> {
     let asked = window_use.ask(windows);
     let answer = match ask(asked) {
         Ok(()) => window_use.answer_within(asked, within),
@@ -316,7 +372,7 @@ fn ask_windows(
             within.as_secs()
         );
     }
-    window_use.unsaved_by_answer(answer)
+    answer
 }
 
 /// The settings window as the restart takes it off the screen and gives
@@ -506,7 +562,8 @@ struct Host(AppHandle);
 /// What runs or waits in `app` that its managers in Tauri's state say, on
 /// any runtime, with the settings window `window` as it looks (`None`: no
 /// window): collected context's keys, the window in use or holding text
-/// typed, a download, a copy, a notice owed to the overlay. The rest
+/// typed, a download, a copy, a notice owed to the overlay, a clearing of
+/// History. The rest
 /// (typed keys, the clipboard, the update) needs the app itself
 /// ([`Host::busy`]).
 fn busy_in<R: tauri::Runtime>(
@@ -540,12 +597,16 @@ fn busy_in<R: tauri::Runtime>(
         (Some(state), Some(store)) => notice_owed(&state, &store, now),
         _ => false,
     };
+    let history_clear = app
+        .try_state::<Arc<danywhere_storage::history_clear::clearings::Clearings>>()
+        .is_some_and(|clearings| clearings.at_work());
     Busy {
         context_keys,
         window,
         download,
         copy,
         notice,
+        history_clear,
         ..Busy::default()
     }
 }
@@ -607,11 +668,35 @@ impl ReplacedHost for Host {
             window_use.as_ref().map(|window_use| &window_use.0),
             &super::main_window::own_labels(&self.0),
             |asked| {
-                (crate::app_events::UnsavedInputAsked { asked })
-                    .emit(&self.0)
-                    .map_err(|error| error.to_string())
+                (crate::app_events::UnsavedInputAsked {
+                    asked,
+                    leave_field: false,
+                })
+                .emit(&self.0)
+                .map_err(|error| error.to_string())
             },
         )
+    }
+
+    // The page's part of a Quit (`src/lib/fieldSaves.ts`), with an answer:
+    // whatever comes of it, the restart goes on.
+    fn save_fields(&self) {
+        let Some(window_use) = self.0.try_state::<MainWindowUse>() else {
+            return;
+        };
+        let _ = answer_of(
+            &window_use.0,
+            &super::main_window::own_labels(&self.0),
+            |asked| {
+                (crate::app_events::UnsavedInputAsked {
+                    asked,
+                    leave_field: true,
+                })
+                .emit(&self.0)
+                .map_err(|error| error.to_string())
+            },
+            WINDOW_ANSWERS_WITHIN,
+        );
     }
 
     fn window_used_since(&self, since: Instant) -> bool {
@@ -632,8 +717,8 @@ impl ReplacedHost for Host {
         forget_stop_at(stop_path(&self.0));
     }
 
-    fn start_restarter(&self) -> bool {
-        start_after_this_process(&self.0, stop_path(&self.0))
+    fn start_restarter(&self, shown: bool) -> bool {
+        start_after_this_process(&self.0, stop_path(&self.0), shown)
     }
 
     fn stop_starter(&self) {
@@ -643,15 +728,31 @@ impl ReplacedHost for Host {
     /// Ends DanyWhere through `RunEvent::Exit` (the settings' last change,
     /// the clipboard, the sound given back), with the restart's own exit
     /// code; the starter starts the package on disk once this process
-    /// ended, hidden: nobody asked for the window.
+    /// ended, hidden, or shown where the person asked for the restart.
     fn exit(&self) {
         self.0.exit(replaced::RESTART_EXIT_CODE);
+    }
+
+    fn holds_unsaved_text(&self) -> bool {
+        self.0
+            .try_state::<MainWindowUse>()
+            .is_some_and(|window| window.0.loses_typed())
+    }
+
+    fn restart_now_changed(&self, now: &RestartNow) {
+        if let Err(error) = crate::app_events::RestartNowChanged(now.clone()).emit(&self.0) {
+            warn!("Package: the window doesn't hear of \"Restart Now\": {error}");
+        }
     }
 }
 
 #[cfg(target_os = "macos")]
-fn start_after_this_process(app: &AppHandle, stop: Option<PathBuf>) -> bool {
-    super::update_install::relaunch::after_this_process_with(app, &["--start-hidden"], stop)
+fn start_after_this_process(app: &AppHandle, stop: Option<PathBuf>, shown: bool) -> bool {
+    super::update_install::relaunch::after_this_process_with(
+        app,
+        |args| replaced::restart_args(args, shown),
+        stop,
+    )
 }
 
 /// The restarter on Linux, for `/bin/sh -c`: its arguments are the old
@@ -746,16 +847,13 @@ const LINUX_KILLED_AFTER_TENTHS: u32 = 100;
 /// until this process ended ([`LINUX_RESTARTER`]) and starts the program
 /// again.
 #[cfg(target_os = "linux")]
-fn start_after_this_process(app: &AppHandle, stop: Option<PathBuf>) -> bool {
+fn start_after_this_process(app: &AppHandle, stop: Option<PathBuf>, shown: bool) -> bool {
     use std::os::unix::process::CommandExt as _;
     let env = app.env();
     let Ok(program) = tauri::process::current_binary(&env) else {
         return false;
     };
-    let mut args: Vec<std::ffi::OsString> = env.args_os.iter().skip(1).cloned().collect();
-    if !args.iter().any(|arg| arg == "--start-hidden") {
-        args.push("--start-hidden".into());
-    }
+    let args = replaced::restart_args(env.args_os.iter().skip(1).cloned().collect(), shown);
     let note = match app.state::<AppPaths>().log_dir() {
         Ok(dir) => dir.join(super::update_install::relaunch::NOTE_FILE),
         Err(_) => std::env::temp_dir().join(super::update_install::relaunch::NOTE_FILE),
@@ -792,7 +890,7 @@ fn start_after_this_process(app: &AppHandle, stop: Option<PathBuf>) -> bool {
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-fn start_after_this_process(_app: &AppHandle, _stop: Option<PathBuf>) -> bool {
+fn start_after_this_process(_app: &AppHandle, _stop: Option<PathBuf>, _shown: bool) -> bool {
     false
 }
 
@@ -959,6 +1057,44 @@ mod tests {
         assert!(restart(pid, 50, 10, &note).success());
         killer.join().unwrap();
         assert_eq!(std::fs::read_to_string(&note).unwrap().trim(), "started");
+    }
+
+    /// dpkg and rpm put the new program in the old one's place while the old
+    /// process runs: what starts is what lies at the path then.
+    #[test]
+    fn a_program_replaced_while_the_old_process_runs_starts_as_the_new_one() {
+        let folder = tempfile::tempdir().unwrap();
+        let said = folder.path().join("said");
+        let program = folder.path().join("danywhere");
+        let version = |path: &Path, name: &str| {
+            let script = format!("#!/bin/sh\necho \"{name} $*\" > '{}'\n", said.display());
+            danywhere_core::test_program::write(path, &script);
+        };
+        version(&program, "old");
+        let pid = old_process(false);
+        let unpacked = folder.path().join("danywhere.dpkg-new");
+        version(&unpacked, "new");
+        let place = program.clone();
+        let installer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            std::fs::rename(unpacked, place).unwrap();
+            let _ = Command::new("kill").arg(pid.to_string()).status();
+        });
+        let status = Command::new("/bin/sh")
+            .args(["-c", LINUX_RESTARTER, "danywhere-restart"])
+            .args([pid.to_string(), "50".into(), "10".into()])
+            .arg(folder.path().join("note"))
+            .arg("")
+            .arg(&program)
+            .arg(danywhere_core::updates::replaced::SHOW_WINDOW)
+            .status()
+            .unwrap();
+        installer.join().unwrap();
+        assert!(status.success());
+        assert_eq!(
+            std::fs::read_to_string(&said).unwrap().trim(),
+            "new --show-window"
+        );
     }
 
     /// An old process that doesn't end within the wait: asked, then ended,
@@ -1342,11 +1478,16 @@ mod app_end_tests {
         }
         fn reopen_window(&self, _focus: bool) {}
         fn forget_stop(&self) {}
-        fn start_restarter(&self) -> bool {
+        fn start_restarter(&self, _shown: bool) -> bool {
             true
         }
         fn stop_starter(&self) {}
         fn exit(&self) {}
+        fn save_fields(&self) {}
+        fn holds_unsaved_text(&self) -> bool {
+            false
+        }
+        fn restart_now_changed(&self, _now: &RestartNow) {}
     }
 
     /// A mock app whose data folder is `folder`, with a restart for a
@@ -1469,6 +1610,52 @@ mod app_end_tests {
         assert!(!busy_in(app.handle(), None, now).notice);
         app.state::<DictationState>().own_keys().not_sent(true);
         assert!(busy_in(app.handle(), None, now).notice, "owed");
+    }
+
+    /// Entries cleared from History that "Undo" can still bring back hold
+    /// the restart up, and no more once they are back.
+    #[test]
+    fn a_clearing_of_history_that_can_be_undone_runs() {
+        use danywhere_core::events::testing::RecordingSink;
+        use danywhere_core::history_clear::{ClearRequest, ClearScope};
+        use danywhere_core::settings::RecordingStorageLimit;
+        use danywhere_storage::history::HistoryManager;
+        use danywhere_storage::history_clear::clearings::Clearings;
+        let folder = tempfile::tempdir().unwrap();
+        let history = Arc::new(
+            HistoryManager::open(
+                folder.path(),
+                Arc::new(RecordingSink::default()),
+                Arc::new(|| RecordingStorageLimit::Unlimited),
+            )
+            .unwrap(),
+        );
+        history
+            .save_file_entry("a.wav".into(), "a.wav".into())
+            .unwrap();
+        let app = tauri::test::mock_builder()
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .expect("the mock app");
+        let clearings = Arc::new(Clearings::new(
+            history,
+            Arc::new(|| true),
+            Arc::new(|_: &[i64]| {}),
+        ));
+        app.manage(clearings.clone());
+        let now = Instant::now();
+        assert!(!busy_in(app.handle(), None, now).history_clear);
+        let batch = clearings
+            .clear(&ClearRequest {
+                scope: ClearScope::All,
+                include_saved: true,
+                recordings_only: false,
+                counted_up_to: None,
+            })
+            .unwrap()
+            .expect("one entry");
+        assert!(busy_in(app.handle(), None, now).history_clear, "Undo");
+        clearings.undo(batch.batch).unwrap();
+        assert!(!busy_in(app.handle(), None, now).history_clear, "back");
     }
 
     /// The restart's own end, told by its exit code, leaves no word, and

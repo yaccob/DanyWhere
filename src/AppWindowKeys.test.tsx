@@ -588,14 +588,21 @@ describe("a field that saves as it is left", () => {
 
   test("a Quit doesn't wait for ever for a saving", async () => {
     await typeAddress("linux");
+    let answer = () => {};
     mockCommand(
       "changeServerAddressSetting",
-      () => new Promise<never>(() => {}),
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ status: "ok", data: null });
+        }),
     );
     await type(ctrl(Q));
     expect(callsOf("quitApp")).toEqual([]);
     await waitFor(() => expect(callsOf("quitApp")).toEqual([[]]), {
       timeout: 4000,
     });
+    // The savings under way are the module's, which every test file shares:
+    // one left without an answer would hold the next test's up.
+    await act(async () => answer());
   });
 });

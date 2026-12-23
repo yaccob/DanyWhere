@@ -220,8 +220,8 @@ pub struct HistoryManager {
     /// DanyWhere: whether a commit waits until the disk holds it (the
     /// app's History always; [`Self::open_without_flushes`] not).
     flushes: bool,
-    /// DanyWhere: the writes a person waits for and the clearings' steps
-    /// take turns (`history_clear::write_turn`).
+    /// DanyWhere: the writes and the clearings' steps take turns
+    /// (`history_clear::write_turn`).
     pub(crate) write_turn: crate::history_clear::write_turn::WriteTurn,
     /// DanyWhere: what a dictation stores here, on a thread of its own
     /// beside its text's way (`save_queue`).
@@ -264,6 +264,13 @@ pub fn spoken_instruction_file_name(recording: &str) -> String {
 /// 0.9.0 reads the column as an optional text and takes any value as
 /// removed, so it shows such an entry as one the storage limit emptied.
 const RECORDING_NOT_SAVED: &str = "not-saved";
+
+/// DanyWhere: why nothing is read or stored of entry `id`: it was deleted,
+/// or a clearing took it, the sentence a job on it ends with too
+/// (`danywhere-transcription`'s `transcription_jobs`).
+fn entry_gone(id: i64) -> anyhow::Error {
+    anyhow!("History entry {id} not found")
+}
 
 /// DanyWhere: deletes the recording file `file_name` in `recordings_dir`,
 /// if it is there; whether it is gone.
@@ -637,9 +644,26 @@ impl HistoryManager {
     // DanyWhere: pub for `history_versions`. Fails at once while History
     // is unavailable, and tries to open it again now and then
     // (`history_open`).
+    /// A connection for reading, which refuses to write: whatever writes
+    /// takes its turn with [`Self::write`]
+    /// (`history_clear::write_turn`).
     pub fn get_connection(&self) -> Result<Connection> {
         self.ensure_available()?;
+        self.connect_to_read()
+    }
+
+    /// DanyWhere: a connection that writes without a turn, for a test that
+    /// sets something up in the database.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn connection_for_a_test(&self) -> Result<Connection> {
+        self.ensure_available()?;
         self.connect()
+    }
+
+    fn connect_to_read(&self) -> Result<Connection> {
+        let conn = self.connect()?;
+        crate::history_clear::write_turn::only_reads(&conn, true)?;
+        Ok(conn)
     }
 
     /// DanyWhere: a connection for reading what a dictation takes along
@@ -664,7 +688,7 @@ impl HistoryManager {
                 "an earlier dictation wasn't in History within {limit:?}"
             ));
         }
-        let conn = self.connect()?;
+        let conn = self.connect_to_read()?;
         conn.busy_timeout(limit.saturating_sub(started.elapsed()))?;
         Ok(conn)
     }
@@ -1024,19 +1048,16 @@ impl HistoryManager {
         let mut entry = new.entry.clone();
         entry.title = self.format_timestamp_title(entry.timestamp);
 
-        let conn = self.get_connection()?;
-        // DanyWhere: after a clearing's step under way, however long it
-        // holds the database, and before its next one.
-        let turn = self.write_turn.wait();
-        let inserted = crate::history_stack::in_write(&conn, |conn| {
-            if !(new.ready)(&mut entry) {
-                return Ok(false);
-            }
-            entry.id = Self::insert_with_conn(conn, &entry)?;
-            store_what_belongs(conn, &entry, new)?;
-            Ok(true)
+        let inserted = self.write(|conn| {
+            crate::history_stack::in_write(conn, |conn| {
+                if !(new.ready)(&mut entry) {
+                    return Ok(false);
+                }
+                entry.id = Self::insert_with_conn(conn, &entry)?;
+                store_what_belongs(conn, &entry, new)?;
+                Ok(true)
+            })
         })?;
-        drop(turn);
         if !inserted {
             return Ok(None);
         }
@@ -1117,16 +1138,17 @@ impl HistoryManager {
         made_with: TranscribedWith,
         post_process_requested: bool,
     ) -> Result<HistoryEntry> {
-        let conn = self.get_connection()?;
-        let entry = Self::update_transcription_with_conn(
-            &conn,
-            id,
-            transcription_text,
-            post_processed_text,
-            post_process_prompt,
-            made_with,
-            post_process_requested,
-        )?;
+        let entry = self.write(|conn| {
+            Self::update_transcription_with_conn(
+                conn,
+                id,
+                transcription_text,
+                post_processed_text,
+                post_process_prompt,
+                made_with,
+                post_process_requested,
+            )
+        })?;
         debug!("Updated transcription for history entry {}", id);
         self.emit_entry(&entry);
         Ok(entry)
@@ -1197,7 +1219,7 @@ impl HistoryManager {
         )?;
 
         if updated == 0 {
-            return Err(anyhow!("History entry {} not found", id));
+            return Err(entry_gone(id));
         }
         // DanyWhere: with a text, why the server didn't write one is over.
         if !transcription_text.trim().is_empty() {
@@ -1226,13 +1248,16 @@ impl HistoryManager {
         Ok(entry)
     }
 
-    // DanyWhere: pub for `history_versions`.
+    // DanyWhere: pub for `history_versions`. Fails with [`entry_gone`]'s
+    // sentence where it isn't there.
     pub fn entry_with_conn(conn: &Connection, id: i64) -> Result<HistoryEntry> {
-        Ok(conn.query_row(
+        conn.query_row(
             &format!("SELECT {ENTRY_COLUMNS} FROM transcription_history WHERE id = ?1"),
             params![id],
             Self::map_history_entry,
-        )?)
+        )
+        .optional()?
+        .ok_or_else(|| entry_gone(id))
     }
 
     /// Tell the frontend that `entry` changed.
@@ -1272,21 +1297,17 @@ impl HistoryManager {
             warn!("History's limit by age couldn't be applied now: {e}");
         }
         let limit = (self.storage_limit)().bytes();
-        let conn = self.get_connection()?;
-        let turn = self.write_turn.wait();
-        let recordings = Self::stored_recordings_with_conn(&conn, &self.recordings_dir)?;
-        let remove = recordings_to_remove(&recordings, limit);
+        let mut conn = self.get_connection()?;
+        let remove = self.write_on(&mut conn, |conn| {
+            let recordings = Self::stored_recordings_with_conn(conn, &self.recordings_dir)?;
+            let remove = recordings_to_remove(&recordings, limit);
+            let now = Utc::now().timestamp();
+            Self::remove_recordings_with_conn(conn, &self.recordings_dir, &remove, now)?;
+            Ok(remove)
+        })?;
         if remove.is_empty() {
             return Ok(());
         }
-
-        Self::remove_recordings_with_conn(
-            &conn,
-            &self.recordings_dir,
-            &remove,
-            Utc::now().timestamp(),
-        )?;
-        drop(turn);
         info!(
             "Removed {} recording(s) to stay within the storage limit",
             remove.len()
@@ -1302,17 +1323,19 @@ impl HistoryManager {
     /// without one, marked [`RECORDING_NOT_SAVED`], and whatever of the file
     /// is there is deleted.
     pub fn recording_not_saved(&self, id: i64) -> Result<()> {
-        let conn = self.get_connection()?;
-        let turn = self.write_turn.wait();
-        let now = Utc::now().timestamp();
-        // As the storage limit removes one, the spoken instruction's audio
-        // with it; marked removed also where the file can't be deleted.
-        Self::remove_recordings_with_conn(&conn, &self.recordings_dir, &[id], now)?;
-        conn.execute(
-            "UPDATE transcription_history SET recording_removed = ?1 WHERE id = ?2",
-            params![RECORDING_NOT_SAVED, id],
-        )?;
-        drop(turn);
+        let mut conn = self.get_connection()?;
+        self.write_on(&mut conn, |conn| {
+            let now = Utc::now().timestamp();
+            // As the storage limit removes one, the spoken instruction's
+            // audio with it; marked removed also where the file can't be
+            // deleted.
+            Self::remove_recordings_with_conn(conn, &self.recordings_dir, &[id], now)?;
+            conn.execute(
+                "UPDATE transcription_history SET recording_removed = ?1 WHERE id = ?2",
+                params![RECORDING_NOT_SAVED, id],
+            )?;
+            Ok(())
+        })?;
         self.emit_updated(&conn, id);
         Ok(())
     }
@@ -1330,7 +1353,12 @@ impl HistoryManager {
     /// limit to what they take now. Runs once per start, in the background.
     pub fn convert_wav_recordings(&self) -> Result<()> {
         let conn = self.get_connection()?;
-        let converted = Self::convert_wav_recordings_with_conn(&conn, &self.recordings_dir)?;
+        // DanyWhere: only the entry's change takes its turn, not the
+        // decoding before it, which may take long.
+        let converted =
+            Self::convert_wav_recordings_with(&conn, &self.recordings_dir, |id, wav, opus| {
+                self.write(|conn| Self::point_at_converted(conn, id, wav, opus))
+            })?;
         if !converted.is_empty() {
             info!("Converted {} WAV recording(s) to Opus", converted.len());
         }
@@ -1479,21 +1507,24 @@ impl HistoryManager {
     }
 
     pub async fn toggle_saved_status(&self, id: i64) -> Result<()> {
-        let conn = self.get_connection()?;
+        let new_saved = self.write(|conn| {
+            // Get current saved status
+            let current_saved: Option<bool> = conn
+                .query_row(
+                    "SELECT saved FROM transcription_history WHERE id = ?1",
+                    params![id],
+                    |row| row.get("saved"),
+                )
+                .optional()?;
 
-        // Get current saved status
-        let current_saved: bool = conn.query_row(
-            "SELECT saved FROM transcription_history WHERE id = ?1",
-            params![id],
-            |row| row.get("saved"),
-        )?;
+            let new_saved = !current_saved.ok_or_else(|| entry_gone(id))?;
 
-        let new_saved = !current_saved;
-
-        conn.execute(
-            "UPDATE transcription_history SET saved = ?1 WHERE id = ?2",
-            params![new_saved, id],
-        )?;
+            conn.execute(
+                "UPDATE transcription_history SET saved = ?1 WHERE id = ?2",
+                params![new_saved, id],
+            )?;
+            Ok(new_saved)
+        })?;
 
         debug!("Toggled saved status for entry {}: {}", id, new_saved);
 
@@ -1641,10 +1672,12 @@ impl HistoryManager {
     /// Convert every WAV recording to Opus: written aside, checked by
     /// decoding, renamed, the entry pointed at it, and only then the WAV
     /// deleted. A recording that fails stays a WAV. Returns the converted
-    /// entries.
-    fn convert_wav_recordings_with_conn(
+    /// entries. DanyWhere: `point_at` points an entry (its id) from its WAV
+    /// at the converted file ([`Self::point_at_converted`]); whether it did.
+    fn convert_wav_recordings_with(
         conn: &Connection,
         recordings_dir: &Path,
+        point_at: impl Fn(i64, &str, &str) -> Result<bool>,
     ) -> Result<Vec<i64>> {
         let mut stmt = conn.prepare(
             "SELECT id, file_name FROM transcription_history WHERE recording_removed IS NULL",
@@ -1665,7 +1698,8 @@ impl HistoryManager {
 
         let mut converted = Vec::new();
         for (id, file_name) in wavs {
-            match Self::convert_wav_recording(conn, recordings_dir, id, &file_name) {
+            let point_at = |opus: &str| point_at(id, &file_name, opus);
+            match Self::convert_wav_recording(recordings_dir, &file_name, point_at) {
                 Ok(true) => converted.push(id),
                 Ok(false) => {}
                 Err(e) => warn!("Kept {} as WAV: {}", file_name, e),
@@ -1674,12 +1708,21 @@ impl HistoryManager {
         Ok(converted)
     }
 
+    /// Points entry `id` from its recording `wav` at `opus`; `false` when it
+    /// went away meanwhile.
+    fn point_at_converted(conn: &Connection, id: i64, wav: &str, opus: &str) -> Result<bool> {
+        let updated = conn.execute(
+            "UPDATE transcription_history SET file_name = ?1 WHERE id = ?2 AND file_name = ?3",
+            params![opus, id, wav],
+        )?;
+        Ok(updated > 0)
+    }
+
     /// Convert one WAV recording; `false` when its entry went away meanwhile.
     fn convert_wav_recording(
-        conn: &Connection,
         recordings_dir: &Path,
-        id: i64,
         file_name: &str,
+        point_at: impl FnOnce(&str) -> Result<bool>,
     ) -> Result<bool> {
         let wav = recordings_dir.join(file_name);
         let stem = Path::new(file_name)
@@ -1710,13 +1753,12 @@ impl HistoryManager {
             return Err(e);
         }
 
-        let updated = conn.execute(
-            "UPDATE transcription_history SET file_name = ?1 WHERE id = ?2 AND file_name = ?3",
-            params![opus_name, id, file_name],
-        )?;
-        if updated == 0 {
+        let pointed = point_at(&opus_name);
+        if !matches!(pointed, Ok(true)) {
+            // DanyWhere: after an error too, or no later start could
+            // convert it: its name would be taken.
             let _ = fs::remove_file(&opus);
-            return Ok(false);
+            return pointed;
         }
         if let Err(e) = fs::remove_file(&wav) {
             warn!("Converted {} but couldn't delete the WAV: {}", file_name, e);

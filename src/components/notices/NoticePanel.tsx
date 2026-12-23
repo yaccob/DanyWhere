@@ -6,6 +6,7 @@ import { ProblemReportDialog } from "@/components/settings/about/ProblemReport";
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
 import { noticeDisplay, noticeTitle, separateDetail } from "@/lib/notices";
 import { noticeActionLabel, runNoticeAction } from "@/lib/noticeActions";
+import { RestartNowButton } from "./RestartNowButton";
 import { type LocalNotice, useNoticeStore } from "@/stores/noticeStore";
 
 // Longer than a usual toast: a notice can carry a raw error worth reading.
@@ -19,6 +20,8 @@ interface NoticeRowProps {
   action?: LocalNotice["action"];
   /** DanyWhere: offers "Report a Problem…" for a fault of the app. */
   onReport?: () => void;
+  /** DanyWhere: "Restart Now", in the notice that a new version waits. */
+  restartNow?: boolean;
   onDismiss: () => void;
 }
 
@@ -29,6 +32,7 @@ const NoticeRow: React.FC<NoticeRowProps> = ({
   detail,
   action,
   onReport,
+  restartNow,
   onDismiss,
 }) => {
   const { t } = useTranslation();
@@ -53,6 +57,7 @@ const NoticeRow: React.FC<NoticeRowProps> = ({
             {action.label}
           </button>
         )}
+        {restartNow && <RestartNowButton titleId={titleId} />}
         {/* DanyWhere: a fault the person can do nothing about offers the
             report, as a second step beside the notice's own. */}
         {onReport && (
@@ -196,6 +201,9 @@ export const NoticePanel: React.FC = () => {
                   });
                 }
               : undefined,
+          // DanyWhere: the version put in DanyWhere's place restarts now
+          // where the person asks (RestartNowButton).
+          restartNow: notice.code === "PackageReplaced",
           onDismiss: () => dismiss(notice),
         };
       }),

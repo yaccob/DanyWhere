@@ -1318,3 +1318,45 @@ fn no_job_and_no_file_is_taken_while_an_update_holds_work_off() {
     assert!(built.jobs.transcribe_file(file).is_ok());
     assert!(!built.work.at_work(), "the file's work ended once queued");
 }
+
+/// The entry is cleared while its post-processing is under way: the job
+/// ends with the sentence it has for an entry that is gone, and doesn't
+/// bring it back.
+#[test]
+fn a_job_whose_entry_was_cleared_meanwhile_says_that_it_is_gone() {
+    use danywhere_core::history_clear::{ClearRequest, ClearScope};
+    let dir = tempfile::tempdir().unwrap();
+    let go = Arc::new(Latch::default());
+    let post = Arc::new(WaitingPostProcessing {
+        answers: FakePostProcessing::answering(Some("Hello, world.")),
+        began: Latch::default(),
+        go: go.clone(),
+    });
+    let events = Arc::new(RecordingSink::default());
+    let built = jobs_telling(dir.path(), post.clone(), events.clone(), events);
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert!(post.began.wait(Duration::from_secs(10)));
+    let request = ClearRequest {
+        scope: ClearScope::All,
+        include_saved: true,
+        recordings_only: false,
+        counted_up_to: None,
+    };
+    let cleared = built.history.hide_for_clearing(&request).unwrap();
+    assert_eq!(cleared.expect("it took the entry").count, 1);
+    go.open();
+
+    let error = format!("History entry {} not found", built.entry_id);
+    assert_eq!(
+        states_until_done(&built.events, built.entry_id),
+        vec![
+            Queued,
+            PostProcessing,
+            TranscriptionJobStatus::Failed { error }
+        ]
+    );
+    let entry = danywhere_core::runtime::block_on(built.history.get_entry_by_id(built.entry_id));
+    assert!(entry.expect("read").is_none());
+}
