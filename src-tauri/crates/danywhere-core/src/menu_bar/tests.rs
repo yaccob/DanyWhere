@@ -1,6 +1,6 @@
 use super::*;
 use crate::app_windows::AppWindow;
-use crate::places::{AskedPlaces, Windows as _};
+use crate::places::AskedPlaces;
 use crate::quit::tests::{main, Fake};
 use crate::tray_i18n::{get_tray_translations, TRANSLATIONS};
 use crate::tray_menu::tests::Asked as Windows;

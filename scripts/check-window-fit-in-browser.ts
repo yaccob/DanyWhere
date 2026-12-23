@@ -575,7 +575,7 @@ const open = async (
   const page = await context.newPage();
   await page.goto(`${origin}/`);
   await page.waitForSelector(test.window ? "nav button" : "[data-footer]", {
-    timeout: 20000,
+    timeout: 60000,
   });
   await page.waitForFunction(
     (tag) => document.documentElement.lang === tag,

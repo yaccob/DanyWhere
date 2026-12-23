@@ -70,7 +70,7 @@ async changeStartHiddenSetting(enabled: boolean) : Promise<Result<null, string>>
 }
 },
 /**
- * DanyWhere: what the window shows after DanyWhere starts (`start_page`).
+ * DanyWhere: which windows show after DanyWhere starts (`start_page`).
  */
 async changeStartPageSetting(page: StartPage) : Promise<Result<null, string>> {
     try {
@@ -1404,7 +1404,7 @@ async deleteSettingsBackup() : Promise<Result<null, string>> {
 }
 },
 /**
- * DanyWhere: a key, a click or a scroll came in the settings window
+ * DanyWhere: a key, a click or a scroll came in one of the app's windows
  * (told at most every `replaced::WINDOW_USE_TOLD_EVERY`): a restart into
  * a package replaced on disk waits while somebody works in it.
  */
@@ -2895,7 +2895,8 @@ async updateRecordingStorageLimit(limit: RecordingStorageLimit) : Promise<Result
  * Checks if the Mac is a laptop by detecting battery presence
  * 
  * This uses pmset to check for battery information.
- * Returns true if a battery is detected (laptop), false otherwise (desktop)
+ * Returns true if a battery is detected (laptop), false otherwise (desktop).
+ * Off the main thread, which would wait for that program.
  */
 async isLaptop() : Promise<Result<boolean, string>> {
     try {
@@ -2906,28 +2907,49 @@ async isLaptop() : Promise<Result<boolean, string>> {
 }
 },
 /**
- * Opens the window of `page` at it.
+ * Opens the window of `page` at it: a window's own keys and the gear in the
+ * head of History ask for the same as the menus do.
  */
 async openPage(page: AskedPage) : Promise<void> {
     await TAURI_INVOKE("open_page", { page });
 },
+/**
+ * Opens the window of `place` at it: what a button in the other window
+ * leads to, with what opens there.
+ */
 async showPlace(place: Place) : Promise<void> {
     await TAURI_INVOKE("show_place", { place });
 },
+/**
+ * The place the window that asks was asked to show, once: as it hears of it
+ * (`PlaceAsked`) and as its page begins.
+ */
 async takeAskedPlace() : Promise<AskedPlace | null> {
     return await TAURI_INVOKE("take_asked_place");
 },
+/**
+ * The main window shows a screen of the first setup, or one that comes
+ * once, in its page's place, or none (`places::SetupScreens`).
+ */
 async noteSetupScreens(show: boolean) : Promise<void> {
     await TAURI_INVOKE("note_setup_screens", { show });
 },
+/**
+ * The settings window shows `page` now, by its own name for it.
+ */
 async noteShownPage(page: string) : Promise<void> {
     await TAURI_INVOKE("note_shown_page", { page });
 },
+/**
+ * The window that asks saved what was typed in it, as a Quit asked it to
+ * (`QuitAsked`).
+ */
 async answerQuit() : Promise<void> {
     await TAURI_INVOKE("answer_quit");
 },
 /**
- * DanyWhere: ends the app as the tray's Quit does, for the window's Ctrl+Q.
+ * DanyWhere: ends the app as the tray's Quit does, for a window's Ctrl+Q:
+ * each window is asked to save first (`danywhere_core::quit`).
  */
 async quitApp() : Promise<void> {
     await TAURI_INVOKE("quit_app");
@@ -3089,6 +3111,7 @@ overlayGivenBack: OverlayGivenBack,
 overlayNotice: OverlayNotice,
 overlayProfile: ProfileSwitchShown,
 overlayReady: OverlayReady,
+placeAsked: PlaceAsked,
 postProcessSignInFinished: PostProcessSignInFinished,
 quitAsked: QuitAsked,
 recordingReady: RecordingReady,
@@ -3099,7 +3122,6 @@ serverSignChanged: ServerSignChanged,
 serverSignInFinished: ServerSignInFinished,
 settingsChanged: SettingsChanged,
 showOverlay: ShowOverlay,
-placeAsked: PlaceAsked,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
 themeChanged: ThemeChanged,
@@ -3143,6 +3165,7 @@ overlayGivenBack: "overlay-given-back",
 overlayNotice: "overlay-notice",
 overlayProfile: "overlay-profile",
 overlayReady: "overlay-ready",
+placeAsked: "place-asked",
 postProcessSignInFinished: "post-process-sign-in-finished",
 quitAsked: "quit-asked",
 recordingReady: "recording-ready",
@@ -3153,7 +3176,6 @@ serverSignChanged: "server-sign-changed",
 serverSignInFinished: "server-sign-in-finished",
 settingsChanged: "settings-changed",
 showOverlay: "show-overlay",
-placeAsked: "place-asked",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
 themeChanged: "theme-changed",
@@ -3289,13 +3311,14 @@ hold_threshold_ms?: number; audio_feedback?: boolean; audio_feedback_volume?: nu
  */
 done_sound?: boolean; start_hidden?: boolean; 
 /**
- * DanyWhere: what the window shows after DanyWhere starts, History or
- * the page it last showed (`start_page`).
+ * DanyWhere: which windows show after DanyWhere starts, the main one
+ * with History or those that were open last (`start_page`).
  */
 start_page?: StartPage; 
 /**
- * DanyWhere: the page the window last showed, by the window's name for
- * it, kept only while `start_page` asks for it.
+ * DanyWhere: the page of the settings window while it was open last, by
+ * the window's name for it, else History's; kept only while `start_page`
+ * asks for it.
  */
 last_shown_page?: string | null; 
 /**
@@ -3795,6 +3818,47 @@ export type ApplicationInfo = {
  * Bundle id on macOS, executable name on Windows.
  */
 id: string; name: string; running: boolean }
+/**
+ * A page something outside the windows asks for, by what it is.
+ */
+export type AskedPage = 
+/**
+ * History.
+ */
+"history" | 
+/**
+ * The settings, as they were left.
+ */
+"settings" | 
+/**
+ * Application settings › Server (`speech_server`).
+ */
+"server" | 
+/**
+ * History with the cursor in its search field.
+ */
+"history_search" | 
+/**
+ * The user manual.
+ */
+"manual" | 
+/**
+ * About.
+ */
+"about" | 
+/**
+ * About with "Report a Problem" open.
+ */
+"report_problem"
+/**
+ * A place a window is asked for, as the window takes it.
+ */
+export type AskedPlace = { place: Place; 
+/**
+ * The window was on the screen as it was asked: what lay over its page
+ * was seen, "What's New" say, which then gives way to the place.
+ */
+window_was_shown: boolean }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 
@@ -6251,11 +6315,6 @@ export type NoticeSource = "dictation" | "file" | "model" |
  * dictation's success ends; it ends when keys go out again.
  */
 "keys"
-export type AskedPage = "history" | "settings" | "server" | "history_search" | "manual" | "about" | "report_problem"
-export type PlaceOpens = { kind: "manual_chapter"; value: string } | { kind: "post_process_questions" } | { kind: "sign_in_again"; value: SignInProvider } | { kind: "setup_preview"; value: string } | { kind: "run_setup" } | { kind: "run_model_migration" }
-export type Place = { kind: "page"; value: AskedPage } | { kind: "piece"; value: string } | { kind: "named"; value: { page: string; opens: PlaceOpens | null } }
-export type AskedPlace = { place: Place; window_was_shown: boolean }
-export type PlaceAsked = { window: string }
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
@@ -6264,7 +6323,12 @@ notices: Notice[];
 /**
  * `None` when a notice was cleared (DanyWhere: or updated in place).
  */
-raised: Notice | null; tell_in: string }
+raised: Notice | null; 
+/**
+ * DanyWhere: the label of the one window that shows `raised` as it
+ * comes; every window keeps the list.
+ */
+tell_in: string }
 /**
  * Whether a model fits this computer, as the frontend names it.
  */
@@ -6493,6 +6557,59 @@ goes: boolean }
  * The text pieces' and the context's rules.
  */
 export type PiecesView = { text: PieceRuleView; context: PieceRuleView }
+/**
+ * A place of a window that is to show.
+ */
+export type Place = 
+/**
+ * A page asked for from outside the windows.
+ */
+{ kind: "page"; value: AskedPage } | 
+/**
+ * The group "Pieces" of the defaults, with this collected piece whole;
+ * an empty id for the group alone.
+ */
+{ kind: "piece"; value: string } | 
+/**
+ * A page one window asks for by the windows' own name for it, and what
+ * opens there.
+ */
+{ kind: "named"; value: { page: string; opens: PlaceOpens | null } }
+/**
+ * DanyWhere: a place waits for the window labelled `window`, which takes
+ * it with `take_asked_place` and shows it (`danywhere_core::places`,
+ * `src/stores/navigationRequestStore.ts`).
+ */
+export type PlaceAsked = { window: string }
+/**
+ * What opens at a place one window asks the other for.
+ */
+export type PlaceOpens = 
+/**
+ * The user manual at this chapter (`MANUAL_PAGES` in
+ * `src/lib/manual.ts`).
+ */
+{ kind: "manual_chapter"; value: string } | 
+/**
+ * The questions of the setup of post-processing.
+ */
+{ kind: "post_process_questions" } | 
+/**
+ * A new sign-in with this provider.
+ */
+{ kind: "sign_in_again"; value: SignInProvider } | 
+/**
+ * Debug: this step of the first setup, inert, in the main window.
+ */
+{ kind: "setup_preview"; value: string } | 
+/**
+ * Debug: the first setup from its beginning, in the main window.
+ */
+{ kind: "run_setup" } | 
+/**
+ * Debug: the screen that updates a retired model, in the main window.
+ */
+{ kind: "run_model_migration" }
 /**
  * What stands in the words for what only a dictation has, in the
  * person's language.
@@ -6882,10 +6999,9 @@ export type Purpose =
  */
 "name_check"
 /**
- * The tray's menu or macOS's menu bar was asked to quit
- * (`danywhere_core::quit`): the main window, shown or not, saves what is
- * typed in the field with the cursor and calls `quit_app`
- * (`src/lib/fieldSaves.ts`).
+ * DanyWhere was asked to quit (`danywhere_core::quit`): each window, shown
+ * or not, saves what is typed in the field with the cursor and then says so
+ * with `answer_quit` (`src/lib/fieldSaves.ts`).
  */
 export type QuitAsked = null
 /**
@@ -8265,7 +8381,7 @@ export type StartKey = {
  */
 id: string; shortcut: string }
 /**
- * What the window shows after DanyWhere starts.
+ * What shows after DanyWhere starts.
  */
 export type StartPage = 
 /**
@@ -8273,7 +8389,7 @@ export type StartPage =
  */
 "history" | 
 /**
- * The page the window last showed, also before the app was quit.
+ * The windows that were open last, the settings at their last page.
  */
 "last_shown"
 /**

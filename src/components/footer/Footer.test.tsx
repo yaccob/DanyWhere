@@ -57,7 +57,8 @@ describe("the profile in use", () => {
     { id: "profile_1795300000001", name: "Work" },
     { id: "profile_1795300000002", name: "Private" },
   ];
-  const choice = () => screen.getByRole("combobox", { name: "Profile" });
+  const choice = () =>
+    screen.getByRole("combobox", { name: "Profile: In Use" });
 
   test("is chosen in the footer, the defaults first", async () => {
     mockCommand("switchProfile", async () => ok(null) as never);

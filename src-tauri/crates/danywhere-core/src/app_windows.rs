@@ -148,6 +148,11 @@ impl WindowInFront {
         self.focused(label, false);
     }
 
+    /// Whether the window `label` is in front now.
+    pub fn is(&self, label: &str) -> bool {
+        self.front().now.as_deref() == Some(label)
+    }
+
     /// The label of the one window that says what every window hears of and
     /// the person is to read once: the one in front, else the main window.
     pub fn telling(&self) -> String {
@@ -241,6 +246,7 @@ mod tests {
         kept.focused(SETTINGS, true);
         kept.focused(MAIN, false);
         assert_eq!(kept.telling(), SETTINGS);
+        assert!(kept.is(SETTINGS) && !kept.is(MAIN));
         kept.focused(SETTINGS, false);
         assert_eq!(kept.telling(), MAIN, "another application is in front");
     }

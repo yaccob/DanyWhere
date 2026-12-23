@@ -18,11 +18,14 @@ import { runFailureAction } from "@/lib/postProcessSetup/actions";
 import { openLocation } from "@/stores/navigationRequestStore";
 import { useCollectedPieceRequest } from "@/stores/collectedPieceRequest";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { followStoredAppearance } from "@/lib/followAppearance";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { putBack } from "@/test/putBack";
-import { press, renderPage, settle } from "@/test/render";
+import { press, renderPage, setBackendSettings, settle } from "@/test/render";
 import { mockIpc, setOsType, type TestOsType } from "@/test/tauri-mock";
+import { visibleText } from "@/test/visible";
 import { asWindow, playBackend, type Backend } from "@/test/windows";
 
 let backend: Backend;
@@ -299,5 +302,83 @@ describe("while the first setup shows", () => {
     await start("main");
     expect(callsOf("noteSetupScreens")).toEqual([[false]]);
     expect(backend.forward).toEqual([]);
+  });
+});
+
+// Both windows show what the backend stores, whichever of them changed it:
+// each hears of every stored change and reads the settings again.
+describe("a change made in one window shows in the other", () => {
+  const PROFILES = [
+    { id: "profile_1795300000001", name: "Work" },
+    { id: "profile_1795300000002", name: "Private" },
+  ];
+  const startWith = async (
+    label: AppWindow,
+    settings: ReturnType<typeof settingsWith>,
+  ) => {
+    asWindow(label);
+    setOsType("linux");
+    mockCommand("getHistoryEntries", async () =>
+      ok({ entries: [], has_more: false }),
+    );
+    mockCommand("getNewsAfterUpdate", async () => ({
+      versions: [],
+      folded: false,
+      newest_has_note: false,
+    }));
+    backend = await playBackend();
+    const stop = followStoredAppearance();
+    await act(async () => {
+      await useSettingsStore.getState().initialize();
+    });
+    await renderPage(label === "main" ? <App /> : <SettingsWindow />, {
+      settings,
+    });
+    await settle();
+    return stop;
+  };
+  const storedElsewhere = async (settings: ReturnType<typeof settingsWith>) => {
+    setBackendSettings(settings);
+    await act(async () => emitEvent("settingsChanged", null));
+    await settle();
+  };
+
+  for (const [label, name] of [
+    ["main", "Profile: In Use"],
+    ["settings", "In Use"],
+  ] as const) {
+    test(`the profile in use, in the window ${label}`, async () => {
+      const at = (activeProfileId?: string) =>
+        settingsWith({ profiles: PROFILES, activeProfileId });
+      const stop = await startWith(label, at());
+      const inUse = () => screen.getByRole("combobox", { name }).textContent;
+      expect(inUse()).toBe("Defaults");
+      await storedElsewhere(at(PROFILES[1].id));
+      expect(inUse()).toBe("Private");
+      stop();
+    });
+
+    test(`the language and the palette, in the window ${label}`, async () => {
+      const stop = await startWith(label, settingsWith());
+      expect(visibleText()).toContain("Settings");
+      await storedElsewhere(
+        settingsWith({ app: { app_language: "ar", theme: "dark" } }),
+      );
+      expect(document.documentElement.dir).toBe("rtl");
+      expect(document.documentElement.dataset.theme).toBe("dark");
+      expect(visibleText()).toContain("الإعدادات");
+      stop();
+    });
+  }
+
+  test("a profile deleted in one window leaves its page in the other", async () => {
+    const stop = await startWith(
+      "settings",
+      settingsWith({ profiles: PROFILES }),
+    );
+    await open("Private");
+    await storedElsewhere(settingsWith({ profiles: [PROFILES[0]] }));
+    expect(current()).toEqual(["Profile Settings"]);
+    stop();
   });
 });

@@ -32,6 +32,8 @@ struct Kept {
     setup: SetupScreens,
     in_front: WindowInFront,
     settings: SettingsWindow,
+    /// The window asked forward last.
+    asked: Mutex<Option<AppWindow>>,
     /// Held while the settings window is made, so that two asks at once
     /// make one.
     making: Mutex<()>,
@@ -65,9 +67,14 @@ impl Windows for OpenWindows<'_> {
 
     fn bring_forward(&self, window: AppWindow) {
         opened_by_person(self.0);
+        *asked(self.0) = Some(window);
+        let was_shown = self.shows(window);
         match window {
             AppWindow::Main => main_window::show_main_window_by_app(self.0),
             AppWindow::Settings => show_settings(self.0),
+        }
+        if was_shown {
+            come_in_front(self.0, window);
         }
     }
 
@@ -91,6 +98,57 @@ impl Windows for OpenWindows<'_> {
 impl AppWindows for OpenWindows<'_> {
     fn bring_back(&self) {
         show_again(self.0, &main_window::own_windows(self.0));
+    }
+}
+
+fn asked(app: &AppHandle) -> std::sync::MutexGuard<'_, Option<AppWindow>> {
+    kept(app)
+        .asked
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// How long a Wayland desktop has to bring a window in front that asked.
+#[cfg(target_os = "linux")]
+const IN_FRONT_WITHIN: std::time::Duration = std::time::Duration::from_millis(300);
+
+/// Wayland: a desktop may leave a window that is on the screen where it is,
+/// behind others, however it asks to come in front (seen in sway; GNOME may
+/// only say that it is ready). One that shows anew it brings in front, so a
+/// window that isn't there within [`IN_FRONT_WITHIN`] is taken off and shown
+/// again; the desktop chooses its place anew then. Nothing elsewhere.
+#[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+fn come_in_front(app: &AppHandle, window: AppWindow) {
+    #[cfg(target_os = "linux")]
+    {
+        if !danywhere_platform::utils::is_wayland() {
+            return;
+        }
+        let app = app.clone();
+        let spawned = std::thread::Builder::new()
+            .name("window-in-front".into())
+            .spawn(move || {
+                std::thread::sleep(IN_FRONT_WITHIN);
+                // Another window was asked for since, or it was closed.
+                if kept(&app).in_front.is(window.label())
+                    || *asked(&app) != Some(window)
+                    || !OpenWindows(&app).shows(window)
+                {
+                    return;
+                }
+                log::info!(
+                    "The desktop leaves the window {} behind; it shows anew",
+                    window.label()
+                );
+                if let Some(shown) = app.get_webview_window(window.label()) {
+                    let _ = shown.hide();
+                    let _ = shown.show();
+                    let _ = shown.set_focus();
+                }
+            });
+        if let Err(error) = spawned {
+            warn!("No thread to bring a window in front: {error}");
+        }
     }
 }
 
