@@ -5,14 +5,16 @@
 //! application that called (`EndChoice::ByNoKey`). No exit of the workflow
 //! stands for that end, so in a workflow a person changed whether the text
 //! goes to a language model and what goes along is what the exit of the
-//! start shortcut's own end says, else the first end shortcut's
+//! start shortcut's own end says, else the first end or hold shortcut's
 //! (`workflow::stored::no_exit`); where the text goes stays as it was, and
-//! no key is pressed after it.
+//! no key is pressed after it. Beside them the command from outside
+//! `--toggle-transcription` where no key's box is left that says what it does.
 
 use std::sync::Arc;
 
 use super::changed_workflow::{
-    as_held, changed, factory_keys, in_mode, without_context, without_post_processing,
+    as_held, changed, factory_keys, in_mode, without_context, without_end_boxes,
+    without_post_processing,
 };
 use super::collected_context_flow::{collection_in, with_boxes};
 use super::*;
@@ -156,6 +158,70 @@ fn no_text_goes_to_a_model_where_no_key_of_the_workflow_post_processes() {
         );
         assert_eq!(ended.requests.len(), 0, "{way:?}: a request went out");
         assert_arrived(&ended, "hello", way);
+    }
+}
+
+#[test]
+fn no_text_goes_to_a_model_where_no_end_shortcut_has_a_box_left() {
+    for way in PLAIN_WAYS {
+        for keys in KEYS {
+            let ended = dictated(
+                way,
+                |url| keys(url, PostProcessMode::Always),
+                |settings| changed(settings, without_end_boxes),
+            );
+            assert_eq!(ended.requests.len(), 0, "{way:?}: a request went out");
+            assert_arrived(&ended, "hello", way);
+        }
+    }
+}
+
+/// The command starts and ends the recording as `--toggle-transcription`
+/// does (`workflow::commands::remote`).
+#[test]
+fn the_command_sends_no_text_to_a_model_where_no_end_shortcut_has_a_box_left() {
+    for keys in KEYS {
+        for (boxes, asked) in [(true, 1), (false, 0)] {
+            let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+            let settings = keys(&url, PostProcessMode::Always);
+            let settings = if boxes {
+                as_held(settings)
+            } else {
+                changed(settings, without_end_boxes)
+            };
+            let values = ProfileValues::from_settings(&settings);
+            let kept = danywhere_core::workflow::make(
+                &values,
+                settings.hold_threshold_ms,
+                danywhere_core::append_text::KeyPlatform::current(),
+                settings.keyboard_implementation,
+            );
+            let toggle = danywhere_core::workflow::commands::remote(&kept, &values, false)
+                .expect("the command toggles");
+            let ports = FakePorts::new(Script::default());
+            let coordinator = coordinator_with(&ports, settings);
+            let send = || {
+                coordinator.send_external_input(
+                    &toggle.binding_id,
+                    "--toggle-transcription",
+                    toggle.end.clone(),
+                );
+            };
+            send();
+            std::thread::sleep(Duration::from_millis(60));
+            send();
+            ports.expect_finished(Duration::from_secs(10), "the command");
+            assert_eq!(requests.try_iter().count(), asked, "boxes: {boxes}");
+            let pasted: Vec<String> = ports
+                .take_events()
+                .into_iter()
+                .filter_map(|event| match event {
+                    Event::Paste { text, .. } => Some(text),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(pasted, [if boxes { "polished" } else { "hello" }]);
+        }
     }
 }
 

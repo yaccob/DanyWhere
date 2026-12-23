@@ -411,6 +411,25 @@ fn no_end_post_processes(
     edited(settings, scope, platform, Edit::Several { edits })
 }
 
+/// Takes every box of an end shortcut out of the diagram of `case`; `None`
+/// where the page refuses it: a template's recording of a spoken instruction
+/// from rest, which no command ends, would have no way to rest then.
+fn no_end_shortcut_has_a_box(case: &mut Case) -> Option<()> {
+    let edits = page::editing(&case.stored, &case.scope, case.platform)?
+        .exits
+        .into_iter()
+        .filter(|exit| exit.on == "press" && exit.end.is_some())
+        .map(|exit| Edit::RemoveExit { exit: exit.id })
+        .collect();
+    case.says.push("no end shortcut's box".to_string());
+    edited(
+        &mut case.stored,
+        &case.scope,
+        case.platform,
+        Edit::Several { edits },
+    )
+}
+
 /// Makes `edit` as the page does; `None` where the page refuses it.
 fn edited(
     settings: &mut AppSettings,
@@ -934,7 +953,13 @@ fn compare(case: &Case, requests: &Requests, found: &mut Found) {
     let says = |what: String| format!("{what}\n    {}", case.says.join(", "));
 
     // The ends the page goes by are those the keys come to.
-    let taken: Vec<Ended> = ends_taken(&kept.made, case.platform, library)
+    let heard = danywhere_core::workflow::registration::heard(
+        &kept.values,
+        &kept.made,
+        case.platform,
+        library,
+    );
+    let taken: Vec<Ended> = ends_taken(&kept.made, &heard)
         .into_iter()
         .map(|end| Ended {
             choice: end.choice.clone(),
@@ -1059,8 +1084,9 @@ const CASES: usize = 5;
 const SEEDS: [u64; 4] = [7, 14, 25, 35];
 
 /// Compares [`CASES`] installations made up from `seed`, against a server
-/// of their own.
-fn compared(seed: u64) -> Found {
+/// of their own; `without_end_boxes`: with every end shortcut's box taken out
+/// of the diagram beside the other changes.
+fn compared(seed: u64, without_end_boxes: bool) -> Found {
     let requests: Requests = Arc::default();
     let kept = Arc::clone(&requests);
     let url = http_server_answering(move |request| {
@@ -1072,7 +1098,10 @@ fn compared(seed: u64) -> Found {
     let mut pick = Pick(seed);
     let mut found = Found::default();
     for _ in 0..CASES {
-        let case = case(&mut pick, &url);
+        let mut case = case(&mut pick, &url);
+        if without_end_boxes && no_end_shortcut_has_a_box(&mut case).is_none() {
+            continue;
+        }
         found.cases += 1;
         found.changed += usize::from(
             page::editing(&case.stored, &case.scope, case.platform)
@@ -1085,10 +1114,21 @@ fn compared(seed: u64) -> Found {
 
 #[test]
 fn what_the_prompt_editor_names_is_what_the_dictations_of_the_profile_send() {
+    compare_all(false);
+}
+
+/// Then the commands from outside follow the hold shortcuts' boxes, or send
+/// nothing (`workflow::stored::no_exit`), and the page says the same.
+#[test]
+fn without_an_end_shortcut_s_box_it_still_names_what_the_dictations_send() {
+    compare_all(true);
+}
+
+fn compare_all(without_end_boxes: bool) {
     let started = Instant::now();
     let threads: Vec<_> = SEEDS
         .into_iter()
-        .map(|seed| std::thread::spawn(move || compared(seed)))
+        .map(|seed| std::thread::spawn(move || compared(seed, without_end_boxes)))
         .collect();
     let mut found = Found::default();
     for thread in threads {
@@ -1116,6 +1156,10 @@ fn what_the_prompt_editor_names_is_what_the_dictations_of_the_profile_send() {
         }
     }
     assert!(found.requests > found.cases, "the dictations are asked");
+    if without_end_boxes {
+        assert_eq!(found.changed, found.cases);
+        assert!(found.cases > SEEDS.len() * CASES / 2, "{}", found.cases);
+    }
     assert!(
         found.wrong.is_empty(),
         "{:?}",

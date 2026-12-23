@@ -1,7 +1,9 @@
 //! What the page "Workflow" shows of a layer.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
+use super::super::diagram::WorkflowMoves;
 use super::super::view::{
     view, PieceRuleView, PiecesView, WorkflowKeysUnheard, WorkflowLeftOut, WorkflowView,
 };
@@ -182,6 +184,166 @@ fn a_press_this_system_doesn_t_register_is_named_and_stays_in_the_drawing() {
     assert!(of(&settings, &Scope::Defaults).unregistered.is_empty());
 }
 
+/// The boxes of `shown`, each exit once, and those of them that are grey
+/// wherever they stand.
+fn boxes(shown: &WorkflowView) -> (BTreeSet<&String>, BTreeSet<&String>) {
+    let all: BTreeSet<&String> = shown
+        .diagram
+        .transitions
+        .iter()
+        .filter_map(|transition| transition.exit.as_ref())
+        .collect();
+    let works: BTreeSet<&String> = shown
+        .diagram
+        .transitions
+        .iter()
+        .zip(0u32..)
+        .filter(|(_, index)| !shown.unreached_transitions.contains(index))
+        .filter_map(|(transition, _)| transition.exit.as_ref())
+        .collect();
+    let grey = all.difference(&works).copied().collect();
+    (all, grey)
+}
+
+/// The states of `shown` that keys which are registered here lead to, or a
+/// command from outside, found in the drawing itself.
+fn states_led_to(shown: &WorkflowView, commands: &[u32]) -> BTreeSet<u32> {
+    let mut found: BTreeSet<u32> = shown
+        .diagram
+        .states
+        .iter()
+        .zip(0u32..)
+        .filter(|(state, _)| state.held.is_empty())
+        .filter(|(state, index)| *index == 0 || commands.contains(&state.circle))
+        .map(|(_, index)| index)
+        .collect();
+    loop {
+        let next: BTreeSet<u32> = shown
+            .diagram
+            .transitions
+            .iter()
+            .filter(|transition| found.contains(&transition.from))
+            .filter(|transition| {
+                transition.on != WorkflowMoves::Press
+                    || transition
+                        .exit
+                        .as_ref()
+                        .is_none_or(|exit| !shown.unregistered.contains(exit))
+            })
+            .filter_map(|transition| transition.to)
+            .collect();
+        if next.is_subset(&found) {
+            return found;
+        }
+        found.extend(next);
+    }
+}
+
+/// The user's keys on macOS as the repository keeps them, the boxes of
+/// their hold shortcuts at rest taken away one after the other: no box, no
+/// circle looks as if it worked that no working way leads to, none is grey
+/// that one does, and brought back, everything looks as before.
+#[test]
+fn what_no_working_way_leads_to_is_grey() {
+    use crate::profiles::DEFAULT_PROFILE_ID;
+    use crate::workflow::{edit::Edit, stored, On, Workflow, REST};
+    let platform = KeyPlatform::Macos;
+    let mut settings = settings_on(platform);
+    settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
+    settings.default_values = Some(super::users_keys::users_keys());
+    stored::settle(&mut settings, platform, None);
+    let workflow = |settings: &AppSettings| {
+        let values = settings.default_values.as_ref().unwrap();
+        Workflow::from_json(values.workflow.as_ref().unwrap()).unwrap()
+    };
+    let whole = of(&settings, &Scope::Defaults);
+    assert!(whole.unreached_states.is_empty() && whole.unreached_transitions.is_empty());
+    let holds: Vec<String> = workflow(&settings)
+        .exits_from(REST)
+        .filter(|exit| exit.on == On::Press)
+        .filter(|exit| {
+            exit.steps.first().map(|step| &step.action)
+                == Some(&crate::workflow::Action::StartSecret)
+        })
+        .map(|exit| exit.id.clone())
+        .collect();
+    assert!(holds.len() > 2, "{holds:?}");
+    let mut undo = Vec::new();
+    let (mut looks_alive, mut greyed) = (0, 0);
+    for exit in &holds {
+        let edit = Edit::RemoveExit { exit: exit.clone() };
+        let done = stored::edit_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, platform).unwrap();
+        stored::settle(&mut settings, platform, None);
+        undo.push(done.undo.unwrap());
+        let shown = of(&settings, &Scope::Defaults);
+        let commands: Vec<u32> = workflow(&settings)
+            .exits_from(REST)
+            .filter(|exit| exit.on == On::Command)
+            .map(|exit| exit.to)
+            .collect();
+        let led_to = states_led_to(&shown, &commands);
+        for (_, index) in shown.diagram.states.iter().zip(0u32..) {
+            let grey = shown.unreached_states.contains(&index);
+            assert!(
+                !(grey && led_to.contains(&index)),
+                "state {index} is come to"
+            );
+            looks_alive += usize::from(!grey && !led_to.contains(&index));
+        }
+        for (transition, index) in shown.diagram.transitions.iter().zip(0u32..) {
+            let grey = shown.unreached_transitions.contains(&index);
+            let unheard = transition.on == WorkflowMoves::Press
+                && transition
+                    .exit
+                    .as_ref()
+                    .is_some_and(|exit| shown.unregistered.contains(exit));
+            let works = led_to.contains(&transition.from) && !unheard;
+            assert!(!(grey && works), "{transition:?} works");
+            looks_alive += usize::from(!grey && !works);
+            greyed += usize::from(grey);
+        }
+    }
+    assert_eq!(looks_alive, 0, "boxes and circles look as if they worked");
+    assert!(greyed > 0);
+    for edit in undo.iter().rev() {
+        stored::edit_layer(&mut settings, DEFAULT_PROFILE_ID, edit, platform).unwrap();
+        stored::settle(&mut settings, platform, None);
+    }
+    assert_eq!(of(&settings, &Scope::Defaults), whole);
+}
+
+/// The factory's keys: on every system every box works. Those of a Mac in a
+/// profile brought to Linux, which registers no key of a recording's own:
+/// the presses of three such keys don't, nor do the 17 boxes behind them.
+#[test]
+fn of_the_factory_s_keys_nothing_is_grey_but_a_mac_s_on_linux() {
+    let library = KeyboardImplementation::HandyKeys;
+    let macs = settings_on(KeyPlatform::Macos).default_values;
+    for (platform, brought, expected) in [
+        (KeyPlatform::Macos, None, (25, 0, 0)),
+        (KeyPlatform::Windows, None, (25, 0, 0)),
+        (KeyPlatform::Linux, None, (14, 0, 0)),
+        (KeyPlatform::Linux, macs, (25, 3, 20)),
+    ] {
+        let mut settings = settings_on(platform);
+        settings.keyboard_implementation = library;
+        let from_a_mac = brought.is_some();
+        settings.default_values = brought.or(settings.default_values);
+        let shown = view(&settings, &Scope::Defaults, platform, false).unwrap();
+        let (all, dead) = boxes(&shown);
+        let presses = all
+            .iter()
+            .filter(|exit| shown.unregistered.contains(**exit))
+            .count();
+        assert_eq!(
+            (all.len(), presses, dead.len()),
+            expected,
+            "{platform:?}, from a Mac: {from_a_mac}"
+        );
+        assert_eq!(shown.unreached_states.is_empty(), dead.is_empty());
+    }
+}
+
 #[test]
 fn where_no_key_is_heard_the_keys_stay_in_the_drawing_every_press_unregistered() {
     let tauri = {
@@ -196,11 +358,10 @@ fn where_no_key_is_heard_the_keys_stay_in_the_drawing_every_press_unregistered()
             .transitions
             .iter()
             .filter(|transition| {
-                transition.on == super::super::diagram::WorkflowMoves::Press
-                    && transition.keys != "other"
+                transition.on == WorkflowMoves::Press && transition.keys != "other"
             })
             .filter_map(|transition| transition.exit.clone())
-            .collect::<std::collections::BTreeSet<_>>()
+            .collect::<BTreeSet<_>>()
     };
     assert_eq!(heard.keys_unheard, None);
     assert!(!presses(&heard).is_empty());
@@ -266,7 +427,7 @@ fn a_command_s_hint_names_the_command_never_a_key_and_each_hint_stands_once() {
         .iter()
         .map(|hint| (&hint.keys, &hint.command))
         .collect();
-    let once: std::collections::BTreeSet<_> = said.iter().collect();
+    let once: BTreeSet<_> = said.iter().collect();
     assert_eq!(said.len(), once.len(), "{said:?}");
 }
 
@@ -396,7 +557,7 @@ fn a_workflow_changed_on_the_page_is_what_the_picture_shows() {
         .find(|transition| {
             transition.from != 0
                 && transition.to.is_none()
-                && transition.on == super::super::diagram::WorkflowMoves::Press
+                && transition.on == WorkflowMoves::Press
                 && transition.exit.is_some()
         })
         .unwrap()

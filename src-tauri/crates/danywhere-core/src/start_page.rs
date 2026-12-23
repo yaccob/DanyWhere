@@ -23,6 +23,9 @@ use crate::places::HISTORY_KEY;
 use crate::settings::AppSettings;
 use crate::settings_access::{self, SettingsAccess};
 
+/// The settings window's first page, by its name for it.
+const FIRST_PAGE: &str = "defaults/general";
+
 /// What shows after DanyWhere starts.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
@@ -60,34 +63,32 @@ impl SettingsWindow {
         self.shown().open = open;
     }
 
-    /// The page the next start is to show now. An open window that named no
-    /// page yet says none: its page still reads the kept one to begin there.
-    fn now(&self) -> Option<String> {
+    /// The page the next start is to show now, where `kept` is kept so far:
+    /// a window that hasn't said its page yet is about to open at that one.
+    fn now(&self, kept: Option<&str>) -> String {
         let shown = self.shown();
-        if shown.open {
-            shown.page.clone()
-        } else {
-            Some(HISTORY_KEY.to_string())
+        match (&shown.page, shown.open) {
+            (_, false) => HISTORY_KEY,
+            (Some(page), true) => page,
+            (None, true) => kept
+                .filter(|page| *page != HISTORY_KEY)
+                .unwrap_or(FIRST_PAGE),
         }
+        .to_string()
     }
 
     /// Keeps the window as it is now for the next start, where the start
     /// asks for it. Off the main thread: it writes the settings.
     pub fn keep(&self, access: &(impl SettingsAccess + ?Sized)) -> Result<(), String> {
         let settings = settings_access::read(access);
-        let now = self.now();
-        if settings.start_page != StartPage::LastShown
-            || now.is_none()
-            || settings.last_shown_page == now
-        {
+        let kept = settings.last_shown_page.as_deref();
+        if settings.start_page != StartPage::LastShown || kept == Some(self.now(kept).as_str()) {
             return Ok(());
         }
         settings_access::update(access, |settings| {
             // Asked once more under the settings' lock: of two changes at
             // once the later one stays.
-            if let Some(now) = self.now() {
-                settings.last_shown_page = Some(now);
-            }
+            settings.last_shown_page = Some(self.now(settings.last_shown_page.as_deref()));
             Ok(())
         })
         .map(|_| ())
@@ -160,6 +161,8 @@ mod tests {
         let app = app_of_last_windows();
         let window = SettingsWindow::default();
         window.opened(true);
+        window.keep(&app).unwrap();
+        assert_eq!(kept(&app).as_deref(), Some("defaults/general"), "just made");
         for page in ["application/server", "profile/profile_1795300000001/models"] {
             window.page(page);
             window.keep(&app).unwrap();
@@ -179,22 +182,22 @@ mod tests {
         );
     }
 
-    /// The window made at the start shows before its page has read which one
-    /// it was open at (`startLocation`).
+    /// The window opens at the page kept, and reads it only once its page is
+    /// loaded: shown before that, it must not replace it.
     #[test]
-    fn a_window_that_named_no_page_yet_leaves_the_one_it_was_open_at_last() {
-        for before in [Some("application/server"), Some("history"), None] {
+    fn a_window_just_made_leaves_the_page_kept_until_it_says_its_own() {
+        for page in ["application/server", "profile/profile_1795300000001/models"] {
             let mut settings = settings::get_default_settings();
             settings.start_page = StartPage::LastShown;
-            settings.last_shown_page = before.map(String::from);
+            settings.last_shown_page = Some(page.into());
             let app = FakeApp::with(&settings);
             let window = SettingsWindow::default();
             window.opened(true);
             window.keep(&app).unwrap();
-            assert_eq!(kept(&app).as_deref(), before);
-            window.opened(false);
+            assert_eq!(kept(&app).as_deref(), Some(page), "not drawn yet");
+            window.page("about");
             window.keep(&app).unwrap();
-            assert_eq!(kept(&app).as_deref(), Some("history"), "closed again");
+            assert_eq!(kept(&app).as_deref(), Some("about"));
         }
     }
 

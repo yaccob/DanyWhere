@@ -12,9 +12,7 @@ use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use super::run::{step, Event, Position};
 use super::step_values::Along;
-use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
-use crate::settings::KeyboardImplementation;
 
 /// What an exit that ends a recording does with its text, in the terms the
 /// overlay shows.
@@ -121,15 +119,12 @@ impl TakenEnd<'_> {
     }
 }
 
-/// Every end a recording of `made`'s workflow can take on `platform` with
-/// `library`, each exit once per way to it ([`Said`]), in the order they are
-/// reached from rest: a key this system doesn't register leads nowhere, a
-/// release and a passing hold time belong to a key that went down.
-pub fn ends_taken(
-    made: &Made,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-) -> Vec<TakenEnd<'_>> {
+/// Every end a recording of `made`'s workflow can take where the keys of
+/// the exits `heard` come to DanyWhere (`registration::heard`), each exit
+/// once per way to it ([`Said`]), in the order they are reached from rest: a
+/// key this system doesn't register leads nowhere, a release and a passing
+/// hold time belong to a key that went down.
+pub fn ends_taken<'a>(made: &'a Made, heard: &HashSet<String>) -> Vec<TakenEnd<'a>> {
     let workflow = &made.workflow;
     let has = |exit: &Exit, action: &Action| exit.steps.iter().any(|step| step.action == *action);
     let mut seen = HashSet::from([(REST, None)]);
@@ -139,7 +134,7 @@ pub fn ends_taken(
         for exit in workflow.exits_from(circle) {
             let dead = exit.on == On::Press
                 && exit.keys.as_deref() != Some(OTHER_KEY)
-                && !super::registration::registers(workflow, exit, platform, library);
+                && !heard.contains(&exit.id);
             if dead {
                 continue;
             }
