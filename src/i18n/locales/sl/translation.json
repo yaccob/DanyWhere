@@ -3046,7 +3046,7 @@
         "notRunning": "Ta spremenjeni potek dela tu ne teče (ima napako ali je nastal z drugimi nastavitvami); do takrat veljajo bližnjice s seznamov.",
         "linuxEnds": "V Linuxu DanyWhere med snemanjem ne registrira lastnih tipk razen tipk za začetek in držanje: konec, premaknjen na drugo tipko, tam deluje le na tipki za začetek ali držanje.",
         "failed": "Spremembe ni bilo mogoče narediti.",
-        "tooSoon": "To je prišlo prehitro po prejšnji spremembi in ni shranjeno. Naredi to še enkrat.",
+        "tooSoon": "Druga sprememba je prišla prehitro po prvi in ni shranjena. Naredi jo še enkrat.",
         "told": {
           "changed": "Shranjeno.",
           "unchanged": "Nič se ni spremenilo.",

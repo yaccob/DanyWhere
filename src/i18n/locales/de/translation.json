@@ -3046,7 +3046,7 @@
         "notRunning": "Dieser geänderte Workflow läuft hier nicht (er hat einen Fehler oder wurde mit anderen Einstellungen gemacht); bis dahin gelten die Tastenlisten.",
         "linuxEnds": "Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an: Ein auf eine andere Taste verlegtes Ende funktioniert dort nur auf einer Start- oder Haltetaste.",
         "failed": "Die Änderung ließ sich nicht durchführen.",
-        "tooSoon": "Das kam zu schnell nach der Änderung davor und ist nicht gespeichert. Mach es noch einmal.",
+        "tooSoon": "Die zweite Änderung kam zu schnell nach der ersten und ist nicht gespeichert. Mach sie noch einmal.",
         "told": {
           "changed": "Gespeichert.",
           "unchanged": "Nichts geändert.",

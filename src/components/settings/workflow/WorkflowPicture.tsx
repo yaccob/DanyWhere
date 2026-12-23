@@ -664,6 +664,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   const onKeyDown = (event: React.KeyboardEvent) => {
     const el = frame.current;
     if (!el || event.metaKey || event.ctrlKey || event.altKey) return;
+    delete el.dataset.pressed;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-MOVE, 0],
       ArrowRight: [MOVE, 0],
@@ -773,17 +774,20 @@ export const WorkflowPicture: React.FC<Props> = ({
           style={
             maxHeight === null ? undefined : { maxHeight, minHeight: maxHeight }
           }
-          className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+          className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none not-data-pressed:focus-visible:ring-2 focus-visible:ring-logo-primary"
           onKeyDown={onKeyDown}
+          onBlur={(event) => delete event.currentTarget.dataset.pressed}
           onScroll={onScroll}
           // A press the browser handles itself has WebKit scroll the frame
           // towards the pointer once that leaves it, against the drag. So the
-          // frame takes the focus here; its scroll bars stay the browser's.
+          // frame takes the focus here, without the ring that a focus given by
+          // a script shows; its scroll bars stay the browser's.
           onMouseDown={(event) => {
             const el = frame.current;
             if (!el || event.button !== 0 || onScrollBar(el, event)) return;
             event.preventDefault();
             el.focus({ preventScroll: true });
+            el.dataset.pressed = "";
           }}
           onPointerDown={(event) => {
             const el = frame.current;

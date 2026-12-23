@@ -3046,7 +3046,7 @@
         "notRunning": "Aquest flux de treball canviat no s'executa aquí (té un error o es va fer amb altres paràmetres); mentrestant s'executen les tecles de les llistes.",
         "linuxEnds": "A Linux, DanyWhere no registra durant un enregistrament cap tecla pròpia a part de les d'inici i de manteniment: un final mogut a una altra tecla només hi funciona en una tecla d'inici o de manteniment.",
         "failed": "No s'ha pogut fer el canvi.",
-        "tooSoon": "Això ha arribat massa aviat després del canvi anterior i no s'ha desat. Torna-ho a fer.",
+        "tooSoon": "El segon canvi ha arribat massa aviat després del primer i no s'ha desat. Torna'l a fer.",
         "told": {
           "changed": "Desat.",
           "unchanged": "No ha canviat res.",

@@ -3046,7 +3046,7 @@
         "notRunning": "Este fluxo de trabalho alterado não funciona aqui (tem um erro ou foi feito com outras configurações); os atalhos das listas funcionam até que ele funcione.",
         "linuxEnds": "No Linux, o DanyWhere não registra teclas próprias durante uma gravação além das teclas de início e de segurar: um fim movido para outra tecla só funciona lá em uma tecla de início ou de segurar.",
         "failed": "Não foi possível fazer a alteração.",
-        "tooSoon": "Isso veio cedo demais depois da alteração anterior e não foi salvo. Faça de novo.",
+        "tooSoon": "A segunda alteração veio cedo demais depois da primeira e não foi salva. Faça-a de novo.",
         "told": {
           "changed": "Salvo.",
           "unchanged": "Nada mudou.",

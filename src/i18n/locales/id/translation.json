@@ -3046,7 +3046,7 @@
         "notRunning": "Alur kerja yang diubah ini tidak berjalan di sini (ada kesalahan, atau dibuat dengan pengaturan lain); sementara itu pintasan dari daftar yang berjalan.",
         "linuxEnds": "Di Linux, selama rekaman DanyWhere tidak mendaftarkan tombol sendiri selain tombol mulai dan tahan: akhir yang dipindah ke tombol lain hanya berfungsi di sana pada tombol mulai atau tahan.",
         "failed": "Perubahan tidak bisa dilakukan.",
-        "tooSoon": "Itu terlalu cepat setelah perubahan sebelumnya dan tidak disimpan. Lakukan lagi.",
+        "tooSoon": "Perubahan kedua terlalu cepat setelah yang pertama dan tidak disimpan. Lakukan lagi.",
         "told": {
           "changed": "Tersimpan.",
           "unchanged": "Tidak ada yang berubah.",

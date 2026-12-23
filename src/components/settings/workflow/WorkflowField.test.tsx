@@ -678,6 +678,12 @@ describe("the field at the box", () => {
     });
     expect(handedOn).toBe(false);
     expect(document.activeElement === frame()).toBe(true);
+    // By a press it shows no ring, which is for the keys.
+    expect(frame().dataset.pressed).toBe("");
+    await act(async () => {
+      fireEvent.keyDown(frame(), { key: "ArrowDown" });
+    });
+    expect(frame().dataset.pressed).toBe(undefined);
   });
 
   test("the scroll bars stay the browser's: a press on one is no drag of the diagram", async () => {
@@ -1005,7 +1011,7 @@ describe("choosing the target in the picture", () => {
 
 describe("a second change while the first is still being made", () => {
   const tooSoon =
-    "That came too soon after the change before it and isn't saved. Do it again.";
+    "The second change came too soon after the first and isn't saved. Make it again.";
   /** Holds the answer to each change back until the test gives it. */
   const slowly = () => {
     const answers: (() => void)[] = [];

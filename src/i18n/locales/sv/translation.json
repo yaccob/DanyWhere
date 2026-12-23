@@ -3046,7 +3046,7 @@
         "notRunning": "Det här ändrade arbetsflödet körs inte här (det har ett fel eller gjordes med andra inställningar); listornas kortkommandon gäller tills det gör det.",
         "linuxEnds": "På Linux registrerar DanyWhere inga egna tangenter under en inspelning utöver start- och hålltangenterna: ett slut som flyttats till en annan tangent fungerar där bara på en start- eller hålltangent.",
         "failed": "Ändringen kunde inte göras.",
-        "tooSoon": "Det kom för snabbt efter ändringen före och är inte sparat. Gör det igen.",
+        "tooSoon": "Den andra ändringen kom för snabbt efter den första och är inte sparad. Gör den igen.",
         "told": {
           "changed": "Sparat.",
           "unchanged": "Inget ändrades.",

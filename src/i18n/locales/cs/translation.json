@@ -3046,7 +3046,7 @@
         "notRunning": "Tento změněný pracovní postup tady neběží (má chybu nebo vznikl s jiným nastavením); do té doby platí zkratky ze seznamů.",
         "linuxEnds": "V Linuxu DanyWhere během nahrávání nezaregistruje žádné vlastní klávesy kromě startovních a přidržovacích: konec přesunutý na jinou klávesu tam funguje jen na startovní nebo přidržovací klávese.",
         "failed": "Změnu se nepodařilo provést.",
-        "tooSoon": "Tohle přišlo příliš brzy po předchozí změně a není uloženo. Udělej to znovu.",
+        "tooSoon": "Druhá změna přišla příliš brzy po první a není uložena. Udělej ji znovu.",
         "told": {
           "changed": "Uloženo.",
           "unchanged": "Nic se nezměnilo.",

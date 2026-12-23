@@ -3046,7 +3046,7 @@
         "notRunning": "Denne ændrede arbejdsgang kører ikke her (den har en fejl eller blev lavet med andre indstillinger); indtil da kører genvejene fra listerne.",
         "linuxEnds": "På Linux registrerer DanyWhere under en optagelse ingen egne taster ud over start- og holdetasterne: En afslutning flyttet til en anden tast virker der kun på en start- eller holdetast.",
         "failed": "Ændringen kunne ikke gennemføres.",
-        "tooSoon": "Det kom for hurtigt efter ændringen før og er ikke gemt. Gør det igen.",
+        "tooSoon": "Den anden ændring kom for hurtigt efter den første og er ikke gemt. Lav den igen.",
         "told": {
           "changed": "Gemt.",
           "unchanged": "Intet ændret.",
