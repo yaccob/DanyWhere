@@ -563,16 +563,31 @@ impl HistoryManager {
         for column in added {
             info!("Added the {column} column to transcription history");
         }
-        // DanyWhere: and the index History's choice "Profile" reads
-        // (`history_query`), outside that transaction: every query is right
-        // without it, only slower, so a failure never keeps History from
-        // opening: making it reads every row, and one damaged entry, a full
-        // disk or a file that can't be written would otherwise set the whole
-        // History aside or leave it unavailable. The next start tries again.
-        if let Err(e) = crate::history_query::create_profile_index(conn) {
-            warn!("History's index of profiles couldn't be made ({e}); the choice \"Profile\" reads the rows");
+        // DanyWhere: and the indexes History's choice "Profile"
+        // (`history_query`) and its lists of apps and windows
+        // (`history_places`) read, outside that transaction: every query is
+        // right without them, only slower, so a failure never keeps History
+        // from opening: making one reads every row, and one damaged entry, a
+        // full disk or a file that can't be written would otherwise set the
+        // whole History aside or leave it unavailable. The next start tries
+        // again. One transaction for both, for its one wait for the disk; one
+        // that can't be made leaves the other.
+        if let Err(e) = Self::create_indexes(conn) {
+            warn!("History's indexes couldn't be stored ({e}); its lists read the rows");
         }
 
+        Ok(())
+    }
+
+    fn create_indexes(conn: &mut Connection) -> Result<()> {
+        let tx = conn.transaction()?;
+        if let Err(e) = crate::history_query::create_profile_index(&tx) {
+            warn!("History's index of profiles couldn't be made ({e}); the choice \"Profile\" reads the rows");
+        }
+        if let Err(e) = crate::history_places::create_places_index(&tx) {
+            warn!("History's index of apps and windows couldn't be made ({e}); their lists read the rows");
+        }
+        tx.commit()?;
         Ok(())
     }
 

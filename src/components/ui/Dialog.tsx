@@ -53,6 +53,18 @@ const getFocusableElements = (container: HTMLElement) =>
       isVisible(element),
   );
 
+const inFrontAtPress = new WeakMap<KeyboardEvent, Element | undefined>();
+
+/** The dialog in front as `press` came. The first dialog that hears the
+ * press finds it for all: one that closes on it is gone before the next one
+ * hears the same press, which would else take itself for the one in front. */
+const inFrontAt = (press: KeyboardEvent): Element | undefined => {
+  if (!inFrontAtPress.has(press)) {
+    inFrontAtPress.set(press, openModalDialogs().pop());
+  }
+  return inFrontAtPress.get(press);
+};
+
 export const Dialog: React.FC<DialogProps> = ({
   open,
   title,
@@ -133,7 +145,7 @@ export const Dialog: React.FC<DialogProps> = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       // A dialog behind another one leaves the keys to that one.
-      if (openModalDialogs().pop() !== contentRef.current) return;
+      if (inFrontAt(event) !== contentRef.current) return;
 
       if (event.key === "Escape" && dismissible) {
         event.preventDefault();

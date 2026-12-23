@@ -53,6 +53,7 @@ import { commands, type ServerOffer } from "@/bindings";
 import { permissionsSatisfied } from "@/components/onboarding/permissionGate";
 import { deleteRetiredModel } from "@/lib/models/retired";
 import { NoticePanel } from "@/components/notices/NoticePanel";
+import { WorkflowGuard } from "./components/shared/WorkflowGuard";
 
 // flow is first-run onboarding; the rest are single screens for returning users.
 type OnboardingStep =
@@ -434,6 +435,7 @@ function App() {
     <>
       {content}
       <NoticePanel />
+      <WorkflowGuard />
     </>
   );
 }

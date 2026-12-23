@@ -1269,6 +1269,13 @@ fn work_changed() -> (MemoryFile, Value) {
     (memory, own)
 }
 
+/// The combination of layer `id`'s start shortcut. The factory's end is on
+/// it on every system, while the first exit out of rest that starts a
+/// recording is Linux' second hold shortcut, which has no end on it.
+fn start_and_end_combo(settings: &AppSettings, id: &str) -> String {
+    layer(settings, id).start_keys[0].shortcut.clone()
+}
+
 /// A rename of `combo` the lists can say: the same main key with other
 /// modifiers (another main key lets both keys be down at once, which the
 /// lists make more ways of).
@@ -1298,7 +1305,7 @@ fn earlier_of(memory: &MemoryFile, id: &str) -> Option<Value> {
 fn a_key_renamed_in_the_defaults_keeps_a_coupled_profile_s_changed_workflow_to_restore() {
     let (memory, own) = work_changed();
     let settings = crate::settings::load(&memory);
-    let combo = start_combo(&settings, DEFAULT_PROFILE_ID);
+    let combo = start_and_end_combo(&settings, DEFAULT_PROFILE_ID);
     change_stored(
         &memory,
         DEFAULT_PROFILE_ID,
@@ -1308,52 +1315,26 @@ fn a_key_renamed_in_the_defaults_keeps_a_coupled_profile_s_changed_workflow_to_r
         },
     );
     let settings = crate::settings::load(&memory);
-    // The profile's start key follows the defaults' lists, so its changed
-    // workflow was made for other lists and is replaced by theirs …
+    if platform() == KeyPlatform::Linux {
+        // The lists can't say it there: the profile's end would stay on the
+        // old key, and a recording started with the new one could never end
+        // (`start_keys::still_starts`). The defaults' diagram alone holds
+        // the rename, and the profile's changed workflow stays as it is.
+        assert!(!note(&settings, DEFAULT_PROFILE_ID).lossless);
+        assert_eq!(start_and_end_combo(&settings, WORK), combo);
+        assert_eq!(layer(&settings, WORK).workflow, Some(own));
+        return;
+    }
+    // The profile's start key follows the defaults' lists and its end on the
+    // same key is its own and stays, so its lists do something else now: its
+    // changed workflow is replaced by theirs …
     assert!(note(&settings, DEFAULT_PROFILE_ID).lossless);
     assert_eq!(
-        start_combo(&settings, WORK),
+        start_and_end_combo(&settings, WORK),
         renamed_on_its_main_key(&combo)
     );
     assert!(note(&settings, WORK).lossless);
     // … and stays restorable.
-    assert_eq!(earlier_of(&memory, WORK), Some(own));
-}
-
-#[test]
-fn the_defaults_starting_picture_keeps_a_coupled_profile_s_changed_workflow_to_restore() {
-    let factory = three_profiles_before().default_values.unwrap();
-    let memory = MemoryFile::holding(serde_json::to_value(three_profiles_before()).unwrap());
-    let settings = crate::settings::load(&memory);
-    let combo = start_combo(&settings, DEFAULT_PROFILE_ID);
-    change_stored(
-        &memory,
-        DEFAULT_PROFILE_ID,
-        Edit::RenameKey {
-            from: combo.clone(),
-            to: renamed_on_its_main_key(&combo),
-        },
-    );
-    let settings = crate::settings::load(&memory);
-    let end = press_end(&settings, WORK);
-    change_stored(
-        &memory,
-        WORK,
-        Edit::SetEvent {
-            exit: end.id,
-            on: On::Press,
-            keys: Some("f5".to_string()),
-        },
-    );
-    let own = layer(&crate::settings::load(&memory), WORK)
-        .workflow
-        .unwrap();
-    crate::settings::update(&memory, |settings| {
-        start_over(settings, DEFAULT_PROFILE_ID, &factory, platform()).map_err(|r| r.code)
-    })
-    .unwrap();
-    let settings = crate::settings::load(&memory);
-    assert_eq!(start_combo(&settings, WORK), combo);
     assert_eq!(earlier_of(&memory, WORK), Some(own));
 }
 
@@ -1990,6 +1971,7 @@ fn a_whole_app_shortcut_on_a_key_the_running_recording_s_workflow_kept_is_refuse
     );
 }
 
+mod beside_lists;
 mod carried;
 mod check_names;
 mod check_names_kept;

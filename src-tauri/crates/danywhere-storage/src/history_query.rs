@@ -204,6 +204,18 @@ fn candidates(search: &Search, cursor: Option<i64>) -> (String, Vec<rusqlite::ty
         conditions.push("window_app_id = ?");
         values.push(app_id.to_string().into());
     }
+    // DanyWhere: and so are the apps chosen from the list, and those of the
+    // windows chosen, whose titles are asked row by row.
+    let chosen: Vec<String> = search
+        .app_ids()
+        .into_iter()
+        .map(|ids| {
+            let marks = vec!["?"; ids.len()].join(", ");
+            values.extend(ids.into_iter().map(|id| id.to_string().into()));
+            format!("window_app_id IN ({marks})")
+        })
+        .collect();
+    conditions.extend(chosen.iter().map(String::as_str));
     // DanyWhere: and so is the choice "Profile".
     match search.profile() {
         Some(ProfileFilter::Profile { id }) => {

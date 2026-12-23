@@ -10,6 +10,7 @@ import SecureInputWarning from "./components/SecureInputWarning";
 import { SettingsPage } from "./components/SettingsPage";
 import { Sidebar } from "./components/Sidebar";
 import { NoticePanel } from "./components/notices/NoticePanel";
+import { WorkflowGuard } from "./components/shared/WorkflowGuard";
 import { useDebugShortcut } from "./hooks/useDebugShortcut";
 import { useLanguageDirection } from "./hooks/useLanguageDirection";
 import { OpenManualProvider } from "./hooks/useOpenManual";
@@ -156,6 +157,7 @@ export default function SettingsWindow() {
         </div>
       )}
       <NoticePanel />
+      <WorkflowGuard />
     </>
   );
 }

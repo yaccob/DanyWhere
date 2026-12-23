@@ -75,7 +75,7 @@ import {
   type ShowWindow,
 } from "../dictation-context/EntryContext";
 import { matchRanges, type TextMatcher } from "./historySearch";
-import { Highlighted } from "./HistorySearchBar";
+import { Highlighted } from "../../ui/Highlighted";
 // DanyWhere: the text in a box that scrolls and can be resized.
 import { HistoryTextBox } from "./HistoryTextBox";
 import { SpokenInstructionLine } from "./SpokenInstructionLine";

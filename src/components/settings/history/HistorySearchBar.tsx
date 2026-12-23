@@ -4,7 +4,10 @@
 // words; since V5 (2026-12-03) also the filters ★, ✨ and "with an
 // instruction", which the backend applies too. The app and the title are two
 // fields since sidecar qa 2026-12-08_1554 (part D): each looks at its own
-// part, and nothing at the line "App – Title" as a whole. Beside the app
+// part, and nothing at the line "App – Title" as a whole. Each of the two
+// has a list of what History was dictated in (user, 2026-12-23), to choose
+// from (`placeChoice.ts`); what is chosen stands as marks below the fields,
+// and what is only typed searches as before. Beside the app
 // stands the choice "Profile" (`profileChoice.ts`), which narrows with the
 // fields and the filters.
 import React, { useEffect, useRef } from "react";
@@ -12,8 +15,10 @@ import { useTranslation } from "react-i18next";
 import {
   AppWindow,
   CaseSensitive,
+  FileAudio,
   FileText,
   MessageSquareText,
+  PanelTop,
   Regex,
   Search,
   Sparkles,
@@ -21,12 +26,27 @@ import {
   WholeWord,
   X,
 } from "lucide-react";
-import {
-  splitHighlights,
-  type PatternField,
-  type SearchFields,
+import { commands, type ChosenApp } from "@/bindings";
+import { titleWhenCut } from "@/lib/cutText";
+import type {
+  AppChoice,
+  PatternField,
+  SearchFields,
+  WindowChoice,
 } from "./historySearch";
+import {
+  appId,
+  idsToTell,
+  toggleApp,
+  toggleWindow,
+  windowId,
+  windowName,
+  withoutLastApp,
+  withoutLastWindow,
+} from "./placeChoice";
+import { Combobox, type ComboboxOption } from "../../ui/Combobox";
 import { Dropdown } from "../../ui/Dropdown";
+import { SearchField } from "../../ui/SearchField";
 import {
   choiceOfValue,
   valueOfChoice,
@@ -55,84 +75,79 @@ const Toggle: React.FC<{
   </button>
 );
 
-const Field: React.FC<{
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  title: string;
-  invalid: boolean;
+const APP_ICON = <AppWindow width={13} height={13} />;
+const WINDOW_ICON = <PanelTop width={13} height={13} />;
+const FILE_ICON = <FileAudio width={13} height={13} />;
+
+/** A value chosen from one of the lists, with the button that takes it
+ * away. Its text breaks into two lines at most; what is longer still shows
+ * whole when one points at it. */
+const Mark: React.FC<{
   icon: React.ReactNode;
-  className?: string;
-  inputRef?: React.Ref<HTMLInputElement>;
-}> = ({
-  value,
-  onChange,
-  placeholder,
-  title,
-  invalid,
-  icon,
-  className,
-  inputRef,
-}) => {
+  name: string;
+  hint: string | null;
+  onRemove: () => void;
+}> = ({ icon, name, hint, onRemove }) => {
   const { t } = useTranslation();
+  const whole = hint === null ? name : `${name} · ${hint}`;
+  const remove = t("settings.history.search.removeChoice", { name: whole });
   return (
-    // Never narrower than its placeholder, which the line of no height before
-    // the field measures: the row breaks instead.
-    <div
-      data-room-for={placeholder}
-      className={`relative grid min-w-min items-center before:invisible before:col-start-1 before:row-start-1 before:h-0 before:whitespace-pre before:border-x before:ps-7 before:pe-2.5 before:text-sm before:content-[attr(data-room-for)] ${className ?? ""}`}
-    >
-      <span className="absolute start-2 text-ink-3 pointer-events-none">
+    <li className="flex min-w-0 max-w-full items-start gap-1 rounded-md border border-logo-primary bg-logo-primary/15 ps-2 pe-1 py-0.5 text-xs text-ink-2">
+      <span aria-hidden="true" className="mt-0.5 shrink-0">
         {icon}
       </span>
-      <input
-        ref={inputRef}
-        data-not-a-draft
-        type="text"
-        // The wrapper gives the width, not the field's twenty letters.
-        size={1}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && value.length > 0) {
-            event.preventDefault();
-            onChange("");
-          }
+      <span
+        data-may-cut=""
+        dir="auto"
+        onMouseEnter={(event) => titleWhenCut(event)}
+        className="line-clamp-2 min-w-0 break-words"
+      >
+        {name}
+        {hint !== null && <span className="text-ink-3">{` · ${hint}`}</span>}
+      </span>
+      <button
+        type="button"
+        onClick={(event) => {
+          const own = event.currentTarget;
+          if (document.activeElement === own) focusBeside(own);
+          onRemove();
         }}
-        placeholder={placeholder}
-        title={title}
-        aria-label={placeholder}
-        aria-invalid={invalid || undefined}
-        spellCheck={false}
-        autoComplete="off"
-        className={`col-start-1 row-start-1 w-full min-w-0 ps-7 ${value.length > 0 ? "pe-7" : "pe-2"} py-1.5 text-sm bg-wash border rounded-md transition-colors focus:outline-none ${
-          invalid
-            ? "border-error focus:border-error"
-            : "border-line-strong hover:border-logo-primary focus:border-logo-primary"
-        }`}
-      />
-      {value.length > 0 && (
-        <button
-          type="button"
-          onClick={() => onChange("")}
-          title={t("settings.history.search.clear")}
-          aria-label={t("settings.history.search.clear")}
-          className="absolute end-1.5 p-0.5 rounded text-ink-3 hover:text-logo-primary cursor-pointer"
-        >
-          <X width={14} height={14} />
-        </button>
-      )}
-    </div>
+        title={remove}
+        aria-label={remove}
+        className="shrink-0 cursor-pointer rounded p-0.5 text-ink-3 hover:text-logo-primary"
+      >
+        <X width={12} height={12} />
+      </button>
+    </li>
   );
 };
+
+/** The keyboard goes on from a mark taken away: to the next one, else to
+ * the one before, else to the search's first field. */
+const focusBeside = (button: HTMLElement) => {
+  const all = [
+    ...(button.closest("ul")?.querySelectorAll<HTMLElement>("button") ?? []),
+  ];
+  const at = all.indexOf(button);
+  const next =
+    all[at + 1] ??
+    all[at - 1] ??
+    button.closest("[data-history-search]")?.querySelector("input");
+  next?.focus();
+};
+
+/** What the lists hold: the known app or window beside what is shown. */
+type AppOption = ComboboxOption & { choice: AppChoice };
+type WindowOption = ComboboxOption & { choice: WindowChoice };
 
 /** The search fields; `invalid` marks the field whose regular expression
  * doesn't compile. `profiles`: the choice "Profile"'s entries after "All
  * profiles"; `onProfilesOpen`: its list opens, so the profiles History
  * knows are read again. `asked`: the place the window was asked for; each
  * asking for the search puts the cursor into the text's field and marks what
- * is in it. `wide`: the form with the entry beside the list, whose fields
- * share one line where the language leaves room. */
+ * is in it. `onlyApp`: History shows one app's dictations alone, so the
+ * list of windows holds that app's. `wide`: the form with the entry beside
+ * the list, whose fields share one line where the language leaves room. */
 export const HistorySearchBar: React.FC<{
   fields: SearchFields;
   onChange: (fields: SearchFields) => void;
@@ -140,6 +155,7 @@ export const HistorySearchBar: React.FC<{
   profiles: ProfileOption[];
   onProfilesOpen?: () => void;
   asked?: { search?: true };
+  onlyApp?: string | null;
   wide?: boolean;
 }> = ({
   fields,
@@ -148,6 +164,7 @@ export const HistorySearchBar: React.FC<{
   profiles,
   onProfilesOpen,
   asked,
+  onlyApp = null,
   wide = false,
 }) => {
   const { t } = useTranslation();
@@ -159,10 +176,46 @@ export const HistorySearchBar: React.FC<{
   }, [asked]);
   const set = (change: Partial<SearchFields>) =>
     onChange({ ...fields, ...change });
+  const clear = t("settings.history.search.clear");
+  const chosenIds = idsToTell(fields.apps);
+  const sayCount = (count: number) =>
+    t("settings.history.entriesCount", { count });
+  const loadApps = async (): Promise<AppOption[]> => {
+    const result = await commands.getHistoryApps();
+    if (result.status !== "ok") throw new Error(result.error);
+    const ids = idsToTell(result.data);
+    return result.data.map((known) => ({
+      id: appId(known.app),
+      label: known.name,
+      hint: ids.get(appId(known.app)),
+      count: known.count,
+      choice: known,
+    }));
+  };
+  const loadWindows = async (): Promise<WindowOption[]> => {
+    const within: ChosenApp[] =
+      onlyApp !== null
+        ? [{ kind: "id", id: onlyApp }]
+        : fields.apps.map(({ app }) => app);
+    const result = await commands.getHistoryWindows(within);
+    if (result.status !== "ok") throw new Error(result.error);
+    return result.data.map((known) => ({
+      id: windowId(known.window),
+      label: windowName(known.window),
+      hint:
+        known.window.kind === "file"
+          ? t("settings.history.search.file")
+          : (known.app_name ?? undefined),
+      icon: known.window.kind === "file" ? FILE_ICON : WINDOW_ICON,
+      count: known.count,
+      choice: known,
+    }));
+  };
   return (
-    <div className="px-4 flex flex-col gap-1">
+    <div data-history-search="" className="px-4 flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
-        <Field
+        <SearchField
+          clearLabel={clear}
           className={wide ? "flex-[2_1_8rem]" : "flex-[2_1_14rem]"}
           inputRef={textField}
           value={fields.text}
@@ -195,11 +248,19 @@ export const HistorySearchBar: React.FC<{
             <Regex width={16} height={16} />
           </Toggle>
         </div>
-        <Field
+        <Combobox
           className="flex-[1_1_7rem]"
-          value={fields.app}
-          onChange={(app) => set({ app })}
-          placeholder={t("settings.history.search.app")}
+          text={fields.app}
+          onText={(app) => set({ app })}
+          load={loadApps}
+          chosen={fields.apps.map(({ app }) => appId(app))}
+          onPick={({ choice }) =>
+            onChange({ ...toggleApp(fields, choice), app: "" })
+          }
+          onRemoveLast={() => onChange(withoutLastApp(fields))}
+          sayCount={sayCount}
+          clearLabel={clear}
+          label={t("settings.history.search.app")}
           title={t("settings.history.search.appTooltip")}
           invalid={invalid === "app"}
           icon={<AppWindow width={14} height={14} />}
@@ -217,11 +278,19 @@ export const HistorySearchBar: React.FC<{
           onOpen={onProfilesOpen}
           placeholder={t("settings.history.search.profile")}
         />
-        <Field
+        <Combobox
           className="flex-[1_1_10rem]"
-          value={fields.title}
-          onChange={(title) => set({ title })}
-          placeholder={t("settings.history.search.title")}
+          text={fields.title}
+          onText={(title) => set({ title })}
+          load={loadWindows}
+          chosen={fields.windows.map(({ window }) => windowId(window))}
+          onPick={({ choice }) =>
+            onChange({ ...toggleWindow(fields, choice), title: "" })
+          }
+          onRemoveLast={() => onChange(withoutLastWindow(fields))}
+          sayCount={sayCount}
+          clearLabel={clear}
+          label={t("settings.history.search.title")}
           title={t("settings.history.search.titleTooltip")}
           invalid={invalid === "title"}
           icon={<FileText width={14} height={14} />}
@@ -254,38 +323,36 @@ export const HistorySearchBar: React.FC<{
           </Toggle>
         </div>
       </div>
+      {fields.apps.length + fields.windows.length > 0 && (
+        <ul
+          aria-label={t("settings.history.search.chosen")}
+          className="flex flex-wrap items-center gap-1 py-0.5"
+        >
+          {fields.apps.map((choice) => (
+            <Mark
+              key={appId(choice.app)}
+              icon={APP_ICON}
+              name={choice.name}
+              hint={chosenIds.get(appId(choice.app)) ?? null}
+              onRemove={() => onChange(toggleApp(fields, choice))}
+            />
+          ))}
+          {fields.windows.map((choice) => (
+            <Mark
+              key={windowId(choice.window)}
+              icon={choice.window.kind === "file" ? FILE_ICON : WINDOW_ICON}
+              name={windowName(choice.window)}
+              hint={choice.app_name}
+              onRemove={() => onChange(toggleWindow(fields, choice))}
+            />
+          ))}
+        </ul>
+      )}
       {invalid !== null && (
         <p role="alert" className="text-xs text-error">
           {t("settings.history.search.invalidPattern")}
         </p>
       )}
     </div>
-  );
-};
-
-/** `text` with the parts in `ranges` highlighted. A match gets no
- * horizontal padding or shadow: WebKit paints either over the letter before
- * a match that starts mid-word. `box-decoration-clone` rounds each line of a
- * match that wraps. */
-export const Highlighted: React.FC<{
-  text: string;
-  ranges: [number, number][];
-}> = ({ text, ranges }) => {
-  if (ranges.length === 0) return <>{text}</>;
-  return (
-    <>
-      {splitHighlights(text, ranges).map((part, index) =>
-        part.mark ? (
-          <mark
-            key={index}
-            className="bg-search-match text-search-match-text rounded-sm box-decoration-clone"
-          >
-            {part.text}
-          </mark>
-        ) : (
-          <React.Fragment key={index}>{part.text}</React.Fragment>
-        ),
-      )}
-    </>
   );
 };

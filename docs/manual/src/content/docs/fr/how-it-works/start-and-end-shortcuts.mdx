@@ -54,7 +54,7 @@ Une combinaison maintenue compte comme relâchée dès que vous relâchez sa tou
 
 ## Ce que fait une fin
 
-Ce qui suit la fin d'un enregistrement, ce sont les étapes de la boîte qui l'a terminé, dans leur ordre, comme **achever, reconnaître, post-traiter, avec les dictées précédentes, dans l'historique, insérer, espace**. Cliquez sur une boîte de la page **Flux de travail** pour les voir sous **Étapes, dans leur ordre** :
+Ce qui suit la fin d'un enregistrement, ce sont les étapes de la boîte qui l'a terminé, dans leur ordre, comme **achever, reconnaître, post-traiter, avec les dictées précédentes, dans l'historique, insérer, espace**. Cliquez sur une boîte de la page **Flux de travail** pour les voir dans le champ qui s'ouvre à côté ; les étapes que toute fin possède, comme **reconnaître**, s'y trouvent sous **Plus** :
 
 - **achever**, **reconnaître** et **dans l'historique** font partie de chaque fin ; elles restent grises.
 - **post-traiter** : le texte part vers un modèle de langage avant d'entrer, comme après un raccourci d'instruction, sans que vous disiez d'instruction. Après un raccourci d'instruction, l'étape est **post-traiter avec l'instruction**. Une dictée n'est post-traitée par cette étape que tant que **Post-traitement**, à côté du schéma, est sur **Sur demande** ; avec **Jamais**, aucune ne l'est, et avec **Toujours**, toutes. D'usine, seule la fin sur la combinaison du raccourci de début l'a.
@@ -62,7 +62,7 @@ Ce qui suit la fin d'un enregistrement, ce sont les étapes de la boîte qui l'a
 - **ajouter un texte** : ce qui suit le texte, comme une espace, un saut de ligne ou n'importe quel texte. Il est ajouté quelle que soit la façon dont la dictée arrive.
 - **appuyer sur une touche** : une touche, comme Entrée, envoyée une fois le texte inséré, et après elle une autre si vous ajoutez une deuxième étape.
 
-**Ajouter une étape** ajoute une étape qui insère, ajoute du texte ou appuie sur une touche ; les flèches la déplacent, et **Supprimer** la retire. Une étape peut travailler avec une valeur à elle : sous **Différer pour**, vous choisissez par exemple un autre prompt pour **post-traiter**, qui s'ajoute aux prompts du profil à la place d'une instruction dite, si bien que des règles comme celle des paragraphes valent toujours ; là où il les contredit, il l'emporte. **Par défaut** reprend la valeur. Les étapes d'une fin valent pour toutes les façons d'y arriver.
+**Ajouter une étape** ajoute une étape qui insère, ajoute du texte ou appuie sur une touche ; les flèches la déplacent, et **×** la retire. Une étape peut travailler avec une valeur à elle : cliquez dessus et, sous **Différer pour**, vous choisissez par exemple un autre prompt pour **post-traiter**, qui s'ajoute aux prompts du profil à la place d'une instruction dite, si bien que des règles comme celle des paragraphes valent toujours ; là où il les contredit, il l'emporte. **Par défaut** reprend la valeur. Les étapes d'une fin valent pour toutes les façons d'y arriver.
 
 Ce avec quoi une étape travaille là où elle ne dit rien d'autre se trouve sous **Valeurs par défaut du workflow**, sous le schéma :
 
@@ -124,9 +124,9 @@ Ce sont les réglages d'usine d'une nouvelle installation. Si vous utilisiez dé
 
 ## Ajouter ou modifier une touche
 
-Vous modifiez les touches sur la page **Flux de travail**, sous **Paramètres de base › Flux de travail** ou à la place propre d'un profil. [Flux de travail](../workflow/) montre le schéma et son panneau en entier ; voici le chemin court.
+Vous modifiez les touches sur la page **Flux de travail**, sous **Paramètres de base › Flux de travail** ou à la place propre d'un profil. [Flux de travail](../workflow/) montre en entier le schéma et le champ d'une boîte ; voici le chemin court.
 
-Pour modifier une touche, cliquez sur sa boîte, puis sur **Changer la touche**, et appuyez sur la nouvelle combinaison. Pour en ajouter une, cliquez sur le cercle qu'elle doit quitter, par exemple celui d'un enregistrement en cours, puis sur **Ajouter une sortie** : choisissez l'événement et la touche, sous **Mène à** le cercle où elle doit aller, et sous **Fait** les étapes d'une sortie existante qu'elle reprend. Cliquez ensuite sur la nouvelle boîte et modifiez ses étapes sous **Étapes, dans leur ordre**. **Supprimer la sortie** retire une boîte. La page ne laisse pas un enregistrement sans moyen de se terminer.
+Pour modifier une touche, cliquez sur sa boîte, puis sur la touche, en haut du champ, et appuyez sur la nouvelle combinaison. Pour en ajouter une, cliquez sur le cercle qu'elle doit quitter, par exemple celui d'un enregistrement en cours : choisissez la touche et l'événement, sous **Mène à** le cercle où elle doit aller, et sous **Fait** les étapes d'une sortie existante qu'elle reprend. Le champ s'ouvre ensuite à la nouvelle boîte, et vous y modifiez ses étapes. **Supprimer la sortie** retire une boîte. La page ne laisse pas un enregistrement sans moyen de se terminer.
 
 Le **Raccourci d'annulation**, <kbd>Esc</kbd> d'usine, se trouve dans le coin du schéma : pendant un enregistrement, il l'annule, et rien n'est inséré ni conservé. Vous le changez sous **Paramètres de base › Général**. Linux n'en a pas.
 
@@ -140,9 +140,9 @@ Dans un chat, vous voulez en général dire votre message et qu'il parte, sans p
 
 1. Ouvrez **Paramètres de base › Flux de travail** et cliquez sur le cercle d'un enregistrement lancé d'un appui bref, celui auquel mène la boîte **relâcher** de votre touche de début.
 
-2. Cliquez sur **Ajouter une sortie**, choisissez l'événement **appuyer** et appuyez sur la combinaison avec laquelle vous voulez envoyer, par exemple <kbd>Ctrl+Entrée</kbd> sous Windows ou <kbd>⌘↩</kbd> sur un Mac. Sous **Mène à**, choisissez le repos (0), et sous **Fait** la sortie qui termine l'enregistrement comme vous le souhaitez ; puis **Ajouter**.
+2. Dans le champ qui s'ouvre, cliquez sur **Choisir la touche** et appuyez sur la combinaison avec laquelle vous voulez envoyer, par exemple <kbd>Ctrl+Entrée</kbd> sous Windows ou <kbd>⌘↩</kbd> sur un Mac. Cliquez ensuite dans le schéma sur le cercle **0**, le repos. Sous **Fait**, choisissez la sortie qui termine l'enregistrement comme vous le souhaitez ; puis **Ajouter**.
 
-3. Cliquez sur la nouvelle boîte. Sous **Étapes, dans leur ordre**, cliquez sur **Ajouter une étape**, choisissez **appuyer sur une touche** et appuyez sur <kbd>↩</kbd> (Entrée).
+3. Le champ s'ouvre à la nouvelle boîte. Cliquez sur **Ajouter une étape** et choisissez **appuyer sur une touche** ; l'étape appuie sur <kbd>↩</kbd> (Entrée).
 
 4. Essayez : dans un chat, dictez votre message et terminez avec la nouvelle combinaison. Le texte apparaît et part. Pour le faire retravailler d'abord, appuyez brièvement sur la touche d'instruction avant de terminer.
 
@@ -156,7 +156,7 @@ Si vous voulez souvent qu'une dictée soit retravaillée par vos prompts sans ri
 
 1. Comme dans la recette ci-dessus, ajoutez une sortie depuis le cercle d'un enregistrement lancé d'un appui bref, avec une combinaison encore libre, par exemple <kbd>⌘⌥↩</kbd> sur un Mac.
 
-2. Cliquez sur la nouvelle boîte et, sous **Étapes, dans leur ordre**, ajoutez **post-traiter** juste après **reconnaître**. Pour que cette touche fasse quelque chose de propre, comme traduire en anglais, donnez à l'étape un autre prompt sous **Différer pour**.
+2. Dans le champ de la nouvelle boîte, cliquez sur **Ajouter une étape** et choisissez **post-traiter**. Pour que cette touche fasse quelque chose de propre, comme traduire en anglais, cliquez sur l'étape et choisissez un autre **Prompt**.
 
 3. Essayez : dictez et terminez avec la nouvelle combinaison. Le texte est post-traité avec les prompts du profil, comme après une touche d'instruction, mais sans instruction à prononcer.
 

@@ -18,6 +18,7 @@ import { runFailureAction } from "@/lib/postProcessSetup/actions";
 import { openLocation } from "@/stores/navigationRequestStore";
 import { useCollectedPieceRequest } from "@/stores/collectedPieceRequest";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
+import { mayBeSetUp } from "@/stores/postProcessSetupStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { followStoredAppearance } from "@/lib/followAppearance";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
@@ -381,4 +382,30 @@ describe("a change made in one window shows in the other", () => {
     expect(current()).toEqual(["Profile Settings"]);
     stop();
   });
+});
+
+// A change that replaces a workflow the person changed in the diagram asks
+// first, in the window it was made in: the settings, and the main window,
+// whose first setup sets post-processing up as well.
+describe("the question before a changed workflow goes", () => {
+  for (const label of ["main", "settings"] as const) {
+    test(`shows in the window ${label}`, async () => {
+      await start(label);
+      mockCommand("getWorkflowsReplacedBy", async () => ({
+        layers: ["default"],
+        undo: [],
+      }));
+      let mayBe: boolean | null = null;
+      await act(async () => {
+        void mayBeSetUp().then((answer) => {
+          mayBe = answer;
+        });
+      });
+      await settle();
+      const question = screen.getByRole("dialog");
+      expect(mayBe).toBe(null);
+      await press(within(question).getByRole("button", { name: "Cancel" }));
+      expect(mayBe as boolean | null).toBe(false);
+    });
+  }
 });

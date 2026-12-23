@@ -1,9 +1,9 @@
-// DanyWhere: the field of a box's steps on the page "Workflow" (W11): the
-// steps in their order, the ones always part of it grey and fixed, a step
-// added, removed and moved, a value that differs from the workflow's
-// defaults added and taken back ("Deviate in", "Default"), and the pieces
-// at the exit; each change goes for the whole end (`set_steps_of_end`,
-// `set_pieces_of_end`), by mouse and by keyboard.
+// DanyWhere: what the field at a box of the page "Workflow" changes (W11):
+// the steps as the picture draws them, one per line in their order, a step
+// added, removed and moved, what a step holds of its own opened by a click
+// on its line ("Deviate in", "Default"), and below "More" the steps that
+// stand in no box and the pieces at the exit; each change goes for the whole
+// end (`set_steps_of_end`, `set_pieces_of_end`), by mouse and by keyboard.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import {
   act,
@@ -12,7 +12,10 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { useState } from "react";
 import type { EditableExit } from "@/bindings";
+import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import type { OSType } from "@/lib/utils/keyboard";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, mockCommand } from "@/test/bindings-mock";
@@ -22,7 +25,7 @@ import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn, visibleText } from "@/test/visible";
 import type { WorkflowEdit } from "./workflowEdits";
-import { BoxSteps } from "./BoxSteps";
+import { BoxField, type Opened } from "./BoxField";
 
 setDefaultTimeout(30_000);
 
@@ -56,58 +59,197 @@ const edits: WorkflowEdit[] = [];
 
 const SETTINGS = settingsWith({ defaults: { paste_method: "ctrl_v" } });
 
-const show = async (
-  exit: EditableExit = END,
+const DRAWN: Drawn = {
+  svg: "",
+  width: 0,
+  height: 0,
+  circles: [],
+  boxes: [],
+  states: [],
+  problems: [],
+  lines: [],
+};
+
+/** The field at the box of `exit`, one of `sameEnd` exits of its end; the
+ * picture draws `lines` in the box. */
+const Field = ({
+  exit,
   sameEnd = 1,
-  settings = SETTINGS,
-) => {
-  cleanup();
-  edits.length = 0;
-  await renderPage(
-    <BoxSteps
-      exit={exit}
-      sameEnd={sameEnd}
-      parameters={PARAMETERS}
+  lines = [],
+  parameters = PARAMETERS,
+  os = "macos",
+}: {
+  exit: EditableExit;
+  sameEnd?: number;
+  lines?: string[];
+  parameters?: typeof PARAMETERS;
+  os?: OSType;
+}) => {
+  const [opened, setOpened] = useState<Opened>({ steps: [], more: false });
+  const box: DrawnBox = {
+    from: 4,
+    event: "press ⌃ Space",
+    text: "",
+    steps: lines,
+    caps: [],
+    to: null,
+    muted: false,
+    k: 0,
+    exits: [exit.id],
+    on: "press",
+    key: "ctrl+space",
+    at: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  const others = Array.from({ length: sameEnd - 1 }, (_, i) => ({
+    ...exit,
+    id: `other${i}`,
+  }));
+  return (
+    <BoxField
+      box={box}
+      editing={{
+        editable: true,
+        runs: true,
+        changed: false,
+        hold_ms: 400,
+        own_entries: 0,
+        circles: [0, 4],
+        exits: [exit, ...others],
+        defaults: {} as never,
+        factory: {} as never,
+        parameters,
+      }}
+      drawn={DRAWN}
       scope={DEFAULTS_SCOPE}
-      os="macos"
+      os={os}
       onEdit={async (edit) => {
         edits.push(edit);
         return true;
       }}
-    />,
-    { settings },
+      picking={false}
+      onPicking={() => {}}
+      onTarget={() => {}}
+      onCapturing={() => {}}
+      onClose={() => {}}
+      prompts={[]}
+      opened={opened}
+      onOpened={setOpened}
+    />
   );
 };
 
-const field = () => screen.getByTestId("box-steps");
+const show = async (
+  exit: EditableExit = END,
+  sameEnd = 1,
+  settings = SETTINGS,
+  lines: string[] = [],
+) => {
+  cleanup();
+  edits.length = 0;
+  await renderPage(<Field exit={exit} sameEnd={sameEnd} lines={lines} />, {
+    settings,
+  });
+};
+
+const field = () => screen.getByTestId("workflow-box");
 const stepItems = () =>
-  within(field()).getAllByRole("listitem", { name: /^Step/ });
+  within(screen.getByTestId("box-steps")).getAllByRole("listitem", {
+    name: /^Step|^Schritt/,
+  });
+/** The line of the step that reads `name`, in the box's words. */
+const step = (name: string) =>
+  stepItems().find((item) =>
+    (item.getAttribute("aria-label") ?? "").endsWith(`: ${name}`),
+  )!;
+/** Opens what the step holds of its own, by a click on its line. */
+const openStep = async (name: string) => {
+  await press(within(step(name)).getByRole("button", { expanded: false }));
+  return step(name);
+};
+const openMore = () =>
+  press(within(field()).getByRole("button", { name: "More" }));
 const stepsOf = (edit: WorkflowEdit) =>
   edit.op === "set_steps_of_end"
     ? (edit.steps as { do: string }[]).map((s) => s.do)
     : null;
 
 describe("the steps of a box", () => {
-  test("in their order, with what each does; the fixed ones grey without a removal", async () => {
+  test("as the picture draws them: its words, one per line, in its order; those always part of it without a removal", async () => {
     await show();
     expect(stepItems().map((s) => s.getAttribute("aria-label"))).toEqual([
-      "Step 1: finish",
-      "Step 2: recognize",
-      "Step 3: into History",
-      "Step 4: insert",
-      "Step 5: press a key",
+      "Step 1: finish text recording",
+      "Step 2: insert",
+      "Step 3: enter",
     ]);
-    expect(visibleText(stepItems()[0])).toContain("Microphone off.");
-    expect(visibleText(stepItems()[1])).toContain("always part of it");
+    // Recognizing and History stand in no box, and so under "More".
+    expect(visibleText(field())).not.toContain("recognize");
     expect(
-      within(stepItems()[1]).queryAllByRole("button", { name: /Remove/ })
+      within(stepItems()[0]).queryAllByRole("button", { name: /Remove/ })
         .length,
     ).toBe(0);
     expect(
-      within(stepItems()[3]).getAllByRole("button", { name: "Remove “insert”" })
+      within(stepItems()[1]).getAllByRole("button", { name: "Remove “insert”" })
         .length,
     ).toBe(1);
+    await openStep("finish text recording");
+    expect(visibleText(stepItems()[0])).toContain(
+      "finish: Microphone off. (always part of it)",
+    );
     expect(rawTextIn(field())).toEqual([]);
+  });
+
+  test("the steps that stand in no box are under “More”, with all they hold", async () => {
+    await show();
+    await openMore();
+    const unseen = screen.getByTestId("box-steps-unseen");
+    expect(
+      within(unseen)
+        .getAllByRole("listitem")
+        .map((item) => item.getAttribute("aria-label")),
+    ).toEqual(["recognize", "into History"]);
+    await press(within(unseen).getByRole("button", { name: /recognize/ }));
+    expect(visibleText(unseen)).toContain("Speech becomes text.");
+    await press(within(unseen).getByRole("combobox", { name: "Deviate in" }));
+    await press(screen.getAllByRole("option")[0]);
+    expect(
+      Object.keys(
+        (edits[0] as { steps: { values?: object }[] }).steps[1].values!,
+      ),
+    ).toEqual(["selected_model"]);
+  });
+
+  test("two steps that read alike both have their line, so either can go", async () => {
+    await show({
+      ...END,
+      steps: [
+        { do: "stop_recording" },
+        { do: "insert" },
+        { do: "type_text", text: " " },
+        { do: "send_key", key: "enter" },
+        { do: "type_text", text: " " },
+      ],
+    });
+    expect(
+      stepItems().map((s) => s.getAttribute("aria-label")?.split(": ")[1]),
+    ).toEqual(["finish text recording", "insert", "space", "enter", "space"]);
+  });
+
+  test("what the box says beside its steps stands there too", async () => {
+    await show(END, 1, SETTINGS, [
+      "finish text recording",
+      "insert",
+      "enter",
+      "without text pieces",
+    ]);
+    const lines = within(screen.getByTestId("box-steps"))
+      .getAllByRole("listitem")
+      .map((item) => visibleText(item));
+    expect(lines[lines.length - 1]).toContain("without text pieces");
+    await show({ ...END, steps: [], end: null }, 1, SETTINGS, [
+      "text recording keeps running",
+    ]);
+    expect(visibleText(field())).toContain("text recording keeps running");
+    expect(visibleText(field())).not.toContain("it has no steps");
   });
 
   test("a step removed goes for the whole end", async () => {
@@ -128,7 +270,7 @@ describe("the steps of a box", () => {
   test("a step moves among those that deliver, never before the fixed ones", async () => {
     await show();
     await press(
-      within(field()).getByRole("button", { name: "Move “press a key” up" }),
+      within(field()).getByRole("button", { name: "Move “enter” up" }),
     );
     expect(stepsOf(edits[0])).toEqual([
       "stop_recording",
@@ -159,7 +301,7 @@ describe("the steps of a box", () => {
 
   test("a value that differs here is added from the defaults' and taken back", async () => {
     await show();
-    const insert = stepItems()[3];
+    const insert = await openStep("insert");
     await press(within(insert).getByRole("combobox", { name: "Deviate in" }));
     await press(screen.getByRole("option", { name: "Paste Method" }));
     expect(edits[0]).toEqual({
@@ -179,9 +321,9 @@ describe("the steps of a box", () => {
     const steps = structuredClone(END.steps) as Record<string, unknown>[];
     steps[3].values = { paste_method: "none" };
     await show({ ...END, steps: steps as unknown as EditableExit["steps"] });
-    const insert = within(field()).getByRole("listitem", {
-      name: "Step 4: insert",
-    });
+    // Closed, the line says it as the picture does.
+    expect(visibleText(step("insert"))).toContain('paste_method: "none"');
+    const insert = await openStep("insert");
     expect(visibleText(insert)).toContain("Paste Method: None");
     expect(visibleText(insert)).toContain("Default: Clipboard");
     await press(
@@ -208,6 +350,7 @@ describe("the steps of a box", () => {
     expect(visibleText(field())).toContain(
       "This holds for this end on all 3 ways it is reached.",
     );
+    await openMore();
     expect(visibleText(field())).toContain("As the defaults of the workflow.");
     await press(
       within(field()).getByRole("combobox", { name: "Text pieces afterwards" }),
@@ -219,6 +362,7 @@ describe("the steps of a box", () => {
       pieces: { text: { after: "removed" } },
     });
     await show({ ...END, pieces: { text: { after: "removed" } } });
+    await openMore();
     await press(
       within(field()).getByRole("combobox", { name: "Text pieces afterwards" }),
     );
@@ -249,7 +393,8 @@ describe("the steps of a box", () => {
   test("in German", async () => {
     await switchTestLanguage("de");
     await show();
-    expect(visibleText(field())).toContain("Schritte, in ihrer Reihenfolge");
+    expect(visibleText(field())).toContain("Textaufnahme abschließen");
+    await openStep("Textaufnahme abschließen");
     expect(visibleText(field())).toContain("immer dabei");
     expect(rawTextIn(field())).toEqual([]);
   });
@@ -274,18 +419,13 @@ describe("the steps of a box", () => {
       setOsType(os);
       setLaptop(laptop);
       await renderPage(
-        <BoxSteps
-          exit={startExit}
-          sameEnd={1}
-          parameters={recordingParams}
-          scope={DEFAULTS_SCOPE}
-          os={os}
-          onEdit={async () => true}
-        />,
+        <Field exit={startExit} parameters={recordingParams} os={os} />,
         { settings: SETTINGS },
       );
       await press(
-        within(stepItems()[0]).getByRole("combobox", { name: "Deviate in" }),
+        within(await openStep("start text recording")).getByRole("combobox", {
+          name: "Deviate in",
+        }),
       );
       return screen.getAllByRole("option").map((option) => option.textContent);
     };
@@ -324,12 +464,14 @@ describe("the prompt of a post-processing step", () => {
 
   test("without a prompt of its own it says the defaults' prompts", async () => {
     await show(POST_PROCESSING, 1, WITH_LIBRARY);
+    await openStep("post-process");
     expect(promptBox().textContent ?? "").toContain("Default: Shorter");
     expect(rawTextIn(field())).toEqual([]);
   });
 
   test("a prompt chosen from the library goes as the step's prompt_id, for the whole end", async () => {
     await show(POST_PROCESSING, 1, WITH_LIBRARY);
+    await openStep("post-process");
     await press(promptBox());
     await press(screen.getByRole("option", { name: "Mail" }));
     expect(edits).toEqual([
@@ -351,7 +493,7 @@ describe("the prompt of a post-processing step", () => {
     const steps = [...(POST_PROCESSING.steps as { do: string }[])];
     steps[2] = { do: "post_process", prompt_id: "prompt_mail" } as never;
     await show({ ...POST_PROCESSING, steps }, 1, WITH_LIBRARY);
-    expect(visibleText(stepItems()[2])).toContain("Prompt: Mail");
+    await openStep("post-process with “prompt_mail”");
     await press(promptBox());
     await press(screen.getByRole("option", { name: "Default: Shorter" }));
     expect(edits.length).toBe(1);
@@ -363,6 +505,7 @@ describe("the prompt of a post-processing step", () => {
     const steps = [...(POST_PROCESSING.steps as { do: string }[])];
     steps[2] = { do: "post_process", prompt_id: "prompt_gone" } as never;
     await show({ ...POST_PROCESSING, steps }, 1, WITH_LIBRARY);
+    await openStep("post-process with “prompt_gone”");
     expect(promptBox().textContent ?? "").toContain("Prompt missing");
   });
 
@@ -382,6 +525,7 @@ describe("the prompt of a post-processing step", () => {
       1,
       WITH_LIBRARY,
     );
+    await openStep("post-process with the instruction");
     await press(promptBox());
     await press(screen.getByRole("option", { name: "Mail" }));
     const sent = (edits[0] as { steps: Record<string, unknown>[] }).steps;
@@ -403,6 +547,7 @@ describe("the prompt of a post-processing step", () => {
 describe("the name of the key an end stands for", () => {
   test("it shows the entry's name, else its keys, and a name typed goes into that entry", async () => {
     await show();
+    await openMore();
     const name = within(field()).getByRole("textbox", { name: "Name" });
     expect((name as HTMLInputElement).value).toBe("");
     expect(name.getAttribute("placeholder")).toBe("⌃ Space");
@@ -429,12 +574,14 @@ describe("the name of the key an end stands for", () => {
 
   test("a hold shortcut's name follows its held keys", async () => {
     await show({ ...END, entry: { list: "hold_keys", id: "hold_direct" } });
+    await openMore();
     const name = within(field()).getByRole("textbox", { name: "Name" });
     expect(name.getAttribute("placeholder")).toBe("⌃ Space held");
   });
 
   test("an exit that stands for no entry has no name", async () => {
     await show({ ...END, entry: null });
+    await openMore();
     expect(
       within(field()).queryAllByRole("textbox", { name: "Name" }).length,
     ).toBe(0);
@@ -501,15 +648,15 @@ describe("the step Check names", () => {
       provider_id: "openai",
     }));
     await show(CHECKING, 1, withProviders);
-    const step = stepItems()[2];
-    expect(visibleText(step)).toContain(
+    const checking = step("check names");
+    expect(visibleText(checking)).toContain(
       "Check names – the text goes to “OpenAI”",
     );
-    expect(visibleText(step)).toContain(
+    expect(visibleText(checking)).toContain(
       "Not post-processed – yet the text still goes out: to “OpenAI”, whenever a word resembles an entry in your word lists.",
     );
     expect(
-      within(step).getAllByRole("button", { name: "Remove “check names”" })
+      within(checking).getAllByRole("button", { name: "Remove “check names”" })
         .length,
     ).toBe(1);
     expect(rawTextIn(field())).toEqual([]);
@@ -521,11 +668,13 @@ describe("the step Check names", () => {
       provider_id: "own",
     }));
     await show(CHECKING, 1, withProviders);
-    const step = stepItems()[2];
-    expect(visibleText(step)).toContain("Check names – the text goes to “Own”");
-    expect(within(step).queryAllByTestId("check-names-sends-text").length).toBe(
-      0,
+    const checking = step("check names");
+    expect(visibleText(checking)).toContain(
+      "Check names – the text goes to “Own”",
     );
+    expect(
+      within(checking).queryAllByTestId("check-names-sends-text").length,
+    ).toBe(0);
   });
 
   test("a server that hands on names both", async () => {
@@ -536,7 +685,7 @@ describe("the step Check names", () => {
       provider_id: "openai",
     }));
     await show(CHECKING, 1, withProviders);
-    expect(visibleText(stepItems()[2])).toContain(
+    expect(visibleText(step("check names"))).toContain(
       "Check names – the text goes to office → “OpenAI”",
     );
   });
@@ -552,10 +701,10 @@ describe("the step Check names", () => {
     ] as const) {
       mockCommand("getWordListCheckAsks", async () => asks as never);
       await show(CHECKING, 1, withProviders);
-      const step = stepItems()[2];
-      expect(visibleText(step)).toContain(why);
+      const checking = step("check names");
+      expect(visibleText(checking)).toContain(why);
       expect(
-        within(step).queryAllByTestId("check-names-sends-text").length,
+        within(checking).queryAllByTestId("check-names-sends-text").length,
       ).toBe(0);
       expect(rawTextIn(field())).toEqual([]);
     }
@@ -568,14 +717,14 @@ describe("the step Check names", () => {
     }));
     mockCommand("getModelTakesWordLists", async () => true);
     await show(CHECKING, 1, withProviders);
-    const step = stepItems()[2];
-    expect(visibleText(step)).toContain("Doesn't check: ");
-    expect(visibleText(step)).toContain(
+    const checking = step("check names");
+    expect(visibleText(checking)).toContain("Doesn't check: ");
+    expect(visibleText(checking)).toContain(
       "uses the word lists while it recognizes speech.",
     );
-    expect(within(step).queryAllByTestId("check-names-sends-text").length).toBe(
-      0,
-    );
+    expect(
+      within(checking).queryAllByTestId("check-names-sends-text").length,
+    ).toBe(0);
     expect(callsOf("getModelTakesWordLists").slice(-1)[0]).toEqual([
       DEFAULTS_SCOPE,
       null,
@@ -600,7 +749,8 @@ describe("the step Check names", () => {
       "parakeet",
     ]);
     expect(
-      within(stepItems()[2]).queryAllByTestId("check-names-sends-text").length,
+      within(step("check names")).queryAllByTestId("check-names-sends-text")
+        .length,
     ).toBe(1);
   });
 
