@@ -86,6 +86,7 @@ pub mod insertion_place;
 pub mod instruction_keys;
 // DanyWhere: History as the background jobs need it, its ports.
 pub mod job_history;
+pub(crate) mod json_conversion;
 pub mod key_choice;
 pub mod key_combo;
 pub mod key_hints;

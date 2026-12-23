@@ -42,6 +42,7 @@ use std::collections::HashSet;
 use serde_json::{Map, Value};
 
 use super::*;
+use crate::json_conversion::JsonConversion;
 use crate::profile_layers::OwnEntries;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 
@@ -75,8 +76,8 @@ pub(super) fn factory_of_before(facts: &SystemFacts) -> AppSettings {
 }
 
 /// Rebuilds the settings from `stored`, which failed to deserialize as a
-/// whole (module comment).
-pub(super) fn salvage(facts: &SystemFacts, stored: &Value) -> Salvaged {
+/// whole (module comment), each part converted through `json`.
+pub(super) fn salvage(json: impl JsonConversion, facts: &SystemFacts, stored: &Value) -> Salvaged {
     let factory_settings = factory_of_before(facts);
     let Some(stored_map) = stored.as_object() else {
         // Nothing of the person's is left, not even that the first setup
@@ -91,8 +92,8 @@ pub(super) fn salvage(facts: &SystemFacts, stored: &Value) -> Salvaged {
             settings: get_default_settings_for(facts),
         };
     };
-    let factory = to_object(&factory_settings);
-    let settings_judge = Judge::new("", |doc| serde_json::from_value::<AppSettings>(doc).is_ok());
+    let factory = to_object(json, &factory_settings);
+    let settings_judge = Judge::new(json, "", |json, doc| json.read::<AppSettings>(doc).is_ok());
 
     // The settings' own fields first, the defaults with them; the profiles
     // need both.
@@ -102,7 +103,7 @@ pub(super) fn salvage(facts: &SystemFacts, stored: &Value) -> Salvaged {
     // The defaults as stored, where a value that can't be read stands as the
     // profile that follows them holds it.
     let mut defaults_as_followed = Map::new();
-    let factory_values = to_object(&ProfileValues::from_settings(&factory_settings));
+    let factory_values = to_object(json, &ProfileValues::from_settings(&factory_settings));
     for (key, value) in stored_map {
         match key.as_str() {
             "profiles" => continue,
@@ -110,9 +111,9 @@ pub(super) fn salvage(facts: &SystemFacts, stored: &Value) -> Salvaged {
                 let defaults = match value {
                     Value::Object(values) => {
                         let (mut kept_values, mut names) =
-                            salvage_values("default_values", values, &factory_values);
+                            salvage_values(json, "default_values", values, &factory_values);
                         // What a profile that follows them holds instead.
-                        let followed = followed_by_profiles(stored_map.get("profiles"));
+                        let followed = followed_by_profiles(json, stored_map.get("profiles"));
                         defaults_as_followed = values.clone();
                         for (name, value) in followed {
                             if values.get(&name) != kept_values.get(&name) {
@@ -178,14 +179,14 @@ pub(super) fn salvage(facts: &SystemFacts, stored: &Value) -> Salvaged {
     }
 
     if let Some(profiles) = stored_map.get("profiles") {
-        let without_profiles = assemble(&kept).unwrap_or_else(|| factory_settings.clone());
+        let without_profiles = assemble(json, &kept).unwrap_or_else(|| factory_settings.clone());
         let in_use =
             (with_defaults && active != DEFAULT_PROFILE_ID).then_some((&flat, active.as_str()));
-        let profiles = salvage_profiles(profiles, &without_profiles, in_use, &mut kept);
+        let profiles = salvage_profiles(json, profiles, &without_profiles, in_use, &mut kept);
         kept.insert("profiles".into(), profiles);
     }
 
-    let settings = assemble(&kept).unwrap_or_else(|| {
+    let settings = assemble(json, &kept).unwrap_or_else(|| {
         warn!("Failed to reassemble salvaged settings; falling back to defaults");
         factory_settings
     });
@@ -211,8 +212,8 @@ fn kept_any(kept: Value, stored: usize, gone: Vec<String>) -> Option<Value> {
     Some(kept)
 }
 
-fn to_object<T: serde::Serialize>(value: &T) -> Map<String, Value> {
-    match serde_json::to_value(value) {
+fn to_object<T: serde::Serialize>(json: impl JsonConversion, value: &T) -> Map<String, Value> {
+    match json.write(value) {
         Ok(Value::Object(map)) => map,
         // Plain data always serializes to an object.
         _ => Map::new(),
@@ -221,8 +222,8 @@ fn to_object<T: serde::Serialize>(value: &T) -> Map<String, Value> {
 
 /// The settings `kept` holds, read as a readable store is: a field not
 /// stored takes its default as it would there.
-fn assemble(kept: &Map<String, Value>) -> Option<AppSettings> {
-    serde_json::from_value(Value::Object(kept.clone())).ok()
+fn assemble(json: impl JsonConversion, kept: &Map<String, Value>) -> Option<AppSettings> {
+    json.read(Value::Object(kept.clone())).ok()
 }
 
 // ---- Judging a part alone ------------------------------------------------
@@ -251,15 +252,17 @@ enum Depth {
 /// place, deserializes as the root type: every field of the settings and
 /// of a profile's values has a default, so this judges the part by its
 /// own type without knowing it.
-struct Judge {
+struct Judge<J> {
+    json: J,
     /// The place of the root, for the log (`profiles[2].values`).
     root: String,
-    reads: fn(Value) -> bool,
+    reads: fn(J, Value) -> bool,
 }
 
-impl Judge {
-    fn new(root: &str, reads: fn(Value) -> bool) -> Self {
+impl<J: JsonConversion> Judge<J> {
+    fn new(json: J, root: &str, reads: fn(J, Value) -> bool) -> Self {
         Self {
+            json,
             root: root.to_string(),
             reads,
         }
@@ -277,7 +280,7 @@ impl Judge {
                 }
                 Seg::Item(_) => Value::Array(vec![inner]),
             });
-        (self.reads)(doc)
+        (self.reads)(self.json, doc)
     }
 
     fn place(&self, path: &[Seg]) -> String {
@@ -511,12 +514,13 @@ struct Following {
 /// can't be read, which takes its value from `fallback`; and the names of
 /// the values that fell back as a whole.
 fn salvage_values(
+    json: impl JsonConversion,
     root: &str,
     stored: &Map<String, Value>,
     fallback: &Map<String, Value>,
 ) -> (Map<String, Value>, Vec<String>) {
-    let judge = Judge::new(root, |doc| {
-        serde_json::from_value::<ProfileValues>(doc).is_ok()
+    let judge = Judge::new(json, root, |json, doc| {
+        json.read::<ProfileValues>(doc).is_ok()
     });
     let mut kept = Map::new();
     let mut fell_back = Vec::new();
@@ -544,13 +548,16 @@ fn salvage_values(
 /// without own entries is the defaults' list), so a value of the defaults
 /// that can't be read takes it from there, and no profile that follows it
 /// changes. Only values a profile holds readable; the first profile wins.
-fn followed_by_profiles(stored_profiles: Option<&Value>) -> Map<String, Value> {
+fn followed_by_profiles(
+    json: impl JsonConversion,
+    stored_profiles: Option<&Value>,
+) -> Map<String, Value> {
     let mut followed = Map::new();
     let Some(Value::Array(profiles)) = stored_profiles else {
         return followed;
     };
-    let judge = Judge::new("", |doc| {
-        serde_json::from_value::<ProfileValues>(doc).is_ok()
+    let judge = Judge::new(json, "", |json, doc| {
+        json.read::<ProfileValues>(doc).is_ok()
     });
     let names_in = |value: Option<&Value>| -> Vec<String> {
         match value {
@@ -595,11 +602,12 @@ fn followed_by_profiles(stored_profiles: Option<&Value>) -> Map<String, Value> {
 /// before them what `profiles::default_values` takes for them, the profile
 /// "Standard" while another is in use, else the flat values.
 fn persons_defaults(
+    json: impl JsonConversion,
     kept: &Map<String, Value>,
     stored_profiles: &[Value],
     settings: &AppSettings,
 ) -> Map<String, Value> {
-    let flat = to_object(&ProfileValues::from_settings(settings));
+    let flat = to_object(json, &ProfileValues::from_settings(settings));
     let own = match kept.get("default_values") {
         Some(Value::Object(defaults)) => defaults.clone(),
         _ => {
@@ -612,8 +620,8 @@ fn persons_defaults(
             {
                 Some(values) if settings.active_profile_id != DEFAULT_PROFILE_ID => {
                     // Its unreadable values are logged with the profile.
-                    let judge = Judge::new("", |doc| {
-                        serde_json::from_value::<ProfileValues>(doc).is_ok()
+                    let judge = Judge::new(json, "", |json, doc| {
+                        json.read::<ProfileValues>(doc).is_ok()
                     });
                     values
                         .iter()
@@ -641,6 +649,7 @@ fn persons_defaults(
 /// (`kept`, without profiles), `in_use` the flat fields and the id of the
 /// profile in use, whose values they hold.
 fn salvage_profiles(
+    json: impl JsonConversion,
     stored: &Value,
     settings: &AppSettings,
     in_use: Option<(&Flat, &str)>,
@@ -650,7 +659,7 @@ fn salvage_profiles(
         dropped("profiles");
         return Value::Array(Vec::new());
     };
-    let defaults = persons_defaults(kept, stored, settings);
+    let defaults = persons_defaults(json, kept, stored, settings);
     let mut ids = std::collections::HashSet::new();
     let mut profiles = Vec::new();
     for (index, profile) in stored.iter().enumerate() {
@@ -667,12 +676,14 @@ fn salvage_profiles(
             .filter(|(_, active)| *active == id)
             .map(|(flat, _)| (flat, &mut *kept));
         if flat.is_none()
-            && serde_json::from_value::<crate::profiles::Profile>(profile.clone()).is_ok()
+            && json
+                .read::<crate::profiles::Profile>(profile.clone())
+                .is_ok()
         {
             profiles.push(profile.clone());
             continue;
         }
-        match self::profile(&root, id, profile, &defaults, flat) {
+        match self::profile(json, &root, id, profile, &defaults, flat) {
             Some(profile) => profiles.push(profile),
             None => dropped(&root),
         }
@@ -686,6 +697,7 @@ fn salvage_profiles(
 /// in the profile in use (`flat`: the flat fields, which hold its values)
 /// only where its flat copy can't be read either.
 fn profile(
+    json: impl JsonConversion,
     root: &str,
     id: &str,
     stored: &Value,
@@ -700,7 +712,8 @@ fn profile(
     let names = crate::profiles::value_names();
     let (stored_values, mut values, fell_back) = match profile.get("values") {
         Some(Value::Object(values)) => {
-            let (kept, fell_back) = salvage_values(&format!("{root}.values"), values, defaults);
+            let (kept, fell_back) =
+                salvage_values(json, &format!("{root}.values"), values, defaults);
             (values.clone(), kept, fell_back)
         }
         other => {
@@ -727,8 +740,8 @@ fn profile(
     let entries_follow = follow.entries;
     // `None`: the profile follows the defaults in all.
     let fell_back = (follow.values.len() < names.len()).then_some(follow.values);
-    let strings = |value: &Value| serde_json::from_value::<String>(value.clone()).is_ok();
-    let own_entries = |value: &Value| serde_json::from_value::<OwnEntries>(value.clone()).is_ok();
+    let strings = |value: &Value| json.read::<String>(value.clone()).is_ok();
+    let own_entries = |value: &Value| json.read::<OwnEntries>(value.clone()).is_ok();
     let apps = items(&format!("{root}.apps"), profile.get("apps"), strings);
     profile.insert("apps".into(), apps);
     let mut own = items(&format!("{root}.own"), profile.get("own"), strings);
@@ -761,7 +774,7 @@ fn profile(
     profile.insert("own".into(), own);
     profile.insert("own_entries".into(), entries);
     let profile = Value::Object(profile);
-    serde_json::from_value::<crate::profiles::Profile>(profile.clone())
+    json.read::<crate::profiles::Profile>(profile.clone())
         .is_ok()
         .then_some(profile)
 }
