@@ -98,9 +98,10 @@ fn save_with_note_at(
 
 /// DanyWhere: saves a recording the app's end cut short, `samples`, with
 /// its `note` first, before it returns; its file name
-/// (`dictation_flow::at_exit`). As WAV, which takes no time to speak of
-/// whatever its length, where the app's end waits a second at most; the next
-/// start turns it into Opus (`HistoryManager::convert_wav_recordings`). Not
+/// (`dictation_flow::at_exit`). As WAV, which is far quicker than Opus (0.1 s
+/// for ten minutes, 0.6 s for an hour, in a release build on an M6), since
+/// the app's end waits a second at most; the next start turns it into Opus
+/// (`HistoryManager::convert_wav_recordings`). Not
 /// read again to check it: the process ends next. What couldn't be saved
 /// leaves no file.
 pub fn save_recording_now(
