@@ -698,6 +698,45 @@ fn a_workflow_whose_steps_dont_post_process_sends_nothing() {
     assert!(nothing.parts.is_empty());
 }
 
+/// No end shortcut has a box left and no hold shortcut's post-processes:
+/// the plain command, whose own exit still says so by the mode, sends nothing
+/// either, so only the command that asks for post-processing is named, and
+/// without that one nothing is.
+#[test]
+fn without_a_key_s_box_that_sends_the_plain_command_isnt_named_either() {
+    let mut settings = installed(KeyPlatform::Macos);
+    let defaults = settings.default_values.as_mut().unwrap();
+    defaults.post_process_mode = PostProcessMode::Always;
+    settings.post_process_mode = PostProcessMode::Always;
+    crate::workflow::stored::settle(&mut settings, KeyPlatform::Macos, None);
+    let boxes_of_keys = |exit: &EditableExit| {
+        exit.on != "command" && (exit.end.is_some() || exit.steps.to_string().contains("start_i"))
+    };
+    let remove = |settings: &mut AppSettings, which: &dyn Fn(&EditableExit) -> bool| {
+        let edits = page::editing(settings, &Scope::Defaults, KeyPlatform::Macos)
+            .unwrap()
+            .exits
+            .iter()
+            .filter(|exit| which(exit))
+            .map(|exit| Edit::RemoveExit {
+                exit: exit.id.clone(),
+            })
+            .collect();
+        edit(settings, &Scope::Defaults, Edit::Several { edits });
+    };
+    let before = named(&settings, &Scope::Defaults, CONTEXT);
+    assert!(before.post_processes && !before.command_only);
+    remove(&mut settings, &boxes_of_keys);
+    let asking = named(&settings, &Scope::Defaults, CONTEXT);
+    assert!(asking.post_processes && asking.command_only, "{asking:?}");
+    remove(&mut settings, &|exit| {
+        exit.keys.as_deref() == Some(crate::workflow::TOGGLE_POST_PROCESS)
+    });
+    let nothing = named(&settings, &Scope::Defaults, CONTEXT);
+    assert!(!nothing.post_processes, "{:?}", kinds(&nothing));
+    assert!(nothing.parts.is_empty());
+}
+
 /// An exit's own rule for the pieces decides, for each kind of them.
 #[test]
 fn the_pieces_go_by_the_exits_rule_and_only_where_there_are_some() {
