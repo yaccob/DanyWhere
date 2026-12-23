@@ -6,6 +6,7 @@ use danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID;
 use std::collections::VecDeque;
 use std::sync::Mutex;
 
+mod allocated;
 mod collected;
 mod command_echo;
 mod context_names;

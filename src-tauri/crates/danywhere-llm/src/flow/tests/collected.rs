@@ -1,8 +1,10 @@
 //! Collected context through the flow: the four shapes of a request with
 //! one and with three pieces, as a whole, for the request with a schema and
 //! the one message; an instruction alone; a prompt with `${output}`; a job
-//! that carries pieces; and a piece of a million characters.
+//! that carries pieces; and a piece of a million characters, whose work
+//! grows linearly with its length.
 
+use super::allocated::Took;
 use super::*;
 use danywhere_core::collected_context::{with_pieces, COLLECTED_CONTEXT_TEXT};
 use danywhere_core::llm_request::{Answering, Contents, Part, PartKind};
@@ -259,38 +261,80 @@ fn json_answer() -> Result<Answer, AskError> {
     json(WRITTEN)
 }
 
-#[test]
-fn a_piece_of_a_million_characters_goes_along_whole_and_quickly() {
-    let long: String = "Wort ".repeat(200_000);
-    assert_eq!(long.chars().count(), 1_000_000);
+/// The request with a piece of `chars` characters (a multiple of five),
+/// asked once, and what it took. The piece goes along whole.
+fn ask_with_piece_of(chars: usize, structured: bool) -> Took {
+    let long: String = "Wort ".repeat(chars / 5);
+    assert_eq!(long.chars().count(), chars);
     let block = shape(false, &[piece(&long, Some("Safari"))], SPOKEN, None);
     let request = Request {
         context: block.as_ref(),
         ..dictation(SPOKEN)
     };
+    let answer = if structured {
+        json_answer()
+    } else {
+        super::text(WRITTEN)
+    };
+    let model = Scripted::new("openai", structured, vec![answer]);
+    let took = Took::by(|| block_on(ask(&request, &model)).expect("an answer"));
+    let sent = match &model.asked()[0] {
+        Asked::Structured { user, .. } => user.clone(),
+        Asked::Single { message, .. } => message.clone(),
+    };
+    assert!(sent.contains(&format!(
+        "<piece number=\"1\" from=\"Safari\">\n{long}\n</piece>"
+    )));
+    took
+}
+
+/// Quickly: the request's work grows as the piece does. What is counted is
+/// the memory it asks for, the same on every machine and under every load,
+/// where a limit of two seconds failed on a busy one (0.33 s on the
+/// processor in 2.1 s). The choice of the names from the piece runs on a
+/// thread of its own and has its own count and limit
+/// (`known_terms_choice::context`, `MOST_COMPARISONS`).
+#[test]
+fn a_piece_of_a_million_characters_goes_along_whole_and_quickly() {
+    const LARGE: usize = 1_000_000;
     for structured in [true, false] {
-        let answer = if structured {
-            json_answer()
-        } else {
-            super::text(WRITTEN)
-        };
-        let model = Scripted::new("openai", structured, vec![answer]);
-        let started = std::time::Instant::now();
-        block_on(ask(&request, &model)).expect("an answer");
-        let took = started.elapsed();
-        println!("structured {structured}: the request with a piece of 1,000,000 characters took {took:?}");
-        let sent = match &model.asked()[0] {
-            Asked::Structured { user, .. } => user.clone(),
-            Asked::Single { message, .. } => message.clone(),
-        };
-        assert!(sent.contains(&format!(
-            "<piece number=\"1\" from=\"Safari\">\n{long}\n</piece>"
-        )));
-        // Linear work on 1,000,000 characters takes a few milliseconds, a
-        // busy machine's included; a quadratic pass over its bytes takes
-        // seconds even as plain memory moves.
-        assert!(took < Duration::from_secs(2), "{took:?}");
+        let small = ask_with_piece_of(LARGE / 8, structured);
+        let large = ask_with_piece_of(LARGE, structured);
+        println!(
+            "structured {structured}: {LARGE} characters took {large:?}, {} took {small:?}",
+            LARGE / 8
+        );
+        assert!(
+            large.grew_as_the_text(&small, 8),
+            "structured {structured}: {large:?} for eight times the text of {small:?}"
+        );
+        // Work that asks for no memory, a pass over the whole piece for
+        // each of its characters, say, takes minutes: against that alone
+        // stands a brake far from what a busy machine takes (9.4 s, measured
+        // with eight busy loops and eight of these tests on two cores; 0.8 s
+        // without load).
+        assert!(large.time < Duration::from_secs(120), "{large:?}");
     }
+}
+
+/// The count of the test above by itself: a text cleaned once is linear, a
+/// text built anew for each of its lines isn't.
+#[test]
+fn the_count_tells_linear_work_from_quadratic_work() {
+    let text = |lines: usize| "Eine Zeile mit <Wort>\n".repeat(lines);
+    let took = |lines: usize, work: fn(&str) -> String| {
+        let text = text(lines);
+        Took::by(|| work(&text))
+    };
+    let once = danywhere_core::llm_request::clean;
+    assert!(took(800, once).grew_as_the_text(&took(100, once), 8));
+    let line_by_line = |text: &str| {
+        text.lines().fold(String::new(), |so_far, line| {
+            format!("{so_far}{}\n", danywhere_core::llm_request::clean(line))
+        })
+    };
+    let (small, large) = (took(100, line_by_line), took(800, line_by_line));
+    assert!(!large.grew_as_the_text(&small, 8), "{small:?} {large:?}");
 }
 
 #[test]

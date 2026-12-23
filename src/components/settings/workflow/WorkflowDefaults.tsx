@@ -6,7 +6,9 @@
  * switch above. The layer's values are read and written as the other pages
  * read and write them (`scopeValues`, `writeValue`, so the other pages show
  * the same); the workflow's own defaults and its hold time go through
- * `edit_workflow` like every other change of the workflow. A value without
+ * `edit_workflow` like every other change of the workflow. The factory's
+ * values are the defaults of `get_default_settings`; one that isn't known
+ * (they didn't load) is no difference and is never written. A value without
  * effect is grey and says why.
  */
 import React, {
@@ -31,7 +33,9 @@ import {
   type Scope,
 } from "@/lib/profileScope";
 import { deviceLabel } from "@/lib/displayNames";
+import { normalizedOrder, type PromptOrderEntry } from "@/lib/promptLibrary";
 import type { OSType } from "@/lib/utils/keyboard";
+import { useDraft } from "@/hooks/useDraft";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
@@ -66,7 +70,7 @@ export const K = "settings.workflow.defaults";
  * rows' names. */
 const workflowValues = (
   defaults: WorkflowEditing["defaults"],
-  holdMs: number,
+  holdMs: number | undefined,
 ): Values => ({
   earlier_dictations: defaults.earlier_dictations,
   text_along: defaults.pieces.text.along,
@@ -164,25 +168,31 @@ export const WorkflowDefaults: React.FC<Props> = ({
       model_translates: model?.supports_translation ?? false,
     };
   }, [settings, scope, editing, models]);
-  const factory: Values = useMemo(
-    () => ({
-      ...((factorySettings &&
+  const library = settings?.post_process_prompts;
+  const factory: Values = useMemo(() => {
+    const layer =
+      (factorySettings &&
         scopeValues(
           factorySettings as unknown as LayeredSettings,
           DEFAULTS_SCOPE,
         )) ??
-        {}),
-      ...workflowValues(
-        editing.factory,
-        factorySettings?.hold_threshold_ms ?? editing.hold_ms,
-      ),
-    }),
-    [factorySettings, editing],
-  );
+      {};
+    const order = layer.post_process_prompt_order as
+      | PromptOrderEntry[]
+      | undefined;
+    return {
+      ...layer,
+      // Every order covers the library, the person's own prompts too.
+      post_process_prompt_order: order && normalizedOrder(library ?? [], order),
+      ...workflowValues(editing.factory, factorySettings?.hold_threshold_ms),
+    };
+  }, [factorySettings, library, editing]);
 
   const rows = rowsOn(os);
+  // A factory value may be none (`null`: no microphone chosen), never missing.
+  const known = (row: DefaultsRow) => factory[row.field] !== undefined;
   const differs = (row: DefaultsRow) =>
-    !sameValue(values[row.field], factory[row.field]);
+    known(row) && !sameValue(values[row.field], factory[row.field]);
   const rowsOf = (of: DefaultsTab) => rows.filter((row) => row.tab === of);
   const differing = (of: DefaultsTab) => rowsOf(of).filter(differs);
 
@@ -281,9 +291,12 @@ export const WorkflowDefaults: React.FC<Props> = ({
   );
 
   const inTab = rowsOf(tab);
-  const shownFirst = all ? inTab : inTab.filter(differs);
-  const rest = all ? [] : inTab.filter((row) => !differs(row));
-  const differCount = all ? inTab.filter(differs).length : shownFirst.length;
+  // Without the factory's values nothing is said of differences.
+  const compared = inTab.every(known);
+  const together = all || !compared;
+  const shownFirst = together ? inTab : inTab.filter(differs);
+  const rest = together ? [] : inTab.filter((row) => !differs(row));
+  const differCount = inTab.filter(differs).length;
 
   return (
     <section
@@ -358,10 +371,12 @@ export const WorkflowDefaults: React.FC<Props> = ({
         className="space-y-2"
       >
         <p className="text-ink-2">{t(`${K}.tabIntro.${tab}`)}</p>
-        <p className="text-ink-3">
-          {t(`${K}.summary`, { count: inTab.length, differ: differCount })}
-        </p>
-        {!all && (
+        {compared && (
+          <p className="text-ink-3">
+            {t(`${K}.summary`, { count: inTab.length, differ: differCount })}
+          </p>
+        )}
+        {!together && (
           <>
             <p className="font-semibold">
               {t(`${K}.differs`, { count: shownFirst.length })}
@@ -555,7 +570,7 @@ export const ValueControl: React.FC<{
       : row.kind === "words"
         ? (Array.isArray(value) ? value : []).join(", ")
         : String(value ?? "");
-  const [typed, setTyped] = useState(shownAtStart);
+  const { draft: typed, type, put } = useDraft(shownAtStart);
   // A field only entered and left writes nothing: only a text changed
   // against the one shown is written, never the value rounded or held to
   // the field's limits on its own.
@@ -588,10 +603,11 @@ export const ValueControl: React.FC<{
     );
   if (row.kind === "number") {
     const commit = () => {
+      put(typed);
       if (untouched) return;
       const shown = Number(typed);
       if (typed.trim() === "" || !Number.isFinite(shown)) {
-        setTyped(shownOf(value));
+        put(shownOf(value));
         return;
       }
       const { min, max } = row.number!;
@@ -607,7 +623,7 @@ export const ValueControl: React.FC<{
         step={row.number?.step}
         className="w-28 px-2 py-1 rounded border border-line bg-transparent"
         value={typed}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => type(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === "Enter") commit();
@@ -622,8 +638,9 @@ export const ValueControl: React.FC<{
         aria-label={label}
         className="w-full px-2 py-1 rounded border border-line bg-transparent"
         value={typed}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => type(event.target.value)}
         onBlur={() => {
+          put(typed);
           if (untouched) return;
           const next = typed.trim() === "" ? null : typed;
           if (next !== value) onWrite(next);
@@ -637,8 +654,9 @@ export const ValueControl: React.FC<{
         aria-label={label}
         className="w-full px-2 py-1 rounded border border-line bg-transparent"
         value={typed}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => type(event.target.value)}
         onBlur={() => {
+          put(typed);
           if (untouched) return;
           // Emptied, it is a list without words: none is removed.
           onWrite(

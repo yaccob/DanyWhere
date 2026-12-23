@@ -47,11 +47,13 @@ import {
   startLocation,
   type NavLocation,
 } from "@/lib/navigation";
+import { leaveField } from "@/lib/fieldSaves";
 import { keepPageOfThisWindow, pageOfThisWindow } from "@/lib/shownPage";
 import { WhatsNewGate } from "./components/whats-new";
 import { UpdateBarSlot } from "./components/update-checker/UpdateBar";
 import { useSettings } from "./hooks/useSettings";
 import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
+import { useWindowKeys } from "./hooks/useWindowKeys";
 import { useWindowUseNote } from "./hooks/useWindowUseNote";
 import { useUnsavedInputNote } from "./hooks/useUnsavedInputNote";
 import { OpenManualProvider } from "./hooks/useOpenManual";
@@ -104,13 +106,6 @@ function App() {
   // asked for.
   const [asked, setLocation] = useState<NavLocation | null>(null);
   const location = asked ?? START_LOCATION;
-  const showHistory = useCallback(() => setLocation({ kind: "history" }), []);
-  // DanyWhere: the Secure Input bar's "How to fix" shows its chapter on the
-  // manual's page, as the "?" of a settings page does.
-  const showManual = useCallback(
-    (page?: string) => setLocation({ kind: "manual", page }),
-    [],
-  );
   const { settings, updateSetting } = useSettings();
   // A page or profile that went away (a profile switch hid Post Process,
   // debug mode ended, the profile was deleted) gives way to its area's first
@@ -127,6 +122,26 @@ function App() {
   // loaded anew, and, where the person wants the start of the app to show
   // it, for the next start (`start_page`).
   const showsPages = onboardingStep === "done" && asked !== null;
+  // DanyWhere: the one way to another page. A field that saves as it is left
+  // is left first (`lib/fieldSaves.ts`): nothing tells it once its page is
+  // gone, and a page that turns to another profile keeps its fields
+  // (`hooks/useDraft.ts`). The same page again leaves the cursor where it
+  // is.
+  const goTo = useCallback(
+    (to: NavLocation) => {
+      const next = settings ? resolveLocation(to, navContext(settings)) : to;
+      if (showsPages && locationKey(next) !== shownKey) leaveField();
+      setLocation(to);
+    },
+    [settings, showsPages, shownKey],
+  );
+  const showHistory = useCallback(() => goTo({ kind: "history" }), [goTo]);
+  // DanyWhere: the Secure Input bar's "How to fix" shows its chapter on the
+  // manual's page, as the "?" of a settings page does.
+  const showManual = useCallback(
+    (page?: string) => goTo({ kind: "manual", page }),
+    [goTo],
+  );
   const keepsLastPage = settings?.start_page === "last_shown";
   useEffect(() => {
     if (showsPages) keepPageOfThisWindow(shownKey);
@@ -137,14 +152,18 @@ function App() {
       .noteShownPage(shownKey)
       .catch((e) => console.warn("Failed to keep the page shown:", e));
   }, [showsPages, keepsLastPage, shownKey]);
+  // DanyWhere: Ctrl+, Ctrl+1, Ctrl+F and Ctrl+Q (`lib/windowKeys.ts`).
+  useWindowKeys(onboardingStep === "done" && onboardingPreview === null);
   // DanyWhere: a place asked for from outside the settings page, e.g. a
   // notice's "Set up" (stores/navigationRequestStore.ts).
   const requested = useNavigationRequest((s) => s.requested);
   useEffect(() => {
     if (!requested) return;
-    setLocation(requested);
+    // A place asked for again is asked for anew: the search field takes the
+    // cursor once more.
     useNavigationRequest.getState().done();
-  }, [requested]);
+    goTo({ ...requested });
+  }, [requested, goTo]);
   const direction = getLanguageDirection(i18n.language);
   const refreshAudioDevices = useSettingsStore(
     (state) => state.refreshAudioDevices,
@@ -449,7 +468,7 @@ function App() {
         </ErrorBoundary>
         {/* Main content area that takes remaining space */}
         <div className="flex-1 flex overflow-hidden">
-          <Sidebar location={shown} onNavigate={setLocation} />
+          <Sidebar location={shown} onNavigate={goTo} />
           {/* Scrollable content area */}
           <div className="flex-1 flex flex-col overflow-hidden">
             {/* DanyWhere: a new version, announced once; above the page so
@@ -474,7 +493,7 @@ function App() {
                 </OpenManualProvider>
                 <SettingsPage
                   location={shown}
-                  onNavigate={setLocation}
+                  onNavigate={goTo}
                   onPreviewOnboarding={setOnboardingPreview}
                   onRunOnboarding={runOnboarding}
                   onRunModelMigration={runModelMigration}

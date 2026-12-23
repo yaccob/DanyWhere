@@ -8,6 +8,7 @@ import {
   getStoredTheme,
   syncThemeFromSettings,
 } from "./lib/utils/theme";
+import { followStoredAppearance } from "./lib/followAppearance";
 import { loadUserTheme } from "./lib/loadUserTheme";
 
 // Initialize i18n
@@ -30,6 +31,9 @@ const startApp = () => {
   // the wrong palette, then reconcile with the persisted setting once it loads.
   applyTheme(getStoredTheme());
   syncThemeFromSettings();
+  // DanyWhere: from here on the window's language and palette follow the
+  // settings, also where another window changed them.
+  followStoredAppearance();
   // DanyWhere: the user's theme file, after the built-in styles.
   loadUserTheme();
 
@@ -37,7 +41,8 @@ const startApp = () => {
   useModelStore.getState().initialize();
   useTranscriptionJobsStore.getState().initialize();
   // DanyWhere: the pages the backend asks the window to show (the tray's
-  // "Open History", "Settings..." and its line about the DanyWhere server).
+  // "Open History", "Settings..." and its line about the DanyWhere server,
+  // and macOS's menu bar).
   void listenForPageRequests();
   // DanyWhere: the tray's lines of the collected pieces open their page.
   void listenForPieceRequests();

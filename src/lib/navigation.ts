@@ -56,11 +56,14 @@ export type NavLocation =
   | { kind: "profiles" }
   | { kind: "profile"; profileId: string; page: ProfilePage }
   | { kind: "application"; page: ApplicationPage }
-  | { kind: "history" }
+  /** `search`: with the cursor in the search field, as Ctrl+F (⌘F) opens
+   * it; the same place. */
+  | { kind: "history"; search?: true }
   /** The user manual, at `page` (a page's slug, `MANUAL_PAGES`) or at its
    * home page; every page of it is the same place. */
   | { kind: "manual"; page?: string }
-  | { kind: "about" };
+  /** `report`: with "Report a Problem" open; the same place. */
+  | { kind: "about"; report?: true };
 
 /** What the window shows after the app's start, unless the person wants
  * the page shown last (`startLocation`). */
@@ -79,6 +82,12 @@ export const SERVER_PAGE: NavLocation = {
   kind: "application",
   page: "server",
 };
+
+/** DanyWhere: History with the cursor in its search field. */
+export const SEARCH_HISTORY: NavLocation = { kind: "history", search: true };
+
+/** DanyWhere: the page About with "Report a Problem" open. */
+export const REPORT_PROBLEM: NavLocation = { kind: "about", report: true };
 
 /** The part of the settings the tree depends on. */
 export interface NavSettings {

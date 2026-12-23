@@ -4,6 +4,9 @@
 
 #[cfg(target_os = "macos")]
 use crate::cli::CliArgs;
+use danywhere_core::app_windows::{self, OwnWindow};
+use danywhere_core::events::{CoreEvent, SettingsPage};
+use danywhere_core::tray_menu::{self, MainWindow, Opens};
 use danywhere_core::window_fit::{self, Rect, Screen};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalRect, PhysicalSize};
 
@@ -33,6 +36,25 @@ pub fn measure_title_bar(window: &tauri::WebviewWindow) -> f64 {
 /// `fit_main_window`.
 #[derive(Debug, Clone, Copy)]
 pub struct MainWindowMinSize(pub f64, pub f64);
+
+/// The one place that opens the main window at a page the person asked for:
+/// from the tray's menu, macOS's menu bar, the window's own keys and its gear.
+pub(crate) struct MainWindowPages<'a>(pub(crate) &'a AppHandle);
+
+impl MainWindow for MainWindowPages<'_> {
+    fn bring_forward(&self) {
+        show_main_window(self.0);
+    }
+
+    fn show_page(&self, page: SettingsPage) {
+        crate::app_events::EventSinkExt::send(self.0, CoreEvent::ShowSettingsPage(page));
+    }
+}
+
+/// Opens the main window at `page`.
+pub(crate) fn open_page(app: &AppHandle, page: SettingsPage) {
+    tray_menu::open(&MainWindowPages(app), Opens::At(page));
+}
 
 /// Shows the main window as the person asked for it (the tray, the Dock, a
 /// second start, a click in a notice): a use of the window, which holds a
@@ -89,6 +111,41 @@ pub(crate) fn show_main_window_by_app(app: &AppHandle) {
         "Main window not found. Webview labels: {:?}",
         webview_labels
     );
+}
+
+/// The labels of the app's own windows there are now, shown or not
+/// (`danywhere_core::app_windows`): never the recording overlay.
+pub(crate) fn own_labels(app: &AppHandle) -> Vec<String> {
+    app.webview_windows()
+        .into_keys()
+        .filter(|label| app_windows::is_own(label))
+        .collect()
+}
+
+/// The app's own windows as the system shows them now. Asked off the main
+/// thread it waits for it.
+fn own_windows(app: &AppHandle) -> Vec<OwnWindow> {
+    app.webview_windows()
+        .into_iter()
+        .filter(|(label, _)| app_windows::is_own(label))
+        .map(|(label, window)| OwnWindow {
+            label,
+            visible: window.is_visible().unwrap_or(false),
+            minimized: window.is_minimized().unwrap_or(false),
+            focused: window.is_focused().unwrap_or(false),
+        })
+        .collect()
+}
+
+/// Whether the person has a window of DanyWhere's in front, whichever.
+pub(crate) fn any_in_front(app: &AppHandle) -> bool {
+    app_windows::in_front(&own_windows(app))
+}
+
+/// The label of the one window that says what every window hears of and
+/// the person is to read once (`app_windows::telling`).
+pub(crate) fn telling(app: &AppHandle) -> String {
+    app_windows::telling(&own_windows(app)).to_string()
 }
 
 /// Choose the macOS activation policy the process *launches* with.

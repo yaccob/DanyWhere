@@ -36,6 +36,8 @@ mod log_file;
 mod llm_responses;
 mod logging;
 mod managers;
+// DanyWhere: macOS's menu bar.
+mod menu_bar;
 // DanyWhere: loads a local post-processing model when a dictation starts.
 mod model_warmup;
 mod overlay;
@@ -202,7 +204,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         danywhere_audio::recorder::AudioRecordingManager::new(
             transcription_manager.stream_router(),
             settings.clone(),
-            events.clone(),
             app_managers::surface(app_handle),
             app_managers::microphone(app_handle),
             app_managers::input_level(app_handle),
@@ -338,15 +339,16 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: a new version announced by itself, once, never during a
     // dictation (`app_ports::update_announce`).
     app_ports::update_announce::start(app_handle);
-    // DanyWhere: the tray and the footer look again after each stored
-    // change of the settings (`SettingsFile::changed`), which may change
-    // where a dictation's words go.
-    // DanyWhere: first the workflows of the keys are worked out again, so
-    // that a press finds them (`shortcut::profile_sync::work_out_workflows`),
-    // once here at the start too.
+    // DanyWhere: after each stored change of the settings
+    // (`SettingsFile::changed`) the windows read them again, the one place
+    // that tells them; the workflows of the keys are worked out again, so
+    // that a press finds them (`shortcut::profile_sync::work_out_workflows`);
+    // then the tray and the footer look again, since it may change where a
+    // dictation's words go. Once here at the start too.
     let after_change = tray::AfterChange::start({
         let app = app_handle.clone();
         move || {
+            app_events::Bus::put(&app, app_events::SettingsChanged);
             shortcut::profile_sync::work_out_workflows(&app);
             tray::update_tray_menu(&app)
         }
@@ -499,14 +501,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             // their pages, a warning and a notice at whatever it shows
             // (`danywhere_core::tray_menu`).
             id if tray::opened_main_window(app, id) => {}
-            // DanyWhere: looking by hand always works, also with the
-            // setting `never` (A232); only a copy whose updates are locked
-            // has no such line.
             "check_updates" => {
-                if !update_checks::looking_locked() {
-                    app_ports::main_window::show_main_window(app);
-                    let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
-                }
+                app_ports::update_announce::look_by_hand(app);
             }
             // DanyWhere: the top line of a new version: the window with
             // what is new (`app_ports::update_announce`).
@@ -604,6 +600,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         .build(app_handle)
         .unwrap();
     app_handle.manage(tray);
+
+    // DanyWhere: macOS's menu bar, in place of Tauri's own.
+    menu_bar::start(app_handle);
 
     // Initialize tray menu with idle state
     tray::update_tray_menu(app_handle);
@@ -1011,6 +1010,7 @@ pub fn run(cli_args: CliArgs) {
             commands::system::get_window_title_access,
             commands::system::request_window_title_access,
             commands::history::cancel_history_entry_transcription,
+            commands::history::get_transcription_jobs,
             commands::history::transcribe_file,
             commands::history::update_history_limit,
             commands::history::update_recording_retention_period,
@@ -1018,6 +1018,8 @@ pub fn run(cli_args: CliArgs) {
             commands::history::get_recording_storage_usage,
             commands::history::update_recording_storage_limit,
             commands::system::is_laptop,
+            commands::system::open_page,
+            commands::system::quit_app,
             commands::notices::get_active_notices,
             commands::notices::dismiss_notice,
             commands::notices::dismiss_overlay_notice,
@@ -1072,6 +1074,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::ThemeChanged,
             app_events::UserThemeChanged,
             app_events::CheckForUpdates,
+            app_events::QuitAsked,
             app_events::UpdateAnnounced,
             app_events::UnsavedInputAsked,
             app_events::UpdateNewsAsked,
@@ -1634,12 +1637,11 @@ pub fn run(cli_args: CliArgs) {
 
             Ok(())
         })
-        // DanyWhere: the main window's page loaded anew (a reload, a web
-        // process that ended and was loaded again) holds nothing typed.
+        // DanyWhere: a window's page loaded anew (a reload, a web process
+        // that ended and was loaded again) holds nothing typed.
         .on_page_load(|webview, payload| {
-            if webview.label() == "main" && payload.event() == tauri::webview::PageLoadEvent::Started
-            {
-                app_ports::package_replaced::main_page_gone(webview.app_handle());
+            if payload.event() == tauri::webview::PageLoadEvent::Started {
+                app_ports::package_replaced::page_gone(webview.app_handle(), webview.label());
             }
         })
         .on_window_event(|window, event| match event {
@@ -1673,8 +1675,8 @@ pub fn run(cli_args: CliArgs) {
                 );
             }
             // DanyWhere: a window that is gone holds nothing typed.
-            tauri::WindowEvent::Destroyed if window.label() == "main" => {
-                app_ports::package_replaced::main_page_gone(window.app_handle());
+            tauri::WindowEvent::Destroyed => {
+                app_ports::package_replaced::page_gone(window.app_handle(), window.label());
             }
             tauri::WindowEvent::ThemeChanged(theme) => {
                 log::info!("Theme changed to: {:?}", theme);
@@ -1730,9 +1732,10 @@ pub fn run(cli_args: CliArgs) {
                 app,
                 danywhere_core::updates::replaced::Ending::Other,
             );
-            // DanyWhere: on macOS ⌘Q, the app menu and the Dock end the app
-            // here without the tray's Quit; what waits for the Quit is
-            // installed first (`app_ports::update_install::at_exit`).
+            // DanyWhere: on macOS the Dock's Quit and a log-out end the app
+            // here without the tray's Quit, whose way ⌘Q takes too; what
+            // waits for the Quit is installed first
+            // (`app_ports::update_install::at_exit`).
             app_ports::update_install::at_exit(app);
             end_of_app(app);
         }

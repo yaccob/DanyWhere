@@ -6,13 +6,11 @@
 //! when handy-keys can't start, the rollback of a failed switch and what
 //! "None" does are tested without the app.
 
-use crate::app_events::EventSinkExt;
 use log::{debug, error, info, warn};
 use tauri::{AppHandle, Manager};
 
 use super::backend::{self, ShortcutBackend};
 use super::{handy_keys, profile_sync, ImplementationChangeResult};
-use danywhere_core::events::CoreEvent;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 
 /// What starting and switching the backend need from the app.
@@ -45,8 +43,6 @@ pub(crate) trait ShortcutHost {
     /// Registers what the profile that applies now wants
     /// (`profile_sync::sync_now`).
     fn follow_profile(&self);
-    /// Tells the frontend the backend changed (`settings-changed`).
-    fn announce(&self, implementation: &str, reset_bindings: &[String]);
     /// Whether the shortcuts were initialized (the app keeps
     /// `ShortcutsInitialized`).
     fn initialized(&self) -> bool;
@@ -114,14 +110,6 @@ impl ShortcutHost for AppHost<'_> {
 
     fn follow_profile(&self) {
         profile_sync::sync_now(self.0);
-    }
-
-    // The frontend reads only which setting changed; the command's answer
-    // carries the reset bindings (`KeyboardImplementationSelector`).
-    fn announce(&self, _implementation: &str, _reset_bindings: &[String]) {
-        self.0.send(CoreEvent::SettingsChanged {
-            setting: "keyboard_implementation",
-        });
     }
 
     fn initialized(&self) -> bool {
@@ -313,9 +301,6 @@ pub(crate) fn switch(
     // DanyWhere: then those of the profile that applies now.
     host.follow_profile();
     host.reconcile_fallback();
-
-    // Emit event to notify frontend of the change
-    host.announce(implementation, &reset_bindings);
 
     info!("Keyboard implementation switched to {:?}", new_impl);
 
@@ -607,11 +592,6 @@ mod tests {
 
         fn follow_profile(&self) {
             self.log.push("follow profile");
-        }
-
-        fn announce(&self, implementation: &str, reset_bindings: &[String]) {
-            self.log
-                .push(format!("announce {implementation} {reset_bindings:?}"));
         }
 
         fn initialized(&self) -> bool {
@@ -937,14 +917,13 @@ mod tests {
         assert_eq!(result.reset_bindings, ["start_key:start"]);
         assert!(result.success);
         assert_eq!(host.registered_ids(), host.start_ids());
-        // Then the profile's shortcuts, the fallback again, and the frontend.
+        // Then the profile's shortcuts and the fallback again.
         let n = lines.len();
         assert_eq!(
-            lines[n - 3..],
+            lines[n - 2..],
             [
                 "follow profile".to_string(),
-                "reconcile fallback".to_string(),
-                "announce tauri [\"start_key:start\"]".to_string()
+                "reconcile fallback".to_string()
             ]
         );
     }
@@ -1026,7 +1005,7 @@ mod tests {
             host.start_ids().len()
         );
         assert_eq!(host.registered_ids(), host.start_ids());
-        // Registered during the start: the profile's, the fallback, no event.
+        // Registered during the start: the profile's, the fallback.
         let n = lines.len();
         assert_eq!(
             lines[n - 2..],
@@ -1035,7 +1014,6 @@ mod tests {
                 "reconcile fallback".to_string()
             ]
         );
-        assert!(starting_with(&lines, "announce").is_empty(), "{lines:#?}");
         assert!(result.success);
         assert!(result.reset_bindings.is_empty());
     }
@@ -1065,7 +1043,6 @@ mod tests {
         );
         assert_eq!(host.registered_ids(), host.start_ids());
         assert!(!lines.contains(&"follow profile".to_string()), "{lines:#?}");
-        assert!(starting_with(&lines, "announce").is_empty(), "{lines:#?}");
     }
 
     #[test]
@@ -1081,10 +1058,6 @@ mod tests {
         assert_eq!(
             starting_with(&lines, "handy_keys: register").len(),
             host.start_ids().len()
-        );
-        assert_eq!(
-            lines.last().map(String::as_str),
-            Some("announce handy_keys []")
         );
         assert!(result.reset_bindings.is_empty());
     }
@@ -1107,22 +1080,17 @@ mod tests {
             host.stored().keyboard_implementation,
             KeyboardImplementation::None
         );
-        assert_eq!(lines.last().map(String::as_str), Some("announce none []"));
         assert!(result.success);
         assert!(result.reset_bindings.is_empty());
     }
 
     #[test]
-    fn an_unknown_name_switches_to_tauri_and_is_announced_as_given() {
+    fn an_unknown_name_switches_to_tauri() {
         let host = FakeHost::new(KeyboardImplementation::HandyKeys);
         switch(&host, "qwerty").expect("switched");
         assert_eq!(
             host.stored().keyboard_implementation,
             KeyboardImplementation::Tauri
-        );
-        assert_eq!(
-            host.lines().last().map(String::as_str),
-            Some("announce qwerty []")
         );
     }
 

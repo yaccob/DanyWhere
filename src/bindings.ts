@@ -1395,7 +1395,7 @@ async noteWindowUse() : Promise<void> {
     await TAURI_INVOKE("note_window_use");
 },
 /**
- * DanyWhere: whether the settings window holds text the person typed and
+ * DanyWhere: whether the window that asks holds text the person typed and
  * nothing saved yet (`useUnsavedInputNote`): a restart into a package
  * replaced on disk waits for it, whether the window is shown, closed to
  * the tray or minimized.
@@ -2787,6 +2787,14 @@ async cancelHistoryEntryTranscription(id: number) : Promise<void> {
     await TAURI_INVOKE("cancel_history_entry_transcription", { id });
 },
 /**
+ * DanyWhere: the background jobs of History's entries that wait or run
+ * now, for a window that opens while they do; what follows comes as
+ * `TranscriptionJob`.
+ */
+async getTranscriptionJobs() : Promise<TranscriptionJob[]> {
+    return await TAURI_INVOKE("get_transcription_jobs");
+},
+/**
  * Adds an audio or video file to History and queues its transcription.
  * Fails without adding anything if the file has no audio Handy can read.
  */
@@ -2863,6 +2871,19 @@ async isLaptop() : Promise<Result<boolean, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * DanyWhere: opens the main window at `page`, for the window's own keys and
+ * the sidebar's gear, as the tray's menu does.
+ */
+async openPage(page: SettingsPage) : Promise<void> {
+    await TAURI_INVOKE("open_page", { page });
+},
+/**
+ * DanyWhere: ends the app as the tray's Quit does, for the window's Ctrl+Q.
+ */
+async quitApp() : Promise<void> {
+    await TAURI_INVOKE("quit_app");
 },
 async getActiveNotices() : Promise<Notice[]> {
     return await TAURI_INVOKE("get_active_notices");
@@ -3022,6 +3043,7 @@ overlayNotice: OverlayNotice,
 overlayProfile: ProfileSwitchShown,
 overlayReady: OverlayReady,
 postProcessSignInFinished: PostProcessSignInFinished,
+quitAsked: QuitAsked,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
 secureInputChanged: SecureInputChanged,
@@ -3075,6 +3097,7 @@ overlayNotice: "overlay-notice",
 overlayProfile: "overlay-profile",
 overlayReady: "overlay-ready",
 postProcessSignInFinished: "post-process-sign-in-finished",
+quitAsked: "quit-asked",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
 secureInputChanged: "secure-input-changed",
@@ -5586,9 +5609,11 @@ export type ModelDownloadCancelled = string
  */
 export type ModelDownloadComplete = string
 /**
- * The download of a model failed, and why.
+ * The download of a model failed, and why. Every window hears of it, since
+ * each shows the download's state; the one labelled `tell_in` tells the
+ * person, so that the notice comes once.
  */
-export type ModelDownloadFailed = { model_id: string; error: string }
+export type ModelDownloadFailed = { model_id: string; error: string; tell_in: string }
 /**
  * How far a model's download is.
  */
@@ -6667,6 +6692,12 @@ export type Purpose =
  */
 "name_check"
 /**
+ * macOS's menu bar was asked to quit: the main window saves what is typed
+ * in the field with the cursor and calls `quit_app`
+ * (`src/lib/fieldSaves.ts`).
+ */
+export type QuitAsked = null
+/**
  * Whether a request reached whoever was to get it. Ordered: a request
  * asked twice reached them as far as the furthest of its tries.
  */
@@ -7700,13 +7731,13 @@ export type SettingsBackup = {
  */
 made_at_ms: number }
 /**
- * A setting changed; the windows read it again (`stores/settingsStore.ts`).
+ * The stored settings changed; every window reads them again
+ * (`stores/settingsStore.ts`). Sent in one place only, after each stored
+ * change, whoever made it (`SettingsFile::changed`, the look of
+ * `tray::AfterChange` in `lib.rs`): several changes in a row may be told
+ * once.
  */
-export type SettingsChanged = { 
-/**
- * The setting's name, such as `selected_microphone`.
- */
-setting: string }
+export type SettingsChanged = null
 /**
  * A page of the settings window that something outside the window asks it
  * to show.
@@ -7723,7 +7754,23 @@ export type SettingsPage =
 /**
  * Application settings › Server (`speech_server`).
  */
-"server"
+"server" | 
+/**
+ * History with the cursor in its search field.
+ */
+"history_search" | 
+/**
+ * The user manual.
+ */
+"manual" | 
+/**
+ * About.
+ */
+"about" | 
+/**
+ * About with "Report a Problem" open.
+ */
+"report_problem"
 /**
  * The answers so far, in the names of `questions.ts` (snake_case there too).
  */

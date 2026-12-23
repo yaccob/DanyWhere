@@ -21,6 +21,7 @@ import type {
 } from "@/bindings";
 import { commands, events } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
+import { saving } from "@/lib/fieldSaves";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import {
   storeKeyRefLabel,
@@ -32,6 +33,9 @@ interface SettingsStore {
   settings: Settings | null;
   defaultSettings: Settings | null;
   isLoading: boolean;
+  /** DanyWhere: every component that finds the settings still loading asks
+   * for `initialize`; the first one's counts. */
+  initialized: boolean;
   isUpdating: Record<string, boolean>;
   audioDevices: AudioDevice[];
   outputDevices: AudioDevice[];
@@ -42,6 +46,17 @@ interface SettingsStore {
   /** DanyWhere: the values `updateSetting` sent and the backend hasn't
    * answered yet, per key, so a refresh in between keeps showing them. */
   pendingWrites: PendingWrites;
+  /** DanyWhere: the read of the settings under way, `null` while none is.
+   * There is one at a time, so an older answer never comes after a newer
+   * one; a refresh asked for meanwhile reads once more after it. */
+  reading: Promise<void> | null;
+  readAgain: boolean;
+  /** The keys whose write was answered since that read began: its answer
+   * may be older than the write. */
+  answeredSince: Partial<Record<keyof Settings, true>>;
+  /** DanyWhere: the same for the values of the defaults and the profiles
+   * (`profileWriter.ts`), by where each is stored. */
+  shownValues: Record<string, ShownValue>;
 
   // Actions
   initialize: () => Promise<void>;
@@ -91,6 +106,13 @@ interface SettingsStore {
   fetchPostProcessModels: (providerId: string) => Promise<string[]>;
   setPostProcessModelOptions: (providerId: string, models: string[]) => void;
 
+  /** DanyWhere: shows a value of the defaults or a profile at once, and
+   * over every read of the settings until one that began after the
+   * backend's answer (`valueAnswered`). Returns the write's number. */
+  showValue: (place: string, show: ShownValue["show"]) => number;
+  /** The backend stored the value of this write, or refused it. */
+  valueAnswered: (place: string, write: number, stored: boolean) => void;
+
   // Internal state setters
   setSettings: (settings: Settings | null) => void;
   setDefaultSettings: (defaultSettings: Settings | null) => void;
@@ -118,8 +140,17 @@ interface PendingWrite {
 
 type PendingWrites = Partial<Record<keyof Settings, PendingWrite>>;
 
-/** Counts the writes of `updateSetting`, so a write knows whether a newer
- * one of the same key followed it. */
+/** A value of the defaults or a profile that the window shows although the
+ * settings it read may not have it yet: `show` puts it into them. */
+interface ShownValue {
+  show: (settings: Settings) => Settings;
+  write: number;
+  /** The backend stored it; a read that begins now has it. */
+  answered: boolean;
+}
+
+/** Counts the writes, so a write knows whether a newer one of the same
+ * value followed it. */
 let writeCount = 0;
 
 /** `settings` as the page should show them: the backend's, and on top the
@@ -133,6 +164,31 @@ const withPendingWrites = (
   );
   return { ...settings, ...values } as Settings;
 };
+
+/** `read` with the window's value for each key whose write was answered
+ * since the read began. */
+const withAnswered = (
+  read: Settings,
+  {
+    settings,
+    answeredSince,
+  }: Pick<SettingsStore, "settings" | "answeredSince">,
+): Settings => {
+  if (!settings) return read;
+  const kept = (Object.keys(answeredSince) as (keyof Settings)[]).map((key) => [
+    key,
+    settings[key],
+  ]);
+  return { ...read, ...Object.fromEntries(kept) } as Settings;
+};
+
+/** `settings` with the values of the defaults and the profiles that they
+ * may not have yet. */
+const withShownValues = (
+  settings: Settings,
+  values: Record<string, ShownValue>,
+): Settings =>
+  Object.values(values).reduce((next, { show }) => show(next), settings);
 
 /** The backend's reason when a command's answer is a refusal
  * (`{ status: "error" }`), else `null`. */
@@ -338,6 +394,7 @@ export const useSettingsStore = create<SettingsStore>()(
     settings: null,
     defaultSettings: null,
     isLoading: true,
+    initialized: false,
     isUpdating: {},
     audioDevices: [],
     outputDevices: [],
@@ -345,6 +402,10 @@ export const useSettingsStore = create<SettingsStore>()(
     postProcessModelOptions: {},
     updateChecksLocked: null,
     pendingWrites: {},
+    reading: null,
+    readAgain: false,
+    answeredSince: {},
+    shownValues: {},
 
     // Internal setters
     setSettings: (settings) => set({ settings }),
@@ -362,37 +423,102 @@ export const useSettingsStore = create<SettingsStore>()(
     getSetting: (key) => get().settings?.[key],
     isUpdatingKey: (key) => get().isUpdating[key] || false,
 
+    showValue: (place, show) => {
+      writeCount += 1;
+      const write = writeCount;
+      set((state) => ({
+        settings: state.settings ? show(state.settings) : null,
+        shownValues: {
+          ...state.shownValues,
+          [place]: { show, write, answered: false },
+        },
+      }));
+      return write;
+    },
+    valueAnswered: (place, write, stored) =>
+      set((state) => {
+        const value = state.shownValues[place];
+        // A newer value of the same place, still on its way, stays.
+        if (value?.write !== write) return {};
+        const shownValues = { ...state.shownValues };
+        if (stored) shownValues[place] = { ...value, answered: true };
+        else delete shownValues[place];
+        return { shownValues };
+      }),
+
     // Load settings from store
-    refreshSettings: async () => {
-      try {
-        const result = await commands.getAppSettings();
-        if (result.status === "ok") {
-          const settings = result.data;
-          const normalizedSettings: Settings = {
-            ...settings,
-            always_on_microphone: settings.always_on_microphone ?? false,
-            selected_microphone: settings.selected_microphone ?? "Default",
-            clamshell_microphone: settings.clamshell_microphone ?? "Default",
-            selected_output_device:
-              settings.selected_output_device ?? "Default",
-          };
-          // DanyWhere: a value still on its way to the backend stays on
-          // screen until the backend answers it.
-          set((state) => ({
-            settings: withPendingWrites(
-              normalizedSettings,
-              state.pendingWrites,
-            ),
-            isLoading: false,
-          }));
-        } else {
-          console.error("Failed to load settings:", result.error);
-          set({ isLoading: false });
-        }
-      } catch (error) {
-        console.error("Failed to load settings:", error);
-        set({ isLoading: false });
+    refreshSettings: () => {
+      const { reading } = get();
+      if (reading) {
+        set({ readAgain: true });
+        return reading;
       }
+      const read = async () => {
+        do {
+          set((state) => ({
+            readAgain: false,
+            answeredSince: {},
+            shownValues: Object.fromEntries(
+              Object.entries(state.shownValues).filter(
+                ([, value]) => !value.answered,
+              ),
+            ),
+          }));
+          try {
+            const result = await commands.getAppSettings();
+            if (result.status === "ok") {
+              const settings = result.data;
+              const normalizedSettings: Settings = {
+                ...settings,
+                always_on_microphone: settings.always_on_microphone ?? false,
+                selected_microphone: settings.selected_microphone ?? "Default",
+                clamshell_microphone:
+                  settings.clamshell_microphone ?? "Default",
+                selected_output_device:
+                  settings.selected_output_device ?? "Default",
+              };
+              // DanyWhere: a value still on its way to the backend stays on
+              // screen until the backend answers it, and so does one it
+              // answered since this read began, which then reads once more
+              // (`updateSetting`).
+              const before = get().settings?.selected_microphone;
+              set((state) => ({
+                settings: withShownValues(
+                  withPendingWrites(
+                    withAnswered(normalizedSettings, state),
+                    state.pendingWrites,
+                  ),
+                  state.shownValues,
+                ),
+                isLoading: false,
+              }));
+              // DanyWhere: the backend forgets a microphone that is gone
+              // (`forget_microphone`), so the list is read again; never
+              // before the window asked for one, for which macOS would ask
+              // for the permission.
+              const now = get().settings?.selected_microphone;
+              if (
+                get().audioDevices.length > 0 &&
+                before !== undefined &&
+                before !== now &&
+                now === "Default"
+              ) {
+                void get().refreshAudioDevices();
+              }
+            } else {
+              console.error("Failed to load settings:", result.error);
+              set({ isLoading: false });
+            }
+          } catch (error) {
+            console.error("Failed to load settings:", error);
+            set({ isLoading: false });
+          }
+        } while (get().readAgain);
+        set({ reading: null });
+      };
+      const started = read();
+      set({ reading: started });
+      return started;
     },
 
     // Load audio devices
@@ -459,9 +585,9 @@ export const useSettingsStore = create<SettingsStore>()(
 
     // Update a specific setting. DanyWhere: the page shows the value at
     // once; when the backend refuses it (or the command throws), only this
-    // key goes back, a notice says saving didn't work, and the settings are
-    // read again, as the scoped pages do (`profileWriter.ts`). Values of
-    // other writes still on their way stay on screen meanwhile.
+    // key goes back and a notice says saving didn't work. Either way the
+    // settings are read again, as the scoped pages do (`profileWriter.ts`).
+    // Values of other writes still on their way stay on screen meanwhile.
     updateSetting: async <K extends keyof Settings>(
       key: K,
       value: Settings[K],
@@ -482,7 +608,7 @@ export const useSettingsStore = create<SettingsStore>()(
       try {
         const updater = settingUpdaters[key];
         if (updater) {
-          refusal = refusalOf(await updater(value));
+          refusal = refusalOf(await saving(updater(value)));
         } else if (key !== "bindings" && key !== "selected_model") {
           console.warn(`No handler for setting: ${String(key)}`);
         }
@@ -497,11 +623,19 @@ export const useSettingsStore = create<SettingsStore>()(
         set((state) => {
           const pendingWrites = { ...state.pendingWrites };
           delete pendingWrites[key];
-          return { pendingWrites };
+          const answeredSince = { ...state.answeredSince, [key]: true };
+          return { pendingWrites, answeredSince };
         });
         setUpdating(updateKey, false);
       }
-      if (refusal === null) return;
+      // DanyWhere: the backend may have stored more than this value, or
+      // this value otherwise: a server's address brings that server's own
+      // choice of who post-processes, and a value of the profile in use
+      // changes its layer too (`default_values`, `profiles`).
+      if (refusal === null) {
+        await get().refreshSettings();
+        return;
+      }
 
       console.error(`The backend refused setting ${updateKey}:`, refusal);
       if (newest) {
@@ -698,10 +832,16 @@ export const useSettingsStore = create<SettingsStore>()(
       try {
         const result =
           settingType === "base_url"
-            ? await commands.changePostProcessBaseUrlSetting(providerId, value)
+            ? await saving(
+                commands.changePostProcessBaseUrlSetting(providerId, value),
+              )
             : settingType === "api_key"
-              ? await commands.changePostProcessApiKeySetting(providerId, value)
-              : await commands.changePostProcessModelSetting(providerId, value);
+              ? await saving(
+                  commands.changePostProcessApiKeySetting(providerId, value),
+                )
+              : await saving(
+                  commands.changePostProcessModelSetting(providerId, value),
+                );
         await refreshSettings();
         return result.status !== "error";
       } catch (error) {
@@ -723,9 +863,8 @@ export const useSettingsStore = create<SettingsStore>()(
 
       try {
         // Persist the new base URL first.
-        const urlResult = await commands.changePostProcessBaseUrlSetting(
-          providerId,
-          baseUrl,
+        const urlResult = await saving(
+          commands.changePostProcessBaseUrlSetting(providerId, baseUrl),
         );
         if (urlResult.status === "error") {
           console.error("Failed to persist base URL:", urlResult.error);
@@ -735,9 +874,8 @@ export const useSettingsStore = create<SettingsStore>()(
         // Reset the stored model since the previous value is almost certainly
         // invalid for the new endpoint (e.g. switching Custom from Groq to
         // Cerebras). Only proceed if the reset succeeds.
-        const modelResult = await commands.changePostProcessModelSetting(
-          providerId,
-          "",
+        const modelResult = await saving(
+          commands.changePostProcessModelSetting(providerId, ""),
         );
         if (modelResult.status === "error") {
           console.error("Failed to reset model setting:", modelResult.error);
@@ -871,6 +1009,8 @@ export const useSettingsStore = create<SettingsStore>()(
 
     // Initialize everything
     initialize: async () => {
+      if (get().initialized) return;
+      set({ initialized: true });
       const {
         refreshSettings,
         checkCustomSounds,
@@ -882,24 +1022,19 @@ export const useSettingsStore = create<SettingsStore>()(
       // is responsible for calling refreshAudioDevices/refreshOutputDevices
       // after onboarding completes. This avoids triggering permission dialogs
       // on macOS before the user is ready.
+      //
+      // DanyWhere: the backend is the source of truth and tells every
+      // window of each stored change, whoever made it, this window too;
+      // heard from before the first read on, so none falls between.
+      await events.settingsChanged.listen(() => {
+        void get().refreshSettings();
+      });
       await Promise.all([
         loadDefaultSettings(),
         refreshSettings(),
         checkCustomSounds(),
         loadUpdateChecksLocked(),
       ]);
-
-      // Re-fetch settings when the backend changes them (e.g. language
-      // reset during model switch). The backend is the source of truth.
-      events.modelStateChanged.listen(() => {
-        get().refreshSettings();
-      });
-      events.settingsChanged.listen((event) => {
-        get().refreshSettings();
-        if (event.payload.setting === "selected_microphone") {
-          get().refreshAudioDevices();
-        }
-      });
     },
   })),
 );

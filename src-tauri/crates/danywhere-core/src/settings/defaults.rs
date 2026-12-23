@@ -562,6 +562,24 @@ pub fn get_default_settings() -> AppSettings {
     get_default_settings_for(system_facts())
 }
 
+/// The factory settings as the window gets them (the command
+/// `get_default_settings`): [`get_default_settings`] with the defaults'
+/// values (`default_values`) as a first start stores them, which the page
+/// "Workflow" compares the defaults and every profile with and writes back
+/// by "From the Factory". Without the workflow, as every settings the window
+/// gets (`workflow::stored::for_window`).
+pub fn factory_for_window() -> AppSettings {
+    factory_for_window_on(system_facts())
+}
+
+/// [`factory_for_window`] where `facts` hold.
+pub(super) fn factory_for_window_on(facts: &SystemFacts) -> AppSettings {
+    let mut factory = get_default_settings_for(facts);
+    factory.default_values = Some(crate::profiles::default_values(&factory));
+    crate::workflow::stored::for_window(&mut factory);
+    factory
+}
+
 /// The factory bindings on `platform`.
 pub fn default_bindings_on(
     platform: KeyPlatform,

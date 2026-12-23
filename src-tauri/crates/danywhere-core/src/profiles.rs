@@ -23,7 +23,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::events::{CoreEvent, EventSink};
 use crate::json_conversion::{JsonConversion, Serde};
 use crate::machinery::Machinery;
 use crate::notices::NoticeStoreHost;
@@ -755,14 +754,6 @@ pub fn announce_profile(surface: &dyn Surface, settings: &AppSettings) {
     }
 }
 
-/// Tell the settings window and the tray that the profiles changed.
-pub fn changed<A: EventSink + Surface>(app: &A) {
-    app.send(CoreEvent::SettingsChanged {
-        setting: "profiles",
-    });
-    app.rebuild_tray_menu();
-}
-
 /// Puts profile `id` (or the defaults, P2) in use with everything that goes
 /// with it; refused while a dictation runs.
 pub fn switch_stored<A: ProfilePorts>(app: &A, id: &str) -> Result<(), String> {
@@ -794,7 +785,7 @@ pub fn select_from_tray<A: ProfilePorts>(app: &A, id: &str) -> Result<(), String
 
 /// Stores a copy of profile `source_id` named `name` ([`duplicate`]) and
 /// tells the window and the tray.
-pub fn duplicate_stored<A: SettingsAccess + EventSink + Surface>(
+pub fn duplicate_stored<A: SettingsAccess + Surface>(
     app: &A,
     source_id: &str,
     name: &str,
@@ -805,19 +796,19 @@ pub fn duplicate_stored<A: SettingsAccess + EventSink + Surface>(
         profile = Some(duplicate(settings, source_id, name, now_millis)?);
         Ok(())
     })?;
-    changed(app);
+    app.rebuild_tray_menu();
     Ok(profile.expect("a profile that landed"))
 }
 
 /// Renames profile `id` in the stored settings and tells the window and the
 /// tray.
-pub fn rename_stored<A: SettingsAccess + EventSink + Surface>(
+pub fn rename_stored<A: SettingsAccess + Surface>(
     app: &A,
     id: &str,
     name: &str,
 ) -> Result<(), String> {
     settings_access::update(app, |settings| rename(settings, id, name))?;
-    changed(app);
+    app.rebuild_tray_menu();
     Ok(())
 }
 

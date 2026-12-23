@@ -5,14 +5,16 @@
 // `useSettings` goes through it, and so do the few components that called
 // a command of their own (word lists, effort, end shortcuts).
 import i18n from "i18next";
-import { commands, type JsonValue } from "@/bindings";
+import { commands, type AppSettings, type JsonValue } from "@/bindings";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { notify } from "@/stores/noticeStore";
+import { saving } from "@/lib/fieldSaves";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import { storeKeyRefLabel, storeLayerName } from "../../end-keys/keyRefLabel";
 import {
   becomesOwn,
   patchScope,
+  scopeValues,
   type LayeredProfile,
   type LayeredSettings,
   type Scope,
@@ -33,6 +35,10 @@ const profileOf = (scope: Scope): LayeredProfile | null =>
     ? (layered().profiles?.find((profile) => profile.id === scope.id) ?? null)
     : null;
 
+/** Where a value of `scope` is stored, as one name. */
+const placeOf = (scope: Scope, ...path: string[]) =>
+  [scope.kind === "profile" ? scope.id : scope.kind, ...path].join("/");
+
 /** A value as the commands take it: plain JSON. */
 const json = (value: unknown): JsonValue =>
   (value === undefined ? null : value) as JsonValue;
@@ -46,12 +52,13 @@ const json = (value: unknown): JsonValue =>
  * "Couldn't save the change" with the backend's reason. */
 export type Describe = (error: string) => string | null;
 
-const write = async (
+const writeNow = async (
   scope: Scope,
   field: string,
   entry: string | undefined,
   command: () => Promise<Outcome>,
   describe?: Describe,
+  answered?: (stored: boolean) => void,
 ): Promise<boolean> => {
   const store = useSettingsStore.getState();
   const profile = profileOf(scope);
@@ -59,6 +66,7 @@ const write = async (
     profile !== null && becomesOwn(profile, field, kindOf(field), entry);
   const updateKey = entry === undefined ? field : `${field}:${entry}`;
   store.setUpdating(updateKey, true);
+  let stored = false;
   try {
     const result = await command();
     if (result.status === "error") {
@@ -71,6 +79,7 @@ const write = async (
       });
       return false;
     }
+    stored = true;
     if (decouples && profile) {
       useDecoupleBar.getState().show({ profileId: profile.id, field, entry });
     }
@@ -84,35 +93,44 @@ const write = async (
     });
     return false;
   } finally {
+    answered?.(stored);
     await useSettingsStore.getState().refreshSettings();
     useSettingsStore.getState().setUpdating(updateKey, false);
   }
 };
 
-/** Sets `field` in `scope`; the page shows the new value at once. */
+/** A Quit waits for it (`fieldSaves.ts`), with the refresh, after which a
+ * second write may follow (a provider's address, then its model). */
+const write: typeof writeNow = (...args) => saving(writeNow(...args));
+
+/** Sets `field` in `scope`; the page shows the new value at once, and a
+ * read of the settings that began before doesn't take it back, so that a
+ * change that follows builds on it. */
 export const writeValue = (
   scope: Scope,
   field: string,
   value: unknown,
   describe?: Describe,
 ) => {
-  const store = useSettingsStore.getState();
-  if (store.settings) {
-    store.setSettings(
+  const place = placeOf(scope, field);
+  const { showValue, valueAnswered } = useSettingsStore.getState();
+  const number = showValue(
+    place,
+    (settings) =>
       patchScope(
-        store.settings as unknown as LayeredSettings,
+        settings as unknown as LayeredSettings,
         scope,
         field,
         value,
-      ) as unknown as typeof store.settings,
-    );
-  }
+      ) as unknown as AppSettings,
+  );
   return write(
     scope,
     field,
     undefined,
     () => commands.setProfileValue(scope, field, json(value)),
     describe,
+    (stored) => valueAnswered(place, number, stored),
   );
 };
 
@@ -131,6 +149,34 @@ export const writeEntry = (
     () => commands.setProfileEntry(scope, field, entryId, json(entry)),
     describe,
   );
+
+/** The entries being changed, each with its last change. */
+const changing = new Map<string, Promise<boolean>>();
+
+/** Changes a part of entry `entryId` of list field `field` in `scope`: the
+ * entry goes to the backend as a whole, so a change waits for those of the
+ * same entry before it and builds on what is stored then. */
+export const changeEntry = (
+  scope: Scope,
+  field: string,
+  entryId: string,
+  change: (entry: Record<string, unknown>) => unknown,
+): Promise<boolean> => {
+  const place = placeOf(scope, field, entryId);
+  const run = async () => {
+    const list = scopeValues(layered(), scope)?.[field];
+    const entry = Array.isArray(list)
+      ? list.find((item) => item.id === entryId)
+      : undefined;
+    return entry ? writeEntry(scope, field, entryId, change(entry)) : false;
+  };
+  const before = changing.get(place);
+  const own = (before ? before.then(run) : run()).finally(() => {
+    if (changing.get(place) === own) changing.delete(place);
+  });
+  changing.set(place, own);
+  return own;
+};
 
 /** DanyWhere: a refusal for a shortcut's combination as its sentence
  * (`shortcutRefusalText`, a start, hold or end shortcut by its keys or

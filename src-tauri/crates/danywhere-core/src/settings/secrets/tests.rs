@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 
 use crate::profile_layers::{self, Scope};
 use crate::profiles::{self, DEFAULT_PROFILE_ID};
-use crate::settings::get_default_settings;
+use crate::settings::{factory_for_window, get_default_settings};
 
 /// Every secret's value names its place, so that a search finds each.
 const DEFAULTS_ANTHROPIC: &str = "sk-ant-DEFAULTS-0001";
@@ -163,10 +163,17 @@ fn a_profile_for_the_window_holds_no_secret() {
 /// The defaults the window asks for hold no key at all.
 #[test]
 fn the_factory_settings_hold_no_secret() {
-    let text = text_of(&get_default_settings());
+    let factory = factory_for_window();
+    let text = text_of(&factory);
     assert!(!text.contains(STORED_SECRET));
-    for key in get_default_settings().post_process_api_keys.values() {
-        assert_eq!(key, "");
+    let defaults = factory.default_values.expect("the defaults' values");
+    for keys in [
+        &factory.post_process_api_keys,
+        &defaults.post_process_api_keys,
+    ] {
+        for key in keys.values() {
+            assert_eq!(key, "");
+        }
     }
 }
 

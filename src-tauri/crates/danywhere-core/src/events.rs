@@ -37,9 +37,6 @@ pub trait EventSink: Send + Sync {
 /// each goes out under is in brackets.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CoreEvent {
-    /// A setting changed (`settings-changed`); `setting` names it. The
-    /// frontend loads the settings again.
-    SettingsChanged { setting: &'static str },
     /// The speech model's state changed (`model-state-changed`).
     ModelState(ModelState),
     /// The models on offer changed (`models-updated`).
@@ -90,7 +87,8 @@ pub enum CoreEvent {
     SignInFinished(SignInFinished),
     /// The settings window is to show one of its pages
     /// (`show-settings-page`): what a click on the tray's "Open History",
-    /// "Settings…" or the line about the DanyWhere server asks for.
+    /// "Settings…" or the line about the DanyWhere server asks for, and
+    /// what an entry of macOS's menu bar does (`menu_bar`).
     ShowSettingsPage(SettingsPage),
     /// The collected pieces changed (`collected-context-changed`): how
     /// many pieces each collection, text and context, holds now, with how
@@ -109,6 +107,14 @@ pub enum SettingsPage {
     Settings,
     /// Application settings › Server (`speech_server`).
     Server,
+    /// History with the cursor in its search field.
+    HistorySearch,
+    /// The user manual.
+    Manual,
+    /// About.
+    About,
+    /// About with "Report a Problem" open.
+    ReportProblem,
 }
 
 /// A change of the speech model's state.
@@ -303,8 +309,8 @@ mod tests {
         let events: Arc<dyn EventSink> = sink.clone();
         std::thread::spawn(move || {
             events.send(CoreEvent::ModelsUpdated);
-            events.send(CoreEvent::SettingsChanged {
-                setting: "profiles",
+            events.send(CoreEvent::ModelDeleted {
+                model_id: "parakeet".to_string(),
             });
         })
         .join()
@@ -313,8 +319,8 @@ mod tests {
             sink.take(),
             vec![
                 CoreEvent::ModelsUpdated,
-                CoreEvent::SettingsChanged {
-                    setting: "profiles"
+                CoreEvent::ModelDeleted {
+                    model_id: "parakeet".to_string()
                 }
             ]
         );

@@ -262,6 +262,20 @@ pub fn cancel_history_entry_transcription(jobs: State<'_, Arc<TranscriptionJobMa
     jobs.cancel(id);
 }
 
+/// DanyWhere: the background jobs of History's entries that wait or run
+/// now, for a window that opens while they do; what follows comes as
+/// `TranscriptionJob`.
+#[tauri::command]
+#[specta::specta]
+pub fn get_transcription_jobs(
+    jobs: State<'_, Arc<TranscriptionJobManager>>,
+) -> Vec<crate::app_events::TranscriptionJob> {
+    jobs.under_way()
+        .into_iter()
+        .map(|(entry_id, status)| crate::app_events::TranscriptionJob { entry_id, status })
+        .collect()
+}
+
 /// Adds an audio or video file to History and queues its transcription.
 /// Fails without adding anything if the file has no audio Handy can read.
 #[tauri::command]
