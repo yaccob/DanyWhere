@@ -1,10 +1,10 @@
 // scripts/check-doc-paths.ts — Every path the contributor docs name exists
 //
-// AGENTS.md, CONTRIBUTING.md and BUILD.md tell people and coding assistants
-// where things are. When code moves (as it did when the backend was split
-// into crates), a stale path sends a reader to a file that isn't there. This
-// check fails on every path these documents name that the repository
-// doesn't hold.
+// AGENTS.md, the files under docs/architecture/, CONTRIBUTING.md and BUILD.md
+// tell people and coding assistants where things are. When code moves (as it
+// did when the backend was split into crates), a stale path sends a reader to
+// a file that isn't there. This check fails on every path these documents
+// name that the repository doesn't hold.
 //
 // What counts as a named path:
 //
@@ -41,8 +41,20 @@ import { spawnSync } from "child_process";
 import { readFileSync } from "fs";
 import { dirname, join, normalize, resolve } from "path";
 
-/** The documents this check reads, relative to the repository's root. */
+/** The documents this check reads beside those of `AREA_DOCS`, relative to
+ *  the repository's root. */
 export const DOCS = ["AGENTS.md", "CONTRIBUTING.md", "BUILD.md"];
+
+/** The folder whose Markdown files it reads too: one per area of the code. */
+const AREA_DOCS = "docs/architecture/";
+
+/** The documents this check reads in a repository that holds `files`. */
+export function docsIn(files: Iterable<string>): string[] {
+  const areas = [...files].filter(
+    (path) => path.startsWith(AREA_DOCS) && path.endsWith(".md"),
+  );
+  return [...DOCS, ...areas.sort()];
+}
 
 /**
  * Files the app writes at run time, which no checkout holds, named in the
@@ -361,7 +373,8 @@ if (import.meta.main) {
   const root = resolve(import.meta.dir, "..");
   const tree = gitTree(root);
   let mentions: Mention[] = [];
-  for (const doc of DOCS) {
+  const docs = docsIn(tree.files);
+  for (const doc of docs) {
     const text = readFileSync(join(root, doc), "utf8");
     mentions = mentions.concat(mentionsIn(doc, text));
   }
@@ -372,11 +385,11 @@ if (import.meta.main) {
   }
   if (bad.length > 0) {
     console.error(
-      `\n${bad.length} of ${mentions.length} paths named in ${DOCS.join(", ")} are missing.`,
+      `\n${bad.length} of ${mentions.length} paths named in ${DOCS.join(", ")} and the files under ${AREA_DOCS} are missing.`,
     );
     process.exit(1);
   }
   console.log(
-    `All ${mentions.length} paths named in ${DOCS.join(", ")} exist.`,
+    `All ${mentions.length} paths named in ${DOCS.join(", ")} and ${docs.length - DOCS.length} files under ${AREA_DOCS} exist.`,
   );
 }
