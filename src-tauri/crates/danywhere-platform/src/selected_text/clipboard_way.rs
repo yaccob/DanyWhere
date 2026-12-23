@@ -144,6 +144,48 @@ mod tests {
         assert_eq!(way.since_last_piece(&*host).since, ClipboardSince::Own);
     }
 
+    /// Windows right after the sign-in, where nothing was copied yet.
+    fn windows_after_the_sign_in() -> std::sync::Arc<FakeHost> {
+        let mut host = FakeHost::with_settings(&get_default_settings());
+        host.counts_as_windows = true;
+        host.host().0
+    }
+
+    #[test]
+    fn the_first_copy_after_the_sign_in_is_its_programs() {
+        let host = windows_after_the_sign_in();
+        let way = ClipboardWay::start(&*host);
+        host.copy_from("Code.exe", Clip::Text("copied".into()));
+        let clipboard = way.since_last_piece(&*host);
+        assert_eq!(clipboard.since, others("copied"));
+        assert_eq!(clipboard.owner, program("Code.exe"));
+        // And so is every later one, as the person copies again.
+        host.copy(Clip::Text("copied again".into()));
+        assert_eq!(way.since_last_piece(&*host).since, others("copied again"));
+        way.taken(&*host);
+        assert_eq!(way.since_last_piece(&*host).since, ClipboardSince::Own);
+    }
+
+    #[test]
+    fn the_first_copy_after_the_sign_in_stays_its_programs_through_a_paste() {
+        let host = windows_after_the_sign_in();
+        let way = ClipboardWay::start(&*host);
+        host.copy_from("Code.exe", Clip::Text("copied".into()));
+        paste(&host, "copied");
+        let clipboard = way.since_last_piece(&*host);
+        assert_eq!(clipboard.since, others("copied"));
+        assert_eq!(clipboard.owner, program("Code.exe"));
+    }
+
+    #[test]
+    fn before_the_first_copy_after_the_sign_in_nothing_is_anothers_nor_is_a_dictation() {
+        let host = windows_after_the_sign_in();
+        let way = ClipboardWay::start(&*host);
+        assert_eq!(way.since_last_piece(&*host).since, ClipboardSince::Own);
+        own_write(&*host, || host.clipboard_write_text("dictated").unwrap());
+        assert_eq!(way.since_last_piece(&*host).since, ClipboardSince::Own);
+    }
+
     #[test]
     fn danywheres_own_writes_are_not_anothers_and_a_copy_between_them_is() {
         let host = fake();
