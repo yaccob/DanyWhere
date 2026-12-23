@@ -321,6 +321,8 @@ export const APP_HANDLE_FILES: Record<string, "wiring" | "adapter"> = {
   "src-tauri/src/license_notices.rs": "adapter",
   "src-tauri/src/menu_bar.rs": "adapter",
   "src-tauri/src/overlay.rs": "adapter",
+  "src-tauri/src/overlay/follow.rs": "adapter",
+  "src-tauri/src/overlay/screen.rs": "adapter",
   "src-tauri/src/portable.rs": "wiring",
   "src-tauri/src/post_process_signin/app_side.rs": "adapter",
   "src-tauri/src/post_process_signin/openrouter_tier.rs": "adapter",
@@ -404,6 +406,8 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
 export const TAURI_OWN_EVENTS: Record<string, string> = {
   "log://log":
     "tauri-plugin-log's own event, each log line for the Debug page's live log",
+  "tauri://drag-drop":
+    "Tauri's own event for files dropped on a window, which its onDragDropEvent listens to; the tests of the window's keys send it as Tauri does",
 };
 
 /** R9: the most lines a `.rs` file under src-tauri/ may have without an

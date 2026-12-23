@@ -40,9 +40,10 @@ const DictationPlace: React.FC = () => {
       type="button"
       onClick={() => openLocation(SERVER_PAGE)}
       title={pointing}
-      // 7 rem in any window, and the room that is left (`Footer`).
+      // 7 rem in any window but one narrowed by larger text, and the room
+      // that is left (`Footer`).
       data-keeps-width=""
-      className="max-w-max shrink-0 grow basis-28 cursor-pointer truncate text-ink-3 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      className="max-w-max shrink-0 grow basis-28 max-[639px]:shrink cursor-pointer truncate text-ink-3 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
     >
       {text}
     </button>

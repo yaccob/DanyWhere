@@ -478,6 +478,23 @@ async getForwardHeldBack() : Promise<boolean> {
 async getNameCheckServer(scope: Scope | null) : Promise<TextTo | null> {
     return await TAURI_INVOKE("get_name_check_server", { scope });
 },
+/**
+ * DanyWhere: what goes to the language model along with `prompt` in
+ * `scope`, with its words, for the sentence below the prompt editor
+ * (`danywhere_core::prompt_along`): read from the ends of the scope's
+ * workflow, never from the profile in use, with the kinds of pieces the
+ * collection holds now and the window's `placeholders` where only a
+ * dictation has a text. Off the main thread: a workflow is worked out for
+ * it.
+ */
+async getPromptAlong(scope: Scope, prompt: string, placeholders: Placeholders) : Promise<Result<Along, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_prompt_along", { scope, prompt, placeholders }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async fetchPostProcessModels(providerId: string) : Promise<Result<string[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("fetch_post_process_models", { providerId }) };
@@ -3156,6 +3173,89 @@ waitingKeysChanged: "waiting-keys-changed"
 
 /** user-defined types **/
 
+/**
+ * What goes along with a prompt in a profile.
+ */
+export type Along = { 
+/**
+ * Whether a dictation in the profile can be post-processed at all;
+ * without it nothing goes.
+ */
+post_processes: boolean; 
+/**
+ * No key of the profile post-processes a dictation, only a command
+ * from outside does (`workflow::On::Command`).
+ */
+command_only: boolean; 
+/**
+ * Whether the prompt has `${output}` and brings its own form.
+ */
+own_form: boolean; 
+/**
+ * The parts, in the order they go out.
+ */
+parts: AlongPart[] }
+/**
+ * One part of what goes along.
+ */
+export type AlongKind = 
+/**
+ * The fixed form's opening: what the model does and its general rules.
+ */
+"introduction" | 
+/**
+ * The word lists' terms.
+ */
+"terms" | 
+/**
+ * Names of the context pieces that sound like something heard, which
+ * go among the known terms (`known_terms_choice::from_context`).
+ */
+"piece_names" | 
+/**
+ * Earlier dictations from the same place.
+ */
+"earlier_dictations" | 
+/**
+ * The dictation itself.
+ */
+"dictation" | 
+/**
+ * The collected pieces: of the text as parts of it beside the
+ * dictation, of the context in a place of their own.
+ */
+"pieces" | 
+/**
+ * The prompts that steps of the workflow name for their own ends.
+ */
+"step_prompts" | 
+/**
+ * What is said with an instruction shortcut.
+ */
+"instruction"
+/**
+ * A part with its number, where it has one, and its words.
+ */
+export type AlongPart = { kind: AlongKind; 
+/**
+ * The terms' number; `None` for the others.
+ */
+count: number | null; 
+/**
+ * The names of the prompts the steps name; empty for the others.
+ */
+names: string[]; 
+/**
+ * What goes out, word for word, with the placeholders in place of
+ * what only a dictation has.
+ */
+words: string; 
+/**
+ * A command from outside sends it and no key does, while a key's end
+ * post-processes too; `false` for all where [`Along::command_only`]
+ * says it of the whole profile.
+ */
+only_by_command: boolean }
 /**
  * The container-level `serde(default)` (backed by the `Default` impl below)
  * guarantees every field — including ones added in the future — falls back to
@@ -6388,6 +6488,39 @@ goes: boolean }
  * The text pieces' and the context's rules.
  */
 export type PiecesView = { text: PieceRuleView; context: PieceRuleView }
+/**
+ * What stands in the words for what only a dictation has, in the
+ * person's language.
+ */
+export type Placeholders = { 
+/**
+ * For the dictation.
+ */
+dictation: string; 
+/**
+ * For an earlier dictation.
+ */
+earlier: string; 
+/**
+ * For a collected piece of the context.
+ */
+piece: string; 
+/**
+ * For a collected piece of the text.
+ */
+text_piece: string; 
+/**
+ * For a name of a context piece that goes among the known terms.
+ */
+name: string; 
+/**
+ * For the application a piece was taken from.
+ */
+app: string; 
+/**
+ * For the spoken instruction.
+ */
+instruction: string }
 /**
  * Request format a post-processing endpoint speaks. Built-in providers have a
  * fixed format; only the custom provider lets the user change it.

@@ -36,7 +36,7 @@ mod macos {
     const LIMIT: Duration = Duration::from_secs(20);
 
     /// A case, what the process has to say in this order, and what for.
-    const CASES: [(&str, &[&str], &str); 5] = [
+    const CASES: [(&str, &[&str], &str); 7] = [
         (
             "regular",
             &["asked", "typed text saved", "ends"],
@@ -56,6 +56,16 @@ mod macos {
             "at-once",
             &["asked", "ends"],
             "nothing to wait for: it ends at once",
+        ),
+        (
+            "exit-meanwhile",
+            &["asked", "ends"],
+            "a signal ends the app while the Dock's Quit waits",
+        ),
+        (
+            "panics",
+            &["asked", "ends"],
+            "whoever is asked panics: the end isn't put off for good",
         ),
         (
             "nobody-asked",
@@ -135,6 +145,8 @@ mod macos {
         Save(mpsc::Sender<()>),
         /// The system asks once more.
         TerminateAgain,
+        /// The app exits by itself.
+        Exit,
     }
 
     fn run(case: &str) -> ! {
@@ -148,13 +160,21 @@ mod macos {
         if case != "nobody-asked" {
             let proxy = event_loop.create_proxy();
             let (at_once, twice) = (case == "at-once", case == "twice");
+            let (exits, panics) = (case == "exit-meanwhile", case == "panics");
             let asked = ask_first(mtm, move || {
                 say("asked");
                 if at_once {
                     return false;
                 }
+                assert!(!panics, "the case");
                 let proxy = proxy.clone();
                 std::thread::spawn(move || {
+                    if exits {
+                        let _ = proxy.send_event(Wanted::Exit);
+                        std::thread::sleep(Duration::from_millis(300));
+                        end_now();
+                        return;
+                    }
                     if twice {
                         let _ = proxy.send_event(Wanted::TerminateAgain);
                         std::thread::sleep(Duration::from_millis(200));
@@ -181,6 +201,7 @@ mod macos {
                     let _ = done.send(());
                 }
                 Event::UserEvent(Wanted::TerminateAgain) => terminate_soon(),
+                Event::UserEvent(Wanted::Exit) => *control_flow = ControlFlow::Exit,
                 Event::LoopDestroyed => say("ends"),
                 _ => {}
             }

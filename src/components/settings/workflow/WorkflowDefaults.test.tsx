@@ -16,7 +16,8 @@ import {
 import type { WorkflowDefaultsView, WorkflowEditing } from "@/bindings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
-import { callsOf, mockCommand } from "@/test/bindings-mock";
+import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { setLaptop } from "@/test/laptop";
 import { setOsType } from "@/test/tauri-mock";
 import { acceptValueWrites, press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
@@ -585,7 +586,8 @@ describe("the field of the workflow's defaults", () => {
   // system's default device while the lid is closed.
   const clamshellRow = () =>
     within(panel()).getByTestId("defaults-row-clamshell_microphone");
-  const microphones = () =>
+  const microphones = () => {
+    setLaptop(true);
     mockCommand("getAvailableMicrophones", async () => ({
       status: "ok",
       data: [
@@ -593,6 +595,7 @@ describe("the field of the workflow's defaults", () => {
         { index: "usb", name: "USB Device", is_default: false },
       ],
     }));
+  };
   const everything = () =>
     press(within(field()).getByRole("radio", { name: "everything at once" }));
   const openClamshell = async () => {
@@ -713,11 +716,130 @@ describe("the field of the workflow's defaults", () => {
   });
 
   test('clamshell_microphone: nothing stored is "Same as usual", as from the factory', async () => {
+    setLaptop(true);
     await show({ defaults: { clamshell_microphone: null } });
     expect(tab(/^Recording/).textContent).toBe("Recording");
     await everything();
     expect(visibleText(clamshellRow())).toContain("Same as usual");
     expect(visibleText(clamshellRow())).not.toContain("System default");
     expect(callsOf("setProfileValue")).toEqual([]);
+  });
+});
+
+describe("clamshell microphone visibility", () => {
+  test("hidden on Windows, Linux, and a desktop Mac; asks is_laptop only on macOS", async () => {
+    for (const os of ["windows", "linux"] as const) {
+      setLaptop(true);
+      await show({ os });
+      await press(
+        within(field()).getByRole("radio", { name: "everything at once" }),
+      );
+      expect(
+        within(panel()).queryByTestId("defaults-row-clamshell_microphone") ===
+          null,
+      ).toBe(true);
+      expect(callsOf("isLaptop").length).toBe(0);
+    }
+
+    setLaptop(false);
+    await show({ os: "macos" });
+    await press(
+      within(field()).getByRole("radio", { name: "everything at once" }),
+    );
+    expect(callsOf("isLaptop").length).toBe(1);
+    expect(
+      within(panel()).queryByTestId("defaults-row-clamshell_microphone") ===
+        null,
+    ).toBe(true);
+  });
+
+  test("hidden on macOS until is_laptop answers, then shown when true", async () => {
+    let answer!: (result: ReturnType<typeof ok<boolean>>) => void;
+    mockCommand(
+      "isLaptop",
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    await show({ os: "macos" });
+    await press(
+      within(field()).getByRole("radio", { name: "everything at once" }),
+    );
+    expect(
+      within(panel()).queryByTestId("defaults-row-clamshell_microphone") ===
+        null,
+    ).toBe(true);
+
+    await act(async () => {
+      answer(ok(true));
+    });
+    expect(
+      within(panel()).queryByTestId("defaults-row-clamshell_microphone") !==
+        null,
+    ).toBe(true);
+  });
+
+  test("stays hidden on macOS when is_laptop fails", async () => {
+    mockCommand("isLaptop", async () => err("pmset failed"));
+    await show({ os: "macos" });
+    await press(
+      within(field()).getByRole("radio", { name: "everything at once" }),
+    );
+    expect(
+      within(panel()).queryByTestId("defaults-row-clamshell_microphone") ===
+        null,
+    ).toBe(true);
+  });
+
+  test("a stored clamshell microphone stays untouched and uncounted off a laptop Mac", async () => {
+    for (const os of ["windows", "linux", "macos"] as const) {
+      for (const scope of [
+        DEFAULTS_SCOPE,
+        { kind: "profile", id: WORK } as const,
+      ]) {
+        setLaptop(false);
+        const stored = { clamshell_microphone: "Desk Mic" };
+        await show({
+          os,
+          scope,
+          defaults: scope.kind === "defaults" ? stored : {},
+          profile: scope.kind === "profile" ? stored : undefined,
+        });
+        expect(tab(/^Recording/).textContent).toBe("Recording");
+        const text = visibleText(panel());
+        expect(text).toContain(", 0 different from the factory");
+        expect(text).toContain(
+          "Nothing. Everything is as it comes from the factory.",
+        );
+        await press(
+          within(field()).getByRole("radio", { name: "everything at once" }),
+        );
+        expect(
+          within(panel()).queryByTestId("defaults-row-clamshell_microphone") ===
+            null,
+        ).toBe(true);
+        expect(callsOf("setProfileValue")).toEqual([]);
+        const current = useSettingsStore.getState().settings;
+        const held =
+          scope.kind === "defaults"
+            ? current?.default_values?.clamshell_microphone
+            : current?.profiles?.find((p) => p.id === WORK)?.values
+                ?.clamshell_microphone;
+        expect(held).toBe("Desk Mic");
+      }
+    }
+
+    setLaptop(true);
+    await show({
+      os: "macos",
+      scope: { kind: "profile", id: WORK },
+      profile: { clamshell_microphone: "Desk Mic" },
+    });
+    expect(tab(/Recording, 1 different/).textContent).toBe("Recording (1)");
+    const row = within(panel()).getByTestId(
+      "defaults-row-clamshell_microphone",
+    );
+    expect(visibleText(row)).toContain("Desk Mic");
   });
 });

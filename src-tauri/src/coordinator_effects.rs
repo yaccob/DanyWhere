@@ -17,7 +17,8 @@ use danywhere_core::end_keys::EndChoice;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::start_keys::Roles;
 use danywhere_core::transcription_coordinator::{
-    Cancelling, DictationPhase, EffectRunner, PhaseChange, RecordingPhase, TranscriptionCoordinator,
+    Cancelling, DictationPhase, EffectRunner, KeysNow, PhaseChange, RecordingPhase,
+    TranscriptionCoordinator,
 };
 use danywhere_core::workflow::Kept;
 use danywhere_transcription::transcription::TranscriptionManager;
@@ -55,6 +56,34 @@ struct AppEffects {
     layer_now: Option<String>,
 }
 
+/// [`AppEffects::read_keys_and_layer`], for whoever has the app alone.
+fn keys_and_layer_now(app: &AppHandle) -> (AppSettings, Arc<Kept>, String) {
+    let settings = crate::settings_store::get_settings(app);
+    let (now, layer, _) = crate::app_ports::held_key::keys_and_layer(app, &settings);
+    // During a recording, the workflow it kept with its keys, as the
+    // shortcuts registered and the run mean (`profile_sync::keys_meant`).
+    let (now, kept) = crate::shortcut::profile_sync::keys_meant(
+        &now,
+        &layer,
+        danywhere_core::append_text::KeyPlatform::current(),
+        &crate::shortcut::profile_sync::kept_workflows(app),
+    );
+    (now, kept, layer)
+}
+
+/// DanyWhere: the keys that apply now, as a key's edge hands them to the
+/// coordinator ([`EffectRunner::workflow`]), for asking what the release of
+/// the key that holds the recording would come to
+/// (`PhaseBoard::end_if_let_go`).
+pub(crate) fn keys_now(app: &AppHandle) -> KeysNow {
+    let (now, kept, layer) = keys_and_layer_now(app);
+    KeysNow {
+        workflow: Some(kept),
+        layer: Some(layer),
+        hold_threshold: std::time::Duration::from_millis(now.hold_threshold_ms),
+    }
+}
+
 impl AppEffects {
     /// DanyWhere: the settings the keys follow now (the profile that
     /// applies now, or the one a held key's recording began in,
@@ -71,17 +100,7 @@ impl AppEffects {
     /// the profile its recording began in keeps that one's workflow too,
     /// whatever the id says.
     fn read_keys_and_layer(&self) -> (AppSettings, Arc<Kept>, String) {
-        let settings = crate::settings_store::get_settings(&self.app);
-        let (now, layer, _) = crate::app_ports::held_key::keys_and_layer(&self.app, &settings);
-        // During a recording, the workflow it kept with its keys, as the
-        // shortcuts registered and the run mean (`profile_sync::keys_meant`).
-        let (now, kept) = crate::shortcut::profile_sync::keys_meant(
-            &now,
-            &layer,
-            danywhere_core::append_text::KeyPlatform::current(),
-            &crate::shortcut::profile_sync::kept_workflows(&self.app),
-        );
-        (now, kept, layer)
+        keys_and_layer_now(&self.app)
     }
 
     /// DanyWhere: drops a secret recording without a trace: no sound, no

@@ -19,12 +19,14 @@
 //! how a person is written may be no name that goes: an initial's dot parts
 //! a name there ("Anna B. Wozniak"), a surname may belong to several first
 //! names ("Franz und Franziska Zwettnik", "Franz, Karl und Franziska
-//! Zwettnik") and may stand first ("Zwettnik, Franz"). A first name before a
-//! comma or a small word of at most [`LONGEST_LINK`] letters, whichever it
-//! is, shares the next surname, unless a whole other name stands between.
-//! Where two words before it may be a first and a second name or somebody
-//! else's whole name ("Anna Berger und Annabel Wozniak"), they count as the
-//! former: too many persons cost a first name, too few bring a wrong one.
+//! Zwettnik") and may stand first ("Zwettnik, Franz", "Familie Zwettnik:
+//! Franz, Karl"). A title or a form of address ([`TITLES`]) is no word of a
+//! name, and its dot ends no sentence. A first name before a comma or a
+//! small word of at most [`LONGEST_LINK`] letters, whichever it is, shares
+//! the next surname, unless a whole other name stands between. Where two
+//! words before it may be a first and a second name or somebody else's whole
+//! name ("Anna Berger und Annabel Wozniak"), they count as the former: too
+//! many persons cost a first name, too few bring a wrong one.
 //!
 //! They are read once and only where such a first name was heard, all words
 //! the names are taken from, also where the comparisons run out before
@@ -44,6 +46,47 @@ use crate::transcript_text::letters::{self, Fold};
 /// that share a surname ("und", "and", "y", "og").
 const LONGEST_LINK: usize = 3;
 
+/// The titles and forms of address before a name, as they are written: an
+/// abbreviation with its dot, the field of a degree in small letters
+/// ("Phil" is a first name).
+const TITLES: &[&str] = &[
+    "Dr.",
+    "Prof.",
+    "Mag.",
+    "Ing.",
+    "Dipl.-Ing.",
+    "med.",
+    "phil.",
+    "jur.",
+    "iur.",
+    "rer.",
+    "nat.",
+    "techn.",
+    "Herr",
+    "Herrn",
+    "Hr.",
+    "Frau",
+    "Fr.",
+    "Familie",
+    "Fam.",
+    "Mr.",
+    "Mr",
+    "Mrs.",
+    "Mrs",
+    "Ms.",
+    "Ms",
+    "Miss",
+    "Mme",
+    "Madame",
+    "Monsieur",
+    "Sr.",
+    "Sra.",
+    "Signor",
+    "Signora",
+    "Pan",
+    "Pani",
+];
+
 /// A first name heard as its beginning and an initial, with the word after
 /// them, each by its key.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -62,7 +105,7 @@ struct Written {
     /// Each different word once: its key and how it is compared.
     words: Vec<(String, Spoken)>,
     /// The groups that stand in one sentence, parted by no more than a
-    /// comma, a sign or a small word.
+    /// comma, a sign or a small word; an empty one stands for a colon.
     chains: Vec<Vec<Group>>,
 }
 
@@ -131,8 +174,17 @@ impl Written {
                 let mut chain: Vec<Vec<String>> = Vec::new();
                 // Whether the next word begins a group.
                 let mut parted = true;
-                for token in line.split_whitespace().take(left) {
-                    left -= 1;
+                for token in line
+                    .split_whitespace()
+                    .take(left)
+                    .inspect(|_| left -= 1)
+                    // A table's line ("Franz,Zwettnik,0123").
+                    .flat_map(|token| token.split_inclusive(','))
+                {
+                    if TITLES.contains(&token.trim_start_matches(|c: char| !c.is_alphanumeric())) {
+                        parted |= token.starts_with(|c: char| !c.is_alphanumeric());
+                        continue;
+                    }
                     let word = token.trim_matches(|c: char| !c.is_alphanumeric());
                     if looks_like_a_name(word) && word.chars().nth(LONGEST_WORD).is_none() {
                         parted |= token.starts_with(|c: char| !c.is_alphanumeric());
@@ -157,7 +209,9 @@ impl Written {
                     }
                     if !is_initial(token) {
                         parted |= token.ends_with(|c: char| !c.is_alphanumeric());
-                        if ends_a_sentence(token) {
+                        if token.ends_with(':') {
+                            chain.push(Vec::new());
+                        } else if ends_a_sentence(token) {
                             written.keep(std::mem::take(&mut chain), &mut places);
                         }
                     }
@@ -214,16 +268,23 @@ impl Written {
                 continue;
             }
             // The first names of the groups before that have no surname yet,
-            // and whether the group before was the surname alone.
+            // whether the group before was the surname alone, and whether
+            // its colon stands before a list of first names.
             let mut waiting: Vec<usize> = Vec::new();
             let mut after_surname = false;
+            let mut in_list = false;
             for group in chain {
+                if group.is_empty() {
+                    waiting.clear();
+                    in_list = after_surname;
+                    continue;
+                }
                 let whole = if group.len() <= LONGEST_RUN {
                     self.first_names(group, &heard.initial, &fits)
                 } else {
                     Vec::new()
                 };
-                if std::mem::take(&mut after_surname) {
+                if std::mem::replace(&mut after_surname, in_list) {
                     found.extend(&whole);
                 }
                 let mut has_surname = false;

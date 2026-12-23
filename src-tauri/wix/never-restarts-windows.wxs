@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DanyWhere's MSI never restarts Windows, nor asks to, whoever starts it.
+
+  Where a file it replaces is held at that moment, Windows Installer may
+  restart the computer or ask to, and an update starts it with
+  /passive /promptrestart (tauri-plugin-updater), which says nothing against
+  that. The row stands in
+  the package and not among the updater's arguments because the older, installed
+  DanyWhere starts the update: only what the new package says reaches it.
+  https://learn.microsoft.com/windows/win32/msi/reboot
+
+  The group is empty. It is what tauri.conf.json names
+  (bundle.windows.wix.componentGroupRefs), since WiX links a fragment only where
+  something in it is referred to, and then all of it.
+  scripts/ci/msi-never-restarts-check.ts reads the row out of the built package.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+    <Fragment>
+        <Property Id="REBOOT" Value="ReallySuppress" />
+        <ComponentGroup Id="NeverRestartsWindows" />
+    </Fragment>
+</Wix>

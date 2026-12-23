@@ -131,6 +131,93 @@ fn a_surname_that_several_first_names_share_is_each_one_s() {
 }
 
 #[test]
+fn an_initial_without_its_dot_after_a_first_name_near_the_whole_one_asks_too() {
+    // "Karl" is near "Karla" by itself, so both words may go, each for the
+    // word heard, as with the dot; the whole name goes for one person only.
+    for (longer, first, initial) in [
+        ("Karla", "Karl", "A"),
+        ("Christiane", "Christian", "E"),
+        ("Marianne", "Maria", "N"),
+        ("Björnar", "Björn", "A"),
+    ] {
+        let heard = format!("Hat {first} {initial} Vosnyak geschrieben?");
+        let with_dot = format!("Hat {first} {initial}. Vosnyak geschrieben?");
+        let one = format!("Rückruf an {longer} Wozniak.");
+        let other = format!("{first} Wozniak ist im Urlaub.");
+        let whole = format!("{longer} Wozniak");
+        for pieces in [[&*one, &*other], [&*other, &*one]] {
+            let went_for = went(&pieces, &heard);
+            assert!(!went_for.contains(&whole), "{pieces:?}: {went_for:?}");
+            assert!(went_for.contains(&"Wozniak".to_string()), "{went_for:?}");
+            assert_eq!(went_for, went(&pieces, &with_dot), "{pieces:?}");
+        }
+        assert_eq!(went(&[&one], &heard), names(&[&whole]));
+    }
+}
+
+/// What goes for "Franz I. Swetnick" where the pieces name Franziska
+/// Zwettnik and hold `line`.
+fn beside_franziska(line: &str) -> Vec<String> {
+    let piece = format!("Rückruf an Franziska Zwettnik.\n{line}");
+    went(&[&piece], "Bitte ruf Franz I. Swetnick an.")
+}
+
+#[test]
+fn a_second_person_written_with_a_title_or_in_a_list_counts_too() {
+    for line in [
+        "Zwettnik, Dr. Franz",
+        "Zwettnik, Prof. Dr. med. Franz",
+        "Zwettnik Dipl.-Ing. Franz",
+        "Herr Zwettnik, Franz",
+        "Herrn Dr. Zwettnik, Franz",
+        "Mr. Zwettnik, Franz",
+        "Franz und Dr. Karl Zwettnik kommen.",
+        "Familie Zwettnik: Franz, Karl",
+        "Familie Zwettnik: Karl, Franz und Franziska",
+        "Familie Zwettnik: Karl-Heinz, Franz Ignaz",
+        "Franz,Zwettnik,0123",
+    ] {
+        assert_eq!(beside_franziska(line), names(&["Zwettnik"]), "{line}");
+    }
+}
+
+#[test]
+fn a_first_name_that_is_a_degree_s_field_too_is_a_person_s() {
+    for other in ["Phil Zwettnik kommt.", "Zwettnik, Phil"] {
+        assert_eq!(
+            went(
+                &["Rückruf an Philip Zwettnik.", other],
+                "Bitte ruf Phil I. Swetnick an."
+            ),
+            names(&["Zwettnik"]),
+            "{other}"
+        );
+    }
+}
+
+#[test]
+fn a_first_name_beside_somebody_else_s_surname_is_no_second_person() {
+    for line in [
+        "Herr Huber, Franz",
+        "Familie Huber: Franz, Karl",
+        "Zwettnik, Karl; Huber, Franz",
+        "Familie Zwettnik: Karl, Franz Huber",
+        "Huber, Dr. Franz",
+        "Franz,Huber,0123",
+        "Karl Zwettnik (Dr. Franz Huber)",
+        // Who writes, not whom the line names.
+        "Franz: Franziska Zwettnik kommt morgen.",
+        "Das war Franz. Dr. Franziska Zwettnik kommt.",
+    ] {
+        assert_eq!(
+            beside_franziska(line),
+            names(&["Franziska Zwettnik"]),
+            "{line}"
+        );
+    }
+}
+
+#[test]
 fn a_second_person_whose_surname_is_only_near_counts_too() {
     // Both surnames are near what was heard, so both go, and neither
     // person's first name.

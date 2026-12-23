@@ -58,7 +58,10 @@ import { useWindowUseNote } from "./hooks/useWindowUseNote";
 import { useUnsavedInputNote } from "./hooks/useUnsavedInputNote";
 import { OpenManualProvider } from "./hooks/useOpenManual";
 import { useSettingsStore } from "./stores/settingsStore";
-import { useNavigationRequest } from "./stores/navigationRequestStore";
+import {
+  openLocation,
+  useNavigationRequest,
+} from "./stores/navigationRequestStore";
 import { commands, type ServerOffer } from "@/bindings";
 import { permissionsSatisfied } from "@/components/onboarding/permissionGate";
 import { deleteRetiredModel } from "@/lib/models/retired";
@@ -136,6 +139,11 @@ function App() {
     [settings, showsPages, shownKey],
   );
   const showHistory = useCallback(() => goTo({ kind: "history" }), [goTo]);
+  // DanyWhere: files may be dropped while a dialog is open, which stays.
+  const showDropped = useCallback(
+    () => void openLocation({ kind: "history" }),
+    [],
+  );
   // DanyWhere: the Secure Input bar's "How to fix" shows its chapter on the
   // manual's page, as the "?" of a settings page does.
   const showManual = useCallback(
@@ -477,10 +485,13 @@ function App() {
             <ErrorBoundary context="Update">
               <UpdateBarSlot />
             </ErrorBoundary>
+            {/* `relative`: a text for screen readers only (`sr-only`) is
+                placed, and one below the fold would else lengthen the
+                window, which then scrolls as a whole. */}
             <div
               ref={settingsScrollRef}
               data-scrolls-page=""
-              className="flex-1 overflow-y-auto"
+              className="relative flex-1 overflow-y-auto"
             >
               {/* Models and History fill the window: the table and the list
                   scroll, not the page. The manual fills it edge to edge:
@@ -504,7 +515,7 @@ function App() {
         </div>
         {/* Fixed footer at bottom */}
         <Footer onShowHistory={showHistory} />
-        <FileDropOverlay onDropped={showHistory} />
+        <FileDropOverlay onDropped={showDropped} />
       </div>
     );
   }

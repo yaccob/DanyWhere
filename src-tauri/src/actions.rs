@@ -1332,24 +1332,28 @@ pub fn stop_transcription(
         // The pills name it from here on. A live decode made with the
         // start's values no longer fits: the recording is transcribed in one
         // go with the end's values, its model loading meanwhile.
+        // While the recording ran, the pill named the profile it would end
+        // with (`overlay::follow`); from here on only the end's choice
+        // names it.
         let stored = crate::settings_store::get_settings(app);
-        let settled = {
-            let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
-                &stored,
-                &danywhere_platform::window_capture::SystemFrontmost,
-            );
-            danywhere_core::app_profiles::settle_at_end(
-                &stored,
-                &app.state::<danywhere_core::app_profiles::CurrentDictation>(),
-                frontmost.as_deref(),
-                &crate::app_ports::AppSide::of(app),
-                &|model| {
-                    tm.cancel_stream();
-                    tm.initiate_model_load(model, true);
-                },
-                end,
-            )
-        };
+        let settled =
+            crate::overlay::at_the_end(app, current_recording_session(app), &stored, || {
+                let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
+                    &stored,
+                    &danywhere_platform::window_capture::SystemFrontmost,
+                );
+                danywhere_core::app_profiles::settle_at_end(
+                    &stored,
+                    &app.state::<danywhere_core::app_profiles::CurrentDictation>(),
+                    frontmost.as_deref(),
+                    &crate::app_ports::AppSide::of(app),
+                    &|model| {
+                        tm.cancel_stream();
+                        tm.initiate_model_load(model, true);
+                    },
+                    end,
+                )
+            });
         // DanyWhere: a held key's end follows its key into the profile the
         // dictation ends in (`end_keys::followed`).
         let end = &settled.end;

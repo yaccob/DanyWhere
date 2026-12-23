@@ -36,6 +36,7 @@ import {
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useDraft } from "@/hooks/useDraft";
+import { useIsLaptop } from "@/hooks/useIsLaptop";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -50,7 +51,12 @@ import {
   writeEntry,
 } from "../profiles/scope/profileWriter";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
-import { DEFAULTS_ROWS, PIECE_AFTER, type DefaultsRow } from "./defaultsTable";
+import {
+  DEFAULTS_ROWS,
+  PIECE_AFTER,
+  isFieldHiddenOn,
+  type DefaultsRow,
+} from "./defaultsTable";
 import {
   K,
   ValueControl,
@@ -127,6 +133,7 @@ export const BoxSteps: React.FC<Props> = ({
   const rowText = useRowText();
   const settings = useSettingsStore((s) => s.settings);
   const models = useModelStore((s) => s.models);
+  const laptop = useIsLaptop(os);
   const values: Values =
     (settings && scopeValues(settings as unknown as LayeredSettings, scope)) ??
     {};
@@ -282,7 +289,10 @@ export const BoxSteps: React.FC<Props> = ({
                 step.do === CHECK_NAMES;
               const own = ownOf(step);
               const offered = parameters.filter(
-                (p) => p.actions.includes(step.do) && !(p.name in own),
+                (p) =>
+                  p.actions.includes(step.do) &&
+                  !(p.name in own) &&
+                  !isFieldHiddenOn(p.name, os, laptop),
               );
               return (
                 <li

@@ -100,6 +100,37 @@ pub fn get_name_check_server(
     crate::dictation_place::name_check_through_server_now(&app, &settings)
 }
 
+/// DanyWhere: what goes to the language model along with `prompt` in
+/// `scope`, with its words, for the sentence below the prompt editor
+/// (`danywhere_core::prompt_along`): read from the ends of the scope's
+/// workflow, never from the profile in use, with the kinds of pieces the
+/// collection holds now and the window's `placeholders` where only a
+/// dictation has a text. Off the main thread: a workflow is worked out for
+/// it.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_prompt_along(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+    prompt: String,
+    placeholders: danywhere_core::prompt_along::Placeholders,
+) -> Result<danywhere_core::prompt_along::Along, String> {
+    let stored = crate::settings_store::get_settings(&app);
+    let collected = super::collected_context::kinds_now(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        danywhere_core::prompt_along::along_in_scope(
+            &stored,
+            &scope,
+            &prompt,
+            &placeholders,
+            collected,
+            danywhere_core::settings::system_platform(),
+        )
+    })
+    .await
+    .map_err(|error| format!("what goes along with a prompt wasn't worked out: {error}"))
+}
+
 /// DanyWhere: what the server in use does with a dictation's text for
 /// post-processing by the settings (`danywhere_core::words_go::server_post_processing`),
 /// for the sentence of the page Server's group; `None` where it does

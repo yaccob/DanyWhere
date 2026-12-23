@@ -17,9 +17,11 @@ import HandyTextLogo from "./icons/HandyTextLogo";
 import { useSettings } from "../hooks/useSettings";
 // DanyWhere: the profile in use, on every page ("In Use", qa 2026-11-19_1711 P2).
 import { ProfileSelector } from "./settings/profiles/ProfileSelector";
+import { useIsLaptop } from "@/hooks/useIsLaptop";
 import { useMoreToScroll } from "@/hooks/useMoreToScroll";
 import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
+import { isFieldHiddenOn } from "./settings/workflow/defaultsTable";
 // DanyWhere: names a test build (Dev, NoAX) under the wordmark.
 import VariantBadge from "./VariantBadge";
 // DanyWhere: the tree of History, the settings' three areas (P3, P6, P11),
@@ -178,9 +180,14 @@ interface SidebarProps {
  * or in a smaller window, an arrow at the edge says that it goes on. */
 export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
   const { t, i18n } = useTranslation();
+  const os = useOsType();
+  const laptop = useIsLaptop(os);
   const { settings } = useSettings();
   const { profiles, displayName } = useProfiles();
-  const items = navTree(navContext(settings), location);
+  const items = navTree(
+    navContext(settings, (field) => isFieldHiddenOn(field, os, laptop)),
+    location,
+  );
   const [tree, more] = useMoreToScroll<HTMLElement>();
 
   const label = (item: NavItem): string => {

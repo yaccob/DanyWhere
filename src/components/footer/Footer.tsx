@@ -19,7 +19,8 @@ interface FooterProps {
  * room that is left; where there is none, first the update's text is cut,
  * then the notices' and the one of History's work. A text that is cut shows
  * whole when one points at it (`scripts/check-window-fit-in-browser.ts`
- * measures all of it). */
+ * measures all of it). Below 640 px, where only larger text on Windows gets
+ * the window, those two give way as well, so that nothing lies outside. */
 const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
   const [version, setVersion] = useState("");
 

@@ -873,7 +873,11 @@ impl UpdateInstaller {
             },
         );
         log::info!("Updates: installing {version} as DanyWhere quits");
-        match self.0.package.install(false) {
+        // A panic is a failure as any other: the Quit goes on after it, and
+        // macOS's log-out may wait for its end.
+        let installed = catch_unwind(AssertUnwindSafe(|| self.0.package.install(false)))
+            .unwrap_or_else(|_| Err(Failure::new(InstallFailure::Other, "the installer stopped")));
+        match installed {
             Ok(()) => {
                 self.0.package.remember(None);
                 self.set(run, UpdateLoad::Restarting { version });

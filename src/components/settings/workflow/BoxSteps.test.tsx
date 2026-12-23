@@ -16,6 +16,8 @@ import type { EditableExit } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, mockCommand } from "@/test/bindings-mock";
+import { setLaptop } from "@/test/laptop";
+import { setOsType } from "@/test/tauri-mock";
 import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn, visibleText } from "@/test/visible";
@@ -250,6 +252,51 @@ describe("the steps of a box", () => {
     expect(visibleText(field())).toContain("Schritte, in ihrer Reihenfolge");
     expect(visibleText(field())).toContain("immer dabei");
     expect(rawTextIn(field())).toEqual([]);
+  });
+
+  test("Deviate in offers clamshell_microphone only on a laptop Mac", async () => {
+    const startExit: EditableExit = {
+      ...END,
+      steps: [{ do: "start_recording" }],
+      end: null,
+      phase: "idle",
+      entry: null,
+    };
+    const recordingParams = [
+      { name: "selected_microphone", actions: ["start_recording"] },
+      { name: "clamshell_microphone", actions: ["start_recording"] },
+    ];
+    const openDeviate = async (
+      os: "windows" | "linux" | "macos",
+      laptop: boolean,
+    ) => {
+      cleanup();
+      setOsType(os);
+      setLaptop(laptop);
+      await renderPage(
+        <BoxSteps
+          exit={startExit}
+          sameEnd={1}
+          parameters={recordingParams}
+          scope={DEFAULTS_SCOPE}
+          os={os}
+          onEdit={async () => true}
+        />,
+        { settings: SETTINGS },
+      );
+      await press(
+        within(stepItems()[0]).getByRole("combobox", { name: "Deviate in" }),
+      );
+      return screen.getAllByRole("option").map((option) => option.textContent);
+    };
+
+    expect(await openDeviate("windows", true)).toEqual(["Microphone"]);
+    expect(await openDeviate("linux", true)).toEqual(["Microphone"]);
+    expect(await openDeviate("macos", false)).toEqual(["Microphone"]);
+    expect(await openDeviate("macos", true)).toEqual([
+      "Microphone",
+      "Clamshell Microphone",
+    ]);
   });
 });
 

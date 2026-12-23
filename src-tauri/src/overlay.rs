@@ -10,12 +10,11 @@ use danywhere_core::dictation_state::notice_return::{
 use danywhere_core::key_lock::KeyLockHint;
 use danywhere_core::notices::Notice;
 use danywhere_core::settings::{OverlayPosition, OverlayStyle};
-use danywhere_platform::input;
-use danywhere_platform::window_capture;
-use danywhere_platform::window_capture::ScreenRect;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize};
+use tauri::{AppHandle, Manager};
+#[cfg(target_os = "windows")]
+use tauri::{PhysicalPosition, PhysicalSize};
 use tauri_specta::Event;
 
 #[cfg(not(target_os = "macos"))]
@@ -76,8 +75,12 @@ const OVERLAY_STREAM_HEIGHT: f64 = 120.0;
 /// as wide as the open Live panel then.
 const OVERLAY_KEY_LOCK_HEIGHT: f64 = 80.0;
 
+mod follow;
 mod owner;
+mod screen;
+pub use follow::at_the_end;
 use owner::{overlay_now_of, owns_overlay};
+use screen::{overlay_monitor, screen_of};
 
 const NOTICE_STATE: &str = "notice";
 /// DanyWhere: what a press that came to nothing says (`key_hints`).
@@ -305,116 +308,6 @@ fn force_overlay_topmost(overlay_window: &tauri::webview::WebviewWindow) {
     });
 }
 
-/// DanyWhere: the monitor the overlay goes to, chosen anew at every change of
-/// its state (recording, transcribing, processing, a notice) and not followed
-/// in between: the one holding most of the frontmost window, else the one
-/// with the mouse pointer, else the main screen.
-///
-/// Handy took the monitor with the mouse pointer, which it learned from
-/// Enigo. Without Accessibility Enigo doesn't start, so on macOS the overlay
-/// then always showed on the main screen. The window frame and the pointer
-/// now come from `window_capture`, which needs no permission on macOS or
-/// Windows; Enigo still tells the pointer on Linux.
-fn overlay_monitor(app_handle: &AppHandle) -> Option<tauri::Monitor> {
-    let monitors = app_handle.available_monitors().unwrap_or_default();
-    let screens: Vec<ScreenRect> = monitors
-        .iter()
-        .map(|monitor| {
-            // Windows compares everything in physical pixels; macOS and Linux
-            // in points (see `monitor_bounds`).
-            let divisor = if cfg!(target_os = "windows") {
-                1.0
-            } else {
-                monitor.scale_factor()
-            };
-            monitor_bounds(*monitor.position(), *monitor.size(), divisor)
-        })
-        .collect();
-    let window = window_capture::frontmost_window_frame();
-    let cursor = window_capture::cursor_location().or_else(|| {
-        input::get_cursor_position(&crate::app_ports::AppSide::of(app_handle))
-            .map(|(x, y)| (x as f64, y as f64))
-    });
-    let choice = choose_overlay_screen(window, cursor, &screens);
-    // Only how the screen was chosen, never anything about the window.
-    log::debug!(
-        "Overlay screen: {:?} of {} screen(s)",
-        choice,
-        screens.len()
-    );
-    match choice {
-        OverlayScreen::Window(index) | OverlayScreen::Cursor(index) => {
-            monitors.into_iter().nth(index)
-        }
-        OverlayScreen::Primary => app_handle.primary_monitor().ok().flatten(),
-    }
-}
-
-/// DanyWhere: which screen the overlay goes to, and why (for the log).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum OverlayScreen {
-    /// The screen at this index holds most of the frontmost window.
-    Window(usize),
-    /// The screen at this index has the mouse pointer.
-    Cursor(usize),
-    /// Neither told: the main screen.
-    Primary,
-}
-
-/// A monitor's bounds as tao reports them, in the space the window frame and
-/// the cursor use. `divisor` is the monitor's own scale on macOS and Linux:
-/// tao multiplies each monitor's origin and size in points by that monitor's
-/// scale, so dividing by it gives points again, even with mixed scales. On
-/// Windows it is 1, everything there being physical pixels.
-fn monitor_bounds(
-    position: PhysicalPosition<i32>,
-    size: PhysicalSize<u32>,
-    divisor: f64,
-) -> ScreenRect {
-    ScreenRect {
-        x: position.x as f64 / divisor,
-        y: position.y as f64 / divisor,
-        width: size.width as f64 / divisor,
-        height: size.height as f64 / divisor,
-    }
-}
-
-/// Chooses the overlay's screen from the frontmost window's frame, the mouse
-/// pointer and the screens' bounds, all in one space:
-///
-/// 1. the screen sharing the largest area with the window; on a tie the one
-///    with the pointer, if it is among them, else the first in the list;
-/// 2. with no window, or one on no screen (e.g. minimized), the screen with
-///    the pointer;
-/// 3. else the main screen.
-fn choose_overlay_screen(
-    window: Option<ScreenRect>,
-    cursor: Option<(f64, f64)>,
-    screens: &[ScreenRect],
-) -> OverlayScreen {
-    let cursor_screen =
-        cursor.and_then(|point| screens.iter().position(|screen| screen.contains(point)));
-    if let Some(window) = window {
-        let areas: Vec<f64> = screens
-            .iter()
-            .map(|screen| screen.overlap_area(&window))
-            .collect();
-        let largest = areas.iter().copied().fold(0.0, f64::max);
-        if largest > 0.0 {
-            let index = cursor_screen
-                .filter(|&index| areas[index] == largest)
-                .or_else(|| areas.iter().position(|&area| area == largest));
-            if let Some(index) = index {
-                return OverlayScreen::Window(index);
-            }
-        }
-    }
-    match cursor_screen {
-        Some(index) => OverlayScreen::Cursor(index),
-        None => OverlayScreen::Primary,
-    }
-}
-
 /// Returns overlay position in logical coordinates (points on macOS).
 ///
 /// The Bottom anchor uses the macOS work area (visibleFrame) so the overlay
@@ -428,12 +321,13 @@ fn choose_overlay_screen(
 /// converts PhysicalPosition using the scale factor of the monitor the window
 /// is *currently* on, which is wrong when moving cross-monitor. Windows uses
 /// `place_windows_overlay` instead (no single logical space across mixed DPI).
+#[cfg(not(target_os = "windows"))]
 fn calculate_overlay_position(
     app_handle: &AppHandle,
+    monitor: &tauri::Monitor,
     width: f64,
     height: f64,
-) -> Option<(f64, f64)> {
-    let monitor = overlay_monitor(app_handle)?;
+) -> (f64, f64) {
     let scale = monitor.scale_factor();
     let monitor_x = monitor.position().x as f64 / scale;
     let monitor_y = monitor.position().y as f64 / scale;
@@ -462,7 +356,7 @@ fn calculate_overlay_position(
         }
     };
 
-    Some((x, y))
+    (x, y)
 }
 
 /// Current overlay window size in logical units (points), for repositioning
@@ -526,14 +420,14 @@ fn windows_overlay_bounds(
 #[cfg(target_os = "windows")]
 fn place_windows_overlay(
     app_handle: &AppHandle,
+    monitor: Option<&tauri::Monitor>,
     overlay_window: &tauri::webview::WebviewWindow,
     logical_width: f64,
     logical_height: f64,
 ) -> Result<(), String> {
     use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
 
-    let monitor = overlay_monitor(app_handle)
-        .ok_or_else(|| "failed to determine the overlay's monitor".to_string())?;
+    let monitor = monitor.ok_or_else(|| "failed to determine the overlay's monitor".to_string())?;
     let text_scale = windows_text_scale_factor();
     let (x, y, width, height) = windows_overlay_bounds(
         *monitor.position(),
@@ -583,8 +477,7 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
     // for Layer Shell as we use anchors. On other platforms, we require a monitor.
     #[cfg(not(target_os = "linux"))]
     {
-        let position = calculate_overlay_position(app_handle, OVERLAY_WIDTH, OVERLAY_HEIGHT);
-        if position.is_none() {
+        if overlay_monitor(app_handle).is_none() {
             debug!("Failed to determine overlay position, not creating overlay window");
             return;
         }
@@ -657,7 +550,9 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
 /// Creates the recording overlay panel and keeps it hidden by default (macOS)
 #[cfg(target_os = "macos")]
 pub fn create_recording_overlay(app_handle: &AppHandle) {
-    if let Some((x, y)) = calculate_overlay_position(app_handle, OVERLAY_WIDTH, OVERLAY_HEIGHT) {
+    if let Some(monitor) = overlay_monitor(app_handle) {
+        let (x, y) =
+            calculate_overlay_position(app_handle, &monitor, OVERLAY_WIDTH, OVERLAY_HEIGHT);
         // PanelBuilder creates a Tauri window then converts it to NSPanel.
         // The window remains registered, so get_webview_window() still works.
         match PanelBuilder::<_, RecordingOverlayPanel>::new(app_handle, "recording_overlay")
@@ -773,6 +668,10 @@ fn place_overlay_on_main(app_handle: &AppHandle, state: &str) {
         #[cfg(not(target_os = "linux"))]
         let shown_with_layer_shell = false;
 
+        // DanyWhere: the screen it goes to, which the poll that has it
+        // follow the screen with the focus begins from (`follow`); none
+        // under the layer shell, which places it itself.
+        let mut placed_on = None;
         if !shown_with_layer_shell {
             let size_started = std::time::Instant::now();
             #[cfg(not(target_os = "windows"))]
@@ -783,22 +682,28 @@ fn place_overlay_on_main(app_handle: &AppHandle, state: &str) {
             let size_elapsed = size_started.elapsed();
 
             let pos_started = std::time::Instant::now();
+            let monitor = overlay_monitor(app_handle);
+            placed_on = monitor.as_ref().map(screen_of);
             #[cfg(not(target_os = "windows"))]
-            let set_pos_elapsed =
-                if let Some((x, y)) = calculate_overlay_position(app_handle, width, height) {
-                    let set_pos_started = std::time::Instant::now();
-                    let _ = overlay_window
-                        .set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }));
-                    set_pos_started.elapsed()
-                } else {
-                    std::time::Duration::ZERO
-                };
+            let set_pos_elapsed = if let Some(monitor) = &monitor {
+                let (x, y) = calculate_overlay_position(app_handle, monitor, width, height);
+                let set_pos_started = std::time::Instant::now();
+                let _ = overlay_window
+                    .set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }));
+                set_pos_started.elapsed()
+            } else {
+                std::time::Duration::ZERO
+            };
             #[cfg(target_os = "windows")]
             let set_pos_elapsed = {
                 let set_pos_started = std::time::Instant::now();
-                if let Err(error) =
-                    place_windows_overlay(app_handle, &overlay_window, width, height)
-                {
+                if let Err(error) = place_windows_overlay(
+                    app_handle,
+                    monitor.as_ref(),
+                    &overlay_window,
+                    width,
+                    height,
+                ) {
                     log::error!("Failed to place recording overlay: {error}");
                 }
                 set_pos_started.elapsed()
@@ -816,7 +721,9 @@ fn place_overlay_on_main(app_handle: &AppHandle, state: &str) {
             // Re-assert bounds after show(): the pre-show move crosses the DPI
             // boundary, and tao's WM_DPICHANGED reflow clobbers the first placement.
             #[cfg(target_os = "windows")]
-            if let Err(error) = place_windows_overlay(app_handle, &overlay_window, width, height) {
+            if let Err(error) =
+                place_windows_overlay(app_handle, monitor.as_ref(), &overlay_window, width, height)
+            {
                 log::error!("Failed to re-assert recording overlay position: {error}");
             }
 
@@ -829,7 +736,35 @@ fn place_overlay_on_main(app_handle: &AppHandle, state: &str) {
                 show_elapsed
             );
         }
+        follow::placed(app_handle, state, placed_on);
     }
+}
+
+/// DanyWhere: the overlay, which shows `state`, follows the screen with
+/// the focus to `monitor` (`follow`): placed there at once, at the same
+/// size, without a show; on Windows twice, as after a show, since tao
+/// converts the first placement on a screen of another scale
+/// (`WM_DPICHANGED`).
+fn move_overlay_on_main(app_handle: &AppHandle, state: &str, monitor: &tauri::Monitor) {
+    let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") else {
+        return;
+    };
+    let (width, height) = overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+    #[cfg(not(target_os = "windows"))]
+    {
+        let (x, y) = calculate_overlay_position(app_handle, monitor, width, height);
+        let _ =
+            overlay_window.set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }));
+    }
+    #[cfg(target_os = "windows")]
+    for _ in 0..2 {
+        if let Err(error) =
+            place_windows_overlay(app_handle, Some(monitor), &overlay_window, width, height)
+        {
+            log::error!("Failed to move the recording overlay: {error}");
+        }
+    }
+    log::debug!("The overlay follows the focus to another screen ('{state}')");
 }
 
 /// Notify the visible recording overlay that the input stream has delivered its
@@ -1013,9 +948,13 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
             };
             let (width, height) =
                 overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
-            if let Err(error) = place_windows_overlay(app_handle, &overlay_window, width, height) {
+            let monitor = overlay_monitor(app_handle);
+            if let Err(error) =
+                place_windows_overlay(app_handle, monitor.as_ref(), &overlay_window, width, height)
+            {
                 log::error!("Failed to update recording overlay position: {error}");
             }
+            follow::placed_again(app_handle, monitor.as_ref().map(screen_of));
         }
 
         #[cfg(not(target_os = "windows"))]
@@ -1024,9 +963,11 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
             // overlay is in compact or streaming layout.
             let (width, height) = current_overlay_logical_size(&overlay_window)
                 .unwrap_or((OVERLAY_WIDTH, OVERLAY_HEIGHT));
-            if let Some((x, y)) = calculate_overlay_position(app_handle, width, height) {
+            if let Some(monitor) = overlay_monitor(app_handle) {
+                let (x, y) = calculate_overlay_position(app_handle, &monitor, width, height);
                 let _ = overlay_window
                     .set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }));
+                follow::placed_again(app_handle, Some(screen_of(&monitor)));
             }
         }
     }
@@ -1283,9 +1224,11 @@ fn resize_for_key_lock_on_main(app_handle: &AppHandle) {
         let (width, height) =
             overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
         let _ = overlay_window.set_size(tauri::Size::Logical(tauri::LogicalSize { width, height }));
-        if let Some((x, y)) = calculate_overlay_position(app_handle, width, height) {
+        if let Some(monitor) = overlay_monitor(app_handle) {
+            let (x, y) = calculate_overlay_position(app_handle, &monitor, width, height);
             let _ = overlay_window
                 .set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }));
+            follow::placed_again(app_handle, Some(screen_of(&monitor)));
         }
     }
     #[cfg(target_os = "windows")]
@@ -1385,6 +1328,8 @@ pub fn hide_recording_overlay(app_handle: &AppHandle) {
         .notice_return()
         .showed(OverlayLook::Other);
     OVERLAY_SESSION_SHOWING.store(false, Ordering::SeqCst);
+    // DanyWhere: it no longer follows the screen with the focus (`follow`).
+    follow::stop(app_handle);
     // DanyWhere: a text that was to stay goes now (`live_text_end`).
     crate::app_ports::dictation_state(app_handle)
         .text_on_screen()
@@ -1581,6 +1526,80 @@ mod tests {
         assert!(!give_back.contains(".showed("));
     }
 
+    /// DanyWhere: the poll that has the overlay follow the screen with the
+    /// focus (`follow`) hears of every placement and every hide: each show
+    /// and the recording given back go through `place_overlay_on_main`,
+    /// which tells it the look and the screen after the window is placed,
+    /// every other placement (the place chosen in the settings, the room for
+    /// a key lock's lines) tells it the screen, and a hide ends it before
+    /// the window goes. The window is needed for
+    /// the rest, so this reads the functions' own text; what the follower
+    /// does with them is `danywhere_core::overlay_follow`'s tests.
+    #[test]
+    fn every_placement_and_every_hide_reach_the_poll() {
+        let place = body_of("fn place_overlay_on_main(");
+        let told = place
+            .find("follow::placed(app_handle, state, placed_on);")
+            .expect("a placement tells the poll");
+        assert!(told > place.find("overlay_window.show()").expect("the show"));
+        for show in ["fn show_overlay_state_on_main(", "fn give_back_on_main("] {
+            assert!(body_of(show).contains("place_overlay_on_main("), "{show}");
+        }
+        let hide = body_of("pub fn hide_recording_overlay(app_handle: &AppHandle) {");
+        let stopped = hide
+            .find("follow::stop(app_handle);")
+            .expect("a hide ends the poll");
+        assert!(stopped < hide.find("HideOverlay.emit(").expect("the hide itself"));
+        // Nothing else places the window as it shows, or hides it: a
+        // function that places it tells the poll where, or is the poll's own
+        // move, or makes the window at the app's start.
+        let source = include_str!("overlay.rs");
+        let source = &source[..source.find("mod tests {").expect("the tests")];
+        let mut placing = Vec::new();
+        for function in source
+            .split("\nfn ")
+            .flat_map(|part| part.split("\npub fn "))
+        {
+            let name = function.split('(').next().unwrap_or_default();
+            let body = &function[..function.find("\n}\n").unwrap_or(function.len())];
+            let places = body.contains(".set_position(")
+                || body.contains("place_windows_overlay(app_handle");
+            if places {
+                placing.push(name);
+                let told =
+                    body.contains("follow::placed(") || body.contains("follow::placed_again(");
+                assert!(told || name == "move_overlay_on_main", "{name}");
+            }
+            if body.contains(".hide()") {
+                assert!(
+                    ["hide_recording_overlay", "create_recording_overlay"].contains(&name),
+                    "{name} hides the overlay past the poll"
+                );
+            }
+        }
+        for name in [
+            "place_overlay_on_main",
+            "move_overlay_on_main",
+            "update_overlay_position_on_main",
+            "resize_for_key_lock_on_main",
+        ] {
+            assert!(placing.contains(&name), "{name} places it: {placing:?}");
+        }
+        // The dictation's end: the poll names nothing from before the end
+        // chooses the profile (`OverlayFollow::at_the_end`).
+        let actions = include_str!("actions.rs");
+        let end = actions
+            .find("crate::overlay::at_the_end(app, current_recording_session(app), &stored, || {")
+            .expect("the end goes through the poll's end");
+        let settle = actions[end..]
+            .find("settle_at_end(")
+            .expect("the end's choice inside it");
+        assert!(
+            actions[end..end + settle].lines().count() < 12,
+            "right inside it"
+        );
+    }
+
     #[test]
     fn a_notice_keeps_the_size_of_its_session() {
         for (session, live) in [("streaming", true), ("recording", false)] {
@@ -1635,238 +1654,6 @@ mod tests {
         });
         assert!(!usable);
         assert!(!asked.get());
-    }
-
-    fn rect(x: f64, y: f64, width: f64, height: f64) -> ScreenRect {
-        ScreenRect {
-            x,
-            y,
-            width,
-            height,
-        }
-    }
-
-    /// A MacBook (1512x982 points) and a screen to its right, 200 points
-    /// higher.
-    fn two_screens() -> [ScreenRect; 2] {
-        [
-            rect(0.0, 0.0, 1512.0, 982.0),
-            rect(1512.0, -200.0, 2560.0, 1440.0),
-        ]
-    }
-
-    #[test]
-    fn the_screen_holding_most_of_the_window_gets_the_overlay() {
-        let screens = two_screens();
-        // 312 points on the left screen, 688 on the right one.
-        let window = rect(1200.0, 100.0, 1000.0, 600.0);
-        assert_eq!(
-            choose_overlay_screen(Some(window), Some((100.0, 100.0)), &screens),
-            OverlayScreen::Window(1),
-            "the window wins over the cursor"
-        );
-        let window = rect(100.0, 100.0, 800.0, 600.0);
-        assert_eq!(
-            choose_overlay_screen(Some(window), Some((2000.0, 0.0)), &screens),
-            OverlayScreen::Window(0)
-        );
-        assert_eq!(
-            choose_overlay_screen(Some(window), None, &screens),
-            OverlayScreen::Window(0)
-        );
-    }
-
-    #[test]
-    fn without_a_window_the_cursor_picks_the_screen() {
-        let screens = two_screens();
-        assert_eq!(
-            choose_overlay_screen(None, Some((2000.0, -150.0)), &screens),
-            OverlayScreen::Cursor(1)
-        );
-        assert_eq!(
-            choose_overlay_screen(None, Some((1511.5, 981.0)), &screens),
-            OverlayScreen::Cursor(0)
-        );
-    }
-
-    /// A minimized window on Windows sits at -32000, -32000.
-    #[test]
-    fn a_window_on_no_screen_leaves_the_choice_to_the_cursor() {
-        let screens = two_screens();
-        let window = rect(-32000.0, -32000.0, 160.0, 28.0);
-        assert_eq!(
-            choose_overlay_screen(Some(window), Some((2000.0, 0.0)), &screens),
-            OverlayScreen::Cursor(1)
-        );
-    }
-
-    #[test]
-    fn without_window_or_cursor_on_a_screen_the_main_screen_gets_it() {
-        let screens = two_screens();
-        assert_eq!(
-            choose_overlay_screen(None, None, &screens),
-            OverlayScreen::Primary
-        );
-        assert_eq!(
-            choose_overlay_screen(None, Some((9000.0, 9000.0)), &screens),
-            OverlayScreen::Primary
-        );
-        let window = rect(100.0, 100.0, 800.0, 600.0);
-        assert_eq!(
-            choose_overlay_screen(Some(window), Some((100.0, 100.0)), &[]),
-            OverlayScreen::Primary,
-            "no screen listed"
-        );
-    }
-
-    /// A window split exactly in half goes to the screen with the cursor;
-    /// without one there, to the first screen in the list.
-    #[test]
-    fn a_tie_goes_to_the_cursors_screen_else_to_the_first() {
-        let screens = [
-            rect(0.0, 0.0, 1000.0, 800.0),
-            rect(1000.0, 0.0, 1000.0, 800.0),
-        ];
-        let window = rect(500.0, 100.0, 1000.0, 400.0);
-        assert_eq!(
-            choose_overlay_screen(Some(window), Some((1500.0, 50.0)), &screens),
-            OverlayScreen::Window(1)
-        );
-        assert_eq!(
-            choose_overlay_screen(Some(window), Some((9000.0, 50.0)), &screens),
-            OverlayScreen::Window(0)
-        );
-        assert_eq!(
-            choose_overlay_screen(Some(window), None, &screens),
-            OverlayScreen::Window(0)
-        );
-    }
-
-    /// macOS, Retina (2.0) on the left, a plain screen (1.0) to its right:
-    /// tao reports each monitor's points times its own scale.
-    #[test]
-    fn mixed_scales_retina_left_plain_right() {
-        let screens = [
-            monitor_bounds(
-                PhysicalPosition::new(0, 0),
-                PhysicalSize::new(3024, 1964),
-                2.0,
-            ),
-            monitor_bounds(
-                PhysicalPosition::new(1512, -200),
-                PhysicalSize::new(2560, 1440),
-                1.0,
-            ),
-        ];
-        assert_eq!(screens, two_screens());
-        let window = rect(1700.0, 100.0, 900.0, 600.0);
-        assert_eq!(
-            choose_overlay_screen(Some(window), Some((100.0, 100.0)), &screens),
-            OverlayScreen::Window(1)
-        );
-    }
-
-    /// macOS, a plain screen on the left and Retina to its right: the Retina
-    /// screen starts at 1920 points, which tao reports as 3840.
-    #[test]
-    fn mixed_scales_plain_left_retina_right() {
-        let position = PhysicalPosition::new(3840, 0);
-        let size = PhysicalSize::new(3024, 1964);
-        let screens = [
-            monitor_bounds(
-                PhysicalPosition::new(0, 0),
-                PhysicalSize::new(1920, 1080),
-                1.0,
-            ),
-            monitor_bounds(position, size, 2.0),
-        ];
-        assert_eq!(screens[1], rect(1920.0, 0.0, 1512.0, 982.0));
-        let window = rect(2000.0, 100.0, 800.0, 600.0);
-        assert_eq!(
-            choose_overlay_screen(Some(window), None, &screens),
-            OverlayScreen::Window(1)
-        );
-        // Comparing tao's values as they are, the window would be on no
-        // screen at all.
-        let unscaled = [screens[0], monitor_bounds(position, size, 1.0)];
-        assert_ne!(
-            choose_overlay_screen(Some(window), None, &unscaled),
-            OverlayScreen::Window(1)
-        );
-    }
-
-    /// macOS, a plain screen left of the Retina main screen and higher, so
-    /// its origin is negative.
-    #[test]
-    fn mixed_scales_with_a_negative_origin() {
-        let screens = [
-            monitor_bounds(
-                PhysicalPosition::new(-2560, -200),
-                PhysicalSize::new(2560, 1440),
-                1.0,
-            ),
-            monitor_bounds(
-                PhysicalPosition::new(0, 0),
-                PhysicalSize::new(3024, 1964),
-                2.0,
-            ),
-        ];
-        assert_eq!(screens[0], rect(-2560.0, -200.0, 2560.0, 1440.0));
-        assert_eq!(screens[1], rect(0.0, 0.0, 1512.0, 982.0));
-        assert_eq!(
-            choose_overlay_screen(
-                Some(rect(-1800.0, 100.0, 1200.0, 800.0)),
-                Some((700.0, 500.0)),
-                &screens
-            ),
-            OverlayScreen::Window(0)
-        );
-        // 300 points on the left screen, 900 on the main one.
-        assert_eq!(
-            choose_overlay_screen(
-                Some(rect(-300.0, 100.0, 1200.0, 700.0)),
-                Some((-1000.0, 500.0)),
-                &screens
-            ),
-            OverlayScreen::Window(1)
-        );
-    }
-
-    /// Windows: monitors, the cursor and the foreground window's monitor
-    /// (from MonitorFromWindow) are all physical pixels, compared unscaled.
-    #[test]
-    fn on_windows_everything_is_compared_in_physical_pixels() {
-        let screens = [
-            monitor_bounds(
-                PhysicalPosition::new(0, 0),
-                PhysicalSize::new(1920, 1080),
-                1.0,
-            ),
-            monitor_bounds(
-                PhysicalPosition::new(1920, 0),
-                PhysicalSize::new(3840, 2160),
-                1.0,
-            ),
-        ];
-        // The second monitor runs at 150 %; MonitorFromWindow reports its
-        // bounds as they are.
-        let foreground_monitor = rect(1920.0, 0.0, 3840.0, 2160.0);
-        assert_eq!(
-            choose_overlay_screen(Some(foreground_monitor), Some((100.0, 100.0)), &screens),
-            OverlayScreen::Window(1)
-        );
-        assert_eq!(
-            choose_overlay_screen(None, Some((5000.0, 1000.0)), &screens),
-            OverlayScreen::Cursor(1)
-        );
-        // Scaling the bounds down as on macOS would miss a cursor that is
-        // visibly on the monitor at 150 %.
-        let scaled = monitor_bounds(
-            PhysicalPosition::new(1920, 0),
-            PhysicalSize::new(3840, 2160),
-            1.5,
-        );
-        assert!(!scaled.contains((5000.0, 1000.0)));
     }
 
     #[cfg(target_os = "windows")]

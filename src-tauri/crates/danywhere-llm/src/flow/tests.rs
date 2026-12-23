@@ -15,6 +15,7 @@ mod last_text;
 mod memory;
 mod noted;
 mod parts;
+mod prompt_along;
 mod reach;
 mod request_fragment;
 mod request_path;

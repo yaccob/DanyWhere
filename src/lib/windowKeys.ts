@@ -53,10 +53,17 @@ const says = (press: Press, latin: string, code: string): boolean =>
 
 /** Whether `press`, with ⌘ held, is Shift and the key of "?". With ⌘ WebKit
  * tells what a key says in the keyboard's ⌘ layer, which on most (the
- * English ones, German) is "/" for it. A keyboard with another character
- * there (Swiss, Swedish) isn't known, and macOS opens its Help menu. */
+ * English ones, German) is "/" for it. Where "?" lies on the key beside "0"
+ * it may be "+" (Swedish, Danish, Norwegian, Finnish), "'" (Swiss, Spanish,
+ * Portuguese, Italian) or "*" (Turkish): of macOS's 262 keyboards none says
+ * one of these there without having "?" on it. The few with yet another
+ * character (Hungarian, Polish) aren't known, and macOS opens its Help
+ * menu. */
 const asksForHelp = (press: Press): boolean =>
-  press.key === "?" || (press.key === "/" && press.shiftKey);
+  press.key === "?" ||
+  (press.shiftKey &&
+    (press.key === "/" ||
+      (press.code === "Minus" && ["+", "'", "*"].includes(press.key))));
 
 /** The window's key that `press` is, if any. AltGr is Ctrl+Alt on Windows
  * and never one of them: "@" is AltGr+Q on a German keyboard. */

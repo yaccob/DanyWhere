@@ -178,6 +178,7 @@ impl CoordinatorState {
             press,
             secret: true,
             keys: hotkey_string.clone(),
+            tap_through: true,
         });
         Effect::StartSecret {
             binding_id,

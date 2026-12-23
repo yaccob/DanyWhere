@@ -54,6 +54,10 @@ mod instruction_from_rest_flow;
 #[path = "exit_steps_pieces_flow.rs"]
 mod exit_steps_pieces_flow;
 
+// DanyWhere: what the prompt editor names against what the dictations send.
+#[path = "prompt_along_flow.rs"]
+mod prompt_along_flow;
+
 const LONG: Duration = Duration::from_secs(10);
 
 /// When the recordings of these tests begin.

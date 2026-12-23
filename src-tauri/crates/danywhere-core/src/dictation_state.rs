@@ -3,8 +3,8 @@
 //! look, the hold on the input source, the spoken instruction, the
 //! instruction field's wait, the dictation whose text goes on the
 //! clipboard, the keys sent after a text, when the live overlay's text
-//! was complete and the run of audio the overlay's sign of a server is
-//! about. The app owns one
+//! was complete, the run of audio the overlay's sign of a server is
+//! about and the overlay's following of the screen with the focus. The app owns one
 //! [`DictationState`] in its state and hands it (or one of its parts) to
 //! the code that needs it; tests make their own, so they no longer share
 //! it.
@@ -127,6 +127,7 @@ pub struct DictationState {
     notice_return: NoticeReturn,
     server_sign: SignTold,
     delivery_turn: crate::end_run::DeliveryTurn,
+    overlay_follow: crate::overlay_follow::OverlayFollow,
     name_check_told: crate::word_check_failure::Told,
 }
 
@@ -163,6 +164,12 @@ impl DictationState {
     /// The look of the dictation the overlay shows.
     pub fn overlay_look(&self) -> &SessionLook {
         &self.overlay_look
+    }
+
+    /// The overlay following the screen with the focus, and the profile
+    /// its pill names while the recording runs (`overlay_follow`).
+    pub fn overlay_follow(&self) -> &crate::overlay_follow::OverlayFollow {
+        &self.overlay_follow
     }
 
     /// The turn the steps of a dictation's end run in

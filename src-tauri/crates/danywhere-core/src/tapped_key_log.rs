@@ -141,6 +141,20 @@ pub fn forget() {
     let _ = HELD.try_with(|slot| slot.borrow_mut().take());
 }
 
+/// Runs `work` with this thread's lines below Warn dropped: for a question
+/// that plays a step without carrying it out, whose lines would say that
+/// it happened (`PhaseBoard::end_if_let_go`). Where the thread holds its
+/// lines already, they are held with the rest.
+pub fn without_lines<R>(work: impl FnOnce() -> R) -> R {
+    if holding() {
+        return work();
+    }
+    begin();
+    let done = work();
+    forget();
+    done
+}
+
 /// Whether this thread holds a line of `level` now: one below Warn while
 /// it holds.
 pub fn holds(level: Level) -> bool {

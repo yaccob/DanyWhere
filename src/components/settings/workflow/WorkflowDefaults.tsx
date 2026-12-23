@@ -41,6 +41,7 @@ import { normalizedOrder, type PromptOrderEntry } from "@/lib/promptLibrary";
 import { DEFAULT_DEVICE } from "@/lib/valueLabels";
 import type { OSType } from "@/lib/utils/keyboard";
 import { useDraft } from "@/hooks/useDraft";
+import { useIsLaptop } from "@/hooks/useIsLaptop";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
@@ -193,7 +194,8 @@ export const WorkflowDefaults: React.FC<Props> = ({
     };
   }, [factorySettings, library, editing]);
 
-  const rows = rowsOn(os);
+  const laptop = useIsLaptop(os);
+  const rows = rowsOn(os, laptop);
   // A factory value may be none (`null`: no microphone chosen), never missing.
   const known = (row: DefaultsRow) => factory[row.field] !== undefined;
   const differs = (row: DefaultsRow) =>

@@ -85,7 +85,7 @@ impl Press {
 /// press can cancel it (#1539). When the grace elapses the hold is resolved
 /// by [`CoordinatorState::finish_hold`] (recording) or
 /// [`CoordinatorState::finish_pending_hold`] (press remembered while busy).
-#[cfg_attr(test, derive(Clone))]
+#[derive(Clone)]
 struct PendingRelease {
     binding_id: String,
     hotkey_string: String,
@@ -108,7 +108,7 @@ struct PendingRelease {
 /// previous transcription. Toggle-style triggers (SIGUSR2, CLI flags, some
 /// pedal setups) flip state on every edge, so dropping a busy press desyncs
 /// the parity: the next edge starts a recording nobody will ever stop.
-#[cfg_attr(test, derive(Clone))]
+#[derive(Clone)]
 struct PendingPress {
     binding_id: String,
     hotkey_string: String,
@@ -154,7 +154,7 @@ enum Remembered {
 }
 
 /// Bookkeeping for the key press that started the current recording.
-#[cfg_attr(test, derive(Clone))]
+#[derive(Clone)]
 struct Hold {
     pressed_at: Instant,
     /// Recording outlives the key: the next press stops it, releases are
@@ -171,11 +171,13 @@ struct Hold {
     /// holds the recording, whichever binding its edges come under once
     /// the profile changed ([`CoordinatorState::held_key_binding`]).
     keys: String,
+    /// DanyWhere: a tap-through press, whose release the keyboard library
+    /// reports ([`TapThroughPhase::Released`]).
+    tap_through: bool,
 }
 
 /// Pipeline lifecycle.
-#[derive(Debug, PartialEq, Eq)]
-#[cfg_attr(test, derive(Clone))]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Stage {
     Idle,
     Recording(String), // binding_id
@@ -374,7 +376,7 @@ enum Command {
 /// its own, so the release of the key that holds the recording does nothing
 /// then; once it was tapped, that release sends the dictation as that key's
 /// end; Escape drops everything.
-#[cfg_attr(test, derive(Clone))]
+#[derive(Clone)]
 struct CoordinatorState {
     stage: Stage,
     hold: Option<Hold>,
@@ -1101,14 +1103,18 @@ impl CoordinatorState {
                 pending.press,
             ));
         }
-        Some(self.begin_recording(
+        let start = self.begin_recording(
             pending.binding_id,
             pending.hotkey_string,
             pending.pressed_at,
             pending.locked,
             pending.press,
             pending.hold_threshold,
-        ))
+        );
+        if let Some(hold) = &mut self.hold {
+            hold.tap_through = pending.tap_through;
+        }
+        Some(start)
     }
 
     /// Reconcile the optimistic `Stage::Recording` after the executor reports
@@ -1151,6 +1157,7 @@ impl CoordinatorState {
             press,
             secret: false,
             keys: hotkey_string.clone(),
+            tap_through: false,
         });
         Effect::Start {
             binding_id,
@@ -1797,75 +1804,6 @@ fn recover_after_panic(
     }
 }
 
-/// DanyWhere: the phase the coordinator thread published last, and the
-/// board it publishes on.
-#[derive(Debug, Default)]
-struct Reported {
-    phase: DictationPhase,
-    board: PhaseBoard,
-    /// The workflow last told as followed ([`EffectRunner::workflow_followed`]).
-    followed: Option<crate::workflow::Followed>,
-}
-
-impl Reported {
-    fn on(board: PhaseBoard) -> Self {
-        Self {
-            phase: DictationPhase::Idle,
-            board,
-            followed: None,
-        }
-    }
-
-    /// After a clean-up that panicked: idle, as the machine starts over,
-    /// without telling anyone.
-    fn forget(&mut self) {
-        self.phase = DictationPhase::Idle;
-        self.board.set(DictationPhase::Idle);
-    }
-}
-
-/// DanyWhere: publishes the phase after a step: on the board, and to the
-/// runner once per change ([`EffectRunner::phase_changed`]).
-fn publish_phase(
-    runner: &mut impl EffectRunner,
-    state: &CoordinatorState,
-    reported: &mut Reported,
-) {
-    announce(runner, reported, state.phase());
-    if state.follow.followed() != reported.followed {
-        reported.followed = state.follow.followed();
-        runner.workflow_followed(reported.followed.clone());
-    }
-}
-
-/// DanyWhere: publishes `phase` if it is a change: on the board, and to
-/// the runner.
-fn announce(runner: &mut impl EffectRunner, reported: &mut Reported, phase: DictationPhase) {
-    if phase != reported.phase {
-        let from = std::mem::replace(&mut reported.phase, phase);
-        reported.board.set(phase);
-        runner.phase_changed(from, phase);
-    }
-}
-
-/// DanyWhere: publishes `phase`, the first of a start, unless an update's
-/// install holds starts off; whether the start may go on.
-fn claim_start(
-    runner: &mut impl EffectRunner,
-    reported: &mut Reported,
-    phase: DictationPhase,
-) -> bool {
-    if phase == reported.phase {
-        return true;
-    }
-    if !reported.board.claim_start(phase) {
-        return false;
-    }
-    let from = std::mem::replace(&mut reported.phase, phase);
-    runner.phase_changed(from, phase);
-    true
-}
-
 fn run_effect(
     runner: &mut impl EffectRunner,
     state: &mut CoordinatorState,
@@ -1979,10 +1917,14 @@ mod classify;
 use classify::{classify_busy_input, classify_ptt_event, BusyAction, PttAction};
 mod follow;
 mod from_rest;
+mod if_let_go;
+pub use if_let_go::KeysNow;
 mod instruction;
 use instruction::InstructionPress;
 mod phase;
+mod publish;
 pub use phase::{DictationPhase, FlowStep, PhaseBoard, PhaseChange, StartsHolder, StartsHolders};
+use publish::{announce, claim_start, publish_phase, Reported};
 
 mod tap_through;
 pub use tap_through::TapThroughPhase;

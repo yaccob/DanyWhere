@@ -1364,13 +1364,40 @@ impl Heard {
             // An initial with its dot after the whole first name is a middle
             // initial: "Johan K. Slabinger" brings "Johann" and "Zlabinger",
             // never "Johann Zlabinger", which has no place for the "K.".
-            return !over_a_dot;
+            // Without the dot it may be the first name's next letter too
+            // ("Karl A Vosnyak" for "Karla Wozniak"), where no other person
+            // of the pieces fits that.
+            return !over_a_dot
+                && self
+                    .beginning_and_initial(name, place)
+                    .is_none_or(|heard| persons.only(&name.keys[0], &heard, comparisons));
         }
         // Or the first two heard words are the first name: "Hans Jörg" for
         // "Hansjörg", "Otto Kar" for "Ottokar". Where no surname is heard
         // after them, the whole is too far from what was heard, also of a
         // short surname ("Norv Iel" brings "Norviel", never "Norviel Li").
         self.first_name_in_two(name, place, persons, comparisons)
+    }
+
+    /// The person heard at `place` as the beginning of `name`'s first word,
+    /// an initial that is its next letter, which may be its last ("Karl A"
+    /// for "Karla"), and the word after them.
+    fn beginning_and_initial(
+        &self,
+        name: &Name,
+        (text, start, length): (usize, usize, usize),
+    ) -> Option<HeardPerson> {
+        let heard = &self.texts[text];
+        let word = |index: usize| heard.keys.get(start + index)?.as_deref();
+        let (first, initial, surname) = (word(0)?, word(1)?, word(2)?);
+        (length > 2
+            && heard.initials[start + 1]
+            && initial_is_next_letter(&name.keys[0], first, initial))
+        .then(|| HeardPerson {
+            first: first.to_string(),
+            initial: initial.to_string(),
+            surname: surname.to_string(),
+        })
     }
 
     /// Whether the first two heard words of `place` are the first word of
@@ -1402,21 +1429,12 @@ impl Heard {
             // beginning, so a middle initial ("Johann K. Huber") stays one.
             // With a second person of the pieces it may be ("Anna Barbara
             // Wozniak" beside "Annabel Wozniak"), it is nobody's name.
-            let surname = keys.get(start + 2).and_then(Option::as_deref);
-            return length > 2
-                && self.texts[text].initials[start + 1]
-                && begins_with_initial(&name.keys[0], first, second)
-                && surname.is_some_and(|surname| {
-                    self.surname_is_near(name, surname, comparisons)
-                        && persons.only(
-                            &name.keys[0],
-                            &HeardPerson {
-                                first: first.to_string(),
-                                initial: second.to_string(),
-                                surname: surname.to_string(),
-                            },
-                            comparisons,
-                        )
+            return self
+                .beginning_and_initial(name, (text, start, length))
+                .is_some_and(|heard| {
+                    begins_with_initial(&name.keys[0], &heard.first, &heard.initial)
+                        && self.surname_is_near(name, &heard.surname, comparisons)
+                        && persons.only(&name.keys[0], &heard, comparisons)
                 });
         }
         word_distance(&name.words[0], &Spoken::of(&format!("{first}{second}"))).is_some()
@@ -1447,11 +1465,16 @@ impl Heard {
 /// beginning. The letter is compared as written, not by its sound: "Otto
 /// G." is no "Ottokar".
 fn begins_with_initial(name: &str, first: &str, initial: &str) -> bool {
+    name.chars().count() > first.chars().count() + initial.chars().count()
+        && initial_is_next_letter(name, first, initial)
+}
+
+/// [`begins_with_initial`], also where the initial is the last letter of
+/// `name`.
+fn initial_is_next_letter(name: &str, first: &str, initial: &str) -> bool {
     let joined = format!("{first}{initial}");
-    let length = joined.chars().count();
-    let beginning: String = name.chars().take(length).collect();
-    name.chars().nth(length).is_some()
-        && beginning.ends_with(initial)
+    let beginning: String = name.chars().take(joined.chars().count()).collect();
+    beginning.ends_with(initial)
         && word_distance(&Spoken::of(&beginning), &Spoken::of(&joined)).is_some()
 }
 

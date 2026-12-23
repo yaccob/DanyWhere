@@ -19,6 +19,13 @@ fn collection(app: &AppHandle) -> Option<Arc<ContextCollection>> {
         .map(|state| state.inner().clone())
 }
 
+/// Which kinds of pieces the collection holds now; none without one.
+pub(super) fn kinds_now(app: &AppHandle) -> danywhere_core::prompt_along::Collected {
+    collection(app)
+        .map(|collection| danywhere_core::prompt_along::Collected::of(&collection.pieces()))
+        .unwrap_or_default()
+}
+
 /// Shown by the settings after a notice's title, as the window names them.
 const NONE_IN_THIS_RUN: &str = "there are no pieces in this run";
 

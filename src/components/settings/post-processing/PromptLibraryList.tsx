@@ -20,8 +20,9 @@ import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
 import { Tooltip } from "../../ui/Tooltip";
-import { PromptFrameTip } from "./PromptFrame";
+import { PromptAlong } from "./PromptAlong";
 import { followPointer } from "@/lib/dragCancel";
+import { titleWhenCut } from "@/lib/cutText";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import {
   dropIndex,
@@ -318,7 +319,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
           onChange={(e) => setDraftText(e.target.value)}
           placeholder={t("settings.postProcessing.prompts.frame.placeholder")}
         />
-        <PromptFrameTip prompt={draftText} />
+        <PromptAlong prompt={draftText} />
       </div>
       <div className="flex gap-2 pt-1">
         <Button onClick={save} variant="primary" size="md" disabled={!canSave}>
@@ -427,7 +428,11 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
                   />
                   {t("settings.postProcessing.prompts.library.active")}
                 </label>
-                <span className="min-w-0 truncate text-sm font-semibold">
+                <span
+                  data-may-cut=""
+                  onMouseEnter={(event) => titleWhenCut(event)}
+                  className="min-w-0 truncate text-sm font-semibold"
+                >
                   {prompt.name}
                 </span>
                 <span className="ms-auto shrink-0 text-xs text-ink-3 tabular-nums">

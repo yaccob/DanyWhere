@@ -239,7 +239,10 @@ export const WorkflowPicture: React.FC<Props> = ({
   const percent = Math.round(shown * 100);
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 px-1">
+      <div
+        data-picture-bar=""
+        className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1"
+      >
         <button
           type="button"
           className="px-2 py-0.5 rounded border border-line text-sm hover:bg-wash"
@@ -249,7 +252,7 @@ export const WorkflowPicture: React.FC<Props> = ({
         >
           −
         </button>
-        <span className="text-xs text-ink-3 tabular-nums w-12 text-center">
+        <span className="w-12 shrink-0 whitespace-nowrap text-center text-xs text-ink-3 tabular-nums">
           {t("settings.workflow.picture.percent", { percent })}
         </span>
         <button
@@ -263,12 +266,15 @@ export const WorkflowPicture: React.FC<Props> = ({
         </button>
         <button
           type="button"
-          className="px-2 py-0.5 rounded border border-line text-sm hover:bg-wash"
+          className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded border border-line text-sm hover:bg-wash"
           onClick={fit}
         >
           {t("settings.workflow.picture.fit")}
         </button>
-        <span className="text-xs text-ink-3">
+        <span
+          data-help=""
+          className="min-w-0 flex-1 basis-40 text-xs text-ink-3"
+        >
           {t("settings.workflow.picture.help")}
         </span>
       </div>

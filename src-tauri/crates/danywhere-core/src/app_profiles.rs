@@ -482,6 +482,29 @@ pub fn choose_at_end(
     start: Option<&DictationProfile>,
     frontmost_at_end: Option<&str>,
 ) -> Option<EndChange> {
+    let (end_id, change) = end_change(settings, start, frontmost_at_end)?;
+    let start_id = start.map_or(settings.active_profile_id.as_str(), |profile| {
+        profile.id.as_str()
+    });
+    log::info!(
+        "The recording ends in {}: profile {end_id} instead of {start_id}{}",
+        frontmost_at_end.unwrap_or("?"),
+        if change.transcription_differs {
+            ", transcribed with its values"
+        } else {
+            ""
+        }
+    );
+    Some(change)
+}
+
+/// [`choose_at_end`] without its log line, with the id of the end's
+/// profile.
+fn end_change(
+    settings: &AppSettings,
+    start: Option<&DictationProfile>,
+    frontmost_at_end: Option<&str>,
+) -> Option<(String, EndChange)> {
     let start_id = start.map_or(settings.active_profile_id.as_str(), |profile| {
         profile.id.as_str()
     });
@@ -493,27 +516,62 @@ pub fn choose_at_end(
     );
     let transcription_differs =
         crate::profile_redo::transcription_differs(settings, &start_values, &end_values);
-    log::info!(
-        "The recording ends in {}: profile {end_id} instead of {start_id}{}",
-        frontmost_at_end.unwrap_or("?"),
-        if transcription_differs {
-            ", transcribed with its values"
-        } else {
-            ""
-        }
-    );
-    Some(EndChange {
+    let change = EndChange {
         shown: dictation_overlay_profile(
             settings,
             &end_id,
             &crate::profiles::default_profile_name(settings),
         ),
         own: (end_id != settings.active_profile_id).then_some(DictationProfile {
-            id: end_id,
+            id: end_id.clone(),
             values: end_values,
         }),
         transcription_differs,
-    })
+    };
+    Some((end_id, change))
+}
+
+/// What the pills of a dictation that runs with `start` (`None`: the
+/// active profile) name: its profile, as [`dictation_overlay_profile`]
+/// says.
+pub fn shown_of(
+    settings: &AppSettings,
+    start: Option<&DictationProfile>,
+) -> Option<OverlayProfile> {
+    dictation_overlay_profile(
+        settings,
+        start.map_or(settings.active_profile_id.as_str(), |profile| {
+            profile.id.as_str()
+        }),
+        &crate::profiles::default_profile_name(settings),
+    )
+}
+
+/// What the pills of a dictation that runs with `start` name while its
+/// recording runs, the application in front being `frontmost` (as
+/// [`frontmost_if_choosing`] looks it up): the profile it would end with
+/// if it ended now, by the end's own rule ([`choose_at_end`]'s choice,
+/// without its log line), else its own ([`shown_of`]). `held` is the end
+/// the key that holds the recording would make by its release now, as the
+/// coordinator says it (`PhaseBoard::end_if_let_go`), followed into the
+/// end's profile as the end follows it (`at_end::key_followed`): where it
+/// means nothing there the pill keeps the profile the dictation began in.
+/// It is asked only where the application in front gives another profile,
+/// since it plays a step of the coordinator. The overlay asks at every look
+/// of its poll (`overlay_follow`).
+pub fn shown_if_it_ended_now(
+    settings: &AppSettings,
+    start: Option<&DictationProfile>,
+    frontmost: Option<&str>,
+    held: impl FnOnce() -> Option<crate::end_keys::EndChoice>,
+) -> Option<OverlayProfile> {
+    let Some((_, change)) = end_change(settings, start, frontmost) else {
+        return shown_of(settings, start);
+    };
+    match held().map(|end| at_end::key_followed(settings, start, change.own.as_ref(), &end)) {
+        Some(crate::end_keys::Followed::Began(_)) => shown_of(settings, start),
+        _ => change.shown,
+    }
 }
 
 /// The dictation in progress, as far as its profile goes: its own profile
@@ -1281,6 +1339,51 @@ mod tests {
         );
         toggle_auto(&mut settings);
         assert_eq!(choose_at_end(&settings, None, Some("com.apple.mail")), None);
+    }
+
+    #[test]
+    fn while_recording_the_pills_name_the_profile_the_end_would_choose() {
+        let mut settings = with_mail_profile();
+        let mail = mail_profile(&settings);
+        // Started elsewhere, now in Mail: Mail's.
+        assert_eq!(
+            shown_if_it_ended_now(&settings, None, Some("com.apple.mail"), || None),
+            shown("Mail", ProfileMode::Auto)
+        );
+        // Started in Mail, now elsewhere: the active one, the defaults,
+        // which the pills don't name.
+        assert_eq!(
+            shown_if_it_ended_now(&settings, Some(&mail), Some("com.apple.TextEdit"), || None),
+            None
+        );
+        // Nothing to go by: its own.
+        assert_eq!(
+            shown_if_it_ended_now(&settings, Some(&mail), None, || None),
+            shown("Mail", ProfileMode::Auto)
+        );
+        assert_eq!(
+            shown_of(&settings, Some(&mail)),
+            shown("Mail", ProfileMode::Auto)
+        );
+        assert_eq!(shown_of(&settings, None), None);
+        // The profile fixed by hand: it stays, padlock and all.
+        toggle_auto(&mut settings);
+        assert_eq!(
+            shown_if_it_ended_now(&settings, Some(&mail), Some("com.apple.TextEdit"), || None),
+            shown("Mail", ProfileMode::Lock)
+        );
+        assert_eq!(
+            shown_if_it_ended_now(&settings, None, Some("com.apple.mail"), || None),
+            None
+        );
+        // Choosing by application again: started in Mail and still there,
+        // Mail's; started elsewhere with nothing to go by, the defaults.
+        settings.profile_auto_by_app = true;
+        assert_eq!(
+            shown_if_it_ended_now(&settings, Some(&mail), Some("com.apple.mail"), || None),
+            shown("Mail", ProfileMode::Auto)
+        );
+        assert_eq!(shown_if_it_ended_now(&settings, None, None, || None), None);
     }
 
     #[test]

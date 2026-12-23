@@ -34,7 +34,7 @@ state_windows() {
     $session = "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager"
     $renames = [bool](Get-ItemProperty $session -Name PendingFileRenameOperations -ErrorAction SilentlyContinue)
     $installer = Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\InProgress"
-    $asks = "returning (3010|1641)\b|1903\..*reboot|requires a (system )?restart|initiated a (system )?restart|ReplacedInUseFiles = 1"
+    $asks = "returning (3010|1641)\b|190[23]\..*(reboot|restart)|requires a (system )?restart|initiated a (system )?restart|ReplacedInUseFiles = 1"
     $restarts = @(@($env:TEMP, (Join-Path $env:WINDIR "Temp")) | Select-Object -Unique | ForEach-Object {
       Get-ChildItem -Path $_ -Filter "MSI*.LOG" -File -ErrorAction SilentlyContinue } |
       Where-Object { Select-String -Path $_.FullName -Pattern $asks -List -Quiet -ErrorAction SilentlyContinue }).Count

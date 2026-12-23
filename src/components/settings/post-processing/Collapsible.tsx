@@ -6,6 +6,7 @@
 // jump goes to one, so nothing a profile changed hides.
 import React, { useEffect, useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { titleWhenCut } from "@/lib/cutText";
 import { ownValues, type LayeredSettings } from "@/lib/profileScope";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSettingsScope } from "../profiles/scope/SettingsScope";
@@ -20,6 +21,18 @@ const Chevron: React.FC<{ open: boolean }> = ({ open }) => (
       open ? "" : "-rotate-90 rtl:rotate-90"
     }`}
   />
+);
+
+/** What stands in a folded part, beside its title: cut where the row has no
+ * room, and whole when one points at it. */
+const Summary: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span
+    data-may-cut=""
+    onMouseEnter={(event) => titleWhenCut(event)}
+    className="min-w-0 truncate text-xs text-ink-3"
+  >
+    {children}
+  </span>
 );
 
 /** Whether the page's profile holds one of `fields` (or an entry of one) as
@@ -81,9 +94,7 @@ export const CollapsibleGroup: React.FC<{
             {title}
           </button>
         </h2>
-        {!open && summary && (
-          <span className="min-w-0 truncate text-xs text-ink-3">{summary}</span>
-        )}
+        {!open && summary && <Summary>{summary}</Summary>}
       </div>
       {open && (
         <div
@@ -116,9 +127,7 @@ export const DisclosureRow: React.FC<{
     >
       <Chevron open={open} />
       <span className="shrink-0 font-medium">{label}</span>
-      {summary && (
-        <span className="min-w-0 truncate text-xs text-ink-3">{summary}</span>
-      )}
+      {summary && <Summary>{summary}</Summary>}
     </button>
     {open && children}
   </>

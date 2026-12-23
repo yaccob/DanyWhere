@@ -1484,6 +1484,10 @@ jobs:
           foreach ($pkg in $msiPackages) {
             Write-Host "Auditing MSI package: $($pkg.FullName)"
             Write-Host "package size: $($pkg.Name) $($pkg.Length) bytes"
+            # An update through the MSI never restarts Windows: the package
+            # itself has to say so.
+            bun scripts/ci/msi-never-restarts-check.ts $pkg.FullName
+            if ($LASTEXITCODE -ne 0) { throw "$($pkg.Name) may restart Windows (see above)" }
             $installDir = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
             New-Item -ItemType Directory -Path $installDir | Out-Null
             $logFile = Join-Path $installDir "msi-admin-install.log"

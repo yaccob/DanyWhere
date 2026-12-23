@@ -1287,6 +1287,39 @@ fn a_panic_on_the_installers_thread_fails_and_lets_dictations_go_on() {
     );
 }
 
+/// The Quit's own thread installs, and a log-out may wait for its end.
+#[test]
+fn a_panic_while_the_quit_installs_ends_the_quit_all_the_same() {
+    let run = run(Script::default());
+    run.installer.begin(InstallWhen::AtQuit, None);
+    run.until("loaded", |l| *l == loaded_for_quit(SHOWN, None));
+    run.until_remembered(Some(QuitWish::new(SHOWN)), "kept once loaded");
+    run.script
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .while_installing = Some(Box::new(|| panic!("the updater's own")));
+    let quitting = run.installer.clone();
+    let quit = std::thread::spawn(move || quitting.at_quit());
+    assert_eq!(quit.join().ok(), Some(false), "nothing installed, no panic");
+    assert!(matches!(
+        run.installer.now(),
+        UpdateLoad::Failed {
+            reason: InstallFailure::Other,
+            ..
+        }
+    ));
+    assert_eq!(
+        run.remembered().last(),
+        Some(&Some(QuitWish {
+            version: SHOWN.into(),
+            failed: Some(InstallFailure::Other),
+            tried_at_start: false,
+        })),
+        "the next start says so"
+    );
+    assert!(!run.installer.at_quit(), "a second Quit doesn't wait");
+}
+
 // 9. The work beside dictations is waited for and held off.
 #[test]
 fn work_beside_dictations_is_waited_for_and_held_off() {
