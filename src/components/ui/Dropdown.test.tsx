@@ -419,7 +419,7 @@ describe("lists of every length", () => {
 // mouse over it shows it whole. One that fits gets no title, which a screen
 // reader would read a second time.
 describe("a chosen entry cut off", () => {
-  const point = () => fireEvent.mouseEnter(field());
+  const point = () => fireEvent.pointerEnter(field());
 
   test("shows whole when the mouse points at it", () => {
     withSizes({ "[data-may-cut]": { scrollWidth: 140, clientWidth: 119 } });
@@ -442,5 +442,13 @@ describe("a chosen entry cut off", () => {
     withSizes({ "[data-may-cut]": { scrollWidth: 119, clientWidth: 119 } });
     point();
     expect(field().hasAttribute("title")).toBe(false);
+  });
+
+  // A disabled button gets no mouse events, only pointer events.
+  test("shows whole in a dropdown that is switched off", () => {
+    withSizes({ "[data-may-cut]": { scrollWidth: 140, clientWidth: 119 } });
+    render(<Field options={COLOURS} initial="black" disabled />);
+    point();
+    expect(field().title).toBe("Black");
   });
 });

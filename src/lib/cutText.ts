@@ -13,7 +13,8 @@ type Box = Pick<
 export const isCut = (box: Box): boolean =>
   box.scrollWidth > box.clientWidth || box.scrollHeight > box.clientHeight;
 
-/** For `onMouseEnter` of a control whose text stands in a box marked
+/** For `onMouseEnter` (`onPointerEnter` where the control can be disabled)
+ * of a control whose text stands in a box marked
  * `data-may-cut`: gives the control its text as the title while it is cut,
  * and none while it fits. `hint`: what pointing at it says besides, whether
  * the text is cut or not. */

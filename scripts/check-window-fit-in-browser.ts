@@ -16,7 +16,12 @@
 //   line that says where speech and text go or the model's name is cut to
 //   less than 104 px, or any other text of the footer to less than 40;
 // - a text of the sidebar, of History's head or of the footer is cut off
-//   and neither pointing at it nor a screen reader gives it whole.
+//   and neither pointing at it nor a screen reader gives it whole;
+// - larger text on Windows, which makes the smallest window narrower still,
+//   leaves a part of the footer outside the window;
+// - the page Workflow or Post Process lets the whole window scroll, breaks a
+//   button of the diagram's bar into two lines, or cuts a text off that
+//   pointing at it doesn't give whole.
 //
 // `--measures` prints the numbers of every case, not only the failures;
 // `--languages=de,bg` looks at these languages only; `--pictures=<folder>`
@@ -27,7 +32,7 @@
 // a few percent in width. The cases on Windows, which stand for Linux too,
 // show what the window has there (the gear below the tree, a scroll bar
 // with room of its own), not its fonts.
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit, type Page } from "playwright";
 import type { TranscriptionJobStatus } from "../src/bindings";
@@ -63,6 +68,8 @@ const LANGUAGES = readdirSync(
 const OPENING = { width: 960, height: 680 };
 const SMALLEST = { width: 720, height: 600 };
 const WIDE = { width: 1160, height: 680 };
+/** The smallest size with Windows' text at 150 %, which its web view zooms. */
+const SMALLEST_LARGE_TEXT = { width: 480, height: 400 };
 
 const PROFILES: ProfileSpec[] = [
   { id: "profile_1795300000001", name: "Terminal" },
@@ -96,6 +103,9 @@ type Case = {
   updateLoading?: boolean;
   /** Every row of the sidebar has to be in sight. */
   allRows?: boolean;
+  /** Narrower than a window can be made by hand: a text may be cut to
+   * nothing, but no part of the footer may lie outside the window. */
+  largeText?: boolean;
 };
 
 const CASES: Case[] = [
@@ -188,6 +198,17 @@ const CASES: Case[] = [
     model: WHISPER,
   },
   {
+    name: "smallest, Windows, text at 150 %, all of it while an update loads",
+    size: SMALLEST_LARGE_TEXT,
+    system: "windows",
+    profiles: PROFILES,
+    model: LONG_NAME,
+    notices: true,
+    job: { state: "post_processing" },
+    updateLoading: true,
+    largeText: true,
+  },
+  {
     name: "wide, macOS, two profiles",
     size: WIDE,
     system: "macos",
@@ -195,6 +216,27 @@ const CASES: Case[] = [
     model: WHISPER,
   },
 ];
+
+/** The smallest size with Windows' text at 125 %. */
+const SMALLEST_LARGER_TEXT = { width: 576, height: 480 };
+/** Pages beside History, with the sizes and systems to look at them in. */
+const PAGES: [string, { width: number; height: number }, System][] = [
+  ["defaults/workflow", OPENING, "macos"],
+  ["defaults/workflow", SMALLEST, "windows"],
+  ["defaults/workflow", SMALLEST_LARGER_TEXT, "windows"],
+  ["defaults/postprocessing", OPENING, "macos"],
+  ["defaults/postprocessing", SMALLEST, "windows"],
+];
+const LONG_PROMPT = "Translate into English and write it formally";
+const workflowViews = JSON.parse(
+  readFileSync(
+    new URL(
+      "../src/components/settings/workflow/testdata/views.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+) as Record<string, unknown>;
 
 /** Two notices as the backend tells them: a server away, no microphone. */
 const NOTICES = [
@@ -343,6 +385,7 @@ const measure = (): Measure => {
     if (missing <= 0) continue;
     // Some controls take their title only as the mouse comes.
     element.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    element.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
     const text = (element.textContent ?? "").trim();
     // Cut text is whole for a screen reader, which reads the element's
     // text, not its box; pointing gives a title.
@@ -369,6 +412,44 @@ const measure = (): Measure => {
   };
 };
 
+/** Runs in the page: what is wrong on a page beside History. */
+const measurePage = (): string[] => {
+  const root = document.documentElement;
+  const faults: string[] = [];
+  const down = root.scrollHeight - innerHeight;
+  const across = root.scrollWidth - innerWidth;
+  if (down > 0) faults.push(`the window scrolls down by ${down} px`);
+  if (across > 0) faults.push(`the window scrolls sideways by ${across} px`);
+  const page = document.querySelector("[data-scrolls-page]") as HTMLElement;
+  for (const part of document.querySelectorAll("[data-picture-bar] > *")) {
+    const { right } = part.getBoundingClientRect();
+    if (right > page.getBoundingClientRect().right)
+      faults.push(`${part.textContent}: out of the page`);
+    if (part.hasAttribute("data-help")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(part);
+    const lines = new Set(
+      [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+    ).size;
+    if (lines > 1) faults.push(`${part.textContent}: ${lines} lines`);
+  }
+  for (const element of page.querySelectorAll<HTMLElement>("*")) {
+    if (getComputedStyle(element).textOverflow !== "ellipsis") continue;
+    if (element.scrollWidth <= element.clientWidth) continue;
+    element.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    element.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    const text = (element.textContent ?? "").trim();
+    const title = element.closest("[title]")?.getAttribute("title") ?? "";
+    if (!title.includes(text)) faults.push(`cut without a hint: ${text}`);
+  }
+  return faults;
+};
+
+const outOfWindow = (found: Measure): string[] =>
+  found.footerFaults
+    .filter((fault) => fault.endsWith("out of the window"))
+    .map((text) => `footer: ${text}`);
+
 const faultsOf = (test: Case, found: Measure): string[] => [
   ...(test.allRows && found.rowsHidden.length > 0
     ? [`${found.navHidden} px hide ${found.rowsHidden.join(", ")}`]
@@ -388,17 +469,47 @@ const faultsOf = (test: Case, found: Measure): string[] => [
 const { server, origin } = serveBuild();
 const browser = await { chromium, webkit }[engine].launch();
 
-const open = async (test: Case, language: string): Promise<Page> => {
+const open = async (
+  test: Case,
+  language: string,
+  shown?: string,
+): Promise<Page> => {
   const context = await browser.newContext({ viewport: test.size });
   const answers = {
     ...answersWith(true, {
       app: {
         app_language: language,
         selected_model: test.model ? "model" : "",
+        ...(shown
+          ? {
+              start_page: "last_shown",
+              last_shown_page: shown,
+              post_process_prompts: [
+                // The second runs alone, which its row says in a badge.
+                { id: "prompt_1795300000001", name: "Tone", prompt: "Mend." },
+                {
+                  id: "prompt_1795300000002",
+                  name: LONG_PROMPT,
+                  prompt: "Translate: ${output}",
+                },
+              ],
+            }
+          : {}),
       },
+      ...(shown
+        ? {
+            defaults: {
+              post_process_prompt_order: [
+                { id: "prompt_1795300000001", active: true },
+                { id: "prompt_1795300000002", active: true },
+              ],
+            },
+          }
+        : {}),
       profiles: test.profiles,
     }),
     "plugin:os|locale": language,
+    get_workflow_view: workflowViews[`factory-${test.system}`],
     ...(test.model
       ? {
           get_available_models: [modelInfo("model", test.model)],
@@ -441,7 +552,11 @@ const open = async (test: Case, language: string): Promise<Page> => {
     (tag) => document.documentElement.lang === tag,
     language,
   );
-  await page.waitForSelector("[data-scrolls-page] input");
+  await page.waitForSelector(
+    shown === "defaults/workflow"
+      ? '[data-testid="workflow-picture"] svg'
+      : "[data-scrolls-page] input",
+  );
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForTimeout(150);
   return page;
@@ -462,8 +577,25 @@ for (const test of CASES) {
       await page.screenshot({ path: `${pictures}/${name}` });
     }
     await page.context().close();
-    const faults = faultsOf(test, found);
+    const faults = test.largeText ? outOfWindow(found) : faultsOf(test, found);
     if (measures) console.log(`  ${language} ${JSON.stringify(found)}`);
+    if (faults.length > 0) failed++;
+    for (const fault of faults) console.log(`  ${language} ✗ ${fault}`);
+  }
+}
+
+for (const [shown, size, system] of PAGES) {
+  const name = `${shown.replace("/", " ")}, ${system}`;
+  console.log(`\n${name} (${size.width} × ${size.height})`);
+  for (const language of LANGUAGES) {
+    const test: Case = { name, size, system, profiles: [], model: WHISPER };
+    const page = await open(test, language, shown);
+    const faults = await page.evaluate(measurePage);
+    if (pictures) {
+      const file = `${name.replaceAll(/[ ,]+/g, "-")}-${size.width}-${language}.png`;
+      await page.screenshot({ path: `${pictures}/${file}` });
+    }
+    await page.context().close();
     if (faults.length > 0) failed++;
     for (const fault of faults) console.log(`  ${language} ✗ ${fault}`);
   }
@@ -472,6 +604,6 @@ for (const test of CASES) {
 await browser.close();
 server.stop();
 
-const total = CASES.length * LANGUAGES.length;
+const total = (CASES.length + PAGES.length) * LANGUAGES.length;
 console.log(`\n${total - failed} of ${total} cases fit.`);
 process.exit(failed > 0 ? 1 : 0);

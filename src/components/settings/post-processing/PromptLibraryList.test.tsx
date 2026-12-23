@@ -14,6 +14,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
 import { expectSame } from "@/test/same";
 import { recordScrolls } from "@/test/prototypes";
+import { withSizes } from "@/test/layout";
 
 const PROMPTS: LLMPrompt[] = [
   { id: "prompt_1795300000001", name: "Grammar", prompt: "Fix grammar." },
@@ -85,6 +86,26 @@ const typeIn = async (
 
 const announced = () =>
   document.querySelector('[role="status"]')?.textContent ?? "";
+
+describe("a prompt's name cut off in its row", () => {
+  const point = () => {
+    const name = screen.getByText("Grammar");
+    fireEvent.mouseEnter(name);
+    return name;
+  };
+
+  test("shows whole when the mouse points at it", async () => {
+    withSizes({ "span.truncate": { scrollWidth: 140, clientWidth: 60 } });
+    await render();
+    expect(point().title).toBe("Grammar");
+  });
+
+  test("gets no title while it fits", async () => {
+    withSizes({ "span.truncate": { scrollWidth: 60, clientWidth: 60 } });
+    await render();
+    expect(point().hasAttribute("title")).toBe(false);
+  });
+});
 
 describe("typing a prompt's place", () => {
   test("each active row's number is a field, an inactive row has none", async () => {

@@ -1214,7 +1214,7 @@
       },
       "startHidden": {
         "label": "Start skjult",
-        "description": "Vis på meddelelsesområdet uden at åbne vinduet.",
+        "description": "Start i meddelelsesområdet uden at åbne vinduet.",
         "descriptionMac": "Start i menulinjen uden at åbne vinduet."
       },
       "startPage": {
