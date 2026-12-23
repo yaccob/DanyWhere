@@ -54,7 +54,7 @@ pub struct TemplateUndo {
 }
 
 impl TemplateUndo {
-    fn of(settings: &AppSettings, id: &str) -> Result<Self, Refused> {
+    pub(super) fn of(settings: &AppSettings, id: &str) -> Result<Self, Refused> {
         let values = layer_values(settings, id)?;
         let fields = serde_json::to_value(&values).map_err(|e| Refused::new(e.to_string()))?;
         let lists = SET

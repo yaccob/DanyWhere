@@ -35,6 +35,7 @@ import {
 import { useLocalModelStore } from "./localModelStore";
 import { notify } from "./noticeStore";
 import { useSettingsStore } from "./settingsStore";
+import { askBeforeReplacing } from "./workflowGuardStore";
 
 const TEXTS = "settings.postProcessing.setup";
 
@@ -179,6 +180,13 @@ const save = (
   skipped: boolean,
 ) => commands.setPostProcessSetupAnswers(answers, finished, skipped);
 
+/** Whether post-processing may be set up: where the default settings never
+ * post-process, finishing a setup has them do it on request, and the person
+ * is asked first where that replaces a workflow they changed. Asked before a
+ * way begins, since a sign-in ends in the browser. */
+export const mayBeSetUp = async (): Promise<boolean> =>
+  (await askBeforeReplacing([{ kind: "set_up_post_processing" }])) !== null;
+
 export const usePostProcessSetupStore = create<PostProcessSetupState>()(
   (set, get) => ({
     status: null,
@@ -270,6 +278,7 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
     },
 
     startSignIn: async (provider, intent = null, newAccount = false) => {
+      if (!(await mayBeSetUp())) return;
       const step = "account" as const;
       set({
         signIn: {
@@ -425,7 +434,7 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
       set({ localSetUpError: null });
       const local = useLocalModelStore.getState();
       const chosen = chosenLocalModel(local.models, modelId);
-      if (!chosen) return;
+      if (!chosen || !(await mayBeSetUp())) return;
       if (!chosen.downloaded && !(await local.download(chosen.model_id))) {
         return;
       }

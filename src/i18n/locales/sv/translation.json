@@ -3253,6 +3253,11 @@
         "yes": "Använd mall",
         "failed": "Mallen kunde inte användas."
       },
+      "replaces": {
+        "title": "Ersätta det ändrade arbetsflödet?",
+        "ask": "Den här ändringen ersätter ett arbetsflöde som du själv har ändrat, och dina ändringar i det går förlorade. Det gäller:",
+        "yes": "Ersätt"
+      },
       "checkNames": {
         "goesTo": "Kontrollera namn – texten går till {{who}}",
         "sendsText": "Utan efterbearbetning – och ändå går texten ut: till {{who}}, så snart ett ord liknar en post i ordlistorna.",

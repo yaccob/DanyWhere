@@ -3253,6 +3253,11 @@
         "yes": "Şablonu kullan",
         "failed": "Şablon kullanılamadı."
       },
+      "replaces": {
+        "title": "Değiştirilen iş akışının yerine yenisi konsun mu?",
+        "ask": "Bu değişiklik, kendiniz değiştirdiğiniz bir iş akışının yerine yenisini koyar ve ondaki değişiklikleriniz kaybolur. Etkilenen:",
+        "yes": "Yenisini koy"
+      },
       "checkNames": {
         "goesTo": "Adları denetle – metin şuraya gider: {{who}}",
         "sendsText": "Son işleme yok – yine de metin dışarı çıkar: {{who}}, bir sözcük sözcük listelerindeki bir girdiye benzediği anda.",

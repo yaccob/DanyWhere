@@ -22,7 +22,9 @@
 //!   lists were changed, here or by an older app, the keyboard library or
 //!   the system is another) is made anew from the lists ([`settle`]), as is
 //!   a value that can't be read, and one a person changed is kept to
-//!   restore.
+//!   restore. A change of the lists that leaves what they do keeps it
+//!   ([`keep_changed`]), and the window asks before one that doesn't
+//!   ([`replaced_by`]).
 //! - A change ([`edit_layer`], [`super::edit`]) is checked, then stored at
 //!   once ([`store_edited`]): where the lists, changed as the workflow was
 //!   (a key renamed, an end or instruction shortcut removed), say all of
@@ -1208,9 +1210,10 @@ fn keys_beside_layers(
 /// stays no longer follows the defaults' workflow as it is then. A
 /// profile that takes its own ends back so comes to follow a changed
 /// workflow of the defaults, and its own bindings meet that one's keys;
-/// a change of the defaults' lists or mode replaces their changed
+/// a change of what the defaults' lists or mode do replaces their changed
 /// workflow, and a profile's own changed one whose lists follow them, so
-/// neither is checked any more.
+/// neither is checked any more; one that leaves it moved the note already
+/// ([`keep_changed`]).
 fn settled_of_layer<'a>(
     before: &AppSettings,
     next: &'a AppSettings,
@@ -1270,6 +1273,11 @@ fn settled_of_layer<'a>(
 /// one of the whole app's shortcuts on such a key). Called by every change
 /// of the layers (`profile_layers::commit`).
 pub fn bindings_beside_workflows(before: &AppSettings, next: &AppSettings) -> Result<(), String> {
+    // As the store keeps them: a changed workflow stays beside lists that
+    // do what they did, with the keys they renamed.
+    let mut kept = next.clone();
+    keep_changed(before, &mut kept, crate::settings::system_platform());
+    let next = &kept;
     type Bindings = std::collections::HashMap<String, crate::settings::ShortcutBinding>;
     let layer_ids = std::iter::once(DEFAULT_PROFILE_ID.to_string())
         .chain(next.profiles.iter().map(|profile| profile.id.clone()));
@@ -1749,11 +1757,13 @@ pub fn profile_for_window(profile: &mut Profile) {
     profile.own.remove(FIELD);
 }
 
+mod beside_lists;
 pub mod check_names;
 mod no_exit;
 mod runs;
 mod start_over;
 mod template;
+pub use beside_lists::{keep_changed, replaced_by, ReplacedWorkflows};
 pub use runs::{
     changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_out_of, runs,
     Source,

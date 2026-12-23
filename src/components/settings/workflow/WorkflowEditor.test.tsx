@@ -23,6 +23,7 @@ import { press, pressKeys, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import i18n from "@/i18n";
 import { rawTextIn } from "@/test/visible";
+import { WorkflowGuard } from "@/components/shared/WorkflowGuard";
 import { WorkflowSettings } from "./WorkflowSettings";
 import { refusalSentence } from "./workflowEdits";
 import stored from "./testdata/views.json";
@@ -117,9 +118,12 @@ const show = async ({
   view = VIEW,
   editing = EDITING,
   scope = DEFAULTS_SCOPE,
+  guarded = false,
 }: {
   view?: WorkflowView;
   editing?: WorkflowEditing | null;
+  /** With the question's dialog, which the window has beside the page. */
+  guarded?: boolean;
   scope?: typeof DEFAULTS_SCOPE | { kind: "profile"; id: string };
 } = {}) => {
   cleanup();
@@ -128,7 +132,13 @@ const show = async ({
   mockCommand("editWorkflow", async () =>
     ok({ told: { kind: "changed" as const }, undo: UNDO }),
   );
-  const page = await renderPage(<WorkflowSettings />, { settings, scope });
+  const page = await renderPage(
+    <>
+      <WorkflowSettings />
+      {guarded && <WorkflowGuard />}
+    </>,
+    { settings, scope },
+  );
   await screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
   await screen.findByText(
     i18n.t("settings.workflow.edit.heading"),
@@ -789,6 +799,93 @@ const TEMPLATE_NAMES = [
   "One key to tap and another to hold, inserted as spoken; an instruction post-processes",
 ];
 
+// Of a workflow the person changed that another change replaces (its
+// question: components/shared/WorkflowGuard.test.tsx).
+describe("a changed workflow that is replaced", () => {
+  const BACK = [{ layer: "default" }];
+  const replaces = (...layers: string[]) =>
+    mockCommand("getWorkflowsReplacedBy", async () => ({
+      layers,
+      undo: BACK,
+    }));
+  const showGuarded = async (scope?: { kind: "profile"; id: string }) => {
+    await show({ scope, guarded: true });
+    mockCommand("setProfileValue", async () => ok(null));
+    mockCommand("undoWorkflowTemplate", async () => ok(null));
+  };
+  // Beside the field at the box, which is a dialog too.
+  const question = () =>
+    screen.getByRole("dialog", { name: "Replace the changed workflow?" });
+  const answer = (name: string) =>
+    press(within(question()).getByRole("button", { name }));
+
+  test("comes back with Undo after another choice of when a dictation is post-processed", async () => {
+    await showGuarded();
+    replaces("default");
+    await press(screen.getByRole("button", { name: "Always" }));
+    await answer("Replace");
+    expect(callsOf("setProfileValue").length).toBe(1);
+
+    const undo = screen.getByRole("button", { name: "Undo" });
+    expect(undo.hasAttribute("disabled")).toBe(false);
+    await press(undo);
+    expect(callsOf("undoWorkflowTemplate")).toEqual([[BACK]]);
+    expect(message()).toBe("Undone.");
+    expect(
+      screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  test("a no to the question leaves nothing to undo", async () => {
+    await showGuarded();
+    replaces("default");
+    await press(screen.getByRole("button", { name: "Always" }));
+    await answer("Cancel");
+    expect(callsOf("setProfileValue")).toEqual([]);
+    expect(
+      screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
+    ).toBe(true);
+  });
+
+  test("the defaults' starting picture asks for a profile whose workflow goes with it", async () => {
+    await showGuarded();
+    replaces(WORK);
+    await press(screen.getByRole("button", { name: "Starting Picture" }));
+    await press(screen.getByRole("button", { name: "Back to the Factory's" }));
+    expect(callsOf("getWorkflowsReplacedBy")).toEqual([
+      [[{ kind: "start_over", scope: DEFAULTS_SCOPE }]],
+    ]);
+    expect(question().textContent ?? "").toContain("Work");
+    await answer("Cancel");
+    expect(callsOf("startWorkflowOver")).toEqual([]);
+  });
+
+  test("a change in the defaults' diagram asks for a profile whose workflow goes with it, and Undo brings both back", async () => {
+    await showGuarded();
+    replaces(WORK);
+    await chooseEndInList();
+    await press(screen.getByRole("button", { name: "Remove Exit" }));
+    await answer("Cancel");
+    expect(callsOf("editWorkflow")).toEqual([]);
+
+    await press(screen.getByRole("button", { name: "Remove Exit" }));
+    await answer("Replace");
+    expect(callsOf("editWorkflow").length).toBe(1);
+    await press(screen.getByRole("button", { name: "Undo" }));
+    expect(callsOf("undoWorkflowTemplate")).toEqual([[BACK]]);
+    expect(callsOf("editWorkflow").length).toBe(1);
+  });
+
+  test("a change in a profile's own diagram asks nothing", async () => {
+    await showGuarded({ kind: "profile", id: WORK });
+    replaces(HOME);
+    await chooseEndInList();
+    await press(screen.getByRole("button", { name: "Remove Exit" }));
+    expect(callsOf("getWorkflowsReplacedBy")).toEqual([]);
+    expect(callsOf("editWorkflow").length).toBe(1);
+  });
+});
+
 describe("the templates", () => {
   const showWithTemplates = async (
     scope:
@@ -856,6 +953,9 @@ describe("the templates", () => {
       const replace = async () => {
         if (replacedBy === "Use Template") await click(TEMPLATE_NAMES[2]);
         await click(replacedBy);
+        // In a profile with a workflow of its own the page asks first.
+        if (replacedBy === "Starting Picture")
+          await click("Back to the Defaults'");
       };
       if (replacedBy === "Undo") {
         await click(TEMPLATE_NAMES[2]);

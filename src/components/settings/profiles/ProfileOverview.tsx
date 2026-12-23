@@ -31,7 +31,7 @@ import { isFieldHiddenOn } from "../workflow/defaultsTable";
 import { ProfileApps } from "./ProfileApps";
 import { ProfileExportButton } from "./ProfileExportButton";
 import { ProfileNameDialog } from "./ProfileNameDialog";
-import { runCoupling } from "./scope/profileWriter";
+import { plannedReset, runCoupling } from "./scope/profileWriter";
 import { ResetDialog } from "./scope/ResetDialog";
 import { useOpenProfilePage } from "./scope/SettingsScope";
 import { useValueLabels } from "./scope/useValueLabels";
@@ -89,22 +89,31 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
     ownValueLabel(value, stored.values);
 
   const resetOne = (value: OwnValue) =>
-    void runCoupling(() =>
-      value.entry === undefined
-        ? commands.resetProfileValues(profileId, [value.field])
-        : commands.resetProfileEntry(profileId, value.field, value.entry),
+    void runCoupling(
+      () =>
+        value.entry === undefined
+          ? commands.resetProfileValues(profileId, [value.field])
+          : commands.resetProfileEntry(profileId, value.field, value.entry),
+      [plannedReset(profileId, [value.field], value.entry)],
     );
 
   const resetWhole = async () => {
     // A value of another computer isn't among those the question names: it
     // stays, and the rest goes back in one change, whole lists included.
     const fields = [...new Set(own.map((value) => value.field))];
-    await runCoupling(() =>
-      own.length === allOwn.length
-        ? commands.resetWholeProfile(profileId)
-        : commands.resetProfileValues(profileId, fields),
-    );
     close();
+    const whole = own.length === allOwn.length;
+    await runCoupling(
+      () =>
+        whole
+          ? commands.resetWholeProfile(profileId)
+          : commands.resetProfileValues(profileId, fields),
+      [
+        whole
+          ? { kind: "reset_profile", id: profileId }
+          : plannedReset(profileId, fields, undefined),
+      ],
+    );
   };
 
   return (

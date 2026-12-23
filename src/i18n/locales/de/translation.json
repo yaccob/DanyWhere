@@ -3253,6 +3253,11 @@
         "yes": "Vorlage verwenden",
         "failed": "Die Vorlage konnte nicht verwendet werden."
       },
+      "replaces": {
+        "title": "Geänderten Workflow ersetzen?",
+        "ask": "Diese Änderung ersetzt einen Workflow, den du selbst geändert hast, und deine Änderungen daran gehen verloren. Betroffen:",
+        "yes": "Ersetzen"
+      },
       "checkNames": {
         "goesTo": "Namen prüfen – der Text geht an {{who}}",
         "sendsText": "Ohne Nachbearbeitung – und doch geht der Text hinaus: an {{who}}, sobald ein Wort einem Eintrag deiner Wortlisten ähnelt.",

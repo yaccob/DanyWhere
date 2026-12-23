@@ -659,16 +659,25 @@ pub type Generation = (u64, u64);
 ///
 /// DanyWhere: then every layer's workflow is brought in line with its
 /// lists, which the change may have changed (`workflow::stored::settle`),
-/// and kept beside the settings.
+/// and kept beside the settings; one a person changed stays where the
+/// lists do what they did in `before`, the settings before the change
+/// (`workflow::stored::keep_changed`).
 ///
-/// The workflows kept for the profiles the change deleted (`deleted`) go
-/// with them; a layer the settings lost otherwise (a file set aside) stays.
-fn store(file: &dyn SettingsFile, mut settings: AppSettings, deleted: &[String]) {
+/// The workflows kept for the profiles the change deleted go with them; a
+/// layer the settings lost otherwise (a file set aside) stays.
+fn store(file: &dyn SettingsFile, before: Option<&AppSettings>, mut settings: AppSettings) {
     let _ = crate::profile_layers::route_flat(&mut settings);
     let kept = kept_workflows(file);
     let mut left = kept.clone();
-    if let Some(left) = left.as_mut() {
-        left.layers.retain(|id, _| !deleted.contains(id));
+    if let Some(before) = before {
+        crate::workflow::stored::keep_changed(before, &mut settings, system_platform());
+        if let Some(left) = left.as_mut() {
+            let has = |settings: &AppSettings, id: &String| {
+                settings.profiles.iter().any(|profile| profile.id == *id)
+            };
+            left.layers
+                .retain(|id, _| !has(before, id) || has(&settings, id));
+        }
     }
     let settled = crate::workflow::stored::settle_after_change(
         &mut settings,
@@ -736,26 +745,20 @@ pub fn update(
     file: &dyn SettingsFile,
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> Result<(AppSettings, AppSettings), String> {
-    let deleted = std::cell::RefCell::new(Vec::new());
+    let before = std::cell::OnceCell::new();
     let changed = locked_update(
         &SETTINGS_CHANGE,
         || load(file),
-        |settings| store(file, settings, &deleted.borrow()),
+        |settings| store(file, before.get(), settings),
         |settings| {
-            let before = settings.clone();
+            let before = before.get_or_init(|| settings.clone());
             match file.window_marks() {
                 Some(marks) => secrets::change_keeping_secrets(settings, marks, change)?,
                 None => change(settings)?,
             }
-            *deleted.borrow_mut() = before
-                .profiles
-                .iter()
-                .filter(|was| settings.profiles.iter().all(|is| is.id != was.id))
-                .map(|was| was.id.clone())
-                .collect();
             // A choice of the server's post-processing belongs to the server
             // it was made on.
-            crate::server_post_process_choice::follow_server(&before, settings);
+            crate::server_post_process_choice::follow_server(before, settings);
             Ok(())
         },
     )?;

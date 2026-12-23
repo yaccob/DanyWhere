@@ -338,11 +338,22 @@ pub fn apply_template(
 }
 
 /// Takes a template back as [`apply_template`] handed it out
-/// (`stored::undo_template`). Called under `update_settings`' lock.
+/// (`stored::undo_template`), or brings back what a change replaced
+/// (`stored::ReplacedWorkflows::undo`, a list of the same, all of it or
+/// nothing). Called under `update_settings`' lock.
 pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), String> {
-    let undo: stored::TemplateUndo =
-        serde_json::from_value(undo.clone()).map_err(|error| format!("unreadable:{error}"))?;
-    stored::undo_template(settings, &undo).map_err(|refused| refused.code)
+    let each = match undo {
+        Value::Array(each) => each.as_slice(),
+        one => std::slice::from_ref(one),
+    };
+    let mut next = settings.clone();
+    for undo in each {
+        let undo: stored::TemplateUndo =
+            serde_json::from_value(undo.clone()).map_err(|error| format!("unreadable:{error}"))?;
+        stored::undo_template(&mut next, &undo).map_err(|refused| refused.code)?;
+    }
+    *settings = next;
+    Ok(())
 }
 
 #[cfg(test)]

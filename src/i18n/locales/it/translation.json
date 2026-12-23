@@ -3253,6 +3253,11 @@
         "yes": "Usa il modello",
         "failed": "Non è stato possibile usare il modello."
       },
+      "replaces": {
+        "title": "Sostituire il flusso di lavoro modificato?",
+        "ask": "Questa modifica sostituisce un flusso di lavoro che hai modificato tu, e le tue modifiche vanno perse. Riguarda:",
+        "yes": "Sostituisci"
+      },
       "checkNames": {
         "goesTo": "Controlla i nomi – il testo va a {{who}}",
         "sendsText": "Senza post-elaborazione – eppure il testo esce: verso {{who}}, appena una parola somiglia a una voce degli elenchi di parole.",

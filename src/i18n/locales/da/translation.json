@@ -3253,6 +3253,11 @@
         "yes": "Brug skabelon",
         "failed": "Skabelonen kunne ikke bruges."
       },
+      "replaces": {
+        "title": "Erstat den ændrede arbejdsgang?",
+        "ask": "Denne ændring erstatter en arbejdsgang, du selv har ændret, og dine ændringer i den går tabt. Det gælder:",
+        "yes": "Erstat"
+      },
       "checkNames": {
         "goesTo": "Tjek navne – teksten går til {{who}}",
         "sendsText": "Uden efterbehandling – og alligevel går teksten ud: til {{who}}, så snart et ord ligner en post i ordlisterne.",

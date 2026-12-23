@@ -3253,6 +3253,11 @@
         "yes": "Utiliser le modèle",
         "failed": "Le modèle n'a pas pu être utilisé."
       },
+      "replaces": {
+        "title": "Remplacer le flux de travail modifié ?",
+        "ask": "Ce changement remplace un flux de travail que vous avez modifié vous-même, et vos modifications sont perdues. Concerné :",
+        "yes": "Remplacer"
+      },
       "checkNames": {
         "goesTo": "Vérifier les noms – le texte part vers {{who}}",
         "sendsText": "Sans post-traitement – et pourtant le texte sort : vers {{who}}, dès qu'un mot ressemble à une entrée des listes de mots.",
