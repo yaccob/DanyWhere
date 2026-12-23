@@ -13,6 +13,7 @@
 //! The answer is never "no" (`NSTerminateCancel`): that would call a
 //! person's log-out off.
 
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
@@ -93,7 +94,13 @@ extern "C-unwind" fn should_terminate(
         return NSApplicationTerminateReply::TerminateNow;
     };
     // Before the question: its answer may be to end right away.
-    if WAITS.swap(true, Ordering::SeqCst) || ask() {
+    if WAITS.swap(true, Ordering::SeqCst) {
+        return NSApplicationTerminateReply::TerminateLater;
+    }
+    // A panic, which would run on through AppKit's frames, counts as
+    // "nothing to wait for": nobody would let the end go on, and neither this
+    // one nor a later one would ever come.
+    if catch_unwind(AssertUnwindSafe(ask)).unwrap_or(false) {
         return NSApplicationTerminateReply::TerminateLater;
     }
     WAITS.store(false, Ordering::SeqCst);

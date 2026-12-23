@@ -214,6 +214,56 @@ mod tests {
         }
     }
 
+    /// The app ends during a recording while History is being cleared, by
+    /// hand and with every entry: the end finishes the clearing after the
+    /// recording is kept, and takes only what the clearing took.
+    #[test]
+    fn a_clearing_the_end_finishes_leaves_the_recording_it_cut_short() {
+        use danywhere_core::history_clear::{ClearRequest, ClearScope};
+        let dir = tempfile::tempdir().expect("temp dir");
+        let history = open_history(dir.path());
+        let folder = history.recordings_dir().to_path_buf();
+        let old = folder.join("handy-1000.wav");
+        crate::recording::save_wav_file(&old, &tone(8_000)).expect("an old recording");
+        let made_with = danywhere_core::history_entry::TranscribedWith {
+            language: None,
+            model: None,
+            server: None,
+        };
+        history
+            .save_entry(
+                "handy-1000.wav".into(),
+                "words".into(),
+                false,
+                None,
+                made_with,
+            )
+            .expect("an old entry");
+        let request = ClearRequest {
+            scope: ClearScope::All,
+            include_saved: true,
+            recordings_only: false,
+            counted_up_to: None,
+        };
+        let batch = history.hide_for_clearing(&request).expect("hidden");
+        assert!(batch.is_some());
+
+        let samples = tone(40_000);
+        let kept = save_recording_now(&folder, &samples, &DictationNote::default()).expect("saved");
+        let finished = history.finish_every_clearing().expect("finished");
+        assert_eq!((finished.deleted, finished.left), (1, 0));
+        assert!(!old.exists(), "what was cleared is gone");
+        assert!(folder.join(&kept).exists(), "the recording cut short stays");
+
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        let next = open_history(dir.path());
+        let made = next.keep_recordings_without_entry().expect("entries");
+        assert_eq!(made.len(), 1);
+        assert_eq!(made[0].file_name, kept);
+        let read = HistoryManager::recording_samples_in(&made[0], &folder).expect("it plays");
+        assert_eq!(read.len(), samples.len());
+    }
+
     #[test]
     fn a_recording_saved_in_the_background_is_there_and_reads_back_whole() {
         let dir = tempfile::tempdir().expect("temp dir");
