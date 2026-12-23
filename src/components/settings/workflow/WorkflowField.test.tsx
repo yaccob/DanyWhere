@@ -1025,9 +1025,8 @@ describe("the picture stays where it is", () => {
         undo: { op: "replace", workflow: before, entries: [] } as never,
       });
     });
-    const hint = () =>
-      screen.queryByText("Click a box or a circle to change it.");
-    expect(hint() === null).toBe(false);
+    const hint = "Click a box or a circle to change it.";
+    expect(visibleText()).toContain(hint);
     await click(boxOf("release ⌃ Space", "text recording keeps running"));
     const before = drawing();
     await press(inField().getByRole("button", { name: "Remove Exit" }));
@@ -1037,7 +1036,99 @@ describe("the picture stays where it is", () => {
     expect(message()).toContain("Undo brings it back.");
     expect(said.className).toContain("truncate");
     expect(said.title).toBe(message());
-    expect(hint() === null).toBe(true);
+    expect(visibleText()).not.toContain(hint);
+    // It keeps the sentence's height, which may be two lines.
+    const place = said.parentElement!.parentElement!;
+    expect(place.textContent).toContain(hint);
+    expect(place.className).toContain("grid");
+  });
+
+  /** The page as it scrolls in the window, with what a test puts above the
+   * frame: `put(top)` says where the frame begins in the page. */
+  const scrolling = (from: number) => {
+    const page = document.querySelector<HTMLElement>("[data-scrolls-page]")!;
+    let [top, at] = [from, 0];
+    Object.defineProperty(page, "scrollTop", {
+      configurable: true,
+      get: () => at,
+      set: (to: number) => {
+        at = Math.min(500, Math.max(0, to));
+      },
+    });
+    Object.defineProperty(page, "clientHeight", {
+      configurable: true,
+      value: 900,
+    });
+    page.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 900);
+    frame().getBoundingClientRect = () =>
+      new DOMRect(0, top - at, 1000, FRAME.height);
+    return {
+      page,
+      put: async (next: number) => {
+        top = next;
+        await act(async () => {
+          window.dispatchEvent(new Event("resize"));
+        });
+      },
+      /** Where the box lies in the window. */
+      seen: () => {
+        const { x, y } = onScreen(tapped().firstElementChild!);
+        return [x, y + top - at].map(Math.round);
+      },
+    };
+  };
+
+  test("whatever comes or goes above the diagram, the box stays in the window where it was while its field is open", async () => {
+    await show();
+    // The page scrolled to its top or not, a line more or less above.
+    for (const [scrolled, by] of [
+      [0, 30],
+      [0, -30],
+      [20, -30],
+      [200, 30],
+      [200, -30],
+    ]) {
+      const { page, put, seen } = scrolling(260);
+      await put(260);
+      page.scrollTop = scrolled;
+      await click(tapped());
+      const before = seen();
+      await put(260 + by);
+      expect(seen()).toEqual(before);
+      expect(page.style.getPropertyValue("overflow-anchor")).toBe("none");
+      await put(260);
+      expect(seen()).toEqual(before);
+      await press(inField().getByRole("button", { name: "Close" }));
+      expect(seen()).toEqual(before);
+      expect(page.style.getPropertyValue("overflow-anchor")).toBe("");
+      await press(screen.getByRole("button", { name: "Fit Width" }));
+    }
+  });
+
+  test("the first own change in a profile puts a sentence as high in the place of the one above the diagram", async () => {
+    const follows = "This profile follows the workflow of the defaults";
+    const own = "This profile has a workflow of its own";
+    view.follows_defaults = true;
+    await show({ kind: "profile", id: WORK });
+    mockCommand("editWorkflow", async (_scope, edit) => {
+      change(edit as Record<string, unknown>);
+      view.follows_defaults = false;
+      return ok({ told: { kind: "changed" as const }, undo: null });
+    });
+    const place = () => screen.getByTestId("workflow-follows");
+    const both = place().textContent;
+    expect(visibleText(place())).toContain(follows);
+    expect(visibleText(place())).not.toContain(own);
+    await click(tapped());
+    const before = drawing();
+    await press(inField().getByRole("button", { name: "Remove “insert”" }));
+    await drawnAgain(before);
+    expect(visibleText(place())).toContain(own);
+    expect(visibleText(place())).not.toContain(follows);
+    // Each keeps the place as high as the higher of the two.
+    expect(place().textContent).toBe(both);
+    expect(both).toContain(own);
+    expect(both).toContain(follows);
   });
 
   test("the box gone, the field closes and the circle it left stays in place", async () => {

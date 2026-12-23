@@ -12,6 +12,7 @@ import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
   EDGE,
+  LEAST,
   placeField,
   placePinned,
   roomFor,
@@ -38,7 +39,7 @@ const BELOW = 16;
 const startsAt = (_picture: number, _frame: number): number => 0;
 /** How much of the frame has to be in sight for the field to find its place
  * there; with less the page scrolls. */
-const LEAST_SEEN = 300;
+const LEAST_SEEN = LEAST + 2 * EDGE;
 /** From how many pixels on a press that moves is a drag, not a click. */
 const DRAG = 4;
 
@@ -204,6 +205,9 @@ export const WorkflowPicture: React.FC<Props> = ({
     place: (stays: Stays, bring?: boolean) => void;
     bringIn: () => void;
   }>({ place: () => {}, bringIn: () => {} });
+  /** Keeps the box one works at in its place as what stands above the frame
+   * changes, as of the last drawing. */
+  const staying = useRef<() => void>(() => {});
 
   const show = useCallback((next: View) => {
     now.current = next;
@@ -449,6 +453,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     // each other.
     let outerWidth: number | null = null;
     const follow = () => {
+      staying.current();
       const height = heightToBottom(el);
       if (height !== null) setMaxHeight(height);
       const outer = el.getBoundingClientRect().width;
@@ -463,6 +468,8 @@ export const WorkflowPicture: React.FC<Props> = ({
     const area = scrollingArea(el);
     observer?.observe(el);
     if (area) observer?.observe(area);
+    // What the page holds, which grows with a notice above the frame.
+    if (area?.firstElementChild) observer?.observe(area.firstElementChild);
     return () => {
       window.removeEventListener("resize", follow);
       observer?.disconnect();
@@ -503,22 +510,44 @@ export const WorkflowPicture: React.FC<Props> = ({
     placing.current.place("whole", bring && was?.at !== at);
   }, [open, at, drawn, opened, narrow, bring]);
 
-  // What the page says above the frame changes its height (a profile's first
-  // own change takes a sentence away): the page scrolls by that, so the box
-  // one works at stays where it is.
-  const above = useRef<number | null>(null);
-  useLayoutEffect(() => {
+  // What stands above the frame changes its height or comes and goes (the
+  // app's own notices do; the page's sentences keep theirs, `OneOf`): the
+  // page scrolls by that, and what it can't scroll the picture moves in its
+  // frame, so the box one works at stays where it is on the screen. Without
+  // a field open such a notice pushes the diagram down, so that it is seen.
+  // In a window of another width every text is another one's height.
+  const above = useRef<{ top: number; wide: number } | null>(null);
+  staying.current = () => {
     const el = frame.current;
     const area = el && scrollingArea(el);
     if (!el || !area) return;
-    const lies = () =>
-      el.getBoundingClientRect().top -
-      area.getBoundingClientRect().top +
-      area.scrollTop;
-    const by = lies() - (above.current ?? lies());
-    above.current = lies();
-    if (open && by) area.scrollTop += by;
-  });
+    const lies = () => ({
+      top: el.getBoundingClientRect().top + area.scrollTop,
+      wide: area.clientWidth,
+    });
+    const was = above.current;
+    const is = lies();
+    above.current = is;
+    if (!open || !was || was.wide !== is.wide || was.top === is.top) return;
+    const before = area.scrollTop;
+    area.scrollTop += is.top - was.top;
+    const left = is.top - was.top - (area.scrollTop - before);
+    if (Math.abs(left) < 1) return;
+    const { x, y, scale } = now.current;
+    fitted.current = false;
+    lay(x, y - left, scale);
+  };
+  useLayoutEffect(() => staying.current());
+  // Browsers but Safari's older ones do the same by themselves, by any
+  // element they choose: the two would add up.
+  useLayoutEffect(() => {
+    const area = open && frame.current && scrollingArea(frame.current);
+    if (!area) return;
+    area.style.setProperty("overflow-anchor", "none");
+    return () => {
+      area.style.removeProperty("overflow-anchor");
+    };
+  }, [open]);
 
   // The field's own size changes: an answer comes, a row of it opens.
   useEffect(() => {
