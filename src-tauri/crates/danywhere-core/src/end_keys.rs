@@ -474,18 +474,32 @@ pub fn drop_factory_key_presses(end_keys: &mut Vec<EndKey>) -> bool {
 /// The end shortcuts of `settings` as they follow the input source
 /// ([`follow_input_method_on`], named in the app's language); `None` where
 /// they stay as they are. They stay too while a person's changed workflow
-/// applies, which the lists can't say (`workflow::stored`): a change of the
-/// lists would put theirs in its place, and its ends are the person's.
+/// applies, or a profile not in use or the defaults hold one, which the
+/// lists can't say (`workflow::stored`): a change of the lists, which the
+/// other layers follow entry by entry, would put theirs in its place, and
+/// its ends are the person's.
 pub fn following_input_method(
     settings: &AppSettings,
     input_method_added: bool,
     platform: KeyPlatform,
 ) -> Option<Vec<EndKey>> {
-    if settings
+    let changed = settings
         .workflow
-        .as_ref()
-        .is_some_and(|workflow| !crate::workflow::stored::lossless(workflow))
-    {
+        .iter()
+        .chain(
+            settings
+                .default_values
+                .iter()
+                .flat_map(|values| &values.workflow),
+        )
+        .chain(
+            settings
+                .profiles
+                .iter()
+                .flat_map(|profile| &profile.values.workflow),
+        )
+        .any(|workflow| !crate::workflow::stored::lossless(workflow));
+    if changed {
         return None;
     }
     let names = FactoryEndNames::for_locale(&settings.app_language);

@@ -1804,3 +1804,51 @@ fn the_ends_dont_follow_while_a_persons_changed_workflow_applies() {
         );
     }
 }
+
+#[test]
+fn the_ends_dont_follow_where_that_would_replace_another_profiles_changed_workflow() {
+    use crate::workflow::{edit::Edit, stored};
+    let platform = crate::settings::system_platform();
+    let mut settings = crate::accessibility_choice::testing::settings_without_accessibility();
+    settings.end_keys = macos_factory(&FactoryEndNames::for_locale(&settings.app_language));
+    let defaults = ProfileValues::from_settings(&settings);
+    settings.default_values = Some(defaults.clone());
+    let (in_use, changed) = ("profile_1795300000001", "profile_1795300000002");
+    settings.profiles = vec![
+        crate::profiles::Profile::new(in_use, "In use", defaults.clone()),
+        crate::profiles::Profile::new(changed, "Changed", defaults),
+    ];
+    settings.active_profile_id = in_use.to_string();
+    let _ = stored::settle(&mut settings, platform, None);
+    // Every workflow is the lists': they follow.
+    assert!(following_input_method(&settings, false, KeyPlatform::Macos).is_some());
+    let hold_ms = settings.hold_threshold_ms + 100;
+    stored::edit_layer(
+        &mut settings,
+        changed,
+        &Edit::SetHoldMs { ms: hold_ms },
+        platform,
+    )
+    .unwrap();
+    let _ = stored::settle(&mut settings, platform, None);
+    let theirs = stored::of_layer(&settings, changed).cloned().unwrap();
+    assert!(!stored::lossless(&theirs));
+    assert!(stored::lossless(settings.workflow.as_ref().unwrap()));
+    for added in [false, true] {
+        let mut settings = settings.clone();
+        if added {
+            settings.end_keys = presses_no_key(&settings.end_keys);
+        }
+        // Stored as every change of the flat values is.
+        if let Some(ends) = following_input_method(&settings, added, KeyPlatform::Macos) {
+            settings.end_keys = ends;
+            let _ = crate::profile_layers::route_flat(&mut settings);
+            let _ = stored::settle_after_change(&mut settings, platform, None);
+        }
+        assert_eq!(
+            stored::of_layer(&settings, changed),
+            Some(&theirs),
+            "added: {added}"
+        );
+    }
+}
