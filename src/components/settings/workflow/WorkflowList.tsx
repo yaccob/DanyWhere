@@ -1,18 +1,20 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { Chosen } from "./followPicture";
 
 /**
  * DanyWhere: the picture's content as a table one can read with a screen
  * reader, in the picture's numbers: for each circle each box, its key,
  * what happens and where it leads; where the workflow can be changed, a
- * button per box chooses it, the keyboard's way to what a click on the
- * picture chooses.
+ * button per box and one per circle open the field at it, the keyboard's
+ * way to what a click on the picture opens.
  */
 export const WorkflowList: React.FC<{
   drawn: Drawn;
-  /** Chooses box `k` to change; none where nothing can be changed. */
-  onChoose?: (k: number) => void;
+  /** Opens the field at a box or a circle, `from` the button that takes the
+   * focus again; none where nothing can be changed. */
+  onChoose?: (chosen: Chosen, from: HTMLElement) => void;
 }> = ({ drawn, onChoose }) => {
   const { t } = useTranslation();
   return (
@@ -52,6 +54,29 @@ export const WorkflowList: React.FC<{
                 {box.from === 0
                   ? t("settings.workflow.list.rest")
                   : t("settings.workflow.list.circleNumber", { n: box.from })}
+                {onChoose && drawn.boxes[i - 1]?.from !== box.from && (
+                  <button
+                    type="button"
+                    className="block underline text-logo-primary"
+                    aria-label={t("settings.workflow.edit.addFrom", {
+                      circle: t("settings.workflow.list.circleNumber", {
+                        n: box.from,
+                      }),
+                    })}
+                    onClick={(event) => {
+                      const circle = drawn.states.find(
+                        (state) => state.number === box.from,
+                      );
+                      if (circle)
+                        onChoose(
+                          { kind: "circle", id: circle.id },
+                          event.currentTarget,
+                        );
+                    }}
+                  >
+                    {t("settings.workflow.edit.add")}
+                  </button>
+                )}
               </th>
               <td className="pe-3">
                 {box.event}
@@ -84,7 +109,9 @@ export const WorkflowList: React.FC<{
                               n: box.from,
                             }),
                     })}
-                    onClick={() => onChoose(box.k)}
+                    onClick={(event) =>
+                      onChoose({ kind: "box", k: box.k }, event.currentTarget)
+                    }
                   >
                     {t("settings.workflow.edit.change")}
                   </button>

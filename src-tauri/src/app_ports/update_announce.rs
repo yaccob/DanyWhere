@@ -273,7 +273,9 @@ pub(crate) fn open_shown_news(app: &AppHandle) {
     let settings = crate::settings_store::get_settings(app);
     match shown(app, &settings) {
         Some(version) => open_news(app, &version),
-        None => crate::app_ports::main_window::show_main_window(app),
+        None => {
+            crate::app_ports::main_window::show_main_window(app);
+        }
     }
 }
 

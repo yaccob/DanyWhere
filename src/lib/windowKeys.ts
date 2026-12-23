@@ -22,7 +22,7 @@
 import { commands, type SettingsPage } from "@/bindings";
 import { quitOnceSaved } from "./fieldSaves";
 import { keyCaptureRuns } from "./keyCapture";
-import type { OSType } from "./utils/keyboard";
+import { formatKeyCombination, type OSType } from "./utils/keyboard";
 
 export type WindowKey =
   | "settings"
@@ -83,6 +83,35 @@ export const windowKeyOf = (press: Press, os: OSType): WindowKey | null => {
   if (says(press, "q", "KeyQ")) return "quit";
   return null;
 };
+
+/** Whether `press` takes the last change of a page back (⌘Z, Ctrl+Z), which
+ * only a page that has such a change asks. Where one types it is the text's
+ * own. */
+export const wantsUndo = (
+  press: Press & Pick<KeyboardEvent, "target">,
+  os: OSType,
+): boolean => {
+  const [main, other] =
+    os === "macos"
+      ? [press.metaKey, press.ctrlKey]
+      : [press.ctrlKey, press.metaKey];
+  if (!main || other || press.altKey || press.shiftKey) return false;
+  if (!says(press, "z", "KeyZ")) return false;
+  const at = press.target;
+  return !(
+    at instanceof HTMLElement &&
+    (at.isContentEditable ||
+      at.matches(
+        'textarea, input:not([type="checkbox"], [type="radio"], [type="button"], [type="range"])',
+      ))
+  );
+};
+
+/** Those keys, as the system writes them. */
+export const undoKeys = (
+  os: OSType,
+  t: Parameters<typeof formatKeyCombination>[2],
+): string => formatKeyCombination(os === "macos" ? "cmd+z" : "ctrl+z", os, t);
 
 /** The page each key asks for. The backend opens it, at the one place that
  * opens it for the tray's menu and macOS's menu bar too. */

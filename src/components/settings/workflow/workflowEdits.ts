@@ -49,6 +49,13 @@ export type WorkflowEdit =
     }
   | { op: "several"; edits: WorkflowEdit[] };
 
+/** Several changes as one, which undo takes back as one. */
+export const several = (edits: WorkflowEdit[]): WorkflowEdit =>
+  edits.length === 1 ? edits[0] : { op: "several", edits };
+
+/** The commands from outside an exit can stand for (`model.rs`). */
+export const COMMANDS = ["toggle", "toggle_post_process"];
+
 /** A command from outside as it is typed (`model.rs`, `TOGGLE`,
  * `TOGGLE_POST_PROCESS`; `src-tauri/src/cli.rs`). */
 export const commandAsTyped = (command: string): string =>

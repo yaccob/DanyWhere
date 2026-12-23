@@ -129,6 +129,7 @@ mod meaning;
 mod merge;
 mod model;
 pub mod page;
+pub mod planned;
 pub mod registration;
 pub mod roles;
 pub mod run;

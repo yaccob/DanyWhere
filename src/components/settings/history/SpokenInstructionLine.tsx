@@ -6,7 +6,7 @@
 import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AudioPlayer } from "../../ui/AudioPlayer";
-import { Highlighted } from "./HistorySearchBar";
+import { Highlighted } from "../../ui/Highlighted";
 import { matchRanges, type TextMatcher } from "./historySearch";
 
 export interface SpokenInstructionLineProps {

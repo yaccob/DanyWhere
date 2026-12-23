@@ -94,7 +94,7 @@ const start = async (
   unlisten = await listenForPageRequests();
   // The backend asks the window for the page (`tray_menu::open`).
   mockCommand("openPage", async (page) => {
-    emitEvent("showSettingsPage", { page });
+    emitEvent("showSettingsPage", { page, window_was_shown: true });
   });
   mockCommand("getNewsAfterUpdate", news);
   await renderPage(<App />, {
@@ -151,10 +151,13 @@ const ctrl = (key: Key): Key => ({ ...key, ctrlKey: true });
 const cmd = (key: Key): Key => ({ ...key, metaKey: true });
 
 /** The backend asks the window for `page`, as for a line of macOS's menu bar
- * or of the tray's menu. */
-const asks = (page: string) =>
+ * or of the tray's menu; `windowWasShown` as it found the window before. */
+const asks = (page: string, windowWasShown = true) =>
   act(async () => {
-    emitEvent("showSettingsPage", { page: page as SettingsPage });
+    emitEvent("showSettingsPage", {
+      page: page as SettingsPage,
+      window_was_shown: windowWasShown,
+    });
     await Promise.resolve();
   });
 
@@ -520,7 +523,10 @@ for (const os of ["windows", "linux", "macos"] as const) {
         const field = await typeName();
         const shown = current();
         await act(async () => {
-          emitEvent("showCollectedPiece", { id: "piece_1" });
+          emitEvent("showCollectedPiece", {
+            id: "piece_1",
+            window_was_shown: true,
+          });
           await Promise.resolve();
         });
         await settle();
@@ -631,7 +637,10 @@ for (const os of ["windows", "linux", "macos"] as const) {
       try {
         await startWithNews();
         await act(async () => {
-          emitEvent("showCollectedPiece", { id: "piece_1" });
+          emitEvent("showCollectedPiece", {
+            id: "piece_1",
+            window_was_shown: true,
+          });
           await Promise.resolve();
         });
         await settle();
@@ -707,7 +716,10 @@ for (const os of ["windows", "linux", "macos"] as const) {
           await type(ctrl(F));
         }
         await act(async () => {
-          emitEvent("showCollectedPiece", { id: "piece_1" });
+          emitEvent("showCollectedPiece", {
+            id: "piece_1",
+            window_was_shown: true,
+          });
           await Promise.resolve();
         });
         await drop("/made/up.wav");
@@ -739,6 +751,130 @@ for (const os of ["windows", "linux", "macos"] as const) {
       } finally {
         stopPieces();
       }
+    });
+  });
+}
+
+// A start without a window (the restart after a package manager's update)
+// opens "What's New" where nobody sees it. The click that brings the window
+// there changes the page behind it and leaves it to be read.
+for (const os of ["windows", "linux", "macos"] as const) {
+  describe(`What's New in a window that wasn't on the screen on ${os}`, () => {
+    const startUnseen = async () => {
+      await start(os, {}, {}, async () => NEWS_AFTER_UPDATE);
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+    };
+
+    const closeNews = async () => {
+      await press(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Close",
+        }),
+      );
+      await settle();
+    };
+
+    for (const [page, expected] of [
+      ["history", "History"],
+      ["settings", "General"],
+      ["server", "Server"],
+      ["manual", "Manual"],
+      ["about", "About"],
+    ] as const) {
+      test(`stays over ${page} until it is closed`, async () => {
+        await startUnseen();
+        await asks(page, false);
+        await settle();
+        expect(current()).toEqual([expected]);
+        expect(screen.queryAllByRole("dialog").length).toBe(1);
+        expect(callsOf("updateNewsSeen")).toEqual([]);
+        await closeNews();
+        expect(screen.queryAllByRole("dialog").length).toBe(0);
+        expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+        expect(current()).toEqual([expected]);
+      });
+    }
+
+    test("gives way to the next request, once the window is on the screen", async () => {
+      await startUnseen();
+      await asks("settings", false);
+      await settle();
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+      await asks("about");
+      await settle();
+      expect(screen.queryAllByRole("dialog").length).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+      expect(current()).toEqual(["About"]);
+    });
+
+    test("stays over the page of a collected piece", async () => {
+      const stop = await listenForPieceRequests();
+      try {
+        await startUnseen();
+        await act(async () => {
+          emitEvent("showCollectedPiece", {
+            id: "piece_1",
+            window_was_shown: false,
+          });
+          await Promise.resolve();
+        });
+        await settle();
+        expect(current()).toEqual(["Post Process"]);
+        expect(screen.queryAllByRole("dialog").length).toBe(1);
+        expect(callsOf("updateNewsSeen")).toEqual([]);
+      } finally {
+        stop();
+      }
+    });
+
+    test("keeps the cursor from History's search until it is closed", async () => {
+      await startUnseen();
+      const news = screen.getByRole("dialog");
+      await asks("history_search", false);
+      await settle();
+      expect(current()).toEqual(["History"]);
+      expect(news.contains(document.activeElement)).toBe(true);
+      await closeNews();
+      expectSame(document.activeElement, search());
+    });
+
+    test("stays under the problem report, whose Escape closes the report alone", async () => {
+      mockCommand(
+        "getProblemReport",
+        async () =>
+          ({ lines: [], form_address: "https://example.org/" }) as never,
+      );
+      await startUnseen();
+      const news = screen.getByRole("dialog");
+      await asks("report_problem", false);
+      await settle();
+      expect(current()).toEqual(["About"]);
+      expect(screen.queryAllByRole("dialog").length).toBe(2);
+      await type({ key: "Escape", code: "Escape" });
+      expect(screen.queryAllByRole("dialog").length).toBe(1);
+      expect(news.isConnected).toBe(true);
+      expect(callsOf("updateNewsSeen")).toEqual([]);
+      await type({ key: "Escape", code: "Escape" });
+      expect(screen.queryAllByRole("dialog").length).toBe(0);
+      expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+    });
+
+    test("a protected dialog refuses the request all the same", async () => {
+      await start(os);
+      await open("Profile Settings");
+      await press(screen.getByRole("button", { name: "New Profile" }));
+      const field = within(screen.getByRole("dialog")).getByRole(
+        "textbox",
+      ) as HTMLInputElement;
+      await act(async () => {
+        fireEvent.change(field, { target: { value: "Half a na" } });
+      });
+      const shown = current();
+      await asks("about", false);
+      await settle();
+      expect(field.isConnected).toBe(true);
+      expect(field.value).toBe("Half a na");
+      expect(current()).toEqual(shown);
     });
   });
 }
@@ -876,14 +1012,24 @@ describe("a field that saves as it is left", () => {
   for (const os of ["windows", "linux", "macos"] as const) {
     test(`saves where any page is asked for on ${os}`, async () => {
       await typeAddress(os);
-      await emits(() => emitEvent("showSettingsPage", { page: "about" }));
+      await emits(() =>
+        emitEvent("showSettingsPage", {
+          page: "about",
+          window_was_shown: true,
+        }),
+      );
       expect(current()).toEqual(["About"]);
       expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
     });
 
     test(`keeps the cursor where the page stays on ${os}`, async () => {
       const field = await typeAddress(os);
-      await emits(() => emitEvent("showSettingsPage", { page: "server" }));
+      await emits(() =>
+        emitEvent("showSettingsPage", {
+          page: "server",
+          window_was_shown: true,
+        }),
+      );
       expectSame(document.activeElement, field);
       expect(field.value).toBe(TYPED);
       expect(callsOf("changeServerAddressSetting")).toEqual([]);
