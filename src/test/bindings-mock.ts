@@ -174,6 +174,18 @@ export const mockCommand = <K extends CommandName>(
   overrides.set(name, impl as (...args: unknown[]) => unknown);
 };
 
+type Taken = (name: string, args: unknown[]) => void;
+let taken: Taken | null = null;
+
+/** Calls `heard` with each command the backend took (it answered, and not
+ * with an error) before its answer goes out, until the next reset. */
+export const onTaken = (heard: Taken): void => {
+  taken = heard;
+};
+
+const refused = (result: unknown): boolean =>
+  (result as { status?: unknown } | null | undefined)?.status === "error";
+
 const answer = (name: string, signature: Signature, args: unknown[]) => {
   const impl = overrides.get(name) ?? DEFAULT_ANSWERS[name];
   if (impl) return impl(...args);
@@ -186,7 +198,9 @@ export const commands = Object.fromEntries(
     name,
     async (...args: unknown[]) => {
       recorded.push({ command: name, args });
-      return answer(name, signature, args);
+      const result = await answer(name, signature, args);
+      if (!refused(result)) taken?.(name, args);
+      return result;
     },
   ]),
 ) as unknown as Commands;
@@ -264,6 +278,7 @@ export const events = new Proxy(
 /** Forgets every call, answer and listener. */
 export const resetBindingsMock = (): void => {
   overrides.clear();
+  taken = null;
   recorded.length = 0;
   listeners.clear();
 };
