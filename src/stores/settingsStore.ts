@@ -16,6 +16,7 @@ import type {
   DictationContextSettings,
   PromptOrderEntry,
   ServerKind,
+  StartPage,
   UpdateChecks,
 } from "@/bindings";
 import { commands, events } from "@/bindings";
@@ -156,6 +157,8 @@ const settingUpdaters: {
     commands.changeAudioFeedbackVolumeSetting(value as number),
   sound_theme: (value) => commands.changeSoundThemeSetting(value as string),
   start_hidden: (value) => commands.changeStartHiddenSetting(value as boolean),
+  // DanyWhere: what the window shows after DanyWhere starts.
+  start_page: (value) => commands.changeStartPageSetting(value as StartPage),
   autostart_enabled: (value) =>
     commands.changeAutostartSetting(value as boolean),
   spoken_languages: (value) =>

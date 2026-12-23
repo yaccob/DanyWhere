@@ -78,6 +78,7 @@
     "debug": "Razhroščevanje",
     "about": "O aplikaciji",
     "areas": {
+      "settings": "Nastavitve",
       "defaults": "Osnovne nastavitve",
       "profiles": "Nastavitve profilov",
       "application": "Nastavitve aplikacije"
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Zaženi skrito",
         "description": "Ob zagonu ostane samo v sistemski vrstici, okno se ne odpre."
+      },
+      "startPage": {
+        "label": "Pokaži ob zagonu DanyWhere",
+        "description": "Stran, ki jo okno pokaže po novem zagonu DanyWhere, na primer po izhodu iz programa ali ponovnem zagonu računalnika. Zapiranje okna ne konča DanyWhere: ko se okno vrne, vedno pokaže stran, ki jo je kazalo nazadnje.",
+        "lastShown": "Nazadnje prikazana stran"
       },
       "autostart": {
         "label": "Zaženi ob zagonu računalnika",

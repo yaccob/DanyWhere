@@ -1092,6 +1092,7 @@
     "keyboard_implementation": "tauri",
     "language_detection": "when_needed",
     "language_detection_window_secs": 5,
+    "last_shown_page": null,
     "lazy_stream_close": false,
     "live_preview_beside_model": true,
     "log_level": "debug",
@@ -1262,7 +1263,7 @@
         "supports_structured_output": false
       }
     ],
-    "post_process_request_id": "6kvthu",
+    "post_process_request_id": "8y6i7i",
     "post_process_selected_prompt_id": null,
     "post_process_setup": {
       "answers": null,
@@ -1311,6 +1312,7 @@
         "shortcut": "ctrl+alt+space"
       }
     ],
+    "start_page": "history",
     "theme": "system",
     "too_short_hold_told": 0,
     "transcribe_accelerator": "auto",
