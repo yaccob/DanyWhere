@@ -4,17 +4,20 @@
 // have measured, until the test ends.
 import { afterEach } from "bun:test";
 
-/** The sizes a test may give, as the DOM names them; `width` is the one of
- * `getBoundingClientRect`. */
+/** The sizes a test may give, as the DOM names them; `top`, `width` and
+ * `height` are those of `getBoundingClientRect`. */
 export type Sizes = Partial<
   Record<
     | "clientWidth"
     | "scrollWidth"
     | "clientHeight"
     | "scrollHeight"
+    | "offsetTop"
     | "offsetWidth"
     | "offsetHeight"
-    | "width",
+    | "top"
+    | "width"
+    | "height",
     number | ((element: Element) => number)
   >
 >;
@@ -36,9 +39,13 @@ const install = () => {
     "scrollWidth",
     "clientHeight",
     "scrollHeight",
+    "offsetTop",
     "offsetWidth",
     "offsetHeight",
   ] as const;
+  const own = names.map((name) =>
+    Object.getOwnPropertyDescriptor(HTMLElement.prototype, name),
+  );
   for (const name of names) {
     Object.defineProperty(HTMLElement.prototype, name, {
       configurable: true,
@@ -49,18 +56,23 @@ const install = () => {
   }
   const measured = HTMLElement.prototype.getBoundingClientRect;
   HTMLElement.prototype.getBoundingClientRect = function () {
-    const width = sizeOf(this, "width");
-    return width === undefined
+    const [top, width, height] = (["top", "width", "height"] as const).map(
+      (name) => sizeOf(this, name),
+    );
+    return top === undefined && width === undefined && height === undefined
       ? measured.call(this)
-      : new DOMRect(0, 0, width, 0);
+      : new DOMRect(0, top ?? 0, width ?? 0, height ?? 0);
   };
   return () => {
-    // The prototype's own values go, those it inherits count again.
-    for (const name of names) {
-      delete (HTMLElement.prototype as unknown as Record<string, unknown>)[
-        name
-      ];
-    }
+    // The prototype has its own values again, or those it inherits.
+    names.forEach((name, index) => {
+      const before = own[index];
+      if (before) Object.defineProperty(HTMLElement.prototype, name, before);
+      else
+        delete (HTMLElement.prototype as unknown as Record<string, unknown>)[
+          name
+        ];
+    });
     HTMLElement.prototype.getBoundingClientRect = measured;
   };
 };

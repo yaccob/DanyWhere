@@ -15,6 +15,7 @@ import {
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { Input } from "../../ui/Input";
+import { PlaceholderRoom } from "../../ui/PlaceholderRoom";
 
 interface ProfileAppsProps {
   profile: Profile;
@@ -101,13 +102,18 @@ export const ProfileApps: React.FC<ProfileAppsProps> = ({
           onSelect={add}
         />
       ) : (
-        <span className="inline-flex items-center gap-1">
-          <Input
-            variant="compact"
-            value={typed}
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <PlaceholderRoom
             placeholder={t("settings.profiles.apps.idPlaceholder")}
-            onChange={(event) => setTyped(event.target.value)}
-          />
+            className="before:border-x before:ps-2 before:pe-2.5 before:text-sm before:font-semibold"
+          >
+            <Input
+              variant="compact"
+              value={typed}
+              placeholder={t("settings.profiles.apps.idPlaceholder")}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+          </PlaceholderRoom>
           <Button
             variant="secondary"
             size="sm"

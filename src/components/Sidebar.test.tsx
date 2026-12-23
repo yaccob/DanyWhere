@@ -2,7 +2,7 @@
 // settings under their group "Settings", Manual and About at the bottom; and
 // the entry for the user manual, which like History and About shows a page of
 // its own (`ManualPage`), marked as the current page while shown.
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   act,
   cleanup,
@@ -18,6 +18,7 @@ import { setLaptop } from "@/test/laptop";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { withSizes } from "@/test/layout";
+import { useSettingsStore } from "@/stores/settingsStore";
 
 const CHAPTER = "how-it-works/start-and-end-shortcuts/";
 const navigated: NavLocation[] = [];
@@ -255,5 +256,220 @@ describe("the sidebar's sign that it goes on", () => {
     const sign = document.querySelector('[data-more="below"]');
     expect(sign?.getAttribute("aria-hidden")).toBe("true");
     expect(sign?.classList.contains("pointer-events-none")).toBe(true);
+  });
+});
+
+// The row of the page shown is in sight, clear of the arrows, after a start,
+// a change of the page and of the window's size; whoever scrolls the tree
+// themselves isn't pulled back.
+describe("the sidebar's row of the page shown", () => {
+  /** Every row's height, and that of the edge an arrow covers. */
+  const ROW = 30;
+  const EDGE = 36;
+  let height = 300;
+  const observers = new Set<() => void>();
+  const realObserver = globalThis.ResizeObserver;
+
+  const nav = () => screen.getByRole("navigation");
+  const allRows = () => [...document.querySelectorAll("nav button")];
+
+  beforeEach(() => {
+    height = 300;
+    globalThis.ResizeObserver = class {
+      private readonly told: () => void;
+      constructor(callback: ResizeObserverCallback) {
+        this.told = () => callback([], this as unknown as ResizeObserver);
+      }
+      observe() {
+        observers.add(this.told);
+      }
+      unobserve() {}
+      disconnect() {
+        observers.delete(this.told);
+      }
+    } as unknown as typeof ResizeObserver;
+    withSizes({
+      nav: {
+        clientHeight: () => height,
+        scrollHeight: () => allRows().length * ROW,
+      },
+      "nav button": {
+        offsetTop: (row) => allRows().indexOf(row) * ROW,
+        offsetHeight: ROW,
+      },
+    });
+  });
+
+  afterEach(() => {
+    globalThis.ResizeObserver = realObserver;
+    observers.clear();
+  });
+
+  /** How the row of the page shown stands: "clear", or what hides it. */
+  const shownRow = (): string => {
+    const row = document.querySelector('nav [aria-current="page"]');
+    if (!row) return "none";
+    const top = allRows().indexOf(row) * ROW - nav().scrollTop;
+    const covers = (edge: string) =>
+      document.querySelector(`[data-more="${edge}"]`) ? EDGE : 0;
+    if (top < 0) return "above";
+    if (top + ROW > height) return "below";
+    if (top < covers("above")) return "under the arrow above";
+    if (top + ROW > height - covers("below")) return "under the arrow below";
+    return "clear";
+  };
+
+  const scrollByHand = (top: number) => {
+    nav().scrollTop = top;
+    fireEvent.scroll(nav());
+  };
+  /** The browser tells of our own scrolling as of anybody's. */
+  const told = () => fireEvent.scroll(nav());
+  const resizeTo = async (next: number) => {
+    height = next;
+    await act(async () => {
+      for (const observer of [...observers]) observer();
+    });
+    told();
+  };
+
+  const PAGE_OF: NavLocation[] = [
+    { kind: "history" },
+    { kind: "defaults", page: "advanced" },
+    { kind: "profiles" },
+    { kind: "profile", profileId: PROFILES[1].id, page: "models" },
+    { kind: "application", page: "server" },
+    { kind: "application", page: "accessibility" },
+    { kind: "manual" },
+    { kind: "about" },
+  ];
+
+  test("in sight after a start, whatever page it shows", async () => {
+    const found: string[] = [];
+    for (const location of PAGE_OF) {
+      cleanup();
+      await renderSidebar(location, PROFILES);
+      told();
+      found.push(shownRow());
+    }
+    expect(found).toEqual(PAGE_OF.map(() => "clear"));
+  });
+
+  test("in sight after each change of the page, up and down", async () => {
+    const view = await renderSidebar({ kind: "history" }, PROFILES);
+    const found: string[] = [];
+    for (const location of [...PAGE_OF, ...[...PAGE_OF].reverse()]) {
+      view.rerender(<Sidebar location={location} onNavigate={() => {}} />);
+      told();
+      found.push(shownRow());
+    }
+    expect(found).toEqual(found.map(() => "clear"));
+  });
+
+  test("in sight in a window made smaller and larger again", async () => {
+    await renderSidebar({ kind: "application", page: "server" }, PROFILES);
+    const found: string[] = [];
+    for (const next of [600, 400, 200, 120, 600, 150]) {
+      await resizeTo(next);
+      found.push(shownRow());
+    }
+    expect(found).toEqual(found.map(() => "clear"));
+  });
+
+  test("in sight once more profiles stand above it", async () => {
+    await renderSidebar({ kind: "application", page: "server" }, PROFILES);
+    told();
+    const more = [1, 2, 3, 4, 5, 6].map((n) => ({
+      id: `profile_179530000001${n}`,
+      name: `Profile ${n}`,
+    }));
+    await act(async () => {
+      useSettingsStore.setState({
+        settings: settingsWith({ profiles: [...PROFILES, ...more] }),
+      });
+    });
+    told();
+    expect(shownRow()).toBe("clear");
+  });
+
+  test("a row in sight and clear stays where it is", async () => {
+    const view = await renderSidebar({ kind: "history" }, PROFILES);
+    scrollByHand(60);
+    view.rerender(
+      <Sidebar
+        location={{ kind: "defaults", page: "models" }}
+        onNavigate={() => {}}
+      />,
+    );
+    expect(nav().scrollTop).toBe(60);
+  });
+
+  test("whoever scrolls isn't pulled back, by a drawing nor a new size", async () => {
+    const view = await renderSidebar({ kind: "about" }, PROFILES);
+    told();
+    scrollByHand(0);
+    view.rerender(
+      <Sidebar location={{ kind: "about" }} onNavigate={() => {}} />,
+    );
+    expect(nav().scrollTop).toBe(0);
+    await resizeTo(320);
+    expect(nav().scrollTop).toBe(0);
+  });
+
+  test("nor before the browser told of the scrolling", async () => {
+    const view = await renderSidebar({ kind: "about" }, PROFILES);
+    told();
+    nav().scrollTop = 0;
+    view.rerender(
+      <Sidebar location={{ kind: "about" }} onNavigate={() => {}} />,
+    );
+    expect(nav().scrollTop).toBe(0);
+  });
+
+  test("the bounce past the tree's end is no scrolling away", async () => {
+    await renderSidebar({ kind: "about" }, PROFILES);
+    told();
+    scrollByHand(allRows().length * ROW - height + 25);
+    await resizeTo(200);
+    expect(shownRow()).toBe("clear");
+  });
+
+  test("in a tree lower than two arrows the row comes to its middle", async () => {
+    height = 80;
+    await renderSidebar({ kind: "application", page: "server" }, PROFILES);
+    const row = document.querySelector('nav [aria-current="page"]');
+    const top = allRows().indexOf(row as Element) * ROW - nav().scrollTop;
+    expect(top).toBe(25);
+  });
+
+  test("the next page is in sight again after that", async () => {
+    const view = await renderSidebar({ kind: "about" }, PROFILES);
+    scrollByHand(0);
+    view.rerender(
+      <Sidebar
+        location={{ kind: "application", page: "storage" }}
+        onNavigate={() => {}}
+      />,
+    );
+    told();
+    expect(shownRow()).toBe("clear");
+  });
+
+  // The row clicked comes clear of the arrow, and another one lies under the
+  // pointer as the second click comes.
+  test("a double click opens only the row it began on", async () => {
+    await renderSidebar({ kind: "history" }, PROFILES);
+    const row = (name: string) => screen.getByRole("button", { name });
+    fireEvent.click(row("Updates"), { detail: 1 });
+    fireEvent.click(row("Storage"), { detail: 2 });
+    expect(navigated).toEqual([{ kind: "application", page: "updates" }]);
+  });
+
+  test("back where its row is in sight, it is kept there again", async () => {
+    await renderSidebar({ kind: "about" }, PROFILES);
+    scrollByHand(0);
+    scrollByHand(allRows().length * ROW - height);
+    await resizeTo(200);
+    expect(shownRow()).toBe("clear");
   });
 });
