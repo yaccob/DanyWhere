@@ -143,6 +143,7 @@ pub mod package_fit;
 // DanyWhere: the way a request to OpenRouter takes by what its key's
 // sign-in was for, and the fields it adds to a request (2026-12-08).
 pub mod openrouter_way;
+pub mod overlay_follow;
 pub mod overlay_look;
 pub mod panic_log;
 // DanyWhere: where a recording is cut for the text pieces collected while

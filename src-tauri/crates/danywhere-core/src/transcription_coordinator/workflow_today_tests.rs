@@ -387,6 +387,8 @@ pub(super) struct Today {
     /// `shortcut::profile_sync::keys_meant`).
     changed_here: Option<(Rc<ProfileValues>, std::sync::Arc<crate::workflow::Kept>)>,
     did: Vec<Did>,
+    /// The last end the coordinator made, as it hands it over.
+    last_end: Option<EndChoice>,
     /// A dictation ended stays processed until [`Self::done`]; else it is
     /// processed at once.
     keep_busy: bool,
@@ -424,6 +426,7 @@ impl Today {
             instruction_held: None,
             locked: false,
             did: Vec::new(),
+            last_end: None,
             keep_busy: false,
         }
     }
@@ -649,6 +652,7 @@ impl Today {
                 if std::mem::take(&mut self.secret) {
                     self.did.push(Did::Reveal);
                 }
+                self.last_end = Some(end.clone());
                 let outcome = self.outcome(&binding_id, &end);
                 self.let_go();
                 self.instruction = false;
@@ -773,15 +777,46 @@ impl Today {
     /// application in front itself.
     fn edge(&mut self, ms: u64) {
         let at = self.at(ms);
+        let keys = self.keys_now();
+        self.state
+            .follow
+            .offer_in(keys.workflow, keys.layer, Some(at));
+    }
+
+    /// The keys that apply now, as a key's edge hands them over.
+    fn keys_now(&self) -> KeysNow {
         let offered = match &self.changed_here {
             Some((_, changed)) => changed.clone(),
             None => self.workflow.clone(),
         };
-        self.state.follow.offer_in(
-            Some(offered),
-            Some(format!("profile_{}", self.keys_layer)),
-            Some(at),
-        );
+        KeysNow {
+            workflow: Some(offered),
+            layer: Some(format!("profile_{}", self.keys_layer)),
+            hold_threshold: Duration::from_millis(HOLD_MS),
+        }
+    }
+
+    /// While a key holds the recording at `ms`: the end it would make if it
+    /// were let go of then, as asked ([`super::if_let_go`]), and the end it
+    /// makes when it is; `None`: none.
+    pub(super) fn asked_and_let_go(
+        &self,
+        ms: u64,
+    ) -> Option<(Option<EndChoice>, Option<EndChoice>)> {
+        let mut today = self.clone().busy();
+        today.time_until(ms);
+        if !today.state.key_holds() {
+            return None;
+        }
+        let key = match &today.state.instruction {
+            Some(press) if today.state.instruction_key_down() => press.key.clone(),
+            _ => today.state.hold.as_ref()?.keys.clone(),
+        };
+        let would = (today.state.clone()).end_if_let_go(today.keys_now(), today.at(ms));
+        today.last_end = None;
+        today.key(ms, Box::leak(key.into_boxed_str()), false);
+        today.time_until(ms + RELEASE_GRACE.as_millis() as u64);
+        Some((would, today.last_end))
     }
 
     /// Another key, one no list names, tapped: it reaches the app in front

@@ -725,6 +725,80 @@ fn the_workflow_s_run_inside_the_coordinator_decides_as_it_while_the_profile_cha
 }
 
 #[test]
+fn a_key_that_holds_the_recording_ends_it_as_asked_before_it_is_let_go_of() {
+    // What the overlay's pill goes by while the recording runs
+    // (`PhaseBoard::end_if_let_go`): after every key and change of the
+    // profile in use, the end the key that holds the recording would make
+    // is the one its release then makes, now and long after.
+    let values = vec![
+        mac_factory(),
+        crate::workflow::tests::users_keys::users_keys(),
+        mac_hold_only(),
+    ];
+    let combos = [
+        "ctrl+space",
+        "ctrl+shift+space",
+        "tab",
+        "ctrl+tab",
+        "space",
+        "return",
+        "ctrl+return",
+        "x",
+    ];
+    let mut numbers = Numbers(0x89_c4ed);
+    let (mut ends, mut none, mut differ) = (0, 0, Vec::new());
+    for library in [HANDY_KEYS, KeyboardImplementation::Tauri] {
+        for _ in 0..150 {
+            let mut today = Today::starting(
+                values[numbers.below(values.len())].clone(),
+                KeyPlatform::Macos,
+                library,
+                Leave::default(),
+            );
+            let mut fed = Vec::new();
+            for key in random_keys(&mut numbers, &combos, true) {
+                let at = key.at();
+                let switch = Switch(at + 15, numbers.below(values.len()));
+                for key in [Some(key), (numbers.below(3) == 0).then_some(switch)]
+                    .into_iter()
+                    .flatten()
+                {
+                    today.feed(key, &values);
+                    fed.push(key);
+                    for later in [20, 1000] {
+                        let Some((asked, made)) = today.asked_and_let_go(at + later) else {
+                            continue;
+                        };
+                        match &made {
+                            Some(_) => ends += 1,
+                            None => none += 1,
+                        }
+                        if asked != made {
+                            differ.push(format!(
+                                "{library:?} {fed:?} +{later}: asked {asked:?}, made {made:?}"
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(ends > 100 && none > 100, "{ends} ends, {none} without");
+    assert!(
+        differ.is_empty(),
+        "{} differences of {}, the first ones:\n{}",
+        differ.len(),
+        ends + none,
+        differ
+            .iter()
+            .take(20)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}
+
+#[test]
 fn a_change_of_the_profile_s_keys_during_a_recording_waits_for_rest_while_the_profile_changes() {
     // As above, with the run told the layer of the keys that apply
     // (`EffectRunner::workflow_layer`) and, now and then, the keys of the
