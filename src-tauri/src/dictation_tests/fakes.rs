@@ -521,6 +521,8 @@ pub struct Fake {
     raised: Mutex<Vec<Notice>>,
     raised_twice: Mutex<Vec<Vec<Notice>>>,
     history: Arc<HistoryManager>,
+    /// [`FakePorts::when_an_entry_is_there`].
+    on_added: OnAdded,
     _dir: tempfile::TempDir,
     /// DanyWhere: the collection a dictation's text pieces are given back
     /// to or disabled in ([`FakePorts::with_collection`]); none: they go
@@ -565,11 +567,20 @@ impl Drop for Fake {
     }
 }
 
+/// What a test does when History tells of a new entry
+/// ([`FakePorts::when_an_entry_is_there`]).
+type OnAdded = Arc<Mutex<Option<Box<dyn FnMut() + Send>>>>;
+
 /// History's events as the test dictation's: an entry added or updated.
-struct HistoryEvents(Arc<Mutex<Vec<Event>>>);
+struct HistoryEvents(Arc<Mutex<Vec<Event>>>, OnAdded);
 
 impl EventSink for HistoryEvents {
     fn send(&self, event: CoreEvent) {
+        if matches!(&event, CoreEvent::History(HistoryChange::Added { .. })) {
+            if let Some(on_added) = self.1.lock().unwrap().as_mut() {
+                on_added();
+            }
+        }
         let event = match event {
             CoreEvent::History(HistoryChange::Added { entry }) => Event::HistoryAdded(entry.id),
             CoreEvent::History(HistoryChange::Updated { entry }) => Event::HistoryUpdated(entry.id),
@@ -639,9 +650,16 @@ impl FakePorts {
             .clone()
     }
 
+    /// DanyWhere: runs `then` each time an entry was just stored, before
+    /// anything else is done about it: where an app may end.
+    pub fn when_an_entry_is_there(&self, then: impl FnMut() + Send + 'static) {
+        *self.0.on_added.lock().unwrap() = Some(Box::new(then));
+    }
+
     pub fn new(script: Script) -> Self {
         let dir = tempfile::tempdir().expect("temp dir");
         let events: Arc<Mutex<Vec<Event>>> = Arc::default();
+        let on_added = OnAdded::default();
         // A real History, whose commits don't wait for the disk: a flush
         // takes as long as the machine's disk does, seconds on a busy CI
         // machine, longer than a dictation may take here.
@@ -649,7 +667,7 @@ impl FakePorts {
             let events = Arc::clone(&events);
             HistoryManager::open_without_flushes(
                 dir.path(),
-                Arc::new(HistoryEvents(events)),
+                Arc::new(HistoryEvents(events, Arc::clone(&on_added))),
                 Arc::new(|| RecordingStorageLimit::Unlimited),
             )
             .expect("open history")
@@ -686,6 +704,7 @@ impl FakePorts {
             raised: Mutex::new(Vec::new()),
             raised_twice: Mutex::new(Vec::new()),
             history: Arc::new(history),
+            on_added,
             _dir: dir,
             collection: Mutex::new(None),
             pieces_over: Mutex::new(Vec::new()),

@@ -1642,6 +1642,85 @@ mod tests {
         assert_eq!(files_in(&history), Vec::<String>::new());
     }
 
+    /// The start's save fails once more (a full disk, a database somebody
+    /// holds), and there is no recording either: the note is all there is
+    /// of the dictation, so it stays until a start saves its entry.
+    #[test]
+    fn a_note_whose_entry_is_refused_again_stays_until_it_is_saved() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let note = {
+            let history = open(dir.path());
+            let name = left_behind(&history, 300);
+            std::fs::remove_file(history.recordings_dir().join(&name)).expect("remove");
+            let note = finished_note(&name);
+            history.keep_note(&name, &note).expect("the note");
+            refuse_entries(&history);
+            note_file_name(&name)
+        };
+        for start in ["the first", "the second"] {
+            let history = open(dir.path());
+            assert_eq!(history.keep_recordings_without_entry().expect(start), []);
+            assert_eq!(files_in(&history), std::slice::from_ref(&note), "{start}");
+        }
+        take_entries_again(dir.path());
+        let history = open(dir.path());
+        let made = history.keep_recordings_without_entry().expect("keep it");
+        assert_eq!(made.len(), 1, "{made:?}");
+        assert_eq!(made[0].transcription_text, "danke für das angebot");
+        assert_eq!(files_in(&history), Vec::<String>::new());
+        let again = open(dir.path());
+        assert_eq!(again.keep_recordings_without_entry().expect("again"), []);
+    }
+
+    /// A note without a recording whose content can't be read may hold a
+    /// whole entry: it stays.
+    #[test]
+    fn a_note_without_a_recording_that_cant_be_understood_stays() {
+        // Cut off, and with an entry in a form this version doesn't know.
+        for content in ["{", r#"{"text":"hello","unsaved":{"in":"another form"}}"#] {
+            let dir = tempfile::tempdir().expect("temp dir");
+            let note = {
+                let history = open(dir.path());
+                let name = left_behind(&history, 300);
+                std::fs::remove_file(history.recordings_dir().join(&name)).expect("remove");
+                let note = note_file_name(&name);
+                std::fs::write(history.recordings_dir().join(&note), content).expect("write");
+                note
+            };
+            let history = open(dir.path());
+            assert_eq!(history.keep_recordings_without_entry().expect("none"), []);
+            assert_eq!(files_in(&history), [note], "{content}");
+        }
+    }
+
+    /// The note's file can't be read at this start (another program holds
+    /// it): its recording waits with it, and the start that can read it
+    /// makes the entry with all the note says.
+    #[test]
+    fn a_recording_whose_note_cant_be_read_now_waits_for_the_next_start() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let (name, note) = {
+            let history = open(dir.path());
+            let name = left_behind(&history, 300);
+            let note = finished_note(&name);
+            (name, note)
+        };
+        // Reading a folder as a file fails on every system.
+        let file = dir.path().join("recordings").join(note_file_name(&name));
+        std::fs::create_dir(&file).expect("a folder in the note's place");
+        {
+            let history = open(dir.path());
+            assert_eq!(history.keep_recordings_without_entry().expect("none"), []);
+        }
+        std::fs::remove_dir(&file).expect("the folder goes");
+        let history = open(dir.path());
+        history.keep_note(&name, &note).expect("the note");
+        let made = history.keep_recordings_without_entry().expect("keep it");
+        assert_eq!(made.len(), 1, "{made:?}");
+        assert_eq!(made[0].transcription_text, "danke für das angebot");
+        assert_eq!(files_in(&history), [name]);
+    }
+
     /// The lines of the log that hold `marker`, from every test of the
     /// crate (`crate::log_capture`).
     mod log_lines {
