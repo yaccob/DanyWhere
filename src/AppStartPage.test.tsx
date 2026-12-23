@@ -1,7 +1,8 @@
 // DanyWhere: what the window shows after the app's start and when it comes
 // back. The start of the app shows History, or the page shown last where the
 // person chose so (`start_page`); a window that comes back while the app
-// runs (the Dock, the tray, a second start, after closing it) shows exactly
+// runs (the Dock, the tray's icon on Windows, a second start, after closing
+// it) shows exactly
 // the page it last showed, whatever that setting says: closing only hides
 // the window, so its page runs on, and one the system loaded anew meanwhile
 // finds its place again.

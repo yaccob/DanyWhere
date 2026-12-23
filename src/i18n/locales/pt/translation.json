@@ -5,7 +5,7 @@
     "updateLine": "Nova versão {{version}}: O que há de novo? …",
     "updateAnnouncedTitle": "O DanyWhere {{version}} chegou",
     "updateAnnouncedBody": "Clique aqui para ver as novidades.",
-    "copyLastTranscript": "Copiar última transcrição",
+    "openHistory": "Abrir Histórico",
     "unloadModel": "Descarregar modelo",
     "model": "Modelo",
     "quit": "Sair",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "O atalho de ditado também insere",
-        "description": "Toque novamente no atalho de ditado para terminar o ditado e inseri-lo assim que estiver pronto, nos apps que suportam os serviços do macOS. Os apps que já estão abertos só aplicam isto depois de reiniciados. Onde não for possível inserir nada, use “Copiar a última transcrição”."
+        "description": "Toque novamente no atalho de ditado para terminar o ditado e inseri-lo assim que estiver pronto, nos apps que suportam os serviços do macOS. Os apps que já estão abertos só aplicam isto depois de reiniciados. Onde não for possível inserir nada, escolha “Abrir Histórico” no menu da bandeja e copie o texto lá."
       },
       "dictationServiceWhenIdle": {
         "title": "Quando nada está sendo gravado",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "Modelo de fala danificado"
     },
     "instructionTranscriptionFailedTitle": "Falha na instrução – texto pronto",
-    "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, “Copiar a última transcrição” coloca-o na área de transferência.",
+    "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, e com “Abrir Histórico” no menu da bandeja você pode copiá-lo.",
     "wrongPackageTitle": "Versão para outro processador",
     "packageReplacedTitle": "Nova versão instalada",
     "packageReplaced": "O DanyWhere {{version}} foi instalado enquanto o DanyWhere continuava em execução. Ele reinicia sozinho na nova versão assim que ninguém estiver trabalhando nesta janela (fechada, minimizada ou sem uso há dez minutos), nada digitado nela estiver sem salvar e nenhum ditado ou download estiver em andamento. Você também pode sair do DanyWhere e abri-lo de novo.",

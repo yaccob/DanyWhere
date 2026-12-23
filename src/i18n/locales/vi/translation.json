@@ -5,7 +5,7 @@
     "updateLine": "Phiên bản mới {{version}}: Có gì mới? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} đã có",
     "updateAnnouncedBody": "Nhấn vào đây để xem có gì mới.",
-    "copyLastTranscript": "Sao chép bản chép lời mới nhất",
+    "openHistory": "Mở Lịch sử",
     "unloadModel": "Dỡ mô hình",
     "model": "Mô hình",
     "quit": "Thoát",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Phím tắt đọc chính tả cũng chèn văn bản",
-        "description": "Nhấn nhanh phím tắt đọc chính tả lần nữa để kết thúc và chèn bản đọc ngay khi sẵn sàng, trong các ứng dụng hỗ trợ dịch vụ của macOS. Các ứng dụng đang mở chỉ áp dụng sau khi khởi động lại. Ở nơi không thể chèn gì, hãy dùng Sao chép bản chép gần nhất."
+        "description": "Nhấn nhanh phím tắt đọc chính tả lần nữa để kết thúc và chèn bản đọc ngay khi sẵn sàng, trong các ứng dụng hỗ trợ dịch vụ của macOS. Các ứng dụng đang mở chỉ áp dụng sau khi khởi động lại. Ở nơi không thể chèn gì, hãy chọn Mở Lịch sử trong menu khay rồi sao chép văn bản tại đó."
       },
       "dictationServiceWhenIdle": {
         "title": "Khi không có gì đang được ghi",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "Mô hình giọng nói bị hỏng"
     },
     "instructionTranscriptionFailedTitle": "Lỗi hướng dẫn – văn bản sẵn sàng",
-    "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, Sao chép bản chép gần nhất sẽ đưa nó vào bảng nhớ tạm.",
+    "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, và qua Mở Lịch sử trong menu khay bạn có thể sao chép nó.",
     "wrongPackageTitle": "Phiên bản cho bộ xử lý khác",
     "packageReplacedTitle": "Đã cài phiên bản mới",
     "packageReplaced": "DanyWhere {{version}} đã được cài trong khi DanyWhere vẫn đang chạy. Ứng dụng sẽ tự khởi động lại với phiên bản mới ngay khi không còn ai làm việc trong cửa sổ này (đã đóng, thu nhỏ hoặc bỏ đó mười phút), không còn nội dung đã gõ mà chưa lưu trong đó và không có đọc chính tả hay tải xuống nào đang chạy. Bạn cũng có thể tự thoát DanyWhere rồi mở lại.",
