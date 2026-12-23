@@ -150,6 +150,18 @@ describe("opening", () => {
     expect(names()).toEqual(["Oak"]);
   });
 
+  test("a list that can't be read doesn't say that there is nothing", async () => {
+    const { error } = console;
+    console.error = () => {};
+    render(<Field load={() => Promise.reject(new Error("no database"))} />);
+    await click(field());
+    console.error = error;
+    expectSame(list(), null);
+    // Typing goes on, and the next opening asks again.
+    await type("oa");
+    expect(field().value).toBe("oa");
+  });
+
   test("without any entry the list says so", async () => {
     render(<Field load={async () => []} />);
     await click(field());
@@ -240,6 +252,15 @@ describe("typing", () => {
     expect(field().getAttribute("aria-expanded")).toBe("false");
     await key("Escape");
     expect(field().value).toBe("");
+  });
+
+  test("an arrow key where nothing matched chooses nothing later", async () => {
+    render(<Field />);
+    await type("xyz");
+    await key("ArrowDown");
+    await type("");
+    expect(names().length).toBe(4);
+    expect(active()).toBeNull();
   });
 
   test("a key of an input method's composition is the input method's", async () => {

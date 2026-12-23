@@ -177,13 +177,14 @@ export const Combobox = <T extends ComboboxOption>({
     mouse.current = null;
     setOpen(true);
     setScrolled(0);
-    let found: readonly T[] = [];
     try {
-      found = await load();
+      const found = await load();
+      if (own === opening.current) setOptions(found);
     } catch (error) {
+      // Not the same as a list without entries: none opens.
       console.error("Failed to load a list:", error);
+      if (own === opening.current) close();
     }
-    if (own === opening.current) setOptions(found);
   };
 
   // The entry an arrow key opened the list for.
@@ -283,6 +284,7 @@ export const Combobox = <T extends ComboboxOption>({
       value={text}
       onChange={(next) => {
         onText(next);
+        start.current = "none";
         toTop();
         // Cleared by its button it opens nothing.
         if (document.activeElement === input.current && next !== "") {
