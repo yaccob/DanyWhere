@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "Indstillinger...",
-    "checkUpdates": "Tjek for opdateringer...",
+    "settings": "Indstillinger…",
+    "checkUpdates": "Tjek for opdateringer…",
     "updateLine": "Ny version {{version}}: Hvad er nyt? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} er klar",
     "updateAnnouncedBody": "Klik her for at se, hvad der er nyt.",

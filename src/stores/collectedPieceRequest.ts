@@ -21,7 +21,8 @@ interface PieceRequest {
   pending: boolean;
   /** The piece to show whole, until the group shows it. */
   piece: string | null;
-  /** Shows the page, with the piece `id` open where it isn't empty. */
+  /** Shows the page, with the piece `id` open where it isn't empty; nothing
+   * while a dialog is open (`openLocation`). */
   request: (id: string) => void;
   /** The group showed it. */
   taken: () => void;
@@ -31,8 +32,8 @@ export const useCollectedPieceRequest = create<PieceRequest>()((set) => ({
   pending: false,
   piece: null,
   request: (id) => {
+    if (!openLocation(PIECES_PAGE)) return;
     set({ pending: true, piece: id === "" ? null : id });
-    openLocation(PIECES_PAGE);
   },
   taken: () => set({ pending: false, piece: null }),
 }));

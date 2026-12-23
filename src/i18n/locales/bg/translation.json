@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "Настройки...",
-    "checkUpdates": "Проверка за актуализации...",
+    "settings": "Настройки…",
+    "checkUpdates": "Проверка за актуализации…",
     "updateLine": "Нова версия {{version}}: Какво ново? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} е налична",
     "updateAnnouncedBody": "Щракнете тук, за да видите какво ново.",

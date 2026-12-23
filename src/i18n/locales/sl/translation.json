@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "Nastavitve...",
-    "checkUpdates": "Preveri posodobitve...",
+    "settings": "Nastavitve…",
+    "checkUpdates": "Preveri posodobitve…",
     "updateLine": "Nova različica {{version}}: Kaj je novega? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} je na voljo",
     "updateAnnouncedBody": "Kliknite tukaj in si oglejte, kaj je novega.",

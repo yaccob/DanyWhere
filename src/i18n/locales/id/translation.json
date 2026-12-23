@@ -1,7 +1,7 @@
 {
   "tray": {
-    "settings": "Pengaturan...",
-    "checkUpdates": "Periksa Pembaruan...",
+    "settings": "Pengaturan…",
+    "checkUpdates": "Periksa Pembaruan…",
     "updateLine": "Versi baru {{version}}: Apa yang baru? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} sudah tersedia",
     "updateAnnouncedBody": "Klik di sini untuk melihat apa yang baru.",

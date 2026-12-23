@@ -111,7 +111,7 @@ impl AnnounceHost for Host<'_> {
     }
 }
 
-/// The tray's and the menu bar's "Check for Updates...": the window comes
+/// The tray's and the menu bar's "Check for Updates…": the window comes
 /// forward and looks. Looking by hand always works, also with the setting
 /// `never` (A232); only a copy whose updates are locked has no such line.
 pub(crate) fn look_by_hand(app: &AppHandle) {

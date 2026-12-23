@@ -93,10 +93,6 @@ fn put_up(app: &AppHandle) {
     let built = build(app, &strings, !crate::update_checks::looking_locked());
     if let Err(e) = built.and_then(|menu| app.set_menu(menu)) {
         error!("Failed to put up the menu bar: {e}");
-        return;
-    }
-    if !danywhere_platform::app_menu::help_on_question_mark() {
-        warn!("The menu bar has no item on ⇧⌘/ to put on ⌘?");
     }
 }
 
