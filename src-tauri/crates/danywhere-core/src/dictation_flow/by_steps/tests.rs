@@ -14,7 +14,6 @@ use crate::dictation_flow::ports::{Deliver, Session};
 use crate::dictation_flow::{Delivered, DictationInputSource};
 use crate::dictation_key_inserts::ClipboardReason;
 use crate::end_run::{plan, Plan};
-use crate::history_entry::HistoryEntry;
 use crate::insertion::testing::{inserted, FakeInputMethod, ImCall};
 use crate::insertion::{InputMethod, InsertFailure, Inserted, PasteOutcome};
 use crate::own_keys::FrontWindow;
@@ -101,7 +100,7 @@ impl Deliver for Ports {
     }
     fn redo_for_app_in_front(
         &self,
-        _entry: &HistoryEntry,
+        _entry: &crate::profile_redo::on_its_way::OnItsWay,
         _show: &dyn Fn(Working),
     ) -> Option<ForInsert> {
         unreachable!("a delivery redoes nothing")

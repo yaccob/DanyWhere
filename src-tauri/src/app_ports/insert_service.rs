@@ -71,7 +71,7 @@ fn redo_for_caller(
 /// the last dictation is redone for the calling application's profile when
 /// that differs from the dictation's, and gets its "Append" text
 /// (`profile_redo`).
-fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
+fn answer_call(app: &tauri::AppHandle, mut pump: impl FnMut()) -> Option<String> {
     let settings = crate::settings_store::get_settings(app);
     let in_progress = danywhere_core::surface::Surface::dictation_in_progress(&AppSide::of(app));
     // DanyWhere: the entry whose text, with its text pieces, is handed
@@ -80,7 +80,7 @@ fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
     // without them (`EntryText::pieces_in`).
     let mut pieces_of = None;
     let (latest, values, end) = match (!in_progress)
-        .then(|| crate::last_dictation::latest_dictation(app))
+        .then(|| crate::last_dictation::latest_dictation_pumping(app, &mut pump))
         .flatten()
     {
         Some(last) => {

@@ -1,6 +1,7 @@
 //! DanyWhere: work beside a dictation that a restart would cut off: a file
 //! being decoded and saved before History's job for it is queued, a job
-//! being queued, "Paste Last Transcript" on its thread. Each holds a
+//! being queued, "Paste Last Transcript" on its thread, a dictation's entry
+//! on its way into History after its text went in. Each holds a
 //! [`WorkGuard`] while it runs; an update's install holds new work off
 //! ([`AppWork::hold_if_idle`]) in one step against a guard begun, as the
 //! coordinator's board does with a dictation's start.
