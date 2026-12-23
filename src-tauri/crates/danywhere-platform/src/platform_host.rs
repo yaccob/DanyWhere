@@ -95,10 +95,12 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     }
     /// A count that moves whenever anything is put on the clipboard, by
     /// any program (macOS: the pasteboard's `changeCount`, Windows: the
-    /// clipboard's sequence number; Linux: the number of DanyWhere's own
-    /// offer while it holds the clipboard, 0 once another program took it);
-    /// a paste reads in it whether the dictation is still what the clipboard
-    /// holds. None where the platform has no such count (GNOME on Wayland).
+    /// clipboard's sequence number, 0 until the first copy after the sign-in;
+    /// Linux: the number of DanyWhere's own offer while it holds the
+    /// clipboard, 0 once another program took it); a paste reads in it
+    /// whether the dictation is still what the clipboard holds. None where
+    /// the platform has no such count (GNOME on Wayland) or refuses it
+    /// (Windows).
     fn clipboard_change_count(&self) -> Option<i64>;
     /// Where a paste keeps the clipboard it puts back once the app in
     /// front could pick up the dictation (`clipboard_restore`). None where

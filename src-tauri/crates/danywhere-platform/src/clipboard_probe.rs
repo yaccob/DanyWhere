@@ -99,10 +99,18 @@ pub fn change_count() -> Option<i64> {
     count_of_sequence(number, refused)
 }
 
-/// What Windows' clipboard sequence number says as a change count.
+/// What Windows' clipboard sequence number says as a change count. The
+/// window station counts from 0, so the number is 0 from the sign-in until
+/// something is copied for the first time, a count like any other (seen on
+/// fresh CI runners, and so in Wine and ReactOS; Microsoft doesn't say it).
+/// The call also answers 0 where the window station refuses this process
+/// its clipboard (`WINSTA_ACCESSCLIPBOARD`), `refused`, and only that is
+/// none. No other error counts as a refusal: taking a clipboard nobody
+/// wrote to yet for one that can't be read would leave the first copy
+/// nobody's.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn count_of_sequence(number: u32, _refused: bool) -> Option<i64> {
-    (number != 0).then_some(i64::from(number))
+pub(crate) fn count_of_sequence(number: u32, refused: bool) -> Option<i64> {
+    (number != 0 || !refused).then_some(i64::from(number))
 }
 
 /// Linux counts no changes, but DanyWhere knows whether an offer of its own
@@ -590,6 +598,20 @@ pub(crate) mod windows_tests {
         // test copied something before.
         copy("vorher", &[]);
         let before = change_count().expect("the clipboard that was just written has a count");
+        copy("Hallo", &[]);
+        let after = change_count().unwrap();
+        assert!(after > before, "{before} → {after}");
+    }
+
+    // Where no test copied before this one, nothing was since the runner's
+    // sign-in, and the number is 0; else this reads any other number.
+    #[test]
+    fn the_clipboard_has_a_count_before_anything_was_copied_too() {
+        if !on_a_ci_runner() {
+            return;
+        }
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        let before = change_count().expect("the runner's clipboard isn't refused");
         copy("Hallo", &[]);
         let after = change_count().unwrap();
         assert!(after > before, "{before} → {after}");
