@@ -622,6 +622,29 @@ fn play_audio_file_on(
     limit: SoundTimeLimit,
     semitones: f32,
 ) -> Result<SoundEnd, Box<dyn std::error::Error>> {
+    play_audio_file_with(
+        outputs,
+        path,
+        selected_device,
+        volume,
+        limit,
+        semitones,
+        || {},
+    )
+}
+
+/// [`play_audio_file_on`], running `after_append` right after the source is
+/// handed to the mixer, so tests can let the output device pull at that
+/// exact moment without relying on thread timing.
+fn play_audio_file_with(
+    outputs: &impl OutputHost,
+    path: &Path,
+    selected_device: Option<&str>,
+    volume: f32,
+    limit: SoundTimeLimit,
+    semitones: f32,
+    after_append: impl FnOnce(),
+) -> Result<SoundEnd, Box<dyn std::error::Error>> {
     let device = feedback_device(outputs, selected_device)?;
     let device_sink = open_sink(device)?;
     let mixer = device_sink.mixer();
@@ -631,15 +654,20 @@ fn play_audio_file_on(
     // playback: rodio's `speed` raises the rate the samples are read at,
     // so the pitch rises and the sound gets shorter (its length too, which
     // the time limit takes). A factor of 1 changes nothing.
+    // Apply the volume on the source itself before handing it to the mixer:
+    // rodio's `Player::set_volume` is picked up through a 5 ms
+    // `PeriodicAccess`, so setting it after `append` lets the first 5 ms play
+    // at full volume whenever the audio thread pulls first.
     let sound = Decoder::new(BufReader::new(file))
         .map_err(PlayError::from)?
-        .speed(2f32.powf(semitones / 12.0));
+        .speed(2f32.powf(semitones / 12.0))
+        .amplify(volume);
     let time_limit = limit.for_length(sound.total_duration());
 
     // As rodio's `play`, which hides the sound's length.
     let player = Player::connect_new(mixer);
     player.append(sound);
-    player.set_volume(volume);
+    after_append();
 
     // The sink and its stream close when they're dropped here, also after
     // a sound given up.
@@ -650,7 +678,8 @@ fn play_audio_file_on(
 mod tests {
     use super::{
         bundled, default_location, error_chain, failure_line, fitted_buffer, play_audio_file_on,
-        sound_choice, SoundChoice, SoundEnd, SoundLocation, SoundQueue, SoundTimeLimit,
+        play_audio_file_with, sound_choice, SoundChoice, SoundEnd, SoundLocation, SoundQueue,
+        SoundTimeLimit,
     };
     use crate::audio_toolkit::audio::fake_output::{FakeOutput, FakeOutputs, Running};
     use crate::sound_file::{Entry, FileRef};
@@ -1168,17 +1197,12 @@ mod tests {
         assert_eq!(limit.for_length(None), Duration::from_secs(5));
     }
 
-    /// The loudest sample a device gets of the start sound at `volume`. The
-    /// device waits before it asks for audio: rodio reads the volume at the
-    /// sound's first sample, and the volume is set just after it is queued.
+    /// The loudest sample a device gets of the start sound at `volume`.
     fn peak_at(volume: f32) -> f32 {
-        let device = speakers().running(Running::Stalls);
+        let device = speakers();
         let outputs = FakeOutputs::new(&[&device]).with_default(&device);
-        let result = play_in_background(&outputs, None, volume);
-        std::thread::sleep(Duration::from_millis(200));
-        device.set_running(Running::Pulls);
         assert_eq!(
-            result
+            play_in_background(&outputs, None, volume)
                 .recv_timeout(Duration::from_secs(5))
                 .expect("the sound ends"),
             PLAYED
@@ -1192,6 +1216,207 @@ mod tests {
         let quarter = peak_at(0.25);
         assert!(full > 0.01, "{full}");
         assert!((quarter / full - 0.25).abs() < 0.01, "{quarter} of {full}");
+    }
+
+    /// A 440 Hz cosine of `ms` milliseconds at half full scale, so the very
+    /// first sample is already at peak amplitude (0.5).
+    fn immediate_tone(dir: &Path, ms: u32) -> PathBuf {
+        let path = dir.join("immediate_tone.wav");
+        let spec = hound::WavSpec {
+            channels: 2,
+            sample_rate: 44_100,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut wav = hound::WavWriter::create(&path, spec).expect("the tone is written");
+        for frame in 0..44_100 * ms / 1000 {
+            let phase = std::f32::consts::TAU * 440.0 * frame as f32 / 44_100.0;
+            let sample = (0.5 * phase.cos() * f32::from(i16::MAX)) as i16;
+            wav.write_sample(sample).expect("the tone is written");
+            wav.write_sample(sample).expect("the tone is written");
+        }
+        wav.finalize().expect("the tone is written");
+        path
+    }
+
+    /// Plays `tone` on a stalled fake device and lets it start pulling at the
+    /// exact moment `append` hands the sound to the mixer, waiting until the
+    /// device has received audio before `after_append` returns.
+    fn play_pulling_right_after_append(
+        device: &FakeOutput,
+        outputs: &FakeOutputs,
+        tone: PathBuf,
+        selected: Option<&str>,
+        volume: f32,
+        semitones: f32,
+        expect_audible: bool,
+    ) -> Result<SoundEnd, String> {
+        let outputs = outputs.clone();
+        let device = device.clone();
+        let selected = selected.map(str::to_string);
+        let (done, result) = mpsc::channel();
+        std::thread::spawn(move || {
+            let played = play_audio_file_with(
+                &outputs.host(),
+                &tone,
+                selected.as_deref(),
+                volume,
+                SoundTimeLimit::FEEDBACK,
+                semitones,
+                || {
+                    device.set_running(Running::Pulls);
+                    if expect_audible {
+                        let deadline = Instant::now() + Duration::from_secs(2);
+                        while device.heard().0.is_empty() && Instant::now() < deadline {
+                            std::thread::sleep(Duration::from_micros(200));
+                        }
+                    } else {
+                        // A muted sound emits only zeros, so `heard()` stays
+                        // empty; give the device enough time to pull buffers
+                        // (including on macOS/Windows timer granularity)
+                        // before returning, or exit immediately if loud
+                        // samples slip through.
+                        let deadline = Instant::now() + Duration::from_millis(100);
+                        while device.heard().0.is_empty() && Instant::now() < deadline {
+                            std::thread::sleep(Duration::from_micros(200));
+                        }
+                    }
+                },
+            )
+            .map_err(|e| error_chain(e.as_ref()));
+            let _ = done.send(played);
+        });
+        result
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the sound ends")
+    }
+
+    #[test]
+    fn a_quiet_sound_starts_at_its_volume_from_the_first_sample() {
+        let dir = tempfile::tempdir().unwrap();
+        let tone = immediate_tone(dir.path(), 50);
+
+        let full_device = speakers();
+        let full_outputs = FakeOutputs::new(&[&full_device]).with_default(&full_device);
+        assert_eq!(
+            play_file_in_background(
+                &full_outputs,
+                tone.clone(),
+                None,
+                1.0,
+                SoundTimeLimit::FEEDBACK,
+                0.0,
+            )
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the full-volume sound ends"),
+            PLAYED
+        );
+        let original_peak = full_device.peak();
+        assert!(original_peak > 0.45, "original peak: {original_peak}");
+
+        // The audio thread pulls the start of the sound immediately after
+        // `append`, before any call that follows it.
+        let device = speakers().running(Running::Stalls);
+        let outputs = FakeOutputs::new(&[&device]).with_default(&device);
+        assert_eq!(
+            play_pulling_right_after_append(&device, &outputs, tone, None, 0.1, 0.0, true),
+            PLAYED
+        );
+
+        let (heard, rate) = device.heard();
+        let first_5ms_frames = (rate as usize * 5).div_ceil(1000);
+        assert!(
+            heard.len() >= first_5ms_frames,
+            "only {} frames heard",
+            heard.len()
+        );
+        let first_5ms_peak = heard[..first_5ms_frames]
+            .iter()
+            .fold(0.0f32, |peak, sample| peak.max(sample.abs()));
+        assert!(
+            first_5ms_peak > original_peak * 0.08,
+            "first 5 ms too quiet ({first_5ms_peak} of {original_peak})"
+        );
+        assert!(
+            first_5ms_peak <= original_peak * 0.1 + 1e-4,
+            "first 5 ms peak {first_5ms_peak} exceeded a tenth of {original_peak}"
+        );
+        assert!(
+            device.peak() <= original_peak * 0.1 + 1e-4,
+            "overall peak {} exceeded a tenth of {original_peak}",
+            device.peak()
+        );
+    }
+
+    #[test]
+    fn a_muted_sound_is_silent_from_the_first_sample() {
+        let dir = tempfile::tempdir().unwrap();
+        let tone = immediate_tone(dir.path(), 50);
+        let device = speakers().running(Running::Stalls);
+        let outputs = FakeOutputs::new(&[&device]).with_default(&device);
+        assert_eq!(
+            play_pulling_right_after_append(&device, &outputs, tone, None, 0.0, 0.0, false),
+            PLAYED
+        );
+        assert_eq!(device.peak(), 0.0, "a muted sound emits no loud samples");
+    }
+
+    #[test]
+    fn a_quiet_shifted_sound_keeps_its_pitch_device_and_initial_volume() {
+        let dir = tempfile::tempdir().unwrap();
+        let tone = immediate_tone(dir.path(), 300);
+
+        let full_device = speakers();
+        let full_outputs = FakeOutputs::new(&[&full_device]).with_default(&full_device);
+        assert_eq!(
+            play_file_in_background(
+                &full_outputs,
+                tone.clone(),
+                None,
+                1.0,
+                SoundTimeLimit::FEEDBACK,
+                12.0,
+            )
+            .recv_timeout(Duration::from_secs(5))
+            .expect("the full-volume shifted sound ends"),
+            PLAYED
+        );
+        let original_peak = full_device.peak();
+
+        let default_device = speakers();
+        let target_device = headset().running(Running::Stalls);
+        let outputs =
+            FakeOutputs::new(&[&default_device, &target_device]).with_default(&default_device);
+        assert_eq!(
+            play_pulling_right_after_append(
+                &target_device,
+                &outputs,
+                tone,
+                Some("USB Headset"),
+                0.1,
+                12.0,
+                true,
+            ),
+            PLAYED
+        );
+        assert!(
+            default_device.asked_buffers().is_empty(),
+            "the default stayed idle"
+        );
+
+        let (heard, rate) = target_device.heard();
+        let first_5ms_frames = (rate as usize * 5).div_ceil(1000);
+        assert!(heard.len() >= first_5ms_frames);
+        let first_5ms_peak = heard[..first_5ms_frames]
+            .iter()
+            .fold(0.0f32, |peak, sample| peak.max(sample.abs()));
+        assert!(
+            first_5ms_peak <= original_peak * 0.1 + 1e-4,
+            "first 5 ms peak {first_5ms_peak} exceeded a tenth of {original_peak}"
+        );
+        let samples: Vec<f64> = heard.iter().map(|&s| f64::from(s)).collect();
+        let pitch = strongest_frequency(&samples, rate);
+        assert!((pitch / 880.0 - 1.0).abs() < 0.03, "{pitch} Hz");
     }
 
     /// A sound shifted by `semitones`, played on a fake device at 44.1 kHz:
