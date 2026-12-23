@@ -6,8 +6,9 @@ import { pressWindowKey } from "@/lib/windowKeys";
 
 /** DanyWhere: listens for the window's own keys (`lib/windowKeys.ts`) while
  * the app's page is there. Before everything on the page, so that no element
- * that keeps its keys to itself keeps these. And for the Quit of macOS's menu
- * bar, which asks the window first (`QuitAsked`). */
+ * that keeps its keys to itself keeps these. And for the Quit of the tray's
+ * menu and of macOS's menu bar, which ask the window first, also one that
+ * doesn't show (`QuitAsked`). */
 export function useWindowKeys(pagesShown: boolean): void {
   const os = useOsType();
   useEffect(() => {

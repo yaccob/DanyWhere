@@ -494,6 +494,45 @@ describe("a field that saves as it is left", () => {
     ]);
   });
 
+  // The tray's menu asks as the menu bar does, on every system, whatever the
+  // window shows and whether it shows at all.
+  for (const os of ["windows", "linux", "macos"] as const) {
+    test(`saves before the tray's Quit quits on ${os}, the window closed`, async () => {
+      await typeAddress(os);
+      const hidden = Object.getOwnPropertyDescriptor(document, "hidden");
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        get: () => true,
+      });
+      try {
+        // WebKit sends the field `blur` alone when its window goes, which
+        // React's `onBlur` doesn't hear.
+        await act(async () => {
+          document.activeElement?.dispatchEvent(new FocusEvent("blur"));
+          window.dispatchEvent(new Event("blur"));
+        });
+        expect(callsOf("changeServerAddressSetting")).toEqual([]);
+        await emits(() => emitEvent("quitAsked", null));
+      } finally {
+        if (hidden) Object.defineProperty(document, "hidden", hidden);
+        else delete (document as { hidden?: boolean }).hidden;
+      }
+      expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
+      expect(heard("changeServerAddressSetting", "quitApp")).toEqual([
+        "changeServerAddressSetting",
+        "quitApp",
+      ]);
+    });
+  }
+
+  test("the tray's Quit quits while a dialog is open", async () => {
+    await start("linux");
+    await press(screen.getByRole("button", { name: "Clear…" }));
+    expect(screen.queryAllByRole("dialog").length).toBe(1);
+    await emits(() => emitEvent("quitAsked", null));
+    expect(callsOf("quitApp")).toEqual([[]]);
+  });
+
   test("the menu bar's Quit quits at once where nothing is typed", async () => {
     await start("macos", { onboarding_completed: false });
     await emits(() => emitEvent("quitAsked", null));

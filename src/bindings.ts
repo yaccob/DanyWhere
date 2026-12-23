@@ -6692,8 +6692,9 @@ export type Purpose =
  */
 "name_check"
 /**
- * macOS's menu bar was asked to quit: the main window saves what is typed
- * in the field with the cursor and calls `quit_app`
+ * The tray's menu or macOS's menu bar was asked to quit
+ * (`danywhere_core::quit`): the main window, shown or not, saves what is
+ * typed in the field with the cursor and calls `quit_app`
  * (`src/lib/fieldSaves.ts`).
  */
 export type QuitAsked = null

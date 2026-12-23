@@ -1,10 +1,11 @@
 //! The tray's menu as values: which lines it has, in which order
 //! ([`lines`]), and what of the main window a line or a click on the icon
 //! asks for ([`opens`], [`ICON_CLICK`]), carried out through the port
-//! [`MainWindow`]. The app (`tray`) fills the lines with their texts and
-//! hands them to the system.
+//! [`MainWindow`], and its Quit ([`clicked`]). The app (`tray`) fills the
+//! lines with their texts and hands them to the system.
 
 use crate::events::SettingsPage;
+use crate::quit::{self, Quits};
 
 /// The menu item ids of the lines that open the main window.
 pub const OPEN_HISTORY_ID: &str = "open_history";
@@ -12,6 +13,9 @@ pub const SETTINGS_ID: &str = "settings";
 pub const SERVER_ID: &str = "server";
 pub const SECURE_INPUT_ID: &str = "secure_input_warning";
 pub const NOTICE_ID: &str = "notice";
+
+/// The menu item id of "Quit".
+pub const QUIT_ID: &str = "quit";
 
 /// One line of the menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -153,9 +157,24 @@ pub fn open(window: &impl MainWindow, what: Opens) {
     }
 }
 
+/// Does what the menu item `id` is for, where it opens the main window or
+/// quits; whether it was one of these.
+pub fn clicked(window: &impl MainWindow, quits: &impl Quits, id: &str) -> bool {
+    if id == QUIT_ID {
+        quit::asked(quits);
+        return true;
+    }
+    let Some(what) = opens(id) else {
+        return false;
+    };
+    open(window, what);
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::quit::tests::{main, Fake};
     use std::cell::RefCell;
 
     /// Everything that comes and goes is there.
@@ -339,6 +358,34 @@ mod tests {
     fn no_other_item_opens_the_window_here() {
         for id in ["cancel", "quit", "unload_model", "copy_last_transcript", ""] {
             assert_eq!(opens(id), None, "{id}");
+        }
+    }
+
+    /// The way ⌘Q takes (`crate::quit`), without showing the window.
+    #[test]
+    fn quit_asks_the_window_first_also_one_that_does_not_show() {
+        for shown in [main(true, false, true), main(false, false, false)] {
+            let window = Asked::default();
+            let quits = Fake::with(vec![shown.clone()]);
+            assert!(clicked(&window, &quits, QUIT_ID));
+            assert_eq!(quits.did(), ["ask windows", "quit after 3s"], "{shown:?}");
+            assert!(window.0.into_inner().is_empty());
+        }
+    }
+
+    #[test]
+    fn a_click_opens_the_window_only_for_its_own_items() {
+        for (id, does) in [
+            (SETTINGS_ID, &["front", "settings"][..]),
+            (NOTICE_ID, &["front"]),
+            ("cancel", &[]),
+            ("menu_bar:quit", &[]),
+        ] {
+            let window = Asked::default();
+            let quits = Fake::with(vec![main(true, false, true)]);
+            assert_eq!(clicked(&window, &quits, id), !does.is_empty(), "{id}");
+            assert_eq!(window.0.into_inner(), does, "{id}");
+            assert!(quits.did().is_empty(), "{id}");
         }
     }
 }
