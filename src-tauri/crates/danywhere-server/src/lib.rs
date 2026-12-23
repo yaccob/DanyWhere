@@ -12,6 +12,9 @@
 //! messages, and no audio, text, prompt or key reaches a file or the log. A
 //! log line says who did what, with which model, how much audio and how
 //! long it took, never what was said, and never what a provider answered.
+//! On Linux and macOS, serving disables core dumps (`RLIMIT_CORE` 0 for the
+//! server and its helpers, plus `PR_SET_DUMPABLE` 0 on Linux) before
+//! starting the first helper, so a crash leaves no memory image on disk.
 //!
 //! - [`session`]: one session as logic without a network: messages in, calls
 //!   to the engines, messages out.
@@ -31,9 +34,11 @@
 //! - [`access`]: who may open a session, and how many at once.
 //! - [`transport`]: a session over a connection (a WebSocket over any
 //!   stream of bytes).
-//! - [`config`]: the configuration file; [`host`]: its pool, in processes of
-//!   the helper `danywhere-live-host`; [`program`]: the program itself,
-//!   which builds the pool and the post-processing of a configuration.
+//! - [`config`]: the configuration file; [`core_dumps`]: disables core
+//!   dumps on Linux and macOS when serving starts, before the first helper;
+//!   [`host`]: its pool, in processes of the helper `danywhere-live-host`;
+//!   [`program`]: the program itself, which builds the pool and the
+//!   post-processing of a configuration.
 //!
 //! This crate may depend on the core, on the transcription adapter (the
 //! helper process that holds a speech model) and on `danywhere-llm` (the
@@ -42,6 +47,7 @@
 
 pub mod access;
 pub mod config;
+pub mod core_dumps;
 pub mod engines;
 pub mod forward;
 pub mod host;
