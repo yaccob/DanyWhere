@@ -5,7 +5,7 @@
     "updateLine": "新版本 {{version}}：有什麼新內容？…",
     "updateAnnouncedTitle": "DanyWhere {{version}} 已推出",
     "updateAnnouncedBody": "按一下這裡查看新內容。",
-    "copyLastTranscript": "複製最新轉錄",
+    "openHistory": "開啟歷史紀錄",
     "unloadModel": "卸載模型",
     "model": "模型",
     "quit": "結束",
@@ -78,6 +78,7 @@
     "debug": "偵錯",
     "about": "關於",
     "areas": {
+      "settings": "設定",
       "defaults": "基本設定",
       "profiles": "設定檔設定",
       "application": "應用程式設定"
@@ -702,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "聽寫快捷鍵也會插入",
-        "description": "再輕按一次聽寫快捷鍵即可結束聽寫，並在準備好後立即插入（適用於支援 macOS 服務的 App）。已經開啟的 App 需要重新啟動後才會生效。無法插入內容的地方，請使用「複製最近的轉錄」。"
+        "description": "再輕按一次聽寫快捷鍵即可結束聽寫，並在準備好後立即插入（適用於支援 macOS 服務的 App）。已經開啟的 App 需要重新啟動後才會生效。無法插入內容的地方，請在系統匣選單中選擇「開啟歷史紀錄」，並在那裡複製文字。"
       },
       "dictationServiceWhenIdle": {
         "title": "未在錄音時",
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "隱藏啟動",
         "description": "啟動至系統匣而不開啟視窗"
+      },
+      "startPage": {
+        "label": "DanyWhere 啟動時顯示",
+        "description": "DanyWhere 重新啟動後視窗顯示的頁面，例如在結束 DanyWhere 或重新啟動電腦之後。關閉視窗並不會結束 DanyWhere：視窗再次出現時，一律顯示它上次顯示的頁面。",
+        "lastShown": "上次顯示的頁面"
       },
       "autostart": {
         "label": "開機啟動",
@@ -3396,7 +3402,7 @@
       "fileDamaged": "語音模型已損毀"
     },
     "instructionTranscriptionFailedTitle": "指令失敗 – 文字已就緒",
-    "instructionTranscriptionFailed": "無法轉錄語音指令，因此沒有插入任何內容。指令之前的文字已就緒：「貼上最近的轉錄」可將其插入，「複製最近的轉錄」可將其放入剪貼簿。",
+    "instructionTranscriptionFailed": "無法轉錄語音指令，因此沒有插入任何內容。指令之前的文字已就緒：「貼上最近的轉錄」可將其插入，也可以透過系統匣選單中的「開啟歷史紀錄」複製。",
     "wrongPackageTitle": "適用於其他處理器的版本",
     "packageReplacedTitle": "已安裝新版本",
     "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 執行期間安裝。一旦沒有人在此視窗中操作（已關閉、已最小化或已離開十分鐘）、視窗中沒有已輸入但未儲存的內容、也沒有進行中的聽寫或下載，它會自動以新版本重新啟動。你也可以自行結束 DanyWhere 後再開啟。",

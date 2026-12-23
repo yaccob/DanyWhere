@@ -5,7 +5,7 @@
     "updateLine": "Új verzió: {{version}} – Mi újság? …",
     "updateAnnouncedTitle": "Megjelent a DanyWhere {{version}}",
     "updateAnnouncedBody": "Kattintson ide, és nézze meg, mi az új.",
-    "copyLastTranscript": "Utolsó átirat másolása",
+    "openHistory": "Előzmények megnyitása",
     "unloadModel": "Modell kiürítése",
     "model": "Modell",
     "quit": "Kilépés",
@@ -78,6 +78,7 @@
     "debug": "Hibakeresés",
     "about": "Névjegy",
     "areas": {
+      "settings": "Beállítások",
       "defaults": "Alapbeállítások",
       "profiles": "Profilbeállítások",
       "application": "Programbeállítások"
@@ -702,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "A diktálási billentyűparancs be is szúr",
-        "description": "Ha a macOS-szolgáltatásokat támogató appokban újra megnyomja a diktálási billentyűparancsot, a diktálás véget ér, és a szöveg beszúródik, amint elkészül. A már megnyitott appok ezt csak újraindítás után veszik át. Ahol semmit sem lehet beszúrni, használja az „Utolsó átirat másolása” parancsot."
+        "description": "Ha a macOS-szolgáltatásokat támogató appokban újra megnyomja a diktálási billentyűparancsot, a diktálás véget ér, és a szöveg beszúródik, amint elkészül. A már megnyitott appok ezt csak újraindítás után veszik át. Ahol semmit sem lehet beszúrni, válassza a rendszertálca menüjében az „Előzmények megnyitása” pontot, és másolja ki ott a szöveget."
       },
       "dictationServiceWhenIdle": {
         "title": "Ha éppen nincs felvétel",
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Indítás rejtve",
         "description": "Indítás a rendszertálcára, az ablak megnyitása nélkül."
+      },
+      "startPage": {
+        "label": "A DanyWhere indulásakor megjelenik",
+        "description": "Az az oldal, amelyet az ablak a DanyWhere új indítása után mutat, például kilépés vagy a számítógép újraindítása után. Az ablak bezárása nem lépteti ki a DanyWhere-t: amikor az ablak visszatér, mindig azt az oldalt mutatja, amelyet utoljára mutatott.",
+        "lastShown": "Az utoljára mutatott oldal"
       },
       "autostart": {
         "label": "Indítás bejelentkezéskor",
@@ -3396,7 +3402,7 @@
       "fileDamaged": "Sérült beszédmodell"
     },
     "instructionTranscriptionFailedTitle": "Utasítás sikertelen – szöveg kész",
-    "instructionTranscriptionFailed": "A szóbeli utasítást nem sikerült átírni, ezért semmi sem lett beszúrva. Az előtte mondott szöveg készen áll: az „Utolsó átirat beillesztése” beszúrja, az „Utolsó átirat másolása” a vágólapra teszi.",
+    "instructionTranscriptionFailed": "A szóbeli utasítást nem sikerült átírni, ezért semmi sem lett beszúrva. Az előtte mondott szöveg készen áll: az „Utolsó átirat beillesztése” beszúrja, a rendszertálca menüjének „Előzmények megnyitása” pontján át pedig kimásolhatja.",
     "wrongPackageTitle": "Másik processzorhoz készült verzió",
     "packageReplacedTitle": "Új verzió telepítve",
     "packageReplaced": "A DanyWhere {{version}} telepítve lett, miközben a DanyWhere tovább futott. Magától újraindul az új verzióval, amint senki sem dolgozik ebben az ablakban (bezárva, kis méretre állítva vagy tíz perce elhagyva), nincs benne mentetlen begépelt szöveg, és nem fut diktálás vagy letöltés. A DanyWhere-t magad is bezárhatod és újra megnyithatod.",

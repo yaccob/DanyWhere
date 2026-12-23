@@ -5,7 +5,7 @@
     "updateLine": "Ny version {{version}}: Hvad er nyt? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} er klar",
     "updateAnnouncedBody": "Klik her for at se, hvad der er nyt.",
-    "copyLastTranscript": "Kopiér seneste transskription",
+    "openHistory": "Åbn Historik",
     "unloadModel": "Frigør model",
     "model": "Model",
     "quit": "Afslut",
@@ -78,6 +78,7 @@
     "debug": "Fejlfinding",
     "about": "Om",
     "areas": {
+      "settings": "Indstillinger",
       "defaults": "Grundindstillinger",
       "profiles": "Profilindstillinger",
       "application": "Programindstillinger"
@@ -702,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Dikteringsgenvejen indsætter også",
-        "description": "Tryk kort på dikteringsgenvejen igen for at afslutte dikteringen og indsætte den, så snart den er klar, i apps, der understøtter macOS-tjenester. Apps, der allerede er åbne, bruger det først efter en genstart. Hvor intet kan indsættes, så brug Kopiér seneste transskription."
+        "description": "Tryk kort på dikteringsgenvejen igen for at afslutte dikteringen og indsætte den, så snart den er klar, i apps, der understøtter macOS-tjenester. Apps, der allerede er åbne, bruger det først efter en genstart. Hvor intet kan indsættes, så vælg Åbn Historik i menuen i statuslinjen, og kopiér teksten der."
       },
       "dictationServiceWhenIdle": {
         "title": "Når der ikke optages",
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Start skjult",
         "description": "Vis på meddelelsesområdet uden at åbne vinduet."
+      },
+      "startPage": {
+        "label": "Vis, når DanyWhere starter",
+        "description": "Den side, vinduet viser, når DanyWhere er startet på ny, for eksempel efter at det blev afsluttet, eller computeren blev genstartet. At lukke vinduet afslutter ikke DanyWhere: Når vinduet kommer tilbage, viser det altid den side, det viste senest.",
+        "lastShown": "Den senest viste side"
       },
       "autostart": {
         "label": "Start ved opstart",
@@ -3396,7 +3402,7 @@
       "fileDamaged": "Talemodel beskadiget"
     },
     "instructionTranscriptionFailedTitle": "Instruktion mislykkedes – tekst klar",
-    "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, Kopiér seneste transskription lægger den i udklipsholderen.",
+    "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, og via Åbn Historik i menuen i statuslinjen kan du kopiere den.",
     "wrongPackageTitle": "Version til en anden processor",
     "packageReplacedTitle": "Ny version installeret",
     "packageReplaced": "DanyWhere {{version}} blev installeret, mens DanyWhere fortsat kørte. Det genstarter af sig selv som den nye version, så snart ingen arbejder i dette vindue (lukket, minimeret eller forladt i ti minutter), der ikke er skrevet tekst i det, som ikke er gemt, og ingen diktering eller download er i gang. Du kan også selv afslutte DanyWhere og åbne det igen.",

@@ -64,6 +64,14 @@ pub struct AppSettings {
     pub done_sound: bool,
     #[serde(default = "default_start_hidden")]
     pub start_hidden: bool,
+    /// DanyWhere: what the window shows after DanyWhere starts, History or
+    /// the page it last showed (`start_page`).
+    #[serde(default)]
+    pub start_page: crate::start_page::StartPage,
+    /// DanyWhere: the page the window last showed, by the window's name for
+    /// it, kept only while `start_page` asks for it.
+    #[serde(default)]
+    pub last_shown_page: Option<String>,
     #[serde(default = "default_autostart_enabled")]
     pub autostart_enabled: bool,
     /// DanyWhere: how often DanyWhere looks for an update (`updates::checks`).

@@ -109,9 +109,9 @@ fn copy_for_person(
 }
 
 /// DanyWhere: puts the most recent completed transcript on the clipboard,
-/// for "Copy Last Transcript". History is read on a thread of its own: the
-/// caller is handy-keys' thread, the shortcuts' or the tray's (the main
-/// thread), and SQLite waits up to five seconds for a locked database.
+/// for "End Without Inserting" outside a dictation. History is read on a
+/// thread of its own: the caller is handy-keys' thread or the shortcuts',
+/// and SQLite waits up to five seconds for a locked database.
 pub fn copy_last_transcript_now(app: &AppHandle) {
     let app = app.clone();
     let spawned = std::thread::Builder::new()

@@ -5,7 +5,7 @@
     "updateLine": "Versi baru {{version}}: Apa yang baru? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} sudah tersedia",
     "updateAnnouncedBody": "Klik di sini untuk melihat apa yang baru.",
-    "copyLastTranscript": "Salin Transkripsi Terakhir",
+    "openHistory": "Buka Riwayat",
     "unloadModel": "Keluarkan Model dari Memori",
     "model": "Model",
     "quit": "Keluar",
@@ -78,6 +78,7 @@
     "debug": "Debug",
     "about": "Tentang",
     "areas": {
+      "settings": "Pengaturan",
       "defaults": "Pengaturan Dasar",
       "profiles": "Pengaturan Profil",
       "application": "Pengaturan Aplikasi"
@@ -702,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Pintasan dikte juga menyisipkan",
-        "description": "Ketuk pintasan dikte sekali lagi untuk mengakhiri dikte dan menyisipkannya segera setelah siap, di aplikasi yang mendukung layanan macOS. Aplikasi yang sudah terbuka baru menerapkannya setelah dimulai ulang. Jika tidak ada yang bisa disisipkan, gunakan Salin transkripsi terakhir."
+        "description": "Ketuk pintasan dikte sekali lagi untuk mengakhiri dikte dan menyisipkannya segera setelah siap, di aplikasi yang mendukung layanan macOS. Aplikasi yang sudah terbuka baru menerapkannya setelah dimulai ulang. Jika tidak ada yang bisa disisipkan, pilih Buka Riwayat di menu baki dan salin teksnya di sana."
       },
       "dictationServiceWhenIdle": {
         "title": "Saat tidak ada yang direkam",
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Mulai dalam Keadaan Tersembunyi",
         "description": "Jalankan ke baki sistem tanpa membuka jendela."
+      },
+      "startPage": {
+        "label": "Tampilkan Saat DanyWhere Dimulai",
+        "description": "Halaman yang ditampilkan jendela setelah DanyWhere dimulai kembali, misalnya setelah aplikasi ditutup sepenuhnya atau komputer dimulai ulang. Menutup jendela tidak menghentikan DanyWhere: saat kembali, jendela selalu menampilkan halaman yang terakhir ditampilkannya.",
+        "lastShown": "Halaman yang terakhir ditampilkan"
       },
       "autostart": {
         "label": "Jalankan saat Komputer Dinyalakan",
@@ -3396,7 +3402,7 @@
       "fileDamaged": "Model Ucapan Rusak"
     },
     "instructionTranscriptionFailedTitle": "Instruksi Gagal – Teks Siap",
-    "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, Salin transkripsi terakhir menaruhnya di papan klip.",
+    "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, dan lewat Buka Riwayat di menu baki Anda dapat menyalinnya.",
     "wrongPackageTitle": "Versi untuk Prosesor Lain",
     "packageReplacedTitle": "Versi baru terpasang",
     "packageReplaced": "DanyWhere {{version}} dipasang saat DanyWhere tetap berjalan. DanyWhere akan memulai ulang sendiri sebagai versi baru begitu tidak ada yang bekerja di jendela ini (ditutup, diminimalkan, atau ditinggalkan selama sepuluh menit), tidak ada ketikan di dalamnya yang belum disimpan, dan tidak ada dikte atau unduhan yang berjalan. Anda juga bisa keluar dari DanyWhere dan membukanya lagi sendiri.",

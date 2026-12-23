@@ -69,6 +69,29 @@ async changeStartHiddenSetting(enabled: boolean) : Promise<Result<null, string>>
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: what the window shows after DanyWhere starts (`start_page`).
+ */
+async changeStartPageSetting(page: StartPage) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_start_page_setting", { page }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: keeps the page the window shows for the next start, by the
+ * window's name for it.
+ */
+async noteShownPage(page: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("note_shown_page", { page }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeAutostartSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_autostart_setting", { enabled }) };
@@ -3111,7 +3134,17 @@ hold_threshold_ms?: number; audio_feedback?: boolean; audio_feedback_volume?: nu
  * included, however it was delivered (user, 2026-11-15). Plays only
  * while `audio_feedback` is on. See `delivery::sound_after_dictation`.
  */
-done_sound?: boolean; start_hidden?: boolean; autostart_enabled?: boolean; 
+done_sound?: boolean; start_hidden?: boolean; 
+/**
+ * DanyWhere: what the window shows after DanyWhere starts, History or
+ * the page it last showed (`start_page`).
+ */
+start_page?: StartPage; 
+/**
+ * DanyWhere: the page the window last showed, by the window's name for
+ * it, kept only while `start_page` asks for it.
+ */
+last_shown_page?: string | null; autostart_enabled?: boolean; 
 /**
  * DanyWhere: how often DanyWhere looks for an update (`updates::checks`).
  * It replaced the switch `update_checks_enabled`: on is `daily`, off
@@ -7680,6 +7713,14 @@ setting: string }
  */
 export type SettingsPage = 
 /**
+ * History.
+ */
+"history" | 
+/**
+ * The settings, at their first page.
+ */
+"settings" | 
+/**
  * Application settings › Server (`speech_server`).
  */
 "server"
@@ -7810,9 +7851,10 @@ export type ShowCollectedPiece = { id: string }
  */
 export type ShowOverlay = string
 /**
- * DanyWhere: the settings window is to show `page`, as a click on the
- * tray's line about the DanyWhere server asks for; the window listens and
- * goes there (`src/stores/navigationRequestStore.ts`).
+ * DanyWhere: the main window is to show `page`, as a click on the tray's
+ * "Open History", "Settings…" or its line about the DanyWhere server asks
+ * for; the window listens and goes there
+ * (`src/stores/navigationRequestStore.ts`).
  */
 export type ShowSettingsPage = { page: SettingsPage }
 /**
@@ -7988,6 +8030,18 @@ export type StartKey = {
  * Stable, so profiles can share the entry.
  */
 id: string; shortcut: string }
+/**
+ * What the window shows after DanyWhere starts.
+ */
+export type StartPage = 
+/**
+ * History, the app's first page.
+ */
+"history" | 
+/**
+ * The page the window last showed, also before the app was quit.
+ */
+"last_shown"
 /**
  * DanyWhere: the profile an AI step ran in, as it was then.
  */

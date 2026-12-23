@@ -480,7 +480,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     }
                 );
                 if opens_window {
-                    app_ports::main_window::show_main_window(tray.app_handle());
+                    tray::icon_clicked(tray.app_handle());
                     // DanyWhere: where the click on an update's
                     // notification didn't come, its news open now.
                     app_ports::update_announce::app_opened(tray.app_handle());
@@ -494,27 +494,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     let tray = tray_builder
         .on_menu_event(|app, event| match event.id.as_ref() {
-            "settings" => {
-                app_ports::main_window::show_main_window(app);
-            }
-            "secure_input_warning" => {
-                // Full explanation lives in the settings-window banner
-                app_ports::main_window::show_main_window(app);
-            }
-            "notice" => {
-                app_ports::main_window::show_main_window(app);
-            }
-            // DanyWhere: the line about the DanyWhere server opens the
-            // window on its page, where the reason and the settings are.
-            "server" => {
-                app_ports::main_window::show_main_window(app);
-                app_events::EventSinkExt::send(
-                    app,
-                    danywhere_core::events::CoreEvent::ShowSettingsPage(
-                        danywhere_core::events::SettingsPage::Server,
-                    ),
-                );
-            }
+            // DanyWhere: the lines that open the window: "Open History",
+            // "Settings…" and the line about where a dictation goes at
+            // their pages, a warning and a notice at whatever it shows
+            // (`danywhere_core::tray_menu`).
+            id if tray::opened_main_window(app, id) => {}
             // DanyWhere: looking by hand always works, also with the
             // setting `never` (A232); only a copy whose updates are locked
             // has no such line.
@@ -528,15 +512,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             // what is new (`app_ports::update_announce`).
             "update_news" => {
                 app_ports::update_announce::open_shown_news(app);
-            }
-            // DanyWhere: the same as the shortcut of that name, with what
-            // the end shortcut appends, the sound and the notice; during a
-            // dictation it ends it onto the clipboard.
-            "copy_last_transcript" => {
-                crate::app_dictation_keys::copy_last_transcript(
-                    app,
-                    crate::actions::current_recording_session(app),
-                );
             }
             // DanyWhere: the collected pieces' items
             // (`tray::collected_menu`).
@@ -751,6 +726,8 @@ pub fn run(cli_args: CliArgs) {
             commands::sound::change_sound_theme_setting,
             commands::app_settings::change_theme_setting,
             commands::app_settings::change_start_hidden_setting,
+            commands::app_settings::change_start_page_setting,
+            commands::app_settings::note_shown_page,
             commands::app_settings::change_autostart_setting,
             commands::transcription_settings::change_translate_to_english_setting,
             commands::transcription_settings::change_selected_language_setting,
@@ -1450,12 +1427,12 @@ pub fn run(cli_args: CliArgs) {
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
                     .title(danywhere_core::variant::main_window_title(&app.package_info().name))
                     .inner_size(
-                        app_ports::main_window::MAIN_WINDOW_SIZE.0,
-                        app_ports::main_window::MAIN_WINDOW_SIZE.1,
+                        app_ports::main_window::MAIN_WINDOW_OPENING_SIZE.0,
+                        app_ports::main_window::MAIN_WINDOW_OPENING_SIZE.1,
                     )
                     .min_inner_size(
-                        app_ports::main_window::MAIN_WINDOW_SIZE.0,
-                        app_ports::main_window::MAIN_WINDOW_SIZE.1,
+                        app_ports::main_window::MAIN_WINDOW_MIN_SIZE.0,
+                        app_ports::main_window::MAIN_WINDOW_MIN_SIZE.1,
                     )
                     .resizable(true)
                     .maximizable(true)
@@ -1476,18 +1453,19 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: the smallest inner size, which `fit_main_window`
             // keeps the window at when it fits it into a screen.
             #[allow(unused_mut)]
-            let mut min_size = app_ports::main_window::MAIN_WINDOW_SIZE;
-            // macOS draws the title bar inside the inner size; grow the window to fit it.
+            let mut min_size = app_ports::main_window::MAIN_WINDOW_MIN_SIZE;
+            // macOS draws the title bar inside the inner size; grow the window
+            // and its smallest size to fit it.
             #[cfg(target_os = "macos")]
             {
                 let bar = app_ports::main_window::measure_title_bar(&main_window);
                 if bar > 0.0 {
-                    let (width, height) = app_ports::main_window::MAIN_WINDOW_SIZE;
-                    let size = tauri::LogicalSize::new(width, height + bar);
-                    let _ = main_window.set_min_size(Some(size));
-                    let _ = main_window.set_size(size);
+                    let (width, height) = app_ports::main_window::MAIN_WINDOW_OPENING_SIZE;
+                    min_size.1 += bar;
+                    let _ = main_window
+                        .set_min_size(Some(tauri::LogicalSize::new(min_size.0, min_size.1)));
+                    let _ = main_window.set_size(tauri::LogicalSize::new(width, height + bar));
                     let _ = main_window.center();
-                    min_size = (width, height + bar);
                 }
             }
             app.manage(app_ports::main_window::MainWindowMinSize(min_size.0, min_size.1));

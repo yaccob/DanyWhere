@@ -5,7 +5,7 @@
     "updateLine": "Nuova versione {{version}}: Novità? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} è disponibile",
     "updateAnnouncedBody": "Fai clic qui per vedere le novità.",
-    "copyLastTranscript": "Copia l'ultima trascrizione",
+    "openHistory": "Apri la cronologia",
     "unloadModel": "Rilascia modello",
     "model": "Modello",
     "quit": "Esci",
@@ -78,6 +78,7 @@
     "debug": "Debug",
     "about": "Informazioni",
     "areas": {
+      "settings": "Impostazioni",
       "defaults": "Impostazioni di base",
       "profiles": "Impostazioni dei profili",
       "application": "Impostazioni dell'applicazione"
@@ -702,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "La scorciatoia di dettatura inserisce anche",
-        "description": "Tocca di nuovo la scorciatoia di dettatura per terminare la dettatura e inserirla non appena è pronta, nelle app che supportano i servizi di macOS. Le app già aperte lo applicano dopo un riavvio. Dove non si può inserire nulla, usa «Copia l'ultima trascrizione»."
+        "description": "Tocca di nuovo la scorciatoia di dettatura per terminare la dettatura e inserirla non appena è pronta, nelle app che supportano i servizi di macOS. Le app già aperte lo applicano dopo un riavvio. Dove non si può inserire nulla, scegli «Apri la cronologia» nel menu della barra e copia lì il testo."
       },
       "dictationServiceWhenIdle": {
         "title": "Quando non si sta registrando",
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Avvia in Background",
         "description": "Avvia l'applicazione in background senza aprire la finestra."
+      },
+      "startPage": {
+        "label": "Mostra all'avvio di DanyWhere",
+        "description": "La pagina che la finestra mostra dopo un nuovo avvio di DanyWhere, per esempio dopo averlo chiuso del tutto o dopo un riavvio del computer. Chiudere la finestra non chiude DanyWhere: quando la finestra torna, mostra sempre l'ultima pagina che mostrava.",
+        "lastShown": "L'ultima pagina mostrata"
       },
       "autostart": {
         "label": "Avvia all'Accensione",
@@ -3396,7 +3402,7 @@
       "fileDamaged": "Modello vocale danneggiato"
     },
     "instructionTranscriptionFailedTitle": "Istruzione non riuscita – testo pronto",
-    "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, «Copia l'ultima trascrizione» lo mette negli appunti.",
+    "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, e con «Apri la cronologia» nel menu della barra puoi copiarlo.",
     "wrongPackageTitle": "Versione per un altro processore",
     "packageReplacedTitle": "Nuova versione installata",
     "packageReplaced": "DanyWhere {{version}} è stato installato mentre DanyWhere era in esecuzione. Si riavvierà da solo con la nuova versione non appena nessuno lavorerà in questa finestra (chiusa, ridotta a icona o lasciata da dieci minuti), non ci sarà testo digitato non salvato e nessuna dettatura o download sarà in corso. Puoi anche chiudere DanyWhere e riaprirlo tu stesso.",

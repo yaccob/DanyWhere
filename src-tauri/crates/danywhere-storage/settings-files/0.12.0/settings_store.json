@@ -3317,6 +3317,7 @@
     "keyboard_implementation": "handy_keys",
     "language_detection": "always",
     "language_detection_window_secs": 9,
+    "last_shown_page": "Example last_shown_page 1",
     "lazy_stream_close": true,
     "live_preview_beside_model": false,
     "log_level": "info",
@@ -7728,6 +7729,7 @@
         "shortcut": "ctrl+alt+shift+u"
       }
     ],
+    "start_page": "last_shown",
     "theme": "light",
     "too_short_hold_told": 1,
     "transcribe_accelerator": "cpu",

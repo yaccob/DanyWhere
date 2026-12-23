@@ -220,6 +220,7 @@ pub mod speech_here;
 // it to this computer.
 pub mod speech_server;
 pub mod start_keys;
+pub mod start_page;
 pub mod surface;
 // DanyWhere: a key typed as such leaves no line in the log (2026-12-18).
 pub mod tapped_key_log;
@@ -237,6 +238,7 @@ pub mod transcript_text;
 pub mod transcription_coordinator;
 pub mod transcription_result;
 pub mod tray_i18n;
+pub mod tray_menu;
 pub mod tray_state;
 pub mod typed_keys;
 pub mod update_notes;

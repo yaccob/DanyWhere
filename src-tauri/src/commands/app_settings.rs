@@ -115,6 +115,33 @@ pub fn change_start_hidden_setting(app: AppHandle, enabled: bool) -> Result<(), 
     Ok(())
 }
 
+/// DanyWhere: what the window shows after DanyWhere starts (`start_page`).
+#[tauri::command]
+#[specta::specta]
+pub fn change_start_page_setting(
+    app: AppHandle,
+    page: danywhere_core::start_page::StartPage,
+) -> Result<(), String> {
+    crate::settings_store::update_settings(&app, |settings| {
+        settings.start_page = page;
+        Ok(())
+    })?;
+
+    app.send(CoreEvent::SettingsChanged {
+        setting: "start_page",
+    });
+
+    Ok(())
+}
+
+/// DanyWhere: keeps the page the window shows for the next start, by the
+/// window's name for it.
+#[tauri::command]
+#[specta::specta]
+pub fn note_shown_page(app: AppHandle, page: String) -> Result<(), String> {
+    danywhere_core::start_page::note_shown(&crate::app_ports::AppSide::of(&app), &page)
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn change_autostart_setting(app: AppHandle, enabled: bool) -> Result<(), String> {

@@ -195,6 +195,7 @@ const en = JSON.parse(read("../i18n/locales/en/translation.json"));
 const de = JSON.parse(read("../i18n/locales/de/translation.json"));
 check("the areas carry the user's names", () =>
   assert.deepEqual(de.sidebar?.areas, {
+    settings: "Einstellungen",
     defaults: "Grundeinstellungen",
     profiles: "Profileinstellungen",
     application: "App-Einstellungen",
@@ -202,6 +203,7 @@ check("the areas carry the user's names", () =>
 );
 check("the English areas", () =>
   assert.deepEqual(en.sidebar?.areas, {
+    settings: "Settings",
     defaults: "Defaults",
     profiles: "Profile Settings",
     application: "App Settings",

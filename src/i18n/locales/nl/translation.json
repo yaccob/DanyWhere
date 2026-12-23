@@ -5,7 +5,7 @@
     "updateLine": "Nieuwe versie {{version}}: Wat is er nieuw? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} is er",
     "updateAnnouncedBody": "Klik hier om te zien wat er nieuw is.",
-    "copyLastTranscript": "Laatste transcriptie kopiëren",
+    "openHistory": "Geschiedenis openen",
     "unloadModel": "Model ontladen",
     "model": "Model",
     "quit": "Afsluiten",
@@ -78,6 +78,7 @@
     "debug": "Probleemoplossing",
     "about": "Over DanyWhere",
     "areas": {
+      "settings": "Instellingen",
       "defaults": "Basisinstellingen",
       "profiles": "Profielinstellingen",
       "application": "Applicatie-instellingen"
@@ -702,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Dicteersneltoets voegt ook in",
-        "description": "Tik nog een keer op de dicteersneltoets om het dictaat te beëindigen en in te voegen zodra het klaar is, in apps die macOS-diensten ondersteunen. Apps die al open zijn, nemen dit pas na een herstart over. Waar niets kan worden ingevoegd, gebruik je Laatste transcriptie kopiëren."
+        "description": "Tik nog een keer op de dicteersneltoets om het dictaat te beëindigen en in te voegen zodra het klaar is, in apps die macOS-diensten ondersteunen. Apps die al open zijn, nemen dit pas na een herstart over. Waar niets kan worden ingevoegd, kies je Geschiedenis openen in het menu in het systeemvak en kopieer je de tekst daar."
       },
       "dictationServiceWhenIdle": {
         "title": "Als er niets wordt opgenomen",
@@ -1187,6 +1188,11 @@
       "startHidden": {
         "label": "Geminimaliseerd opstarten",
         "description": "Start op de achtergrond in het systeemvak zonder het hoofdvenster te openen."
+      },
+      "startPage": {
+        "label": "Tonen bij het starten van DanyWhere",
+        "description": "De pagina die het venster toont nadat DanyWhere opnieuw is gestart, bijvoorbeeld na het afsluiten of na het herstarten van de computer. Het venster sluiten sluit DanyWhere niet af: als het venster terugkomt, toont het altijd de pagina die het het laatst toonde.",
+        "lastShown": "De laatst getoonde pagina"
       },
       "autostart": {
         "label": "Starten bij opstarten",
@@ -3396,7 +3402,7 @@
       "fileDamaged": "Spraakmodel beschadigd"
     },
     "instructionTranscriptionFailedTitle": "Instructie mislukt – tekst klaar",
-    "instructionTranscriptionFailed": "De gesproken instructie kon niet worden getranscribeerd, dus er is niets ingevoegd. De tekst ervoor staat klaar: Laatste transcriptie plakken voegt hem in, Laatste transcriptie kopiëren zet hem op het klembord.",
+    "instructionTranscriptionFailed": "De gesproken instructie kon niet worden getranscribeerd, dus er is niets ingevoegd. De tekst ervoor staat klaar: Laatste transcriptie plakken voegt hem in, en via Geschiedenis openen in het menu in het systeemvak kun je hem kopiëren.",
     "wrongPackageTitle": "Versie voor een andere processor",
     "packageReplacedTitle": "Nieuwe versie geïnstalleerd",
     "packageReplaced": "DanyWhere {{version}} is geïnstalleerd terwijl DanyWhere bleef draaien. Het start vanzelf opnieuw als de nieuwe versie zodra niemand in dit venster werkt (gesloten, geminimaliseerd of tien minuten niet gebruikt), er niets getypts in staat dat nog niet is opgeslagen en er geen dictaat of download bezig is. Je kunt DanyWhere ook zelf afsluiten en weer openen.",

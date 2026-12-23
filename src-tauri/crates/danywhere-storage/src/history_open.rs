@@ -195,7 +195,7 @@ impl HistoryManager {
         let start = self.try_open(Local::now().naive_local(), &mut told);
         // DanyWhere: told once the try let go of its lock: a notice goes to
         // the tray, which may wait for the main thread, and the main thread
-        // comes here too ("Copy Last Transcript" in the tray).
+        // comes here too (deleting a version on the page History, say).
         drop(last_try);
         for notice in told {
             self.availability.raise(notice);
@@ -624,8 +624,8 @@ mod tests {
     }
 
     /// DanyWhere: a try that sets a file aside tells of it once it let go
-    /// of its lock, which the main thread wants too ("Copy Last Transcript"
-    /// in the tray reads History).
+    /// of its lock, which the main thread wants too (deleting a version on
+    /// the page History, say).
     #[cfg(unix)]
     #[test]
     fn a_try_tells_its_notice_once_it_let_go_of_its_lock() {
@@ -663,7 +663,7 @@ mod tests {
                 let told: Task = tasks
                     .recv_timeout(Duration::from_secs(3))
                     .expect("the file set aside is told");
-                // The tray's "Copy Last Transcript" reads History.
+                // A click on the page History that isn't `async` reads it.
                 let _ = read.send(history.ensure_available().is_ok());
                 told();
                 while let Ok(task) = tasks.recv_timeout(Duration::from_millis(300)) {
