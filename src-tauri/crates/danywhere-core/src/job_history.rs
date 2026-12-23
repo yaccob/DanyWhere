@@ -72,6 +72,10 @@ pub trait JobHistory: EntryAudio + Send + Sync {
     fn add_failed_request(&self, id: i64, request: &FailedRequest) -> Result<()>;
     /// Keeps `step` as the entry's last post-processing that gave no text.
     fn keep_failed_step(&self, id: i64, step: &FailedStep) -> Result<()>;
+    /// Keeps that a transcription of the entry was tried and gave no text, so
+    /// that it no longer counts as never transcribed
+    /// (`DictationRecord::not_transcribed`).
+    fn transcription_tried(&self, id: i64) -> Result<()>;
     /// Keeps why the server didn't write the entry's text; `None` forgets it.
     fn keep_server_needed(&self, id: i64, reason: Option<ServerNeeded>) -> Result<()>;
 }

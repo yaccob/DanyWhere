@@ -65,6 +65,13 @@ pub struct DictationRecord {
     /// a later success leaves it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failed_step: Option<crate::failed_step::FailedStep>,
+    /// DanyWhere: no transcription of its recording has ended yet: the app's
+    /// end cut the recording or its transcription short, or nothing was said
+    /// in it and it went to no model. History then says "not transcribed", not
+    /// "failed"; forgotten once a transcription of it ended, with or without
+    /// a text. An entry from before this was kept has it not.
+    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
+    pub not_transcribed: bool,
 }
 
 /// Reads [`DictationRecord::server_needed`] by its id, a kind a later
@@ -118,6 +125,7 @@ impl DictationRecord {
             failed_requests: failed.into_iter().cloned().collect(),
             server_needed: None,
             failed_step: None,
+            not_transcribed: false,
         }
     }
 

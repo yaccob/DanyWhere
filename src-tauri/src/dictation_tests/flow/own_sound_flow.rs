@@ -271,6 +271,13 @@ fn the_start_sound_alone_in_a_dictation_puts_nothing_in() {
             let entries = ports.entries();
             assert_eq!(entries.len(), 1, "{case}: the recording stays");
             assert_eq!(entries[0].transcription_text, "", "{case}");
+            assert!(
+                entries[0]
+                    .dictation
+                    .as_ref()
+                    .is_some_and(|record| record.not_transcribed),
+                "{case}: History says that nothing was transcribed"
+            );
         }
     }
 }

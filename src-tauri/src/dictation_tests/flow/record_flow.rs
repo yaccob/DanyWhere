@@ -52,7 +52,24 @@ fn made_by(snapshot: &DictationSnapshot) -> DictationRecord {
         failed_requests: Vec::new(),
         server_needed: None,
         failed_step: None,
+        not_transcribed: false,
     }
+}
+
+/// Heard as nothing, its transcription ended all the same: neither its
+/// entry nor the note beside its recording calls it never transcribed, as
+/// they call a pause no model heard (`own_sound_flow`).
+#[test]
+fn a_dictation_heard_as_nothing_was_transcribed() {
+    let ports = FakePorts::new(Script {
+        transcription: Ok(String::new()),
+        ..Script::default()
+    });
+    finish(&ports, snapshot_with(get_default_settings()));
+    assert!(!record_of(&ports).not_transcribed);
+    let notes = ports.notes_kept();
+    assert!(!notes.is_empty());
+    assert!(notes.iter().all(|(note, _)| !note.not_transcribed));
 }
 
 fn delivered(way: DeliveryWay, text: &str, append_text: &str) -> RecordedDelivery {

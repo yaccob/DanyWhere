@@ -81,7 +81,7 @@ const fn other(
 
 /// Every write about an entry beside a dictation's own; those a background
 /// job makes go through its port.
-const WRITES: [OtherWrite; 13] = [
+const WRITES: [OtherWrite; 14] = [
     other(
         "transcribed again",
         |history, id| {
@@ -140,6 +140,21 @@ const WRITES: [OtherWrite; 13] = [
         |history, id| JobHistory::keep_server_needed(history, id, Some(ServerNeeded::NotSignedIn)),
         |history, id| record(history, id).server_needed == Some(ServerNeeded::NotSignedIn),
     ),
+    OtherWrite {
+        name: "transcription tried",
+        write: |history, id| {
+            let record = DictationRecord {
+                not_transcribed: true,
+                ..Default::default()
+            };
+            history.write(|conn| {
+                crate::dictation_record_history::record_entry_made(conn, id, &record)
+            })?;
+            JobHistory::transcription_tried(history, id)
+        },
+        landed: |history, id| !record(history, id).not_transcribed,
+        says_gone: false,
+    },
     other(
         "transcribed again by a redo",
         |history, id| {

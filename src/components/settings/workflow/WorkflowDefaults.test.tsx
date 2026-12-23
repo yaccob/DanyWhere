@@ -175,6 +175,30 @@ describe("the field of the workflow's defaults", () => {
     expect(writes[0]).toEqual([DEFAULTS_SCOPE, "audio_feedback", true]);
   });
 
+  test("a click beside a switch, on its line, writes nothing", async () => {
+    await show();
+    await press(
+      within(panel()).getByRole("button", { name: /Show the other/ }),
+    );
+    await press(
+      within(panel()).getByRole("button", { name: "Change Audio Feedback" }),
+    );
+    // What fills the line: the row's own child that holds the switch.
+    const line = within(panel()).getByTestId(
+      "defaults-row-audio_feedback",
+    ).lastElementChild!;
+    const box = within(panel()).getByRole("checkbox", {
+      name: "Audio Feedback",
+    });
+    expect(line.contains(box)).toBe(true);
+    await press(line);
+    expect(callsOf("setProfileValue").length).toBe(0);
+    await press(box.nextElementSibling!);
+    expect(callsOf("setProfileValue")).toEqual([
+      [DEFAULTS_SCOPE, "audio_feedback", true],
+    ]);
+  });
+
   test("a choice is opened by its name and writes the value chosen", async () => {
     await show();
     await press(tab(/^Insert/));
