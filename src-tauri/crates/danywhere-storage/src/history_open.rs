@@ -624,8 +624,8 @@ mod tests {
     }
 
     /// DanyWhere: a try that sets a file aside tells of it once it let go
-    /// of its lock, which the main thread wants too ("Copy Last Transcript"
-    /// in the tray reads History).
+    /// of its lock, which the main thread wants too (deleting a version on
+    /// the page History, say).
     #[cfg(unix)]
     #[test]
     fn a_try_tells_its_notice_once_it_let_go_of_its_lock() {
