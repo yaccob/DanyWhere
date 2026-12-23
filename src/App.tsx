@@ -52,6 +52,7 @@ import { WhatsNewGate } from "./components/whats-new";
 import { UpdateBarSlot } from "./components/update-checker/UpdateBar";
 import { useSettings } from "./hooks/useSettings";
 import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
+import { useWindowKeys } from "./hooks/useWindowKeys";
 import { useWindowUseNote } from "./hooks/useWindowUseNote";
 import { useUnsavedInputNote } from "./hooks/useUnsavedInputNote";
 import { OpenManualProvider } from "./hooks/useOpenManual";
@@ -137,12 +138,16 @@ function App() {
       .noteShownPage(shownKey)
       .catch((e) => console.warn("Failed to keep the page shown:", e));
   }, [showsPages, keepsLastPage, shownKey]);
+  // DanyWhere: Ctrl+, Ctrl+1, Ctrl+F and Ctrl+Q (`lib/windowKeys.ts`).
+  useWindowKeys(onboardingStep === "done" && onboardingPreview === null);
   // DanyWhere: a place asked for from outside the settings page, e.g. a
   // notice's "Set up" (stores/navigationRequestStore.ts).
   const requested = useNavigationRequest((s) => s.requested);
   useEffect(() => {
     if (!requested) return;
-    setLocation(requested);
+    // A place asked for again is asked for anew: the search field takes the
+    // cursor once more.
+    setLocation({ ...requested });
     useNavigationRequest.getState().done();
   }, [requested]);
   const direction = getLanguageDirection(i18n.language);

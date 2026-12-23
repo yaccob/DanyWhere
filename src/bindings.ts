@@ -1821,6 +1821,12 @@ async runKeyboardDiagnostic(durationSecs: number | null) : Promise<Result<Keyboa
     else return { status: "error", error: e  as any };
 }
 },
+async openPage(page: SettingsPage) : Promise<void> {
+    await TAURI_INVOKE("open_page", { page });
+},
+async quitApp() : Promise<void> {
+    await TAURI_INVOKE("quit_app");
+},
 async showMainWindowCommand() : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("show_main_window_command") };
@@ -7714,7 +7720,23 @@ export type SettingsPage =
 /**
  * Application settings › Server (`speech_server`).
  */
-"server"
+"server" | 
+/**
+ * History with the cursor in its search field.
+ */
+"history_search" | 
+/**
+ * The user manual.
+ */
+"manual" | 
+/**
+ * About.
+ */
+"about" | 
+/**
+ * About with "Report a Problem" open.
+ */
+"report_problem"
 /**
  * The answers so far, in the names of `questions.ts` (snake_case there too).
  */

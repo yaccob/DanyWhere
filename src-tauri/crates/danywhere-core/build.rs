@@ -1,6 +1,6 @@
-//! Generates the tray's and the notices' strings from the frontend's locale
-//! files (`tray_i18n`), moved here with that module from the app's build
-//! script; the list of the factory prompt's translations
+//! Generates the strings of the tray, the notices and macOS's menu bar from
+//! the frontend's locale files (`tray_i18n`), moved here with that module from
+//! the app's build script; the list of the factory prompt's translations
 //! (`factory_prompts`); and the languages' names in every app language (`languages`).
 
 fn main() {
@@ -93,7 +93,7 @@ fn generate_factory_prompt_list() {
 /// The English "tray" section defines the struct fields, plus every
 /// `errors.*Title` for notice titles and the words of
 /// `settings.endKeys.factoryNames` for the factory end shortcuts' names
-/// (`factory_end_name_*`).
+/// (`factory_end_name_*`) and the words of macOS's menu bar (`menu_bar_*`).
 fn generate_tray_translations() {
     use std::collections::BTreeMap;
     use std::fs;
@@ -139,14 +139,27 @@ fn generate_tray_translations() {
                 .into_iter()
                 .flatten();
             for (key, word) in factory_names {
-                let mut capitalized = key.chars();
-                let first = capitalized.next().map(|c| c.to_ascii_uppercase());
-                let field = format!(
-                    "factoryEndName{}{}",
-                    first.map(String::from).unwrap_or_default(),
-                    capitalized.as_str()
-                );
-                tray[field] = word.clone();
+                tray[prefixed("factoryEndName", key)] = word.clone();
+            }
+            // macOS's menu bar (`menu_bar`), as `menu_bar_*`: its own words,
+            // and the names its entries share with the window's pages.
+            let own = parsed
+                .get("menuBar")
+                .and_then(|words| words.as_object())
+                .into_iter()
+                .flatten()
+                .map(|(key, word)| (key.as_str(), Some(word)));
+            let shared = [
+                ("history", "/sidebar/history"),
+                ("settings", "/sidebar/areas/settings"),
+                ("manual", "/sidebar/manual"),
+                ("reportProblem", "/settings/about/problemReport/button"),
+            ]
+            .map(|(key, at)| (key, parsed.pointer(at)));
+            for (key, word) in own.chain(shared) {
+                if let Some(word) = word {
+                    tray[prefixed("menuBar", key)] = word.clone();
+                }
             }
             translations.insert(lang, tray);
         }
@@ -198,6 +211,17 @@ fn generate_tray_translations() {
         translations.len(),
         fields.len()
     );
+}
+
+/// `key` in camel case behind `prefix`.
+fn prefixed(prefix: &str, key: &str) -> String {
+    let mut rest = key.chars();
+    let first = rest.next().map(|c| c.to_ascii_uppercase());
+    format!(
+        "{prefix}{}{}",
+        first.map(String::from).unwrap_or_default(),
+        rest.as_str()
+    )
 }
 
 fn camel_to_snake(s: &str) -> String {

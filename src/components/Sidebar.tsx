@@ -10,10 +10,12 @@ import {
   SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
+import { commands } from "@/bindings";
 import HandyTextLogo from "./icons/HandyTextLogo";
 import { useSettings } from "../hooks/useSettings";
 // DanyWhere: the profile in use, on every page ("In Use", qa 2026-11-19_1711 P2).
 import { ProfileSelector } from "./settings/profiles/ProfileSelector";
+import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
 // DanyWhere: names a test build (Dev, NoAX) under the wordmark.
 import VariantBadge from "./VariantBadge";
@@ -22,10 +24,13 @@ import VariantBadge from "./VariantBadge";
 import {
   navContext,
   navTree,
+  areaLabelKey,
   type NavIcon,
   type NavItem,
   type NavLocation,
 } from "@/lib/navigation";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
+import { SETTINGS_KEYS } from "@/lib/windowKeys";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   settings: Settings,
@@ -101,6 +106,31 @@ const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
   );
 };
 
+/** DanyWhere: the way to the settings on Windows and Linux, always in sight
+ * below the tree, with its key. On macOS the menu bar has it. */
+const SettingsButton: React.FC = () => {
+  const { t } = useTranslation();
+  const osType = useOsType();
+  if (osType === "macos") return null;
+  const name = t(areaLabelKey("settings"));
+  const keys = formatKeyCombination(SETTINGS_KEYS, osType, t);
+  const label = `${name} (${keys})`;
+  return (
+    <button
+      type="button"
+      // As its key does (`lib/windowKeys.ts`).
+      onClick={() => void commands.openPage("settings")}
+      title={label}
+      aria-label={label}
+      className="flex shrink-0 items-center gap-2 border-t border-line px-2 py-2 text-start text-sm font-medium opacity-85 transition-colors hover:bg-line hover:opacity-100 cursor-pointer"
+    >
+      <Settings width={18} height={18} className="shrink-0" />
+      <span className="min-w-0 truncate">{name}</span>
+      <span className="ms-auto shrink-0 text-xs text-ink-3">{keys}</span>
+    </button>
+  );
+};
+
 interface SidebarProps {
   /** What the content area shows, already resolved (`resolveLocation`). */
   location: NavLocation;
@@ -110,7 +140,8 @@ interface SidebarProps {
 /** DanyWhere: the sidebar. On top the profile in use ("In Use"), below it
  * the tree: History, then under the group "Settings" Defaults, Profile
  * settings (the overview, then each profile, the chosen one open with its
- * pages) and Application settings, then Manual and About. */
+ * pages) and Application settings, then Manual and About. On Windows and
+ * Linux a gear below the tree opens the settings (`SettingsButton`). */
 export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
   const { t, i18n } = useTranslation();
   const { settings } = useSettings();
@@ -145,6 +176,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
           />
         ))}
       </nav>
+      <SettingsButton />
     </div>
   );
 };
