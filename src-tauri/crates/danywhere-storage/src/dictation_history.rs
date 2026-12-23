@@ -96,6 +96,46 @@ fn save_with_note_at(
     (file_name, saving)
 }
 
+/// DanyWhere: saves a recording the app's end cut short, `samples`, with
+/// its `note` first, before it returns; its file name
+/// (`dictation_flow::at_exit`). As WAV, which takes no time to speak of
+/// whatever its length, where the app's end waits a second at most; the next
+/// start turns it into Opus (`HistoryManager::convert_wav_recordings`). Not
+/// read again to check it: the process ends next. What couldn't be saved
+/// leaves no file.
+pub fn save_recording_now(
+    recordings_dir: &Path,
+    samples: &[f32],
+    note: &DictationNote,
+) -> anyhow::Result<String> {
+    // Takes the stem, for either format.
+    let taken = crate::recording::names::take_recording_name(
+        recordings_dir,
+        &format!("handy-{}", chrono::Utc::now().timestamp()),
+    )
+    .map_err(|not_taken| not_taken.error)?;
+    let opus = recordings_dir.join(&taken);
+    let wav = opus.with_extension("wav");
+    let partial = opus.with_extension("wav.partial");
+    let name = Path::new(&taken)
+        .with_extension("wav")
+        .to_string_lossy()
+        .into_owned();
+    let note_file = recordings_dir.join(crate::recordings_without_entry::note_file_name(&name));
+    if let Err(e) = crate::recordings_without_entry::write_note(recordings_dir, &name, note) {
+        warn!("Couldn't keep the note of {name} for the next start: {e}");
+    }
+    let saved = crate::recording::save_wav_file(&partial, samples)
+        .and_then(|()| Ok(std::fs::rename(&partial, &wav)?));
+    let _ = std::fs::remove_file(&opus);
+    if let Err(e) = saved {
+        let _ = std::fs::remove_file(&partial);
+        let _ = std::fs::remove_file(&note_file);
+        return Err(e);
+    }
+    Ok(name)
+}
+
 /// The entry `entry_id` of `history`, for tests; `None` when it is gone or
 /// can't be read.
 #[cfg(any(test, feature = "test-support"))]
@@ -126,6 +166,52 @@ mod tests {
             Arc::new(RecordingStorageLimit::default),
         )
         .expect("open history")
+    }
+
+    /// The next start finds it with what its note says, plays it, and has it
+    /// as Opus like every other.
+    #[test]
+    fn a_recording_the_app_s_end_cut_short_is_there_whole_at_the_next_start() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let folder = open_history(dir.path()).recordings_dir().to_path_buf();
+        let note = DictationNote {
+            server_in_use: Some(true),
+            ..DictationNote::default()
+        };
+        let samples = tone(40_000);
+        let first = save_recording_now(&folder, &samples, &note).expect("saved");
+        let second = save_recording_now(&folder, &samples, &note).expect("saved");
+        assert_ne!(first, second, "two in one second");
+        let mut files: Vec<_> = std::fs::read_dir(&folder)
+            .expect("the folder")
+            .map(|file| {
+                file.expect("a file")
+                    .file_name()
+                    .into_string()
+                    .expect("a name")
+            })
+            .collect();
+        files.sort();
+        let mut expected = vec![
+            first.clone(),
+            format!("{first}.note.json"),
+            second.clone(),
+            format!("{second}.note.json"),
+        ];
+        expected.sort();
+        assert_eq!(files, expected, "nothing else is left");
+
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        let next = open_history(dir.path());
+        let made = next.keep_recordings_without_entry().expect("entries");
+        assert_eq!(made.len(), 2);
+        next.convert_wav_recordings().expect("converted");
+        for entry in made {
+            let entry = entry_in(&next, entry.id).expect("the entry");
+            assert!(entry.file_name.ends_with(".opus"), "{}", entry.file_name);
+            let read = HistoryManager::recording_samples_in(&entry, &folder).expect("it plays");
+            assert_eq!(read.len(), samples.len());
+        }
     }
 
     #[test]

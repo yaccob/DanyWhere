@@ -66,7 +66,9 @@
     "clearContext": "Clear Context",
     "pieceInText": "Text: {{piece}}",
     "pieceInTextDisabled": "Text piece disabled: {{piece}}",
-    "pieceInContext": "Context: {{piece}}"
+    "pieceInContext": "Context: {{piece}}",
+    "keepsRunningInTray": "DanyWhere keeps running in the tray. Quit it from the tray menu.",
+    "keepsRunning": "DanyWhere keeps running. Start it again to bring the window back."
   },
   "menuBar": {
     "about": "About DanyWhere",
@@ -1218,6 +1220,12 @@
         "label": "When DanyWhere Starts, Show",
         "description": "The page the window shows after DanyWhere starts anew, for example after it was quit or the computer restarted. Closing the window doesn't quit DanyWhere: when the window comes back, it always shows the page it last showed.",
         "lastShown": "The page shown last"
+      },
+      "showInDock": {
+        "label": "Show in Dock",
+        "description": "Whether the Dock also shows DanyWhere while its window is closed. Closing the window doesn't quit DanyWhere. Without the tray icon, DanyWhere always stays in the Dock.",
+        "whileWindowOpen": "While the window is open",
+        "always": "Always"
       },
       "autostart": {
         "label": "Launch on Startup",

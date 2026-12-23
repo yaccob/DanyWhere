@@ -100,6 +100,12 @@ pub struct DictationNote {
     pub text_pieces: Option<EntryTextPieces>,
 }
 
+/// Whether `settings` use a server for speech.
+fn server_in_use(settings: &crate::settings::AppSettings) -> bool {
+    crate::speech_server::server_in_use(settings).is_some()
+        || crate::sharplight_server::sharplight_in_use(settings).is_some()
+}
+
 /// A value in the form this version knows, else none.
 fn known_or_none<'de, D: serde::Deserializer<'de>, T: serde::de::DeserializeOwned + Default>(
     note: D,
@@ -154,10 +160,18 @@ impl DictationNote {
             )),
             window: None,
             instruction: None,
-            server_in_use: Some(
-                crate::speech_server::server_in_use(&snapshot.settings).is_some()
-                    || crate::sharplight_server::sharplight_in_use(&snapshot.settings).is_some(),
-            ),
+            server_in_use: Some(server_in_use(&snapshot.settings)),
+            ..Self::default()
+        }
+    }
+
+    /// DanyWhere: what is known of a recording the app's end cut short
+    /// (`dictation_flow::at_exit`), with the stored `settings`: whether a
+    /// server may have heard it. No end was chosen, so nothing says that
+    /// post-processing was asked for.
+    pub fn of_cut_short(settings: &crate::settings::AppSettings) -> Self {
+        Self {
+            server_in_use: Some(server_in_use(settings)),
             ..Self::default()
         }
     }

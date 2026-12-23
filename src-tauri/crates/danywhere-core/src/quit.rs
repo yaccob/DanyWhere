@@ -8,8 +8,10 @@
 //! are asked to save first. Whatever they do, DanyWhere quits within
 //! [`WINDOW_QUITS_WITHIN`].
 //!
-//! The system's own ends (a log-out, a shutdown, a signal, macOS's
-//! `terminate:` from the Dock) never come here and never wait for a window.
+//! macOS asks before it ends the app itself (`terminate:`: the Dock's Quit, a
+//! log-out, a restart, a shutdown): it waits for the same way
+//! ([`asked_by_system`]). The ends that ask nobody (a signal, Windows' and
+//! Linux's log-out) never come here and never wait for a window.
 
 use std::time::Duration;
 
@@ -45,6 +47,18 @@ pub fn asked(app: &impl Quits) {
     } else {
         app.quit();
     }
+}
+
+/// The system ends the app and asks first (macOS): whether the end is put
+/// off until DanyWhere quit as at a person's Quit, windows, update and all,
+/// which then lets the end go on. `quits`: DanyWhere quits already, past its
+/// windows, and nothing is left to wait for.
+pub fn asked_by_system(app: &impl Quits, quits: bool) -> bool {
+    if quits {
+        return false;
+    }
+    asked(app);
+    true
 }
 
 #[cfg(test)]
@@ -150,5 +164,36 @@ pub(crate) mod tests {
         };
         asked(&app);
         assert_eq!(app.did(), ["ask windows", "quit"]);
+    }
+
+    /// The Dock's Quit and a log-out, whatever the window shows: with "Show
+    /// in Dock" on "Always" it is closed most of the time.
+    #[test]
+    fn the_system_s_end_waits_for_the_window_as_a_person_s_quit_does() {
+        for window in [
+            main(true, false, true),
+            main(false, false, false),
+            main(false, true, false),
+        ] {
+            let app = Fake::with(vec![window]);
+            assert!(asked_by_system(&app, false), "put off");
+            assert_eq!(app.did(), ASKED);
+        }
+    }
+
+    /// The Quit itself, which installs a waiting update, runs off the main
+    /// thread and lets the end go on.
+    #[test]
+    fn without_a_window_the_system_s_end_waits_for_the_quit_only() {
+        let app = Fake::with(vec![]);
+        assert!(asked_by_system(&app, false));
+        assert_eq!(app.did(), ["quit"]);
+    }
+
+    #[test]
+    fn an_end_while_it_quits_already_isn_t_put_off() {
+        let app = Fake::with(vec![main(true, false, true)]);
+        assert!(!asked_by_system(&app, true));
+        assert!(app.did().is_empty());
     }
 }

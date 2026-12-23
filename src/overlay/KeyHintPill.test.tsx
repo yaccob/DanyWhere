@@ -48,6 +48,22 @@ describe("the overlay's sentence of a press that came to nothing", () => {
     );
   });
 
+  test("the first time the window was closed: DanyWhere keeps running", async () => {
+    await shown("keeps_running_in_tray");
+    expect(visibleText()).toBe(
+      "DanyWhere keeps running in the tray. Quit it from the tray menu.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the same without a tray icon: how the window comes back", async () => {
+    await shown("keeps_running");
+    expect(visibleText()).toBe(
+      "DanyWhere keeps running. Start it again to bring the window back.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
   test("in a right-to-left language, in its words and direction", async () => {
     await switchTestLanguage("he");
     await shown("elevated");
@@ -113,17 +129,22 @@ describe("every language fits", () => {
   const root = new URL("../i18n/locales/", import.meta.url);
   const locales = readdirSync(root);
 
-  test("all 28 languages have both sentences", () => {
+  test("all 28 languages are here", () => {
     expect(locales).toHaveLength(28);
   });
 
   for (const locale of locales) {
     test(`${locale}: each sentence on at most two lines`, () => {
-      const texts = JSON.parse(
+      const { overlay, tray } = JSON.parse(
         readFileSync(new URL(`${locale}/translation.json`, root), "utf8"),
-      ).overlay.keyHint as Record<string, string>;
-      for (const key of ["tooShort", "elevated"]) {
-        const text = texts[key];
+      );
+      const texts: [string, string][] = [
+        ["tooShort", overlay.keyHint.tooShort],
+        ["elevated", overlay.keyHint.elevated],
+        ["keepsRunningInTray", tray.keepsRunningInTray],
+        ["keepsRunning", tray.keepsRunning],
+      ];
+      for (const [key, text] of texts) {
         expect(typeof text).toBe("string");
         expect(`${key}: ${estimatedLines(text, KEY_HINT_LINE_ROOM)}`).toBe(
           `${key}: ${Math.min(

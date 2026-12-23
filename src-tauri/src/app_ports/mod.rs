@@ -4,6 +4,9 @@
 //! layer implements them here, so the core's folders hold no app code
 //! (step 1g of the backend rework).
 
+// The dictation under way when the app ends
+// (`danywhere_core::dictation_flow::at_exit`).
+pub(crate) mod at_exit;
 pub(crate) mod cancel;
 // The shortcuts of the collected context (`danywhere_core::context_keys`).
 pub(crate) mod context_keys;
@@ -39,6 +42,8 @@ pub(crate) mod system_languages;
 pub(crate) mod update_announce;
 // Loading and installing updates (`danywhere_core::updates::install`).
 pub(crate) mod update_install;
+// Closing the window (`danywhere_core::window_close`).
+pub(crate) mod window_close;
 pub(crate) mod word_list_check;
 
 use tauri::AppHandle;

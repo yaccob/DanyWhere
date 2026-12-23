@@ -547,6 +547,15 @@ impl InstructionSlot {
         }
     }
 
+    /// DanyWhere: the audio of the text before the cut, where an instruction
+    /// waits, for the app's end (`dictation_flow::at_exit`): empty for one
+    /// started at rest. It goes on waiting.
+    pub fn text_audio(&self) -> Option<Vec<f32>> {
+        self.lock()
+            .as_ref()
+            .map(|pending| pending.text.recording().samples.clone())
+    }
+
     /// Whether an instruction of `session` waits.
     pub fn holds(&self, session: u64) -> bool {
         self.lock()
