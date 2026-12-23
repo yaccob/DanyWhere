@@ -8269,9 +8269,10 @@ export type ShortcutsFailureKind =
 /**
  * DanyWhere: the tray's "Look at It …" of a piece asks the window to show
  * the page "Pieces" with that piece open
- * (`src/stores/collectedPieceRequest.ts`). Its id only, never a text.
+ * (`src/stores/collectedPieceRequest.ts`). Its id only, never a text, and
+ * `window_was_shown` as [`ShowSettingsPage`] says it.
  */
-export type ShowCollectedPiece = { id: string }
+export type ShowCollectedPiece = { id: string; window_was_shown: boolean }
 /**
  * Whether macOS's Dock shows DanyWhere while no window is open.
  */
@@ -8293,9 +8294,11 @@ export type ShowOverlay = string
  * DanyWhere: the main window is to show `page`, as a click on the tray's
  * "Open History", "Settings…" or its line about the DanyWhere server asks
  * for; the window listens and goes there
- * (`src/stores/navigationRequestStore.ts`).
+ * (`src/stores/navigationRequestStore.ts`). `window_was_shown` says whether
+ * it was on the screen before the click, not hidden or minimized: what it
+ * shows then ("What's New" after an update) the person could have seen.
  */
-export type ShowSettingsPage = { page: SettingsPage }
+export type ShowSettingsPage = { page: SettingsPage; window_was_shown: boolean }
 /**
  * One version as the view shows it.
  */

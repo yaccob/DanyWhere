@@ -5,11 +5,18 @@
 // the network. Which versions is the backend's rule
 // (`danywhere_core::updates::after_update`); the window shows them.
 import { describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import type { ShownVersion, UpdateNotesShown } from "@/bindings";
+import { selectArea } from "@/lib/navigation";
+import {
+  openLocation,
+  useNavigationRequest,
+} from "@/stores/navigationRequestStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
+import { switchTestLanguage } from "@/test/i18n";
 import { mockIpc } from "@/test/tauri-mock";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { WhatsNewGate } from "./WhatsNewGate";
@@ -96,6 +103,72 @@ describe("the news after an update", () => {
     await press(screen.getByRole("button", { name: "Close" }));
     expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
     expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+  });
+
+  test("closed by a navigation request, they count as seen and open the requested page", async () => {
+    await started("0.12.0", THREE);
+    const about = selectArea("about");
+    let accepted = false;
+    await act(async () => {
+      accepted = openLocation(about);
+    });
+    await settle();
+    expect(accepted).toBe(true);
+    expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(useNavigationRequest.getState().requested).toEqual(about);
+    // A subsequent settings update does not re-open it for the same version.
+    await act(async () => {
+      const current = useSettingsStore.getState().settings;
+      if (current) {
+        useSettingsStore.setState({
+          settings: { ...current, whats_new_last_seen_version: "0.12.0" },
+        });
+      }
+    });
+    await settle();
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(callsOf("getNewsAfterUpdate")).toHaveLength(1);
+  });
+
+  test("asked for a page while the window wasn't on the screen, they stay and don't count as seen", async () => {
+    await started("0.12.0", THREE);
+    const about = selectArea("about");
+    let accepted = false;
+    await act(async () => {
+      accepted = openLocation(about, false);
+    });
+    await settle();
+    expect(accepted).toBe(true);
+    expect(useNavigationRequest.getState().requested).toEqual(about);
+    expect(screen.queryAllByRole("dialog")).toHaveLength(1);
+    expect(callsOf("updateNewsSeen")).toEqual([]);
+    await press(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+  });
+
+  test("closed while the notes are asked for again, the late answer doesn't bring them back", async () => {
+    await started("0.12.0", THREE);
+    let answer!: (news: UpdateNotesShown) => void;
+    mockCommand(
+      "getNewsAfterUpdate",
+      () =>
+        new Promise<UpdateNotesShown>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    // Another language: the notes are asked for in it.
+    await act(async () => switchTestLanguage("de"));
+    await settle();
+    expect(callsOf("getNewsAfterUpdate")).toHaveLength(2);
+    await press(screen.getByRole("button", { name: "Schließen" }));
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+
+    await act(async () => answer(THREE));
+    await settle();
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
   });
 
   test("nothing to show (a new installation, news read before, the switch off): no dialog", async () => {

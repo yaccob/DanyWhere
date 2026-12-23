@@ -88,8 +88,12 @@ pub enum CoreEvent {
     /// The settings window is to show one of its pages
     /// (`show-settings-page`): what a click on the tray's "Open History",
     /// "Settings…" or the line about the DanyWhere server asks for, and
-    /// what an entry of macOS's menu bar does (`menu_bar`).
-    ShowSettingsPage(SettingsPage),
+    /// what an entry of macOS's menu bar does (`menu_bar`); with whether
+    /// the window was on the screen before (`tray_menu::MainWindow`).
+    ShowSettingsPage {
+        page: SettingsPage,
+        window_was_shown: bool,
+    },
     /// The collected pieces changed (`collected-context-changed`): how
     /// many pieces each collection, text and context, holds now, with how
     /// many characters, and never a text (`context_collection::listing`).

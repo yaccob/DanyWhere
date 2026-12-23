@@ -173,9 +173,10 @@ pub fn clicked(app: &AppHandle, id: &str) -> bool {
     };
     match click {
         Click::Show(piece) => {
-            crate::app_ports::main_window::show_main_window(app);
+            let window_was_shown = crate::app_ports::main_window::show_main_window(app);
             let shown = crate::app_events::ShowCollectedPiece {
                 id: piece.unwrap_or_default(),
+                window_was_shown,
             };
             if let Err(error) = tauri_specta::Event::emit(&shown, app) {
                 warn!("Collected context: the page wasn't asked for: {error}");

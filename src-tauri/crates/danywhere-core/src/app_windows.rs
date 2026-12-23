@@ -35,10 +35,15 @@ impl OwnWindow {
         is_own(&self.label) && (self.visible || self.minimized)
     }
 
-    /// The person has this window in front: it shows, not minimized, with
-    /// the focus.
+    /// On the screen, also behind another application's window: the person
+    /// could see what it shows. A minimized one isn't.
+    pub fn on_screen(&self) -> bool {
+        self.visible && !self.minimized
+    }
+
+    /// The person has this window in front: on the screen, with the focus.
     fn in_front(&self) -> bool {
-        is_own(&self.label) && self.visible && !self.minimized && self.focused
+        is_own(&self.label) && self.on_screen() && self.focused
     }
 }
 
@@ -112,6 +117,18 @@ mod tests {
             assert!(!in_front(&[window(label, false, false, true)]));
             assert!(!in_front(&[window(label, true, true, true)]));
         }
+    }
+
+    #[test]
+    fn a_window_behind_others_is_on_the_screen_a_minimized_or_closed_one_not() {
+        assert!(front(MAIN).on_screen());
+        assert!(behind(MAIN).on_screen(), "covered");
+        assert!(!window(MAIN, false, false, false).on_screen(), "closed");
+        // macOS says of a minimized window that it isn't visible, Windows and
+        // Linux may say that it is.
+        assert!(!window(MAIN, false, true, false).on_screen());
+        assert!(!window(MAIN, true, true, false).on_screen());
+        assert!(!OwnWindow::default().on_screen(), "nothing known");
     }
 
     #[test]

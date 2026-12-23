@@ -42,12 +42,18 @@ pub struct MainWindowMinSize(pub f64, pub f64);
 pub(crate) struct MainWindowPages<'a>(pub(crate) &'a AppHandle);
 
 impl MainWindow for MainWindowPages<'_> {
-    fn bring_forward(&self) {
-        show_main_window(self.0);
+    fn bring_forward(&self) -> bool {
+        show_main_window(self.0)
     }
 
-    fn show_page(&self, page: SettingsPage) {
-        crate::app_events::EventSinkExt::send(self.0, CoreEvent::ShowSettingsPage(page));
+    fn show_page(&self, page: SettingsPage, window_was_shown: bool) {
+        crate::app_events::EventSinkExt::send(
+            self.0,
+            CoreEvent::ShowSettingsPage {
+                page,
+                window_was_shown,
+            },
+        );
     }
 }
 
@@ -58,26 +64,27 @@ pub(crate) fn open_page(app: &AppHandle, page: SettingsPage) {
 
 /// Shows the main window as the person asked for it (the tray, the Dock, a
 /// second start, a click in a notice): a use of the window, which holds a
-/// restart for a package replaced on disk off for a while.
-pub(crate) fn show_main_window(app: &AppHandle) {
+/// restart for a package replaced on disk off for a while. Whether it was on
+/// the screen before (`OwnWindow::on_screen`).
+pub(crate) fn show_main_window(app: &AppHandle) -> bool {
     crate::app_ports::package_replaced::window_heard(
         app,
         danywhere_core::updates::replaced::WindowSignal::OpenedByPerson,
     );
-    show_main_window_by_app(app);
+    show_main_window_by_app(app)
 }
 
 /// Shows the main window as DanyWhere does by itself (at the start, for a
-/// permission or an offer the page asks for): nobody opened it.
-pub(crate) fn show_main_window_by_app(app: &AppHandle) {
+/// permission or an offer the page asks for): nobody opened it. Whether it
+/// was on the screen before.
+pub(crate) fn show_main_window_by_app(app: &AppHandle) -> bool {
     log::info!("Showing the main window");
     if let Some(main_window) = app.get_webview_window("main") {
         // DanyWhere: a window the person is looking at stays where it is,
         // as does a maximized or full-screen one; any other coming from
         // hidden or minimized is fitted into a screen's free part first,
         // after `unminimize` gave back its real place and state.
-        let looked_at = main_window.is_visible().unwrap_or(false)
-            && !main_window.is_minimized().unwrap_or(false);
+        let looked_at = own_window(app_windows::MAIN.to_string(), &main_window).on_screen();
         if let Err(e) = main_window.unminimize() {
             log::error!("Failed to unminimize webview window: {}", e);
         }
@@ -98,7 +105,7 @@ pub(crate) fn show_main_window_by_app(app: &AppHandle) {
             log::error!("Failed to focus webview window: {}", e);
         }
         super::window_close::show_in_dock(app, true);
-        return;
+        return looked_at;
     }
 
     let webview_labels = app.webview_windows().keys().cloned().collect::<Vec<_>>();
@@ -106,6 +113,7 @@ pub(crate) fn show_main_window_by_app(app: &AppHandle) {
         "Main window not found. Webview labels: {:?}",
         webview_labels
     );
+    false
 }
 
 /// The labels of the app's own windows there are now, shown or not
@@ -123,13 +131,17 @@ pub(crate) fn own_windows(app: &AppHandle) -> Vec<OwnWindow> {
     app.webview_windows()
         .into_iter()
         .filter(|(label, _)| app_windows::is_own(label))
-        .map(|(label, window)| OwnWindow {
-            label,
-            visible: window.is_visible().unwrap_or(false),
-            minimized: window.is_minimized().unwrap_or(false),
-            focused: window.is_focused().unwrap_or(false),
-        })
+        .map(|(label, window)| own_window(label, &window))
         .collect()
+}
+
+fn own_window(label: String, window: &tauri::WebviewWindow) -> OwnWindow {
+    OwnWindow {
+        label,
+        visible: window.is_visible().unwrap_or(false),
+        minimized: window.is_minimized().unwrap_or(false),
+        focused: window.is_focused().unwrap_or(false),
+    }
 }
 
 /// Whether the person has a window of DanyWhere's in front, whichever.

@@ -50,7 +50,7 @@ const row = (name: string) => {
 
 const trayAsks = async (page: SettingsPage) =>
   act(async () => {
-    emitEvent("showSettingsPage", { page });
+    emitEvent("showSettingsPage", { page, window_was_shown: true });
     await Promise.resolve();
   });
 
