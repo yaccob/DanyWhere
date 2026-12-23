@@ -19,7 +19,9 @@ type Folded = {
 };
 
 const ASCII = /^[\x00-\x7f]*$/;
-const MARK = /^\p{M}$/u;
+/** What belongs to the letter before it: a mark, or a Korean syllable's
+ * vowel and last consonant, written apart as a Mac writes a file's name. */
+const MARK = /^[\p{M}\u1160-\u11ff]$/u;
 
 /** `text` in the one case it is compared in, also where a letter's two have
  * a different number of characters ("ß" and "SS", "İ") or a form for a
