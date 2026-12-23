@@ -748,7 +748,17 @@ async fn post_process_outcome(
 
 // DanyWhere: a post-processing's result, a value of the core since the
 // dictation ports were cleaned (`post_processing`).
+use danywhere_core::dictation_context::{EarlierDictations, SentAsContext};
 use danywhere_core::post_processing::ProcessedTranscription;
+
+/// DanyWhere: History as a post-processing asks it: the earlier dictations
+/// that go along as context, and where it is noted that they went. A
+/// History job asks the `HistoryManager` itself, whatever its database's
+/// lock takes; what a text waits for asks
+/// `danywhere_storage::save_queue::BesideTheText`.
+pub(crate) trait HistoryAsked: EarlierDictations + SentAsContext + Send + Sync {}
+
+impl<T: EarlierDictations + SentAsContext + Send + Sync> HistoryAsked for T {}
 
 /// DanyWhere: the transcription after post-processing with the settings of
 /// the dictation's profile, if `post_process` asks for it; `context` says
@@ -764,12 +774,15 @@ use danywhere_core::post_processing::ProcessedTranscription;
 /// History's own actions, a redo's target profile's values over them for a
 /// redo (`profile_redo`). `way_back` is told at the moment the profile's
 /// provider takes the post-processing over from a server that didn't run
-/// it (`process_transcription_through`); `None`: nobody is.
-// More arguments than Clippy likes: the way back's hook joins the seven
-// the function had, a value of its own as in `process_transcription_through`.
+/// it (`process_transcription_through`); `None`: nobody is. `history` is
+/// where earlier dictations come from; `None`: a run without one.
+// More arguments than Clippy likes: History and the way back's hook join
+// the seven the function had, each a value of its own as in
+// `process_transcription_through`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn process_transcription_output_with(
     app: &AppHandle,
+    history: Option<&dyn HistoryAsked>,
     settings: &AppSettings,
     transcription: &str,
     post_process: bool,
@@ -794,7 +807,6 @@ pub(crate) async fn process_transcription_output_with(
     // earlier dictations went along and from where, or why none did, for
     // History's entry.
     let mut context_outcome = None;
-    let history = app.try_state::<Arc<danywhere_storage::history::HistoryManager>>();
     // DanyWhere: the app's ChatGPT session, for ChatGPT's plan.
     let plan = crate::post_process_signin::app_side::plan_session(app);
     let mut processed = process_transcription_through(
@@ -802,9 +814,7 @@ pub(crate) async fn process_transcription_output_with(
             .as_ref()
             .map(crate::chosen_server::PostProcessServer::port),
         plan.as_ref(),
-        history.as_deref().map(|history| {
-            history.as_ref() as &dyn danywhere_core::dictation_context::SentAsContext
-        }),
+        history.map(|history| history as &dyn SentAsContext),
         &settings,
         transcription,
         spoken_instruction,
@@ -812,9 +822,7 @@ pub(crate) async fn process_transcription_output_with(
         context.dictation_language.as_deref(),
         |instructions| {
             let found = danywhere_core::collected_context::context_found_with_pieces(
-                history.as_deref().map(|history| {
-                    history.as_ref() as &dyn danywhere_core::dictation_context::EarlierDictations
-                }),
+                history.map(|history| history as &dyn EarlierDictations),
                 &settings,
                 instructions,
                 context,

@@ -22,12 +22,12 @@ const SAID: usize = 8_000;
 const POLISH: &str = "translate it into Polish";
 
 /// A slot of the tests' own, as the app's dictation state's.
-fn slot() -> &'static InstructionSlot {
+pub(super) fn slot() -> &'static InstructionSlot {
     Box::leak(Box::new(InstructionSlot::new()))
 }
 
 /// `len` samples of sound; speech when there are any.
-fn tone(len: usize) -> Recording {
+pub(super) fn tone(len: usize) -> Recording {
     Recording {
         samples: vec![0.1; len],
         input_silent: false,
@@ -38,7 +38,7 @@ fn tone(len: usize) -> Recording {
 
 /// A dictation whose text section is `text` and whose instruction section,
 /// `instruction`, is heard as `heard`.
-fn script(text: Recording, instruction: Recording, heard: &str) -> Script {
+pub(super) fn script(text: Recording, instruction: Recording, heard: &str) -> Script {
     Script {
         split: Some(text),
         recording: Some(instruction),
@@ -75,7 +75,7 @@ fn press(ports: &FakePorts, slot: &'static InstructionSlot, streaming: bool) -> 
 }
 
 /// [`press`], then waits until the text is transcribed (the check mark).
-fn cut(ports: &FakePorts, slot: &'static InstructionSlot) {
+pub(super) fn cut(ports: &FakePorts, slot: &'static InstructionSlot) {
     assert!(press(ports, slot, false), "the recording is cut");
     assert!(
         ports.wait_for(&instruction_overlay(true, None), LONG),
@@ -86,7 +86,7 @@ fn cut(ports: &FakePorts, slot: &'static InstructionSlot) {
 /// Ends the dictation as `actions::stop_transcription` does: takes the
 /// waiting instruction for `snapshot`'s session, shows the stop and
 /// finishes it the instruction's way.
-fn end(ports: &FakePorts, slot: &'static InstructionSlot, snapshot: DictationSnapshot) {
+pub(super) fn end(ports: &FakePorts, slot: &'static InstructionSlot, snapshot: DictationSnapshot) {
     let pending = slot
         .take(snapshot.session, START)
         .expect("the cut waits for the end");
