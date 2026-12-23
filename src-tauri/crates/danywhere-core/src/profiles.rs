@@ -23,6 +23,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::json_conversion::{JsonConversion, Serde};
 use crate::machinery::Machinery;
 use crate::notices::NoticeStoreHost;
 use crate::profile_layers::OwnEntries;
@@ -567,6 +568,14 @@ pub fn profile_for_test(
 /// the defaults' and every profile's) covering the library
 /// (`prompt_library::normalize_orders`). Returns whether anything changed.
 pub fn ensure_profiles(settings: &mut AppSettings) -> bool {
+    ensure_profiles_through(Serde, settings)
+}
+
+/// [`ensure_profiles`] with the values converted through `json`.
+pub(crate) fn ensure_profiles_through(
+    json: impl JsonConversion,
+    settings: &mut AppSettings,
+) -> bool {
     let mut changed = crate::profile_layers::migrate_to_defaults(settings);
     if settings.active_profile_id != DEFAULT_PROFILE_ID && active_profile(settings).is_none() {
         // The flat values belong to no profile (a hand-edited store); the
@@ -579,11 +588,11 @@ pub fn ensure_profiles(settings: &mut AppSettings) -> bool {
         default_values(settings).apply_to(settings);
         changed = true;
     }
-    if crate::profile_layers::route_flat(settings) {
+    if crate::profile_layers::route_flat_through(json, settings) {
         changed = true;
     }
     if crate::prompt_library::normalize_orders(settings) {
-        crate::profile_layers::propagate(settings);
+        crate::profile_layers::propagate_through(json, settings);
         changed = true;
     }
     // Every profile has every shortcut: a binding added to the flat values

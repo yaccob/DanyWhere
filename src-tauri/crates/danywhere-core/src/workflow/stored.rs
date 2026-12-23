@@ -73,6 +73,7 @@ use super::edit::{
 use super::from_lists::{from_lists, Made, Origin};
 use super::model::{Extra, Stored, Workflow};
 use crate::append_text::KeyPlatform;
+use crate::json_conversion::{JsonConversion, Serde};
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
 
@@ -217,6 +218,11 @@ pub fn from_lists_of(stored: &Value) -> Option<FromLists> {
 
 /// `workflow` in its file form, noted as made from values of `sha256`.
 pub fn stored_form(workflow: &Workflow, sha256: &str, lossless: bool) -> Value {
+    with_note(workflow, sha256, lossless).to_json()
+}
+
+/// `workflow` noted as made from values of `sha256`.
+fn with_note(workflow: &Workflow, sha256: &str, lossless: bool) -> Workflow {
     let mut workflow = workflow.clone();
     let note = FromLists {
         sha256: sha256.to_string(),
@@ -229,7 +235,7 @@ pub fn stored_form(workflow: &Workflow, sha256: &str, lossless: bool) -> Value {
         FROM_LISTS.to_string(),
         serde_json::to_value(note).unwrap_or(Value::Null),
     );
-    workflow.to_json()
+    workflow
 }
 
 /// `workflow` without its note of what it was made from.
@@ -347,7 +353,9 @@ pub struct Settled {
 /// The facts a layer's workflow is made with, and the workflows made so
 /// far by their [`checksum`]: layers with the same lists make the same
 /// workflow, made once (twenty profiles copied from one make it once).
-struct Making {
+struct Making<J = Serde> {
+    /// What the workflows are read and written through.
+    json: J,
     hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
@@ -356,7 +364,14 @@ struct Making {
 
 impl Making {
     fn of(settings: &AppSettings, platform: KeyPlatform) -> Self {
+        Self::through(Serde, settings, platform)
+    }
+}
+
+impl<J: JsonConversion> Making<J> {
+    fn through(json: J, settings: &AppSettings, platform: KeyPlatform) -> Self {
         Self {
+            json,
             hold_ms: settings.hold_threshold_ms,
             platform,
             library: settings.keyboard_implementation,
@@ -374,7 +389,10 @@ impl Making {
             return made.clone();
         }
         let made = from_lists(values, self.hold_ms, self.platform, self.library);
-        let made = stored_form(&made.workflow, sha256, true);
+        let made = self
+            .json
+            .write(&with_note(&made.workflow, sha256, true))
+            .unwrap_or(Value::Null);
         self.made
             .borrow_mut()
             .insert(sha256.to_string(), made.clone());
@@ -400,7 +418,7 @@ struct Layer {
 /// That last comparison runs only where `compare_lossless`: a read of the
 /// file, not a change this build made ([`settle_after_change`]).
 fn current(
-    making: &Making,
+    making: &Making<impl JsonConversion>,
     values: &ProfileValues,
     kept: Option<&KeptLayer>,
     compare_lossless: bool,
@@ -411,14 +429,17 @@ fn current(
     // the lists' numbering gives its exits' ids now: made anew, and kept
     // to restore ([`made_anew`]).
     if !lossless(&found) {
-        if let Stored::Known(workflow) = Stored::read(&found) {
+        if let Stored::Known(workflow) = Stored::read_through(making.json, &found) {
             noted_origins(&workflow)?;
         }
     }
     if compare_lossless && lossless(&found) {
         let made = making.made(values, &making.checksum(values));
         let same = matches!(
-            (Workflow::from_json(&found), Workflow::from_json(&made)),
+            (
+                Workflow::from_json_through(making.json, &found),
+                Workflow::from_json_through(making.json, &made),
+            ),
             (Ok(found), Ok(made)) if body(&found) == body(&made)
         );
         if !same {
@@ -430,7 +451,7 @@ fn current(
 
 /// [`current`] by the notes alone.
 fn current_noted(
-    making: &Making,
+    making: &Making<impl JsonConversion>,
     values: &ProfileValues,
     kept: Option<&KeptLayer>,
 ) -> Option<Value> {
@@ -438,7 +459,11 @@ fn current_noted(
     match &values.workflow {
         // A value that doesn't read is made anew, whatever it notes.
         Some(stored)
-            if is_theirs(stored) && !matches!(Stored::read(stored), Stored::Unreadable { .. }) =>
+            if is_theirs(stored)
+                && !matches!(
+                    Stored::read_through(making.json, stored),
+                    Stored::Unreadable { .. }
+                ) =>
         {
             Some(stored.clone())
         }
@@ -457,15 +482,23 @@ fn current_noted(
 /// form; for a layer an older app wrote without one, the one `kept` keeps,
 /// where it is such. One the old lists said all of is what they said: the
 /// lists as they are now replace it, as a change of them here does.
-fn made_anew(making: &Making, values: &ProfileValues, kept: Option<&KeptLayer>) -> Layer {
+fn made_anew(
+    making: &Making<impl JsonConversion>,
+    values: &ProfileValues,
+    kept: Option<&KeptLayer>,
+) -> Layer {
     let sha256 = making.checksum(values);
     let workflow = making.made(values, &sha256);
-    let same = |other: &Value| match (Workflow::from_json(other), Workflow::from_json(&workflow)) {
+    let same = |other: &Value| match (
+        Workflow::from_json_through(making.json, other),
+        Workflow::from_json_through(making.json, &workflow),
+    ) {
         (Ok(other), Ok(made)) => bare(&other) == bare(&made),
         _ => false,
     };
-    let says_more =
-        |stored: &Value| !matches!(Stored::read(stored), Stored::Known(_)) || !lossless(stored);
+    let says_more = |stored: &Value| {
+        !matches!(Stored::read_through(making.json, stored), Stored::Known(_)) || !lossless(stored)
+    };
     let earlier = match &values.workflow {
         Some(stored) => Some(stored),
         None => kept.map(|kept| &kept.workflow),
@@ -604,7 +637,17 @@ fn switch_own(profile: &Profile, defaults: bool) -> bool {
 /// makes anew what isn't, follows the lists' coupling, and sets the flat
 /// copy. Returns whether the settings changed, and the workflows to keep.
 pub fn settle(settings: &mut AppSettings, platform: KeyPlatform, kept: Option<&Kept>) -> Settled {
-    settle_with(settings, platform, kept, true)
+    settle_through(Serde, settings, platform, kept)
+}
+
+/// [`settle`] with the workflows converted through `json`.
+pub(crate) fn settle_through(
+    json: impl JsonConversion,
+    settings: &mut AppSettings,
+    platform: KeyPlatform,
+    kept: Option<&Kept>,
+) -> Settled {
+    settle_with(json, settings, platform, kept, true)
 }
 
 /// [`settle`] after a change this build made to settings it read and
@@ -617,16 +660,17 @@ pub fn settle_after_change(
     platform: KeyPlatform,
     kept: Option<&Kept>,
 ) -> Settled {
-    settle_with(settings, platform, kept, false)
+    settle_with(Serde, settings, platform, kept, false)
 }
 
 fn settle_with(
+    json: impl JsonConversion,
     settings: &mut AppSettings,
     platform: KeyPlatform,
     kept: Option<&Kept>,
     compare_lossless: bool,
 ) -> Settled {
-    let making = Making::of(settings, platform);
+    let making = Making::through(json, settings, platform);
     let kept_layer = |id: &str| kept.and_then(|kept| kept.layers.get(id));
     let mut layers: BTreeMap<String, Layer> = BTreeMap::new();
     let mut changed = false;
