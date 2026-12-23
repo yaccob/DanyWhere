@@ -5,8 +5,14 @@
 // the network. Which versions is the backend's rule
 // (`danywhere_core::updates::after_update`); the window shows them.
 import { describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import type { ShownVersion, UpdateNotesShown } from "@/bindings";
+import { selectArea } from "@/lib/navigation";
+import {
+  openLocation,
+  useNavigationRequest,
+} from "@/stores/navigationRequestStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
@@ -96,6 +102,32 @@ describe("the news after an update", () => {
     await press(screen.getByRole("button", { name: "Close" }));
     expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
     expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+  });
+
+  test("closed by a navigation request, they count as seen and open the requested page", async () => {
+    await started("0.12.0", THREE);
+    const about = selectArea("about");
+    let accepted = false;
+    await act(async () => {
+      accepted = openLocation(about);
+    });
+    await settle();
+    expect(accepted).toBe(true);
+    expect(callsOf("updateNewsSeen")).toEqual([["0.12.0"]]);
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(useNavigationRequest.getState().requested).toEqual(about);
+    // A subsequent settings update does not re-open it for the same version.
+    await act(async () => {
+      const current = useSettingsStore.getState().settings;
+      if (current) {
+        useSettingsStore.setState({
+          settings: { ...current, whats_new_last_seen_version: "0.12.0" },
+        });
+      }
+    });
+    await settle();
+    expect(screen.queryAllByRole("dialog")).toHaveLength(0);
+    expect(callsOf("getNewsAfterUpdate")).toHaveLength(1);
   });
 
   test("nothing to show (a new installation, news read before, the switch off): no dialog", async () => {
