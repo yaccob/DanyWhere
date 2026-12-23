@@ -2,7 +2,9 @@
 //! back: through a value it is handed ([`JsonConversion`]), so that a test
 //! can count what a load reads and writes instead of timing it
 //! (`settings::salvage`'s tests). The app hands over [`Serde`], which holds
-//! nothing and is serde_json itself once compiled.
+//! nothing and is serde_json itself once compiled. A load that calls
+//! serde_json beside it does work those tests don't see, so whatever a load
+//! does for each profile or value converts through this.
 
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::Value;
