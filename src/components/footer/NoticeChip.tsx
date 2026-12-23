@@ -52,7 +52,7 @@ const NoticeChip: React.FC = () => {
       aria-expanded={panelOpen}
       onClick={panelOpen ? hide : openPanel}
       onMouseEnter={(event) => titleWhenCut(event)}
-      className="-ms-1 flex min-w-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm text-ink-2 transition-colors hover:text-text aria-expanded:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      className="-ms-1 flex min-w-16 max-[639px]:min-w-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm text-ink-2 transition-colors hover:text-text aria-expanded:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
     >
       <NoticeBadgeIcon
         className={`h-3 w-3 shrink-0 ${errors > 0 ? "text-error" : "text-warning"}`}

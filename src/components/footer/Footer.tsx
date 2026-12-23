@@ -44,14 +44,14 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
 
   return (
     <div data-footer="" className="w-full border-t border-line pt-3">
-      <div className="flex items-center gap-4 max-[899px]:gap-2 text-xs px-4 max-[899px]:px-2.5 pb-3 text-ink-2">
+      <div className="flex items-center gap-4 max-[899px]:gap-1.5 text-xs px-4 max-[899px]:px-2.5 pb-3 text-ink-2">
         <ProfileInUse />
         <ModelSelector />
         <DictationPlace />
         <TranscriptionStatus onShowHistory={onShowHistory} />
         {/* Update Status */}
         <UpdateChecker />
-        <div className="-ms-3 max-[899px]:-ms-1 flex shrink-0 items-center gap-1 whitespace-nowrap">
+        <div className="-ms-3 max-[899px]:-ms-0.5 flex shrink-0 items-center gap-1 whitespace-nowrap">
           <span>•</span>
           {/* eslint-disable-next-line i18next/no-literal-string */}
           <span>v{version}</span>
