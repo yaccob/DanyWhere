@@ -86,19 +86,32 @@ fn refused(reason: String) -> OpenRecorder {
 /// stream it opens, at real-time pace, then silence. `name` is what the log
 /// calls it.
 pub fn playing(name: &str, samples: Arc<[f32]>) -> OpenRecorder {
+    playing_late(name, samples, Arc::new(|_| Duration::ZERO))
+}
+
+/// How much later than due the audio thread's part runs for the block of
+/// the given number (from 0, the lead-in's first, due as the stream opens):
+/// nothing beyond what the machine does to a thread, except in a test of a
+/// busy machine.
+type Late = Arc<dyn Fn(usize) -> Duration + Send + Sync>;
+
+/// [`playing`], its audio thread waking `late`.
+fn playing_late(name: &str, samples: Arc<[f32]>, late: Late) -> OpenRecorder {
     let name = name.to_string();
     Arc::new(
         move |config: RecorderConfig, handler: RecorderFailureHandler| -> Opened {
             let mic = FakeMic::new(RATE, 1);
             let recorder = mic.open(from_the_file(config), Some(handler), OPEN_TIMEOUT)?;
+            let opened = Instant::now();
             info!(
                 "Test audio: playing {name} ({:.1} s) from the start of this stream",
                 samples.len() as f64 / RATE as f64
             );
             let samples = Arc::clone(&samples);
+            let late = Arc::clone(&late);
             let spawned = std::thread::Builder::new()
                 .name("test-audio".to_string())
-                .spawn(move || feed(&mic, &samples));
+                .spawn(move || feed(&mic, &samples, &late, opened));
             if let Err(e) = spawned {
                 // The recording then gets no audio and fails as a silent
                 // microphone does.
@@ -133,23 +146,45 @@ fn from_the_file(config: RecorderConfig) -> RecorderConfig {
     }
 }
 
-/// Plays the audio thread's part for `mic`'s stream: the lead-in, `samples`
-/// and then silence, one block every 10 ms, until the stream closes.
-fn feed(mic: &FakeMic, samples: &[f32]) {
-    let silence = [0.0f32; BLOCK];
-    let blocks = std::iter::repeat_n(&silence[..], LEAD_IN_BLOCKS)
-        .chain(samples.chunks(BLOCK))
-        .chain(std::iter::repeat(&silence[..]));
-    let mut due = Instant::now();
-    for block in blocks {
-        if let Some(wait) = due.checked_duration_since(Instant::now()) {
-            std::thread::sleep(wait);
-        }
-        if !mic.push(block) {
+/// The most audio the audio thread's part hands over at once after it ran
+/// late: a second, half of handy-recorder's ring.
+const MOST_AT_ONCE: usize = RATE as usize;
+
+/// Plays the audio thread's part for `mic`'s stream, opened at `opened`:
+/// the lead-in, `samples` and then silence, a block every 10 ms from the
+/// opening on, until the stream closes. As a device records from its
+/// stream's opening on however late its audio thread runs, the blocks are
+/// due by the time since `opened`, and a thread that runs late hands over
+/// in one block what came due meanwhile: a recording's stop takes the next
+/// block in and nothing after it, so blocks handed over one after the other
+/// would leave out what was due before the stop.
+fn feed(mic: &FakeMic, samples: &[f32], late: &Late, opened: Instant) {
+    let lead_in = LEAD_IN_BLOCKS * BLOCK;
+    // The stream's `n`-th sample.
+    let sample = |n: usize| {
+        n.checked_sub(lead_in)
+            .and_then(|n| samples.get(n))
+            .copied()
+            .unwrap_or(0.0)
+    };
+    // Samples handed over so far; always whole blocks.
+    let mut sent = 0;
+    let mut block = Vec::with_capacity(BLOCK);
+    loop {
+        let number = sent / BLOCK;
+        let due = opened + BLOCK_TIME * number as u32;
+        std::thread::sleep(due.saturating_duration_since(Instant::now()) + late(number));
+        // Every block due by now: the one waited for, and those after it
+        // that came due while the thread didn't run.
+        let due_blocks = (opened.elapsed().as_nanos() / BLOCK_TIME.as_nanos()) as usize + 1;
+        let up_to = (due_blocks * BLOCK).clamp(sent + BLOCK, sent + MOST_AT_ONCE);
+        block.clear();
+        block.extend((sent..up_to).map(sample));
+        if !mic.push(&block) {
             // The stream closed.
             return;
         }
-        due += BLOCK_TIME;
+        sent = up_to;
     }
 }
 
@@ -160,7 +195,9 @@ mod tests {
     use crate::recorder::{fake_microphone, AudioHost, AudioRecordingManager};
     use danywhere_core::decode_policy::VadPolicy;
     use std::path::PathBuf;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;
+    use std::thread::ThreadId;
     use std::time::{Duration, Instant};
 
     const BINDING: &str = "transcribe";
@@ -209,6 +246,111 @@ mod tests {
         (samples, began.elapsed())
     }
 
+    /// How far a recording and the audio thread of its file's microphone
+    /// are, for each to wait for the other, so that no test counts on a
+    /// thread running in time: a busy machine leaves one waiting longer
+    /// than the lead-in lasts, or than handy-recorder waits for a stream's
+    /// next block at a recording's stop.
+    #[derive(Default)]
+    struct Course {
+        started: AtomicBool,
+        stopping: AtomicBool,
+        /// The audio thread of this recording's stream and the blocks it
+        /// handed over; the thread of the stream before may still run and
+        /// says nothing here.
+        handed_over: Mutex<Option<(ThreadId, usize)>>,
+    }
+
+    impl Course {
+        /// The file's microphone, its audio thread waiting until the
+        /// recording started and running on time from then on; from the
+        /// block of number `late_from` on it runs only once the recording
+        /// is being stopped.
+        fn microphone(self: &Arc<Self>, file: &[f32], late_from: Option<usize>) -> OpenRecorder {
+            let course = Arc::clone(self);
+            let late = move |number: usize| {
+                course.hands_over(number);
+                until("the recording started", || {
+                    course.started.load(Ordering::Acquire)
+                });
+                if late_from.is_none_or(|late_from| number < late_from) {
+                    return Duration::ZERO;
+                }
+                until("the recording is being stopped", || {
+                    course.stopping.load(Ordering::Acquire)
+                });
+                // The stop asks for its last block meanwhile.
+                Duration::from_millis(20)
+            };
+            playing_late("speech", file.into(), Arc::new(late))
+        }
+
+        /// The audio thread it is called on comes to its stream's block of
+        /// `number`, the blocks before handed over.
+        fn hands_over(&self, number: usize) {
+            let this = std::thread::current().id();
+            let mut handed_over = self.handed_over.lock().unwrap();
+            if number == 0 || handed_over.is_some_and(|(thread, _)| thread == this) {
+                *handed_over = Some((this, number));
+            }
+        }
+
+        /// Waits until this recording's audio thread handed over `blocks`.
+        fn until_handed_over(&self, blocks: usize) {
+            until("the audio thread came that far", || {
+                self.handed_over
+                    .lock()
+                    .unwrap()
+                    .is_some_and(|(_, handed_over)| handed_over >= blocks)
+            });
+        }
+
+        /// Records until `enough` and gives back what the recording holds.
+        fn record(&self, rm: &AudioRecordingManager, enough: impl FnOnce()) -> Vec<f32> {
+            self.stopping.store(false, Ordering::Release);
+            *self.handed_over.lock().unwrap() = None;
+            let _readiness = rm
+                .try_start_recording(BINDING, VadPolicy::Disabled, None)
+                .expect("the recording starts");
+            self.started.store(true, Ordering::Release);
+            enough();
+            self.stopping.store(true, Ordering::Release);
+            let samples = rm
+                .stop_recording(BINDING, rm.cancel_generation())
+                .expect("the recording's audio");
+            self.started.store(false, Ordering::Release);
+            samples
+        }
+
+        /// Records until all of `file` was handed over.
+        fn record_all_of(&self, rm: &AudioRecordingManager, file: &[f32]) -> Vec<f32> {
+            self.record(rm, || self.until_handed_over(blocks_to_the_end_of(file)))
+        }
+
+        /// Records for 700 ms and until the audio thread waits to be late,
+        /// at the block of number `late_from`.
+        fn record_past(&self, rm: &AudioRecordingManager, late_from: usize) -> Vec<f32> {
+            self.record(rm, || {
+                std::thread::sleep(Duration::from_millis(700));
+                self.until_handed_over(late_from);
+            })
+        }
+    }
+
+    /// Waits for `what`, ten seconds at most.
+    fn until(what: &str, holds: impl Fn() -> bool) {
+        let limit = Instant::now() + Duration::from_secs(10);
+        while !holds() {
+            assert!(Instant::now() < limit, "waited in vain: {what}");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    /// The blocks of a stream that plays `file`, up to the file's end.
+    fn blocks_to_the_end_of(file: &[f32]) -> usize {
+        LEAD_IN_BLOCKS + file.len().div_ceil(BLOCK)
+    }
+
     /// Where the file's audio begins: the first sample that isn't silence.
     fn start_of_audio(samples: &[f32]) -> usize {
         samples
@@ -220,9 +362,10 @@ mod tests {
     #[test]
     fn a_recording_holds_the_file_and_then_silence() {
         let file = fake_microphone::speech(4_800); // 0.3 s
-        let rm = manager(playing("speech", file.clone().into()));
+        let course = Arc::new(Course::default());
+        let rm = manager(course.microphone(&file, None));
 
-        let (recorded, _) = record_for(&rm, Duration::from_millis(900));
+        let recorded = course.record_all_of(&rm, &file);
 
         let start = start_of_audio(&recorded);
         assert!(
@@ -243,17 +386,20 @@ mod tests {
 
     #[test]
     fn the_file_plays_at_real_time_pace() {
-        let file = fake_microphone::speech(64_000); // 4 s
-        let rm = manager(playing("speech", file.clone().into()));
+        let file = fake_microphone::speech(320_000); // 20 s
+        let course = Arc::new(Course::default());
+        let rm = manager(course.microphone(&file, None));
 
         // Over a second, so the recording isn't padded to 1.25 s.
-        let (recorded, took) = record_for(&rm, Duration::from_millis(1_500));
+        let began = Instant::now();
+        let recorded = course.record(&rm, || std::thread::sleep(Duration::from_millis(1_500)));
+        let took = began.elapsed();
 
         let start = start_of_audio(&recorded);
         let played = recorded.len() - start;
         assert!(
             played < file.len() / 2,
-            "a recording of {took:?} holds only part of a 4 s file, got {played} samples"
+            "a recording of {took:?} holds only part of a 20 s file, got {played} samples"
         );
         assert!(
             recorded.len() as f64 <= (took.as_secs_f64() + 0.05) * RATE as f64,
@@ -266,10 +412,58 @@ mod tests {
     #[test]
     fn every_recording_plays_the_file_from_its_start() {
         let file = fake_microphone::speech(4_800);
-        let rm = manager(playing("speech", file.clone().into()));
+        let course = Arc::new(Course::default());
+        let rm = manager(course.microphone(&file, None));
 
         for round in 1..=2 {
-            let (recorded, _) = record_for(&rm, Duration::from_millis(700));
+            let recorded = course.record_all_of(&rm, &file);
+            let start = start_of_audio(&recorded);
+            assert_eq!(
+                recorded[start..start + file.len()],
+                file[..],
+                "recording {round} holds the whole file"
+            );
+        }
+    }
+
+    /// The audio thread's part is a thread like any other, which a busy
+    /// machine may run late; a device whose audio thread runs late hands
+    /// over in one block what was recorded meanwhile, and a recording
+    /// stopped meanwhile holds it, since its stop takes the next block in.
+    #[test]
+    fn every_recording_holds_the_whole_file_also_where_its_audio_thread_wakes_late() {
+        let file = fake_microphone::speech(4_800);
+        // The file's last four blocks are due from 510 to 550 ms after the
+        // stream opened, and its thread wakes for them only once the
+        // recording is being stopped, 700 ms after it at the earliest.
+        let course = Arc::new(Course::default());
+        let late_from = blocks_to_the_end_of(&file) - 4;
+        let rm = manager(course.microphone(&file, Some(late_from)));
+
+        for round in 1..=2 {
+            let recorded = course.record_past(&rm, late_from);
+            let start = start_of_audio(&recorded);
+            assert_eq!(
+                recorded[start..start + file.len()],
+                file[..],
+                "recording {round} holds the whole file"
+            );
+        }
+    }
+
+    /// A device records from its stream's opening on, however late its
+    /// audio thread first runs.
+    #[test]
+    fn every_recording_holds_the_whole_file_also_where_its_audio_thread_starts_late() {
+        let file = fake_microphone::speech(4_800);
+        // The file is due from 250 to 550 ms after the stream opened, and
+        // its thread first runs once the recording is being stopped, 700 ms
+        // after it at the earliest.
+        let course = Arc::new(Course::default());
+        let rm = manager(course.microphone(&file, Some(0)));
+
+        for round in 1..=2 {
+            let recorded = course.record_past(&rm, 0);
             let start = start_of_audio(&recorded);
             assert_eq!(
                 recorded[start..start + file.len()],
@@ -293,14 +487,15 @@ mod tests {
             is_monitor: false,
         }];
         let forgotten = Arc::new(Mutex::new(Vec::new()));
+        let course = Arc::new(Course::default());
         let rm = manager_with(
-            playing("speech", file.clone().into()),
+            course.microphone(&file, None),
             settings,
             listed,
             Arc::clone(&forgotten),
         );
 
-        let (recorded, _) = record_for(&rm, Duration::from_millis(700));
+        let recorded = course.record_all_of(&rm, &file);
 
         let start = start_of_audio(&recorded);
         assert_eq!(recorded[start..start + file.len()], file[..]);

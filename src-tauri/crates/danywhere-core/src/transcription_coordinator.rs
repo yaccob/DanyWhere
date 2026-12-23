@@ -810,6 +810,16 @@ impl CoordinatorState {
         due
     }
 
+    /// DanyWhere: [`lets_go`](Self::lets_go) without the clock: only a
+    /// recording that locked.
+    fn lets_go_once_locked(&mut self) -> bool {
+        let due = self.held_back.is_some() && self.is_recording_locked();
+        if due {
+            self.held_back = None;
+        }
+        due
+    }
+
     /// The `RELEASE_GRACE` window elapsed with no cancelling press arriving:
     /// resolve the deferred release against whatever that binding's key was
     /// holding — the live recording, or a press remembered while busy.
@@ -1611,7 +1621,7 @@ fn handle_step(
     let cmd = match step {
         Step::Command(cmd) => cmd,
         Step::HoldTimeReached => {
-            let_held_back_go(runner, state);
+            let_held_back_go(runner, state, Some(Instant::now()));
             return;
         }
         Step::GraceExpired => {
@@ -1623,7 +1633,7 @@ fn handle_step(
                 runner.phase(RecordingPhase::Locked);
                 tell_tapped(runner, state);
             }
-            let_held_back_go(runner, state);
+            let_held_back_go(runner, state, None);
             state.settle_follow();
             publish_phase(runner, state, reported);
             return;
@@ -1718,7 +1728,7 @@ fn handle_step(
     if instruction_key_held && state.instruction_key_holding().is_none() {
         runner.instruction_key_let_go();
     }
-    let_held_back_go(runner, state);
+    let_held_back_go(runner, state, None);
     state.settle_follow();
     publish_phase(runner, state, reported);
     if tapped {
@@ -1727,10 +1737,22 @@ fn handle_step(
 }
 
 /// DanyWhere: a recording that held back its audio and is a dictation now
-/// (its hold time and a release's grace passed with the key down, or it
-/// locked) lets it go.
-fn let_held_back_go(runner: &mut impl EffectRunner, state: &mut CoordinatorState) {
-    if state.lets_go(Instant::now()) {
+/// lets it go: once it locked, after any step, and once its hold time and a
+/// release's grace passed with the key down only at `now`, the step
+/// [`Step::HoldTimeReached`], which the thread takes only when nothing
+/// waits for it. A step that ran past the hold time (a start that opened
+/// the microphone, say) leaves the clock alone: a release may be waiting
+/// behind it, and it comes first.
+fn let_held_back_go(
+    runner: &mut impl EffectRunner,
+    state: &mut CoordinatorState,
+    now: Option<Instant>,
+) {
+    let lets_go = match now {
+        Some(now) => state.lets_go(now),
+        None => state.lets_go_once_locked(),
+    };
+    if lets_go {
         debug!("The press is a dictation: its audio may go to a server");
         runner.server_audio_may_go();
     }
