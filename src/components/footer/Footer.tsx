@@ -17,8 +17,9 @@ interface FooterProps {
 /** One row, whatever stands in it. The line that says where speech and text
  * go and the model's name always keep 7 rem of their text and share the
  * room that is left; where there is none, first the update's text is cut,
- * then the notices' and the one of History's work. A text that is cut shows whole when one points at it
- * (`scripts/check-window-fit-in-browser.ts` measures all of it). */
+ * then the notices' and the one of History's work. A text that is cut shows
+ * whole when one points at it (`scripts/check-window-fit-in-browser.ts`
+ * measures all of it). */
 const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
   const [version, setVersion] = useState("");
 

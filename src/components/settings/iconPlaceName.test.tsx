@@ -1,7 +1,7 @@
 // DanyWhere: the setting for the app's icon, the one for starting hidden
-// and, on macOS, the one for the Dock name the place the icon has on the system: the menu bar on macOS,
-// the notification area (system tray) on Windows and Linux; in every
-// language of the app.
+// and, on macOS, the one for the Dock name the place the icon has on the
+// system: the menu bar on macOS, the notification area (system tray) on
+// Windows and Linux; in every language of the app.
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import i18n from "@/i18n";

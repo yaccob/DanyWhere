@@ -92,6 +92,8 @@ type Case = {
   job?: TranscriptionJobStatus;
   /** Whether an update waits for the Quit, the update's longest text. */
   updateAtQuit?: boolean;
+  /** Whether an update comes in, whose bar gives no room. */
+  updateLoading?: boolean;
   /** Every row of the sidebar has to be in sight. */
   allRows?: boolean;
 };
@@ -167,6 +169,16 @@ const CASES: Case[] = [
     notices: true,
     job: { state: "post_processing" },
     updateAtQuit: true,
+  },
+  {
+    name: "smallest, macOS, all of it while an update loads",
+    size: SMALLEST,
+    system: "macos",
+    profiles: PROFILES,
+    model: LONG_NAME,
+    notices: true,
+    job: { state: "post_processing" },
+    updateLoading: true,
   },
   {
     name: "smallest, Windows, two profiles",
@@ -407,6 +419,16 @@ const open = async (test: Case, language: string): Promise<Page> => {
             version: "0.12.0",
             when: "at_quit",
             failed_before: null,
+          },
+        }
+      : {}),
+    ...(test.updateLoading
+      ? {
+          get_update_load: {
+            state: "loading",
+            version: "0.12.0",
+            received_kb: 4200,
+            percent: 42,
           },
         }
       : {}),
