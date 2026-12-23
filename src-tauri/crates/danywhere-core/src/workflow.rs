@@ -37,8 +37,8 @@
 //! - "Insert only" on the overlay's button and at that way out, "Copy Last
 //!   Transcript" during a recording and DanyWhere's "end dictation" services
 //!   (`start_keys::service_end`): where no exit stands for that end, what
-//!   happens to the text before it goes where it goes is read from an end
-//!   shortcut's exit (`stored::end_steps`, `stored`'s `no_exit`);
+//!   happens to the text before it goes where it goes is read from a key's
+//!   exit (`stored::end_steps`, `stored`'s `no_exit`);
 //! - of the secret recording at a tap whatever goes beyond the steps that
 //!   start, show and discard it (`TapThroughPhase`).
 //!

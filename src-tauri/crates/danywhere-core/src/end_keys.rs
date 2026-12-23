@@ -591,8 +591,9 @@ pub enum EndChoice {
     /// shortcut's press (`key_lock::way_out`) or the overlay's button. A
     /// Return of the entry's own could send a message unasked. What happens
     /// to the text before it goes in is the first end shortcut's in a
-    /// workflow a person changed (`workflow::stored::end_steps`); in one the
-    /// lists make the profile's mode decides whether it is post-processed.
+    /// workflow a person changed, without a box of one a hold shortcut's
+    /// (`workflow::stored::end_steps`); in one the lists make the profile's
+    /// mode decides whether it is post-processed.
     InsertOnly,
     /// With the values of the instruction shortcut of this id: it was held
     /// and released (in History `instruction:<id>`), after the recording
@@ -608,8 +609,8 @@ pub enum EndChoice {
     /// Transcript" during a recording and the services that end one
     /// ([`EndChoice::by_no_key`]). Its entry is the inner one's; in a
     /// workflow a person changed no exit stands for it, so what happens to
-    /// its text before it goes where it goes is what an end shortcut's exit
-    /// says (`workflow::stored::end_steps`).
+    /// its text before it goes where it goes is what a key's exit says
+    /// (`workflow::stored::end_steps`).
     ByNoKey(Box<EndChoice>),
 }
 

@@ -12,19 +12,27 @@
 //! Whether the text goes to a language model, what goes along and which
 //! values its steps run with are then those of a key's exit, which the
 //! page's picture shows: of the end the recording's own key would take (the
-//! second kind), else of the first end shortcut the workflow has an exit
-//! for, else those of the command from outside; without any of them the text
-//! goes in as it was spoken. Where the text goes stays the end's own, with
-//! the text it appends, but no key is pressed after it: a Return could send
-//! a message unasked (user, 2026-12-15).
+//! second kind), else of the first end shortcut, else of the first hold
+//! shortcut the workflow has an exit for; without any of them the text goes
+//! in as it was spoken. A command's exit never says it, since the page only
+//! names the commands and no change there reaches what they do with the
+//! text. Where the text goes stays the end's own, with the text it appends,
+//! but no key is pressed after it: a Return could send a message unasked
+//! (user, 2026-12-15).
 //!
-//! The command from outside `--toggle-transcription` has an exit, but the
-//! page only names it: where no key ends a recording as it does, no change
-//! there reaches what it does with the text. Its text then goes to a language
-//! model only as the exit of the end shortcut it ends as says, else the first
-//! end shortcut's, and never where the command's own exit asks no model
-//! ([`command_as_its_key`]); where the text goes, and a key pressed after it,
-//! stay the command's.
+//! The command from outside `--toggle-transcription` has an exit, but none
+//! a person can change: where no key ends a recording as it does, its text
+//! goes to a language model as the same key's exit says
+//! ([`command_as_its_key`]); where the text goes, and a key pressed after
+//! it, stay the command's.
+//!
+//! Neither ever sends more than the command's exit alone would, which
+//! follows the profile's mode ([`no_more_than`]): where that asks no model,
+//! or keeps earlier dictations or the pieces back, so do they.
+//!
+//! A workflow without any key's exit, a start's among them (the keyboard
+//! library switched off, `None`), has no box that could say it: the commands
+//! are all of it, and their exits say it themselves.
 //!
 //! An end that names post-processing (`EndChoice::AfterInstructionKey`: the
 //! service and the command with it) keeps its meaning and doesn't come here.
@@ -37,8 +45,8 @@ use super::super::checks::{phases_of, Phase};
 use super::super::commands;
 use super::super::edit::{as_carried_out, delivers, read_as};
 use super::super::from_lists::{Made, Origin};
-use super::super::model::{Action, Exit, On, Step, TOGGLE};
-use super::super::step_values::post_processes;
+use super::super::model::{Action, Exit, On, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS};
+use super::super::step_values::{post_processes, Along};
 use crate::append_text::KeyPlatform;
 use crate::end_keys::{choice_of_id, resolve, EndChoice, EndKey};
 use crate::end_steps::{checks_names, delivery_steps, steps_of, ExitSteps};
@@ -72,6 +80,19 @@ impl<'a> Ends<'a> {
         }
     }
 
+    /// Whether no key has an exit in the workflow, only commands.
+    fn of_commands_only(&self) -> bool {
+        let mut exits = self.made.workflow.exits.iter();
+        exits.all(|exit| exit.on == On::Command)
+    }
+
+    /// The first exit a key takes that stands for one of `ends`, in their
+    /// order.
+    fn of_a_key(&self, ends: impl Iterator<Item = EndChoice>) -> Option<&'a Exit> {
+        ends.flat_map(|end| self.standing_for(&end))
+            .find(|exit| exit.on != On::Command)
+    }
+
     /// The exits that stand for `choice`, the lowest circle's first.
     fn standing_for(&self, choice: &EndChoice) -> Vec<&'a Exit> {
         let read = read_as(choice, self.spoken.then_some(&Phase::Instruction));
@@ -103,6 +124,17 @@ fn its_own_then_the_end_shortcuts<'a>(
     )
 }
 
+/// The ends whose key's exit says it for the end of `entry`, in their order:
+/// its own, the end shortcuts', the hold shortcuts'.
+fn whose_key_says_it<'a>(
+    values: &'a ProfileValues,
+    entry: &EndKey,
+) -> impl Iterator<Item = EndChoice> + 'a {
+    let holds = values.hold_keys.iter();
+    its_own_then_the_end_shortcuts(values, entry)
+        .chain(holds.map(|hold| EndChoice::Held(hold.id.clone())))
+}
+
 /// The steps and the pieces' rule the end `choice` takes in `made`, the
 /// changed workflow that runs for `values`, after a spoken instruction where
 /// `spoken` (see the module's head); `None` for an end whose own exit says
@@ -118,27 +150,78 @@ pub(super) fn steps_for(
         return command_as_its_key(&ends, values, choice);
     }
     let entry = resolve(values, choice, "");
-    let exit = its_own_then_the_end_shortcuts(values, &entry)
+    // The most it may send: what the first of its own end, the end shortcuts
+    // and the command from outside says, whoever takes that exit.
+    let most = its_own_then_the_end_shortcuts(values, &entry)
         .chain(commands::toggle(made, TOGGLE).map(|toggle| toggle.end))
         .find_map(|end| ends.standing_for(&end).into_iter().next());
-    let platform = KeyPlatform::current();
-    let (steps, pieces) = match exit {
-        Some(exit) => (as_carried_out(&exit.steps).to_vec(), exit.pieces.clone()),
-        None => steps_of(
-            &EndKey::default(),
-            PostProcessMode::Never,
-            false,
-            false,
-            platform,
-        ),
+    let key = ends.of_a_key(whose_key_says_it(values, &entry));
+    let says = match (key, most) {
+        (Some(key), Some(most)) => no_more_than(made, key, most),
+        (None, Some(most)) if ends.of_commands_only() => as_it_says(most),
+        _ => as_spoken(),
     };
-    let delivery = delivery_steps(&entry, platform)
+    let delivery = delivery_steps(&entry, KeyPlatform::current())
         .into_iter()
         .filter(|step| step.action != Action::SendKey);
     Some(ExitSteps {
-        steps: delivering(steps, delivery),
-        pieces,
+        steps: delivering(says.steps, delivery),
+        pieces: says.pieces,
     })
+}
+
+/// What `exit` says itself.
+fn as_it_says(exit: &Exit) -> ExitSteps {
+    ExitSteps {
+        steps: as_carried_out(&exit.steps).to_vec(),
+        pieces: exit.pieces.clone(),
+    }
+}
+
+/// The text goes in as it was spoken: no language model is asked.
+fn as_spoken() -> ExitSteps {
+    let (steps, pieces) = steps_of(
+        &EndKey::default(),
+        PostProcessMode::Never,
+        false,
+        false,
+        KeyPlatform::current(),
+    );
+    ExitSteps { steps, pieces }
+}
+
+/// What the key's exit `key` says, as far as `most` sends as much: `most`'s
+/// own steps where `key` asks more of a language model, and earlier
+/// dictations and the pieces stay behind where `most` keeps them back.
+fn no_more_than(made: &Made, key: &Exit, most: &Exit) -> ExitSteps {
+    let mut says = as_it_says(key);
+    if key.id == most.id || Asks::of(&key.steps) == Asks::Nothing {
+        return says;
+    }
+    if Asks::of(&key.steps) > Asks::of(&most.steps) {
+        return as_it_says(most);
+    }
+    if Asks::of(&key.steps) != Asks::Text {
+        return says;
+    }
+    let along = Along::of(&most.steps, most.pieces.as_ref(), &made.workflow.defaults);
+    if !along.earlier_dictations {
+        for step in &mut says.steps {
+            if post_processes(&step.action) {
+                step.earlier_dictations = Some(false);
+            }
+        }
+    }
+    let keep_back = |rule: &mut Option<RuleOverride>| {
+        rule.get_or_insert_default().along = Some(false);
+    };
+    if !along.pieces.text.along {
+        keep_back(&mut says.pieces.get_or_insert_default().text);
+    }
+    if !along.pieces.context.along {
+        keep_back(&mut says.pieces.get_or_insert_default().context);
+    }
+    says
 }
 
 /// `steps` with `delivery` for what delivers the text there.
@@ -171,61 +254,65 @@ impl Asks {
     }
 }
 
+/// Whether `steps` ask no language model for anything.
+pub(super) fn asks_nobody(steps: &[Step]) -> bool {
+    Asks::of(steps) == Asks::Nothing
+}
+
 fn post_processing(steps: &[Step]) -> Option<&Step> {
     steps.iter().find(|step| post_processes(&step.action))
 }
 
 /// What the plain command's end `choice` takes where only a command's exit
-/// stands for it and that exit asks a language model as the lists make it:
-/// what a key's exit says instead, unless that asks the same or more. `None`
-/// where a key ends so too (its box is changed for both), where the command's
-/// exit was changed itself, and where no end shortcut has an exit: the
-/// command's own exit says it then.
+/// stands for it and that exit asks a language model, as the lists make it
+/// or as a box it shared with a key left it: what a key's exit says instead
+/// ([`no_more_than`]), and without one the text goes in as it was spoken.
+/// `None` where the command's own exit says it: a key ends so too (its box
+/// is changed for both), it is the command that names post-processing, no
+/// key has an exit at all, or the key's says the same or asks more.
 fn command_as_its_key(
     ends: &Ends<'_>,
     values: &ProfileValues,
     choice: &EndChoice,
 ) -> Option<ExitSteps> {
-    if !matches!(choice, EndChoice::Start(_) | EndChoice::Held(_)) {
+    if !matches!(
+        choice,
+        EndChoice::Start(_) | EndChoice::Held(_) | EndChoice::Key(_)
+    ) {
         return None;
     }
     let own = ends.standing_for(choice);
     let command = *own.first()?;
-    if own.iter().any(|exit| exit.on != On::Command) {
-        return None;
-    }
-    let entry = resolve(values, choice, "");
-    let (listed, pieces) = steps_of(
-        &entry,
-        values.post_process_mode,
-        ends.spoken,
-        false,
-        KeyPlatform::current(),
-    );
-    let asks = Asks::of(&command.steps);
-    if asks == Asks::Nothing
-        || command.pieces != pieces
-        || post_processing(&command.steps) != post_processing(&listed)
+    let names_it = |exit: &&Exit| exit.keys.as_deref().map(str::trim) == Some(TOGGLE_POST_PROCESS);
+    if own.iter().any(|exit| exit.on != On::Command)
+        || own.iter().all(names_it)
+        || ends.of_commands_only()
     {
         return None;
     }
-    let key = its_own_then_the_end_shortcuts(values, &entry).find_map(|end| {
-        ends.standing_for(&end)
-            .into_iter()
-            .find(|exit| exit.on != On::Command)
-    })?;
-    let asks_the_same = Asks::of(&key.steps) == asks
-        && post_processing(&key.steps) == post_processing(&command.steps)
-        && key.pieces == command.pieces;
-    if asks_the_same || Asks::of(&key.steps) > asks {
+    let asks = Asks::of(&command.steps);
+    if asks == Asks::Nothing {
         return None;
     }
+    let entry = resolve(values, choice, "");
+    let says = match ends.of_a_key(whose_key_says_it(values, &entry)) {
+        Some(key) => {
+            let asks_the_same = Asks::of(&key.steps) == asks
+                && post_processing(&key.steps) == post_processing(&command.steps)
+                && key.pieces == command.pieces;
+            if asks_the_same || Asks::of(&key.steps) > asks {
+                return None;
+            }
+            no_more_than(ends.made, key, command)
+        }
+        None => as_spoken(),
+    };
     let delivery = as_carried_out(&command.steps)
         .iter()
         .filter(|step| delivers(&step.action))
         .cloned();
     Some(ExitSteps {
-        steps: delivering(as_carried_out(&key.steps).to_vec(), delivery),
-        pieces: key.pieces.clone(),
+        steps: delivering(says.steps, delivery),
+        pieces: says.pieces,
     })
 }
