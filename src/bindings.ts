@@ -4042,28 +4042,6 @@ export type ChosenPlace = { app: ChosenApp;
  */
 title: string | null }
 /**
- * Where an entry was made, exactly as its row keeps it.
- */
-export type EntryPlace = { app_id: string | null; app_name: string | null; title: string | null }
-export type PlaceChange = 
-/**
- * The entry had `before` and has `after` now; giving it `before` again
- * takes the change back.
- */
-{ kind: "changed"; before: EntryPlace; after: EntryPlace } | 
-/**
- * It was made there already.
- */
-{ kind: "unchanged" } | 
-/**
- * The entry was deleted meanwhile.
- */
-{ kind: "entry_gone" } | 
-/**
- * No entry of the app or of the window chosen is left in History.
- */
-{ kind: "place_gone" }
-/**
  * A window, or a transcribed file, chosen from the list: exactly this one.
  */
 export type ChosenWindow = 
@@ -4780,6 +4758,10 @@ app: string | null;
  * Its text, as it went in.
  */
 text: string }
+/**
+ * Where an entry was made, exactly as its row keeps it.
+ */
+export type EntryPlace = { app_id: string | null; app_name: string | null; title: string | null }
 /**
  * A selection as History keeps it with its entry, when it went along.
  */
@@ -6648,6 +6630,27 @@ goes: boolean }
  * The text pieces' and the context's rules.
  */
 export type PiecesView = { text: PieceRuleView; context: PieceRuleView }
+/**
+ * What became of a change.
+ */
+export type PlaceChange = 
+/**
+ * The entry had `before` and has `after` now; giving it `before` again
+ * takes the change back.
+ */
+{ kind: "changed"; before: EntryPlace; after: EntryPlace } | 
+/**
+ * It was made there already.
+ */
+{ kind: "unchanged" } | 
+/**
+ * The entry was deleted meanwhile.
+ */
+{ kind: "entry_gone" } | 
+/**
+ * No entry of the app or of the window chosen is left in History.
+ */
+{ kind: "place_gone" }
 /**
  * What stands in the words for what only a dictation has, in the
  * person's language.
