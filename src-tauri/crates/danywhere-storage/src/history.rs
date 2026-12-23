@@ -5,6 +5,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use rusqlite_migration::{MigrationDefinitionError, Migrations, M};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -102,6 +103,9 @@ const ADDED_COLUMNS: &[&str] = &[
     // DanyWhere: the entry's last post-processing that gave no text
     // (`failed_step_history`).
     "failed_step",
+    // DanyWhere: whether no transcription of its recording ended yet
+    // (`dictation_record_history::NOT_TRANSCRIBED_COLUMN`).
+    "not_transcribed",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -113,7 +117,7 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
     dictation_profile, dictation_end, post_process_failure, delivered, context_outcome, \
     failed_requests, sent_as_context_maybe, server_needed, own_post_process_requested, \
-    recording_servers, failed_step";
+    recording_servers, failed_step, not_transcribed";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -209,11 +213,12 @@ pub struct HistoryManager {
     pub(crate) availability: crate::history_open::Availability,
     /// DanyWhere: whether `history.db` was there before the start opened
     /// it as it was, so its entries name the recordings in
-    /// `recordings_dir`, and when that was (Unix seconds): recordings saved
-    /// since belong to dictations of this start (`recordings_without_entry`).
+    /// `recordings_dir`, and if so, the names of the files there then: a
+    /// recording that isn't among them belongs to a dictation of this start
+    /// (`recordings_without_entry`).
     /// Set once by [`Self::open`] or [`Self::open_or_recover`]; never by a
     /// later try after History was unavailable or its file was set aside.
-    pub(crate) opened: std::sync::OnceLock<(bool, i64)>,
+    pub(crate) opened: std::sync::OnceLock<Option<HashSet<String>>>,
     /// DanyWhere: how long entries stay, set once by the app
     /// (`history_clear::AgeLimit`); without it none goes by age.
     pub(crate) age_limit: std::sync::OnceLock<crate::history_clear::AgeLimit>,
@@ -447,10 +452,13 @@ impl HistoryManager {
         }
     }
 
-    /// DanyWhere: notes once that the start opened History, and whether
-    /// `history.db` `existed` before (see [`Self::opened`]).
+    /// DanyWhere: notes once that the start opened History, and, where
+    /// `history.db` `existed` before, which files the recordings' folder
+    /// holds now (see [`Self::there_before`]).
     pub(crate) fn mark_opened(&self, existed: bool) {
-        let _ = self.opened.set((existed, Utc::now().timestamp()));
+        self.opened.get_or_init(|| {
+            existed.then(|| crate::recordings_without_entry::names_in(&self.recordings_dir))
+        });
     }
 
     /// DanyWhere: makes the recordings' folder and brings the database up
@@ -827,10 +835,11 @@ impl HistoryManager {
         &self.recordings_dir
     }
 
-    /// DanyWhere: whether `history.db` was there before it was opened, and
-    /// when it was opened (Unix seconds); see `recordings_without_entry`.
-    pub(crate) fn opened(&self) -> (bool, i64) {
-        self.opened.get().copied().unwrap_or((false, 0))
+    /// DanyWhere: the names of the files in the recordings' folder when the
+    /// start opened History; `None` where `history.db` wasn't there before
+    /// or wasn't opened as it was; see `recordings_without_entry`.
+    pub(crate) fn there_before(&self) -> Option<&HashSet<String>> {
+        self.opened.get()?.as_ref()
     }
 
     /// Save a new history entry to the database.
@@ -1236,9 +1245,9 @@ impl HistoryManager {
         if updated == 0 {
             return Err(entry_gone(id));
         }
-        // DanyWhere: with a text, why the server didn't write one is over.
+        // DanyWhere: with a text, why it had none is over.
         if !transcription_text.trim().is_empty() {
-            crate::dictation_record_history::forget_server_needed(conn, id)?;
+            crate::dictation_record_history::forget_why_without_text(conn, id)?;
         }
         let mut entry = Self::entry_with_conn(conn, id)?;
         // DanyWhere: what a DanyWhere server had to do with the new

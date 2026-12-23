@@ -46,19 +46,23 @@ pub struct RecordingFile {
     pub empty: bool,
 }
 
-/// The recordings among `files` that no entry names (`named`), saved
-/// before `opened_at` (when History was opened, Unix seconds), oldest
-/// first, each with the time it was recorded: the time in its name
-/// (`handy-<seconds>` or `handy-<seconds>-<n>`), else when it was last
-/// written. Left alone: the audio of spoken instructions, unfinished
-/// `.partial` files, anything that is no recording, an empty file
-/// ([`empty_names_left`]) and a file whose time can't be told.
+/// The recordings among `files` that no entry names (`named`), from before
+/// this start, oldest first, each with the time it was recorded: the time
+/// in its name (`handy-<seconds>` or `handy-<seconds>-<n>`), else when it
+/// was last written. From before this start are the files that lay in the
+/// folder when History opened (`there_before`, their names,
+/// [`names_in`]), never by their time: a start in the very second in which
+/// the app before it ended finds its recording, and one this start's own
+/// dictation saves in that second stays that dictation's. Left alone: the
+/// audio of spoken instructions, unfinished `.partial` files, anything that
+/// is no recording, an empty file ([`empty_names_left`]) and a file whose
+/// time can't be told.
 pub fn recordings_without_entry(
     files: &[RecordingFile],
     named: &HashSet<String>,
-    opened_at: i64,
+    there_before: &HashSet<String>,
 ) -> Vec<(String, i64)> {
-    let mut found: Vec<(String, i64)> = unnamed_before(files, named, opened_at)
+    let mut found: Vec<(String, i64)> = unnamed_before(files, named, there_before)
         .filter(|(file, _)| !file.empty)
         .map(|(file, time)| (file.name.clone(), time))
         .collect();
@@ -67,15 +71,15 @@ pub fn recordings_without_entry(
 }
 
 /// DanyWhere: the empty recordings among `files` that no entry names, from
-/// before `opened_at`, with a name DanyWhere gives (`handy-….opus`): names
-/// taken by a dictation whose save never wrote its audio, since the app
-/// ended first. Nothing is lost with them.
+/// before this start (`there_before`), with a name DanyWhere gives
+/// (`handy-….opus`): names taken by a dictation whose save never wrote its
+/// audio, since the app ended first. Nothing is lost with them.
 pub fn empty_names_left(
     files: &[RecordingFile],
     named: &HashSet<String>,
-    opened_at: i64,
+    there_before: &HashSet<String>,
 ) -> Vec<String> {
-    unnamed_before(files, named, opened_at)
+    unnamed_before(files, named, there_before)
         .filter(|(file, _)| {
             file.empty
                 && file.name.starts_with("handy-")
@@ -87,16 +91,18 @@ pub fn empty_names_left(
         .collect()
 }
 
-/// DanyWhere: the recordings before `opened_at` that no entry names and
-/// that have a note among `files`, but no audio: none was written, or it
-/// was lost; oldest first, each with its time.
+/// DanyWhere: the recordings that no entry names and whose note, among
+/// `files`, is from before this start (`there_before`), but that have no
+/// audio: none was written, or it was lost; oldest first, each with its
+/// time.
 fn notes_without_recording(
     files: &[RecordingFile],
     named: &HashSet<String>,
-    opened_at: i64,
+    there_before: &HashSet<String>,
 ) -> Vec<(String, i64)> {
     let mut found: Vec<(String, i64)> = files
         .iter()
+        .filter(|file| there_before.contains(&file.name))
         .filter_map(|file| Some((file.name.strip_suffix(NOTE_SUFFIX)?, file.modified)))
         .filter(|(recording, _)| {
             !named.contains(*recording)
@@ -106,27 +112,28 @@ fn notes_without_recording(
         })
         .filter_map(|(recording, modified)| {
             let time = time_in_name(recording).or(modified)?;
-            (time < opened_at).then(|| (recording.to_string(), time))
+            Some((recording.to_string(), time))
         })
         .collect();
     found.sort_by(|a, b| (a.1, &a.0).cmp(&(b.1, &b.0)));
     found
 }
 
-/// The recordings among `files` that no entry names, recorded before
-/// `opened_at`, with that time.
+/// The recordings among `files` that no entry names and that were
+/// `there_before` this start, each with the time it was recorded.
 fn unnamed_before<'a>(
     files: &'a [RecordingFile],
     named: &'a HashSet<String>,
-    opened_at: i64,
+    there_before: &'a HashSet<String>,
 ) -> impl Iterator<Item = (&'a RecordingFile, i64)> + 'a {
     files
         .iter()
-        .filter(|file| is_recording(&file.name) && !named.contains(&file.name))
-        .filter_map(move |file| {
-            let time = time_in_name(&file.name).or(file.modified)?;
-            (time < opened_at).then_some((file, time))
+        .filter(|file| {
+            is_recording(&file.name)
+                && there_before.contains(&file.name)
+                && !named.contains(&file.name)
         })
+        .filter_map(|file| Some((file, time_in_name(&file.name).or(file.modified)?)))
 }
 
 /// A dictation's recording: Opus, or WAV from before Opus; not the audio
@@ -181,6 +188,22 @@ pub fn write_note(dir: &Path, recording: &str, note: &DictationNote) -> Result<(
     std::fs::write(&partial, serde_json::to_vec(note)?)?;
     std::fs::rename(&partial, &path)?;
     Ok(())
+}
+
+/// The names of the files the recordings folder `dir` holds: taken as
+/// History opens, before this start saves anything there, they say which
+/// recordings are from before it ([`recordings_without_entry`]). Where the
+/// folder can't be read none is, and the next start looks again.
+pub(crate) fn names_in(dir: &Path) -> HashSet<String> {
+    match std::fs::read_dir(dir) {
+        Ok(files) => files
+            .filter_map(|file| Some(file.ok()?.file_name().to_string_lossy().into_owned()))
+            .collect(),
+        Err(e) => {
+            warn!("Couldn't look for recordings from before this start: {e}");
+            HashSet::new()
+        }
+    }
 }
 
 /// What the recordings folder `dir` holds, with when each file was last
@@ -326,21 +349,20 @@ impl HistoryManager {
         Ok(())
     }
 
-    /// Gives every recording that no entry names, saved before History was
-    /// opened, an entry of its own: without a transcript, like a dictation
-    /// whose transcription failed, at the time it was recorded, so it can be
-    /// played and transcribed again instead of staying on disk unseen. Only
+    /// Gives every recording that no entry names and that was there when
+    /// History opened an entry of its own: without a transcript where its
+    /// note has none, at the time it was recorded, so it can be played and
+    /// transcribed again instead of staying on disk unseen. Only
     /// when `history.db` was there before it was opened: a new database
     /// names no recording yet, and the ones in the folder may belong to a
     /// database that was set aside. The entries it made.
     pub fn keep_recordings_without_entry(&self) -> Result<Vec<HistoryEntry>> {
-        let (opened_existing, opened_at) = self.opened();
-        if !opened_existing {
+        let Some(there_before) = self.there_before() else {
             return Ok(Vec::new());
-        }
+        };
         let mut named = self.named_files()?;
         let files = files_in(self.recordings_dir())?;
-        let found = recordings_without_entry(&files, &named, opened_at);
+        let found = recordings_without_entry(&files, &named, there_before);
         let mut made = Vec::new();
         for (file_name, time) in found {
             if self.note_out_of_reach(&file_name) {
@@ -361,19 +383,19 @@ impl HistoryManager {
         }
         // DanyWhere: a finished dictation whose recording couldn't be saved
         // is all in its note.
-        for (file_name, time) in notes_without_recording(&files, &named, opened_at) {
+        for (file_name, time) in notes_without_recording(&files, &named, there_before) {
             let note = self.read_note(&file_name).unwrap_or_default();
             if note.unsaved.is_some() {
                 made.extend(self.give_entry(file_name, time, &note, &mut named));
             }
         }
         // DanyWhere: a name taken by a save that never wrote its audio.
-        for empty in empty_names_left(&files, &named, opened_at) {
+        for empty in empty_names_left(&files, &named, there_before) {
             if remove_recording_file(self.recordings_dir(), &empty) {
                 info!("Removed the empty recording {empty}, whose audio was never written");
             }
         }
-        self.drop_transcripts_left(&files, &named, opened_at);
+        self.drop_transcripts_left(&files, &named, there_before);
         if !made.is_empty() {
             info!(
                 "Gave {} recording(s) left without an entry an entry to transcribe again",
@@ -432,17 +454,17 @@ impl HistoryManager {
             })
     }
 
-    /// DanyWhere: drops the notes and transcripts kept from before History
-    /// was opened (`opened_at`, Unix seconds) whose recording an entry
-    /// names now, or which have no recording: nothing else would. One whose
-    /// recording couldn't get an entry stays for the next start, and so
-    /// does one without a recording that holds a whole entry or may
+    /// DanyWhere: drops the notes and transcripts kept from before this
+    /// start (`there_before`) whose recording an entry names now, or which
+    /// have no recording: nothing else would. One whose recording couldn't
+    /// get an entry stays for the next start, and so does one without a
+    /// recording that holds a whole entry or may
     /// ([`Self::note_may_hold_an_entry`]), until that is saved.
     fn drop_transcripts_left(
         &self,
         files: &[RecordingFile],
         named: &HashSet<String>,
-        opened_at: i64,
+        there_before: &HashSet<String>,
     ) {
         for file in files {
             let Some(recording) = file
@@ -452,15 +474,13 @@ impl HistoryManager {
             else {
                 continue;
             };
-            let Some(time) = time_in_name(recording).or(file.modified) else {
-                continue;
-            };
             let recording_there = files
                 .iter()
                 .any(|other| other.name == recording && !other.empty);
             let over = named.contains(recording)
                 || (!recording_there && !self.note_may_hold_an_entry(recording));
-            if time < opened_at && over {
+            let from_before = there_before.contains(&file.name) || there_before.contains(recording);
+            if from_before && over {
                 self.drop_kept(recording);
             }
         }
@@ -565,9 +585,13 @@ fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry
 /// have reached it; where the note can't tell (one from before that was
 /// kept, or none that could be read), that isn't known. Only a note that
 /// says no server was in use leaves the recording on this computer.
+///
+/// Whether its transcription ever ended is the note's word too
+/// ([`DictationNote::not_transcribed`]); without it nothing says so.
 fn record_of(note: &DictationNote, time: i64) -> Option<DictationRecord> {
     use danywhere_core::failed_request::{FailedRequest, Reached, RequestKind, ServerReached};
     let mut record = note.record.clone().unwrap_or_default();
+    record.not_transcribed = note.not_transcribed;
     if note.server_in_use != Some(false) {
         record.failed_requests.push(FailedRequest {
             kind: RequestKind::Recording,
@@ -608,16 +632,21 @@ mod tests {
         names.iter().map(|name| name.to_string()).collect()
     }
 
-    const OPENED: i64 = 1_796_440_000;
+    const WRITTEN: i64 = 1_796_440_000;
+
+    /// All of `files` were there when History opened.
+    fn all(files: &[RecordingFile]) -> HashSet<String> {
+        files.iter().map(|file| file.name.clone()).collect()
+    }
 
     #[test]
     fn a_recording_no_entry_names_from_before_the_start_is_found_with_its_time() {
         let files = [
-            file("handy-1796430000.opus", Some(OPENED - 5)),
+            file("handy-1796430000.opus", Some(WRITTEN - 5)),
             file("handy-1796420000.wav", None),
         ];
         assert_eq!(
-            recordings_without_entry(&files, &named(&[]), OPENED),
+            recordings_without_entry(&files, &named(&[]), &all(&files)),
             [
                 ("handy-1796420000.wav".to_string(), 1_796_420_000),
                 ("handy-1796430000.opus".to_string(), 1_796_430_000),
@@ -633,14 +662,14 @@ mod tests {
             file("handy-1796430000-instruction.opus", None),
             file("handy-1796431000-instruction.opus", None),
             file("handy-1796432000.opus.partial", None),
-            file(".DS_Store", Some(OPENED - 100)),
-            file("notes.txt", Some(OPENED - 100)),
+            file(".DS_Store", Some(WRITTEN)),
+            file("notes.txt", Some(WRITTEN)),
         ];
         assert_eq!(
             recordings_without_entry(
                 &files,
                 &named(&["handy-1796430000.opus", "handy-1796430000-instruction.opus"]),
-                OPENED
+                &all(&files)
             ),
             Vec::<(String, i64)>::new()
         );
@@ -658,7 +687,7 @@ mod tests {
             file("handy-1796430000-instruction.opus", None),
         ];
         assert_eq!(
-            recordings_without_entry(&files, &named(&["handy-1796430000.opus"]), OPENED),
+            recordings_without_entry(&files, &named(&["handy-1796430000.opus"]), &all(&files)),
             [
                 ("handy-1796430000-2.opus".to_string(), 1_796_430_000),
                 ("handy-1796430000-3.wav".to_string(), 1_796_430_000),
@@ -676,17 +705,20 @@ mod tests {
             empty("handy-1796430000.opus", None),
             empty("handy-1796430000-2.opus", None),
             empty("handy-1796430001.opus", None),
-            empty("imported.opus", Some(OPENED - 60)),
-            empty(&format!("handy-{OPENED}.opus"), None),
+            empty("imported.opus", Some(WRITTEN)),
+            empty("handy-1796430003.opus", None),
             file("handy-1796430002.opus", None),
         ];
+        // The name a dictation of this start took a moment ago.
+        let mut before = all(&files);
+        before.remove("handy-1796430003.opus");
         let named = named(&["handy-1796430001.opus"]);
         assert_eq!(
-            recordings_without_entry(&files, &named, OPENED),
+            recordings_without_entry(&files, &named, &before),
             [("handy-1796430002.opus".to_string(), 1_796_430_002)]
         );
         assert_eq!(
-            empty_names_left(&files, &named, OPENED),
+            empty_names_left(&files, &named, &before),
             ["handy-1796430000.opus", "handy-1796430000-2.opus"]
         );
     }
@@ -712,28 +744,28 @@ mod tests {
         }
     }
 
+    /// By what was there, not by its time: both are of one second.
     #[test]
     fn a_recording_of_this_start_is_left_to_its_dictation() {
         let files = [
-            file(&format!("handy-{OPENED}.opus"), None),
-            file(&format!("handy-{}.opus", OPENED + 30), None),
+            file("handy-1796430000.opus", None),
+            file("handy-1796430000-2.opus", None),
         ];
         assert_eq!(
-            recordings_without_entry(&files, &named(&[]), OPENED),
-            Vec::<(String, i64)>::new()
+            recordings_without_entry(&files, &named(&[]), &named(&["handy-1796430000.opus"])),
+            [("handy-1796430000.opus".to_string(), 1_796_430_000)]
         );
     }
 
     #[test]
     fn a_recording_without_a_time_in_its_name_goes_by_when_it_was_written() {
         let files = [
-            file("imported.opus", Some(OPENED - 60)),
-            file("written-now.opus", Some(OPENED + 1)),
+            file("imported.opus", Some(WRITTEN)),
             file("unknown.opus", None),
         ];
         assert_eq!(
-            recordings_without_entry(&files, &named(&[]), OPENED),
-            [("imported.opus".to_string(), OPENED - 60)]
+            recordings_without_entry(&files, &named(&[]), &all(&files)),
+            [("imported.opus".to_string(), WRITTEN)]
         );
     }
 
@@ -936,17 +968,79 @@ mod tests {
         assert_eq!(files_in(&history), [name], "and deletes none");
     }
 
+    /// The app ends and starts again within a second, as after a restart of
+    /// its own; or the clock was set back meanwhile.
+    #[test]
+    fn a_start_in_the_second_the_app_ended_in_finds_its_recording_at_once() {
+        for seconds_ago in [0, -1, -3600] {
+            let dir = tempfile::tempdir().expect("temp dir");
+            let (recording, finished) = {
+                let history = open(dir.path());
+                let recording = left_behind(&history, seconds_ago);
+                history
+                    .keep_note(&recording, &recorded_note())
+                    .expect("keep the note");
+                // A finished dictation of that second, all in its note.
+                let finished = left_behind(&history, seconds_ago - 1);
+                std::fs::remove_file(history.recordings_dir().join(&finished)).expect("remove");
+                history
+                    .keep_note(&finished, &finished_note(&finished))
+                    .expect("keep the note");
+                (recording, finished)
+            };
+            let history = open(dir.path());
+            let made = history.keep_recordings_without_entry().expect("keep them");
+            let mut names: Vec<_> = made.iter().map(|entry| entry.file_name.clone()).collect();
+            names.sort();
+            let mut expected = vec![recording.clone(), finished];
+            expected.sort();
+            assert_eq!(names, expected, "{seconds_ago} s ago");
+            assert_eq!(files_in(&history), [recording], "{seconds_ago} s ago");
+            drop(history);
+            let again = open(dir.path());
+            assert_eq!(again.keep_recordings_without_entry().expect("again"), []);
+        }
+    }
+
+    /// Whatever the time in its name says, also after the clock was set
+    /// back: the dictation that saved it since the start makes its entry.
     #[test]
     fn a_recording_saved_since_history_opened_is_left_to_its_dictation() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        drop(open(dir.path()));
-        let history = open(dir.path());
-        let name = left_behind(&history, -5);
-        assert!(history
-            .keep_recordings_without_entry()
-            .expect("keep the recordings")
-            .is_empty());
-        assert_eq!(files_in(&history), [name]);
+        for seconds_ago in [0, -5, 1, 300] {
+            let dir = tempfile::tempdir().expect("temp dir");
+            drop(open(dir.path()));
+            let history = open(dir.path());
+            let name = left_behind(&history, seconds_ago);
+            history
+                .keep_note(&name, &recorded_note())
+                .expect("keep the note");
+            // The next dictation's name is taken, its audio not written yet.
+            let taken = left_behind(&history, seconds_ago - 1);
+            std::fs::write(history.recordings_dir().join(&taken), b"").expect("empty it");
+            history
+                .keep_note(&taken, &recorded_note())
+                .expect("keep the note");
+            let before = files_in(&history);
+            assert!(history
+                .keep_recordings_without_entry()
+                .expect("keep the recordings")
+                .is_empty());
+            assert_eq!(files_in(&history), before, "{seconds_ago} s ago");
+            history
+                .save_entry(
+                    name.clone(),
+                    "what was said".to_string(),
+                    false,
+                    None,
+                    TranscribedWith::default(),
+                )
+                .expect("its dictation saves its entry");
+            assert_eq!(
+                history.keep_recordings_without_entry().expect("again"),
+                [],
+                "{seconds_ago} s ago: never a second one"
+            );
+        }
     }
 
     // DanyWhere: the note kept beside a recording until its entry is saved
@@ -979,6 +1073,7 @@ mod tests {
                 failed_requests: Vec::new(),
                 server_needed: None,
                 failed_step: None,
+                not_transcribed: false,
             }),
             window: None,
             instruction: None,
@@ -1111,6 +1206,45 @@ mod tests {
                 "{stage}: a second start makes no second entry"
             );
         }
+    }
+
+    /// Whether the entry a start makes from `note` counts as never
+    /// transcribed, as stored.
+    fn never_transcribed(note: Option<&DictationNote>) -> bool {
+        let (dir, _orphan, made) = started_after(note);
+        let entry = stored(dir.path(), made[0].id);
+        assert_eq!(made[0], entry, "told as stored");
+        entry.dictation.is_some_and(|record| record.not_transcribed)
+    }
+
+    /// The app ended during the recording, or before its transcription had
+    /// ended: nobody tried and failed, and the entry says so.
+    #[test]
+    fn a_recording_whose_transcription_never_ended_gets_an_entry_that_says_so() {
+        let settings = danywhere_core::settings::get_default_settings();
+        assert!(never_transcribed(Some(&DictationNote::of_cut_short(
+            &settings
+        ))));
+        assert!(never_transcribed(Some(&DictationNote {
+            not_transcribed: true,
+            ..recorded_note()
+        })));
+    }
+
+    /// Nothing is guessed: one transcribed (heard as nothing here), one
+    /// whose note is from before that was kept, and one without a note.
+    #[test]
+    fn a_recording_whose_note_doesnt_say_it_isnt_called_never_transcribed() {
+        assert!(!never_transcribed(Some(&recorded_note())));
+        let from_before: DictationNote =
+            serde_json::from_str(r#"{"post_process_requested":false,"server_in_use":true}"#)
+                .expect("a note of 0.11.1");
+        assert!(!never_transcribed(Some(&from_before)));
+        assert!(!never_transcribed(None));
+        // A failed one's entry is in the note, and has the word.
+        let mut failed = finished_note("handy-1796500000.opus");
+        failed.not_transcribed = true;
+        assert!(!never_transcribed(Some(&failed)));
     }
 
     #[test]
