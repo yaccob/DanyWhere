@@ -1275,13 +1275,20 @@ impl HistoryManager {
     // DanyWhere: pub for `history_versions`. Fails with [`entry_gone`]'s
     // sentence where it isn't there.
     pub fn entry_with_conn(conn: &Connection, id: i64) -> Result<HistoryEntry> {
+        Self::entry_if_there(conn, id)?.ok_or_else(|| entry_gone(id))
+    }
+
+    /// DanyWhere: entry `id`, `None` where History has none.
+    pub(crate) fn entry_if_there(
+        conn: &Connection,
+        id: i64,
+    ) -> rusqlite::Result<Option<HistoryEntry>> {
         conn.query_row(
             &format!("SELECT {ENTRY_COLUMNS} FROM transcription_history WHERE id = ?1"),
             params![id],
             Self::map_history_entry,
         )
-        .optional()?
-        .ok_or_else(|| entry_gone(id))
+        .optional()
     }
 
     /// Tell the frontend that `entry` changed.
@@ -1308,6 +1315,12 @@ impl HistoryManager {
                 ),
             }
         }
+        self.tell(change);
+    }
+
+    /// DanyWhere: [`Self::announce`] for a change whose entry has the parts
+    /// of its text already; asks nothing of the database.
+    pub(crate) fn tell(&self, change: HistoryChange) {
         self.events.send(CoreEvent::History(change));
     }
 

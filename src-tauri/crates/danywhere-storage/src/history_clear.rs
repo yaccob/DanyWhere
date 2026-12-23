@@ -37,6 +37,7 @@ use danywhere_core::events::HistoryChange;
 use danywhere_core::history_clear::{
     scrub_deleted_context, texts_of, ClearBatch, ClearCount, ClearRequest, ClearScope,
 };
+use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::history_keep::{HistoryKeepFor, InstallSigns, TrustedClock, Uptime};
 
 /// The tables beside the entries that a clearing's rows wait in, with the
@@ -344,10 +345,10 @@ impl HistoryManager {
                 "entry(ies)"
             }
         );
-        for id in &ids {
-            if request.recordings_only {
-                self.emit_updated(&conn, *id);
-            } else {
+        if request.recordings_only {
+            self.announce_read_back(&mut conn, &ids, |entry| HistoryChange::Updated { entry });
+        } else {
+            for id in &ids {
                 self.announce(HistoryChange::Deleted { id: *id });
             }
         }
@@ -457,16 +458,47 @@ impl HistoryManager {
             "History brought back clearing {batch}: {} entries",
             ids.len()
         );
-        for id in &ids {
-            if recordings_only {
-                self.emit_updated(&conn, *id);
-            } else if let Ok(entry) = Self::entry_with_conn(&conn, *id) {
-                self.announce(HistoryChange::Added {
-                    entry: Box::new(entry),
-                });
+        self.announce_read_back(&mut conn, &ids, |entry| match recordings_only {
+            true => HistoryChange::Updated { entry },
+            false => HistoryChange::Added { entry },
+        });
+        Ok(ids)
+    }
+
+    /// Tells the window of the entries `ids` a step changed, as they are
+    /// now; one gone meanwhile is left out. They are read in steps of their
+    /// own, a page at a time, and told between them: a write that waited
+    /// for the step before begins with its end, and couldn't be committed
+    /// while a statement here still reads.
+    fn announce_read_back(
+        &self,
+        conn: &mut Connection,
+        ids: &[i64],
+        change: impl Fn(Box<HistoryEntry>) -> HistoryChange,
+    ) {
+        for page in ids.chunks(STEP) {
+            let read = self.step_on(conn, |conn| {
+                let mut entries = Vec::with_capacity(page.len());
+                for id in page {
+                    match Self::entry_if_there(conn, *id) {
+                        Ok(entry) => entries.extend(entry),
+                        Err(e) => {
+                            warn!("Failed to read history entry {id} after a clearing's step: {e}")
+                        }
+                    }
+                }
+                crate::text_piece_history::show_text_parts(conn, &mut entries);
+                Ok(entries)
+            });
+            match read {
+                Ok(entries) => {
+                    for entry in entries {
+                        self.tell(change(Box::new(entry)));
+                    }
+                }
+                Err(e) => warn!("History couldn't be read after a clearing's step: {e}"),
             }
         }
-        Ok(ids)
     }
 
     /// The step of [`Self::undo_clearing`]: whether the clearing took
@@ -546,14 +578,16 @@ impl HistoryManager {
     /// for the next try.
     pub fn finish_clearing(&self, batch: i64) -> Result<Finished> {
         let mut conn = self.get_connection()?;
-        self.step_on(&mut conn, |conn| self.prepare_clearing(conn))?;
-        let kind: Option<(bool, bool)> = conn
-            .query_row(
-                "SELECT recordings_only, whole FROM history_clear_batches WHERE batch = ?1",
-                [batch],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-            .optional()?;
+        let kind: Option<(bool, bool)> = self.step_on(&mut conn, |conn| {
+            self.prepare_clearing(conn)?;
+            Ok(conn
+                .query_row(
+                    "SELECT recordings_only, whole FROM history_clear_batches WHERE batch = ?1",
+                    [batch],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .optional()?)
+        })?;
         let Some((recordings_only, whole)) = kind else {
             return Ok(Finished::default());
         };
@@ -575,11 +609,13 @@ impl HistoryManager {
     fn finish_entries(&self, conn: &mut Connection, batch: i64) -> Result<Finished> {
         // A page at a time, each read, its files deleted and its rows
         // deleted before the next: a dictation saving its entry meanwhile
-        // waits for one page at most, never for the whole clearing.
+        // waits for one page at most, never for the whole clearing. The
+        // reading is a step too, since the write that waited for the page
+        // before couldn't be committed beside it.
         let mut finished = Finished::default();
         let mut after = i64::MIN;
         loop {
-            let page = {
+            let page = self.step_on(conn, |conn| {
                 let mut statement = conn.prepare(&format!(
                     "SELECT {} FROM history_clear_entries
                      WHERE clear_batch = ?1 AND id > ?2 ORDER BY id LIMIT ?3",
@@ -597,8 +633,8 @@ impl HistoryManager {
                         ))
                     })?
                     .collect::<rusqlite::Result<Vec<_>>>()?;
-                page
-            };
+                Ok(page)
+            })?;
             let Some(last) = page.last().map(|(id, ..)| *id) else {
                 break;
             };
@@ -625,7 +661,7 @@ impl HistoryManager {
     }
 
     fn finish_recordings(&self, conn: &mut Connection, batch: i64) -> Result<Finished> {
-        let rows: Vec<(i64, Option<RecordingFiles>)> = {
+        let rows: Vec<(i64, Option<RecordingFiles>)> = self.step_on(conn, |conn| {
             let mut statement = conn.prepare(
                 "SELECT r.entry_id, h.file_name, h.spoken_instruction_file
                  FROM history_clear_recordings r
@@ -641,8 +677,8 @@ impl HistoryManager {
                     ))
                 })?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
-            rows
-        };
+            Ok(rows)
+        })?;
         let mut done = Vec::new();
         let mut left = 0;
         for (id, files) in rows {
