@@ -4,6 +4,8 @@ import { getVersion } from "@tauri-apps/api/app";
 import ModelSelector from "../model-selector";
 import UpdateChecker from "../update-checker";
 import NoticeChip from "./NoticeChip";
+// DanyWhere: the user manual, in its window.
+import ManualButton from "./ManualButton";
 // DanyWhere: where a dictation is transcribed, beside the model.
 import DictationPlace from "./DictationPlace";
 // DanyWhere: the profile in use, which the settings' sidebar chooses too.
@@ -57,6 +59,7 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
           <span>v{version}</span>
           <VariantBadge className="ms-1 text-[10px]" />
         </div>
+        <ManualButton />
         <NoticeChip />
       </div>
     </div>

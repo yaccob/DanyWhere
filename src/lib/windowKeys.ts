@@ -1,10 +1,13 @@
 /**
  * DanyWhere: the windows' own keys, the same in each. On Windows and Linux
- * Ctrl+, opens the settings, Ctrl+1 History, Ctrl+F its search, each in its
- * window, and Ctrl+Q ends DanyWhere as the tray's Quit does. On macOS the menu bar has them with ⌘
- * (`danywhere_core::menu_bar`) and one more, ⌘2 for the manual; it gets a key
- * only after the window's page left it, so the window keeps from it what a
- * press may not do now.
+ * Ctrl+, opens the settings, Ctrl+1 History, Ctrl+2 the manual, Ctrl+F
+ * History's search, each in its window, and Ctrl+Q ends DanyWhere as the
+ * tray's Quit does. On macOS the menu bar has them with ⌘
+ * (`danywhere_core::menu_bar`); it gets a key only after the window's page
+ * left it, so the window keeps from it what a press may not do now.
+ *
+ * In the manual window Ctrl+F (⌘F) searches the manual, which that window
+ * runs itself on every system.
  *
  * ⌘? opens the manual too, and that one the window runs itself: macOS has it
  * for its own Help menu (System Settings › Keyboard, "Show Help menu") and
@@ -35,6 +38,10 @@ export type WindowKey =
 /** The settings' key, for `formatKeyCombination`. */
 export const settingsKeys = (os: OSType): string =>
   os === "macos" ? "command+," : "ctrl+,";
+
+/** The manual's. */
+export const manualKeys = (os: OSType): string =>
+  os === "macos" ? "command+2" : "ctrl+2";
 
 type Press = Pick<
   KeyboardEvent,
@@ -78,7 +85,7 @@ export const windowKeyOf = (press: Press, os: OSType): WindowKey | null => {
   if (says(press, ",", "Comma")) return "settings";
   // The digit's key, whatever it types without Shift ("&" in French).
   if (press.key === "1" || press.code === "Digit1") return "history";
-  if (mac && (press.key === "2" || press.code === "Digit2")) return "manual";
+  if (press.key === "2" || press.code === "Digit2") return "manual";
   if (says(press, "f", "KeyF")) return "search";
   if (says(press, "q", "KeyQ")) return "quit";
   return null;
@@ -129,17 +136,23 @@ const run = (key: WindowKey): void => {
 };
 
 /** What a key pressed in the window does. `pagesShown`: the window shows its
- * pages, not the first setup. */
+ * pages, not the first setup. `search`: opens the search the window has of its
+ * own, in History's place; whether it could. */
 export const pressWindowKey = (
   event: KeyboardEvent,
   os: OSType,
   pagesShown: boolean,
+  search?: () => boolean,
 ): void => {
   // The field that records takes it.
   if (keyCaptureRuns()) return;
   const key = windowKeyOf(event, os);
   if (!key) return;
   const works = key === "quit" || pagesShown;
+  if (key === "search" && works && search?.()) {
+    event.preventDefault();
+    return;
+  }
   // The menu bar runs it once the page left it.
   if (os === "macos" && works && key !== "help") return;
   event.preventDefault();

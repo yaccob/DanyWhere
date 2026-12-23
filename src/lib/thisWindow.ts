@@ -3,11 +3,14 @@
 // it (`danywhere_core::app_windows`).
 import { getAllWindows, getCurrentWindow } from "@tauri-apps/api/window";
 
-/** The main window shows History, the settings window all else. */
-export type AppWindow = "main" | "settings";
+/** The main window shows History, the manual window the user manual, the
+ * settings window all else. */
+export type AppWindow = "main" | "settings" | "manual";
 
-export const thisWindow = (): AppWindow =>
-  getCurrentWindow().label === "settings" ? "settings" : "main";
+export const thisWindow = (): AppWindow => {
+  const { label } = getCurrentWindow();
+  return label === "settings" || label === "manual" ? label : "main";
+};
 
 /** Whether the person is in another window of DanyWhere now, or closed this
  * one; not where another app is in front. */
