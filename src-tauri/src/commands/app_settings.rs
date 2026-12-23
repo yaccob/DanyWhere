@@ -194,8 +194,9 @@ pub fn change_app_language_setting(app: AppHandle, language: String) -> Result<(
         Ok(())
     })?;
 
-    // Refresh the tray menu with the new language
+    // Refresh the tray menu and macOS's menu bar with the new language
     tray::update_tray_menu(&app);
+    crate::menu_bar::follow_language(&app);
 
     Ok(())
 }

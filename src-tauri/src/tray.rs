@@ -31,6 +31,7 @@ mod update;
 
 pub use after_change::AfterChange;
 
+use crate::app_ports::main_window::MainWindowPages;
 use crate::app_surface::SurfaceExt;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
@@ -38,7 +39,6 @@ use danywhere_core::context_collection::ContextCollection;
 use danywhere_core::context_keys::tray::{tray_count, TrayCount};
 use danywhere_core::context_keys::{ContextKey, ContextKeys};
 use danywhere_core::dictation_place::DictationPlace;
-use danywhere_core::events::{CoreEvent, SettingsPage};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeCode;
@@ -1002,33 +1002,20 @@ fn version_label() -> String {
     }
 }
 
-/// DanyWhere: the main window as the tray opens it.
-struct TrayWindow<'a>(&'a AppHandle);
-
-impl tray_menu::MainWindow for TrayWindow<'_> {
-    fn bring_forward(&self) {
-        crate::app_ports::main_window::show_main_window(self.0);
-    }
-
-    fn show_page(&self, page: SettingsPage) {
-        crate::app_events::EventSinkExt::send(self.0, CoreEvent::ShowSettingsPage(page));
-    }
-}
-
 /// DanyWhere: opens the main window for a click on the menu item `id`, if it
 /// is one that does; whether it was.
 pub fn opened_main_window(app: &AppHandle, id: &str) -> bool {
     let Some(what) = tray_menu::opens(id) else {
         return false;
     };
-    tray_menu::open(&TrayWindow(app), what);
+    tray_menu::open(&MainWindowPages(app), what);
     true
 }
 
 /// DanyWhere: a click on the icon that opens the window (Windows).
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn icon_clicked(app: &AppHandle) {
-    tray_menu::open(&TrayWindow(app), tray_menu::ICON_CLICK);
+    tray_menu::open(&MainWindowPages(app), tray_menu::ICON_CLICK);
 }
 
 pub fn set_tray_visibility(app: &AppHandle, visible: bool) {

@@ -189,7 +189,13 @@ const HeaderButton: React.FC<HeaderButtonProps> = ({
   </Button>
 );
 
-export const HistorySettings: React.FC = () => {
+interface HistorySettingsProps {
+  /** The place the window was asked for, anew at each asking; with `search`
+   * the cursor goes into the search field. */
+  asked?: { search?: true };
+}
+
+export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   const { t, i18n } = useTranslation();
   const { settings } = useSettings();
   const postProcess = postProcessAvailability(settings);
@@ -1172,6 +1178,7 @@ export const HistorySettings: React.FC = () => {
           invalid={searchInvalid}
           profiles={profileChoice.options}
           onProfilesOpen={profileChoice.refresh}
+          asked={asked}
         />
         {windowFilter && (
           <WindowFilterChip

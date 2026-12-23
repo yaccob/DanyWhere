@@ -21,6 +21,7 @@ import type {
 } from "@/bindings";
 import { commands, events } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
+import { saving } from "@/lib/fieldSaves";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import {
   storeKeyRefLabel,
@@ -607,7 +608,7 @@ export const useSettingsStore = create<SettingsStore>()(
       try {
         const updater = settingUpdaters[key];
         if (updater) {
-          refusal = refusalOf(await updater(value));
+          refusal = refusalOf(await saving(updater(value)));
         } else if (key !== "bindings" && key !== "selected_model") {
           console.warn(`No handler for setting: ${String(key)}`);
         }
@@ -831,10 +832,16 @@ export const useSettingsStore = create<SettingsStore>()(
       try {
         const result =
           settingType === "base_url"
-            ? await commands.changePostProcessBaseUrlSetting(providerId, value)
+            ? await saving(
+                commands.changePostProcessBaseUrlSetting(providerId, value),
+              )
             : settingType === "api_key"
-              ? await commands.changePostProcessApiKeySetting(providerId, value)
-              : await commands.changePostProcessModelSetting(providerId, value);
+              ? await saving(
+                  commands.changePostProcessApiKeySetting(providerId, value),
+                )
+              : await saving(
+                  commands.changePostProcessModelSetting(providerId, value),
+                );
         await refreshSettings();
         return result.status !== "error";
       } catch (error) {
@@ -856,9 +863,8 @@ export const useSettingsStore = create<SettingsStore>()(
 
       try {
         // Persist the new base URL first.
-        const urlResult = await commands.changePostProcessBaseUrlSetting(
-          providerId,
-          baseUrl,
+        const urlResult = await saving(
+          commands.changePostProcessBaseUrlSetting(providerId, baseUrl),
         );
         if (urlResult.status === "error") {
           console.error("Failed to persist base URL:", urlResult.error);
@@ -868,9 +874,8 @@ export const useSettingsStore = create<SettingsStore>()(
         // Reset the stored model since the previous value is almost certainly
         // invalid for the new endpoint (e.g. switching Custom from Groq to
         // Cerebras). Only proceed if the reset succeeds.
-        const modelResult = await commands.changePostProcessModelSetting(
-          providerId,
-          "",
+        const modelResult = await saving(
+          commands.changePostProcessModelSetting(providerId, ""),
         );
         if (modelResult.status === "error") {
           console.error("Failed to reset model setting:", modelResult.error);

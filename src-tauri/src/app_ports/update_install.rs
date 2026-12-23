@@ -18,12 +18,13 @@
 //! the system's temporary folder for this version or an earlier one
 //! (`leftovers`, by the core's `updates::leftovers`).
 //!
-//! Which Quit installs: the tray's Quit everywhere (`quit`, off the main
-//! thread); on macOS also ⌘Q, the app menu's Quit and the Dock's, which end
-//! the app through `terminate:` straight to `RunEvent::Exit` (`at_exit`):
+//! Which Quit installs: the tray's Quit everywhere, which the menu bar's Quit
+//! on ⌘Q and the window's Ctrl+Q are too (`quit`, off the main thread); on
+//! macOS also the Dock's Quit and a log-out, which end the app through
+//! `terminate:` straight to `RunEvent::Exit` (`at_exit`):
 //! macOS swaps the new bundle in with one rename once it is unpacked, so a
 //! shutdown that ends the process meanwhile leaves the old one whole. On
-//! Linux and Windows nothing but the tray's Quit and a restart ends the app
+//! Linux and Windows nothing but that Quit and a restart ends the app
 //! through `RunEvent::Exit` except a signal, which installs nothing (an
 //! AppImage half written wouldn't start); the next start installs it.
 
@@ -756,8 +757,8 @@ pub(crate) fn dictation_ended(app: &AppHandle) {
 pub(crate) struct Quitting(AtomicBool);
 
 /// Whether DanyWhere quits: the tray's Quit, or any Quit that installs a
-/// loaded update first (`UpdateInstaller::at_quit`, also ⌘Q and the Dock's
-/// on macOS); starts are held then until the app ends, and it doesn't
+/// loaded update first (`UpdateInstaller::at_quit`, also the Dock's on
+/// macOS); starts are held then until the app ends, and it doesn't
 /// start again.
 pub(crate) fn quitting(app: &AppHandle) -> bool {
     app.try_state::<Quitting>()
@@ -765,7 +766,8 @@ pub(crate) fn quitting(app: &AppHandle) -> bool {
         || installer(app).is_some_and(|installer| installer.quitting())
 }
 
-/// DanyWhere's own Quit: a package waiting for it is installed first, off
+/// DanyWhere's own Quit, the tray's, the menu bar's (⌘Q) and the window's
+/// (Ctrl+Q): a package waiting for it is installed first, off
 /// the main thread (installing may ask on it for a password), an install
 /// under way is waited for, then the app ends. A system's shutdown or a
 /// signal never comes here.
@@ -790,8 +792,8 @@ pub(crate) fn quit(app: &AppHandle) {
     });
 }
 
-/// `RunEvent::Exit`, however the app ends: on macOS ⌘Q, the app menu's and
-/// the Dock's Quit come here without the tray's Quit, so what waits for the
+/// `RunEvent::Exit`, however the app ends: on macOS the Dock's Quit and a
+/// log-out come here without DanyWhere's own Quit, so what waits for the
 /// Quit is installed here too (a bundle swapped in with one rename once it
 /// is unpacked). Elsewhere only the tray's Quit installs, which came first;
 /// a signal installs nothing, and the next start does.

@@ -8,6 +8,7 @@ import i18n from "i18next";
 import { commands, type AppSettings, type JsonValue } from "@/bindings";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { notify } from "@/stores/noticeStore";
+import { saving } from "@/lib/fieldSaves";
 import { inTurn } from "@/lib/inTurn";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import { storeKeyRefLabel, storeLayerName } from "../../end-keys/keyRefLabel";
@@ -53,7 +54,7 @@ const json = (value: unknown): JsonValue =>
  * "Couldn't save the change" with the backend's reason. */
 export type Describe = (error: string) => string | null;
 
-const write = async (
+const writeNow = async (
   scope: Scope,
   field: string,
   entry: string | undefined,
@@ -99,6 +100,10 @@ const write = async (
     useSettingsStore.getState().setUpdating(updateKey, false);
   }
 };
+
+/** A Quit waits for it (`fieldSaves.ts`), with the refresh, after which a
+ * second write may follow (a provider's address, then its model). */
+const write: typeof writeNow = (...args) => saving(writeNow(...args));
 
 /** Sets `field` in `scope`; the page shows the new value at once, and a
  * read of the settings that began before doesn't take it back, so that a
