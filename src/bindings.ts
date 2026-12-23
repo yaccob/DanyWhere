@@ -2773,6 +2773,25 @@ async getHistoryProfiles() : Promise<Result<KnownProfile[], string>> {
 }
 },
 /**
+ * x
+ */
+async getHistoryApps() : Promise<Result<KnownApp[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_history_apps") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async getHistoryWindows(within: ChosenApp[]) : Promise<Result<KnownWindow[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_history_windows", { within }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The entries that went along as context, for the History to show them.
  */
 async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], string>> {
@@ -5034,7 +5053,7 @@ same_app?: string | null;
  * DanyWhere: only entries whose dictation ended in this profile, by
  * its id (History's choice "Profile"), or only those that keep none.
  */
-profile?: ProfileFilter | null }
+apps?: ChosenApp[]; windows?: ChosenWindow[]; profile?: ProfileFilter | null }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
 /**
  * One version of an entry's text.
@@ -5442,6 +5461,10 @@ export type KnownProfile = { id: string; name: string;
  * The newest entry's time, in seconds since the Unix epoch.
  */
 last_at: number }
+export type ChosenApp = { kind: "id"; id: string } | { kind: "name"; name: string }
+export type ChosenWindow = { kind: "window"; app: ChosenApp | null; title: string } | { kind: "file"; name: string }
+export type KnownApp = { app: ChosenApp; name: string; count: number }
+export type KnownWindow = { window: ChosenWindow; app_name: string | null; count: number }
 export type LLMPrompt = { id: string; name: string; prompt: string }
 /**
  * When Handy's spoken-language detector picks the language for Auto.

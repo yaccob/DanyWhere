@@ -15,6 +15,11 @@
 //! expressions (the `regex` crate's syntax, which runs in linear time
 //! whatever is typed).
 //!
+//! Beside what is typed, the two fields take values chosen from the lists of
+//! what History was dictated in (`history_places`; user, 2026-12-23): each
+//! matches exactly that app or that window. Within a field one value has to
+//! match, chosen or typed.
+//!
 //! The fields combine with each other, with History's "same window" filter
 //! and its "same app" filter (every window of one app), and (DanyWhere V5,
 //! 2026-12-03) with History's filters by what an
@@ -33,6 +38,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::history_entry::HistoryEntry;
+use crate::history_places::{ChosenApp, ChosenWindow};
 use crate::history_versions::{HistoryVersion, VersionAuthor};
 
 /// What History is searched for. An empty field asks for nothing.
@@ -83,6 +89,17 @@ pub struct HistorySearchQuery {
     /// its id (History's choice "Profile"), or only those that keep none.
     #[serde(default)]
     pub profile: Option<ProfileFilter>,
+    /// DanyWhere: the apps chosen from the list of the field "App"
+    /// (`history_places`): only entries dictated in one of them, exactly, or
+    /// in one `app` finds, since the values of one field stand beside each
+    /// other. Empty: none is chosen.
+    #[serde(default)]
+    pub apps: Vec<ChosenApp>,
+    /// DanyWhere: the windows and files chosen from the list of the field
+    /// for the title: only entries made in one of them, exactly, or in one
+    /// `title` finds. Empty: none is chosen.
+    #[serde(default)]
+    pub windows: Vec<ChosenWindow>,
 }
 
 /// DanyWhere: History's choice "Profile" (way A of the design "Den Verlauf
@@ -203,6 +220,8 @@ pub struct Search {
     same_window: Option<SameWindow>,
     same_app: Option<String>,
     profile: Option<ProfileFilter>,
+    apps: Vec<ChosenApp>,
+    windows: Vec<ChosenWindow>,
     saved: bool,
     post_processed: bool,
     with_instruction: bool,
@@ -316,6 +335,8 @@ impl Search {
             same_window: query.same_window.clone(),
             same_app: query.same_app.clone(),
             profile: query.profile.clone(),
+            apps: query.apps.clone(),
+            windows: query.windows.clone(),
             saved: query.saved,
             post_processed: query.post_processed,
             with_instruction: query.with_instruction,
@@ -350,19 +371,35 @@ impl Search {
             Some(ProfileFilter::Without) if entry.profile.is_some() => return false,
             _ => {}
         }
-        if self.app.is_some() || self.title.is_some() {
-            let (app, title) = window_parts(entry);
-            if let Some(wanted) = &self.app {
-                if !app.is_some_and(|app| wanted.is_match(app)) {
-                    return false;
-                }
+        // DanyWhere: within a field one of the values has to match, what is
+        // typed or one chosen from its list; the fields have to match both.
+        let (app, title) = window_parts(entry);
+        if self.app.is_some() || !self.apps.is_empty() {
+            let typed = self
+                .app
+                .as_ref()
+                .is_some_and(|wanted| app.is_some_and(|app| wanted.is_match(app)));
+            let chosen = || {
+                self.apps
+                    .iter()
+                    .any(|chosen| chosen.is(entry.app_id, entry.app_name))
+            };
+            if !typed && !chosen() {
+                return false;
             }
-            if let Some(wanted) = &self.title {
-                if !title.is_some_and(|title| wanted.is_match(title))
-                    && !entry.file.is_some_and(|file| wanted.is_match(file))
-                {
-                    return false;
-                }
+        }
+        if self.title.is_some() || !self.windows.is_empty() {
+            let typed = self.title.as_ref().is_some_and(|wanted| {
+                title.is_some_and(|title| wanted.is_match(title))
+                    || entry.file.is_some_and(|file| wanted.is_match(file))
+            });
+            let chosen = || {
+                self.windows
+                    .iter()
+                    .any(|chosen| chosen.is(entry.app_id, entry.app_name, entry.title, entry.file))
+            };
+            if !typed && !chosen() {
+                return false;
             }
         }
         match &self.text {
@@ -390,9 +427,53 @@ impl Search {
 
     /// DanyWhere: whether the database decides alone which entries match:
     /// nothing is asked of a row's texts, app name, title or steps, only of
-    /// the filters it applies itself (the window, the app, the profile, ★).
+    /// the filters it applies itself (the window, the app, the profile, ★,
+    /// and apps chosen by their ids, [`Self::app_ids`]).
     pub fn decided_by_database(&self) -> bool {
-        self.text.is_none() && self.app.is_none() && self.title.is_none() && !self.reads_steps()
+        let apps_by_id = self
+            .apps
+            .iter()
+            .all(|app| matches!(app, ChosenApp::Id { .. }));
+        self.text.is_none()
+            && self.app.is_none()
+            && self.title.is_none()
+            && self.windows.is_empty()
+            && apps_by_id
+            && !self.reads_steps()
+    }
+
+    /// DanyWhere: the ids of which a matching entry's app has one, for each
+    /// field that says so: the apps chosen, and those of the windows chosen.
+    /// The database can apply them, and does so first. A field says nothing
+    /// where something typed in it may match too, or where one of its values
+    /// goes by no app's id.
+    pub fn app_ids(&self) -> Vec<Vec<&str>> {
+        fn id(app: Option<&ChosenApp>) -> Option<&str> {
+            match app {
+                Some(ChosenApp::Id { id }) => Some(id),
+                _ => None,
+            }
+        }
+        let apps = match &self.app {
+            None => self.apps.iter().map(|app| id(Some(app))).collect(),
+            Some(_) => None,
+        };
+        let windows = match &self.title {
+            None => self
+                .windows
+                .iter()
+                .map(|window| match window {
+                    ChosenWindow::Window { app, .. } => id(app.as_ref()),
+                    ChosenWindow::File { .. } => None,
+                })
+                .collect(),
+            Some(_) => None,
+        };
+        [apps, windows]
+            .into_iter()
+            .flatten()
+            .filter(|ids: &Vec<&str>| !ids.is_empty())
+            .collect()
     }
 
     /// DanyWhere: whether the search filters by profile, so a reader has to
@@ -840,6 +921,189 @@ pub mod tests {
         assert_eq!(InvalidField::Title.code(), "invalid_title_pattern");
         // Literal, the same text is no error.
         assert!(Search::new(&app_query("(")).is_ok());
+    }
+
+    // ---- DanyWhere: apps and windows chosen from the lists --------------
+
+    fn app_id(id: &str) -> ChosenApp {
+        ChosenApp::Id { id: id.to_string() }
+    }
+
+    fn window(app: &str, title: &str) -> ChosenWindow {
+        ChosenWindow::Window {
+            app: Some(app_id(app)),
+            title: title.to_string(),
+        }
+    }
+
+    fn chosen(apps: &[ChosenApp], windows: &[ChosenWindow]) -> HistorySearchQuery {
+        HistorySearchQuery {
+            apps: apps.to_vec(),
+            windows: windows.to_vec(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_chosen_app_matches_exactly_that_app() {
+        let mail = in_window("com.example.mail", "Mail", "Inbox");
+        let mailbox = in_window("com.example.mail.box", "Mailbox", "Inbox");
+        let q = chosen(&[app_id("com.example.mail")], &[]);
+        assert!(matches(&q, &mail));
+        assert!(!matches(&q, &mailbox));
+        assert!(!matches(&q, &text("Mail")));
+        assert!(!matches(&q, &from_file("com.example.mail")));
+        // Whatever its entry calls it.
+        assert!(matches(&q, &in_window("com.example.mail", "Post", "")));
+        // Entries without an id go by the name, and only they.
+        let named = chosen(
+            &[ChosenApp::Name {
+                name: "Mail".to_string(),
+            }],
+            &[],
+        );
+        assert!(!matches(&named, &mail));
+        assert!(matches(&named, &in_window("", "Mail", "Inbox")));
+    }
+
+    #[test]
+    fn a_chosen_window_matches_exactly_that_title_in_that_app() {
+        let q = chosen(&[], &[window("com.example.mail", "Inbox")]);
+        assert!(matches(&q, &in_window("com.example.mail", "Mail", "Inbox")));
+        for (app, title) in [
+            ("com.example.mail", "Inbox (3)"),
+            ("com.example.mail", "inbox"),
+            ("com.example.mail", ""),
+            ("com.example.chat", "Inbox"),
+        ] {
+            assert!(
+                !matches(&q, &in_window(app, "Mail", title)),
+                "{app} {title}"
+            );
+        }
+        let file = chosen(
+            &[],
+            &[ChosenWindow::File {
+                name: "Interview.m4a".to_string(),
+            }],
+        );
+        assert!(matches(&file, &from_file("Interview.m4a")));
+        assert!(!matches(&file, &from_file("Interview.m4a.wav")));
+        assert!(!matches(&file, &in_window("a", "A", "Interview.m4a")));
+    }
+
+    #[test]
+    fn values_of_a_field_stand_beside_each_other_and_the_fields_together() {
+        let inbox = in_window("com.example.mail", "Mail", "Inbox");
+        let drafts = in_window("com.example.mail", "Mail", "Drafts");
+        let team = in_window("com.example.chat", "Chat", "Team");
+        let two_apps = [app_id("com.example.mail"), app_id("com.example.chat")];
+        let q = chosen(&two_apps, &[]);
+        assert!(matches(&q, &inbox) && matches(&q, &team));
+        assert!(!matches(
+            &q,
+            &in_window("com.example.note", "Note", "Inbox")
+        ));
+        // Two apps and one window: the window's entries alone.
+        let q = chosen(&two_apps, &[window("com.example.mail", "Inbox")]);
+        assert!(matches(&q, &inbox));
+        assert!(!matches(&q, &drafts) && !matches(&q, &team));
+        let q = chosen(
+            &[app_id("com.example.chat")],
+            &[window("com.example.mail", "Inbox")],
+        );
+        assert!(!matches(&q, &inbox) && !matches(&q, &team));
+        // And with the text and ★.
+        let q = HistorySearchQuery {
+            text: "other".to_string(),
+            ..chosen(&two_apps, &[])
+        };
+        assert!(!matches(&q, &inbox));
+        let q = HistorySearchQuery {
+            saved: true,
+            ..chosen(&two_apps, &[])
+        };
+        assert!(!matches(&q, &inbox));
+    }
+
+    #[test]
+    fn what_is_typed_stands_beside_what_is_chosen_in_the_same_field() {
+        let q = HistorySearchQuery {
+            app: "cha".to_string(),
+            ..chosen(&[app_id("com.example.mail")], &[])
+        };
+        assert!(matches(&q, &in_window("com.example.mail", "Mail", "Inbox")));
+        assert!(matches(&q, &in_window("com.example.chat", "Chat", "Team")));
+        assert!(!matches(&q, &in_window("com.example.note", "Note", "Team")));
+        let q = HistorySearchQuery {
+            title: "tea".to_string(),
+            ..chosen(&[], &[window("com.example.mail", "Inbox")])
+        };
+        assert!(matches(&q, &in_window("com.example.mail", "Mail", "Inbox")));
+        assert!(matches(&q, &in_window("com.example.chat", "Chat", "Team")));
+        assert!(!matches(&q, &in_window("com.example.chat", "Chat", "Anna")));
+    }
+
+    #[test]
+    fn the_database_gets_the_chosen_apps_where_they_decide() {
+        let search = |q: HistorySearchQuery| Search::new(&q).expect("compiles");
+        let mail = app_id("com.example.mail");
+        let named = ChosenApp::Name {
+            name: "Mail".to_string(),
+        };
+        let alone = search(chosen(std::slice::from_ref(&mail), &[]));
+        assert_eq!(alone.app_ids(), vec![vec!["com.example.mail"]]);
+        assert!(alone.decided_by_database());
+        // An app without an id, and what is typed beside a chosen one, only
+        // the rows tell.
+        let mixed = search(chosen(&[mail.clone(), named], &[]));
+        assert!(mixed.app_ids().is_empty() && !mixed.decided_by_database());
+        let typed = search(HistorySearchQuery {
+            app: "chat".to_string(),
+            ..chosen(std::slice::from_ref(&mail), &[])
+        });
+        assert!(typed.app_ids().is_empty() && !typed.decided_by_database());
+        // A window narrows to its app; its title the rows tell.
+        let window_alone = search(chosen(&[], &[window("com.example.mail", "Inbox")]));
+        assert_eq!(window_alone.app_ids(), vec![vec!["com.example.mail"]]);
+        assert!(!window_alone.decided_by_database());
+        let with_file = search(chosen(
+            &[],
+            &[
+                window("com.example.mail", "Inbox"),
+                ChosenWindow::File {
+                    name: "a.wav".to_string(),
+                },
+            ],
+        ));
+        assert!(with_file.app_ids().is_empty() && !with_file.decided_by_database());
+    }
+
+    // A search kept from before the lists, or another caller's, names no
+    // choice and asks for what it asked.
+    #[test]
+    fn a_query_without_the_lists_reads_and_chooses_nothing() {
+        let old: HistorySearchQuery = serde_json::from_str(
+            r#"{"text":"build","app":"saf","title":"","regex":false,"case_sensitive":false,
+                "whole_word":false,"same_window":null}"#,
+        )
+        .expect("an older query reads");
+        assert_eq!(
+            old,
+            HistorySearchQuery {
+                text: "build".to_string(),
+                ..app_query("saf")
+            }
+        );
+        let new: HistorySearchQuery = serde_json::from_str(
+            r#"{"text":"","regex":false,"case_sensitive":false,"whole_word":false,
+                "same_window":null,"apps":[{"kind":"id","id":"com.example.mail"}],
+                "windows":[{"kind":"window","app":{"kind":"id","id":"com.example.mail"},
+                "title":"Inbox"},{"kind":"file","name":"a.wav"}]}"#,
+        )
+        .expect("reads");
+        assert_eq!(new.apps, vec![app_id("com.example.mail")]);
+        assert_eq!(new.windows.len(), 2);
     }
 
     #[test]
