@@ -82,6 +82,10 @@
         "template": "nsis/installer.nsi",
         "installerHooks": "nsis/old-files.nsh",
         "installerIcon": "icons/icon.ico"
+      },
+      "wix": {
+        "fragmentPaths": ["wix/never-restarts-windows.wxs"],
+        "componentGroupRefs": ["NeverRestartsWindows"]
       }
     }
   },

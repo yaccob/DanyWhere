@@ -51,7 +51,9 @@ import {
   sh,
   annotation,
   Annotations,
+  logText,
   restartAskedIn,
+  waitingForRestartIn,
   appLogDir,
   endBy,
   reportAtDeadline,
@@ -780,6 +782,47 @@ await check(
     }
   },
 );
+
+await check("a file only a restart puts in its place is told", () => {
+  // Microsoft's texts of 1902 and 1903 ("Must reboot" in the logs of older
+  // Windows, "Must restart" in today's list of messages).
+  const moved =
+    "Info 1902.Scheduling reboot operation: Renaming file C:\\Program Files\\DanyWhere\\TBM4E.tmp to C:\\Program Files\\DanyWhere\\danywhere.exe. Must reboot to complete operation.";
+  const today =
+    "Info 1902. Scheduling restart operation: Renaming file C:\\D\\a.tmp to C:\\D\\onnx.dll. Must restart to complete operation.";
+  const old =
+    "Info 1903.Scheduling reboot operation: Deleting file C:\\Config.Msi\\2841496c.rbf. Must reboot to complete operation.";
+  const oldToday =
+    "Info 1903. Scheduling restart operation: Deleting file C:\\Config.Msi\\2.rbf. Must restart to complete operation.";
+  assert.deepEqual(waitingForRestartIn([old, moved, "x", today].join("\r\n")), [
+    moved,
+    today,
+  ]);
+  // The old file, moved out of the way, only waits to be deleted.
+  assert.deepEqual(waitingForRestartIn(`${old}\n${oldToday}`), []);
+  for (const line of [moved, today, old, oldToday])
+    assert.equal(restartAskedIn(line), line);
+});
+
+await check("a log of Windows Installer is read in either encoding", () => {
+  const line =
+    "MSI (c) (C8:D0) [10:00:02:000]: MainEngineThread is returning 3010";
+  const text = `=== Verbose logging started ===\r\n${line}\r\n`;
+  const wide = Buffer.concat([
+    Buffer.from([0xff, 0xfe]),
+    Buffer.from(text, "utf16le"),
+  ]);
+  assert.equal(logText(wide), text);
+  assert.equal(logText(Buffer.from(text)), text);
+  assert.equal(restartAskedIn(logText(wide)), line);
+
+  // The report at the deadline names it too.
+  const out = mkdtempSync(join(tmpdir(), "update-try-wide-"));
+  writeFileSync(join(out, "MSI1a2b.LOG"), wide);
+  const report = reportAtDeadline(out, 1, { temp: [out], appLogs: null });
+  assert.ok(report.includes(`asked for a restart: ${line}`), report);
+  rmSync(out, { recursive: true, force: true });
+});
 
 await check("the app's log folder is Tauri's on each system", () => {
   assert.equal(
