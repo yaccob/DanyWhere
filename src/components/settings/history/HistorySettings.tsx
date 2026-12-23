@@ -1129,6 +1129,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
           profiles={profileChoice.options}
           onProfilesOpen={profileChoice.refresh}
           asked={asked}
+          onlyApp={appFilter?.app_id ?? null}
           wide={wide}
         />
         {windowFilter && (

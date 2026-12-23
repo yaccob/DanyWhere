@@ -11,7 +11,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { Highlighted } from "./HistorySearchBar";
+import { Highlighted } from "../../ui/Highlighted";
 import {
   FALLBACK_METRICS,
   activatesEditing,

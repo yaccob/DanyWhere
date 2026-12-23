@@ -165,9 +165,11 @@ check("Tailwind knows the match colors", () => {
 });
 
 check("the History search draws every match with the match colors", () => {
-  const history = "../components/settings/history/";
-  for (const file of ["HistorySearchBar.tsx", "VersionTrack.tsx"]) {
-    const source = read(`${history}${file}`);
+  for (const file of [
+    "../components/ui/Highlighted.tsx",
+    "../components/settings/history/VersionTrack.tsx",
+  ]) {
+    const source = read(file);
     assert.ok(source.includes("bg-search-match"), `${file}: no match fill`);
     assert.ok(
       source.includes("text-search-match-text"),
