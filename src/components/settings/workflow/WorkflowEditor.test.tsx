@@ -622,11 +622,12 @@ describe("changing the workflow", () => {
     ).toBe(true);
   });
 
-  test("the starting picture asks first in the defaults, and not in a profile", async () => {
+  test("the starting picture asks first in the defaults, and not in a profile that follows them", async () => {
     await show();
     await press(screen.getByRole("button", { name: "Starting Picture" }));
     expect(callsOf("startWorkflowOver")).toEqual([]);
     const ask = screen.getByRole("alertdialog");
+    expect(ask.textContent ?? "").toContain("Undo can't bring them back.");
     await press(within(ask).getByRole("button", { name: "Cancel" }));
     expect(callsOf("startWorkflowOver")).toEqual([]);
     await press(screen.getByRole("button", { name: "Starting Picture" }));
@@ -635,10 +636,26 @@ describe("changing the workflow", () => {
     expect(message()).toBe("The starting picture is back.");
 
     const profile = { kind: "profile" as const, id: WORK };
-    await show({ scope: profile });
+    await show({ scope: profile, view: { ...VIEW, follows_defaults: true } });
     await press(screen.getByRole("button", { name: "Starting Picture" }));
     expect(screen.queryByRole("alertdialog") === null).toBe(true);
     expect(callsOf("startWorkflowOver").slice(-1)).toEqual([[profile]]);
+  });
+
+  test("in a profile whose workflow was changed the starting picture asks first, without any shortcut of its own", async () => {
+    const profile = { kind: "profile" as const, id: WORK };
+    await show({ scope: profile, editing: { ...EDITING, changed: true } });
+    await press(screen.getByRole("button", { name: "Starting Picture" }));
+    expect(callsOf("startWorkflowOver")).toEqual([]);
+    const ask = screen.getByRole("alertdialog");
+    expect(ask.textContent ?? "").toContain(
+      "This profile's own workflow goes for good, and Undo can't bring it back.",
+    );
+    await press(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(callsOf("startWorkflowOver")).toEqual([]);
+    await press(screen.getByRole("button", { name: "Starting Picture" }));
+    await press(screen.getByRole("button", { name: "Back to the Defaults'" }));
+    expect(callsOf("startWorkflowOver")).toEqual([[profile]]);
   });
 
   test("in a profile with entries of its own the starting picture asks first and says how many go", async () => {

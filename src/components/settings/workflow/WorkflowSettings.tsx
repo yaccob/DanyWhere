@@ -467,13 +467,18 @@ export const WorkflowSettings: React.FC = () => {
     }
   };
   const isDefaults = JSON.parse(scopeKey).kind === "defaults";
-  // In a profile the starting picture takes its own entries away for good
-  // (undo can't bring them back), so the page asks where it has any.
+  // In a profile the starting picture takes its own entries and its own
+  // workflow away for good (undo can't bring them back), so the page asks
+  // unless the profile follows the defaults with nothing of its own.
+  const ownEntries = editing?.own_entries ?? 0;
+  const asksFirst = isDefaults || ownEntries > 0 || !view?.follows_defaults;
   const askText = isDefaults
     ? t("settings.workflow.edit.startOverAsk")
-    : t("settings.workflow.edit.startOverProfileAsk", {
-        n: String(editing?.own_entries ?? 0),
-      });
+    : ownEntries > 0
+      ? t("settings.workflow.edit.startOverProfileAsk", {
+          n: String(ownEntries),
+        })
+      : t("settings.workflow.edit.startOverProfileWorkflowAsk");
 
   // Boxes and circles name the exits of the workflow drawn: only where it
   // is the one the keys run with (not where no key is heard here).
@@ -689,9 +694,7 @@ export const WorkflowSettings: React.FC = () => {
                     variant="secondary"
                     size="sm"
                     onClick={() =>
-                      isDefaults || editing.own_entries > 0
-                        ? setAsking(true)
-                        : void startOver()
+                      asksFirst ? setAsking(true) : void startOver()
                     }
                   >
                     {t("settings.workflow.edit.startOver")}
