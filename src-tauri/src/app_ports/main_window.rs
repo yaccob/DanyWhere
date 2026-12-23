@@ -171,7 +171,7 @@ pub(crate) fn apply_startup_activation_policy(app: &mut tauri::App, headless_mod
     let cli_args = app.state::<CliArgs>().inner().clone();
     let settings = crate::settings_store::get_settings(app.handle());
 
-    let should_hide = settings.start_hidden || cli_args.start_hidden;
+    let should_hide = cli_args.starts_hidden(settings.start_hidden);
     let tray_available = super::window_close::tray_icon_on(app.handle(), &settings);
     let window_opens = !should_hide || !tray_available;
 

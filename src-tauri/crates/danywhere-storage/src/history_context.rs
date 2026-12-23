@@ -302,20 +302,13 @@ impl SentAsContext for HistoryManager {
             Reached::Maybe => mark_maybe_sent_as_context,
             Reached::No => return,
         };
-        let marked = self.get_connection().and_then(|conn| {
-            let turn = self.write_turn.wait();
-            let changed = mark(&conn, ids, chrono::Utc::now().timestamp())?;
-            drop(turn);
-            for id in changed {
-                match HistoryManager::entry_with_conn(&conn, id) {
-                    Ok(entry) => self.emit_entry(&entry),
-                    Err(e) => log::warn!("Could not reload history entry {id}: {e}"),
-                }
-            }
-            Ok(())
+        let marked = self.write(|conn| {
+            let changed = mark(conn, ids, chrono::Utc::now().timestamp())?;
+            Ok(entries_changed(conn, &changed))
         });
-        if let Err(e) = marked {
-            log::warn!("Failed to mark the entries sent as context: {e}");
+        match marked {
+            Ok(entries) => entries.iter().for_each(|entry| self.emit_entry(entry)),
+            Err(e) => log::warn!("Failed to mark the entries sent as context: {e}"),
         }
     }
 }
@@ -356,16 +349,11 @@ impl HistoryManager {
         id: i64,
         outcome: Option<&EntryContextOutcome>,
     ) -> Result<()> {
-        let conn = self.get_connection()?;
-        let turn = self.write_turn.wait();
-        let changed = record_context_outcome(&conn, id, outcome)?;
-        drop(turn);
-        if changed {
-            match HistoryManager::entry_with_conn(&conn, id) {
-                Ok(entry) => self.emit_entry(&entry),
-                Err(e) => log::warn!("Could not reload history entry {id}: {e}"),
-            }
-        }
+        let changed = self.write(|conn| {
+            let changed = record_context_outcome(conn, id, outcome)?.then_some(id);
+            Ok(entries_changed(conn, changed.as_slice()))
+        })?;
+        changed.iter().for_each(|entry| self.emit_entry(entry));
         Ok(())
     }
 
@@ -377,7 +365,7 @@ impl HistoryManager {
         id: i64,
         outcome: Option<&EntryContextOutcome>,
     ) -> Result<()> {
-        record_context_outcome(&self.get_connection()?, id, outcome).map(|_| ())
+        self.write(|conn| record_context_outcome(conn, id, outcome).map(|_| ()))
     }
 
     /// See [`record_entry_context`]; tells the frontend about every entry it
@@ -389,16 +377,26 @@ impl HistoryManager {
         replacements: &[WordReplacement],
         context_ids: Option<&[i64]>,
     ) -> Result<()> {
-        let conn = self.get_connection()?;
-        let turn = self.write_turn.wait();
-        record_entry_context(&conn, id, window, replacements, context_ids)?;
-        drop(turn);
-        match HistoryManager::entry_with_conn(&conn, id) {
-            Ok(entry) => self.emit_entry(&entry),
-            Err(e) => log::warn!("Could not reload history entry {id}: {e}"),
-        }
+        let changed = self.write(|conn| {
+            record_entry_context(conn, id, window, replacements, context_ids)?;
+            Ok(entries_changed(conn, &[id]))
+        })?;
+        changed.iter().for_each(|entry| self.emit_entry(entry));
         Ok(())
     }
+}
+
+/// The entries `ids` as a change just left them, for the window; one that
+/// can't be read is only logged.
+fn entries_changed(conn: &Connection, ids: &[i64]) -> Vec<HistoryEntry> {
+    let entry = |id: &i64| match HistoryManager::entry_with_conn(conn, *id) {
+        Ok(entry) => Some(entry),
+        Err(e) => {
+            log::warn!("Could not reload history entry {id}: {e}");
+            None
+        }
+    };
+    ids.iter().filter_map(entry).collect()
 }
 
 /// The entries dictated in the window `app_id` + `title`, newest first, at

@@ -32,8 +32,13 @@ import {
   type LayeredSettings,
   type Scope,
 } from "@/lib/profileScope";
-import { deviceLabel, isDefaultDevice } from "@/lib/displayNames";
+import {
+  deviceLabel,
+  isDefaultDevice,
+  isUsualMicrophone,
+} from "@/lib/displayNames";
 import { normalizedOrder, type PromptOrderEntry } from "@/lib/promptLibrary";
+import { DEFAULT_DEVICE } from "@/lib/valueLabels";
 import type { OSType } from "@/lib/utils/keyboard";
 import { useDraft } from "@/hooks/useDraft";
 import { useModelStore } from "@/stores/modelStore";
@@ -466,11 +471,17 @@ const DEVICE_FIELDS = new Set([
   "selected_output_device",
 ]);
 
+/** Whether `value` of the device setting `field` is the system's default
+ * device. */
+const isSystemDefault = (field: string, value: unknown): boolean =>
+  isDefaultDevice(value) && !isUsualMicrophone(field, value);
+
 /** Whether two values of `field` mean the same thing: for audio devices,
- * nothing stored and an explicit "Default" / "default" are both the
- * system's default device. */
+ * every stored form of the system's default device does. */
 const sameRowValue = (field: string, a: unknown, b: unknown): boolean =>
-  DEVICE_FIELDS.has(field) && isDefaultDevice(a) && isDefaultDevice(b)
+  DEVICE_FIELDS.has(field) &&
+  isSystemDefault(field, a) &&
+  isSystemDefault(field, b)
     ? true
     : sameValue(a, b);
 
@@ -678,10 +689,16 @@ export const ValueControl: React.FC<{
       />
     );
   const isDevice = DEVICE_FIELDS.has(row.field);
-  const shownValue = isDevice && isDefaultDevice(value) ? null : value;
+  // The closed lid's microphone alone has a choice of its own for nothing
+  // stored, so its system default is stored by name.
+  const clamshell = row.field === "clamshell_microphone";
+  const systemDefault = clamshell ? DEFAULT_DEVICE : null;
+  const shownValue =
+    isDevice && isSystemDefault(row.field, value) ? systemDefault : value;
   const options: Choice[] = isDevice
     ? [
-        { value: null, label: deviceLabel("Default", t) },
+        ...(clamshell ? [{ value: null }] : []),
+        { value: systemDefault, label: deviceLabel(DEFAULT_DEVICE, t) },
         ...(devices ?? [])
           .filter((device) => !isDefaultDevice(device.name))
           .map((device) => ({ value: device.name, label: device.name })),
