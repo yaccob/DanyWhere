@@ -54,13 +54,20 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// and the clipboard history skip it (macOS: the types of
     /// nspasteboard.org; Windows: the formats that keep it out of monitors,
     /// Win+V and the cloud clipboard). None on Linux, where KDE's mark comes
-    /// back as one of the whole clipboard's targets instead.
-    fn clipboard_marks(&self) -> Vec<String>;
+    /// back as one of the whole clipboard's targets instead. None where they
+    /// couldn't be read (macOS: AppKit raised an exception; Windows: another
+    /// program holds the clipboard open), which never counts as unmarked.
+    fn clipboard_marks(&self) -> Option<Vec<String>>;
+    /// The marks a text goes back with whose marks couldn't be read
+    /// (`clipboard_marks`), so that clipboard managers and the history skip
+    /// it as they would a password (`clipboard_probe::keep_out_marks`).
+    fn clipboard_keep_out_marks(&self) -> Vec<String> {
+        crate::clipboard_probe::keep_out_marks()
+    }
     /// Whether what the clipboard holds carries such a mark
-    /// (`clipboard_marks`); none where that can't be told (Windows: the
-    /// clipboard can't be opened, another program holds it open).
+    /// (`clipboard_marks`); none where that can't be told.
     fn clipboard_concealed(&self) -> Option<bool> {
-        Some(!self.clipboard_marks().is_empty())
+        self.clipboard_marks().map(|marks| !marks.is_empty())
     }
     /// The program that holds the clipboard now (Windows: the process of
     /// its owner window); unknown where the platform doesn't say.
@@ -295,6 +302,9 @@ pub mod testing {
     }
 
     impl FakeHost {
+        /// The marks a text whose marks couldn't be read goes back with.
+        pub const KEEP_OUT: [&'static str; 1] = ["fake.keep-out"];
+
         /// A host whose settings are `settings`.
         pub fn with_settings(settings: &AppSettings) -> Self {
             Self {
@@ -436,20 +446,22 @@ pub mod testing {
             Ok(self.clip() == Clip::Empty)
         }
 
-        fn clipboard_marks(&self) -> Vec<String> {
-            match self.clip() {
+        fn clipboard_marks(&self) -> Option<Vec<String>> {
+            if !self.marks_readable {
+                return None;
+            }
+            Some(match self.clip() {
                 Clip::MarkedText { marks, .. } => marks,
                 _ => Vec::new(),
-            }
+            })
+        }
+
+        fn clipboard_keep_out_marks(&self) -> Vec<String> {
+            Self::KEEP_OUT.iter().map(|mark| mark.to_string()).collect()
         }
 
         fn clipboard_owner(&self) -> danywhere_core::selection_request::automation::ClipboardOwner {
             self.owner.lock().unwrap().clone()
-        }
-
-        fn clipboard_concealed(&self) -> Option<bool> {
-            self.marks_readable
-                .then(|| !self.clipboard_marks().is_empty())
         }
 
         fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String> {

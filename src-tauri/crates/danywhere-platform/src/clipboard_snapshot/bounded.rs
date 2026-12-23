@@ -41,6 +41,13 @@ impl Budget {
             .filter(|left| !left.is_zero())
     }
 
+    /// When the read's time is over: the caller has given it up then, or is
+    /// about to.
+    #[cfg(target_os = "macos")]
+    pub fn ends(&self) -> Instant {
+        self.started + self.limits.time
+    }
+
     /// Counts `bytes` more read; false once the read holds more than
     /// [`Limits::bytes`].
     pub fn take(&mut self, bytes: usize) -> bool {

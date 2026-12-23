@@ -78,8 +78,8 @@ impl PlatformHost for X11Host {
     fn clipboard_is_empty(&self) -> Result<bool, String> {
         crate::clipboard_probe::is_empty()
     }
-    fn clipboard_marks(&self) -> Vec<String> {
-        Vec::new()
+    fn clipboard_marks(&self) -> Option<Vec<String>> {
+        Some(Vec::new())
     }
     fn clipboard_write_marked_text(&self, text: &str, _marks: &[String]) -> Result<(), String> {
         self.clipboard_write_text(text)

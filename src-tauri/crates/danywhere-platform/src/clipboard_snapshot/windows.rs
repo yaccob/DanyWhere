@@ -263,8 +263,8 @@ mod tests {
         let snapshot = capture_general().unwrap_or_else(|| panic!("{label}: nothing saved"));
         write_dictation_general("Hallo Welt", true).unwrap();
         assert_eq!(
-            crate::clipboard_probe::marks(),
-            crate::clipboard_probe::windows_marks(),
+            crate::clipboard_probe::marks_readable(),
+            Some(crate::clipboard_probe::windows_marks()),
             "{label}: the dictation is kept out of the history"
         );
         write_back_general(&snapshot).unwrap();
@@ -381,8 +381,8 @@ mod tests {
         .unwrap();
         round_trip("a marked password");
         assert_eq!(
-            crate::clipboard_probe::marks(),
-            crate::clipboard_probe::windows_marks()
+            crate::clipboard_probe::marks_readable(),
+            Some(crate::clipboard_probe::windows_marks())
         );
     }
 
@@ -420,7 +420,7 @@ mod tests {
         }
         let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
         write_dictation_general("bleibt", false).unwrap();
-        assert_eq!(crate::clipboard_probe::marks(), Vec::<String>::new());
+        assert_eq!(crate::clipboard_probe::marks_readable(), Some(Vec::new()));
         assert_eq!(Open::new().unwrap().text().as_deref(), Some("bleibt"));
     }
 
