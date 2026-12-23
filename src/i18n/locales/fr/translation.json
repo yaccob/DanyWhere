@@ -5,7 +5,7 @@
     "updateLine": "Nouvelle version {{version}} : Quoi de neuf ? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} est disponible",
     "updateAnnouncedBody": "Cliquez ici pour voir les nouveautés.",
-    "copyLastTranscript": "Copier la dernière transcription",
+    "openHistory": "Ouvrir l'historique",
     "unloadModel": "Décharger le modèle",
     "model": "Modèle",
     "quit": "Quitter",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Le raccourci de dictée insère aussi",
-        "description": "Appuyez à nouveau brièvement sur le raccourci de dictée pour terminer la dictée et l'insérer dès qu'elle est prête, dans les apps qui prennent en charge les services de macOS. Les apps déjà ouvertes en tiennent compte après un redémarrage. Là où rien ne peut être inséré, utilisez « Copier la dernière transcription »."
+        "description": "Appuyez à nouveau brièvement sur le raccourci de dictée pour terminer la dictée et l'insérer dès qu'elle est prête, dans les apps qui prennent en charge les services de macOS. Les apps déjà ouvertes en tiennent compte après un redémarrage. Là où rien ne peut être inséré, choisissez « Ouvrir l'historique » dans le menu de la barre d'état et copiez-y le texte."
       },
       "dictationServiceWhenIdle": {
         "title": "Quand rien n'est enregistré",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "Modèle vocal endommagé"
     },
     "instructionTranscriptionFailedTitle": "Échec de l'instruction – texte prêt",
-    "instructionTranscriptionFailed": "L'instruction orale n'a pas pu être transcrite, donc rien n'a été inséré. Le texte qui la précède est prêt : « Coller la dernière transcription » l'insère, « Copier la dernière transcription » le place dans le presse-papiers.",
+    "instructionTranscriptionFailed": "L'instruction orale n'a pas pu être transcrite, donc rien n'a été inséré. Le texte qui la précède est prêt : « Coller la dernière transcription » l'insère, et « Ouvrir l'historique » dans le menu de la barre d'état vous permet de le copier.",
     "wrongPackageTitle": "Version pour un autre processeur",
     "packageReplacedTitle": "Nouvelle version installée",
     "packageReplaced": "DanyWhere {{version}} a été installé pendant que DanyWhere continuait de tourner. Il redémarre de lui-même avec la nouvelle version dès que personne ne travaille dans cette fenêtre (fermée, réduite ou laissée depuis dix minutes), que rien de ce qui y a été saisi n’attend d’être enregistré et qu’aucune dictée ni aucun téléchargement n’est en cours. Vous pouvez aussi quitter DanyWhere et le rouvrir vous-même.",

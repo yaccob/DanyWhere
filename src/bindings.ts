@@ -7704,6 +7704,14 @@ setting: string }
  */
 export type SettingsPage = 
 /**
+ * History.
+ */
+"history" | 
+/**
+ * The settings, at their first page.
+ */
+"settings" | 
+/**
  * Application settings › Server (`speech_server`).
  */
 "server"
@@ -7834,9 +7842,10 @@ export type ShowCollectedPiece = { id: string }
  */
 export type ShowOverlay = string
 /**
- * DanyWhere: the settings window is to show `page`, as a click on the
- * tray's line about the DanyWhere server asks for; the window listens and
- * goes there (`src/stores/navigationRequestStore.ts`).
+ * DanyWhere: the main window is to show `page`, as a click on the tray's
+ * "Open History", "Settings…" or its line about the DanyWhere server asks
+ * for; the window listens and goes there
+ * (`src/stores/navigationRequestStore.ts`).
  */
 export type ShowSettingsPage = { page: SettingsPage }
 /**

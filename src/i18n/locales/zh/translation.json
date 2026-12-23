@@ -5,7 +5,7 @@
     "updateLine": "新版本 {{version}}：有什么新内容？…",
     "updateAnnouncedTitle": "DanyWhere {{version}} 已发布",
     "updateAnnouncedBody": "点击此处查看新内容。",
-    "copyLastTranscript": "复制最新转录",
+    "openHistory": "打开历史记录",
     "unloadModel": "卸载模型",
     "model": "模型",
     "quit": "退出",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "听写快捷键也会插入",
-        "description": "再轻按一次听写快捷键即可结束听写，并在准备好后立即插入（适用于支持 macOS 服务的应用）。已经打开的应用需要重新启动后才会生效。无法插入内容的地方，请使用“复制最近的转录”。"
+        "description": "再轻按一次听写快捷键即可结束听写，并在准备好后立即插入（适用于支持 macOS 服务的应用）。已经打开的应用需要重新启动后才会生效。无法插入内容的地方，请在托盘菜单中选择“打开历史记录”，并在那里复制文本。"
       },
       "dictationServiceWhenIdle": {
         "title": "未在录音时",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "语音模型已损坏"
     },
     "instructionTranscriptionFailedTitle": "指令失败 – 文本已就绪",
-    "instructionTranscriptionFailed": "无法转录语音指令，因此没有插入任何内容。指令之前的文本已就绪：“粘贴最近的转录”可将其插入，“复制最近的转录”可将其放入剪贴板。",
+    "instructionTranscriptionFailed": "无法转录语音指令，因此没有插入任何内容。指令之前的文本已就绪：“粘贴最近的转录”可将其插入，也可以通过托盘菜单中的“打开历史记录”复制。",
     "wrongPackageTitle": "适用于其他处理器的版本",
     "packageReplacedTitle": "已安装新版本",
     "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 运行期间安装。一旦没有人在此窗口中操作（已关闭、已最小化或已离开十分钟）、窗口中没有已输入但未保存的内容、也没有正在进行的听写或下载，它会自动以新版本重新启动。你也可以自行退出 DanyWhere 后再打开。",

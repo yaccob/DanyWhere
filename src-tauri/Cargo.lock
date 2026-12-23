@@ -1560,6 +1560,7 @@ dependencies = [
  "danywhere-transcription",
  "futures-util",
  "getrandom 0.3.4",
+ "libc",
  "log",
  "opusic-sys",
  "serde",

@@ -5,7 +5,7 @@
     "updateLine": "Nowa wersja {{version}}: Co nowego? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} jest już dostępny",
     "updateAnnouncedBody": "Kliknij tutaj, aby zobaczyć, co nowego.",
-    "copyLastTranscript": "Kopiuj ostatnią transkrypcję",
+    "openHistory": "Otwórz historię",
     "unloadModel": "Zwolnij model",
     "model": "Model",
     "quit": "Zamknij",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Skrót dyktowania również wstawia",
-        "description": "Dotknij ponownie skrótu dyktowania, aby zakończyć dyktowanie i wstawić je, gdy tylko będzie gotowe, w aplikacjach obsługujących usługi macOS. Aplikacje, które są już otwarte, uwzględnią to dopiero po ponownym uruchomieniu. Tam, gdzie nie da się nic wstawić, użyj „Kopiuj ostatnią transkrypcję”."
+        "description": "Dotknij ponownie skrótu dyktowania, aby zakończyć dyktowanie i wstawić je, gdy tylko będzie gotowe, w aplikacjach obsługujących usługi macOS. Aplikacje, które są już otwarte, uwzględnią to dopiero po ponownym uruchomieniu. Tam, gdzie nie da się nic wstawić, wybierz „Otwórz historię” w menu zasobnika i skopiuj tam tekst."
       },
       "dictationServiceWhenIdle": {
         "title": "Gdy nic nie jest nagrywane",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "Uszkodzony model mowy"
     },
     "instructionTranscriptionFailedTitle": "Instrukcja nieudana – tekst gotowy",
-    "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, „Kopiuj ostatnią transkrypcję” umieszcza go w schowku.",
+    "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, a przez „Otwórz historię” w menu zasobnika możesz go skopiować.",
     "wrongPackageTitle": "Wersja dla innego procesora",
     "packageReplacedTitle": "Zainstalowano nową wersję",
     "packageReplaced": "DanyWhere {{version}} zostało zainstalowane, gdy DanyWhere nadal działało. Uruchomi się ponownie samo w nowej wersji, gdy tylko nikt nie będzie pracować w tym oknie (zamknięte, zminimalizowane lub nieużywane od dziesięciu minut), nie będzie w nim niezapisanego wpisanego tekstu i nie będzie trwać żadne dyktowanie ani pobieranie. Możesz też samodzielnie zamknąć DanyWhere i otworzyć je ponownie.",

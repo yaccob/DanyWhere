@@ -5,7 +5,7 @@
     "updateLine": "Yeni sürüm {{version}}: Neler yeni? …",
     "updateAnnouncedTitle": "DanyWhere {{version}} çıktı",
     "updateAnnouncedBody": "Nelerin yeni olduğunu görmek için buraya tıklayın.",
-    "copyLastTranscript": "Son Transkripti Kopyala",
+    "openHistory": "Geçmişi Aç",
     "unloadModel": "Modeli Boşalt",
     "model": "Model",
     "quit": "Çıkış",
@@ -703,7 +703,7 @@
       },
       "dictationKeyInserts": {
         "label": "Dikte kısayolu ekleme de yapar",
-        "description": "Dikteyi bitirmek ve hazır olur olmaz eklemek için dikte kısayoluna tekrar dokunun; macOS hizmetlerini destekleyen uygulamalarda çalışır. Zaten açık olan uygulamalar bunu ancak yeniden başlatıldıktan sonra uygular. Hiçbir şeyin eklenemediği yerlerde Son transkripti kopyala'yı kullanın."
+        "description": "Dikteyi bitirmek ve hazır olur olmaz eklemek için dikte kısayoluna tekrar dokunun; macOS hizmetlerini destekleyen uygulamalarda çalışır. Zaten açık olan uygulamalar bunu ancak yeniden başlatıldıktan sonra uygular. Hiçbir şeyin eklenemediği yerlerde tepsi menüsünden Geçmişi Aç'ı seçip metni orada kopyalayın."
       },
       "dictationServiceWhenIdle": {
         "title": "Kayıt yapılmıyorken",
@@ -3380,7 +3380,7 @@
       "fileDamaged": "Konuşma Modeli Bozuk"
     },
     "instructionTranscriptionFailedTitle": "Talimat başarısız – metin hazır",
-    "instructionTranscriptionFailed": "Sesli talimat transkribe edilemedi, bu yüzden hiçbir şey eklenmedi. Ondan önceki metin hazır: Son transkripti yapıştır onu ekler, Son transkripti kopyala onu panoya koyar.",
+    "instructionTranscriptionFailed": "Sesli talimat transkribe edilemedi, bu yüzden hiçbir şey eklenmedi. Ondan önceki metin hazır: Son transkripti yapıştır onu ekler, tepsi menüsündeki Geçmişi Aç ile de onu kopyalayabilirsiniz.",
     "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm",
     "packageReplacedTitle": "Yeni sürüm yüklendi",
     "packageReplaced": "DanyWhere {{version}}, DanyWhere çalışmaya devam ederken yüklendi. Bu pencerede kimse çalışmadığında (kapalı, simge durumunda ya da on dakikadır bırakılmış), içinde kaydedilmemiş yazılı bir şey kalmadığında ve hiçbir dikte veya indirme sürmediğinde kendiliğinden yeni sürümle yeniden başlar. DanyWhere'den kendiniz çıkıp yeniden de açabilirsiniz.",

@@ -1,7 +1,7 @@
 //! DanyWhere: what the window shows after DanyWhere starts: History, or the
 //! page it last showed (`start_page`, user, 2026-12-22). The start of the
 //! app is meant, not the window coming back while DanyWhere runs: a window
-//! that comes back (the Dock, the tray, a second start) shows what it last
+//! that comes back (the Dock, the tray's icon on Windows, a second start) shows what it last
 //! showed, whatever is chosen here.
 //!
 //! The window names its pages itself (`locationKey` in
