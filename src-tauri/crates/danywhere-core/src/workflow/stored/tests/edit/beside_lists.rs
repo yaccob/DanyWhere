@@ -9,7 +9,7 @@ use crate::settings::PostProcessMode;
 use crate::workflow::planned::{replaced_by, PlannedChange};
 use crate::workflow::stored::ReplacedWorkflows;
 
-pub(super) const SECOND: &str = "end_1795307930035";
+const SECOND: &str = "end_1795307930035";
 
 /// The settings with a second end (F6) in the defaults' lists.
 fn with_a_second_end() -> MemoryFile {
@@ -43,7 +43,7 @@ fn scope_of(id: &str) -> Scope {
 
 /// The settings with the press end of layer `id` changed in the diagram to
 /// F5, which its lists can't say.
-pub(super) fn changed_in(id: &str) -> MemoryFile {
+fn changed_in(id: &str) -> MemoryFile {
     let memory = with_a_second_end();
     let end = press_end(&crate::settings::load(&memory), id);
     change_stored(
@@ -326,6 +326,31 @@ fn the_defaults_starting_picture_names_a_profile_whose_changed_workflow_goes_wit
     assert!(replaced_by(&settings, &[start_over()], platform())
         .layers
         .is_empty());
+}
+
+/// What the starting picture makes anew in a profile stays restorable.
+#[test]
+fn the_defaults_starting_picture_keeps_a_coupled_profile_s_changed_workflow_to_restore() {
+    let factory = three_profiles_before().default_values.unwrap();
+    // The defaults' second end is the profile's too, until the starting
+    // picture takes it away.
+    let memory = changed_in(WORK);
+    let own = layer(&crate::settings::load(&memory), WORK)
+        .workflow
+        .unwrap();
+    let has_it = |settings: &AppSettings| {
+        let ends = layer(settings, WORK).end_keys;
+        ends.iter().any(|end| end.id == SECOND)
+    };
+    assert!(has_it(&crate::settings::load(&memory)));
+    crate::settings::update(&memory, |settings| {
+        start_over(settings, DEFAULT_PROFILE_ID, &factory, platform()).map_err(|r| r.code)
+    })
+    .unwrap();
+    let settings = crate::settings::load(&memory);
+    assert!(!has_it(&settings));
+    assert!(note(&settings, WORK).lossless);
+    assert_eq!(earlier_of(&memory, WORK), Some(own));
 }
 
 /// Taking an end away in the defaults' diagram takes it from the lists a

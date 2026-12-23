@@ -1338,30 +1338,6 @@ fn a_key_renamed_in_the_defaults_keeps_a_coupled_profile_s_changed_workflow_to_r
     assert_eq!(earlier_of(&memory, WORK), Some(own));
 }
 
-#[test]
-fn the_defaults_starting_picture_keeps_a_coupled_profile_s_changed_workflow_to_restore() {
-    let factory = three_profiles_before().default_values.unwrap();
-    // The defaults' second end is the profile's too, until the starting
-    // picture takes it away.
-    let memory = beside_lists::changed_in(WORK);
-    let own = layer(&crate::settings::load(&memory), WORK)
-        .workflow
-        .unwrap();
-    let has_it = |settings: &AppSettings| {
-        let ends = layer(settings, WORK).end_keys;
-        ends.iter().any(|end| end.id == beside_lists::SECOND)
-    };
-    assert!(has_it(&crate::settings::load(&memory)));
-    crate::settings::update(&memory, |settings| {
-        start_over(settings, DEFAULT_PROFILE_ID, &factory, platform()).map_err(|r| r.code)
-    })
-    .unwrap();
-    let settings = crate::settings::load(&memory);
-    assert!(!has_it(&settings));
-    assert!(note(&settings, WORK).lossless);
-    assert_eq!(earlier_of(&memory, WORK), Some(own));
-}
-
 // ---- an exit's entry stays its own, and undo brings a removed one back ------
 
 const SECOND_END: &str = "end_1795307930035";
