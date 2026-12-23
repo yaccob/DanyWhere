@@ -272,7 +272,24 @@ fn what_a_clearing_took_isn_t_made_again_by_a_write_that_waited_for_it() {
 /// the write finds it, and what it wrote is there.
 #[test]
 fn a_write_finds_the_entry_an_undo_brings_back_meanwhile() {
-    let failed: Vec<String> = std::thread::scope(|scope| {
+    assert_eq!(failed_beside_an_undo(locked), NONE);
+}
+
+/// So it does where the "Undo" is held up only after its step, while it
+/// reads the entry it brought back to tell the window of it.
+#[test]
+fn a_write_finds_the_entry_an_undo_reads_back_meanwhile() {
+    let brought_back = |path: &Path| {
+        read_from(path) && is_so(path, "SELECT COUNT(*) = 1 FROM transcription_history")
+    };
+    assert_eq!(failed_beside_an_undo(brought_back), NONE);
+}
+
+/// Runs each of [`WRITES`] on the one entry of a History of its own, side
+/// by side, while the "Undo" that brings it back is held at the moment
+/// `holds` names; those that failed, with why.
+fn failed_beside_an_undo(holds: fn(&Path) -> bool) -> Vec<String> {
+    std::thread::scope(|scope| {
         let running = WRITES.map(
             |OtherWrite {
                  name,
@@ -287,8 +304,9 @@ fn a_write_finds_the_entry_an_undo_brings_back_meanwhile() {
                     ready(&history, id);
                     hide_entry(&history, id);
                     let batch = history.clearings_waiting().unwrap()[0];
-                    let written = write_while_held(
+                    let written = write_while(
                         history.clone(),
+                        holds,
                         move |history| assert_eq!(history.undo_clearing(batch).unwrap(), [id]),
                         move |history| write(history, id),
                     );
@@ -304,8 +322,7 @@ fn a_write_finds_the_entry_an_undo_brings_back_meanwhile() {
             .into_iter()
             .filter_map(|run| run.join().unwrap())
             .collect()
-    });
-    assert_eq!(failed, NONE);
+    })
 }
 
 /// Pieces waiting for the entry they belong to go nowhere once it is gone.

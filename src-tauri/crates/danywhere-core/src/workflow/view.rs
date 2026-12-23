@@ -252,18 +252,20 @@ pub fn view(
     };
     // What runs: the stored workflow, a changed one too, where it runs
     // here; else the lists'.
+    let followed = |values: ProfileValues| super::stored::followed(settings, values);
     let make = |values: &ProfileValues| {
-        let values = super::stored::followed(settings, values.clone());
-        super::stored::runs(&values, settings.hold_threshold_ms, platform, drawn_with).0
+        super::stored::runs(values, settings.hold_threshold_ms, platform, drawn_with).0
     };
-    let values = values_of(settings, scope)?;
+    let values = followed(values_of(settings, scope)?);
+    let made = make(&values);
+    let heard = super::registration::heard(&values, &made, platform, drawn_with);
     let Made {
         workflow, left_out, ..
-    } = make(&values);
+    } = made;
     let follows_defaults = match scope {
         Scope::Defaults => false,
         Scope::Profile { .. } => {
-            let defaults = make(&values_of(settings, &Scope::Defaults)?);
+            let defaults = make(&followed(values_of(settings, &Scope::Defaults)?));
             defaults.workflow == workflow && defaults.left_out == left_out
         }
     };
@@ -275,6 +277,7 @@ pub fn view(
                 .map(|prompt| prompt.id.clone())
                 .collect(),
         ),
+        heard: Some(heard),
         ..CheckContext::new(platform, drawn_with)
     };
     let problems = check(&workflow, &context);

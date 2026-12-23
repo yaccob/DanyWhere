@@ -33,6 +33,11 @@ fn exit(id: &str, from: u32, on: On, keys: &str, to: u32, steps: Vec<WorkflowSte
 /// it; held, its release does; the command `toggle` starts and sends it.
 /// Every exit that starts or ends stands for an entry.
 fn workflow() -> Arc<Kept> {
+    workflow_sent_by(EndChoice::Held(HOLD.to_string()))
+}
+
+/// [`workflow`], whose release after a hold sends as `held` does.
+fn workflow_sent_by(held: EndChoice) -> Arc<Kept> {
     let send = || {
         [
             Action::StopRecording,
@@ -66,7 +71,7 @@ fn workflow() -> Arc<Kept> {
             ("i1", starts.clone()),
             ("c1", starts),
             ("i4", Origin::Ends(EndChoice::Key(END.to_string()))),
-            ("i5", Origin::Ends(EndChoice::Held(HOLD.to_string()))),
+            ("i5", Origin::Ends(held)),
             (
                 "c2",
                 Origin::Ends(EndChoice::Start("instruction".to_string())),
@@ -269,6 +274,31 @@ fn held_its_release_sends_it() {
             "Stopped".to_string()
         ]
     );
+    thread.in_step();
+}
+
+/// The templates' key sends at its release as the instruction shortcut's
+/// release does, an end no hold shortcut has.
+#[test]
+fn held_its_release_sends_it_as_an_instruction_shortcut_s_does() {
+    let end = EndChoice::Instruction("instruction_tab".to_string());
+    let mut thread = Thread::with(workflow_sent_by(end.clone()));
+    thread.key(true, 0);
+    assert_eq!(thread.did(), started());
+    thread.key(false, 900);
+    assert_eq!(
+        thread.did(),
+        [format!("stop {BINDING} {end:?}"), "Stopped".to_string()]
+    );
+    thread.in_step();
+    // Tapped, it runs on until its next press.
+    let mut thread = Thread::with(workflow_sent_by(end));
+    thread.key(true, 0);
+    thread.did();
+    thread.key(false, 100);
+    assert_eq!(thread.did(), ["Locked"]);
+    thread.key(true, 2_000);
+    assert_eq!(thread.did().len(), 2);
     thread.in_step();
 }
 

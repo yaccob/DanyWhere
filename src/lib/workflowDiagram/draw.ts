@@ -659,8 +659,9 @@ function elkGraph(
  * The start circles in one column, as in the approved picture: each node
  * gets the column of its longest way from rest, counted without the
  * takeovers (a box of a start circle that leads to another start circle),
- * and ELK lays the columns out in that order. A graph whose ways from rest
- * run in a circle has no longest way and is laid out without columns.
+ * and ELK lays the columns out in that order. Where the ways from rest run
+ * in a circle all the same, the boxes in it that lead no farther from rest
+ * don't count either.
  */
 function columns(graph: ElkNode) {
   const nodeOf = (port: string) =>
@@ -684,29 +685,68 @@ function columns(graph: ElkNode) {
     for (const box of after(c))
       for (const t of after(box))
         if (starts.has(t)) takeover.add(`${box}>${t}`);
-  const depth = new Map([[rest, 0]]);
-  let changed = true,
-    rounds = 0;
-  while (changed) {
-    if (rounds++ > graph.children!.length) return;
-    changed = false;
-    for (const [u, vs] of succ)
-      for (const v of vs) {
-        const du = depth.get(u);
-        if (du === undefined || takeover.has(`${u}>${v}`)) continue;
-        if ((depth.get(v) ?? -1) < du + 1) {
-          depth.set(v, du + 1);
-          changed = true;
-        }
-      }
-  }
-  if (graph.children!.some((n) => !depth.has(n.id))) return;
+  const depth =
+    depths(graph, rest, succ, takeover) ??
+    depths(graph, rest, succ, waysBack(graph, rest, succ));
+  if (depth === null || graph.children!.some((n) => !depth.has(n.id))) return;
   for (const n of graph.children!)
     n.layoutOptions = {
       ...n.layoutOptions,
       "elk.partitioning.partition": String(depth.get(n.id)),
     };
   graph.layoutOptions!["elk.partitioning.activate"] = "true";
+}
+
+/** Each node's longest way from rest without the ways in `skip`; null
+ * where the others run in a circle. */
+function depths(
+  graph: ElkNode,
+  rest: string,
+  succ: Map<string, string[]>,
+  skip: Set<string>,
+): Map<string, number> | null {
+  const depth = new Map([[rest, 0]]);
+  let changed = true,
+    rounds = 0;
+  while (changed) {
+    if (rounds++ > graph.children!.length) return null;
+    changed = false;
+    for (const [u, vs] of succ)
+      for (const v of vs) {
+        const du = depth.get(u);
+        if (du === undefined || skip.has(`${u}>${v}`)) continue;
+        if ((depth.get(v) ?? -1) < du + 1) {
+          depth.set(v, du + 1);
+          changed = true;
+        }
+      }
+  }
+  return depth;
+}
+
+/** The ways out of a box that can lead back to it and whose circle is no
+ * farther from rest than the box: without them no way runs in a circle. */
+function waysBack(
+  graph: ElkNode,
+  rest: string,
+  succ: Map<string, string[]>,
+): Set<string> {
+  const reach = (from: string) => {
+    const steps = new Map([[from, 0]]);
+    for (const u of steps.keys())
+      for (const v of succ.get(u) ?? [])
+        if (!steps.has(v)) steps.set(v, steps.get(u)! + 1);
+    return steps;
+  };
+  const far = reach(rest);
+  const back = new Set<string>();
+  for (const { id } of graph.children!) {
+    if (id.startsWith("s")) continue;
+    for (const to of succ.get(id) ?? [])
+      if (far.get(to)! < far.get(id)! && reach(to).has(id))
+        back.add(`${id}>${to}`);
+  }
+  return back;
 }
 
 /** Python's format(x, ".1f"): correctly rounded, exact ties to even. */
@@ -830,7 +870,12 @@ function render(
     col.set(n.id, c);
     last = centre;
   }
-  st.sort((a, b) => col.get(a.id)! - col.get(b.id)! || a.y! - b.y!);
+  // Rest is 0 wherever it lies, the others count on column by column.
+  const isRest = (n: ElkNode) => Number(n.id === "s0");
+  st.sort(
+    (a, b) =>
+      isRest(b) - isRest(a) || col.get(a.id)! - col.get(b.id)! || a.y! - b.y!,
+  );
   const num = new Map(
     st.map((n, i) => {
       const id = Number(n.id.slice(1));

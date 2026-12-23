@@ -7,7 +7,7 @@ use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::settings::PostProcessMode;
 use danywhere_core::workflow::edit::Edit;
 use danywhere_core::workflow::{
-    from_lists, stored, Action, Exit, Origin, PiecesOverride, RuleOverride, Step, Workflow,
+    from_lists, stored, Action, Exit, On, Origin, PiecesOverride, RuleOverride, Step, Workflow,
 };
 
 /// `settings` as the app holds them, each layer with its workflow.
@@ -74,6 +74,27 @@ pub(super) fn without_post_processing(exit: &Exit) -> Option<Edit> {
         exit: exit.id.clone(),
         steps,
     })
+}
+
+/// The exit gone where a press ends a recording by it, as every box of an end
+/// shortcut is; one a hold shortcut's release takes without its
+/// post-processing; a command's as it is, since the page can't change it.
+pub(super) fn without_end_boxes(exit: &Exit) -> Option<Edit> {
+    match exit.on {
+        On::Press => Some(Edit::RemoveExit {
+            exit: exit.id.clone(),
+        }),
+        On::Release => without_post_processing_of_end(exit),
+        _ => None,
+    }
+}
+
+/// [`without_post_processing`] at every exit of the same end.
+fn without_post_processing_of_end(exit: &Exit) -> Option<Edit> {
+    match without_post_processing(exit)? {
+        Edit::SetSteps { exit, steps } => Some(Edit::SetStepsOfEnd { exit, steps }),
+        other => Some(other),
+    }
 }
 
 pub(super) fn post_processes(step: &Step) -> bool {
