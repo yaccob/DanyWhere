@@ -1308,8 +1308,9 @@ fn a_key_renamed_in_the_defaults_keeps_a_coupled_profile_s_changed_workflow_to_r
         },
     );
     let settings = crate::settings::load(&memory);
-    // The profile's start key follows the defaults' lists, so its changed
-    // workflow was made for other lists and is replaced by theirs …
+    // The profile's start key follows the defaults' lists and its end on the
+    // same key is its own and stays, so its lists do something else now: its
+    // changed workflow is replaced by theirs …
     assert!(note(&settings, DEFAULT_PROFILE_ID).lossless);
     assert_eq!(
         start_combo(&settings, WORK),
@@ -1990,6 +1991,7 @@ fn a_whole_app_shortcut_on_a_key_the_running_recording_s_workflow_kept_is_refuse
     );
 }
 
+mod beside_lists;
 mod carried;
 mod check_names;
 mod check_names_kept;

@@ -3257,6 +3257,11 @@
         "yes": "Use Template",
         "failed": "The template couldn't be used."
       },
+      "replaces": {
+        "title": "Replace the changed workflow?",
+        "ask": "This change replaces a workflow you changed yourself, and your changes to it are lost. Affected:",
+        "yes": "Replace"
+      },
       "checkNames": {
         "goesTo": "Check names – the text goes to {{who}}",
         "sendsText": "Not post-processed – yet the text still goes out: to {{who}}, whenever a word resembles an entry in your word lists.",

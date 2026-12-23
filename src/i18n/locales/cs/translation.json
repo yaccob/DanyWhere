@@ -3257,6 +3257,11 @@
         "yes": "Použít šablonu",
         "failed": "Šablonu se nepodařilo použít."
       },
+      "replaces": {
+        "title": "Nahradit změněný pracovní postup?",
+        "ask": "Tato změna nahradí pracovní postup, který jste sami upravili, a vaše úpravy se ztratí. Týká se:",
+        "yes": "Nahradit"
+      },
       "checkNames": {
         "goesTo": "Zkontrolovat jména – text jde do {{who}}",
         "sendsText": "Bez následného zpracování – a přesto text odchází: do {{who}}, jakmile se slovo podobá položce seznamů slov.",

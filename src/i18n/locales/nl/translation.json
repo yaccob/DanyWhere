@@ -3257,6 +3257,11 @@
         "yes": "Sjabloon gebruiken",
         "failed": "Het sjabloon kon niet worden gebruikt."
       },
+      "replaces": {
+        "title": "De gewijzigde workflow vervangen?",
+        "ask": "Deze wijziging vervangt een workflow die je zelf hebt gewijzigd, en je wijzigingen daarin gaan verloren. Het gaat om:",
+        "yes": "Vervangen"
+      },
       "checkNames": {
         "goesTo": "Namen controleren – de tekst gaat naar {{who}}",
         "sendsText": "Zonder naverwerking – en toch gaat de tekst naar buiten: naar {{who}}, zodra een woord op een item van de woordenlijsten lijkt.",

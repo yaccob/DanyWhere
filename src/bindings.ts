@@ -1161,6 +1161,15 @@ async undoWorkflowTemplate(undo: JsonValue) : Promise<Result<null, string>> {
 }
 },
 /**
+ * DanyWhere: which layers' workflows, changed by the person, the changes
+ * `planned` would replace, so that the window asks before it makes them
+ * (`danywhere_core::workflow::planned::replaced_by`); with what brings
+ * them back (`undo_workflow_template`).
+ */
+async getWorkflowsReplacedBy(planned: PlannedChange[]) : Promise<ReplacedWorkflows> {
+    return await TAURI_INVOKE("get_workflows_replaced_by", { planned });
+},
+/**
  * Stores the active profile's instruction shortcuts (the whole list, as
  * the editor holds it). A running recording takes the new ones at once.
  */
@@ -6614,6 +6623,54 @@ app: string;
  */
 instruction: string }
 /**
+ * One planned change, by the command that makes it.
+ */
+export type PlannedChange = 
+/**
+ * `set_profile_value`.
+ */
+{ kind: "set_value"; scope: Scope; field: string; value: JsonValue } | 
+/**
+ * `set_profile_entry`.
+ */
+{ kind: "set_entry"; scope: Scope; field: string; entry_id: string; entry: JsonValue } | 
+/**
+ * `remove_profile_entry`.
+ */
+{ kind: "remove_entry"; scope: Scope; field: string; entry_id: string } | 
+/**
+ * `reset_profile_values`.
+ */
+{ kind: "reset_values"; id: string; fields: string[] } | 
+/**
+ * `reset_profile_entry`.
+ */
+{ kind: "reset_entry"; id: string; field: string; entry_id: string } | 
+/**
+ * `reset_whole_profile`.
+ */
+{ kind: "reset_profile"; id: string } | 
+/**
+ * `use_profile_value_as_default`.
+ */
+{ kind: "use_as_default"; id: string; field: string } | 
+/**
+ * Finishing a setup of post-processing (`make_usable`).
+ */
+{ kind: "set_up_post_processing" } | 
+/**
+ * `edit_workflow`.
+ */
+{ kind: "edit_workflow"; scope: Scope; edit: JsonValue } | 
+/**
+ * `start_workflow_over`.
+ */
+{ kind: "start_over"; scope: Scope } | 
+/**
+ * `apply_workflow_template`.
+ */
+{ kind: "apply_template"; scope: Scope; template: Template }
+/**
  * Request format a post-processing endpoint speaks. Built-in providers have a
  * fixed format; only the custom provider lets the user change it.
  */
@@ -7233,6 +7290,21 @@ folded: boolean;
  * window says so.
  */
 newest_has_note: boolean }
+/**
+ * The changed workflows a change replaces.
+ */
+export type ReplacedWorkflows = { 
+/**
+ * Their layers: `default` for the defaults, else the profile's id;
+ * none where the change replaces nothing.
+ */
+layers: string[]; 
+/**
+ * What brings them back with the lists and the mode they stood beside,
+ * and those of the layers changed, as `undo_workflow_template` takes
+ * it.
+ */
+undo: JsonValue }
 /**
  * One line of the report, by the field of the issue form it fills.
  */

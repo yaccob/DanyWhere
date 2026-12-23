@@ -3257,6 +3257,11 @@
         "yes": "Użyj szablonu",
         "failed": "Nie udało się użyć szablonu."
       },
+      "replaces": {
+        "title": "Zastąpić zmieniony przepływ pracy?",
+        "ask": "Ta zmiana zastępuje przepływ pracy zmieniony przez Ciebie, a Twoje zmiany w nim przepadną. Dotyczy:",
+        "yes": "Zastąp"
+      },
       "checkNames": {
         "goesTo": "Sprawdź nazwy – tekst trafia do {{who}}",
         "sendsText": "Bez przetwarzania końcowego – a jednak tekst wychodzi: do {{who}}, gdy tylko słowo przypomina wpis z list słów.",

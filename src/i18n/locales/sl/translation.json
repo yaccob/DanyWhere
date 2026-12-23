@@ -3257,6 +3257,11 @@
         "yes": "Uporabi predlogo",
         "failed": "Predloge ni bilo mogoče uporabiti."
       },
+      "replaces": {
+        "title": "Zamenjati spremenjeni potek dela?",
+        "ask": "Ta sprememba zamenja potek dela, ki ste ga spremenili sami, in vaše spremembe v njem se izgubijo. Zadeva:",
+        "yes": "Zamenjaj"
+      },
       "checkNames": {
         "goesTo": "Preveri imena – besedilo gre k {{who}}",
         "sendsText": "Brez naknadne obdelave – pa vendar gre besedilo ven: k {{who}}, ko je beseda podobna vnosu s seznamov besed.",

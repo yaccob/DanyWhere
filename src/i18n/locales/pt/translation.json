@@ -3257,6 +3257,11 @@
         "yes": "Usar modelo",
         "failed": "Não foi possível usar o modelo."
       },
+      "replaces": {
+        "title": "Substituir o fluxo de trabalho alterado?",
+        "ask": "Esta alteração substitui um fluxo de trabalho que você mesmo alterou, e as suas alterações nele são perdidas. Afeta:",
+        "yes": "Substituir"
+      },
       "checkNames": {
         "goesTo": "Verificar nomes – o texto vai para {{who}}",
         "sendsText": "Sem pós-processamento – e mesmo assim o texto sai: para {{who}}, sempre que uma palavra se parece com uma entrada das listas de palavras.",

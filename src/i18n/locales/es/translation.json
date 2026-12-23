@@ -3257,6 +3257,11 @@
         "yes": "Usar plantilla",
         "failed": "No se pudo usar la plantilla."
       },
+      "replaces": {
+        "title": "¿Reemplazar el flujo de trabajo modificado?",
+        "ask": "Este cambio reemplaza un flujo de trabajo que has modificado tú, y tus modificaciones se pierden. Afecta a:",
+        "yes": "Reemplazar"
+      },
       "checkNames": {
         "goesTo": "Comprobar nombres – el texto va a {{who}}",
         "sendsText": "Sin posprocesado – y aun así el texto sale: a {{who}}, en cuanto una palabra se parece a una entrada de las listas de palabras.",

@@ -3257,6 +3257,11 @@
         "yes": "Sablon használata",
         "failed": "A sablont nem sikerült használni."
       },
+      "replaces": {
+        "title": "Lecseréled a módosított munkafolyamatot?",
+        "ask": "Ez a változtatás lecserél egy munkafolyamatot, amelyet te magad módosítottál, és a módosításaid elvesznek. Érintett:",
+        "yes": "Csere"
+      },
       "checkNames": {
         "goesTo": "Nevek ellenőrzése – a szöveg ide kerül: {{who}}",
         "sendsText": "Utófeldolgozás nélkül – a szöveg mégis kimegy: ide: {{who}}, amint egy szó hasonlít a szólisták egy bejegyzésére.",

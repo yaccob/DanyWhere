@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import {
   commands,
   type JsonValue,
+  type PlannedChange,
   type Template,
   type PieceRuleView,
   type WorkflowHint,
@@ -23,7 +24,12 @@ import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { T, ValueWords } from "@/lib/workflowDiagram/fromView";
-import { scopeValues, type LayeredSettings } from "@/lib/profileScope";
+import {
+  placeOfScope,
+  scopeValues,
+  type LayeredSettings,
+  type Scope,
+} from "@/lib/profileScope";
 import { undoKeys, wantsUndo } from "@/lib/windowKeys";
 import { WorkflowPicture } from "./WorkflowPicture";
 import { PostProcessWhen } from "../PostProcessMode";
@@ -31,6 +37,10 @@ import { WorkflowList } from "./WorkflowList";
 import { useDarkTheme } from "./useDarkTheme";
 import { APP_BINDINGS, PIECE_BINDINGS } from "@/lib/appKeys";
 import { useSettingsStore } from "@/stores/settingsStore";
+import {
+  askBeforeReplacing,
+  useWorkflowGuard,
+} from "@/stores/workflowGuardStore";
 import { forgetDrafts } from "@/stores/scopedDraftStore";
 import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
 import { Button } from "../../ui/Button";
@@ -53,10 +63,12 @@ import {
 } from "./workflowEdits";
 
 /** One entry of the page's undo: a change of the workflow handed back by
- * `edit_workflow`, or what takes a template back. */
+ * `edit_workflow`, or what brings back whole workflows with their lists and
+ * mode (`undo_workflow_template`): a template's, or a change's that replaced
+ * a changed one. */
 type Undo =
   | { edit: JsonValue; renamed: Renamed | null }
-  | { template: JsonValue };
+  | { replaced: JsonValue };
 
 /** The key that starts a spoken instruction from rest in every template
  * (`danywhere_core::workflow::templates::INSTRUCTION_FROM_REST`). */
@@ -124,6 +136,23 @@ export const hintSentence = (hint: WorkflowHint, os: OSType, t: T): string =>
   });
 
 const CLOSED: Opened = { steps: [], more: false };
+
+/** Asks before `change`, one of the workflow of `scope`, where it replaces
+ * another layer's changed one: only the defaults' reaches others, the
+ * profiles that follow their keys. `null`: not to be made. */
+const askBeside = async (scope: Scope, change: PlannedChange) =>
+  scope.kind === "defaults"
+    ? askBeforeReplacing([change])
+    : { layers: [], undo: [] };
+
+/** Whether `change` is made in the layer named by `scopeKey`. */
+const isMadeIn = (change: PlannedChange, scopeKey: string): boolean => {
+  const scope: Scope = JSON.parse(scopeKey);
+  if ("scope" in change)
+    return placeOfScope(change.scope) === placeOfScope(scope);
+  if ("id" in change) return scope.kind === "profile" && scope.id === change.id;
+  return scope.kind === "defaults";
+};
 
 /** The key an edit gives another name. */
 const renamedBy = (edit: WorkflowEdit): Renamed | null =>
@@ -264,8 +293,15 @@ export const WorkflowSettings: React.FC = () => {
       if (busy.current || behind(from === "field")) return false;
       busy.current = true;
       const below = from === "page";
-      begin(renamed);
       try {
+        const of: Scope = JSON.parse(scopeKey);
+        const beside = await askBeside(of, {
+          kind: "edit_workflow",
+          scope: of,
+          edit,
+        });
+        if (beside === null) return false;
+        begin(renamed);
         const answer = await saving(
           commands.editWorkflow(JSON.parse(scopeKey), edit),
         );
@@ -284,10 +320,12 @@ export const WorkflowSettings: React.FC = () => {
         if (from !== "undo" && undo != null)
           setUndos((before) => [
             ...before,
-            {
-              edit: undo,
-              renamed: renamed && { from: renamed.to, to: renamed.from },
-            },
+            beside.layers.length > 0
+              ? { replaced: beside.undo }
+              : {
+                  edit: undo,
+                  renamed: renamed && { from: renamed.to, to: renamed.from },
+                },
           ]);
         setMessage({
           text:
@@ -344,14 +382,34 @@ export const WorkflowSettings: React.FC = () => {
   const undo = async () => {
     const last = undos[undos.length - 1];
     if (last === undefined) return;
-    if ("template" in last) {
-      if (await takeTemplateBack(last.template))
+    if ("replaced" in last) {
+      if (await bringBack(last.replaced))
         setUndos((before) => before.slice(0, -1));
       return;
     }
     if (await send(last.edit, last.renamed, "undo"))
       setUndos((before) => before.slice(0, -1));
   };
+  // A change beside the diagram, when a dictation is post-processed, that
+  // replaced this layer's changed workflow after the question: undo brings
+  // the workflow back with the choice before.
+  const latestReplaced = useRef(() => {});
+  latestReplaced.current = () => {
+    close();
+    setMessage(null);
+    replaced();
+  };
+  useEffect(
+    () =>
+      useWorkflowGuard.subscribe((now, before) => {
+        if (now.replaced === null || now.replaced === before.replaced) return;
+        const { planned, undo } = now.replaced;
+        if (!planned.some((change) => isMadeIn(change, layer.current))) return;
+        setUndos((entries) => [...entries, { replaced: undo }]);
+        latestReplaced.current();
+      }),
+    [],
+  );
   // ⌘Z or Ctrl+Z anywhere on the page, but not where one types.
   const latestUndo = useRef(undo);
   latestUndo.current = undo;
@@ -380,6 +438,13 @@ export const WorkflowSettings: React.FC = () => {
     if (busy.current) return;
     busy.current = true;
     try {
+      const of: Scope = JSON.parse(scopeKey);
+      const beside = await askBeside(of, {
+        kind: "apply_template",
+        scope: of,
+        template,
+      });
+      if (beside === null) return;
       const answer = await commands.applyWorkflowTemplate(
         JSON.parse(scopeKey),
         template,
@@ -394,8 +459,8 @@ export const WorkflowSettings: React.FC = () => {
       }
       replaced();
       if (layer.current !== scopeKey) return;
-      const undone = answer.data;
-      setUndos((before) => [...before, { template: undone }]);
+      const undone = beside.layers.length > 0 ? beside.undo : answer.data;
+      setUndos((before) => [...before, { replaced: undone }]);
       close();
       setMessage({
         text: t("settings.workflow.edit.told.templateApplied", {
@@ -414,8 +479,9 @@ export const WorkflowSettings: React.FC = () => {
       busy.current = false;
     }
   };
-  /** Takes a template back; true where it went. */
-  const takeTemplateBack = async (undone: JsonValue): Promise<boolean> => {
+  /** Brings back what a template or another change replaced; true where it
+   * went. */
+  const bringBack = async (undone: JsonValue): Promise<boolean> => {
     if (busy.current) return false;
     busy.current = true;
     try {
@@ -440,8 +506,10 @@ export const WorkflowSettings: React.FC = () => {
   };
   const startOver = async () => {
     setAsking(false);
+    const of: Scope = JSON.parse(scopeKey);
+    if (!(await askBeside(of, { kind: "start_over", scope: of }))) return;
     try {
-      const answer = await commands.startWorkflowOver(JSON.parse(scopeKey));
+      const answer = await commands.startWorkflowOver(of);
       if (answer.status === "error") {
         setMessage({
           text: refusalSentence(answer.error, t),

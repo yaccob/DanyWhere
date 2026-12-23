@@ -1,0 +1,327 @@
+//! A change of the lists beside a workflow a person changed.
+//!
+//! Such a workflow is noted with the lists it was changed beside, and one
+//! whose note isn't its layer's lists' is made anew ([`super::settle`]). A
+//! change that makes no other workflow of the lists (an entry named, the
+//! entries in another order) moves only the note ([`keep_changed`]); one
+//! that gives a combination of the lists another one renames it in the
+//! changed workflow too, as the page renames a key
+//! (`Edit::RenameKey`). Every other change makes the workflow anew, and the
+//! window asks first: [`replaced_by`] says which layers' changed workflows a
+//! planned change replaces, and what brings each back.
+
+use std::collections::BTreeSet;
+
+use serde::Serialize;
+use serde_json::Value;
+use specta::Type;
+
+use super::template::TemplateUndo;
+use super::{
+    body, canonical, from_lists, from_lists_of, lists_checksum, lists_own, lossless, of_layer,
+    same_shape, settle_after_change, Making, FIELD, FROM_LISTS,
+};
+use crate::append_text::KeyPlatform;
+use crate::key_sides::identical_press;
+use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
+use crate::settings::{AppSettings, PostProcessMode};
+use crate::workflow::checks::CheckContext;
+use crate::workflow::edit::{apply, bare, Edit, EditContext};
+use crate::workflow::from_lists::Made;
+use crate::workflow::model::{On, Stored, Workflow, OTHER_KEY};
+
+/// Keeps the workflows a person changed in `settings`, which a change made
+/// of `before`, wherever the change of a layer's lists leaves what they do
+/// (module comment): their note moves to the lists as they are now. A
+/// profile that followed the defaults' changed workflow and gets lists of
+/// its own by such a change holds a copy of it. Before
+/// [`super::settle_after_change`], which makes the others anew.
+pub fn keep_changed(before: &AppSettings, settings: &mut AppSettings, platform: KeyPlatform) {
+    let change = Change {
+        was: Making::of(before, platform),
+        is: Making::of(settings, platform),
+        platform,
+    };
+    let Some(defaults_then) = before.default_values.as_ref() else {
+        return;
+    };
+    if let Some(defaults) = settings.default_values.as_mut() {
+        let kept = defaults
+            .workflow
+            .as_ref()
+            .filter(|_| !same_lists(defaults_then, defaults))
+            .and_then(|stored| change.keeps(stored, defaults_then, defaults));
+        if kept.is_some() {
+            defaults.workflow = kept;
+        }
+    }
+    for profile in settings.profiles.iter_mut() {
+        let Some(then) = before.profiles.iter().find(|then| then.id == profile.id) else {
+            continue;
+        };
+        let holds_own = profile.own.contains(FIELD) && profile.values.workflow.is_some();
+        let followed = then.values.workflow.is_none() && !then.own.contains(FIELD);
+        let stored = if holds_own && !same_lists(&then.values, &profile.values) {
+            profile.values.workflow.as_ref()
+        } else if followed && lists_own(profile) {
+            // Its lists may be the defaults' still, held as its own.
+            defaults_then.workflow.as_ref()
+        } else {
+            None
+        };
+        let kept = stored.and_then(|stored| change.keeps(stored, &then.values, &profile.values));
+        if kept.is_some() {
+            profile.values.workflow = kept;
+            profile.own.insert(FIELD.to_string());
+        }
+    }
+}
+
+/// What the workflows were made with before a change and are after it.
+struct Change {
+    was: Making,
+    is: Making,
+    platform: KeyPlatform,
+}
+
+impl Change {
+    /// The changed workflow `stored`, which stood beside the lists of
+    /// `then`, for those of `now`; `None` where they do something else, or
+    /// where `stored` isn't one a person changed beside `then`.
+    fn keeps(&self, stored: &Value, then: &ProfileValues, now: &ProfileValues) -> Option<Value> {
+        if lossless(stored) {
+            return None;
+        }
+        if from_lists_of(stored)?.sha256 != self.was.checksum_for(stored, then) {
+            return None;
+        }
+        let Stored::Known(workflow) = Stored::read(stored) else {
+            return None;
+        };
+        let (renamed, renames) = with_renames(then, now);
+        let made = |values: &ProfileValues| {
+            from_lists(values, self.is.hold_ms, self.platform, self.is.library)
+        };
+        let made_now = made(now);
+        if !does_the_same(&made(&renamed), &made_now)
+            || never_post_processes(then) != never_post_processes(now)
+        {
+            return None;
+        }
+        let mut kept = match self.renamed_in(&workflow, &renames, now, &made_now) {
+            Some(workflow) => {
+                let mut kept = workflow.to_json();
+                kept[FROM_LISTS] = stored[FROM_LISTS].clone();
+                kept
+            }
+            None => stored.clone(),
+        };
+        let note = kept.get_mut(FROM_LISTS)?.as_object_mut()?;
+        note.insert(
+            "sha256".to_string(),
+            Value::String(self.is.changed_checksum(now)),
+        );
+        note.insert("lists".to_string(), Value::String(lists_checksum(now)));
+        Some(kept)
+    }
+
+    /// `workflow` with every combination of `renames` renamed at once, with
+    /// the checks of a change on the page; `None` where nothing is renamed
+    /// or the workflow can't take the new keys (one of them is another
+    /// exit's there): it then stays with the keys it has.
+    fn renamed_in(
+        &self,
+        workflow: &Workflow,
+        renames: &[(String, String)],
+        now: &ProfileValues,
+        lists: &Made,
+    ) -> Option<Workflow> {
+        let mut next = body(workflow);
+        let mut any = false;
+        for exit in &mut next.exits {
+            if exit.on == On::Command {
+                continue;
+            }
+            let Some(keys) = exit.keys.as_deref().filter(|keys| *keys != OTHER_KEY) else {
+                continue;
+            };
+            if let Some((_, to)) = renames.iter().find(|(from, _)| identical_press(from, keys)) {
+                exit.keys = Some(to.clone());
+                any = true;
+            }
+        }
+        if !any {
+            return None;
+        }
+        let mut checks = CheckContext::new(self.platform, self.is.library);
+        checks.never_post_processes = never_post_processes(now);
+        let edit = Edit::Replace {
+            workflow: next.to_json(),
+            entries: Vec::new(),
+        };
+        apply(&body(workflow), &edit, &EditContext { checks, lists })
+            .ok()
+            .map(|edited| edited.workflow)
+    }
+}
+
+fn never_post_processes(values: &ProfileValues) -> bool {
+    values.post_process_mode == PostProcessMode::Never
+}
+
+/// Whether `a` and `b` hold the same lists and mode.
+fn same_lists(a: &ProfileValues, b: &ProfileValues) -> bool {
+    a.start_keys == b.start_keys
+        && a.hold_keys == b.hold_keys
+        && a.end_keys == b.end_keys
+        && a.instruction_keys == b.instruction_keys
+        && a.post_process_mode == b.post_process_mode
+}
+
+/// Whether two workflows the lists make do the same with the same entries,
+/// whatever their exits are called and in whichever order they come.
+fn does_the_same(a: &Made, b: &Made) -> bool {
+    fn entries(made: &Made) -> BTreeSet<String> {
+        made.origins
+            .values()
+            .map(|origin| format!("{origin:?}"))
+            .collect()
+    }
+    fn standing_for(made: &Made) -> Workflow {
+        // Each exit names its entry where the comparison reads it: its
+        // steps alone may be another entry's too.
+        let mut workflow = made.workflow.clone();
+        for exit in &mut workflow.exits {
+            if let (Some(origin), Some(step)) = (made.origins.get(&exit.id), exit.steps.first_mut())
+            {
+                step.values.insert(
+                    "stands_for".to_string(),
+                    Value::String(format!("{origin:?}")),
+                );
+            }
+        }
+        workflow
+    }
+    same_shape(&a.workflow, &b.workflow)
+        && entries(a) == entries(b)
+        && canonical(&standing_for(a)) == canonical(&standing_for(b))
+}
+
+/// `then` with the combinations its entries have in `now`, by their ids,
+/// and which was renamed to which; `then` as it is, and no renames, where
+/// one combination became two (its start shortcut moved, its end stayed) or
+/// two became one.
+fn with_renames(
+    then: &ProfileValues,
+    now: &ProfileValues,
+) -> (ProfileValues, Vec<(String, String)>) {
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    let mut next = then.clone();
+    macro_rules! follow {
+        ($list:ident) => {
+            for entry in &mut next.$list {
+                if let Some(is) = now.$list.iter().find(|is| is.id == entry.id) {
+                    pairs.push((entry.shortcut.clone(), is.shortcut.clone()));
+                    entry.shortcut = is.shortcut.clone();
+                }
+            }
+        };
+    }
+    follow!(start_keys);
+    follow!(hold_keys);
+    follow!(end_keys);
+    follow!(instruction_keys);
+    let split_or_joined = pairs.iter().any(|(from, to)| {
+        pairs
+            .iter()
+            .any(|(other, now)| identical_press(from, other) != identical_press(to, now))
+    });
+    if split_or_joined {
+        return (then.clone(), Vec::new());
+    }
+    pairs.retain(|(from, to)| {
+        !from.trim().is_empty() && !to.trim().is_empty() && !identical_press(from, to)
+    });
+    (next, pairs)
+}
+
+/// The changed workflows a change replaces.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct ReplacedWorkflows {
+    /// Their layers: `default` for the defaults, else the profile's id;
+    /// none where the change replaces nothing.
+    pub layers: Vec<String>,
+    /// What brings them back with the lists and the mode they stood beside,
+    /// and those of the layers changed, as `undo_workflow_template` takes
+    /// it.
+    pub undo: Value,
+}
+
+/// The layers whose changed workflow `change` replaces in `settings`,
+/// whether by the lists' or by the defaults'; nothing where `change` is
+/// refused, which its own command says. `changes` are the layers it
+/// changes.
+pub fn replaced_by(
+    settings: &AppSettings,
+    platform: KeyPlatform,
+    changes: &[&str],
+    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
+) -> ReplacedWorkflows {
+    let mut next = settings.clone();
+    let layers = match change(&mut next) {
+        Ok(()) => {
+            let _ = crate::profile_layers::route_flat(&mut next);
+            keep_changed(settings, &mut next, platform);
+            let _ = settle_after_change(&mut next, platform, None);
+            replaced(settings, &next)
+        }
+        Err(_) => Vec::new(),
+    };
+    // The defaults first: a profile's lists may follow them.
+    let undo = std::iter::once(DEFAULT_PROFILE_ID)
+        .chain(settings.profiles.iter().map(|profile| profile.id.as_str()))
+        .filter(|_| !layers.is_empty())
+        .filter(|id| changes.contains(id) || layers.iter().any(|layer| layer == id))
+        .filter_map(|id| TemplateUndo::of(settings, id).ok())
+        .filter_map(|undo| serde_json::to_value(undo).ok())
+        .collect();
+    ReplacedWorkflows { layers, undo }
+}
+
+/// The layers of `before` that ran a changed workflow and in `after`, which
+/// is settled, run another one: the defaults, and each profile that held
+/// its own or, while the defaults' stays, no longer follows it.
+fn replaced(before: &AppSettings, after: &AppSettings) -> Vec<String> {
+    let changed_of = |id: &str| of_layer(before, id).filter(|stored| !lossless(stored));
+    let gone = |id: &str| {
+        let (Some(was), Some(is)) = (changed_of(id), of_layer(after, id)) else {
+            return false;
+        };
+        match (Workflow::from_json(was), Workflow::from_json(is)) {
+            (Ok(was), Ok(now)) => lossless(is) && !same_shape(&bare(&was), &bare(&now)),
+            _ => was != is,
+        }
+    };
+    let holds_own = |settings: &AppSettings, id: &str| {
+        settings.profiles.iter().any(|profile| {
+            profile.id == id && profile.own.contains(FIELD) && profile.values.workflow.is_some()
+        })
+    };
+    let defaults_gone = gone(DEFAULT_PROFILE_ID);
+    let mut layers = Vec::new();
+    if defaults_gone {
+        layers.push(DEFAULT_PROFILE_ID.to_string());
+    }
+    for profile in &before.profiles {
+        let id = profile.id.as_str();
+        let own = holds_own(before, id);
+        let let_go = own && changed_of(id).is_some() && {
+            let stays = after.profiles.iter().any(|profile| profile.id == id);
+            stays && !holds_own(after, id)
+        };
+        if let_go || (gone(id) && (own || !defaults_gone)) {
+            layers.push(profile.id.clone());
+        }
+    }
+    layers
+}

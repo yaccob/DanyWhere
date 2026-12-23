@@ -3257,6 +3257,11 @@
         "yes": "Fes servir la plantilla",
         "failed": "No s'ha pogut fer servir la plantilla."
       },
+      "replaces": {
+        "title": "Voleu substituir el flux de treball modificat?",
+        "ask": "Aquest canvi substitueix un flux de treball que heu modificat vós mateix, i se'n perden les modificacions. Afecta:",
+        "yes": "Substitueix"
+      },
       "checkNames": {
         "goesTo": "Comprova els noms – el text va a {{who}}",
         "sendsText": "Sense postprocessament – i tanmateix el text surt: a {{who}}, quan una paraula s'assembla a una entrada de les llistes de paraules.",

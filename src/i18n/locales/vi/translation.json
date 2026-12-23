@@ -3257,6 +3257,11 @@
         "yes": "Dùng mẫu",
         "failed": "Không thể dùng mẫu."
       },
+      "replaces": {
+        "title": "Thay thế quy trình đã thay đổi?",
+        "ask": "Thay đổi này thay thế một quy trình do chính bạn đã sửa, và các chỉnh sửa của bạn trong đó sẽ mất. Áp dụng cho:",
+        "yes": "Thay thế"
+      },
       "checkNames": {
         "goesTo": "Kiểm tra tên – văn bản được gửi đến {{who}}",
         "sendsText": "Không xử lý sau – nhưng văn bản vẫn ra ngoài: đến {{who}}, ngay khi một từ giống một mục trong danh sách từ.",
