@@ -1,6 +1,7 @@
 use super::super::*;
 use super::salvage;
 use crate::end_keys::EndKey;
+use crate::json_conversion::{JsonConversion, Serde};
 use crate::profile_layers::{self, Scope};
 use crate::profiles::{self, Profile, DEFAULT_PROFILE_ID};
 use crate::word_lists::WordList;
@@ -338,7 +339,7 @@ fn every_default_value_that_cant_be_read_costs_nothing_a_profile_or_the_flat_cop
             let mut broken = base.clone();
             broken["default_values"][field] = unreadable_object();
             assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
-            let salvaged = salvage(&facts(), &broken).settings;
+            let salvaged = salvage(Serde, &facts(), &broken).settings;
             let defaults = serde_json::to_value(&salvaged.default_values).expect("defaults");
             let once = as_json(&load(&broken));
             let (twice, changed) = loaded_with(&facts(), Some(once.clone()));
@@ -375,7 +376,7 @@ fn every_default_value_that_nothing_else_holds_takes_the_factorys() {
         let mut expected = base.clone();
         expected["default_values"][field] = factory_values[field].clone();
         *flat_mut(&mut expected, field) = factory_values[field].clone();
-        let salvaged = salvage(&facts(), &broken).settings;
+        let salvaged = salvage(Serde, &facts(), &broken).settings;
         let defaults = serde_json::to_value(&salvaged.default_values).expect("defaults");
         let once = as_json(&load(&broken));
         let (_, changed) = loaded_with(&facts(), Some(once.clone()));
@@ -471,7 +472,7 @@ fn one_bad_entry_at_the_top_level_costs_that_entry_only() {
             let mut broken = base.clone();
             with_bad_entry(&mut broken[name], name);
             assert!(serde_json::from_value::<AppSettings>(broken.clone()).is_err());
-            let salvaged = as_json(&salvage(&facts(), &broken).settings);
+            let salvaged = as_json(&salvage(Serde, &facts(), &broken).settings);
             if salvaged[name] != base[name] || as_json(&load(&broken)) != expected {
                 failed.push(format!("{name} (second in use: {second_in_use})"));
             }
@@ -520,7 +521,7 @@ fn a_word_that_isnt_text_costs_the_word_only() {
             break_rivers(&mut broken);
         }
 
-        let salvaged = salvage(&facts(), &broken).settings;
+        let salvaged = salvage(Serde, &facts(), &broken).settings;
         let birds = &salvaged.word_lists[0];
         assert_eq!(birds.id, "list_1795300000101");
         assert_eq!(birds.words, words(&["Kestrel", "Merlin", "Hobby"]));
@@ -536,7 +537,7 @@ fn a_word_list_without_a_readable_id_goes_as_a_whole() {
     let base = person_store();
     let mut broken = base.clone();
     broken["word_lists"][0]["id"] = json!(4711);
-    let salvaged = salvage(&facts(), &broken).settings;
+    let salvaged = salvage(Serde, &facts(), &broken).settings;
     let ids: Vec<&str> = salvaged.word_lists.iter().map(|l| l.id.as_str()).collect();
     assert_eq!(ids, ["list_1795300000102"]);
 }
@@ -559,7 +560,7 @@ fn an_end_shortcut_read_half_goes_as_a_whole() {
             break_own_end(&mut broken);
         }
 
-        let salvaged = salvage(&facts(), &broken).settings;
+        let salvaged = salvage(Serde, &facts(), &broken).settings;
         let base_ids: Vec<Value> = base["profiles"][1]["values"]["end_keys"]
             .as_array()
             .expect("end keys")
@@ -662,7 +663,7 @@ fn a_name_that_isnt_text_becomes_the_id_and_values_that_arent_an_object_follow_t
     let mut broken = base.clone();
     broken["profiles"][1]["name"] = json!(4711);
     broken["profiles"][1]["values"] = json!("values-4711");
-    let salvaged = salvage(&facts(), &broken).settings;
+    let salvaged = salvage(Serde, &facts(), &broken).settings;
     let second: &Profile = &salvaged.profiles[1];
     assert_eq!(second.name, "profile_1795300000002");
     assert!(second.own.is_empty());
@@ -773,31 +774,139 @@ fn an_older_store_with_an_unreadable_profile_value_migrates_as_without_it() {
     assert_eq!(loaded.profiles[0].values.end_keys[0].append_text, r"\s");
 }
 
-// ---- 12: time ------------------------------------------------------------
+// ---- 12: the work --------------------------------------------------------
 
-#[test]
-fn twenty_profiles_with_one_unreadable_value_each_are_salvaged_within_a_second() {
-    let base = person_store();
-    let mut broken = base.clone();
-    let template = base["profiles"][1].clone();
+/// How often a load converted JSON into each type (`read …`) or back
+/// (`write …`), and how many JSON values that took: every number, text,
+/// list and object counts one. A type counts whether it was converted
+/// whole or, to judge one part of it, with that part alone. Counted are the
+/// first read, the salvage, the profiles following the defaults and the
+/// workflows; not the migrations of an older store, which convert nothing in
+/// a store of this version, nor a workflow's small notes and checksums.
+#[derive(Default, Debug, Clone, PartialEq)]
+struct Work {
+    by_type: std::collections::BTreeMap<String, (usize, usize)>,
+}
+
+impl Work {
+    fn conversions(&self) -> usize {
+        self.by_type.values().map(|(times, _)| times).sum()
+    }
+
+    fn values(&self) -> usize {
+        self.by_type.values().map(|(_, values)| values).sum()
+    }
+}
+
+/// How many JSON values `value` holds, itself among them.
+fn size(value: &Value) -> usize {
+    match value {
+        Value::Array(items) => 1 + items.iter().map(size).sum::<usize>(),
+        Value::Object(members) => 1 + members.values().map(size).sum::<usize>(),
+        _ => 1,
+    }
+}
+
+/// serde_json, counted.
+#[derive(Default)]
+struct Counted(std::cell::RefCell<Work>);
+
+impl Counted {
+    fn note<T>(&self, way: &str, value: &Value) {
+        let name = std::any::type_name::<T>();
+        let name = name.rsplit("::").next().unwrap_or(name);
+        let mut work = self.0.borrow_mut();
+        let entry = work.by_type.entry(format!("{way} {name}")).or_default();
+        entry.0 += 1;
+        entry.1 += size(value);
+    }
+}
+
+impl JsonConversion for &Counted {
+    fn read<T: serde::de::DeserializeOwned>(self, value: Value) -> serde_json::Result<T> {
+        self.note::<T>("read", &value);
+        Serde.read(value)
+    }
+
+    fn write<T: serde::Serialize>(self, value: &T) -> serde_json::Result<Value> {
+        let written = Serde.write(value)?;
+        self.note::<T>("write", &written);
+        Ok(written)
+    }
+}
+
+/// Only against a load that never ends: the longest of these takes about
+/// 1.5 s in a debug build on a busy computer. No test of this section says
+/// how fast a computer is.
+const HANGS: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// The work of loading a store of `count` profiles with one unreadable
+/// value each, the first `kinds` names of the profile values in turn.
+fn work_of_loading(count: usize, kinds: usize) -> Work {
+    let mut broken = person_store();
+    let template = broken["profiles"][1].clone();
     let fields = profiles::value_names();
-    let many: Vec<Value> = (0..20)
+    let kinds = kinds.min(fields.len());
+    let many: Vec<Value> = (0..count)
         .map(|n| {
             let mut profile = template.clone();
             profile["id"] = json!(format!("profile_17953000001{n:02}"));
             profile["name"] = json!(format!("Profile {n}"));
-            profile["values"][&fields[n % fields.len()]] = unreadable_object();
+            profile["values"][&fields[n % kinds]] = unreadable_object();
             profile
         })
         .collect();
     broken["profiles"] = json!(many);
 
-    let started = std::time::Instant::now();
-    let (settings, _) = loaded_with(&facts(), Some(broken));
-    let took = started.elapsed();
-    println!("20 profiles salvaged and loaded in {took:?}");
-    assert_eq!(settings.profiles.len(), 20);
-    assert!(took < std::time::Duration::from_secs(1), "took {took:?}");
+    let (done, result) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let counted = Counted::default();
+        let (settings, ..) =
+            migrations::loaded_keeping_through(&counted, &facts(), Some(broken), None);
+        let _ = done.send((settings.profiles.len(), counted.0.into_inner()));
+    });
+    let (kept, work) = result
+        .recv_timeout(HANGS)
+        .expect("the load ends, and without a panic");
+    assert_eq!(kept, count);
+    println!(
+        "{count} profiles: {} conversions, {} values: {work:?}",
+        work.conversions(),
+        work.values()
+    );
+    work
+}
+
+/// Twenty profiles took 1652 conversions of 244 475 values on 2026-12-23.
+/// The room above is for settings still to come (a new profile value adds
+/// one conversion and a few values per profile), not for a slower computer:
+/// the count is the same on every one. More work than that is a slowdown,
+/// also one that grows with the size of what is stored rather than with
+/// the profiles: with the stored workflows no longer set aside
+/// (`workflow::stored::Aside`), it is 666 345 values.
+#[test]
+fn twenty_profiles_with_one_unreadable_value_each_are_salvaged_with_little_work() {
+    let work = work_of_loading(20, usize::MAX);
+    assert!(work.conversions() <= 2_000, "{work:?}");
+    assert!(work.values() <= 300_000, "{work:?}");
+}
+
+/// Ten more profiles take what the ten before them took: with the same ten
+/// values unreadable in each ten, any more is work that grows faster than
+/// the profiles.
+#[test]
+fn the_work_of_a_salvage_grows_no_faster_than_the_profiles() {
+    let [ten, twenty, thirty] = [10, 20, 30].map(|count| work_of_loading(count, 10));
+    for (what, of) in [
+        ("conversions", Work::conversions as fn(&Work) -> usize),
+        ("values", Work::values),
+    ] {
+        let (second, third) = (of(&twenty) - of(&ten), of(&thirty) - of(&twenty));
+        assert!(
+            third <= second,
+            "{what}: {second} for profiles 11 to 20, {third} for 21 to 30"
+        );
+    }
 }
 
 mod in_use;

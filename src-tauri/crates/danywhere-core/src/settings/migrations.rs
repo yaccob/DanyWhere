@@ -3,6 +3,7 @@
 //! older version wrote.
 
 use super::*;
+use crate::json_conversion::{JsonConversion, Serde};
 
 /// Reads the settings from `file`. A read also completes and migrates them
 /// and writes that back; the helpers are idempotent, so this converges after
@@ -123,11 +124,22 @@ pub(super) fn loaded_keeping(
     stored: Option<serde_json::Value>,
     kept: Option<&crate::workflow::stored::Kept>,
 ) -> (AppSettings, bool, crate::workflow::stored::Kept) {
-    let (mut settings, mut changed) = loaded_completed(facts, stored);
+    loaded_keeping_through(Serde, facts, stored, kept)
+}
+
+/// [`loaded_keeping`] with the stored JSON converted through `json`.
+pub(super) fn loaded_keeping_through(
+    json: impl JsonConversion,
+    facts: &SystemFacts,
+    stored: Option<serde_json::Value>,
+    kept: Option<&crate::workflow::stored::Kept>,
+) -> (AppSettings, bool, crate::workflow::stored::Kept) {
+    let (mut settings, mut changed) = loaded_completed_through(json, facts, stored);
     // DanyWhere: the workflow moves in from the four lists of shortcuts and
     // stays in step with them, after every migration of the lists above;
     // the lists stay as they are.
-    let settled = crate::workflow::stored::settle(&mut settings, facts.platform(), kept);
+    let settled =
+        crate::workflow::stored::settle_through(json, &mut settings, facts.platform(), kept);
     if settled.changed {
         changed = true;
     }
@@ -137,32 +149,45 @@ pub(super) fn loaded_keeping(
 /// The settings in `stored`, completed and migrated, without the workflow
 /// brought in line with the lists.
 fn loaded_completed(facts: &SystemFacts, stored: Option<serde_json::Value>) -> (AppSettings, bool) {
+    loaded_completed_through(Serde, facts, stored)
+}
+
+/// [`loaded_completed`] with the stored JSON converted through `json`.
+fn loaded_completed_through(
+    json: impl JsonConversion,
+    facts: &SystemFacts,
+    stored: Option<serde_json::Value>,
+) -> (AppSettings, bool) {
     // The workflows wait aside meanwhile (`workflow::stored::Aside`).
     let mut stored = stored;
     let aside = stored
         .as_mut()
         .map(crate::workflow::stored::Aside::take)
         .unwrap_or_default();
-    let (mut settings, changed) = completed(facts, stored);
+    let (mut settings, changed) = completed(json, facts, stored);
     aside.put_back(&mut settings);
     (settings, changed)
 }
 
 /// [`loaded_completed`] with the workflows aside.
-fn completed(facts: &SystemFacts, stored: Option<serde_json::Value>) -> (AppSettings, bool) {
+fn completed(
+    json: impl JsonConversion,
+    facts: &SystemFacts,
+    stored: Option<serde_json::Value>,
+) -> (AppSettings, bool) {
     let (mut settings, mut changed) = match stored {
         Some(settings_value) => {
             // What the migrations read: the stored value, or after a
             // salvage what it kept, so that none of them brings a dropped
             // value back or takes it for a missing one.
             let (mut settings, mut updated, read) =
-                match serde_json::from_value::<AppSettings>(settings_value.clone()) {
+                match json.read::<AppSettings>(settings_value.clone()) {
                     Ok(settings) => (settings, false, settings_value),
                     Err(_) => {
                         // The error quotes the value it failed on, which may
                         // be a key or a person's text: not for the log.
                         warn!("Failed to parse stored settings; salvaging valid fields");
-                        let salvaged = super::salvage::salvage(facts, &settings_value);
+                        let salvaged = super::salvage::salvage(json, facts, &settings_value);
                         (salvaged.settings, true, salvaged.json)
                     }
                 };
@@ -192,7 +217,7 @@ fn completed(facts: &SystemFacts, stored: Option<serde_json::Value>) -> (AppSett
 
     // DanyWhere: the defaults on a new installation or the switch from the
     // profile "Standard", and the latest flat values where they belong.
-    if crate::profiles::ensure_profiles(&mut settings) {
+    if crate::profiles::ensure_profiles_through(json, &mut settings) {
         changed = true;
     }
 
@@ -229,7 +254,7 @@ fn made_id() -> Option<String> {
 /// (#1619).
 #[cfg(test)]
 pub(super) fn salvage_settings(stored: &serde_json::Value) -> AppSettings {
-    super::salvage::salvage(system_facts(), stored).settings
+    super::salvage::salvage(Serde, system_facts(), stored).settings
 }
 
 #[cfg(test)]
