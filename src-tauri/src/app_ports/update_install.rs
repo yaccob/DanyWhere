@@ -767,8 +767,9 @@ pub(crate) fn quitting(app: &AppHandle) -> bool {
 }
 
 /// DanyWhere's own Quit, the tray's, the menu bar's (⌘Q) and the window's
-/// (Ctrl+Q): a package waiting for it is installed first, off
-/// the main thread (installing may ask on it for a password), an install
+/// (Ctrl+Q), once the window saved or its time is over
+/// (`danywhere_core::quit`): a package waiting for it is installed first,
+/// off the main thread (installing may ask on it for a password), an install
 /// under way is waited for, then the app ends. A system's shutdown or a
 /// signal never comes here.
 pub(crate) fn quit(app: &AppHandle) {

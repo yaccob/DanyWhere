@@ -498,9 +498,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         .on_menu_event(|app, event| match event.id.as_ref() {
             // DanyWhere: the lines that open the window: "Open History",
             // "Settings…" and the line about where a dictation goes at
-            // their pages, a warning and a notice at whatever it shows
-            // (`danywhere_core::tray_menu`).
-            id if tray::opened_main_window(app, id) => {}
+            // their pages, a warning and a notice at whatever it shows; and
+            // "Quit", which asks the window to save first
+            // (`danywhere_core::tray_menu`, `danywhere_core::quit`).
+            id if tray::opened_or_quit(app, id) => {}
             "check_updates" => {
                 app_ports::update_announce::look_by_hand(app);
             }
@@ -530,11 +531,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
                 // Use centralized cancellation that handles all operations
                 cancel_current_operation(app);
-            }
-            "quit" => {
-                // DanyWhere: an update waiting for the Quit is installed
-                // first (`app_ports::update_install::quit`).
-                app_ports::update_install::quit(app);
             }
             id if id.starts_with("model_select:") => {
                 let model_id = id.strip_prefix("model_select:").unwrap().to_string();

@@ -269,8 +269,9 @@ pub struct UserThemeChanged(pub Option<String>);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct CheckForUpdates;
 
-/// macOS's menu bar was asked to quit: the main window saves what is typed
-/// in the field with the cursor and calls `quit_app`
+/// The tray's menu or macOS's menu bar was asked to quit
+/// (`danywhere_core::quit`): the main window, shown or not, saves what is
+/// typed in the field with the cursor and calls `quit_app`
 /// (`src/lib/fieldSaves.ts`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct QuitAsked;

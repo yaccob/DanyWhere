@@ -124,7 +124,7 @@ pub(crate) fn own_labels(app: &AppHandle) -> Vec<String> {
 
 /// The app's own windows as the system shows them now. Asked off the main
 /// thread it waits for it.
-fn own_windows(app: &AppHandle) -> Vec<OwnWindow> {
+pub(crate) fn own_windows(app: &AppHandle) -> Vec<OwnWindow> {
     app.webview_windows()
         .into_iter()
         .filter(|(label, _)| app_windows::is_own(label))
