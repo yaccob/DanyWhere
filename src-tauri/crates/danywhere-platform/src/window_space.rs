@@ -43,7 +43,7 @@ fn full_screen_on(shown: &[ShownSpace], display: &str) -> bool {
 }
 
 #[cfg(target_os = "macos")]
-pub use mac::{follow, on_change, over_full_screen};
+pub use mac::{follow, give_front_back, in_front, on_change, over_full_screen};
 
 #[cfg(target_os = "macos")]
 mod mac {
@@ -54,8 +54,9 @@ mod mac {
     use objc2::runtime::AnyObject;
     use objc2::MainThreadMarker;
     use objc2_app_kit::{
-        NSApplication, NSScreen, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
-        NSWorkspace, NSWorkspaceActiveSpaceDidChangeNotification,
+        NSApplication, NSApplicationActivationOptions, NSScreen, NSWindow,
+        NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
+        NSWorkspaceActiveSpaceDidChangeNotification,
     };
     use objc2_foundation::{
         ns_string, NSArray, NSDictionary, NSNotification, NSNumber, NSRect, NSString,
@@ -147,6 +148,42 @@ mod mac {
             !own.contains(&display)
                 && uuid_of(display).is_some_and(|uuid| full_screen_on(&shown, &uuid))
         })
+    }
+
+    /// Whether `window` shows on a Space in front.
+    ///
+    /// # Safety
+    ///
+    /// `window` is a live NSWindow, and this runs on the main thread.
+    pub unsafe fn in_front(window: *mut c_void) -> bool {
+        let window = unsafe { &*(window as *const NSWindow) };
+        window.isVisible() && window.isOnActiveSpace()
+    }
+
+    /// DanyWhere, in front and not in the Dock, hands the front back to the
+    /// program before it: the one whose menu bar macOS kept, since DanyWhere
+    /// has none there. AppKit's `deactivate` leaves DanyWhere in front
+    /// (measured on macOS 27). Where there is none, hiding DanyWhere for a
+    /// moment does it, which takes the overlay along for as long.
+    pub fn give_front_back() {
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+        let app = NSApplication::sharedApplication(mtm);
+        if !app.isActive() {
+            return;
+        }
+        let given = NSWorkspace::sharedWorkspace()
+            .menuBarOwningApplication()
+            .filter(|before| before.processIdentifier() as u32 != std::process::id())
+            .is_some_and(|before| {
+                before.activateWithOptions(NSApplicationActivationOptions::empty())
+            });
+        if !given {
+            log::info!("No program before DanyWhere takes the front back; DanyWhere hides");
+            app.hide(None);
+            app.unhideWithoutActivation();
+        }
     }
 
     /// Calls `changed` on the main thread whenever a screen shows another

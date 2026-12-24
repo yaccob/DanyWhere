@@ -34,6 +34,8 @@ pub(crate) fn closed(app: &AppHandle, label: &str) {
         label,
     );
     super::windows::closed(app, label);
+    #[cfg(target_os = "macos")]
+    super::window_space::closed(app);
 }
 
 /// Has the Dock follow the choice as it is stored now. Only macOS has one.
