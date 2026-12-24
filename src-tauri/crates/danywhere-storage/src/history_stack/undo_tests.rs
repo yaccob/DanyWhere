@@ -59,7 +59,7 @@ fn dictated(history: &HistoryManager) -> i64 {
         .id
 }
 
-fn entry(history: &HistoryManager, id: i64) -> Option<HistoryEntry> {
+pub(super) fn entry(history: &HistoryManager, id: i64) -> Option<HistoryEntry> {
     danywhere_core::runtime::block_on(history.get_entry_by_id(id)).expect("read")
 }
 
@@ -69,12 +69,12 @@ fn texts(history: &HistoryManager, id: i64) -> Vec<String> {
 }
 
 /// All that History says of the entry.
-fn whole(history: &HistoryManager, id: i64) -> serde_json::Value {
+pub(super) fn whole(history: &HistoryManager, id: i64) -> serde_json::Value {
     serde_json::to_value(entry(history, id).expect("the entry")).unwrap()
 }
 
 /// `deleted` on its way through the window, as "Undo" hands it back.
-fn through_the_window(deleted: DeletedVersion) -> DeletedVersion {
+pub(super) fn through_the_window(deleted: DeletedVersion) -> DeletedVersion {
     serde_json::from_str(&serde_json::to_string(&deleted).unwrap()).unwrap()
 }
 
@@ -234,4 +234,108 @@ fn two_versions_deleted_come_back_in_either_order() {
         assert_eq!(after["post_processed_text"], before["post_processed_text"]);
         assert_eq!(after["post_process_requested"], true);
     }
+}
+
+/// The latest post-processing deleted as well: "Undo" of the one deleted
+/// before it doesn't write its text back.
+#[test]
+fn undo_of_one_writes_nothing_of_another_that_stays_deleted() {
+    let dir = tempfile::tempdir().unwrap();
+    let history = open(dir.path());
+    let id = dictated(&history);
+    history
+        .store_post_processing(id, PostProcessTarget::OnTop, processed("Okapi newer."))
+        .unwrap();
+    let before = whole(&history, id);
+    let first = delete(&history, id, 1, None);
+    let latest = delete(&history, id, 1, Some(&first));
+
+    let back = history.restore_version(id, &first).unwrap().unwrap();
+
+    assert_eq!(texts(&history, id), ["zebra spoken", "Quagga written."]);
+    assert_eq!(back.entry.post_processed_text, None);
+    assert_eq!(files_with(dir.path(), "Okapi"), Vec::<String>::new());
+    // And back it is the latest again.
+    history.restore_version(id, &latest).unwrap().unwrap();
+    assert_eq!(whole(&history, id)["versions"], before["versions"]);
+    assert_eq!(
+        whole(&history, id)["post_processed_text"],
+        before["post_processed_text"]
+    );
+}
+
+/// An entry that didn't count as post-processed: neither the deleting of
+/// one post-processing beside another nor its "Undo" makes it one, or
+/// transcribing it again would send it to a language model.
+#[test]
+fn neither_deleting_nor_undo_makes_an_entry_count_as_post_processed() {
+    let dir = tempfile::tempdir().unwrap();
+    let history = open(dir.path());
+    let id = history
+        .save_entry(
+            "handy-1.opus".into(),
+            "zebra spoken".into(),
+            false,
+            Some(processed("Quagga written.")),
+            TranscribedWith::default(),
+        )
+        .expect("save")
+        .id;
+    let mark = |history: &HistoryManager| entry(history, id).unwrap().post_process_requested;
+    history
+        .store_post_processing(id, PostProcessTarget::OnTop, processed("Okapi newer."))
+        .unwrap();
+    let conn = rusqlite::Connection::open(dir.path().join("history.db")).unwrap();
+    conn.execute(
+        "UPDATE transcription_history SET post_process_requested = 0",
+        [],
+    )
+    .unwrap();
+    let first = delete(&history, id, 1, None);
+    assert!(!mark(&history), "one of two deleted");
+    let second = delete(&history, id, 1, Some(&first));
+    assert!(!mark(&history), "both deleted");
+    history.restore_version(id, &first).unwrap().unwrap();
+    assert!(!mark(&history), "one back");
+    history.restore_version(id, &second).unwrap().unwrap();
+    assert!(!mark(&history), "both back");
+}
+
+/// A dictation that asked for no post-processing, and the wand of the model
+/// on this computer that found nothing to change while a version was gone:
+/// the stack is as the deleting left it, yet the wand's mark stays the
+/// wand's, not what the dictation itself asked for (History's line "Sent").
+#[test]
+fn the_wand_meanwhile_is_not_taken_for_what_the_dictation_asked() {
+    let dir = tempfile::tempdir().unwrap();
+    let history = open(dir.path());
+    let id = history
+        .save_entry(
+            "handy-1.opus".into(),
+            "zebra spoken".into(),
+            false,
+            None,
+            TranscribedWith::default(),
+        )
+        .expect("save")
+        .id;
+    history
+        .save_version(id, 0, "Mine.", SaveVersionMode::New)
+        .unwrap();
+    let deleted = delete(&history, id, 1, None);
+    let mut same = processed("zebra spoken");
+    same.details.provider = Some(danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID.into());
+    history
+        .store_post_processing(id, PostProcessTarget::OnTop, same)
+        .unwrap();
+
+    let back = history
+        .restore_version(id, &deleted)
+        .unwrap()
+        .unwrap()
+        .entry;
+
+    assert_eq!(texts(&history, id), ["zebra spoken", "Mine."]);
+    assert!(back.post_process_requested);
+    assert_eq!(back.own_post_process_requested, Some(false));
 }

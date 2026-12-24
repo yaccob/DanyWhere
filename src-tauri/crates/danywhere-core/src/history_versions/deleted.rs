@@ -67,8 +67,9 @@ pub struct Restored {
     pub post_processed: Option<(String, Option<String>)>,
     /// Whether the entry counts as post-processed again; `None`: as now.
     pub requested: Option<bool>,
-    /// Nothing changed the stack since: the entry gets back exactly what it
-    /// kept of the dictation's own ask.
+    /// Nothing changed the stack since, nor whether the entry counts as
+    /// post-processed: it gets back exactly what it kept of the dictation's
+    /// own ask.
     pub untouched: bool,
 }
 
@@ -117,24 +118,28 @@ pub fn restore(entry: &HistoryEntry, deleted: &DeletedVersion) -> Result<Restore
         replaced::said_again(&mut versions, at);
         (versions, at)
     };
-    // The columns that follow the stack: a newer post-processing's stay.
+    // The columns that follow the stack: a newer post-processing's stay, and
+    // one whose version is still deleted doesn't come back with another.
+    let there = |text: &String| versions.iter().any(|v| v.text.trim() == text.trim());
     let post_processed = match (&entry.post_processed_text, &deleted.post_processed_text) {
-        (None, Some(text)) => Some((text.clone(), deleted.post_process_prompt.clone())),
+        (None, Some(text)) if there(text) => {
+            Some((text.clone(), deleted.post_process_prompt.clone()))
+        }
         _ => None,
     };
-    let after = requested_after_delete(&deleted.stack, deleted.index, &left)
-        .unwrap_or(deleted.post_process_requested);
-    let changed_by_deleting =
-        entry.post_process_requested == after || (has_ai_step(&versions) && !has_ai_step(now));
-    let requested = (changed_by_deleting
-        && entry.post_process_requested != deleted.post_process_requested)
-        .then_some(deleted.post_process_requested);
+    let before = deleted.post_process_requested;
+    let after =
+        requested_after_delete(&deleted.stack, before, deleted.index, &left).unwrap_or(before);
+    // It counts again where a deleting took that; never less for a version
+    // more, and a mark set meanwhile stays.
+    let taken = before && !entry.post_process_requested && (!after || !has_ai_step(now));
+    let requested = (taken && has_ai_step(&versions)).then_some(true);
     Ok(Restored {
         versions,
         place: u32::try_from(place).unwrap_or(u32::MAX),
         post_processed,
         requested,
-        untouched,
+        untouched: untouched && entry.post_process_requested == after,
     })
 }
 
@@ -243,7 +248,8 @@ mod tests {
         earlier: Option<&DeletedVersion>,
     ) -> DeletedVersion {
         let (left, deleted) = delete(entry, index, earlier).expect("deleted");
-        if let Some(requested) = requested_after_delete(&entry.versions, index, &left) {
+        let marked = entry.post_process_requested;
+        if let Some(requested) = requested_after_delete(&entry.versions, marked, index, &left) {
             entry.post_process_requested = requested;
         }
         entry.versions = left;

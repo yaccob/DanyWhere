@@ -1051,16 +1051,18 @@ pub fn post_processed_columns<'a>(
 /// Whether the entry counts as post-processed once version `index` of
 /// `before` is deleted, leaving `after`: when the version deleted had a ✨
 /// step, only while another version with one stays, so transcribing it
-/// again post-processes only then; `None` leaves the mark as it is.
+/// again post-processes only then; `None` leaves the mark as it is. One that
+/// didn't count (`requested`) never does for a version less.
 pub fn requested_after_delete(
     before: &[HistoryVersion],
+    requested: bool,
     index: u32,
     after: &[HistoryVersion],
 ) -> Option<bool> {
     before
         .get(index as usize)
         .is_some_and(|version| has_ai_step(std::slice::from_ref(version)))
-        .then(|| has_ai_step(after))
+        .then(|| requested && has_ai_step(after))
 }
 
 /// Refuses a new transcription without text and without a post-processing.

@@ -143,7 +143,8 @@ pub fn delete_version_with_conn(
     in_write(conn, |conn| {
         let entry = HistoryManager::entry_with_conn(conn, id)?;
         let (versions, deleted) = deleted::delete(&entry, index, earlier)?;
-        let requested = requested_after_delete(&entry.versions, index, &versions);
+        let marked = entry.post_process_requested;
+        let requested = requested_after_delete(&entry.versions, marked, index, &versions);
         store_stack(conn, &entry, &versions, None, requested)?;
         Ok(VersionDeleted {
             entry: HistoryManager::entry_with_conn(conn, id)?,
@@ -377,6 +378,8 @@ impl HistoryManager {
     }
 }
 
+#[cfg(test)]
+mod undo_sequences;
 #[cfg(test)]
 mod undo_tests;
 

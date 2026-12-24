@@ -45,11 +45,12 @@ export const workWithVersionBack = (
 /** Puts a deleted version back, which its entry then shows. One that
  * couldn't be put back is offered again: nothing else holds its text. */
 export const restoreVersion = async (
-  { key, entryId, deleted }: VersionNotice,
+  notice: VersionNotice,
   works: EntryWorks,
   matcher: TextMatcher | null,
 ): Promise<void> => {
-  const { hide, show } = useHistoryVersionStore.getState();
+  const { key, entryId, deleted } = notice;
+  const { hide, again } = useHistoryVersionStore.getState();
   hide(key);
   // The button is gone: the keyboard goes on from the entry.
   document
@@ -78,6 +79,6 @@ export const restoreVersion = async (
       cause: { app: "HistoryNotChanged" },
       title: i18n.t("settings.history.versions.undoError"),
     });
-    show(entryId, deleted);
+    again(notice);
   }
 };

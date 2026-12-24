@@ -339,6 +339,21 @@ describe("what comes in between", () => {
     expect(restored()).toHaveLength(2);
     expect(restored()[1]).toEqual(restored()[0]);
   });
+
+  // The next one deleted has to know both: the one offered again was
+  // deleted before the other, whose record names it, not the other way.
+  test("an Undo that failed keeps its turn among the others", async () => {
+    await show([RAW, CLEAN, MINE, version("Nine it is.", "user", 4_000)]);
+    await openTrack();
+    await deleteVersion(1);
+    await deleteVersion(1);
+    const second = useHistoryVersionStore.getState().notices[1].deleted;
+    mockCommand("restoreHistoryVersion", async () => err("disk full"));
+    await press(undoOf("The meeting"));
+    expect(notices()).toHaveLength(2);
+    await deleteVersion(1);
+    expect(callsOf("deleteHistoryVersion")[2]).toEqual([1, 1, second]);
+  });
 });
 
 describe("the ten seconds", () => {

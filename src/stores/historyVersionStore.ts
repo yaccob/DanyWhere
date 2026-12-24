@@ -22,6 +22,9 @@ interface HistoryVersionState {
   notices: VersionNotice[];
   show: (entryId: number, deleted: DeletedVersion) => void;
   hide: (key: number) => void;
+  /** One whose "Undo" failed, for another ten seconds, at its place among
+   * the others: only one deleted later knows those before it. */
+  again: (notice: VersionNotice) => void;
   /** The entry is gone, and with it what its versions could come back to. */
   forget: (entryId: number) => void;
   /** The version of the entry deleted last that can still come back. */
@@ -48,6 +51,13 @@ export const useHistoryVersionStore = create<HistoryVersionState>(
     hide: (key) =>
       set(({ notices }) => ({
         notices: notices.filter((notice) => notice.key !== key),
+      })),
+    again: (notice) =>
+      set(({ notices }) => ({
+        notices: [
+          ...notices,
+          { ...notice, expiresAt: Date.now() + UNDO_MS },
+        ].sort((one, other) => one.key - other.key),
       })),
     forget: (entryId) =>
       set(({ notices }) => ({
