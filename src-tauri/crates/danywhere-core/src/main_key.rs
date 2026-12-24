@@ -281,6 +281,35 @@ impl MainKeyReleases {
         }
     }
 
+    /// The shortcut on `combination` is about to be let go of while it may
+    /// be held, and what registers it in its place didn't see its press (the
+    /// Secure Input fallback's hot key once the keys are free again): a
+    /// press of it that still waits for its release ends when its main key
+    /// goes up, as the key is read. Where it can't be read, nothing changes.
+    pub fn ends_with_its_key(&self, combination: &str) {
+        let Ok(bound) = combination.parse::<Hotkey>() else {
+            return;
+        };
+        if bound.key.and_then(|main| self.down(main)).is_none() {
+            return;
+        }
+        let start = {
+            let mut waiting = self.waiting();
+            let Some(owner) = waiting
+                .owners
+                .iter_mut()
+                .find(|owner| owner.combination == bound && owner.release.is_some())
+            else {
+                return;
+            };
+            owner.held_back = true;
+            self.starts_watching(&mut waiting)
+        };
+        if start {
+            self.watch();
+        }
+    }
+
     /// The shortcut on `combination` was let go of: the backend reports
     /// nothing more of a press of it, so its main key no longer belongs to
     /// it. A release it held back still goes once the key is up.

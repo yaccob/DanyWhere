@@ -45,6 +45,11 @@ pub trait SecureInputHost: danywhere_core::settings_access::SettingsAccess + Sen
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String>;
     /// Unregisters `binding` from Carbon.
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String>;
+    /// `binding`, a hot key about to be unregistered because the keys are
+    /// free again, may still be held: Carbon reports its release to nobody
+    /// then, and handy-keys knows nothing of its press, so it ends when its
+    /// main key goes up (`main_key::MainKeyReleases::ends_with_its_key`).
+    fn ends_with_its_key(&self, binding: &ShortcutBinding);
     /// Tells the windows the status ([`status`]), and whether the end
     /// shortcuts in it are a recording's that runs.
     fn publish(&self, status: SecureInputStatus, recording: bool);
@@ -668,6 +673,9 @@ mod imp {
         // The shadows are Tauri registrations (Carbon), whatever the backend.
         let carbon = &state.host;
         for binding in stale {
+            if !eligible {
+                carbon.ends_with_its_key(&binding);
+            }
             if let Err(e) = carbon.unregister(&binding) {
                 warn!(
                     "SecureInput fallback: failed to unregister '{}': {}",
@@ -994,6 +1002,10 @@ mod fallback_tests {
             self.calls.lock().unwrap().push(format!("-{}", binding.id));
             Ok(())
         }
+        fn ends_with_its_key(&self, binding: &ShortcutBinding) {
+            let call = format!("{} ends with its key", binding.id);
+            self.calls.lock().unwrap().push(call);
+        }
         fn publish(&self, status: SecureInputStatus, recording: bool) {
             let told = (status.culprit_name, recording);
             self.told.lock().unwrap().push(told);
@@ -1101,6 +1113,27 @@ mod fallback_tests {
         imp::refresh_culprit(&state);
         imp::refresh_culprit(&state);
         assert_eq!(*told.lock().unwrap(), [(chrome(), true)], "told once");
+    }
+
+    #[test]
+    fn a_hot_key_held_as_the_lock_ends_ends_with_its_key() {
+        let (state, calls) = held("hold_key:space");
+        imp::reconcile_fallback(&state);
+        state.record_for_test(true);
+        imp::reconcile_fallback(&state);
+        taken(&calls);
+        // The end shortcuts go with the recording: nothing waits for them.
+        state.record_for_test(false);
+        imp::reconcile_fallback(&state);
+        let after = taken(&calls);
+        assert!(after.iter().all(|call| call.starts_with('-')), "{after:?}");
+        // The keys are free again: the start shortcut may be held.
+        state.release_for_test();
+        imp::reconcile_fallback(&state);
+        assert_eq!(
+            taken(&calls),
+            ["start_key:front ends with its key", "-start_key:front"]
+        );
     }
 
     #[test]
