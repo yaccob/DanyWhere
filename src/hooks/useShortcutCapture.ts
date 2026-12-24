@@ -109,7 +109,7 @@ export const useShortcutCapture = (
   const [refusal, setRefusal] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   // DanyWhere: which names take the keys of this keyboard, asked anew for
-  // each capture, since the layout may have changed.
+  // each capture and as its keys go up, since the layout may have changed.
   const keyNames = useRef<PressedKeyNames>({});
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
@@ -463,9 +463,16 @@ export const useShortcutCapture = (
     // goes up (a keypad key on Windows whose Shift went up before it).
     const pressed = new Set<string>();
     const idOf = (e: KeyboardEvent) => e.code || recordedKeyName(e, osType);
-    const recorded: string[] = [];
-    // One of them is a key the system's shortcuts have no name for.
-    let refused = false;
+    const downs: KeyboardEvent[] = [];
+    let over = false;
+    const named = (events: KeyboardEvent[]) => {
+      const keys = events.map((e) => pressedKey(e, osType, keyNames.current));
+      return {
+        names: [...new Set(keys.map((key) => key.name))],
+        // One of them is a key the system's shortcuts have no name for.
+        refused: keys.some((key) => key.refused),
+      };
+    };
     const onDown = (e: KeyboardEvent) => {
       if (endsCapture(escapeCancels, e)) return;
       e.preventDefault();
@@ -473,21 +480,26 @@ export const useShortcutCapture = (
       // The Enter that began the capture, still held down.
       if (e.repeat && !pressed.has(id)) return;
       pressed.add(id);
-      const key = pressedKey(e, osType, keyNames.current);
-      if (key.refused) refused = true;
-      if (!recorded.includes(key.name)) recorded.push(key.name);
-      setPartial(recorded.join("+"));
+      if (!e.repeat) downs.push(e);
+      setPartial(named(downs).names.join("+"));
       setRefusal(null);
     };
-    const onUp = (e: KeyboardEvent) => {
+    const onUp = async (e: KeyboardEvent) => {
       e.preventDefault();
       pressed.delete(idOf(e));
-      if (pressed.size || !recorded.length) return;
+      if (pressed.size || !downs.length) return;
+      const events = [...downs];
+      // By the layout these keys were pressed with: a second keyboard may
+      // have one of its own, and X11 lists that of the one used last.
+      const now = await askPressedKeyNames(osType);
+      if (over) return;
+      if (Object.keys(now).length) keyNames.current = now;
+      const { names, refused } = named(events);
       if (refused && !latest.current.inert && !latest.current.lookUp) {
         refuse("cannot_be_registered");
         return;
       }
-      const sorted = [...recorded].sort(
+      const sorted = names.sort(
         (a, b) => +!MODIFIERS.includes(a) - +!MODIFIERS.includes(b),
       );
       commit(sorted.join("+"));
@@ -495,6 +507,7 @@ export const useShortcutCapture = (
     window.addEventListener("keydown", onDown);
     window.addEventListener("keyup", onUp);
     return () => {
+      over = true;
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
     };

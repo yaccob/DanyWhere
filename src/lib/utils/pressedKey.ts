@@ -5,8 +5,8 @@
  * keyboard the key at the place of "Y" says Z, and a field that stored its
  * place got the other key. So Windows' virtual key names it there, and on
  * Linux the names that end at its place (`key_combo::pressed_keys`, asked
- * from the backend as a field begins to listen). Both sides read one table,
- * `pressed_keys_cases.json`.
+ * from the backend as a field begins to listen and as the keys go up). Both
+ * sides read one table, `pressed_keys_cases.json`.
  */
 import { commands } from "@/bindings";
 import { recordedKeyName, type OSType } from "./keyboard";

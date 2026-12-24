@@ -227,6 +227,65 @@ mod tests {
         }
     }
 
+    /// global-hotkey's `keysym_to_keycode`: the first key that has `symbol` in
+    /// any column.
+    fn registered(keymap: &Keymap, symbol: u32) -> Option<usize> {
+        let rows = keymap.symbols.chunks(keymap.per_code);
+        let row = rows.enumerate().find(|(_, row)| row.contains(&symbol))?.0;
+        Some(usize::from(keymap.first_code) + row)
+    }
+
+    /// Generated keyboards, several layouts wide, with letters and signs
+    /// anywhere, twice or nowhere: a key has exactly the names whose search
+    /// ends at it.
+    #[test]
+    fn on_any_keyboard_a_key_has_the_names_that_take_it_and_no_other() {
+        const NAMES: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789`-=[]\\;,./";
+        let others = [0, 0, 0x27, 0x61, 0x7a, 0xdf, 0xf6, 0x6c1, 0x7e1, 0xfe50];
+        let pool: Vec<u32> = NAMES.chars().map(u32::from).chain(others).collect();
+        let mut seed: u64 = 674;
+        let mut below = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        let (mut taken, mut refused) = (0, 0);
+        for keyboard in 0..300 {
+            let per_code = 1 + below(8);
+            let keymap = Keymap {
+                first_code: 8 + below(6) as u8,
+                per_code,
+                symbols: (0..per_code * (30 + below(200)))
+                    .map(|_| match below(4) {
+                        0 => pool[below(pool.len())],
+                        _ => 0,
+                    })
+                    .collect(),
+            };
+            let got = names(KeyPlatform::Linux, &Fake(Some(keymap.clone())));
+            assert_eq!(got.len(), PLACES.len());
+            for (place, here) in &got {
+                let code = usize::from(x_key_code(place).expect("a place"));
+                let mut here: Vec<String> = here.iter().map(|n| n.to_uppercase()).collect();
+                here.sort();
+                let mut expected: Vec<String> = NAMES
+                    .chars()
+                    .filter(|name| registered(&keymap, u32::from(*name)) == Some(code))
+                    .map(String::from)
+                    .collect();
+                expected.sort();
+                assert_eq!(here, expected, "keyboard {keyboard}, {place}");
+                if here.is_empty() {
+                    refused += 1;
+                } else {
+                    taken += 1;
+                }
+            }
+        }
+        assert!(taken > 2000 && refused > 2000, "{taken} and {refused}");
+    }
+
     #[test]
     fn elsewhere_and_without_a_keyboard_to_ask_the_window_decides() {
         let table: Value =

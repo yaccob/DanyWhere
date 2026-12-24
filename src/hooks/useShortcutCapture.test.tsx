@@ -329,13 +329,19 @@ const press = (key: string, code: string, keyCode = 0) =>
       keyCode: 17,
     });
   });
-const german = () =>
-  mockCommand("getPressedKeyNames", () => ({
-    KeyY: ["z"],
-    KeyZ: ["y"],
-    Slash: ["-"],
-    Semicolon: [],
-  }));
+const GERMAN: Record<string, string[]> = {
+  KeyY: ["z"],
+  KeyZ: ["y"],
+  Slash: ["-"],
+  Semicolon: [],
+};
+const ENGLISH: Record<string, string[]> = {
+  KeyY: ["y"],
+  KeyZ: ["z"],
+  Slash: ["/"],
+  Semicolon: [";"],
+};
+const german = () => mockCommand("getPressedKeyNames", () => GERMAN);
 
 test("the system's shortcuts get the key pressed on a German keyboard, not the one an English one has there", async () => {
   await show("tauri");
@@ -371,4 +377,51 @@ test("a keyboard that can't be asked records as before, and gives the shortcuts 
   await click("change");
   await press("z", "KeyY");
   expect([listening(), backend.off, taken]).toEqual([[], false, ["ctrl+y"]]);
+});
+
+// A keyboard plugged in beside the first one has a layout of its own under
+// X11, and the server's list is that of the one typed on last.
+test("a layout that changes while the field listens counts for the keys pressed then", async () => {
+  await show("tauri");
+  let now = ENGLISH;
+  mockCommand("getPressedKeyNames", () => now);
+  await click("change");
+  now = GERMAN;
+  await press("z", "KeyY");
+  expect([listening(), taken]).toEqual([[], ["ctrl+z"]]);
+
+  now = ENGLISH;
+  await click("change");
+  now = GERMAN;
+  await press("ö", "Semicolon");
+  expect([listening(), taken]).toEqual([["change"], ["ctrl+z"]]);
+  // Refused by the layout before, there on the one now.
+  now = ENGLISH;
+  await press(";", "Semicolon");
+  expect([listening(), taken]).toEqual([[], ["ctrl+z", "ctrl+;"]]);
+  expect(backend.off).toBe(false);
+});
+
+test("Escape leaves a field that refused a key, and nothing is stored", async () => {
+  await show("tauri");
+  german();
+  await click("change");
+  await press("ö", "Semicolon");
+  await press("ü", "Semicolon");
+  expect(listening()).toEqual(["change"]);
+  await act(async () => {
+    fireEvent.keyDown(window, { key: "Escape", code: "Escape" });
+    fireEvent.keyUp(window, { key: "Escape", code: "Escape" });
+  });
+  expect([listening(), backend.off, taken]).toEqual([[], false, []]);
+});
+
+test("a keyboard that no longer answers keeps the names it gave as the field began", async () => {
+  await show("tauri");
+  german();
+  await click("change");
+  mockCommand("getPressedKeyNames", (() =>
+    Promise.reject(new Error("no answer"))) as never);
+  await press("z", "KeyY");
+  expect(taken).toEqual(["ctrl+z"]);
 });
