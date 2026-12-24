@@ -3414,6 +3414,11 @@ start_page?: StartPage;
  */
 last_shown_page?: string | null; 
 /**
+ * DanyWhere: whether the manual window was open last; kept as
+ * `last_shown_page` is.
+ */
+last_shown_manual?: boolean; 
+/**
  * DanyWhere: whether macOS's Dock shows DanyWhere while no window is
  * open (`window_close`); no other system has the setting.
  */
@@ -3931,7 +3936,7 @@ export type AskedPage =
  */
 "history_search" | 
 /**
- * The user manual.
+ * The user manual, where one read last.
  */
 "manual" | 
 /**

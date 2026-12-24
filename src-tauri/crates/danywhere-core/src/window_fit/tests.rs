@@ -307,3 +307,84 @@ fn window_looked_at_is_never_fitted() {
     assert!(!fits_before_showing(state(true, true, false)));
     assert!(!fits_before_showing(state(true, false, true)));
 }
+
+const PAGE: (f64, f64) = (480.0, 480.0);
+
+/// The place of a window of 960 × 700 that has none yet, beside `anchor` on
+/// a screen of `width` × 1000 with a bar of 30 at the top.
+fn placed_beside(anchor: Rect, width: f64) -> Rect {
+    let screens = [Screen {
+        free: Rect::new(0.0, 30.0, width, 970.0),
+        scale: 1.0,
+    }];
+    beside((None, 960.0, 700.0), &anchor, PAGE, &screens, 0).unwrap()
+}
+
+#[test]
+fn a_window_beside_another_goes_where_there_is_room_for_it() {
+    let anchor = |x| Rect::new(x, 100.0, 960.0, 700.0);
+    // Room on the right, on the left only, and on both sides.
+    let right = placed_beside(anchor(10.0), 2000.0);
+    assert_eq!(right, Rect::new(970.0, 100.0, 960.0, 700.0));
+    let left = placed_beside(anchor(1000.0), 2000.0);
+    assert_eq!(left, Rect::new(40.0, 100.0, 960.0, 700.0));
+    let both = placed_beside(anchor(1000.0), 3000.0);
+    assert_eq!(both, Rect::new(1960.0, 100.0, 960.0, 700.0));
+    for (placed, x) in [(right, 10.0), (left, 1000.0), (both, 1000.0)] {
+        assert_eq!(placed.overlap_area(&anchor(x)), 0.0);
+    }
+}
+
+#[test]
+fn with_less_room_it_is_narrowed_to_it_and_then_covers_as_little_as_can_be() {
+    let anchor = Rect::new(100.0, 100.0, 960.0, 700.0);
+    // 640 are left on the right, more than the smallest width.
+    assert_eq!(
+        placed_beside(anchor, 1700.0),
+        Rect::new(1060.0, 100.0, 640.0, 700.0)
+    );
+    // A laptop's screen: 380 on the right, 100 on the left. The smallest
+    // width reaches 100 over the settings.
+    let covering = placed_beside(anchor, 1440.0);
+    assert_eq!(covering, Rect::new(960.0, 100.0, 480.0, 700.0));
+    // As much on both sides: over the sidebar, not over the controls.
+    let middle = Rect::new(240.0, 100.0, 960.0, 700.0);
+    assert_eq!(placed_beside(middle, 1440.0).x, 0.0);
+    // Over the whole screen, a maximized one say.
+    let whole = Rect::new(0.0, 30.0, 1440.0, 970.0);
+    let placed = placed_beside(whole, 1440.0);
+    assert_eq!((placed.x, placed.y, placed.width), (0.0, 30.0, 480.0));
+}
+
+#[test]
+fn a_window_beside_another_lies_wholly_on_the_screen() {
+    // The anchor hangs out below and to the left.
+    let placed = placed_beside(Rect::new(-300.0, 800.0, 960.0, 700.0), 1800.0);
+    assert_eq!(placed, Rect::new(660.0, 300.0, 960.0, 700.0));
+    // The smallest width is in logical pixels, the screen's scale counts.
+    let screens = [Screen {
+        free: Rect::new(0.0, 0.0, 2000.0, 1500.0),
+        scale: 2.0,
+    }];
+    let anchor = Rect::new(500.0, 0.0, 1000.0, 1400.0);
+    let placed = beside((None, 1900.0, 1400.0), &anchor, PAGE, &screens, 0).unwrap();
+    assert_eq!(placed.width, 960.0);
+    assert_eq!(beside((None, 9.0, 9.0), &anchor, PAGE, &[], 0), None);
+}
+
+/// Closed and opened again it comes where it was, unless it covers more of
+/// the settings there than it has to.
+#[test]
+fn a_window_that_covers_no_more_than_it_must_stays_where_it_was() {
+    let screens = [Screen {
+        free: Rect::new(0.0, 0.0, 2400.0, 1000.0),
+        scale: 1.0,
+    }];
+    let anchor = Rect::new(0.0, 100.0, 960.0, 700.0);
+    let at = |x, y| beside((Some((x, y)), 900.0, 700.0), &anchor, PAGE, &screens, 0);
+    assert_eq!(at(1300.0, 250.0), None, "somewhere beside it");
+    assert_eq!(at(960.0, 0.0), None, "its edge at the other's");
+    let moved = Rect::new(960.0, 100.0, 900.0, 700.0);
+    assert_eq!(at(28.0, 128.0), Some(moved), "over it");
+    assert_eq!(at(900.0, 100.0), Some(moved), "a little over it");
+}

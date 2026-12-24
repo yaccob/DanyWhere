@@ -46,6 +46,7 @@ import { useSettingsStore } from "./stores/settingsStore";
 import {
   openLocation,
   placeOf,
+  showManual,
   useNavigationRequest,
 } from "./stores/navigationRequestStore";
 import { useSetupScreens } from "./stores/setupScreensStore";
@@ -70,10 +71,6 @@ type OnboardingStep =
 
 /** Files dropped on the window show in History, unless a dialog is open. */
 const showDropped = () => void openLocation(HISTORY_LOCATION);
-
-/** The manual is a page of the settings window. */
-const showManual = (page?: string) =>
-  void openLocation({ kind: "manual", page });
 
 /** The main window: History, the first setup and the screens that come
  * once. */

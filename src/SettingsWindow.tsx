@@ -22,7 +22,6 @@ import { useWindowUseNote } from "./hooks/useWindowUseNote";
 import { commands, type AppSettings } from "@/bindings";
 import { leaveField } from "@/lib/fieldSaves";
 import {
-  edgeToEdge,
   fillsWindow,
   locationKey,
   navContext,
@@ -33,7 +32,10 @@ import {
   type SettingsLocation,
 } from "@/lib/navigation";
 import { keepPageOfThisWindow, pageOfThisWindow } from "@/lib/shownPage";
-import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import {
+  showManual,
+  useNavigationRequest,
+} from "@/stores/navigationRequestStore";
 
 /** The page the window begins with: the one it showed before its page was
  * loaded anew, else its first one or the one it was open at last. */
@@ -90,17 +92,16 @@ export default function SettingsWindow() {
     },
     [settings, shownKey],
   );
-  // The Secure Input bar's "How to fix" shows its chapter on the manual's
-  // page, as the "?" of a settings page does.
-  const showManual = useCallback(
-    (page?: string) => goTo({ kind: "manual", page }),
-    [goTo],
-  );
   // A place asked for from outside this page, by a notice's button or the
   // other window (stores/navigationRequestStore.ts).
   const requested = useNavigationRequest((s) => s.requested);
   useEffect(() => {
-    if (!requested || requested.kind === "history") return;
+    if (
+      !requested ||
+      requested.kind === "history" ||
+      requested.kind === "manual"
+    )
+      return;
     // A place asked for again is asked for anew.
     useNavigationRequest.getState().done();
     goTo({ ...requested });
@@ -143,10 +144,9 @@ export default function SettingsWindow() {
             data-scrolls-page=""
             className="relative flex-1 overflow-y-auto"
           >
-            {/* Models fills the window: its table scrolls, not the page. The
-                manual fills it edge to edge: its frame scrolls. */}
+            {/* Models fills the window: its table scrolls, not the page. */}
             <div
-              className={`flex flex-col items-center ${edgeToEdge(shown) ? "" : "p-4 gap-4"} ${fillsWindow(shown) ? "h-full" : ""}`}
+              className={`flex flex-col items-center p-4 gap-4 ${fillsWindow(shown) ? "h-full" : ""}`}
             >
               <OpenManualProvider value={showManual}>
                 <SecureInputWarning />
