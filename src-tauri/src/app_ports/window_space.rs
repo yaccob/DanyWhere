@@ -188,7 +188,10 @@ mod tests {
         // History over the full screen of one screen, the settings called
         // on the desktop of another.
         let windows = own(&[("main", true), ("settings", false), ("manual", false)]);
-        assert_eq!(asked_about(&windows, Some("settings")), ["main", "settings"]);
+        assert_eq!(
+            asked_about(&windows, Some("settings")),
+            ["main", "settings"]
+        );
     }
 
     #[test]
