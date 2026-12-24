@@ -11,20 +11,25 @@ export const TOLD_EVERY_MS = 30_000;
 
 const USES = ["keydown", "pointerdown", "wheel", "touchstart"] as const;
 
-export function useWindowUseNote(): void {
-  useEffect(() => {
-    let toldAt: number | undefined;
-    const used = () => {
-      const now = Date.now();
-      if (toldAt !== undefined && now - toldAt < TOLD_EVERY_MS) return;
-      toldAt = now;
-      void commands.noteWindowUse();
-    };
+/** Tells of work in `page`, the window's own or that of a frame in it, whose
+ * keys and clicks never reach the window around it; what it returns ends
+ * that. */
+export function noteUseOf(page: Document): () => void {
+  let toldAt: number | undefined;
+  const used = () => {
+    const now = Date.now();
+    if (toldAt !== undefined && now - toldAt < TOLD_EVERY_MS) return;
+    toldAt = now;
+    void commands.noteWindowUse();
+  };
+  for (const use of USES)
+    page.addEventListener(use, used, { capture: true, passive: true });
+  return () => {
     for (const use of USES)
-      document.addEventListener(use, used, { capture: true, passive: true });
-    return () => {
-      for (const use of USES)
-        document.removeEventListener(use, used, { capture: true });
-    };
-  }, []);
+      page.removeEventListener(use, used, { capture: true });
+  };
+}
+
+export function useWindowUseNote(): void {
+  useEffect(() => noteUseOf(document), []);
 }

@@ -12,7 +12,7 @@ import { atOf, type Chosen } from "./followPicture";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
-  DIMMED,
+  dimmedAt,
   linesOf,
   partAt,
   samePart,
@@ -124,7 +124,7 @@ interface Props {
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
   /** The part of the picture the keyboard is at: its lines stand out while
-   * the pointer is on none. */
+   * the pointer is on none, or has only rested since the keyboard came. */
   focused?: Meant | null;
   /** What of the picture before is where in this one: `first` stays at its
    * place on the screen, else, without it, the pair nearest the middle of
@@ -139,10 +139,6 @@ interface Props {
   /** The box or circle wasn't clicked (it was opened from the list, or was
    * just added), so it may lie out of sight and is then brought in. */
   bring?: boolean;
-  /** Before the size's buttons: the way back (Undo). */
-  before?: React.ReactNode;
-  /** Between the buttons and the picture. */
-  children?: React.ReactNode;
 }
 
 const NONE: ReadonlySet<number> = new Set();
@@ -192,8 +188,6 @@ export const WorkflowPicture: React.FC<Props> = ({
   opened = "",
   narrow = false,
   bring = false,
-  before,
-  children,
 }) => {
   const { t } = useTranslation();
   const { svg, width, height } = drawn;
@@ -232,9 +226,14 @@ export const WorkflowPicture: React.FC<Props> = ({
     moved: boolean;
   } | null>(null);
   const gestureStart = useRef(1);
-  /** Where the pointer is in the window while over the picture, and the
-   * part of the picture under it. */
-  const pointer = useRef<{ clientX: number; clientY: number } | null>(null);
+  /** Where the pointer is in the window while over the picture, whether it
+   * only `rests` there while the keyboard goes on, and the part of the
+   * picture under it. */
+  const pointer = useRef<{
+    clientX: number;
+    clientY: number;
+    rests?: boolean;
+  } | null>(null);
   const [pointed, setPointed] = useState<Meant | null>(null);
   const open = field != null && chosen !== null;
   /** What puts the field in its place, as of the last drawing. */
@@ -325,11 +324,11 @@ export const WorkflowPicture: React.FC<Props> = ({
   /** Finds the part under the pointer again: the pointer moved, or the
    * picture did under it. A picture being dragged goes along with it. */
   const point = () => {
-    if (drag.current?.moved) return;
+    if (drag.current) return;
     const el = frame.current;
     const on = pointer.current;
     let next: Meant | null = null;
-    if (el && on && !onScrollBar(el, on)) {
+    if (el && on && !on.rests && !onScrollBar(el, on)) {
       const lies = el.getBoundingClientRect();
       const { scale, x, y } = now.current;
       next = partAt(
@@ -341,8 +340,31 @@ export const WorkflowPicture: React.FC<Props> = ({
     }
     setPointed((was) => (samePart(was, next) ? was : next));
   };
-  // A new picture, or this one at another size or place.
-  useLayoutEffect(point, [drawn, view]);
+  useLayoutEffect(() => {
+    if (focused && pointer.current) pointer.current.rests = true;
+  }, [focused]);
+  // A new picture, this one at another size or place, or the keyboard's turn.
+  useLayoutEffect(point, [drawn, view, focused]);
+  /** The pointer moved over the picture, or a part of it came under one
+   * that rests: a page that scrolled moves it too. */
+  const pointAt = (event: React.PointerEvent) => {
+    // A finger isn't over anything before it presses.
+    if (event.pointerType === "touch") return;
+    const { clientX, clientY } = event;
+    const was = pointer.current;
+    if (was?.clientX !== clientX || was.clientY !== clientY)
+      pointer.current = { clientX, clientY };
+    point();
+  };
+  // A window that is closed is only hidden, and no pointer leaves it then.
+  useEffect(() => {
+    const forget = () => {
+      pointer.current = null;
+      setPointed(null);
+    };
+    window.addEventListener("blur", forget);
+    return () => window.removeEventListener("blur", forget);
+  }, []);
   // What the pointer was on in the picture before may be numbered otherwise
   // in this one, for the one render until it is found again.
   const strong = useMemo(
@@ -768,7 +790,6 @@ export const WorkflowPicture: React.FC<Props> = ({
         data-picture-bar=""
         className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1"
       >
-        {before}
         <button
           type="button"
           className={button}
@@ -807,7 +828,6 @@ export const WorkflowPicture: React.FC<Props> = ({
           {t("settings.workflow.picture.help")}
         </span>
       </div>
-      {children}
       <div className="relative">
         <div
           ref={frame}
@@ -846,6 +866,7 @@ export const WorkflowPicture: React.FC<Props> = ({
               target: event.target,
               moved: false,
             };
+            if (pointer.current) pointer.current.rests = false;
             el.setPointerCapture?.(event.pointerId);
           }}
           onPointerMove={(event) => {
@@ -860,12 +881,9 @@ export const WorkflowPicture: React.FC<Props> = ({
                 el.scrollTop = from.top - dy;
               }
             }
-            // A finger isn't over anything before it presses.
-            if (event.pointerType === "touch") return;
-            const { clientX, clientY } = event;
-            pointer.current = { clientX, clientY };
-            point();
+            pointAt(event);
           }}
+          onPointerOver={pointAt}
           onPointerLeave={() => {
             pointer.current = null;
             point();
@@ -900,7 +918,7 @@ export const WorkflowPicture: React.FC<Props> = ({
             <div
               data-testid="workflow-svg"
               data-dimmed={strong.length > 0 ? "" : undefined}
-              style={{ "--dimmed": DIMMED } as React.CSSProperties}
+              style={{ "--dimmed": dimmedAt(scale) } as React.CSSProperties}
               // Dimmed are the lines and their heads alone, with the short one
               // and its ball that lead back to rest (the only ones in a box
               // 1.2 thick). By their paint, not by `opacity`, for which a

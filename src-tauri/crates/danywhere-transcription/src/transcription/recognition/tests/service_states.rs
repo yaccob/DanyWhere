@@ -36,6 +36,7 @@ use crate::sharplight_client::{
     SharplightTarget, MODELS_LIMIT,
 };
 use danywhere_core::dictation_place::{self, DictationPlace, SelectedModel};
+use danywhere_core::helper_rescue::server_run_limit;
 use danywhere_core::server_choice::ChosenServer;
 use danywhere_core::server_dictation::{
     self, ServerCredential, ServerNeeded, ServerNeededForModel,
@@ -43,6 +44,7 @@ use danywhere_core::server_dictation::{
 use danywhere_core::server_sign::Holder;
 use danywhere_core::sharplight_server::ServerKind;
 use danywhere_core::speech_server::{ServerDown, ServerLink};
+use std::sync::atomic::AtomicUsize;
 
 /// The test key; no key of a person's.
 const KEY: &str = "sl_test_key";
@@ -59,8 +61,12 @@ fn rhythm(models_limit: Duration) -> Rhythm {
 /// app's, so a test needn't wait the app's whole limit for nothing.
 const UNANSWERED_LIMIT: Duration = Duration::from_secs(1);
 
-/// Room for a busy machine.
-const ROOM: Duration = Duration::from_secs(1);
+/// How long a dictation, and each step of its start, is waited for: far
+/// longer than the asks and pauses it may wait for (a busy server's `Retry-After`,
+/// the piece asked once more, the link's ask after it: seconds), however busy
+/// the machine, and half of the least a run's whole limit is
+/// (`server_run_limit`, a minute), which a dictation that hangs waits for.
+const SOON: Duration = Duration::from_secs(30);
 
 const LISTED: [(&str, Option<&str>); 2] = [
     ("parakeet-ultra", Some("task")),
@@ -265,14 +271,14 @@ impl Rig {
 
     /// A dictation as the app runs one, whose recording ends once the
     /// start's ask has answered ([`Speaking::PastTheStartsAsk`]) or after a
-    /// time; gives up after `bound` and some room from the recording's end.
-    fn dictate(&self, model: &str, speaking: Speaking, bound: Duration) -> anyhow::Result<String> {
-        self.dictate_measured(model, speaking, bound).text
+    /// time; fails where its text takes longer than [`SOON`] after that.
+    fn dictate(&self, model: &str, speaking: Speaking) -> anyhow::Result<String> {
+        self.dictate_measured(model, speaking).text
     }
 
     /// [`dictate`](Self::dictate), with who held the model when the
     /// recording ended and how long the dictation took after that.
-    fn dictate_measured(&self, model: &str, speaking: Speaking, bound: Duration) -> Dictated {
+    fn dictate_measured(&self, model: &str, speaking: Speaking) -> Dictated {
         let started = Instant::now();
         self.client.before_use();
         self.test.manager.initiate_model_load(model, false);
@@ -280,7 +286,7 @@ impl Rig {
             Speaking::PastTheStartsAsk | Speaking::PastTheStartsAskAndItsTakeBack => {
                 // The start's ask runs its whole limit at most, on the
                 // computer's clock, as in the app; nothing else is waited for.
-                let limit = self.rhythm.models_limit + bound + ROOM;
+                let limit = self.rhythm.models_limit + SOON;
                 assert!(
                     within(limit, || self.client.quiet()),
                     "the start's ask never answered"
@@ -322,12 +328,16 @@ impl Rig {
         let mut settings = self.test.settings.clone();
         settings.selected_model = model.to_string();
         let samples = (length.as_secs_f64() * SECOND as f64) as usize;
+        assert!(
+            SOON < server_run_limit(samples),
+            "a run's whole limit is told apart"
+        );
         std::thread::spawn(move || {
             let _ = done.send(manager.transcribe(vec![0.0; samples], &settings));
         });
         let result = text
-            .recv_timeout(bound + ROOM)
-            .unwrap_or_else(|_| panic!("the dictation lost more than {bound:?} and {ROOM:?}"));
+            .recv_timeout(SOON)
+            .unwrap_or_else(|_| panic!("the dictation lost more than {SOON:?}"));
         Dictated {
             text: result,
             held_at_the_end,
@@ -429,12 +439,6 @@ fn speaking_length() -> Duration {
     UNANSWERED_LIMIT + Duration::from_millis(300)
 }
 
-/// The longest a dictation may take after its recording's end: a busy
-/// server's wait and the piece asked once more.
-fn bound() -> Duration {
-    Duration::from_secs(3)
-}
-
 /// `state` on a computer without the model's files: the dictation keeps
 /// its recording for History, and both the notice and the line say the
 /// state's reason.
@@ -442,7 +446,7 @@ fn without_files(state: State) {
     let rig = rig(&state, true);
     let model = id(ULTRA);
 
-    let result = rig.dictate(&model, Speaking::PastTheStartsAsk, bound());
+    let result = rig.dictate(&model, Speaking::PastTheStartsAsk);
 
     let error = result.expect_err(state.name);
     assert!(
@@ -496,7 +500,7 @@ fn with_files(state: State) {
     let rig = rig(&state, false);
     let model = id(ULTRA);
 
-    let result = rig.dictate(&model, Speaking::PastTheStartsAsk, bound());
+    let result = rig.dictate(&model, Speaking::PastTheStartsAsk);
 
     assert_eq!(
         result.map_err(|error| error.to_string()).as_deref(),
@@ -710,7 +714,7 @@ fn state_7_a_server_without_a_model_for_the_dictation_says_so() {
     let rig = rig(&state, true);
     let model = id(ULTRA);
     let error = rig
-        .dictate(&model, Speaking::PastTheStartsAsk, bound())
+        .dictate(&model, Speaking::PastTheStartsAsk)
         .expect_err("nothing writes it");
     assert!(error.downcast_ref::<ServerNeededForModel>().is_some());
     assert_eq!(
@@ -732,7 +736,7 @@ fn state_7_a_server_without_a_model_for_the_dictation_says_so() {
     // With the files here, this computer writes it, and nothing warns.
     let rig = rig_with_files(&state);
     assert_eq!(
-        rig.dictate(&model, Speaking::PastTheStartsAsk, bound())
+        rig.dictate(&model, Speaking::PastTheStartsAsk)
             .map_err(|error| error.to_string())
             .as_deref(),
         Ok(RecordingRuns::TEXT)
@@ -885,7 +889,7 @@ fn busy_at_the_start(run_here_takes: Duration) {
     for status in [429, 503] {
         let state = State::new(
             "busy at the start",
-            vec![Answer::json(status, BUSY), Answer::json(200, MODELS)],
+            vec![Answer::json(status, BUSY)],
             ServerNeeded::Busy,
         );
         let rig = rig(&state, false);
@@ -895,8 +899,7 @@ fn busy_at_the_start(run_here_takes: Duration) {
         let pause = Duration::from_secs(1);
         let clock = rig.test.manager.pause_after_refusal_moved(pause);
         let model = id(ULTRA);
-        let dictated =
-            rig.dictate_measured(&model, Speaking::PastTheStartsAskAndItsTakeBack, bound());
+        let dictated = rig.dictate_measured(&model, Speaking::PastTheStartsAskAndItsTakeBack);
         assert_eq!(
             dictated
                 .text
@@ -907,6 +910,10 @@ fn busy_at_the_start(run_here_takes: Duration) {
             "{status}: this computer writes the text"
         );
         nothing_waited_for_the_busy_server(&rig, status, &dictated, &model);
+        // The server is there again only now, so that no ask of the link's
+        // finds it before the recording ended, however slow the machine.
+        rig.stub()
+            .answer("/v1/models", vec![Answer::json(200, MODELS)]);
         // The link asks again by itself after the dictation and finds the
         // server answering: the next dictation is the server's.
         assert!(
@@ -924,7 +931,7 @@ fn busy_at_the_start(run_here_takes: Duration) {
             "{status}: the model goes back to the server"
         );
         assert_eq!(
-            rig.dictate(&model, Speaking::PastTheStartsAsk, bound())
+            rig.dictate(&model, Speaking::PastTheStartsAsk)
                 .map_err(|error| error.to_string())
                 .as_deref(),
             Ok("from the server"),
@@ -955,7 +962,7 @@ fn state_4_after_pieces_found_the_server_busy_the_next_dictation_goes_to_it() {
         let clock = rig.test.manager.pause_after_refusal_moved(pause);
         let model = id(ULTRA);
         assert_eq!(
-            rig.dictate(&model, Speaking::PastTheStartsAsk, bound())
+            rig.dictate(&model, Speaking::PastTheStartsAsk)
                 .map_err(|error| error.to_string())
                 .as_deref(),
             Ok(RecordingRuns::TEXT),
@@ -974,7 +981,7 @@ fn state_4_after_pieces_found_the_server_busy_the_next_dictation_goes_to_it() {
             "{status}: the model goes back to the server"
         );
         assert_eq!(
-            rig.dictate(&model, Speaking::PastTheStartsAsk, bound())
+            rig.dictate(&model, Speaking::PastTheStartsAsk)
                 .map_err(|error| error.to_string())
                 .as_deref(),
             Ok("from the server"),
@@ -1004,22 +1011,39 @@ fn within(limit: Duration, done: impl Fn() -> bool) -> bool {
 fn state_4_a_server_found_busy_while_the_piece_was_on_its_way_gets_the_model_back() {
     let state = State::new(
         "busy while the piece is on its way",
-        vec![
-            Answer::json(503, BUSY).after(Duration::from_millis(300)),
-            Answer::json(200, MODELS),
-        ],
+        Vec::new(),
         ServerNeeded::Busy,
-    )
-    .pieces(vec![
-        Answer::json(429, BUSY).after(Duration::from_millis(400)),
-        Answer::json(429, BUSY),
-    ]);
+    );
     let rig = rig(&state, false);
+    // In this order, however slow the machine: the piece reaches the server,
+    // the start's ask is answered as busy, the piece is refused as busy.
+    let at_the_server = Arc::new(AtomicBool::new(false));
+    let piece_there = Arc::clone(&at_the_server);
+    let asks = AtomicUsize::new(0);
+    rig.stub().handle(
+        "/v1/models",
+        Arc::new(move |_| {
+            if asks.fetch_add(1, Ordering::SeqCst) > 0 {
+                return Answer::json(200, MODELS);
+            }
+            within(MODELS_LIMIT, || piece_there.load(Ordering::SeqCst));
+            Answer::json(503, BUSY)
+        }),
+    );
+    let client = rig.client.clone();
+    rig.stub().handle(
+        "/v1/audio/transcriptions",
+        Arc::new(move |_| {
+            at_the_server.store(true, Ordering::SeqCst);
+            within(SOON / 2, || client.last_down().is_some());
+            Answer::json(429, BUSY)
+        }),
+    );
     let pause = Duration::from_millis(1500);
     let clock = rig.test.manager.pause_after_refusal_moved(pause);
     let model = id(ULTRA);
 
-    let text = rig.dictate(&model, Speaking::For(Duration::from_millis(100)), bound());
+    let text = rig.dictate(&model, Speaking::For(Duration::from_millis(100)));
 
     assert_eq!(
         text.map_err(|error| error.to_string()).as_deref(),
@@ -1033,7 +1057,7 @@ fn state_4_a_server_found_busy_while_the_piece_was_on_its_way_gets_the_model_bac
     );
     clock.pass(pause);
     assert!(
-        within(Duration::from_secs(5), || rig.test.manager.holder()
+        within(SOON, || rig.test.manager.holder()
             == danywhere_core::server_sign::Holder::Loading),
         "the model goes back to the server, held by {:?}",
         rig.test.manager.holder()
@@ -1059,7 +1083,7 @@ fn state_4_under_load_the_model_stays_here_for_a_while() {
         let clock = rig.test.manager.pause_after_refusal_moved(pause);
         let model = id(ULTRA);
 
-        let first = rig.dictate(&model, Speaking::PastTheStartsAsk, bound());
+        let first = rig.dictate(&model, Speaking::PastTheStartsAsk);
         assert_eq!(
             first.map_err(|error| error.to_string()).as_deref(),
             Ok(RecordingRuns::TEXT),
@@ -1069,11 +1093,7 @@ fn state_4_under_load_the_model_stays_here_for_a_while() {
         // The link's ask after the refused piece has answered.
         let asked = rig.stub().seen_at("/v1/models").len();
         assert!(
-            within(Duration::from_secs(3), || rig
-                .stub()
-                .seen_at("/v1/models")
-                .len()
-                > asked
+            within(SOON, || rig.stub().seen_at("/v1/models").len() > asked
                 || rig.client.refused_piece().is_some()),
             "{status}: the link asked after the piece"
         );
@@ -1099,7 +1119,7 @@ fn state_4_under_load_the_model_stays_here_for_a_while() {
             "{status}: the line says this computer, and why"
         );
 
-        let second = rig.dictate(&model, Speaking::PastTheStartsAsk, bound());
+        let second = rig.dictate(&model, Speaking::PastTheStartsAsk);
 
         assert_eq!(
             second.map_err(|error| error.to_string()).as_deref(),
@@ -1118,7 +1138,7 @@ fn state_4_under_load_the_model_stays_here_for_a_while() {
         );
         clock.pass(pause);
         assert!(
-            within(Duration::from_secs(5), || rig.test.manager.holder()
+            within(SOON, || rig.test.manager.holder()
                 == danywhere_core::server_sign::Holder::Loading),
             "{status}: after the pause the model goes back to the server"
         );
@@ -1142,17 +1162,13 @@ fn state_4_a_busy_piece_says_nothing_of_the_next_dictation() {
     let rig = rig(&state, true);
     let model = id(ULTRA);
 
-    assert!(rig
-        .dictate(&model, Speaking::PastTheStartsAsk, bound())
-        .is_err());
+    assert!(rig.dictate(&model, Speaking::PastTheStartsAsk).is_err());
     assert_eq!(
         server_dictation::why_not_written(Some(&rig.client), state.credential, &model),
         ServerNeeded::Busy,
         "the first dictation"
     );
-    assert!(rig
-        .dictate(&model, Speaking::PastTheStartsAsk, bound())
-        .is_err());
+    assert!(rig.dictate(&model, Speaking::PastTheStartsAsk).is_err());
 
     assert_eq!(
         server_dictation::why_not_written(Some(&rig.client), state.credential, &model),

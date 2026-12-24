@@ -4,7 +4,7 @@ Read this before you work on the React side (`src/`): the shared fields and cont
 
 ### Frontend Structure (src/)
 
-- `App.tsx` - The main window: History and the onboarding flow; `SettingsWindow.tsx` - the settings window
+- `App.tsx` - The main window: History and the onboarding flow; `SettingsWindow.tsx` - the settings window; `ManualWindow.tsx` - the manual window
 - `components/` - React UI components:
   - `settings/` - Settings UI
   - `model-selector/` - Model management interface
@@ -22,7 +22,7 @@ Read this before you work on the React side (`src/`): the shared fields and cont
 - `src/hooks/useScopedDraft.ts` - what is begun on a page of the defaults or of a profile and waits for an Enter or a button (a word, a new list's name, an application's id, a new exit of the workflow): never a plain `useState`, which a page that turns to another profile keeps and shows there. `useScopedDraft` keeps it under the profile it was begun in as long as the window is open (`src/stores/scopedDraftStore.ts`; a deleted profile's go with it, and with `entry` those begun for a word list that is deleted, whoever deletes it; a word begun for a list is that list's alone, also beside another list of the same profile; an exit begun for a workflow goes once another workflow takes its place, a template's or the starting picture, `forgetDrafts`), and text in it counts as unsaved for a restart also while its field isn't there (`src/lib/heldDrafts.ts`, `src/hooks/useUnsavedInputNote.ts`); `useScopedState` begins anew at the turn, for a profile's open dialog or question. A field that adds to a list is never switched off while the list is being stored: each change waits for the ones of the same list before it and builds on what they left (`src/lib/inTurn.ts`, through `changeValue` and `changeEntry` of `src/components/settings/profiles/scope/profileWriter.ts`)
 - `bindings.ts` - Auto-generated Tauri type bindings (via tauri-specta)
 - `overlay/` - Recording overlay window entry point and its UI
-- `App.tsx` and `SettingsWindow.tsx` - the pages of the main window (History, the setup) and of the settings window (the sidebar and the page it leads to); `main.tsx` starts the one its window is for (`lib/thisWindow.ts`)
+- `App.tsx`, `SettingsWindow.tsx` and `ManualWindow.tsx` - the pages of the main window (History, the setup), of the settings window (the sidebar and the page it leads to) and of the manual window; `main.tsx` starts the one its window is for (`lib/thisWindow.ts`)
 - `bindings.ts`'s `events` - the events the backend sends, typed; their Rust side is `src-tauri/src/app_events.rs` (the recording overlay's own in `src-tauri/src/app_events/overlay.rs`)
 - `test/` - The component test environment (see [Component tests](#component-tests))
 - What the windows may load: the Content-Security-Policy in `src-tauri/tauri.conf.json` (`app.security.csp`, `devCsp` for `bun run tauri dev`), each source with its reason in `scripts/webview-policy.ts`; `scripts/webview-policy.test.ts` keeps the two in step and the asset protocol off (the windows get files only through the file plugin's scope in `src-tauri/capabilities/`). Tauri adds the hashes of inline scripts itself; `style-src` is left alone (`dangerousDisableAssetCspModification`), since a nonce there would switch off the inline styles. A new source needs its reason, and a run of `bun run build` and `bun scripts/check-csp-in-browser.ts`, which opens the built windows in headless Chromium under the policy and lists every violation

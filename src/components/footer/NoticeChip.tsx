@@ -5,8 +5,8 @@ import { titleWhenCut } from "@/lib/cutText";
 import { listed, useNoticeStore } from "@/stores/noticeStore";
 
 /** Counts the active notices and opens the panel that lists them: in the
- * main window's footer all of them, below the settings' sidebar the
- * settings' own that wait there. */
+ * main window's footer all of them, below the settings' sidebar and the
+ * manual the window's own that wait there. */
 const NoticeChip: React.FC = () => {
   const { t } = useTranslation();
   const backendNotices = useNoticeStore((s) => s.notices);

@@ -6,7 +6,7 @@
 //! nothing, and a key the person typed is never asked again.
 
 use super::stub::{Answer, Request, Stub};
-use super::tests::{connected, file_of, pass, until, LIMIT, MODELS};
+use super::tests::{connected, file_of, pass, until, LIMIT, LONG_LIMIT, MODELS, SOON};
 use super::*;
 use danywhere_core::recognition::{RunEngine, RunError, RunRequest};
 use danywhere_core::speech_engine::{SpeechEngine, StreamRequest, StreamUpdate};
@@ -354,11 +354,11 @@ fn a_piece_refused_again_after_the_renewal_keeps_the_audio_and_the_sign_in() {
         ..RunRequest::default()
     };
     let started = Instant::now();
-    let outcome = runs.run(&[0.0; 160], &request, LIMIT);
+    let outcome = runs.run(&[0.0; 160], &request, LONG_LIMIT);
     // No text: the recording waits in History, as for any piece the server
     // refuses; the run doesn't wait for its limit.
     assert!(outcome.is_err(), "{outcome:?}");
-    assert!(started.elapsed() < LIMIT, "{:?}", started.elapsed());
+    assert!(started.elapsed() < SOON, "{:?}", started.elapsed());
     assert_eq!(tokens_at(&stub, PIECES), ["slt_1", "slt_2"]);
     assert_eq!(source.renewals(), 1);
     // The refusal stands as a 401 did: the piece's reason is the server's

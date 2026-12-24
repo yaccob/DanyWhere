@@ -1691,7 +1691,7 @@
         "exceptions": "Kivételek és ablakcímek",
         "windowTitles": "Ablakcímek",
         "windowTitlesAvailable": "A DanyWhere beolvassa annak az ablaknak a címét, amelybe diktál.",
-        "windowTitlesUnsupported": "Ezen a rendszeren a DanyWhere még nem tudja megállapítani az ablakcímeket, ezért itt nincs kontextus.",
+        "windowTitlesUnsupported": "Ezen a rendszeren a DanyWhere egyelőre csak a saját ablakainak címét ismeri, ezért a más appokba mondott diktálásoknak nincs kontextusuk.",
         "windowTitlesAutomation": "Kisegítő lehetőségek engedély nélkül a DanyWhere lekérdezheti ezektől az appoktól az ablakcímüket. A macOS ehhez minden appnál egyszer megkérdezi Önt; a DanyWhere csak a címet olvassa be.",
         "windowTitlesOtherApps": "Kisegítő lehetőségek engedély nélkül más appok nem adják meg az ablakcímet; az ott végzett diktálásokhoz nincs kontextus.",
         "windowTitlesNotRunning": "Telepítve, nem fut",
@@ -2235,7 +2235,7 @@
         "notAsked": "A „Kontextus küldése” ki volt kapcsolva ennél a diktálásnál.",
         "appExcluded": "Ez az app ki van zárva a kontextusból.",
         "noApp": "Az előtérben lévő app nem lett rögzítve.",
-        "noAppLinux": "Linuxon a DanyWhere még nem rögzít ablakokat.",
+        "noAppLinux": "Linuxon a DanyWhere egyelőre csak a saját ablakait rögzíti.",
         "noTitle": "Ennek az ablaknak nem volt saját címe.",
         "noneEarlierWindow": "Ebből az ablakból még nem volt diktálás; a címe eddig nem fordult elő.",
         "noneEarlierApp": "Ebből az appból még nem volt diktálás.",
@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Ennek a profilnak saját munkafolyamata van; az ábra azt mutatja.",
       "failed": "Az ábrát nem sikerült megrajzolni.",
       "viewFailed": "A munkafolyamatot nem sikerült kiszámítani.",
-      "commands": "Nincs berajzolva: a kívülről érkező parancsok (--toggle-transcription, --toggle-post-process), amelyek nyugalmi állapotban szövegfelvételt indítanak, és lezárnak minden látható felvételt.",
       "grey": "Szürke és szaggatott: jelenleg egyetlen billentyű sem vezet oda. Ezek a dobozok nem csinálnak semmit.",
       "unheard": {
         "no_library": "A Billentyűzetkezelés értéke Nincs: a DanyWhere nem regisztrál billentyűket, ezért az ábra billentyűi itt nem csinálnak semmit; a kívülről érkező parancsok szövegfelvételt indítanak és lezárják.",
@@ -2985,7 +2984,6 @@
         "check-names-beside-post-process": "{{keys}} az utófeldolgozás mellett ellenőrzi a neveket, pedig az már megkapja a szólistákat."
       },
       "edit": {
-        "heading": "A munkafolyamat módosítása",
         "clickHint": "Kattints egy dobozra vagy körre a módosításához.",
         "more": "Továbbiak",
         "undo": "Visszavonás",
@@ -2998,7 +2996,6 @@
         "cancel": "Mégse",
         "close": "Bezárás",
         "holdMs": "Tartási idő (ms)",
-        "ownMs": "Saját tartási idő (ms; üres: a munkafolyamaté)",
         "change": "Módosítás",
         "changeBox": "„{{event}}” módosítása: {{circle}}",
         "boxIn": "„{{event}}” itt: {{circle}}",
@@ -3018,8 +3015,7 @@
         "events": {
           "press": "lenyomás",
           "release": "felengedés",
-          "time": "nyomva tartás a tartási ideig",
-          "command": "kívülről érkező parancs"
+          "time": "nyomva tartás a tartási ideig"
         },
         "target": "Ide vezet",
         "newTarget": "Hová vezet az új kimenet",
@@ -3036,9 +3032,6 @@
         "does": "Mit tesz",
         "doesNothing": "semmit",
         "command": "Parancs",
-        "commands": "Kívülről érkező parancsok",
-        "noCommands": "Ez a munkafolyamat nem fogad kívülről érkező parancsot.",
-        "commandLine": "{{circle}}: ide vezet: {{to}}:",
         "commandOf": "Parancs itt: {{circle}}",
         "commandIn": "{{command}} itt: {{circle}}",
         "removeCommand": "{{command}} eltávolítása",
@@ -3056,7 +3049,16 @@
           "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít.",
           "broughtBack": "Az előző állapot visszatért; a „Visszavonás” ezt visszavonja."
         },
-        "newCircleWaits": "Az új kör csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki a visszavezető billentyűt."
+        "newCircleWaits": "Az új kör csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki a visszavezető billentyűt.",
+        "commandsCount": "Kívülről érkező parancsok ({{n}})",
+        "holdForAll": "mindegyikhez",
+        "holdForAllMs": "mindegyikhez ({{ms}} ms)",
+        "holdOnlyHere": "csak itt",
+        "commandsWhy": "Itt egy másik program vagy egy szkript is vezérelheti a DanyWhere-t, billentyű nélkül.",
+        "commandsHow": "Ezen parancsok egyikével indítja el a DanyWhere-t:",
+        "noCommandsHere": "Ez a kör nem fogad kívülről érkező parancsot.",
+        "commandsElsewhere": "Parancsok az ábrán nem látható körökben ({{n}})",
+        "addCommand": "Parancs hozzáadása"
       },
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",
@@ -3319,7 +3321,21 @@
           "other": "Ez a verzió nem tudja úgy futtatni, ahogy volt ({{code}})."
         },
         "yes": "Visszahozás"
-      }
+      },
+      "bar": {
+        "template": "Sablon…",
+        "defaults": "Alapértelmezések…",
+        "postProcess": "Utófeldolgozás: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} megjegyzés",
+        "count_one": "{{count}} megjegyzés",
+        "count_two": "{{count}} megjegyzés",
+        "count_few": "{{count}} megjegyzés",
+        "count_many": "{{count}} megjegyzés",
+        "count_other": "{{count}} megjegyzés"
+      },
+      "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit."
     }
   },
   "footer": {
@@ -3631,7 +3647,7 @@
       "notGivenAway": "Nem lett hozzáadva semmi: az app nem adja át a kijelölést",
       "excludedApp": "Nem lett hozzáadva semmi: az app ki van zárva",
       "secretField": "Nem lett hozzáadva semmi: jelszómező a fókuszban",
-      "ownApp": "Nem lett hozzáadva semmi: nem magából a DanyWhere-ből",
+      "ownApp": "Nem lett hozzáadva semmi: a DanyWhere-ben csak szövegmezőből",
       "noAccessibility": "Nem lett hozzáadva semmi: engedélyezd a DanyWhere-t a Kisegítő lehetőségeknél",
       "unavailable": "Darabok hozzáadása itt még nem érhető el",
       "reading": "A kijelölés olvasása …",

@@ -26,7 +26,7 @@ use specta::Type;
 
 use crate::cancellation::complete_unless_cancelled;
 use crate::delivery::{DictationTarget, Insertion, InsertionContext};
-use crate::dictation_context::ContextQuery;
+use crate::dictation_context::{ContextQuery, EntryWindowContext};
 use crate::dictation_record::DeliveryWay;
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::history_entry::{NewDictation, SpokenInstruction, TranscribedWith};
@@ -974,10 +974,7 @@ async fn finish_transcribed<P: DictationPorts>(
     );
     // DanyWhere: its window, and its context with what became of it,
     // whether or not it asked for any.
-    entry.window_context = crate::dictation_context::EntryWindowContext {
-        window_app_id: window.as_ref().map(|app| app.app_id.clone()),
-        window_app_name: window.as_ref().map(|app| app.app_name.clone()),
-        window_title: window.and_then(|app| app.title),
+    entry.window_context = EntryWindowContext {
         context_requested: snapshot.with_context,
         context_entry_ids: if snapshot.with_context {
             processed.context_entry_ids.clone()
@@ -986,7 +983,7 @@ async fn finish_transcribed<P: DictationPorts>(
         },
         word_replacements,
         context_outcome: processed.context_outcome.clone(),
-        ..Default::default()
+        ..EntryWindowContext::of_app(window)
     };
     entry.recording_not_saved = wav_saved.is_err();
     entry.recording_removed = wav_saved.is_err();
@@ -1185,6 +1182,19 @@ fn fail_transcription<P: DictationPorts>(
     // entry were saved where it is still on its way (`saving`): its note
     // keeps it.
     let text_kept = !failure.text.trim().is_empty();
+    // DanyWhere: without its recording only when it keeps a text: an empty
+    // entry without one couldn't be transcribed again (review of
+    // 2026-12-05, finding 24).
+    let keeps_entry = failure.wav_saved.is_ok() || text_kept;
+    // DanyWhere: its window, as every dictation keeps it. One that doesn't
+    // answer is waited for, and a cancel meanwhile leaves nothing, as one
+    // before it.
+    let captured = keeps_entry.then(|| ports.take_window());
+    if ports.cancelled() {
+        debug!("Transcription operation cancelled while its window was waited for");
+        end_cancelled_discarding(ports, &failure.file_name);
+        return;
+    }
     // DanyWhere: its model has no files here and the server didn't take
     // it: why, as the link and the sign-in say it now (`server_dictation`),
     // asked once, for the notice and for the entry, which says it after the
@@ -1194,10 +1204,7 @@ fn fail_transcription<P: DictationPorts>(
         .then(|| err.downcast_ref::<crate::server_dictation::ServerNeededForModel>())
         .flatten()
         .map(|needed| ports.why_server_needed(&needed.model));
-    // DanyWhere: without its recording only when it keeps a text: an empty
-    // entry without one couldn't be transcribed again (review of
-    // 2026-12-05, finding 24).
-    let saving = (failure.wav_saved.is_ok() || text_kept).then(|| {
+    let saving = captured.map(|captured| {
         // DanyWhere (V6): its profile and its end, and, where
         // post-processing was asked for, that it never began: nobody got a
         // request (`failed_request`).
@@ -1235,13 +1242,14 @@ fn fail_transcription<P: DictationPorts>(
             },
             chrono::Utc::now().timestamp(),
         );
+        entry.window_context = EntryWindowContext::of_app(captured.app().cloned());
         entry.recording_not_saved = failure.wav_saved.is_err();
         entry.recording_removed = failure.wav_saved.is_err();
         saving::hand_over(
             ports,
             DictationNote {
                 not_transcribed: false,
-                ..DictationNote::of_dictation(snapshot)
+                ..DictationNote::of_dictation(snapshot).with_window(&captured)
             },
             saving::Finished {
                 entry,

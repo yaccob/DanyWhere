@@ -425,6 +425,7 @@ fn undo_puts_the_workflow_before_back_and_the_lists_with_it() {
         &Edit::Replace {
             workflow: earlier.to_json(),
             entries: vec![],
+            follows: false,
         },
         platform(),
     )
@@ -1460,6 +1461,7 @@ fn an_exit_stands_for_its_entry_also_after_the_lists_changed_in_between() {
         &Edit::Replace {
             workflow: changed,
             entries: vec![],
+            follows: false,
         },
         platform(),
     )
@@ -1840,8 +1842,10 @@ fn entries_for_a_list_that_isnt_one_are_refused_and_nothing_changes() {
                 index: 0,
                 entry: json!({ "id": "x" }),
                 followed: false,
+                renamed: false,
                 off_in: Vec::new(),
             }],
+            follows: false,
         },
         platform(),
     )

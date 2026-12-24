@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "manual-window",
+  "description": "The manual window: links in the browser. It reads no file and changes nothing",
+  "windows": ["manual"],
+  "permissions": ["core:default", "opener:default"]
+}

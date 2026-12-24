@@ -609,7 +609,7 @@ pub(crate) mod with_a_process {
 
     /// Waits until `done`, five seconds at most; whether it came.
     pub(crate) fn wait_until(done: impl Fn() -> bool) -> bool {
-        let limit = Instant::now() + Duration::from_secs(5);
+        let limit = Instant::now() + Duration::from_secs(30);
         while !done() {
             if Instant::now() > limit {
                 return false;

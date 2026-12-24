@@ -15,30 +15,36 @@ pub const MAIN: &str = "main";
 /// The settings window's label.
 pub const SETTINGS: &str = "settings";
 
+/// The manual window's label.
+pub const MANUAL: &str = "manual";
+
 /// The recording overlay's label.
 pub const OVERLAY: &str = "recording_overlay";
 
 /// A window of the app's own that a person opens: the main window shows
-/// History, the settings window everything else (`crate::places`).
+/// History, the manual window the user manual, the settings window everything
+/// else (`crate::places`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AppWindow {
     Main,
     Settings,
+    Manual,
 }
 
 impl AppWindow {
+    pub const ALL: [AppWindow; 3] = [AppWindow::Main, AppWindow::Settings, AppWindow::Manual];
+
     pub fn label(self) -> &'static str {
         match self {
             AppWindow::Main => MAIN,
             AppWindow::Settings => SETTINGS,
+            AppWindow::Manual => MANUAL,
         }
     }
 
     /// The window `label` names, if it is one a person opens.
     pub fn of(label: &str) -> Option<Self> {
-        [AppWindow::Main, AppWindow::Settings]
-            .into_iter()
-            .find(|window| window.label() == label)
+        Self::ALL.into_iter().find(|window| window.label() == label)
     }
 }
 
@@ -126,6 +132,8 @@ pub struct WindowInFront(Mutex<Front>);
 #[derive(Debug, Default)]
 struct Front {
     now: Option<String>,
+    /// The one that lost the focus, until it is closed or another gets it.
+    left: Option<String>,
     last: Option<String>,
     open: BTreeSet<String>,
 }
@@ -143,10 +151,11 @@ impl WindowInFront {
         let mut front = self.front();
         if focused {
             front.now = Some(label.to_string());
+            front.left = None;
             front.last = front.now.clone();
             front.open.insert(label.to_string());
         } else if front.now.as_deref() == Some(label) {
-            front.now = None;
+            front.left = front.now.take();
         }
     }
 
@@ -161,7 +170,11 @@ impl WindowInFront {
     /// tells as a focus lost.
     pub fn hidden(&self, label: &str) {
         self.focused(label, false);
-        self.front().open.remove(label);
+        let mut front = self.front();
+        front.open.remove(label);
+        if front.left.as_deref() == Some(label) {
+            front.left = None;
+        }
     }
 
     /// Whether the window `label` is in front now.
@@ -169,22 +182,37 @@ impl WindowInFront {
         self.front().now.as_deref() == Some(label)
     }
 
+    /// The label of the window the person works in: the one in front now,
+    /// or the one that lost the focus last and is still open where
+    /// `focus_kept` says that the system's keyboard focus never left the
+    /// app. X11 tells a window of a focus lost for as long as the key of a
+    /// system-wide shortcut is held down, though the person went nowhere.
+    /// `focus_kept` is asked only then, without this one's lock.
+    pub fn worked_in(&self, focus_kept: impl FnOnce() -> bool) -> Option<String> {
+        let left = {
+            let front = self.front();
+            if front.now.is_some() {
+                return front.now.clone();
+            }
+            front.left.clone()?
+        };
+        focus_kept().then_some(left)
+    }
+
     /// The label of the one window that says what every window hears of and
     /// the person is to read once: the one in front, else the main window,
-    /// or another one that is open while the main window is closed.
+    /// or, while that is closed, the settings before the manual.
     pub fn telling(&self) -> String {
         let front = self.front();
         if let Some(now) = &front.now {
             return now.clone();
         }
-        if front.open.contains(MAIN) {
-            return MAIN.to_string();
-        }
-        front
-            .open
-            .first()
-            .cloned()
-            .unwrap_or_else(|| MAIN.to_string())
+        AppWindow::ALL
+            .into_iter()
+            .map(AppWindow::label)
+            .find(|label| front.open.contains(*label))
+            .unwrap_or(MAIN)
+            .to_string()
     }
 
     /// The label of the window that was in front last, in front or not.
@@ -320,6 +348,53 @@ mod tests {
         assert_eq!(kept.telling(), MAIN, "every window is closed");
     }
 
+    /// X11: the key of a shortcut goes down in the settings, whose window
+    /// hears of a focus lost until the key is up again; the X server says
+    /// that the focus never left.
+    #[test]
+    fn a_shortcuts_key_held_down_doesnt_take_the_person_out_of_the_window() {
+        for label in [MAIN, SETTINGS, MANUAL] {
+            let kept = WindowInFront::default();
+            kept.focused(label, true);
+            kept.focused(label, false);
+            assert!(!kept.is(label));
+            assert_eq!(kept.worked_in(|| true).as_deref(), Some(label));
+            // The person went to another application.
+            assert_eq!(kept.worked_in(|| false), None);
+            kept.focused(label, true);
+            assert_eq!(
+                kept.worked_in(|| unreachable!("asked with a window in front"))
+                    .as_deref(),
+                Some(label)
+            );
+        }
+    }
+
+    #[test]
+    fn a_window_closed_or_left_for_another_isnt_worked_in() {
+        let kept = WindowInFront::default();
+        let nobody = || -> bool { unreachable!("asked without a window that lost the focus") };
+        assert_eq!(kept.worked_in(nobody), None, "none was in front yet");
+        kept.focused(SETTINGS, true);
+        kept.hidden(SETTINGS);
+        assert_eq!(kept.worked_in(nobody), None, "closed in front");
+        kept.focused(SETTINGS, true);
+        kept.focused(SETTINGS, false);
+        kept.hidden(SETTINGS);
+        assert_eq!(kept.worked_in(nobody), None, "closed behind another");
+        // The system tells the window that got the focus first, or last.
+        kept.focused(MAIN, true);
+        kept.focused(SETTINGS, true);
+        kept.focused(MAIN, false);
+        assert_eq!(kept.worked_in(nobody).as_deref(), Some(SETTINGS));
+        kept.focused(SETTINGS, false);
+        kept.focused(MAIN, true);
+        assert_eq!(kept.worked_in(nobody).as_deref(), Some(MAIN));
+        kept.focused(MAIN, false);
+        kept.focused(OVERLAY, true);
+        assert_eq!(kept.worked_in(|| true).as_deref(), Some(MAIN));
+    }
+
     #[test]
     fn a_window_only_ever_seen_in_front_counts_as_open() {
         let kept = WindowInFront::default();
@@ -335,7 +410,37 @@ mod tests {
         assert_eq!(kept.telling(), MAIN);
     }
 
-    use AppWindow::{Main, Settings};
+    #[test]
+    fn with_the_main_window_closed_the_settings_tell_before_the_manual() {
+        let kept = WindowInFront::default();
+        kept.shown(MANUAL);
+        assert_eq!(kept.telling(), MANUAL, "the only one open");
+        kept.shown(SETTINGS);
+        assert_eq!(kept.telling(), SETTINGS);
+        kept.focused(MANUAL, true);
+        assert_eq!(kept.telling(), MANUAL, "in front");
+    }
+
+    use AppWindow::{Main, Manual, Settings};
+
+    #[test]
+    fn the_manual_open_alone_is_an_open_window_and_comes_back() {
+        let windows = [
+            window(MAIN, false, false, false),
+            window(SETTINGS, false, false, false),
+            behind(MANUAL),
+        ];
+        assert!(any_open(&windows));
+        assert!(any_open_beside(&windows, MAIN));
+        assert!(!any_open_beside(&windows, MANUAL));
+        assert_eq!(brought_back(&windows, MAIN), [Manual]);
+        let all = [behind(MAIN), behind(SETTINGS), behind(MANUAL)];
+        assert_eq!(brought_back(&all, SETTINGS), [Main, Manual, Settings]);
+        for window in AppWindow::ALL {
+            assert_eq!(AppWindow::of(window.label()), Some(window));
+        }
+        assert_eq!(AppWindow::of(OVERLAY), None);
+    }
 
     #[test]
     fn with_every_window_closed_the_main_window_comes_back_whichever_closed_last() {

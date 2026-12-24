@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import React from "react";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
-import type { NavLocation } from "@/lib/navigation";
+import type { HistoryLocation, SettingsLocation } from "@/lib/navigation";
 import {
   APPLICATION_PAGES,
   DEFAULTS_PAGES,
@@ -15,11 +15,12 @@ import { HistorySettings } from "./settings";
 import { SettingsPage } from "./SettingsPage";
 import { settingsWith } from "@/test/fixtures";
 import { renderPage, settle } from "@/test/render";
+import { openPanel } from "@/test/workflowPanels";
 import { mockCommand } from "@/test/bindings-mock";
 
 const WORK = "profile_1795300000001";
 
-const LOCATIONS: NavLocation[] = [
+const LOCATIONS: (HistoryLocation | SettingsLocation)[] = [
   ...DEFAULTS_PAGES.map((page) => ({ kind: "defaults" as const, page })),
   { kind: "profiles" },
   ...PROFILE_PAGES.map((page) => ({
@@ -32,7 +33,7 @@ const LOCATIONS: NavLocation[] = [
   { kind: "about" },
 ];
 
-const nameOf = (location: NavLocation) =>
+const nameOf = (location: HistoryLocation | SettingsLocation) =>
   Object.values(location)
     .filter((part) => part !== WORK)
     .join(" › ");
@@ -88,7 +89,7 @@ const shownText = (button: HTMLElement): string => {
     : "";
 };
 
-const renderAt = async (location: NavLocation) => {
+const renderAt = async (location: HistoryLocation | SettingsLocation) => {
   // What the page Debug asks before it draws its settings.
   mockCommand("getAvailableAccelerators", async () => ({
     transcribe: ["auto", "cpu"],
@@ -101,6 +102,9 @@ const renderAt = async (location: NavLocation) => {
     ),
     { settings: settingsWith({ profiles: [{ id: WORK, name: "Work" }] }) },
   );
+  // The section When stands behind its button above the diagram.
+  if ("page" in location && location.page === "workflow")
+    await openPanel("postProcess");
 };
 
 describe("every info button of the settings", () => {

@@ -55,7 +55,7 @@ impl FrontWindow for SystemFront {
     }
 
     fn program(&self) -> Option<String> {
-        danywhere_platform::window_capture::frontmost_app().map(|(file, _)| file)
+        danywhere_platform::window_capture::other_frontmost_app().map(|(file, _)| file)
     }
 
     fn danywhere_elevated(&self) -> bool {

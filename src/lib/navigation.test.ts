@@ -12,10 +12,10 @@ import {
   PROFILE_PAGES,
   FIRST_SETTINGS_PAGE,
   HISTORY_LOCATION,
+  MANUAL_LOCATION,
   applicationPages,
   areaLabelKey,
   defaultsPages,
-  edgeToEdge,
   fillsWindow,
   locationKey,
   locationOfKey,
@@ -206,7 +206,6 @@ check("the areas have their labels", () => {
   assert.equal(areaLabelKey("defaults"), "sidebar.areas.defaults");
   assert.equal(areaLabelKey("profiles"), "sidebar.areas.profiles");
   assert.equal(areaLabelKey("application"), "sidebar.areas.application");
-  assert.equal(areaLabelKey("manual"), "sidebar.manual");
   assert.equal(areaLabelKey("about"), "sidebar.about");
 });
 
@@ -225,17 +224,21 @@ const everySetting: SettingsLocation[] = [
     page,
   })),
   ...APPLICATION_PAGES.map((page) => ({ kind: "application" as const, page })),
-  { kind: "manual" },
   { kind: "about" },
 ];
-const everyLocation = [HISTORY_LOCATION, ...everySetting];
-check("History is the main window's, every other place the settings'", () => {
-  assert.equal(windowOf(HISTORY_LOCATION), "main");
-  assert.equal(windowOf({ kind: "history", search: true }), "main");
-  for (const location of everySetting) {
-    assert.equal(windowOf(location), "settings", locationKey(location));
-  }
-});
+const everyLocation = [HISTORY_LOCATION, MANUAL_LOCATION, ...everySetting];
+check(
+  "History is the main window's, the manual its own, every other place the settings'",
+  () => {
+    assert.equal(windowOf(HISTORY_LOCATION), "main");
+    assert.equal(windowOf({ kind: "history", search: true }), "main");
+    assert.equal(windowOf(MANUAL_LOCATION), "manual");
+    assert.equal(windowOf({ kind: "manual", page: "features/" }), "manual");
+    for (const location of everySetting) {
+      assert.equal(windowOf(location), "settings", locationKey(location));
+    }
+  },
+);
 check("every place has a key of its own", () => {
   const keys = everyLocation.map(locationKey);
   assert.equal(new Set(keys).size, keys.length, keys.join(" "));
@@ -290,9 +293,6 @@ check("a click on Application settings shows its first page", () =>
 check("a click on About shows it", () =>
   assert.deepEqual(selectArea("about"), { kind: "about" }),
 );
-check("a click on Manual shows the manual's home page", () =>
-  assert.deepEqual(selectArea("manual"), { kind: "manual" }),
-);
 check("a chapter of the manual is the same place as its home page", () =>
   assert.equal(
     sameLocation(
@@ -302,13 +302,6 @@ check("a chapter of the manual is the same place as its home page", () =>
     true,
   ),
 );
-check("the manual stays when the settings change", () => {
-  const chapter: SettingsLocation = {
-    kind: "manual",
-    page: "how-it-works/start-and-end-shortcuts/",
-  };
-  assert.deepEqual(resolveLocation(chapter, ctx), chapter);
-});
 check("a click on a profile from elsewhere opens its page Profile", () =>
   assert.deepEqual(
     selectProfile("work", { kind: "defaults", page: "models" }, ctx),
@@ -539,7 +532,6 @@ check("the tree: the three areas, then Manual and About, and no History", () =>
     "application/updates",
     "application/storage",
     "application/accessibility",
-    "manual",
     "about",
   ]),
 );
@@ -569,21 +561,9 @@ check("one row is current: the page shown", () => {
 check("the overview makes the area row current", () =>
   assert.deepEqual(current(navTree(ctx, { kind: "profiles" })), ["profiles"]),
 );
-check("Manual and About are current when shown", () => {
-  assert.deepEqual(current(navTree(ctx, { kind: "manual" })), ["manual"]);
+check("About is current when shown", () => {
   assert.deepEqual(current(navTree(ctx, { kind: "about" })), ["about"]);
 });
-check("Manual is current at any of its chapters", () =>
-  assert.deepEqual(
-    current(
-      navTree(ctx, {
-        kind: "manual",
-        page: "how-it-works/start-and-end-shortcuts/",
-      }),
-    ),
-    ["manual"],
-  ),
-);
 check("levels: the areas on top, their pages below them", () => {
   const level = (id: string) => inWork.find((item) => item.id === id)?.level;
   assert.equal(level("defaults"), 0);
@@ -593,10 +573,9 @@ check("levels: the areas on top, their pages below them", () => {
   assert.equal(level("profile/work"), 1);
   assert.equal(level("profile/work/models"), 2);
   assert.equal(level("application/storage"), 1);
-  assert.equal(level("manual"), 0);
   assert.equal(level("about"), 0);
 });
-check("areas, Manual and About carry their icon, other rows none", () => {
+check("areas and About carry their icon, other rows none", () => {
   const icons = inWork
     .filter((item) => item.icon)
     .map((item) => `${item.id}:${item.icon}`);
@@ -604,7 +583,6 @@ check("areas, Manual and About carry their icon, other rows none", () => {
     "defaults:defaults",
     "profiles:profiles",
     "application:application",
-    "manual:manual",
     "about:about",
   ]);
 });
@@ -682,12 +660,11 @@ check("a profile's path names the profile between area and page", () =>
     ],
   ),
 );
-check("the overview, Manual and About have a path of one", () => {
+check("the overview and About have a path of one", () => {
   assert.deepEqual(navPath({ kind: "profiles" }), [
     { key: "sidebar.areas.profiles" },
   ]);
   assert.deepEqual(navPath({ kind: "about" }), [{ key: "sidebar.about" }]);
-  assert.deepEqual(navPath({ kind: "manual" }), [{ key: "sidebar.manual" }]);
 });
 
 // --- Layout -----------------------------------------------------------------
@@ -696,24 +673,6 @@ check("Models fills the window, other pages don't", () => {
   assert.equal(fillsWindow({ kind: "defaults", page: "general" }), false);
   assert.equal(fillsWindow({ kind: "about" }), false);
 });
-check("the manual fills the window, edge to edge", () => {
-  assert.equal(fillsWindow({ kind: "manual" }), true);
-  assert.equal(edgeToEdge({ kind: "manual" }), true);
-  assert.equal(
-    edgeToEdge({
-      kind: "manual",
-      page: "how-it-works/start-and-end-shortcuts/",
-    }),
-    true,
-  );
-});
-check("every other page keeps its margin", () => {
-  for (const location of everySetting) {
-    if (location.kind === "manual") continue;
-    assert.equal(edgeToEdge(location), false, locationKey(location));
-  }
-});
-
 // --- Counts of own values (P5) --------------------------------------------
 const counted = navContext({
   ...settings,
@@ -779,8 +738,7 @@ check("every page of the three areas shows its path, the overview too", () => {
   );
   assert.equal(showsPath({ kind: "application", page: "storage" }), true);
 });
-check("Manual and About, outside the areas, show none", () => {
-  assert.equal(showsPath({ kind: "manual" }), false);
+check("About, outside the areas, shows none", () => {
   assert.equal(showsPath({ kind: "about" }), false);
 });
 

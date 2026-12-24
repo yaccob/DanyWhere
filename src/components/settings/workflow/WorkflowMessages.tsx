@@ -1,0 +1,103 @@
+import React, { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { OneOf } from "./OneOf";
+import type { Message } from "./useWorkflowChanges";
+
+/** What came of the last change, and that the diagram is still being
+ * drawn; `onOneLine` above the diagram, which a second one would move. */
+export const Said: React.FC<{
+  message: Message | null;
+  drawing: boolean;
+  onOneLine?: boolean;
+}> = ({ message, drawing, onOneLine = false }) => {
+  const { t } = useTranslation();
+  const text = [message?.text, drawing && t("settings.workflow.drawing.busy")]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <p
+      role="status"
+      data-testid="workflow-message"
+      title={onOneLine ? text : undefined}
+      className={`text-sm ${onOneLine ? "truncate " : ""}${
+        message?.refused ? "text-error" : "text-ink-2"
+      }`}
+    >
+      {text}
+    </p>
+  );
+};
+
+/** What the program says of the workflow as it is: one straight away,
+ * several behind their number. */
+const Notes: React.FC<{ notes: string[] }> = ({ notes }) => {
+  const { t } = useTranslation();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  if (notes.length === 0) return null;
+  if (notes.length === 1)
+    return (
+      <p className="text-ink-2" data-testid="workflow-notes">
+        {notes[0]}
+      </p>
+    );
+  return (
+    <div className="text-ink-2" data-testid="workflow-notes">
+      <button
+        type="button"
+        className="cursor-pointer rounded underline decoration-dotted underline-offset-2 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        {t("settings.workflow.notes.count", { count: notes.length })}
+      </button>
+      {open && (
+        <ul id={id} className="mt-1 list-disc space-y-1 ps-5">
+          {notes.map((note, i) => (
+            <li key={i}>{note}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+/**
+ * DanyWhere: what stands between the buttons and the diagram: why the
+ * workflow can't be changed, isn't the one that runs or has no key that is
+ * heard (`states`), what else the program says of it (`notes`), and last
+ * one line: that a click changes a box, and in its place what came of the
+ * last change, so that nothing below it moves. What is about one box alone
+ * stands in its field.
+ */
+export const WorkflowMessages: React.FC<{
+  states: { text: string; wrong: boolean }[];
+  notes: string[];
+  /** Whether a click on the diagram opens a field. */
+  clickable: boolean;
+  /** What is said here, not in a field or where the change was made. */
+  message: Message | null;
+  drawing: boolean;
+}> = ({ states, notes, clickable, message, drawing }) => {
+  const { t } = useTranslation();
+  const says = message !== null || drawing;
+  return (
+    <div className="space-y-1 px-1 text-sm" data-testid="workflow-messages">
+      {states.map(({ text, wrong }) => (
+        <p key={text} className={wrong ? "text-error" : "text-ink-2"}>
+          {text}
+        </p>
+      ))}
+      <Notes notes={notes} />
+      {(clickable || says) && (
+        <OneOf shown={says ? 1 : 0}>
+          <p data-testid="workflow-click-hint">
+            {clickable ? t("settings.workflow.edit.clickHint") : ""}
+          </p>
+          {says && <Said message={message} drawing={drawing} onOneLine />}
+        </OneOf>
+      )}
+    </div>
+  );
+};

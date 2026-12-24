@@ -5,9 +5,13 @@
 //! - **The main window** has History, and with it the first setup and the
 //!   screens that come once. While one of those shows, everything asked for
 //!   brings the main window forward and nothing else ([`SetupScreens`]).
-//! - **The settings window** has all else, the user manual included. It is
-//!   made the first time somebody asks for it, and shows itself as it was
-//!   left ([`AskedPage::Settings`] names no page of it).
+//! - **The manual window** has the user manual, so that a setting stays in
+//!   sight while one reads about it (user, 2026-12-23).
+//! - **The settings window** has all else.
+//!
+//! The latter two are made the first time somebody asks for them, and show
+//! themselves as they were left where the ask names no page of theirs
+//! ([`Place::as_left`]).
 //!
 //! A place asked for waits in [`AskedPlaces`] until its window takes it: a
 //! window made for it right now has no page yet that could hear of it, nor
@@ -28,6 +32,9 @@ use crate::events::SignInProvider;
 /// The windows' name for History, the main window's one page.
 pub const HISTORY_KEY: &str = "history";
 
+/// The windows' name for the user manual, the manual window's one page.
+pub const MANUAL_KEY: &str = "manual";
+
 /// A page something outside the windows asks for, by what it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
@@ -40,7 +47,7 @@ pub enum AskedPage {
     Server,
     /// History with the cursor in its search field.
     HistorySearch,
-    /// The user manual.
+    /// The user manual, where one read last.
     Manual,
     /// About.
     About,
@@ -90,7 +97,18 @@ impl Place {
         match self {
             Place::Page(AskedPage::History | AskedPage::HistorySearch) => AppWindow::Main,
             Place::Named { page, .. } if page == HISTORY_KEY => AppWindow::Main,
+            Place::Page(AskedPage::Manual) => AppWindow::Manual,
+            Place::Named { page, .. } if page == MANUAL_KEY => AppWindow::Manual,
             Place::Page(_) | Place::Piece(_) | Place::Named { .. } => AppWindow::Settings,
+        }
+    }
+
+    /// The window is to come as it was left: nothing in it is asked for.
+    fn as_left(&self) -> bool {
+        match self {
+            Place::Page(AskedPage::Settings | AskedPage::Manual) => true,
+            Place::Named { page, opens: None } => page == MANUAL_KEY,
+            _ => false,
         }
     }
 }
@@ -152,8 +170,8 @@ pub trait Windows {
     fn setup_shows(&self) -> bool;
     /// `window` is on the screen now, not minimized.
     fn shows(&self, window: AppWindow) -> bool;
-    /// Shows `window` in front, with the focus, as it is; the settings
-    /// window is made where there is none yet.
+    /// Shows `window` in front, with the focus, as it is; any but the main
+    /// one is made where there is none yet.
     fn bring_forward(&self, window: AppWindow);
     /// Tells `window` that a place waits for it ([`AskedPlaces::take`]).
     fn tell(&self, window: AppWindow);
@@ -168,7 +186,7 @@ pub fn open(app: &(impl Windows + ?Sized), place: Place) {
         return;
     }
     let window = place.window();
-    if place != Place::Page(AskedPage::Settings) {
+    if !place.as_left() {
         // Before the window comes: one made for it finds the place there.
         let asked = AskedPlace {
             place,
@@ -210,7 +228,7 @@ pub(crate) mod tests {
         /// forward, and the places left for them.
         pub(crate) fn did(self) -> Vec<String> {
             let mut did = self.did.into_inner();
-            for window in [AppWindow::Main, AppWindow::Settings] {
+            for window in AppWindow::ALL {
                 if let Some(AskedPlace { place, .. }) = self.places.take(window) {
                     did.push(format!("{} shows {place:?}", window.label()));
                 }
@@ -258,15 +276,21 @@ pub(crate) mod tests {
         }
     }
 
+    fn chapter(slug: &str) -> Place {
+        Place::Named {
+            page: "manual".into(),
+            opens: Some(PlaceOpens::ManualChapter(slug.into())),
+        }
+    }
+
     #[test]
-    fn history_and_its_search_are_the_main_window_s_and_all_else_the_settings() {
+    fn history_is_the_main_window_s_the_manual_its_own_and_all_else_the_settings() {
         for page in [AskedPage::History, AskedPage::HistorySearch] {
             assert_eq!(Place::Page(page).window(), AppWindow::Main, "{page:?}");
         }
         for page in [
             AskedPage::Settings,
             AskedPage::Server,
-            AskedPage::Manual,
             AskedPage::About,
             AskedPage::ReportProblem,
         ] {
@@ -274,6 +298,9 @@ pub(crate) mod tests {
         }
         assert_eq!(Place::Piece("piece_1".into()).window(), AppWindow::Settings);
         assert_eq!(named("history").window(), AppWindow::Main);
+        assert_eq!(Place::Page(AskedPage::Manual).window(), AppWindow::Manual);
+        assert_eq!(named("manual").window(), AppWindow::Manual);
+        assert_eq!(chapter("features/").window(), AppWindow::Manual);
         for page in [
             "defaults/general",
             "profiles",
@@ -305,6 +332,26 @@ pub(crate) mod tests {
     #[test]
     fn the_settings_come_as_they_were_left() {
         assert_eq!(opened(Place::Page(AskedPage::Settings)), ["front settings"]);
+    }
+
+    /// The menu's, the tray's and the footer's "Manual", and its key.
+    #[test]
+    fn the_manual_comes_where_one_read_last_unless_a_chapter_is_asked_for() {
+        for place in [Place::Page(AskedPage::Manual), named("manual")] {
+            assert_eq!(opened(place), ["front manual"]);
+        }
+        assert_eq!(
+            opened(chapter("features/"))[..2],
+            ["tell manual", "front manual"]
+        );
+        // Whatever is asked of the manual, the settings stay as they are.
+        let app = Fake::default();
+        open(&app, named("application/server"));
+        open(&app, chapter("features/"));
+        let taken = app.places().take(AppWindow::Settings).unwrap();
+        assert_eq!(taken.place, named("application/server"));
+        let taken = app.places().take(AppWindow::Manual).unwrap();
+        assert_eq!(taken.place, chapter("features/"));
     }
 
     #[test]
@@ -347,6 +394,8 @@ pub(crate) mod tests {
             Place::Page(AskedPage::Settings),
             Place::Page(AskedPage::Server),
             Place::Page(AskedPage::HistorySearch),
+            Place::Page(AskedPage::Manual),
+            chapter("features/"),
             named("about"),
         ] {
             let app = Fake {

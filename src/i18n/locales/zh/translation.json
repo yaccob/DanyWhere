@@ -1691,7 +1691,7 @@
         "exceptions": "例外与窗口标题",
         "windowTitles": "窗口标题",
         "windowTitlesAvailable": "DanyWhere 会读取你听写所在窗口的标题。",
-        "windowTitlesUnsupported": "DanyWhere 尚不能获取此系统上的窗口标题，因此这里没有上下文。",
+        "windowTitlesUnsupported": "DanyWhere 目前在此系统上只能获取自己窗口的标题，因此在其他应用中的听写没有上下文。",
         "windowTitlesAutomation": "没有辅助功能权限时，DanyWhere 可以向这些应用询问窗口标题。macOS 会针对每个应用询问你一次；DanyWhere 只读取标题。",
         "windowTitlesOtherApps": "其他应用在没有辅助功能权限时不提供标题；在其中的听写没有上下文。",
         "windowTitlesNotRunning": "已安装，未运行",
@@ -2235,7 +2235,7 @@
         "notAsked": "此次听写未开启“发送上下文”。",
         "appExcluded": "此应用已被排除在上下文之外。",
         "noApp": "未记录到最前面的应用。",
-        "noAppLinux": "在 Linux 上，DanyWhere 尚不记录窗口。",
+        "noAppLinux": "在 Linux 上，DanyWhere 目前只记录自己的窗口。",
         "noTitle": "此窗口没有自己的标题。",
         "noneEarlierWindow": "此窗口还没有过听写；它的标题此前没有出现过。",
         "noneEarlierApp": "此应用还没有过听写。",
@@ -2855,7 +2855,6 @@
       "ownWorkflow": "此配置文件有自己的工作流；图中显示的就是它。",
       "failed": "无法绘制图表。",
       "viewFailed": "无法计算工作流。",
-      "commands": "未绘制：来自外部的命令（--toggle-transcription、--toggle-post-process），它们会在空闲时开始文本录音，并完成任何正在显示的录音。",
       "grey": "灰色虚线：目前没有任何按键通向那里。这些方框不起作用。",
       "unheard": {
         "no_library": "键盘实现设置为“无”：DanyWhere 不注册任何按键，因此图中的按键在这里不起作用；来自外部的命令可以开始并完成文本录音。",
@@ -2985,7 +2984,6 @@
         "check-names-beside-post-process": "{{keys}} 在后处理旁边检查名称，而后处理已经会收到词表。"
       },
       "edit": {
-        "heading": "更改工作流",
         "clickHint": "点击方框或圆即可更改。",
         "more": "更多",
         "undo": "撤销",
@@ -2998,7 +2996,6 @@
         "cancel": "取消",
         "close": "关闭",
         "holdMs": "按住时间（毫秒）",
-        "ownMs": "自己的按住时间（毫秒；留空：采用工作流的）",
         "change": "更改",
         "changeBox": "更改 {{circle}} 中的“{{event}}”",
         "boxIn": "{{circle}} 中的“{{event}}”",
@@ -3018,8 +3015,7 @@
         "events": {
           "press": "按下",
           "release": "松开",
-          "time": "按住达到按住时间",
-          "command": "来自外部的命令"
+          "time": "按住达到按住时间"
         },
         "target": "通向",
         "newTarget": "新出口通向哪里",
@@ -3036,9 +3032,6 @@
         "does": "执行",
         "doesNothing": "无",
         "command": "命令",
-        "commands": "来自外部的命令",
-        "noCommands": "这个工作流不接受来自外部的命令。",
-        "commandLine": "在 {{circle}}，通向 {{to}}：",
         "commandOf": "{{circle}} 中的命令",
         "commandIn": "{{circle}} 中的 {{command}}",
         "removeCommand": "移除 {{command}}",
@@ -3056,7 +3049,16 @@
           "templateApplied": "已用模板创建工作流。{{keys}} 开始语音指令。",
           "broughtBack": "已恢复上一状态；“撤销”可取消此操作。"
         },
-        "newCircleWaits": "新的圆只有连同它返回空闲的路径一起才会保存：请先选择返回的按键。"
+        "newCircleWaits": "新的圆只有连同它返回空闲的路径一起才会保存：请先选择返回的按键。",
+        "commandsCount": "来自外部的命令（{{n}}）",
+        "holdForAll": "用于全部",
+        "holdForAllMs": "用于全部（{{ms}} 毫秒）",
+        "holdOnlyHere": "仅此处",
+        "commandsWhy": "其他程序或脚本也可以在这里控制 DanyWhere，无需按键。",
+        "commandsHow": "它用以下命令之一启动 DanyWhere：",
+        "noCommandsHere": "这个圆不接受来自外部的命令。",
+        "commandsElsewhere": "图表中未显示的圆的命令（{{n}}）",
+        "addCommand": "添加命令"
       },
       "refused": {
         "holdTime": "按住时间可设为 {{min}} 到 {{max}} 毫秒。",
@@ -3319,7 +3321,21 @@
           "other": "此版本无法按原样运行它（{{code}}）。"
         },
         "yes": "恢复"
-      }
+      },
+      "bar": {
+        "template": "模板…",
+        "defaults": "默认值…",
+        "postProcess": "后处理：{{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} 条提示",
+        "count_one": "{{count}} 条提示",
+        "count_two": "{{count}} 条提示",
+        "count_few": "{{count}} 条提示",
+        "count_many": "{{count}} 条提示",
+        "count_other": "{{count}} 条提示"
+      },
+      "greyBox": "目前没有任何按键通向这里。这个方框不起作用。"
     }
   },
   "footer": {
@@ -3631,7 +3647,7 @@
       "notGivenAway": "未添加：该应用不共享所选内容",
       "excludedApp": "未添加：该应用已被排除在上下文之外",
       "secretField": "未添加：焦点在密码框",
-      "ownApp": "未添加：不能来自 DanyWhere 自身",
+      "ownApp": "未添加：在 DanyWhere 中只能来自文本框",
       "noAccessibility": "未添加：请在辅助功能中允许 DanyWhere",
       "unavailable": "此处暂不支持添加片段",
       "reading": "正在读取所选内容 …",

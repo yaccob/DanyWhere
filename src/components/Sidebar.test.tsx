@@ -1,7 +1,6 @@
 // DanyWhere: the order of the settings window's sidebar: its three areas, then
-// Manual and About, and no History, which has a window of its own; and the
-// entry for the user manual, which like About shows a page of its own
-// (`ManualPage`), marked as the current page while shown.
+// About, and neither History nor the user manual, which have windows of their
+// own.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   act,
@@ -51,7 +50,7 @@ const PROFILES = [
 ];
 
 describe("the sidebar's order", () => {
-  test("the three areas on top, Manual and About last, and no History", async () => {
+  test("the three areas on top, About last, and no History", async () => {
     await renderSidebar(undefined, PROFILES);
 
     expect(rowNames()).toEqual([
@@ -70,7 +69,6 @@ describe("the sidebar's order", () => {
       "Updates",
       "Storage",
       "Accessibility",
-      "Manual",
       "About",
     ]);
   });
@@ -87,7 +85,7 @@ describe("the sidebar's order", () => {
       const px = step?.match(/^ps-\[(\d+)px\]$/)?.[1];
       return px ? Number(px) : Number(step?.slice(3)) * 4;
     };
-    for (const area of ["Profile Settings", "App Settings", "Manual"]) {
+    for (const area of ["Profile Settings", "App Settings", "About"]) {
       expect(indent(area)).toBe(indent("Defaults"));
     }
     expect(indent("Server")).toBeGreaterThan(indent("App Settings"));
@@ -141,42 +139,9 @@ describe("the sidebar's chip of the window's own messages", () => {
   });
 });
 
-describe("the sidebar's Manual entry", () => {
-  test("shows the manual's page, at its home page", async () => {
-    await renderSidebar();
-
-    await press(screen.getByRole("button", { name: "Manual" }));
-
-    expect(navigated).toEqual([{ kind: "manual" }]);
-  });
-
-  test("is the current page while the manual shows", async () => {
-    await renderSidebar({ kind: "manual" });
-
-    expect(isCurrent("Manual")).toBe(true);
-    expect(isCurrent("About")).toBe(false);
-  });
-
-  test("is current at any chapter of the manual too", async () => {
-    await renderSidebar({ kind: "manual", page: CHAPTER });
-
-    expect(isCurrent("Manual")).toBe(true);
-  });
-
-  test("isn't current on another page", async () => {
-    await renderSidebar({ kind: "about" });
-
-    expect(isCurrent("Manual")).toBe(false);
-  });
-
-  test("reads Handbuch in German", async () => {
-    await switchTestLanguage("de");
-    await renderSidebar();
-
-    await press(screen.getByRole("button", { name: "Handbuch" }));
-
-    expect(navigated).toEqual([{ kind: "manual" }]);
-  });
+test("the manual, which has its own window, is no page of the tree", async () => {
+  await renderSidebar();
+  expect(screen.queryAllByRole("button", { name: "Manual" }).length).toBe(0);
 });
 
 describe("the sidebar's own-value counts for hidden fields", () => {
@@ -388,7 +353,6 @@ describe("the sidebar's row of the page shown", () => {
     { kind: "profile", profileId: PROFILES[1].id, page: "models" },
     { kind: "application", page: "server" },
     { kind: "application", page: "accessibility" },
-    { kind: "manual" },
     { kind: "about" },
   ];
 

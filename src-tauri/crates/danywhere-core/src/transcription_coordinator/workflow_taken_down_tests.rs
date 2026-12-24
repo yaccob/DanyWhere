@@ -57,6 +57,10 @@ struct Down {
 struct Keyboard {
     settings: Rc<AppSettings>,
     kept: Arc<Kept>,
+    /// The profile whose keys apply.
+    layer: &'static str,
+    /// Whether an end shortcut's press comes without the key it came as.
+    by_name: bool,
     platform: KeyPlatform,
     library: KeyboardImplementation,
     /// What is registered at rest and while a recording shows.
@@ -103,6 +107,8 @@ impl Keyboard {
             recording: on(true),
             settings: Rc::new(settings.clone()),
             kept,
+            layer: DEFAULT_PROFILE_ID,
+            by_name: false,
             platform,
             library,
             state: CoordinatorState::new(),
@@ -136,7 +142,7 @@ impl Keyboard {
         let at = self.at();
         self.state.follow.offer_in(
             Some(self.kept.clone()),
-            Some(DEFAULT_PROFILE_ID.to_string()),
+            Some(self.layer.to_string()),
             Some(at),
         );
     }
@@ -267,7 +273,9 @@ impl Keyboard {
             self.edge();
             let at = self.at();
             let effect = if let Some(id) = crate::end_keys::end_id_of(&binding.id) {
-                self.state.on_end_key(id)
+                let key = if self.by_name { "" } else { combo };
+                let hold = Duration::from_millis(HOLD_MS);
+                self.state.on_end_key_edge(id, key, true, hold, at)
             } else if let Some(id) = crate::instruction_keys::instruction_id_of(&binding.id) {
                 let hold = Duration::from_millis(HOLD_MS);
                 self.state.on_instruction_key(id, combo, true, at, hold)
@@ -301,8 +309,10 @@ impl Keyboard {
             } else {
                 self.edge();
                 let at = self.at();
-                let effect = if crate::end_keys::end_id_of(&binding.id).is_some() {
-                    None
+                let effect = if let Some(id) = crate::end_keys::end_id_of(&binding.id) {
+                    let key = if self.by_name { "" } else { combo };
+                    let hold = Duration::from_millis(HOLD_MS);
+                    self.state.on_end_key_edge(id, key, false, hold, at)
                 } else if let Some(id) = crate::instruction_keys::instruction_id_of(&binding.id) {
                     let hold = Duration::from_millis(HOLD_MS);
                     self.state.on_instruction_key(id, combo, false, at, hold)
@@ -1132,3 +1142,6 @@ fn a_workflow_nobody_changed_registers_all_of_its_lists() {
 
 #[path = "workflow_locked_tests.rs"]
 mod locked;
+
+#[path = "workflow_own_end_key_tests.rs"]
+mod own_end_key;

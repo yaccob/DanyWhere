@@ -4,11 +4,11 @@
 //! say about more than one window. How a window is made and shown is
 //! `app_ports::main_window`'s.
 //!
-//! The main window is made at the start. The settings window is made the
-//! first time somebody asks for it, on a thread of its own on every system:
-//! Windows hangs where a window is made inside an event's handler, such as
-//! a click in the tray (`tauri::WebviewWindowBuilder`). Closing only hides
-//! either one.
+//! The main window is made at the start. The settings window and the manual's
+//! are each made the first time somebody asks for it, on a thread of its own
+//! on every system: Windows hangs where a window is made inside an event's
+//! handler, such as a click in the tray (`tauri::WebviewWindowBuilder`).
+//! Closing only hides any of them.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -17,7 +17,7 @@ use danywhere_core::app_windows::{self, AppWindow, OwnWindow, WindowInFront};
 use danywhere_core::places::{
     self, AskedPage, AskedPlace, AskedPlaces, Place, SetupScreens, Windows,
 };
-use danywhere_core::start_page::{self, SettingsWindow, StartPage};
+use danywhere_core::start_page::{self, StartPage, WindowsOpen};
 use danywhere_core::tray_menu::{self, AppWindows, Opens};
 use log::{error, warn};
 use tauri::{AppHandle, Manager};
@@ -31,13 +31,12 @@ struct Kept {
     places: AskedPlaces,
     setup: SetupScreens,
     in_front: WindowInFront,
-    settings: SettingsWindow,
+    open: WindowsOpen,
     /// The window asked forward last.
     asked: Mutex<Option<AppWindow>>,
-    /// Held while the settings window is made, so that two asks at once
-    /// make one.
+    /// Held while a window is made, so that two asks at once make one.
     making: Mutex<()>,
-    /// The start showed a window: the settings window may be due with it.
+    /// The start showed a window: others may be due with it.
     start_shows: AtomicBool,
 }
 
@@ -67,7 +66,7 @@ impl Windows for OpenWindows<'_> {
         let was_shown = self.shows(window);
         match window {
             AppWindow::Main => main_window::show_main_window_by_app(self.0),
-            AppWindow::Settings => show_settings(self.0),
+            AppWindow::Settings | AppWindow::Manual => show_or_make(self.0, vec![window]),
         }
         if was_shown {
             come_in_front(self.0, window);
@@ -199,16 +198,16 @@ pub(crate) fn start_shows(app: &AppHandle) {
 }
 
 /// The main window says that a screen of the setup shows, or none. With the
-/// first none after a start that showed a window, the settings window comes
-/// too, where it was open last (`start_page`).
+/// first none after a start that showed a window, those come too that were
+/// open last (`start_page`).
 pub(crate) fn setup_screens(app: &AppHandle, show: bool) {
     let kept = kept(app);
     kept.setup.tell(show);
-    if !show
-        && kept.start_shows.swap(false, Ordering::SeqCst)
-        && start_page::opens_settings(&crate::settings_store::get_settings(app))
-    {
-        show_settings(app);
+    if !show && kept.start_shows.swap(false, Ordering::SeqCst) {
+        show_or_make(
+            app,
+            start_page::opens(&crate::settings_store::get_settings(app)),
+        );
     }
 }
 
@@ -233,6 +232,50 @@ pub(crate) fn opened_by_person(app: &AppHandle) {
 /// The window `label` got the focus or lost it.
 pub(crate) fn focused(app: &AppHandle, label: &str, focused: bool) {
     kept(app).in_front.focused(label, focused);
+    crate::shortcut::profile_sync::own_window_changed(app);
+    if !focused && danywhere_platform::own_focus::may_be_kept() {
+        look_until_the_focus_is_known(app);
+    }
+}
+
+/// How often DanyWhere looks where the focus is while a grab may hide it.
+const LOOK_EVERY: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// X11: a window of DanyWhere's own was told of a focus lost, which a grab of
+/// the keyboard does too (`danywhere_platform::own_focus`). Where the focus
+/// really goes under that grab, as a window switcher moves it, nobody tells
+/// the window a second time: DanyWhere looks until one of its windows has the
+/// focus again or it is gone, and has the shortcuts follow then.
+fn look_until_the_focus_is_known(app: &AppHandle) {
+    let app = app.clone();
+    let spawned = std::thread::Builder::new()
+        .name("focus-under-a-grab".into())
+        .spawn(move || loop {
+            std::thread::sleep(LOOK_EVERY);
+            let in_front = &kept(&app).in_front;
+            if in_front.worked_in(|| false).is_some() {
+                return;
+            }
+            if in_front
+                .worked_in(danywhere_platform::own_focus::kept)
+                .is_none()
+            {
+                crate::shortcut::profile_sync::own_window_changed(&app);
+                return;
+            }
+        });
+    if let Err(error) = spawned {
+        warn!("No thread to look where the focus went: {error}");
+    }
+}
+
+/// The label of DanyWhere's own window the person works in now, if one is
+/// in front, also while a shortcut's key is held down there (X11,
+/// `danywhere_platform::own_focus`). Waits for no window.
+pub(crate) fn worked_in(app: &AppHandle) -> Option<String> {
+    app.try_state::<Kept>()?
+        .in_front
+        .worked_in(danywhere_platform::own_focus::kept)
 }
 
 /// The label of the one window that says what every window hears of and the
@@ -247,8 +290,7 @@ pub(crate) fn telling(app: &AppHandle) -> String {
 /// `window` shows now.
 pub(crate) fn shown(app: &AppHandle, window: AppWindow) {
     kept(app).in_front.shown(window.label());
-    if window == AppWindow::Settings {
-        kept(app).settings.opened(true);
+    if kept(app).open.opened(window, true) {
         keep_for_next_start(app);
     }
 }
@@ -257,15 +299,15 @@ pub(crate) fn shown(app: &AppHandle, window: AppWindow) {
 pub(crate) fn closed(app: &AppHandle, label: &str) {
     let kept = kept(app);
     kept.in_front.hidden(label);
-    if label == app_windows::SETTINGS {
-        kept.settings.opened(false);
+    crate::shortcut::profile_sync::own_window_changed(app);
+    if AppWindow::of(label).is_some_and(|window| kept.open.opened(window, false)) {
         keep_for_next_start(app);
     }
 }
 
 /// The settings window shows `page` now, by its own name for it.
 pub(crate) fn settings_page(app: &AppHandle, page: &str) {
-    kept(app).settings.page(page);
+    kept(app).open.page(page);
     keep_for_next_start(app);
 }
 
@@ -279,7 +321,7 @@ pub(crate) fn keep_for_next_start(app: &AppHandle) {
     let spawned = std::thread::Builder::new()
         .name("windows-kept".into())
         .spawn(move || {
-            if let Err(error) = kept(&handle).settings.keep(&AppSide::of(&handle)) {
+            if let Err(error) = kept(&handle).open.keep(&AppSide::of(&handle)) {
                 warn!("The windows open now aren't kept for the next start: {error}");
             }
         });
@@ -288,44 +330,65 @@ pub(crate) fn keep_for_next_start(app: &AppHandle) {
     }
 }
 
-/// Shows the settings window, which is made first where there is none yet.
-/// Waits for nothing then: the window comes once it is there.
-fn show_settings(app: &AppHandle) {
-    if main_window::show(app, AppWindow::Settings) {
+/// Shows `windows` one after the other, the last one in front; each is made
+/// first where there is none yet. Waits for nothing then: a window comes once
+/// it is there.
+fn show_or_make(app: &AppHandle, windows: Vec<AppWindow>) {
+    let mut missing = windows.into_iter().peekable();
+    while missing
+        .peek()
+        .is_some_and(|window| main_window::show(app, *window))
+    {
+        missing.next();
+    }
+    if missing.peek().is_none() {
         return;
     }
     let handle = app.clone();
     let spawned = std::thread::Builder::new()
-        .name("settings-window".into())
+        .name("window-made".into())
         .spawn(move || {
             let kept = kept(&handle);
             let _making = kept.making.lock().unwrap_or_else(PoisonError::into_inner);
-            // Asked for twice before it was there: one is made.
-            if main_window::show(&handle, AppWindow::Settings) {
-                return;
-            }
-            match make_settings(&handle) {
-                Ok(()) => {
-                    main_window::show(&handle, AppWindow::Settings);
+            for window in missing {
+                // Asked for twice before it was there: one is made.
+                if main_window::show(&handle, window) {
+                    continue;
                 }
-                Err(error) => error!("Failed to make the settings window: {error}"),
+                match make(&handle, window) {
+                    Ok(()) => {
+                        main_window::show(&handle, window);
+                    }
+                    Err(error) => {
+                        error!("Failed to make the window {}: {error}", window.label());
+                    }
+                }
             }
         });
     if let Err(error) = spawned {
-        error!("No thread to make the settings window: {error}");
+        error!("No thread to make a window: {error}");
     }
 }
 
-/// Makes the settings window, hidden. Never on the main thread (Windows).
-fn make_settings(app: &AppHandle) -> tauri::Result<()> {
+/// Makes `window`, one beside the main window, hidden. Never on the main
+/// thread (Windows).
+fn make(app: &AppHandle, window: AppWindow) -> tauri::Result<()> {
     let began = std::time::Instant::now();
-    let window = main_window::builder(app, AppWindow::Settings, &settings_title(app)).build()?;
+    let made = main_window::builder(app, window, &title(app, window)).build()?;
     let bar = app
         .try_state::<main_window::TitleBar>()
         .map_or(0.0, |bar| bar.0);
-    main_window::finish(app, &window, bar);
-    beside_the_main_window(app, &window);
-    log::info!("The settings window is made, in {:?}", began.elapsed());
+    main_window::finish(app, &made, window, bar);
+    // The manual's place is chosen as it shows, beside what is open then
+    // (`main_window::show`).
+    if window == AppWindow::Settings {
+        beside_the_main_window(app, &made);
+    }
+    log::info!(
+        "The window {} is made, in {:?}",
+        window.label(),
+        began.elapsed()
+    );
     Ok(())
 }
 
@@ -353,22 +416,32 @@ fn beside_the_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
     }
 }
 
-/// The settings window's title in the app's language.
-fn settings_title(app: &AppHandle) -> String {
+/// The title of `window`, one beside the main window, in the app's language.
+fn title(app: &AppHandle, window: AppWindow) -> String {
     let locale = crate::settings_store::get_settings(app).app_language;
     let strings = danywhere_core::tray_i18n::get_tray_translations(Some(locale));
-    danywhere_core::variant::settings_window_title(
+    danywhere_core::variant::titled_after(
         &app.package_info().name,
-        &strings.menu_bar_settings,
+        match window {
+            AppWindow::Manual => &strings.menu_bar_manual,
+            AppWindow::Main | AppWindow::Settings => &strings.menu_bar_settings,
+        },
         cfg!(target_os = "macos"),
     )
 }
 
-/// The app's language changed: the settings window's title follows.
+/// The app's language changed: the titles of the windows beside the main one
+/// follow.
 pub(crate) fn follow_language(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(app_windows::SETTINGS) {
-        if let Err(error) = window.set_title(&settings_title(app)) {
-            warn!("The settings window's title doesn't follow the language: {error}");
+    for window in [AppWindow::Settings, AppWindow::Manual] {
+        let Some(made) = app.get_webview_window(window.label()) else {
+            continue;
+        };
+        if let Err(error) = made.set_title(&title(app, window)) {
+            warn!(
+                "The title of the window {} doesn't follow the language: {error}",
+                window.label()
+            );
         }
     }
 }

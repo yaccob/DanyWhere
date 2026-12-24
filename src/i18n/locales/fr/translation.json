@@ -1691,7 +1691,7 @@
         "exceptions": "Exceptions et titres de fenêtre",
         "windowTitles": "Titres de fenêtre",
         "windowTitlesAvailable": "DanyWhere lit le titre de la fenêtre dans laquelle vous dictez.",
-        "windowTitlesUnsupported": "DanyWhere ne connaît pas encore les titres de fenêtre sur ce système, il n'y a donc pas de contexte ici.",
+        "windowTitlesUnsupported": "Sur ce système, DanyWhere ne connaît pour l'instant que les titres de ses propres fenêtres, les dictées dans d'autres apps n'ont donc pas de contexte.",
         "windowTitlesAutomation": "Sans Accessibilité, DanyWhere peut demander leur titre de fenêtre à ces apps. macOS vous le demande une fois par app ; DanyWhere ne lit que le titre.",
         "windowTitlesOtherApps": "Les autres apps ne donnent pas de titre sans Accessibilité ; les dictées qui y sont faites n'ont pas de contexte.",
         "windowTitlesNotRunning": "Installées, non lancées",
@@ -2235,7 +2235,7 @@
         "notAsked": "« Envoyer le contexte » était désactivé pour cette dictée.",
         "appExcluded": "Cette app est exclue du contexte.",
         "noApp": "L'app au premier plan n'a pas été relevée.",
-        "noAppLinux": "Sous Linux, DanyWhere ne relève pas encore les fenêtres.",
+        "noAppLinux": "Sous Linux, DanyWhere ne relève pour l'instant que ses propres fenêtres.",
         "noTitle": "Cette fenêtre n'avait pas de titre propre.",
         "noneEarlierWindow": "Il n'y avait pas encore de dictée de cette fenêtre ; son titre n'était pas encore apparu.",
         "noneEarlierApp": "Il n'y avait pas encore de dictée de cette app.",
@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Ce profil a son propre flux de travail ; le schéma le montre.",
       "failed": "Le schéma n'a pas pu être dessiné.",
       "viewFailed": "Le flux de travail n'a pas pu être calculé.",
-      "commands": "Non dessinées : les commandes venues de l'extérieur (--toggle-transcription, --toggle-post-process), qui au repos démarrent un enregistrement du texte et achèvent tout enregistrement affiché.",
       "grey": "En gris et en pointillés : aucune touche n'y mène pour le moment. Ces boîtes ne font rien.",
       "unheard": {
         "no_library": "Gestion du clavier est réglée sur Aucune : DanyWhere n'enregistre aucune touche, donc les touches du schéma ne font rien ici ; les commandes venues de l'extérieur démarrent un enregistrement du texte et l'achèvent.",
@@ -2985,7 +2984,6 @@
         "check-names-beside-post-process": "{{keys}} vérifie les noms à côté du post-traitement, qui reçoit déjà les listes de mots."
       },
       "edit": {
-        "heading": "Modifier le flux de travail",
         "clickHint": "Cliquez sur une boîte ou un cercle pour le modifier.",
         "more": "Plus",
         "undo": "Annuler",
@@ -2998,7 +2996,6 @@
         "cancel": "Annuler",
         "close": "Fermer",
         "holdMs": "Durée de maintien (ms)",
-        "ownMs": "Sa propre durée de maintien (ms ; vide : celle du flux de travail)",
         "change": "Modifier",
         "changeBox": "Modifier « {{event}} » dans {{circle}}",
         "boxIn": "« {{event}} » dans {{circle}}",
@@ -3018,8 +3015,7 @@
         "events": {
           "press": "appui",
           "release": "relâchement",
-          "time": "maintien pendant la durée de maintien",
-          "command": "commande venue de l'extérieur"
+          "time": "maintien pendant la durée de maintien"
         },
         "target": "Mène à",
         "newTarget": "Où mène la nouvelle sortie",
@@ -3036,9 +3032,6 @@
         "does": "Fait",
         "doesNothing": "rien",
         "command": "Commande",
-        "commands": "Commandes venues de l'extérieur",
-        "noCommands": "Ce flux de travail ne prend aucune commande venue de l'extérieur.",
-        "commandLine": "Dans {{circle}}, mène à {{to}} :",
         "commandOf": "Commande dans {{circle}}",
         "commandIn": "{{command}} dans {{circle}}",
         "removeCommand": "Supprimer {{command}}",
@@ -3056,7 +3049,16 @@
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
           "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière."
         },
-        "newCircleWaits": "Le nouveau cercle n'est enregistré qu'avec son chemin de retour vers le repos : choisissez d'abord la touche de retour."
+        "newCircleWaits": "Le nouveau cercle n'est enregistré qu'avec son chemin de retour vers le repos : choisissez d'abord la touche de retour.",
+        "commandsCount": "Commandes venues de l'extérieur ({{n}})",
+        "holdForAll": "pour toutes",
+        "holdForAllMs": "pour toutes ({{ms}} ms)",
+        "holdOnlyHere": "ici seulement",
+        "commandsWhy": "Un autre programme ou un script peut aussi commander DanyWhere ici, sans touche.",
+        "commandsHow": "Il lance DanyWhere avec l'une de ces commandes :",
+        "noCommandsHere": "Ce cercle ne prend aucune commande venue de l'extérieur.",
+        "commandsElsewhere": "Commandes dans des cercles que le schéma ne montre pas ({{n}})",
+        "addCommand": "Ajouter une commande"
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
@@ -3319,7 +3321,21 @@
           "other": "Cette version ne peut pas l'exécuter tel qu'il était ({{code}})."
         },
         "yes": "Rétablir"
-      }
+      },
+      "bar": {
+        "template": "Modèle…",
+        "defaults": "Valeurs par défaut…",
+        "postProcess": "Post-traitement : {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} remarques",
+        "count_one": "{{count}} remarque",
+        "count_two": "{{count}} remarques",
+        "count_few": "{{count}} remarques",
+        "count_many": "{{count}} remarques",
+        "count_other": "{{count}} remarques"
+      },
+      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien."
     }
   },
   "footer": {
@@ -3631,7 +3647,7 @@
       "notGivenAway": "Rien d'ajouté : l'appli ne partage pas sa sélection",
       "excludedApp": "Rien d'ajouté : appli exclue du contexte",
       "secretField": "Rien d'ajouté : un champ de mot de passe a le focus",
-      "ownApp": "Rien d'ajouté : pas depuis DanyWhere lui-même",
+      "ownApp": "Rien d'ajouté : dans DanyWhere, seulement depuis un champ de texte",
       "noAccessibility": "Rien d'ajouté : autorisez DanyWhere dans Accessibilité",
       "unavailable": "L'ajout de morceaux n'est pas encore disponible ici",
       "reading": "Lecture de la sélection …",

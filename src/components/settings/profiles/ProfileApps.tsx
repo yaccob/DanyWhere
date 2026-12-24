@@ -8,6 +8,7 @@ import {
   appLabel,
   appsCaption,
   appsOf,
+  listsOtherApps,
   ownerOfApp,
   withApp,
   withoutApp,
@@ -20,8 +21,8 @@ import { PlaceholderRoom } from "../../ui/PlaceholderRoom";
 interface ProfileAppsProps {
   profile: Profile;
   profiles: Profile[];
-  /** The applications to offer, running ones first; empty where the system
-   * doesn't list them (then an id is typed in). */
+  /** The applications to offer, running ones first; only DanyWhere itself
+   * where the system doesn't list the others (then an id is typed in too). */
   applications: ApplicationInfo[];
   displayName: (profile: Profile) => string;
   busy: boolean;
@@ -78,7 +79,7 @@ export const ProfileApps: React.FC<ProfileAppsProps> = ({
           </button>
         </span>
       ))}
-      {applications.length > 0 ? (
+      {applications.length > 0 && (
         <Dropdown
           ariaLabel={t("settings.profiles.apps.add")}
           compact
@@ -101,7 +102,8 @@ export const ProfileApps: React.FC<ProfileAppsProps> = ({
           })}
           onSelect={add}
         />
-      ) : (
+      )}
+      {!listsOtherApps(applications) && (
         <span className="inline-flex flex-wrap items-center gap-1">
           <PlaceholderRoom
             placeholder={t("settings.profiles.apps.idPlaceholder")}

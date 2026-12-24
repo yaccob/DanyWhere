@@ -8,8 +8,8 @@
 // backend is a stand-in that answers every command with an empty value of
 // its type and the settings with the component tests' fixture.
 //
-// It walks every page of the settings window's sidebar (the manual in its
-// frame and the manual's search among them), the onboarding's first
+// It walks every page of the settings window's sidebar, the manual window with
+// the manual in its frame and the manual's search, the onboarding's first
 // screens and the recording overlay, and lists every violation the browser
 // reports. Exit code 1 when there is one.
 //
@@ -118,7 +118,6 @@ const walkSidebar = async (page: Page, where: { now: string }) => {
       await button.click();
       await settle(page);
       visited.push(where.now);
-      if (/manual/i.test(title)) await searchTheManual(page, where);
     }
   }
 };
@@ -131,7 +130,7 @@ const searchTheManual = async (page: Page, where: { now: string }) => {
   await page.waitForTimeout(800);
   const frame = manualFrame(page);
   if (!frame) return;
-  where.now = "settings › manual › search";
+  where.now = "manual › search";
   const open = frame.locator("button[data-open-modal]").first();
   if ((await open.count()) === 0) return;
   await open.click();
@@ -151,6 +150,16 @@ const searchTheManual = async (page: Page, where: { now: string }) => {
   await page.waitForSelector("nav button", { timeout: 15000 });
   visited.push("settings");
   await walkSidebar(page, where);
+  await page.context().close();
+}
+
+// The manual window: the manual in its frame, and its search.
+{
+  const { page, where } = await openPage("manual", answersWith(true));
+  await page.goto(`${ORIGIN}/`);
+  await page.waitForSelector("iframe", { timeout: 15000 });
+  visited.push("manual");
+  await searchTheManual(page, where);
   await page.context().close();
 }
 

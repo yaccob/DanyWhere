@@ -4,7 +4,7 @@
 
 Speech recognition runs on your own computer, offline, with a model you choose, or on DanyWhere's server, and you shape how much happens to each dictation before it arrives.
 
-- **Manual:** [yaccob.github.io/DanyWhere](https://yaccob.github.io/DanyWhere/), in English, German, Spanish and French; DanyWhere shows the same manual under **Manual** in its settings.
+- **Manual:** [yaccob.github.io/DanyWhere](https://yaccob.github.io/DanyWhere/), in English, German, Spanish and French; DanyWhere shows the same manual in a window of its own.
 - **Report DanyWhere problems in this repository's [issues](https://github.com/yaccob/DanyWhere/issues).**
 - Where DanyWhere comes from: [Origin and thanks](#origin-and-thanks).
 

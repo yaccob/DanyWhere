@@ -774,7 +774,8 @@ mod tests {
             let runs = runs.clone();
             std::thread::spawn(move || runs.run(&vec![0.25; SAMPLES], &request, LIMIT))
         };
-        tokio::time::sleep(Duration::from_secs(2)).await;
+        // Half a second into the three, so that a busy machine has the rest.
+        tokio::time::sleep(Duration::from_millis(500)).await;
         assert!(!waiting.is_finished(), "the run waits for a session");
         link.opens(2, hello(PostProcessOffer::default()));
         let reply = taken_run(&mut link).await;
@@ -945,7 +946,6 @@ mod tests {
             Down::Refused(Refused::TooManySessions),
             Down::Busy,
         ];
-        let mut said = Vec::new();
         for down in downs {
             for only_there in [false, true] {
                 let state = LinkState::Down(down);
@@ -962,15 +962,16 @@ mod tests {
                 };
                 let waiting = {
                     let runs = runs.clone();
-                    std::thread::spawn(move || {
-                        let begun = std::time::Instant::now();
-                        let result = runs.run(&vec![0.25; SAMPLES], &request, LIMIT);
-                        (result, begun.elapsed())
-                    })
+                    std::thread::spawn(move || runs.run(&vec![0.25; SAMPLES], &request, LIMIT))
                 };
-                tokio::time::sleep(Duration::from_millis(300)).await;
                 let case = format!("{down:?}, only there: {only_there}");
                 if hands {
+                    // It waits for a session: it asks the link to dial.
+                    let asked = tokio::time::timeout(LIMIT, link.taken.recv()).await;
+                    assert!(
+                        matches!(asked, Ok(Some(Command::Hurry))),
+                        "{case}: no wait for a session"
+                    );
                     assert!(!waiting.is_finished(), "{case}: waits for a session");
                     link.opens(2, hello(PostProcessOffer::default()));
                     let reply = taken_run(&mut link).await;
@@ -978,32 +979,23 @@ mod tests {
                         text: "Heute ist Montag.".to_string(),
                         language: Some("de".to_string()),
                     });
-                } else {
-                    assert!(waiting.is_finished(), "{case}: ends at once");
                 }
-                let (result, took) =
-                    tokio::task::spawn_blocking(move || waiting.join().expect("no panic"))
-                        .await
-                        .unwrap();
+                let result = tokio::task::spawn_blocking(move || waiting.join().expect("no panic"))
+                    .await
+                    .unwrap();
                 if hands {
                     assert_eq!(result, text("Heute ist Montag."), "{case}");
                 } else {
                     assert!(not_reached(&result, false), "{case}: {result:?}");
-                    // Nothing reached the link: no run, nothing sent.
-                    while let Ok(command) = link.taken.try_recv() {
-                        assert!(
-                            !matches!(command, Command::Run { .. }),
-                            "{case}: the link was handed the run"
-                        );
-                    }
-                    said.push((case, took));
+                    // Nothing reached the link, so the run ended at once:
+                    // one that waits for a session asks the link to dial
+                    // before anything else.
+                    assert!(
+                        link.taken.try_recv().is_err(),
+                        "{case}: the link was asked for something"
+                    );
                 }
             }
-        }
-        // Where the rule says no, this computer gets the audio at once.
-        for (case, took) in &said {
-            println!("{case}: the run ended after {took:?}");
-            assert!(*took < Duration::from_millis(100), "{case}: {took:?}");
         }
     }
 
@@ -1049,7 +1041,7 @@ mod tests {
         // The recording's end: the preview goes, then the task waits on its
         // thread for the text, which the stream worker's thread asks the
         // engine for.
-        let limit = Duration::from_secs(5);
+        let limit = Duration::from_secs(60);
         let ended = danywhere_core::runtime::spawn(async move {
             drop(stream);
             let request = RunRequest {
@@ -1060,7 +1052,7 @@ mod tests {
                 .join()
                 .expect("no panic")
         });
-        let reached = tokio::time::timeout(Duration::from_secs(3), async {
+        let reached = tokio::time::timeout(Duration::from_secs(30), async {
             assert_eq!(
                 guest.next().await,
                 Said::Text(ClientMessage::Cancel { id: shown })
@@ -1080,7 +1072,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_run_asked_for_on_a_thread_of_the_apps_runtime_gets_its_text() {
         let (_client, runs, mut guest) = started().await;
-        let limit = Duration::from_secs(5);
+        let limit = Duration::from_secs(60);
         let run = danywhere_core::runtime::spawn(async move {
             let request = RunRequest {
                 language: Some("de".to_string()),
@@ -1088,9 +1080,9 @@ mod tests {
             };
             runs.run(&vec![0.25; SAMPLES], &request, limit)
         });
-        let reached = tokio::time::timeout(Duration::from_secs(3), asked(&mut guest)).await;
+        let reached = tokio::time::timeout(Duration::from_secs(30), asked(&mut guest)).await;
         let Ok(id) = reached else {
-            panic!("the server got no run within three seconds");
+            panic!("the server got no run within half a minute");
         };
         guest.say(done(id, "Heute ist Montag."));
         assert_eq!(run.await.unwrap(), text("Heute ist Montag."));

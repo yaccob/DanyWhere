@@ -240,6 +240,12 @@ impl Follow {
         })
     }
 
+    /// The circle the run is in, while it is in step with the coordinator.
+    #[cfg(test)]
+    pub(super) fn circle(&self) -> Option<u32> {
+        (!self.lost).then_some(self.position.circle)
+    }
+
     fn ms(&mut self, at: Instant) -> u64 {
         let t0 = *self
             .t0
@@ -451,20 +457,30 @@ impl Follow {
     }
 
     /// The press of an end shortcut, or of an instruction shortcut's edge:
-    /// the combination its entry's exit presses. An end shortcut's release
-    /// never reaches the coordinator, so it goes up with its press.
-    pub(super) fn entry_key(&mut self, origin: &Origin, pressed: bool, at: Instant) {
+    /// `combo`, the combination it came as, where a box of a recording
+    /// names it, for another key may stand for the same entry; else the
+    /// combination its entry's exit presses. An end shortcut's release goes
+    /// up with its press, unless the press went on to the instruction: that
+    /// key's release comes ([`super::CoordinatorState::on_end_key_edge`]).
+    pub(super) fn entry_key(&mut self, origin: &Origin, combo: &str, pressed: bool, at: Instant) {
         let Some(kept) = self.kept.clone() else {
             return;
         };
-        let keys = kept
-            .made
-            .workflow
-            .exits
-            .iter()
-            .filter(|exit| exit.from != REST && exit.on == crate::workflow::On::Press)
-            .find(|exit| kept.made.origins.get(&exit.id) == Some(origin))
-            .and_then(|exit| exit.keys.clone());
+        let pressed_in_a_recording = || {
+            let exits = kept.made.workflow.exits.iter();
+            exits.filter(|exit| exit.from != REST && exit.on == crate::workflow::On::Press)
+        };
+        let named = pressed_in_a_recording().any(|exit| {
+            let keys = exit.keys.as_deref();
+            keys.is_some_and(|keys| crate::key_sides::identical_press(keys, combo))
+        });
+        let keys = if named {
+            Some(combo.to_string())
+        } else {
+            pressed_in_a_recording()
+                .find(|exit| kept.made.origins.get(&exit.id) == Some(origin))
+                .and_then(|exit| exit.keys.clone())
+        };
         let Some(keys) = keys else {
             // No exit stands for that entry: the coordinator decides it.
             self.outside = true;
@@ -474,9 +490,28 @@ impl Follow {
             crate::workflow::run::forget_unheard_release(&mut self.position, &keys, true);
             self.press(&keys, at);
         }
-        if !pressed || matches!(origin, Origin::Ends(_)) {
+        let cuts = matches!(self.ruled_instruction(), Some(Some(_)));
+        if !pressed || matches!(origin, Origin::Ends(_)) && !cuts {
             self.release(&keys, at);
         }
+    }
+
+    /// An end a press of `keys` stands for in any recording of the
+    /// workflow: for a box's key no end shortcut stands for while the run
+    /// doesn't rule, so that it still ends the recording.
+    pub(super) fn any_end(&self, keys: &str) -> Option<EndChoice> {
+        let kept = self.kept.as_ref()?;
+        kept.made.workflow.exits.iter().find_map(|exit| {
+            let pressed = exit.on == crate::workflow::On::Press
+                && exit
+                    .keys
+                    .as_deref()
+                    .is_some_and(|named| crate::key_sides::same_press(named, keys));
+            match kept.made.origins.get(&exit.id) {
+                Some(Origin::Ends(end)) if pressed => Some(end.clone()),
+                _ => None,
+            }
+        })
     }
 
     /// The keyboard library reports the hold of a tap-through press: its

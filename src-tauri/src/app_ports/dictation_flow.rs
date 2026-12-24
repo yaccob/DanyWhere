@@ -436,7 +436,7 @@ impl Deliver for AppPorts {
     }
 
     fn app_in_front(&self) -> Option<String> {
-        danywhere_platform::window_capture::frontmost_app()
+        danywhere_platform::window_capture::frontmost_app(&AppSide::of(&self.app))
             .map(|(_, name)| danywhere_core::dictation_context::clean_app_name(&name))
             .filter(|name| !name.trim().is_empty())
     }
@@ -613,7 +613,7 @@ impl Deliver for AppPorts {
     fn app_to_restart_for_input_method(&self) -> Option<String> {
         danywhere_core::insertion::app_to_restart(
             &*self.input_method(),
-            danywhere_platform::window_capture::frontmost_app(),
+            danywhere_platform::window_capture::other_frontmost_app(),
         )
     }
 }
@@ -813,7 +813,12 @@ impl Session for AppPorts {
 
     fn begin_window_capture(&self, settings: &AppSettings) {
         if let Some(slot) = self.app.try_state::<Arc<CaptureSlot>>() {
-            danywhere_platform::window_capture::begin_capture(&slot, settings, self.session);
+            danywhere_platform::window_capture::begin_capture(
+                &slot,
+                settings,
+                self.session,
+                AppSide::of(&self.app),
+            );
         }
     }
 

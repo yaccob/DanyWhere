@@ -21,7 +21,10 @@
 //!   time limit at the end ([`prime_title_query`]).
 //! - Windows: the foreground window's title and its program, which need no
 //!   permission.
-//! - Linux: nothing yet, so no context.
+//! - Linux: no other application yet, so no context there.
+//! - DanyWhere itself, on every system: the app says which of its own
+//!   windows has the focus and what its title is
+//!   (`danywhere_core::own_app::OwnApp`), which needs no permission.
 //!
 //! Apps on the user's exclusion list are not captured at all: the capture
 //! only says that the app in front is excluded
@@ -43,6 +46,7 @@ use specta::Type;
 use crate::accessibility::AccessibilityState;
 use danywhere_core::dictation_context;
 use danywhere_core::dictation_context::{CapturedApp, FrontCapture};
+use danywhere_core::own_app::{own_window_title, OwnApp};
 use danywhere_core::settings::AppSettings;
 // The title query by Apple event exists on macOS only (`title_query`), and
 // with it everything below that asks for a title that way.
@@ -171,13 +175,16 @@ impl CaptureSlot {
 }
 
 /// Starts capturing the frontmost window for the recording `session` into
-/// `slot`, when context from earlier dictations is in use. `settings` are
-/// the dictation's (`dictation_snapshot`), with its profile's excluded
-/// applications.
-pub fn begin_capture(slot: &Arc<CaptureSlot>, settings: &AppSettings, session: u64) {
-    if !dictation_context::capture_wanted(settings) {
-        return;
-    }
+/// `slot`, for every dictation, whether or not anything post-processes it
+/// (user, 2026-12-23): History names the app and the window of each.
+/// `settings` are the dictation's (`dictation_snapshot`), with its
+/// profile's excluded applications; `own` answers for DanyWhere itself.
+pub fn begin_capture(
+    slot: &Arc<CaptureSlot>,
+    settings: &AppSettings,
+    session: u64,
+    own: impl OwnApp + 'static,
+) {
     slot.begin(session);
     let slot = Arc::clone(slot);
     let excluded = settings.dictation_context.excluded_apps.clone();
@@ -186,7 +193,7 @@ pub fn begin_capture(slot: &Arc<CaptureSlot>, settings: &AppSettings, session: u
         .name("window-capture".into())
         .spawn(move || {
             let started = Instant::now();
-            let capture = frontmost_window(&excluded, access);
+            let capture = frontmost_window(&excluded, access, &own);
             log::debug!(
                 "Captured the dictation's window in {:?}: {}",
                 started.elapsed(),
@@ -209,8 +216,8 @@ pub fn begin_capture(slot: &Arc<CaptureSlot>, settings: &AppSettings, session: u
 
 /// What the capture gave when the recording `session` ended: the app and
 /// its window, that the app is one the settings exclude from context, or
-/// nothing (no capture ran, it took too long, DanyWhere itself was in
-/// front, Linux).
+/// nothing (it took too long, or the system names no app, as Linux doesn't
+/// name another one than DanyWhere).
 pub fn take_capture(slot: &CaptureSlot, session: u64) -> FrontCapture {
     slot.take(session, CAPTURE_LIMIT)
 }
@@ -220,20 +227,83 @@ mod windows_shell;
 pub(crate) use windows_shell::windows_shell_part;
 
 /// DanyWhere: the frontmost application's id and name, without its window
-/// title, for choosing a dictation's profile (`app_profiles`). Quick: neither
-/// Accessibility nor an Apple event. `None` for DanyWhere itself and on Linux.
-pub fn frontmost_app() -> Option<(String, String)> {
-    platform::frontmost_app()
+/// title, for choosing a dictation's profile (`app_profiles`), DanyWhere
+/// itself included, for which `own` answers. Quick: neither Accessibility
+/// nor an Apple event, and no wait for a window. `None` where the system
+/// names none, as Linux does for every other application.
+pub fn frontmost_app(own: &dyn OwnApp) -> Option<(String, String)> {
+    named(
+        in_front(platform::frontmost_app(), platform::NAMES_APPS, own),
+        own,
+    )
 }
 
-/// The core's port for the application in front
-/// (`app_profiles::FrontmostApp`), asking the system ([`frontmost_app`]).
-pub struct SystemFrontmost;
+/// The id of the application in front, for whoever chooses a profile by it
+/// (`app_profiles::FrontmostApp`): [`frontmost_app`]'s, and
+/// [`UNNAMED_APP`] where another application than DanyWhere may be in front
+/// which this system never names (Linux).
+pub fn frontmost_id(own: &dyn OwnApp) -> Option<String> {
+    id_for_profile(frontmost_app(own), platform::NAMES_APPS)
+}
 
-impl danywhere_core::app_profiles::FrontmostApp for SystemFrontmost {
-    fn frontmost_app(&self) -> Option<String> {
-        frontmost_app().map(|(id, _)| id)
+/// Stands for an application the system doesn't name; no profile is
+/// assigned to it. So a dictation begun in DanyWhere's window and ended in
+/// such an application gets the profile in use, as one ended in any
+/// application without a profile, instead of keeping DanyWhere's.
+const UNNAMED_APP: &str = "";
+
+fn id_for_profile(front: Option<(String, String)>, names_apps: bool) -> Option<String> {
+    front
+        .map(|(id, _)| id)
+        .or_else(|| (!names_apps).then(|| UNNAMED_APP.to_string()))
+}
+
+/// DanyWhere: the frontmost application's id and name as [`frontmost_app`]
+/// gives them, but `None` for DanyWhere itself, for whoever asks about
+/// another application only.
+pub fn other_frontmost_app() -> Option<(String, String)> {
+    match platform::frontmost_app()? {
+        Front::Own => None,
+        Front::Other(app) => Some(app),
     }
+}
+
+/// The application in front: DanyWhere itself, or another one with what
+/// the system says of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Front<T> {
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+    Own,
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+    Other(T),
+}
+
+/// Who is in front as the system says (`system`): another application, or
+/// nothing, where it names them (`names_apps`). DanyWhere where it names
+/// DanyWhere's process, on Linux where it names nobody, and only once a
+/// window of DanyWhere's own has the focus: with the tray's menu open on
+/// Windows or every window closed on macOS its process is in front, but no
+/// text goes into it, so nothing is in front then.
+fn in_front<T>(system: Option<Front<T>>, names_apps: bool, own: &dyn OwnApp) -> Option<Front<T>> {
+    match system {
+        Some(Front::Other(_)) | None if names_apps => system,
+        _ => own.in_front().then_some(Front::Own),
+    }
+}
+
+/// The id and name of `front`.
+fn named(front: Option<Front<(String, String)>>, own: &dyn OwnApp) -> Option<(String, String)> {
+    Some(match front? {
+        Front::Own => (own.id(), own.name()),
+        Front::Other(app) => app,
+    })
+}
+
+/// The id DanyWhere itself goes by among the applications (`OwnApp::id`),
+/// as the system would name it: `bundle_id`, on Windows the file name of
+/// its program.
+pub fn own_app_id(bundle_id: &str) -> String {
+    platform::own_app_id(bundle_id)
 }
 
 /// DanyWhere: `(id, name)` of the running applications with a window in the
@@ -443,28 +513,76 @@ fn first_seen(
 }
 
 /// The frontmost app and its window's title as a [`CapturedApp`]; that it
-/// is excluded, when it is; nothing when DanyWhere itself is in front or
-/// the system names no app. `access` says how its title may be read
-/// ([`title_source`]).
-fn frontmost_window(excluded: &[String], access: AccessibilityState) -> FrontCapture {
-    capture_front(
+/// is excluded, when it is; nothing when the system names no app. `access`
+/// says how its title may be read ([`title_source`]); for DanyWhere itself
+/// `own` answers.
+fn frontmost_window(
+    excluded: &[String],
+    access: AccessibilityState,
+    own: &dyn OwnApp,
+) -> FrontCapture {
+    capture_front_or_own(
         |wants_title| platform::frontmost(wants_title, access),
+        platform::NAMES_APPS,
         excluded,
+        own,
     )
+}
+
+/// The app in front as the system tells of it: its id, its name and its
+/// window's title.
+type FrontWindow = (String, String, Option<String>);
+
+/// [`frontmost_window`] with what the system says given by `front`
+/// ([`in_front`]).
+fn capture_front_or_own(
+    front: impl FnOnce(WantsTitle) -> Option<Front<FrontWindow>>,
+    names_apps: bool,
+    excluded: &[String],
+    own: &dyn OwnApp,
+) -> FrontCapture {
+    let wants_title = not_excluded(excluded);
+    match in_front(front(&wants_title), names_apps, own) {
+        Some(Front::Own) => capture_own(own, excluded),
+        Some(Front::Other(window)) => capture_front(|_| Some(window), excluded),
+        None => FrontCapture::Nothing,
+    }
+}
+
+/// DanyWhere itself in front, an app like any other: excluded where the
+/// person excluded it, else with its window's title
+/// ([`own_window_title`]).
+fn capture_own(own: &dyn OwnApp, excluded: &[String]) -> FrontCapture {
+    let (app_id, app_name) = (own.id(), own.name());
+    if dictation_context::is_excluded_app(&app_id, &app_name, excluded) {
+        return FrontCapture::Excluded;
+    }
+    let title = own
+        .window_title()
+        .and_then(|title| own_window_title(&title, &app_name));
+    FrontCapture::App(CapturedApp {
+        app_id,
+        app_name,
+        title,
+    })
+}
+
+/// Whether an app isn't on the list `excluded`, by its id and name.
+fn not_excluded(excluded: &[String]) -> impl Fn(&str, &str) -> bool + '_ {
+    |id, name| !dictation_context::is_excluded_app(id, name, excluded)
 }
 
 /// Whether DanyWhere may ask the app with this id and name for its title.
 type WantsTitle<'a> = &'a dyn Fn(&str, &str) -> bool;
 
-/// [`frontmost_window`] with the app in front given by `front`, which asks
+/// The capture of the app in front given by `front`, which asks
 /// for the title only when its argument says so: an excluded app gets no
 /// Apple event and no Accessibility query.
 fn capture_front(
-    front: impl FnOnce(WantsTitle) -> Option<(String, String, Option<String>)>,
+    front: impl FnOnce(WantsTitle) -> Option<FrontWindow>,
     excluded: &[String],
 ) -> FrontCapture {
-    let not_excluded =
-        |id: &str, name: &str| !dictation_context::is_excluded_app(id, name, excluded);
+    let not_excluded = not_excluded(excluded);
     let Some((app_id, app_name, raw_title)) = front(&not_excluded) else {
         return FrontCapture::Nothing;
     };
@@ -599,9 +717,6 @@ fn prime_front(
 /// Accessibility only), so its answer when the recording ends comes in time.
 /// `settings` are the dictation's: its profile's excluded applications.
 pub fn prime_title_query(settings: &danywhere_core::settings::AppSettings) {
-    if !dictation_context::capture_wanted(settings) {
-        return;
-    }
     let excluded = settings.dictation_context.excluded_apps.clone();
     let access = crate::accessibility::state(settings);
     std::thread::Builder::new()
@@ -956,8 +1071,8 @@ mod platform {
     use super::{
         ask_for_title, frontmost_listed_of, frontmost_window_of, own_places_in, prime_front,
         status_from_os, title_log, title_source, AccessibilityState, AutomationApp,
-        AutomationStatus, ListedWindow, OwnPlace, ScreenRect, ScriptRun, TitlePort, TitleSource,
-        WantsTitle, WindowTitleAccess, ANSWERED, LOGGED_REASONS,
+        AutomationStatus, Front, FrontWindow, ListedWindow, OwnPlace, ScreenRect, ScriptRun,
+        TitlePort, TitleSource, WantsTitle, WindowTitleAccess, ANSWERED, LOGGED_REASONS,
     };
     use crate::title_query::{self, Bundle, TitleQuery};
     use danywhere_core::dictation_context;
@@ -1108,24 +1223,43 @@ mod platform {
         status
     }
 
+    pub fn own_app_id(bundle_id: &str) -> String {
+        bundle_id.to_string()
+    }
+
+    /// macOS names the application in front, DanyWhere among them.
+    pub const NAMES_APPS: bool = true;
+
     /// The frontmost app's id, name and process id, unless it is DanyWhere.
     fn frontmost_app_with_pid() -> Option<(String, String, i32)> {
+        match front_with_pid()? {
+            Front::Own => None,
+            Front::Other(app) => Some(app),
+        }
+    }
+
+    /// The frontmost app: DanyWhere, told by its process, or another one's
+    /// id, name and process id.
+    fn front_with_pid() -> Option<Front<(String, String, i32)>> {
         let workspace = NSWorkspace::sharedWorkspace();
         let app = workspace.frontmostApplication()?;
+        let pid = app.processIdentifier();
+        if pid == std::process::id() as i32 {
+            return Some(Front::Own);
+        }
         let bundle_id = app.bundleIdentifier()?.to_string();
         let name = app
             .localizedName()
             .map(|n| n.to_string())
             .unwrap_or_else(|| bundle_id.clone());
-        let pid = app.processIdentifier();
-        if pid == std::process::id() as i32 {
-            return None;
-        }
-        Some((bundle_id, name, pid))
+        Some(Front::Other((bundle_id, name, pid)))
     }
 
-    pub fn frontmost_app() -> Option<(String, String)> {
-        frontmost_app_with_pid().map(|(bundle_id, name, _)| (bundle_id, name))
+    pub fn frontmost_app() -> Option<Front<(String, String)>> {
+        Some(match front_with_pid()? {
+            Front::Own => Front::Own,
+            Front::Other((bundle_id, name, _)) => Front::Other((bundle_id, name)),
+        })
     }
 
     /// The frontmost app's process id. Unlike [`frontmost_app_with_pid`] it
@@ -1345,8 +1479,11 @@ mod platform {
     pub fn frontmost(
         wants_title: WantsTitle,
         access: AccessibilityState,
-    ) -> Option<(String, String, Option<String>)> {
-        let (bundle_id, name, pid) = frontmost_app_with_pid()?;
+    ) -> Option<Front<FrontWindow>> {
+        let (bundle_id, name, pid) = match front_with_pid()? {
+            Front::Own => return Some(Front::Own),
+            Front::Other(app) => app,
+        };
         let title = if !wants_title(&bundle_id, &name) {
             None
         } else {
@@ -1355,7 +1492,7 @@ mod platform {
                 TitleSource::AppleEvents => automation_title(&bundle_id, pid),
             }
         };
-        Some((bundle_id, name, title))
+        Some(Front::Other((bundle_id, name, title)))
     }
 
     /// The focused window's title through the Accessibility API.
@@ -1614,7 +1751,10 @@ mod platform {
 
 #[cfg(target_os = "windows")]
 mod platform {
-    use super::{AccessibilityState, AutomationStatus, ScreenRect, WantsTitle, WindowTitleAccess};
+    use super::{
+        AccessibilityState, AutomationStatus, Front, FrontWindow, ScreenRect, WantsTitle,
+        WindowTitleAccess,
+    };
     use windows::core::PWSTR;
     use windows::Win32::Foundation::{CloseHandle, MAX_PATH, POINT};
     use windows::Win32::Graphics::Gdi::{
@@ -1629,8 +1769,22 @@ mod platform {
         GetWindowThreadProcessId,
     };
 
-    pub fn frontmost_app() -> Option<(String, String)> {
-        foreground(&|_: &str, _: &str| false).map(|(exe, name, _)| (exe, name))
+    /// The program's file name, as [`foreground`] gives another one's.
+    pub fn own_app_id(bundle_id: &str) -> String {
+        std::env::current_exe()
+            .ok()
+            .and_then(|path| Some(path.file_name()?.to_string_lossy().into_owned()))
+            .unwrap_or_else(|| bundle_id.to_string())
+    }
+
+    /// Windows names the application in front, DanyWhere among them.
+    pub const NAMES_APPS: bool = true;
+
+    pub fn frontmost_app() -> Option<Front<(String, String)>> {
+        Some(match foreground(&|_: &str, _: &str| false)? {
+            Front::Own => Front::Own,
+            Front::Other((exe, name, _)) => Front::Other((exe, name)),
+        })
     }
 
     /// The bounds of the monitor Windows puts the foreground window on, in
@@ -1686,13 +1840,13 @@ mod platform {
     pub fn frontmost(
         wants_title: WantsTitle,
         _access: AccessibilityState,
-    ) -> Option<(String, String, Option<String>)> {
+    ) -> Option<Front<FrontWindow>> {
         foreground(wants_title)
     }
 
     /// [`frontmost`] without the Accessibility state, for
     /// [`frontmost_app`], which has no settings to build one from.
-    fn foreground(wants_title: WantsTitle) -> Option<(String, String, Option<String>)> {
+    fn foreground(wants_title: WantsTitle) -> Option<Front<FrontWindow>> {
         // SAFETY: Win32 calls on the foreground window handle and a process
         // handle opened and closed here.
         unsafe {
@@ -1702,8 +1856,11 @@ mod platform {
             }
             let mut pid = 0u32;
             GetWindowThreadProcessId(window, Some(&mut pid as *mut u32));
-            if pid == 0 || pid == std::process::id() {
+            if pid == 0 {
                 return None;
+            }
+            if pid == std::process::id() {
+                return Some(Front::Own);
             }
             let length = GetWindowTextLengthW(window);
             let title = if length > 0 {
@@ -1743,7 +1900,7 @@ mod platform {
                 return None;
             }
             let title = title.filter(|_| wants_title(&exe, &name));
-            Some((exe, name, title))
+            Some(Front::Other((exe, name, title)))
         }
     }
 
@@ -1767,13 +1924,24 @@ mod platform {
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 mod platform {
-    use super::{AccessibilityState, AutomationStatus, ScreenRect, WantsTitle, WindowTitleAccess};
+    use super::{
+        AccessibilityState, AutomationStatus, Front, FrontWindow, ScreenRect, WantsTitle,
+        WindowTitleAccess,
+    };
 
-    /// Linux: not yet, so dictations there have no context.
+    pub fn own_app_id(bundle_id: &str) -> String {
+        bundle_id.to_string()
+    }
+
+    /// Linux names no application in front yet, on X11 and Wayland alike.
+    pub const NAMES_APPS: bool = false;
+
+    /// Linux: not yet, so dictations into other applications have no
+    /// context there.
     pub fn frontmost(
         _wants_title: WantsTitle,
         _access: AccessibilityState,
-    ) -> Option<(String, String, Option<String>)> {
+    ) -> Option<Front<FrontWindow>> {
         None
     }
 
@@ -1786,7 +1954,7 @@ mod platform {
         None
     }
 
-    pub fn frontmost_app() -> Option<(String, String)> {
+    pub fn frontmost_app() -> Option<Front<(String, String)>> {
         None
     }
 

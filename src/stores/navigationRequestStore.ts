@@ -13,6 +13,7 @@ import {
 } from "@/bindings";
 import {
   HISTORY_LOCATION,
+  MANUAL_LOCATION,
   REPORT_PROBLEM,
   SEARCH_HISTORY,
   SERVER_PAGE,
@@ -138,6 +139,10 @@ export const openLocation = (
   return true;
 };
 
+/** Shows the user manual in its window, at `page` or where one read last. */
+export const showManual = (page?: string): void =>
+  void openLocation({ kind: "manual", page });
+
 /** The place of each page the backend may ask for (`AskedPage`). The
  * settings come as they were left, so the backend names no page for them. */
 const PAGE_LOCATIONS: Record<AskedPage, NavLocation | null> = {
@@ -145,7 +150,7 @@ const PAGE_LOCATIONS: Record<AskedPage, NavLocation | null> = {
   settings: null,
   server: SERVER_PAGE,
   history_search: SEARCH_HISTORY,
-  manual: selectArea("manual"),
+  manual: MANUAL_LOCATION,
   about: selectArea("about"),
   report_problem: REPORT_PROBLEM,
 };

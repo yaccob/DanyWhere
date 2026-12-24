@@ -1691,7 +1691,7 @@
         "exceptions": "Ausnahmen und Fenstertitel",
         "windowTitles": "Fenstertitel",
         "windowTitlesAvailable": "DanyWhere liest den Titel des Fensters, in das du diktierst.",
-        "windowTitlesUnsupported": "Auf diesem System kennt DanyWhere noch keine Fenstertitel, daher gibt es hier keinen Kontext.",
+        "windowTitlesUnsupported": "Auf diesem System kennt DanyWhere bisher nur die Titel seiner eigenen Fenster, daher haben Diktate in andere Apps keinen Kontext.",
         "windowTitlesAutomation": "Ohne Bedienungshilfen kann DanyWhere diese Apps nach ihrem Fenstertitel fragen. macOS fragt dich dafür einmal pro App; DanyWhere liest nur den Titel.",
         "windowTitlesOtherApps": "Andere Apps nennen ohne Bedienungshilfen keinen Titel; Diktate dort haben keinen Kontext.",
         "windowTitlesNotRunning": "Installiert, nicht gestartet",
@@ -2235,7 +2235,7 @@
         "notAsked": "„Kontext senden“ war für dieses Diktat aus.",
         "appExcluded": "Diese App ist vom Kontext ausgenommen.",
         "noApp": "Die App im Vordergrund wurde nicht erfasst.",
-        "noAppLinux": "Unter Linux erfasst DanyWhere noch kein Fenster.",
+        "noAppLinux": "Unter Linux erfasst DanyWhere bisher nur seine eigenen Fenster.",
         "noTitle": "Dieses Fenster hatte keinen eigenen Titel.",
         "noneEarlierWindow": "Aus diesem Fenster gab es noch kein Diktat; sein Titel kam bisher nicht vor.",
         "noneEarlierApp": "Aus dieser App gab es noch kein Diktat.",
@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Dieses Profil hat einen eigenen Workflow; das Diagramm zeigt ihn.",
       "failed": "Das Diagramm ließ sich nicht zeichnen.",
       "viewFailed": "Der Workflow ließ sich nicht ermitteln.",
-      "commands": "Nicht gezeichnet: die Befehle von außen (--toggle-transcription, --toggle-post-process), die in der Ruhe eine Textaufnahme starten und jede Aufnahme abschließen, die zu sehen ist.",
       "grey": "Grau und gestrichelt: Dorthin führt im Moment keine Taste. Diese Kästen bewirken nichts.",
       "unheard": {
         "no_library": "Als Tastatur-Implementierung ist „Keine“ gewählt: DanyWhere meldet keine Tasten an, die Tasten im Diagramm bewirken hier also nichts; die Befehle von außen starten eine Textaufnahme und schließen sie ab.",
@@ -2985,7 +2984,6 @@
         "check-names-beside-post-process": "{{keys}} prüft die Namen neben der Nachbearbeitung, die die Wortlisten schon bekommt."
       },
       "edit": {
-        "heading": "Workflow ändern",
         "clickHint": "Klick auf einen Kasten oder Kreis, um ihn zu ändern.",
         "more": "Mehr",
         "undo": "Rückgängig",
@@ -2998,7 +2996,6 @@
         "cancel": "Abbrechen",
         "close": "Schließen",
         "holdMs": "Haltezeit (ms)",
-        "ownMs": "Eigene Haltezeit (ms; leer: die des Workflows)",
         "change": "Ändern",
         "changeBox": "„{{event}}“ in {{circle}} ändern",
         "boxIn": "„{{event}}“ in {{circle}}",
@@ -3018,8 +3015,7 @@
         "events": {
           "press": "drücken",
           "release": "loslassen",
-          "time": "für die Haltezeit festhalten",
-          "command": "Befehl von außen"
+          "time": "für die Haltezeit festhalten"
         },
         "target": "Führt zu",
         "newTarget": "Wohin der neue Ausgang führt",
@@ -3036,9 +3032,6 @@
         "does": "Bewirkt",
         "doesNothing": "nichts",
         "command": "Befehl",
-        "commands": "Befehle von außen",
-        "noCommands": "Dieser Workflow nimmt keinen Befehl von außen an.",
-        "commandLine": "In {{circle}}, führt zu {{to}}:",
         "commandOf": "Befehl in {{circle}}",
         "commandIn": "{{command}} in {{circle}}",
         "removeCommand": "{{command}} entfernen",
@@ -3056,7 +3049,16 @@
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
           "broughtBack": "Der vorige Stand ist wieder da; „Rückgängig“ nimmt das zurück."
         },
-        "newCircleWaits": "Der neue Kreis wird erst mit seinem Weg zurück zur Ruhe gespeichert: Wähle zuerst die Taste zurück."
+        "newCircleWaits": "Der neue Kreis wird erst mit seinem Weg zurück zur Ruhe gespeichert: Wähle zuerst die Taste zurück.",
+        "commandsCount": "Befehle von außen ({{n}})",
+        "holdForAll": "für alle",
+        "holdForAllMs": "für alle ({{ms}} ms)",
+        "holdOnlyHere": "nur hier",
+        "commandsWhy": "Ein anderes Programm oder ein Skript kann DanyWhere hier auch ohne Taste steuern.",
+        "commandsHow": "Es startet DanyWhere mit einem dieser Befehle:",
+        "noCommandsHere": "Dieser Kreis nimmt keinen Befehl von außen an.",
+        "commandsElsewhere": "Befehle in Kreisen, die das Diagramm nicht zeigt ({{n}})",
+        "addCommand": "Befehl hinzufügen"
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
@@ -3319,7 +3321,21 @@
           "other": "Diese Version kann ihn nicht so ausführen, wie er war ({{code}})."
         },
         "yes": "Zurückholen"
-      }
+      },
+      "bar": {
+        "template": "Vorlage …",
+        "defaults": "Vorgaben …",
+        "postProcess": "Nachbearbeiten: {{mode}} …"
+      },
+      "notes": {
+        "count_zero": "{{count}} Hinweise",
+        "count_one": "{{count}} Hinweis",
+        "count_two": "{{count}} Hinweise",
+        "count_few": "{{count}} Hinweise",
+        "count_many": "{{count}} Hinweise",
+        "count_other": "{{count}} Hinweise"
+      },
+      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts."
     }
   },
   "footer": {
@@ -3631,7 +3647,7 @@
       "notGivenAway": "Kein Baustein: die App gibt nichts heraus",
       "excludedApp": "Kein Baustein: die App ist ausgenommen",
       "secretField": "Kein Baustein: ein Passwortfeld ist aktiv",
-      "ownApp": "Kein Baustein: nicht aus DanyWhere selbst",
+      "ownApp": "Kein Baustein: in DanyWhere nur aus einem Textfeld",
       "noAccessibility": "Kein Baustein: Bedienungshilfen erlauben",
       "unavailable": "Bausteine hinzufügen geht hier noch nicht",
       "reading": "Markierung wird gelesen …",

@@ -108,6 +108,14 @@ test("the settings window may do what its pages do and no more", () => {
   ]);
 });
 
+test("the manual window opens links and no more", () => {
+  assert.deepEqual(permissionsFor("manual").sort(), [
+    "core:default",
+    "opener:default",
+  ]);
+  assert.deepEqual(fsPaths("manual"), []);
+});
+
 test("no path reaches the files with keys", () => {
   const secretFiles = [
     "$APPDATA/settings_store.json",

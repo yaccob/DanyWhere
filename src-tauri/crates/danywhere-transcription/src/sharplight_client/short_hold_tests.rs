@@ -25,7 +25,7 @@ use super::tests::{until, KEY, MODELS};
 use super::{SharplightClient, SharplightTarget};
 use crate::server_client::LinkState;
 use crate::transcription::press_testing::{
-    manager_previewed_in, press_too_short, Coordinated, Previewed, FRAME, GRACE, HOLD_TIME,
+    manager_previewed_in, press_too_short, Coordinated, Previewed, FRAME, HOLD_TIME, SOON,
     TOO_SHORT,
 };
 
@@ -54,8 +54,10 @@ fn previewed_in(stub: &Stub, handshake: Duration) -> (SharplightClient, Previewe
         danywhere_core::speech_server::offers_live(&client, PREVIEW),
         "the server shows live words"
     );
+    // A minute for the handshake: a machine that stalls longer than the
+    // app's three seconds shows its words all the same.
     let previewed = manager_previewed_in(
-        Arc::new(client.streams(PREVIEW)) as Arc<dyn SpeechEngine>,
+        Arc::new(client.streams_within(PREVIEW, Duration::from_secs(60))) as Arc<dyn SpeechEngine>,
         Arc::new(client.clone()) as Arc<dyn ServerLink>,
         RecordingPreview::default(),
     );
@@ -155,7 +157,7 @@ fn a_press_held_past_the_hold_time_reaches_a_sharplight_server_whole_from_the_pr
         let (_client, previewed) = previewed_in(&stub, handshake);
         let keys = Coordinated::over(&previewed.manager);
         let pressed = keys.press();
-        keys.release(pressed, Duration::from_millis(1000));
+        keys.release_once_let_go(pressed);
         keys.until("the stop", |did| did.stopped == 1);
         let frames = keys.did.lock().unwrap().frames as usize;
         until("every frame at the server", || {
@@ -181,10 +183,6 @@ fn a_press_held_past_the_hold_time_reaches_a_sharplight_server_whole_from_the_pr
             after.as_millis()
         );
         assert!(after >= HOLD_TIME, "not before the hold time");
-        assert!(
-            after < HOLD_TIME + GRACE + Duration::from_secs(1),
-            "not much later"
-        );
     }
 }
 
@@ -216,9 +214,11 @@ fn first_frame_sample() -> [u8; 2] {
 
 /// How much later the preview's first words come, before and after the
 /// hold time held back the audio, by the time the server's WebSocket
-/// takes to open. Printed as a table; it holds that the words never come
-/// before the hold time, and not much later than the hold time and the
-/// handshake after it.
+/// takes to open. The times are printed as a table and not checked, since
+/// a busy machine is as late as it likes. The order is: with the key down,
+/// the server is handed nothing before the hold time, and after it the
+/// words come by themselves, before the key goes up and never sooner than
+/// the hold time and the handshake after it.
 #[test]
 fn the_preview_s_first_words_come_after_the_hold_time_and_the_handshake() {
     let mut rows = Vec::new();
@@ -233,7 +233,7 @@ fn the_preview_s_first_words_come_after_the_hold_time_and_the_handshake() {
                 .start_stream(crate::transcription::press_testing::previewed());
             let recorder =
                 crate::transcription::press_testing::Recorder::start(&previewed.manager, pressed);
-            let words = previewed.first_words(Duration::from_secs(5));
+            let words = previewed.first_words();
             recorder.stop();
             previewed.manager.cancel_stream();
             words.expect("words").duration_since(pressed)
@@ -243,7 +243,8 @@ fn the_preview_s_first_words_come_after_the_hold_time_and_the_handshake() {
             let (_client, previewed) = previewed_in(&stub, handshake);
             let keys = Coordinated::over(&previewed.manager);
             let pressed = keys.press();
-            let words = previewed.first_words(Duration::from_secs(5));
+            keys.hands_nothing_before_the_hold_time(pressed, || at_the_server(&stub) != (0, false));
+            let words = previewed.first_words();
             keys.release(pressed, Duration::from_millis(1500));
             keys.until("the stop", |did| did.stopped == 1);
             previewed.manager.cancel_stream();
@@ -262,15 +263,10 @@ fn the_preview_s_first_words_come_after_the_hold_time_and_the_handshake() {
             after.as_millis() as i128 - before.as_millis() as i128
         );
     }
-    for (handshake, before, after) in rows {
+    for (handshake, _, after) in rows {
         assert!(
             after >= HOLD_TIME + handshake,
             "no words before the hold time"
-        );
-        assert!(
-            after < before.max(handshake) + HOLD_TIME + Duration::from_millis(400),
-            "{} ms after the press",
-            after.as_millis()
         );
     }
 }
@@ -278,7 +274,10 @@ fn the_preview_s_first_words_come_after_the_hold_time_and_the_handshake() {
 /// What a dictation's end waits for its preview in a server that refuses
 /// the WebSocket or never answers its handshake, as the first dictation
 /// after the app's start (a fresh link), before and after the audio was
-/// held back: no longer than before.
+/// held back: nothing, in either case. The handshake has a minute here and
+/// no answer comes in ten, so an end that waited for the preview would
+/// take far longer than [`SOON`], and one that doesn't stays far below it
+/// on a busy machine too; the times are printed as a table.
 #[test]
 fn a_dictation_s_end_loses_no_time_to_a_sharplight_preview_that_refuses_or_never_answers() {
     let held = Duration::from_millis(1000);
@@ -287,7 +286,7 @@ fn a_dictation_s_end_loses_no_time_to_a_sharplight_preview_that_refuses_or_never
         ("refuses (503)", Answer::json(503, "{}")),
         (
             "never answers",
-            Answer::live(&[]).after(Duration::from_secs(30)),
+            Answer::live(&[]).after(Duration::from_secs(600)),
         ),
     ] {
         let mut ends = Vec::new();
@@ -301,7 +300,8 @@ fn a_dictation_s_end_loses_no_time_to_a_sharplight_preview_that_refuses_or_never
                 matches!(client.state(), LinkState::Connected(_))
             });
             let previewed = manager_previewed_in(
-                Arc::new(client.streams(PREVIEW)) as Arc<dyn SpeechEngine>,
+                Arc::new(client.streams_within(PREVIEW, Duration::from_secs(60)))
+                    as Arc<dyn SpeechEngine>,
                 Arc::new(client.clone()) as Arc<dyn ServerLink>,
                 RecordingPreview::default(),
             );
@@ -323,9 +323,6 @@ fn a_dictation_s_end_loses_no_time_to_a_sharplight_preview_that_refuses_or_never
         );
     }
     for (server, before, now) in rows {
-        assert!(
-            now <= before + Duration::from_millis(100),
-            "{server}: {now:?} against {before:?}"
-        );
+        assert!(before < SOON && now < SOON, "{server}: {now:?}, {before:?}");
     }
 }

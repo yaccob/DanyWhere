@@ -8,6 +8,8 @@ import { useSettings } from "../../../hooks/useSettings";
 import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
 import { causeOf } from "@/lib/shortcutsFailure";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
+import { useOsType } from "@/hooks/useOsType";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 /** DanyWhere: the ways to read shortcuts, named by what they do. The values
@@ -47,6 +49,7 @@ export const KeyboardImplementationSelector: React.FC<
   KeyboardImplementationSelectorProps
 > = ({ descriptionMode = "tooltip", grouped = false }) => {
   const { t } = useTranslation();
+  const os = useOsType();
   const { getSetting, isUpdating, refreshSettings } = useSettings();
   const currentImplementation =
     getSetting("keyboard_implementation") ?? "tauri";
@@ -101,6 +104,17 @@ export const KeyboardImplementationSelector: React.FC<
                 .join(", "),
             },
           ),
+          level: "warning",
+        });
+      }
+      // DanyWhere: a workflow the person changed keeps its keys, so none of
+      // them is reset; each one the new way can't register is named.
+      for (const keys of result.data.keys_lost) {
+        notify({
+          cause: "person",
+          title: t("settings.workflow.hints.not-on-this-system", {
+            keys: formatKeyCombination(keys, os, t),
+          }),
           level: "warning",
         });
       }

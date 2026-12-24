@@ -393,6 +393,16 @@ pub struct PlaceAsked {
     pub window: String,
 }
 
+/// DanyWhere: "Add to Text" or "Add to Context" was pressed with the window
+/// labelled `window` in front, which answers with `answer_own_selection` and
+/// the number `asked` (`danywhere_core::selection_request::own_window`,
+/// `src/lib/ownSelection.ts`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct OwnSelectionAsked {
+    pub asked: u32,
+    pub window: String,
+}
+
 /// DanyWhere: where a dictation with the selected model is transcribed now
 /// (`danywhere_core::dictation_place`), or whom its text goes to
 /// (`danywhere_core::words_go`), changed; the main window's footer
@@ -652,6 +662,7 @@ mod tests {
         assert_eq!(QuitAsked::NAME, "quit-asked");
         assert_eq!(UpdateAnnounced::NAME, "update-announced");
         assert_eq!(UnsavedInputAsked::NAME, "unsaved-input-asked");
+        assert_eq!(OwnSelectionAsked::NAME, "own-selection-asked");
         assert_eq!(RestartNowChanged::NAME, "restart-now-changed");
         assert_eq!(UpdateNewsAsked::NAME, "update-news-asked");
         assert_eq!(

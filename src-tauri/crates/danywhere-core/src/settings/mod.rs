@@ -73,6 +73,10 @@ pub struct AppSettings {
     /// asks for it.
     #[serde(default)]
     pub last_shown_page: Option<String>,
+    /// DanyWhere: whether the manual window was open last; kept as
+    /// `last_shown_page` is.
+    #[serde(default)]
+    pub last_shown_manual: bool,
     /// DanyWhere: whether macOS's Dock shows DanyWhere while no window is
     /// open (`window_close`); no other system has the setting.
     #[serde(default)]

@@ -134,26 +134,6 @@ fn an_app_without_a_title_gives_no_window_for_context() {
 }
 
 #[test]
-fn windows_are_captured_while_some_dictation_can_post_process() {
-    // So dictations made before "Send Context" goes on serve as context
-    // too; no shortcut decides it any more (2026-11-15).
-    let mut settings = crate::settings::get_default_settings();
-    settings.bindings.remove("transcribe_with_context");
-    settings.post_process_mode = crate::settings::PostProcessMode::WithInstructionKey;
-    assert!(capture_wanted(&settings));
-    settings.post_process_mode = crate::settings::PostProcessMode::Never;
-    assert!(!capture_wanted(&settings));
-    // A profile with applications that post-processes.
-    crate::profiles::ensure_profiles(&mut settings);
-    let mut mail = crate::profiles::profile_for_test(&settings, "mail", "Mail", |values| {
-        values.post_process_mode = crate::settings::PostProcessMode::WithInstructionKey;
-    });
-    mail.apps = vec!["com.apple.mail".to_string()];
-    settings.profiles.push(mail);
-    assert!(capture_wanted(&settings));
-}
-
-#[test]
 fn the_defaults_are_an_hour_five_entries_and_4000_characters() {
     let ctx = DictationContextSettings::default();
     assert_eq!(ctx.age_limit_minutes, 60);

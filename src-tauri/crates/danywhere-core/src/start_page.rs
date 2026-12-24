@@ -1,6 +1,6 @@
 //! DanyWhere: which windows show after DanyWhere starts: the main window
-//! with History, or with it the settings window at its page where that was
-//! open when DanyWhere ended (`start_page`, user, 2026-12-22 and
+//! with History, or with it the settings window at its page and the manual
+//! window where they were open when DanyWhere ended (`start_page`, user, 2026-12-22 and
 //! 2026-12-23). The start of the app is meant, not a window coming back
 //! while DanyWhere runs (`crate::app_windows::brought_back`).
 //!
@@ -8,9 +8,10 @@
 //! `src/lib/navigation.ts`, such as `application/server`). Kept is one of
 //! those names (`last_shown_page`), and only while the start asks for it:
 //! the settings window's page while that is open, else History's
-//! ([`SettingsWindow`]). It is what the one window of before kept, so its
+//! ([`WindowsOpen`]). It is what the one window of before kept, so its
 //! settings file means the same, and a version from before opens its window
-//! at that page. A page that is gone when the app starts (a deleted
+//! at that page. Whether the manual window was open stands beside it
+//! (`last_shown_manual`). A page that is gone when the app starts (a deleted
 //! profile's, say) gives way to the settings' first one, which the window
 //! decides (`startLocation`), since it knows its pages.
 
@@ -19,7 +20,8 @@ use std::sync::{Mutex, PoisonError};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::places::HISTORY_KEY;
+use crate::app_windows::AppWindow;
+use crate::places::{HISTORY_KEY, MANUAL_KEY};
 use crate::settings::AppSettings;
 use crate::settings_access::{self, SettingsAccess};
 
@@ -37,71 +39,104 @@ pub enum StartPage {
     LastShown,
 }
 
-/// The settings window as the next start is to find it: whether it is open
-/// and the page it shows.
+/// The windows beside the main one as the next start is to find them: which
+/// are open, and the page the settings window shows.
 #[derive(Debug, Default)]
-pub struct SettingsWindow(Mutex<Shown>);
+pub struct WindowsOpen(Mutex<Shown>);
 
 #[derive(Debug, Default)]
 struct Shown {
-    open: bool,
+    settings: bool,
     page: Option<String>,
+    manual: bool,
 }
 
-impl SettingsWindow {
+/// What the settings keep of them (`last_shown_page`, `last_shown_manual`).
+type Kept = (Option<String>, bool);
+
+fn kept_in(settings: &AppSettings) -> Kept {
+    (settings.last_shown_page.clone(), settings.last_shown_manual)
+}
+
+/// Whether `page` is one of the settings window's: neither another window's,
+/// nor the manual, which was one of its pages once.
+fn is_settings_page(page: &str) -> bool {
+    page != HISTORY_KEY && page != MANUAL_KEY
+}
+
+impl WindowsOpen {
     fn shown(&self) -> std::sync::MutexGuard<'_, Shown> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The window shows `page` now.
+    /// The settings window shows `page` now.
     pub fn page(&self, page: &str) {
         self.shown().page = Some(page.to_string());
     }
 
-    /// The window opened, or was closed.
-    pub fn opened(&self, open: bool) {
-        self.shown().open = open;
+    /// `window` opened, or was closed; whether that is anything to keep
+    /// ([`Self::keep`]). The main one always shows at a start, and nothing is
+    /// kept because of it: it shows before the start has read which others
+    /// were open.
+    pub fn opened(&self, window: AppWindow, open: bool) -> bool {
+        match window {
+            AppWindow::Main => return false,
+            AppWindow::Settings => self.shown().settings = open,
+            AppWindow::Manual => self.shown().manual = open,
+        }
+        true
     }
 
-    /// The page the next start is to show now, where `kept` is kept so far:
-    /// a window that hasn't said its page yet is about to open at that one.
-    fn now(&self, kept: Option<&str>) -> String {
+    /// What the next start is to find, where `kept` is kept so far: a
+    /// settings window that hasn't said its page yet is about to open at
+    /// that one.
+    fn now(&self, kept: &Kept) -> Kept {
         let shown = self.shown();
-        match (&shown.page, shown.open) {
+        let page = match (&shown.page, shown.settings) {
             (_, false) => HISTORY_KEY,
             (Some(page), true) => page,
             (None, true) => kept
-                .filter(|page| *page != HISTORY_KEY)
+                .0
+                .as_deref()
+                .filter(|page| is_settings_page(page))
                 .unwrap_or(FIRST_PAGE),
-        }
-        .to_string()
+        };
+        (Some(page.to_string()), shown.manual)
     }
 
-    /// Keeps the window as it is now for the next start, where the start
+    /// Keeps the windows as they are now for the next start, where the start
     /// asks for it. Off the main thread: it writes the settings.
     pub fn keep(&self, access: &(impl SettingsAccess + ?Sized)) -> Result<(), String> {
         let settings = settings_access::read(access);
-        let kept = settings.last_shown_page.as_deref();
-        if settings.start_page != StartPage::LastShown || kept == Some(self.now(kept).as_str()) {
+        let kept = kept_in(&settings);
+        if settings.start_page != StartPage::LastShown || kept == self.now(&kept) {
             return Ok(());
         }
         settings_access::update(access, |settings| {
             // Asked once more under the settings' lock: of two changes at
             // once the later one stays.
-            settings.last_shown_page = Some(self.now(settings.last_shown_page.as_deref()));
+            (settings.last_shown_page, settings.last_shown_manual) = self.now(&kept_in(settings));
             Ok(())
         })
         .map(|_| ())
     }
 }
 
-/// Whether the start opens the settings window beside the main one.
-pub fn opens_settings(settings: &AppSettings) -> bool {
-    settings.start_page == StartPage::LastShown
-        && settings
-            .last_shown_page
-            .as_deref()
-            .is_some_and(|page| page != HISTORY_KEY)
+/// The windows the start opens beside the main one, in this order.
+pub fn opens(settings: &AppSettings) -> Vec<AppWindow> {
+    if settings.start_page != StartPage::LastShown {
+        return Vec::new();
+    }
+    let page = settings.last_shown_page.as_deref();
+    // Kept while the manual was a page of the settings: it is what showed.
+    let manual = settings.last_shown_manual || page == Some(MANUAL_KEY);
+    [
+        (page.is_some_and(is_settings_page), AppWindow::Settings),
+        (manual, AppWindow::Manual),
+    ]
+    .into_iter()
+    .filter_map(|(open, window)| open.then_some(window))
+    .collect()
 }
 
 #[cfg(test)]
@@ -109,6 +144,7 @@ mod tests {
     use super::*;
     use crate::fake_app::FakeApp;
     use crate::settings::{self, AppSettings};
+    use AppWindow::{Manual, Settings};
 
     fn app() -> FakeApp {
         FakeApp::with(&settings::get_default_settings())
@@ -121,6 +157,7 @@ mod tests {
         let map = store.as_object_mut().unwrap();
         assert!(map.remove("start_page").is_some());
         assert!(map.remove("last_shown_page").is_some());
+        assert!(map.remove("last_shown_manual").is_some());
         store
     }
 
@@ -133,6 +170,7 @@ mod tests {
         let read: AppSettings = serde_json::from_value(store_without_them()).unwrap();
         assert_eq!(read.start_page, StartPage::History);
         assert_eq!(read.last_shown_page, None);
+        assert!(!read.last_shown_manual);
     }
 
     #[test]
@@ -159,27 +197,67 @@ mod tests {
     #[test]
     fn the_settings_window_s_page_is_kept_while_it_is_open_and_history_once_it_is_closed() {
         let app = app_of_last_windows();
-        let window = SettingsWindow::default();
-        window.opened(true);
+        let window = WindowsOpen::default();
+        window.opened(Settings, true);
         window.keep(&app).unwrap();
         assert_eq!(kept(&app).as_deref(), Some("defaults/general"), "just made");
         for page in ["application/server", "profile/profile_1795300000001/models"] {
             window.page(page);
             window.keep(&app).unwrap();
             assert_eq!(kept(&app).as_deref(), Some(page));
-            assert!(opens_settings(&app.settings()), "it was open at the end");
+            assert_eq!(opens(&app.settings()), [Settings], "it was open at the end");
         }
-        window.opened(false);
+        window.opened(Settings, false);
         window.keep(&app).unwrap();
         assert_eq!(kept(&app).as_deref(), Some("history"));
-        assert!(!opens_settings(&app.settings()));
+        assert!(opens(&app.settings()).is_empty());
         // Opened again it shows itself as it was left, and tells no page.
-        window.opened(true);
+        window.opened(Settings, true);
         window.keep(&app).unwrap();
         assert_eq!(
             kept(&app).as_deref(),
             Some("profile/profile_1795300000001/models")
         );
+    }
+
+    #[test]
+    fn the_manual_comes_back_where_it_was_open_with_the_settings_or_alone() {
+        let app = app_of_last_windows();
+        let window = WindowsOpen::default();
+        let at_start = |settings, manual| {
+            window.opened(Settings, settings);
+            window.opened(Manual, manual);
+            window.keep(&app).unwrap();
+            opens(&app.settings())
+        };
+        assert_eq!(at_start(false, true), [Manual]);
+        assert_eq!(kept(&app).as_deref(), Some("history"));
+        assert_eq!(at_start(true, true), [Settings, Manual]);
+        assert_eq!(at_start(true, false), [Settings]);
+        assert_eq!(at_start(false, false), []);
+        // The main window shows first at a start, before the others are
+        // read: nothing to keep.
+        for open in [true, false] {
+            assert!(!window.opened(AppWindow::Main, open));
+            assert!(window.opened(Settings, false) && window.opened(Manual, false));
+        }
+        window.keep(&app).unwrap();
+        assert_eq!(opens(&app.settings()), []);
+    }
+
+    /// From when the manual was a page of theirs.
+    #[test]
+    fn settings_opened_where_the_manual_was_kept_begin_at_their_first_page() {
+        let mut settings = settings::get_default_settings();
+        settings.start_page = StartPage::LastShown;
+        settings.last_shown_page = Some("manual".into());
+        let app = FakeApp::with(&settings);
+        let window = WindowsOpen::default();
+        window.opened(Manual, true);
+        window.opened(Settings, true);
+        window.keep(&app).unwrap();
+        assert_eq!(kept(&app).as_deref(), Some("defaults/general"));
+        assert_eq!(opens(&app.settings()), [Settings, Manual]);
     }
 
     /// The window opens at the page kept, and reads it only once its page is
@@ -191,8 +269,8 @@ mod tests {
             settings.start_page = StartPage::LastShown;
             settings.last_shown_page = Some(page.into());
             let app = FakeApp::with(&settings);
-            let window = SettingsWindow::default();
-            window.opened(true);
+            let window = WindowsOpen::default();
+            window.opened(Settings, true);
             window.keep(&app).unwrap();
             assert_eq!(kept(&app).as_deref(), Some(page), "not drawn yet");
             window.page("about");
@@ -204,8 +282,9 @@ mod tests {
     #[test]
     fn where_the_start_shows_history_nothing_is_written_and_no_settings_open() {
         let app = app();
-        let window = SettingsWindow::default();
-        window.opened(true);
+        let window = WindowsOpen::default();
+        window.opened(Settings, true);
+        window.opened(Manual, true);
         window.page("application/server");
         // The first read settles the settings and writes them.
         assert_eq!(kept(&app), None);
@@ -215,23 +294,24 @@ mod tests {
         assert_eq!(kept(&app), None);
         let mut settings = app.settings();
         settings.last_shown_page = Some("application/server".into());
-        assert!(!opens_settings(&settings));
+        settings.last_shown_manual = true;
+        assert!(opens(&settings).is_empty());
     }
 
     #[test]
     fn what_is_kept_already_writes_nothing_and_no_other_setting_changes() {
         let app = app_of_last_windows();
-        let window = SettingsWindow::default();
-        window.opened(true);
+        let window = WindowsOpen::default();
+        window.opened(Settings, true);
         window.page("about");
         window.keep(&app).unwrap();
         let writes = app.file.writes();
         window.keep(&app).unwrap();
         assert_eq!(app.file.writes(), writes);
         let mut before = app.settings();
-        window.page("manual");
+        window.page("profiles");
         window.keep(&app).unwrap();
-        before.last_shown_page = Some("manual".into());
+        before.last_shown_page = Some("profiles".into());
         assert_eq!(
             serde_json::to_value(app.settings()).unwrap(),
             serde_json::to_value(before).unwrap()
@@ -242,19 +322,19 @@ mod tests {
     /// page of the settings, which come back beside History then.
     #[test]
     fn a_page_the_one_window_kept_counts_as_the_window_that_has_it_now() {
-        for (page, opens) in [
-            (Some("application/server"), true),
-            (Some("profile/profile_1795300000001/models"), true),
-            (Some("manual"), true),
-            (Some("history"), false),
-            (None, false),
+        for (page, windows) in [
+            (Some("application/server"), vec![Settings]),
+            (Some("profile/profile_1795300000001/models"), vec![Settings]),
+            (Some("manual"), vec![Manual]),
+            (Some("history"), vec![]),
+            (None, vec![]),
         ] {
             let mut store = store_without_them();
             store["start_page"] = "last_shown".into();
             store["last_shown_page"] = page.into();
             let read: AppSettings = serde_json::from_value(store).unwrap();
             assert_eq!(read.start_page, StartPage::LastShown);
-            assert_eq!(opens_settings(&read), opens, "{page:?}");
+            assert_eq!(opens(&read), windows, "{page:?}");
         }
     }
 }

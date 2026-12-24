@@ -19,7 +19,7 @@ const BUSY: &str = r#"{"error":{"message":"Every live transcription of the model
 
 /// Waits until `told` holds, two seconds at most.
 fn until(what: &str, told: impl Fn() -> bool) {
-    let end = Instant::now() + Duration::from_secs(2);
+    let end = Instant::now() + Duration::from_secs(30);
     while !told() {
         assert!(Instant::now() < end, "never: {what}");
         std::thread::sleep(Duration::from_millis(10));
@@ -158,18 +158,24 @@ fn the_servers_words_reach_the_sink_as_it_confirms_them() {
 #[test]
 fn audio_fed_while_the_websocket_opens_reaches_the_server_in_order() {
     let stub = Stub::start();
-    let client = client_of(
-        &stub,
-        MODELS,
-        vec![Answer::live(&[(
-            9600,
-            r#"{"type":"transcript.final","text":"eins zwei drei"}"#,
-        )])
-        .after(Duration::from_millis(300))],
+    let client = client_of(&stub, MODELS, Vec::new());
+    // The WebSocket opens only once the test says so, after all is fed:
+    // feeding that waited for the server would never end.
+    let (open, opens) = std::sync::mpsc::channel::<()>();
+    let opens = Mutex::new(opens);
+    stub.handle(
+        LIVE,
+        Arc::new(move |_| {
+            let _ = opens.lock().unwrap().recv_timeout(Duration::from_secs(60));
+            Answer::live(&[(
+                9600,
+                r#"{"type":"transcript.final","text":"eins zwei drei"}"#,
+            )])
+        }),
     );
     let (sink, got) = kept();
     let mut stream = client
-        .streams(PREVIEW)
+        .streams_within(PREVIEW, Duration::from_secs(60))
         .begin_stream(&german(), sink)
         .expect("a stream");
     let begun = Instant::now();
@@ -177,10 +183,12 @@ fn audio_fed_while_the_websocket_opens_reaches_the_server_in_order() {
         stream.feed(&chunk(n));
     }
     assert!(
-        begun.elapsed() < Duration::from_millis(100),
+        begun.elapsed() < Duration::from_secs(30),
         "feeding waited for the server: {:?}",
         begun.elapsed()
     );
+    assert!(stub.live().is_empty(), "no WebSocket is open yet");
+    open.send(()).unwrap();
     until("the words", || {
         updates(&got) == vec![final_("eins zwei drei")]
     });

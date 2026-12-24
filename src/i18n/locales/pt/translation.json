@@ -1691,7 +1691,7 @@
         "exceptions": "Exceções e títulos de janela",
         "windowTitles": "Títulos de janela",
         "windowTitlesAvailable": "O DanyWhere lê o título da janela em que você dita.",
-        "windowTitlesUnsupported": "O DanyWhere ainda não conhece títulos de janela neste sistema, então aqui não há contexto.",
+        "windowTitlesUnsupported": "Neste sistema, o DanyWhere por enquanto só conhece os títulos das próprias janelas, então os ditados em outros apps não têm contexto.",
         "windowTitlesAutomation": "Sem Acessibilidade, o DanyWhere pode pedir a estes apps o título da janela. O macOS pergunta uma vez por app; o DanyWhere lê apenas o título.",
         "windowTitlesOtherApps": "Os outros apps não dão título sem Acessibilidade; os ditados neles não têm contexto.",
         "windowTitlesNotRunning": "Instalados, não estão em execução",
@@ -2235,7 +2235,7 @@
         "notAsked": "“Enviar contexto” estava desativado para este ditado.",
         "appExcluded": "Este app está excluído do contexto.",
         "noApp": "O app em primeiro plano não foi registrado.",
-        "noAppLinux": "No Linux, o DanyWhere ainda não registra janelas.",
+        "noAppLinux": "No Linux, o DanyWhere por enquanto só registra as próprias janelas.",
         "noTitle": "Esta janela não tinha um título próprio.",
         "noneEarlierWindow": "Ainda não havia nenhum ditado desta janela; o título dela não tinha aparecido antes.",
         "noneEarlierApp": "Ainda não havia nenhum ditado deste app.",
@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Este perfil tem um fluxo de trabalho próprio; o diagrama mostra esse.",
       "failed": "Não foi possível desenhar o diagrama.",
       "viewFailed": "Não foi possível calcular o fluxo de trabalho.",
-      "commands": "Não desenhados: os comandos externos (--toggle-transcription, --toggle-post-process), que em repouso iniciam uma gravação do texto e concluem qualquer gravação que esteja visível.",
       "grey": "A cinzento e tracejado: neste momento, nenhuma tecla leva até lá. Estas caixas não fazem nada.",
       "unheard": {
         "no_library": "Implementação do Teclado está definida como Nenhuma: o DanyWhere não regista nenhuma tecla, por isso as teclas do diagrama não fazem nada aqui; os comandos externos iniciam uma gravação do texto e concluem-na.",
@@ -2985,7 +2984,6 @@
         "check-names-beside-post-process": "{{keys}} verifica os nomes ao lado do pós-processamento, que já recebe as listas de palavras."
       },
       "edit": {
-        "heading": "Alterar o fluxo de trabalho",
         "clickHint": "Clique em uma caixa ou em um círculo para alterá-lo.",
         "more": "Mais",
         "undo": "Desfazer",
@@ -2998,7 +2996,6 @@
         "cancel": "Cancelar",
         "close": "Fechar",
         "holdMs": "Tempo de segurar (ms)",
-        "ownMs": "Tempo de segurar próprio (ms; vazio: o do fluxo de trabalho)",
         "change": "Alterar",
         "changeBox": "Alterar “{{event}}” em {{circle}}",
         "boxIn": "“{{event}}” em {{circle}}",
@@ -3018,8 +3015,7 @@
         "events": {
           "press": "pressionar",
           "release": "soltar",
-          "time": "segurar pelo tempo de segurar",
-          "command": "comando de fora"
+          "time": "segurar pelo tempo de segurar"
         },
         "target": "Leva a",
         "newTarget": "Para onde leva a nova saída",
@@ -3036,9 +3032,6 @@
         "does": "Faz",
         "doesNothing": "nada",
         "command": "Comando",
-        "commands": "Comandos de fora",
-        "noCommands": "Este fluxo de trabalho não aceita comandos de fora.",
-        "commandLine": "Em {{circle}}, leva a {{to}}:",
         "commandOf": "Comando em {{circle}}",
         "commandIn": "{{command}} em {{circle}}",
         "removeCommand": "Remover {{command}}",
@@ -3056,7 +3049,16 @@
           "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada.",
           "broughtBack": "O estado anterior voltou; “Desfazer” reverte isso."
         },
-        "newCircleWaits": "O novo círculo só é salvo junto com o seu caminho de volta ao repouso: escolha primeiro a tecla de volta."
+        "newCircleWaits": "O novo círculo só é salvo junto com o seu caminho de volta ao repouso: escolha primeiro a tecla de volta.",
+        "commandsCount": "Comandos de fora ({{n}})",
+        "holdForAll": "para todos",
+        "holdForAllMs": "para todos ({{ms}} ms)",
+        "holdOnlyHere": "só aqui",
+        "commandsWhy": "Outro programa ou um script também pode controlar o DanyWhere aqui, sem tecla.",
+        "commandsHow": "Ele inicia o DanyWhere com um destes comandos:",
+        "noCommandsHere": "Este círculo não aceita comandos de fora.",
+        "commandsElsewhere": "Comandos em círculos que o diagrama não mostra ({{n}})",
+        "addCommand": "Adicionar um comando"
       },
       "refused": {
         "holdTime": "O tempo de segurar vai de {{min}} a {{max}} ms.",
@@ -3319,7 +3321,21 @@
           "other": "Esta versão não consegue executá-lo como era ({{code}})."
         },
         "yes": "Trazer de volta"
-      }
+      },
+      "bar": {
+        "template": "Modelo…",
+        "defaults": "Valores padrão…",
+        "postProcess": "Pós-processamento: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} avisos",
+        "count_one": "{{count}} aviso",
+        "count_two": "{{count}} avisos",
+        "count_few": "{{count}} avisos",
+        "count_many": "{{count}} avisos",
+        "count_other": "{{count}} avisos"
+      },
+      "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada."
     }
   },
   "footer": {
@@ -3631,7 +3647,7 @@
       "notGivenAway": "Nada adicionado: o app não compartilha a seleção",
       "excludedApp": "Nada adicionado: app excluído do contexto",
       "secretField": "Nada adicionado: campo de senha com foco",
-      "ownApp": "Nada adicionado: não do próprio DanyWhere",
+      "ownApp": "Nada adicionado: no DanyWhere, só de um campo de texto",
       "noAccessibility": "Nada adicionado: permita o DanyWhere em Acessibilidade",
       "unavailable": "Adicionar peças ainda não está disponível aqui",
       "reading": "Lendo a seleção …",

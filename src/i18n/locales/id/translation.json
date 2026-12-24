@@ -1691,7 +1691,7 @@
         "exceptions": "Pengecualian dan judul jendela",
         "windowTitles": "Judul jendela",
         "windowTitlesAvailable": "DanyWhere membaca judul jendela tempat Anda mendikte.",
-        "windowTitlesUnsupported": "DanyWhere belum mengetahui judul jendela di sistem ini, jadi di sini tidak ada konteks.",
+        "windowTitlesUnsupported": "Di sistem ini, DanyWhere baru mengetahui judul jendelanya sendiri, jadi dikte ke aplikasi lain tidak memiliki konteks.",
         "windowTitlesAutomation": "Tanpa Aksesibilitas, DanyWhere dapat menanyakan judul jendela kepada aplikasi ini. macOS menanyakannya kepada Anda sekali per aplikasi; DanyWhere hanya membaca judulnya.",
         "windowTitlesOtherApps": "Aplikasi lain tidak memberi judul tanpa Aksesibilitas; dikte di sana tidak punya konteks.",
         "windowTitlesNotRunning": "Terpasang, tidak berjalan",
@@ -2235,7 +2235,7 @@
         "notAsked": "“Kirim Konteks” nonaktif untuk dikte ini.",
         "appExcluded": "Aplikasi ini dikecualikan dari konteks.",
         "noApp": "Aplikasi di depan tidak dicatat.",
-        "noAppLinux": "Di Linux, DanyWhere belum mencatat jendela.",
+        "noAppLinux": "Di Linux, DanyWhere baru mencatat jendelanya sendiri.",
         "noTitle": "Jendela ini tidak punya judul sendiri.",
         "noneEarlierWindow": "Belum ada dikte dari jendela ini; judulnya belum pernah muncul.",
         "noneEarlierApp": "Belum ada dikte dari aplikasi ini.",
@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Profil ini punya alur kerja sendiri; diagram menampilkannya.",
       "failed": "Diagram tidak dapat digambar.",
       "viewFailed": "Alur kerja tidak dapat dihitung.",
-      "commands": "Tidak digambar: perintah dari luar (--toggle-transcription, --toggle-post-process), yang memulai rekaman teks saat diam dan menyelesaikan rekaman apa pun yang tampil.",
       "grey": "Abu-abu dan putus-putus: saat ini tidak ada tombol yang menuju ke sana. Kotak-kotak ini tidak melakukan apa pun.",
       "unheard": {
         "no_library": "Implementasi Keyboard diatur ke Tidak Ada: DanyWhere tidak mendaftarkan tombol apa pun, jadi tombol di diagram tidak berfungsi di sini; perintah dari luar memulai rekaman teks dan menyelesaikannya.",
@@ -2985,7 +2984,6 @@
         "check-names-beside-post-process": "{{keys}} memeriksa nama di samping pascaproses, yang sudah menerima daftar kata."
       },
       "edit": {
-        "heading": "Ubah Alur Kerja",
         "clickHint": "Klik sebuah kotak atau lingkaran untuk mengubahnya.",
         "more": "Lainnya",
         "undo": "Urungkan",
@@ -2998,7 +2996,6 @@
         "cancel": "Batal",
         "close": "Tutup",
         "holdMs": "Waktu tahan (ms)",
-        "ownMs": "Waktu tahan sendiri (ms; kosong: milik alur kerja)",
         "change": "Ubah",
         "changeBox": "Ubah “{{event}}” di {{circle}}",
         "boxIn": "“{{event}}” di {{circle}}",
@@ -3018,8 +3015,7 @@
         "events": {
           "press": "tekan",
           "release": "lepas",
-          "time": "tahan selama waktu tahan",
-          "command": "perintah dari luar"
+          "time": "tahan selama waktu tahan"
         },
         "target": "Menuju",
         "newTarget": "Ke mana jalur keluar baru menuju",
@@ -3036,9 +3032,6 @@
         "does": "Melakukan",
         "doesNothing": "tidak ada",
         "command": "Perintah",
-        "commands": "Perintah dari luar",
-        "noCommands": "Alur kerja ini tidak menerima perintah dari luar.",
-        "commandLine": "Di {{circle}}, menuju {{to}}:",
         "commandOf": "Perintah di {{circle}}",
         "commandIn": "{{command}} di {{circle}}",
         "removeCommand": "Hapus {{command}}",
@@ -3056,7 +3049,16 @@
           "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",
           "broughtBack": "Keadaan sebelumnya sudah kembali; “Urungkan” membatalkannya."
         },
-        "newCircleWaits": "Lingkaran baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol kembali."
+        "newCircleWaits": "Lingkaran baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol kembali.",
+        "commandsCount": "Perintah dari luar ({{n}})",
+        "holdForAll": "untuk semua",
+        "holdForAllMs": "untuk semua ({{ms}} ms)",
+        "holdOnlyHere": "hanya di sini",
+        "commandsWhy": "Program lain atau skrip juga dapat mengendalikan DanyWhere di sini, tanpa tombol.",
+        "commandsHow": "Program itu menjalankan DanyWhere dengan salah satu perintah ini:",
+        "noCommandsHere": "Lingkaran ini tidak menerima perintah dari luar.",
+        "commandsElsewhere": "Perintah di lingkaran yang tidak ada di gambar ({{n}})",
+        "addCommand": "Tambah Perintah"
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
@@ -3319,7 +3321,21 @@
           "other": "Versi ini tidak bisa menjalankannya seperti semula ({{code}})."
         },
         "yes": "Kembalikan"
-      }
+      },
+      "bar": {
+        "template": "Templat…",
+        "defaults": "Nilai Bawaan…",
+        "postProcess": "Pascaproses: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} catatan",
+        "count_one": "{{count}} catatan",
+        "count_two": "{{count}} catatan",
+        "count_few": "{{count}} catatan",
+        "count_many": "{{count}} catatan",
+        "count_other": "{{count}} catatan"
+      },
+      "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun."
     }
   },
   "footer": {
@@ -3631,7 +3647,7 @@
       "notGivenAway": "Tidak ada yang ditambahkan: aplikasi tak membagikan pilihan",
       "excludedApp": "Tidak ada yang ditambahkan: aplikasi dikecualikan",
       "secretField": "Tidak ada yang ditambahkan: kolom sandi sedang fokus",
-      "ownApp": "Tidak ada yang ditambahkan: bukan dari DanyWhere sendiri",
+      "ownApp": "Tidak ada yang ditambahkan: di DanyWhere hanya dari kolom teks",
       "noAccessibility": "Tidak ada yang ditambahkan: izinkan DanyWhere di Aksesibilitas",
       "unavailable": "Menambah potongan belum tersedia di sini",
       "reading": "Membaca pilihan …",

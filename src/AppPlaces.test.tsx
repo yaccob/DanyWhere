@@ -1,4 +1,4 @@
-// DanyWhere: the ways between the two windows. The tray's lines, macOS's menu
+// DanyWhere: the ways between the windows. The tray's lines, macOS's menu
 // bar and the buttons of History, the footer, the settings and the notices
 // all lead to a place; the backend brings the window that has it forward, and
 // that window shows it, with what is to open there
@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { act, screen, within } from "@testing-library/react";
 import type { AskedPage, Place } from "@/bindings";
 import App from "./App";
+import ManualWindow from "./ManualWindow";
 import SettingsWindow from "./SettingsWindow";
 import {
   useOnboardingStore,
@@ -31,6 +32,8 @@ import { asWindow, playBackend, type Backend } from "@/test/windows";
 
 let backend: Backend;
 afterEach(() => backend.stop());
+
+const PAGES = { main: App, settings: SettingsWindow, manual: ManualWindow };
 
 /** The window `label` of someone who finished the setup long ago; `waiting`:
  * the places that waited for it as it was made. */
@@ -64,7 +67,8 @@ const start = async (
   }));
   mockCommand("getFirstTermsWay", async () => null as never);
   backend = await playBackend(waiting);
-  await renderPage(label === "main" ? <App /> : <SettingsWindow />, {
+  const Page = PAGES[label];
+  await renderPage(<Page />, {
     settings: settingsWith({ app: { onboarding_completed: true, ...app } }),
   });
   await settle();
@@ -92,14 +96,15 @@ const asks = async (place: Place) => {
 
 const page = (value: AskedPage): Place => ({ kind: "page", value });
 
-/** What was asked for in this window as the other one takes it: the page of
- * the main window goes, and the settings window begins with what waits. */
-const inTheSettings = async () => {
+/** What was asked for in this window as another one takes it: this one's page
+ * goes, and that one begins with what waits. */
+const inThe = async (label: AppWindow) => {
   const { waiting, stop } = backend;
   stop();
   await putBack();
-  await start("settings", { waiting: { ...waiting } });
+  await start(label, { waiting: { ...waiting } });
 };
+const inTheSettings = () => inThe("settings");
 
 describe("a page the tray's menu opens in the settings window", () => {
   for (const os of ["macos", "windows", "linux"] as const) {
@@ -150,7 +155,6 @@ describe("a page the tray's menu opens in the settings window", () => {
 describe("a window made to show a place", () => {
   for (const [name, place, shown] of [
     ["a page", page("server"), "Server"],
-    ["the manual", page("manual"), "Manual"],
     ["a piece", { kind: "piece", value: "piece_1" }, "Post Process"],
     [
       "a profile's gone page",
@@ -189,7 +193,7 @@ describe("a button that leads to the other window", () => {
     expect(callsOf("openPage")).toEqual([["settings"]]);
     // The "?" beside the title: the manual's chapter on History.
     await press(screen.getAllByRole("button", { name: /History/ })[0]);
-    expect(backend.forward).toEqual(["settings", "settings"]);
+    expect(backend.forward).toEqual(["settings", "manual"]);
     expect(callsOf("showPlace")).toEqual([
       [
         {
@@ -201,11 +205,44 @@ describe("a button that leads to the other window", () => {
         },
       ],
     ]);
-    await inTheSettings();
-    expect(current()).toEqual(["Manual"]);
+    await inThe("manual");
     expect(document.querySelector("iframe")?.getAttribute("src")).toContain(
       MANUAL_PAGES.history,
     );
+  });
+
+  // Each "?" beside a setting: the setting stays where it is.
+  for (const [row, chapter, name] of [
+    ["Workflow", MANUAL_PAGES.workflow, "Workflow"],
+    ["Advanced", MANUAL_PAGES.wordLists, "Word Lists"],
+    ["Server", MANUAL_PAGES.danywhereServer, "A DanyWhere Server"],
+    [
+      "Profile Settings",
+      MANUAL_PAGES.defaultsAndProfiles,
+      "Defaults and Profiles",
+    ],
+  ]) {
+    test(`the ? on ${row} shows its chapter in the manual's window, and ${row} stays`, async () => {
+      await start("settings");
+      await open(row);
+      const help = { name: `Open the manual: ${name}` };
+      await press(screen.getAllByRole("button", help)[0]);
+      expect(backend.forward).toEqual(["manual"]);
+      expect(current()).toEqual([row]);
+      expect(document.querySelectorAll("iframe").length).toBe(0);
+      await inThe("manual");
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe(
+        `/manual/${chapter}`,
+      );
+    });
+  }
+
+  test("the manual as a page the settings were open at last begins at General", async () => {
+    await start("settings", {
+      app: { start_page: "last_shown", last_shown_page: "manual" },
+    });
+    expect(current()).toEqual(["General"]);
+    expect(document.querySelectorAll("iframe").length).toBe(0);
   });
 
   test("from Storage back to History", async () => {

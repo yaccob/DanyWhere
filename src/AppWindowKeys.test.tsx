@@ -18,6 +18,7 @@ import {
 import { emit } from "@tauri-apps/api/event";
 import type { AskedPage, ClearCount, UpdateNotesShown } from "@/bindings";
 import App from "./App";
+import ManualWindow from "./ManualWindow";
 import SettingsWindow from "./SettingsWindow";
 import type { AppWindow } from "@/lib/thisWindow";
 import { useCollectedPieceRequest } from "@/stores/collectedPieceRequest";
@@ -34,6 +35,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { expectSame } from "@/test/same";
 import { mockIpc, setOsType, type TestOsType } from "@/test/tauri-mock";
 import { asWindow, playBackend, type Backend } from "@/test/windows";
+import { manualPage, serveManualPages } from "@/test/manual-frame";
 
 /** What clearing History would delete. */
 const COUNT: ClearCount = {
@@ -74,6 +76,8 @@ interface Start {
   news?: () => Promise<UpdateNotesShown>;
 }
 
+const PAGES = { main: App, settings: SettingsWindow, manual: ManualWindow };
+
 /** The window `label` of a running app. */
 const start = async (
   label: AppWindow,
@@ -96,7 +100,8 @@ const start = async (
   mockCommand("updateNewsSeen", async () => ok(null));
   mockCommand("getNewsAfterUpdate", news);
   backend = await playBackend();
-  await renderPage(label === "main" ? <App /> : <SettingsWindow />, {
+  const Page = PAGES[label];
+  await renderPage(<Page />, {
     settings: settingsWith({
       defaults,
       app: {
@@ -174,17 +179,32 @@ const drop = async (...paths: string[]) => {
 
 const search = () => screen.getByRole("textbox", { name: "Search History" });
 
+/** The manual's page in its window's frame, once it is there. */
+const manualInFrame = async (): Promise<Document> => {
+  const inside = await waitFor(() => {
+    const doc = document.querySelector("iframe")?.contentDocument;
+    if (!doc?.querySelector('meta[name="generator"]')) throw new Error();
+    return doc;
+  });
+  await settle();
+  return inside;
+};
+
 const dialogs = () => screen.queryAllByRole("dialog").length;
 
 for (const os of ["windows", "linux"] as const) {
   describe(`the windows' keys on ${os}`, () => {
-    for (const label of ["main", "settings"] as const) {
-      test(`Ctrl+, brings the settings forward and Ctrl+1 History, from the window ${label}`, async () => {
+    for (const label of ["main", "settings", "manual"] as const) {
+      test(`Ctrl+, brings the settings forward, Ctrl+1 History and Ctrl+2 the manual, from the window ${label}`, async () => {
         await start(label, os);
         expect(await type(ctrl(COMMA))).toBe(true);
         expect(await type(ctrl(ONE))).toBe(true);
-        expect(await type(ctrl(F))).toBe(true);
-        expect(backend.forward).toEqual(["settings", "main", "main"]);
+        expect(await type(ctrl(TWO))).toBe(true);
+        expect(backend.forward).toEqual(["settings", "main", "manual"]);
+        // As the first and the last were left.
+        expect(Object.keys(backend.waiting)).toEqual(
+          label === "main" ? [] : ["main"],
+        );
       });
 
       test(`Ctrl+Q ends DanyWhere by its Quit, once per press, from the window ${label}`, async () => {
@@ -248,7 +268,7 @@ for (const os of ["windows", "linux"] as const) {
     test("other combinations and plain keys stay what they are", async () => {
       await start("settings", os);
       await open("About");
-      for (const key of [COMMA, ONE, F, Q]) {
+      for (const key of [COMMA, ONE, TWO, F, Q]) {
         for (const with_ of [
           {},
           // AltGr on Windows: "@" is AltGr+Q on a German keyboard.
@@ -291,16 +311,13 @@ for (const os of ["windows", "linux"] as const) {
     });
 
     test("they work from inside the manual's frame", async () => {
-      await start("settings", os);
-      await open("Manual");
-      const inside = await waitFor(() => {
-        const doc = document.querySelector("iframe")?.contentDocument;
-        if (!doc?.querySelector('meta[name="generator"]')) throw new Error();
-        return doc;
-      });
-      await settle();
+      await start("manual", os);
+      const inside = await manualInFrame();
       await type(ctrl(ONE), inside.body);
-      expect(backend.forward).toEqual(["main"]);
+      await type(ctrl(COMMA), inside.body);
+      expect(backend.forward).toEqual(["main", "settings"]);
+      await type(ctrl(Q), inside.body);
+      expect(callsOf("quitApp")).toEqual([[]]);
     });
 
     test("a dialog keeps its own window's page only; Ctrl+Q ends all the same", async () => {
@@ -326,6 +343,74 @@ for (const os of ["windows", "linux"] as const) {
       await type(ctrl(Q));
       expect(callsOf("quitApp").length).toBe(1);
     });
+  });
+}
+
+/** The manual's page with Starlight's search, as far as the app asks it. */
+const WITH_SEARCH = manualPage(
+  "<site-search><button data-open-modal>Search</button>" +
+    '<dialog><input value="old"></dialog></site-search>',
+);
+
+for (const [os, held] of [
+  ["macos", cmd],
+  ["windows", ctrl],
+  ["linux", ctrl],
+] as const) {
+  describe(`the search in the manual window on ${os}`, () => {
+    const startSearchable = async () => {
+      serveManualPages({ "/manual/": WITH_SEARCH });
+      await start("manual", os);
+      const inside = await manualInFrame();
+      const opened: string[] = [];
+      inside
+        .querySelector("button[data-open-modal]")
+        ?.addEventListener("click", () => {
+          opened.push("search");
+          inside.querySelector("dialog")?.setAttribute("open", "");
+        });
+      return { inside, opened };
+    };
+
+    test("is the manual's, wherever the focus is, never History's", async () => {
+      const { inside, opened } = await startSearchable();
+      // Taken: macOS's menu bar would search History for a key left to it.
+      expect(await type(held(F))).toBe(true);
+      expect(opened).toEqual(["search"]);
+      inside.querySelector("dialog")?.removeAttribute("open");
+      expect(await type(held(F), inside.body)).toBe(true);
+      expect(opened).toEqual(["search", "search"]);
+      expect(callsOf("openPage")).toEqual([]);
+      expect(backend.forward).toEqual([]);
+    });
+
+    test("pressed again has the cursor back in the field", async () => {
+      const { inside, opened } = await startSearchable();
+      await type(held(F));
+      await type(held(F));
+      expect(opened).toEqual(["search"]);
+      expectSame(inside.activeElement, inside.querySelector("input"));
+    });
+  });
+}
+
+for (const [os, english, german] of [
+  ["windows", "Manual (Ctrl+2)", "Handbuch (Strg+2)"],
+  ["linux", "Manual (Ctrl+2)", "Handbuch (Strg+2)"],
+  ["macos", "Manual (⌘2)", "Handbuch (⌘2)"],
+] as const) {
+  test(`the footer's button opens the manual and names its key on ${os}`, async () => {
+    await start("main", os);
+    const button = () =>
+      screen.getByRole("button", { name: /^(Manual|Handbuch)$/ });
+    expect(button().getAttribute("title")).toBe(english);
+    await press(button());
+    expect(backend.forward).toEqual(["manual"]);
+    expect(backend.waiting).toEqual({});
+    await act(async () => {
+      await switchTestLanguage("de");
+    });
+    expect(button().getAttribute("title")).toBe(german);
   });
 }
 
@@ -417,12 +502,14 @@ describe("the windows beside macOS's menu bar", () => {
     describe(`⌘? on a ${keyboard} keyboard`, () => {
       test("opens the manual, again and again, and never macOS's Help menu", async () => {
         await start("settings", "macos");
+        await open("Models");
         for (let time = 0; time < 3; time += 1) {
-          await open("About");
           // Taken: macOS would open its Help menu for a key left to it.
           expect(await type(cmd(key))).toBe(true);
-          expect(current()).toEqual(["Manual"]);
         }
+        expect(backend.forward).toEqual(["manual", "manual", "manual"]);
+        // The setting one asks about stays in sight.
+        expect(current()).toEqual(["Models"]);
         expect(callsOf("openPage")).toEqual([
           ["manual"],
           ["manual"],
@@ -433,10 +520,9 @@ describe("the windows beside macOS's menu bar", () => {
       test("opens it from History too", async () => {
         await start("main", "macos");
         expect(await type(cmd(key))).toBe(true);
-        expect(backend.forward).toEqual(["settings"]);
-        expect(backend.waiting).toEqual({
-          settings: { kind: "page", value: "manual" },
-        });
+        expect(backend.forward).toEqual(["manual"]);
+        // Where one read last.
+        expect(backend.waiting).toEqual({});
       });
 
       test("does nothing in the first setup", async () => {
@@ -478,17 +564,19 @@ describe("the windows beside macOS's menu bar", () => {
     await start("settings", "macos");
     await asks("about");
     expect(current()).toEqual(["About"]);
-    await asks("manual");
-    expect(current()).toEqual(["Manual"]);
+    await asks("server");
+    expect(current()).toEqual(["Server"]);
     await asks("settings");
-    expect(current()).toEqual(["Manual"]);
-    // The other window's.
+    expect(current()).toEqual(["Server"]);
+    // The other windows'.
+    await asks("manual");
     await asks("history_search");
-    expect(current()).toEqual(["Manual"]);
+    expect(current()).toEqual(["Server"]);
     expect(backend.forward).toEqual([
       "settings",
       "settings",
       "settings",
+      "manual",
       "main",
     ]);
   });
@@ -552,7 +640,11 @@ for (const os of ["windows", "linux", "macos"] as const) {
         stays(field, shown);
         // The window comes forward all the same, History over it.
         expect(backend.forward).toEqual([
-          page.startsWith("history") ? "main" : "settings",
+          page.startsWith("history")
+            ? "main"
+            : page === "manual"
+              ? "manual"
+              : "settings",
         ]);
         expect(callsOf("getProblemReport")).toEqual([]);
       });
@@ -571,7 +663,7 @@ for (const os of ["windows", "linux", "macos"] as const) {
     test("closed, the page asked for shows, and none asked for before", async () => {
       await typeName();
       const shown = current();
-      for (const page of ["server", "about", "manual"]) {
+      for (const page of ["server", "about"]) {
         await asks(page);
       }
       await press(
@@ -632,7 +724,13 @@ for (const os of ["windows", "linux", "macos"] as const) {
       }
       await asksForPiece();
       await settle();
-      expect(backend.forward).toEqual(Array(5).fill("settings"));
+      expect(backend.forward).toEqual([
+        "settings",
+        "settings",
+        "manual",
+        "settings",
+        "settings",
+      ]);
       expect(dialogs()).toBe(1);
       expect(callsOf("updateNewsSeen")).toEqual([]);
     });
@@ -784,6 +882,7 @@ describe("a field that saves as it is left", () => {
     // field with its text.
     for (const [name, key] of [
       ["Ctrl+1", ONE],
+      ["Ctrl+2", TWO],
       ["Ctrl+,", COMMA],
       ["Ctrl+F", F],
     ] as const) {
@@ -847,14 +946,17 @@ describe("a field that saves as it is left", () => {
     });
   }
 
-  test("saves at ⌘? on macOS", async () => {
-    await typeAddress("macos");
+  test("keeps the cursor at ⌘? on macOS, which shows the manual in its window", async () => {
+    const field = await typeAddress("macos");
     expect(await type(cmd({ key: "/", code: "Minus", shiftKey: true }))).toBe(
       true,
     );
     await settle();
-    expect(current()).toEqual(["Manual"]);
-    expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
+    expect(backend.forward).toEqual(["manual"]);
+    expect(current()).toEqual(["Server"]);
+    expectSame(document.activeElement, field);
+    expect(field.value).toBe(TYPED);
+    expect(callsOf("changeServerAddressSetting")).toEqual([]);
   });
 
   test("a row of the sidebar pressed by keyboard keeps the focus", async () => {

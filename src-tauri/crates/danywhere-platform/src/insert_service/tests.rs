@@ -1,5 +1,6 @@
 use super::*;
 use danywhere_core::accessibility_choice::testing::{with_choice, with_system_trusted, STATES};
+use danywhere_core::app_profiles::testing::FixedFrontmost;
 
 /// The menu title in `Info.plist` (`NSMenuItem` → `default`); the code
 /// reads it from the bundle, because the test builds (`DanyWhere Dev`,
@@ -540,7 +541,7 @@ fn variant_b_settings() -> danywhere_core::settings::AppSettings {
 #[test]
 fn the_end_services_stand_for_the_first_start_and_post_processing_hold_shortcut() {
     let settings = variant_b_settings();
-    let services = service_bindings(&settings);
+    let services = service_bindings(&settings, &FixedFrontmost::default());
     let ids: Vec<(ServiceKind, Option<String>)> = services
         .into_iter()
         .map(|(kind, binding)| (kind, binding.map(|b| b.id)))
@@ -567,7 +568,7 @@ fn the_end_services_stand_for_the_first_start_and_post_processing_hold_shortcut(
 fn the_post_processing_service_stands_for_the_first_hold_shortcut_of_its_own() {
     let mut settings = variant_b_settings();
     settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
-    let services = service_bindings(&settings);
+    let services = service_bindings(&settings, &FixedFrontmost::default());
     let ids: Vec<(ServiceKind, Option<String>)> = services
         .into_iter()
         .map(|(kind, binding)| (kind, binding.map(|b| b.id)))
@@ -597,7 +598,7 @@ fn the_post_processing_service_stands_for_the_first_hold_shortcut_of_its_own() {
 #[test]
 fn in_a_new_installation_the_post_processing_service_stands_for_no_shortcut_but_on_linux() {
     let settings = danywhere_core::settings::get_default_settings();
-    let services = service_bindings(&settings);
+    let services = service_bindings(&settings, &FixedFrontmost::default());
     let ids: Vec<(ServiceKind, Option<String>)> = services
         .into_iter()
         .map(|(kind, binding)| (kind, binding.map(|b| b.id)))

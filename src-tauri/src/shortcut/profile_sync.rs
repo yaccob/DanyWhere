@@ -221,21 +221,41 @@ pub fn shadows_in(
 /// The shortcuts a lock of the keys is told by (`key_lock::KeyLock::of`),
 /// for `settings_now`, the keys of `layer`: those the Secure Input fallback
 /// registers during a recording ([`shadows_in`]) and the cancel shortcut,
-/// and the start and hold shortcuts the same workflow has at rest, in their
-/// order.
+/// the start and hold shortcuts the same workflow has at rest, in their
+/// order, and those of them whose key ends a recording too
+/// (`key_lock::starts_that_end`).
 pub fn locked_keys(
     settings_now: &AppSettings,
     layer: &str,
     service_available: bool,
     workflows: &KeptWorkflows,
-) -> (Registered, Vec<ShortcutBinding>) {
+) -> (Registered, Vec<ShortcutBinding>, Vec<String>) {
     let mut wanted = shadows_in(settings_now, layer, true, service_available, workflows);
     let cancel = settings_now.bindings.get("cancel").cloned();
     wanted.extend(cancel.map(|cancel| (cancel.id.clone(), cancel)));
     let (keys, kept) = keys_meant(settings_now, layer, KeyPlatform::current(), workflows);
     let values = danywhere_core::profiles::ProfileValues::from_settings(&keys);
     let starts = danywhere_core::workflow::registration::starts_of(&values, &kept);
-    (wanted, starts)
+    let ending = danywhere_core::key_lock::starts_that_end(&wanted, &kept);
+    (wanted, starts, ending)
+}
+
+/// The start shortcuts whose key ends a recording too while the Secure
+/// Input fallback registers the keys of `keys` and the workflow `kept` they
+/// run ([`keys_meant`]), for the way out of a recording whose end is stopped
+/// (`key_lock::way_out`): asked only while `uncovered` has any.
+pub fn starts_that_end(
+    uncovered: &[String],
+    keys: &AppSettings,
+    kept: &Kept,
+    service_available: bool,
+) -> Vec<String> {
+    if uncovered.is_empty() {
+        return Vec::new();
+    }
+    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
+    let wanted = desired_with(keys, true, service_available, platform, library, kept);
+    danywhere_core::key_lock::starts_that_end(&wanted, kept)
 }
 
 /// `followed` as `library` makes it on `platform`: the same where it was
@@ -663,7 +683,9 @@ fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> 
             )
         }),
         frozen: crate::app_dictation_keys::released_bindings(),
-        label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
+        label: frontmost
+            .filter(|id| !id.is_empty())
+            .unwrap_or_else(|| "the active profile".to_string()),
     });
     drop(table);
     // DanyWhere: the local model is warmed up for the profile that applies
@@ -857,8 +879,9 @@ pub fn resume_in_order(app: &AppHandle) {
 /// (`app_ports::key_hints::front_changed`).
 /// macOS: `NSWorkspaceDidActivateApplicationNotification`, delivered on
 /// the main thread, which only wakes a worker. Windows: the foreground
-/// application, looked at every `FRONT_APP_POLL`. Elsewhere none: the
-/// shortcuts follow the active profile only.
+/// application, looked at every `FRONT_APP_POLL`. Linux names no other
+/// application. On every system the focus of DanyWhere's own windows wakes
+/// it too ([`own_window_changed`]): DanyWhere is in front only with one.
 pub fn start_observer(app: &AppHandle) {
     static STARTED: AtomicBool = AtomicBool::new(false);
     if STARTED.swap(true, Ordering::SeqCst) {
@@ -883,6 +906,7 @@ pub fn start_observer(app: &AppHandle) {
         log::error!("Couldn't start following the application in front: {err}");
         return;
     }
+    app.manage(OwnWindowWake(wake.clone()));
     observe(app, wake);
 }
 
@@ -917,14 +941,15 @@ fn observe(_app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
 const FRONT_APP_POLL: std::time::Duration = std::time::Duration::from_millis(300);
 
 #[cfg(target_os = "windows")]
-fn observe(_app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
+fn observe(app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
+    let side = crate::app_ports::AppSide::of(app);
     let spawned = std::thread::Builder::new()
         .name("front-app-poll".into())
         .spawn(move || {
-            let mut last = danywhere_platform::window_capture::frontmost_app().map(|(id, _)| id);
+            let mut last = danywhere_platform::window_capture::frontmost_id(&side);
             loop {
                 std::thread::sleep(FRONT_APP_POLL);
-                let front = danywhere_platform::window_capture::frontmost_app().map(|(id, _)| id);
+                let front = danywhere_platform::window_capture::frontmost_id(&side);
                 if front != last {
                     last = front;
                     if wake.send(()).is_err() {
@@ -941,6 +966,21 @@ fn observe(_app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn observe(_app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
     drop(wake);
+}
+
+/// Wakes the observer's worker for DanyWhere's own windows; kept in Tauri's
+/// state.
+struct OwnWindowWake(std::sync::mpsc::Sender<()>);
+
+/// A window of DanyWhere's own got the focus or lost it: from here the
+/// shortcuts follow the profile DanyWhere is assigned to, also where the
+/// system tells of the application before the window has the focus, or not
+/// at all (a window that opens while DanyWhere is active, Linux). Waits for
+/// nothing.
+pub fn own_window_changed(app: &AppHandle) {
+    if let Some(wake) = app.try_state::<OwnWindowWake>() {
+        let _ = wake.0.send(());
+    }
 }
 
 #[cfg(test)]

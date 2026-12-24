@@ -122,6 +122,7 @@ pub(super) fn build_menu(
                 inputs.model_loaded && !inputs.models_locked,
             )?,
             Line::Settings => add(tray_menu::SETTINGS_ID, &strings.settings, true)?,
+            Line::Manual => add(tray_menu::MANUAL_ID, &strings.menu_bar_manual, true)?,
             // DanyWhere: looking by hand always works, also with the
             // setting `never` (A232).
             Line::CheckUpdates => add("check_updates", &strings.check_updates, true)?,

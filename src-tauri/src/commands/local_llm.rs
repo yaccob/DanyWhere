@@ -32,7 +32,7 @@ pub fn start_background(app: &AppHandle, recording: Arc<AudioRecordingManager>) 
     });
     let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
         &settings,
-        &danywhere_platform::window_capture::SystemFrontmost,
+        &crate::app_ports::AppSide::of(app),
     );
     let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
     background.tell(Event::ProfileNow(prewarm::local_warmup(&now)));

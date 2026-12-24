@@ -1691,7 +1691,7 @@
         "exceptions": "Uitzonderingen en venstertitels",
         "windowTitles": "Venstertitels",
         "windowTitlesAvailable": "DanyWhere leest de titel van het venster waarin je dicteert.",
-        "windowTitlesUnsupported": "DanyWhere kent op dit systeem nog geen venstertitels, dus hier is geen context.",
+        "windowTitlesUnsupported": "DanyWhere kent op dit systeem voorlopig alleen de titels van zijn eigen vensters, dus dictaten in andere apps hebben geen context.",
         "windowTitlesAutomation": "Zonder Toegankelijkheid kan DanyWhere deze apps om hun venstertitel vragen. macOS vraagt je dat één keer per app; DanyWhere leest alleen de titel.",
         "windowTitlesOtherApps": "Andere apps geven zonder Toegankelijkheid geen titel; dicteringen daar hebben geen context.",
         "windowTitlesNotRunning": "Geïnstalleerd, niet actief",
@@ -2235,7 +2235,7 @@
         "notAsked": "‘Context meesturen’ stond uit voor deze dictering.",
         "appExcluded": "Deze app is uitgesloten van context.",
         "noApp": "De app op de voorgrond is niet vastgelegd.",
-        "noAppLinux": "Op Linux legt DanyWhere nog geen vensters vast.",
+        "noAppLinux": "Op Linux legt DanyWhere voorlopig alleen zijn eigen vensters vast.",
         "noTitle": "Dit venster had geen eigen titel.",
         "noneEarlierWindow": "Er was nog geen dictering uit dit venster; de titel was nog niet eerder voorgekomen.",
         "noneEarlierApp": "Er was nog geen dictering uit deze app.",
@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Dit profiel heeft een eigen workflow; het diagram toont die.",
       "failed": "Het diagram kon niet worden getekend.",
       "viewFailed": "De workflow kon niet worden bepaald.",
-      "commands": "Niet getekend: de opdrachten van buitenaf (--toggle-transcription, --toggle-post-process), die in rust een tekstopname starten en elke opname afronden die te zien is.",
       "grey": "Grijs en onderbroken: op dit moment leidt geen toets daarheen. Deze vakken doen niets.",
       "unheard": {
         "no_library": "Toetsenbord-implementatie staat op Geen: DanyWhere registreert geen toetsen, dus de toetsen in het diagram doen hier niets; de opdrachten van buitenaf starten een tekstopname en ronden die af.",
@@ -2985,7 +2984,6 @@
         "check-names-beside-post-process": "{{keys}} controleert de namen naast de naverwerking, die de woordenlijsten al krijgt."
       },
       "edit": {
-        "heading": "Workflow wijzigen",
         "clickHint": "Klik op een vak of een cirkel om het te wijzigen.",
         "more": "Meer",
         "undo": "Ongedaan maken",
@@ -2998,7 +2996,6 @@
         "cancel": "Annuleren",
         "close": "Sluiten",
         "holdMs": "Houdtijd (ms)",
-        "ownMs": "Eigen houdtijd (ms; leeg: die van de workflow)",
         "change": "Wijzigen",
         "changeBox": "“{{event}}” in {{circle}} wijzigen",
         "boxIn": "“{{event}}” in {{circle}}",
@@ -3018,8 +3015,7 @@
         "events": {
           "press": "indrukken",
           "release": "loslaten",
-          "time": "ingedrukt houden tot de houdtijd",
-          "command": "opdracht van buiten"
+          "time": "ingedrukt houden tot de houdtijd"
         },
         "target": "Leidt naar",
         "newTarget": "Waar de nieuwe uitgang heen leidt",
@@ -3036,9 +3032,6 @@
         "does": "Doet",
         "doesNothing": "niets",
         "command": "Opdracht",
-        "commands": "Opdrachten van buiten",
-        "noCommands": "Deze workflow accepteert geen opdrachten van buiten.",
-        "commandLine": "In {{circle}}, leidt naar {{to}}:",
         "commandOf": "Opdracht in {{circle}}",
         "commandIn": "{{command}} in {{circle}}",
         "removeCommand": "{{command}} verwijderen",
@@ -3056,7 +3049,16 @@
           "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",
           "broughtBack": "De vorige stand is terug; ‘Ongedaan maken’ draait dat terug."
         },
-        "newCircleWaits": "De nieuwe cirkel wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets terug."
+        "newCircleWaits": "De nieuwe cirkel wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets terug.",
+        "commandsCount": "Opdrachten van buiten ({{n}})",
+        "holdForAll": "voor alle",
+        "holdForAllMs": "voor alle ({{ms}} ms)",
+        "holdOnlyHere": "alleen hier",
+        "commandsWhy": "Een ander programma of een script kan DanyWhere hier ook zonder toets bedienen.",
+        "commandsHow": "Het start DanyWhere met een van deze opdrachten:",
+        "noCommandsHere": "Deze cirkel accepteert geen opdrachten van buiten.",
+        "commandsElsewhere": "Opdrachten in cirkels die het diagram niet toont ({{n}})",
+        "addCommand": "Een opdracht toevoegen"
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
@@ -3319,7 +3321,21 @@
           "other": "Deze versie kan hem niet uitvoeren zoals hij was ({{code}})."
         },
         "yes": "Terughalen"
-      }
+      },
+      "bar": {
+        "template": "Sjabloon…",
+        "defaults": "Standaardwaarden…",
+        "postProcess": "Naverwerken: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} opmerkingen",
+        "count_one": "{{count}} opmerking",
+        "count_two": "{{count}} opmerkingen",
+        "count_few": "{{count}} opmerkingen",
+        "count_many": "{{count}} opmerkingen",
+        "count_other": "{{count}} opmerkingen"
+      },
+      "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets."
     }
   },
   "footer": {
@@ -3631,7 +3647,7 @@
       "notGivenAway": "Niets toegevoegd: app deelt selectie niet",
       "excludedApp": "Niets toegevoegd: app is uitgesloten van context",
       "secretField": "Niets toegevoegd: wachtwoordveld heeft focus",
-      "ownApp": "Niets toegevoegd: niet uit DanyWhere zelf",
+      "ownApp": "Niets toegevoegd: in DanyWhere alleen uit een tekstveld",
       "noAccessibility": "Niets toegevoegd: sta DanyWhere toe onder Toegankelijkheid",
       "unavailable": "Stukjes toevoegen kan hier nog niet",
       "reading": "Selectie wordt gelezen …",

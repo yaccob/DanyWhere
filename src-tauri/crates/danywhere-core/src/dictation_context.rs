@@ -196,8 +196,8 @@ pub enum FrontCapture {
     /// The app in front is one the settings exclude from context: nothing
     /// of it is kept, its name neither.
     Excluded,
-    /// No app: no capture ran, it took too long, DanyWhere itself was in
-    /// front, or the system doesn't say which app is (Linux).
+    /// No app: no capture ran, it took too long, or the system doesn't say
+    /// which app is in front (Linux, unless it is DanyWhere itself).
     #[default]
     Nothing,
 }
@@ -237,7 +237,7 @@ pub enum EntryContextOutcome {
     NotAsked,
     /// The app it was dictated in is one the settings exclude from context.
     AppExcluded,
-    /// No app was captured for it (on Linux none is yet).
+    /// No app was captured for it (on Linux only DanyWhere itself is yet).
     NoApp,
     /// Its window had no title of its own, and context went by the window.
     NoTitle,
@@ -300,6 +300,19 @@ pub struct EntryWindowContext {
 }
 
 impl EntryWindowContext {
+    /// The window alone, as captured, of a dictation into `app`.
+    pub fn of_app(app: Option<CapturedApp>) -> Self {
+        let Some(app) = app else {
+            return Self::default();
+        };
+        Self {
+            window_app_id: Some(app.app_id),
+            window_app_name: Some(app.app_name),
+            window_title: app.title,
+            ..Self::default()
+        }
+    }
+
     /// The window as captured, if the entry has one.
     pub fn window(&self) -> Option<CapturedWindow> {
         Some(CapturedWindow {
@@ -598,14 +611,6 @@ pub fn is_excluded_app(app_id: &str, app_name: &str, excluded: &[String]) -> boo
                 // "1Password 8" is still 1Password.
                 || name.starts_with(&format!("{entry} ")))
     })
-}
-
-/// Whether recordings capture their window: while some dictation can
-/// post-process (`app_profiles::post_processing_reachable`), every recording
-/// does, so plain dictations, and those made before "Send Context" went on,
-/// can serve as context later.
-pub fn capture_wanted(settings: &AppSettings) -> bool {
-    crate::app_profiles::post_processing_reachable(settings)
 }
 
 /// The earliest time an entry may have to serve as context.

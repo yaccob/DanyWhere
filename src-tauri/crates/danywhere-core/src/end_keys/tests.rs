@@ -1852,3 +1852,21 @@ fn the_ends_dont_follow_where_that_would_replace_another_profiles_changed_workfl
         );
     }
 }
+
+/// A box a person drew on another key has a binding of its own, which still
+/// says whose end or instruction it is.
+#[test]
+fn the_binding_of_a_box_names_its_entry() {
+    use crate::instruction_keys;
+    let key = |id: &str| EndChoice::Key(id.to_string());
+    let of_box = binding_id_of_box(&key("return"), "x7");
+    assert_eq!(of_box, "end_key:return#box:x7");
+    assert_ne!(of_box, binding_id_of_box(&key("return"), "x8"));
+    assert_eq!(end_id_of(&of_box), Some("return"));
+    assert_eq!(end_id_of("end_key:return"), Some("return"));
+    let released = EndChoice::Held("x".to_string());
+    assert_eq!(end_id_of(&binding_id_of_box(&released, "x7")), Some(""));
+    let of_box = instruction_keys::binding_id_of_box("tab", "x7");
+    assert_eq!(instruction_keys::instruction_id_of(&of_box), Some("tab"));
+    assert_eq!(end_id_of(&of_box), None);
+}

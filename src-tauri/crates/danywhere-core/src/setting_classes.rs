@@ -176,8 +176,9 @@ pub const INTERNAL: &[&str] = &[
     "openrouter_connection",
     // This computer's id in the requests to a language model (`llm_request`).
     "post_process_request_id",
-    // The page the window last showed (`start_page`).
+    // The windows open last, and the settings' page then (`start_page`).
     "last_shown_page",
+    "last_shown_manual",
     // A dictation said that post-processing isn't set up (`not_set_up_notice`).
     "not_set_up_told",
     // Closing the window said that DanyWhere keeps running (`window_close`).

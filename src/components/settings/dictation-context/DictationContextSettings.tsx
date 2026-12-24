@@ -273,9 +273,9 @@ const ExcludedApps: React.FC = () => {
 /** Where earlier dictations come from (`ContextScope`): the same window,
  * told by its app and its title, or the same app with all its windows. With
  * the same app chosen, a line under the row says what goes along then: the
- * case the same window keeps out. Where this computer captures no window at
- * all (`supported` false: Linux for now), neither choice gives context, so
- * the row is greyed out and says why. */
+ * case the same window keeps out. Where this computer captures no other
+ * application's window (`supported` false: Linux for now), a line says so;
+ * the choice still counts for dictations into DanyWhere's own windows. */
 const PlaceOfEarlierDictations: React.FC<{
   access: WindowTitleAccess | null;
 }> = ({ access }) => {
@@ -300,7 +300,6 @@ const PlaceOfEarlierDictations: React.FC<{
         description={t("settings.postProcessing.context.scope.description")}
         descriptionMode="tooltip"
         grouped={true}
-        disabled={unsupported}
       >
         <Dropdown
           ariaLabel={t("settings.postProcessing.context.scope.title")}
@@ -311,26 +310,25 @@ const PlaceOfEarlierDictations: React.FC<{
               save({ ...settings, scope: value as ContextScope });
             }
           }}
-          disabled={disabled || unsupported}
+          disabled={disabled}
         />
       </SettingContainer>
-      {unsupported ? (
+      {unsupported && (
         <p className="px-4 pb-2 text-xs text-ink-3">
           {t("settings.postProcessing.context.windowTitlesUnsupported")}
         </p>
-      ) : (
-        settings.scope === "app" && (
-          <p
-            data-context-app-hint
-            className="flex items-start gap-1.5 px-4 pb-2 text-xs text-ink-3"
-          >
-            <TriangleAlert
-              className="mt-px size-3.5 shrink-0 text-warning"
-              aria-hidden="true"
-            />
-            <span>{t("settings.postProcessing.context.scope.appHint")}</span>
-          </p>
-        )
+      )}
+      {settings.scope === "app" && (
+        <p
+          data-context-app-hint
+          className="flex items-start gap-1.5 px-4 pb-2 text-xs text-ink-3"
+        >
+          <TriangleAlert
+            className="mt-px size-3.5 shrink-0 text-warning"
+            aria-hidden="true"
+          />
+          <span>{t("settings.postProcessing.context.scope.appHint")}</span>
+        </p>
       )}
     </>
   );

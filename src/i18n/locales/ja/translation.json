@@ -1691,7 +1691,7 @@
         "exceptions": "例外とウインドウのタイトル",
         "windowTitles": "ウインドウのタイトル",
         "windowTitlesAvailable": "DanyWhereは音声入力先のウインドウのタイトルを読み取ります。",
-        "windowTitlesUnsupported": "このシステムではDanyWhereはまだウインドウのタイトルを取得できないため、ここではコンテキストはありません。",
+        "windowTitlesUnsupported": "このシステムではDanyWhereはまだ自分のウインドウのタイトルしか取得できないため、ほかのアプリへの音声入力にはコンテキストがありません。",
         "windowTitlesAutomation": "アクセシビリティなしでも、DanyWhereはこれらのアプリにウインドウのタイトルを問い合わせられます。macOSがアプリごとに一度確認します。DanyWhereが読み取るのはタイトルだけです。",
         "windowTitlesOtherApps": "その他のアプリはアクセシビリティなしではタイトルを返さないため、そこでの音声入力にはコンテキストがありません。",
         "windowTitlesNotRunning": "インストール済み・未起動",
@@ -2235,7 +2235,7 @@
         "notAsked": "この音声入力では「コンテキストを送信」がオフでした。",
         "appExcluded": "このアプリはコンテキストから除外されています。",
         "noApp": "最前面のアプリが記録されませんでした。",
-        "noAppLinux": "Linux では、DanyWhere はまだウインドウを記録しません。",
+        "noAppLinux": "Linux では、DanyWhere はまだ自分のウインドウしか記録しません。",
         "noTitle": "このウインドウには固有のタイトルがありませんでした。",
         "noneEarlierWindow": "このウインドウからの音声入力はまだありませんでした。このタイトルはこれまで出てきていません。",
         "noneEarlierApp": "このアプリからの音声入力はまだありませんでした。",
@@ -2855,7 +2855,6 @@
       "ownWorkflow": "このプロファイルには独自のワークフローがあります。図にはそれを表示しています。",
       "failed": "図を描画できませんでした。",
       "viewFailed": "ワークフローを算出できませんでした。",
-      "commands": "描画していないもの: 外部からのコマンド（--toggle-transcription、--toggle-post-process）。待機中ならテキスト録音を開始し、表示中の録音を完了します。",
       "grey": "グレーの破線: 今はどのキーを押してもそこには進みません。これらの四角は何もしません。",
       "unheard": {
         "no_library": "キーボード実装が「なし」に設定されています。DanyWhere はキーを登録しないため、図のキーはここでは何もしません。外部からのコマンドでテキスト録音を開始・完了できます。",
@@ -2985,7 +2984,6 @@
         "check-names-beside-post-process": "{{keys}} は、単語リストをすでに受け取る後処理と並んで名前を確認します。"
       },
       "edit": {
-        "heading": "ワークフローを変更",
         "clickHint": "四角や丸をクリックすると変更できます。",
         "more": "その他",
         "undo": "元に戻す",
@@ -2998,7 +2996,6 @@
         "cancel": "キャンセル",
         "close": "閉じる",
         "holdMs": "長押し時間 (ms)",
-        "ownMs": "この出口の長押し時間 (ms。空欄: ワークフローの設定)",
         "change": "変更",
         "changeBox": "{{circle}}の「{{event}}」を変更",
         "boxIn": "{{circle}}の「{{event}}」",
@@ -3018,8 +3015,7 @@
         "events": {
           "press": "押す",
           "release": "離す",
-          "time": "長押し時間だけ押し続ける",
-          "command": "外部からのコマンド"
+          "time": "長押し時間だけ押し続ける"
         },
         "target": "行き先",
         "newTarget": "新しい出口の行き先",
@@ -3036,9 +3032,6 @@
         "does": "動作",
         "doesNothing": "なし",
         "command": "コマンド",
-        "commands": "外部からのコマンド",
-        "noCommands": "このワークフローは外部からのコマンドを受け付けません。",
-        "commandLine": "{{circle}}から{{to}}へ:",
         "commandOf": "{{circle}}のコマンド",
         "commandIn": "{{circle}}の{{command}}",
         "removeCommand": "{{command}}を削除",
@@ -3056,7 +3049,16 @@
           "templateApplied": "テンプレートからワークフローを作成しました。{{keys}} で音声の指示を開始します。",
           "broughtBack": "前の状態に戻りました。「元に戻す」で取り消せます。"
         },
-        "newCircleWaits": "新しい丸は、待機に戻る経路と一緒でないと保存されません。先に戻りのキーを選んでください。"
+        "newCircleWaits": "新しい丸は、待機に戻る経路と一緒でないと保存されません。先に戻りのキーを選んでください。",
+        "commandsCount": "外部からのコマンド ({{n}})",
+        "holdForAll": "すべてに適用",
+        "holdForAllMs": "すべてに適用 ({{ms}} ms)",
+        "holdOnlyHere": "ここだけ",
+        "commandsWhy": "ここでは、別のプログラムやスクリプトからも、キーを使わずに DanyWhere を操作できます。",
+        "commandsHow": "次のいずれかのコマンドで DanyWhere を起動します：",
+        "noCommandsHere": "この丸は外部からのコマンドを受け付けません。",
+        "commandsElsewhere": "図にない丸のコマンド ({{n}})",
+        "addCommand": "コマンドを追加"
       },
       "refused": {
         "holdTime": "長押し時間は {{min}} ～ {{max}} ms の範囲で指定できます。",
@@ -3319,7 +3321,21 @@
           "other": "このバージョンでは元のとおりに動かせません ({{code}})。"
         },
         "yes": "戻す"
-      }
+      },
+      "bar": {
+        "template": "テンプレート…",
+        "defaults": "既定値…",
+        "postProcess": "後処理: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "お知らせ {{count}} 件",
+        "count_one": "お知らせ {{count}} 件",
+        "count_two": "お知らせ {{count}} 件",
+        "count_few": "お知らせ {{count}} 件",
+        "count_many": "お知らせ {{count}} 件",
+        "count_other": "お知らせ {{count}} 件"
+      },
+      "greyBox": "今はどのキーを押してもここには進みません。この四角は何もしません。"
     }
   },
   "footer": {
@@ -3631,7 +3647,7 @@
       "notGivenAway": "追加なし: アプリが選択を共有しません",
       "excludedApp": "追加なし: アプリはコンテキスト対象外",
       "secretField": "追加なし: パスワード欄にフォーカス中",
-      "ownApp": "追加なし: DanyWhere 自身からは不可",
+      "ownApp": "追加なし: DanyWhere ではテキスト欄からのみ",
       "noAccessibility": "追加なし: アクセシビリティで DanyWhere を許可",
       "unavailable": "ピースの追加はここではまだ使えません",
       "reading": "選択を読み取り中 …",

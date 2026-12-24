@@ -332,7 +332,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
-    app_handle.manage(dictation_place::FrontFollowed::default());
+    app_handle.manage(dictation_place::FrontFollowed::new(app_ports::own_app::id(
+        app_handle,
+    )));
     // DanyWhere: the key that holds a recording and the profile it began
     // in (`app_profiles::HeldKey`, `app_ports::held_key`).
     app_handle.manage(danywhere_core::app_profiles::HeldKey::default());
@@ -986,6 +988,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history::get_dictation_in_progress,
             commands::collected_context::get_selection_on_request,
             commands::collected_context::note_own_selection,
+            commands::collected_context::answer_own_selection,
             commands::collected_context::get_collected_context,
             commands::collected_context::remove_collected_piece,
             commands::collected_context::enable_collected_piece,
@@ -1067,6 +1070,7 @@ pub fn run(cli_args: CliArgs) {
             server_signin::commands::ServerSignInFinished,
             app_events::LocalModelActivityChanged,
             app_events::PlaceAsked,
+            app_events::OwnSelectionAsked,
             app_events::DictationPlaceChanged,
             app_events::ServerSignChanged,
             app_events::OverlayGivenBack,

@@ -1691,7 +1691,7 @@
         "exceptions": "Ngoại lệ và tiêu đề cửa sổ",
         "windowTitles": "Tiêu đề cửa sổ",
         "windowTitlesAvailable": "DanyWhere đọc tiêu đề của cửa sổ bạn đang đọc chính tả vào.",
-        "windowTitlesUnsupported": "DanyWhere chưa biết tiêu đề cửa sổ trên hệ thống này, nên ở đây không có ngữ cảnh.",
+        "windowTitlesUnsupported": "Trên hệ thống này, DanyWhere hiện chỉ biết tiêu đề các cửa sổ của chính nó, nên các lần đọc chính tả vào ứng dụng khác không có ngữ cảnh.",
         "windowTitlesAutomation": "Không có Trợ năng, DanyWhere có thể hỏi các ứng dụng này tiêu đề cửa sổ. macOS hỏi bạn một lần cho mỗi ứng dụng; DanyWhere chỉ đọc tiêu đề.",
         "windowTitlesOtherApps": "Các ứng dụng khác không cho biết tiêu đề khi không có Trợ năng; các lần đọc chính tả ở đó không có ngữ cảnh.",
         "windowTitlesNotRunning": "Đã cài đặt, không chạy",
@@ -2235,7 +2235,7 @@
         "notAsked": "“Gửi ngữ cảnh” đã tắt cho lần đọc chính tả này.",
         "appExcluded": "Ứng dụng này bị loại trừ khỏi ngữ cảnh.",
         "noApp": "Ứng dụng ở phía trước không được ghi nhận.",
-        "noAppLinux": "Trên Linux, DanyWhere chưa ghi nhận cửa sổ.",
+        "noAppLinux": "Trên Linux, DanyWhere hiện chỉ ghi nhận các cửa sổ của chính nó.",
         "noTitle": "Cửa sổ này không có tiêu đề riêng.",
         "noneEarlierWindow": "Chưa có lần đọc chính tả nào từ cửa sổ này; tiêu đề của nó chưa từng xuất hiện.",
         "noneEarlierApp": "Chưa có lần đọc chính tả nào từ ứng dụng này.",
@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Hồ sơ này có quy trình riêng; sơ đồ hiển thị quy trình đó.",
       "failed": "Không thể vẽ sơ đồ.",
       "viewFailed": "Không thể tính toán quy trình làm việc.",
-      "commands": "Không vẽ: các lệnh từ bên ngoài (--toggle-transcription, --toggle-post-process), bắt đầu ghi âm văn bản khi đang nghỉ và hoàn tất mọi bản ghi âm đang hiện.",
       "grey": "Màu xám và nét đứt: hiện không có phím nào dẫn tới đó. Các ô này không làm gì cả.",
       "unheard": {
         "no_library": "Triển khai bàn phím được đặt là Không có: DanyWhere không đăng ký phím nào, nên các phím trong sơ đồ không làm gì ở đây; các lệnh từ bên ngoài bắt đầu ghi âm văn bản và hoàn tất nó.",
@@ -2985,7 +2984,6 @@
         "check-names-beside-post-process": "{{keys}} kiểm tra tên bên cạnh bước xử lý sau, vốn đã nhận danh sách từ."
       },
       "edit": {
-        "heading": "Thay đổi quy trình",
         "clickHint": "Nhấp vào một ô hoặc một vòng tròn để thay đổi.",
         "more": "Thêm",
         "undo": "Hoàn tác",
@@ -2998,7 +2996,6 @@
         "cancel": "Hủy",
         "close": "Đóng",
         "holdMs": "Thời gian giữ (ms)",
-        "ownMs": "Thời gian giữ riêng (ms; để trống: theo quy trình)",
         "change": "Thay đổi",
         "changeBox": "Thay đổi “{{event}}” trong {{circle}}",
         "boxIn": "“{{event}}” trong {{circle}}",
@@ -3018,8 +3015,7 @@
         "events": {
           "press": "nhấn",
           "release": "nhả",
-          "time": "giữ đủ thời gian giữ",
-          "command": "lệnh từ bên ngoài"
+          "time": "giữ đủ thời gian giữ"
         },
         "target": "Dẫn đến",
         "newTarget": "Lối ra mới dẫn đến đâu",
@@ -3036,9 +3032,6 @@
         "does": "Làm",
         "doesNothing": "không có gì",
         "command": "Lệnh",
-        "commands": "Lệnh từ bên ngoài",
-        "noCommands": "Quy trình này không nhận lệnh từ bên ngoài.",
-        "commandLine": "Trong {{circle}}, dẫn đến {{to}}:",
         "commandOf": "Lệnh trong {{circle}}",
         "commandIn": "{{command}} trong {{circle}}",
         "removeCommand": "Xóa {{command}}",
@@ -3056,7 +3049,16 @@
           "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói.",
           "broughtBack": "Trạng thái trước đã trở lại; “Hoàn tác” sẽ bỏ việc đó."
         },
-        "newCircleWaits": "Vòng tròn mới chỉ được lưu cùng với đường quay về nghỉ của nó: hãy chọn phím quay về trước."
+        "newCircleWaits": "Vòng tròn mới chỉ được lưu cùng với đường quay về nghỉ của nó: hãy chọn phím quay về trước.",
+        "commandsCount": "Lệnh từ bên ngoài ({{n}})",
+        "holdForAll": "cho tất cả",
+        "holdForAllMs": "cho tất cả ({{ms}} ms)",
+        "holdOnlyHere": "chỉ ở đây",
+        "commandsWhy": "Một chương trình khác hoặc một tập lệnh cũng có thể điều khiển DanyWhere tại đây mà không cần phím.",
+        "commandsHow": "Chương trình đó khởi động DanyWhere bằng một trong các lệnh sau:",
+        "noCommandsHere": "Vòng tròn này không nhận lệnh từ bên ngoài.",
+        "commandsElsewhere": "Lệnh trong các vòng tròn không có trong sơ đồ ({{n}})",
+        "addCommand": "Thêm lệnh"
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",
@@ -3319,7 +3321,21 @@
           "other": "Phiên bản này không thể chạy nó như trước ({{code}})."
         },
         "yes": "Khôi phục"
-      }
+      },
+      "bar": {
+        "template": "Mẫu…",
+        "defaults": "Giá trị mặc định…",
+        "postProcess": "Xử lý sau: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} lưu ý",
+        "count_one": "{{count}} lưu ý",
+        "count_two": "{{count}} lưu ý",
+        "count_few": "{{count}} lưu ý",
+        "count_many": "{{count}} lưu ý",
+        "count_other": "{{count}} lưu ý"
+      },
+      "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả."
     }
   },
   "footer": {
@@ -3631,7 +3647,7 @@
       "notGivenAway": "Chưa thêm gì: ứng dụng không chia sẻ vùng chọn",
       "excludedApp": "Chưa thêm gì: ứng dụng bị loại khỏi ngữ cảnh",
       "secretField": "Chưa thêm gì: đang ở ô mật khẩu",
-      "ownApp": "Chưa thêm gì: không phải từ chính DanyWhere",
+      "ownApp": "Chưa thêm gì: trong DanyWhere chỉ từ ô văn bản",
       "noAccessibility": "Chưa thêm gì: cho phép DanyWhere trong Trợ năng",
       "unavailable": "Chưa dùng được việc thêm mẩu ở đây",
       "reading": "Đang đọc vùng chọn …",

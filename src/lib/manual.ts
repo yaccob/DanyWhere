@@ -4,8 +4,7 @@
  * The manual is a static site (Astro Starlight) built into `public/manual/`
  * (`bun run build:manual`), so it ships inside the app and is served from
  * the app's own origin, matching the installed version and readable offline.
- * The settings window shows it on a page of its own (`ManualPage`), in a
- * frame. English is the root locale (`/manual/<page>/`), German, Spanish and
+ * The manual window shows it (`ManualPage`), in a frame. English is the root locale (`/manual/<page>/`), German, Spanish and
  * French sit under their language (`/manual/de/<page>/`). Every page's
  * address ends in `/`, which the app serves as that page's `index.html`;
  * for a file the build lacks it serves the app's own `index.html` instead.
@@ -133,10 +132,29 @@ export const manualCandidates = (
   return pages.filter((url, index) => pages.indexOf(url) === index);
 };
 
+/** The page of the manual that `url` shows, by its slug, for whichever
+ * language; the home page is the empty one. `null` for no page of it. */
+export const manualSlugOf = (url: string): string | null => {
+  const path = parse(url)?.pathname;
+  if (!path?.startsWith(MANUAL_ROOT)) return null;
+  const [first, ...rest] = path.slice(MANUAL_ROOT.length).split("/");
+  const page = MANUAL_LANGUAGES.some((language) => language === first)
+    ? rest.join("/")
+    : [first, ...rest].join("/");
+  return page === "" ? "" : pagePath(page);
+};
+
+/** The scheme of a link from the manual to a page of the settings; behind it
+ * the page's name (`locationKey`). Only the app makes such links
+ * (`manualSettingsLinks.ts`). */
+export const SETTINGS_LINK = "danywhere:";
+
 /** What a click on a link inside the manual does. */
 export type ManualLink =
   /** A page of the manual: the frame goes there. */
   | "manual"
+  /** A page of the settings: the settings window shows it. */
+  | "settings"
   /** A link leaving the app (a website, an e-mail address): the default
    * browser or mail program opens it, the manual stays where it is. */
   | "external"
@@ -161,6 +179,7 @@ export const manualLink = (url: string, appOrigin: string): ManualLink => {
   const link = parse(url);
   const app = parse(appOrigin);
   if (!link || !app) return "blocked";
+  if (link.protocol === SETTINGS_LINK) return "settings";
   if (link.protocol === app.protocol && link.host === app.host) {
     // Parsed, so `/manual/../index.html` is `/index.html`.
     const path = link.pathname;

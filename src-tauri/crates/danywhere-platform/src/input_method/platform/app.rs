@@ -556,6 +556,10 @@ impl AppInputMethod {
 }
 
 impl InputMethod for AppInputMethod {
+    fn holds_the_front(&self) -> bool {
+        self.sources.holds_the_front()
+    }
+
     fn added(&self) -> bool {
         match self.id() {
             Some(id) => self.is_installed() && self.sources.is_added(id),

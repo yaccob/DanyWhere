@@ -52,7 +52,7 @@ export const REASONS: Record<string, Record<string, string>> = {
       "Tauri's calls to the backend on Windows, and its fallback elsewhere",
   },
   "frame-src": {
-    "'self'": "the manual, shown in a frame of the main window",
+    "'self'": "the manual, shown in a frame of the manual window",
   },
   "object-src": {
     "'none'": "no plugins",

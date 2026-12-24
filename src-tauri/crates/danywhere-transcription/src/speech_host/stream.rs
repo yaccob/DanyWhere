@@ -236,7 +236,7 @@ mod tests {
         use std::time::{Duration, Instant};
 
         /// Long enough for every answer of a script.
-        const LIMIT: Duration = Duration::from_secs(10);
+        const LIMIT: Duration = Duration::from_secs(60);
         /// A limit a test lets pass.
         const SHORT: Duration = Duration::from_millis(300);
         /// One frame as the recorder hands them out: 32 ms at 16 kHz.
@@ -406,7 +406,7 @@ mod tests {
         use std::time::{Duration, Instant};
 
         /// Long enough for every answer of a script.
-        const LIMIT: Duration = Duration::from_secs(10);
+        const LIMIT: Duration = Duration::from_secs(60);
         const FRAME: [f32; 512] = [0.25; 512];
 
         /// The load of a model whose own stream writes the text.

@@ -11,11 +11,11 @@ interface ManualHelpButtonProps {
 }
 
 /**
- * DanyWhere: a "?" that shows a chapter of the user manual on the settings
- * window's manual page, e.g. next to a settings group's title
- * (`SettingsGroup`'s `titleAction`). The same circled question mark as the
- * Models legend. Outside the settings window, where nothing could show the
- * manual, there is none.
+ * DanyWhere: a "?" that shows a chapter of the user manual in the manual's
+ * window, e.g. next to a settings group's title (`SettingsGroup`'s
+ * `titleAction`), which stays in sight. The same circled question mark as the
+ * Models legend. In the first setup, where nothing could show the manual,
+ * there is none.
  */
 export const ManualHelpButton: React.FC<ManualHelpButtonProps> = ({
   page,
