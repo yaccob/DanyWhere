@@ -311,6 +311,68 @@ describe("a state on the page", () => {
     expect(edits()).toEqual([change(n)]);
   });
 
+  test("as a prefix: the recording started there leads to rest", async () => {
+    const n = at("a dictation on a letter, back in the state");
+    await show(n);
+    await clickCircle("Letters");
+    await key("KeyT");
+    await choose("Does", "start text recording");
+    expect(selected("After that back to")).toContain("Letters");
+    await choose("After that back to", /^rest/);
+    await press(button("Add"));
+    const { edits: made } = change(n) as { edits: object[] };
+    expect(edits()).toEqual([
+      { op: "several", edits: [made[0], { ...made[1], to: { circle: 0 } }] },
+    ]);
+  });
+
+  test("a state reached from a state comes back to that one, on the same key", async () => {
+    const n = at("a dictation on a letter, back in the state");
+    await show(n);
+    await clickCircle("Letters");
+    await key("KeyT");
+    await choose("Where the new exit leads", "a new circle");
+    expect(selected("Does")).toContain("only switch");
+    expect(field().getByText("Key back: T")).toBeTruthy();
+    // The state's own name stands in a field of its own above it.
+    const inputs = field().getAllByLabelText("Name");
+    const input = inputs[inputs.length - 1] as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "Inner" } });
+    });
+    await press(button("Add"));
+    const state = { circle: STATES[n].names.$state };
+    const way = {
+      op: "add_exit",
+      on: "press",
+      keys: "t",
+      steps: [],
+      like: null,
+    };
+    expect(edits()).toEqual([
+      {
+        op: "several",
+        edits: [
+          { ...way, from: state, to: { new: 0 } },
+          { ...way, from: { new: 0 }, to: state },
+          { op: "set_circle_name", circle: { new: 0 }, name: "Inner" },
+        ],
+      },
+    ]);
+  });
+
+  test("at rest no key is down, so no way out waits for one let go of or held", async () => {
+    const n = at("a dictation on a letter, back in the state");
+    await show(n);
+    await clickRest();
+    const events = () =>
+      field().queryAllByRole("combobox", { name: "Event of the new exit" })
+        .length;
+    expect(events()).toBe(0);
+    await clickCircle("Letters");
+    expect(events()).toBe(1);
+  });
+
   test("a circle that takes a held key for granted is named with the one that doesn't", async () => {
     const n = at("a dictation in the branch there is");
     await show(n);

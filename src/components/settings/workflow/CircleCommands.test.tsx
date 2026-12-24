@@ -300,16 +300,14 @@ describe("the row in a circle's field", () => {
     expectSame(row().queryByRole("button", { name: "Add a Command" }), null);
   });
 
-  test("the form for a key has no commands among its events", async () => {
+  test("the form for a key at rest asks for no event: it is a press", async () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
-    await press(
-      screen.getByRole("combobox", { name: "Event of the new exit" }),
-    );
+    expect(screen.queryAllByTestId("workflow-add")).toHaveLength(1);
     expect(
-      screen.getAllByRole("option").map((option) => option.textContent),
-    ).toEqual(["press", "release", "hold for the hold time"]);
+      screen.queryAllByRole("combobox", { name: "Event of the new exit" }),
+    ).toHaveLength(0);
   });
 
   test("a refused change says why and leaves what is stored", async () => {
@@ -366,7 +364,7 @@ describe("the row in a circle's field", () => {
         name: "Where the new exit leads",
         hidden: true,
       }).textContent;
-    expect(target("workflow-add")).toContain("rest");
+    expect(target("workflow-add")).toContain("a new circle");
     await press(
       within(screen.getByTestId("workflow-add-command")).getByRole("button", {
         name: "Choose in the Picture",
@@ -374,7 +372,7 @@ describe("the row in a circle's field", () => {
     );
     await clickCircle("1");
     expect(target("workflow-add-command")).toContain("circle 1");
-    expect(target("workflow-add")).toContain("rest");
+    expect(target("workflow-add")).toContain("a new circle");
     await press(
       within(screen.getByTestId("workflow-add")).getByRole("button", {
         name: "Choose in the Picture",
@@ -500,11 +498,14 @@ test("a key is still added at the circle beside the commands", async () => {
   await clickCircle("0");
   await press(screen.getByRole("button", { name: "Choose Key" }));
   await pressKeys("ControlLeft", "KeyE");
-  await press(screen.getByRole("button", { name: "Cancel" }));
   await press(
     within(screen.getByTestId("workflow-add")).getByRole("button", {
       name: "Add",
     }),
   );
-  expect(edits()[0]).toMatchObject({ op: "add_exit", on: "press" });
+  const pressed = { op: "add_exit", on: "press", keys: "ctrl+e" };
+  expect(edits()[0]).toMatchObject({
+    op: "several",
+    edits: [pressed, pressed],
+  });
 });

@@ -11,10 +11,8 @@
 use serde_json::Value;
 
 use super::workflow_states::{everywhere, factory, Desk, WORK};
-use super::*;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
-use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::page::{edit, editing, EditableExit, WorkflowEditing};
 use crate::workflow::view::view;
@@ -406,4 +404,223 @@ fn the_page_reads_what_the_file_beside_its_changes_says() {
         "{} is not what the page reads; write it anew with DANYWHERE_WRITE_WORKFLOW_VIEWS=1",
         path.display()
     );
+}
+
+// ---- States as people build them, in the form's own changes ------------------
+
+fn circle(nr: u32) -> Value {
+    serde_json::json!({ "circle": nr })
+}
+
+fn new(nr: u32) -> Value {
+    serde_json::json!({ "new": nr })
+}
+
+/// The press of `keys` out of `from`, as `addingOf` of `stateExit.ts` asks
+/// for it: only switching, or with the step `does`.
+fn press(from: Value, keys: &str, to: Value, does: Option<&str>) -> Value {
+    let steps: Vec<Value> = does
+        .into_iter()
+        .map(|step| serde_json::json!({ "do": step }))
+        .collect();
+    serde_json::json!({ "op": "add_exit", "from": from, "on": "press", "keys": keys,
+        "to": to, "steps": steps, "like": null })
+}
+
+/// The press that ends a new circle's recording as `end` does.
+fn ends(from: Value, keys: &str, to: Value, end: &EditableExit) -> Value {
+    serde_json::json!({ "op": "add_exit", "from": from, "on": "press", "keys": keys,
+        "to": to, "steps": end.steps, "like": end.id })
+}
+
+fn called(circle: Value, name: &str) -> Value {
+    serde_json::json!({ "op": "set_circle_name", "circle": circle, "name": name })
+}
+
+fn several(edits: &[Value]) -> Value {
+    serde_json::json!({ "op": "several", "edits": edits })
+}
+
+impl Page {
+    /// The circle the press of `keys` leads to out of `from`.
+    fn after(&self, from: u32, keys: &str) -> u32 {
+        let page = self.reads();
+        let found = page.exits.iter().find(|exit| {
+            exit.from == from && exit.on == "press" && exit.keys.as_deref() == Some(keys)
+        });
+        found
+            .unwrap_or_else(|| panic!("{keys} leads out of {from}"))
+            .to
+    }
+
+    /// The names of the circles, sorted.
+    fn called(&self) -> Vec<String> {
+        let mut names: Vec<_> = self.reads().circle_names;
+        names.sort_by(|a, b| a.name.cmp(&b.name));
+        names.into_iter().map(|one| one.name).collect()
+    }
+}
+
+/// Rest, "English" on `switch`, and "Letters" on x from there; `t` dictates
+/// in the first and gives an instruction in the second, each back where it
+/// came from, and `p` in the first dictates and leads to rest.
+fn a_state_in_a_state(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    switch: &str,
+) -> (Page, u32, u32) {
+    let mut page = Page::new(platform, library, Scope::Defaults);
+    page.make(&several(&[
+        press(circle(REST), switch, new(0), None),
+        press(new(0), switch, circle(REST), None),
+        called(new(0), "English"),
+    ]));
+    let outer = page.after(REST, switch);
+    page.make(&several(&[
+        press(circle(outer), "x", new(0), None),
+        press(new(0), "x", circle(outer), None),
+        called(new(0), "Letters"),
+    ]));
+    let inner = page.after(outer, "x");
+    let (end, spoken) = (page.known.end.clone(), page.known.spoken.clone());
+    page.make(&several(&[
+        press(circle(outer), "t", new(0), Some("start_recording")),
+        ends(new(0), "t", circle(outer), &end),
+    ]));
+    page.make(&several(&[
+        press(circle(inner), "t", new(0), Some("start_instruction")),
+        ends(new(0), "t", circle(inner), &spoken),
+    ]));
+    page.make(&several(&[
+        press(circle(outer), "p", new(0), Some("start_recording")),
+        ends(new(0), "p", circle(REST), &end),
+    ]));
+    (page, outer, inner)
+}
+
+fn with_a_keyboard(check: impl Fn(KeyPlatform, KeyboardImplementation, &str)) {
+    everywhere(|platform, library, name| {
+        if library != KeyboardImplementation::None {
+            check(platform, library, name);
+        }
+    });
+}
+
+#[test]
+fn own_a_key_means_another_thing_in_a_state_reached_from_a_state() {
+    with_a_keyboard(|platform, library, name| {
+        let (page, outer, inner) = a_state_in_a_state(platform, library, "ctrl+f9");
+        assert_eq!(page.called(), ["English", "Letters"], "{name}");
+        let mut desk = page.desk();
+        desk.tap("ctrl+f9");
+        assert_eq!(desk.circle(), outer, "{name}");
+        let stands = dictates_twice(&mut desk, "t", "start_recording", name);
+        assert_eq!(stands, outer, "{name}");
+        desk.tap("x");
+        assert_eq!(desk.keys(), ["t", "x"], "{name}: ⌃F9 leads nowhere here");
+        let stands = dictates_twice(&mut desk, "t", "start_instruction", name);
+        assert_eq!(stands, inner, "{name}");
+        desk.tap("x");
+        let stands = dictates_twice(&mut desk, "t", "start_recording", name);
+        assert_eq!(stands, outer, "{name}");
+        // The prefix: this one's recording leads to rest, where p is typed.
+        desk.tap("p");
+        assert!(desk.records(), "{name}");
+        desk.tap("p");
+        assert!(!desk.records(), "{name}");
+        assert_eq!(starts(&desk.did()), 1, "{name}");
+        assert_eq!(desk.circle(), REST, "{name}");
+        desk.reached();
+        desk.tap("p");
+        desk.tap("t");
+        assert_eq!(desk.reached(), ["p", "t"], "{name}");
+        assert_eq!(desk.did(), Vec::<String>::new(), "{name}");
+    });
+}
+
+#[test]
+fn own_a_state_taken_away_takes_what_only_it_led_to_and_undo_brings_all_back() {
+    with_a_keyboard(|platform, library, name| {
+        let before = Page::new(platform, library, Scope::Defaults);
+        let (mut page, outer, _) = a_state_in_a_state(platform, library, "ctrl+f9");
+        let made = page.reads();
+        let way_in = |page: &Page, from: u32, keys: &str| {
+            let exits = page.reads().exits.into_iter();
+            let mut found = exits.filter(|exit| exit.keys.as_deref() == Some(keys));
+            found.find(|exit| exit.from == from).unwrap().id
+        };
+        let remove = |id: String| serde_json::json!({ "op": "remove_exit", "exit": id });
+        // The inner one alone: the outer one stays as it is.
+        let undo = page.make(&remove(way_in(&page, outer, "x")));
+        assert_eq!(page.called(), ["English"], "{name}");
+        assert_eq!(page.reads().circles.len(), made.circles.len() - 2, "{name}");
+        page.make(&undo);
+        assert_eq!(page.reads(), made, "{name}");
+        // The outer one and with it all that was reached through it.
+        let undo = page.make(&remove(way_in(&page, REST, "ctrl+f9")));
+        assert_eq!(page.called(), Vec::<String>::new(), "{name}");
+        assert_eq!(page.reads().exits, before.reads().exits, "{name}");
+        assert_eq!(page.desk().keys(), before.desk().keys(), "{name}");
+        page.make(&undo);
+        assert_eq!(page.reads(), made, "{name}");
+    });
+}
+
+#[test]
+fn own_a_dictation_given_up_leaves_the_state_it_came_from() {
+    with_a_keyboard(|platform, library, name| {
+        let (page, outer, inner) = a_state_in_a_state(platform, library, "ctrl+f9");
+        let mut desk = page.desk();
+        desk.tap("ctrl+f9");
+        for (from, key) in [(outer, "t"), (outer, "p"), (inner, "t")] {
+            if from != desk.circle() {
+                desk.tap("x");
+            }
+            desk.tap(key);
+            assert!(desk.records(), "{name}: {key} in {from}");
+            desk.escape();
+            assert!(!desk.records(), "{name}: {key} in {from}");
+            assert_eq!(desk.circle(), from, "{name}: {key}");
+        }
+    });
+}
+
+/// What the form says of a new branch: "If you change that end's steps, they
+/// change here too."
+#[test]
+fn own_an_end_changed_is_changed_in_the_branches_that_end_like_it() {
+    with_a_keyboard(|platform, library, name| {
+        let (mut page, ..) = a_state_in_a_state(platform, library, "ctrl+f9");
+        let known = page.known.end.clone();
+        let alike = |page: &Page| -> Vec<(String, Value)> {
+            let exits = page.reads().exits.into_iter();
+            exits
+                .filter(|exit| exit.end == known.end && exit.phase == "text")
+                .map(|exit| (exit.keys.unwrap_or_default(), exit.steps))
+                .collect()
+        };
+        let before = alike(&page);
+        assert!(before.iter().any(|(keys, _)| keys == "p"), "{name}");
+        let mut steps = known.steps.as_array().expect("steps").clone();
+        let kept = steps.len();
+        steps.retain(|step| !step["do"].as_str().unwrap().contains("post_process"));
+        assert_eq!(steps.len() + 1, kept, "{name}: {}", known.steps);
+        page.make(
+            &serde_json::json!({ "op": "set_steps_of_end", "exit": known.id,
+            "steps": steps }),
+        );
+        let of = |keys: &str| {
+            let exits = page.reads().exits.into_iter();
+            let mut found = exits.filter(|exit| exit.keys.as_deref() == Some(keys));
+            found.find(|exit| exit.phase == "text").unwrap().steps
+        };
+        let original = page
+            .reads()
+            .exits
+            .into_iter()
+            .find(|exit| exit.id == known.id);
+        for keys in ["t", "p"] {
+            assert_eq!(of(keys), original.as_ref().unwrap().steps, "{name}: {keys}");
+        }
+    });
 }

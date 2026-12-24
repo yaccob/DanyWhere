@@ -3075,7 +3075,7 @@
         "noOwnEnd": "Egy új ágnak még nem lehet saját vége: pontosan úgy ér véget, mint az egyik meglévő. Ha annak a lépéseit módosítod, itt is módosulnak.",
         "thenBackTo": "Utána vissza ide:",
         "takesFromTyping": "Amíg ez az állapot érvényes, nem tudod beírni ezt: „{{keys}}”.",
-        "needsHeld": "Itt ({{circle}}) a felvétel azt feltételezi, hogy a(z) {{keys}} le van nyomva tartva.",
+        "needsHeld": "Itt ({{circle}}) a felvétel azt feltételezi, hogy a(z) {{keys}} le van nyomva.",
         "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}.",
         "leadToFree": "Vezessen ide: {{circle}}"
       },

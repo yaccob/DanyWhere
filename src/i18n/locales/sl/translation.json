@@ -3066,7 +3066,7 @@
         "addCommand": "Dodaj ukaz",
         "onlySwitches": "samo preklopi v drugo stanje",
         "circleName": "Ime",
-        "circleNameShown": "Stoji ob krogu v diagramu, dokler to stanje velja, pa tudi v prekrivnem prikazu in ob ikoni DanyWhere. Brez imena je tam številka.",
+        "circleNameShown": "Stoji ob krogu v diagramu, dokler to stanje velja, pa je tudi v prekrivnem prikazu in ob ikoni DanyWhere. Brez imena je tam številka.",
         "circleNameInPicture": "Stoji ob krogu v diagramu.",
         "keyBack": "Tipka za nazaj: {{keys}}",
         "endKey": "Tipka za konec: {{keys}}",

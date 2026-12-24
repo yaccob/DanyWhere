@@ -143,18 +143,21 @@ export const StateExitField: React.FC<
         />
       </FormRow>
       {!atRest && <TakesFromTyping keys={keys} os={os} />}
-      <FormRow label={t("settings.workflow.edit.event")}>
-        <Dropdown
-          ariaLabel={t("settings.workflow.edit.newEvent")}
-          compact
-          options={["press", "release", "time"].map((value) => ({
-            value,
-            label: t(`settings.workflow.edit.events.${value}`),
-          }))}
-          selectedValue={on}
-          onSelect={(value) => put({ on: value, does: SWITCH, to: "" })}
-        />
-      </FormRow>
+      {/* At rest no key is down that could be let go of or held. */}
+      {!atRest && (
+        <FormRow label={t("settings.workflow.edit.event")}>
+          <Dropdown
+            ariaLabel={t("settings.workflow.edit.newEvent")}
+            compact
+            options={["press", "release", "time"].map((value) => ({
+              value,
+              label: t(`settings.workflow.edit.events.${value}`),
+            }))}
+            selectedValue={on}
+            onSelect={(value) => put({ on: value, does: SWITCH, to: "" })}
+          />
+        </FormRow>
+      )}
       <FormRow label={t("settings.workflow.edit.does")}>
         <Dropdown
           ariaLabel={t("settings.workflow.edit.does")}
