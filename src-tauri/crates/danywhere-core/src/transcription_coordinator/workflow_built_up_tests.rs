@@ -819,11 +819,10 @@ fn boxes(whole: bool) -> Vec<Added> {
     boxes
 }
 
-/// The keys drawn grey though this system registers such a key: a key that
-/// discards a recording that shows, which the coordinator doesn't carry out
-/// (`press_as_ruled`), isn't registered during one
-/// (`registration::recording_bindings_of`). None on Linux, whose rule for a
-/// workflow by itself (`registration::registers`) has no key of a recording.
+/// The keys drawn grey though this system registers such a key: what the
+/// app registers during a recording stands for an entry of the lists, so a
+/// key that discards, which stands for none, isn't registered. None on
+/// Linux, which registers no key of its own during a recording.
 const GREY_THOUGH_FREE: [&str; 1] = ["ctrl+f13"];
 
 /// `settings` after `edit` on the page, with the change that undoes it.

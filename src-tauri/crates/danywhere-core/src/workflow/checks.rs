@@ -16,8 +16,9 @@
 //!   ([`Problem::Unreachable`]);
 //! - each action only where what it needs is true ([`Problem::StepNeeds`]),
 //!   by the recording's phase, which every way into a circle has to agree
-//!   on ([`Problem::PhaseConflict`]), and no exit into rest that leaves a
-//!   recording running ([`Problem::RecordingLeftRunning`]);
+//!   on ([`Problem::PhaseConflict`]), and no exit into rest, or another
+//!   circle without a recording, that leaves one running
+//!   ([`Problem::RecordingLeftRunning`]);
 //! - a step's own value of a parameter this version doesn't know, of
 //!   another action's, or that doesn't read as its kind
 //!   ([`Problem::StepValue`], [`super::step_values::wrong`]); a prompt or
@@ -765,6 +766,9 @@ fn phases(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
     let mut phase_of: HashMap<u32, Phase> = HashMap::from([(REST, Phase::Idle)]);
     let mut conflicts: BTreeSet<u32> = BTreeSet::new();
     let mut problems = Vec::new();
+    // The boxes that take a recording along into another circle than rest
+    // which another way reaches without one.
+    let mut left_in: Vec<(u32, Problem)> = Vec::new();
     let mut queue = VecDeque::from([REST]);
     let mut done: HashSet<u32> = HashSet::new();
     while let Some(nr) = queue.pop_front() {
@@ -775,7 +779,7 @@ fn phases(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
         for exit in workflow.exits_from(nr) {
             let (after, lacks) = simulate(exit, phase, context);
             problems.extend(lacks);
-            // Into rest, or another circle known to be without a recording.
+            // Into rest, or another circle reached without a recording.
             if phase_of.get(&exit.to) == Some(&Phase::Idle) && after != Phase::Idle {
                 let lost = if phase == Phase::Secret {
                     Problem::StepNeeds {
@@ -788,7 +792,11 @@ fn phases(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
                         exit: exit.id.clone(),
                     }
                 };
-                problems.push(lost);
+                if exit.to == REST {
+                    problems.push(lost);
+                } else {
+                    left_in.push((exit.to, lost));
+                }
                 continue;
             }
             match phase_of.get(&exit.to) {
@@ -801,6 +809,31 @@ fn phases(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
                     queue.push_back(exit.to);
                 }
             }
+        }
+    }
+    // Where the boxes from there on need no recording, that recording is
+    // left running; where one does, the circle is a recording's, and the
+    // way into it without one is what is wrong.
+    let of_a_recording = |circle: u32| {
+        let (mut seen, mut open) = (HashSet::from([circle]), vec![circle]);
+        while let Some(nr) = open.pop() {
+            for exit in workflow.exits_from(nr) {
+                let (after, lacks) = simulate(exit, Phase::Idle, context);
+                if !lacks.is_empty() {
+                    return true;
+                }
+                if after == Phase::Idle && exit.to != REST && seen.insert(exit.to) {
+                    open.push(exit.to);
+                }
+            }
+        }
+        false
+    };
+    for (circle, lost) in left_in {
+        if of_a_recording(circle) {
+            conflicts.insert(circle);
+        } else {
+            problems.push(lost);
         }
     }
     // A circle in two phases says so, and its exits' steps aren't judged
