@@ -3,7 +3,7 @@
 //! when it was left, what is otherwise in it than now, what it names that
 //! isn't there any more, and why it can't come back where it can't.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -170,7 +170,7 @@ fn known(values: &ProfileValues) -> Option<Workflow> {
 }
 
 /// What is otherwise in `then` than in `now`.
-fn changes(now: &ProfileValues, then: &ProfileValues) -> WorkflowChanges {
+pub(in crate::workflow) fn changes(now: &ProfileValues, then: &ProfileValues) -> WorkflowChanges {
     let mut changes = WorkflowChanges {
         mode: (now.post_process_mode != then.post_process_mode).then_some(then.post_process_mode),
         names: names_back(now, then),
@@ -222,6 +222,66 @@ fn changes(now: &ProfileValues, then: &ProfileValues) -> WorkflowChanges {
     changes
 }
 
+/// `changes`, those of `then` against `now`, without what `then` does as
+/// `was` did, though `now`, which stands between them, does it otherwise;
+/// `None` where nothing is left of them.
+pub(in crate::workflow) fn but_what_stays(
+    mut changes: WorkflowChanges,
+    [was, now, then]: [&ProfileValues; 3],
+) -> Option<WorkflowChanges> {
+    let (Some(was), Some(now), Some(then)) = (known(was), known(now), known(then)) else {
+        return Some(changes);
+    };
+    // Also where an exit leads, so that nothing that changes is left out.
+    let both = [false, true].map(|with_target| {
+        let then = by_place(&then, with_target);
+        let otherwise = |other: &Workflow| -> BTreeSet<Place> {
+            let other = by_place(other, with_target);
+            let places = then.keys().chain(other.keys());
+            let differs = places.filter(|place| then.get(*place) != other.get(*place));
+            differs.cloned().collect()
+        };
+        &otherwise(&was) & &otherwise(&now)
+    });
+    let pressed = |keys: &str| {
+        let on_a_key = both.iter().flatten().filter(|place| !place.command);
+        let mut keys_there = on_a_key.filter_map(|place| place.keys.as_deref());
+        keys_there.any(|other| crate::key_sides::identical_press(other, keys))
+    };
+    changes.keys.retain(|keys| pressed(keys));
+    changes.commands &= both.iter().flatten().any(|place| place.command);
+    changes.hold_ms = changes.hold_ms.filter(|_| was.hold_ms != then.hold_ms);
+    changes.defaults &= was.default_pieces() != then.default_pieces()
+        || was.defaults.earlier_dictations != then.defaults.earlier_dictations;
+    (changes != WorkflowChanges::default()).then_some(changes)
+}
+
+/// Where an exit stands: its key, whether it is a command's, and its event,
+/// its time and the phase it leaves.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct Place {
+    keys: Option<String>,
+    command: bool,
+    at: String,
+}
+
+/// What the exits of `workflow` do, by where they stand.
+fn by_place(workflow: &Workflow, with_target: bool) -> BTreeMap<Place, Vec<String>> {
+    let phases = phases_of(workflow);
+    let mut places: BTreeMap<Place, Vec<String>> = BTreeMap::new();
+    for (does, exit) in named_exits(workflow, with_target) {
+        let (on, phase) = (exit.on.name(), phases.get(&exit.from));
+        let place = Place {
+            keys: exit.keys.clone(),
+            command: exit.on == On::Command,
+            at: format!("{on} {:?} {phase:?}", exit.ms),
+        };
+        places.entry(place).or_default().push(does);
+    }
+    places.values_mut().for_each(|does| does.sort());
+    places
+}
+
 /// The names shortcuts of `then` have and don't have in `now`.
 fn names_back(now: &ProfileValues, then: &ProfileValues) -> Vec<String> {
     let named = |values: &ProfileValues| -> Vec<(&str, String, String)> {
@@ -251,36 +311,40 @@ fn names_back(now: &ProfileValues, then: &ProfileValues) -> Vec<String> {
     names
 }
 
+/// The exits of `workflow`, each with what it does as one text: its event,
+/// key, steps, rules and the phase it leaves; with `with_target` also the
+/// ways out of the circle it leads to.
+fn named_exits(workflow: &Workflow, with_target: bool) -> Vec<(String, &Exit)> {
+    let phases = phases_of(workflow);
+    let ways_out = |circle: u32| -> Vec<String> {
+        let mut out: Vec<String> = workflow
+            .exits_from(circle)
+            .map(|exit| format!("{} {:?}", exit.on.name(), exit.keys))
+            .collect();
+        out.sort();
+        out
+    };
+    workflow
+        .exits
+        .iter()
+        .map(|exit| {
+            let does = serde_json::json!([exit.steps, exit.pieces, exit.ms]);
+            let target = with_target.then(|| ways_out(exit.to));
+            let name = format!(
+                "{} {:?} {:?} {does} {target:?}",
+                exit.on.name(),
+                exit.keys,
+                phases.get(&exit.from),
+            );
+            (name, exit)
+        })
+        .collect()
+}
+
 /// The exits of `then` that `now` doesn't have, and the other way round,
 /// compared by their event, key, steps, rules and the phase they leave;
 /// with `with_target` also by the ways out of the circle they lead to.
 fn otherwise<'w>(now: &'w Workflow, then: &'w Workflow, with_target: bool) -> Vec<&'w Exit> {
-    let named = |workflow: &'w Workflow| -> Vec<(String, &'w Exit)> {
-        let phases = phases_of(workflow);
-        let ways_out = |circle: u32| -> Vec<String> {
-            let mut out: Vec<String> = workflow
-                .exits_from(circle)
-                .map(|exit| format!("{} {:?}", exit.on.name(), exit.keys))
-                .collect();
-            out.sort();
-            out
-        };
-        workflow
-            .exits
-            .iter()
-            .map(|exit| {
-                let does = serde_json::json!([exit.steps, exit.pieces, exit.ms]);
-                let target = with_target.then(|| ways_out(exit.to));
-                let name = format!(
-                    "{} {:?} {:?} {does} {target:?}",
-                    exit.on.name(),
-                    exit.keys,
-                    phases.get(&exit.from),
-                );
-                (name, exit)
-            })
-            .collect()
-    };
     let left = |of: &[(String, &'w Exit)], others: &[(String, &'w Exit)]| -> Vec<&'w Exit> {
         let mut count: BTreeMap<&str, usize> = BTreeMap::new();
         for (name, _) in others {
@@ -297,7 +361,10 @@ fn otherwise<'w>(now: &'w Workflow, then: &'w Workflow, with_target: bool) -> Ve
             .map(|(_, exit)| *exit)
             .collect()
     };
-    let (now, then) = (named(now), named(then));
+    let (now, then) = (
+        named_exits(now, with_target),
+        named_exits(then, with_target),
+    );
     let mut found = left(&then, &now);
     found.extend(left(&now, &then));
     found

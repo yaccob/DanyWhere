@@ -436,6 +436,7 @@ describe("the question before a changed workflow goes", () => {
       await start(label);
       mockCommand("getWorkflowsReplacedBy", async () => ({
         layers: ["default"],
+        follows: [],
         undo: [],
       }));
       let mayBe: boolean | null = null;

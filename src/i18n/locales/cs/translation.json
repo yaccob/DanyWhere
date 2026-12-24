@@ -3353,6 +3353,18 @@
         "ask": "Tato změna nahradí pracovní postup, který jste sami upravili, a vaše úpravy se ztratí. Týká se:",
         "yes": "Nahradit"
       },
+      "followsNow": {
+        "title": "Řídit se pracovním postupem základního nastavení?",
+        "ask": "Tato změna odebere profilu „{{profile}}“ to poslední, díky čemu měl vlastní pracovní postup. Potom se bude řídit pracovním postupem základního nastavení a odtud bude pocházet:",
+        "changes": {
+          "holdMs": "Doba držení: {{ms}} ms místo {{was}} ms.",
+          "keys": "Co dělají tyto klávesy: {{keys}}.",
+          "commands": "Co dělají příkazy zvenčí.",
+          "defaults": "Pravidla pro kousky textu a dřívější diktáty.",
+          "otherwise": "Něco dalšího v pracovním postupu, například kam vede některé pole."
+        },
+        "yes": "Řídit se základním nastavením"
+      },
       "checkNames": {
         "goesTo": "Zkontrolovat jména – text jde do {{who}}",
         "sendsText": "Bez následného zpracování – a přesto text odchází: do {{who}}, jakmile se slovo podobá položce seznamů slov.",

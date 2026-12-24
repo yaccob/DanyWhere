@@ -3353,6 +3353,18 @@
         "ask": "Ez a változtatás lecserél egy munkafolyamatot, amelyet te magad módosítottál, és a módosításaid elvesznek. Érintett:",
         "yes": "Csere"
       },
+      "followsNow": {
+        "title": "Kövesse az alapbeállítások munkafolyamatát?",
+        "ask": "Ez a változtatás elveszi a(z) „{{profile}}” profiltól az utolsó dolgot, ami miatt saját munkafolyamata volt. Ezután az alapbeállítások munkafolyamatát követi, és onnan jön:",
+        "changes": {
+          "holdMs": "A tartási idő: {{ms}} ms, eddig {{was}} ms.",
+          "keys": "Amit ezek a billentyűk tesznek: {{keys}}.",
+          "commands": "Amit a kívülről érkező parancsok tesznek.",
+          "defaults": "A darabokra és a korábbi diktálásokra vonatkozó szabályok.",
+          "otherwise": "Valami más a munkafolyamatban, például hogy hová vezet egy doboz."
+        },
+        "yes": "Az alapbeállítások követése"
+      },
       "checkNames": {
         "goesTo": "Nevek ellenőrzése – a szöveg ide kerül: {{who}}",
         "sendsText": "Utófeldolgozás nélkül – a szöveg mégis kimegy: ide: {{who}}, amint egy szó hasonlít a szólisták egy bejegyzésére.",

@@ -25,6 +25,27 @@ impl Does {
     fn same_workflow(&self, other: &Self) -> bool {
         (self.hold_ms, &self.exits, &self.keys) == (other.hold_ms, &other.exits, &other.keys)
     }
+
+    /// What it does beside `given`, the keys of the ends a step gave back or
+    /// changed, and beside the check of the names where `check` says that
+    /// the step gave that back: each key's exits, without the commands from
+    /// outside, which end as the list's first end does.
+    fn beside(&self, given: &BTreeSet<String>, check: bool) -> (u32, BTreeSet<String>) {
+        let exits = self
+            .exits
+            .iter()
+            .filter(|exit| !exit.starts_with("command "))
+            .filter(|exit| !given.iter().any(|key| exit.contains(&format!("{key:?}"))))
+            .map(|exit| match check {
+                true => {
+                    let step = r#"{"do":"check_names"}"#;
+                    let exit = exit.replace(&format!(",{step}"), "");
+                    exit.replace(&format!("{step},"), "").replace(step, "")
+                }
+                false => exit.clone(),
+            });
+        (self.hold_ms, exits.collect())
+    }
 }
 
 fn scope(id: &str) -> Scope {
@@ -144,6 +165,12 @@ fn ids(settings: &AppSettings) -> Vec<String> {
         .collect()
 }
 
+#[derive(Debug, Default)]
+struct Asked {
+    replaced: Vec<String>,
+    follows: Vec<String>,
+}
+
 struct Undo {
     edit: Value,
     before: Does,
@@ -151,7 +178,25 @@ struct Undo {
     fresh: bool,
 }
 
+/// The keys of the ends that are in one of the two lists of layer `id` and
+/// not in the other as they are, but for their names.
+fn ends_changed(before: &AppSettings, after: &AppSettings, id: &str) -> BTreeSet<String> {
+    let ends = |settings: &AppSettings| {
+        let mut ends = values_of(settings, &scope(id)).unwrap().end_keys;
+        ends.iter_mut().for_each(|end| end.name.clear());
+        ends
+    };
+    let (was, is) = (ends(before), ends(after));
+    let gone = was.iter().filter(|end| !is.contains(end));
+    gone.chain(is.iter().filter(|end| !was.contains(end)))
+        .map(|end| end.shortcut.clone())
+        .collect()
+}
+
 struct Run {
+    /// How many kinds of steps there are to choose from: the last ones came
+    /// later, and the runs of before go on as they went.
+    kinds: usize,
     now: All,
     memory: MemoryFile,
     undos: BTreeMap<String, Vec<Undo>>,
@@ -167,15 +212,20 @@ impl Run {
         self.found.entry(kind.to_string()).or_insert((0, detail)).0 += 1;
     }
 
-    fn asked(&self, planned: PlannedChange) -> Vec<String> {
+    /// The layers the window asks about before `planned`: whose changed
+    /// workflow goes, and which follow the defaults' from then on.
+    fn asked(&self, planned: PlannedChange) -> Asked {
         let kept = crate::settings::kept_workflows(&self.memory);
-        replaced_by(
+        let asked = replaced_by(
             &crate::settings::load(&self.memory),
             kept.as_ref(),
             &[planned],
             platform(),
-        )
-        .layers
+        );
+        Asked {
+            replaced: asked.layers,
+            follows: asked.follows.into_iter().map(|one| one.profile).collect(),
+        }
     }
 
     fn step(&mut self, random: &mut Random, log: &mut Vec<String>) {
@@ -184,14 +234,14 @@ impl Run {
         let id = ids[random.below(ids.len())].clone();
         let before = std::mem::take(&mut self.now);
         let mut kind: &str;
-        let mut asked: Vec<String> = Vec::new();
+        let mut asked = Asked::default();
         let mut said = String::new();
         // Whether the step may give or take the layer's own workflow, and
         // whether it changes the lists its followers and it are made of.
         let mut lists = false;
         let mut lifecycle = false;
         let mut undone: Option<Undo> = None;
-        match random.below(16) {
+        match random.below(self.kinds) {
             0..=4 => {
                 kind = "page";
                 let page = editing(&settings, &scope(&id), platform()).unwrap();
@@ -450,11 +500,30 @@ impl Run {
                 })
                 .unwrap();
             }
-            _ => {
+            15 => {
                 kind = "lifecycle";
                 lifecycle = true;
                 said = "restart".to_string();
                 self.memory = restarted(&self.memory);
+            }
+            _ if id == "default" => kind = "unchanged",
+            _ => {
+                kind = "give back";
+                let fields = match random.below(3) {
+                    0 => vec!["end_keys".to_string()],
+                    1 => vec!["word_list_llm_check".to_string()],
+                    _ => vec!["end_keys".to_string(), "word_list_llm_check".to_string()],
+                };
+                said = format!("{fields:?}");
+                let planned = PlannedChange::ResetValues {
+                    id: id.clone(),
+                    fields: fields.clone(),
+                };
+                asked = self.asked(planned);
+                crate::settings::update(&self.memory, |settings| {
+                    crate::profile_layers::reset_values(settings, &id, &fields)
+                })
+                .unwrap();
             }
         }
         *self
@@ -465,6 +534,7 @@ impl Run {
                 "list" => "list",
                 "entry reset" => "entry reset",
                 "switch" => "switch",
+                "give back" => "give back",
                 "previous" => "previous",
                 "start over" => "start over",
                 "lifecycle" => "lifecycle",
@@ -483,7 +553,7 @@ impl Run {
         };
         for (layer, was) in &before {
             let Some(is) = after.get(layer) else { continue };
-            let told = asked.contains(layer);
+            let told = asked.replaced.contains(layer) || asked.follows.contains(layer);
             let detail = || format!("{layer}: {} -> {}\n{what}", deep(was), deep(is));
             let reached = *layer == id;
             let content = !is.same_workflow(was);
@@ -514,19 +584,38 @@ impl Run {
                         }
                     }
                     // What made its workflow its own was taken away, or its
-                    // lists changed: not asked where the lists made it, but
-                    // then it can be brought back.
-                    "list" | "entry reset" | "switch" if !told => {
-                        let lost =
-                            is.hold_ms != was.hold_ms || (!was.follows && is.follows && content);
-                        let offers = offered(&self.memory, &scope(&id));
-                        if lost && !(is.follows && !was.follows) {
+                    // lists changed: asked wherever something else of its
+                    // own goes along, and only there.
+                    "list" | "entry reset" | "switch" | "give back" => {
+                        let let_go = !was.follows && is.follows;
+                        let now = crate::settings::load(&self.memory);
+                        let given = ends_changed(&settings, &now, layer);
+                        let check = was.check != is.check;
+                        // What a person changed in the defaults' diagram is
+                        // all that comes from there beside the lists.
+                        let theirs = now.default_values.as_ref().unwrap().workflow.as_ref();
+                        let by_hand = theirs.unwrap()["from_lists"]["lossless"] == json!(false);
+                        let lost = was.beside(&given, check) != is.beside(&given, check);
+                        if let_go {
+                            *self
+                                .counts
+                                .entry(match (told, lost) {
+                                    (true, _) => "let go, asked",
+                                    (false, _) => "let go, nothing lost",
+                                })
+                                .or_default() += 1;
+                        }
+                        if !told && let_go && lost {
+                            self.note(&format!("{kind} took its own, unasked"), detail());
+                        } else if !told && is.hold_ms != was.hold_ms {
                             self.note(
                                 &format!("{kind} took the hold time and doesn't follow"),
                                 detail(),
                             );
-                        } else if lost && offers.is_none_or(|state| state.blocked.is_some()) {
-                            self.note(&format!("{kind} took its own for good, unasked"), detail());
+                        } else if asked.follows.contains(layer)
+                            && (!let_go || !(by_hand || asked.replaced.contains(layer)))
+                        {
+                            self.note(&format!("{kind}: asked, and nothing goes"), detail());
                         }
                     }
                     _ => {}
@@ -579,7 +668,7 @@ impl Run {
     }
 }
 
-fn one(seed: u64) -> Run {
+fn one(seed: u64, kinds: usize) -> Run {
     let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
     let memory = with_second_end();
     crate::settings::update(&memory, |settings| {
@@ -590,6 +679,7 @@ fn one(seed: u64) -> Run {
     })
     .unwrap();
     let mut run = Run {
+        kinds,
         now: all(&memory, "the start"),
         memory,
         undos: BTreeMap::new(),
@@ -608,10 +698,21 @@ fn one(seed: u64) -> Run {
 fn no_step_takes_or_gives_a_workflow_nobody_was_asked_about() {
     let mut found: BTreeMap<String, (usize, String)> = BTreeMap::new();
     let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
-    // Each a run of its own; the last ones once found a profile that
-    // followed though nobody was asked.
+    // Each a run of its own; 16 and 26 once found a profile that followed
+    // though nobody was asked. Those of 19 kinds also give back everything of
+    // one kind a profile holds: 2 and 16 once found one that lost more with
+    // it unasked, and in 11 nothing more goes.
+    let of = [
+        (1, 16),
+        (2, 16),
+        (16, 16),
+        (26, 16),
+        (2, 19),
+        (11, 19),
+        (16, 19),
+    ];
     let runs: Vec<Run> = std::thread::scope(|scope| {
-        let runs = [1, 2, 16, 26].map(|seed| scope.spawn(move || one(seed)));
+        let runs = of.map(|(seed, kinds)| scope.spawn(move || one(seed, kinds)));
         runs.into_iter().map(|run| run.join().unwrap()).collect()
     });
     for run in runs {
@@ -626,6 +727,7 @@ fn no_step_takes_or_gives_a_workflow_nobody_was_asked_about() {
             *counts.entry(kind).or_default() += n;
         }
     }
+    assert!(found.is_empty(), "{found:#?}");
     for kind in [
         "page",
         "undo",
@@ -634,9 +736,11 @@ fn no_step_takes_or_gives_a_workflow_nobody_was_asked_about() {
         "previous",
         "start over",
         "lifecycle",
+        "give back",
+        "let go, asked",
+        "let go, nothing lost",
     ] {
         let count = counts.get(kind).copied().unwrap_or_default();
         assert!(count >= 1, "only {count} steps of {kind}: {counts:?}");
     }
-    assert!(found.is_empty(), "{found:#?}");
 }

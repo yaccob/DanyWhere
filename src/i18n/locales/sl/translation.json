@@ -3353,6 +3353,18 @@
         "ask": "Ta sprememba zamenja potek dela, ki ste ga spremenili sami, in vaše spremembe v njem se izgubijo. Zadeva:",
         "yes": "Zamenjaj"
       },
+      "followsNow": {
+        "title": "Slediti poteku dela osnovnih nastavitev?",
+        "ask": "Ta sprememba profilu »{{profile}}« odvzame zadnje, zaradi česar je imel svoj potek dela. Nato sledi poteku dela osnovnih nastavitev in od tam pridejo:",
+        "changes": {
+          "holdMs": "Čas držanja: {{ms}} ms namesto {{was}} ms.",
+          "keys": "Kaj delajo te tipke: {{keys}}.",
+          "commands": "Kaj delajo ukazi od zunaj.",
+          "defaults": "Pravila za koščke in prejšnja narekovanja.",
+          "otherwise": "Nekaj drugega v poteku dela, na primer kam vodi okvir."
+        },
+        "yes": "Sledi osnovnim nastavitvam"
+      },
       "checkNames": {
         "goesTo": "Preveri imena – besedilo gre k {{who}}",
         "sendsText": "Brez naknadne obdelave – pa vendar gre besedilo ven: k {{who}}, ko je beseda podobna vnosu s seznamov besed.",

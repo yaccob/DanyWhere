@@ -3353,6 +3353,18 @@
         "ask": "Aquest canvi substitueix un flux de treball que heu modificat vós mateix, i se'n perden les modificacions. Afecta:",
         "yes": "Substitueix"
       },
+      "followsNow": {
+        "title": "Voleu seguir el flux de treball de la configuració bàsica?",
+        "ask": "Aquest canvi treu al perfil «{{profile}}» l'última cosa que li donava un flux de treball propi. Després segueix el de la configuració bàsica, i d'allà venen llavors:",
+        "changes": {
+          "holdMs": "El temps de manteniment: {{ms}} ms en lloc de {{was}} ms.",
+          "keys": "El que fan aquestes tecles: {{keys}}.",
+          "commands": "El que fan les ordres externes.",
+          "defaults": "Les regles per a les peces i els dictats anteriors.",
+          "otherwise": "Una altra cosa del flux de treball, per exemple, on porta un requadre."
+        },
+        "yes": "Segueix la configuració bàsica"
+      },
       "checkNames": {
         "goesTo": "Comprova els noms – el text va a {{who}}",
         "sendsText": "Sense postprocessament – i tanmateix el text surt: a {{who}}, quan una paraula s'assembla a una entrada de les llistes de paraules.",

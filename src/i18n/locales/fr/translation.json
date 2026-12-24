@@ -3353,6 +3353,18 @@
         "ask": "Ce changement remplace un flux de travail que vous avez modifié vous-même, et vos modifications sont perdues. Concerné :",
         "yes": "Remplacer"
       },
+      "followsNow": {
+        "title": "Suivre le flux de travail des paramètres de base ?",
+        "ask": "Ce changement retire au profil « {{profile}} » la dernière chose qui lui donnait son propre flux de travail. Il suit ensuite celui des paramètres de base, d'où viennent alors :",
+        "changes": {
+          "holdMs": "La durée de maintien : {{ms}} ms au lieu de {{was}} ms.",
+          "keys": "Ce que font ces touches : {{keys}}.",
+          "commands": "Ce que font les commandes venues de l'extérieur.",
+          "defaults": "Les règles pour les morceaux et les dictées précédentes.",
+          "otherwise": "Autre chose dans le flux de travail, par exemple où mène une boîte."
+        },
+        "yes": "Suivre les paramètres de base"
+      },
       "checkNames": {
         "goesTo": "Vérifier les noms – le texte part vers {{who}}",
         "sendsText": "Sans post-traitement – et pourtant le texte sort : vers {{who}}, dès qu'un mot ressemble à une entrée des listes de mots.",
