@@ -90,7 +90,7 @@
     "paste": "Beillesztés",
     "selectAll": "Összes kijelölése",
     "view": "Nézet",
-    "searchHistory": "Keresés az előzményekben",
+    "search": "Keresés",
     "actualSize": "Tényleges méret",
     "larger": "Nagyítás",
     "smaller": "Kicsinyítés",
@@ -123,7 +123,13 @@
     "updates": "Frissítések",
     "storage": "Tárhely",
     "profile": "Profil",
-    "workflow": "Munkafolyamat"
+    "workflow": "Munkafolyamat",
+    "search": {
+      "label": "Keresés",
+      "results": "Találatok: {{n}}",
+      "none": "Nincs beállítás ezzel: „{{typed}}”.",
+      "inManual": "Keresés a kézikönyvben"
+    }
   },
   "manual": {
     "openChapter": "Kézikönyv megnyitása: {{chapter}}",

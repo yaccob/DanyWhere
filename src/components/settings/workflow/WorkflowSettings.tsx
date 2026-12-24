@@ -36,6 +36,8 @@ import {
   type DefaultsTab,
 } from "./defaultsTable";
 import { useSettingJump } from "../profiles/scope/settingJumpStore";
+import { useSettingHunt } from "@/stores/settingHuntStore";
+import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
@@ -56,6 +58,10 @@ import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
 import { stepByTab } from "./tabOrder";
+
+/** The page "Workflow" of the scope `scopeKey` is, as the windows name it. */
+const pageOfScope = (scopeKey: string): string =>
+  locationKey(scopePage(JSON.parse(scopeKey) as Scope, "workflow"));
 
 const CLOSED: Opened = { steps: [], more: false, commands: [] };
 
@@ -93,6 +99,8 @@ export const WorkflowSettings: React.FC = () => {
   const [panel, setPanel] = useState<Panel | null>(null);
   /** The tab the defaults open at, where a jump asked for one. */
   const [atTab, setAtTab] = useState<DefaultsTab | undefined>(undefined);
+  /** The value they open at, where the search asked for one. */
+  const [atField, setAtField] = useState<string | undefined>(undefined);
   const opener = useRef<HTMLElement | null>(null);
   const target = useRef<((circle: number) => void) | null>(null);
   useEffect(() => {
@@ -121,8 +129,21 @@ export const WorkflowSettings: React.FC = () => {
     const { claim } = useSettingJump.getState();
     if (!claim(of.id, [jump.field], jump.entry)) return;
     setAtTab(row.tab);
+    setAtField(undefined);
     setPanel("defaults");
   }, [jump, scopeKey]);
+  // So does the search in the settings, under the defaults too; it finds the
+  // row itself (`hooks/useFoundSetting.ts`).
+  const hunt = useSettingHunt((state) => state.hunt);
+  useEffect(() => {
+    if (!hunt || hunt.page !== pageOfScope(scopeKey)) return;
+    if (hunt.field === "post_process_mode") setPanel("postProcess");
+    else if (hunt.tab) {
+      setAtTab(hunt.tab);
+      setAtField(hunt.field);
+      setPanel("defaults");
+    }
+  }, [hunt, scopeKey]);
 
   // A step's own values in the picture, named as the field of the
   // defaults names them (W11).
@@ -547,6 +568,7 @@ export const WorkflowSettings: React.FC = () => {
             panels={panels}
             onOpen={(next) => {
               setAtTab(undefined);
+              setAtField(undefined);
               showPanel(next);
             }}
           />
@@ -654,6 +676,7 @@ export const WorkflowSettings: React.FC = () => {
                 editing={editing}
                 os={os}
                 startsAt={atTab}
+                startsAtField={atField}
                 onEdit={onPanelEdit}
               />
             ) : (

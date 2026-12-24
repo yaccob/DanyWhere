@@ -332,7 +332,11 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
             >
               {t(`${TEXTS}.who.label`)}
             </span>
-            <div role="group" aria-labelledby={whoId}>
+            <div
+              data-setting-row={t(`${TEXTS}.who.label`)}
+              role="group"
+              aria-labelledby={whoId}
+            >
               <Dropdown
                 ariaLabelledBy={whoId}
                 options={whoOptions}
@@ -356,7 +360,11 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
             >
               {t(`${TEXTS}.fallback.label`)}
             </span>
-            <div role="group" aria-labelledby={fallbackId}>
+            <div
+              data-setting-row={t(`${TEXTS}.fallback.label`)}
+              role="group"
+              aria-labelledby={fallbackId}
+            >
               <Dropdown
                 ariaLabelledBy={fallbackId}
                 options={fallbackOptions}

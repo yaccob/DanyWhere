@@ -1,6 +1,6 @@
 // DanyWhere: the windows' own keys on Windows and Linux, the same in both:
-// Ctrl+, opens the settings, Ctrl+1 History, Ctrl+F its search, each in its
-// window, and Ctrl+Q ends DanyWhere as the tray's Quit does. On macOS the
+// Ctrl+, opens the settings, Ctrl+1 History, each in its window, Ctrl+F
+// searches in the window it is pressed in, and Ctrl+Q ends DanyWhere as the tray's Quit does. On macOS the
 // menu bar has them (⌘,, ⌘1, ⌘F, ⌘Q) and asks the backend for the window; the
 // window only keeps a key from the menu bar where it is a field's or the
 // first setup runs, and takes ⌘? itself, which macOS has for its Help menu.
@@ -343,16 +343,6 @@ for (const os of ["windows", "linux"] as const) {
       expect(current()).toEqual(["About"]);
     });
 
-    test("Ctrl+F in the settings leaves their page and has History's search waiting", async () => {
-      await start("settings", os);
-      await open("Models");
-      await type(ctrl(F));
-      expect(current()).toEqual(["Models"]);
-      expect(backend.waiting).toEqual({
-        main: { kind: "page", value: "history_search" },
-      });
-    });
-
     test("Ctrl+F opens History's search, again and again", async () => {
       await start("main", os);
       await type(ctrl(F));
@@ -467,6 +457,101 @@ for (const os of ["windows", "linux"] as const) {
   });
 }
 
+const settingsSearch = () =>
+  screen.getByRole("combobox", { name: "Search" }) as HTMLInputElement;
+
+for (const [os, held, hint] of [
+  ["macos", cmd, "⌘F"],
+  ["windows", ctrl, "Ctrl+F"],
+  ["linux", ctrl, "Ctrl+F"],
+] as const) {
+  describe(`the search in the settings on ${os}`, () => {
+    test("is the settings' own on every page, never History's", async () => {
+      await start("settings", os);
+      for (const page of ["General", "Workflow", "Models", "Advanced"]) {
+        await open(page);
+        // Taken: macOS's menu bar would run it too for a key left to it.
+        expect(await type(held(F))).toBe(true);
+        expectSame(document.activeElement, settingsSearch());
+        expect(current()).toEqual([page]);
+      }
+      expect(settingsSearch().title).toBe(`Search (${hint})`);
+      expect(callsOf("openPage")).toEqual([]);
+      expect(backend.forward).toEqual([]);
+    });
+
+    test("marks what is typed, and Escape twice gives the focus back", async () => {
+      await start("settings", os);
+      const from = rows()[1];
+      await act(async () => from.focus());
+      await type(held(F));
+      await act(async () => {
+        fireEvent.change(settingsSearch(), { target: { value: "theme" } });
+      });
+      await type(held(F));
+      const { selectionStart, selectionEnd } = settingsSearch();
+      expect([selectionStart, selectionEnd]).toEqual([0, 5]);
+      await type({ key: "Escape", code: "Escape" });
+      expect(settingsSearch().value).toBe("");
+      await type({ key: "Escape", code: "Escape" });
+      expectSame(document.activeElement, from);
+    });
+
+    test("does nothing under a dialog, and brings no other window", async () => {
+      await start("settings", os);
+      await open("Workflow");
+      await press(
+        document.querySelector(
+          '[data-workflow-bar] [aria-haspopup="dialog"]',
+        ) as Element,
+      );
+      expect(dialogs()).toBe(1);
+      const at = document.activeElement;
+      expect(await type(held(F))).toBe(true);
+      expectSame(document.activeElement, at);
+      expect(dialogs()).toBe(1);
+      expect(backend.forward).toEqual([]);
+    });
+
+    test("comes from the menu bar over the page they show", async () => {
+      await start("settings", os);
+      await open("About");
+      await asks("settings_search");
+      await settle();
+      expectSame(document.activeElement, settingsSearch());
+      expect(current()).toEqual(["About"]);
+    });
+
+    test("leaves the key to a field that records one", async () => {
+      await start("settings", os);
+      await open("App Settings");
+      await press(screen.getByRole("button", { name: FIELD }));
+      await type(held(F));
+      expect(document.activeElement === settingsSearch()).toBe(false);
+      expect(backend.forward).toEqual([]);
+    });
+
+    test("in a window too narrow for the sidebar opens it over the page", async () => {
+      await start("settings", os);
+      const opens = document.querySelector("[data-opens-sidebar]") as Element;
+      const input = settingsSearch();
+      const shows = () => opens.getAttribute("aria-expanded") === "true";
+      input.getClientRects = () =>
+        (shows() ? [new DOMRect(0, 0, 9, 9)] : []) as unknown as DOMRectList;
+      const from = document.querySelector<HTMLElement>(
+        "[data-scrolls-page] button",
+      ) as HTMLElement;
+      await act(async () => from.focus());
+      await type(held(F));
+      expect(shows()).toBe(true);
+      expectSame(document.activeElement, input);
+      await type({ key: "Escape", code: "Escape" });
+      expect(shows()).toBe(false);
+      expectSame(document.activeElement, from);
+    });
+  });
+}
+
 /** The manual's page with Starlight's search, as far as the app asks it. */
 const WITH_SEARCH = manualPage(
   "<site-search><button data-open-modal>Search</button>" +
@@ -503,6 +588,13 @@ for (const [os, held] of [
       expect(opened).toEqual(["search", "search"]);
       expect(callsOf("openPage")).toEqual([]);
       expect(backend.forward).toEqual([]);
+    });
+
+    test("opens from the menu bar too", async () => {
+      const { opened } = await startSearchable();
+      await asks("manual_search");
+      await settle();
+      expect(opened).toEqual(["search"]);
     });
 
     test("pressed again has the cursor back in the field", async () => {
@@ -602,7 +694,9 @@ describe("the windows beside macOS's menu bar", () => {
     test(`leave the keys to it, the window ${label}`, async () => {
       await start(label, "macos");
       for (const key of [COMMA, ONE, TWO, THREE, F, Q, PLUS, ZERO]) {
-        expect(await type(cmd(key))).toBe(false);
+        // The settings search themselves.
+        const own = label === "settings" && key === F;
+        expect(await type(cmd(key))).toBe(own);
         expect(await type(ctrl(key))).toBe(false);
       }
       expect(backend.forward).toEqual([]);
@@ -1006,7 +1100,6 @@ describe("a field that saves as it is left", () => {
       ["Ctrl+1", ONE],
       ["Ctrl+2", TWO],
       ["Ctrl+,", COMMA],
-      ["Ctrl+F", F],
     ] as const) {
       test(`keeps the cursor at ${name}, which changes no page here, on ${os}`, async () => {
         const field = await typeAddress(os);
@@ -1016,6 +1109,14 @@ describe("a field that saves as it is left", () => {
         expect(callsOf("changeServerAddressSetting")).toEqual([]);
       });
     }
+
+    test(`saves as Ctrl+F takes the cursor into the search on ${os}`, async () => {
+      const field = await typeAddress(os);
+      await type(ctrl(F));
+      expectSame(document.activeElement, settingsSearch());
+      expect(field.value).toBe(TYPED);
+      expect(callsOf("changeServerAddressSetting")).toEqual([[TYPED]]);
+    });
 
     test(`saves before Ctrl+Q quits on ${os}`, async () => {
       await typeAddress(os);

@@ -60,6 +60,10 @@ impl menu_bar::App for MenuBarApp<'_> {
     fn zoom(&self, step: ZoomStep) {
         crate::app_ports::window_zoom::change_in_front(self.0, step);
     }
+
+    fn in_front(&self) -> Option<AppWindow> {
+        crate::app_ports::windows::in_front(self.0).and_then(|label| AppWindow::of(&label))
+    }
 }
 
 /// Puts the menu bar up and listens for its clicks.

@@ -90,7 +90,7 @@
     "paste": "Plak",
     "selectAll": "Selecteer alles",
     "view": "Weergave",
-    "searchHistory": "Zoek in geschiedenis",
+    "search": "Zoeken",
     "actualSize": "Ware grootte",
     "larger": "Zoom in",
     "smaller": "Zoom uit",
@@ -123,7 +123,13 @@
     "updates": "Updates",
     "storage": "Opslag",
     "profile": "Profiel",
-    "workflow": "Workflow"
+    "workflow": "Workflow",
+    "search": {
+      "label": "Zoeken",
+      "results": "Resultaten: {{n}}",
+      "none": "Geen instelling met „{{typed}}”.",
+      "inManual": "Zoeken in de handleiding"
+    }
   },
   "manual": {
     "openChapter": "Handleiding openen: {{chapter}}",

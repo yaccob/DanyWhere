@@ -90,7 +90,7 @@
     "paste": "Paste",
     "selectAll": "Select All",
     "view": "View",
-    "searchHistory": "Search in History",
+    "search": "Search",
     "actualSize": "Actual Size",
     "larger": "Zoom In",
     "smaller": "Zoom Out",
@@ -123,7 +123,13 @@
     "updates": "Updates",
     "storage": "Storage",
     "profile": "Profile",
-    "workflow": "Workflow"
+    "workflow": "Workflow",
+    "search": {
+      "label": "Search",
+      "results": "Results: {{n}}",
+      "none": "No setting with “{{typed}}”.",
+      "inManual": "Search in the Manual"
+    }
   },
   "manual": {
     "openChapter": "Open the manual: {{chapter}}",

@@ -90,7 +90,7 @@
     "paste": "Wklej",
     "selectAll": "Zaznacz wszystko",
     "view": "Widok",
-    "searchHistory": "Szukaj w historii",
+    "search": "Szukaj",
     "actualSize": "Rzeczywista wielkość",
     "larger": "Powiększ",
     "smaller": "Pomniejsz",
@@ -123,7 +123,13 @@
     "updates": "Aktualizacje",
     "storage": "Pamięć",
     "profile": "Profil",
-    "workflow": "Przepływ pracy"
+    "workflow": "Przepływ pracy",
+    "search": {
+      "label": "Szukaj",
+      "results": "Wyniki: {{n}}",
+      "none": "Brak ustawienia z „{{typed}}”.",
+      "inManual": "Szukaj w instrukcji"
+    }
   },
   "manual": {
     "openChapter": "Otwórz instrukcję: {{chapter}}",

@@ -90,7 +90,7 @@
     "paste": "Dán",
     "selectAll": "Chọn tất cả",
     "view": "Xem",
-    "searchHistory": "Tìm trong Lịch sử",
+    "search": "Tìm kiếm",
     "actualSize": "Kích cỡ thực",
     "larger": "Phóng to",
     "smaller": "Thu nhỏ",
@@ -123,7 +123,13 @@
     "updates": "Cập nhật",
     "storage": "Lưu trữ",
     "profile": "Hồ sơ",
-    "workflow": "Quy trình"
+    "workflow": "Quy trình",
+    "search": {
+      "label": "Tìm kiếm",
+      "results": "Kết quả: {{n}}",
+      "none": "Không có cài đặt nào có “{{typed}}”.",
+      "inManual": "Tìm trong hướng dẫn sử dụng"
+    }
   },
   "manual": {
     "openChapter": "Mở hướng dẫn sử dụng: {{chapter}}",

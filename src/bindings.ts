@@ -4076,6 +4076,14 @@ export type AskedPage =
  */
 "history_search" | 
 /**
+ * The settings as they were left, with the cursor in their search field.
+ */
+"settings_search" | 
+/**
+ * The user manual's search, over the page one read last.
+ */
+"manual_search" | 
+/**
  * The user manual, where one read last.
  */
 "manual" | 
@@ -7106,6 +7114,10 @@ export type PlaceOpens =
  * `src/lib/manual.ts`).
  */
 { kind: "manual_chapter"; value: string } | 
+/**
+ * The manual's search with this typed in it.
+ */
+{ kind: "manual_search"; value: string } | 
 /**
  * The questions of the setup of post-processing.
  */

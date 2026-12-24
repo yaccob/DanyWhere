@@ -90,7 +90,7 @@
     "paste": "Sæt ind",
     "selectAll": "Vælg alt",
     "view": "Oversigt",
-    "searchHistory": "Søg i historikken",
+    "search": "Søg",
     "actualSize": "Faktisk størrelse",
     "larger": "Zoom ind",
     "smaller": "Zoom ud",
@@ -123,7 +123,13 @@
     "updates": "Opdateringer",
     "storage": "Lagring",
     "profile": "Profil",
-    "workflow": "Arbejdsgang"
+    "workflow": "Arbejdsgang",
+    "search": {
+      "label": "Søg",
+      "results": "Resultater: {{n}}",
+      "none": "Ingen indstilling med »{{typed}}«.",
+      "inManual": "Søg i brugervejledningen"
+    }
   },
   "manual": {
     "openChapter": "Åbn brugervejledningen: {{chapter}}",

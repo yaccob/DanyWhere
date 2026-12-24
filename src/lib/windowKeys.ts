@@ -1,13 +1,15 @@
 /**
  * DanyWhere: the windows' own keys, the same in each. On Windows and Linux
  * Ctrl+, opens the settings, Ctrl+1 History, Ctrl+2 the manual, Ctrl+3
- * the editor, Ctrl+F History's search, each in its window, and Ctrl+Q ends DanyWhere as the
- * tray's Quit does. On macOS the menu bar has them with ⌘
+ * the editor, each in its window, Ctrl+F searches, and Ctrl+Q ends DanyWhere
+ * as the tray's Quit does. On macOS the menu bar has them with ⌘
  * (`danywhere_core::menu_bar`); it gets a key only after the window's page
  * left it, so the window keeps from it what a press may not do now.
  *
- * In the manual window Ctrl+F (⌘F) searches the manual, which that window
- * runs itself on every system.
+ * Ctrl+F (⌘F) searches in the window it is pressed in: History, the settings,
+ * whatever page they show, the manual. The settings and the manual run it
+ * themselves on every system; from a window without a search of its own it
+ * leads to History's.
  *
  * ⌘? opens the manual too, and that one the window runs itself: macOS has it
  * for its own Help menu (System Settings › Keyboard, "Show Help menu") and
@@ -55,6 +57,10 @@ export const manualKeys = (os: OSType): string =>
 /** The editor's. */
 export const editorKeys = (os: OSType): string =>
   os === "macos" ? "command+3" : "ctrl+3";
+
+/** The search's, in whichever window. */
+export const searchKeys = (os: OSType): string =>
+  os === "macos" ? "command+f" : "ctrl+f";
 
 type Press = Pick<
   KeyboardEvent,

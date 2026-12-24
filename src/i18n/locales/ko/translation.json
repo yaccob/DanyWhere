@@ -90,7 +90,7 @@
     "paste": "붙여넣기",
     "selectAll": "전체 선택",
     "view": "보기",
-    "searchHistory": "히스토리에서 검색",
+    "search": "검색",
     "actualSize": "실제 크기",
     "larger": "확대",
     "smaller": "축소",
@@ -123,7 +123,13 @@
     "updates": "업데이트",
     "storage": "저장 공간",
     "profile": "프로필",
-    "workflow": "워크플로"
+    "workflow": "워크플로",
+    "search": {
+      "label": "검색",
+      "results": "결과: {{n}}",
+      "none": "‘{{typed}}’이(가) 포함된 설정이 없습니다.",
+      "inManual": "설명서에서 검색"
+    }
   },
   "manual": {
     "openChapter": "설명서 열기: {{chapter}}",

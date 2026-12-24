@@ -90,7 +90,7 @@
     "paste": "Enganxa",
     "selectAll": "Selecciona-ho tot",
     "view": "Visualització",
-    "searchHistory": "Cerca a l'historial",
+    "search": "Cerca",
     "actualSize": "Mida real",
     "larger": "Amplia",
     "smaller": "Redueix",
@@ -123,7 +123,13 @@
     "updates": "Actualitzacions",
     "storage": "Emmagatzematge",
     "profile": "Perfil",
-    "workflow": "Flux de treball"
+    "workflow": "Flux de treball",
+    "search": {
+      "label": "Cerca",
+      "results": "Resultats: {{n}}",
+      "none": "Cap paràmetre amb «{{typed}}».",
+      "inManual": "Cerca al manual"
+    }
   },
   "manual": {
     "openChapter": "Obre el manual: {{chapter}}",

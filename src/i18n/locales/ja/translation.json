@@ -90,7 +90,7 @@
     "paste": "ペースト",
     "selectAll": "すべてを選択",
     "view": "表示",
-    "searchHistory": "履歴を検索",
+    "search": "検索",
     "actualSize": "実際のサイズ",
     "larger": "拡大",
     "smaller": "縮小",
@@ -123,7 +123,13 @@
     "updates": "アップデート",
     "storage": "ストレージ",
     "profile": "プロファイル",
-    "workflow": "ワークフロー"
+    "workflow": "ワークフロー",
+    "search": {
+      "label": "検索",
+      "results": "結果: {{n}}",
+      "none": "「{{typed}}」を含む設定はありません。",
+      "inManual": "マニュアルで検索"
+    }
   },
   "manual": {
     "openChapter": "マニュアルを開く: {{chapter}}",

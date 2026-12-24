@@ -90,7 +90,7 @@
     "paste": "貼上",
     "selectAll": "全選",
     "view": "顯示方式",
-    "searchHistory": "在歷史紀錄中搜尋",
+    "search": "搜尋",
     "actualSize": "實際大小",
     "larger": "放大",
     "smaller": "縮小",
@@ -123,7 +123,13 @@
     "updates": "更新",
     "storage": "儲存空間",
     "profile": "設定檔",
-    "workflow": "工作流程"
+    "workflow": "工作流程",
+    "search": {
+      "label": "搜尋",
+      "results": "結果：{{n}}",
+      "none": "沒有包含「{{typed}}」的設定。",
+      "inManual": "在使用手冊中搜尋"
+    }
   },
   "manual": {
     "openChapter": "開啟使用手冊：{{chapter}}",

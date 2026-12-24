@@ -90,7 +90,7 @@
     "paste": "Prilepi",
     "selectAll": "Izberi vse",
     "view": "Prikaz",
-    "searchHistory": "Išči v zgodovini",
+    "search": "Išči",
     "actualSize": "Dejanska velikost",
     "larger": "Povečaj",
     "smaller": "Pomanjšaj",
@@ -123,7 +123,13 @@
     "updates": "Posodobitve",
     "storage": "Shramba",
     "profile": "Profil",
-    "workflow": "Potek dela"
+    "workflow": "Potek dela",
+    "search": {
+      "label": "Išči",
+      "results": "Zadetki: {{n}}",
+      "none": "Ni nastavitve z »{{typed}}«.",
+      "inManual": "Išči v priročniku"
+    }
   },
   "manual": {
     "openChapter": "Odpri priročnik: {{chapter}}",

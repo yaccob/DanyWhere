@@ -90,7 +90,7 @@
     "paste": "粘贴",
     "selectAll": "全选",
     "view": "显示",
-    "searchHistory": "在历史记录中搜索",
+    "search": "搜索",
     "actualSize": "实际大小",
     "larger": "放大",
     "smaller": "缩小",
@@ -123,7 +123,13 @@
     "updates": "更新",
     "storage": "存储",
     "profile": "配置文件",
-    "workflow": "工作流"
+    "workflow": "工作流",
+    "search": {
+      "label": "搜索",
+      "results": "结果：{{n}}",
+      "none": "没有包含“{{typed}}”的设置。",
+      "inManual": "在使用手册中搜索"
+    }
   },
   "manual": {
     "openChapter": "打开使用手册：{{chapter}}",

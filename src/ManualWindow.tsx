@@ -32,14 +32,23 @@ export default function ManualWindow() {
   const [place, setPlace] = useState<ManualPlace | null>(() =>
     useNavigationRequest.getState().requested ? null : lastRead(),
   );
+  /** What its search was asked for last, by a button of another window. */
+  const [searched, setSearched] = useState<{ typed: string } | null>(null);
   const requested = useNavigationRequest((s) => s.requested);
   useEffect(() => {
     if (requested?.kind !== "manual") return;
     useNavigationRequest.getState().done();
-    const { page } = requested;
+    const { page, search } = requested;
+    if (search !== undefined) setSearched({ typed: search });
     // A new place each time: the same chapter asked for again shows again.
     setPlace((now) => (page ? { page, top: 0 } : (now ?? lastRead())));
   }, [requested]);
+
+  // Once the manual is there to be asked.
+  const shown = place !== null;
+  useEffect(() => {
+    if (searched && shown) manual.current?.search(searched.typed || undefined);
+  }, [searched, shown]);
 
   return (
     <>

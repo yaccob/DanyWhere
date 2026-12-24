@@ -90,7 +90,7 @@
     "paste": "Tempel",
     "selectAll": "Pilih Semua",
     "view": "Tampilan",
-    "searchHistory": "Cari di Riwayat",
+    "search": "Cari",
     "actualSize": "Ukuran Sebenarnya",
     "larger": "Perbesar",
     "smaller": "Perkecil",
@@ -123,7 +123,13 @@
     "updates": "Pembaruan",
     "storage": "Penyimpanan",
     "profile": "Profil",
-    "workflow": "Alur Kerja"
+    "workflow": "Alur Kerja",
+    "search": {
+      "label": "Cari",
+      "results": "Hasil: {{n}}",
+      "none": "Tidak ada pengaturan dengan “{{typed}}”.",
+      "inManual": "Cari di Panduan"
+    }
   },
   "manual": {
     "openChapter": "Buka panduan: {{chapter}}",

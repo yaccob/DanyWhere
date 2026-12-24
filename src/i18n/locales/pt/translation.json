@@ -90,7 +90,7 @@
     "paste": "Colar",
     "selectAll": "Selecionar Tudo",
     "view": "Visualizar",
-    "searchHistory": "Pesquisar no Histórico",
+    "search": "Buscar",
     "actualSize": "Tamanho Real",
     "larger": "Ampliar",
     "smaller": "Reduzir",
@@ -123,7 +123,13 @@
     "updates": "Atualizações",
     "storage": "Armazenamento",
     "profile": "Perfil",
-    "workflow": "Fluxo de trabalho"
+    "workflow": "Fluxo de trabalho",
+    "search": {
+      "label": "Buscar",
+      "results": "Resultados: {{n}}",
+      "none": "Nenhuma configuração com “{{typed}}”.",
+      "inManual": "Buscar no manual"
+    }
   },
   "manual": {
     "openChapter": "Abrir o manual: {{chapter}}",

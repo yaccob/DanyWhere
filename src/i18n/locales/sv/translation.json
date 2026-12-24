@@ -90,7 +90,7 @@
     "paste": "Klistra in",
     "selectAll": "Markera allt",
     "view": "Innehåll",
-    "searchHistory": "Sök i historiken",
+    "search": "Sök",
     "actualSize": "Verklig storlek",
     "larger": "Zooma in",
     "smaller": "Zooma ut",
@@ -123,7 +123,13 @@
     "updates": "Uppdateringar",
     "storage": "Lagring",
     "profile": "Profil",
-    "workflow": "Arbetsflöde"
+    "workflow": "Arbetsflöde",
+    "search": {
+      "label": "Sök",
+      "results": "Resultat: {{n}}",
+      "none": "Ingen inställning med ”{{typed}}”.",
+      "inManual": "Sök i handboken"
+    }
   },
   "manual": {
     "openChapter": "Öppna handboken: {{chapter}}",

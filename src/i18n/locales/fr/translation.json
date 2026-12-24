@@ -90,7 +90,7 @@
     "paste": "Coller",
     "selectAll": "Tout sélectionner",
     "view": "Présentation",
-    "searchHistory": "Rechercher dans l'historique",
+    "search": "Rechercher",
     "actualSize": "Taille réelle",
     "larger": "Zoom avant",
     "smaller": "Zoom arrière",
@@ -123,7 +123,13 @@
     "updates": "Mises à jour",
     "storage": "Stockage",
     "profile": "Profil",
-    "workflow": "Flux de travail"
+    "workflow": "Flux de travail",
+    "search": {
+      "label": "Rechercher",
+      "results": "Résultats : {{n}}",
+      "none": "Aucun réglage avec « {{typed}} ».",
+      "inManual": "Rechercher dans le manuel"
+    }
   },
   "manual": {
     "openChapter": "Ouvrir le manuel : {{chapter}}",

@@ -31,7 +31,7 @@ export const SettingsGroup: React.FC<SettingsGroupProps> = ({
     </h2>
   );
   return (
-    <div className="space-y-2">
+    <div data-setting-group={title} className="space-y-2">
       {title && (
         <div className="px-4">
           {titleAction ? (

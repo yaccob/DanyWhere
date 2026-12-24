@@ -90,7 +90,7 @@
     "paste": "لصق",
     "selectAll": "تحديد الكل",
     "view": "عرض",
-    "searchHistory": "البحث في السجل",
+    "search": "بحث",
     "actualSize": "الحجم الفعلي",
     "larger": "تكبير",
     "smaller": "تصغير",
@@ -123,7 +123,13 @@
     "storage": "التخزين",
     "models": "النماذج",
     "profile": "الملف الشخصي",
-    "workflow": "سير العمل"
+    "workflow": "سير العمل",
+    "search": {
+      "label": "بحث",
+      "results": "النتائج: {{n}}",
+      "none": "لا يوجد إعداد يحتوي على «{{typed}}».",
+      "inManual": "البحث في الدليل"
+    }
   },
   "manual": {
     "openChapter": "فتح الدليل: {{chapter}}",

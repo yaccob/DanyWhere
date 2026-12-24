@@ -26,6 +26,7 @@ import {
 } from "@/lib/navigation";
 import { runOpens, type Opens } from "@/lib/placeOpens";
 import { thisWindow } from "@/lib/thisWindow";
+import { useSettingsSearchAsk } from "./settingsSearchStore";
 import { useSetupScreens } from "./setupScreensStore";
 
 interface NavigationRequest {
@@ -109,6 +110,14 @@ export const placeOf = (location: NavLocation, opens: Opens | null): Place => {
     return { kind: "page", value: "history_search" };
   if (location.kind === "about" && location.report)
     return { kind: "page", value: "report_problem" };
+  if (location.kind === "manual" && location.search !== undefined)
+    return {
+      kind: "named",
+      value: {
+        page: locationKey(location),
+        opens: { kind: "manual_search", value: location.search },
+      },
+    };
   const chapter = location.kind === "manual" ? location.page : undefined;
   return {
     kind: "named",
@@ -144,6 +153,17 @@ export const openLocation = (
 export const showManual = (page?: string): void =>
   void openLocation({ kind: "manual", page });
 
+/** Puts the cursor into the search of the settings, which this window shows;
+ * a dialog over them keeps it. */
+export const searchSettingsHere = (): void => {
+  if (openModalDialogs().length === 0) useSettingsSearchAsk.getState().ask();
+};
+
+/** Opens the manual's search with `typed` in it, over the page one read
+ * last. */
+export const searchManual = (typed: string): void =>
+  void openLocation({ kind: "manual", search: typed });
+
 /** The place of each page the backend may ask for (`AskedPage`). The
  * settings come as they were left, so the backend names no page for them. */
 const PAGE_LOCATIONS: Record<AskedPage, NavLocation | null> = {
@@ -151,6 +171,9 @@ const PAGE_LOCATIONS: Record<AskedPage, NavLocation | null> = {
   settings: null,
   server: SERVER_PAGE,
   history_search: SEARCH_HISTORY,
+  // Over the page they show.
+  settings_search: null,
+  manual_search: { kind: "manual", search: "" },
   manual: MANUAL_LOCATION,
   editor: EDITOR_LOCATION,
   about: selectArea("about"),
@@ -167,6 +190,7 @@ const showAsked = ({ place, window_was_shown }: AskedPlace): void => {
     openLocation(location, opens, window_was_shown);
   switch (place.kind) {
     case "page": {
+      if (place.value === "settings_search") searchSettingsHere();
       const location = PAGE_LOCATIONS[place.value];
       if (location) show(location);
       return;
@@ -180,6 +204,8 @@ const showAsked = ({ place, window_was_shown }: AskedPlace): void => {
       if (!location) return;
       if (location.kind === "manual" && opens?.kind === "manual_chapter")
         show({ ...location, page: opens.value });
+      else if (location.kind === "manual" && opens?.kind === "manual_search")
+        show({ ...location, search: opens.value });
       else show(location, opens);
     }
   }

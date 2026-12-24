@@ -90,7 +90,7 @@
     "paste": "Yapıştır",
     "selectAll": "Tümünü Seç",
     "view": "Görüntü",
-    "searchHistory": "Geçmişte Ara",
+    "search": "Ara",
     "actualSize": "Gerçek Boyut",
     "larger": "Büyüt",
     "smaller": "Küçült",
@@ -123,7 +123,13 @@
     "updates": "Güncellemeler",
     "storage": "Depolama",
     "profile": "Profil",
-    "workflow": "İş Akışı"
+    "workflow": "İş Akışı",
+    "search": {
+      "label": "Ara",
+      "results": "Sonuçlar: {{n}}",
+      "none": "“{{typed}}” içeren ayar yok.",
+      "inManual": "Kılavuzda Ara"
+    }
   },
   "manual": {
     "openChapter": "Kılavuzu aç: {{chapter}}",

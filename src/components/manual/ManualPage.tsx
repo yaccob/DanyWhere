@@ -34,8 +34,9 @@ export interface ManualPlace {
 
 /** What the window around the manual asks of it. */
 export interface ManualFrame {
-  /** Opens the manual's search with the cursor in it; whether it could. */
-  search: () => boolean;
+  /** Opens the manual's search with the cursor in it, and with `typed` where
+   * something is to be looked for; whether it could. */
+  search: (typed?: string) => boolean;
 }
 
 interface ManualPageProps {
@@ -50,9 +51,28 @@ interface ManualPageProps {
 const isManualPage = (doc: Document): boolean =>
   doc.querySelector('meta[name="generator"][content^="Starlight"]') !== null;
 
+/** How often, and every how many ms, the search is looked at for its field,
+ * which the manual's page makes once it has nothing else to do. */
+const FIELD_LOOKS = 100;
+const FIELD_LOOK_MS = 50;
+
+/** Types `typed` into the manual's search, whose own script hears it. */
+const typeInSearch = (search: Element, typed: string, looks = FIELD_LOOKS) => {
+  const field = search.querySelector("input");
+  if (field) {
+    field.value = typed;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.focus();
+  } else if (looks > 0)
+    setTimeout(() => typeInSearch(search, typed, looks - 1), FIELD_LOOK_MS);
+};
+
 /** Opens the search of the manual's page in `view` (Starlight's, a dialog
- * behind its button); whether it has one. */
-const openSearch = (view: Window | null | undefined): boolean => {
+ * behind its button), with `typed` in it if given; whether it has one. */
+const openSearch = (
+  view: Window | null | undefined,
+  typed?: string,
+): boolean => {
   const search = view?.document.querySelector("site-search");
   const button = search?.querySelector<HTMLElement>("button[data-open-modal]");
   if (!view || !search || !button) return false;
@@ -62,6 +82,7 @@ const openSearch = (view: Window | null | undefined): boolean => {
     field?.focus();
     field?.select();
   } else button.click();
+  if (typed !== undefined) typeInSearch(search, typed);
   return true;
 };
 
@@ -179,13 +200,15 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
   }, [place, sent, candidates, i18n.language]);
 
   // The search was asked for before the page with it was there.
-  const searchDue = useRef(false);
+  const searchDue = useRef<{ typed?: string } | null>(null);
   useImperativeHandle(api, () => ({
-    search: () => {
-      if (openSearch(frame.current?.contentWindow)) return true;
+    search: (typed) => {
+      if (openSearch(frame.current?.contentWindow, typed)) return true;
       searchDue.current =
-        came.current !== sent.place && sent.index < candidates.length;
-      return searchDue.current;
+        came.current !== sent.place && sent.index < candidates.length
+          ? { typed }
+          : null;
+      return searchDue.current !== null;
     },
   }));
 
@@ -233,8 +256,9 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
     // The arrow keys and Space scroll at once.
     if (document.activeElement === document.body) view.focus();
     if (searchDue.current) {
-      searchDue.current = false;
-      openSearch(view);
+      const { typed } = searchDue.current;
+      searchDue.current = null;
+      openSearch(view, typed);
     }
   };
 

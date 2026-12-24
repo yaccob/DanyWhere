@@ -90,7 +90,7 @@
     "paste": "הדבק",
     "selectAll": "בחר הכל",
     "view": "תצוגה",
-    "searchHistory": "חיפוש בהיסטוריה",
+    "search": "חיפוש",
     "actualSize": "גודל ממשי",
     "larger": "הגדלה",
     "smaller": "הקטנה",
@@ -123,7 +123,13 @@
     "updates": "עדכונים",
     "storage": "אחסון",
     "profile": "פרופיל",
-    "workflow": "תהליך עבודה"
+    "workflow": "תהליך עבודה",
+    "search": {
+      "label": "חיפוש",
+      "results": "תוצאות: {{n}}",
+      "none": "אין הגדרה עם „{{typed}}”.",
+      "inManual": "חיפוש במדריך"
+    }
   },
   "manual": {
     "openChapter": "פתיחת המדריך: {{chapter}}",

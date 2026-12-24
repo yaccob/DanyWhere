@@ -90,7 +90,7 @@
     "paste": "पेस्ट करें",
     "selectAll": "सभी चुनें",
     "view": "दृश्य",
-    "searchHistory": "इतिहास में खोजें",
+    "search": "खोजें",
     "actualSize": "वास्तविक आकार",
     "larger": "ज़ूम इन करें",
     "smaller": "ज़ूम आउट करें",
@@ -123,7 +123,13 @@
     "updates": "अपडेट",
     "storage": "स्टोरेज",
     "profile": "प्रोफ़ाइल",
-    "workflow": "वर्कफ़्लो"
+    "workflow": "वर्कफ़्लो",
+    "search": {
+      "label": "खोजें",
+      "results": "परिणाम: {{n}}",
+      "none": "“{{typed}}” वाली कोई सेटिंग नहीं है।",
+      "inManual": "मैनुअल में खोजें"
+    }
   },
   "manual": {
     "openChapter": "मैनुअल खोलें: {{chapter}}",
