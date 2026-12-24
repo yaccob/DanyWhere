@@ -35,7 +35,8 @@
 //!
 //! A change is refused where it brings an error the workflow didn't have
 //! (an error it had before stays the person's to mend, and a change that
-//! mends it goes), and where an exit that starts, cuts or ends a recording
+//! mends it goes), where no key would lead out of a circle keys lead into
+//! ([`left_by_no_key`]), and where an exit that starts, cuts or ends a recording
 //! would stand for nothing the app can carry out ([`nameable`]): such an
 //! exit stands for the entry of the lists it was made from, or for the one
 //! of the exit it was added like ([`LIKE`]), whose rule for the pieces it
@@ -59,7 +60,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::checks::{check, errors, CheckContext, Problem};
+use super::checks::{check, errors, left_by_no_key, CheckContext, Problem};
 use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
@@ -277,6 +278,13 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
         let mut codes: Vec<&str> = brought.iter().map(|problem| problem.code()).collect();
         codes.dedup();
         return Err(Refused::new(format!("breaks:{}", codes.join(","))));
+    }
+    // Undo brings back what ran before, whatever it was.
+    if !matches!(edit, Edit::Replace { .. }) {
+        let had = left_by_no_key(workflow);
+        if !left_by_no_key(&changed).is_subset(&had) {
+            return Err(Refused::new("breaks:no-way-to-rest"));
+        }
     }
     if let Err(unnamed) = nameable(&changed, context.lists) {
         if nameable(workflow, context.lists).is_ok() {
