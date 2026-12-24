@@ -15,6 +15,8 @@ export interface VersionNotice {
   deleted: DeletedVersion;
   /** When it goes, in the window's clock. */
   expiresAt: number;
+  /** The entry is deleted and may come back: until then it doesn't show. */
+  away?: true;
 }
 
 interface HistoryVersionState {
@@ -26,7 +28,10 @@ interface HistoryVersionState {
    * the others: only one deleted later knows those before it. */
   again: (notice: VersionNotice) => void;
   /** The entry is gone, and with it what its versions could come back to. */
-  forget: (entryId: number) => void;
+  entryGone: (entryId: number) => void;
+  /** "Undo" brought the entry back: so are its notices, for the time they
+   * still have. */
+  entryBack: (entryId: number) => void;
   /** The version of the entry deleted last that can still come back. */
   lastOf: (entryId: number) => DeletedVersion | null;
 }
@@ -59,10 +64,28 @@ export const useHistoryVersionStore = create<HistoryVersionState>(
           { ...notice, expiresAt: Date.now() + UNDO_MS },
         ].sort((one, other) => one.key - other.key),
       })),
-    forget: (entryId) =>
-      set(({ notices }) => ({
-        notices: notices.filter((notice) => notice.entryId !== entryId),
-      })),
+    entryGone: (entryId) =>
+      set(({ notices }) =>
+        notices.some((notice) => notice.entryId === entryId && !notice.away)
+          ? {
+              notices: notices.map((notice) =>
+                notice.entryId === entryId ? { ...notice, away: true } : notice,
+              ),
+            }
+          : {},
+      ),
+    entryBack: (entryId) =>
+      set(({ notices }) =>
+        notices.some((notice) => notice.entryId === entryId && notice.away)
+          ? {
+              notices: notices.map((notice) =>
+                notice.entryId === entryId
+                  ? { ...notice, away: undefined }
+                  : notice,
+              ),
+            }
+          : {},
+      ),
     lastOf: (entryId) =>
       get()
         .notices.filter((notice) => notice.entryId === entryId)

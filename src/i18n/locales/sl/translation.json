@@ -2046,6 +2046,8 @@
       },
       "delete": "Izbriši vnos",
       "deleteError": "Vnosa ni bilo mogoče izbrisati. Poskusite znova.",
+      "deleted": "Vnos »{{text}}« je izbrisan.",
+      "deletedUndoError": "Izbrisanega vnosa ni bilo mogoče obnoviti. Poskusite znova.",
       "retranscribe": "Znova prepiši",
       "retranscribeShift": "Znova prepiši (s tipko Shift: in naknadno obdelaj)",
       "postProcessOff": "Naknadna obdelava je v nastavitvah izklopljena",

@@ -2046,6 +2046,8 @@
       },
       "delete": "Delete entry",
       "deleteError": "Failed to delete entry. Please try again.",
+      "deleted": "Entry “{{text}}” deleted.",
+      "deletedUndoError": "The deleted entry couldn't be brought back. Please try again.",
       "retranscribe": "Re-transcribe",
       "retranscribeShift": "Re-transcribe (with Shift: and post-process)",
       "postProcessOff": "Post Process is turned off in the settings",

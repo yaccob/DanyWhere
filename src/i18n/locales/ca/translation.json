@@ -2046,6 +2046,8 @@
       },
       "delete": "Suprimeix l'entrada",
       "deleteError": "No s'ha pogut suprimir l'entrada. Torneu-ho a provar.",
+      "deleted": "S'ha suprimit l'entrada «{{text}}».",
+      "deletedUndoError": "No s'ha pogut recuperar l'entrada suprimida. Torneu-ho a provar.",
       "retranscribe": "Torneu a transcriure",
       "retranscribeShift": "Torneu a transcriure (amb Maj: i postprocesseu)",
       "postProcessOff": "El postprocessament està desactivat a la configuració",

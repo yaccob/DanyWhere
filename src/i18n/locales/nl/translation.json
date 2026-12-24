@@ -2046,6 +2046,8 @@
       },
       "delete": "Item verwijderen",
       "deleteError": "Item verwijderen mislukt. Probeer het opnieuw.",
+      "deleted": "Item „{{text}}” verwijderd.",
+      "deletedUndoError": "Het verwijderde item kon niet worden teruggezet. Probeer het opnieuw.",
       "retranscribe": "Opnieuw transcriberen",
       "retranscribeShift": "Opnieuw transcriberen (met Shift: en naverwerken)",
       "postProcessOff": "Naverwerking staat uit in de instellingen",

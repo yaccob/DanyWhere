@@ -2046,6 +2046,8 @@
       },
       "delete": "מחק רשומה",
       "deleteError": "מחיקת הרשומה נכשלה. נסה שוב.",
+      "deleted": "הרשומה „{{text}}” נמחקה.",
+      "deletedUndoError": "שחזור הרשומה שנמחקה נכשל. נסה שוב.",
       "retranscribe": "תמלל מחדש",
       "retranscribeShift": "תמלל מחדש (עם Shift: ועבד)",
       "postProcessOff": "העיבוד המשלים כבוי בהגדרות",

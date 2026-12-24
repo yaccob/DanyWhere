@@ -2046,6 +2046,8 @@
       },
       "delete": "Eliminar entrada",
       "deleteError": "Error al eliminar la entrada. Por favor, intenta de nuevo.",
+      "deleted": "Se eliminó la entrada «{{text}}».",
+      "deletedUndoError": "No se pudo recuperar la entrada eliminada. Inténtalo de nuevo.",
       "retranscribe": "Re-transcribir",
       "retranscribeShift": "Re-transcribir (con Mayús: y post procesar)",
       "postProcessOff": "El post proceso está desactivado en la configuración",

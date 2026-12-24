@@ -2046,6 +2046,8 @@
       },
       "delete": "Usuń wpis",
       "deleteError": "Nie udało się usunąć wpisu. Spróbuj ponownie.",
+      "deleted": "Usunięto wpis „{{text}}”.",
+      "deletedUndoError": "Nie udało się przywrócić usuniętego wpisu. Spróbuj ponownie.",
       "retranscribe": "Transkrybuj ponownie",
       "retranscribeShift": "Transkrybuj ponownie (z Shiftem: i uruchom postproces)",
       "postProcessOff": "Postproces jest wyłączony w ustawieniach",

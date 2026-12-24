@@ -4,9 +4,20 @@
 // countdown, one bar that shrinks by a CSS animation (no text changes every
 // second, so nothing flickers or is read again); the notice ends by one
 // timer (`onOver`).
-import React, { useEffect } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../ui/Button";
+import { useNoticeEnd } from "./useNoticeEnd";
+
+/** One whose entry is deleted and may come back: nothing shows, its time goes
+ * on. */
+export const HiddenNotice: React.FC<{
+  expiresAt: number;
+  onOver: () => void;
+}> = ({ expiresAt, onOver }) => {
+  useNoticeEnd(expiresAt, onOver);
+  return null;
+};
 
 export const UndoNotice: React.FC<{
   text: string;
@@ -19,10 +30,7 @@ export const UndoNotice: React.FC<{
 }> = ({ text, expiresAt, onUndo, onOver, className = "mx-4" }) => {
   const { t } = useTranslation();
 
-  useEffect(() => {
-    const timer = setTimeout(onOver, Math.max(0, expiresAt - Date.now()));
-    return () => clearTimeout(timer);
-  }, [expiresAt, onOver]);
+  useNoticeEnd(expiresAt, onOver);
 
   const left = Math.max(0, expiresAt - Date.now());
 

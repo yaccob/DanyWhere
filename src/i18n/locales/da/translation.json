@@ -2046,6 +2046,8 @@
       },
       "delete": "Slet post",
       "deleteError": "Kunne ikke slette posten. Prøv igen.",
+      "deleted": "Posten »{{text}}« er slettet.",
+      "deletedUndoError": "Den slettede post kunne ikke gendannes. Prøv igen.",
       "retranscribe": "Transskribér igen",
       "retranscribeShift": "Transskribér igen (med Skift: og efterbehandl)",
       "postProcessOff": "Efterbehandling er slået fra i indstillingerne",

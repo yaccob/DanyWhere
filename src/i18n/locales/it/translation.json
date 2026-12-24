@@ -2046,6 +2046,8 @@
       },
       "delete": "Elimina elemento",
       "deleteError": "Errore nell'eliminazione dell'elemento. Riprova.",
+      "deleted": "Elemento «{{text}}» eliminato.",
+      "deletedUndoError": "Impossibile ripristinare l'elemento eliminato. Riprova.",
       "retranscribe": "Ri-trascrivere",
       "retranscribeShift": "Ri-trascrivere (con Maiusc: e post-elaborare)",
       "postProcessOff": "La post-elaborazione è disattivata nelle impostazioni",

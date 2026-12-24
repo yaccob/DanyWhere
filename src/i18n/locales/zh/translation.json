@@ -2046,6 +2046,8 @@
       },
       "delete": "删除条目",
       "deleteError": "删除条目失败，请重试。",
+      "deleted": "已删除条目“{{text}}”。",
+      "deletedUndoError": "无法恢复已删除的条目。请重试。",
       "retranscribe": "重新转录",
       "retranscribeShift": "重新转录（按住 Shift：并进行后处理）",
       "postProcessOff": "设置中已关闭后处理",

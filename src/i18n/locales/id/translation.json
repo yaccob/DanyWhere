@@ -2046,6 +2046,8 @@
       },
       "delete": "Hapus entri",
       "deleteError": "Gagal menghapus entri. Silakan coba lagi.",
+      "deleted": "Entri “{{text}}” dihapus.",
+      "deletedUndoError": "Entri yang dihapus tidak dapat dikembalikan. Silakan coba lagi.",
       "retranscribe": "Transkripsikan ulang",
       "retranscribeShift": "Transkripsikan ulang (dengan Shift: dan pascaproses)",
       "postProcessOff": "Pascaproses dinonaktifkan di pengaturan",

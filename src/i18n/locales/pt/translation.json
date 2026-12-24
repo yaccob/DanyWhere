@@ -2046,6 +2046,8 @@
       },
       "delete": "Excluir entrada",
       "deleteError": "Falha ao excluir entrada. Por favor, tente novamente.",
+      "deleted": "Entrada “{{text}}” excluída.",
+      "deletedUndoError": "Não foi possível restaurar a entrada excluída. Tente novamente.",
       "retranscribe": "Re-transcrever",
       "retranscribeShift": "Re-transcrever (com Shift: e pós-processar)",
       "postProcessOff": "O pós-processamento está desativado nas configurações",

@@ -2046,6 +2046,8 @@
       },
       "delete": "Kaydı sil",
       "deleteError": "Kayıt silinemedi. Lütfen tekrar deneyin.",
+      "deleted": "“{{text}}” kaydı silindi.",
+      "deletedUndoError": "Silinen kayıt geri getirilemedi. Lütfen tekrar deneyin.",
       "retranscribe": "Yeniden transkribe et",
       "retranscribeShift": "Yeniden transkribe et (Shift ile: son işlem de uygula)",
       "postProcessOff": "Son işlem ayarlarda kapalı",

@@ -2046,6 +2046,8 @@
       },
       "delete": "Ta bort post",
       "deleteError": "Misslyckades med att ta bort post. Försök igen.",
+      "deleted": "Posten ”{{text}}” har tagits bort.",
+      "deletedUndoError": "Det gick inte att återställa den borttagna posten. Försök igen.",
       "retranscribe": "Transkribera igen",
       "retranscribeShift": "Transkribera igen (med Skift: och efterbearbeta)",
       "postProcessOff": "Efterbearbetning är avstängd i inställningarna",

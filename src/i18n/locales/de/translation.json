@@ -2046,6 +2046,8 @@
       },
       "delete": "Eintrag löschen",
       "deleteError": "Eintrag konnte nicht gelöscht werden. Bitte versuche es erneut.",
+      "deleted": "Eintrag „{{text}}“ gelöscht.",
+      "deletedUndoError": "Der gelöschte Eintrag ließ sich nicht wiederherstellen. Bitte versuche es noch einmal.",
       "retranscribe": "Erneut transkribieren",
       "retranscribeShift": "Erneut transkribieren (mit Umschalt: und nachbearbeiten)",
       "postProcessOff": "Die Nachbearbeitung ist in den Einstellungen ausgeschaltet",
