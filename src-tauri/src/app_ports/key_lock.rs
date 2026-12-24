@@ -9,7 +9,6 @@ use std::time::{Duration, Instant};
 
 use danywhere_core::events::SecureInputStatus;
 use danywhere_core::key_lock::{KeyLock, KeyLockHint, Teller, HOLDS_SHOWN_FOR};
-use danywhere_core::profiles::ProfileValues;
 use danywhere_core::transcription_coordinator::RecordingPhase;
 use danywhere_platform::utils::{elevated_windows_take_keys, foreground_window_takes_keys};
 use tauri::{AppHandle, Manager};
@@ -26,21 +25,19 @@ pub struct KeyLockNotices {
     recordings: AtomicU64,
 }
 
-/// The lock as the shortcuts that apply now feel it, `stopped` being the
+/// The lock as the shortcuts that apply now feel it, those the Secure Input
+/// fallback registers (`profile_sync::locked_keys`), `stopped` being the
 /// binding ids that don't get through.
 fn lock_now(app: &AppHandle, stopped: &[String], holder: Option<&str>) -> KeyLock {
     let settings = crate::settings_store::get_settings(app);
-    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
-        &settings,
-        &danywhere_platform::window_capture::SystemFrontmost,
+    let (now, layer, _) = super::held_key::keys_and_layer(app, &settings);
+    let (wanted, starts) = crate::shortcut::profile_sync::locked_keys(
+        &now,
+        &layer,
+        danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+        &crate::shortcut::profile_sync::kept_workflows(app),
     );
-    let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
-    KeyLock::of(
-        &ProfileValues::from_settings(&now),
-        &now.bindings,
-        stopped,
-        holder,
-    )
+    KeyLock::of(&wanted, &starts, stopped, holder)
 }
 
 /// The lock for the settings window: with the shortcuts that still work but

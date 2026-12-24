@@ -700,7 +700,29 @@ pub fn check_layers(before: &AppSettings, after: &AppSettings) -> Result<(), Str
 /// Start or hold shortcut `binding_id` of the flat values of `settings`
 /// back to the factory one with its id, when `valid` takes that one (a
 /// switch of the shortcut backend). Returns the combination it got.
+///
+/// Nothing is reset where that would reach a workflow a person changed
+/// (`workflow::stored::leaves_changed`): the key is its box's, isn't
+/// registered while `valid` refuses it, and is there again with a keyboard
+/// library that takes it.
 pub fn reset_to_factory(
+    settings: &mut AppSettings,
+    binding_id: &str,
+    valid: impl Fn(&str) -> bool,
+) -> Option<String> {
+    let mut next = settings.clone();
+    let keys = back_to_factory(&mut next, binding_id, valid)?;
+    let platform = crate::settings::system_platform();
+    if !crate::workflow::stored::leaves_changed(settings, &next, platform) {
+        log::info!("'{binding_id}' keeps its keys beside a workflow the person changed");
+        return None;
+    }
+    *settings = next;
+    Some(keys)
+}
+
+/// [`reset_to_factory`] whatever workflow stands beside the lists.
+fn back_to_factory(
     settings: &mut AppSettings,
     binding_id: &str,
     valid: impl Fn(&str) -> bool,

@@ -55,7 +55,10 @@ impl AccessibilityChoice {
 /// for the user to paste. Shortcuts the Tauri backend can't register (e.g.
 /// `fn`) are reset to their defaults. The factory end shortcuts that press a
 /// key lose those ends, as nothing can press it
-/// (`end_keys::drop_factory_key_presses`); a list of the user's own stays.
+/// (`end_keys::drop_factory_key_presses`); a list of the user's own stays,
+/// and so does one whose change would reach a workflow the user changed
+/// (`workflow::stored::leaves_changed`): what of it can't be registered
+/// then isn't.
 ///
 /// Returns the IDs of bindings that were reset to their defaults.
 pub fn apply_no_accessibility_mode(settings: &mut AppSettings) -> Vec<String> {
@@ -63,7 +66,11 @@ pub fn apply_no_accessibility_mode(settings: &mut AppSettings) -> Vec<String> {
     settings.paste_method = PasteMethod::None;
     settings.clipboard_handling = ClipboardHandling::CopyToClipboard;
     settings.keyboard_implementation = KeyboardImplementation::Tauri;
-    crate::end_keys::drop_factory_key_presses(&mut settings.end_keys);
+    let mut dropped = settings.clone();
+    crate::end_keys::drop_factory_key_presses(&mut dropped.end_keys);
+    if crate::workflow::stored::leaves_changed(settings, &dropped, settings::system_platform()) {
+        *settings = dropped;
+    }
 
     let defaults = settings::get_default_settings().bindings;
     // DanyWhere: the start and hold shortcuts, too (`start_keys`).

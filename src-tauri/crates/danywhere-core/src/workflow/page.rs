@@ -224,7 +224,8 @@ pub fn editing(
         });
     };
     let changed = !values.workflow.as_ref().is_some_and(stored::lossless);
-    let lists = super::from_lists(
+    let lists = stored::lists_beside(
+        values.workflow.as_ref(),
         &values,
         settings.hold_threshold_ms,
         platform,

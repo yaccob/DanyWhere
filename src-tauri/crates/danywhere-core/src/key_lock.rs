@@ -8,7 +8,10 @@
 //! Carbon can't have: a hold shortcut without Ctrl, Alt or Cmd, one with fn,
 //! one another app took. An end shortcut left out would leave only a cancel,
 //! so a press of a start shortcut then ends the recording, inserting only
-//! ([`way_out`], `end_keys::EndChoice::InsertOnly`).
+//! ([`way_out`], `end_keys::EndChoice::InsertOnly`). Which shortcuts there
+//! are, and on which keys, says the workflow that runs, as the fallback
+//! registers it ([`KeyLock::of`]): one a person took away on the page
+//! "Workflow" is never named, nor offered as the way out.
 //!
 //! The overlay says so only where it concerns the user ([`Told::next`]):
 //! while an end shortcut of the running recording doesn't get through, and
@@ -19,16 +22,17 @@
 //! DanyWhere, which doesn't: the overlay says that too, with the same button
 //! ([`KeyLockHint::Elevated`]). No shortcut ends the recording there.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::end_keys::{end_id_of, EndKey};
-use crate::profiles::ProfileValues;
+use crate::end_keys::end_id_of;
+use crate::instruction_keys::instruction_id_of;
 use crate::settings::ShortcutBinding;
-use crate::start_keys::{hold_id_of, start_binding_id, start_id_of};
+use crate::start_keys::{hold_id_of, start_id_of};
+use crate::workflow::decide::is_exit_binding;
 
 /// The holder's name when the process macOS names has ended meanwhile.
 pub const GONE_HOLDER: &str = "(process no longer running)";
@@ -126,12 +130,14 @@ pub fn remedy_for(holder: Option<&str>) -> KeyLockRemedy {
 }
 
 impl KeyLock {
-    /// The lock as the shortcuts of `values` and the application's
-    /// `bindings` feel it: `stopped` are the binding ids that don't get
-    /// through.
+    /// The lock as the shortcuts feel it: `wanted` are those the fallback
+    /// registers during a recording, by their ids, `starts` the start and
+    /// hold shortcuts at rest in their order
+    /// (`workflow::registration::starts_of`), and `stopped` the ids that
+    /// don't get through.
     pub fn of(
-        values: &ProfileValues,
-        bindings: &HashMap<String, ShortcutBinding>,
+        wanted: &BTreeMap<String, ShortcutBinding>,
+        starts: &[ShortcutBinding],
         stopped: &[String],
         holder: Option<&str>,
     ) -> Self {
@@ -145,28 +151,22 @@ impl KeyLock {
             ends: Vec::new(),
             holds: Vec::new(),
             others: Vec::new(),
-            end_with: values
-                .start_keys
+            end_with: starts
                 .iter()
-                .filter(|key| !key.shortcut.trim().is_empty())
-                .find(|key| !stopped.contains(&start_binding_id(&key.id)))
-                .map(|key| key.shortcut.clone()),
-        };
-        let combination = |keys: &[EndKey], id: &str| {
-            keys.iter()
-                .find(|key| key.id == id)
-                .map(|key| key.shortcut.clone())
+                .filter(|start| is_start(&start.id))
+                .find(|start| !stopped.contains(&start.id))
+                .map(|start| start.current_binding.clone()),
         };
         for id in stopped {
-            if let Some(end) = end_id_of(id) {
-                lock.ends.extend(combination(&values.end_keys, end));
-            } else if let Some(hold) = hold_id_of(id) {
-                lock.holds.extend(combination(&values.hold_keys, hold));
-            } else if let Some(start) = start_id_of(id) {
-                let start = values.start_keys.iter().find(|key| key.id == start);
-                lock.others.extend(start.map(|key| key.shortcut.clone()));
-            } else if let Some(binding) = bindings.get(id) {
-                lock.others.push(binding.current_binding.clone());
+            let Some(keys) = wanted.get(id).map(|one| one.current_binding.clone()) else {
+                continue;
+            };
+            if end_id_of(id).is_some() {
+                lock.ends.push(keys);
+            } else if hold_id_of(id).is_some() {
+                lock.holds.push(keys);
+            } else if instruction_id_of(id).is_none() {
+                lock.others.push(keys);
             }
         }
         lock
@@ -178,11 +178,17 @@ impl KeyLock {
     }
 }
 
+/// Whether `binding_id` is a start shortcut's: one of the lists, or a start a
+/// person added at rest.
+fn is_start(binding_id: &str) -> bool {
+    start_id_of(binding_id).is_some() || is_exit_binding(binding_id)
+}
+
 /// Whether a press of `binding_id` during a recording ends it although no end
-/// shortcut has its combination: it is a start shortcut's, and an end
-/// shortcut doesn't get through (question 389).
+/// shortcut has its combination: it is a start shortcut's ([`KeyLock::of`]
+/// offers the first), and an end shortcut doesn't get through (question 389).
 pub fn way_out(uncovered: &[String], binding_id: &str) -> bool {
-    start_id_of(binding_id).is_some() && uncovered.iter().any(|id| end_id_of(id).is_some())
+    is_start(binding_id) && uncovered.iter().any(|id| end_id_of(id).is_some())
 }
 
 /// Whether the hold shortcuts of the lock that holds the keys now were told.
@@ -281,7 +287,11 @@ impl Teller {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use super::*;
+    use crate::end_keys::EndKey;
+    use crate::profiles::ProfileValues;
     use crate::start_keys::StartKey;
 
     fn key(id: &str, shortcut: &str) -> EndKey {
@@ -322,7 +332,28 @@ mod tests {
     }
 
     fn lock_of(stopped: &[&str], holder: Option<&str>) -> KeyLock {
-        KeyLock::of(&values(), &bindings(), &ids(stopped), holder)
+        lock_in(&values(), stopped, holder)
+    }
+
+    /// The lock as the shortcuts of `values` and [`bindings`] feel it, on
+    /// macOS with handy-keys and the fallback's Tauri shortcuts.
+    fn lock_in(values: &ProfileValues, stopped: &[&str], holder: Option<&str>) -> KeyLock {
+        use crate::append_text::KeyPlatform::Macos;
+        use crate::settings::KeyboardImplementation::Tauri;
+        let kept = crate::workflow::make(values, 300, Macos, Tauri);
+        let mut settings = crate::settings::get_default_settings();
+        values.apply_to(&mut settings);
+        settings.bindings = bindings();
+        let starts = crate::workflow::registration::starts_of(values, &kept);
+        let mut starting: Vec<ShortcutBinding> = bindings().into_values().collect();
+        starting.extend(crate::start_keys::bindings_to_register(
+            &values.start_keys,
+            &values.hold_keys,
+        ));
+        let wanted = crate::workflow::registration::registered_now(
+            starting, &settings, true, Macos, Tauri, &kept,
+        );
+        KeyLock::of(&wanted, &starts, &ids(stopped), holder)
     }
 
     fn lock(ends: &[&str], holds: &[&str]) -> KeyLock {
@@ -394,6 +425,106 @@ mod tests {
         assert_eq!(offered.as_deref(), Some("ctrl+space"));
         let stopped = lock_of(&["start_key:start", "end_key:return"], None);
         assert_eq!(stopped.end_with, None);
+    }
+
+    /// [`values`] with a second start shortcut on ⌥D, their workflow
+    /// changed on the page: the box of the first start shortcut taken away
+    /// at rest, Return's end moved to F9, and a start box added on ⌃F11,
+    /// whose binding is the second value.
+    fn changed() -> (ProfileValues, String) {
+        use crate::append_text::KeyPlatform::Macos;
+        use crate::workflow::edit::{Edit, Target};
+        use crate::workflow::{stored, Action, On, Step, REST};
+        let mut settings = crate::settings::get_default_settings();
+        settings.keyboard_implementation = crate::settings::KeyboardImplementation::HandyKeys;
+        let mut values = values();
+        values.start_keys.push(StartKey {
+            id: "second".to_string(),
+            shortcut: "alt+d".to_string(),
+        });
+        // The hold shortcut on the same keys would keep them registered.
+        values.hold_keys.remove(0);
+        values.workflow = None;
+        values.apply_to(&mut settings);
+        settings.default_values = Some(values);
+        settings.profiles.clear();
+        crate::profiles::ensure_profiles(&mut settings);
+        stored::settle(&mut settings, Macos, None);
+        let exits = {
+            let stored = settings.workflow.as_ref().unwrap();
+            crate::workflow::Workflow::from_json(stored).unwrap().exits
+        };
+        let on = |keys: &str| {
+            let named = |exit: &&crate::workflow::Exit| exit.keys.as_deref() == Some(keys);
+            let pressed = exits.iter().filter(|exit| exit.on == On::Press);
+            pressed.filter(named).cloned().collect::<Vec<_>>()
+        };
+        let first = on("ctrl+space").into_iter().find(|exit| exit.from == REST);
+        let ends = on("return");
+        let mut edits = vec![Edit::RemoveExit {
+            exit: first.unwrap().id,
+        }];
+        edits.extend(ends.iter().map(|exit| Edit::SetEvent {
+            exit: exit.id.clone(),
+            on: On::Press,
+            keys: Some("f9".to_string()),
+        }));
+        let end = ends.iter().find(|exit| exit.to == REST).unwrap();
+        let add =
+            |from: Target, to: Target, steps: Vec<Step>, like: Option<&String>| Edit::AddExit {
+                from,
+                on: On::Press,
+                keys: Some("ctrl+f11".to_string()),
+                ms: None,
+                to,
+                steps,
+                like: like.cloned(),
+            };
+        let start = vec![Step::of(Action::StartRecording)];
+        edits.push(add(Target::Circle(REST), Target::New(1), start, None));
+        edits.push(add(
+            Target::New(1),
+            Target::Circle(REST),
+            end.steps.clone(),
+            Some(&end.id),
+        ));
+        let edit = Edit::Several { edits };
+        stored::edit_layer(&mut settings, "default", &edit, Macos).expect("the changes");
+        stored::settle(&mut settings, Macos, None);
+        let values = settings.default_values.unwrap();
+        let workflow = crate::workflow::Workflow::from_json(values.workflow.as_ref().unwrap());
+        let added = workflow
+            .unwrap()
+            .exits
+            .into_iter()
+            .find(|exit| exit.from == REST && exit.keys.as_deref() == Some("ctrl+f11"));
+        let binding = crate::workflow::decide::binding_of_exit(&added.unwrap().id);
+        (values, binding)
+    }
+
+    #[test]
+    fn a_start_shortcut_taken_away_in_the_workflow_is_never_the_way_out() {
+        let (values, added) = changed();
+        let lock = lock_in(&values, &["end_key:return"], None);
+        assert_eq!(lock.end_with.as_deref(), Some("alt+d"), "the next start");
+        // That one stopped too: the box the person added, which ends then.
+        let stopped = ["end_key:return", "start_key:second"];
+        let lock = lock_in(&values, &stopped, None);
+        assert_eq!(lock.end_with.as_deref(), Some("ctrl+f11"));
+        assert!(way_out(&ids(&stopped), &added));
+        assert!(!way_out(&[], &added));
+        // All stopped: none, and not the one taken away.
+        let stopped = ["end_key:return", "start_key:second", added.as_str()];
+        assert_eq!(lock_in(&values, &stopped, None).end_with, None);
+    }
+
+    #[test]
+    fn the_lock_names_the_keys_the_changed_workflow_gives_its_ends() {
+        let (values, added) = changed();
+        let lock = lock_in(&values, &["end_key:return", "hold_key:space", &added], None);
+        assert_eq!(lock.ends, ids(&["f9"]));
+        assert_eq!(lock.holds, ids(&["space"]));
+        assert_eq!(lock.others, ids(&["ctrl+f11"]));
     }
 
     #[test]
