@@ -805,6 +805,7 @@ pub fn run(cli_args: CliArgs) {
             commands::word_lists::rename_word_list,
             commands::word_lists::set_word_list_words,
             commands::word_lists::delete_word_list,
+            commands::word_lists::restore_word_list,
             commands::word_lists::set_active_word_list,
             commands::word_lists::update_profile_words,
             commands::profiles::switch_profile,

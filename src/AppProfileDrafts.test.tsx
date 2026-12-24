@@ -377,17 +377,26 @@ describe("a word begun for one list", () => {
 
   test("goes with its list, and holds a restart up until then", async () => {
     const backend = await begin();
-    mockCommand("removeProfileEntry", async (scope, field, id) => {
+    mockCommand("deleteWordList", async (scope, id) => {
       const lists = backend.settings().profiles!.find((p) => p.id === WORK)!
         .values.word_lists;
-      return backend.answerWith(
+      backend.answerWith(
         withValue(
           backend.settings(),
           scope,
-          field,
+          "word_lists",
           lists.filter((list) => list.id !== id),
         ),
       );
+      return ok({
+        scope,
+        list: lists.find((list) => list.id === id)!,
+        order: lists.map((list) => list.id),
+        followed: true,
+        active: true,
+        active_own: false,
+        off_in: [],
+      });
     });
     expect(told()).toBe(true);
     await press(

@@ -1380,6 +1380,7 @@
         "create": "Liste Oluştur",
         "rename": "Yeniden Adlandır",
         "delete": "Listeyi Sil",
+        "deleted": "“{{name}}” listesi silindi.",
         "empty": "Henüz ek liste yok",
         "checkNamesIn_zero": "Adları denetle: son işlemesiz {{count}} çıkışta",
         "checkNamesIn_one": "Adları denetle: son işlemesiz {{count}} çıkışta",

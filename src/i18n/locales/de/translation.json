@@ -1380,6 +1380,7 @@
         "create": "Liste anlegen",
         "rename": "Umbenennen",
         "delete": "Liste löschen",
+        "deleted": "Liste „{{name}}“ gelöscht.",
         "empty": "Noch keine zusätzlichen Listen",
         "checkNamesIn_zero": "Namen prüfen: in {{count}} Ausgängen ohne Nachbearbeitung",
         "checkNamesIn_one": "Namen prüfen: in {{count}} Ausgang ohne Nachbearbeitung",

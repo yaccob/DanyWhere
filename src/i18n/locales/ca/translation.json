@@ -1380,6 +1380,7 @@
         "create": "Crea la llista",
         "rename": "Canvia el nom",
         "delete": "Elimina la llista",
+        "deleted": "S'ha suprimit la llista «{{name}}».",
         "empty": "Encara no hi ha llistes addicionals",
         "checkNamesIn_zero": "Comprova els noms: en {{count}} sortides sense postprocessament",
         "checkNamesIn_one": "Comprova els noms: en {{count}} sortida sense postprocessament",

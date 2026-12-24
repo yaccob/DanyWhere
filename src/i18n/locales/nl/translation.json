@@ -1380,6 +1380,7 @@
         "create": "Lijst maken",
         "rename": "Hernoemen",
         "delete": "Lijst verwijderen",
+        "deleted": "Lijst „{{name}}” verwijderd.",
         "empty": "Nog geen extra lijsten",
         "checkNamesIn_zero": "Namen controleren: in {{count}} uitgangen zonder naverwerking",
         "checkNamesIn_one": "Namen controleren: in {{count}} uitgang zonder naverwerking",

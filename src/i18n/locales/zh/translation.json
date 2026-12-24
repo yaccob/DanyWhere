@@ -1380,6 +1380,7 @@
         "create": "创建列表",
         "rename": "重命名",
         "delete": "删除列表",
+        "deleted": "已删除列表“{{name}}”。",
         "empty": "还没有附加列表",
         "checkNamesIn_zero": "检查名称：在 {{count}} 个不做后处理的出口中",
         "checkNamesIn_one": "检查名称：在 {{count}} 个不做后处理的出口中",

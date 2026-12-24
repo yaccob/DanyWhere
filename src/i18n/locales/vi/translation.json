@@ -1380,6 +1380,7 @@
         "create": "Tạo danh sách",
         "rename": "Đổi tên",
         "delete": "Xóa danh sách",
+        "deleted": "Đã xóa danh sách “{{name}}”.",
         "empty": "Chưa có danh sách bổ sung nào",
         "checkNamesIn_zero": "Kiểm tra tên: ở {{count}} lối ra không xử lý sau",
         "checkNamesIn_one": "Kiểm tra tên: ở {{count}} lối ra không xử lý sau",

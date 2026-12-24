@@ -2,11 +2,13 @@
 //! `word_lists`, which changes the settings and tells the window and the
 //! tray.
 
+use super::profile_values::change;
 use crate::app_ports::AppSide;
 use tauri::AppHandle;
 
+use danywhere_core::profile_layers::Scope;
 use danywhere_core::word_lists;
-use danywhere_core::word_lists::WordList;
+use danywhere_core::word_lists::{DeletedWordList, WordList};
 
 #[tauri::command]
 #[specta::specta]
@@ -33,11 +35,28 @@ pub fn set_word_list_words(app: AppHandle, id: String, words: Vec<String>) -> Re
     })
 }
 
+/// DanyWhere: deletes a list of the defaults or of a profile, at once; what
+/// [`restore_word_list`] needs for "Undo" is the answer. `earlier`: the
+/// `order` of the last list deleted there that can still come back.
 #[tauri::command]
 #[specta::specta]
-pub fn delete_word_list(app: AppHandle, id: String) -> Result<(), String> {
-    word_lists::change(&AppSide::of(&app), |settings| {
-        word_lists::remove_list(settings, &id)
+pub fn delete_word_list(
+    app: AppHandle,
+    scope: Scope,
+    id: String,
+    earlier: Vec<String>,
+) -> Result<DeletedWordList, String> {
+    change(&app, |settings| {
+        word_lists::delete_list(settings, &scope, &id, &earlier)
+    })
+}
+
+/// DanyWhere: takes a [`delete_word_list`] back.
+#[tauri::command]
+#[specta::specta]
+pub fn restore_word_list(app: AppHandle, deleted: DeletedWordList) -> Result<(), String> {
+    change(&app, |settings| {
+        word_lists::restore_list(settings, &deleted)
     })
 }
 

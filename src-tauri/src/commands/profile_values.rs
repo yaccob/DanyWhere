@@ -12,7 +12,7 @@ use danywhere_core::settings::AppSettings;
 
 /// Runs `change` on the stored settings, stores them and applies what
 /// changed for the values in use (`profile_effects::apply`).
-fn change<T>(
+pub(super) fn change<T>(
     app: &AppHandle,
     change: impl FnOnce(&mut AppSettings) -> Result<T, String>,
 ) -> Result<T, String> {

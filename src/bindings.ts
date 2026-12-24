@@ -748,9 +748,25 @@ async setWordListWords(id: string, words: string[]) : Promise<Result<null, strin
     else return { status: "error", error: e  as any };
 }
 },
-async deleteWordList(id: string) : Promise<Result<null, string>> {
+/**
+ * DanyWhere: deletes a list of the defaults or of a profile, at once; what
+ * [`restore_word_list`] needs for "Undo" is the answer. `earlier`: the
+ * `order` of the last list deleted there that can still come back.
+ */
+async deleteWordList(scope: Scope, id: string, earlier: string[]) : Promise<Result<DeletedWordList, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_word_list", { id }) };
+    return { status: "ok", data: await TAURI_INVOKE("delete_word_list", { scope, id, earlier }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: takes a [`delete_word_list`] back.
+ */
+async restoreWordList(deleted: DeletedWordList) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_word_list", { deleted }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -4339,6 +4355,37 @@ export type ContextScope =
  */
 export type ContextTally = { pieces: number; chars: number }
 export type CustomSounds = { start: boolean; stop: boolean }
+/**
+ * A deleted list, with what "Undo" needs to put it back.
+ */
+export type DeletedWordList = { 
+/**
+ * Where it was deleted: in the defaults or in a profile.
+ */
+scope: Scope; list: WordList; 
+/**
+ * The ids of the lists there before, in their order, with those of
+ * lists deleted before it that may still come back.
+ */
+order: string[]; 
+/**
+ * Deleted in a profile: the list was the defaults', which the profile
+ * followed.
+ */
+followed: boolean; 
+/**
+ * It was the active one there.
+ */
+active: boolean; 
+/**
+ * Deleted in a profile: which list is active was the profile's own
+ * choice, not the defaults'.
+ */
+active_own: boolean; 
+/**
+ * Deleted in the defaults: the profiles that had switched it off.
+ */
+off_in: string[] }
 /**
  * How a dictation's text got where it went (`dictation_flow::deliver_dictation`).
  */

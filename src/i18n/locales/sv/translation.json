@@ -1380,6 +1380,7 @@
         "create": "Skapa lista",
         "rename": "Byt namn",
         "delete": "Ta bort lista",
+        "deleted": "Listan ”{{name}}” har tagits bort.",
         "empty": "Inga extra listor än",
         "checkNamesIn_zero": "Kontrollera namn: i {{count}} utgångar utan efterbearbetning",
         "checkNamesIn_one": "Kontrollera namn: i {{count}} utgång utan efterbearbetning",

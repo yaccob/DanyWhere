@@ -1380,6 +1380,7 @@
         "create": "Opret liste",
         "rename": "Omdøb",
         "delete": "Slet liste",
+        "deleted": "Listen »{{name}}« er slettet.",
         "empty": "Ingen ekstra lister endnu",
         "checkNamesIn_zero": "Tjek navne: i {{count}} udgange uden efterbehandling",
         "checkNamesIn_one": "Tjek navne: i {{count}} udgang uden efterbehandling",

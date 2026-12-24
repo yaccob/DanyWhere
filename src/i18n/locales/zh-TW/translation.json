@@ -1380,6 +1380,7 @@
         "create": "建立清單",
         "rename": "重新命名",
         "delete": "刪除清單",
+        "deleted": "已刪除清單「{{name}}」。",
         "empty": "還沒有附加清單",
         "checkNamesIn_zero": "檢查名稱：在 {{count}} 個不做後處理的出口中",
         "checkNamesIn_one": "檢查名稱：在 {{count}} 個不做後處理的出口中",

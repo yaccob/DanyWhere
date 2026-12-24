@@ -1380,6 +1380,7 @@
         "create": "Buat Daftar",
         "rename": "Ganti Nama",
         "delete": "Hapus Daftar",
+        "deleted": "Daftar “{{name}}” dihapus.",
         "empty": "Belum ada daftar tambahan",
         "checkNamesIn_zero": "Periksa nama: di {{count}} keluaran tanpa pascaproses",
         "checkNamesIn_one": "Periksa nama: di {{count}} keluaran tanpa pascaproses",
