@@ -152,7 +152,15 @@
     "clear": "지우기",
     "undo": "실행 취소",
     "notSaved": "지금은 저장되지 않았습니다. DanyWhere가 계속 시도하고 있으니 종료하기 전에 텍스트를 복사하세요.",
-    "setAside": "DanyWhere가 여기에 보관된 텍스트를 읽지 못해 빈 상태로 시작했습니다. 읽을 수 없는 파일 위치: {{file}}"
+    "setAside": "DanyWhere가 여기에 보관된 텍스트를 읽지 못해 빈 상태로 시작했습니다. 읽을 수 없는 파일 위치: {{file}}",
+    "find": {
+      "field": "텍스트에서 찾기",
+      "next": "다음 일치 항목",
+      "previous": "이전 일치 항목",
+      "at": "{{all}}개 중 {{at}}번째",
+      "all": "일치: {{all}}개",
+      "none": "일치 항목 없음"
+    }
   },
   "onboarding": {
     "customModelDescription": "공식 지원되지 않음",

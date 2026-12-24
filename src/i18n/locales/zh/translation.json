@@ -152,7 +152,15 @@
     "clear": "清除",
     "undo": "撤销",
     "notSaved": "目前尚未保存。DanyWhere 会继续尝试；退出前请先复制文本。",
-    "setAside": "DanyWhere 无法读取此处保存的文本，因此从空白页开始。无法读取的文件在这里：{{file}}"
+    "setAside": "DanyWhere 无法读取此处保存的文本，因此从空白页开始。无法读取的文件在这里：{{file}}",
+    "find": {
+      "field": "在文本中查找",
+      "next": "下一个匹配项",
+      "previous": "上一个匹配项",
+      "at": "第 {{at}} 项，共 {{all}} 项",
+      "all": "匹配项：{{all}}",
+      "none": "无匹配项"
+    }
   },
   "onboarding": {
     "customModelDescription": "非官方支持",

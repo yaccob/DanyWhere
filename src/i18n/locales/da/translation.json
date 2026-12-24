@@ -152,7 +152,15 @@
     "clear": "Ryd",
     "undo": "Fortryd",
     "notSaved": "Ikke gemt lige nu. DanyWhere bliver ved med at prøve; kopiér teksten, før du afslutter.",
-    "setAside": "DanyWhere kunne ikke læse teksten, der var gemt her, og begyndte med et tomt ark. Den ulæselige fil ligger her: {{file}}"
+    "setAside": "DanyWhere kunne ikke læse teksten, der var gemt her, og begyndte med et tomt ark. Den ulæselige fil ligger her: {{file}}",
+    "find": {
+      "field": "Søg i teksten",
+      "next": "Næste forekomst",
+      "previous": "Forrige forekomst",
+      "at": "{{at}} af {{all}}",
+      "all": "Forekomster: {{all}}",
+      "none": "Ingen forekomster"
+    }
   },
   "onboarding": {
     "customModelDescription": "Ikke officielt understøttet",

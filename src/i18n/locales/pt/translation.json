@@ -152,7 +152,15 @@
     "clear": "Limpar",
     "undo": "Desfazer",
     "notSaved": "Não salvo no momento. O DanyWhere continua tentando; copie o texto antes de sair.",
-    "setAside": "O DanyWhere não conseguiu ler o texto salvo aqui e começou com uma folha vazia. O arquivo ilegível está aqui: {{file}}"
+    "setAside": "O DanyWhere não conseguiu ler o texto salvo aqui e começou com uma folha vazia. O arquivo ilegível está aqui: {{file}}",
+    "find": {
+      "field": "Buscar no texto",
+      "next": "Próxima ocorrência",
+      "previous": "Ocorrência anterior",
+      "at": "{{at}} de {{all}}",
+      "all": "Ocorrências: {{all}}",
+      "none": "Nenhuma ocorrência"
+    }
   },
   "onboarding": {
     "customModelDescription": "Não suportado oficialmente",

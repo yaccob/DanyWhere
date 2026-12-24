@@ -152,7 +152,15 @@
     "clear": "クリア",
     "undo": "元に戻す",
     "notSaved": "現在保存できていません。DanyWhere は再試行を続けます。終了する前にテキストをコピーしてください。",
-    "setAside": "DanyWhere はここに保存されていたテキストを読み取れなかったため、空の状態で始めました。読み取れないファイルの場所: {{file}}"
+    "setAside": "DanyWhere はここに保存されていたテキストを読み取れなかったため、空の状態で始めました。読み取れないファイルの場所: {{file}}",
+    "find": {
+      "field": "テキスト内を検索",
+      "next": "次の一致",
+      "previous": "前の一致",
+      "at": "{{all}} 件中 {{at}} 件目",
+      "all": "一致: {{all}} 件",
+      "none": "一致なし"
+    }
   },
   "onboarding": {
     "customModelDescription": "公式サポート対象外",

@@ -207,6 +207,7 @@ const GUARDED = [
 const OPEN = [
   "EditorWindow.tsx {kept.sheet.text}",
   "EditorWindow.tsx {kept.sheet.title}",
+  "components/editor/FindBar.tsx {query}",
   "components/onboarding/screens/NameExercise.tsx {text}",
   "components/onboarding/screens/TryIt.tsx ",
   "components/settings/CustomWords.tsx {newWord}",

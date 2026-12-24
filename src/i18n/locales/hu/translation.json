@@ -152,7 +152,15 @@
     "clear": "Kiürítés",
     "undo": "Visszavonás",
     "notSaved": "Jelenleg nincs mentve. A DanyWhere tovább próbálkozik; kilépés előtt másold ki a szöveget.",
-    "setAside": "A DanyWhere nem tudta elolvasni az itt tárolt szöveget, és üres lappal kezdett. Az olvashatatlan fájl itt van: {{file}}"
+    "setAside": "A DanyWhere nem tudta elolvasni az itt tárolt szöveget, és üres lappal kezdett. Az olvashatatlan fájl itt van: {{file}}",
+    "find": {
+      "field": "Keresés a szövegben",
+      "next": "Következő találat",
+      "previous": "Előző találat",
+      "at": "{{at}} / {{all}}",
+      "all": "Találatok: {{all}}",
+      "none": "Nincs találat"
+    }
   },
   "onboarding": {
     "customModelDescription": "Nem hivatalosan támogatott",

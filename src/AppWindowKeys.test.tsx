@@ -694,9 +694,9 @@ describe("the windows beside macOS's menu bar", () => {
     test(`leave the keys to it, the window ${label}`, async () => {
       await start(label, "macos");
       for (const key of [COMMA, ONE, TWO, THREE, F, Q, PLUS, ZERO]) {
-        // The settings search themselves.
-        const own = label === "settings" && key === F;
-        expect(await type(cmd(key))).toBe(own);
+        // The settings and the editor search themselves.
+        const own = ["settings", "editor"].includes(label) && key === F;
+        expect([key.code, await type(cmd(key))]).toEqual([key.code, own]);
         expect(await type(ctrl(key))).toBe(false);
       }
       expect(backend.forward).toEqual([]);
