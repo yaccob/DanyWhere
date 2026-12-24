@@ -1113,3 +1113,58 @@ fn a_profile_s_changed_workflow_like_the_defaults_is_kept_with_its_lists() {
     brought_back(&memory, &profile_scope()).unwrap();
     assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 700);
 }
+
+#[test]
+fn undoing_a_restore_of_the_defaults_leaves_a_profile_its_previous_state() {
+    let memory = with_profile();
+    let mode = |mode: PostProcessMode| {
+        crate::settings::update(&memory, |settings| {
+            crate::profile_layers::set_value(
+                settings,
+                &Scope::Defaults,
+                "post_process_mode",
+                serde_json::to_value(mode).unwrap(),
+            )
+        })
+        .unwrap();
+    };
+    mode(PostProcessMode::Never);
+    mode(PostProcessMode::Always);
+    // An end of its own beside the defaults' mode: bringing back their
+    // state changes its workflow too, to one it never had.
+    end_in_the_list(&memory, &profile_scope(), "end_1795307930036", "f7");
+    let before = crate::settings::kept_workflows(&memory).unwrap();
+    let undo = brought_back(&memory, &Scope::Defaults).unwrap();
+    taken_back(&memory, &undo);
+    let after = crate::settings::kept_workflows(&memory).unwrap();
+    for layer in ["default", PROFILE] {
+        assert_eq!(
+            after.layers[layer].before.len(),
+            before.layers[layer].before.len(),
+            "{layer}"
+        );
+        assert_eq!(
+            after.layers[layer].before, before.layers[layer].before,
+            "{layer}"
+        );
+    }
+}
+
+#[test]
+fn undoing_a_restore_of_the_defaults_leaves_a_profile_what_it_switched_off() {
+    let memory = with_profile();
+    hold_ms(&memory, &profile_scope(), 700);
+    started_over(&memory, &Scope::Defaults);
+    // It holds the ends of then as its own, and the defaults' switched off.
+    brought_back(&memory, &profile_scope()).unwrap();
+    let profile = || crate::settings::load(&memory).profiles[0].clone();
+    let before = profile();
+    assert!(before.own_entries["end_keys"].off.contains("press"));
+    // The defaults have no such end now, and have it again.
+    let undo = brought_back(&memory, &Scope::Defaults).unwrap();
+    assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 700);
+    taken_back(&memory, &undo);
+    assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 700);
+    assert_eq!(profile().own_entries, before.own_entries);
+    assert_eq!(profile().values.end_keys, before.values.end_keys);
+}
