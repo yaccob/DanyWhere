@@ -1024,6 +1024,7 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: versions of History entries.
             commands::history_view::save_history_version,
             commands::history_view::delete_history_version,
+            commands::history_view::restore_history_version,
             commands::history_view::move_history_version,
             commands::history_view::set_dictation_context_settings,
             commands::history_view::get_history_entries_in_window,

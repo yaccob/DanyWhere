@@ -2204,6 +2204,8 @@
         },
         "saveError": "Impossible d'enregistrer votre texte. Veuillez réessayer.",
         "changeError": "Impossible de déplacer ou de supprimer. Veuillez réessayer.",
+        "deleted": "Version « {{text}} » supprimée.",
+        "undoError": "Impossible de restaurer la version. Veuillez réessayer.",
         "unchanged": "L'IA a renvoyé le même texte que le résultat de l'entrée ; aucune nouvelle version n'a donc été ajoutée."
       },
       "madeWith": {

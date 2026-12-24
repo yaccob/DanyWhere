@@ -636,12 +636,26 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
       topIndex(entry),
     );
 
-  const deleteVersionAt = (index: number) =>
+  // The version's menu goes with the last but one: the keyboard then goes on
+  // from the row, near "Undo", not from nowhere.
+  const leadToRow = useRef(false);
+  useLayoutEffect(() => {
+    if (!leadToRow.current || saving) return;
+    leadToRow.current = false;
+    const focused = document.activeElement;
+    if (focused === null || focused === document.body) {
+      rowRef.current?.focus({ preventScroll: true });
+    }
+  }, [saving]);
+
+  const deleteVersionAt = (index: number) => {
+    leadToRow.current = true;
     void changeVersions(
       () => deleteVersion(entry.id, index),
       indexAfterDelete(shown, index),
       topIndex(entry) - 1,
     );
+  };
 
   // DanyWhere: ✨ post-processes the current version, the one shown; the
   // result goes on top, where the entry then shows it. Every version stays.

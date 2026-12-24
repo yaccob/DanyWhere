@@ -13,6 +13,8 @@
 //! - while secure input is sustained, shadow-registers vulnerable *keyed*
 //!   bindings through the Carbon-backed Tauri global-shortcut path, which is
 //!   not affected by secure input (modifier-only bindings need no fallback)
+//! - DanyWhere: registers no key that types a character without ⌃, ⌥ or ⌘,
+//!   which macOS reports to nobody meanwhile, and counts it as uncovered
 //! - dynamically shadows the Cancel binding while recording, so Escape and
 //!   other keyed cancellation shortcuts remain available under secure input
 //! - DanyWhere: shadows the end and instruction shortcuts while recording too
@@ -507,7 +509,8 @@ mod imp {
     enum ShadowPlan {
         /// Modifier-only or mouse-based; unaffected by secure input.
         Immune,
-        /// Cannot be represented through Carbon.
+        /// Cannot be represented through Carbon, or is never reported by it
+        /// while Secure Input is on.
         Uncovered,
         /// Register this shadow through Carbon.
         Shadow {
@@ -550,6 +553,15 @@ mod imp {
             );
             return ShadowPlan::Uncovered;
         };
+
+        // DanyWhere: registered, it would never be reported, and nobody told.
+        if !danywhere_core::key_combo::rules::heard_under_secure_input(&binding.current_binding) {
+            warn!(
+                "SecureInput fallback: '{}' ('{}') types a character, which Carbon keeps to itself",
+                id, binding.current_binding
+            );
+            return ShadowPlan::Uncovered;
+        }
 
         let mut shadow = binding.clone();
         shadow.current_binding = carbon_binding;
@@ -960,6 +972,8 @@ mod fallback_tests {
     struct App {
         settings: FakeHost,
         refused: &'static str,
+        /// Wanted instead of those shortcuts.
+        wanted: Option<Vec<ShortcutBinding>>,
         calls: Arc<Mutex<Vec<String>>>,
         told: Arc<Mutex<Vec<Told>>>,
         /// The monitor, asked during each unregister whether it holds hot
@@ -978,6 +992,9 @@ mod fallback_tests {
             true
         }
         fn shadows(&self, recording: bool, _: &[ShortcutBinding]) -> Vec<ShortcutBinding> {
+            if let Some(wanted) = &self.wanted {
+                return wanted.clone();
+            }
             let mut wanted = vec![
                 binding("start_key:front", "ctrl+space"),
                 binding("hold_key:space", "space"),
@@ -1024,12 +1041,25 @@ mod fallback_tests {
     /// The monitor's state while another app holds Secure Input, and what it
     /// registers.
     fn held(refused: &'static str) -> (Arc<SecureInputState>, Arc<Mutex<Vec<String>>>) {
+        held_by_app(refused, None)
+    }
+
+    /// [`held`], with `wanted` as the shortcuts, recording or not.
+    fn held_with(wanted: Vec<ShortcutBinding>) -> (Arc<SecureInputState>, Arc<Mutex<Vec<String>>>) {
+        held_by_app("", Some(wanted))
+    }
+
+    fn held_by_app(
+        refused: &'static str,
+        wanted: Option<Vec<ShortcutBinding>>,
+    ) -> (Arc<SecureInputState>, Arc<Mutex<Vec<String>>>) {
         let mut settings = get_default_settings();
         settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
         let calls = Arc::new(Mutex::new(Vec::new()));
         let state = Arc::new(SecureInputState::new(Box::new(App {
             settings: FakeHost::with_settings(&settings),
             refused,
+            wanted,
             calls: calls.clone(),
             told: Arc::default(),
             asks: Arc::default(),
@@ -1048,6 +1078,7 @@ mod fallback_tests {
         let state = Arc::new(SecureInputState::new(Box::new(App {
             settings: FakeHost::with_settings(&settings),
             refused: "",
+            wanted: None,
             calls: calls.clone(),
             told: Arc::default(),
             asks: asks.clone(),
@@ -1108,6 +1139,33 @@ mod fallback_tests {
         }
     }
 
+    /// Carbon never reports a letter alone while Secure Input is on: it types
+    /// into the password field. So it isn't asked for, and it is told.
+    #[test]
+    fn a_key_that_types_a_character_is_not_registered_and_counts_as_uncovered() {
+        let (state, calls) = held_with(vec![
+            binding("workflow_state:letter", "t"),
+            binding("workflow_state:shifted", "shift+t"),
+            binding("workflow_state:combined", "ctrl+option+j"),
+            binding("workflow_state:function", "f9"),
+            binding("end_key:return", "return"),
+        ]);
+        imp::reconcile_fallback(&state);
+        assert_eq!(
+            taken(&calls),
+            [
+                "+workflow_state:combined ctrl+option+j",
+                "+workflow_state:function f9",
+                "+end_key:return return",
+            ]
+        );
+        assert_eq!(
+            imp::status(&state).uncovered_bindings,
+            ["workflow_state:letter", "workflow_state:shifted"]
+        );
+        assert!(state.warning_active());
+    }
+
     #[test]
     fn the_windows_hear_whether_a_recording_runs_and_who_holds_it_now() {
         let told = Arc::new(Mutex::new(Vec::new()));
@@ -1116,6 +1174,7 @@ mod fallback_tests {
         let mut state = SecureInputState::new(Box::new(App {
             settings: FakeHost::with_settings(&settings),
             refused: "",
+            wanted: None,
             calls: Arc::default(),
             told: told.clone(),
             asks: Arc::default(),

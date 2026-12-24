@@ -48,12 +48,18 @@ impl Keys {
 
     /// Whether `self` and `other` are one key for a release and the hold
     /// time: the same main key, or, of modifiers only, the same kinds.
-    fn same_key(&self, other: &Keys) -> bool {
+    pub(super) fn same_key(&self, other: &Keys) -> bool {
         match (&self.main, &other.main) {
             (Some(a), Some(b)) => a == b,
             (None, None) => self.modifiers == other.modifiers,
             _ => false,
         }
+    }
+
+    /// Whether `self`, modifiers only, has a modifier of `held`'s, so that
+    /// it may go up as a part of it ([`Up::Modifiers`]).
+    pub(super) fn shares_modifiers(&self, held: &Keys) -> bool {
+        !self.has_main() && self.modifiers & held.modifiers != 0
     }
 }
 
@@ -100,15 +106,25 @@ pub(super) enum Up {
 /// What the release of `combo` is while `held` are down: one of them, or
 /// modifiers that are down as part of one.
 pub(super) fn release_of<'a>(held: impl IntoIterator<Item = &'a str>, combo: &str) -> Up {
-    let Some(release) = Keys::of(combo) else {
-        return Up::Nothing;
-    };
+    match Keys::of(combo) {
+        Some(release) => release_of_keys(held.into_iter().map(Keys::of), &release),
+        None => Up::Nothing,
+    }
+}
+
+/// [`release_of`] with the keys read already; a held one that doesn't read
+/// is `None`.
+pub(super) fn release_of_keys(
+    held: impl IntoIterator<Item = Option<impl std::borrow::Borrow<Keys>>>,
+    release: &Keys,
+) -> Up {
     let mut modifiers = 0;
     for (index, down) in held.into_iter().enumerate() {
-        let Some(down) = Keys::of(down) else {
+        let Some(down) = down else {
             continue;
         };
-        if down.same_key(&release) {
+        let down = down.borrow();
+        if down.same_key(release) {
             return Up::Held(index);
         }
         modifiers |= down.modifiers;

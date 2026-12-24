@@ -864,14 +864,25 @@ const served: Record<string, Buffer> = {
 };
 let concurrent = 0;
 let mostAtOnce = 0;
+/** Whether the server keeps each answer back until a second request is there:
+ * the test that asks for several at once doesn't hang on how fast the computer
+ * is. A fetch one after the other never brings the second, so it gives up. */
+let holdForTwo = false;
+const HOLD_GIVE_UP_MS = 20_000;
 const server = Bun.serve({
   port: 0,
   hostname: "127.0.0.1",
+  // In seconds, longer than an answer is kept back.
+  idleTimeout: 60,
   async fetch(request) {
     const path = new URL(request.url).pathname;
     concurrent += 1;
     mostAtOnce = Math.max(mostAtOnce, concurrent);
-    await Bun.sleep(150);
+    const until = performance.now() + HOLD_GIVE_UP_MS;
+    while (holdForTwo && mostAtOnce < 2) {
+      if (performance.now() > until) holdForTwo = false;
+      await Bun.sleep(10);
+    }
     concurrent -= 1;
     const body = served[path];
     return body ? new Response(body) : new Response("no", { status: 404 });
@@ -903,9 +914,11 @@ await check(
   async () => {
     const dir = mkdtempSync(join(scratch, "fetch-"));
     mostAtOnce = 0;
+    holdForTwo = true;
     const problems = await fetchPackages(servedPlan(), dir, { parallel: 4 });
     assert.deepEqual(problems, []);
     assert.equal(Bun.file(join(dir, "DanyWhere_0.9.9_amd64.deb")).size, 11);
+    holdForTwo = false;
     assert.ok(mostAtOnce >= 2, `only ${mostAtOnce} at once`);
   },
 );

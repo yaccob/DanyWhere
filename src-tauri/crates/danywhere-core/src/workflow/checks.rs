@@ -463,7 +463,11 @@ fn keys_twice(workflow: &Workflow) -> Vec<Problem> {
 /// reached, and from which of them, with the keys down there, rest is
 /// reached.
 fn followed(workflow: &Workflow) -> Vec<Problem> {
-    let walk = Walk::of(workflow);
+    followed_by(workflow, &Walk::of(workflow))
+}
+
+/// [`followed`], read from `walk`, the walk through `workflow`.
+pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
     let reached: HashSet<u32> = walk.states.iter().map(|state| state.circle).collect();
     let stuck: BTreeSet<u32> = (0..walk.states.len())
         .filter(|at| !walk.reaching.contains(at))

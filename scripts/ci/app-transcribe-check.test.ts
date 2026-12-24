@@ -70,6 +70,7 @@ if not here:
     sys.exit(1)
 if fault == "hang":
     time.sleep(60)
+    open(os.environ["FAKE_CALLS"] + ".woke", "w").close()
 if fault == "exit-1":
     print("error: load_model failed: the speech helper is missing", file=sys.stderr)
     sys.exit(1)
@@ -114,7 +115,8 @@ type Run = {
   calls: { args: string[]; wrapped: string; model_here: boolean }[];
   report: any;
   modelsDir: string;
-  ms: number;
+  /** Whether a stand-in that hangs was left alone until it went on. */
+  woke: boolean;
 };
 
 type Setup = {
@@ -159,7 +161,6 @@ function check(setup: Setup = {}): Run {
     ? setup.args(usual)
     : Object.entries(usual).flatMap(([name, value]) => [name, value]);
   const callsFile = join(dir, "calls.jsonl");
-  const started = Date.now();
   const done = spawnSync("python3", [SCRIPT, ...args], {
     encoding: "utf8",
     env: {
@@ -186,7 +187,7 @@ function check(setup: Setup = {}): Run {
       ? JSON.parse(readFileSync(reportFile, "utf8"))
       : null,
     modelsDir,
-    ms: Date.now() - started,
+    woke: existsSync(`${callsFile}.woke`),
   };
 }
 
@@ -332,7 +333,7 @@ test("an app that gives no answer is stopped at the time limit", () => {
     args: (usual) => [...flat(usual), "--timeout", "2"],
   });
   assert.equal(run.code, 1, run.out);
-  assert.ok(run.ms < 30_000, `took ${run.ms} ms`);
+  assert.ok(!run.woke, "stopped, not waited for");
   assert.match(run.out, /no answer within 2 s/);
 });
 

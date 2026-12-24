@@ -6,7 +6,8 @@
 // current one. All versions are alike (user, 2026-11-19, H3): a chip is
 // dragged to another place, and the current version's menu moves it to the
 // top, up or down (for the keyboard) or deletes it, the transcription too,
-// as long as one is left. Nothing asks first (H4). Dragging uses pointer
+// as long as one is left. Nothing asks first (H4); a deleted one comes back
+// with "Undo" for ten seconds (`versionDeletion.ts`). Dragging uses pointer
 // events: Tauri's `dragDropEnabled` turns HTML5 drag and drop off on Windows.
 import React, {
   useEffect,

@@ -83,7 +83,9 @@ fn deleting_the_version_a_server_wrote_keeps_that_it_got_the_recording() {
         add_transcription_with_conn(&conn, id, again("new words", wrote(name)), LATER)
             .expect("transcribe again");
 
-        let entry = delete_version_with_conn(&conn, id, 1).expect("delete");
+        let entry = delete_version_with_conn(&conn, id, 1, None)
+            .expect("delete")
+            .entry;
 
         assert_eq!(texts(&entry.versions), vec!["raw"], "{name}");
         assert_eq!(entry.recording_servers, vec![kept(name, LATER)], "{name}");
@@ -115,7 +117,9 @@ fn the_same_text_again_on_this_computer_keeps_the_servers_statement() {
         add_transcription_with_conn(&conn, id, again("new words", wrote(name)), LATER)
             .expect("on the server");
         add_transcription_with_conn(&conn, id, again("new words", None), LATER + 5).expect("here");
-        let entry = delete_version_with_conn(&conn, id, 1).expect("delete");
+        let entry = delete_version_with_conn(&conn, id, 1, None)
+            .expect("delete")
+            .entry;
         assert_eq!(entry.recording_servers, vec![kept(name, LATER)], "{name}");
     }
 }
@@ -178,7 +182,9 @@ fn transcribing_here_says_no_server_got_anything() {
         .expect("new");
     add_transcription_with_conn(&conn, id, again("new", Some(unsent)), LATER + 2)
         .expect("same again");
-    let entry = delete_version_with_conn(&conn, id, 1).expect("delete");
+    let entry = delete_version_with_conn(&conn, id, 1, None)
+        .expect("delete")
+        .entry;
     assert_eq!(entry.recording_servers, Vec::new());
     assert_eq!(column(&conn, id, RECORDING_SERVERS_COLUMN), None);
 }
@@ -277,7 +283,9 @@ fn post_processing_again_on_a_server_and_deleting_it_keeps_its_request() {
         };
         store_post_processing_with_conn(&conn, id, PostProcessTarget::OnTop, post, LATER)
             .expect("post-process");
-        let entry = delete_version_with_conn(&conn, id, 1).expect("delete");
+        let entry = delete_version_with_conn(&conn, id, 1, None)
+            .expect("delete")
+            .entry;
         let kept_step: &VersionStep = entry.versions[0].steps[0]
             .replaced
             .as_deref()
@@ -299,7 +307,7 @@ fn an_older_build_reads_and_changes_the_entry_without_losing_anything() {
         LATER,
     )
     .expect("on the server");
-    delete_version_with_conn(&conn, id, 1).expect("delete");
+    delete_version_with_conn(&conn, id, 1, None).expect("delete");
     let servers = column(&conn, id, RECORDING_SERVERS_COLUMN).expect("kept");
 
     // An older build selects only the columns it knows, reads the stack

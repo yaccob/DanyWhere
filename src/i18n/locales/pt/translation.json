@@ -2204,6 +2204,8 @@
         },
         "saveError": "Falha ao salvar seu texto. Tente novamente.",
         "changeError": "Falha ao mover ou excluir. Tente novamente.",
+        "deleted": "Versão “{{text}}” excluída.",
+        "undoError": "Não foi possível restaurar a versão. Tente novamente.",
         "unchanged": "A IA devolveu o mesmo texto do resultado da entrada, por isso nenhuma versão nova foi adicionada."
       },
       "madeWith": {

@@ -2204,6 +2204,8 @@
         },
         "saveError": "Metniniz kaydedilemedi. Lütfen tekrar deneyin.",
         "changeError": "Taşıma veya silme başarısız oldu. Lütfen tekrar deneyin.",
+        "deleted": "“{{text}}” sürümü silindi.",
+        "undoError": "Sürüm geri getirilemedi. Lütfen tekrar deneyin.",
         "unchanged": "Yapay zekâ, kaydın sonucuyla aynı metni döndürdü; bu yüzden yeni sürüm eklenmedi."
       },
       "madeWith": {

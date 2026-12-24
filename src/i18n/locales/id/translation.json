@@ -2204,6 +2204,8 @@
         },
         "saveError": "Gagal menyimpan teks Anda. Silakan coba lagi.",
         "changeError": "Gagal memindahkan atau menghapus. Silakan coba lagi.",
+        "deleted": "Versi “{{text}}” dihapus.",
+        "undoError": "Versi tidak dapat dikembalikan. Silakan coba lagi.",
         "unchanged": "AI mengembalikan teks yang sama dengan hasil entri, jadi tidak ada versi baru yang ditambahkan."
       },
       "madeWith": {

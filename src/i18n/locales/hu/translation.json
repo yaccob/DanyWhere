@@ -2204,6 +2204,8 @@
         },
         "saveError": "Nem sikerült menteni a szövegét. Próbálja újra.",
         "changeError": "Az áthelyezés vagy a törlés nem sikerült. Próbálja újra.",
+        "deleted": "A változat törölve: „{{text}}”.",
+        "undoError": "A változatot nem sikerült visszaállítani. Próbálja újra.",
         "unchanged": "A mesterséges intelligencia ugyanazt a szöveget adta vissza, mint a bejegyzés eredménye, ezért nem lett új változat."
       },
       "madeWith": {
