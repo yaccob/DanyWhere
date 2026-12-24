@@ -18,13 +18,13 @@ use specta::Type;
 
 use super::template::TemplateUndo;
 use super::{
-    body, canonical, from_lists, from_lists_of, lists_checksum, lists_own, lossless, of_layer,
-    same_shape, settle_after_change, Making, FIELD, FROM_LISTS,
+    body, canonical, from_lists, from_lists_of, lists_checksum, lists_own, lists_read_by, lossless,
+    of_layer, same_shape, settle_after_change, Making, FIELD, FROM_LISTS,
 };
 use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
-use crate::settings::{AppSettings, PostProcessMode};
+use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
 use crate::workflow::checks::CheckContext;
 use crate::workflow::edit::{apply, bare, Edit, EditContext};
 use crate::workflow::from_lists::Made;
@@ -100,16 +100,28 @@ impl Change {
             return None;
         };
         let (renamed, renames) = with_renames(then, now);
-        let made = |values: &ProfileValues| {
-            from_lists(values, self.is.hold_ms, self.platform, self.is.library)
+        // With no keyboard library the lists make the commands' exits only,
+        // whatever keys they have: compared as the system's shortcuts would
+        // make them.
+        let library = match self.is.library {
+            KeyboardImplementation::None => KeyboardImplementation::Tauri,
+            library => library,
         };
-        let made_now = made(now);
-        if !does_the_same(&made(&renamed), &made_now)
+        let made =
+            |values: &ProfileValues| from_lists(values, self.is.hold_ms, self.platform, library);
+        if !does_the_same(&made(&renamed), &made(now))
             || never_post_processes(then) != never_post_processes(now)
         {
             return None;
         }
-        let mut kept = match self.renamed_in(&workflow, &renames, now, &made_now) {
+        let lists = lists_read_by(
+            &body(&workflow),
+            now,
+            self.is.hold_ms,
+            self.platform,
+            self.is.library,
+        );
+        let mut kept = match self.renamed_in(&workflow, &renames, now, &lists) {
             Some(workflow) => {
                 let mut kept = workflow.to_json();
                 kept[FROM_LISTS] = stored[FROM_LISTS].clone();
@@ -287,6 +299,34 @@ pub fn replaced_by(
         .filter_map(|undo| serde_json::to_value(undo).ok())
         .collect();
     ReplacedWorkflows { layers, undo }
+}
+
+/// Whether every workflow a person changed in `before` is as it was, but for
+/// its note, once `after`, `before` with other values in use, is stored:
+/// what DanyWhere changes of the lists by itself (a key the keyboard library
+/// doesn't take, back to the factory's) must never replace one nor give one
+/// of its boxes another key.
+pub fn leaves_changed(before: &AppSettings, after: &AppSettings, platform: KeyPlatform) -> bool {
+    let ids = || {
+        let profiles = before.profiles.iter().map(|profile| profile.id.as_str());
+        std::iter::once(DEFAULT_PROFILE_ID).chain(profiles)
+    };
+    let changed = |id: &&str| of_layer(before, id).is_some_and(|stored| !lossless(stored));
+    if !ids().any(|id| changed(&id)) {
+        return true;
+    }
+    let mut next = after.clone();
+    let _ = crate::profile_layers::route_flat(&mut next);
+    keep_changed(before, &mut next, platform);
+    let _ = settle_after_change(&mut next, platform, None);
+    let without_note = |settings: &AppSettings, id: &str| {
+        let mut stored = of_layer(settings, id).cloned()?;
+        stored.as_object_mut()?.remove(FROM_LISTS);
+        Some(stored)
+    };
+    ids()
+        .filter(changed)
+        .all(|id| without_note(before, id) == without_note(&next, id))
 }
 
 /// The layers of `before` that ran a changed workflow and in `after`, which
