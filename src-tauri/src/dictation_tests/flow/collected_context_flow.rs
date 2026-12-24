@@ -1063,6 +1063,7 @@ impl danywhere_core::context_keys::ContextKeyHost for PressingHost {
 
     fn read_selection(
         &self,
+        _pressed_in: Option<&str>,
         _waiting: &dyn Fn(),
     ) -> danywhere_core::selection_request::SelectionAnswer {
         let text = self.selected.lock().unwrap().remove(0);
