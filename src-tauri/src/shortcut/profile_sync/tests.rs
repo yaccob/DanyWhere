@@ -1744,9 +1744,9 @@ fn the_lock_is_told_by_the_changed_workflow_s_keys() {
     let mut s = a_changed_workflow_in("default");
     let lock = |s: &AppSettings, stopped: &[&str]| {
         let now = danywhere_core::app_profiles::settings_now(s, None);
-        let (wanted, starts) = locked_keys(&now, "default", true, &KeptWorkflows::new());
+        let (wanted, starts, ending) = locked_keys(&now, "default", true, &KeptWorkflows::new());
         let stopped: Vec<String> = stopped.iter().map(|id| id.to_string()).collect();
-        KeyLock::of(&wanted, &starts, &stopped, None)
+        KeyLock::of(&wanted, &starts, &ending, &stopped, None)
     };
     let first = lock(&s, &["end_key:enter", "cancel"]);
     assert_eq!(first.ends, ["ctrl+f10"]);
