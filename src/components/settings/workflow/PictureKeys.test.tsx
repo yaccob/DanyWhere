@@ -30,6 +30,7 @@ import { settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
+import { drawView } from "@/lib/workflowDiagram/drawView";
 import { rawTextIn } from "@/test/visible";
 import { inPanel, openPanel, pressEscape } from "@/test/workflowPanels";
 import { EntryName } from "./EntryName";
@@ -947,12 +948,56 @@ const numbers = (seed: number) => () => {
   return (seed ^ (seed >>> 13)) >>> 0;
 };
 
-for (const [os, seed] of [
-  ["macos", 7],
-  ["macos", 641],
-  ["windows", 23],
-  ["windows", 1224],
-] as const)
+/** The circles one may stand at once a box of `circle` went: where the keys
+ * that led there from rest lead now, by every way the workflow still has. */
+const circlesAfter = async (
+  before: WorkflowView,
+  after: WorkflowView,
+  circle: number,
+  os: "macos" | "windows",
+): Promise<number[]> => {
+  const [was, is] = await Promise.all(
+    [before, after].map((one) =>
+      drawView(one, os, i18n.t as never, undefined, true),
+    ),
+  );
+  const pairs: [number, number][] = [[0, 0]];
+  for (const [there, now] of pairs)
+    for (const box of was.boxes.filter((one) => one.from === there)) {
+      const same = is.boxes.find(
+        (one) =>
+          one.from === now &&
+          one.on === box.on &&
+          one.key === box.key &&
+          one.other === box.other,
+      );
+      const to = same && ([box.to ?? 0, same.to ?? 0] as [number, number]);
+      if (to && !pairs.some(([a, b]) => a === to[0] && b === to[1]))
+        pairs.push(to);
+    }
+  return pairs.filter(([there]) => there === circle).map(([, now]) => now);
+};
+
+/** Four orders each time; `DANYWHERE_KEY_ORDERS=200:400` goes through the
+ * orders from 200 up to 400 on each system instead. */
+const [firstOrder, lastOrder] = (process.env.DANYWHERE_KEY_ORDERS ?? "")
+  .split(":")
+  .map(Number);
+const ORDERS: [os: "macos" | "windows", seed: number][] = lastOrder
+  ? Array.from(
+      { length: lastOrder - firstOrder },
+      (_, i) => firstOrder + i,
+    ).flatMap((seed) => [
+      ["macos", seed],
+      ["windows", seed],
+    ])
+  : [
+      ["macos", 7],
+      ["macos", 641],
+      ["windows", 23],
+      ["windows", 1224],
+    ];
+for (const [os, seed] of ORDERS)
   test(`whatever keys and clicks come in whatever order (${os}, ${seed}), the keyboard has a place, a key takes away the box one stands on alone, undo brings back exactly that, and a number typed is stored`, async () => {
     await show(true, os);
     const next = numbers(seed);
@@ -1036,17 +1081,30 @@ for (const [os, seed] of [
         typedTimes += 1;
       }
       const removes = did === "Backspace" || did === "Delete";
-      if (removes && on && at!.includes(" in circle ") && now() !== before) {
+      const stood = / in (?:circle (\d+)|Rest \(0\))\.$/.exec(at!);
+      if (removes && on && stood) {
+        // A box that is no exit, a key going up unheard, opens its field.
+        if (now() === before) {
+          expect([step, field() !== null]).toEqual([step, true]);
+          continue;
+        }
         const was = JSON.parse(before) as WorkflowView;
         const kept = JSON.stringify(view.diagram.transitions);
         const gone = was.diagram.transitions.filter(
           (one) => !kept.includes(JSON.stringify(one)),
         );
-        // One stands on its circle, whose number may be another one now.
         expect(gone.length).toBeGreaterThan(0);
-        expect([step, / in circle \d+\.$/.test(sentence()!)]).toEqual([
+        // One stands on the circle it left, by the number it has now.
+        const may = await circlesAfter(was, view, Number(stood[1] ?? 0), os);
+        const [, stands] =
+          /^(?:Circle (\d+): |Rest \(0\), )/.exec(sentence()!) ?? [];
+        const is = sentence()!.startsWith("Rest") ? 0 : Number(stands);
+        expect([step, at, sentence(), may, may.includes(is)]).toEqual([
           step,
-          false,
+          at,
+          sentence(),
+          may,
+          true,
         ]);
         expect(new Set(gone.map((one) => `${one.on} ${one.keys}`)).size).toBe(
           1,

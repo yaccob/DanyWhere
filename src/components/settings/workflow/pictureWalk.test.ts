@@ -14,7 +14,12 @@ import { drawView } from "@/lib/workflowDiagram/drawView";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import de from "@/i18n/locales/de/translation.json";
 import en from "@/i18n/locales/en/translation.json";
-import { changedBoxes, followPicture, type Chosen } from "./followPicture";
+import {
+  changedBoxes,
+  circleOf,
+  followPicture,
+  type Chosen,
+} from "./followPicture";
 import { standSentence } from "./pictureSentence";
 import {
   atRest,
@@ -217,7 +222,7 @@ const boxNamed = (drawn: Drawn, from: number, event: string) =>
   const away = standThere(at(factory.boxes.find((b) => b.from === 9)!.k), {
     before: factory,
     after: empty,
-    followed: { boxes: new Map(), circles: new Map() },
+    followed: { boxes: new Map(), circles: new Map(), merged: new Map() },
   })!;
   assert.equal(name(empty, away.at), "circle 0");
 }
@@ -231,6 +236,56 @@ const says = (
   os: OSType = "macos",
   t = german,
 ) => standSentence(drawn, VIEWS[view], at, os, t);
+// A box taken away leaves one at the circle it left, whatever that is called
+// now: where the keys lead that led there, also where another circle does the
+// same from now on and both are drawn as one.
+{
+  let merged = 0;
+  for (const name of ["factory-macos", "factory-windows"]) {
+    const os = name.endsWith("macos") ? "macos" : "windows";
+    const view = VIEWS[name];
+    const before = await drawnOf(view, os);
+    for (const gone of before.boxes.filter((one) => one.exits.length)) {
+      const after = await drawnOf(
+        {
+          ...view,
+          diagram: {
+            ...view.diagram,
+            transitions: view.diagram.transitions.filter(
+              (one) => !gone.exits.includes(one.exit ?? ""),
+            ),
+          },
+        },
+        os,
+      );
+      const pairs: [number, number][] = [[0, 0]];
+      for (const [there, now] of pairs)
+        for (const one of before.boxes.filter((b) => b.from === there)) {
+          const same = after.boxes.find(
+            (b) => b.from === now && b.on === one.on && b.key === one.key,
+          );
+          const to = [one.to ?? 0, same?.to ?? 0] as [number, number];
+          if (same && !pairs.some(([a, b]) => a === to[0] && b === to[1]))
+            pairs.push(to);
+        }
+      const may = pairs.filter(([a]) => a === gone.from).map(([, b]) => b);
+      const followed = followPicture(before, after);
+      const from = before.states.find((s) => s.number === gone.from)!;
+      if (!followed.circles.has(from.id)) merged += 1;
+      const stand = standThere(
+        { at: { kind: "box", k: gone.k }, came: [] },
+        { before, after, followed },
+      )!;
+      const is = circleOf(after, stand.at)?.number;
+      assert.ok(
+        is !== undefined && may.includes(is),
+        `${name}, ${gone.from}: ${gone.event} gone, one stands on ${is}, not on ${may}`,
+      );
+    }
+  }
+  assert.ok(merged > 0, "no circle was merged with another one");
+}
+
 const inGerman = await drawView(
   VIEWS["factory-macos"],
   "macos",

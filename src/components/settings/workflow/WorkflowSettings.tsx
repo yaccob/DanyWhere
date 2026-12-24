@@ -499,7 +499,11 @@ export const WorkflowSettings: React.FC = () => {
           <WorkflowBar
             os={os}
             undoable={editing?.editable ? undoable : null}
-            onUndo={() => void undo()}
+            onUndo={() => {
+              // On macOS a press of the mouse gives no button the keys.
+              keepFocus();
+              void undo();
+            }}
             panels={panels}
             onOpen={(next) => {
               quiet();

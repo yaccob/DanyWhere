@@ -2972,7 +2972,7 @@
           "remove": "{{key}} : supprimer",
           "rest": "{{key}} : au repos",
           "take": "{{key}} : choisir ce cercle",
-          "pan": "{{key}} et flèches : déplacer le diagramme"
+          "pan": "{{key}} et flèches : déplacer le schéma"
         }
       },
       "leftOut": {

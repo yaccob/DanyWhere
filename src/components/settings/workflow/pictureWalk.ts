@@ -154,7 +154,8 @@ const circleThere = (
   number: number,
 ): Stand | null => {
   const was = circleNumbered(before, number);
-  const is = was && followed.circles.get(was.id);
+  const is =
+    was && (followed.circles.get(was.id) ?? followed.merged.get(was.id));
   return is && circleOf(after, circle(is.id))
     ? { at: circle(is.id), came: [] }
     : null;
@@ -184,7 +185,8 @@ const undoneAt = (redrawn: Redrawn, stand: Stand): Stand | null => {
 };
 
 /** Where one stands in the picture drawn anew: at the same box or circle,
- * at the circle a box left that is gone, else at rest. */
+ * at the circle a box left that is gone, at the one a circle was merged with,
+ * else at rest. */
 export const standThere = (stand: Stand, redrawn: Redrawn): Stand | null => {
   const { before, after, followed } = redrawn;
   const undone = undoneAt(redrawn, stand);
@@ -195,6 +197,6 @@ export const standThere = (stand: Stand, redrawn: Redrawn): Stand | null => {
     const cut = came.lastIndexOf(undefined);
     return { at, came: came.slice(cut + 1) as number[] };
   }
-  const left = boxOf(before, stand.at);
-  return (left && circleThere(redrawn, left.from)) ?? atRest(after);
+  const left = circleAt(before, stand.at);
+  return (left && circleThere(redrawn, left.number)) ?? atRest(after);
 };

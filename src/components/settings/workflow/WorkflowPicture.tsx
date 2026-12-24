@@ -835,7 +835,9 @@ export const WorkflowPicture: React.FC<Props> = ({
     // After a press beside every part, and while the pointer lights another
     // one, the part one stands on has no mark.
     const marked =
-      (keyed && !pointed) || samePart(pointed, stand) || samePart(chosen, stand);
+      (keyed && !pointed) ||
+      samePart(pointed, stand) ||
+      samePart(chosen, stand);
     if (onKey?.(event, marked)) {
       takenByKeys();
       event.preventDefault();
