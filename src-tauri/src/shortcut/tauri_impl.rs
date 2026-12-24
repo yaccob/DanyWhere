@@ -48,6 +48,17 @@ impl ShortcutBackend for TauriBackend {
     }
 }
 
+/// DanyWhere: what the handler is told of a key of the shortcut registered
+/// for `stored`, a combination as DanyWhere stores it: its keys, and the
+/// combination whose main key a release waits for, since macOS's system
+/// shortcuts report a release with the first key that goes up (`main_key`).
+/// Both in the stored spelling, never in Tauri's (`control+alt+KeyS`): the
+/// core can't read a letter, a digit or a sign as Tauri spells it, and a
+/// key it can't read is in no workflow.
+pub(super) fn reported_as(stored: &str) -> (String, Option<String>) {
+    (stored.to_string(), Some(stored.to_string()))
+}
+
 /// Register a shortcut using Tauri's global-shortcut plugin
 fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), String> {
     // Validate for Tauri requirements
@@ -100,11 +111,7 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
 
     // Clone binding.id for use in the closure
     let binding_id_for_closure = binding.id.clone();
-    // DanyWhere: macOS's system shortcuts report a release with the first
-    // key that goes up; the handler waits for the main key, which it reads
-    // by the combination as DanyWhere stores it, not as Tauri spells it
-    // (`control+KeyD`), which the core can't read (`main_key`).
-    let combination_for_closure = binding.current_binding.clone();
+    let (keys, waits_for_main_key) = reported_as(&binding.current_binding);
 
     app.global_shortcut()
         .on_shortcut(shortcut, move |app_handle, scut, event| {
@@ -125,10 +132,10 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
                 handle_shortcut_event(
                     app_handle,
                     &binding_id_for_closure,
-                    &shortcut_string,
+                    &keys,
                     is_pressed,
                     at,
-                    Some(&combination_for_closure),
+                    waits_for_main_key.as_deref(),
                 );
             }
         })
@@ -257,10 +264,11 @@ pub(crate) fn let_go<E>(unregister_again: impl FnOnce() -> Result<(), E>) {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use super::answer_to;
+    use super::{answer_to, reported_as};
     use danywhere_core::key_choice::SystemAnswer;
     use danywhere_core::key_combo::accelerator::{accelerator, KEY_NAMES, MODIFIER_NAMES};
     use danywhere_core::key_combo::rules::check_for_tauri as validate_shortcut;
+    use danywhere_core::key_combo::Hotkey;
     use tauri_plugin_global_shortcut::Shortcut;
 
     /// Only the error that means another program has the keys says so, and
@@ -355,6 +363,51 @@ pub(crate) mod tests {
                 "{raw:?}"
             );
         }
+    }
+
+    /// Every combination that can be registered here is the same keys for
+    /// the core once the handler is told of it: a key the core can't read
+    /// is in no workflow, so its press would start, hold and end nothing.
+    #[test]
+    fn the_core_reads_the_keys_as_they_are_reported() {
+        let signs = ["-", "=", "[", "]", "\\", ";", "'", ",", ".", "/", "`"];
+        let named = [
+            "space", "return", "tab", "up", "down", "left", "right", "home", "end", "pageup",
+            "pagedown", "insert", "escape",
+        ];
+        let sure: Vec<String> = ('a'..='z')
+            .chain('0'..='9')
+            .map(String::from)
+            .chain((1..=20).map(|n| format!("f{n}")))
+            .chain(signs.into_iter().chain(named).map(String::from))
+            .collect();
+        let also = KEY_NAMES.iter().map(|name| name.to_lowercase());
+        let (mut read, mut wrong) = (0, Vec::new());
+        for key in sure.iter().cloned().chain(also) {
+            for modifiers in ["ctrl+alt", "shift+ctrl", "cmd+shift"] {
+                let stored = format!("{modifiers}+{key}");
+                let Ok(keys) = stored.parse::<Hotkey>() else {
+                    assert!(!sure.contains(&key), "{stored} is no combination");
+                    continue;
+                };
+                if let Err(refusal) = validate_shortcut(&stored) {
+                    assert!(!sure.contains(&key), "{stored}: {refusal}");
+                    continue;
+                }
+                read += 1;
+                let (reported, waits_for) = reported_as(&stored);
+                assert_eq!(waits_for.as_deref(), Some(stored.as_str()));
+                if reported.parse::<Hotkey>().ok() != Some(keys) {
+                    wrong.push(format!("{stored} as {reported}"));
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "{} of {read} aren't their keys any more: {}",
+            wrong.len(),
+            wrong.join(", ")
+        );
     }
 
     #[test]
