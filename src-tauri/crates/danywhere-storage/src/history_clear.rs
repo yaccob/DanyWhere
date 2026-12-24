@@ -673,9 +673,11 @@ impl HistoryManager {
                 let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
                 scrub_kept_requests(&tx, &deleted)?;
                 delete_batch_rows(&tx, batch, Some(&done))?;
-                Ok(tx.commit()?)
+                tx.commit()?;
+                // Within the step's turn: whoever writes next knows of it.
+                self.deleted_lately.add(deleted);
+                Ok(())
             })?;
-            self.deleted_lately.add(deleted);
             finished.deleted += done.len();
         }
         Ok(finished)
