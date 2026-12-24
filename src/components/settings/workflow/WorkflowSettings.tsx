@@ -22,6 +22,9 @@ import { WorkflowPicture } from "./WorkflowPicture";
 import { PostProcessWhen } from "../PostProcessMode";
 import { WorkflowList } from "./WorkflowList";
 import { useDarkTheme } from "./useDarkTheme";
+import { useSettings } from "@/hooks/useSettings";
+import { thisWindow } from "@/lib/thisWindow";
+import { sizeOf } from "@/lib/windowSize";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { WorkflowDefaults, useRowText } from "./WorkflowDefaults";
 import {
@@ -117,6 +120,7 @@ export const WorkflowSettings: React.FC = () => {
   const labels = useValueLabels();
   const rowText = useRowText();
   const storedSettings = useSettingsStore((state) => state.settings);
+  const windowZoom = useSettings().getSetting("window_zoom");
   const valueWords = useMemo<ValueWords>(() => {
     const values =
       (storedSettings &&
@@ -439,6 +443,7 @@ export const WorkflowSettings: React.FC = () => {
             <WorkflowPicture
               drawn={drawn}
               of={shown!.scopeKey}
+              stage={sizeOf(windowZoom, thisWindow()) / 100}
               moved={shown!.moved}
               label={t("settings.workflow.picture.label")}
               takes={!clickable ? "none" : picking ? "circles" : "all"}
