@@ -59,6 +59,8 @@ export default defineConfig({
       },
       favicon: "/favicon.svg",
       customCss: ["./src/styles/theme.css", "./src/styles/figures.css"],
+      // The app's manual has its chapters beside the home page too.
+      routeMiddleware: target === "app" ? "./src/routeData.ts" : [],
       components: {
         SiteTitle: "./src/components/SiteTitle.astro",
       },

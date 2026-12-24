@@ -246,16 +246,16 @@ pub(crate) fn telling(app: &AppHandle) -> String {
 /// `window` shows now.
 pub(crate) fn shown(app: &AppHandle, window: AppWindow) {
     kept(app).in_front.shown(window.label());
-    kept(app).open.opened(window, true);
-    keep_for_next_start(app);
+    if kept(app).open.opened(window, true) {
+        keep_for_next_start(app);
+    }
 }
 
 /// The window `label` was taken off the screen: closed by the person.
 pub(crate) fn closed(app: &AppHandle, label: &str) {
     let kept = kept(app);
     kept.in_front.hidden(label);
-    if let Some(window) = AppWindow::of(label) {
-        kept.open.opened(window, false);
+    if AppWindow::of(label).is_some_and(|window| kept.open.opened(window, false)) {
         keep_for_next_start(app);
     }
 }

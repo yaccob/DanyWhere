@@ -74,13 +74,17 @@ impl WindowsOpen {
         self.shown().page = Some(page.to_string());
     }
 
-    /// `window` opened, or was closed. The main one always shows at a start.
-    pub fn opened(&self, window: AppWindow, open: bool) {
+    /// `window` opened, or was closed; whether that is anything to keep
+    /// ([`Self::keep`]). The main one always shows at a start, and nothing is
+    /// kept because of it: it shows before the start has read which others
+    /// were open.
+    pub fn opened(&self, window: AppWindow, open: bool) -> bool {
         match window {
-            AppWindow::Main => {}
+            AppWindow::Main => return false,
             AppWindow::Settings => self.shown().settings = open,
             AppWindow::Manual => self.shown().manual = open,
         }
+        true
     }
 
     /// What the next start is to find, where `kept` is kept so far: a
@@ -231,8 +235,12 @@ mod tests {
         assert_eq!(at_start(true, true), [Settings, Manual]);
         assert_eq!(at_start(true, false), [Settings]);
         assert_eq!(at_start(false, false), []);
-        // The main window always shows and is no window beside it.
-        window.opened(AppWindow::Main, true);
+        // The main window shows first at a start, before the others are
+        // read: nothing to keep.
+        for open in [true, false] {
+            assert!(!window.opened(AppWindow::Main, open));
+            assert!(window.opened(Settings, false) && window.opened(Manual, false));
+        }
         window.keep(&app).unwrap();
         assert_eq!(opens(&app.settings()), []);
     }
