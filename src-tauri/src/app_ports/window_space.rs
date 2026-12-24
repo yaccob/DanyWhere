@@ -85,15 +85,30 @@ mod mac {
         unsafe { window_space::follow(ns_window, true) };
     }
 
-    /// `window` is shown: it stays on its Space again, as every window does.
+    /// How long a window follows the person once it is shown: macOS moves one
+    /// that was on another Space before only as DanyWhere comes to the front,
+    /// a moment later.
+    const FOLLOWS_FOR: std::time::Duration = std::time::Duration::from_secs(1);
+
+    /// `window` is shown: it stays on its Space again [`FOLLOWS_FOR`] later,
+    /// as every window does.
     pub(crate) fn arrived(app: &AppHandle, window: &WebviewWindow) {
-        let window = window.clone();
-        let _ = app.run_on_main_thread(move || {
-            if let Ok(ns_window) = window.ns_window() {
-                // SAFETY: the live NSWindow behind `window`, on the main thread.
-                unsafe { window_space::follow(ns_window, false) };
-            }
-        });
+        let (app, window) = (app.clone(), window.clone());
+        let spawned = std::thread::Builder::new()
+            .name("window-arrived".into())
+            .spawn(move || {
+                std::thread::sleep(FOLLOWS_FOR);
+                let _ = app.run_on_main_thread(move || {
+                    if let Ok(ns_window) = window.ns_window() {
+                        // SAFETY: the live NSWindow behind `window`, on the
+                        // main thread.
+                        unsafe { window_space::follow(ns_window, false) };
+                    }
+                });
+            });
+        if let Err(error) = spawned {
+            log::warn!("No thread to keep a window on its Space again: {error}");
+        }
     }
 }
 
