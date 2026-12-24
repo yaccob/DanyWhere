@@ -672,7 +672,13 @@ pub fn duplicate(
         id = format!("{base}_{suffix}");
     }
     let profile = match source {
-        None => Profile::new(id, name, default_values(settings)),
+        None => {
+            // No copy of their workflow: one a person changed would be the
+            // profile's own (`workflow::stored`).
+            let mut values = default_values(settings);
+            values.workflow = None;
+            Profile::new(id, name, values)
+        }
         Some(index) => {
             let source = &settings.profiles[index];
             Profile {

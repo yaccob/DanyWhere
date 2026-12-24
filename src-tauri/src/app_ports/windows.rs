@@ -37,6 +37,9 @@ struct Kept {
     asked: Mutex<Option<AppWindow>>,
     /// Held while a window is made, so that two asks at once make one.
     making: Mutex<()>,
+    /// Held while the windows get the size they are to have
+    /// (`window_zoom::follow`).
+    zooming: Mutex<()>,
     /// The start showed a window: others may be due with it.
     start_shows: AtomicBool,
 }
@@ -290,6 +293,20 @@ pub(crate) fn telling(app: &AppHandle) -> String {
         })
 }
 
+/// The turn to give the windows their size.
+pub(crate) fn zooming(app: &AppHandle) -> std::sync::MutexGuard<'_, ()> {
+    kept(app)
+        .zooming
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The label of the window of the app's own that is in front now, if any.
+/// Waits for no window.
+pub(crate) fn in_front(app: &AppHandle) -> Option<String> {
+    app.try_state::<Kept>()?.in_front.now()
+}
+
 /// `window` shows now.
 pub(crate) fn shown(app: &AppHandle, window: AppWindow) {
     kept(app).in_front.shown(window.label());
@@ -426,16 +443,13 @@ pub(crate) fn editor_sheet(app: &AppHandle) -> Option<Arc<EditorSheet>> {
         .map(|sheet| sheet.inner().clone())
 }
 
-/// Titles the editor's window as its sheet is titled now.
+/// Titles the editor's window as its sheet is titled now. Waits for nothing:
+/// the title it has now is not asked for, which the main thread answers.
 pub(crate) fn retitle_editor(app: &AppHandle) {
     let Some(made) = app.get_webview_window(app_windows::EDITOR) else {
         return;
     };
-    let title = title(app, AppWindow::Editor);
-    if made.title().is_ok_and(|now| now == title) {
-        return;
-    }
-    if let Err(error) = made.set_title(&title) {
+    if let Err(error) = made.set_title(&title(app, AppWindow::Editor)) {
         warn!("The editor's window keeps its title: {error}");
     }
 }

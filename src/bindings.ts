@@ -748,9 +748,25 @@ async setWordListWords(id: string, words: string[]) : Promise<Result<null, strin
     else return { status: "error", error: e  as any };
 }
 },
-async deleteWordList(id: string) : Promise<Result<null, string>> {
+/**
+ * DanyWhere: deletes a list of the defaults or of a profile, at once; what
+ * [`restore_word_list`] needs for "Undo" is the answer. `earlier`: the
+ * `order` of the last list deleted there that can still come back.
+ */
+async deleteWordList(scope: Scope, id: string, earlier: string[]) : Promise<Result<DeletedWordList, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_word_list", { id }) };
+    return { status: "ok", data: await TAURI_INVOKE("delete_word_list", { scope, id, earlier }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: takes a [`delete_word_list`] back.
+ */
+async restoreWordList(deleted: DeletedWordList) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_word_list", { deleted }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1109,6 +1125,36 @@ async editWorkflow(scope: Scope, edit: JsonValue) : Promise<Result<WorkflowEdite
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * DanyWhere: the circle without a recording the workflow whose keys apply
+ * is in now, for a window that opens (`WorkflowCircleChanged` tells every
+ * later change).
+ */
+async getWorkflowCircleNow() : Promise<WorkflowCircleNow> {
+    return await TAURI_INVOKE("get_workflow_circle_now");
+},
+/**
+ * DanyWhere: brings the workflow whose keys apply back to rest; `false`,
+ * and nothing done, while a recording runs.
+ */
+async bringWorkflowToRest() : Promise<boolean> {
+    return await TAURI_INVOKE("bring_workflow_to_rest");
+},
+/**
+ * DanyWhere: the circles a person sees by the number the workflow's
+ * picture writes in them (`danywhere_core::circle_sign::to_number`), by
+ * layer; nothing for a layer whose workflow has none.
+ */
+async getCirclesToNumber() : Promise<CirclesToNumber[]> {
+    return await TAURI_INVOKE("get_circles_to_number");
+},
+/**
+ * DanyWhere: the numbers the picture of the workflow of `layer` writes in
+ * its circles, from the window that drew it.
+ */
+async tellCircleNumbers(layer: string, numbers: CircleNumber[]) : Promise<void> {
+    await TAURI_INVOKE("tell_circle_numbers", { layer, numbers });
 },
 /**
  * DanyWhere: the starting picture of the defaults' or a profile's
@@ -3048,19 +3094,38 @@ async answerQuit() : Promise<void> {
     await TAURI_INVOKE("answer_quit");
 },
 /**
- * The sheet as the window begins with it.
+ * The sheet as the window begins with it, and the window's title with it.
  */
-async getEditorSheet() : Promise<EditorView> {
-    return await TAURI_INVOKE("get_editor_sheet");
+async getEditorSheet() : Promise<Result<EditorView, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_editor_sheet") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 },
 /**
  * Keeps `sheet` as the window has it now, and `cleared`, what its "Undo"
- * brings back; answers once it is on the disk. The window's title follows
- * first, whatever the disk does.
+ * brings back; answers once it is on the disk, with the place of a file
+ * that was set aside. The window's title follows first, whatever the disk
+ * does; neither waits for the main thread, which may be ending the app.
  */
-async keepEditorSheet(sheet: Sheet, cleared: Sheet | null) : Promise<Result<null, string>> {
+async keepEditorSheet(sheet: Sheet, cleared: Sheet | null) : Promise<Result<string | null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("keep_editor_sheet", { sheet, cleared }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Makes the page of the window `label` one step larger or smaller, or as
+ * large as it is out of the box: that window's own key, or its row in the
+ * settings. On macOS the menu bar does it.
+ */
+async zoomWindow(label: string, step: ZoomStep) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("zoom_window", { label, step }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3200,6 +3265,7 @@ async getProblemReport(asked: NoticeAsked | null) : Promise<ProblemReport> {
 
 export const events = __makeEvents__<{
 checkForUpdates: CheckForUpdates,
+circleShown: CircleShown,
 collectedContextChanged: CollectedContextChanged,
 collectedContextNotice: CollectedContextNotice,
 dictationInProgressChanged: DictationInProgressChanged,
@@ -3252,9 +3318,11 @@ updateAnnounced: UpdateAnnounced,
 updateLoadChanged: UpdateLoadChanged,
 updateNewsAsked: UpdateNewsAsked,
 userThemeChanged: UserThemeChanged,
-waitingKeysChanged: WaitingKeysChanged
+waitingKeysChanged: WaitingKeysChanged,
+workflowCircleChanged: WorkflowCircleChanged
 }>({
 checkForUpdates: "check-for-updates",
+circleShown: "circle-shown",
 collectedContextChanged: "collected-context-changed",
 collectedContextNotice: "collected-context-notice",
 dictationInProgressChanged: "dictation-in-progress-changed",
@@ -3307,7 +3375,8 @@ updateAnnounced: "update-announced",
 updateLoadChanged: "update-load-changed",
 updateNewsAsked: "update-news-asked",
 userThemeChanged: "user-theme-changed",
-waitingKeysChanged: "waiting-keys-changed"
+waitingKeysChanged: "waiting-keys-changed",
+workflowCircleChanged: "workflow-circle-changed"
 })
 
 /** user-defined constants **/
@@ -3456,7 +3525,12 @@ last_shown_editor?: boolean;
  * DanyWhere: whether macOS's Dock shows DanyWhere while no window is
  * open (`window_close`); no other system has the setting.
  */
-show_in_dock?: ShowInDock; autostart_enabled?: boolean; 
+show_in_dock?: ShowInDock; 
+/**
+ * DanyWhere: how large each window of the app's own shows its page
+ * (`window_zoom`).
+ */
+window_zoom?: WindowZoom; autostart_enabled?: boolean; 
 /**
  * DanyWhere: how often DanyWhere looks for an update (`updates::checks`).
  * It replaced the switch `update_checks_enabled`: on is `daily`, off
@@ -4189,6 +4263,60 @@ export type ChosenWindow =
  */
 { kind: "file"; name: string }
 /**
+ * Why the circle is another one now.
+ */
+export type CircleChange = 
+/**
+ * A key led from one circle without a recording to another.
+ */
+"switched" | 
+/**
+ * A dictation ended in another circle than the one it came from.
+ */
+"dictation" | 
+/**
+ * Another workflow applies: another profile's (the application in
+ * front, or the one in use), or the same layer's after a change.
+ */
+"workflow" | 
+/**
+ * It was brought back to rest from the window or the tray.
+ */
+"to_rest"
+/**
+ * The name a person gave a circle.
+ */
+export type CircleName = { circle: number; name: string }
+/**
+ * A circle of a workflow and the number its picture writes in it.
+ */
+export type CircleNumber = { circle: number; number: number }
+/**
+ * DanyWhere: the state the workflow is in now, as the overlay says it for
+ * a moment (`danywhere_core::circle_sign`), sent before it shows.
+ */
+export type CircleShown = { sign: CircleSign }
+/**
+ * The state the workflow is in, as it is named to the person.
+ */
+export type CircleSign = { kind: "rest" } | { kind: "named"; name: string } | 
+/**
+ * Without a name: its number in the workflow's picture.
+ */
+{ kind: "numbered"; number: number } | 
+/**
+ * Without a name, and no picture was drawn yet.
+ */
+{ kind: "unnumbered" }
+/**
+ * The circles of a layer's workflow whose number is asked for.
+ */
+export type CirclesToNumber = { 
+/**
+ * `default` or a profile's id.
+ */
+layer: string; circles: number[] }
+/**
  * A clearing under way: hidden, and deleted once it is finished.
  */
 export type ClearBatch = { 
@@ -4367,6 +4495,37 @@ export type ContextScope =
  */
 export type ContextTally = { pieces: number; chars: number }
 export type CustomSounds = { start: boolean; stop: boolean }
+/**
+ * A deleted list, with what "Undo" needs to put it back.
+ */
+export type DeletedWordList = { 
+/**
+ * Where it was deleted: in the defaults or in a profile.
+ */
+scope: Scope; list: WordList; 
+/**
+ * The ids of the lists there before, in their order, with those of
+ * lists deleted before it that may still come back.
+ */
+order: string[]; 
+/**
+ * Deleted in a profile: the list was the defaults', which the profile
+ * followed.
+ */
+followed: boolean; 
+/**
+ * It was the active one there.
+ */
+active: boolean; 
+/**
+ * Deleted in a profile: which list is active was the profile's own
+ * choice, not the defaults'.
+ */
+active_own: boolean; 
+/**
+ * Deleted in the defaults: the profiles that had switched it off.
+ */
+off_in: string[] }
 /**
  * How a dictation's text got where it went (`dictation_flow::deliver_dictation`).
  */
@@ -4724,7 +4883,8 @@ export type EditorView = { sheet: Sheet;
  */
 cleared: Sheet | null; 
 /**
- * Where the file lies that couldn't be read at this start.
+ * Where the file lies that couldn't be read, at this start or an
+ * earlier one since which nothing was written.
  */
 set_aside: string | null }
 /**
@@ -9593,6 +9753,19 @@ accessibility: boolean;
  * installed ones that aren't running, each by name.
  */
 apps: AutomationApp[] }
+/**
+ * The windows' sizes in percent, as the settings keep them.
+ */
+export type WindowZoom = { 
+/**
+ * The size chosen last, in whichever window: where one without a size
+ * of its own begins.
+ */
+last: number; 
+/**
+ * Each window's own size, by the window's label.
+ */
+windows: Partial<{ [key in string]: number }> }
 export type WindowsMicrophonePermissionStatus = { supported: boolean; overall_access: PermissionAccess; device_access: PermissionAccess; app_access: PermissionAccess; desktop_app_access: PermissionAccess }
 /**
  * A named list of words that can be switched on in addition to the global
@@ -9656,6 +9829,28 @@ names: string[];
  */
 otherwise: boolean }
 /**
+ * The workflow whose keys apply is in another circle without a recording
+ * now, and why (`app_ports::workflow_circle`). A window that opens later
+ * asks `get_workflow_circle_now` first.
+ */
+export type WorkflowCircleChanged = { now: WorkflowCircleNow; why: CircleChange }
+/**
+ * The circle without a recording the workflow whose keys apply is in.
+ */
+export type WorkflowCircleNow = { 
+/**
+ * Whose keys apply: `default`, or a profile's id.
+ */
+layer: string; 
+/**
+ * The circle's number in that layer's workflow; 0 is rest.
+ */
+circle: number; 
+/**
+ * The name a person gave it ([`Workflow::circle_name`]).
+ */
+name: string | null }
+/**
  * The workflow's defaults of its own (W11): whether earlier dictations go
  * along, and what becomes of the pieces; the other 43 are the layer's
  * values (`step_values::PARAMETERS`).
@@ -9705,7 +9900,12 @@ own_entries: number;
 /**
  * Its circles, rest (0) first.
  */
-circles: number[]; exits: EditableExit[]; 
+circles: number[]; 
+/**
+ * The names a person gave circles, changed with
+ * `Edit::SetCircleName`; a circle without a name isn't in it.
+ */
+circle_names: CircleName[]; exits: EditableExit[]; 
 /**
  * The workflow's defaults of its own as they are, and as the factory
  * has them.
@@ -9855,8 +10055,9 @@ exit: string | null; steps: WorkflowStep[] }
  */
 export type WorkflowView = { 
 /**
- * A profile's workflow is the defaults' (a profile follows the
- * defaults' workflow or has a whole one of its own, user, 518 a); always
+ * A profile follows the defaults' workflow, so a change of theirs is
+ * one of its too (it does, or has a whole one of its own, user, 518 a:
+ * `stored::holds_own`, also where that equals theirs today); always
  * false for the defaults.
  */
 follows_defaults: boolean; 
@@ -9912,6 +10113,14 @@ prompts: WorkflowPrompt[];
  * where it has none.
  */
 cancel_keys: string | null }
+/**
+ * What a key, a menu's entry or a button asks of a window's size.
+ */
+export type ZoomStep = "larger" | "smaller" | 
+/**
+ * Back to [`NORMAL`].
+ */
+"normal"
 
 /** tauri-specta globals **/
 

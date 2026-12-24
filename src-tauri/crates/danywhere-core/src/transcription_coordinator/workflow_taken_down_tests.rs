@@ -34,7 +34,7 @@ use crate::workflow::view::{view, WorkflowView};
 use crate::workflow::{stored, Kept, KeptWorkflows, On, OTHER_KEY, REST};
 
 /// A key no list names.
-const ANOTHER_KEY: &str = "f20";
+pub(super) const ANOTHER_KEY: &str = "f20";
 /// Before a press: past the debounce of the one before it.
 const APART: u64 = 40;
 /// Before a release: a key let go of right after a hold time of another one
@@ -55,7 +55,7 @@ struct Down {
 /// where it is.
 #[derive(Clone)]
 pub(super) struct Keyboard {
-    settings: Rc<AppSettings>,
+    pub(super) settings: Rc<AppSettings>,
     pub(super) kept: Arc<Kept>,
     /// The profile whose keys apply.
     layer: &'static str,
@@ -64,8 +64,10 @@ pub(super) struct Keyboard {
     platform: KeyPlatform,
     library: KeyboardImplementation,
     /// What is registered at rest and while a recording shows.
-    at_rest: Rc<Vec<ShortcutBinding>>,
-    recording: Rc<Vec<ShortcutBinding>>,
+    pub(super) at_rest: Rc<Vec<ShortcutBinding>>,
+    pub(super) recording: Rc<Vec<ShortcutBinding>>,
+    /// What is registered in each other circle without a recording.
+    states: Rc<BTreeMap<u32, Vec<ShortcutBinding>>>,
     state: CoordinatorState,
     t0: Instant,
     now: u64,
@@ -86,15 +88,30 @@ pub(super) fn registered(
     library: KeyboardImplementation,
     recording: bool,
 ) -> Vec<ShortcutBinding> {
+    registered_from(settings, kept, platform, library, recording, REST)
+}
+
+/// [`registered`] while the workflow is in `circle`, one without a
+/// recording.
+fn registered_from(
+    settings: &AppSettings,
+    kept: &Kept,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    recording: bool,
+    circle: u32,
+) -> Vec<ShortcutBinding> {
     let starting =
         crate::start_keys::bindings_to_register(&settings.start_keys, &settings.hold_keys);
-    registered_now(starting, settings, recording, platform, library, kept)
-        .into_values()
-        .filter(|binding| {
-            key_registration(&binding.id, &binding.current_binding, platform, library).registers()
-                && library_takes(&binding.current_binding, library)
-        })
-        .collect()
+    registered_now(
+        starting, settings, recording, circle, platform, library, kept,
+    )
+    .into_values()
+    .filter(|binding| {
+        key_registration(&binding.id, &binding.current_binding, platform, library).registers()
+            && library_takes(&binding.current_binding, library)
+    })
+    .collect()
 }
 
 impl Keyboard {
@@ -104,11 +121,32 @@ impl Keyboard {
         library: KeyboardImplementation,
     ) -> Self {
         let kept = KeptWorkflows::default().of(settings, platform, library);
+        Self::with(settings, kept, platform, library)
+    }
+
+    /// [`Self::new`] with the workflow of `settings`, worked out before.
+    pub(super) fn with(
+        settings: &AppSettings,
+        kept: Arc<Kept>,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Self {
         assert!(kept.runs, "the workflow runs");
         let on = |recording| Rc::new(registered(settings, &kept, platform, library, recording));
         Self {
             at_rest: on(false),
             recording: on(true),
+            states: Rc::new(
+                kept.idle
+                    .iter()
+                    .filter(|circle| **circle != REST)
+                    .map(|&circle| {
+                        let there =
+                            registered_from(settings, &kept, platform, library, false, circle);
+                        (circle, there)
+                    })
+                    .collect(),
+            ),
             settings: Rc::new(settings.clone()),
             kept,
             layer: DEFAULT_PROFILE_ID,
@@ -131,10 +169,11 @@ impl Keyboard {
     }
 
     pub(super) fn hears(&self, combo: &str) -> Option<ShortcutBinding> {
-        let registered = if self.state.phase().records_shown() {
+        let circle = self.state.follow.standing().circle_of(&self.kept);
+        let registered: &[ShortcutBinding] = if self.state.phase().records_shown() {
             &self.recording
         } else {
-            &self.at_rest
+            self.states.get(&circle).unwrap_or(&self.at_rest)
         };
         registered
             .iter()
@@ -382,7 +421,7 @@ impl Keyboard {
 }
 
 /// What `transition` says happens, as [`Keyboard::did`] names it.
-fn says(transition: &WorkflowTransition, kept: &Kept) -> Vec<String> {
+pub(super) fn says(transition: &WorkflowTransition, kept: &Kept) -> Vec<String> {
     let has = |action: &str| transition.steps.iter().any(|step| step.action == action);
     transition
         .steps
@@ -409,7 +448,7 @@ fn says(transition: &WorkflowTransition, kept: &Kept) -> Vec<String> {
 
 /// The recording's phase after `transition` from `before`: whether one
 /// runs, and whether it shows.
-fn leads_to(transition: &WorkflowTransition, before: (bool, bool)) -> (bool, bool) {
+pub(super) fn leads_to(transition: &WorkflowTransition, before: (bool, bool)) -> (bool, bool) {
     transition
         .steps
         .iter()
@@ -440,7 +479,7 @@ pub(super) fn main_key(combo: &str) -> &str {
     combo.rsplit('+').next().unwrap_or(combo)
 }
 
-fn named(diagram: &WorkflowDiagram, transition: &WorkflowTransition) -> String {
+pub(super) fn named(diagram: &WorkflowDiagram, transition: &WorkflowTransition) -> String {
     let state = &diagram.states[transition.from as usize];
     format!(
         "circle {} with {:?} down: {:?} {}",
@@ -530,6 +569,33 @@ fn led_to_by_commands(start: &Keyboard, diagram: &WorkflowDiagram) -> BTreeMap<u
     found
 }
 
+/// Settings with what the app and the page make of them, worked out once for
+/// whatever looks at them: a workflow of many keys takes long to work out.
+pub(super) struct Shown {
+    /// The keyboard at rest, with the workflow and the shortcuts registered.
+    pub(super) start: Keyboard,
+    pub(super) view: WorkflowView,
+}
+
+impl Shown {
+    pub(super) fn of(
+        settings: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Self {
+        Self::by(Keyboard::new(settings, platform, library))
+    }
+
+    /// What the page shows beside the keyboard `start`.
+    pub(super) fn by(start: Keyboard) -> Self {
+        let view = view(&start.settings, &Scope::Defaults, start.platform, false);
+        Self {
+            view: view.expect("the page shows it"),
+            start,
+        }
+    }
+}
+
 /// Plays every box of the picture of `settings`, and beside them every key
 /// of `keys` the picture shows nothing for.
 pub(super) fn played(
@@ -538,13 +604,19 @@ pub(super) fn played(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Played {
+    played_in(&Shown::of(settings, platform, library), keys)
+}
+
+/// [`played`] with what the settings make worked out before.
+pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
+    let Shown { start, view } = shown;
     let WorkflowView {
         diagram,
         unregistered,
         unreached_states,
         unreached_transitions,
         ..
-    } = view(settings, &Scope::Defaults, platform, false).expect("the page shows it");
+    } = view;
     let grey = |transition: &WorkflowTransition| {
         transition.on == WorkflowMoves::Press
             && transition
@@ -552,13 +624,21 @@ pub(super) fn played(
                 .as_ref()
                 .is_some_and(|exit| unregistered.contains(exit))
     };
-    let start = Keyboard::new(settings, platform, library);
     let mut out = Played::default();
-    let mut reached: BTreeMap<u32, Keyboard> = led_to_by_commands(&start, &diagram);
+    let mut reached: BTreeMap<u32, Keyboard> = led_to_by_commands(start, diagram);
     reached.insert(0, start.clone());
     let mut queue: VecDeque<u32> = reached.keys().copied().collect();
     while let Some(state) = queue.pop_front() {
-        let here = reached[&state].clone();
+        let mut here = reached[&state].clone();
+        // A key still down that a circle without a recording doesn't wait
+        // for isn't drawn there.
+        let drawn = &diagram.states[state as usize];
+        if start.states.contains_key(&drawn.circle) {
+            let down: Vec<String> = here.down.iter().map(|down| down.combo.clone()).collect();
+            for combo in down.iter().filter(|combo| !drawn.held.contains(combo)) {
+                here.release(combo);
+            }
+        }
         let from_here: Vec<&WorkflowTransition> = diagram
             .transitions
             .iter()
@@ -571,7 +651,7 @@ pub(super) fn played(
             })
             .copied();
         for transition in &from_here {
-            let name = named(&diagram, transition);
+            let name = named(diagram, transition);
             let mut keyboard = here.clone();
             keyboard.did.clear();
             keyboard.reached.clear();
@@ -647,7 +727,7 @@ pub(super) fn played(
                 if held_back
                     && !elsewhere
                     && here.phase().1
-                    && only_after_a_command(&start.kept, &diagram, combo)
+                    && only_after_a_command(&start.kept, diagram, combo)
                 {
                     out.after_a_command.insert(combo.clone());
                     continue;
@@ -695,7 +775,7 @@ pub(super) fn played(
         if works == unreached_transitions.contains(&index) {
             out.wrong.push(format!(
                 "{} {}, but {} grey",
-                named(&diagram, transition),
+                named(diagram, transition),
                 if works { "works" } else { "does nothing" },
                 if works { "is" } else { "isn't" },
             ));
@@ -1127,8 +1207,15 @@ fn a_workflow_nobody_changed_registers_all_of_its_lists() {
                     &settings.start_keys,
                     &settings.hold_keys,
                 );
-                let at_rest =
-                    registered_now(starting.clone(), &settings, false, platform, library, &kept);
+                let at_rest = registered_now(
+                    starting.clone(),
+                    &settings,
+                    false,
+                    REST,
+                    platform,
+                    library,
+                    &kept,
+                );
                 let starting: BTreeMap<String, ShortcutBinding> = starting
                     .into_iter()
                     .map(|binding| (binding.id.clone(), binding))

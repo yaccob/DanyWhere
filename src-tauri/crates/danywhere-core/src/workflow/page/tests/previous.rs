@@ -1352,3 +1352,5 @@ fn a_change_taken_back_keeps_a_name_given_to_an_end_since() {
     assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 600);
     assert_eq!(name_of(&memory, &profile_scope()), "Mine");
 }
+
+mod following;

@@ -1,0 +1,242 @@
+//! The handle of the coordinator's thread: the app sends it key edges,
+//! commands and the flow's steps, and reads the dictation's phase from it.
+
+use std::sync::mpsc::{self, Sender};
+use std::thread;
+
+use super::*;
+
+/// Serialises all transcription lifecycle events through a single thread
+/// to eliminate race conditions between keyboard shortcuts, signals, and
+/// the async transcribe-paste pipeline. The thread is a thin shell: it
+/// transports commands to the pure [`CoordinatorState`] and executes the
+/// returned [`Effect`]s.
+pub struct TranscriptionCoordinator {
+    pub(super) tx: Sender<Command>,
+    /// DanyWhere: the dictation's phase as the thread last published it.
+    board: PhaseBoard,
+}
+
+impl TranscriptionCoordinator {
+    /// DanyWhere: the coordinator thread with `runner` as its executor: the
+    /// app's is `coordinator_effects::AppEffects` (with `new`), a test's
+    /// records what it was asked to do.
+    pub fn with_runner(mut runner: impl EffectRunner) -> Self {
+        let (tx, rx) = mpsc::channel();
+        let board = PhaseBoard::default();
+        let thread_board = board.clone();
+
+        thread::spawn(move || {
+            let mut state = CoordinatorState::new();
+            // DanyWhere: the phase as last published.
+            let mut reported = Reported::on(thread_board);
+
+            loop {
+                let step = if let Some((deadline, due)) = state.next_deadline() {
+                    match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+                        Ok(cmd) => Step::Command(cmd),
+                        Err(mpsc::RecvTimeoutError::Timeout) => due,
+                        Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                    }
+                } else {
+                    match rx.recv() {
+                        Ok(cmd) => Step::Command(cmd),
+                        Err(_) => break,
+                    }
+                };
+                // DanyWhere: a panic drops only the take this step was
+                // about (review finding 25); before, it ended the thread,
+                // and no shortcut started a recording until a restart.
+                let handled = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    handle_step(&mut runner, &mut state, &mut reported, step)
+                }));
+                if handled.is_err() {
+                    recover_after_panic(&mut runner, &mut state, &mut reported);
+                }
+            }
+            debug!("Transcription coordinator exited");
+        });
+
+        Self { tx, board }
+    }
+
+    /// DanyWhere: the dictation's phase now, as the coordinator published
+    /// it last; on any thread.
+    pub fn phase(&self) -> DictationPhase {
+        self.board.now()
+    }
+
+    /// DanyWhere: a reader of the phase that outlives a borrow of the
+    /// coordinator.
+    pub fn phase_board(&self) -> PhaseBoard {
+        self.board.clone()
+    }
+
+    /// Send a key's edge for a start or hold shortcut (`start_keys`); the
+    /// coordinator thread finds what its combination is now.
+    /// `hold_threshold` decides between a tap and a hold, measured from `at`,
+    /// when the key went down, to its release's: a backend that hears of an
+    /// edge late, such as macOS's system shortcuts behind a busy main
+    /// thread, says when it was.
+    pub fn send_input(
+        &self,
+        binding_id: &str,
+        hotkey_string: &str,
+        is_pressed: bool,
+        hold_threshold: Duration,
+        at: Instant,
+    ) {
+        self.send(InputEvent {
+            binding_id: binding_id.to_string(),
+            hotkey_string: hotkey_string.to_string(),
+            is_pressed,
+            hold_threshold,
+            external: None,
+            received_at: at,
+            roles: Roles::default(),
+        });
+    }
+
+    /// DanyWhere: a report of the keyboard library on the tap-through press
+    /// of hold shortcut `binding_id` (registered so by `handy_keys`). The
+    /// library decides tap or hold; nothing here measures it again.
+    pub fn send_tap_through(&self, binding_id: &str, hotkey_string: &str, phase: TapThroughPhase) {
+        let input = InputEvent {
+            binding_id: binding_id.to_string(),
+            hotkey_string: hotkey_string.to_string(),
+            is_pressed: phase == TapThroughPhase::Pressed,
+            hold_threshold: Duration::ZERO,
+            external: None,
+            received_at: Instant::now(),
+            roles: Roles::default(),
+        };
+        if self.tx.send(Command::TapThrough { input, phase }).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// Send an external trigger (SIGUSR2, CLI flag) as `binding_id`. Always a
+    /// toggle press, always exempt from debounce — see
+    /// [`InputEvent::external`]; during a recording it ends it with `end`
+    /// (`start_keys::remote_toggle`).
+    pub fn send_external_input(&self, binding_id: &str, source: &str, end: EndChoice) {
+        self.send(InputEvent {
+            binding_id: binding_id.to_string(),
+            hotkey_string: source.to_string(),
+            is_pressed: true,
+            hold_threshold: Duration::ZERO,
+            external: Some(end),
+            received_at: Instant::now(),
+            roles: Roles::default(),
+        });
+    }
+
+    fn send(&self, input: InputEvent) {
+        if self.tx.send(Command::Input(input)).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: cancel the dictation, whatever it does now. Every way to
+    /// cancel hands this in; the coordinator's thread cleans up
+    /// ([`EffectRunner::cancel`]).
+    pub fn cancel(&self) {
+        if self.tx.send(Command::Cancel).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    pub fn notify_processing_finished(&self) {
+        if self.tx.send(Command::ProcessingFinished).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: the dictation flow went on to `step` with the stopped
+    /// recording.
+    pub fn flow_step(&self, step: FlowStep) {
+        if self.tx.send(Command::FlowStep(step)).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: the dictation flow hands its text to a paste thread now;
+    /// [`TranscriptionCoordinator::inserted`] follows when that thread
+    /// ends, however. Until then the dictation is in progress
+    /// (`DictationPhase::Inserting` once the flow ended).
+    pub fn inserting(&self) {
+        if self.tx.send(Command::Inserting).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: a paste thread [`TranscriptionCoordinator::inserting`]
+    /// announced ended.
+    pub fn inserted(&self) {
+        if self.tx.send(Command::Inserted).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: ends the running recording, however it was started, as the
+    /// next press of its shortcut would. Does nothing without a recording.
+    pub fn finish_recording(&self) {
+        self.finish_recording_as(None);
+    }
+
+    /// DanyWhere: starts a locked recording for `binding_id` if nothing is
+    /// recording or being transcribed (see `CoordinatorState::on_start_locked`).
+    pub fn start_locked_recording(&self, binding_id: &str) {
+        if self
+            .tx
+            .send(Command::StartLocked {
+                binding_id: binding_id.to_string(),
+            })
+            .is_err()
+        {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: brings the workflow whose keys apply back to rest from
+    /// another circle without a recording; nothing while one runs.
+    pub fn bring_to_rest(&self) {
+        if self.tx.send(Command::ToRest).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: an edge of instruction key `instruction_id`
+    /// (`instruction_keys`, registered only during a recording);
+    /// `hold_threshold` decides between a tap and a hold, as in
+    /// [`TranscriptionCoordinator::send_input`].
+    pub fn send_instruction_key(
+        &self,
+        instruction_id: &str,
+        key: &str,
+        is_pressed: bool,
+        hold_threshold: Duration,
+        at: Instant,
+    ) {
+        let command = Command::InstructionKey {
+            instruction_id: instruction_id.to_string(),
+            key: key.to_string(),
+            is_pressed,
+            hold_threshold,
+            received_at: at,
+        };
+        if self.tx.send(command).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: [`TranscriptionCoordinator::finish_recording`] for an "end
+    /// dictation" service: ends the recording with `end`
+    /// (`start_keys::service_end`), or as a press of its own key without one
+    /// (see `CoordinatorState::on_finish_as`).
+    pub fn finish_recording_as(&self, end: Option<EndChoice>) {
+        if self.tx.send(Command::Finish { end }).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+}

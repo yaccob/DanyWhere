@@ -1,6 +1,8 @@
 //! DanyWhere: the app at its end, for the dictation under way then
 //! (`danywhere_core::dictation_flow::at_exit`): the recorder, the text a
-//! spoken instruction cut off, and History's recordings folder.
+//! spoken instruction cut off, and History's recordings folder; and for what
+//! of the editor's sheet no write put on the disk yet
+//! (`danywhere_core::editor_sheet`).
 
 use std::path::PathBuf;
 use std::sync::{mpsc, Arc};
@@ -81,6 +83,29 @@ pub(crate) fn keep_dictation(app: &AppHandle) {
     }
     if finished.recv_timeout(KEPT_WITHIN).is_err() {
         warn!("The dictation under way wasn't kept within {KEPT_WITHIN:?}; the app ends");
+    }
+}
+
+/// Writes what of the editor's sheet isn't on the disk yet, on a thread of
+/// its own, so a disk that doesn't answer doesn't keep the app from ending.
+pub(crate) fn keep_editor_sheet(app: &AppHandle) {
+    let Some(sheet) = super::windows::editor_sheet(app) else {
+        return;
+    };
+    let (done, finished) = mpsc::channel();
+    let spawned = std::thread::Builder::new()
+        .name("editor-at-exit".into())
+        .spawn(move || {
+            let _ = done.send(sheet.write_rest());
+        });
+    if let Err(e) = spawned {
+        warn!("No thread to write the editor's sheet at the app's end: {e}");
+        return;
+    }
+    match finished.recv_timeout(KEPT_WITHIN) {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => warn!("The editor's last changes aren't kept at the app's end: {e}"),
+        Err(_) => warn!("The editor's sheet wasn't written within {KEPT_WITHIN:?}; the app ends"),
     }
 }
 

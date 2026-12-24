@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Pezzo di testo disattivato: {{piece}}",
     "pieceInContext": "Contesto: {{piece}}",
     "keepsRunningInTray": "DanyWhere resta attivo nella barra di sistema. Per uscire usa il suo menu.",
-    "keepsRunning": "DanyWhere resta attivo. Avvialo di nuovo per riavere la finestra."
+    "keepsRunning": "DanyWhere resta attivo. Avvialo di nuovo per riavere la finestra.",
+    "circleNamed": "Stato: {{name}}",
+    "circleNumbered": "Stato {{n}}",
+    "circleUnnumbered": "Un altro stato",
+    "circleToRest": "Torna al riposo",
+    "circleAtRest": "Di nuovo a riposo"
   },
   "menuBar": {
     "about": "Informazioni su DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "Seleziona tutto",
     "view": "Vista",
     "searchHistory": "Cerca nella cronologia",
+    "actualSize": "Dimensione reale",
+    "larger": "Ingrandisci",
+    "smaller": "Riduci",
     "fullScreen": "Schermo intero",
     "window": "Finestra",
     "minimize": "Contrai",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "Finché una finestra è aperta",
         "always": "Sempre"
       },
+      "windowSize": {
+        "label": "Dimensione di testo e controlli",
+        "description": "Quanto grandi le finestre mostrano testo, controlli e immagini. Ogni finestra ha una dimensione propria: {{larger}} e {{smaller}} cambiano la finestra in primo piano, {{normal}} la ripristina. Una finestra aperta per la prima volta prende l'ultima dimensione scelta."
+      },
       "autostart": {
         "label": "Avvia all'Accensione",
         "description": "Avvia DanyWhere automaticamente quando accedi al computer."
@@ -1389,6 +1401,7 @@
         "create": "Crea elenco",
         "rename": "Rinomina",
         "delete": "Elimina elenco",
+        "deleted": "Elenco «{{name}}» eliminato.",
         "empty": "Ancora nessun elenco aggiuntivo",
         "checkNamesIn_zero": "Controlla i nomi: in {{count}} uscite senza post-elaborazione",
         "checkNamesIn_one": "Controlla i nomi: in {{count}} uscita senza post-elaborazione",
@@ -2955,6 +2968,38 @@
         "nothing": "niente",
         "notHere": "(qui non funziona)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Riquadro {{n}} di {{all}} in {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "Porta a {{circle}}",
+        "leadsToRest": "Riporta a riposo",
+        "held": "tenuto premuto: {{keys}}",
+        "phase": {
+          "ahead": "la registrazione del testo è in corso in anticipo, non ancora visibile",
+          "text": "la registrazione del testo è in corso",
+          "instruction": "la registrazione dell'istruzione è in corso",
+          "none": "nessuna registrazione è in corso"
+        },
+        "boxes_zero": "{{count}} riquadri",
+        "boxes_one": "{{count}} riquadro",
+        "boxes_two": "{{count}} riquadri",
+        "boxes_few": "{{count}} riquadri",
+        "boxes_many": "{{count}} riquadri",
+        "boxes_other": "{{count}} riquadri",
+        "keys": {
+          "along": "Tasti freccia: lungo le linee",
+          "over": "Tasti freccia: da cerchio a cerchio",
+          "change": "{{key}}: modifica",
+          "add": "{{key}}: nuovo riquadro",
+          "remove": "{{key}}: elimina",
+          "rest": "{{key}}: a riposo",
+          "take": "{{key}}: scegli questo cerchio",
+          "pan": "{{key}} e tasti freccia: sposta il diagramma",
+          "find": "{{key}}: trova"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} compare due volte; conta solo la prima.",
         "unreadable": "{{list}} «{{keys}}» non è leggibile e viene ignorata.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "Avvia DanyWhere con uno di questi comandi:",
         "noCommandsHere": "Questo cerchio non accetta comandi dall'esterno.",
         "commandsElsewhere": "Comandi in cerchi che il diagramma non mostra ({{n}})",
-        "addCommand": "Aggiungi un comando"
+        "addCommand": "Aggiungi un comando",
+        "onlySwitches": "passa solo a un altro stato",
+        "circleName": "Nome",
+        "circleNameShown": "Compare accanto al cerchio nel diagramma e, finché vale questo stato, nell'overlay e all'icona di DanyWhere. Senza nome è il numero.",
+        "circleNameInPicture": "Compare accanto al cerchio nel diagramma.",
+        "keyBack": "Tasto di ritorno: {{keys}}",
+        "endKey": "Tasto che la termina: {{keys}}",
+        "chooseEndKey": "Scegli tasto di fine",
+        "endsLike": "Termina come",
+        "noOwnEnd": "Un nuovo ramo non può ancora avere una fine propria: termina esattamente come una di quelle esistenti. Se cambi i passaggi di quella fine, cambiano anche qui.",
+        "thenBackTo": "Poi di nuovo a",
+        "takesFromTyping": "Finché vale questo stato, non puoi digitare «{{keys}}».",
+        "needsHeld": "In {{circle}} la registrazione presuppone che {{keys}} sia tenuto premuto.",
+        "runsOnFree": "In {{circle}} continua senza alcun tasto tenuto premuto.",
+        "leadToFree": "Porta a {{circle}}"
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Non salvato: quel tasto farebbe due cose in un cerchio.",
           "releaseWithoutPress": "Non salvato: un tasto verrebbe rilasciato dove non può essere premuto.",
           "timeWhereNoneRuns": "Non salvato: lì non è premuto alcun tasto, quindi non può scorrere alcun tempo di pressione.",
-          "noWayToRest": "Non salvato: una registrazione non potrebbe più terminare.",
+          "noWayToRest": "Non salvato: da un cerchio nessun percorso riporterebbe a riposo.",
           "recordingLeftRunning": "Non salvato: una registrazione resterebbe in corso senza modo di terminarla.",
           "stepNeeds": "Non salvato: un passo verrebbe eseguito dove manca ciò che gli serve.",
-          "phaseConflict": "Non salvato: un cerchio verrebbe raggiunto sia durante una registrazione del testo sia durante un'istruzione.",
+          "phaseConflict": "Non salvato: due percorsi verso uno stesso cerchio lascerebbero la registrazione in stati diversi, per esempio in corso e ferma.",
           "missingKey": "Non salvato: l'uscita ha bisogno di un tasto.",
           "unreadableKey": "Non salvato: DanyWhere non riesce a leggere quel tasto.",
           "checkNamesPlace": "Non salvato: i nomi si controllano una volta, subito dopo il riconoscimento del testo.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Modello…",
         "defaults": "Valori predefiniti…",
-        "postProcess": "Post-elaborazione: {{mode}}…"
+        "postProcess": "Post-elaborazione: {{mode}}…",
+        "find": "Trova"
+      },
+      "find": {
+        "search": "Tasto, passo, prompt o cerchio",
+        "press": "Premi un tasto",
+        "boxesOf": "Riquadri con {{keys}}",
+        "noBox": "Nessun riquadro ha {{keys}}.",
+        "all": "Mostra tutto",
+        "appKey": "{{keys}} è «{{name}}», una scorciatoia di tutta l'app.",
+        "cancelKey": "{{keys}} annulla la registrazione, in ogni cerchio."
       },
       "notes": {
         "count_zero": "{{count}} avvisi",

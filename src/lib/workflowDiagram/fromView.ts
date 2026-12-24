@@ -11,6 +11,7 @@
  * become words: a script that draws a pattern takes them from here.
  */
 import type {
+  CircleName,
   PieceRuleView,
   PiecesView,
   WorkflowStep,
@@ -145,6 +146,10 @@ const PHASE_AFTER: Record<string, Phase> = {
   start_secret: "ahead",
   reveal_recording: "text",
   start_instruction: "instruction",
+  // Where nothing else starts after it, no recording runs any more: a key
+  // may lead to another circle than rest then.
+  stop_recording: "rest",
+  discard_recording: "rest",
 };
 
 /**
@@ -346,6 +351,7 @@ export function graphOf(
   os: OSType,
   t: T,
   valueWords?: ValueWords,
+  names: readonly CircleName[] = [],
 ): Graph & { trans: LinedTransition[] } {
   const unregistered = new Set(view.unregistered);
   const deadStates = new Set(view.unreached_states);
@@ -356,6 +362,7 @@ export function graphOf(
     states: view.diagram.states.map((state, index) => ({
       held: state.held,
       circle: state.circle,
+      name: names.find((one) => one.circle === state.circle)?.name,
       dead: deadStates.has(index),
     })),
     trans: view.diagram.transitions.map((transition, index) => {

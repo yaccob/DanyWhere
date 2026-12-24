@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Textbaustein deaktiviert: {{piece}}",
     "pieceInContext": "Kontext: {{piece}}",
     "keepsRunningInTray": "DanyWhere läuft weiter im Tray. Beenden über das Tray-Menü.",
-    "keepsRunning": "DanyWhere läuft weiter. Starte es erneut, um das Fenster zurückzuholen."
+    "keepsRunning": "DanyWhere läuft weiter. Starte es erneut, um das Fenster zurückzuholen.",
+    "circleNamed": "Zustand: {{name}}",
+    "circleNumbered": "Zustand {{n}}",
+    "circleUnnumbered": "Anderer Zustand",
+    "circleToRest": "Zurück in die Ruhe",
+    "circleAtRest": "Wieder in der Ruhe"
   },
   "menuBar": {
     "about": "Über DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "Alles auswählen",
     "view": "Darstellung",
     "searchHistory": "Im Verlauf suchen",
+    "actualSize": "Originalgröße",
+    "larger": "Vergrößern",
+    "smaller": "Verkleinern",
     "fullScreen": "Vollbild",
     "window": "Fenster",
     "minimize": "Minimieren",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "Solange ein Fenster offen ist",
         "always": "Immer"
       },
+      "windowSize": {
+        "label": "Größe von Text und Bedienelementen",
+        "description": "Wie groß die Fenster Text, Bedienelemente und Bilder zeigen. Jedes Fenster hat seine eigene Größe: {{larger}} und {{smaller}} ändern das Fenster, das vorn ist, {{normal}} setzt es zurück. Ein Fenster, das zum ersten Mal aufgeht, nimmt die zuletzt gewählte Größe."
+      },
       "autostart": {
         "label": "Beim Start ausführen",
         "description": "DanyWhere automatisch beim Anmelden starten."
@@ -1389,6 +1401,7 @@
         "create": "Liste anlegen",
         "rename": "Umbenennen",
         "delete": "Liste löschen",
+        "deleted": "Liste „{{name}}“ gelöscht.",
         "empty": "Noch keine zusätzlichen Listen",
         "checkNamesIn_zero": "Namen prüfen: in {{count}} Ausgängen ohne Nachbearbeitung",
         "checkNamesIn_one": "Namen prüfen: in {{count}} Ausgang ohne Nachbearbeitung",
@@ -2955,6 +2968,38 @@
         "nothing": "nichts",
         "notHere": "(geht hier nicht)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Kasten {{n}} von {{all}} in {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "Führt zu {{circle}}",
+        "leadsToRest": "Führt zurück in die Ruhe",
+        "held": "gehalten: {{keys}}",
+        "phase": {
+          "ahead": "Textaufnahme läuft vorab, noch nicht zu sehen",
+          "text": "Textaufnahme läuft",
+          "instruction": "Anweisungsaufnahme läuft",
+          "none": "keine Aufnahme läuft"
+        },
+        "boxes_zero": "{{count}} Kästen",
+        "boxes_one": "{{count}} Kasten",
+        "boxes_two": "{{count}} Kästen",
+        "boxes_few": "{{count}} Kästen",
+        "boxes_many": "{{count}} Kästen",
+        "boxes_other": "{{count}} Kästen",
+        "keys": {
+          "along": "Pfeiltasten: den Linien nach",
+          "over": "Pfeiltasten: von Kreis zu Kreis",
+          "change": "{{key}}: ändern",
+          "add": "{{key}}: neuer Kasten",
+          "remove": "{{key}}: löschen",
+          "rest": "{{key}}: zur Ruhe",
+          "take": "{{key}}: diesen Kreis nehmen",
+          "pan": "{{key}} und Pfeiltasten: Diagramm verschieben",
+          "find": "{{key}}: finden"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} steht zweimal da; nur das erste zählt.",
         "unreadable": "{{list}} „{{keys}}“ lässt sich nicht lesen und bleibt weg.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "Es startet DanyWhere mit einem dieser Befehle:",
         "noCommandsHere": "Dieser Kreis nimmt keinen Befehl von außen an.",
         "commandsElsewhere": "Befehle in Kreisen, die das Diagramm nicht zeigt ({{n}})",
-        "addCommand": "Befehl hinzufügen"
+        "addCommand": "Befehl hinzufügen",
+        "onlySwitches": "nur in einen anderen Zustand wechseln",
+        "circleName": "Name",
+        "circleNameShown": "Steht im Diagramm am Kreis, und im Overlay und am Symbol von DanyWhere, solange dieser Zustand gilt. Ohne Namen steht dort die Nummer.",
+        "circleNameInPicture": "Steht im Diagramm am Kreis.",
+        "keyBack": "Taste zurück: {{keys}}",
+        "endKey": "Taste zum Beenden: {{keys}}",
+        "chooseEndKey": "Endtaste wählen",
+        "endsLike": "Endet wie",
+        "noOwnEnd": "Ein neuer Zweig kann noch kein eigenes Ende haben: Er endet genau wie eines der vorhandenen. Änderst du dessen Schritte, ändern sie sich auch hier.",
+        "thenBackTo": "Danach zurück zu",
+        "takesFromTyping": "Solange dieser Zustand gilt, kannst du „{{keys}}“ nicht tippen.",
+        "needsHeld": "In {{circle}} setzt die Aufnahme voraus, dass {{keys}} gehalten wird.",
+        "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
+        "leadToFree": "Zu {{circle}} führen"
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Nicht gespeichert: Diese Taste würde dann in einem Kreis zwei Dinge tun.",
           "releaseWithoutPress": "Nicht gespeichert: Eine Taste würde dort losgelassen, wo sie nicht gedrückt sein kann.",
           "timeWhereNoneRuns": "Nicht gespeichert: Dort ist keine Taste gehalten, also kann keine Haltezeit laufen.",
-          "noWayToRest": "Nicht gespeichert: Eine Aufnahme könnte dann nicht mehr enden.",
+          "noWayToRest": "Nicht gespeichert: Von einem Kreis führte dann kein Weg mehr in die Ruhe zurück.",
           "recordingLeftRunning": "Nicht gespeichert: Eine Aufnahme bliebe ohne Möglichkeit zum Beenden am Laufen.",
           "stepNeeds": "Nicht gespeichert: Ein Schritt würde dort laufen, wo fehlt, was er braucht.",
-          "phaseConflict": "Nicht gespeichert: Ein Kreis würde sowohl während einer Textaufnahme als auch während einer Anweisung erreicht.",
+          "phaseConflict": "Nicht gespeichert: Zwei Wege in einen Kreis ließen die Aufnahme in verschiedenen Zuständen zurück, etwa einmal laufend und einmal nicht.",
           "missingKey": "Nicht gespeichert: Der Ausgang braucht eine Taste.",
           "unreadableKey": "Nicht gespeichert: DanyWhere kann diese Taste nicht lesen.",
           "checkNamesPlace": "Nicht gespeichert: Namen werden einmal geprüft, direkt nach dem Erkennen.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Vorlage …",
         "defaults": "Vorgaben …",
-        "postProcess": "Nachbearbeiten: {{mode}} …"
+        "postProcess": "Nachbearbeiten: {{mode}} …",
+        "find": "Finden"
+      },
+      "find": {
+        "search": "Taste, Schritt, Prompt oder Kreis",
+        "press": "Taste drücken",
+        "boxesOf": "Kästen mit {{keys}}",
+        "noBox": "Kein Kasten hat {{keys}}.",
+        "all": "Alle zeigen",
+        "appKey": "{{keys}} ist „{{name}}“, eine Taste für die ganze App.",
+        "cancelKey": "{{keys}} bricht die Aufnahme ab, in jedem Kreis."
       },
       "notes": {
         "count_zero": "{{count}} Hinweise",

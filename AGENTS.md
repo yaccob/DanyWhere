@@ -9,7 +9,8 @@ It holds what every change needs; what each module does, and why, stands in one 
 Before you change code in an area, read its file; where two fit, read both. For a name you know, `grep -l "<name>" docs/architecture/*.md` says which file describes it. Each file has one item per source file or folder, on one line that may be thousands of characters long.
 
 - `docs/architecture/keys.md` - before you touch what a key press does: start, hold, end and instruction shortcuts, the whole app's shortcuts, their registration (`src-tauri/src/shortcut/`), the main key's release, Secure Input, keys sent after a text, "Forward Typed Keys", the fields that record a combination; also the overlay's and the tray's code in `src-tauri/src/` and the word lists' check
-- `docs/architecture/workflow.md` - a profile's workflow (the core's and `src/components/settings/workflow/`, `src/lib/workflowDiagram/`): the run, checks, storing, templates, the diagram, the steps at a dictation's end
+- `docs/architecture/workflow.md` - a profile's workflow in the core: the run, checks, circles without a recording, storing, the steps at a dictation's end
+- `docs/architecture/workflow-page.md` - the page "Workflow" (`src/components/settings/workflow/`): what it shows and changes, templates, the diagram's drawer (`src/lib/workflowDiagram/`), its keyboard, "Find"
 - `docs/architecture/dictation.md` - the coordinator, the dictation flow, spoken instructions, the recorder (`danywhere-audio`), sounds, the live overlay and whose turn the overlay is, delivery
 - `docs/architecture/collected-context.md` - pieces: "Add to Text", "Add to Context", the selection read on request, their sign on the overlay, their files and tables
 - `docs/architecture/language-model.md` - post-processing (`danywhere-llm`): the request's form, the answer's check, prompts, providers, OpenRouter, the local model (`src-tauri/src/local_llm/`), sign-ins with a provider
@@ -138,11 +139,11 @@ The file of `docs/architecture/` named behind each explains it.
 - **The clipboard:** every access to a macOS pasteboard takes its turn (`pasteboard_turn::in_turn`), and a copy made for the person goes through `Copies`, in a window through `copyText` of `src/lib/clipboard.ts` (`platform.md`).
 - **A new part of a request to a language model** also belongs into `src-tauri/crates/danywhere-core/src/prompt_along.rs` and its two tests, which name what goes along (`language-model.md`); a value a DanyWhere server must not leave out is named under the job's `requires` (`servers.md`); a request to OpenRouter gets its fields from `openrouter_way.rs` alone (`language-model.md`).
 - **Showing a page:** the backend asks with `places::open`, a window with `openLocation` (`src/stores/navigationRequestStore.ts`) or, inside the settings, `goTo` (`src/SettingsWindow.tsx`), so that the field being left is stored first; a new command such a field saves with is wrapped in `saving` (`src/lib/fieldSaves.ts`; `windows.md`).
-- **Several windows:** every event reaches each of them, so a window shows what the backend holds. One that opens later listens first and then asks what is under way; what is to be read once is said by the window the backend names (`windows.md`).
+- **Three windows:** every event reaches each of them, so a window shows what the backend holds. One that opens later listens first and then asks what is under way; what is to be read once is said by the window the backend names (`windows.md`).
 - **Text a person typed and hasn't saved** belongs to the profile it was typed for and holds up a restart: `useDraft` for a field stored when it is left, `useScopedDraft` for what waits for an Enter or a button, never a plain `useState` (`frontend.md`); `data-saves-on-blur`, `data-not-a-draft` and `data-saved-text` mark the other fields (`updates.md`).
 - **A field for a key or a password** whose text can be shown carries `data-secret`, so that "Add to Text" and "Add to Context" never take it; every new text field is sorted in `src/lib/ownSelection.test.tsx` (`collected-context.md`).
-- **The four lists of keys and `post_process_mode`:** a command that changes them goes through `guardWorkflows` (`src/stores/workflowGuardStore.ts`), since it may replace a workflow the person changed (`workflow.md`).
-- **A picture of a workflow,** for a proposal too, is drawn only with `bun scripts/workflow-draw.ts <model.json>`, never by hand or by a drawer of its own (`workflow.md`).
+- **The four lists of keys and `post_process_mode`:** a command that changes them goes through `guardWorkflows` (`src/stores/workflowGuardStore.ts`), since it may replace a workflow the person changed (`workflow-page.md`).
+- **A picture of a workflow,** for a proposal too, is drawn only with `bun scripts/workflow-draw.ts <model.json>`, never by hand or by a drawer of its own (`workflow-page.md`).
 - **A rule that stands in Rust and in the window** is held to one table of cases both sides' tests read, such as `src-tauri/crates/danywhere-core/src/key_sides_cases.json` (`keys.md`).
 - **What a window may load** is the Content-Security-Policy: a new source needs its reason in `scripts/webview-policy.ts`, then `bun run build` and `bun scripts/check-csp-in-browser.ts` (`frontend.md`).
 - **What leaves the Windows package** goes onto the list in `src-tauri/nsis/old-files.nsh`, or an update leaves it in the program's folder (`app.md`).
@@ -201,7 +202,7 @@ bun test ProfileOverview           # files whose path contains the filter
 - **Never hand an element to `expect`:** a failure prints the whole window, over a gigabyte of log. Compare with `expectSame`, `expectNotSame` and `expectSameList` (`src/test/same.ts`).
 - Expect `rawTextIn()` to be `[]`: no unfilled placeholder, translation key or internal id on the page.
 - All files run in one process in no fixed order: no test may count on another having run before it.
-- happy-dom lays nothing out. After a change to the sidebar, History's head, the footer, the bar over the models, the pages Workflow or Post Process, or their texts, run `bun run build` and `bun scripts/check-window-fit-in-browser.ts`.
+- happy-dom lays nothing out. After a change to the sidebar, History's head, the footer, the bar over the models, the pages Workflow or Post Process, or their texts, run `bun run build` and `bun scripts/check-window-fit-in-browser.ts`. After a change to any page or dialog run `bun scripts/check-window-sizes-in-browser.ts`: at 200 % (⌘+) the smallest window has 360 × 300 pixels, and everything has to hold there (`narrow`, `low` and `max-stage` in `src/App.css`).
 
 ## Code Style
 

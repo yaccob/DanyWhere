@@ -28,6 +28,7 @@ use super::from_lists::Made;
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::transcription_coordinator::Standing;
 
 /// Beside the workflows of the settings as worked out last, at most this
 /// many others are kept (a profile's values before a change, which a held
@@ -45,6 +46,11 @@ pub struct Kept {
     /// ([`super::roles::all`]), worked out with it, so that a press only
     /// looks it up.
     pub roles: std::collections::HashMap<String, crate::start_keys::Roles>,
+    /// The circles without a recording ([`super::without_recording`]).
+    pub idle: std::collections::HashSet<u32>,
+    /// How the key of each start drives its recording that `roles` says
+    /// nothing of (`super::states::starts`).
+    pub starts: std::collections::HashMap<String, super::Drives>,
     /// The values it was made from: what an end's id means in them
     /// (`end_keys::as_begun`).
     pub values: ProfileValues,
@@ -89,6 +95,9 @@ pub struct KeptWorkflows {
     kept: Mutex<Vec<Entry>>,
     /// The workflow the recording that runs follows ([`Followed`]).
     followed: Mutex<Option<Followed>>,
+    /// Which circle without a recording each workflow is in, as the
+    /// coordinator said it last.
+    standing: Mutex<Standing>,
 }
 
 /// A kept workflow.
@@ -215,13 +224,40 @@ pub fn make(
         );
     }
     let runs = found.is_empty();
-    let roles = super::roles::all(&made);
-    Kept {
+    Kept::of(
         made,
         runs,
-        roles,
-        values: values.clone(),
-        made_with: Some((hold_ms, platform, library)),
+        values.clone(),
+        Some((hold_ms, platform, library)),
+    )
+}
+
+impl Kept {
+    /// `made` with what a press looks up in it.
+    pub fn of(
+        made: Made,
+        runs: bool,
+        values: ProfileValues,
+        made_with: Option<(u64, KeyPlatform, KeyboardImplementation)>,
+    ) -> Self {
+        let roles = super::roles::all(&made);
+        let idle = super::without_recording(&made.workflow);
+        let starts = super::states::starts(&made, &idle, &roles);
+        Self {
+            made,
+            runs,
+            roles,
+            idle,
+            starts,
+            values,
+            made_with,
+        }
+    }
+
+    /// Whether it has another circle without a recording than rest: a key
+    /// may only switch there. Never in a workflow the lists make.
+    pub fn has_states(&self) -> bool {
+        self.idle.len() > 1
     }
 }
 
@@ -242,6 +278,20 @@ impl KeptWorkflows {
     /// The workflow the recording that runs follows, `None` at rest.
     pub fn followed(&self) -> Option<Followed> {
         self.followed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// The coordinator's word on the circle each workflow is in and the keys
+    /// down ([`crate::transcription_coordinator::EffectRunner::stands`]).
+    pub fn stand(&self, standing: Standing) {
+        *self.standing.lock().unwrap_or_else(PoisonError::into_inner) = standing;
+    }
+
+    /// Which circle each workflow is in and the keys down.
+    pub fn standing(&self) -> Standing {
+        self.standing
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()

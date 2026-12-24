@@ -1,0 +1,236 @@
+// DanyWhere: a state on the page "Workflow" added, named, found, chosen as a
+// target and taken away without a mouse, on macOS, where the page itself
+// goes to each control with Tab: what one stands on, what a screen reader
+// hears there, and what goes to the program. The workflows and the changes
+// are those of `StateExitField.test.tsx`.
+import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import type { WorkflowEditing, WorkflowView } from "@/bindings";
+import { settingsWith } from "@/test/fixtures";
+import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { setOsType } from "@/test/tauri-mock";
+import { pressKeys, renderPage, settle } from "@/test/render";
+import { rawTextIn } from "@/test/visible";
+import { WorkflowSettings } from "./WorkflowSettings";
+import changes from "./testdata/state-edits.json";
+import states from "./testdata/states.json";
+
+setDefaultTimeout(60_000);
+afterEach(cleanup);
+
+const STATES = states as unknown as {
+  names: Record<string, unknown>;
+  view: WorkflowView;
+  editing: WorkflowEditing;
+}[];
+const UNDO = { op: "replace", workflow: { format: 1 }, entries: [] };
+const at = (name: string) => changes.findIndex((one) => one.name === name);
+/** The change `n` of the file, with this system's exits and circles. */
+const change = (n: number): unknown =>
+  JSON.parse(JSON.stringify(changes[n].edit), (_, value: unknown) =>
+    typeof value === "string" && value.startsWith("$")
+      ? STATES[n].names[value]
+      : value,
+  );
+
+let before = 0;
+const edits = () =>
+  callsOf("editWorkflow")
+    .slice(before)
+    .map(([, edit]) => edit as unknown);
+/** The page before the change `n`, the keyboard at rest in the picture; the
+ * next workflow is there once a change was made. */
+const show = async (n: number) => {
+  setOsType("macos");
+  let now = n;
+  before = callsOf("editWorkflow").length;
+  mockCommand("getWorkflowView", async () => ok(STATES[now].view));
+  mockCommand("getWorkflowEditing", async () => STATES[now].editing);
+  mockCommand("editWorkflow", async () => {
+    now += 1;
+    return ok({ told: { kind: "changed" as const }, undo: UNDO });
+  });
+  await renderPage(<WorkflowSettings />, { settings: settingsWith({}) });
+  await screen.findByTestId("workflow-picture", {}, { timeout: 20_000 });
+  await act(async () => frame().focus());
+  await key("Home");
+};
+const frame = () => screen.getByTestId("workflow-picture");
+const inPicture = () => document.activeElement === frame();
+const sentence = () => screen.getByTestId("workflow-stand").textContent ?? "";
+const drawnWith = (name: string, there = true) =>
+  waitFor(
+    () =>
+      expect(
+        [...frame().querySelectorAll("text")].some((one) =>
+          one.textContent?.includes(name),
+        ),
+      ).toBe(there),
+    { timeout: 20_000 },
+  ).then(settle);
+
+/** A key pressed on what has the focus; on a button Enter and Space press
+ * it, as in a browser, unless the page took the key. */
+const key = async (name: string, init: KeyboardEventInit = {}) => {
+  await act(async () => {
+    const on = document.activeElement ?? document.body;
+    const left = fireEvent.keyDown(on, { key: name, ...init });
+    if (left && on instanceof HTMLButtonElement && /^(Enter| )$/.test(name))
+      on.click();
+    fireEvent.keyUp(document.activeElement ?? document.body, {
+      key: name,
+      ...init,
+    });
+  });
+  await settle();
+};
+const onNow = () => {
+  const on = document.activeElement as HTMLElement;
+  const label = on instanceof HTMLInputElement ? on.labels?.[0] : null;
+  return (label ?? on).getAttribute("aria-label") ?? (label ?? on).textContent;
+};
+/** Tab until one is on `name`. */
+const tabTo = async (name: string | RegExp) => {
+  const seen: (string | null)[] = [onNow()];
+  const there = () =>
+    typeof name === "string" ? onNow() === name : name.test(onNow() ?? "");
+  for (let i = 0; i < 40 && !there(); i++) {
+    await key("Tab");
+    seen.push(onNow());
+  }
+  expect([there(), there() ? [] : seen]).toEqual([true, []]);
+};
+const type = async (text: string) => {
+  await act(async () => {
+    fireEvent.change(document.activeElement!, { target: { value: text } });
+  });
+};
+/** From box to box until the sentence starts with `starts`. */
+const walkTo = async (starts: string) => {
+  const heard = [sentence()];
+  for (let i = 0; i < 40 && !sentence().startsWith(starts); i++) {
+    await key("ArrowDown");
+    heard.push(sentence());
+  }
+  const there = sentence().startsWith(starts);
+  expect([there, there ? [] : heard]).toEqual([true, []]);
+};
+
+test("a state is added by keyboard alone: N, the key, its name, Add; the keyboard goes on from there and hears the state", async () => {
+  await show(at("a key that switches, and back"));
+  expect(sentence()).toStartWith("Rest (0)");
+  await key("n");
+  await tabTo("Choose Key");
+  await key("Enter");
+  await pressKeys("ControlLeft", "F9");
+  await tabTo("Name");
+  await type("English");
+  await tabTo("Add");
+  await key("Enter");
+  expect(edits()).toEqual([change(0)]);
+  await drawnWith("English");
+  // Out of the field of what was added, into the picture, on it.
+  if (!inPicture()) await key("Escape");
+  expect(inPicture()).toBe(true);
+  expect(sentence()).toStartWith(
+    "Press Control+F9: nothing. Leads to circle 3 · English.",
+  );
+  await key("ArrowRight");
+  expect(sentence()).toBe(
+    "Circle 3 · English: no recording runs, 1 box. Press Control+F9: leads back to rest.",
+  );
+  await key("ArrowRight");
+  expect(sentence()).toBe(
+    "Press Control+F9: nothing. Leads back to rest. Box 1 of 1 in circle 3 · English.",
+  );
+  expect(rawTextIn()).toEqual([]);
+});
+
+test("a state is found by its name and named anew by keyboard", async () => {
+  const n = at("another name");
+  await show(n);
+  await key("f");
+  await type("engl");
+  await settle();
+  await key("Enter");
+  expect(inPicture()).toBe(true);
+  expect(sentence()).toStartWith("Circle 3 · English: no recording runs");
+  await key("Enter");
+  await tabTo("Name");
+  await type("Letters");
+  await key("Enter");
+  expect(edits()).toEqual([change(n)]);
+  await drawnWith("Letters");
+  // Enter stored it and left the keyboard in the name.
+  expect(onNow()).toBe("Name");
+  await key("Escape");
+  expect(inPicture()).toBe(true);
+  expect(sentence()).toStartWith("Circle 3 · Letters: no recording runs");
+});
+
+test("a state's boxes are heard at its circle, what they do or where they lead", async () => {
+  await show(at("an instruction, back in the state"));
+  await key("f");
+  await type("letters");
+  await settle();
+  await key("Enter");
+  expect(sentence()).toMatch(
+    /^Circle \d+ · Letters: no recording runs, 3 boxes\. /,
+  );
+  for (const said of [
+    "Press Control+F8: leads back to rest.",
+    "Press T: start text recording.",
+    "Press E: start text recording.",
+  ])
+    expect(sentence()).toContain(said);
+  // Whoever sees the diagram has them beside the circle.
+  const alone = screen
+    .getByTestId("workflow-stand")
+    .querySelector(".sr-only")?.textContent;
+  expect(alone).toContain("Press T:");
+  // Neither rest nor a recording's circle says them.
+  await key("Home");
+  expect(sentence()).toMatch(/^Rest \(0\), \d+ boxes\.$/);
+});
+
+test("a state is the target of another box by keyboard, by its name in the list and in the picture", async () => {
+  await show(at("a dictation in the branch there is"));
+  await key("ArrowRight");
+  await walkTo("Press Option+Control+Space");
+  await key("Enter");
+  await tabTo("Choose in the Picture");
+  await key("Enter");
+  expect(inPicture()).toBe(true);
+  // The arrows go from circle to circle now.
+  await key("Home");
+  const heard = [sentence()];
+  for (let i = 0; i < 20 && !sentence().includes("Letters:"); i++) {
+    await key("ArrowDown");
+    heard.push(sentence());
+  }
+  const there = sentence().includes("Letters:");
+  expect([there, there ? [] : heard]).toEqual([true, []]);
+  await key("Enter");
+  const { circle } = STATES[4].editing.circle_names[0];
+  expect(edits().length).toBe(1);
+  expect(JSON.stringify(edits()[0])).toContain(`{"circle":${circle}}`);
+});
+test("a state goes with its way in, by one key at the box, and comes back by another", async () => {
+  const n = at("the way in taken away");
+  await show(n);
+  await key("ArrowRight");
+  await walkTo("Press Control+F8: nothing. Leads to circle");
+  await key("Backspace");
+  expect(edits()).toEqual([change(n)]);
+  await drawnWith("Letters", false);
+  expect(inPicture()).toBe(true);
+  expect(sentence()).toStartWith("Rest (0)");
+  await key("z", { metaKey: true });
+  expect(edits()[1]).toEqual(UNDO);
+});

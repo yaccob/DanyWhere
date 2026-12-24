@@ -143,6 +143,8 @@ export const StepDetails: React.FC<Props> = ({
             if (event.key === "Enter") event.currentTarget.blur();
           }}
           onBlur={() => {
+            // What Enter stored isn't stored again as the keys go on.
+            if (!text.isTyped()) return;
             const typed = text.draft;
             text.put(typed || storedText);
             if (!typed || typed === storedText) return;

@@ -66,6 +66,11 @@ impl CoordinatorState {
         now: Instant,
         threshold: Duration,
     ) -> Option<Effect> {
+        if let Some(effect) =
+            self.instruction_key_as_any(instruction_id, key, is_pressed, threshold, now)
+        {
+            return effect;
+        }
         let origin = crate::workflow::Origin::Instructs {
             id: instruction_id.to_string(),
         };

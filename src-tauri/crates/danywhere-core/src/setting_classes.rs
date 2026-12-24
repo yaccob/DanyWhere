@@ -70,6 +70,8 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     // DanyWhere: whether the Dock shows DanyWhere without a window (macOS,
     // `window_close`).
     ("show_in_dock", AppPage::General),
+    // DanyWhere: how large each window shows its page (`window_zoom`).
+    ("window_zoom", AppPage::General),
     ("show_tray_icon", AppPage::General),
     ("app_language", AppPage::General),
     ("theme", AppPage::General),

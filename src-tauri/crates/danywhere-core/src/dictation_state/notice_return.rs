@@ -176,6 +176,11 @@ impl NoticeReturn {
         Self::took_on(&mut self.shown(), look)
     }
 
+    /// Whether a notice shows on the overlay now.
+    pub fn notice_shows(&self) -> bool {
+        self.shown().now == OverlayLook::Notice
+    }
+
     /// Whether a notice on the overlay now will give it back to the
     /// recording it covers, as `now` says: a short message keeps away from
     /// it meanwhile, as from a recording's own overlay.

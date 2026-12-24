@@ -165,6 +165,45 @@ fn a_way_to_rest_that_leaves_the_recording_running() {
     );
 }
 
+/// Also into another circle no recording runs in (⌃F9 leads there and
+/// back): the box that takes the recording along is named, not the circle.
+#[test]
+fn a_way_to_another_circle_without_a_recording_that_leaves_one_running() {
+    let problems = problems_with(|w| {
+        w.exits.extend([
+            exit("x6", 0, On::Press, Some("ctrl+f9"), 4, vec![]),
+            exit("x7", 4, On::Press, Some("ctrl+f9"), 0, vec![]),
+            exit("x8", 2, On::Press, Some("ctrl+f9"), 4, vec![]),
+        ])
+    });
+    assert_eq!(
+        problems,
+        vec![Problem::RecordingLeftRunning {
+            exit: "x8".to_string()
+        }]
+    );
+}
+
+/// A circle of a recording entered from rest without one, whose own box
+/// needs none and only leads on to where the recording ends.
+#[test]
+fn a_way_without_a_recording_into_a_circle_before_the_one_that_ends_it() {
+    let problems = problems_with(|w| {
+        w.exits.extend([
+            exit("x6", 0, On::Press, Some("ctrl+f9"), 4, vec![]),
+            exit("x7", 4, On::Press, Some("ctrl+f8"), 2, vec![]),
+            exit("x8", 2, On::Press, Some("ctrl+f8"), 4, vec![]),
+        ])
+    });
+    assert_eq!(
+        problems,
+        vec![
+            Problem::PhaseConflict { circle: 2 },
+            Problem::PhaseConflict { circle: 4 }
+        ]
+    );
+}
+
 #[test]
 fn a_press_without_a_key() {
     let problems = problems_with(|w| w.exits.push(exit("x6", 2, On::Press, None, 2, vec![])));

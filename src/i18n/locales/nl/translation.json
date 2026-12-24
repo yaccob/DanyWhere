@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Tekststukje uitgeschakeld: {{piece}}",
     "pieceInContext": "Context: {{piece}}",
     "keepsRunningInTray": "DanyWhere draait door in het systeemvak. Afsluiten kan via het menu daar.",
-    "keepsRunning": "DanyWhere draait door. Start het opnieuw om het venster terug te halen."
+    "keepsRunning": "DanyWhere draait door. Start het opnieuw om het venster terug te halen.",
+    "circleNamed": "Toestand: {{name}}",
+    "circleNumbered": "Toestand {{n}}",
+    "circleUnnumbered": "Andere toestand",
+    "circleToRest": "Terug naar rust",
+    "circleAtRest": "Weer in rust"
   },
   "menuBar": {
     "about": "Over DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "Selecteer alles",
     "view": "Weergave",
     "searchHistory": "Zoek in geschiedenis",
+    "actualSize": "Ware grootte",
+    "larger": "Zoom in",
+    "smaller": "Zoom uit",
     "fullScreen": "Volledig scherm",
     "window": "Venster",
     "minimize": "Minimaliseer",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "Zolang er een venster open is",
         "always": "Altijd"
       },
+      "windowSize": {
+        "label": "Grootte van tekst en knoppen",
+        "description": "Hoe groot de vensters tekst, knoppen en afbeeldingen tonen. Elk venster heeft een eigen grootte: {{larger}} en {{smaller}} veranderen het voorste venster, {{normal}} zet het terug. Een venster dat voor het eerst opengaat, krijgt de laatst gekozen grootte."
+      },
       "autostart": {
         "label": "Starten bij opstarten",
         "description": "DanyWhere automatisch starten zodra je inlogt op je computer."
@@ -1389,6 +1401,7 @@
         "create": "Lijst maken",
         "rename": "Hernoemen",
         "delete": "Lijst verwijderen",
+        "deleted": "Lijst „{{name}}” verwijderd.",
         "empty": "Nog geen extra lijsten",
         "checkNamesIn_zero": "Namen controleren: in {{count}} uitgangen zonder naverwerking",
         "checkNamesIn_one": "Namen controleren: in {{count}} uitgang zonder naverwerking",
@@ -2955,6 +2968,38 @@
         "nothing": "niets",
         "notHere": "(werkt hier niet)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Vak {{n}} van {{all}} in {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "Leidt naar {{circle}}",
+        "leadsToRest": "Leidt terug naar rust",
+        "held": "ingedrukt: {{keys}}",
+        "phase": {
+          "ahead": "tekstopname loopt vooraf, nog niet zichtbaar",
+          "text": "tekstopname loopt",
+          "instruction": "instructieopname loopt",
+          "none": "er loopt geen opname"
+        },
+        "boxes_zero": "{{count}} vakken",
+        "boxes_one": "{{count}} vak",
+        "boxes_two": "{{count}} vakken",
+        "boxes_few": "{{count}} vakken",
+        "boxes_many": "{{count}} vakken",
+        "boxes_other": "{{count}} vakken",
+        "keys": {
+          "along": "Pijltoetsen: langs de lijnen",
+          "over": "Pijltoetsen: van cirkel naar cirkel",
+          "change": "{{key}}: wijzigen",
+          "add": "{{key}}: nieuw vak",
+          "remove": "{{key}}: verwijderen",
+          "rest": "{{key}}: naar rust",
+          "take": "{{key}}: deze cirkel nemen",
+          "pan": "{{key}} en pijltoetsen: diagram verplaatsen",
+          "find": "{{key}}: zoeken"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} staat er twee keer in; alleen de eerste telt.",
         "unreadable": "{{list}} “{{keys}}” is onleesbaar en wordt weggelaten.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "Het start DanyWhere met een van deze opdrachten:",
         "noCommandsHere": "Deze cirkel accepteert geen opdrachten van buiten.",
         "commandsElsewhere": "Opdrachten in cirkels die het diagram niet toont ({{n}})",
-        "addCommand": "Een opdracht toevoegen"
+        "addCommand": "Een opdracht toevoegen",
+        "onlySwitches": "alleen naar een andere toestand wisselen",
+        "circleName": "Naam",
+        "circleNameShown": "Staat in het diagram bij de cirkel, en in de overlay en bij het pictogram van DanyWhere zolang deze toestand geldt. Zonder naam is het het nummer.",
+        "circleNameInPicture": "Staat in het diagram bij de cirkel.",
+        "keyBack": "Toets terug: {{keys}}",
+        "endKey": "Toets die beëindigt: {{keys}}",
+        "chooseEndKey": "Eindtoets kiezen",
+        "endsLike": "Eindigt zoals",
+        "noOwnEnd": "Een nieuwe tak kan nog geen eigen einde hebben: hij eindigt precies zoals een van de bestaande. Verander je de stappen van dat einde, dan veranderen ze ook hier.",
+        "thenBackTo": "Daarna terug naar",
+        "takesFromTyping": "Zolang deze toestand geldt, kun je “{{keys}}” niet typen.",
+        "needsHeld": "In {{circle}} gaat de opname ervan uit dat {{keys}} ingedrukt blijft.",
+        "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets.",
+        "leadToFree": "Naar {{circle}} leiden"
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Niet opgeslagen: die toets zou dan twee dingen doen in één cirkel.",
           "releaseWithoutPress": "Niet opgeslagen: een toets zou worden losgelaten waar hij niet ingedrukt kan zijn.",
           "timeWhereNoneRuns": "Niet opgeslagen: daar is geen toets ingedrukt, dus er kan geen houdtijd lopen.",
-          "noWayToRest": "Niet opgeslagen: een opname zou dan niet meer kunnen eindigen.",
+          "noWayToRest": "Niet opgeslagen: vanuit een cirkel zou geen weg terug naar rust leiden.",
           "recordingLeftRunning": "Niet opgeslagen: een opname zou blijven doorlopen zonder manier om hem te beëindigen.",
           "stepNeeds": "Niet opgeslagen: een stap zou draaien waar ontbreekt wat hij nodig heeft.",
-          "phaseConflict": "Niet opgeslagen: een cirkel zou zowel tijdens een tekstopname als tijdens een instructie worden bereikt.",
+          "phaseConflict": "Niet opgeslagen: twee wegen naar één cirkel zouden de opname in verschillende toestanden achterlaten, bijvoorbeeld lopend en niet lopend.",
           "missingKey": "Niet opgeslagen: de uitgang heeft een toets nodig.",
           "unreadableKey": "Niet opgeslagen: DanyWhere kan die toets niet lezen.",
           "checkNamesPlace": "Niet opgeslagen: namen worden één keer gecontroleerd, direct na het herkennen van de tekst.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Sjabloon…",
         "defaults": "Standaardwaarden…",
-        "postProcess": "Naverwerken: {{mode}}…"
+        "postProcess": "Naverwerken: {{mode}}…",
+        "find": "Zoeken"
+      },
+      "find": {
+        "search": "Toets, stap, prompt of cirkel",
+        "press": "Toets indrukken",
+        "boxesOf": "Vakken met {{keys}}",
+        "noBox": "Geen vak heeft {{keys}}.",
+        "all": "Alles tonen",
+        "appKey": "{{keys}} is “{{name}}”, een sneltoets voor de hele app.",
+        "cancelKey": "{{keys}} annuleert de opname, in elke cirkel."
       },
       "notes": {
         "count_zero": "{{count}} opmerkingen",

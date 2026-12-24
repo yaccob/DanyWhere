@@ -258,6 +258,35 @@ impl Played {
             .fold(Modifiers::empty(), |all, kind| all | (lift & kind))
     }
 
+    /// In a circle without a recording a key still down is followed only
+    /// where the circle waits for its release or its hold time, as at rest,
+    /// where none is: else each such circle would be drawn once per key that
+    /// may still be down from the box that led there.
+    fn forget_unwaited_for(&mut self, workflow: &Workflow) {
+        let circle = self.position.circle;
+        let waits: Vec<bool> = self
+            .position
+            .held
+            .iter()
+            .map(|held| {
+                workflow.exits_from(circle).any(|exit| {
+                    matches!(exit.on, On::Release | On::Time)
+                        && exit
+                            .keys
+                            .as_deref()
+                            .is_some_and(|keys| same_key(keys, &held.keys))
+                })
+            })
+            .collect();
+        let mut at = waits.iter();
+        self.position.held.retain(|_| at.next() == Some(&true));
+        let mut at = waits.iter();
+        self.gone.retain(|_| at.next() == Some(&true));
+        if self.position.held.is_empty() {
+            self.up = Modifiers::empty();
+        }
+    }
+
     /// `combo` as the system reports its press now: with the modifiers down.
     fn reported(&self, combo: &str) -> String {
         match hotkey(combo) {
@@ -573,6 +602,7 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
     let mut runs = vec![Played::rest()];
     let mut ways: Vec<Vec<Way>> = vec![Vec::new()];
     index.insert(Played::rest(), 0);
+    let idle = super::without_recording(workflow);
     let mut todo = VecDeque::from([0usize]);
     while let Some(at) = todo.pop_front() {
         let played = runs[at].clone();
@@ -587,9 +617,12 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
             plays.extend(commands_in(workflow, played.position.circle));
         }
         for events in plays {
-            let (ran, after) = play(workflow, &played, &events);
+            let (ran, mut after) = play(workflow, &played, &events);
             if ran.refused.is_some() {
                 continue;
+            }
+            if after.position.circle != REST && idle.contains(&after.position.circle) {
+                after.forget_unwaited_for(workflow);
             }
             // A key that isn't registered here never comes.
             let unheard = |exit: &&Exit| {

@@ -344,14 +344,15 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // dictation (`app_ports::update_announce`).
     app_ports::update_announce::start(app_handle);
     // DanyWhere: after each stored change of the settings
-    // (`SettingsFile::changed`) the windows read them again, the one place
-    // that tells them; the workflows of the keys are worked out again, so
+    // (`SettingsFile::changed`) the windows get the size they are to have
+    // and read the settings again, the one place that tells them; the workflows of the keys are worked out again, so
     // that a press finds them (`shortcut::profile_sync::work_out_workflows`);
     // then the tray and the footer look again, since it may change where a
     // dictation's words go. Once here at the start too.
     let after_change = tray::AfterChange::start({
         let app = app_handle.clone();
         move || {
+            app_ports::window_zoom::follow(&app);
             app_events::Bus::put(&app, app_events::SettingsChanged);
             shortcut::profile_sync::work_out_workflows(&app);
             tray::update_tray_menu(&app)
@@ -530,6 +531,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 transcription_manager.request_unload();
                 log::info!("Model unloaded via tray.");
             }
+            // DanyWhere: back to rest from the state the workflow is in;
+            // nothing while a recording runs.
+            danywhere_core::tray_menu::CIRCLE_TO_REST_ID => {
+                app_ports::workflow_circle::to_rest(app);
+            }
             "cancel" => {
                 use crate::app_ports::cancel::cancel_current_operation;
 
@@ -644,6 +650,7 @@ pub(crate) fn end_of_app(app: &AppHandle) {
     // DanyWhere: a dictation under way waits in History at the next start,
     // however the app ends (`dictation_flow::at_exit`).
     app_ports::at_exit::keep_dictation(app);
+    app_ports::at_exit::keep_editor_sheet(app);
     // DanyWhere: keys "Forward typed keys" holds go out before the app
     // ends (`shortcut::typed_keys`).
     if let Some(typed) = shortcut::typed_keys::of(app) {
@@ -807,6 +814,7 @@ pub fn run(cli_args: CliArgs) {
             commands::word_lists::rename_word_list,
             commands::word_lists::set_word_list_words,
             commands::word_lists::delete_word_list,
+            commands::word_lists::restore_word_list,
             commands::word_lists::set_active_word_list,
             commands::word_lists::update_profile_words,
             commands::profiles::switch_profile,
@@ -839,6 +847,10 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::get_workflow_view,
             commands::key_lists::get_workflow_editing,
             commands::key_lists::edit_workflow,
+            commands::key_lists::get_workflow_circle_now,
+            commands::key_lists::bring_workflow_to_rest,
+            commands::key_lists::get_circles_to_number,
+            commands::key_lists::tell_circle_numbers,
             commands::key_lists::start_workflow_over,
             commands::key_lists::apply_workflow_template,
             commands::key_lists::undo_workflow_template,
@@ -1044,6 +1056,7 @@ pub fn run(cli_args: CliArgs) {
             commands::windows::answer_quit,
             commands::editor::get_editor_sheet,
             commands::editor::keep_editor_sheet,
+            commands::windows::zoom_window,
             commands::system::quit_app,
             commands::notices::get_active_notices,
             commands::notices::dismiss_notice,
@@ -1082,6 +1095,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,
             app_events::KeyHintShown,
+            app_events::CircleShown,
             app_events::CollectedContextChanged,
             app_events::CollectedContextNotice,
             app_events::DictationPiecesChanged,
@@ -1096,6 +1110,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::ModelDownloadCancelled,
             app_events::ModelDownloadFailed,
             app_events::SecureInputChanged,
+            app_events::WorkflowCircleChanged,
             app_events::ThemeChanged,
             app_events::UserThemeChanged,
             app_events::CheckForUpdates,
@@ -1321,6 +1336,9 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the workflows of the keys, worked out at a change of
         // the settings (`shortcut::profile_sync::work_out_workflows`).
         .manage(Arc::new(danywhere_core::workflow::KeptWorkflows::new()))
+        .manage(app_ports::workflow_circle::Told::default())
+        .manage(danywhere_core::circle_sign::CircleNumbers::default())
+        .manage(danywhere_core::circle_sign::CircleTeller::default())
         // DanyWhere: "Report a problem" reads the helper's devices on one
         // thread at a time.
         .manage(app_ports::problem_report::DevicesRead::default())

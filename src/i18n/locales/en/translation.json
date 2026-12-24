@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Text piece disabled: {{piece}}",
     "pieceInContext": "Context: {{piece}}",
     "keepsRunningInTray": "DanyWhere keeps running in the tray. Quit it from the tray menu.",
-    "keepsRunning": "DanyWhere keeps running. Start it again to bring the window back."
+    "keepsRunning": "DanyWhere keeps running. Start it again to bring the window back.",
+    "circleNamed": "State: {{name}}",
+    "circleNumbered": "State {{n}}",
+    "circleUnnumbered": "Another State",
+    "circleToRest": "Back to Rest",
+    "circleAtRest": "Back at rest"
   },
   "menuBar": {
     "about": "About DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "Select All",
     "view": "View",
     "searchHistory": "Search in History",
+    "actualSize": "Actual Size",
+    "larger": "Zoom In",
+    "smaller": "Zoom Out",
     "fullScreen": "Full Screen",
     "window": "Window",
     "minimize": "Minimize",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "While a window is open",
         "always": "Always"
       },
+      "windowSize": {
+        "label": "Size of Text and Controls",
+        "description": "How large the windows show text, controls and pictures. Each window has a size of its own: {{larger}} and {{smaller}} change the window in front, {{normal}} sets it back. A window opened for the first time takes the size chosen last."
+      },
       "autostart": {
         "label": "Launch on Startup",
         "description": "Automatically start DanyWhere when you log in to your computer."
@@ -1389,6 +1401,7 @@
         "create": "Create List",
         "rename": "Rename",
         "delete": "Delete List",
+        "deleted": "List “{{name}}” deleted.",
         "empty": "No additional lists yet",
         "checkNamesIn_zero": "Check names: in {{count}} exits without post-processing",
         "checkNamesIn_one": "Check names: in {{count}} exit without post-processing",
@@ -2955,6 +2968,38 @@
         "nothing": "nothing",
         "notHere": "(doesn't work here)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Box {{n}} of {{all}} in {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "Leads to {{circle}}",
+        "leadsToRest": "Leads back to rest",
+        "held": "held: {{keys}}",
+        "phase": {
+          "ahead": "text recording runs ahead, not shown yet",
+          "text": "text recording runs",
+          "instruction": "instruction recording runs",
+          "none": "no recording runs"
+        },
+        "boxes_zero": "{{count}} boxes",
+        "boxes_one": "{{count}} box",
+        "boxes_two": "{{count}} boxes",
+        "boxes_few": "{{count}} boxes",
+        "boxes_many": "{{count}} boxes",
+        "boxes_other": "{{count}} boxes",
+        "keys": {
+          "along": "Arrow keys: along the lines",
+          "over": "Arrow keys: from circle to circle",
+          "change": "{{key}}: change",
+          "add": "{{key}}: new box",
+          "remove": "{{key}}: delete",
+          "rest": "{{key}}: to rest",
+          "take": "{{key}}: take this circle",
+          "pan": "{{key}} and arrow keys: move the diagram",
+          "find": "{{key}}: find"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} is there twice; only the first counts.",
         "unreadable": "{{list}} “{{keys}}” can't be read and is left out.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "It starts DanyWhere with one of these commands:",
         "noCommandsHere": "This circle takes no command from outside.",
         "commandsElsewhere": "Commands in circles the picture doesn't show ({{n}})",
-        "addCommand": "Add a Command"
+        "addCommand": "Add a Command",
+        "onlySwitches": "only switch to another state",
+        "circleName": "Name",
+        "circleNameShown": "Stands at the circle in the diagram, and in the overlay and at DanyWhere's icon while this state applies. Without a name it is the number.",
+        "circleNameInPicture": "Stands at the circle in the diagram.",
+        "keyBack": "Key back: {{keys}}",
+        "endKey": "Key that ends it: {{keys}}",
+        "chooseEndKey": "Choose End Key",
+        "endsLike": "Ends like",
+        "noOwnEnd": "A new branch can't have an end of its own yet: it ends exactly like one that is there. If you change that end's steps, they change here too.",
+        "thenBackTo": "After that back to",
+        "takesFromTyping": "While this state applies, you can't type “{{keys}}”.",
+        "needsHeld": "In {{circle}} the recording expects {{keys}} to be held down.",
+        "runsOnFree": "In {{circle}} it runs on without a held key.",
+        "leadToFree": "Lead to {{circle}}"
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Not saved: that key would then do two things in one circle.",
           "releaseWithoutPress": "Not saved: a key would be released where it can't be down.",
           "timeWhereNoneRuns": "Not saved: no key is held there, so no hold time can run.",
-          "noWayToRest": "Not saved: a recording could then no longer end.",
+          "noWayToRest": "Not saved: from one circle no way would lead back to rest.",
           "recordingLeftRunning": "Not saved: a recording would be left running with no way to end it.",
           "stepNeeds": "Not saved: a step would run where what it needs isn't there.",
-          "phaseConflict": "Not saved: a circle would be reached both during a text recording and during an instruction.",
+          "phaseConflict": "Not saved: two ways into one circle would leave the recording in different states, such as running and not running.",
           "missingKey": "Not saved: the exit needs a key.",
           "unreadableKey": "Not saved: DanyWhere can't read that key.",
           "checkNamesPlace": "Not saved: names are checked once, right after the text is recognized.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Template …",
         "defaults": "Defaults …",
-        "postProcess": "Post-Process: {{mode}} …"
+        "postProcess": "Post-Process: {{mode}} …",
+        "find": "Find"
+      },
+      "find": {
+        "search": "Key, step, prompt or circle",
+        "press": "Press a Key",
+        "boxesOf": "Boxes with {{keys}}",
+        "noBox": "No box has {{keys}}.",
+        "all": "Show All",
+        "appKey": "{{keys}} is “{{name}}”, a shortcut for the whole app.",
+        "cancelKey": "{{keys}} cancels the recording, in every circle."
       },
       "notes": {
         "count_zero": "{{count}} notices",

@@ -1,6 +1,6 @@
 import React from "react";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
-import type { Chosen } from "./followPicture";
+import { atOf, type Chosen } from "./followPicture";
 
 /** How far each frame lies outside its box or circle, and how thick it is,
  * in the window's pixels whatever the picture's size: the chosen one's
@@ -9,6 +9,9 @@ import type { Chosen } from "./followPicture";
 const CHOSEN = { out: 3, width: 3 };
 const CHANGED = { out: 3, width: 2.5, dash: "7 4" };
 const PICKABLE = { out: 3, width: 2 };
+/** Where the keyboard stands: as the chosen one, and filled as one is under
+ * the pointer, so it differs from it and from a circle to choose. */
+const STANDS = { out: 4, width: 4 };
 
 /** A frame around `at`: a box's rectangle or a circle, `out` further out. */
 const Shape: React.FC<
@@ -42,23 +45,26 @@ interface Props {
   chosen: Chosen | null;
   /** The boxes the last change changed, by their number. */
   changed: ReadonlySet<number>;
+  /** Where the keyboard stands, while it is in the picture. */
+  stand?: Chosen | null;
 }
 
 /**
  * DanyWhere: what lies over the diagram and never in it: the places one can
  * click, lit as the pointer comes over them, a solid frame around the
- * chosen box or circle and a dashed one around each other box the last
- * change changed. The picture below stays the drawer's, byte for byte.
+ * chosen box or circle, a dashed one around each other box the last change
+ * changed, and where the keyboard stands lit as under the pointer, in a
+ * frame of its own. The picture below stays the drawer's, byte for byte.
  */
 export const PictureMarks: React.FC<Props> = React.memo(
-  ({ drawn, scale, takes, chosen, changed }) => {
+  ({ drawn, scale, takes, chosen, changed, stand = null }) => {
     const line = (width: number) => ({
       fill: "none",
       strokeWidth: width,
       vectorEffect: "non-scaling-stroke" as const,
     });
     const hit =
-      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent hover:fill-logo-primary/15 hover:stroke-logo-primary group-active:cursor-grabbing";
+      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent group-not-data-by-keys:hover:fill-logo-primary/15 group-not-data-by-keys:hover:stroke-logo-primary group-active:cursor-grabbing";
     const all = [
       ...drawn.boxes.map((box) => ({
         round: false,
@@ -81,6 +87,7 @@ export const PictureMarks: React.FC<Props> = React.memo(
         key: `s${state.id}`,
       })),
     ];
+    const stands = atOf(drawn, stand);
     return (
       <svg
         aria-hidden="true"
@@ -135,6 +142,17 @@ export const PictureMarks: React.FC<Props> = React.memo(
                   strokeDasharray={CHANGED.dash}
                 />
               ),
+          )}
+          {stands && (
+            <Shape
+              at={stands}
+              round={stand?.kind === "circle"}
+              out={STANDS.out / scale}
+              data-stands=""
+              className="fill-logo-primary/15 stroke-logo-primary"
+              strokeWidth={STANDS.width}
+              vectorEffect="non-scaling-stroke"
+            />
           )}
           {all.map(
             ({ chosen: chosenIt, round, at, id, key }) =>

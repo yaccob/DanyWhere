@@ -10,6 +10,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useOsType } from "@/hooks/useOsType";
 import { useSettings } from "@/hooks/useSettings";
 import { noteUseOf } from "@/hooks/useWindowUseNote";
+import { keepPage } from "@/lib/keepPage";
 import { keepLastRead, lastRead } from "@/lib/lastRead";
 import {
   SETTINGS_LINK,
@@ -122,8 +123,8 @@ const KEPT_AFTER_MS = 200;
  * can reach into the frame: it decides each click on a link there
  * (`followLink`), makes the paths to a setting links (`linkSettings`), hears
  * the window's own keys pressed in it, which never reach the window around a
- * frame, keeps where one reads (`lastRead`), and brings the page on screen
- * into a new Application Theme. A page the build lacks gives way to its
+ * frame, keeps "Reload" out of it (`keepPage`) and where one reads
+ * (`lastRead`), and brings the page on screen into a new Application Theme. A page the build lacks gives way to its
  * language's home page, then the English one (`manualCandidates`); a build
  * without the manual says so.
  */
@@ -210,6 +211,8 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
       (event) => pressWindowKey(event, osType, true, () => openSearch(view)),
       true,
     );
+    // "Reload" in the frame would load the whole window anew.
+    keepPage(doc, osType, { goesBack: true });
     noteUseOf(doc);
     linkSettings(doc, i18n.getFixedT(doc.documentElement.lang || "en"));
 

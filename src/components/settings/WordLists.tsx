@@ -15,12 +15,14 @@ import {
 // (P10): a list changed or added in a profile is its own entry there, one of
 // the defaults it deletes is switched off.
 import { changeEntry, useProfileWriter } from "./profiles/scope/profileWriter";
+import { DEFAULTS_SCOPE } from "../../lib/profileScope";
 import type { DraftEntry } from "../../stores/scopedDraftStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { Button } from "../ui/Button";
 import { Dropdown } from "../ui/Dropdown";
 import { Input } from "../ui/Input";
 import { SettingContainer } from "../ui/SettingContainer";
+import { CHOSEN_LIST, deleteWordList } from "./wordListDeletion";
 import { WordChips, WordInput, type ChangeWords } from "./CustomWords";
 
 interface WordListsProps {
@@ -44,7 +46,7 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
     // name (`null`: closed) and another name for the chosen one (`null`: the
     // field shows the stored one).
     const [editingId, setEditingId] = useScopedDraft<string | null>(
-      "word_lists/chosen",
+      CHOSEN_LIST,
       null,
     );
     const [newName, setNewName] = useScopedDraft<string | null>(
@@ -170,16 +172,9 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
     const handleDelete = () =>
       editing &&
       run(async () => {
-        if (writer.scope) {
-          await writer.removeEntry("word_lists", editing.id);
-          // Deleting the active list leaves none switched on, as before.
-          if (activeId === editing.id) {
-            await writer.setValue("active_word_list_id", null);
-          }
-        } else {
-          await commands.deleteWordList(editing.id);
-        }
-        setEditingId(null);
+        // The page shows another one; "Undo" shows this one again.
+        if (await deleteWordList(writer.scope ?? DEFAULTS_SCOPE, editing.id))
+          setEditingId(null);
       });
 
     const editingWords = editing?.words ?? [];
@@ -214,7 +209,7 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
         layout="stacked"
         grouped={grouped}
       >
-        <div className="space-y-3">
+        <div className="space-y-3" data-word-lists="">
           <div className="flex gap-2 min-w-0">
             <Dropdown
               ariaLabel={t("settings.profileView.fields.wordLists")}

@@ -10,6 +10,7 @@ import SecureInputWarning from "./components/SecureInputWarning";
 import { SettingsPage } from "./components/SettingsPage";
 import { Sidebar } from "./components/Sidebar";
 import { NoticePanel } from "./components/notices/NoticePanel";
+import { WordListUndoNotices } from "./components/settings/WordListUndoNotices";
 import { WorkflowGuard } from "./components/shared/WorkflowGuard";
 import { useDebugShortcut } from "./hooks/useDebugShortcut";
 import { useLanguageDirection } from "./hooks/useLanguageDirection";
@@ -134,7 +135,7 @@ export default function SettingsWindow() {
       {shown && (
         <div
           dir={direction}
-          className="h-screen flex select-none cursor-default overflow-hidden"
+          className="h-screen flex select-none cursor-default overflow-hidden narrow:flex-col"
         >
           <Sidebar location={shown} onNavigate={goTo} />
           {/* `relative`: a text for screen readers only (`sr-only`) is
@@ -143,16 +144,18 @@ export default function SettingsWindow() {
           <div
             ref={scrolls}
             data-scrolls-page=""
-            className="relative flex-1 overflow-y-auto"
+            className="relative min-h-0 min-w-0 flex-1 overflow-y-auto"
           >
-            {/* Models fills the window: its table scrolls, not the page. */}
+            {/* Models fills the window: its table scrolls, not the page, but in
+                one too low for that. */}
             <div
-              className={`flex flex-col items-center p-4 gap-4 ${fillsWindow(shown) ? "h-full" : ""}`}
+              className={`flex flex-col items-center p-4 gap-4 ${fillsWindow(shown) ? "h-full low:h-auto" : ""}`}
             >
               <OpenManualProvider value={showManual}>
                 <SecureInputWarning />
               </OpenManualProvider>
               <SettingsPage location={shown} onNavigate={goTo} />
+              <WordListUndoNotices />
             </div>
           </div>
         </div>

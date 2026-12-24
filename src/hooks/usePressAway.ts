@@ -2,7 +2,8 @@ import { useEffect, useRef, type RefObject } from "react";
 
 /**
  * While `active`, a press anywhere outside `inside` calls `onAway` with its
- * target, before the press reaches anything else.
+ * target, before the press reaches anything else. The mouse's buttons beside
+ * the main three press nothing on a page: they may be the key a field records.
  */
 export const usePressAway = (
   active: boolean,
@@ -14,6 +15,7 @@ export const usePressAway = (
   useEffect(() => {
     if (!active) return;
     const onDown = (ev: PointerEvent) => {
+      if (ev.button > 2) return;
       const target = ev.target as Node;
       if (!inside.current?.contains(target)) away.current(target);
     };

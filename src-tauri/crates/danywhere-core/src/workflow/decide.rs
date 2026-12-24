@@ -12,8 +12,9 @@
 //! no entry can't be carried out: [`Unnamed`] names it. A workflow made of
 //! lists has none (`workflow/tests/decide.rs`).
 //!
-//! An exit at rest whose steps begin with A8 starts the recording as the
-//! spoken instruction from its first moment ([`Decision::StartInstruction`]):
+//! An exit out of a circle without a recording whose steps begin with A8
+//! starts the recording as the spoken instruction from its first moment
+//! ([`Decision::StartInstruction`]):
 //! under the binding it stands for, or, where it stands for none, under a
 //! binding named after it ([`binding_of_exit`]). The exit that ends such a
 //! recording ends it as the end it stands for, as every end does; one that
@@ -58,13 +59,61 @@ pub fn binding_of_exit(exit_id: &str) -> String {
 /// What [`binding_of_exit`] puts before an exit's id.
 const EXIT_BINDING: &str = "workflow:";
 
-/// Whether `binding_id` is a binding of an exit at rest's own
-/// ([`binding_of_exit`]), which goes to the coordinator as a start
-/// shortcut's does.
-pub fn is_exit_binding(binding_id: &str) -> bool {
+/// The binding of an exit out of another circle without a recording than
+/// rest (`states`): its key is registered under it and a recording it
+/// starts runs under it; and that of a key of a recording no entry of the
+/// lists has (`registration::recording_bindings_of`). Its name differs from [`binding_of_exit`]'s, since
+/// a letter alone may be a key there, but not at rest
+/// (`key_combo::registration`).
+pub fn binding_in_state(exit_id: &str) -> String {
+    format!("{STATE_BINDING}{exit_id}")
+}
+
+/// What [`binding_in_state`] puts before an exit's id.
+const STATE_BINDING: &str = "workflow_state:";
+
+/// Whether `binding_id` is one of [`binding_in_state`].
+pub fn is_state_binding(binding_id: &str) -> bool {
     binding_id
-        .strip_prefix(EXIT_BINDING)
+        .strip_prefix(STATE_BINDING)
         .is_some_and(|exit| !exit.is_empty())
+}
+
+/// The binding of an exit at rest that starts nothing: its key only leads
+/// to another circle. Like a start's it needs a modifier where rest asks
+/// for one, but it is no way out of a recording (`key_lock::way_out`).
+pub fn binding_of_switch(exit_id: &str) -> String {
+    format!("{SWITCH_BINDING}{exit_id}")
+}
+
+/// What [`binding_of_switch`] puts before an exit's id.
+const SWITCH_BINDING: &str = "workflow_switch:";
+
+/// Whether `binding_id` is one of [`binding_of_switch`].
+pub fn is_switch_binding(binding_id: &str) -> bool {
+    binding_id
+        .strip_prefix(SWITCH_BINDING)
+        .is_some_and(|exit| !exit.is_empty())
+}
+
+/// Whether `binding_id` is a binding of an exit's own ([`binding_of_exit`],
+/// [`binding_in_state`], [`binding_of_switch`]), which goes to the
+/// coordinator as a start shortcut's does.
+pub fn is_exit_binding(binding_id: &str) -> bool {
+    is_state_binding(binding_id)
+        || is_switch_binding(binding_id)
+        || binding_id
+            .strip_prefix(EXIT_BINDING)
+            .is_some_and(|exit| !exit.is_empty())
+}
+
+/// The binding of its own `exit`, out of a circle without a recording, has.
+pub fn own_binding(exit: &Exit) -> String {
+    if exit.from == REST {
+        binding_of_exit(&exit.id)
+    } else {
+        binding_in_state(&exit.id)
+    }
 }
 
 /// What becomes of the pieces for a spoken instruction from rest that
@@ -103,11 +152,28 @@ pub fn decisions(made: &Made, taken: &[&Exit]) -> Result<Vec<Decision>, Unnamed>
 
 /// What to carry out for `exit`.
 pub fn of_exit(made: &Made, exit: &Exit) -> Result<Vec<Decision>, Unnamed> {
+    let idle = std::cell::OnceCell::new();
+    of_exit_in(made, exit, &|circle| {
+        circle == REST
+            || idle
+                .get_or_init(|| super::states::without_recording(&made.workflow))
+                .contains(&circle)
+    })
+}
+
+/// [`of_exit`], where `idle` says whether no recording runs in a circle.
+pub fn of_exit_in(
+    made: &Made,
+    exit: &Exit,
+    idle: &dyn Fn(u32) -> bool,
+) -> Result<Vec<Decision>, Unnamed> {
     let origin = made.origins.get(&exit.id);
     let unnamed = || Unnamed {
         exit: exit.id.clone(),
     };
+    let in_state = || exit.from != REST && idle(exit.from);
     let binding = || match origin {
+        Some(Origin::Starts { .. }) if in_state() => Ok(binding_in_state(&exit.id)),
         Some(Origin::Starts { binding_id }) => Ok(binding_id.clone()),
         _ => Err(unnamed()),
     };
@@ -126,16 +192,15 @@ pub fn of_exit(made: &Made, exit: &Exit) -> Result<Vec<Decision>, Unnamed> {
             Action::PassKey => {
                 decisions.push(Decision::PassKey(step.key.clone().unwrap_or_default()))
             }
-            // A8 at rest: the recording is the spoken instruction from its
-            // first moment, under the binding the exit stands for, or one
-            // named after the exit where it stands for none.
-            Action::StartInstruction if exit.from == REST && decisions.is_empty() => decisions
-                .push(Decision::StartInstruction {
-                    binding_id: match origin {
-                        Some(Origin::Starts { binding_id }) => binding_id.clone(),
-                        _ => binding_of_exit(&exit.id),
-                    },
-                }),
+            // A8 where no recording runs: the recording is the spoken
+            // instruction from its first moment, under the binding the exit
+            // stands for, or one named after the exit where it stands for
+            // none or leaves another circle than rest.
+            Action::StartInstruction if decisions.is_empty() && idle(exit.from) => {
+                decisions.push(Decision::StartInstruction {
+                    binding_id: binding().unwrap_or_else(|_| own_binding(exit)),
+                })
+            }
             Action::StartInstruction => match origin {
                 Some(Origin::Instructs { id }) => {
                     decisions.push(Decision::Instruction { id: id.clone() })
@@ -143,8 +208,9 @@ pub fn of_exit(made: &Made, exit: &Exit) -> Result<Vec<Decision>, Unnamed> {
                 _ => return Err(unnamed()),
             },
             // Stopping before the instruction is part of the cut; a stop
-            // that leads to rest ends the recording.
-            Action::StopRecording => ends = exit.to == REST,
+            // that leads to a circle without a recording, rest or another,
+            // ends the recording.
+            Action::StopRecording => ends = idle(exit.to),
             _ => {}
         }
     }

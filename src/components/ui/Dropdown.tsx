@@ -346,7 +346,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
       <button
         type="button"
         ref={triggerRef}
-        className={`px-2 py-[5px] text-sm font-semibold bg-wash border border-line-strong rounded-md ${compact ? "min-w-0" : "min-w-[200px]"} w-full text-start grid grid-cols-[minmax(0,1fr)_auto] ${lines === 1 ? "gap-2" : "gap-1"} items-center transition-all duration-150 ${
+        className={`px-2 py-[5px] text-sm font-semibold bg-wash border border-line-strong rounded-md ${compact ? "min-w-0" : "min-w-[200px] narrow:min-w-0"} w-full text-start grid grid-cols-[minmax(0,1fr)_auto] ${lines === 1 ? "gap-2" : "gap-1"} items-center transition-all duration-150 ${
           disabled
             ? "opacity-50 cursor-not-allowed"
             : `${hover} cursor-pointer ${tone === "neutral" ? "hover:border-ink-3" : "hover:border-logo-primary"}`

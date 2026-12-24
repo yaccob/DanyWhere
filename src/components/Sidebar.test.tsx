@@ -17,6 +17,7 @@ import { setLaptop } from "@/test/laptop";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { withSizes } from "@/test/layout";
+import { expectSame } from "@/test/same";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { asWindow } from "@/test/windows";
 import { notify, useNoticeStore } from "@/stores/noticeStore";
@@ -483,5 +484,69 @@ describe("the sidebar's row of the page shown", () => {
     scrollByHand(allRows().length * ROW - height);
     await resizeTo(200);
     expect(shownRow()).toBe("clear");
+  });
+});
+
+// In a window that larger text left too narrow for it beside a page a button
+// takes its place and opens it over the page. Which of the two shows is the
+// window's width's to say (`narrow` in App.css), so both are always there;
+// `scripts/check-window-sizes-in-browser.ts` looks at them.
+describe("the sidebar over the page of a narrow window", () => {
+  const opener = () => screen.getByRole("button", { name: "Settings" });
+  const isOpen = () => opener().getAttribute("aria-expanded") === "true";
+  /** What holds the tree, put away in a narrow window unless it is open. */
+  const away = () =>
+    screen.getByRole("navigation").closest(".narrow\\:hidden") !== null;
+
+  test("its button opens it at the row of the page shown", async () => {
+    await renderSidebar();
+    expect(isOpen()).toBe(false);
+    expect(away()).toBe(true);
+    await press(opener());
+    expect(isOpen()).toBe(true);
+    expect(away()).toBe(false);
+    expect(document.activeElement?.getAttribute("aria-current")).toBe("page");
+  });
+
+  test("a page chosen in it closes it, also the one that shows", async () => {
+    await renderSidebar();
+    for (const name of ["Models", "General"]) {
+      await press(opener());
+      await press(screen.getAllByRole("button", { name })[0]);
+      expect(isOpen()).toBe(false);
+      expectSame(document.activeElement, opener());
+    }
+    expect(navigated).toEqual([
+      { kind: "defaults", page: "models" },
+      { kind: "defaults", page: "general" },
+    ]);
+  });
+
+  test("Escape and a click beside it close it, and nothing else changes", async () => {
+    await renderSidebar();
+    await press(opener());
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    });
+    expect(isOpen()).toBe(false);
+    expectSame(document.activeElement, opener());
+
+    await press(opener());
+    await press(document.querySelector(".bg-backdrop") as HTMLElement);
+    expect(isOpen()).toBe(false);
+    expect(navigated).toEqual([]);
+  });
+
+  test("a page asked for from elsewhere closes it", async () => {
+    const shows = (location: SettingsLocation) => (
+      <Sidebar location={location} onNavigate={() => {}} />
+    );
+    const { rerender } = await renderPage(
+      shows({ kind: "defaults", page: "general" }),
+      { settings: settingsWith() },
+    );
+    await press(opener());
+    await act(async () => rerender(shows({ kind: "about" })));
+    expect(isOpen()).toBe(false);
   });
 });

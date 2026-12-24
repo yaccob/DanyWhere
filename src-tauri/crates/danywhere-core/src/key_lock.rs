@@ -33,7 +33,7 @@ use crate::instruction_keys::instruction_id_of;
 use crate::key_sides::{identical_press, same_press};
 use crate::settings::ShortcutBinding;
 use crate::start_keys::{hold_id_of, start_id_of};
-use crate::workflow::decide::is_exit_binding;
+use crate::workflow::decide::{is_exit_binding, is_switch_binding};
 use crate::workflow::{Kept, On, Origin, REST};
 
 /// The holder's name when the process macOS names has ended meanwhile.
@@ -185,13 +185,15 @@ impl KeyLock {
 }
 
 /// Whether `binding_id` is a start shortcut's: one of the lists, or a start a
-/// person added at rest.
+/// person added; not a key that only leads to another circle.
 fn is_start(binding_id: &str) -> bool {
-    start_id_of(binding_id).is_some() || is_exit_binding(binding_id)
+    start_id_of(binding_id).is_some()
+        || is_exit_binding(binding_id) && !is_switch_binding(binding_id)
 }
 
 /// The start shortcuts among `wanted`, what the fallback registers during a
-/// recording, by their ids, whose key ends one in the workflow `kept` too
+/// recording, and the keys that lead to another circle, by their ids, whose
+/// key ends one in the workflow `kept` too
 /// while nothing else has it then (F9 starts and ends): where such a one
 /// doesn't get through, its recording has lost its end.
 pub fn starts_that_end(wanted: &BTreeMap<String, ShortcutBinding>, kept: &Kept) -> Vec<String> {
@@ -217,7 +219,8 @@ pub fn starts_that_end(wanted: &BTreeMap<String, ShortcutBinding>, kept: &Kept) 
     };
     wanted
         .values()
-        .filter(|one| is_start(&one.id) && ends_one(&one.current_binding) && alone(one))
+        .filter(|one| is_start(&one.id) || is_switch_binding(&one.id))
+        .filter(|one| ends_one(&one.current_binding) && alone(one))
         .map(|one| one.id.clone())
         .collect()
 }
@@ -397,7 +400,13 @@ mod tests {
             &values.hold_keys,
         ));
         let wanted = crate::workflow::registration::registered_now(
-            starting, &settings, true, Macos, Tauri, &kept,
+            starting,
+            &settings,
+            true,
+            crate::workflow::REST,
+            Macos,
+            Tauri,
+            &kept,
         );
         let ending = starts_that_end(&wanted, &kept);
         KeyLock::of(&wanted, &starts, &ending, &ids(stopped), holder)
@@ -413,7 +422,7 @@ mod tests {
         let starting =
             crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
         let wanted = crate::workflow::registration::registered_now(
-            starting, &settings, true, Macos, Tauri, &kept,
+            starting, &settings, true, REST, Macos, Tauri, &kept,
         );
         starts_that_end(&wanted, &kept)
     }

@@ -993,7 +993,9 @@ fn no_settings_type_refuses_a_field_it_doesnt_know_so_an_older_app_reads_the_new
             structs > 100,
             "{version}: only {structs} objects took the field"
         );
-        let read: AppSettings = serde_json::from_value(value).unwrap();
+        let mut read: AppSettings = serde_json::from_value(value).unwrap();
+        // To the windows' sizes it is one more window's, which stays.
+        assert_eq!(read.window_zoom.windows.remove(UNKNOWN), Some(1));
         // The workflow itself keeps what it was given, as read.
         assert_eq!(as_before(read), as_before(moved), "{version}");
     }

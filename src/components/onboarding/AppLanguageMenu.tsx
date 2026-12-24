@@ -113,7 +113,10 @@ export const AppLanguageMenu: React.FC<AppLanguageMenuProps> = ({
   };
 
   return (
-    <div ref={rootRef} className="relative -me-[8px] shrink-0">
+    <div
+      ref={rootRef}
+      className="relative -me-[8px] shrink-0 narrow:min-w-0 narrow:shrink"
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -129,12 +132,12 @@ export const AppLanguageMenu: React.FC<AppLanguageMenuProps> = ({
             show();
           }
         }}
-        className={`flex cursor-pointer items-center gap-[6px] rounded-lg px-[8px] py-[4px] text-small transition-colors hover:bg-wash hover:text-text focus:outline-none focus-visible:bg-wash focus-visible:text-text ${
+        className={`flex max-w-full cursor-pointer items-center gap-[6px] rounded-lg px-[8px] py-[4px] narrow:py-0 text-small transition-colors hover:bg-wash hover:text-text focus:outline-none focus-visible:bg-wash focus-visible:text-text ${
           open ? "bg-wash text-text" : "text-ink-2"
         }`}
       >
-        <Globe size={16} aria-hidden="true" />
-        <span>
+        <Globe size={16} aria-hidden="true" className="shrink-0" />
+        <span className="narrow:text-end narrow:leading-[1.2]">
           <Trans
             i18nKey="onboarding.welcome.menusIn"
             values={{ language: current.nativeName }}
@@ -151,7 +154,7 @@ export const AppLanguageMenu: React.FC<AppLanguageMenuProps> = ({
         <ChevronDown
           size={14}
           aria-hidden="true"
-          className={`transition-transform duration-200 ease-glide ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 transition-transform duration-200 ease-glide ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -164,7 +167,7 @@ export const AppLanguageMenu: React.FC<AppLanguageMenuProps> = ({
           aria-label={t("onboarding.welcome.appLanguage")}
           aria-activedescendant={`${id}-${active}`}
           onKeyDown={onListKeyDown}
-          className="absolute end-0 top-[calc(100%+6px)] z-50 max-h-[372px] w-[208px] origin-top-right animate-drop overflow-y-auto overscroll-contain rounded-card border border-line-strong bg-background p-[5px] shadow-(--shadow-language-menu) outline-none rtl:origin-top-left"
+          className="absolute end-0 top-[calc(100%+6px)] z-50 max-h-[min(372px,calc(100vh-60px))] w-[208px] origin-top-right animate-drop overflow-y-auto overscroll-contain rounded-card border border-line-strong bg-background p-[5px] shadow-(--shadow-language-menu) outline-none rtl:origin-top-left"
         >
           {SUPPORTED_LANGUAGES.map((l, i) => {
             const selected = l.code === value;

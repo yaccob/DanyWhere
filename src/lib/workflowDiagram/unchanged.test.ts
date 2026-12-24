@@ -3,9 +3,12 @@
 // also das Bild so ausschaut wie jetzt … keine Regression"): for the
 // factory's keys, the user's keys and every view the program gives of the
 // kept settings files, in English and German, light and dark, the SVG is
-// byte for byte the one of commit 1523511f8. `testdata/unchanged.json`
-// holds each picture's SHA-256 and size, written by this same script in a
-// checkout of that commit, never by a later one:
+// byte for byte the one kept. The user's approval was of commit 1523511f8;
+// since then only the needless steps of its lines have gone, as the user
+// asked for the same evening (`straighten.ts`): with the lines as ELK
+// routes them (`asLaidOut`) each picture was still that commit's.
+// `testdata/unchanged.json` holds each picture's SHA-256 and size; only a
+// change of the drawing on purpose writes it anew:
 //   bun src/lib/workflowDiagram/unchanged.test.ts --write
 // Run with: bun src/lib/workflowDiagram/unchanged.test.ts
 import assert from "node:assert/strict";

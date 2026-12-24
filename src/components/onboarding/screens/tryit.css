@@ -882,3 +882,45 @@ button.try-panel-row:focus-visible {
   display: block;
   margin-top: 4px;
 }
+
+/* ---------- a window with less room (max-stage in App.css) ---- */
+/* The drawn screen keeps the height its note, its bubble and All set's panel
+   need, and the page scrolls to it. */
+@media (width < 720px) or (height < 600px) {
+  .try-main {
+    height: auto;
+    min-height: 100%;
+    padding-inline: var(--spacing-gutter);
+  }
+  .try-screen {
+    flex: none;
+    height: 440px;
+  }
+}
+@media (width < 560px) {
+  .try-screen {
+    height: 450px;
+  }
+  .try-notes,
+  .try-screen[data-os="win"] .try-notes {
+    inset-inline: 8px;
+  }
+  .try-note {
+    padding-inline: 14px;
+  }
+  .try-guide {
+    inset-inline-end: 10px;
+    gap: 12px;
+  }
+  .try-glove svg {
+    width: 52px;
+    height: auto;
+  }
+  /* What the glove and the edges leave. */
+  .try-eased-inner {
+    max-width: calc(100vw - 2 * var(--spacing-gutter) - 90px);
+  }
+  .try-panel {
+    max-width: calc(100% - 24px);
+  }
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "editor-window",
-  "description": "The editor window: its page and nothing else. The app itself keeps its text",
+  "description": "The editor window: its page, and a notice's links in the browser. The app itself keeps its text",
   "windows": ["editor"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "opener:default"]
 }

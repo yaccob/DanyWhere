@@ -1,24 +1,29 @@
 import React, {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
+import { OneOf } from "./OneOf";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
   dimmedAt,
   linesOf,
+  meantNow,
   partAt,
   samePart,
   type Meant,
 } from "./belongingLines";
 import { StrongLines } from "./StrongLines";
+import { usePointedPart } from "./usePointedPart";
 import {
   EDGE,
   LEAST,
@@ -52,8 +57,13 @@ const LEAST_SEEN = LEAST + 2 * EDGE;
 /** How much higher the answer to a change makes the field at most: four
  * lines. */
 const ANSWER = 100;
+/** The room kept around the part the keyboard stands on, for its frame. */
+const AROUND = 10;
 /** From how many pixels on a press that moves is a drag, not a click. */
 const DRAG = 4;
+/** How long the two halves of a change of the window's size (⌘+) wait for
+ * each other, in ms: the page laid out anew and the size the settings say. */
+const TOGETHER = 250;
 
 /** The area that scrolls the page around `element`: the nearest ancestor
  * marked `data-scrolls-page` (the settings window's content area, App.tsx),
@@ -112,6 +122,8 @@ interface Props {
   /** Whose workflow it is: another one's picture is fitted, the same one's
    * drawn again stays where it is. */
   of: string;
+  /** How large the window shows its page (⌘+), 1 for 100 %. */
+  stage?: number;
   /** What the picture shows, for a screen reader. */
   label: string;
   /** What a click takes: a box or a circle, only a circle (a target is
@@ -123,9 +135,31 @@ interface Props {
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
-  /** The part of the picture the keyboard is at: its lines stand out while
-   * the pointer is on none, or has only rested since the keyboard came. */
+  /** The part of the picture the keyboard is at in the list below: its lines
+   * stand out while the pointer is on none. */
   focused?: Meant | null;
+  /** Where the keyboard stands in the picture. While the frame has the
+   * focus it is marked, its lines stand out as under the pointer, and it is
+   * wholly in sight. */
+  stand?: Chosen | null;
+  /** Counts how often "Find" led to the part the keyboard stands on: its
+   * frame stays while the pointer, which lay on the list, moves on. */
+  found?: number;
+  /** What the page does with a key pressed in the picture, before the
+   * picture moves or changes its size with it; true where it took it.
+   * `marked`: one sees where the keyboard stands. */
+  onKey?: (event: React.KeyboardEvent, marked: boolean) => boolean;
+  /** Says where the keyboard stands, above the picture to read and for a
+   * screen reader. */
+  sentence?: string;
+  /** What the boxes there do, after the sentence, for a screen reader alone:
+   * the diagram shows them beside the circle. */
+  doing?: string;
+  /** The keys that do something there, shown in the place of the pointer's
+   * help while the keyboard is in the picture. */
+  keys?: string;
+  /** The frame, for a page that puts the focus there. */
+  frameRef?: React.RefObject<HTMLDivElement>;
   /** What of the picture before is where in this one: `first` stays at its
    * place on the screen, else, without it, the pair nearest the middle of
    * what one sees. */
@@ -140,6 +174,17 @@ interface Props {
    * just added), so it may lie out of sight and is then brought in. */
   bring?: boolean;
 }
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+type Pointed = { clientX: number; clientY: number };
+
+/** WebKit's event of a pinch on a trackpad, which the DOM's types don't know:
+ * `scale` counts from its start, and the pointer stays where it is. */
+type Gesture = Event & Pointed & { scale: number };
 
 const NONE: ReadonlySet<number> = new Set();
 
@@ -158,14 +203,35 @@ interface View {
 
 const AT_REST = { left: 0, top: 0, right: 0, bottom: 0 };
 
+/** The window and the frame as the picture was last laid into them: the
+ * window's size (`stage`), the page's width and its pixels' on the screen,
+ * which that size changes too, the frame. */
+interface Settled {
+  stage: number;
+  page: number;
+  pixels: number;
+  frame: { width: number; height: number };
+}
+
+/** What a smaller size of the window goes back to. */
+interface Left {
+  view: View;
+  fitted: boolean;
+  fittedAt: number | null;
+  frame: Settled["frame"];
+}
+
 /**
  * DanyWhere: a large picture in a small window. It fills the width it is
  * given and reaches down to the window's bottom, and grows with the window.
  * It fits the width at first, and again as the frame's width changes until
  * the person zooms or changes the workflow; it is made larger and smaller
  * with its buttons, with Ctrl (⌘ on macOS) and the wheel, a pinch on the
- * trackpad or + and −, and moved by dragging, the wheel, the trackpad or the
- * arrow keys; 0 fits it again. It stays an SVG, so it stays sharp at every
+ * trackpad or + and −, and moved by dragging, the wheel, the trackpad or
+ * Shift and the arrow keys; 0 fits it again. Where the whole window is made larger (⌘+),
+ * the picture grows with the page, past its frame, from the size at which it
+ * was fitted, and shows in its middle what it showed there before; made
+ * smaller it goes back the same way. It stays an SVG, so it stays sharp at every
  * size, and it is never touched: what one can click, what is chosen and
  * what changed lies over it (`PictureMarks`).
  *
@@ -173,16 +239,30 @@ const AT_REST = { left: 0, top: 0, right: 0, bottom: 0 };
  * (`placeField.ts`) and goes along as the picture moves. The same workflow
  * drawn again keeps its size and its place: the changed box stays where it
  * is on the screen.
+ *
+ * It is one stop of the Tab key. In it the keyboard stands on one box or
+ * circle at a time (`stand`), which the page moves (`onKey`); it is no
+ * element of its own, so no picture drawn anew can take the focus away, and
+ * a screen reader hears of it by the sentence above, which speaks up as it
+ * changes.
  */
 export const WorkflowPicture: React.FC<Props> = ({
   drawn,
   of,
+  stage = 1,
   label,
   takes,
   onPick,
   chosen = null,
   changed = NONE,
   focused = null,
+  stand = null,
+  found = 0,
+  onKey,
+  sentence = "",
+  doing = "",
+  keys = "",
+  frameRef,
   moved,
   field,
   opened = "",
@@ -191,7 +271,15 @@ export const WorkflowPicture: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const { svg, width, height } = drawn;
-  const frame = useRef<HTMLDivElement>(null);
+  const ownFrame = useRef<HTMLDivElement>(null);
+  const frame = frameRef ?? ownFrame;
+  const saysId = useId();
+  /** The keyboard is in the picture: it has the focus, and no press of the
+   * mouse gave it. */
+  const [keyed, setKeyed] = useState(false);
+  /** The sentence above, which stays in sight while the page scrolls under
+   * it as long as the keyboard is in the picture. */
+  const says = useRef<HTMLParagraphElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({
     scale: 1,
@@ -217,6 +305,16 @@ export const WorkflowPicture: React.FC<Props> = ({
   /** Whether the picture still fits the width as at first, so that it
    * follows the frame's width; zooming ends that, fitting again starts it. */
   const fitted = useRef(true);
+  /** The window's size at which the picture fits the width: above it, it is
+   * larger than its frame. Null once the person chose its size. */
+  const fittedAt = useRef<number | null>(1);
+  const stageNow = useRef(stage);
+  const settled = useRef<Settled | null>(null);
+  /** The views the larger sizes of the window left, by its size then, until
+   * the person changes something. */
+  const way = useRef(new Map<number, Left>());
+  const waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const following = useRef<() => void>(() => {});
   const drag = useRef<{
     x: number;
     y: number;
@@ -225,16 +323,13 @@ export const WorkflowPicture: React.FC<Props> = ({
     target: EventTarget | null;
     moved: boolean;
   } | null>(null);
-  const gestureStart = useRef(1);
-  /** Where the pointer is in the window while over the picture, whether it
-   * only `rests` there while the keyboard goes on, and the part of the
-   * picture under it. */
-  const pointer = useRef<{
-    clientX: number;
-    clientY: number;
-    rests?: boolean;
-  } | null>(null);
-  const [pointed, setPointed] = useState<Meant | null>(null);
+  /** The part "Find" led to is still the one to see. */
+  const [seeks, setSeeks] = useState(false);
+  /** How often 0 fitted the picture, which then begins at its top. */
+  const [fits, setFits] = useState(0);
+  /** The pinch under way: the size it began at and the point of the picture
+   * between the fingers. */
+  const pinched = useRef<{ scale: number; point: Point } | null>(null);
   const open = field != null && chosen !== null;
   /** What puts the field in its place, as of the last drawing. */
   const placing = useRef<{
@@ -300,13 +395,33 @@ export const WorkflowPicture: React.FC<Props> = ({
     }
   }, [view]);
 
-  const fitScale = useCallback(() => {
-    const available = frame.current?.clientWidth ?? 0;
-    return available > 0 ? clamp(Math.min(1, available / width)) : 1;
-  }, [width]);
+  /** The scale at which the picture fits the frame's width; `larger`: the
+   * frame as it is with the window's size that many times smaller. */
+  const fitScale = useCallback(
+    (larger = 1) => {
+      const el = frame.current;
+      const page = window.innerWidth;
+      const more =
+        larger === 1
+          ? 0
+          : page * (larger - 1) - sidebarIn(page * larger) + sidebarIn(page);
+      const inside = el?.clientWidth ?? 0;
+      // Where the window's size (⌘+) puts the frame's edge inside a pixel of
+      // the page, which `clientWidth` rounds, or of the screen, a picture of
+      // its whole width would scroll by one.
+      const whole =
+        Number.isInteger(el?.getBoundingClientRect().width) &&
+        Number.isInteger(inside * window.devicePixelRatio);
+      const available = (whole ? inside : inside - 1) + more;
+      return available > 0 ? clamp(Math.min(1, available / width)) : 1;
+    },
+    [width],
+  );
 
   const fit = useCallback(() => {
     fitted.current = true;
+    fittedAt.current = Math.max(1, stageNow.current);
+    way.current.clear();
     const scale = fitScale();
     const y = Math.max(
       0,
@@ -321,56 +436,155 @@ export const WorkflowPicture: React.FC<Props> = ({
     });
   }, [fitScale, height, show]);
 
-  /** Finds the part under the pointer again: the pointer moved, or the
-   * picture did under it. A picture being dragged goes along with it. */
-  const point = () => {
-    if (drag.current) return;
-    const el = frame.current;
-    const on = pointer.current;
-    let next: Meant | null = null;
-    if (el && on && !on.rests && !onScrollBar(el, on)) {
-      const lies = el.getBoundingClientRect();
-      const { scale, x, y } = now.current;
-      next = partAt(
-        drawn,
-        (on.clientX - lies.left - el.clientLeft - x) / scale,
-        (on.clientY - lies.top - el.clientTop - y) / scale,
-        scale,
-      );
-    }
-    setPointed((was) => (samePart(was, next) ? was : next));
-  };
-  useLayoutEffect(() => {
-    if (focused && pointer.current) pointer.current.rests = true;
-  }, [focused]);
-  // A new picture, this one at another size or place, or the keyboard's turn.
-  useLayoutEffect(point, [drawn, view, focused]);
-  /** The pointer moved over the picture, or a part of it came under one
-   * that rests: a page that scrolled moves it too. */
-  const pointAt = (event: React.PointerEvent) => {
-    // A finger isn't over anything before it presses.
-    if (event.pointerType === "touch") return;
-    const { clientX, clientY } = event;
-    const was = pointer.current;
-    if (was?.clientX !== clientX || was.clientY !== clientY)
-      pointer.current = { clientX, clientY };
-    point();
-  };
-  // A window that is closed is only hidden, and no pointer leaves it then.
-  useEffect(() => {
-    const forget = () => {
-      pointer.current = null;
-      setPointed(null);
+  /** The point of the picture in the middle of what `seen` shows of it. */
+  const middleOf = (seen: Settled["frame"]): Point => {
+    const { scale, x, y } = now.current;
+    const at = (from: number, long: number, room: number) =>
+      ((Math.max(0, from) + Math.min(room, from + long)) / 2 - from) / scale;
+    return {
+      x: at(x, width * scale, seen.width),
+      y: at(y, height * scale, seen.height),
     };
-    window.addEventListener("blur", forget);
-    return () => window.removeEventListener("blur", forget);
-  }, []);
+  };
+  /** Shows the picture at `scale` with `point` in the middle, as far as its
+   * edges and the box one works at allow, which stays in sight. */
+  const around = (point: Point, scale: number) => {
+    const el = frame.current;
+    if (!el) return;
+    const marked =
+      atOf(drawn, chosen) ??
+      (focused && focused.kind !== "line" ? atOf(drawn, focused) : undefined);
+    const along = (
+      middle: number,
+      room: number,
+      box: { at: number; long: number } | null,
+    ) => {
+      const from = room / 2 - middle * scale;
+      if (!box) return from;
+      const first = EDGE - box.at * scale;
+      const last = room - EDGE - (box.at + box.long) * scale;
+      return Math.max(Math.min(from, last), first);
+    };
+    lay(
+      along(
+        point.x,
+        el.clientWidth,
+        marked ? { at: marked.x, long: marked.width } : null,
+      ),
+      along(
+        point.y,
+        el.clientHeight,
+        marked ? { at: marked.y, long: marked.height } : null,
+      ),
+      scale,
+      true,
+    );
+  };
+  /** A workflow's picture as it is first shown: fitted, in a larger window
+   * as large as one that was fitted before the window grew. */
+  const start = () => {
+    fit();
+    fittedAt.current = 1;
+    const larger = stageNow.current;
+    if (larger <= 1) return;
+    const scale = fitScale(larger);
+    const high = (frame.current?.clientHeight ?? 0) * larger;
+    around({ x: width / 2, y: Math.min(height, high / scale) / 2 }, scale);
+  };
+  /** The window has another width: a fitted picture follows. */
+  const refit = () => {
+    const larger = stageNow.current / (fittedAt.current ?? 1);
+    if (larger <= 1 || !settled.current) fit();
+    else around(middleOf(settled.current.frame), fitScale(larger));
+  };
+  /** The window has another size (⌘+, ⌘−, ⌘0). The browser enlarges the
+   * picture with the page, so its scale stays, but where it fits. */
+  const restage = (was: Settled) => {
+    const el = frame.current;
+    const to = stageNow.current;
+    if (!el) return;
+    const back = way.current.get(to);
+    if (to > was.stage)
+      way.current.set(was.stage, {
+        view: now.current,
+        fitted: fitted.current,
+        fittedAt: fittedAt.current,
+        frame: was.frame,
+      });
+    for (const at of [...way.current.keys()])
+      if (at >= to) way.current.delete(at);
+    if (
+      to < was.stage &&
+      back &&
+      Math.abs(back.frame.width - el.clientWidth) <= 1 &&
+      Math.abs(back.frame.height - el.clientHeight) <= 1
+    ) {
+      const { x, y, room } = back.view;
+      fitted.current = back.fitted;
+      fittedAt.current = back.fittedAt;
+      show({
+        ...back.view,
+        scroll: { left: room.left - x, top: room.top - y },
+      });
+      return;
+    }
+    const point = middleOf(was.frame);
+    const from = fittedAt.current;
+    let { scale } = now.current;
+    if (from !== null && to <= from) {
+      fitted.current = true;
+      fittedAt.current = Math.max(1, to);
+      scale = fitScale();
+    } else if (from !== null && was.stage < from) {
+      scale = fitScale(to / from);
+    }
+    around(point, scale);
+  };
+  const sizing = useRef({ start, refit, restage });
+  sizing.current = { start, refit, restage };
+
+  /** What lies there, of the picture as it is shown now. */
+  const partThere = (on: { clientX: number; clientY: number }) => {
+    const el = frame.current;
+    if (!el || onScrollBar(el, on)) return null;
+    const lies = el.getBoundingClientRect();
+    const { scale, x, y } = now.current;
+    return partAt(
+      drawn,
+      (on.clientX - lies.left - el.clientLeft - x) / scale,
+      (on.clientY - lies.top - el.clientTop - y) / scale,
+      scale,
+    );
+  };
+  const {
+    pointed,
+    byKeys,
+    point,
+    pointAt,
+    pointerPresses,
+    pointerLeaves,
+    keysTakeOver,
+  } = usePointedPart({
+    partThere,
+    dragging: () => drag.current !== null,
+    focused,
+    drawn,
+    view,
+  });
+  // The pointer lay on the list, and is over the picture as that closes.
+  useLayoutEffect(() => {
+    if (!found) return;
+    keysTakeOver();
+    setSeeks(true);
+  }, [found]);
   // What the pointer was on in the picture before may be numbered otherwise
   // in this one, for the one render until it is found again.
-  const strong = useMemo(
-    () => linesOf(drawn, pointed ?? focused),
-    [drawn, pointed, focused],
-  );
+  const meant = meantNow({
+    pointed,
+    stand: keyed ? stand : null,
+    listed: focused,
+  });
+  const strong = useMemo(() => linesOf(drawn, meant), [drawn, meant]);
 
   /** Where `at` of the picture lies in the frame now. */
   const inFrame = (at: DrawnAt): Rect => {
@@ -383,12 +597,22 @@ export const WorkflowPicture: React.FC<Props> = ({
     };
   };
 
+  /** Where the area that scrolls the page has room for the picture from: its
+   * top, or the end of the sentence that stays there. */
+  const roomFrom = (area: DOMRect): number =>
+    keyed && says.current
+      ? area.top + says.current.getBoundingClientRect().height
+      : area.top;
+
   /** The part of the frame in sight, by the frame's own pixels: the page may
    * have scrolled some of it away. */
   const inSight = (el: HTMLElement): { top: number; height: number } => {
     const area = scrollingArea(el)?.getBoundingClientRect();
     const lies = el.getBoundingClientRect();
-    const top = Math.max(0, area ? area.top - lies.top - el.clientTop : 0);
+    const top = Math.max(
+      0,
+      area ? roomFrom(area) - lies.top - el.clientTop : 0,
+    );
     const bottom = Math.min(
       el.clientHeight,
       area && area.height > 0
@@ -396,6 +620,44 @@ export const WorkflowPicture: React.FC<Props> = ({
         : el.clientHeight,
     );
     return { top, height: bottom - top };
+  };
+
+  /** Brings the part the keyboard stands on wholly in sight, moving no more
+   * than it takes: the page, where the frame lies partly out of it, and the
+   * picture in the frame. Of one larger than the frame its beginning. */
+  const standInSight = () => {
+    const el = frame.current;
+    const at = atOf(drawn, stand);
+    if (!el || !at || el.clientHeight === 0) return;
+    const needs = () => {
+      const lies = inFrame(at);
+      const part = inSight(el);
+      const by = (from: number, long: number, low: number, seen: number) => {
+        const before = from - AROUND - low;
+        const after = from + long + AROUND - low - seen;
+        return before < 0 || long + 2 * AROUND > seen
+          ? before
+          : Math.max(0, after);
+      };
+      return {
+        x: by(lies.x, lies.width, 0, el.clientWidth),
+        y: by(lies.y, lies.height, part.top, part.height),
+        hidden: part.height < el.clientHeight,
+      };
+    };
+    const area = scrollingArea(el);
+    if (area && needs().y && needs().hidden) {
+      const seen = area.getBoundingClientRect();
+      const was = el.getBoundingClientRect();
+      const from = was.top - roomFrom(seen);
+      area.scrollTop +=
+        from < 0 ? from : Math.min(from, was.bottom - seen.bottom);
+    }
+    const { x, y } = needs();
+    if (!x && !y) return;
+    el.scrollLeft += x;
+    el.scrollTop += y;
+    onScroll();
   };
 
   /** The field's box, and the field's and the frame's size: that of its part
@@ -524,8 +786,9 @@ export const WorkflowPicture: React.FC<Props> = ({
     const was = shown.current;
     shown.current = { drawn, of };
     if (was?.drawn === drawn && was.of === of) return;
+    way.current.clear();
     if (!was || was.of !== of) {
-      fit();
+      sizing.current.start();
       return;
     }
     fitted.current = false;
@@ -566,15 +829,45 @@ export const WorkflowPicture: React.FC<Props> = ({
     // not its outer one: only the latter refits, so the two never chase
     // each other.
     let outerWidth: number | null = null;
-    const follow = () => {
+    /** `late`: the other half of a change of the window's size didn't come. */
+    const adapt = (late: boolean) => {
+      const was = settled.current;
+      const told = was !== null && was.stage !== stageNow.current;
+      const laidOut =
+        was !== null &&
+        was.page !== window.innerWidth &&
+        was.pixels !== window.devicePixelRatio;
+      if (!late && (told ? was.page === window.innerWidth : laidOut)) {
+        waiting.current ??= setTimeout(() => adapt(true), TOGETHER);
+        return;
+      }
+      if (waiting.current !== null) clearTimeout(waiting.current);
+      waiting.current = null;
       staying.current();
       const height = heightToBottom(el);
-      if (height !== null) setMaxHeight(height);
+      if (height !== null) {
+        setMaxHeight(height);
+        // Now, not with the next drawing: what follows measures the frame.
+        el.style.maxHeight = el.style.minHeight = `${height}px`;
+      }
       const outer = el.getBoundingClientRect().width;
-      if (fitted.current && outer !== outerWidth) fit();
+      if (told) sizing.current.restage(was);
+      else if (outer !== outerWidth) {
+        way.current.clear();
+        if (outerWidth === null && fitted.current) sizing.current.start();
+        else if (fitted.current) sizing.current.refit();
+      }
       outerWidth = outer;
+      settled.current = {
+        stage: stageNow.current,
+        page: window.innerWidth,
+        pixels: window.devicePixelRatio,
+        frame: { width: el.clientWidth, height: el.clientHeight },
+      };
       placing.current.place("least");
     };
+    const follow = () => adapt(false);
+    following.current = follow;
     follow();
     window.addEventListener("resize", follow);
     const observer =
@@ -587,8 +880,15 @@ export const WorkflowPicture: React.FC<Props> = ({
     return () => {
       window.removeEventListener("resize", follow);
       observer?.disconnect();
+      if (waiting.current !== null) clearTimeout(waiting.current);
+      waiting.current = null;
     };
   }, [fit]);
+  useLayoutEffect(() => {
+    if (stageNow.current === stage) return;
+    stageNow.current = stage;
+    following.current();
+  }, [stage]);
 
   // The field opens, at another box, or a part of it does: it looks for its
   // place, and the box one clicked stays under the pointer. One opened from
@@ -600,6 +900,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     null,
   );
   useLayoutEffect(() => {
+    way.current.clear();
     if (!open) {
       lastAt.current = null;
       spots.current = {};
@@ -623,6 +924,16 @@ export const WorkflowPicture: React.FC<Props> = ({
     placing.current.bringIn();
     placing.current.place("whole", bring && was?.at !== at);
   }, [open, at, drawn, opened, narrow, bring]);
+
+  // The part the keyboard stands on is in sight as it moves on, as the
+  // picture is drawn anew, and in a frame or a picture of another size; the
+  // person may still move the picture elsewhere.
+  const standsAt = stand
+    ? `${stand.kind} ${stand.kind === "box" ? stand.k : stand.id}`
+    : "";
+  useLayoutEffect(() => {
+    if (keyed) standInSight();
+  }, [keyed, standsAt, drawn, view.scale, maxHeight, fits]);
 
   // What stands above the frame changes its height or comes and goes (the
   // app's own notices do; the page's sentences keep theirs, `OneOf`): the
@@ -674,84 +985,148 @@ export const WorkflowPicture: React.FC<Props> = ({
     return () => observer.disconnect();
   }, [open, at]);
 
-  /** Scales to `next`, keeping the point at `x`, `y` of the frame in place. */
+  /** Scales to `next`, keeping `point` of the picture at `at` in the frame:
+   * without one what lies there now, without a place the middle's. Made
+   * smaller the picture stops at its own edges, but not while fingers are on
+   * it (`held`); made larger it never leaves more free beside them than
+   * there was. */
   const zoomTo = useCallback(
-    (next: number, x?: number, y?: number) => {
+    (next: number, at?: Point, point?: Point, held = false) => {
       fitted.current = false;
+      fittedAt.current = null;
+      way.current.clear();
       const el = frame.current;
       const { scale: from, x: left, y: top } = now.current;
       const to = clamp(next);
-      const px = x ?? (el?.clientWidth ?? 0) / 2;
-      const py = y ?? (el?.clientHeight ?? 0) / 2;
-      lay(
-        px - ((px - left) / from) * to,
-        py - ((py - top) / from) * to,
-        to,
-        !open,
-      );
+      const { x, y } = at ?? {
+        x: (el?.clientWidth ?? 0) / 2,
+        y: (el?.clientHeight ?? 0) / 2,
+      };
+      const kept = point ?? { x: (x - left) / from, y: (y - top) / from };
+      lay(x - kept.x * to, y - kept.y * to, to, !open && !held && to < from);
       placing.current.place("some");
     },
     [lay, open],
   );
+  /** Made smaller, the picture comes to rest at its own edges once the
+   * fingers leave it; made larger it stays where they left it. */
+  const settle = useCallback(() => {
+    if (open || fitted.current) return;
+    const { x, y, scale } = now.current;
+    lay(x, y, scale, true);
+  }, [lay, open]);
 
   // Ctrl or ⌘ with the wheel, and a pinch (Chromium and Firefox send it
   // as a wheel with Ctrl, WebKit as a gesture), make it larger or smaller.
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
+    /** Where the pointer is in the frame. */
+    const inside = (event: Pointed): Point => {
+      const seen = el.getBoundingClientRect();
+      return {
+        x: event.clientX - seen.left - el.clientLeft,
+        y: event.clientY - seen.top - el.clientTop,
+      };
+    };
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      const seen = el.getBoundingClientRect();
-      zoomTo(
-        now.current.scale * Math.exp(-event.deltaY / 200),
-        event.clientX - seen.left,
-        event.clientY - seen.top,
-      );
+      zoomTo(now.current.scale * Math.exp(-event.deltaY / 200), inside(event));
     };
     const start = (event: Event) => {
       event.preventDefault();
-      gestureStart.current = now.current.scale;
+      const at = inside(event as Gesture);
+      const { scale, x, y } = now.current;
+      pinched.current = {
+        scale,
+        point: { x: (at.x - x) / scale, y: (at.y - y) / scale },
+      };
     };
     const change = (event: Event) => {
       event.preventDefault();
-      const factor = (event as Event & { scale?: number }).scale ?? 1;
-      zoomTo(gestureStart.current * factor);
+      const from = pinched.current;
+      if (!from) return;
+      const gesture = event as Gesture;
+      zoomTo(from.scale * gesture.scale, inside(gesture), from.point, true);
+    };
+    const end = (event: Event) => {
+      event.preventDefault();
+      const smaller = now.current.scale < (pinched.current?.scale ?? 0);
+      pinched.current = null;
+      if (smaller) settle();
     };
     el.addEventListener("wheel", wheel, { passive: false });
     el.addEventListener("gesturestart", start);
     el.addEventListener("gesturechange", change);
+    el.addEventListener("gestureend", end);
     return () => {
       el.removeEventListener("wheel", wheel);
       el.removeEventListener("gesturestart", start);
       el.removeEventListener("gesturechange", change);
+      el.removeEventListener("gestureend", end);
     };
-  }, [zoomTo]);
+  }, [zoomTo, settle]);
+
+  /** Scales by `factor` around the part the keyboard stands on, else around
+   * the middle. */
+  const zoomBy = (factor: number) => {
+    const el = frame.current;
+    const at = keyed && atOf(drawn, stand);
+    if (!el || !at) return zoomTo(now.current.scale * factor);
+    const lies = inFrame(at);
+    const within = (x: number, long: number) => Math.max(0, Math.min(x, long));
+    zoomTo(now.current.scale * factor, {
+      x: within(lies.x + lies.width / 2, el.clientWidth),
+      y: within(lies.y + lies.height / 2, el.clientHeight),
+    });
+  };
+
+  /** A key was pressed for the picture: from now on it is the keyboard's,
+   * and the pointer lying over it means nothing until it moves. */
+  const takenByKeys = () => {
+    delete frame.current?.dataset.pressed;
+    setKeyed(true);
+    setSeeks(false);
+    keysTakeOver();
+  };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const el = frame.current;
     if (!el || event.metaKey || event.ctrlKey || event.altKey) return;
-    delete el.dataset.pressed;
+    // After a press beside every part, and while the pointer lights another
+    // one, the part one stands on has no mark.
+    const marked =
+      (keyed && !pointed) ||
+      samePart(pointed, stand) ||
+      samePart(chosen, stand);
+    if (onKey?.(event, marked)) {
+      takenByKeys();
+      event.preventDefault();
+      return;
+    }
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-MOVE, 0],
       ArrowRight: [MOVE, 0],
       ArrowUp: [0, -MOVE],
       ArrowDown: [0, MOVE],
     };
-    if (event.key in moves) {
+    if (event.key in moves && (event.shiftKey || !onKey)) {
       const [dx, dy] = moves[event.key];
       el.scrollLeft += dx;
       el.scrollTop += dy;
     } else if (event.key === "+" || event.key === "=") {
-      zoomTo(now.current.scale * STEP);
+      zoomBy(STEP);
     } else if (event.key === "-" || event.key === "_") {
-      zoomTo(now.current.scale / STEP);
+      zoomBy(1 / STEP);
     } else if (event.key === "0") {
       fit();
+      setFits((n) => n + 1);
       placing.current.place("least");
     } else {
       return;
     }
+    takenByKeys();
     event.preventDefault();
   };
 
@@ -764,6 +1139,10 @@ export const WorkflowPicture: React.FC<Props> = ({
     const x = room.left - el.scrollLeft;
     const y = room.top - el.scrollTop;
     if (x === now.current.x && y === now.current.y) return;
+    // A page laid out anew scrolls the frame by itself: `adapt` follows.
+    if (settled.current && settled.current.page !== window.innerWidth) return;
+    if (Math.abs(x - now.current.x) > 1 || Math.abs(y - now.current.y) > 1)
+      way.current.clear();
     now.current = { ...now.current, x, y, scroll: undefined };
     placing.current.place("some");
     point();
@@ -821,18 +1200,45 @@ export const WorkflowPicture: React.FC<Props> = ({
         >
           {t("settings.workflow.picture.fit")}
         </button>
-        <span
+        <div
           data-help=""
           className="min-w-0 flex-1 basis-64 text-xs text-ink-3"
         >
-          {t("settings.workflow.picture.help")}
-        </span>
+          {/* One place for both, so that the picture stays where it is. */}
+          <OneOf shown={keyed && keys ? 1 : 0}>
+            <span>{t("settings.workflow.picture.help")}</span>
+            <span id={`${saysId}keys`} data-testid="workflow-keys">
+              {keys}
+            </span>
+          </OneOf>
+        </div>
       </div>
+      {sentence && (
+        // Two lines at least, which nearly every sentence fits into, so that
+        // the picture stays where it is as one goes on.
+        <p
+          ref={says}
+          id={`${saysId}stand`}
+          aria-live="polite"
+          aria-atomic="true"
+          data-testid="workflow-stand"
+          className={`min-h-[2lh] px-1 text-sm break-words text-ink ${keyed ? "sticky top-0 z-30 bg-background" : "relative"}`}
+        >
+          {sentence}
+          {doing && <span className="sr-only"> {doing}</span>}
+        </p>
+      )}
       <div className="relative">
         <div
           ref={frame}
           tabIndex={0}
-          role="img"
+          // Its own keys work in it, the arrows above all: a screen reader
+          // that would read on with them hands them over.
+          role="application"
+          aria-describedby={
+            sentence ? `${saysId}stand ${saysId}keys` : undefined
+          }
+          data-by-keys={byKeys ? "" : undefined}
           // The diagram reads from left to right in every language.
           dir="ltr"
           aria-label={label}
@@ -842,7 +1248,14 @@ export const WorkflowPicture: React.FC<Props> = ({
           }
           className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none not-data-pressed:focus-visible:ring-2 focus-visible:ring-logo-primary"
           onKeyDown={onKeyDown}
-          onBlur={(event) => delete event.currentTarget.dataset.pressed}
+          onFocus={(event) =>
+            setKeyed(event.currentTarget.dataset.pressed === undefined)
+          }
+          onBlur={(event) => {
+            delete event.currentTarget.dataset.pressed;
+            setKeyed(false);
+            setSeeks(false);
+          }}
           onScroll={onScroll}
           // A press the browser handles itself has WebKit scroll the frame
           // towards the pointer once that leaves it, against the drag. So the
@@ -854,6 +1267,8 @@ export const WorkflowPicture: React.FC<Props> = ({
             event.preventDefault();
             el.focus({ preventScroll: true });
             el.dataset.pressed = "";
+            setKeyed(false);
+            setSeeks(false);
           }}
           onPointerDown={(event) => {
             const el = frame.current;
@@ -866,7 +1281,7 @@ export const WorkflowPicture: React.FC<Props> = ({
               target: event.target,
               moved: false,
             };
-            if (pointer.current) pointer.current.rests = false;
+            pointerPresses();
             el.setPointerCapture?.(event.pointerId);
           }}
           onPointerMove={(event) => {
@@ -884,10 +1299,7 @@ export const WorkflowPicture: React.FC<Props> = ({
             pointAt(event);
           }}
           onPointerOver={pointAt}
-          onPointerLeave={() => {
-            pointer.current = null;
-            point();
-          }}
+          onPointerLeave={pointerLeaves}
           onPointerUp={(event) => {
             const from = drag.current;
             drag.current = null;
@@ -938,6 +1350,7 @@ export const WorkflowPicture: React.FC<Props> = ({
                 takes={takes}
                 chosen={chosen}
                 changed={changed}
+                stand={keyed && (seeks || !pointed) ? stand : null}
               />
             </div>
           </div>

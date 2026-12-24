@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "テキストのピース（無効）: {{piece}}",
     "pieceInContext": "コンテキスト: {{piece}}",
     "keepsRunningInTray": "DanyWhere はシステムトレイで動作し続けます。終了はトレイメニューから。",
-    "keepsRunning": "DanyWhere は動作し続けます。もう一度起動するとウィンドウが戻ります。"
+    "keepsRunning": "DanyWhere は動作し続けます。もう一度起動するとウィンドウが戻ります。",
+    "circleNamed": "状態: {{name}}",
+    "circleNumbered": "状態 {{n}}",
+    "circleUnnumbered": "別の状態",
+    "circleToRest": "待機に戻る",
+    "circleAtRest": "待機に戻りました"
   },
   "menuBar": {
     "about": "DanyWhereについて",
@@ -86,6 +91,9 @@
     "selectAll": "すべてを選択",
     "view": "表示",
     "searchHistory": "履歴を検索",
+    "actualSize": "実際のサイズ",
+    "larger": "拡大",
+    "smaller": "縮小",
     "fullScreen": "フルスクリーン",
     "window": "ウインドウ",
     "minimize": "しまう",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "いずれかのウィンドウが開いている間",
         "always": "常に"
       },
+      "windowSize": {
+        "label": "文字と操作部の大きさ",
+        "description": "ウィンドウが文字、操作部、図を表示する大きさです。大きさはウィンドウごとに決まります。{{larger}} と {{smaller}} で手前のウィンドウを変え、{{normal}} で元に戻します。初めて開くウィンドウは、最後に選んだ大きさになります。"
+      },
       "autostart": {
         "label": "起動時に実行",
         "description": "コンピューターにログインしたときに DanyWhere を自動的に起動。"
@@ -1389,6 +1401,7 @@
         "create": "リストを作成",
         "rename": "名前を変更",
         "delete": "リストを削除",
+        "deleted": "リスト「{{name}}」を削除しました。",
         "empty": "追加のリストはまだありません",
         "checkNamesIn_zero": "名前を確認: 後処理のない {{count}} 個の出口",
         "checkNamesIn_one": "名前を確認: 後処理のない {{count}} 個の出口",
@@ -2955,6 +2968,38 @@
         "nothing": "なし",
         "notHere": "（ここでは動作しません）"
       },
+      "stand": {
+        "rest": "{{rest}}、{{boxes}}。",
+        "circle": "{{circle}}：{{state}}。",
+        "box": "{{event}}：{{does}}。{{leads}}。{{circle}}の四角 {{all}} 個中 {{n}} 個目。",
+        "doing": "{{event}}：{{does}}。",
+        "leadsTo": "{{circle}}に進む",
+        "leadsToRest": "待機に戻る",
+        "held": "押しているキー：{{keys}}",
+        "phase": {
+          "ahead": "テキスト録音を前もって実行中（まだ表示なし）",
+          "text": "テキスト録音中",
+          "instruction": "指示録音中",
+          "none": "録音なし"
+        },
+        "boxes_zero": "四角 {{count}} 個",
+        "boxes_one": "四角 {{count}} 個",
+        "boxes_two": "四角 {{count}} 個",
+        "boxes_few": "四角 {{count}} 個",
+        "boxes_many": "四角 {{count}} 個",
+        "boxes_other": "四角 {{count}} 個",
+        "keys": {
+          "along": "矢印キー：線に沿って移動",
+          "over": "矢印キー：丸から丸へ移動",
+          "change": "{{key}}：変更",
+          "add": "{{key}}：新しい四角",
+          "remove": "{{key}}：削除",
+          "rest": "{{key}}：待機へ",
+          "take": "{{key}}：この丸を選ぶ",
+          "pan": "{{key}} と矢印キー：図を動かす",
+          "find": "{{key}}：検索"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} が2回あります。最初のものだけが有効です。",
         "unreadable": "{{list}}「{{keys}}」は読み取れないため除外されます。",
@@ -3067,7 +3112,21 @@
         "commandsHow": "次のいずれかのコマンドで DanyWhere を起動します：",
         "noCommandsHere": "この丸は外部からのコマンドを受け付けません。",
         "commandsElsewhere": "図にない丸のコマンド ({{n}})",
-        "addCommand": "コマンドを追加"
+        "addCommand": "コマンドを追加",
+        "onlySwitches": "別の状態に切り替えるだけ",
+        "circleName": "名前",
+        "circleNameShown": "図の丸のそばに表示され、この状態の間はオーバーレイと DanyWhere のアイコンにも表示されます。名前がなければ番号になります。",
+        "circleNameInPicture": "図の丸のそばに表示されます。",
+        "keyBack": "戻りのキー: {{keys}}",
+        "endKey": "終了するキー: {{keys}}",
+        "chooseEndKey": "終了キーを選択",
+        "endsLike": "終わり方",
+        "noOwnEnd": "新しい枝には、まだ独自の終わり方を持たせられません。既存の終わり方のどれかとまったく同じように終わります。その手順を変更すると、ここでも変わります。",
+        "thenBackTo": "そのあとの戻り先",
+        "takesFromTyping": "この状態の間は「{{keys}}」を入力できません。",
+        "needsHeld": "{{circle}} の録音は、{{keys}} を押し続けていることを前提とします。",
+        "runsOnFree": "{{circle}} では、キーを押し続けなくても録音が続きます。",
+        "leadToFree": "{{circle}} へ進む"
       },
       "refused": {
         "holdTime": "長押し時間は {{min}} ～ {{max}} ms の範囲で指定できます。",
@@ -3075,10 +3134,10 @@
           "keyTwice": "保存されませんでした: そのキーは1つの丸で2つの動作をすることになります。",
           "releaseWithoutPress": "保存されませんでした: 押されていないはずの場所でキーが離されることになります。",
           "timeWhereNoneRuns": "保存されませんでした: そこではキーが押されていないため、長押し時間は進みません。",
-          "noWayToRest": "保存されませんでした: 録音を終了できなくなります。",
+          "noWayToRest": "保存されませんでした: ある丸から待機に戻る経路がなくなります。",
           "recordingLeftRunning": "保存されませんでした: 録音を終了する手段がないまま、録音が動き続けることになります。",
           "stepNeeds": "保存されませんでした: ステップが、必要なものがない場所で実行されることになります。",
-          "phaseConflict": "保存されませんでした: 丸にテキスト録音中と指示の録音中の両方から到達することになります。",
+          "phaseConflict": "保存されませんでした: 同じ丸へ入る2つの経路で録音の状態が異なってしまいます（たとえば録音中と停止中）。",
           "missingKey": "保存されませんでした: 出口にはキーが必要です。",
           "unreadableKey": "保存されませんでした: DanyWhereはそのキーを読み取れません。",
           "checkNamesPlace": "保存されません: 名前の確認は一度だけ、テキストの認識直後に行います。",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "テンプレート…",
         "defaults": "既定値…",
-        "postProcess": "後処理: {{mode}}…"
+        "postProcess": "後処理: {{mode}}…",
+        "find": "検索"
+      },
+      "find": {
+        "search": "キー、手順、プロンプト、丸",
+        "press": "キーを押して探す",
+        "boxesOf": "{{keys}} の四角",
+        "noBox": "{{keys}} の四角はありません。",
+        "all": "すべて表示",
+        "appKey": "{{keys}} は「{{name}}」で、アプリ全体のショートカットです。",
+        "cancelKey": "{{keys}} はどの丸でも録音をキャンセルします。"
       },
       "notes": {
         "count_zero": "お知らせ {{count}} 件",

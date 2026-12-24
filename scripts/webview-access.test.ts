@@ -116,8 +116,13 @@ test("the manual window opens links and no more", () => {
   assert.deepEqual(fsPaths("manual"), []);
 });
 
-test("the editor window has its page and no more", () => {
-  assert.deepEqual(permissionsFor("editor"), ["core:default"]);
+// Each window shows notices, some with a button that opens a page in the
+// browser (`src/lib/noticeActions.ts`).
+test("the editor window has its page, a notice's links and no more", () => {
+  assert.deepEqual(permissionsFor("editor").sort(), [
+    "core:default",
+    "opener:default",
+  ]);
   assert.deepEqual(fsPaths("editor"), []);
 });
 

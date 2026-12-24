@@ -39,8 +39,9 @@ pub trait SecureInputHost: danywhere_core::settings_access::SettingsAccess + Sen
     fn shortcuts_initialized(&self) -> bool;
     /// The shortcuts to have registered through Carbon now, those of the
     /// profile that applies, with the end and instruction shortcuts while
-    /// `recording`; without the cancel shortcut.
-    fn shadows(&self, recording: bool) -> Vec<ShortcutBinding>;
+    /// `recording`; without the cancel shortcut. One of `registered`, those
+    /// registered through Carbon now, whose key is down stays as it is.
+    fn shadows(&self, recording: bool, registered: &[ShortcutBinding]) -> Vec<ShortcutBinding>;
     /// Registers `binding` through Carbon.
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String>;
     /// Unregisters `binding` from Carbon.
@@ -555,6 +556,13 @@ mod imp {
         ShadowPlan::Shadow { shadow, degraded }
     }
 
+    /// What is handed to Carbon for `keys`, if anything.
+    #[cfg(test)]
+    pub fn shadow_for_test(keys: &str) -> Option<String> {
+        let hotkey: handy_keys::Hotkey = keys.parse().ok()?;
+        carbon_equivalent(&hotkey).map(|(shadow, _)| shadow)
+    }
+
     /// Registrations match only when the callback id and Carbon string match.
     fn same_shadow(a: &ShortcutBinding, b: &ShortcutBinding) -> bool {
         a.id == b.id && a.current_binding == b.current_binding
@@ -633,7 +641,7 @@ mod imp {
             let cancel = settings.bindings.get("cancel").filter(|_| recording);
             let all = state
                 .host
-                .shadows(recording)
+                .shadows(recording, &previous_registered)
                 .into_iter()
                 .chain(cancel.cloned());
             for binding in all {
@@ -969,7 +977,7 @@ mod fallback_tests {
         fn shortcuts_initialized(&self) -> bool {
             true
         }
-        fn shadows(&self, recording: bool) -> Vec<ShortcutBinding> {
+        fn shadows(&self, recording: bool, _: &[ShortcutBinding]) -> Vec<ShortcutBinding> {
             let mut wanted = vec![
                 binding("start_key:front", "ctrl+space"),
                 binding("hold_key:space", "space"),
@@ -1079,6 +1087,25 @@ mod fallback_tests {
         let mut after = taken(&calls);
         after.sort();
         assert_eq!(after, ["-cancel", "-end_key:return", "-end_key:space"]);
+    }
+
+    /// The plugin calls ⌦ "delete" and handy-keys ⌫, so ⌃⌥⌫ was registered
+    /// as ⌃⌥⌦: what is registered is the key the person chose.
+    #[test]
+    fn a_shortcut_with_backspace_is_registered_as_backspace() {
+        use danywhere_core::key_combo::accelerator::accelerator;
+        for (stored, registered) in [
+            ("ctrl+option+delete", "ctrl+option+backspace"),
+            ("ctrl+shift+backspace", "ctrl+shift+backspace"),
+            ("ctrl+option+forwarddelete", "ctrl+option+delete"),
+            ("ctrl_left+option+delete", "ctrl+option+backspace"),
+            ("ctrl+option+return", "ctrl+option+enter"),
+            ("ctrl+option+s", "ctrl+option+s"),
+            ("ctrl+keypadenter", "ctrl+numpadenter"),
+        ] {
+            let shadow = imp::shadow_for_test(stored).expect(stored);
+            assert_eq!(accelerator(&shadow), registered, "{stored}");
+        }
     }
 
     #[test]

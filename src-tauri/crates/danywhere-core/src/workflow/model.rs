@@ -41,6 +41,12 @@ pub struct Workflow {
     pub defaults: Defaults,
     #[serde(default)]
     pub exits: Vec<Exit>,
+    /// The names a person gave circles, by their numbers; read through
+    /// [`Workflow::circle_name`]. Left out of the file where there is none,
+    /// so a workflow without one reads and writes as before there were
+    /// names; an older app keeps the field as one it doesn't know.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub circle_names: BTreeMap<u32, String>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -410,8 +416,18 @@ impl Workflow {
             hold_ms,
             defaults: Defaults::factory(),
             exits: Vec::new(),
+            circle_names: BTreeMap::new(),
             extra: Extra::new(),
         }
+    }
+
+    /// The name a person gave circle `nr`; an empty one, or one of blanks,
+    /// is none.
+    pub fn circle_name(&self, nr: u32) -> Option<&str> {
+        self.circle_names
+            .get(&nr)
+            .map(|name| name.trim())
+            .filter(|name| !name.is_empty())
     }
 
     /// The workflow in its file form.

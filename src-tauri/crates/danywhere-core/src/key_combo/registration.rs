@@ -83,7 +83,8 @@ pub fn fn_not_reported(combination: &str, platform: KeyPlatform) -> bool {
 /// (`start_keys::bindings_to_register`: `hold_key:` only when no start
 /// shortcut has the combination) with `combination` is registered on
 /// `platform` with `implementation`, and so a start added at rest under a
-/// binding of its own. Other bindings register as they always did.
+/// binding of its own. A key of another circle without a recording needs no
+/// modifier. Other bindings register as they always did.
 pub fn key_registration(
     binding_id: &str,
     combination: &str,
@@ -95,6 +96,18 @@ pub fn key_registration(
     let is_start = crate::start_keys::start_id_of(binding_id).is_some()
         || crate::workflow::decide::is_exit_binding(binding_id);
     let is_hold = crate::start_keys::hold_id_of(binding_id).is_some();
+    // A key of another circle without a recording than rest
+    // (`workflow::decide::binding_in_state`) may be a letter alone: it is
+    // taken only while that circle applies.
+    if crate::workflow::decide::is_state_binding(binding_id) {
+        return if implementation != KeyboardImplementation::None
+            && fn_not_reported(combination, platform)
+        {
+            KeyRegistration::FnNotReported
+        } else {
+            KeyRegistration::Plain
+        };
+    }
     if !is_start && !is_hold {
         return KeyRegistration::Plain;
     }

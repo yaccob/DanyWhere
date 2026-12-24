@@ -103,6 +103,7 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
     hold_ms: view.hold_ms,
     own_entries: 0,
     circles: [...new Set([0, ...all.flatMap((e) => [e.from, e.to])])],
+    circle_names: [],
     exits: all,
     defaults: FACTORY,
     factory: FACTORY,
@@ -556,7 +557,9 @@ describe("the field at the box", () => {
 
   test("it goes along as the diagram moves, on the same side", async () => {
     await show();
-    await press(screen.getByRole("button", { name: "Larger" }));
+    // So large that the field has room on either side of its box.
+    for (let i = 0; i < 3; i++)
+      await press(screen.getByRole("button", { name: "Larger" }));
     await click(tapped());
     const box = () => onScreen(tapped().firstElementChild!);
     const before = { box: box(), field: fieldLies() };
@@ -910,7 +913,7 @@ describe("what stands in the field", () => {
     refuses = "breaks:no-way-to-rest";
     await press(inField().getByRole("button", { name: "Remove Exit" }));
     expect(within(field()!).getByTestId("workflow-message").textContent).toBe(
-      "Not saved: a recording could then no longer end.",
+      "Not saved: from one circle no way would lead back to rest.",
     );
     expect(drawing() === before).toBe(true);
     expect(changed()).toBe(0);

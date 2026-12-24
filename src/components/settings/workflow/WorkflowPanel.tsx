@@ -21,8 +21,21 @@ export const WorkflowPanel: React.FC<{
   /** For what is high and changes its height: as high as the window lets
    * it be, so that it doesn't jump. */
   large?: boolean;
+  /** For a list that grows shorter as one types: one height throughout. */
+  list?: boolean;
+  /** What takes the focus as it opens, else the window itself. */
+  initialFocusRef?: React.RefObject<HTMLElement>;
   children: React.ReactNode;
-}> = ({ title, onClose, message, drawing, large = false, children }) => {
+}> = ({
+  title,
+  onClose,
+  message,
+  drawing,
+  large = false,
+  list = false,
+  initialFocusRef,
+  children,
+}) => {
   const { t } = useTranslation();
   return (
     <Dialog
@@ -36,7 +49,14 @@ export const WorkflowPanel: React.FC<{
       }}
       closeOnNavigation
       contentFades={false}
-      className={large ? "h-[42rem] sm:max-w-3xl" : "sm:max-w-xl"}
+      initialFocusRef={initialFocusRef}
+      className={
+        large
+          ? "h-[42rem] sm:max-w-3xl"
+          : list
+            ? "h-[34rem] sm:max-w-xl"
+            : "sm:max-w-xl"
+      }
       contentClassName="flex-1"
       footer={
         message ? (

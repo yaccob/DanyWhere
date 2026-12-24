@@ -20,8 +20,8 @@
 use serde_json::Value;
 
 use super::{
-    changed_checksum, from_lists_of, layer_values, lists_checksum, lists_own, lossless, runs,
-    stored_form, KeptLayer, Making, Source, FIELD, FROM_LISTS,
+    changed_checksum, from_lists_of, holds_the_lists, layer_values, lists_checksum, lists_own,
+    lossless, runs, stored_form, switch_own, KeptLayer, Making, Source, FIELD, FROM_LISTS,
 };
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
@@ -196,6 +196,19 @@ pub(super) fn in_use(settings: &AppSettings) -> Option<bool> {
         .map(|profile| &profile.values)
         .or(settings.default_values.as_ref())
         .map(|values| values.word_list_llm_check)
+}
+
+/// The profiles whose workflow is their own by their switch alone, which is
+/// another than the defaults', `defaults`: their lists make it, not changed
+/// by a person.
+pub(super) fn own_by_the_switch(settings: &AppSettings, defaults: bool) -> Vec<String> {
+    let mut own = Vec::new();
+    for profile in &settings.profiles {
+        if holds_the_lists(profile) && switch_own(profile, defaults) {
+            own.push(profile.id.clone());
+        }
+    }
+    own
 }
 
 /// Before the lists make layer `id`'s workflow anew at the person's word (a

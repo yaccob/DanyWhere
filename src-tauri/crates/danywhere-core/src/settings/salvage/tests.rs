@@ -501,6 +501,43 @@ fn one_bad_entry_in_a_profile_costs_that_entry_only() {
     assert!(failed.is_empty(), "other entries lost: {failed:?}");
 }
 
+/// A size of a window that no window can have, or none at all, costs no other
+/// setting, and every window still shows its page at a size there is.
+#[test]
+fn a_window_s_size_that_is_none_costs_no_other_setting() {
+    use crate::window_zoom::SIZES;
+    let mut whole = person_store();
+    whole["window_zoom"] = json!({ "last": 100, "windows": {} });
+    let mut others = as_json(&load(&whole));
+    others
+        .as_object_mut()
+        .expect("settings")
+        .remove("window_zoom");
+    for size in [
+        json!({ "last": 0, "windows": { "main": 0, "settings": 150 } }),
+        json!({ "last": 125, "windows": { "main": -1, "settings": 150 } }),
+        json!({ "last": -5, "windows": { "settings": 150 } }),
+        json!({ "last": 125, "windows": { "main": 100_000_000, "settings": 1.5 } }),
+        json!({ "last": null, "windows": [] }),
+        json!({}),
+        json!("large"),
+        json!(null),
+    ] {
+        let mut store = whole.clone();
+        store["window_zoom"] = size.clone();
+        let settings = load(&store);
+        for label in ["main", "settings", "manual", "one to come"] {
+            let shown = settings.window_zoom.of(label);
+            assert!(SIZES.contains(&shown), "{label} at {shown} % of {size}");
+        }
+        let mut left = as_json(&settings);
+        left.as_object_mut()
+            .expect("settings")
+            .remove("window_zoom");
+        assert_eq!(left, others, "{size}");
+    }
+}
+
 #[test]
 fn a_word_that_isnt_text_costs_the_word_only() {
     for (second_in_use, base) in both_stores() {

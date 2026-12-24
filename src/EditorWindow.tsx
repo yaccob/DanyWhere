@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTranslation } from "react-i18next";
 import "./App.css";
@@ -14,24 +14,40 @@ import { useUnsavedInputNote } from "./hooks/useUnsavedInputNote";
 import { useWindowKeys } from "./hooks/useWindowKeys";
 import { useWindowUseNote } from "./hooks/useWindowUseNote";
 import { keepSheets, type SheetKeeper } from "@/lib/editorSheet";
+import {
+  editorUndo,
+  type Place,
+  type Stand,
+  type Written,
+} from "@/lib/editorUndo";
 import { textUndoOf } from "@/lib/windowKeys";
+import { openModalDialogs } from "@/stores/navigationRequestStore";
 
-const EMPTY: Sheet = { title: "", text: "" };
+/** How long the parts of one "Undo" of the menu bar may take to come: the
+ * system can tell several changes of its own for one. */
+const ONE_UNDO_MS = 100;
 
 const isEmpty = ({ title, text }: Sheet): boolean => !title && !text;
 
-/** Writes `text` in `area`'s place as if it was typed, so that the field's
- * own undo goes on knowing what came before, with the cursor at its end. */
-const writeOver = (area: HTMLTextAreaElement, text: string): void => {
-  area.focus();
-  area.select();
-  document.execCommand?.(text ? "insertText" : "delete", false, text);
-  if (area.value !== text) area.value = text;
-  area.setSelectionRange(text.length, text.length);
+const whole = ({ title = "", text = "" }: Sheet): Written => ({ title, text });
+
+/** Which way the system goes in its own list of changes, if it does. */
+const historyOf = (inputType: string): "undo" | "redo" | null =>
+  inputType === "historyUndo"
+    ? "undo"
+    : inputType === "historyRedo"
+      ? "redo"
+      : null;
+
+/** A click beside the fields, on a button too, leaves the cursor in the field
+ * it is in, as a toolbar does, so a dictation under way still lands there. */
+const keepCursor = (event: React.MouseEvent): void => {
+  if (!(event.target as Element).closest("input, textarea"))
+    event.preventDefault();
 };
 
 /** The sheet itself, from what the backend kept. The fields hold what is
- * written, not React: their own undo stays whole that way. */
+ * written, not React; undo and redo are the window's own (`editorUndo`). */
 function EditorSheet({ kept }: { kept: EditorView }) {
   const { t } = useTranslation();
   const os = useOsType();
@@ -41,14 +57,25 @@ function EditorSheet({ kept }: { kept: EditorView }) {
   // Where the cursor was as the text was left.
   const cursor = useRef<[number, number] | null>(null);
   const pressed = useRef(false);
+  // The field one wrote in last.
+  const lastField = useRef<HTMLElement | null>(null);
   const [empty, setEmpty] = useState(isEmpty(kept.sheet));
   const [cleared, setCleared] = useState(kept.cleared);
   const [isKept, setIsKept] = useState(true);
+  const [setAside, setSetAside] = useState(kept.set_aside);
+  const [undo] = useState(() =>
+    editorUndo(whole(kept.sheet), kept.cleared && whole(kept.cleared)),
+  );
   // While the page itself writes into the fields, which they tell as typed.
   const writing = useRef(false);
+  const composing = useRef(false);
+  const lastOfSystem = useRef(-Infinity);
 
   useEffect(() => {
-    const keeping = keepSheets(setIsKept);
+    const keeping = keepSheets((fine, place) => {
+      setIsKept(fine);
+      if (place) setSetAside(place);
+    });
     keeper.current = keeping;
     return () => keeping.stop();
   }, []);
@@ -75,60 +102,132 @@ function EditorSheet({ kept }: { kept: EditorView }) {
     return () => window.removeEventListener("blur", left);
   }, []);
 
-  const keep = (sheet: Sheet, undo: Sheet | null) => {
+  // Where nothing has the focus, as after a notice that had it and is gone,
+  // the paste keys of a dictation would write nowhere: the key that comes
+  // brings the focus back first, and so does the window coming in front.
+  useEffect(() => {
+    const backToField = () => {
+      if (document.activeElement !== document.body) return;
+      if (openModalDialogs().length === 0)
+        (lastField.current ?? text.current)?.focus();
+    };
+    window.addEventListener("keydown", backToField, true);
+    window.addEventListener("focus", backToField);
+    return () => {
+      window.removeEventListener("keydown", backToField, true);
+      window.removeEventListener("focus", backToField);
+    };
+  }, []);
+
+  const keep = useCallback((sheet: Written, cleared: Written | null) => {
     setEmpty(isEmpty(sheet));
-    setCleared(undo);
-    keeper.current?.keep({ sheet, cleared: undo });
-  };
+    setCleared(cleared);
+    keeper.current?.keep({ sheet, cleared });
+  }, []);
 
-  const written = (event: FormEvent) => {
-    if (writing.current || !title.current || !text.current) return;
-    // The menu bar's "Undo" right after "Clear" brings back the text alone.
-    const { inputType } = event.nativeEvent as InputEvent;
-    if (
-      cleared &&
-      inputType === "historyUndo" &&
-      !title.current.value &&
-      text.current.value === cleared.text
-    )
-      title.current.value = cleared.title ?? "";
-    keep({ title: title.current.value, text: text.current.value }, null);
-  };
+  /** Both fields as they stood then, the cursor where it was. */
+  const show = useCallback(
+    ({ sheet, cleared, place }: Stand) => {
+      if (!title.current || !text.current) return;
+      const field = place.field === "title" ? title.current : text.current;
+      // Out of the field and back: only then does it scroll to the cursor.
+      field.blur();
+      title.current.value = sheet.title;
+      text.current.value = sheet.text;
+      field.setSelectionRange(place.from, place.to);
+      // Its place was one of the text that goes.
+      cursor.current = null;
+      field.focus();
+      keep(sheet, cleared);
+    },
+    [keep],
+  );
 
-  const replaceBy = (sheet: Sheet, undo: Sheet | null) => {
-    if (!title.current || !text.current) return;
-    writing.current = true;
-    // Its place was one of the text that goes.
-    cursor.current = null;
-    title.current.value = sheet.title ?? "";
-    writeOver(text.current, sheet.text ?? "");
-    writing.current = false;
-    keep(sheet, undo);
-  };
+  const step = useCallback(
+    (does: "undo" | "redo"): boolean => {
+      const stand = undo.step(does);
+      if (stand) show(stand);
+      return stand !== null;
+    },
+    [show, undo],
+  );
+
+  // What is written, and the menu bar's "Undo" and "Redo", which reach the
+  // fields as the system's own: those play its list back onto what stands
+  // there now, so the window's step comes in their place.
+  useEffect(() => {
+    const [name, body] = [title.current, text.current];
+    if (!name || !body) return;
+    const placeIn = (field: EventTarget | null): Place => {
+      const at = field === name ? name : body;
+      return {
+        field: at === name ? "title" : "text",
+        from: at.selectionStart ?? 0,
+        to: at.selectionEnd ?? 0,
+      };
+    };
+    const systemStep = (does: "undo" | "redo", at: number): boolean => {
+      const isNew = at - lastOfSystem.current > ONE_UNDO_MS;
+      lastOfSystem.current = at;
+      return isNew && step(does);
+    };
+    const before = (event: InputEvent) => {
+      if (writing.current) return;
+      const does = historyOf(event.inputType);
+      if (does) {
+        event.preventDefault();
+        systemStep(does, event.timeStamp);
+        return;
+      }
+      // What an input method is still about has its cursor inside.
+      if (!event.isComposing || !composing.current)
+        undo.writingAt(placeIn(event.target));
+      composing.current = event.isComposing;
+    };
+    const written = (event: Event) => {
+      if (writing.current) return;
+      const { inputType = "" } = event as InputEvent;
+      const does = historyOf(inputType);
+      if (does) {
+        // One that couldn't be stopped.
+        if (!systemStep(does, event.timeStamp)) show(undo.now());
+        return;
+      }
+      // The cursor is behind what was written now.
+      cursor.current = null;
+      const sheet = { title: name.value, text: body.value };
+      undo.wrote(sheet, placeIn(event.target), inputType);
+      keep(sheet, null);
+    };
+    for (const field of [name, body]) {
+      field.addEventListener("beforeinput", before as EventListener);
+      field.addEventListener("input", written);
+    }
+    return () => {
+      for (const field of [name, body]) {
+        field.removeEventListener("beforeinput", before as EventListener);
+        field.removeEventListener("input", written);
+      }
+    };
+  }, [keep, show, step, undo]);
 
   const clear = () => {
-    if (!title.current || !text.current) return;
-    replaceBy(EMPTY, {
-      title: title.current.value,
-      text: text.current.value,
-    });
-  };
-
-  const undoClear = () => {
-    if (cleared) replaceBy(cleared, null);
+    const area = text.current;
+    if (!area) return;
+    writing.current = true;
+    area.focus();
+    area.select();
+    // As if it was typed: the menu bar offers "Undo" for such a change only.
+    document.execCommand?.("delete");
+    writing.current = false;
+    show(undo.clear());
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const does = textUndoOf(event.nativeEvent, os);
     if (!does) return;
-    if (does === "undo" && cleared) {
-      event.preventDefault();
-      undoClear();
-    } else if (os === "linux") {
-      // WebKitGTK has no key for it.
-      event.preventDefault();
-      document.execCommand(does);
-    }
+    event.preventDefault();
+    step(does);
   };
 
   return (
@@ -136,18 +235,26 @@ function EditorSheet({ kept }: { kept: EditorView }) {
     <div
       data-not-a-draft
       onKeyDown={onKeyDown}
-      className="flex min-h-0 flex-1 flex-col gap-3 p-4"
+      onFocus={(event) => {
+        const at: EventTarget = event.target;
+        if (at === title.current || at === text.current)
+          lastField.current = event.target;
+      }}
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
     >
       <div className="flex shrink-0 items-center gap-3">
         <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-          <span className="shrink-0 text-ink-2">{t("editor.title")}</span>
+          {/* The smallest window at 200 % has 180 pixels: the title's field
+           * needs them. */}
+          <span className="shrink-0 text-ink-2 max-[240px]:sr-only">
+            {t("editor.title")}
+          </span>
           <Input
             ref={title}
             type="text"
             dir="auto"
             defaultValue={kept.sheet.title}
             placeholder={t("editor.name")}
-            onInput={written}
             className="min-w-0 max-w-md flex-1 select-text"
             variant="compact"
           />
@@ -157,7 +264,7 @@ function EditorSheet({ kept }: { kept: EditorView }) {
             variant="secondary"
             size="sm"
             className="shrink-0 whitespace-nowrap"
-            onClick={undoClear}
+            onClick={() => step("undo")}
           >
             {t("editor.undo")}
           </Button>
@@ -173,10 +280,10 @@ function EditorSheet({ kept }: { kept: EditorView }) {
           </Button>
         )}
       </div>
-      {(!isKept || kept.set_aside) && (
+      {(!isKept || setAside) && (
         <p role="alert" className="shrink-0 break-words text-sm text-error">
           {isKept
-            ? t("editor.setAside", { file: kept.set_aside })
+            ? t("editor.setAside", { file: setAside })
             : t("editor.notSaved")}
         </p>
       )}
@@ -185,7 +292,6 @@ function EditorSheet({ kept }: { kept: EditorView }) {
         dir="auto"
         aria-label={t("editor.text")}
         defaultValue={kept.sheet.text}
-        onInput={written}
         onBlur={({ currentTarget: area }) => {
           cursor.current = [area.selectionStart, area.selectionEnd];
           pressed.current = false;
@@ -197,13 +303,18 @@ function EditorSheet({ kept }: { kept: EditorView }) {
           // A click chooses its own place.
           if (pressed.current) return;
           // WebKit puts it at the top where Tab comes back to the text, right
-          // after this event.
+          // after this event. A click that brings the window in front comes
+          // after it too.
           setTimeout(() => {
-            if (cursor.current && document.activeElement === area)
+            if (
+              cursor.current &&
+              !pressed.current &&
+              document.activeElement === area
+            )
               area.setSelectionRange(...cursor.current);
           });
         }}
-        className="min-h-0 flex-1 resize-none select-text rounded-md border border-line-strong bg-wash px-3 py-2 text-base text-text focus:border-logo-primary focus:outline-none"
+        className="min-h-16 flex-1 resize-none select-text rounded-md border border-line-strong bg-wash px-3 py-2 text-base text-text focus:border-logo-primary focus:outline-none"
       />
     </div>
   );
@@ -223,8 +334,9 @@ export default function EditorWindow() {
   const [kept, setKept] = useState<EditorView | null>(null);
   useEffect(() => {
     let here = true;
-    void commands.getEditorSheet().then((view) => {
-      if (here) setKept(view);
+    void commands.getEditorSheet().then((answer) => {
+      // Never an empty sheet in its place: that would be kept over it.
+      if (here && answer.status === "ok") setKept(answer.data);
     });
     return () => {
       here = false;
@@ -235,6 +347,7 @@ export default function EditorWindow() {
     <>
       <div
         dir={direction}
+        onMouseDown={keepCursor}
         className="flex h-screen select-none flex-col overflow-hidden"
       >
         {kept && <EditorSheet kept={kept} />}

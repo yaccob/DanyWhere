@@ -1,11 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { platform } from "@tauri-apps/plugin-os";
 import RecordingOverlay from "./RecordingOverlay";
 import {
   applyTheme,
   getStoredTheme,
   syncThemeFromSettings,
 } from "@/lib/utils/theme";
+import { keepPage } from "@/lib/keepPage";
 import { loadUserTheme } from "@/lib/loadUserTheme";
 import { events } from "@/bindings";
 import "@/i18n";
@@ -25,6 +27,8 @@ loadUserTheme();
 if (import.meta.env.PROD) {
   window.addEventListener("contextmenu", (e) => e.preventDefault());
 }
+// DanyWhere: nor do the keys and buttons for loading anew, back and forward.
+keepPage(document, platform());
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

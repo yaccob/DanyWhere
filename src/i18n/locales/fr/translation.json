@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Morceau de texte désactivé : {{piece}}",
     "pieceInContext": "Contexte : {{piece}}",
     "keepsRunningInTray": "DanyWhere continue dans la barre système. Pour quitter, utilisez son menu.",
-    "keepsRunning": "DanyWhere continue de fonctionner. Relancez-le pour retrouver la fenêtre."
+    "keepsRunning": "DanyWhere continue de fonctionner. Relancez-le pour retrouver la fenêtre.",
+    "circleNamed": "État : {{name}}",
+    "circleNumbered": "État {{n}}",
+    "circleUnnumbered": "Autre état",
+    "circleToRest": "Retour au repos",
+    "circleAtRest": "De nouveau au repos"
   },
   "menuBar": {
     "about": "À propos de DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "Tout sélectionner",
     "view": "Présentation",
     "searchHistory": "Rechercher dans l'historique",
+    "actualSize": "Taille réelle",
+    "larger": "Zoom avant",
+    "smaller": "Zoom arrière",
     "fullScreen": "Plein écran",
     "window": "Fenêtre",
     "minimize": "Placer dans le Dock",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "Tant qu'une fenêtre est ouverte",
         "always": "Toujours"
       },
+      "windowSize": {
+        "label": "Taille du texte et des commandes",
+        "description": "La taille à laquelle les fenêtres affichent le texte, les commandes et les images. Chaque fenêtre a sa propre taille : {{larger}} et {{smaller}} modifient la fenêtre au premier plan, {{normal}} la rétablit. Une fenêtre ouverte pour la première fois prend la dernière taille choisie."
+      },
       "autostart": {
         "label": "Lancer au démarrage",
         "description": "Démarrer automatiquement DanyWhere lorsque vous vous connectez à votre ordinateur."
@@ -1389,6 +1401,7 @@
         "create": "Créer la liste",
         "rename": "Renommer",
         "delete": "Supprimer la liste",
+        "deleted": "Liste « {{name}} » supprimée.",
         "empty": "Aucune liste supplémentaire pour l'instant",
         "checkNamesIn_zero": "Vérifier les noms : dans {{count}} sorties sans post-traitement",
         "checkNamesIn_one": "Vérifier les noms : dans {{count}} sortie sans post-traitement",
@@ -2955,6 +2968,38 @@
         "nothing": "rien",
         "notHere": "(ne fonctionne pas ici)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}} : {{state}}.",
+        "box": "{{event}} : {{does}}. {{leads}}. Boîte {{n}} sur {{all}} dans {{circle}}.",
+        "doing": "{{event}} : {{does}}.",
+        "leadsTo": "Mène à {{circle}}",
+        "leadsToRest": "Ramène au repos",
+        "held": "maintenu : {{keys}}",
+        "phase": {
+          "ahead": "l'enregistrement du texte tourne par avance, pas encore affiché",
+          "text": "l'enregistrement du texte tourne",
+          "instruction": "l'enregistrement de l'instruction tourne",
+          "none": "aucun enregistrement ne tourne"
+        },
+        "boxes_zero": "{{count}} boîtes",
+        "boxes_one": "{{count}} boîte",
+        "boxes_two": "{{count}} boîtes",
+        "boxes_few": "{{count}} boîtes",
+        "boxes_many": "{{count}} boîtes",
+        "boxes_other": "{{count}} boîtes",
+        "keys": {
+          "along": "Flèches : le long des lignes",
+          "over": "Flèches : de cercle en cercle",
+          "change": "{{key}} : modifier",
+          "add": "{{key}} : nouvelle boîte",
+          "remove": "{{key}} : supprimer",
+          "rest": "{{key}} : au repos",
+          "take": "{{key}} : choisir ce cercle",
+          "pan": "{{key}} et flèches : déplacer le schéma",
+          "find": "{{key}} : rechercher"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} apparaît deux fois ; seule la première compte.",
         "unreadable": "{{list}} « {{keys}} » est illisible et ignoré.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "Il lance DanyWhere avec l'une de ces commandes :",
         "noCommandsHere": "Ce cercle ne prend aucune commande venue de l'extérieur.",
         "commandsElsewhere": "Commandes dans des cercles que le schéma ne montre pas ({{n}})",
-        "addCommand": "Ajouter une commande"
+        "addCommand": "Ajouter une commande",
+        "onlySwitches": "passer seulement à un autre état",
+        "circleName": "Nom",
+        "circleNameShown": "Affiché près du cercle dans le diagramme, ainsi que dans l'overlay et à l'icône de DanyWhere tant que cet état s'applique. Sans nom, c'est le numéro.",
+        "circleNameInPicture": "Affiché près du cercle dans le diagramme.",
+        "keyBack": "Touche de retour : {{keys}}",
+        "endKey": "Touche qui le termine : {{keys}}",
+        "chooseEndKey": "Choisir la touche de fin",
+        "endsLike": "Se termine comme",
+        "noOwnEnd": "Une nouvelle branche ne peut pas encore avoir sa propre fin : elle se termine exactement comme l'une de celles qui existent. Si vous modifiez les étapes de cette fin, elles changent ici aussi.",
+        "thenBackTo": "Ensuite retour à",
+        "takesFromTyping": "Tant que cet état s'applique, vous ne pouvez pas taper « {{keys}} ».",
+        "needsHeld": "Dans {{circle}}, l'enregistrement suppose que {{keys}} est maintenue.",
+        "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
+        "leadToFree": "Mener à {{circle}}"
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Non enregistré : cette touche ferait alors deux choses dans un cercle.",
           "releaseWithoutPress": "Non enregistré : une touche serait relâchée là où elle ne peut pas être enfoncée.",
           "timeWhereNoneRuns": "Non enregistré : aucune touche n'y est maintenue, donc aucune durée de maintien ne peut courir.",
-          "noWayToRest": "Non enregistré : un enregistrement ne pourrait plus se terminer.",
+          "noWayToRest": "Non enregistré : depuis un cercle, aucun chemin ne ramènerait au repos.",
           "recordingLeftRunning": "Non enregistré : un enregistrement resterait en cours sans moyen de le terminer.",
           "stepNeeds": "Non enregistré : une étape s'exécuterait là où ce dont elle a besoin manque.",
-          "phaseConflict": "Non enregistré : un cercle serait atteint à la fois pendant un enregistrement de texte et pendant une instruction.",
+          "phaseConflict": "Non enregistré : deux chemins vers un même cercle laisseraient l'enregistrement dans des états différents, par exemple en cours et arrêté.",
           "missingKey": "Non enregistré : la sortie a besoin d'une touche.",
           "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche.",
           "checkNamesPlace": "Non enregistré : les noms sont vérifiés une fois, juste après la reconnaissance du texte.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Modèle…",
         "defaults": "Valeurs par défaut…",
-        "postProcess": "Post-traitement : {{mode}}…"
+        "postProcess": "Post-traitement : {{mode}}…",
+        "find": "Rechercher"
+      },
+      "find": {
+        "search": "Touche, étape, prompt ou cercle",
+        "press": "Appuyer sur une touche",
+        "boxesOf": "Boîtes avec {{keys}}",
+        "noBox": "Aucune boîte n'a {{keys}}.",
+        "all": "Tout afficher",
+        "appKey": "{{keys}} est « {{name}} », un raccourci de toute l'application.",
+        "cancelKey": "{{keys}} annule l'enregistrement, dans chaque cercle."
       },
       "notes": {
         "count_zero": "{{count}} remarques",

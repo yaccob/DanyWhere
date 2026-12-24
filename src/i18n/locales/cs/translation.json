@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Kousek textu vypnut: {{piece}}",
     "pieceInContext": "Kontext: {{piece}}",
     "keepsRunningInTray": "DanyWhere běží dál v systémové liště. Ukončíte ho z její nabídky.",
-    "keepsRunning": "DanyWhere běží dál. Dalším spuštěním okno znovu otevřete."
+    "keepsRunning": "DanyWhere běží dál. Dalším spuštěním okno znovu otevřete.",
+    "circleNamed": "Stav: {{name}}",
+    "circleNumbered": "Stav {{n}}",
+    "circleUnnumbered": "Jiný stav",
+    "circleToRest": "Zpět do klidu",
+    "circleAtRest": "Opět v klidu"
   },
   "menuBar": {
     "about": "O aplikaci DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "Vybrat vše",
     "view": "Zobrazení",
     "searchHistory": "Hledat v historii",
+    "actualSize": "Skutečná velikost",
+    "larger": "Zvětšit",
+    "smaller": "Zmenšit",
     "fullScreen": "Na celou obrazovku",
     "window": "Okno",
     "minimize": "Minimalizovat",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "Dokud je otevřené nějaké okno",
         "always": "Vždy"
       },
+      "windowSize": {
+        "label": "Velikost textu a ovládacích prvků",
+        "description": "Jak velké okna zobrazují text, ovládací prvky a obrázky. Každé okno má vlastní velikost: {{larger}} a {{smaller}} mění okno vpředu, {{normal}} ji vrátí zpět. Okno otevřené poprvé převezme naposledy zvolenou velikost."
+      },
       "autostart": {
         "label": "Spouštět při startu",
         "description": "Automaticky spustit DanyWhere po přihlášení do počítače."
@@ -1389,6 +1401,7 @@
         "create": "Vytvořit seznam",
         "rename": "Přejmenovat",
         "delete": "Smazat seznam",
+        "deleted": "Seznam „{{name}}“ smazán.",
         "empty": "Zatím žádné doplňkové seznamy",
         "checkNamesIn_zero": "Zkontrolovat jména: v {{count}} výstupech bez následného zpracování",
         "checkNamesIn_one": "Zkontrolovat jména: v {{count}} výstupu bez následného zpracování",
@@ -2955,6 +2968,38 @@
         "nothing": "nic",
         "notHere": "(tady nefunguje)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}}, {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "Vede do: {{circle}}",
+        "leadsToRest": "Vede zpět do klidu",
+        "held": "drženo: {{keys}}",
+        "phase": {
+          "ahead": "nahrávání textu běží předem, zatím není vidět",
+          "text": "nahrávání textu běží",
+          "instruction": "nahrávání pokynu běží",
+          "none": "žádné nahrávání neběží"
+        },
+        "boxes_zero": "{{count}} polí",
+        "boxes_one": "{{count}} pole",
+        "boxes_two": "{{count}} pole",
+        "boxes_few": "{{count}} pole",
+        "boxes_many": "{{count}} pole",
+        "boxes_other": "{{count}} polí",
+        "keys": {
+          "along": "Šipky: po čarách",
+          "over": "Šipky: od kruhu ke kruhu",
+          "change": "{{key}}: změnit",
+          "add": "{{key}}: nové pole",
+          "remove": "{{key}}: smazat",
+          "rest": "{{key}}: do klidu",
+          "take": "{{key}}: vybrat tento kruh",
+          "pan": "{{key}} a šipky: posunout diagram",
+          "find": "{{key}}: najít"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} je tu dvakrát; počítá se jen první.",
         "unreadable": "{{list}} „{{keys}}“ nelze přečíst a vynechává se.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "Spustí DanyWhere s jedním z těchto příkazů:",
         "noCommandsHere": "Tento kruh nepřijímá žádný příkaz zvenčí.",
         "commandsElsewhere": "Příkazy v kruzích, které diagram neukazuje ({{n}})",
-        "addCommand": "Přidat příkaz"
+        "addCommand": "Přidat příkaz",
+        "onlySwitches": "jen přepnout do jiného stavu",
+        "circleName": "Název",
+        "circleNameShown": "Stojí u kruhu v diagramu, a dokud tento stav platí, také v překryvu a u ikony DanyWhere. Bez názvu je to číslo.",
+        "circleNameInPicture": "Stojí u kruhu v diagramu.",
+        "keyBack": "Klávesa zpět: {{keys}}",
+        "endKey": "Klávesa pro ukončení: {{keys}}",
+        "chooseEndKey": "Vybrat koncovou klávesu",
+        "endsLike": "Končí jako",
+        "noOwnEnd": "Nová větev zatím nemůže mít vlastní konec: končí přesně jako jeden ze stávajících. Změníš-li jeho kroky, změní se i tady.",
+        "thenBackTo": "Potom zpět na:",
+        "takesFromTyping": "Dokud tento stav platí, nemůžeš napsat „{{keys}}“.",
+        "needsHeld": "Zde ({{circle}}) nahrávání předpokládá, že je {{keys}} podržena.",
+        "runsOnFree": "Tady běží dál bez podržené klávesy: {{circle}}.",
+        "leadToFree": "Vést sem: {{circle}}"
       },
       "refused": {
         "holdTime": "Doba držení je {{min}} až {{max}} ms.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Neuloženo: ta klávesa by pak v jednom kruhu dělala dvě věci.",
           "releaseWithoutPress": "Neuloženo: klávesa by se pustila tam, kde nemůže být stisknutá.",
           "timeWhereNoneRuns": "Neuloženo: nic se tam nedrží, takže nemůže běžet žádná doba držení.",
-          "noWayToRest": "Neuloženo: nahrávání by pak už nemohlo skončit.",
+          "noWayToRest": "Neuloženo: z jednoho kruhu by nevedla žádná cesta zpět do klidu.",
           "recordingLeftRunning": "Neuloženo: nahrávání by zůstalo běžet bez možnosti ho ukončit.",
           "stepNeeds": "Neuloženo: krok by běžel tam, kde chybí, co potřebuje.",
-          "phaseConflict": "Neuloženo: do kruhu by se dalo dojít při nahrávání textu i při instrukci.",
+          "phaseConflict": "Neuloženo: dvě cesty do jednoho kruhu by nechaly nahrávání v různých stavech, například běžící a neběžící.",
           "missingKey": "Neuloženo: výstup potřebuje klávesu.",
           "unreadableKey": "Neuloženo: DanyWhere tu klávesu nepřečte.",
           "checkNamesPlace": "Neuloženo: jména se kontrolují jednou, hned po rozpoznání textu.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Šablona…",
         "defaults": "Výchozí hodnoty…",
-        "postProcess": "Následné zpracování: {{mode}}…"
+        "postProcess": "Následné zpracování: {{mode}}…",
+        "find": "Najít"
+      },
+      "find": {
+        "search": "Klávesa, krok, prompt nebo kruh",
+        "press": "Stisknout klávesu",
+        "boxesOf": "Pole s {{keys}}",
+        "noBox": "Žádné pole nemá {{keys}}.",
+        "all": "Zobrazit vše",
+        "appKey": "{{keys}} je „{{name}}“, zkratka pro celou aplikaci.",
+        "cancelKey": "{{keys}} zruší nahrávání, v každém kruhu."
       },
       "notes": {
         "count_zero": "{{count}} upozornění",

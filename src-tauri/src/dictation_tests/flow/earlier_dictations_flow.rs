@@ -360,3 +360,44 @@ fn the_post_processing_says_what_became_of_the_context() {
     assert_eq!(processed.post_processed_text, None);
     assert_eq!(processed.context_outcome, None);
 }
+
+/// The editor (`danywhere_core::editor_sheet`) is a window like any other
+/// application's: its title says which earlier dictations go along, and goes
+/// nowhere itself.
+#[test]
+fn from_the_editor_go_the_dictations_under_its_title_and_never_the_title() {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED), ("200 OK", POLISHED)]);
+    let settings = with_end(post_process_settings(&url), POST_PROCESS_ID, "", true);
+    let editor = |title: &str| {
+        Some(CapturedApp {
+            app_id: danywhere_core::own_app::testing::ID.to_string(),
+            app_name: "DanyWhere".to_string(),
+            title: Some(title.to_string()),
+        })
+    };
+    let ports = FakePorts::new(Script {
+        transcription: Ok("the first one".to_string()),
+        window: editor("Mail an Anna"),
+        ..Script::default()
+    });
+    finish(&ports, snapshot_with(settings.clone()));
+
+    let request_under = |title: &str| {
+        ports.set_script(Script {
+            window: editor(title),
+            ..Script::default()
+        });
+        finish(
+            &ports,
+            snapshot_of(settings.clone(), None, post_processing()),
+        );
+        let request = requests.recv_timeout(Duration::from_secs(5)).unwrap();
+        request.to_string()
+    };
+    let same = request_under("Mail an Anna");
+    assert!(same.contains("the first one"), "{same}");
+    assert!(!same.contains("Mail an Anna"), "{same}");
+    let another = request_under("Zweites Blatt");
+    assert!(!another.contains("the first one"), "{another}");
+    assert!(!another.contains("Zweites Blatt"), "{another}");
+}

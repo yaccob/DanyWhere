@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Metin parçası devre dışı: {{piece}}",
     "pieceInContext": "Bağlam: {{piece}}",
     "keepsRunningInTray": "DanyWhere sistem tepsisinde çalışmaya devam ediyor. Çıkış tepsi menüsünde.",
-    "keepsRunning": "DanyWhere çalışmaya devam ediyor. Pencere için yeniden başlatın."
+    "keepsRunning": "DanyWhere çalışmaya devam ediyor. Pencere için yeniden başlatın.",
+    "circleNamed": "Durum: {{name}}",
+    "circleNumbered": "Durum {{n}}",
+    "circleUnnumbered": "Başka Bir Durum",
+    "circleToRest": "Beklemeye Dön",
+    "circleAtRest": "Yeniden beklemede"
   },
   "menuBar": {
     "about": "DanyWhere Hakkında",
@@ -86,6 +91,9 @@
     "selectAll": "Tümünü Seç",
     "view": "Görüntü",
     "searchHistory": "Geçmişte Ara",
+    "actualSize": "Gerçek Boyut",
+    "larger": "Büyüt",
+    "smaller": "Küçült",
     "fullScreen": "Tam Ekran",
     "window": "Pencere",
     "minimize": "Küçült",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "Bir pencere açıkken",
         "always": "Her zaman"
       },
+      "windowSize": {
+        "label": "Metin ve Denetimlerin Boyutu",
+        "description": "Pencerelerin metni, denetimleri ve resimleri ne kadar büyük gösterdiği. Her pencerenin kendi boyutu vardır: {{larger}} ve {{smaller}} öndeki pencereyi değiştirir, {{normal}} eski haline getirir. İlk kez açılan pencere en son seçilen boyutu alır."
+      },
       "autostart": {
         "label": "Başlangıçta Çalıştır",
         "description": "Bilgisayara giriş yaptığınızda DanyWhere otomatik olarak başlatılır."
@@ -1389,6 +1401,7 @@
         "create": "Liste Oluştur",
         "rename": "Yeniden Adlandır",
         "delete": "Listeyi Sil",
+        "deleted": "“{{name}}” listesi silindi.",
         "empty": "Henüz ek liste yok",
         "checkNamesIn_zero": "Adları denetle: son işlemesiz {{count}} çıkışta",
         "checkNamesIn_one": "Adları denetle: son işlemesiz {{count}} çıkışta",
@@ -2955,6 +2968,38 @@
         "nothing": "hiçbir şey",
         "notHere": "(burada çalışmaz)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. {{circle}} içinde kutu {{n}}/{{all}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "Çıktığı yer: {{circle}}",
+        "leadsToRest": "Beklemeye döner",
+        "held": "basılı: {{keys}}",
+        "phase": {
+          "ahead": "metin kaydı önceden sürüyor, henüz görünmüyor",
+          "text": "metin kaydı sürüyor",
+          "instruction": "talimat kaydı sürüyor",
+          "none": "kayıt yapılmıyor"
+        },
+        "boxes_zero": "{{count}} kutu",
+        "boxes_one": "{{count}} kutu",
+        "boxes_two": "{{count}} kutu",
+        "boxes_few": "{{count}} kutu",
+        "boxes_many": "{{count}} kutu",
+        "boxes_other": "{{count}} kutu",
+        "keys": {
+          "along": "Ok tuşları: çizgiler boyunca",
+          "over": "Ok tuşları: daireden daireye",
+          "change": "{{key}}: değiştir",
+          "add": "{{key}}: yeni kutu",
+          "remove": "{{key}}: sil",
+          "rest": "{{key}}: beklemeye",
+          "take": "{{key}}: bu daireyi seç",
+          "pan": "{{key}} ve ok tuşları: şemayı kaydır",
+          "find": "{{key}}: bul"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} iki kez var; yalnızca ilki sayılır.",
         "unreadable": "{{list}} “{{keys}}” okunamıyor ve dışarıda bırakıldı.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "DanyWhere'i şu komutlardan biriyle başlatır:",
         "noCommandsHere": "Bu daire dışarıdan komut almaz.",
         "commandsElsewhere": "Şemada görünmeyen dairelerdeki komutlar ({{n}})",
-        "addCommand": "Komut Ekle"
+        "addCommand": "Komut Ekle",
+        "onlySwitches": "yalnızca başka bir duruma geç",
+        "circleName": "Ad",
+        "circleNameShown": "Diyagramda dairenin yanında, bu durum geçerli olduğu sürece de ekran katmanında ve DanyWhere simgesinde görünür. Ad yoksa numara görünür.",
+        "circleNameInPicture": "Diyagramda dairenin yanında görünür.",
+        "keyBack": "Dönüş tuşu: {{keys}}",
+        "endKey": "Bitiren tuş: {{keys}}",
+        "chooseEndKey": "Bitiş Tuşunu Seç",
+        "endsLike": "Şunun gibi biter",
+        "noOwnEnd": "Yeni bir dalın henüz kendi bitişi olamaz: tam olarak mevcut bitişlerden biri gibi biter. O bitişin adımlarını değiştirirsen burada da değişir.",
+        "thenBackTo": "Sonra dönülecek yer:",
+        "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” yazamazsın.",
+        "needsHeld": "Burada ({{circle}}) kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
+        "runsOnFree": "Burada basılı tutulan tuş olmadan sürer: {{circle}}.",
+        "leadToFree": "Buraya götür: {{circle}}"
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Kaydedilmedi: o tuş bir dairede iki şey yapardı.",
           "releaseWithoutPress": "Kaydedilmedi: bir tuş, basılı olamayacağı yerde bırakılırdı.",
           "timeWhereNoneRuns": "Kaydedilmedi: orada hiçbir tuş basılı tutulmuyor, bu yüzden basılı tutma süresi işleyemez.",
-          "noWayToRest": "Kaydedilmedi: bir kayıt artık bitirilemezdi.",
+          "noWayToRest": "Kaydedilmedi: bir daireden beklemeye dönen hiçbir yol kalmazdı.",
           "recordingLeftRunning": "Kaydedilmedi: bir kayıt, bitirmenin yolu olmadan açık kalırdı.",
           "stepNeeds": "Kaydedilmedi: bir adım, ihtiyaç duyduğu şeyin olmadığı yerde çalışırdı.",
-          "phaseConflict": "Kaydedilmedi: bir daireye hem metin kaydı hem de talimat sırasında ulaşılırdı.",
+          "phaseConflict": "Kaydedilmedi: aynı daireye giden iki yol, kaydı farklı durumlarda bırakırdı, örneğin birinde sürerken diğerinde sürmezken.",
           "missingKey": "Kaydedilmedi: çıkış bir tuş ister.",
           "unreadableKey": "Kaydedilmedi: DanyWhere o tuşu okuyamıyor.",
           "checkNamesPlace": "Kaydedilmedi: adlar bir kez, metin tanındıktan hemen sonra denetlenir.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Şablon…",
         "defaults": "Varsayılan Değerler…",
-        "postProcess": "Son İşleme: {{mode}}…"
+        "postProcess": "Son İşleme: {{mode}}…",
+        "find": "Bul"
+      },
+      "find": {
+        "search": "Tuş, adım, prompt veya daire",
+        "press": "Bir Tuşa Bas",
+        "boxesOf": "{{keys}} olan kutular",
+        "noBox": "Hiçbir kutuda {{keys}} yok.",
+        "all": "Tümünü Göster",
+        "appKey": "{{keys}}: “{{name}}”, tüm uygulamanın kısayolu.",
+        "cancelKey": "{{keys}} kaydı iptal eder, her dairede."
       },
       "notes": {
         "count_zero": "{{count}} not",

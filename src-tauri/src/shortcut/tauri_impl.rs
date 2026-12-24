@@ -8,7 +8,7 @@ use std::time::Instant;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-use danywhere_core::key_combo::accelerator::accelerator;
+use danywhere_core::key_combo::accelerator::{accelerator, cannot_take};
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 use danywhere_platform::hotkey_time;
 
@@ -87,6 +87,20 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
             binding.id, binding.current_binding
         );
         return Err(refusal.to_string());
+    }
+
+    // DanyWhere: a key the plugin would take another one for (Num Lock under
+    // X11 is F1 to it) stays stored and isn't registered.
+    if cannot_take(
+        &binding.current_binding,
+        danywhere_core::append_text::KeyPlatform::current(),
+    ) {
+        let error_msg = format!(
+            "The system's shortcuts can't take '{}'",
+            binding.current_binding
+        );
+        warn!("Not registering '{}': {error_msg}", binding.id);
+        return Err(error_msg);
     }
 
     // Parse shortcut and return error if it fails

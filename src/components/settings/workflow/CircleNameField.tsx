@@ -1,0 +1,73 @@
+import React, { useId } from "react";
+import { useTranslation } from "react-i18next";
+import type { WorkflowEditing } from "@/bindings";
+import { useDraft } from "@/hooks/useDraft";
+import { Input } from "../../ui/Input";
+import { CIRCLE_NAME_MAX, nameOfCircle, phaseOfCircle } from "./circleFacts";
+import { several, type WorkflowEdit } from "./workflowEdits";
+
+/**
+ * DanyWhere: the name of a circle in the field at it: it stands at the
+ * circle in the picture, and, where no recording runs in it, in the overlay
+ * and the tray while it applies. Emptied, the circle has its number again.
+ * Stored once the field is left; for every circle of the workflow the one
+ * of the picture stands for.
+ */
+export const CircleNameField: React.FC<{
+  editing: WorkflowEditing;
+  circles: readonly number[];
+  onEdit: (edit: WorkflowEdit) => Promise<boolean>;
+}> = ({ editing, circles, onEdit }) => {
+  const { t } = useTranslation();
+  const id = useId();
+  const names = circles.map((circle) => nameOfCircle(editing, circle));
+  const stored = names.find((name) => name !== null) ?? "";
+  const { draft, type, put, back, isTyped } = useDraft(stored, editing);
+
+  const store = () => {
+    if (!isTyped()) return;
+    const name = draft.trim();
+    if (name === stored) {
+      back();
+      return;
+    }
+    put(name);
+    void onEdit(
+      several(
+        circles.map((circle) => ({
+          op: "set_circle_name",
+          circle: { circle },
+          name: name || null,
+        })),
+      ),
+    ).then((done) => {
+      // Not stored, the field shows what is.
+      if (!done) back();
+    });
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id}>{t("settings.workflow.edit.circleName")}</label>
+      <Input
+        id={id}
+        variant="compact"
+        data-saves-on-blur
+        aria-describedby={`${id}-where`}
+        maxLength={CIRCLE_NAME_MAX}
+        value={draft}
+        onChange={(event) => type(event.target.value)}
+        onBlur={store}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) store();
+        }}
+      />
+      <p id={`${id}-where`} className="text-xs text-ink-3">
+        {t(
+          phaseOfCircle(editing, circles[0]) === "idle"
+            ? "settings.workflow.edit.circleNameShown"
+            : "settings.workflow.edit.circleNameInPicture",
+        )}
+      </p>
+    </div>
+  );
+};

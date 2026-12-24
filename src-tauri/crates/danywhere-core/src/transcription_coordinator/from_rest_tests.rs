@@ -91,14 +91,7 @@ fn workflow_sent_by(held: EndChoice) -> Arc<Kept> {
         )),
         Vec::<&crate::workflow::Problem>::new()
     );
-    let roles = crate::workflow::roles::all(&made);
-    Arc::new(Kept {
-        made,
-        runs: true,
-        roles,
-        values: ProfileValues::default(),
-        made_with: None,
-    })
+    Arc::new(Kept::of(made, true, ProfileValues::default(), None))
 }
 
 /// What the runner was asked to do, in order.
@@ -478,17 +471,7 @@ fn with_own_start() -> (Arc<Kept>, EndChoice) {
         workflow: edited,
         left_out: Vec::new(),
     };
-    let roles = crate::workflow::roles::all(&made);
-    (
-        Arc::new(Kept {
-            made,
-            runs: true,
-            roles,
-            values,
-            made_with: None,
-        }),
-        end,
-    )
+    (Arc::new(Kept::of(made, true, values, None)), end)
 }
 
 #[test]

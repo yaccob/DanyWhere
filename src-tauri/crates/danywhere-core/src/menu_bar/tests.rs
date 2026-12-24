@@ -16,6 +16,7 @@ fn read(menu: Menu, locale: &str) -> Vec<String> {
         .expect("the bar has every menu")
         .1
         .into_iter()
+        .filter(|entry| !matches!(entry, Entry::Own(own) if own.hidden()))
         .map(|entry| match entry {
             Entry::Separator => "-".to_string(),
             Entry::System(system) => system.label(&strings).to_string(),
@@ -49,11 +50,45 @@ fn the_app_s_menu_has_the_settings_and_danywhere_s_own_quit() {
 }
 
 #[test]
-fn the_view_has_the_search_and_the_full_screen() {
+fn the_view_has_the_search_the_size_and_the_full_screen() {
     assert_eq!(
         read(Menu::View, "de"),
-        ["Im Verlauf suchen [Cmd+F]", "-", "Vollbild",]
+        [
+            "Im Verlauf suchen [Cmd+F]",
+            "-",
+            "Originalgröße [Cmd+0]",
+            "Vergrößern [Cmd+NumpadAdd]",
+            "Verkleinern [Cmd+-]",
+            "-",
+            "Vollbild",
+        ]
     );
+}
+
+/// "+" is on Shift and "=" on many keyboards: ⌘= does the same, by an entry
+/// nobody sees.
+#[test]
+fn larger_is_on_the_key_of_the_equals_sign_too() {
+    assert_eq!(Own::LargerOnEquals.key(), Some("Cmd+="));
+    let hidden: Vec<Own> = Own::ALL.into_iter().filter(|own| own.hidden()).collect();
+    assert_eq!(hidden, [Own::LargerOnEquals]);
+    let strings = get_tray_translations(Some("de".into()));
+    assert_eq!(
+        Own::LargerOnEquals.label(&strings),
+        Own::Larger.label(&strings)
+    );
+}
+
+/// No two entries of the bar are on one key, but the two that lead to the
+/// settings.
+#[test]
+fn no_key_is_taken_twice() {
+    let mut keys = HashSet::new();
+    for own in Own::ALL {
+        if let Some(key) = own.key().filter(|_| own != Own::ViewSettings) {
+            assert!(keys.insert(key), "{own:?}: {key}");
+        }
+    }
 }
 
 #[test]
@@ -120,6 +155,7 @@ fn every_language_has_every_text() {
             for entry in entries {
                 let label = match entry {
                     Entry::Separator => continue,
+                    Entry::Own(own) if own.hidden() => continue,
                     Entry::System(system) => system.label(strings),
                     Entry::Own(own) => own.label(strings),
                 };
@@ -191,6 +227,7 @@ fn every_menu_is_well_formed() {
 struct Asked {
     windows: Windows,
     updates: Cell<bool>,
+    zoomed: Cell<Option<ZoomStep>>,
 }
 
 impl Asked {
@@ -198,6 +235,9 @@ impl Asked {
         let mut did = self.windows.did();
         if self.updates.get() {
             did.push("updates".into());
+        }
+        if let Some(step) = self.zoomed.get() {
+            did.push(format!("zoom {step:?}"));
         }
         did
     }
@@ -231,6 +271,9 @@ impl App for Asked {
     fn look_for_updates(&self) {
         self.updates.set(true);
     }
+    fn zoom(&self, step: ZoomStep) {
+        self.zoomed.set(Some(step));
+    }
 }
 
 /// What a click on `own`, no Quit, comes to.
@@ -245,6 +288,19 @@ fn asked(own: Own) -> Vec<String> {
 #[test]
 fn the_look_for_updates_shows_no_window() {
     assert_eq!(asked(Own::CheckUpdates), ["updates"]);
+}
+
+/// The size is the window's in front: none is shown for it.
+#[test]
+fn the_size_s_entries_show_no_window() {
+    for (own, zoomed) in [
+        (Own::ActualSize, "zoom Normal"),
+        (Own::Larger, "zoom Larger"),
+        (Own::LargerOnEquals, "zoom Larger"),
+        (Own::Smaller, "zoom Smaller"),
+    ] {
+        assert_eq!(asked(own), [zoomed], "{own:?}");
+    }
 }
 
 /// ⌘Q, also with the window closed: the one way of every Quit

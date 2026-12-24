@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -9,9 +10,11 @@ import { useTranslation } from "react-i18next";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { MANUAL_PAGES } from "@/lib/manual";
+import { runningPromptNames } from "@/lib/promptLibrary";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { jumpWaits } from "@/lib/settingJump";
+import type { PromptOrderEntry } from "@/bindings";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import {
   scopeValues,
@@ -22,6 +25,9 @@ import { WorkflowPicture } from "./WorkflowPicture";
 import { PostProcessWhen } from "../PostProcessMode";
 import { WorkflowList } from "./WorkflowList";
 import { useDarkTheme } from "./useDarkTheme";
+import { useSettings } from "@/hooks/useSettings";
+import { thisWindow } from "@/lib/thisWindow";
+import { sizeOf } from "@/lib/windowSize";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { WorkflowDefaults, useRowText } from "./WorkflowDefaults";
 import {
@@ -34,10 +40,14 @@ import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
+import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
+import { drawnName } from "./circleNames";
 import { OneOf } from "./OneOf";
+import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
+import { usePictureKeys } from "./usePictureKeys";
 import { useWorkflowChanges } from "./useWorkflowChanges";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
 import { WorkflowField } from "./WorkflowField";
@@ -45,6 +55,7 @@ import { WorkflowPanel } from "./WorkflowPanel";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
+import { stepByTab } from "./tabOrder";
 
 const CLOSED: Opened = { steps: [], more: false, commands: [] };
 
@@ -70,7 +81,8 @@ export const WorkflowSettings: React.FC = () => {
   const [picking, setPicking] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [opened, setOpened] = useState<Opened>(CLOSED);
-  /** Whether the field was opened by keyboard, from the list, and how often
+  /** Whether the field was opened by keyboard, in the picture or from the
+   * list, and how often
    * one was opened: each opening is a field of its own. */
   const [byList, setByList] = useState(false);
   const [openings, setOpenings] = useState(0);
@@ -117,6 +129,7 @@ export const WorkflowSettings: React.FC = () => {
   const labels = useValueLabels();
   const rowText = useRowText();
   const storedSettings = useSettingsStore((state) => state.settings);
+  const windowZoom = useSettings().getSetting("window_zoom");
   const valueWords = useMemo<ValueWords>(() => {
     const values =
       (storedSettings &&
@@ -157,6 +170,11 @@ export const WorkflowSettings: React.FC = () => {
     chosen,
     setChosen,
     changed,
+    stand,
+    setStand,
+    goTo,
+    toRest,
+    standAtChosen,
     behind,
     begin,
     refuse,
@@ -170,15 +188,53 @@ export const WorkflowSettings: React.FC = () => {
   /** The box or circle whose button in the list has the focus. */
   const [focused, setFocused] = useState<Chosen | null>(null);
 
-  /** Closes the field; the focus goes back to the list's button it was
-   * opened with. */
+  /** The picture, for the keyboard's way back to it. */
+  const picture = useRef<HTMLDivElement>(null);
+  /** How often "Find" led to a part of it, and its field. */
+  const [found, setFound] = useState(0);
+  const findField = useRef<HTMLInputElement>(null);
+  const toPicture = useCallback(
+    () => picture.current?.focus({ preventScroll: true }),
+    [],
+  );
+  /** The last thing pressed was the mouse. */
+  const byMouse = useRef(false);
+  useEffect(() => {
+    const note = ({ type }: Event) => {
+      byMouse.current = type === "pointerdown";
+    };
+    window.addEventListener("pointerdown", note, true);
+    window.addEventListener("keydown", note, true);
+    return () => {
+      window.removeEventListener("pointerdown", note, true);
+      window.removeEventListener("keydown", note, true);
+    };
+  }, []);
+  /** Where what had the focus is gone, the picture takes it, so that the keys
+   * go on there; unmarked after the mouse, as after a press in it. */
+  const keepFocus = useCallback(() => {
+    const on = document.activeElement;
+    const el = picture.current;
+    if (!el || (on && on !== document.body && !on.matches(":disabled"))) return;
+    if (byMouse.current) el.dataset.pressed = "";
+    toPicture();
+  }, [toPicture]);
+  /** Whether the field is open, and by keyboard, as of the last drawing. */
+  const openNow = useRef(false);
+  const listNow = useRef(false);
+  listNow.current = byList;
+  /** Closes the field; the focus goes back to the picture or the list's
+   * button it was opened with. */
   const close = useCallback(() => {
     setChosen(null);
     setPicking(false);
     setOpened(CLOSED);
-    const from = opener.current;
+    // The box an exit added got opened by itself: no button stands for it.
+    const from =
+      opener.current ??
+      (openNow.current && listNow.current ? picture.current : null);
     opener.current = null;
-    if (from) from.focus();
+    from?.focus({ preventScroll: from === picture.current });
   }, [setChosen]);
   const {
     message,
@@ -194,7 +250,18 @@ export const WorkflowSettings: React.FC = () => {
   } = useWorkflowChanges({
     scopeKey,
     os,
-    picture: { behind, begin, refuse, unmark, readAgain },
+    picture: {
+      behind,
+      begin,
+      refuse,
+      unmark,
+      readAgain,
+      // The one who chose another workflow goes on in it.
+      toRest: () => {
+        toRest();
+        toPicture();
+      },
+    },
     close,
   });
   const open = (next: Chosen, from: HTMLElement | null) => {
@@ -216,6 +283,9 @@ export const WorkflowSettings: React.FC = () => {
     ...(view && canStart ? (["template"] as const) : []),
     ...(view ? (["defaults"] as const) : []),
     "postProcess",
+    ...(view && drawn && shown?.scopeKey === scopeKey
+      ? (["find"] as const)
+      : []),
   ];
   const openPanel = panel && panels.includes(panel) ? panel : null;
 
@@ -223,6 +293,11 @@ export const WorkflowSettings: React.FC = () => {
   // so its boxes and circles open there as well.
   const inPicture = shown?.scopeKey === scopeKey ? shown : null;
   const clickable = !!drawn && !!inPicture?.editing?.editable;
+  /** No target is chosen any more: the keyboard is at the box again. */
+  const stopPicking = () => {
+    setPicking(false);
+    standAtChosen();
+  };
   const onPick = (picked: Chosen | null) => {
     if (!drawn || !clickable) return;
     if (picking) {
@@ -230,13 +305,56 @@ export const WorkflowSettings: React.FC = () => {
       if (circle) target.current?.(circle.circles[0]);
       return;
     }
-    if (picked) open(picked, null);
-    else close();
+    if (picked) {
+      setStand({ at: picked, came: [] });
+      open(picked, null);
+    } else close();
   };
 
   const box = clickable ? boxOf(drawn, chosen) : undefined;
   const circle = clickable ? circleOf(drawn, chosen) : undefined;
   const openAt = box || circle ? chosen : null;
+  const takes = !clickable ? "none" : picking ? "circles" : "all";
+  /** The prompts a step takes that names none, as the layer has them. */
+  const promptsOf = (): string => {
+    const values =
+      storedSettings &&
+      scopeValues(storedSettings as unknown as LayeredSettings, scope);
+    return runningPromptNames(
+      storedSettings?.post_process_prompts ?? [],
+      (values?.post_process_prompt_order ?? []) as PromptOrderEntry[],
+    ).join(t("settings.workflow.steps.separator"));
+  };
+  const showPanel = (next: Panel) => {
+    quiet();
+    setPanel(next);
+  };
+  const onFound = (at: Chosen) => {
+    if (openAt) close();
+    goTo(at);
+    setFound((n) => n + 1);
+    setPanel(null);
+  };
+  // Once "Find" is closed and gave the focus back to where it was before.
+  useEffect(() => {
+    if (found) toPicture();
+  }, [found, toPicture]);
+  const pictureKeys = usePictureKeys({
+    drawn,
+    view: inPicture?.view,
+    editing: inPicture?.editing,
+    os,
+    takes,
+    stand,
+    setStand,
+    onOpen: (at) => open(at, picture.current),
+    onLeave: () => {
+      if (openAt) close();
+    },
+    onEdit: onFieldEdit,
+    onTake: (at) => onPick(at),
+    onFind: () => showPanel("find"),
+  });
   const fieldProps = (): FieldProps => ({
     editing: inPicture!.editing!,
     drawn: drawn!,
@@ -246,8 +364,17 @@ export const WorkflowSettings: React.FC = () => {
     picking,
     onPicking: (on) => {
       // What was said of the change before is no word on the target.
-      if (on) quiet();
-      setPicking(on);
+      if (on) {
+        quiet();
+        // The keyboard chooses too, from the circle it leads to now.
+        const now = box
+          ? circleNumbered(drawn!, box.to)
+          : circleOf(drawn, chosen);
+        if (now) setStand({ at: { kind: "circle", id: now.id }, came: [] });
+        toPicture();
+      }
+      if (on) setPicking(true);
+      else stopPicking();
     },
     onTarget: (take) => {
       target.current = take;
@@ -255,8 +382,22 @@ export const WorkflowSettings: React.FC = () => {
     onCapturing: setCapturing,
     onClose: close,
   });
-  const circleIn = (number: number) =>
-    t("settings.workflow.list.circleNumber", { n: number });
+  openNow.current = openAt !== null;
+  // A field that closes takes along what had the focus in it, however it was
+  // opened and closed.
+  const fieldOpen = openAt !== null;
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    const closed = wasOpen.current && !fieldOpen;
+    wasOpen.current = fieldOpen;
+    if (closed) keepFocus();
+  }, [fieldOpen, keepFocus]);
+  // Undo pressed with nothing left to take back can't be pressed any more, and
+  // no key is heard on it.
+  useLayoutEffect(() => {
+    if (!undoable && document.activeElement?.matches(":disabled")) keepFocus();
+  }, [undoable, keepFocus]);
+  const circleIn = (number: number) => drawnName(number, drawn!, t);
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
@@ -275,7 +416,7 @@ export const WorkflowSettings: React.FC = () => {
         picking
           ? {
               text: t("settings.workflow.edit.picking"),
-              onStop: () => setPicking(false),
+              onStop: stopPicking,
             }
           : null
       }
@@ -349,7 +490,10 @@ export const WorkflowSettings: React.FC = () => {
   // diagram.
   const above = !openPanel && !field && !message?.inCommands ? message : null;
   return (
-    <div className="w-full space-y-6">
+    <div
+      className="w-full space-y-6"
+      onKeyDown={os === "macos" ? stepByTab : undefined}
+    >
       <SettingsGroup
         title={t("settings.workflow.title")}
         description={t("settings.workflow.description")}
@@ -394,12 +538,15 @@ export const WorkflowSettings: React.FC = () => {
           <WorkflowBar
             os={os}
             undoable={editing?.editable ? undoable : null}
-            onUndo={() => void undo()}
+            onUndo={() => {
+              // On macOS a press of the mouse gives no button the keys.
+              keepFocus();
+              void undo();
+            }}
             panels={panels}
             onOpen={(next) => {
-              quiet();
               setAtTab(undefined);
-              setPanel(next);
+              showPanel(next);
             }}
           />
           {view && (
@@ -439,13 +586,18 @@ export const WorkflowSettings: React.FC = () => {
             <WorkflowPicture
               drawn={drawn}
               of={shown!.scopeKey}
+              stage={sizeOf(windowZoom, thisWindow()) / 100}
               moved={shown!.moved}
               label={t("settings.workflow.picture.label")}
-              takes={!clickable ? "none" : picking ? "circles" : "all"}
+              takes={takes}
               onPick={onPick}
               chosen={openAt}
               changed={changed}
               focused={focused}
+              stand={stand?.at ?? null}
+              found={found}
+              frameRef={picture}
+              {...pictureKeys}
               field={field}
               opened={`${openings} ${opened.steps.join(",")} ${opened.more} ${opened.commands.join(",")}`}
               narrow={picking}
@@ -469,9 +621,13 @@ export const WorkflowSettings: React.FC = () => {
               ? t("settings.workflow.templates.heading")
               : openPanel === "defaults"
                 ? t("settings.workflow.defaults.title")
-                : t("settings.postProcessing.mode.title")
+                : openPanel === "find"
+                  ? t("settings.workflow.bar.find")
+                  : t("settings.postProcessing.mode.title")
           }
           large={openPanel === "defaults" && !!editing?.editable}
+          list={openPanel === "find"}
+          initialFocusRef={openPanel === "find" ? findField : undefined}
           onClose={() => setPanel(null)}
           message={message}
           drawing={drawing}
@@ -513,6 +669,16 @@ export const WorkflowSettings: React.FC = () => {
               the workflow's ends read it as the lists do, and the page Post
               Process no longer has it. */}
           {openPanel === "postProcess" && <PostProcessWhen />}
+          {openPanel === "find" && inPicture?.view && drawn && (
+            <FindPart
+              drawn={drawn}
+              view={inPicture.view}
+              prompts={promptsOf()}
+              os={os}
+              fieldRef={findField}
+              onChoose={onFound}
+            />
+          )}
         </WorkflowPanel>
       )}
     </div>

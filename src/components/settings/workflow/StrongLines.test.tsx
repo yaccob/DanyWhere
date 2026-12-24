@@ -54,6 +54,7 @@ const show = async (editable = true, view = VIEWS["factory-macos"]) => {
         hold_ms: view.hold_ms,
         own_entries: 0,
         circles: [0],
+        circle_names: [],
         exits: [],
         defaults: FACTORY,
         factory: FACTORY,

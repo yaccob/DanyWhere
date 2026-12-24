@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type WorkflowEditing, type WorkflowView } from "@/bindings";
+import { namesDrawn, noteDrawn } from "@/lib/circleNumbers";
 import type { Scope } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import { workflowColours } from "@/lib/workflowDiagram/appColours";
@@ -17,6 +18,7 @@ import {
   type Renamed,
 } from "./followPicture";
 import type { AddedExit } from "./NewExitField";
+import { atRest, standThere, type Stand } from "./pictureWalk";
 import type { Moved } from "./WorkflowPicture";
 
 /** A layer's workflow as the program says it, and what the page can change
@@ -47,6 +49,8 @@ interface Pending {
   round: number | null;
   /** The exit it added, whose box is then chosen. */
   added?: AddedExit;
+  /** It takes another back: the keyboard goes where that shows. */
+  undoes: boolean;
 }
 
 /** After how long the page says that a picture is still being drawn, in
@@ -91,7 +95,8 @@ const firstMoved = (
  * DanyWhere: the workflow of the page's layer, read from the program and
  * drawn, again after each change of it or of the settings; and what is
  * chosen in the picture, followed from one picture into the next
- * (`followPicture.ts`), with the boxes the last change changed.
+ * (`followPicture.ts`), with the boxes the last change changed, and where
+ * the keyboard stands in it (`pictureWalk.ts`).
  */
 export const useDrawnWorkflow = (
   scope: Scope,
@@ -100,7 +105,8 @@ export const useDrawnWorkflow = (
   dark: boolean,
   valueWords: ValueWords,
 ) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { language } = i18n;
   const scopeKey = JSON.stringify(scope);
   const [read, setRead] = useState<Read | undefined>(undefined);
   const [viewFailed, setViewFailed] = useState(false);
@@ -108,11 +114,15 @@ export const useDrawnWorkflow = (
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [changed, setChanged] = useState<ReadonlySet<number>>(NOTHING);
+  const [stand, setStand] = useState<Stand | null>(null);
+  /** From which round of reads on the picture is another workflow's, in
+   * which the keyboard begins at rest. */
+  const restFrom = useRef<number | null>(null);
   const [round, setRound] = useState(0);
   const pending = useRef<Pending | null>(null);
   // As they are now, for the answers that come later.
-  const now = useRef({ read, shown, chosen, changed, scopeKey });
-  now.current = { read, shown, chosen, changed, scopeKey };
+  const now = useRef({ read, shown, chosen, changed, stand, scopeKey });
+  now.current = { read, shown, chosen, changed, stand, scopeKey };
 
   // An edit names the steps or pieces of an exit as a whole, as the page
   // shows them: until it has read what the last change left, or the layer it
@@ -131,10 +141,10 @@ export const useDrawnWorkflow = (
   }, []);
 
   /** A change goes out from the picture shown. */
-  const begin = useCallback((renamed: Renamed | null) => {
+  const begin = useCallback((renamed: Renamed | null, undoes = false) => {
     const { shown, chosen } = now.current;
     pending.current = shown?.drawn
-      ? { drawn: shown.drawn, chosen, renamed, round: null }
+      ? { drawn: shown.drawn, chosen, renamed, round: null, undoes }
       : null;
   }, []);
   /** It was refused: nothing changes. */
@@ -148,9 +158,35 @@ export const useDrawnWorkflow = (
 
   /** Another workflow took the place of this one: no box of it changed. */
   const unmark = useCallback(() => setChanged(NOTHING), []);
+  /** The person put another workflow in its place, a template's or an
+   * earlier one: the keyboard begins at rest in it. */
+  const toRest = useCallback(() => {
+    restFrom.current = rounds.current;
+    const { shown } = now.current;
+    if (shown?.drawn) setStand(atRest(shown.drawn));
+  }, []);
+
+  /** The keyboard goes back to the box or circle the field is open at. */
+  const standAtChosen = useCallback(() => {
+    const { chosen } = now.current;
+    if (chosen) setStand({ at: chosen, came: [] });
+  }, []);
+
+  /** The person went to `at` themselves: a change still on its way shows
+   * there, and no longer takes the keyboard where it changed something. */
+  const goTo = useCallback((at: Chosen) => {
+    if (pending.current) {
+      pending.current.undoes = false;
+      pending.current.added = undefined;
+      pending.current.chosen = at;
+    }
+    setStand({ at, came: [] });
+  }, []);
 
   useEffect(() => {
     setChosen(null);
+    setStand(null);
+    restFrom.current = null;
     setChanged(NOTHING);
     pending.current = null;
   }, [scopeKey]);
@@ -182,14 +218,16 @@ export const useDrawnWorkflow = (
 
   /** Puts `drawn` in the place of the picture before. */
   const put = useCallback((read: Read, drawn: Drawn | null) => {
-    const { shown: before, chosen, changed } = now.current;
+    const { shown: before, chosen, changed, stand } = now.current;
     const change = pending.current;
     if (change?.round != null && read.round >= change.round)
       pending.current = null;
     if (!drawn || !before?.drawn || before.scopeKey !== read.scopeKey) {
       setShown({ ...read, drawn });
+      setStand(drawn && atRest(drawn));
       return;
     }
+    const arrived = change?.round != null && read.round >= change.round;
     // A picture drawn before the change shows it (another stored value) has
     // the key by its old name still.
     const followed = followPicture(before.drawn, drawn, change?.renamed);
@@ -198,7 +236,8 @@ export const useDrawnWorkflow = (
       chosen && !chosenThere(chosen, followed) && plain ? plain : followed;
     let next = chosenThere(chosen, follow);
     const added = change?.added;
-    if (added && change.round != null && read.round >= change.round) {
+    let addedAt: Chosen | null = null;
+    if (added && arrived) {
       const box = drawn.boxes.find(
         (box) =>
           box.on === added.on &&
@@ -209,7 +248,7 @@ export const useDrawnWorkflow = (
               state.circles.some((circle) => added.from.includes(circle)),
           ),
       );
-      if (box) next = { kind: "box", k: box.k };
+      if (box) next = addedAt = { kind: "box", k: box.k };
     }
     setShown({
       ...read,
@@ -225,27 +264,41 @@ export const useDrawnWorkflow = (
       },
     });
     setChosen(next);
-    setChanged(
-      change
-        ? changedBoxes(
-            change.drawn,
-            drawn,
-            change.drawn === before.drawn
-              ? follow
-              : followPicture(change.drawn, drawn, change.renamed),
-          )
-        : new Set(
-            [...changed].flatMap((k) => {
-              const box = follow.boxes.get(k);
-              return box ? [box.k] : [];
+    const changedNow = change
+      ? changedBoxes(
+          change.drawn,
+          drawn,
+          change.drawn === before.drawn
+            ? follow
+            : followPicture(change.drawn, drawn, change.renamed),
+        )
+      : new Set(
+          [...changed].flatMap((k) => {
+            const box = follow.boxes.get(k);
+            return box ? [box.k] : [];
+          }),
+        );
+    setChanged(changedNow);
+    const fresh = restFrom.current !== null && read.round >= restFrom.current;
+    if (fresh) restFrom.current = null;
+    setStand(
+      addedAt
+        ? { at: addedAt, came: [] }
+        : fresh || !stand
+          ? atRest(drawn)
+          : standThere(stand, {
+              before: before.drawn,
+              after: drawn,
+              followed: follow,
+              undone: change?.undoes && arrived ? changedNow : null,
             }),
-          ),
     );
   }, []);
 
   useEffect(() => {
     if (!read) return;
-    const { view } = read;
+    const { view, editing } = read;
+    const names = namesDrawn(editing);
     if (!view) {
       setShown({ ...read, drawn: null });
       return;
@@ -264,10 +317,13 @@ export const useDrawnWorkflow = (
           dark ? colours.dark : colours.light,
           true,
           valueWords,
+          names,
         );
       })
       .then((drawn) => {
         if (!current) return;
+        // The overlay and the tray say a circle's number as it stands here.
+        noteDrawn(view, names, os, language, drawn);
         put(read, drawn);
         setFailed(false);
       })
@@ -279,7 +335,7 @@ export const useDrawnWorkflow = (
     return () => {
       current = false;
     };
-  }, [read, os, t, dark, valueWords, put]);
+  }, [read, os, t, language, dark, valueWords, put]);
 
   // A large picture takes seconds: until it is there, the field shows what
   // stood before the change and takes no other.
@@ -307,6 +363,11 @@ export const useDrawnWorkflow = (
     chosen,
     setChosen,
     changed,
+    stand,
+    setStand,
+    goTo,
+    toRest,
+    standAtChosen,
     behind,
     begin,
     refuse,

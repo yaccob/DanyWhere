@@ -82,6 +82,9 @@ export const addable = (steps: Step[]): { action: string; grey: boolean }[] => {
     !has(CHECK_NAMES)
   )
     offered.push({ action: POST_PROCESS, grey: false });
+  // Only a text that was recognized can be delivered: a box that switches or
+  // starts has none.
+  if (!has("recognize")) return offered;
   return [...offered, ...DELIVERING.map((action) => ({ action, grey: false }))];
 };
 

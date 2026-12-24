@@ -28,6 +28,8 @@
 //   placeholder or a text that pointing at it doesn't give whole;
 // - what a button above the diagram of the page Workflow opens reaches out
 //   of the window, or something in it out of that;
+// - with the keyboard in the diagram the sentence above it, or the part one
+//   stands on, isn't wholly in sight at every step;
 // - the sidebar's row of the page shown is out of sight or under an arrow
 //   after a change of the page, a start or a change of the window's size, or
 //   the tree doesn't stay where somebody scrolled it.
@@ -293,6 +295,14 @@ const workflowViews = JSON.parse(
     "utf8",
   ),
 ) as Record<string, WorkflowView>;
+
+/** A way through the diagram by keyboard: to the longest sentences, and
+ * larger. */
+const WALK = [
+  ...["Home", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowDown"],
+  ...["ArrowDown", "ArrowRight", "ArrowRight", "+", "+", "+", "ArrowDown"],
+  ...["ArrowRight", "ArrowLeft", "ArrowLeft", "Home"],
+];
 
 /** Two notices as the backend tells them: a server away, no microphone. */
 const NOTICES = [
@@ -637,6 +647,25 @@ const measurePanel = (): string[] => {
   return faults;
 };
 
+/** Whether the sentence above the diagram and the part of it the keyboard
+ * stands on lie wholly in sight, neither over the other. */
+const measureStand = (): string[] => {
+  const page = document
+    .querySelector("[data-scrolls-page]")!
+    .getBoundingClientRect();
+  const says = document.querySelector('[data-testid="workflow-stand"]')!;
+  const part = document.querySelector("[data-stands]");
+  if (!part) return ["the keyboard stands nowhere in the diagram"];
+  const [line, at] = [says, part].map((one) => one.getBoundingClientRect());
+  const faults: string[] = [];
+  // Half a pixel is a rounding, not a fault.
+  if (line.top < page.top - 0.5 || line.bottom > page.bottom + 0.5)
+    faults.push(`out of sight: ${says.textContent}`);
+  if (at.top < line.bottom - 0.5 || at.bottom > page.bottom + 0.5)
+    faults.push(`not wholly in sight at: ${says.textContent}`);
+  return faults;
+};
+
 const outOfWindow = (found: Measure): string[] =>
   found.footerFaults
     .filter((fault) => fault.endsWith("out of the window"))
@@ -758,7 +787,9 @@ const open = async (
   );
   const page = await context.newPage();
   await page.goto(`${origin}/`);
+  // In a window narrowed by larger text the sidebar opens from a button.
   await page.waitForSelector(test.window ? "nav button" : "[data-footer]", {
+    state: "attached",
     timeout: 60000,
   });
   await page.waitForFunction(
@@ -864,7 +895,7 @@ for (const [shown, size, system] of PAGES) {
     if (shown === "defaults/workflow") {
       const opens = page.locator("[data-workflow-bar] [aria-haspopup]");
       const count = await opens.count();
-      if (count !== 3) faults.push(`${count} buttons open something, not 3`);
+      if (count !== 4) faults.push(`${count} buttons open something, not 4`);
       for (let i = 0; i < count; i++) {
         await opens.nth(i).click();
         await drawn(page);
@@ -872,6 +903,13 @@ for (const [shown, size, system] of PAGES) {
         await picture(page, `${name}-${size.width}-${language}-opened${i + 1}`);
         await page.keyboard.press("Escape");
       }
+      await page.locator('[data-testid="workflow-picture"]').focus();
+      for (const key of WALK) {
+        await page.keyboard.press(key);
+        await drawn(page);
+        faults.push(...(await page.evaluate(measureStand)));
+      }
+      await picture(page, `${name}-${size.width}-${language}-by-keys`);
     }
     await page.context().close();
     return { faults, found: { placeholders } };

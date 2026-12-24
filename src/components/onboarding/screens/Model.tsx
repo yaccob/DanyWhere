@@ -318,11 +318,11 @@ export const Model: React.FC<ModelProps> = ({
             </span>
           )}
           <span
-            className={`mt-[10px] grid ${CARD_LINES_COLUMNS} items-center gap-x-[12px] gap-y-[8px] self-stretch`}
+            className={`mt-[10px] grid ${CARD_LINES_COLUMNS} narrow:grid-cols-[minmax(0,1fr)] narrow:gap-y-[2px] items-center gap-x-[12px] gap-y-[8px] self-stretch`}
           >
             <span className="text-ink-2">{t("modelTable.accuracy")}</span>
             <span
-              className={`grid gap-x-[18px] gap-y-[5px] ${dense ? "grid-cols-[repeat(4,max-content)]" : "grid-cols-[repeat(3,max-content)]"}`}
+              className={`grid gap-x-[18px] gap-y-[5px] narrow:flex narrow:flex-wrap narrow:gap-x-[12px] ${dense ? "grid-cols-[repeat(4,max-content)]" : "grid-cols-[repeat(3,max-content)]"}`}
             >
               {langs.map((l) => {
                 const grade = grading.grade(row.model, l);
@@ -501,11 +501,12 @@ export const Model: React.FC<ModelProps> = ({
     (p) => p.role === "pick" && p.model.id === selectedId,
   );
   // DanyWhere: one line, however long the label; the hint beside it wraps.
+  // In a narrow window the label has the whole row and breaks.
   const primary = (
     <Button
       variant="primary"
       size="lg"
-      className="shrink-0 whitespace-nowrap"
+      className="shrink-0 whitespace-nowrap narrow:whitespace-normal"
       onClick={() => onChoose(selectedId)}
     >
       {continuing

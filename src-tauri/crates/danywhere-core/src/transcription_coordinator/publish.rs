@@ -7,12 +7,14 @@ use super::*;
 
 /// DanyWhere: the phase the coordinator thread published last, and the
 /// board it publishes on.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct Reported {
     phase: DictationPhase,
     board: PhaseBoard,
     /// The workflow last told as followed ([`EffectRunner::workflow_followed`]).
     followed: Option<crate::workflow::Followed>,
+    /// The circles and keys last told ([`EffectRunner::stands`]).
+    standing: Standing,
 }
 
 impl Reported {
@@ -21,6 +23,7 @@ impl Reported {
             phase: DictationPhase::Idle,
             board,
             followed: None,
+            standing: Standing::default(),
         }
     }
 
@@ -40,10 +43,25 @@ pub(super) fn publish_phase(
     reported: &mut Reported,
 ) {
     reported.board.keep_held(state);
+    publish_standing(runner, state, reported);
     announce(runner, reported, state.phase());
     if state.follow.followed() != reported.followed {
         reported.followed = state.follow.followed();
         runner.workflow_followed(reported.followed.clone());
+    }
+}
+
+/// DanyWhere: tells the runner which circle without a recording applies and
+/// the keys down, where either changed.
+pub(super) fn publish_standing(
+    runner: &mut impl EffectRunner,
+    state: &CoordinatorState,
+    reported: &mut Reported,
+) {
+    let standing = state.follow.standing();
+    if standing != reported.standing {
+        reported.standing = standing;
+        runner.stands(&reported.standing);
     }
 }
 

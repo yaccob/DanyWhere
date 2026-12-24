@@ -101,7 +101,7 @@ export const movedBy = (
 const DIGIT_ZEROS = [0x30, 0x660, 0x6f0, 0x966, 0xff10];
 
 /** The digit `char` stands for, or `null`. */
-const digitOf = (char: string): number | null => {
+export const digitOf = (char: string): number | null => {
   const code = char.codePointAt(0) ?? -1;
   const zero = DIGIT_ZEROS.find((first) => code >= first && code <= first + 9);
   return zero === undefined ? null : code - zero;
@@ -174,6 +174,17 @@ const activePrompts = (
     }
   }
   return result;
+};
+
+/** The names of the prompts post-processing runs: the active ones, or the
+ * one of them that runs alone. */
+export const runningPromptNames = (
+  prompts: LibraryPrompt[],
+  order: PromptOrderEntry[],
+): string[] => {
+  const active = activePrompts(prompts, order);
+  const alone = active.find(({ id }) => runsAlone(prompts, order, id));
+  return (alone ? [alone] : active).map(({ name }) => name);
 };
 
 /** Whether post-processing has a prompt to run: at least one active prompt

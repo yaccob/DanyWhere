@@ -181,7 +181,7 @@ describe("the page Workflow", () => {
   });
 
   test("a profile that follows the defaults says so and shows theirs", async () => {
-    await show(viewOf(`${NEWEST_FILE}-profile_1795300000002`), {
+    await show(viewOf("following-profile"), {
       kind: "profile",
       id: WORK,
     });

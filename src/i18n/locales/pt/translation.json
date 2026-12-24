@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Peça de texto desativada: {{piece}}",
     "pieceInContext": "Contexto: {{piece}}",
     "keepsRunningInTray": "O DanyWhere continua na bandeja do sistema. Para sair, use o menu dela.",
-    "keepsRunning": "O DanyWhere continua em execução. Inicie-o de novo para trazer a janela de volta."
+    "keepsRunning": "O DanyWhere continua em execução. Inicie-o de novo para trazer a janela de volta.",
+    "circleNamed": "Estado: {{name}}",
+    "circleNumbered": "Estado {{n}}",
+    "circleUnnumbered": "Outro estado",
+    "circleToRest": "Voltar ao repouso",
+    "circleAtRest": "De volta ao repouso"
   },
   "menuBar": {
     "about": "Sobre o DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "Selecionar Tudo",
     "view": "Visualizar",
     "searchHistory": "Pesquisar no Histórico",
+    "actualSize": "Tamanho Real",
+    "larger": "Ampliar",
+    "smaller": "Reduzir",
     "fullScreen": "Tela Cheia",
     "window": "Janela",
     "minimize": "Minimizar",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "Enquanto uma janela está aberta",
         "always": "Sempre"
       },
+      "windowSize": {
+        "label": "Tamanho do texto e dos controles",
+        "description": "O tamanho com que as janelas mostram texto, controles e imagens. Cada janela tem o seu próprio tamanho: {{larger}} e {{smaller}} mudam a janela da frente, {{normal}} a restaura. Uma janela aberta pela primeira vez assume o último tamanho escolhido."
+      },
       "autostart": {
         "label": "Iniciar na Inicialização",
         "description": "Iniciar automaticamente o DanyWhere quando você fizer login no seu computador."
@@ -1389,6 +1401,7 @@
         "create": "Criar Lista",
         "rename": "Renomear",
         "delete": "Excluir Lista",
+        "deleted": "Lista “{{name}}” excluída.",
         "empty": "Ainda não há listas adicionais",
         "checkNamesIn_zero": "Verificar nomes: em {{count}} saídas sem pós-processamento",
         "checkNamesIn_one": "Verificar nomes: em {{count}} saída sem pós-processamento",
@@ -2955,6 +2968,38 @@
         "nothing": "nada",
         "notHere": "(não funciona aqui)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Caixa {{n}} de {{all}} em {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "Leva a {{circle}}",
+        "leadsToRest": "Leva de volta ao repouso",
+        "held": "pressionado: {{keys}}",
+        "phase": {
+          "ahead": "a gravação do texto corre antecipadamente, ainda não visível",
+          "text": "a gravação do texto está em curso",
+          "instruction": "a gravação da instrução está em curso",
+          "none": "nenhuma gravação está em curso"
+        },
+        "boxes_zero": "{{count}} caixas",
+        "boxes_one": "{{count}} caixa",
+        "boxes_two": "{{count}} caixas",
+        "boxes_few": "{{count}} caixas",
+        "boxes_many": "{{count}} caixas",
+        "boxes_other": "{{count}} caixas",
+        "keys": {
+          "along": "Setas: ao longo das linhas",
+          "over": "Setas: de círculo em círculo",
+          "change": "{{key}}: alterar",
+          "add": "{{key}}: nova caixa",
+          "remove": "{{key}}: excluir",
+          "rest": "{{key}}: ao repouso",
+          "take": "{{key}}: escolher este círculo",
+          "pan": "{{key}} e setas: mover o diagrama",
+          "find": "{{key}}: buscar"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} aparece duas vezes; só a primeira conta.",
         "unreadable": "{{list}} “{{keys}}” não pode ser lido e fica de fora.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "Ele inicia o DanyWhere com um destes comandos:",
         "noCommandsHere": "Este círculo não aceita comandos de fora.",
         "commandsElsewhere": "Comandos em círculos que o diagrama não mostra ({{n}})",
-        "addCommand": "Adicionar um comando"
+        "addCommand": "Adicionar um comando",
+        "onlySwitches": "apenas mudar para outro estado",
+        "circleName": "Nome",
+        "circleNameShown": "Aparece junto ao círculo no diagrama e, enquanto este estado vale, na sobreposição e no ícone do DanyWhere. Sem nome, é o número.",
+        "circleNameInPicture": "Aparece junto ao círculo no diagrama.",
+        "keyBack": "Tecla de volta: {{keys}}",
+        "endKey": "Tecla que a termina: {{keys}}",
+        "chooseEndKey": "Escolher tecla de fim",
+        "endsLike": "Termina como",
+        "noOwnEnd": "Um novo ramo ainda não pode ter um fim próprio: termina exatamente como um dos que existem. Se você mudar as etapas desse fim, elas mudam aqui também.",
+        "thenBackTo": "Depois, de volta a",
+        "takesFromTyping": "Enquanto este estado vale, você não pode digitar “{{keys}}”.",
+        "needsHeld": "No {{circle}} a gravação pressupõe que {{keys}} esteja pressionada.",
+        "runsOnFree": "No {{circle}} ela continua sem tecla pressionada.",
+        "leadToFree": "Levar ao {{circle}}"
       },
       "refused": {
         "holdTime": "O tempo de segurar vai de {{min}} a {{max}} ms.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Não salvo: essa tecla faria então duas coisas em um círculo.",
           "releaseWithoutPress": "Não salvo: uma tecla seria solta onde não pode estar pressionada.",
           "timeWhereNoneRuns": "Não salvo: nenhuma tecla está pressionada ali, então nenhum tempo de segurar pode correr.",
-          "noWayToRest": "Não salvo: uma gravação não poderia mais terminar.",
+          "noWayToRest": "Não salvo: de um círculo nenhum caminho voltaria ao repouso.",
           "recordingLeftRunning": "Não salvo: uma gravação ficaria rodando sem forma de terminar.",
           "stepNeeds": "Não salvo: um passo rodaria onde falta o que ele precisa.",
-          "phaseConflict": "Não salvo: um círculo seria alcançado tanto durante uma gravação de texto quanto durante uma instrução.",
+          "phaseConflict": "Não salvo: dois caminhos para o mesmo círculo deixariam a gravação em estados diferentes, por exemplo em curso e parada.",
           "missingKey": "Não salvo: a saída precisa de uma tecla.",
           "unreadableKey": "Não salvo: o DanyWhere não consegue ler essa tecla.",
           "checkNamesPlace": "Não salvo: os nomes são verificados uma vez, logo após o reconhecimento do texto.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Modelo…",
         "defaults": "Valores padrão…",
-        "postProcess": "Pós-processamento: {{mode}}…"
+        "postProcess": "Pós-processamento: {{mode}}…",
+        "find": "Buscar"
+      },
+      "find": {
+        "search": "Tecla, etapa, prompt ou círculo",
+        "press": "Pressionar uma tecla",
+        "boxesOf": "Caixas com {{keys}}",
+        "noBox": "Nenhuma caixa tem {{keys}}.",
+        "all": "Mostrar tudo",
+        "appKey": "{{keys}} é “{{name}}”, um atalho de todo o app.",
+        "cancelKey": "{{keys}} cancela a gravação, em todos os círculos."
       },
       "notes": {
         "count_zero": "{{count}} avisos",

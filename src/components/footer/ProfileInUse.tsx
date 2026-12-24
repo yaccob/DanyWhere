@@ -17,7 +17,7 @@ const ProfileInUse: React.FC = () => {
     // beside it, and gives way to them down to a few letters, which show
     // whole when one points at them (`Footer`). A window without the room
     // leaves its label out, which the choice is named by.
-    <div className="flex min-w-20 max-w-max shrink-[99] grow basis-40 items-center gap-1.5 max-[639px]:min-w-0">
+    <div className="flex min-w-20 max-w-max shrink-[99] grow basis-40 items-center gap-1.5 max-[639px]:min-w-0 narrow:basis-32">
       <span
         aria-hidden="true"
         className="shrink-0 whitespace-nowrap max-[899px]:hidden"

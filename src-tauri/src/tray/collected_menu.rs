@@ -132,7 +132,7 @@ fn role_items(
 /// the item's key on Windows and Linux, and muda takes a single one out on
 /// macOS too (`strip_mnemonic`), so it is doubled on every system to stand
 /// for itself.
-fn menu_text(label: &str) -> String {
+pub(super) fn menu_text(label: &str) -> String {
     label.replace('&', "&&")
 }
 

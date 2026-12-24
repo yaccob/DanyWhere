@@ -371,6 +371,13 @@ impl EffectRunner for AppEffects {
         }
     }
 
+    /// DanyWhere: the shortcuts registered follow the circle the workflow is
+    /// in and the keys down.
+    fn stands(&mut self, standing: &danywhere_core::transcription_coordinator::Standing) {
+        crate::shortcut::profile_sync::kept_workflows(&self.app).stand(standing.clone());
+        crate::shortcut::profile_sync::sync_now(&self.app);
+    }
+
     fn recording_cancelled(&mut self) {
         drop(
             crate::app_ports::dictation_state(&self.app)

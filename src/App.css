@@ -3,6 +3,20 @@
 @import "tailwindcss" source(".");
 @import "./styles/theme.css";
 
+/* A window as narrow or as low as only a larger size of its text makes it
+   (⌘+, `danywhere_core::window_zoom`, or Windows' text size): the page's
+   pixels grow, so there are fewer of them. The smallest window, 720 × 600,
+   has 480 × 400 at 150 % and 360 × 300 at 200 %, the largest size, and every
+   page has to hold there (`scripts/check-window-sizes-in-browser.ts`).
+   Narrower than the smallest window at its normal size is `narrow`, where
+   what stands side by side elsewhere goes one below the other, and
+   the settings' sidebar opens over the page; in `low` whatever else scrolls
+   by itself scrolls with the page. */
+@custom-variant narrow (@media (width < 720px));
+@custom-variant low (@media (height < 480px));
+/* Less than the 720 × 600 the first setup's screens are drawn for. */
+@custom-variant max-stage (@media (width < 720px) or (height < 600px));
+
 /* Register the shared color tokens (src/styles/theme.css) as Tailwind
    utilities */
 @theme inline {
@@ -70,7 +84,7 @@
   --radius-chip: 6px; /* grade chips */
 
   /* Onboarding's side gutter. */
-  --spacing-gutter: 64px;
+  --spacing-gutter: clamp(16px, 9vw, 64px);
   /* Gap under a screen's title; grows to the max when there's room. */
   --spacing-lead: 20px;
   --spacing-lead-max: 32px;

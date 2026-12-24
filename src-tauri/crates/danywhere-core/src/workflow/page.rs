@@ -113,6 +113,13 @@ pub struct ParameterView {
     pub actions: Vec<String>,
 }
 
+/// The name a person gave a circle.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct CircleName {
+    pub circle: u32,
+    pub name: String,
+}
+
 /// The stored workflow of one layer, as the page changes it.
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 pub struct WorkflowEditing {
@@ -130,6 +137,9 @@ pub struct WorkflowEditing {
     pub own_entries: u32,
     /// Its circles, rest (0) first.
     pub circles: Vec<u32>,
+    /// The names a person gave circles, changed with
+    /// `Edit::SetCircleName`; a circle without a name isn't in it.
+    pub circle_names: Vec<CircleName>,
     pub exits: Vec<EditableExit>,
     /// The workflow's defaults of its own as they are, and as the factory
     /// has them.
@@ -217,6 +227,7 @@ pub fn editing(
             hold_ms: u32::try_from(settings.hold_threshold_ms).unwrap_or(u32::MAX),
             own_entries,
             circles: vec![super::model::REST],
+            circle_names: Vec::new(),
             exits: Vec::new(),
             defaults: factory.clone(),
             factory,
@@ -241,6 +252,16 @@ pub fn editing(
         hold_ms: u32::try_from(workflow.hold_ms).unwrap_or(u32::MAX),
         own_entries,
         circles: workflow.circle_numbers(),
+        circle_names: workflow
+            .circle_numbers()
+            .into_iter()
+            .filter_map(|circle| {
+                Some(CircleName {
+                    circle,
+                    name: workflow.circle_name(circle)?.to_string(),
+                })
+            })
+            .collect(),
         exits: workflow
             .exits
             .iter()

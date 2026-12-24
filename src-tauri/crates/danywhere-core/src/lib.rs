@@ -26,6 +26,8 @@ pub mod autostart;
 pub mod cancellation;
 pub mod catalog;
 pub mod chinese_script;
+// DanyWhere: which state the workflow is in, for the overlay and the tray.
+pub mod circle_sign;
 pub mod claude_at_openrouter;
 pub mod collected_context;
 pub mod collected_pill;
@@ -260,6 +262,8 @@ pub mod variant;
 // DanyWhere: closing a window closes the window only; the Dock and the hint.
 pub mod window_close;
 pub mod window_fit;
+// DanyWhere: how large each window shows its page (⌘+, ⌘− and ⌘0).
+pub mod window_zoom;
 pub mod word_check_failure;
 pub mod word_list_check;
 pub mod word_list_recognition;

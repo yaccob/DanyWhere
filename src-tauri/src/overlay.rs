@@ -88,6 +88,8 @@ const KEY_HINT_STATE: &str = "key_hint";
 /// Room for its sentence on up to two lines of a pill as wide as the open
 /// Live panel (`src/overlay/KeyHintPill.tsx`, `keyHintPill`).
 const OVERLAY_KEY_HINT_HEIGHT: f64 = 66.0;
+/// DanyWhere: the state the workflow is in now (`circle_sign`).
+const CIRCLE_STATE: &str = "circle";
 const LIVE_NOTICE_STATE: &str = "live_notice";
 
 /// How long a notice holds before the overlay fades it.
@@ -127,7 +129,13 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         (OVERLAY_STREAM_WIDTH, OVERLAY_STREAM_HEIGHT)
     } else if matches!(
         state,
-        "clipboard" | "ready" | "not_ready" | "one_profile" | "profile" | "collected"
+        "clipboard"
+            | "ready"
+            | "not_ready"
+            | "one_profile"
+            | "profile"
+            | "collected"
+            | CIRCLE_STATE
     ) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
     } else if state == KEY_HINT_STATE {
@@ -736,7 +744,25 @@ fn place_overlay_on_main(app_handle: &AppHandle, state: &str) {
                 show_elapsed
             );
         }
+        let_clicks_through(&overlay_window, state == CIRCLE_STATE);
         follow::placed(app_handle, state, placed_on);
+    }
+}
+
+/// DanyWhere: whether clicks on the overlay's window go to the application
+/// below it now.
+static CLICKS_GO_THROUGH: AtomicBool = AtomicBool::new(false);
+
+/// DanyWhere: lets clicks on the overlay through to what lies below it, or
+/// takes them again. After the show: GTK has a window to do it on only
+/// then. Asked of the system only where it changes, so an overlay that never
+/// says a state is never touched.
+fn let_clicks_through(overlay_window: &tauri::webview::WebviewWindow, through: bool) {
+    if CLICKS_GO_THROUGH.swap(through, Ordering::SeqCst) == through {
+        return;
+    }
+    if let Err(error) = overlay_window.set_ignore_cursor_events(through) {
+        log::warn!("Failed to have clicks go through the overlay ({through}): {error}");
     }
 }
 
@@ -1076,6 +1102,82 @@ pub fn show_key_hint(app_handle: &AppHandle, hint: danywhere_core::key_hints::Ke
     show_timed_state(app_handle, KEY_HINT_STATE, hint.shown_for());
 }
 
+/// DanyWhere: whether a notice or a recording has the overlay, so that a
+/// state of the workflow waits (`danywhere_core::circle_sign`).
+pub fn overlay_taken(app_handle: &AppHandle) -> bool {
+    session_owns_overlay(app_handle)
+        || crate::app_ports::dictation_state(app_handle)
+            .notice_return()
+            .notice_shows()
+}
+
+/// The show generation of the workflow's state on the overlay; it's on
+/// screen while this matches `OVERLAY_SHOW_GENERATION`.
+static CIRCLE_GENERATION: AtomicU64 = AtomicU64::new(u64::MAX);
+
+/// DanyWhere: says which state the workflow is in now for its time
+/// (`danywhere_core::circle_sign`). On the main thread, where the caller
+/// asked whether the overlay is free, so no recording's show comes between.
+pub fn show_circle_on_main(app_handle: &AppHandle, sign: &danywhere_core::circle_sign::CircleSign) {
+    // Sent before the state, so the overlay has the name when it renders.
+    send_circle(app_handle, sign);
+    show_overlay_state_on_main(app_handle, CIRCLE_STATE);
+    CIRCLE_GENERATION.store(
+        OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst),
+        Ordering::SeqCst,
+    );
+    hide_unless_newer(app_handle, danywhere_core::circle_sign::SHOWN_FOR);
+}
+
+fn send_circle(app_handle: &AppHandle, sign: &danywhere_core::circle_sign::CircleSign) {
+    let event = crate::app_events::CircleShown { sign: sign.clone() };
+    if let Err(error) = event.emit_to(app_handle, "recording_overlay") {
+        log::warn!("Failed to send the overlay the workflow's state: {error}");
+    }
+}
+
+/// Whether the workflow's state was the last thing shown on the overlay.
+fn circle_shows() -> bool {
+    CIRCLE_GENERATION.load(Ordering::SeqCst) == OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst)
+}
+
+/// DanyWhere: the state on the overlay has another name now, its number in
+/// a picture drawn since: said in its place, for no longer than it stands
+/// anyway. On the main thread.
+pub fn rename_circle_on_main(
+    app_handle: &AppHandle,
+    sign: &danywhere_core::circle_sign::CircleSign,
+) {
+    if circle_shows() {
+        send_circle(app_handle, sign);
+    }
+}
+
+/// Takes the workflow's state off the overlay where it still shows. On the
+/// main thread.
+pub fn hide_circle_on_main(app_handle: &AppHandle) {
+    if circle_shows() {
+        hide_recording_overlay(app_handle);
+    }
+}
+
+/// DanyWhere: hides what shows now after `duration`, unless something else
+/// has shown by then. Called and hidden on the main thread, where every
+/// show runs, so none comes between the question and the hide.
+fn hide_unless_newer(app_handle: &AppHandle, duration: Duration) {
+    let shown = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
+    let handle = app_handle.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(duration);
+        let on_main = handle.clone();
+        let _ = handle.run_on_main_thread(move || {
+            if OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst) == shown {
+                hide_recording_overlay(&on_main);
+            }
+        });
+    });
+}
+
 /// DanyWhere: shows a profile for `duration`, as the glyph of choosing the
 /// profile by application and the profile's name, like the clipboard notice:
 /// after a switch in the sidebar or the tray, and after the switch's shortcut
@@ -1365,6 +1467,9 @@ pub fn hide_recording_overlay(app_handle: &AppHandle) {
     // DanyWhere: so does an older dictation's notice that a newer session
     // kept from it (`overlay_turn`).
     crate::app_ports::dictation_flow::overlay_hidden(app_handle);
+    // DanyWhere: and a state of the workflow it couldn't say meanwhile
+    // (`circle_sign`), after those notices.
+    crate::app_ports::workflow_circle::overlay_hidden(app_handle);
 }
 
 // Cached "overlay is enabled" flag, kept in sync with overlay_style. Avoids
@@ -1486,6 +1591,7 @@ mod tests {
             "one_profile",
             "profile",
             "collected",
+            CIRCLE_STATE,
         ] {
             assert_eq!(look_of(other, 7), OverlayLook::Other, "{other}");
         }

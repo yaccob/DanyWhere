@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Potongan teks nonaktif: {{piece}}",
     "pieceInContext": "Konteks: {{piece}}",
     "keepsRunningInTray": "DanyWhere tetap berjalan di baki sistem. Keluar lewat menunya.",
-    "keepsRunning": "DanyWhere tetap berjalan. Mulai lagi untuk memunculkan jendelanya."
+    "keepsRunning": "DanyWhere tetap berjalan. Mulai lagi untuk memunculkan jendelanya.",
+    "circleNamed": "Keadaan: {{name}}",
+    "circleNumbered": "Keadaan {{n}}",
+    "circleUnnumbered": "Keadaan Lain",
+    "circleToRest": "Kembali ke Diam",
+    "circleAtRest": "Kembali diam"
   },
   "menuBar": {
     "about": "Tentang DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "Pilih Semua",
     "view": "Tampilan",
     "searchHistory": "Cari di Riwayat",
+    "actualSize": "Ukuran Sebenarnya",
+    "larger": "Perbesar",
+    "smaller": "Perkecil",
     "fullScreen": "Layar Penuh",
     "window": "Jendela",
     "minimize": "Minimalkan",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "Selama ada jendela terbuka",
         "always": "Selalu"
       },
+      "windowSize": {
+        "label": "Ukuran Teks dan Kontrol",
+        "description": "Seberapa besar jendela menampilkan teks, kontrol, dan gambar. Setiap jendela punya ukurannya sendiri: {{larger}} dan {{smaller}} mengubah jendela terdepan, {{normal}} mengembalikannya. Jendela yang dibuka pertama kali memakai ukuran yang terakhir dipilih."
+      },
       "autostart": {
         "label": "Jalankan saat Komputer Dinyalakan",
         "description": "Mulai DanyWhere secara otomatis saat Anda masuk ke komputer."
@@ -1389,6 +1401,7 @@
         "create": "Buat Daftar",
         "rename": "Ganti Nama",
         "delete": "Hapus Daftar",
+        "deleted": "Daftar “{{name}}” dihapus.",
         "empty": "Belum ada daftar tambahan",
         "checkNamesIn_zero": "Periksa nama: di {{count}} keluaran tanpa pascaproses",
         "checkNamesIn_one": "Periksa nama: di {{count}} keluaran tanpa pascaproses",
@@ -2955,6 +2968,38 @@
         "nothing": "tidak ada",
         "notHere": "(tidak berfungsi di sini)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Kotak {{n}} dari {{all}} di {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "Menuju {{circle}}",
+        "leadsToRest": "Kembali ke diam",
+        "held": "ditahan: {{keys}}",
+        "phase": {
+          "ahead": "rekaman teks berjalan lebih dulu, belum terlihat",
+          "text": "rekaman teks berjalan",
+          "instruction": "rekaman instruksi berjalan",
+          "none": "tidak ada rekaman berjalan"
+        },
+        "boxes_zero": "{{count}} kotak",
+        "boxes_one": "{{count}} kotak",
+        "boxes_two": "{{count}} kotak",
+        "boxes_few": "{{count}} kotak",
+        "boxes_many": "{{count}} kotak",
+        "boxes_other": "{{count}} kotak",
+        "keys": {
+          "along": "Tombol panah: mengikuti garis",
+          "over": "Tombol panah: dari lingkaran ke lingkaran",
+          "change": "{{key}}: ubah",
+          "add": "{{key}}: kotak baru",
+          "remove": "{{key}}: hapus",
+          "rest": "{{key}}: ke diam",
+          "take": "{{key}}: pilih lingkaran ini",
+          "pan": "{{key}} dan tombol panah: geser diagram",
+          "find": "{{key}}: cari"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} muncul dua kali; hanya yang pertama dihitung.",
         "unreadable": "{{list}} “{{keys}}” tidak dapat dibaca dan dilewati.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "Program itu menjalankan DanyWhere dengan salah satu perintah ini:",
         "noCommandsHere": "Lingkaran ini tidak menerima perintah dari luar.",
         "commandsElsewhere": "Perintah di lingkaran yang tidak ada di gambar ({{n}})",
-        "addCommand": "Tambah Perintah"
+        "addCommand": "Tambah Perintah",
+        "onlySwitches": "hanya beralih ke keadaan lain",
+        "circleName": "Nama",
+        "circleNameShown": "Tampil di samping lingkaran pada diagram, serta di overlay dan pada ikon DanyWhere selama keadaan ini berlaku. Tanpa nama, yang tampil adalah nomornya.",
+        "circleNameInPicture": "Tampil di samping lingkaran pada diagram.",
+        "keyBack": "Tombol kembali: {{keys}}",
+        "endKey": "Tombol yang mengakhiri: {{keys}}",
+        "chooseEndKey": "Pilih Tombol Akhir",
+        "endsLike": "Berakhir seperti",
+        "noOwnEnd": "Cabang baru belum bisa memiliki akhir sendiri: ia berakhir persis seperti salah satu yang ada. Jika langkah akhir itu diubah, di sini pun berubah.",
+        "thenBackTo": "Setelah itu kembali ke",
+        "takesFromTyping": "Selama keadaan ini berlaku, “{{keys}}” tidak bisa diketik.",
+        "needsHeld": "Di {{circle}} rekaman mengandaikan {{keys}} ditahan.",
+        "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",
+        "leadToFree": "Arahkan ke {{circle}}"
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Tidak disimpan: tombol itu lalu akan melakukan dua hal dalam satu lingkaran.",
           "releaseWithoutPress": "Tidak disimpan: sebuah tombol akan dilepas di tempat ia tidak mungkin ditekan.",
           "timeWhereNoneRuns": "Tidak disimpan: tidak ada tombol yang ditahan di sana, jadi waktu tahan tidak bisa berjalan.",
-          "noWayToRest": "Tidak disimpan: sebuah rekaman tidak akan bisa berakhir lagi.",
+          "noWayToRest": "Tidak disimpan: dari satu lingkaran tidak akan ada jalan kembali ke diam.",
           "recordingLeftRunning": "Tidak disimpan: sebuah rekaman akan terus berjalan tanpa cara mengakhirinya.",
           "stepNeeds": "Tidak disimpan: sebuah langkah akan berjalan di tempat yang kekurangan apa yang dibutuhkannya.",
-          "phaseConflict": "Tidak disimpan: sebuah lingkaran akan dicapai baik saat rekaman teks maupun saat instruksi.",
+          "phaseConflict": "Tidak disimpan: dua jalur ke satu lingkaran akan meninggalkan rekaman dalam keadaan berbeda, misalnya berjalan dan tidak berjalan.",
           "missingKey": "Tidak disimpan: jalur keluar membutuhkan tombol.",
           "unreadableKey": "Tidak disimpan: DanyWhere tidak bisa membaca tombol itu.",
           "checkNamesPlace": "Tidak disimpan: nama diperiksa sekali, tepat setelah teks dikenali.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Templat…",
         "defaults": "Nilai Bawaan…",
-        "postProcess": "Pascaproses: {{mode}}…"
+        "postProcess": "Pascaproses: {{mode}}…",
+        "find": "Cari"
+      },
+      "find": {
+        "search": "Tombol, langkah, prompt, atau lingkaran",
+        "press": "Tekan Tombol",
+        "boxesOf": "Kotak dengan {{keys}}",
+        "noBox": "Tidak ada kotak dengan {{keys}}.",
+        "all": "Tampilkan Semua",
+        "appKey": "{{keys}} adalah “{{name}}”, pintasan untuk seluruh aplikasi.",
+        "cancelKey": "{{keys}} membatalkan rekaman, di setiap lingkaran."
       },
       "notes": {
         "count_zero": "{{count}} catatan",

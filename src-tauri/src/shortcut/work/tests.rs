@@ -41,6 +41,7 @@ fn target(bindings: &[(&str, &str)]) -> Target {
     Target {
         wanted: set(bindings),
         frozen: Vec::new(),
+        held: Vec::new(),
         label: "the active profile".to_string(),
     }
 }

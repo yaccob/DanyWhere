@@ -2,10 +2,12 @@
 //! is built from, sequences of keys through it, and the user's keys as a
 //! witness from outside.
 
+mod by_hand;
 mod checks;
 mod commands;
 mod decide;
 mod diagram;
+mod drawn_templates;
 mod ends;
 mod file_form;
 mod from_lists;

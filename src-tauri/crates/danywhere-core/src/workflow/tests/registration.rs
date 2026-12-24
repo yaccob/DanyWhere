@@ -254,6 +254,86 @@ fn an_end_moved_to_another_key_is_asked_for_with_that_key_during_a_recording() {
     }
 }
 
+/// What of the keys the page "Workflow" uses in its diagram
+/// (`usePictureKeys.ts`) a dictation has first, since the system hands a
+/// registered key to DanyWhere and never to the window: Tab, the factory's
+/// instruction key, during a recording, on Linux none. (Escape, the cancel
+/// key, is registered with a recording on macOS and Windows,
+/// `shortcut::register_cancel_shortcut`.)
+#[test]
+fn of_the_diagram_s_keys_a_recording_takes_the_tab_key_alone_and_none_on_linux() {
+    const PICTURE: [&str; 15] = [
+        "tab",
+        "shift+tab",
+        "enter",
+        "space",
+        "n",
+        "backspace",
+        "delete",
+        "home",
+        "left",
+        "right",
+        "up",
+        "down",
+        "plus",
+        "minus",
+        "0",
+    ];
+    for (platform, library) in [
+        (KeyPlatform::Macos, KeyboardImplementation::HandyKeys),
+        (KeyPlatform::Windows, KeyboardImplementation::HandyKeys),
+        (KeyPlatform::Windows, KeyboardImplementation::Tauri),
+        (KeyPlatform::Linux, KeyboardImplementation::Tauri),
+        (KeyPlatform::Linux, KeyboardImplementation::HandyKeys),
+    ] {
+        let values = factory(platform);
+        let workflow = from_lists(&values, 300, platform, library).workflow;
+        let taken = |circle: u32| -> Vec<&str> {
+            let registered = registered_in(&workflow, circle, platform, library);
+            let is = |key: &&str| has(&registered, key);
+            PICTURE.into_iter().filter(is).collect()
+        };
+        assert_eq!(taken(REST), Vec::<&str>::new(), "{platform:?} {library:?}");
+        let during: &[&str] = match platform {
+            KeyPlatform::Linux => &[],
+            _ => &["tab"],
+        };
+        let circle = recording(&workflow, &values);
+        assert_eq!(taken(circle), during, "{platform:?} {library:?}");
+    }
+}
+
+/// Return or Space alone as a hold shortcut is registered at rest only on
+/// macOS with handy-keys, which hands a tap on (`tap_through`): there a tap
+/// of Return still reaches the diagram and a long press dictates.
+#[test]
+fn return_or_space_alone_is_a_hold_shortcut_at_rest_on_macos_only() {
+    for key in ["enter", "space"] {
+        for (platform, library, expected) in [
+            (KeyPlatform::Macos, KeyboardImplementation::HandyKeys, true),
+            (KeyPlatform::Macos, KeyboardImplementation::Tauri, false),
+            (
+                KeyPlatform::Windows,
+                KeyboardImplementation::HandyKeys,
+                false,
+            ),
+            (KeyPlatform::Windows, KeyboardImplementation::Tauri, false),
+            (KeyPlatform::Linux, KeyboardImplementation::HandyKeys, false),
+            (KeyPlatform::Linux, KeyboardImplementation::Tauri, false),
+        ] {
+            let mut values = factory(platform);
+            values.hold_keys[0].shortcut = key.to_string();
+            let workflow = from_lists(&values, 300, platform, library).workflow;
+            let at_rest = registered_in(&workflow, REST, platform, library);
+            assert_eq!(
+                has(&at_rest, key),
+                expected,
+                "{key} {platform:?} {library:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn nothing_moved_asks_for_what_the_lists_ask_for() {
     for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {

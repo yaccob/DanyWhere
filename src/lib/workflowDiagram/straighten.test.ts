@@ -1,0 +1,112 @@
+// No line has a step that needn't be, and no picture got worse for it. Every
+// picture of `testdata/pictures.ts` is drawn twice, with the lines as ELK
+// routed them and as the app shows them, and counted by `testdata/
+// lineCounts.ts`, which knows nothing of `straighten.ts`.
+// Run with: bun src/lib/workflowDiagram/straighten.test.ts [--table]
+// (`--table` prints corners, crossings and size of each picture, before and
+// after).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import ELK from "elkjs/lib/elk.bundled.js";
+import i18next from "i18next";
+import { draw, type Drawn } from "./draw";
+import { countsOf, crossingPairs, touching } from "./testdata/lineCounts";
+import { pictures } from "./testdata/pictures";
+
+const read = (path: string) =>
+  JSON.parse(readFileSync(join(import.meta.dir, path), "utf8"));
+await i18next.init({
+  lng: "de",
+  interpolation: { escapeValue: false },
+  resources: {
+    de: { translation: read("../../i18n/locales/de/translation.json") },
+  },
+});
+
+/** What has to stay: the circles' numbers and columns, each box's column,
+ * and the order of each column from top to bottom. */
+function order(drawn: Drawn): string[] {
+  const nodes = [
+    ...drawn.states.map((s) => ({ name: `circle ${s.number}`, at: s.at })),
+    ...drawn.boxes.map((b) => ({ name: `box ${b.k}`, at: b.at })),
+  ];
+  return nodes
+    .sort((a, b) => a.at.x - b.at.x || a.at.y - b.at.y)
+    .map((n) => `${n.name} at ${n.at.x.toFixed(2)}`);
+}
+
+// The counting finds two lines that cross twice.
+assert.deepEqual(
+  crossingPairs([
+    {
+      name: "level",
+      points: [
+        [0, 10],
+        [100, 10],
+      ],
+    },
+    {
+      name: "down and up",
+      points: [
+        [20, 0],
+        [20, 20],
+        [60, 20],
+        [60, 0],
+      ],
+    },
+  ]).map((pair) => pair.at),
+  [
+    [
+      [20, 10],
+      [60, 10],
+    ],
+  ],
+);
+
+const elk = new ELK();
+const wrong: string[] = [];
+const all = pictures(i18next.getFixedT("de"));
+const sum = { before: 0, after: 0, needless: 0, left: 0 };
+for (const [name, input] of all) {
+  const laidOut = await draw({ ...input, asLaidOut: true }, elk);
+  const shown = await draw(input, elk);
+  const before = countsOf(laidOut),
+    after = countsOf(shown);
+  sum.before += before.corners;
+  sum.after += after.corners;
+  sum.needless += before.needless.length;
+  sum.left += after.needless.length;
+  if (process.argv.includes("--table"))
+    console.log(
+      `| ${name} | ${before.needless.length} → ${after.needless.length} ` +
+        `| ${before.corners} → ${after.corners} ` +
+        `| ${before.crossings} → ${after.crossings} ` +
+        `| ${before.twice.length} → ${after.twice.length} ` +
+        `| ${before.width} × ${before.height} → ${after.width} × ${after.height} |`,
+    );
+  const say = (what: string) => wrong.push(`${name}: ${what}`);
+  for (const line of after.needless) say(`needless corners in ${line}`);
+  if (after.corners > before.corners) say("more corners");
+  if (after.crossings > before.crossings) say("more crossings");
+  // No two lines cross twice; where some ever do, this names them.
+  for (const { a, b, at } of after.twice)
+    say(`${a} and ${b} cross ${at.length} times`);
+  if (after.width !== before.width || after.height !== before.height)
+    say("another size");
+  for (const problem of shown.problems) say(`the drawer's check "${problem}"`);
+  const known = new Set(touching(laidOut));
+  for (const near of touching(shown))
+    if (!known.has(near)) say(`too near: ${near}`);
+  if (order(shown).join() !== order(laidOut).join()) say("another order");
+}
+const counted =
+  `${all.length} pictures, needless ${sum.needless} → ${sum.left}, ` +
+  `corners ${sum.before} → ${sum.after}`;
+console.log(counted);
+assert.deepEqual(wrong, []);
+assert.ok(all.length > 60, counted);
+assert.ok(sum.needless > 0, "ELK's own lines have some to find");
+console.log("straight lines: ok");
+// ELK's bundled worker keeps the process open.
+process.exit(0);

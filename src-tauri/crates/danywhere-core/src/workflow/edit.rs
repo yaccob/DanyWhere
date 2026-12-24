@@ -28,6 +28,7 @@
 //!   dictations go along ([`Edit::SetEarlierDictations`]) and the rule for
 //!   the pieces ([`Edit::SetDefaultPieces`]); the other 44 defaults are the
 //!   layer's values, which the page changes as every page does;
+//! - the name of a circle ([`Edit::SetCircleName`]);
 //! - the steps and pieces of an end as one ([`Edit::SetStepsOfEnd`],
 //!   [`Edit::SetPiecesOfEnd`]), for every exit a dictation's end reads
 //!   alike ([`of_end`]), since the end reads one set of them.
@@ -68,6 +69,9 @@ use crate::key_sides::identical_press;
 pub const HOLD_MS_MIN: u64 = 50;
 /// The longest hold time the page takes.
 pub const HOLD_MS_MAX: u64 = 3000;
+/// The longest name of a circle, in characters: the overlay and the tray
+/// show it.
+pub const CIRCLE_NAME_MAX: usize = 40;
 /// The field of an exit added by a person that names the exit of the
 /// lists whose entry it stands for (its end, its start, its instruction).
 pub const LIKE: &str = "like";
@@ -143,6 +147,13 @@ pub enum Edit {
     /// The workflow's default rule for the pieces
     /// ([`super::Defaults::pieces`]), as the file writes it.
     SetDefaultPieces { pieces: PiecesOverride },
+    /// The name of a circle ([`Workflow::circle_name`]); `None`, an empty
+    /// one or one of blanks takes the name away. Rest has no name of its
+    /// own (`circle-name-of-rest`).
+    SetCircleName {
+        circle: Target,
+        name: Option<String>,
+    },
     /// Several changes, checked as one.
     Several { edits: Vec<Edit> },
     /// The whole workflow (undo: the one before a change), with the
@@ -368,22 +379,24 @@ pub fn bare(workflow: &Workflow) -> Workflow {
 /// workflow notes them ([`STANDS_FOR`]), as noted, each only while the
 /// lists still have it (an entry another way took away stands for
 /// nothing, and the workflow doesn't run); else by the exit's id in
-/// `lists`, or the one of the exit it was added like. An exit at rest that
-/// starts a recording without either starts under a binding of its own.
+/// `lists`, or the one of the exit it was added like. An exit out of a
+/// circle without a recording that starts one without either starts under a
+/// binding of its own.
 pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> {
     let noted = noted_origins(workflow);
     let listed = |origin: &Origin| lists.origins.values().any(|other| other == origin);
     let mut origins = HashMap::new();
+    let idle = super::without_recording(workflow);
     for exit in &workflow.exits {
         let like = exit.extra.get(LIKE).and_then(Value::as_str);
         let own_start = || {
-            let starts = exit.from == REST
+            let starts = idle.contains(&exit.from)
                 && matches!(
                     exit.steps.first().map(|step| &step.action),
                     Some(Action::StartRecording | Action::StartSecret | Action::StartInstruction)
                 );
             starts.then(|| Origin::Starts {
-                binding_id: decide::binding_of_exit(&exit.id),
+                binding_id: decide::own_binding(exit),
             })
         };
         // An exit's own note decides, readable here or not; the note of
@@ -459,8 +472,9 @@ pub fn nameable(workflow: &Workflow, lists: &Made) -> Result<Made, Unnamed> {
         left_out: lists.left_out.clone(),
         origins: origins_of(workflow, lists),
     };
+    let idle = super::without_recording(workflow);
     for exit in &made.workflow.exits {
-        decide::of_exit(&made, exit)?;
+        decide::of_exit_in(&made, exit, &|circle| idle.contains(&circle))?;
     }
     Ok(made)
 }
@@ -848,6 +862,23 @@ fn change(
         Edit::SetPiecesOfEnd { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),
         Edit::SetEarlierDictations { value } => workflow.defaults.earlier_dictations = *value,
         Edit::SetDefaultPieces { pieces } => workflow.defaults.pieces = pieces.clone(),
+        Edit::SetCircleName { circle: nr, name } => {
+            let nr = circle(workflow, *nr, news)?;
+            if nr == REST {
+                return Err(Refused::new("circle-name-of-rest"));
+            }
+            let name = name.as_deref().unwrap_or_default().trim();
+            if name.chars().count() > CIRCLE_NAME_MAX {
+                return Err(Refused::new(format!(
+                    "circle-name-too-long:{CIRCLE_NAME_MAX}"
+                )));
+            }
+            if name.is_empty() {
+                workflow.circle_names.remove(&nr);
+            } else {
+                workflow.circle_names.insert(nr, name.to_string());
+            }
+        }
         Edit::Several { edits } => {
             for edit in edits {
                 change(workflow, edit, news)?;
@@ -975,8 +1006,8 @@ fn fresh_id(workflow: &Workflow) -> String {
         .unwrap_or_default()
 }
 
-/// Takes every exit out of a circle no way from rest reaches; returns
-/// their ids.
+/// Takes every exit out of a circle no way from rest reaches, and the
+/// name of every circle that is gone; returns the exits' ids.
 fn prune(workflow: &mut Workflow) -> Vec<String> {
     let mut reached: BTreeSet<u32> = BTreeSet::from([REST]);
     loop {
@@ -999,6 +1030,11 @@ fn prune(workflow: &mut Workflow) -> Vec<String> {
         }
         stays
     });
+    // A name left behind would go to the next circle that gets the number.
+    let circles = workflow.circle_numbers();
+    workflow
+        .circle_names
+        .retain(|circle, _| circles.contains(circle));
     gone
 }
 

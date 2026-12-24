@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Mẩu văn bản đã tắt: {{piece}}",
     "pieceInContext": "Ngữ cảnh: {{piece}}",
     "keepsRunningInTray": "DanyWhere vẫn chạy trong khay hệ thống. Thoát từ menu ở khay.",
-    "keepsRunning": "DanyWhere vẫn đang chạy. Khởi động lại nó để cửa sổ hiện trở lại."
+    "keepsRunning": "DanyWhere vẫn đang chạy. Khởi động lại nó để cửa sổ hiện trở lại.",
+    "circleNamed": "Trạng thái: {{name}}",
+    "circleNumbered": "Trạng thái {{n}}",
+    "circleUnnumbered": "Trạng thái khác",
+    "circleToRest": "Về trạng thái nghỉ",
+    "circleAtRest": "Đã về trạng thái nghỉ"
   },
   "menuBar": {
     "about": "Giới thiệu về DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "Chọn tất cả",
     "view": "Xem",
     "searchHistory": "Tìm trong Lịch sử",
+    "actualSize": "Kích cỡ thực",
+    "larger": "Phóng to",
+    "smaller": "Thu nhỏ",
     "fullScreen": "Toàn màn hình",
     "window": "Cửa sổ",
     "minimize": "Thu nhỏ",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "Khi có cửa sổ đang mở",
         "always": "Luôn luôn"
       },
+      "windowSize": {
+        "label": "Cỡ chữ và nút điều khiển",
+        "description": "Cửa sổ hiển thị chữ, nút điều khiển và hình ảnh lớn đến mức nào. Mỗi cửa sổ có cỡ riêng: {{larger}} và {{smaller}} thay đổi cửa sổ phía trước, {{normal}} đưa về ban đầu. Cửa sổ mở lần đầu sẽ dùng cỡ được chọn gần nhất."
+      },
       "autostart": {
         "label": "Khởi động cùng hệ thống",
         "description": "Tự động khởi động DanyWhere khi bạn đăng nhập vào máy tính."
@@ -1389,6 +1401,7 @@
         "create": "Tạo danh sách",
         "rename": "Đổi tên",
         "delete": "Xóa danh sách",
+        "deleted": "Đã xóa danh sách “{{name}}”.",
         "empty": "Chưa có danh sách bổ sung nào",
         "checkNamesIn_zero": "Kiểm tra tên: ở {{count}} lối ra không xử lý sau",
         "checkNamesIn_one": "Kiểm tra tên: ở {{count}} lối ra không xử lý sau",
@@ -2955,6 +2968,38 @@
         "nothing": "không có gì",
         "notHere": "(không hoạt động ở đây)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Ô {{n}} trên {{all}} trong {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "Dẫn đến {{circle}}",
+        "leadsToRest": "Trở về nghỉ",
+        "held": "đang giữ: {{keys}}",
+        "phase": {
+          "ahead": "ghi âm văn bản chạy trước, chưa hiển thị",
+          "text": "đang ghi âm văn bản",
+          "instruction": "đang ghi âm chỉ dẫn",
+          "none": "không ghi âm"
+        },
+        "boxes_zero": "{{count}} ô",
+        "boxes_one": "{{count}} ô",
+        "boxes_two": "{{count}} ô",
+        "boxes_few": "{{count}} ô",
+        "boxes_many": "{{count}} ô",
+        "boxes_other": "{{count}} ô",
+        "keys": {
+          "along": "Phím mũi tên: dọc theo các đường",
+          "over": "Phím mũi tên: từ vòng tròn này sang vòng tròn khác",
+          "change": "{{key}}: thay đổi",
+          "add": "{{key}}: ô mới",
+          "remove": "{{key}}: xóa",
+          "rest": "{{key}}: về nghỉ",
+          "take": "{{key}}: chọn vòng tròn này",
+          "pan": "{{key}} và phím mũi tên: di chuyển sơ đồ",
+          "find": "{{key}}: tìm"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} xuất hiện hai lần; chỉ cái đầu tiên được tính.",
         "unreadable": "{{list}} “{{keys}}” không đọc được và bị bỏ qua.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "Chương trình đó khởi động DanyWhere bằng một trong các lệnh sau:",
         "noCommandsHere": "Vòng tròn này không nhận lệnh từ bên ngoài.",
         "commandsElsewhere": "Lệnh trong các vòng tròn không có trong sơ đồ ({{n}})",
-        "addCommand": "Thêm lệnh"
+        "addCommand": "Thêm lệnh",
+        "onlySwitches": "chỉ chuyển sang trạng thái khác",
+        "circleName": "Tên",
+        "circleNameShown": "Hiện cạnh vòng tròn trong sơ đồ, và trong lớp phủ cùng biểu tượng DanyWhere khi trạng thái này có hiệu lực. Không có tên thì hiện số.",
+        "circleNameInPicture": "Hiện cạnh vòng tròn trong sơ đồ.",
+        "keyBack": "Phím quay về: {{keys}}",
+        "endKey": "Phím kết thúc: {{keys}}",
+        "chooseEndKey": "Chọn phím kết thúc",
+        "endsLike": "Kết thúc như",
+        "noOwnEnd": "Nhánh mới chưa thể có phần kết thúc riêng: nó kết thúc y hệt một phần kết thúc đang có. Nếu bạn đổi các bước của phần kết thúc đó, ở đây cũng đổi theo.",
+        "thenBackTo": "Sau đó quay về",
+        "takesFromTyping": "Khi trạng thái này có hiệu lực, bạn không thể gõ “{{keys}}”.",
+        "needsHeld": "Ở {{circle}}, bản ghi âm giả định rằng {{keys}} đang được giữ.",
+        "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
+        "leadToFree": "Dẫn đến {{circle}}"
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Chưa lưu: khi đó phím đó sẽ làm hai việc trong một vòng tròn.",
           "releaseWithoutPress": "Chưa lưu: một phím sẽ được nhả ở nơi nó không thể đang được nhấn.",
           "timeWhereNoneRuns": "Chưa lưu: ở đó không có phím nào được giữ, nên không có thời gian giữ nào chạy được.",
-          "noWayToRest": "Chưa lưu: khi đó không thể kết thúc một bản ghi âm nữa.",
+          "noWayToRest": "Chưa lưu: từ một vòng tròn sẽ không còn đường nào trở về nghỉ.",
           "recordingLeftRunning": "Chưa lưu: một bản ghi âm sẽ chạy mãi mà không có cách kết thúc.",
           "stepNeeds": "Chưa lưu: một bước sẽ chạy ở nơi thiếu thứ nó cần.",
-          "phaseConflict": "Chưa lưu: một vòng tròn sẽ vừa đến được khi ghi âm văn bản vừa khi ghi chỉ dẫn.",
+          "phaseConflict": "Chưa lưu: hai đường vào cùng một vòng tròn sẽ để bản ghi âm ở các trạng thái khác nhau, chẳng hạn đang chạy và không chạy.",
           "missingKey": "Chưa lưu: lối ra cần một phím.",
           "unreadableKey": "Chưa lưu: DanyWhere không đọc được phím đó.",
           "checkNamesPlace": "Chưa lưu: tên được kiểm tra một lần, ngay sau khi nhận dạng văn bản.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Mẫu…",
         "defaults": "Giá trị mặc định…",
-        "postProcess": "Xử lý sau: {{mode}}…"
+        "postProcess": "Xử lý sau: {{mode}}…",
+        "find": "Tìm"
+      },
+      "find": {
+        "search": "Phím, bước, câu lệnh hoặc vòng tròn",
+        "press": "Nhấn một phím",
+        "boxesOf": "Các ô có {{keys}}",
+        "noBox": "Không ô nào có {{keys}}.",
+        "all": "Hiện tất cả",
+        "appKey": "{{keys}} là “{{name}}”, phím tắt cho toàn bộ ứng dụng.",
+        "cancelKey": "{{keys}} hủy bản ghi âm, ở mọi vòng tròn."
       },
       "notes": {
         "count_zero": "{{count}} lưu ý",

@@ -11,6 +11,7 @@ use danywhere_core::menu_bar::{self, Entry, Own, System};
 use danywhere_core::places::{AskedPlaces, Windows};
 use danywhere_core::tray_i18n::{get_tray_translations, TrayStrings};
 use danywhere_core::tray_menu::AppWindows;
+use danywhere_core::window_zoom::ZoomStep;
 use log::error;
 use tauri::menu::{
     IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu, HELP_SUBMENU_ID, WINDOW_SUBMENU_ID,
@@ -55,6 +56,10 @@ impl menu_bar::App for MenuBarApp<'_> {
     fn look_for_updates(&self) {
         crate::app_ports::update_announce::look_by_hand(self.0);
     }
+
+    fn zoom(&self, step: ZoomStep) {
+        crate::app_ports::window_zoom::change_in_front(self.0, step);
+    }
 }
 
 /// Puts the menu bar up and listens for its clicks.
@@ -87,6 +92,8 @@ fn put_up(app: &AppHandle) {
     if let Err(e) = built.and_then(|menu| app.set_menu(menu)) {
         error!("Failed to put up the menu bar: {e}");
     }
+    // What Tauri's items can't say themselves.
+    danywhere_platform::app_menu::settle();
 }
 
 /// The bar as the core has it. The menus "Window" and "Help" carry the ids

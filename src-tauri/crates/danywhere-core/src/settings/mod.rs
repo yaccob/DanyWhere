@@ -14,6 +14,7 @@ use crate::append_text::KeyPlatform;
 // I2). Every item keeps its path `crate::settings::<item>`.
 mod defaults;
 mod facts;
+mod key_names;
 mod log_line;
 mod migrations;
 pub mod reset;
@@ -85,6 +86,10 @@ pub struct AppSettings {
     /// open (`window_close`); no other system has the setting.
     #[serde(default)]
     pub show_in_dock: crate::window_close::ShowInDock,
+    /// DanyWhere: how large each window of the app's own shows its page
+    /// (`window_zoom`).
+    #[serde(default)]
+    pub window_zoom: crate::window_zoom::WindowZoom,
     #[serde(default = "default_autostart_enabled")]
     pub autostart_enabled: bool,
     /// DanyWhere: how often DanyWhere looks for an update (`updates::checks`).

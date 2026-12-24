@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "פיסת טקסט מושבתת: {{piece}}",
     "pieceInContext": "הקשר: {{piece}}",
     "keepsRunningInTray": "DanyWhere ממשיך לפעול במגש המערכת. היציאה היא מהתפריט שם.",
-    "keepsRunning": "DanyWhere ממשיך לפעול. הפעלה נוספת שלו תחזיר את החלון."
+    "keepsRunning": "DanyWhere ממשיך לפעול. הפעלה נוספת שלו תחזיר את החלון.",
+    "circleNamed": "מצב: {{name}}",
+    "circleNumbered": "מצב {{n}}",
+    "circleUnnumbered": "מצב אחר",
+    "circleToRest": "חזרה למנוחה",
+    "circleAtRest": "שוב במנוחה"
   },
   "menuBar": {
     "about": "אודות DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "בחר הכל",
     "view": "תצוגה",
     "searchHistory": "חיפוש בהיסטוריה",
+    "actualSize": "גודל ממשי",
+    "larger": "הגדלה",
+    "smaller": "הקטנה",
     "fullScreen": "מסך מלא",
     "window": "חלון",
     "minimize": "מזער",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "כל עוד חלון פתוח",
         "always": "תמיד"
       },
+      "windowSize": {
+        "label": "גודל הטקסט והפקדים",
+        "description": "הגודל שבו החלונות מציגים טקסט, פקדים ותמונות. לכל חלון גודל משלו: {{larger}} ו‑{{smaller}} משנים את החלון הקדמי, ו‑{{normal}} מחזיר אותו לגודלו. חלון שנפתח בפעם הראשונה מקבל את הגודל שנבחר לאחרונה."
+      },
       "autostart": {
         "label": "הפעל עם עליית המערכת",
         "description": "הפעל את DanyWhere אוטומטית כשאתה מתחבר למחשב."
@@ -1389,6 +1401,7 @@
         "create": "צור רשימה",
         "rename": "שנה שם",
         "delete": "מחק רשימה",
+        "deleted": "הרשימה „{{name}}” נמחקה.",
         "empty": "אין עדיין רשימות נוספות",
         "checkNamesIn_zero": "בדיקת שמות: ב־{{count}} יציאות ללא עיבוד משלים",
         "checkNamesIn_one": "בדיקת שמות: ביציאה {{count}} ללא עיבוד משלים",
@@ -2955,6 +2968,38 @@
         "nothing": "כלום",
         "notHere": "(לא פועל כאן)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. תיבה {{n}} מתוך {{all}} ב{{circle}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "מוביל אל {{circle}}",
+        "leadsToRest": "מוביל חזרה למנוחה",
+        "held": "מוחזק: {{keys}}",
+        "phase": {
+          "ahead": "הקלטת הטקסט פועלת מראש ועדיין אינה מוצגת",
+          "text": "הקלטת הטקסט פועלת",
+          "instruction": "הקלטת ההוראה פועלת",
+          "none": "שום הקלטה אינה פועלת"
+        },
+        "boxes_zero": "אין תיבות",
+        "boxes_one": "תיבה אחת",
+        "boxes_two": "שתי תיבות",
+        "boxes_few": "{{count}} תיבות",
+        "boxes_many": "{{count}} תיבות",
+        "boxes_other": "{{count}} תיבות",
+        "keys": {
+          "along": "מקשי החיצים: לאורך הקווים",
+          "over": "מקשי החיצים: מעיגול לעיגול",
+          "change": "{{key}}: שינוי",
+          "add": "{{key}}: תיבה חדשה",
+          "remove": "{{key}}: מחיקה",
+          "rest": "{{key}}: למנוחה",
+          "take": "{{key}}: בחירת העיגול הזה",
+          "pan": "{{key}} ומקשי החיצים: הזזת התרשים",
+          "find": "{{key}}: חיפוש"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} מופיע פעמיים; רק הראשון נחשב.",
         "unreadable": "{{list}} “{{keys}}” אינו קריא ומושמט.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "הם מפעילים את DanyWhere עם אחת מהפקודות האלה:",
         "noCommandsHere": "עיגול זה אינו מקבל פקודות מבחוץ.",
         "commandsElsewhere": "פקודות בעיגולים שהתרשים אינו מציג ({{n}})",
-        "addCommand": "הוספת פקודה"
+        "addCommand": "הוספת פקודה",
+        "onlySwitches": "רק מעבר למצב אחר",
+        "circleName": "שם",
+        "circleNameShown": "מופיע ליד העיגול בתרשים, וכל עוד המצב הזה חל, גם בשכבת העל ובסמל של DanyWhere. בלי שם מופיע המספר.",
+        "circleNameInPicture": "מופיע ליד העיגול בתרשים.",
+        "keyBack": "מקש חזרה: {{keys}}",
+        "endKey": "מקש שמסיים: {{keys}}",
+        "chooseEndKey": "בחירת מקש סיום",
+        "endsLike": "מסתיים כמו",
+        "noOwnEnd": "לענף חדש עוד לא יכול להיות סיום משלו: הוא מסתיים בדיוק כמו אחד הסיומים הקיימים. אם תשנה את השלבים של אותו סיום, הם ישתנו גם כאן.",
+        "thenBackTo": "אחר כך חזרה אל",
+        "takesFromTyping": "כל עוד המצב הזה חל, אי אפשר להקליד „{{keys}}”.",
+        "needsHeld": "ב{{circle}} ההקלטה מניחה ש-{{keys}} מוחזק לחוץ.",
+        "runsOnFree": "ב{{circle}} היא ממשיכה בלי מקש לחוץ.",
+        "leadToFree": "להוביל אל {{circle}}"
       },
       "refused": {
         "holdTime": "זמן ההחזקה הוא בין {{min}} ל-{{max}} אלפיות שנייה.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "לא נשמר: המקש הזה יעשה אז שני דברים באותו עיגול.",
           "releaseWithoutPress": "לא נשמר: מקש ישוחרר במקום שבו הוא לא יכול להיות לחוץ.",
           "timeWhereNoneRuns": "לא נשמר: שם לא מוחזק שום מקש, ולכן אי אפשר להפעיל זמן החזקה.",
-          "noWayToRest": "לא נשמר: הקלטה כבר לא תוכל להסתיים.",
+          "noWayToRest": "לא נשמר: מעיגול אחד לא תהיה עוד דרך חזרה למנוחה.",
           "recordingLeftRunning": "לא נשמר: הקלטה תישאר פועלת בלי דרך לסיים אותה.",
           "stepNeeds": "לא נשמר: צעד ירוץ במקום שבו חסר מה שהוא צריך.",
-          "phaseConflict": "לא נשמר: אל עיגול יגיעו גם במהלך הקלטת טקסט וגם במהלך הוראה.",
+          "phaseConflict": "לא נשמר: שתי דרכים לאותו עיגול ישאירו את ההקלטה במצבים שונים, למשל פועלת ולא פועלת.",
           "missingKey": "לא נשמר: היציאה צריכה מקש.",
           "unreadableKey": "לא נשמר: DanyWhere לא מצליח לקרוא את המקש הזה.",
           "checkNamesPlace": "לא נשמר: שמות נבדקים פעם אחת, מיד אחרי זיהוי הטקסט.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "תבנית…",
         "defaults": "ברירות מחדל…",
-        "postProcess": "עיבוד משלים: {{mode}}…"
+        "postProcess": "עיבוד משלים: {{mode}}…",
+        "find": "חיפוש"
+      },
+      "find": {
+        "search": "מקש, שלב, פרומפט או עיגול",
+        "press": "לחיצה על מקש",
+        "boxesOf": "תיבות עם {{keys}}",
+        "noBox": "לאף תיבה אין {{keys}}.",
+        "all": "הצגת הכול",
+        "appKey": "{{keys}} הוא „{{name}}”, קיצור לכל האפליקציה.",
+        "cancelKey": "{{keys}} מבטל את ההקלטה, בכל עיגול."
       },
       "notes": {
         "count_zero": "{{count}} הערות",

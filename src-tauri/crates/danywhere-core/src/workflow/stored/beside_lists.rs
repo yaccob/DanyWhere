@@ -18,12 +18,13 @@ use specta::Type;
 
 use super::template::TemplateUndo;
 use super::{
-    body, canonical, from_lists, from_lists_of, lists_checksum, lists_own, lists_read_by, lossless,
-    of_layer, same_shape, settle_after_change, Making, FIELD, FROM_LISTS,
+    body, canonical, check_names, from_lists, from_lists_of, holds_own, keep_own, lists_checksum,
+    lists_own, lists_read_by, lossless, of_layer, same_shape, settle_after_change, Making, FIELD,
+    FROM_LISTS, LISTS,
 };
 use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
-use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
+use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
 use crate::workflow::checks::CheckContext;
 use crate::workflow::edit::{apply, bare, Edit, EditContext};
@@ -34,7 +35,10 @@ use crate::workflow::model::{On, Stored, Workflow, OTHER_KEY};
 /// of `before`, wherever the change of a layer's lists leaves what they do
 /// (module comment): their note moves to the lists as they are now. A
 /// profile that followed the defaults' changed workflow and gets lists of
-/// its own by such a change holds a copy of it. Before
+/// its own by such a change holds a copy of it. One whose workflow was its
+/// own by its switch of the names' check alone, or by shortcuts it switched
+/// off, keeps it where the defaults get the same switch or lose those
+/// ([`keep_own`]). Before
 /// [`super::settle_after_change`], which makes the others anew.
 pub fn keep_changed(before: &AppSettings, settings: &mut AppSettings, platform: KeyPlatform) {
     let change = Change {
@@ -76,6 +80,44 @@ pub fn keep_changed(before: &AppSettings, settings: &mut AppSettings, platform: 
             profile.own.insert(FIELD.to_string());
         }
     }
+    let has_switch = |settings: &AppSettings, id: &str| {
+        let profile = settings.profiles.iter().find(|profile| profile.id == id)?;
+        let own = profile.own.contains(check_names::CHECK_SWITCH);
+        own.then_some(profile.values.word_list_llm_check)
+    };
+    let mut kept = check_names::own_by_the_switch(before, defaults_then.word_list_llm_check);
+    // The defaults' switch changed, not the profile's.
+    kept.retain(|id| has_switch(before, id) == has_switch(settings, id));
+    kept.extend(own_by_what_is_gone(before, settings));
+    for id in kept {
+        keep_own(settings, &id, &change.is);
+    }
+}
+
+/// The profiles of `before` whose workflow their lists made was their own by
+/// shortcuts of the defaults they had switched off alone, all of which
+/// `after`'s defaults don't have any more.
+fn own_by_what_is_gone(before: &AppSettings, after: &AppSettings) -> Vec<String> {
+    let defaults = after.default_values.as_ref();
+    let Some(Ok(defaults)) = defaults.map(serde_json::to_value) else {
+        return Vec::new();
+    };
+    let gone = |list: &str, id: &String| {
+        let entries = defaults[list].as_array();
+        !entries.is_some_and(|entries| entries.iter().any(|entry| entry["id"] == **id))
+    };
+    let by_what_is_gone = |profile: &&Profile| {
+        let mut held = LISTS
+            .iter()
+            .filter_map(|list| Some((list, profile.own_entries.get(*list)?)));
+        lists_own(profile)
+            && !profile.own.contains("post_process_mode")
+            && profile.values.workflow.as_ref().is_some_and(lossless)
+            && held
+                .all(|(list, held)| held.own.is_empty() && held.off.iter().all(|id| gone(list, id)))
+    };
+    let own = before.profiles.iter().filter(by_what_is_gone);
+    own.map(|profile| profile.id.clone()).collect()
 }
 
 /// What the workflows were made with before a change and are after it.
@@ -343,11 +385,6 @@ fn replaced(before: &AppSettings, after: &AppSettings) -> Vec<String> {
             (Ok(was), Ok(now)) => lossless(is) && !same_shape(&bare(&was), &bare(&now)),
             _ => was != is,
         }
-    };
-    let holds_own = |settings: &AppSettings, id: &str| {
-        settings.profiles.iter().any(|profile| {
-            profile.id == id && profile.own.contains(FIELD) && profile.values.workflow.is_some()
-        })
     };
     let defaults_gone = gone(DEFAULT_PROFILE_ID);
     let mut layers = Vec::new();

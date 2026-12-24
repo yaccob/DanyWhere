@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "文本片段（已停用）：{{piece}}",
     "pieceInContext": "上下文：{{piece}}",
     "keepsRunningInTray": "DanyWhere 继续在系统托盘中运行。可从托盘菜单退出。",
-    "keepsRunning": "DanyWhere 继续运行。再次启动它即可找回窗口。"
+    "keepsRunning": "DanyWhere 继续运行。再次启动它即可找回窗口。",
+    "circleNamed": "状态：{{name}}",
+    "circleNumbered": "状态 {{n}}",
+    "circleUnnumbered": "其他状态",
+    "circleToRest": "返回空闲",
+    "circleAtRest": "已返回空闲"
   },
   "menuBar": {
     "about": "关于 DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "全选",
     "view": "显示",
     "searchHistory": "在历史记录中搜索",
+    "actualSize": "实际大小",
+    "larger": "放大",
+    "smaller": "缩小",
     "fullScreen": "全屏幕",
     "window": "窗口",
     "minimize": "最小化",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "有窗口打开时",
         "always": "始终"
       },
+      "windowSize": {
+        "label": "文字和控件大小",
+        "description": "窗口显示文字、控件和图片的大小。每个窗口都有自己的大小：{{larger}} 和 {{smaller}} 更改最前面的窗口，{{normal}} 将其还原。首次打开的窗口采用最近选择的大小。"
+      },
       "autostart": {
         "label": "开机启动",
         "description": "登录计算机时自动启动 DanyWhere。"
@@ -1389,6 +1401,7 @@
         "create": "创建列表",
         "rename": "重命名",
         "delete": "删除列表",
+        "deleted": "已删除列表“{{name}}”。",
         "empty": "还没有附加列表",
         "checkNamesIn_zero": "检查名称：在 {{count}} 个不做后处理的出口中",
         "checkNamesIn_one": "检查名称：在 {{count}} 个不做后处理的出口中",
@@ -2955,6 +2968,38 @@
         "nothing": "无",
         "notHere": "（在这里不起作用）"
       },
+      "stand": {
+        "rest": "{{rest}}，{{boxes}}。",
+        "circle": "{{circle}}：{{state}}。",
+        "box": "{{event}}：{{does}}。{{leads}}。{{circle}} 中的第 {{n}} 个方框，共 {{all}} 个。",
+        "doing": "{{event}}：{{does}}。",
+        "leadsTo": "通向{{circle}}",
+        "leadsToRest": "回到空闲",
+        "held": "按住：{{keys}}",
+        "phase": {
+          "ahead": "文本录音已提前进行，尚未显示",
+          "text": "文本录音进行中",
+          "instruction": "指令录音进行中",
+          "none": "没有录音"
+        },
+        "boxes_zero": "{{count}} 个方框",
+        "boxes_one": "{{count}} 个方框",
+        "boxes_two": "{{count}} 个方框",
+        "boxes_few": "{{count}} 个方框",
+        "boxes_many": "{{count}} 个方框",
+        "boxes_other": "{{count}} 个方框",
+        "keys": {
+          "along": "方向键：沿线移动",
+          "over": "方向键：在圆之间移动",
+          "change": "{{key}}：更改",
+          "add": "{{key}}：新方框",
+          "remove": "{{key}}：删除",
+          "rest": "{{key}}：回到空闲",
+          "take": "{{key}}：选择此圆",
+          "pan": "{{key}} 加方向键：移动图表",
+          "find": "{{key}}：查找"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} 出现了两次；只有第一个有效。",
         "unreadable": "{{list}}“{{keys}}”无法读取，已被忽略。",
@@ -3067,7 +3112,21 @@
         "commandsHow": "它用以下命令之一启动 DanyWhere：",
         "noCommandsHere": "这个圆不接受来自外部的命令。",
         "commandsElsewhere": "图表中未显示的圆的命令（{{n}}）",
-        "addCommand": "添加命令"
+        "addCommand": "添加命令",
+        "onlySwitches": "仅切换到另一个状态",
+        "circleName": "名称",
+        "circleNameShown": "显示在图中的圆旁；此状态生效期间，也显示在悬浮窗和 DanyWhere 图标处。没有名称时显示编号。",
+        "circleNameInPicture": "显示在图中的圆旁。",
+        "keyBack": "返回按键：{{keys}}",
+        "endKey": "结束按键：{{keys}}",
+        "chooseEndKey": "选择结束按键",
+        "endsLike": "结束方式同",
+        "noOwnEnd": "新分支目前还不能有自己的结束方式：它的结束方式与现有的某一个完全相同。更改那个结束的步骤，这里也会随之更改。",
+        "thenBackTo": "之后返回",
+        "takesFromTyping": "此状态生效期间，你无法输入“{{keys}}”。",
+        "needsHeld": "在{{circle}}中，录音以按住 {{keys}} 为前提。",
+        "runsOnFree": "在{{circle}}中，无需按住按键录音也会继续。",
+        "leadToFree": "通向{{circle}}"
       },
       "refused": {
         "holdTime": "按住时间可设为 {{min}} 到 {{max}} 毫秒。",
@@ -3075,10 +3134,10 @@
           "keyTwice": "未保存：该按键会在一个圆中做两件事。",
           "releaseWithoutPress": "未保存：按键会在不可能被按下的地方被松开。",
           "timeWhereNoneRuns": "未保存：那里没有按住任何按键，因此无法计算按住时间。",
-          "noWayToRest": "未保存：录音将无法再结束。",
+          "noWayToRest": "未保存：有个圆将没有任何路径可回到空闲。",
           "recordingLeftRunning": "未保存：录音会一直运行而无法结束。",
           "stepNeeds": "未保存：某个步骤会在缺少所需条件的地方运行。",
-          "phaseConflict": "未保存：同一个圆在文本录音和指令期间都会被到达。",
+          "phaseConflict": "未保存：通向同一个圆的两条路径会使录音处于不同状态，例如一个正在录音，另一个没有。",
           "missingKey": "未保存：出口需要一个按键。",
           "unreadableKey": "未保存：DanyWhere 无法读取该按键。",
           "checkNamesPlace": "未保存：名称只检查一次，就在识别文本之后。",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "模板…",
         "defaults": "默认值…",
-        "postProcess": "后处理：{{mode}}…"
+        "postProcess": "后处理：{{mode}}…",
+        "find": "查找"
+      },
+      "find": {
+        "search": "按键、步骤、提示词或圆",
+        "press": "按下按键查找",
+        "boxesOf": "带有 {{keys}} 的方框",
+        "noBox": "没有带有 {{keys}} 的方框。",
+        "all": "全部显示",
+        "appKey": "{{keys}} 是“{{name}}”，整个应用的快捷键。",
+        "cancelKey": "{{keys}} 在每个圆中都会取消录音。"
       },
       "notes": {
         "count_zero": "{{count}} 条提示",

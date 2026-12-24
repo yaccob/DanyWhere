@@ -34,12 +34,15 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
       className="h-screen w-full flex overflow-hidden bg-background select-none cursor-default"
     >
       {/* Disabled buttons go neutral so the only pink one is the next step.
-          The column is capped so a long row truncates instead of widening. */}
-      <div className="relative m-auto grid h-[600px] w-[720px] shrink-0 grid-cols-[minmax(0,1fr)] grid-rows-[48px_1fr_76px] font-ui text-body leading-[1.6] text-text antialiased [&_button:disabled]:border-line [&_button:disabled]:bg-wash [&_button:disabled]:text-ink-3 [&_button:disabled]:opacity-100">
-        <div className="relative flex items-center justify-between ps-[28px] pe-[20px]">
+          The column is capped so a long row truncates instead of widening.
+          In a window with less room than the screen was drawn for (its text
+          made larger) the head and the foot stay and what is between them
+          scrolls. */}
+      <div className="relative m-auto grid h-[min(600px,100vh)] w-[min(720px,100vw)] shrink-0 grid-cols-[minmax(0,1fr)] grid-rows-[48px_1fr_76px] narrow:h-screen narrow:grid-rows-[36px_1fr_auto] font-ui text-body leading-[1.6] text-text antialiased [&_button:disabled]:border-line [&_button:disabled]:bg-wash [&_button:disabled]:text-ink-3 [&_button:disabled]:opacity-100">
+        <div className="relative flex items-center justify-between ps-[28px] pe-[20px] narrow:ps-[16px] narrow:pe-[8px]">
           {progress ? (
             <div
-              className="flex gap-[6px]"
+              className="flex gap-[6px] narrow:gap-[3px]"
               role="img"
               aria-label={t("onboarding.shell.progress", {
                 step: progress.index + 1,
@@ -51,10 +54,10 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
                   key={i}
                   className={`h-[4px] rounded-[2px] transition-[width,background-color] duration-300 ease-glide ${
                     i === progress.index
-                      ? "w-[28px] bg-background-ui"
+                      ? "w-[28px] bg-background-ui narrow:w-[18px]"
                       : i < progress.index
-                        ? "w-[14px] bg-ink-3"
-                        : "w-[14px] bg-line"
+                        ? "w-[14px] bg-ink-3 narrow:w-[8px]"
+                        : "w-[14px] bg-line narrow:w-[8px]"
                   }`}
                 />
               ))}
@@ -64,8 +67,8 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
           )}
           {pill}
         </div>
-        <div className="min-h-0">{children}</div>
-        <div className="flex items-center justify-between gap-[16px] px-[28px] pb-[4px]">
+        <div className="min-h-0 max-stage:overflow-y-auto">{children}</div>
+        <div className="flex items-center justify-between gap-[16px] px-[28px] pb-[4px] narrow:flex-wrap narrow:gap-x-[8px] narrow:gap-y-[4px] narrow:px-[16px] narrow:py-[8px] narrow:[&>button]:max-w-full">
           {left ??
             (onBack ? (
               <button
@@ -79,7 +82,7 @@ export const OnboardingShell: React.FC<OnboardingShellProps> = ({
               <span />
             ))}
           <div
-            className={`ms-auto min-w-0 text-small ${hintTone === "warning" ? "text-warning" : "text-ink-3"}`}
+            className={`ms-auto min-w-0 text-small narrow:-order-1 narrow:ms-0 narrow:basis-full narrow:text-center narrow:empty:hidden ${hintTone === "warning" ? "text-warning" : "text-ink-3"}`}
           >
             {hint}
           </div>
@@ -127,12 +130,12 @@ export const ScreenMain = React.forwardRef<
     <div
       ref={ref}
       {...rest}
-      className={`flex h-full min-h-0 min-w-0 flex-col ${layout === "center" ? "justify-center-safe" : ""} text-center px-gutter ${className}`}
+      className={`flex h-full min-h-0 min-w-0 flex-col max-stage:h-auto max-stage:min-h-full max-stage:pb-[8px] ${layout === "center" ? "justify-center-safe" : ""} text-center px-gutter ${className}`}
     >
       {header}
       {header && <div aria-hidden="true" className={GAP[layout]} />}
       <div
-        className={`flex min-h-0 w-full flex-col ${layout === "top" ? "flex-1" : ""} ${ALIGN[align]}`}
+        className={`flex min-h-0 w-full flex-col max-stage:flex-none ${layout === "top" ? "flex-1" : ""} ${ALIGN[align]}`}
       >
         {children}
       </div>

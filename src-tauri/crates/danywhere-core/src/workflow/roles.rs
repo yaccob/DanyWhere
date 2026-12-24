@@ -65,13 +65,17 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
     // A start of the lists names its entry; one added at rest, which runs
     // under a binding of its own (`decide::binding_of_exit`), names that.
     let own = binding_id.starts_with(&super::decide::binding_of_exit(""));
-    let start = (pressed.position.circle != REST && tapped.position.circle != REST)
-        .then(|| {
-            crate::start_keys::start_id_of(binding_id)
-                .map(str::to_string)
-                .or_else(|| own.then(|| binding_id.to_string()))
-        })
-        .flatten();
+    // A tap that leads back to a circle without a recording, rest or
+    // another, leaves none running.
+    let idle = super::without_recording(workflow);
+    let start = (!idle.contains(&pressed.position.circle)
+        && !idle.contains(&tapped.position.circle))
+    .then(|| {
+        crate::start_keys::start_id_of(binding_id)
+            .map(str::to_string)
+            .or_else(|| own.then(|| binding_id.to_string()))
+    })
+    .flatten();
     // A hold: let go of long after the hold time, it ends as a hold
     // shortcut's release.
     let held = step(
@@ -92,7 +96,7 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
                 .then(|| binding_id.to_string())
         });
     let in_a_recording = |exit: &&super::Exit| {
-        exit.from != REST
+        !idle.contains(&exit.from)
             && exit.on == On::Press
             && exit
                 .keys

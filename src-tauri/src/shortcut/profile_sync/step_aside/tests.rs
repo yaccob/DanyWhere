@@ -283,6 +283,7 @@ impl<B: ShortcutBackend + Clone + 'static> Shortcuts<B> {
                 lock(following).sync(&desk, || Target {
                     wanted,
                     frozen: Vec::new(),
+                    held: Vec::new(),
                     label: "the active profile".to_string(),
                 });
             });
@@ -329,6 +330,7 @@ impl<B: ShortcutBackend + Clone + 'static> StepAside for Shortcuts<B> {
             table.sync(&desk, || Target {
                 wanted,
                 frozen: Vec::new(),
+                held: Vec::new(),
                 label: "the active profile".to_string(),
             });
         });

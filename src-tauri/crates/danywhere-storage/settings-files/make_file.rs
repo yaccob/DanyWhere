@@ -103,6 +103,9 @@ impl Maker<'_> {
             "/app_language" => json!("de"),
             "/whats_new_last_seen_version" => json!("0.7.4"),
             "/update_notice/version" => json!("0.12.0"),
+            // Sizes a window can have (`window_zoom::SIZES`).
+            "/window_zoom/last" => json!(125),
+            "/window_zoom/windows" => json!({ "main": 115, "settings": 150 }),
             // The switch the app writes beside it for an older version is
             // off only for `never` (`settings::stored_value`).
             "/update_checks" => json!("never"),

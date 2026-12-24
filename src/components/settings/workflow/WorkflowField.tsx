@@ -72,6 +72,20 @@ export const WorkflowField: React.FC<{
     return () => end();
   }, [capturing, inPicking]);
 
+  // The keyboard goes to the picture while a circle of it is chosen, and
+  // then back to the button it began at. Not as the effect before is
+  // cleaned up: React puts the focus back where it was before a commit.
+  const last = useRef<HTMLElement | null>(null);
+  const from = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (inPicking) {
+      from.current = last.current;
+      return;
+    }
+    from.current?.focus({ preventScroll: true });
+    from.current = null;
+  }, [inPicking]);
+
   useEffect(() => {
     if (!takesFocus) return;
     const first = body.current?.querySelector<HTMLElement>(FOCUSABLE);
@@ -101,8 +115,24 @@ export const WorkflowField: React.FC<{
       tabIndex={-1}
       data-testid="workflow-field"
       className="flex min-h-0 flex-col rounded-lg border border-line-strong bg-background text-sm shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
-      onFocus={() => {
+      // The Enter that opened the field, still held down, presses nothing in
+      // it.
+      onKeyDownCapture={(event) => {
+        if (!event.repeat || event.key !== "Enter") return;
+        if (!(event.target as Element).closest("button")) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+      // A text that Enter stores is left for that; the keyboard stays there.
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        const on = document.activeElement;
+        if (on === null || on === document.body)
+          (event.target as HTMLElement).focus({ preventScroll: true });
+      }}
+      onFocus={(event) => {
         focused.current = true;
+        last.current = event.target;
       }}
       onBlur={(event) => {
         if (

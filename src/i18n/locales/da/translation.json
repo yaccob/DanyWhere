@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Tekstbrik deaktiveret: {{piece}}",
     "pieceInContext": "Kontekst: {{piece}}",
     "keepsRunningInTray": "DanyWhere kører videre i meddelelsesområdet. Afslut det fra menuen dér.",
-    "keepsRunning": "DanyWhere kører videre. Start det igen for at få vinduet tilbage."
+    "keepsRunning": "DanyWhere kører videre. Start det igen for at få vinduet tilbage.",
+    "circleNamed": "Tilstand: {{name}}",
+    "circleNumbered": "Tilstand {{n}}",
+    "circleUnnumbered": "En anden tilstand",
+    "circleToRest": "Tilbage til hvile",
+    "circleAtRest": "I hvile igen"
   },
   "menuBar": {
     "about": "Om DanyWhere",
@@ -86,6 +91,9 @@
     "selectAll": "Vælg alt",
     "view": "Oversigt",
     "searchHistory": "Søg i historikken",
+    "actualSize": "Faktisk størrelse",
+    "larger": "Zoom ind",
+    "smaller": "Zoom ud",
     "fullScreen": "Fuld skærm",
     "window": "Vindue",
     "minimize": "Minimer",
@@ -1238,6 +1246,10 @@
         "whileWindowOpen": "Mens et vindue er åbent",
         "always": "Altid"
       },
+      "windowSize": {
+        "label": "Størrelse på tekst og knapper",
+        "description": "Hvor stort vinduerne viser tekst, knapper og billeder. Hvert vindue har sin egen størrelse: {{larger}} og {{smaller}} ændrer det forreste vindue, {{normal}} sætter det tilbage. Et vindue, der åbnes første gang, får den senest valgte størrelse."
+      },
       "autostart": {
         "label": "Start ved opstart",
         "description": "Start DanyWhere automatisk, når du logger ind på din computer."
@@ -1389,6 +1401,7 @@
         "create": "Opret liste",
         "rename": "Omdøb",
         "delete": "Slet liste",
+        "deleted": "Listen »{{name}}« er slettet.",
         "empty": "Ingen ekstra lister endnu",
         "checkNamesIn_zero": "Tjek navne: i {{count}} udgange uden efterbehandling",
         "checkNamesIn_one": "Tjek navne: i {{count}} udgang uden efterbehandling",
@@ -2955,6 +2968,38 @@
         "nothing": "ingenting",
         "notHere": "(virker ikke her)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Boks {{n}} af {{all}} i {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
+        "leadsTo": "Fører til {{circle}}",
+        "leadsToRest": "Fører tilbage til hvile",
+        "held": "holdt nede: {{keys}}",
+        "phase": {
+          "ahead": "tekstoptagelsen kører på forhånd, vises ikke endnu",
+          "text": "tekstoptagelsen kører",
+          "instruction": "instruktionsoptagelsen kører",
+          "none": "ingen optagelse kører"
+        },
+        "boxes_zero": "{{count}} bokse",
+        "boxes_one": "{{count}} boks",
+        "boxes_two": "{{count}} bokse",
+        "boxes_few": "{{count}} bokse",
+        "boxes_many": "{{count}} bokse",
+        "boxes_other": "{{count}} bokse",
+        "keys": {
+          "along": "Piletaster: langs linjerne",
+          "over": "Piletaster: fra cirkel til cirkel",
+          "change": "{{key}}: ændr",
+          "add": "{{key}}: ny boks",
+          "remove": "{{key}}: slet",
+          "rest": "{{key}}: til hvile",
+          "take": "{{key}}: vælg denne cirkel",
+          "pan": "{{key}} og piletaster: flyt diagrammet",
+          "find": "{{key}}: find"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} er der to gange; kun den første tæller.",
         "unreadable": "{{list}} »{{keys}}« kan ikke læses og udelades.",
@@ -3067,7 +3112,21 @@
         "commandsHow": "Det starter DanyWhere med en af disse kommandoer:",
         "noCommandsHere": "Denne cirkel tager ingen kommando udefra.",
         "commandsElsewhere": "Kommandoer i cirkler, som diagrammet ikke viser ({{n}})",
-        "addCommand": "Tilføj en kommando"
+        "addCommand": "Tilføj en kommando",
+        "onlySwitches": "skift kun til en anden tilstand",
+        "circleName": "Navn",
+        "circleNameShown": "Står ved cirklen i diagrammet, og i overlayet og ved DanyWheres ikon, så længe denne tilstand gælder. Uden navn er det nummeret.",
+        "circleNameInPicture": "Står ved cirklen i diagrammet.",
+        "keyBack": "Tast tilbage: {{keys}}",
+        "endKey": "Tast, der afslutter: {{keys}}",
+        "chooseEndKey": "Vælg sluttast",
+        "endsLike": "Slutter som",
+        "noOwnEnd": "En ny gren kan endnu ikke have sin egen afslutning: Den slutter præcis som en af dem, der findes. Ændrer du trinnene i den, ændres de også her.",
+        "thenBackTo": "Derefter tilbage til",
+        "takesFromTyping": "Så længe denne tilstand gælder, kan du ikke skrive “{{keys}}”.",
+        "needsHeld": "I {{circle}} forudsætter optagelsen, at {{keys}} holdes nede.",
+        "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede.",
+        "leadToFree": "Før til {{circle}}"
       },
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",
@@ -3075,10 +3134,10 @@
           "keyTwice": "Ikke gemt: Den tast ville så gøre to ting i én cirkel.",
           "releaseWithoutPress": "Ikke gemt: En tast ville blive sluppet, hvor den ikke kan være nede.",
           "timeWhereNoneRuns": "Ikke gemt: Der holdes ingen tast dér, så ingen holdetid kan løbe.",
-          "noWayToRest": "Ikke gemt: En optagelse kunne så ikke mere slutte.",
+          "noWayToRest": "Ikke gemt: Fra en cirkel ville ingen vej føre tilbage til hvile.",
           "recordingLeftRunning": "Ikke gemt: En optagelse ville blive ved med at køre uden mulighed for at afslutte den.",
           "stepNeeds": "Ikke gemt: Et trin ville køre, hvor det, det har brug for, ikke er der.",
-          "phaseConflict": "Ikke gemt: En cirkel ville kunne nås både under en tekstoptagelse og under en instruktion.",
+          "phaseConflict": "Ikke gemt: To veje ind i én cirkel ville efterlade optagelsen i forskellige tilstande, for eksempel i gang og ikke i gang.",
           "missingKey": "Ikke gemt: Udgangen har brug for en tast.",
           "unreadableKey": "Ikke gemt: DanyWhere kan ikke læse den tast.",
           "checkNamesPlace": "Ikke gemt: navne tjekkes én gang, lige efter at teksten er genkendt.",
@@ -3334,7 +3393,17 @@
       "bar": {
         "template": "Skabelon …",
         "defaults": "Standardværdier …",
-        "postProcess": "Efterbehandling: {{mode}} …"
+        "postProcess": "Efterbehandling: {{mode}} …",
+        "find": "Find"
+      },
+      "find": {
+        "search": "Tast, trin, prompt eller cirkel",
+        "press": "Tryk på en tast",
+        "boxesOf": "Bokse med {{keys}}",
+        "noBox": "Ingen boks har {{keys}}.",
+        "all": "Vis alle",
+        "appKey": "{{keys}} er »{{name}}«, en genvej for hele appen.",
+        "cancelKey": "{{keys}} annullerer optagelsen, i alle cirkler."
       },
       "notes": {
         "count_zero": "{{count}} bemærkninger",

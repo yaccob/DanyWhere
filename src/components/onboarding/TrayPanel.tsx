@@ -139,7 +139,9 @@ export const TrayPanel: React.FC<TrayPanelProps> = ({
         <span className="try-panel-label">
           {t("onboarding.done.panel.languages")}
         </span>
-        <span className="try-panel-value">{languagesText}</span>
+        <span className="try-panel-value" title={languagesText}>
+          {languagesText}
+        </span>
         <Chevron />
       </button>
       <button

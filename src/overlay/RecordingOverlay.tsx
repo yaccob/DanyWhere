@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import "./RecordingOverlay.css";
 import { commands, events } from "@/bindings";
 import type {
+  CircleSign,
   CollectedNotice,
   KeyHint,
   DictationInstruction,
@@ -44,6 +45,7 @@ import type {
 } from "@/lib/overlayProfile";
 import { getLanguageDirection } from "@/lib/utils/rtl";
 import { LabelPill } from "./LabelPill";
+import { CirclePill } from "./CirclePill";
 import { KeyHintPill, keyHintText } from "./KeyHintPill";
 import { collectedNoticeText } from "./collectedNotice";
 import { InsertButton, KeyLockLines } from "./KeyLockLines";
@@ -78,7 +80,8 @@ type OverlayState =
   | "one_profile"
   | "profile"
   | "collected"
-  | "key_hint";
+  | "key_hint"
+  | "circle";
 
 const isNoticeState = (state: OverlayState) =>
   state === "notice" || state === "live_notice";
@@ -152,6 +155,8 @@ const RecordingOverlay: React.FC = () => {
   const [collected, setCollected] = useState<CollectedNotice | null>(null);
   // DanyWhere: why a press of a shortcut came to nothing (`key_hints`).
   const [keyHint, setKeyHint] = useState<KeyHint | null>(null);
+  // DanyWhere: the state the workflow is in now (`circle_sign`).
+  const [circle, setCircle] = useState<CircleSign | null>(null);
   // DanyWhere: the profile a switch (sidebar, tray, or the shortcut of
   // choosing the profile by application) names, with that switch's state.
   const [noticeProfile, setNoticeProfile] = useState<OverlayProfile | null>(
@@ -240,6 +245,10 @@ const RecordingOverlay: React.FC = () => {
 
       const unlistenKeyHint = await events.keyHintShown.listen((event) =>
         setKeyHint(event.payload.hint),
+      );
+
+      const unlistenCircle = await events.circleShown.listen((event) =>
+        setCircle(event.payload.sign),
       );
 
       const unlistenProfile = await events.overlayProfile.listen((event) =>
@@ -420,6 +429,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenNotice();
         unlistenCollected();
         unlistenKeyHint();
+        unlistenCircle();
         unlistenProfile();
         unlistenDictationProfile();
         unlistenDictationContext();
@@ -1258,6 +1268,19 @@ const RecordingOverlay: React.FC = () => {
         className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
       >
         <KeyHintPill label={keyHint ? keyHintText(keyHint, t) : ""} />
+      </div>
+    );
+  }
+
+  // ---- DanyWhere: the state the workflow is in, for a moment after each
+  // change (`danywhere_core::circle_sign`).
+  if (state === "circle") {
+    return (
+      <div
+        dir={direction}
+        className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
+      >
+        {circle && <CirclePill sign={circle} />}
       </div>
     );
   }
