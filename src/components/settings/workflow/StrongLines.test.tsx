@@ -351,6 +351,20 @@ test("a window that is closed or left with the pointer on a box shows the pictur
   expect(strong()?.length).toBe(2);
 });
 
+test("a picture made small dims its thin lines less", async () => {
+  await show();
+  const dimmed = () => Number(holder().style.getPropertyValue("--dimmed"));
+  const smaller = screen.getByRole("button", { name: "Smaller" });
+  const seen: [number, number][] = [];
+  for (let i = 0; i < 8; i += 1) {
+    seen.push([scale(), dimmed()]);
+    await act(async () => smaller.click());
+  }
+  expect(seen[7][0]).toBeLessThan(0.2);
+  expect(seen[7][1]).toBeGreaterThan(seen[0][1]);
+  expect(seen.every(([, kept]) => kept >= 0.4 && kept <= 0.7)).toBe(true);
+});
+
 test("what never happens stays grey and dashed as it stands out, in light and dark", async () => {
   try {
     for (const theme of ["light", "dark"]) {

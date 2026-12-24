@@ -26,7 +26,7 @@ import {
 import widths from "@/lib/workflowDiagram/widths.json";
 import {
   allLines,
-  DIMMED,
+  dimmedAt,
   linesOf,
   partAt,
   type Line,
@@ -222,13 +222,13 @@ assert.deepEqual(partAt(small, ball.ball![0] + 12, ball.ball![1], 0.5), back);
 assert.equal(partAt(small, 2, 2, 1), null);
 
 // Strong, usual and dimmed stay apart, and the dimmed one from the ground.
-const mixed = (line: string, ground: string) => {
+const mixed = (line: string, ground: string, kept: number) => {
   const hex = ground === "white" ? "#ffffff" : ground;
   const at = (colour: string, i: number) =>
     parseInt(colour.slice(1 + 2 * i, 3 + 2 * i), 16);
   return `#${[0, 1, 2]
     .map((i) =>
-      Math.round(at(line, i) * DIMMED + at(hex, i) * (1 - DIMMED))
+      Math.round(at(line, i) * kept + at(hex, i) * (1 - kept))
         .toString(16)
         .padStart(2, "0"),
     )
@@ -242,7 +242,7 @@ for (const [look, palette] of [
     [palette.line, palette.ink],
     [palette.mutedInk, palette.mutedInk],
   ]) {
-    const dimmed = mixed(usual, palette.background);
+    const dimmed = mixed(usual, palette.background, dimmedAt(1));
     const seen = contrast(dimmed, palette.background);
     const apart = contrast(strong, dimmed);
     console.log(
@@ -250,6 +250,30 @@ for (const [look, palette] of [
     );
     assert.ok(seen >= 1.5, `${look}: dimmed is still seen`);
     assert.ok(apart >= 2.5, `${look}: strong stands out`);
+  }
+
+// A picture made small, as a large one is that fits its window, draws a line
+// thinner than a pixel, here of a screen with two of them to one of the
+// window's: it is pale already, so it is dimmed less and still seen.
+for (const [look, palette] of [
+  ["light", LIGHT],
+  ["dark", DARK],
+] as const)
+  for (const scale of [1, 0.6, 0.36, 0.26]) {
+    const covers = Math.min(1, 1.2 * scale * 2);
+    const of = (kept: number) =>
+      contrast(
+        mixed(palette.line, palette.background, covers * kept),
+        palette.background,
+      );
+    console.log(
+      `${look} at ${scale}: ${of(1).toFixed(2)} at rest, ${of(dimmedAt(scale)).toFixed(2)} dimmed`,
+    );
+    assert.ok(of(dimmedAt(scale)) >= 1.6, `${look} at ${scale}: still seen`);
+    assert.ok(
+      of(1) / of(dimmedAt(scale)) >= 1.15,
+      `${look} at ${scale}: dimmed`,
+    );
   }
 
 console.log(`lines that belong to a part: ${lines} lines, ok`);

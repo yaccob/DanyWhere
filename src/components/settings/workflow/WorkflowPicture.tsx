@@ -12,7 +12,7 @@ import { atOf, type Chosen } from "./followPicture";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
-  DIMMED,
+  dimmedAt,
   linesOf,
   partAt,
   samePart,
@@ -918,7 +918,7 @@ export const WorkflowPicture: React.FC<Props> = ({
             <div
               data-testid="workflow-svg"
               data-dimmed={strong.length > 0 ? "" : undefined}
-              style={{ "--dimmed": DIMMED } as React.CSSProperties}
+              style={{ "--dimmed": dimmedAt(scale) } as React.CSSProperties}
               // Dimmed are the lines and their heads alone, with the short one
               // and its ball that lead back to rest (the only ones in a box
               // 1.2 thick). By their paint, not by `opacity`, for which a
