@@ -119,6 +119,8 @@ describe("the buttons above the diagram", () => {
     await show(DEFAULTS_SCOPE, false);
     await screen.findByText("The diagram couldn't be drawn.");
     expect(screen.queryByTestId("workflow-picture") === null).toBe(true);
+    // Nothing is there to click on.
+    expect(screen.queryByText(/^Click a box or/) === null).toBe(true);
     await openPanel("defaults");
     const row = await openRow("Time", "hold_ms");
     await type(row.getByRole("spinbutton"), "700");

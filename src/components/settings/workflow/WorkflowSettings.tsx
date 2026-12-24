@@ -186,7 +186,7 @@ export const WorkflowSettings: React.FC = () => {
   // is the one the keys run with (not where no key is heard here).
   const inPicture = shown?.scopeKey === scopeKey ? shown : null;
   const clickable =
-    !!inPicture?.editing?.editable && !inPicture.view?.keys_unheard;
+    !!drawn && !!inPicture?.editing?.editable && !inPicture.view?.keys_unheard;
   const onPick = (picked: Chosen | null) => {
     if (!drawn || !clickable) return;
     if (picking) {
