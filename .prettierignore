@@ -50,6 +50,7 @@ src-tauri/src/sharplight_post_process/instruction_alone_*body.json
 
 # The program's views of the workflow, held byte for byte by tests
 src/components/settings/workflow/testdata/views.json
+src/components/settings/workflow/testdata/states.json
 # The approved drawing of the workflow with its model, held byte for byte by a test
 src/lib/workflowDiagram/testdata/users-keys.svg
 src/lib/workflowDiagram/testdata/users-keys-model.json

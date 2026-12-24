@@ -35,6 +35,7 @@ import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { commandsOf, CommandRows } from "./CommandRows";
+import { drawnName } from "./circleNames";
 import { OneOf } from "./OneOf";
 import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
@@ -255,8 +256,7 @@ export const WorkflowSettings: React.FC = () => {
     onCapturing: setCapturing,
     onClose: close,
   });
-  const circleIn = (number: number) =>
-    t("settings.workflow.list.circleNumber", { n: number });
+  const circleIn = (number: number) => drawnName(number, drawn!, t);
   const field = (box || circle) && (
     <WorkflowField
       key={openings}

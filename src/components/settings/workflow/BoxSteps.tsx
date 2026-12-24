@@ -263,7 +263,7 @@ export const BoxSteps: React.FC<Props> = ({
           </li>
         ))}
       </ol>
-      {steps.length > 0 && (
+      {addable(steps).length > 0 && steps.length > 0 && (
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
           <Dropdown
             ariaLabel={t(`${B}.addStep`)}

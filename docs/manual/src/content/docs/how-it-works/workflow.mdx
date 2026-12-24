@@ -92,7 +92,10 @@ You change a box or a circle right where it is: click it, and a small field open
 
 The diagram stays where it is while you work: a change neither moves the box you are at nor changes the size. One exit often stands behind several boxes, so after a change every other box that changed with it has a dashed frame, until the next change. If the field covers something you want to see, drag it by its title. An arrow at its edge says that it goes on there: scroll in it.
 
-To add a way out of a circle, click the circle, or **Add an Exit** beside it in the list. Choose the key, then where it leads; after a click on the circle you can click the target in the diagram too. Under **Does** you choose whether the exit does nothing or what another exit of that circle does, and **Add** saves it. If you choose **a new circle** under **Leads to**, it needs a key back to rest too. A key that starts, cuts or ends a recording has to do what one of the existing keys does; the page won't save it otherwise.
+To add a way out of a circle, click the circle, or **Add an Exit** beside it in the list. Choose the key, what it does and where it leads; with **Choose in the Picture** you click the target there. **Add** saves the exit. What **Does** offers depends on the circle:
+
+- **While nothing records**, at rest or in a state a key only switches to, the key switches to another state or starts a text or an instruction recording. [Switch with a key](#switch-with-a-key) says more.
+- **During a recording** the exit does nothing or what another exit of that circle does. If you choose **a new circle** under **Leads to** there, it needs a key back to rest too. A key that cuts or ends a recording has to do what one of the existing keys does; the page won't save it otherwise.
 
 **Hold time (ms)** is how long a key has to stay down before a box with **hold** counts. It takes 50 to 3000 ms. It stands in the field of every such box, and for the whole workflow under **Defaults …** in the tab **Time**.
 
@@ -115,6 +118,36 @@ A state comes back whole or not at all. If one of its keys belongs to another sh
 A workflow written by a newer DanyWhere, or one that can't be read, can't be changed here; the page says so. If a changed workflow doesn't run here, because it has an error or was made with other settings, the page says so in red, and the shortcuts of the lists run until it does.
 :::
 
+## Switch with a key
+
+A key doesn't have to start a recording. It can also only switch to another state, in which your keys mean something else. Nothing is recorded by that. The state applies until a key leads out of it; there is no time limit. A key without a box in that state goes to the app in front.
+
+To add a state:
+
+<Steps>
+
+1. Click circle **0** in the diagram, which is rest.
+2. Click **Choose Key** and press the key that should switch, for example <kbd>⌃F9</kbd> (<kbd>Ctrl+F9</kbd> on Windows and Linux). **Does** already says **only switch to another state**, and **Leads to** says **a new circle**.
+3. Give the state a name under **Name** if you like, such as "Instructions".
+4. Click **Add**. The same key leads back too; with **Choose Key Back** you pick another one first.
+
+</Steps>
+
+Then you say what your keys do there: click the new circle and add an exit. Choose the key, and under **Does** choose **start text recording** or **start instruction recording**. Where the recording leads decides what applies after it:
+
+- **a new circle**: the recording ends with the same key, and you are back in your state. That way it stays over several dictations. **Ends like** says what happens to the text. Such a branch can't have an ending of its own yet: it ends exactly like one that is there, and if you change that one's steps, they change in both places.
+- **a circle that is there**: the recording goes on like any other that leads there and ends like it, mostly at rest. If the circle expects a key to be held, the field says so and suggests the circle where the recording runs on without one.
+
+**As a prefix** you use a state when each of its keys leads out of it: first <kbd>⌃F9</kbd>, then <kbd>T</kbd>, and a text recording begins that ends at rest. In a state a key may also be a single letter; at rest, on Windows and Linux, it may not. While the state applies you can't type that letter; the field tells you which one.
+
+**Only while you hold a key** does the state apply if letting go leads out: click the box of the key back, then **More**, and set the **Event** to **release**.
+
+**To get back,** use the key that leads out, or **Back to Rest** in the tray menu. If you cancel a recording, you are back in the state it came from. After DanyWhere starts, rest applies, and so it does after a change to the workflow. When the profile changes, each workflow remembers its state.
+
+**Where you see it:** when you switch, the overlay shows the state's name for a moment, and the tray names it while it applies. In the diagram the name is below the circle. You change or clear it in the circle's field; without a name you see the number. A circle in which something records can have a name too; that one is only in the diagram.
+
+**To remove** a state, use the box that leads to it: **Remove Exit**. If nothing else leads there, the circle goes with everything only it could reach. **Undo** brings it all back, the name too.
+
 ## The defaults of the workflow
 
 **Defaults …** above the diagram opens the **Defaults of the Workflow**: what every step works with where its box doesn't say otherwise, in six tabs: **Recording**, **Recognize**, **Post-Process**, **Insert**, **Pieces** and **Time**. What differs from the factory comes first; the rest shows on a click. They are the same values as on the other pages, so a change here shows there too. A box can deviate from them: click the step in its field, and under **Deviate in** you give it a value of its own, and **Default** takes it back.
@@ -129,7 +162,7 @@ Where the page knows that the keys can't work as drawn, it says why above the di
 - With **Keyboard Implementation** set to **None**, under **App Settings › Accessibility**, DanyWhere registers no keys. The keys in the diagram do nothing then; only the commands from outside start and finish a recording. You can still change every box and circle; once you choose an implementation again, the keys work as the diagram shows them.
 
 :::caution[Linux]
-On Linux, DanyWhere registers no keys of its own during a recording beyond the start and hold keys. An end you move to another key works there only on a start or hold key. The field of such a box says so too.
+On Linux, DanyWhere registers no keys of its own during a recording beyond the start and hold keys. An end you move to another key works there only on a start or hold key. The field of such a box says so too. An exit you add yourself is different: its key works there too.
 :::
 
 ## Next

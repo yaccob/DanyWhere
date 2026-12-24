@@ -92,7 +92,10 @@ Einen Kasten oder Kreis änderst du dort, wo er ist: Klick ihn an, und daneben �
 
 Das Diagramm bleibt beim Ändern, wo es ist: Weder rückt der Kasten, an dem du arbeitest, noch ändert sich die Größe. Hinter einem Ausgang stehen oft mehrere Kästen; nach einer Änderung hat deshalb jeder andere Kasten, der sich mitgeändert hat, einen gestrichelten Rahmen, bis zur nächsten Änderung. Verdeckt das Feld etwas, das du sehen willst, zieh es an seiner Titelzeile weg. Ein Pfeil an seinem Rand sagt, dass es dort weitergeht: Scroll darin.
 
-Um einen Weg aus einem Kreis hinzuzufügen, klick auf den Kreis oder in der Liste auf **Ausgang hinzufügen** neben ihm. Wähl die Taste und dann, wohin er führt; hast du den Kreis im Diagramm angeklickt, kannst du auch das Ziel dort anklicken. Unter **Bewirkt** wählst du, ob er nichts tut oder das, was ein anderer Ausgang dieses Kreises tut, und **Hinzufügen** speichert ihn. Wählst du unter **Führt zu** **ein neuer Kreis**, braucht er auch eine Taste zurück in die Ruhe. Eine Taste, die eine Aufnahme startet, schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht.
+Um einen Weg aus einem Kreis hinzuzufügen, klick auf den Kreis oder in der Liste auf **Ausgang hinzufügen** neben ihm. Wähl die Taste, was sie bewirkt und wohin sie führt; mit **Im Diagramm wählen** klickst du das Ziel dort an. **Hinzufügen** speichert den Ausgang. Was unter **Bewirkt** steht, hängt vom Kreis ab:
+
+- **Ohne laufende Aufnahme**, also in der Ruhe oder in einem Zustand, zu dem eine Taste nur umschaltet, wechselt die Taste den Zustand oder startet eine Text- oder Anweisungsaufnahme. Mehr dazu steht unter [Mit einer Taste umschalten](#mit-einer-taste-umschalten).
+- **Während einer Aufnahme** tut der Ausgang nichts oder das, was ein anderer Ausgang dieses Kreises tut. Wählst du dort unter **Führt zu** **ein neuer Kreis**, braucht er auch eine Taste zurück in die Ruhe. Eine Taste, die eine Aufnahme schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht.
 
 **Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Sie steht im Feld jedes solchen Kastens und für den ganzen Workflow unter **Vorgaben …** im Reiter **Zeit**.
 
@@ -115,6 +118,36 @@ Ein Stand kommt vollständig zurück oder gar nicht. Gehört zum Beispiel eine s
 Einen Workflow, den ein neueres DanyWhere geschrieben hat oder der sich nicht lesen lässt, kannst du hier nicht ändern; die Seite sagt es. Läuft ein geänderter Workflow hier nicht, weil er einen Fehler hat oder mit anderen Einstellungen gemacht wurde, sagt die Seite es in Rot, und bis dahin gelten die Tastenlisten.
 :::
 
+## Mit einer Taste umschalten
+
+Eine Taste muss keine Aufnahme starten. Sie kann auch nur in einen anderen Zustand wechseln, in dem deine Tasten etwas anderes bedeuten. Aufgenommen wird dabei nichts. Der Zustand gilt, bis eine Taste hinausführt; eine Frist gibt es nicht. Eine Taste ohne Kasten in diesem Zustand geht an die App im Vordergrund.
+
+So legst du einen Zustand an:
+
+<Steps>
+
+1. Klick im Diagramm auf den Kreis **0**, die Ruhe.
+2. Klick auf **Taste wählen** und drück die Taste, die umschalten soll, etwa <kbd>⌃F9</kbd> (<kbd>Strg+F9</kbd> unter Windows und Linux). **Bewirkt** steht schon auf **nur in einen anderen Zustand wechseln** und **Führt zu** auf **ein neuer Kreis**.
+3. Gib dem Zustand unter **Name** einen Namen, wenn du magst, etwa „Anweisungen“.
+4. Klick auf **Hinzufügen**. Dieselbe Taste führt auch zurück; mit **Rücktaste wählen** nimmst du vorher eine andere.
+
+</Steps>
+
+Dann sagst du, was deine Tasten dort tun: Klick auf den neuen Kreis und füg einen Ausgang hinzu. Wähl die Taste und unter **Bewirkt** **Textaufnahme starten** oder **Anweisungsaufnahme starten**. Wohin die Aufnahme führt, entscheidet, was danach gilt:
+
+- **ein neuer Kreis**: Die Aufnahme endet mit derselben Taste, und du bist wieder in deinem Zustand. So bleibt er über mehrere Diktate. **Endet wie** sagt, was mit dem Text geschieht. Einen eigenen Schluss kann so ein Zweig noch nicht haben: Er endet genau wie einer der vorhandenen, und wenn du dessen Schritte änderst, ändern sie sich an beiden Stellen.
+- **ein vorhandener Kreis**: Die Aufnahme läuft weiter wie jede andere, die dorthin führt, und endet wie sie, meist in der Ruhe. Setzt der Kreis eine gehaltene Taste voraus, sagt das Feld es und schlägt den Kreis vor, in dem die Aufnahme ohne sie weiterläuft.
+
+**Als Präfix** benutzt du einen Zustand, wenn jede seiner Tasten aus ihm hinausführt: erst <kbd>⌃F9</kbd>, dann <kbd>T</kbd>, und eine Textaufnahme beginnt, die in der Ruhe endet. In einem Zustand darf eine Taste auch ein einzelner Buchstabe sein, in der Ruhe unter Windows und Linux nicht. Solange der Zustand gilt, kannst du diesen Buchstaben nicht tippen; das Feld sagt dir, welchen.
+
+**Nur solange du eine Taste hältst**, gilt der Zustand, wenn das Loslassen hinausführt: Klick auf den Kasten der Rücktaste, dann auf **Mehr**, und stell das **Ereignis** auf **loslassen**.
+
+**So kommst du zurück:** mit der Taste, die hinausführt, oder mit **Zurück in die Ruhe** im Tray-Menü. Brichst du eine Aufnahme ab, bist du wieder in dem Zustand, aus dem sie kam. Nach einem Start von DanyWhere gilt immer die Ruhe, ebenso nach einer Änderung am Workflow. Wechselt das Profil, merkt sich jeder Workflow seinen Zustand.
+
+**Wo du ihn siehst:** Beim Umschalten zeigt das Overlay kurz den Namen des Zustands, und das Tray nennt ihn, solange er gilt. Im Diagramm steht der Name unter dem Kreis. Ändern oder leeren kannst du ihn im Feld des Kreises; ohne Namen steht dort die Nummer. Auch ein Kreis, in dem aufgenommen wird, kann einen Namen haben, er steht nur im Diagramm.
+
+**Entfernen** kannst du einen Zustand an dem Kasten, der zu ihm führt: **Ausgang entfernen**. Führt sonst nichts dorthin, verschwindet der Kreis mit allem, was nur über ihn erreichbar war. **Rückgängig** holt alles zurück, auch den Namen.
+
 ## Die Vorgaben des Workflows
 
 **Vorgaben …** über dem Diagramm öffnet die **Vorgaben des Workflows**: die Werte, mit denen jeder Schritt arbeitet, wo sein Kasten nichts anderes sagt, in sechs Reitern: **Aufnahme**, **Erkennen**, **Bearbeiten**, **Einfügen**, **Bausteine** und **Zeit**. Was vom Werk abweicht, steht zuerst; den Rest zeigt ein Klick. Es sind dieselben Werte wie auf den anderen Seiten, eine Änderung hier zeigt sich also auch dort. Ein Kasten kann davon abweichen: Klick in seinem Feld auf den Schritt, und unter **Abweichen bei** gibst du ihm einen eigenen Wert, und **Vorgabe** nimmt ihn zurück.
@@ -129,7 +162,7 @@ Wo die Seite weiß, dass die Tasten nicht wie gezeichnet wirken können, sagt si
 - Ist **Tastatur-Implementierung** unter **App-Einstellungen › Bedienungshilfen** auf **Keine** gestellt, meldet DanyWhere keine Tasten an. Die Tasten im Diagramm bewirken dann nichts; nur die Befehle von außen starten und beenden eine Aufnahme. Ändern kannst du trotzdem jeden Kasten und Kreis; sobald du wieder eine Implementierung wählst, wirken die Tasten so, wie das Diagramm sie zeigt.
 
 :::caution[Linux]
-Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an. Ein Ende, das du auf eine andere Taste verlegst, funktioniert dort nur auf einer Start- oder Haltetaste. Das Feld so eines Kastens sagt es auch.
+Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an. Ein Ende, das du auf eine andere Taste verlegst, funktioniert dort nur auf einer Start- oder Haltetaste. Das Feld so eines Kastens sagt es auch. Für einen Ausgang, den du selbst hinzufügst, gilt das nicht: Seine Taste wirkt auch dort.
 :::
 
 ## Weiter

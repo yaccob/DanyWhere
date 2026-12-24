@@ -245,7 +245,10 @@ export const useDrawnWorkflow = (
 
   useEffect(() => {
     if (!read) return;
-    const { view } = read;
+    const { view, editing } = read;
+    // Another workflow than the stored one has its circles numbered
+    // otherwise.
+    const names = editing?.runs ? editing.circle_names : [];
     if (!view) {
       setShown({ ...read, drawn: null });
       return;
@@ -264,6 +267,7 @@ export const useDrawnWorkflow = (
           dark ? colours.dark : colours.light,
           true,
           valueWords,
+          names,
         );
       })
       .then((drawn) => {

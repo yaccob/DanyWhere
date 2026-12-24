@@ -2,7 +2,7 @@
  * The program's view of a workflow drawn: ELK is loaded only when a
  * picture is drawn, so it stays out of the window's first bundle.
  */
-import type { WorkflowView } from "@/bindings";
+import type { CircleName, WorkflowView } from "@/bindings";
 import type { OSType } from "@/lib/utils/keyboard";
 import { draw, LIGHT, type Drawn, type Layouter, type Palette } from "./draw";
 import {
@@ -33,10 +33,11 @@ export async function drawView(
   palette: Palette = LIGHT,
   ids = false,
   valueWords?: ValueWords,
+  names: readonly CircleName[] = [],
 ): Promise<Drawn> {
   return draw(
     {
-      graph: graphOf(view, os, t, valueWords),
+      graph: graphOf(view, os, t, valueWords, names),
       names: keyNames(os, t),
       words: drawWords(view, os, t),
       widths,

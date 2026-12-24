@@ -29,6 +29,7 @@ export interface ElkNode {
   height?: number;
   children?: ElkNode[];
   ports?: { id: string; layoutOptions?: Record<string, string> }[];
+  labels?: { text?: string; width?: number; height?: number }[];
   edges?: ElkEdge[];
   layoutOptions?: Record<string, string>;
 }
@@ -54,6 +55,9 @@ export interface DrawState {
   number?: number;
   /** The workflow's circle it shows, for a page that changes it. */
   circle?: number;
+  /** The name a person gave it, below the circle; the circles without one
+   * are drawn as if there were no names. */
+  name?: string;
   /** Nothing leads there: drawn grey and dashed. */
   dead?: boolean;
 }
@@ -383,6 +387,7 @@ export interface Merged {
     held: string[];
     long: string[];
     number?: number;
+    name?: string;
     /** The workflow's circles of the states merged into it. */
     circles: number[];
     /** Nothing leads to any of them. */
@@ -405,6 +410,7 @@ export function mergedGraph(
     held: graph.states[s].held.slice(),
     long: longs.get(s) ?? [],
     number: graph.states[s].number,
+    name: graph.states[s].name,
     circles: [] as number[],
     dead: !!graph.states[s].dead,
   }));
@@ -418,8 +424,17 @@ export function mergedGraph(
   const states = allStates.map((s) => s.id);
   const out = new Map<number, Box[]>(states.map((s) => [s, []]));
   for (const b of allBoxes) out.get(b.from)!.push(b);
-  // States numbered by a larger picture stay apart.
-  let block = new Map(allStates.map((s) => [s.id, s.number ?? -1]));
+  // States numbered by a larger picture stay apart, and so do two of
+  // different names.
+  const named = [...new Set(allStates.map((s) => s.name ?? ""))].sort(
+    (a, b) => Number(a !== "") - Number(b !== ""),
+  );
+  let block = new Map(
+    allStates.map((s) => [
+      s.id,
+      (s.number ?? -1) + 1e6 * named.indexOf(s.name ?? ""),
+    ]),
+  );
   for (;;) {
     const sigs = new Map<string, number>(),
       nb = new Map<number, number>();
@@ -562,8 +577,59 @@ function lowerLines(b: DrawTransition): string[] {
   return b.text ? [b.text] : [];
 }
 
+/** The longest line of a circle's name, in characters: a longer name goes on
+ * below. */
+const NAME_LINE = 18;
+
+/** Between a circle and its name: the page marks a chosen circle with a ring
+ * around it. */
+const NAME_GAP = 4;
+
+/** A circle's name in lines, broken at its blanks, a word longer than a
+ * line within it. */
+export function nameLines(name: string): string[] {
+  const lines: string[] = [];
+  for (const word of name.split(/\s+/).filter((w) => w)) {
+    const letters = [...word];
+    for (let i = 0; i < letters.length; i += NAME_LINE) {
+      const part = letters.slice(i, i + NAME_LINE).join("");
+      const last = lines[lines.length - 1];
+      if (
+        i === 0 &&
+        last !== undefined &&
+        [...last].length + 1 + letters.length <= NAME_LINE
+      )
+        lines[lines.length - 1] = `${last} ${part}`;
+      else lines.push(part);
+    }
+  }
+  return lines;
+}
+
 /** How a box names its event: in words, or as keycaps (`caps.ts`). */
 export type KeyLook = "words" | "caps";
+
+/** The room a circle's name takes below it; nothing for one without. */
+function nameLabel(
+  name: string | undefined,
+  widths: Widths,
+): Pick<ElkNode, "labels" | "layoutOptions"> {
+  if (!name) return {};
+  const lines = nameLines(name);
+  return {
+    labels: [
+      {
+        text: name,
+        width: Math.max(...lines.map((line) => fits(widths, line, true))),
+        height: lines.length * LINE + NAME_GAP,
+      },
+    ],
+    layoutOptions: {
+      "elk.portConstraints": "FIXED_SIDE",
+      "elk.nodeLabels.placement": "OUTSIDE V_BOTTOM H_CENTER",
+    },
+  };
+}
 
 function elkGraph(
   g: Merged,
@@ -612,6 +678,7 @@ function elkGraph(
       height: 2 * r,
       ports,
       layoutOptions: { "elk.portConstraints": "FIXED_SIDE" },
+      ...nameLabel(stateOf.get(sid)!.name, widths),
     });
   }
   boxes.forEach((b, k) => {
@@ -857,6 +924,8 @@ export interface DrawnCircle {
   circles: number[];
   /** The keys down in it, as the workflow names them. */
   held: string[];
+  /** The name a person gave it. */
+  name?: string;
   at: DrawnAt;
 }
 
@@ -898,6 +967,7 @@ function render(
   palette: Palette,
   widths: Widths,
   given: Map<number, number>,
+  names: Map<number, string>,
   deadStates: Set<number>,
   ids = false,
 ) {
@@ -1087,6 +1157,19 @@ function render(
           dead ? palette.mutedInk : palette.ink,
         ),
       );
+      nameLines(names.get(Number(nid.slice(1))) ?? "").forEach((line, i) =>
+        parts.push(
+          T(
+            x + r,
+            y + 2 * r + NAME_GAP + (i + 1) * LINE,
+            line,
+            FS,
+            "bold",
+            "middle",
+            dead ? palette.mutedInk : palette.ink,
+          ),
+        ),
+      );
     } else {
       const b = boxes.get(Number(nid.slice(1)))!;
       const w = b.bw!,
@@ -1200,6 +1283,7 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
     input.palette ?? LIGHT,
     input.widths,
     given,
+    new Map(merged.states.flatMap((s) => (s.name ? [[s.id, s.name]] : []))),
     new Set(merged.states.filter((s) => s.dead).map((s) => s.id)),
     input.ids,
   );
@@ -1252,6 +1336,7 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
         number: numbered(s.id),
         circles: s.circles,
         held: s.held,
+        ...(s.name ? { name: s.name } : {}),
         at: place(`s${s.id}`),
       }))
       .sort((a, b) => a.number - b.number),

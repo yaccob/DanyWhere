@@ -911,7 +911,7 @@ describe("what stands in the field", () => {
     refuses = "breaks:no-way-to-rest";
     await press(inField().getByRole("button", { name: "Remove Exit" }));
     expect(within(field()!).getByTestId("workflow-message").textContent).toBe(
-      "Not saved: a recording could then no longer end.",
+      "Not saved: from one circle no way would lead back to rest.",
     );
     expect(drawing() === before).toBe(true);
     expect(changed()).toBe(0);

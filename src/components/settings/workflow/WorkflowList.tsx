@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
+import { drawnName } from "./circleNames";
 import type { Chosen } from "./followPicture";
 
 /**
@@ -75,16 +76,14 @@ export const WorkflowList: React.FC<{
               <th scope="row" className="text-start font-normal pe-3">
                 {box.from === 0
                   ? t("settings.workflow.list.rest")
-                  : t("settings.workflow.list.circleNumber", { n: box.from })}
+                  : drawnName(box.from, drawn, t)}
                 {onChoose && drawn.boxes[i - 1]?.from !== box.from && (
                   <button
                     type="button"
                     data-opens={`circle ${drawn.states.find((state) => state.number === box.from)?.id}`}
                     className="block underline text-logo-primary"
                     aria-label={t("settings.workflow.edit.addFrom", {
-                      circle: t("settings.workflow.list.circleNumber", {
-                        n: box.from,
-                      }),
+                      circle: drawnName(box.from, drawn, t),
                     })}
                     onClick={(event) => {
                       const circle = drawn.states.find(
@@ -116,7 +115,7 @@ export const WorkflowList: React.FC<{
               <td>
                 {box.to === null
                   ? t("settings.workflow.list.toRest")
-                  : t("settings.workflow.list.circleNumber", { n: box.to })}
+                  : drawnName(box.to, drawn, t)}
               </td>
               {onChoose && (
                 <td className="ps-2">
@@ -129,9 +128,7 @@ export const WorkflowList: React.FC<{
                       circle:
                         box.from === 0
                           ? t("settings.workflow.list.rest")
-                          : t("settings.workflow.list.circleNumber", {
-                              n: box.from,
-                            }),
+                          : drawnName(box.from, drawn, t),
                     })}
                     onClick={(event) =>
                       onChoose({ kind: "box", k: box.k }, event.currentTarget)

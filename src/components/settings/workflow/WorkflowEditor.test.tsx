@@ -452,9 +452,9 @@ describe("changing the workflow", () => {
     expect(callsOf("setProfileEntry").length).toBe(0);
   });
 
-  test("a new circle says it waits for its way back, until it has one", async () => {
+  test("a new circle out of a recording says it waits for its way back, until it has one", async () => {
     await show();
-    await addFromInList("circle 0");
+    await addFromInList("circle 1");
     await choose("Where the new exit leads", "a new circle", "keyboard");
     const form = screen.getByTestId("workflow-add");
     const waits =
@@ -509,7 +509,7 @@ describe("changing the workflow", () => {
       await press(within(form()).getByRole("button", { name: "Choose Key" }));
       await pressKeys("ControlLeft", "KeyE");
       await notInThePicture();
-      await choose("From", "rest", "keyboard");
+      await choose("From", "circle 2", "keyboard");
       await choose("Where the new exit leads", "a new circle", "keyboard");
       await press(
         within(form()).getByRole("button", { name: "Choose Key Back" }),
@@ -545,13 +545,9 @@ describe("changing the workflow", () => {
     await addFromInList("circle 0");
     await press(screen.getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyE");
-    await choose("Where the new exit leads", "a new circle", "keyboard");
     const form = screen.getByTestId("workflow-add");
-    expect(
-      within(form)
-        .getByRole("button", { name: "Add" })
-        .hasAttribute("disabled"),
-    ).toBe(true);
+    // On the same key, where no other is chosen.
+    expect(within(form).getByText("Key back: ⌃E")).toBeTruthy();
     await press(within(form).getByRole("button", { name: "Choose Key Back" }));
     await pressKeys("ControlLeft", "KeyB");
     await press(within(form).getByRole("button", { name: "Add" }));
@@ -677,7 +673,7 @@ describe("the keys as each system writes them", () => {
       expect(line).toMatch(/Ctrl|Alt|Shift|Win|Super/);
     }
   });
-  test("Linux says at an end's key, and at a new exit's, that one moved off a start or hold key isn't registered during a recording", async () => {
+  test("Linux says at an end's key that one moved off a start or hold key isn't registered during a recording; an exit a person adds is", async () => {
     setOsType("linux");
     await show();
     // Of the whole page it is only said where it counts.
@@ -698,8 +694,9 @@ describe("the keys as each system writes them", () => {
       svg().querySelector('[data-state]:not([data-state="0"]) circle')!,
     );
     expect(
-      screen.getByText(/On Linux DanyWhere registers no keys of its own/),
-    ).toBeTruthy();
+      screen.queryByText(/On Linux DanyWhere registers no keys of its own/) ===
+        null,
+    ).toBe(true);
     setOsType("macos");
     await show();
     await chooseEndInList();
@@ -716,7 +713,7 @@ describe("the sentences", () => {
     const codes: [string, RegExp][] = [
       ["hold-time-out-of-range:50-3000", /50 to 3000 ms/],
       ["breaks:key-twice", /two things in one circle/],
-      ["breaks:no-way-to-rest", /could then no longer end/],
+      ["breaks:no-way-to-rest", /no way would lead back to rest/],
       ["breaks:release-without-press", /released where it can't be down/],
       ["breaks:time-where-none-runs", /no hold time can run/],
       ["breaks:recording-left-running", /left running/],

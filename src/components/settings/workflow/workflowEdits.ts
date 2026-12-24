@@ -47,6 +47,7 @@ export type WorkflowEdit =
         context: { along: boolean; after: string };
       };
     }
+  | { op: "set_circle_name"; circle: WorkflowTarget; name: string | null }
   | { op: "several"; edits: WorkflowEdit[] };
 
 /** Several changes as one, which undo takes back as one. */

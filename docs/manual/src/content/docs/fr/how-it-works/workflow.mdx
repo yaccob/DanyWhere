@@ -92,7 +92,10 @@ Une boîte ou un cercle se modifie là où il est : cliquez dessus, et un petit 
 
 Le schéma reste où il est pendant que vous travaillez : une modification ne déplace pas la boîte où vous êtes et ne change pas la taille. Derrière une sortie se trouvent souvent plusieurs boîtes ; après une modification, chaque autre boîte qui a changé avec elle a donc un cadre en pointillés, jusqu'à la modification suivante. Si le champ cache quelque chose que vous voulez voir, faites-le glisser par son titre. Une flèche à son bord dit qu'il continue là : faites-le défiler.
 
-Pour ajouter un chemin depuis un cercle, cliquez sur le cercle, ou sur **Ajouter une sortie** à côté de lui dans la liste. Choisissez la touche, puis où il mène ; si vous avez cliqué sur le cercle dans le schéma, vous pouvez aussi y cliquer sur la destination. Sous **Fait**, vous choisissez s'il ne fait rien ou ce que fait une autre sortie de ce cercle, et **Ajouter** l'enregistre. Si vous choisissez **un nouveau cercle** sous **Mène à**, il faut aussi une touche de retour au repos. Une touche qui démarre, coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes ; sinon la page ne l'enregistre pas.
+Pour ajouter un chemin depuis un cercle, cliquez sur le cercle, ou sur **Ajouter une sortie** à côté de lui dans la liste. Choisissez la touche, ce qu'elle fait et où elle mène ; avec **Choisir dans le schéma**, vous cliquez sur la destination dans le schéma. **Ajouter** enregistre la sortie. Ce que propose **Fait** dépend du cercle :
+
+- **Quand rien n'enregistre**, au repos ou dans un état auquel une touche ne fait que passer, la touche passe à un autre état ou démarre un enregistrement de texte ou d'instruction. Voir [Changer d'état avec une touche](#changer-détat-avec-une-touche).
+- **Pendant un enregistrement**, la sortie ne fait rien ou fait ce que fait une autre sortie de ce cercle. Si vous y choisissez **un nouveau cercle** sous **Mène à**, il faut aussi une touche de retour au repos. Une touche qui coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes ; sinon la page ne l'enregistre pas.
 
 **Durée de maintien (ms)** est le temps pendant lequel une touche doit rester enfoncée avant qu'une boîte avec **maintenir** compte. Elle va de 50 à 3000 ms. Elle figure dans le champ de chaque boîte de ce genre et, pour tout le flux de travail, sous **Valeurs par défaut…** dans l'onglet **Durée**.
 
@@ -115,6 +118,36 @@ Un état revient en entier ou pas du tout. Si, par exemple, une de ses touches a
 Un flux de travail écrit par un DanyWhere plus récent, ou illisible, ne peut pas être modifié ici ; la page le dit. Si un flux de travail modifié ne fonctionne pas ici, parce qu'il contient une erreur ou a été fait avec d'autres réglages, la page le dit en rouge, et les raccourcis des listes fonctionnent en attendant.
 :::
 
+## Changer d'état avec une touche
+
+Une touche ne doit pas forcément démarrer un enregistrement. Elle peut aussi passer seulement à un autre état, dans lequel vos touches signifient autre chose. Rien n'est alors enregistré. L'état s'applique jusqu'à ce qu'une touche en fasse sortir ; il n'y a pas de délai. Une touche sans boîte dans cet état va à l'application au premier plan.
+
+Pour ajouter un état :
+
+<Steps>
+
+1. Cliquez dans le schéma sur le cercle **0**, le repos.
+2. Cliquez sur **Choisir la touche** et appuyez sur la touche voulue, par exemple <kbd>⌃F9</kbd> (<kbd>Ctrl+F9</kbd> sous Windows et Linux). **Fait** indique déjà **passer seulement à un autre état**, et **Mène à** indique **un nouveau cercle**.
+3. Donnez un nom à l'état sous **Nom** si vous le souhaitez, par exemple « Instructions ».
+4. Cliquez sur **Ajouter**. La même touche ramène aussi ; avec **Choisir la touche de retour**, vous en prenez une autre avant.
+
+</Steps>
+
+Dites ensuite ce que font vos touches à cet endroit : cliquez sur le nouveau cercle et ajoutez une sortie. Choisissez la touche et, sous **Fait**, **démarrer l'enregistrement du texte** ou **démarrer l'enregistrement de l'instruction**. L'endroit où mène l'enregistrement décide de ce qui s'applique ensuite :
+
+- **un nouveau cercle** : l'enregistrement se termine avec la même touche, et vous revenez dans votre état. Il reste ainsi pendant plusieurs dictées. **Se termine comme** indique ce que devient le texte. Une telle branche ne peut pas encore avoir sa propre fin : elle se termine exactement comme l'une de celles qui existent, et si vous modifiez les étapes de celle-ci, elles changent aux deux endroits.
+- **un cercle existant** : l'enregistrement continue comme tout autre qui y mène et se termine comme lui, le plus souvent au repos. Si le cercle suppose une touche maintenue, le champ le dit et propose le cercle où l'enregistrement continue sans elle.
+
+**Comme préfixe**, un état sert quand chacune de ses touches en fait sortir : d'abord <kbd>⌃F9</kbd>, puis <kbd>T</kbd>, et un enregistrement de texte commence, qui se termine au repos. Dans un état, une touche peut aussi être une simple lettre ; au repos, sous Windows et Linux, non. Tant que l'état s'applique, vous ne pouvez pas taper cette lettre ; le champ vous dit laquelle.
+
+**Seulement tant que vous maintenez une touche** : l'état s'applique ainsi si le relâchement en fait sortir. Cliquez sur la boîte de la touche de retour, puis sur **Plus**, et réglez **Événement** sur **relâchement**.
+
+**Pour revenir,** utilisez la touche qui en fait sortir, ou **Retour au repos** dans le menu de la barre système. Si vous annulez un enregistrement, vous revenez dans l'état d'où il venait. Après le démarrage de DanyWhere, c'est toujours le repos qui s'applique, de même qu'après une modification du flux de travail. Quand le profil change, chaque flux de travail retient son état.
+
+**Où le voir :** quand vous changez d'état, l'overlay affiche brièvement son nom, et la barre système l'indique tant qu'il s'applique. Dans le schéma, le nom se trouve sous le cercle. Vous le modifiez ou l'effacez dans le champ du cercle ; sans nom, vous voyez le numéro. Un cercle où l'on enregistre peut aussi avoir un nom ; celui-ci n'apparaît que dans le schéma.
+
+**Pour supprimer** un état, passez par la boîte qui y mène : **Supprimer la sortie**. Si rien d'autre n'y mène, le cercle disparaît avec tout ce que lui seul permettait d'atteindre. **Annuler** ramène tout, le nom aussi.
+
 ## Les valeurs par défaut du flux de travail
 
 **Valeurs par défaut…**, au-dessus du schéma, ouvre les **Valeurs par défaut du workflow** : ce avec quoi chaque étape travaille quand sa boîte ne dit pas autre chose, en six onglets : **Enregistrement**, **Reconnaissance**, **Post-traitement**, **Insertion**, **Morceaux** et **Durée**. Ce qui diffère du réglage d'usine vient d'abord ; le reste s'affiche d'un clic. Ce sont les mêmes valeurs que sur les autres pages : une modification ici se voit donc aussi là-bas. Une boîte peut s'en écarter : cliquez sur l'étape dans son champ et, sous **Différer pour**, donnez-lui une valeur propre, et **Par défaut** la retire.
@@ -129,7 +162,7 @@ Là où la page sait que les touches ne peuvent pas agir comme dessiné, elle di
 - Avec **Gestion du clavier** réglée sur **Aucune**, sous **Paramètres de l'application › Accessibilité**, DanyWhere n'enregistre aucune touche. Les touches du schéma ne font alors rien ; seules les commandes venues de l'extérieur démarrent et achèvent un enregistrement. Vous pouvez quand même modifier chaque boîte et chaque cercle ; dès que vous en choisissez de nouveau une, les touches fonctionnent comme le schéma les montre.
 
 :::caution[Linux]
-Sous Linux, DanyWhere n'enregistre pendant un enregistrement aucune touche propre en dehors des touches de début et de maintien. Une fin que vous déplacez sur une autre touche n'y fonctionne que sur une touche de début ou de maintien. Le champ d'une telle boîte le dit aussi.
+Sous Linux, DanyWhere n'enregistre pendant un enregistrement aucune touche propre en dehors des touches de début et de maintien. Une fin que vous déplacez sur une autre touche n'y fonctionne que sur une touche de début ou de maintien. Le champ d'une telle boîte le dit aussi. Une sortie que vous ajoutez vous-même fait exception : sa touche fonctionne là aussi.
 :::
 
 ## Ensuite
