@@ -50,6 +50,29 @@ const write = async (
   fireEvent.input(field, { target: { value } });
   await settle();
 };
+/** The menu bar's "Undo" or "Redo". The system plays its own list back onto
+ * what stands there now, which puts a title in twice, unless it is stopped. */
+let clock = 0;
+const menuBar = async (does: "undo" | "redo", canBeStopped = true) => {
+  clock += 1000;
+  const inputType = does === "undo" ? "historyUndo" : "historyRedo";
+  const tell = (kind: string, cancelable: boolean) => {
+    const event = new InputEvent(kind, {
+      inputType,
+      bubbles: true,
+      cancelable,
+    });
+    Object.defineProperty(event, "timeStamp", { value: clock });
+    return fireEvent(text(), event);
+  };
+  // One "Undo" can take back several changes of the system's list.
+  for (const _ of [1, 2])
+    if (tell("beforeinput", canBeStopped)) {
+      title().value += "Mail to Anna";
+      tell("input", false);
+    }
+  await settle();
+};
 const kept = () => callsOf("keepEditorSheet");
 const last = <T,>(calls: readonly T[]): T => calls[calls.length - 1];
 const holds = () => ({ title: title().value, text: text().value });
@@ -316,75 +339,203 @@ describe("Clear", () => {
     });
   }
 
-  /** The menu bar's "Undo" takes back the change of the text itself. */
-  test("the system's own undo of it brings the title back too", async () => {
+  /** The menu bar's "Undo", which the page hears of as the system's own. */
+  test("the menu bar's Undo brings the title back too", async () => {
     await open({ sheet: MAIL });
     await press(button("Clear") as HTMLElement);
-    text().value = MAIL.text ?? "";
-    fireEvent(
-      text(),
-      new InputEvent("input", { inputType: "historyUndo", bubbles: true }),
-    );
-    await settle();
+    await menuBar("undo");
     expect(last(kept())).toEqual([MAIL, null]);
-    expect(title().value).toBe("Mail to Anna");
+    expect(holds()).toEqual({ title: "Mail to Anna", text: MAIL.text ?? "" });
   });
 
   /** A dictation under way as one cleared came in and ended "Undo", whose
    * place on the page "Clear" has then, under the pointer. */
-  test("the text's own undo brings the title back past what came after", async () => {
+  test("undo brings the title back past what came after", async () => {
     await open({ sheet: MAIL });
     await press(button("Clear") as HTMLElement);
     await write(text(), "late words");
     await press(button("Clear") as HTMLElement);
-    for (const value of ["late words", "", MAIL.text ?? ""]) {
-      text().value = value;
-      fireEvent(
-        text(),
-        new InputEvent("input", { inputType: "historyUndo", bubbles: true }),
-      );
-      await settle();
-    }
+    for (const _ of [1, 2, 3]) await menuBar("undo");
     expect(last(kept())).toEqual([MAIL, null]);
     expect(title().value).toBe("Mail to Anna");
   });
 });
 
-describe("undo while writing", () => {
-  const ran: string[] = [];
-  const listen = () => {
-    ran.length = 0;
-    Object.defineProperty(document, "execCommand", {
-      configurable: true,
-      value: (command: string) => {
-        ran.push(command);
-        return true;
-      },
-    });
+describe("undo and redo", () => {
+  type Way = (does: "undo" | "redo") => Promise<void>;
+  let os: "macos" | "windows" | "linux" = "linux";
+  const openOn = async (system: typeof os, view?: Partial<EditorView>) => {
+    os = system;
+    setOsType(os);
+    await open(view);
   };
-  const key = (init: KeyboardEventInit) =>
-    !fireEvent.keyDown(text(), { ctrlKey: true, code: "KeyZ", ...init });
+  const byKey: Way = async (does) => {
+    const stopped = !fireEvent.keyDown(document.activeElement ?? text(), {
+      key: does === "undo" ? "z" : "Z",
+      code: "KeyZ",
+      shiftKey: does === "redo",
+      [os === "macos" ? "metaKey" : "ctrlKey"]: true,
+    });
+    await settle();
+    // The system's own list never runs beside the window's.
+    expect(stopped).toBe(true);
+  };
 
-  test("WebKitGTK has no key for it, so the window runs it on Linux", async () => {
-    setOsType("linux");
-    await open({ sheet: MAIL });
-    listen();
-    expect(key({ key: "z" })).toBe(true);
-    expect(key({ key: "Z", shiftKey: true })).toBe(true);
-    expect(key({ key: "y", code: "KeyY" })).toBe(true);
-    expect(ran).toEqual(["undo", "redo", "redo"]);
-  });
+  /** One change at the cursor, as a browser tells of it. */
+  const change = async (
+    field: HTMLInputElement | HTMLTextAreaElement,
+    inputType: string,
+    data: string,
+  ) => {
+    fireEvent(
+      field,
+      new InputEvent("beforeinput", {
+        inputType,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    const [from, to] = [field.selectionStart ?? 0, field.selectionEnd ?? 0];
+    const { value } = field;
+    field.value = value.slice(0, from) + data + value.slice(to);
+    field.setSelectionRange(from + data.length, from + data.length);
+    fireEvent(field, new InputEvent("input", { inputType, bubbles: true }));
+    await settle();
+  };
+  const type = async (
+    field: HTMLInputElement | HTMLTextAreaElement,
+    words: string,
+  ) => {
+    act(() => field.focus());
+    for (const letter of words)
+      await change(
+        field,
+        letter === "\n" ? "insertLineBreak" : "insertText",
+        letter,
+      );
+  };
 
-  for (const os of ["macos", "windows"] as const) {
-    test(`is the system's own on ${os}`, async () => {
-      setOsType(os);
-      await open({ sheet: MAIL });
-      listen();
-      expect(key({ key: "z" })).toBe(false);
-      expect(key({ key: "y", code: "KeyY" })).toBe(false);
-      expect(ran).toEqual([]);
+  for (const [name, system, way] of [
+    ["the keys of macOS", "macos", byKey],
+    ["the keys of Windows", "windows", byKey],
+    ["the keys of Linux", "linux", byKey],
+    ["the menu bar", "macos", (does) => menuBar(does)],
+  ] as [string, typeof os, Way][]) {
+    test(`by ${name}: each step is a whole sheet, past Clear and back`, async () => {
+      await openOn(system);
+      await type(text(), "The fence.\n\n");
+      await type(title(), "Mail to Anna");
+      await press(button("Clear") as HTMLElement);
+      await type(text(), "New.");
+      const stands = [
+        { title: "", text: "" },
+        { title: "", text: "The fence.\n\n" },
+        { title: "Mail to Anna", text: "The fence.\n\n" },
+        { title: "", text: "" },
+        { title: "", text: "New." },
+      ];
+      const back: unknown[] = [holds()];
+      for (const _ of [1, 2, 3, 4]) {
+        await way("undo");
+        back.unshift(holds());
+      }
+      expect(back).toEqual(stands);
+      await way("undo");
+      expect(holds()).toEqual(stands[0]);
+      const forth: unknown[] = [holds()];
+      for (const _ of [1, 2, 3, 4]) {
+        await way("redo");
+        forth.push(holds());
+        expect(last(kept())?.[0]).toEqual(holds());
+      }
+      expect(forth).toEqual(stands);
+      await way("redo");
+      expect(holds()).toEqual(stands[4]);
     });
   }
+
+  test("a system's undo that can't be stopped leaves the window's step", async () => {
+    await openOn("macos");
+    await type(title(), "Mail to Anna");
+    await press(button("Clear") as HTMLElement);
+    await menuBar("undo", false);
+    expect(holds()).toEqual({ title: "Mail to Anna", text: "" });
+    await menuBar("redo", false);
+    expect(holds()).toEqual({ title: "", text: "" });
+    expect(button("Undo") !== null).toBe(true);
+  });
+
+  test("the cursor goes to where the change was", async () => {
+    await openOn("macos", { sheet: MAIL });
+    text().setSelectionRange(5, 5);
+    await change(text(), "insertFromPaste", " dear");
+    text().setSelectionRange(0, 0);
+    await byKey("undo");
+    expect(text().selectionStart).toBe(5);
+    await byKey("redo");
+    expect(text().selectionStart).toBe(10);
+  });
+
+  test("a dictation is a step of its own between what is typed", async () => {
+    await openOn("windows");
+    await type(text(), "a");
+    await change(text(), "insertFromPaste", " dictated");
+    await type(text(), " b");
+    const back: string[] = [];
+    for (const _ of [1, 2, 3]) {
+      await byKey("undo");
+      back.push(text().value);
+    }
+    expect(back).toEqual(["a dictated", "a", ""]);
+  });
+
+  /** A plain list of sheets says what each step has to show. */
+  test("whatever comes in whatever order, no step shows anything else", async () => {
+    await openOn("macos");
+    let seed = 631;
+    const below = (count: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return Math.floor((seed / 2147483648) * count);
+    };
+    let past: ReturnType<typeof holds>[] = [];
+    let future: ReturnType<typeof holds>[] = [];
+    const steps = { undo: 0, redo: 0 };
+    for (let turn = 0; turn < 250; turn++) {
+      const now = holds();
+      const what = below(9);
+      if (what >= 4) {
+        const does = what > 6 ? "redo" : "undo";
+        const [from, to] = does === "undo" ? [past, future] : [future, past];
+        const due = from.pop();
+        if (due) to.push(now);
+        await (below(2) ? byKey : menuBar)(does);
+        expect([turn, does, holds()]).toEqual([turn, does, due ?? now]);
+        if (due) steps[does]++;
+        continue;
+      }
+      const field = below(3) ? text() : title();
+      if (what === 0) {
+        const clear = button("Clear") as HTMLButtonElement | null;
+        if (!clear || clear.disabled) continue;
+        await press(clear);
+      } else {
+        const at = below(field.value.length + 1);
+        act(() => field.focus());
+        field.setSelectionRange(
+          at,
+          Math.min(at + below(3), field.value.length),
+        );
+        await change(
+          field,
+          "insertFromPaste",
+          `${turn}${field === text() ? "\n" : " "}`,
+        );
+      }
+      past = [...past, now];
+      future = [];
+    }
+    expect(steps.undo > 30 && steps.redo > 15).toBe(true);
+  });
 });
 
 test("every text of it is there in another language", async () => {
