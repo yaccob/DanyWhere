@@ -48,7 +48,8 @@ pub struct ApplicationInfo {
 
 /// The id of the profile a dictation into `frontmost_app` uses: the profile
 /// the application is assigned to while `auto_by_app` is on, otherwise the
-/// active one.
+/// active one. An empty id stands for an application the system doesn't
+/// name ([`FrontmostApp`]) and is assigned to none.
 pub fn profile_for_dictation<'a>(
     profiles: &'a [Profile],
     active_id: &'a str,
@@ -56,7 +57,7 @@ pub fn profile_for_dictation<'a>(
     frontmost_app: Option<&str>,
 ) -> &'a str {
     if auto_by_app {
-        if let Some(app) = frontmost_app {
+        if let Some(app) = frontmost_app.filter(|app| !app.is_empty()) {
             if let Some(profile) = profiles
                 .iter()
                 .find(|profile| profile.apps.iter().any(|assigned| assigned == app))
@@ -895,6 +896,21 @@ mod tests {
                 .settings_seen_from(&settings, SeenFrom::OwnWindow)
                 .selected_model,
             "parakeet"
+        );
+    }
+
+    /// An application the system doesn't name (Linux: an empty id) has no
+    /// profile, also where a list of applications holds an empty entry, as
+    /// an imported file's can.
+    #[test]
+    fn an_application_without_a_name_has_no_profile() {
+        let mut settings = with_mail_profile();
+        settings.profile_auto_by_app = true;
+        settings.profiles.last_mut().expect("the profile Mail").apps = strings(&["", "Mail"]);
+        assert_eq!(profile_now(&settings, Some("")).0, DEFAULT_PROFILE_ID);
+        assert_eq!(
+            profile_at_end(&settings, DEFAULT_PROFILE_ID, Some("")),
+            None
         );
     }
 
