@@ -131,6 +131,15 @@
     },
     "unavailable": "هذا الإصدار من DanyWhere لا يتضمن الدليل."
   },
+  "editor": {
+    "name": "المحرر",
+    "title": "العنوان",
+    "text": "النص",
+    "clear": "مسح",
+    "undo": "تراجع",
+    "notSaved": "غير محفوظ حاليًا. يواصل DanyWhere المحاولة؛ انسخ النص قبل الإنهاء.",
+    "setAside": "تعذّر على DanyWhere قراءة النص المحفوظ هنا فبدأ بورقة فارغة. الملف غير المقروء موجود هنا: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "غير مدعوم رسميًا",
     "migration": {

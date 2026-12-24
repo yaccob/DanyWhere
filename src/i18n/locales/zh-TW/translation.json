@@ -131,6 +131,15 @@
     },
     "unavailable": "此 DanyWhere 版本不含使用手冊。"
   },
+  "editor": {
+    "name": "編輯器",
+    "title": "標題",
+    "text": "文字",
+    "clear": "清除",
+    "undo": "復原",
+    "notSaved": "目前尚未儲存。DanyWhere 會繼續嘗試；結束前請先複製文字。",
+    "setAside": "DanyWhere 無法讀取此處儲存的文字，因此從空白頁開始。無法讀取的檔案在這裡：{{file}}"
+  },
   "onboarding": {
     "customModelDescription": "官方不支援",
     "migration": {

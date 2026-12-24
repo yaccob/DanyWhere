@@ -309,9 +309,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         Ok(folder) => {
             let (collection, _opened) = danywhere_storage::context_file::open(&folder);
             app_handle.manage(Arc::new(collection));
+            // DanyWhere: the editor's sheet, from its file there too.
+            app_handle.manage(Arc::new(danywhere_storage::editor_file::open(&folder)));
         }
         Err(error) => log::warn!(
-            "The collected context isn't opened, as the app's data folder is unknown: {error}"
+            "The collected context and the editor's sheet aren't opened, as the app's data folder is unknown: {error}"
         ),
     }
     // DanyWhere: the thread the shortcuts of the collected context run on,
@@ -642,6 +644,7 @@ pub(crate) fn end_of_app(app: &AppHandle) {
     // DanyWhere: a dictation under way waits in History at the next start,
     // however the app ends (`dictation_flow::at_exit`).
     app_ports::at_exit::keep_dictation(app);
+    app_ports::at_exit::keep_editor_sheet(app);
     // DanyWhere: keys "Forward typed keys" holds go out before the app
     // ends (`shortcut::typed_keys`).
     if let Some(typed) = shortcut::typed_keys::of(app) {
@@ -1041,6 +1044,8 @@ pub fn run(cli_args: CliArgs) {
             commands::windows::note_setup_screens,
             commands::windows::note_shown_page,
             commands::windows::answer_quit,
+            commands::editor::get_editor_sheet,
+            commands::editor::keep_editor_sheet,
             commands::system::quit_app,
             commands::notices::get_active_notices,
             commands::notices::dismiss_notice,

@@ -13,6 +13,7 @@ import {
 } from "@/bindings";
 import {
   HISTORY_LOCATION,
+  EDITOR_LOCATION,
   MANUAL_LOCATION,
   REPORT_PROBLEM,
   SEARCH_HISTORY,
@@ -151,6 +152,7 @@ const PAGE_LOCATIONS: Record<AskedPage, NavLocation | null> = {
   server: SERVER_PAGE,
   history_search: SEARCH_HISTORY,
   manual: MANUAL_LOCATION,
+  editor: EDITOR_LOCATION,
   about: selectArea("about"),
   report_problem: REPORT_PROBLEM,
 };

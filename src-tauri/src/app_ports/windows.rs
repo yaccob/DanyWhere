@@ -4,16 +4,17 @@
 //! say about more than one window. How a window is made and shown is
 //! `app_ports::main_window`'s.
 //!
-//! The main window is made at the start. The settings window and the manual's
-//! are each made the first time somebody asks for it, on a thread of its own
+//! The main window is made at the start. The settings window, the manual's and
+//! the editor's are each made the first time somebody asks for it, on a thread of its own
 //! on every system: Windows hangs where a window is made inside an event's
 //! handler, such as a click in the tray (`tauri::WebviewWindowBuilder`).
 //! Closing only hides any of them.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use danywhere_core::app_windows::{self, AppWindow, OwnWindow, WindowInFront};
+use danywhere_core::editor_sheet::EditorSheet;
 use danywhere_core::places::{
     self, AskedPage, AskedPlace, AskedPlaces, Place, SetupScreens, Windows,
 };
@@ -66,7 +67,9 @@ impl Windows for OpenWindows<'_> {
         let was_shown = self.shows(window);
         match window {
             AppWindow::Main => main_window::show_main_window_by_app(self.0),
-            AppWindow::Settings | AppWindow::Manual => show_or_make(self.0, vec![window]),
+            AppWindow::Settings | AppWindow::Manual | AppWindow::Editor => {
+                show_or_make(self.0, vec![window])
+            }
         }
         if was_shown {
             come_in_front(self.0, window);
@@ -416,15 +419,40 @@ fn beside_the_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
     }
 }
 
+/// The editor's sheet; none where the app's data folder was unknown at the
+/// start (`lib.rs`).
+pub(crate) fn editor_sheet(app: &AppHandle) -> Option<Arc<EditorSheet>> {
+    app.try_state::<Arc<EditorSheet>>()
+        .map(|sheet| sheet.inner().clone())
+}
+
+/// Titles the editor's window as its sheet is titled now. Waits for nothing:
+/// the title it has now is not asked for, which the main thread answers.
+pub(crate) fn retitle_editor(app: &AppHandle) {
+    let Some(made) = app.get_webview_window(app_windows::EDITOR) else {
+        return;
+    };
+    if let Err(error) = made.set_title(&title(app, AppWindow::Editor)) {
+        warn!("The editor's window keeps its title: {error}");
+    }
+}
+
 /// The title of `window`, one beside the main window, in the app's language.
+/// The editor's is the person's own, to the letter, since History names a
+/// dictation's window by it.
 fn title(app: &AppHandle, window: AppWindow) -> String {
     let locale = crate::settings_store::get_settings(app).app_language;
     let strings = danywhere_core::tray_i18n::get_tray_translations(Some(locale));
+    if window == AppWindow::Editor {
+        return editor_sheet(app)
+            .and_then(|sheet| sheet.title())
+            .unwrap_or(strings.menu_bar_editor);
+    }
     danywhere_core::variant::titled_after(
         &app.package_info().name,
         match window {
             AppWindow::Manual => &strings.menu_bar_manual,
-            AppWindow::Main | AppWindow::Settings => &strings.menu_bar_settings,
+            AppWindow::Main | AppWindow::Settings | AppWindow::Editor => &strings.menu_bar_settings,
         },
         cfg!(target_os = "macos"),
     )
@@ -433,7 +461,7 @@ fn title(app: &AppHandle, window: AppWindow) -> String {
 /// The app's language changed: the titles of the windows beside the main one
 /// follow.
 pub(crate) fn follow_language(app: &AppHandle) {
-    for window in [AppWindow::Settings, AppWindow::Manual] {
+    for window in [AppWindow::Settings, AppWindow::Manual, AppWindow::Editor] {
         let Some(made) = app.get_webview_window(window.label()) else {
             continue;
         };

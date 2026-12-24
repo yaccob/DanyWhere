@@ -1,0 +1,261 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useTranslation } from "react-i18next";
+import "./App.css";
+import { commands, type EditorView, type Sheet } from "@/bindings";
+import NoticeChip from "./components/footer/NoticeChip";
+import { NoticePanel } from "./components/notices/NoticePanel";
+import { Button } from "./components/ui/Button";
+import { Input } from "./components/ui/Input";
+import { useLanguageDirection } from "./hooks/useLanguageDirection";
+import { useOsType } from "./hooks/useOsType";
+import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
+import { useUnsavedInputNote } from "./hooks/useUnsavedInputNote";
+import { useWindowKeys } from "./hooks/useWindowKeys";
+import { useWindowUseNote } from "./hooks/useWindowUseNote";
+import { keepSheets, type SheetKeeper } from "@/lib/editorSheet";
+import { textUndoOf } from "@/lib/windowKeys";
+
+const EMPTY: Sheet = { title: "", text: "" };
+
+const isEmpty = ({ title, text }: Sheet): boolean => !title && !text;
+
+/** Writes `text` in `area`'s place as if it was typed, so that the field's
+ * own undo goes on knowing what came before, with the cursor at its end. */
+const writeOver = (area: HTMLTextAreaElement, text: string): void => {
+  area.focus();
+  area.select();
+  document.execCommand?.(text ? "insertText" : "delete", false, text);
+  if (area.value !== text) area.value = text;
+  area.setSelectionRange(text.length, text.length);
+};
+
+/** The sheet itself, from what the backend kept. The fields hold what is
+ * written, not React: their own undo stays whole that way. */
+function EditorSheet({ kept }: { kept: EditorView }) {
+  const { t } = useTranslation();
+  const os = useOsType();
+  const title = useRef<HTMLInputElement>(null);
+  const text = useRef<HTMLTextAreaElement>(null);
+  const keeper = useRef<SheetKeeper | null>(null);
+  // Where the cursor was as the text was left.
+  const cursor = useRef<[number, number] | null>(null);
+  const pressed = useRef(false);
+  const [empty, setEmpty] = useState(isEmpty(kept.sheet));
+  const [cleared, setCleared] = useState(kept.cleared);
+  const [isKept, setIsKept] = useState(true);
+  const [setAside, setSetAside] = useState(kept.set_aside);
+  // What "Clear" took, for the text's own undo, which goes further back than
+  // the button.
+  const taken = useRef<Sheet[]>(kept.cleared ? [kept.cleared] : []);
+  // While the page itself writes into the fields, which they tell as typed.
+  const writing = useRef(false);
+
+  useEffect(() => {
+    const keeping = keepSheets((fine, place) => {
+      setIsKept(fine);
+      if (place) setSetAside(place);
+    });
+    keeper.current = keeping;
+    return () => keeping.stop();
+  }, []);
+
+  // A new start begins at the text's end; from then on the field keeps the
+  // cursor where it is.
+  useEffect(() => {
+    const area = text.current;
+    if (!area) return;
+    area.focus();
+    area.setSelectionRange(area.value.length, area.value.length);
+    area.scrollTop = area.scrollHeight;
+  }, []);
+
+  // Closed, the window only hides: opened again, one goes on in the text.
+  useEffect(() => {
+    const left = () =>
+      void getCurrentWindow()
+        .isVisible()
+        .then((visible) => {
+          if (!visible) text.current?.focus();
+        });
+    window.addEventListener("blur", left);
+    return () => window.removeEventListener("blur", left);
+  }, []);
+
+  const keep = (sheet: Sheet, undo: Sheet | null) => {
+    setEmpty(isEmpty(sheet));
+    setCleared(undo);
+    keeper.current?.keep({ sheet, cleared: undo });
+  };
+
+  const written = (event: FormEvent) => {
+    if (writing.current || !title.current || !text.current) return;
+    // The cursor is behind what was written now.
+    cursor.current = null;
+    // The text's own undo, the menu bar's say, brings back the text alone.
+    const { inputType } = event.nativeEvent as InputEvent;
+    const back = text.current.value;
+    if (inputType === "historyUndo" && !title.current.value && back)
+      title.current.value =
+        taken.current.filter((sheet) => sheet.text === back).pop()?.title ?? "";
+    keep({ title: title.current.value, text: text.current.value }, null);
+  };
+
+  const replaceBy = (sheet: Sheet, undo: Sheet | null) => {
+    if (!title.current || !text.current) return;
+    writing.current = true;
+    // Its place was one of the text that goes.
+    cursor.current = null;
+    title.current.value = sheet.title ?? "";
+    writeOver(text.current, sheet.text ?? "");
+    writing.current = false;
+    keep(sheet, undo);
+  };
+
+  const clear = () => {
+    if (!title.current || !text.current) return;
+    const sheet = { title: title.current.value, text: text.current.value };
+    taken.current.push(sheet);
+    replaceBy(EMPTY, sheet);
+  };
+
+  const undoClear = () => {
+    if (!cleared) return;
+    taken.current.pop();
+    replaceBy(cleared, null);
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    const does = textUndoOf(event.nativeEvent, os);
+    if (!does) return;
+    if (does === "undo" && cleared) {
+      event.preventDefault();
+      undoClear();
+    } else if (os === "linux") {
+      // WebKitGTK has no key for it.
+      event.preventDefault();
+      document.execCommand(does);
+    }
+  };
+
+  return (
+    // Every character is kept as it is written: nothing here is a draft.
+    <div
+      data-not-a-draft
+      onKeyDown={onKeyDown}
+      className="flex min-h-0 flex-1 flex-col gap-3 p-4"
+    >
+      <div className="flex shrink-0 items-center gap-3">
+        <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+          <span className="shrink-0 text-ink-2">{t("editor.title")}</span>
+          <Input
+            ref={title}
+            type="text"
+            dir="auto"
+            defaultValue={kept.sheet.title}
+            placeholder={t("editor.name")}
+            onInput={written}
+            className="min-w-0 max-w-md flex-1 select-text"
+            variant="compact"
+          />
+        </label>
+        {cleared ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0 whitespace-nowrap"
+            onClick={undoClear}
+          >
+            {t("editor.undo")}
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0 whitespace-nowrap"
+            onClick={clear}
+            disabled={empty}
+          >
+            {t("editor.clear")}
+          </Button>
+        )}
+      </div>
+      {(!isKept || setAside) && (
+        <p role="alert" className="shrink-0 break-words text-sm text-error">
+          {isKept
+            ? t("editor.setAside", { file: setAside })
+            : t("editor.notSaved")}
+        </p>
+      )}
+      <textarea
+        ref={text}
+        dir="auto"
+        aria-label={t("editor.text")}
+        defaultValue={kept.sheet.text}
+        onInput={written}
+        onBlur={({ currentTarget: area }) => {
+          cursor.current = [area.selectionStart, area.selectionEnd];
+          pressed.current = false;
+        }}
+        onPointerDown={() => {
+          pressed.current = true;
+        }}
+        onFocus={({ currentTarget: area }) => {
+          // A click chooses its own place.
+          if (pressed.current) return;
+          // WebKit puts it at the top where Tab comes back to the text, right
+          // after this event. A click that brings the window in front comes
+          // after it too.
+          setTimeout(() => {
+            if (
+              cursor.current &&
+              !pressed.current &&
+              document.activeElement === area
+            )
+              area.setSelectionRange(...cursor.current);
+          });
+        }}
+        className="min-h-0 flex-1 resize-none select-text rounded-md border border-line-strong bg-wash px-3 py-2 text-base text-text focus:border-logo-primary focus:outline-none"
+      />
+    </div>
+  );
+}
+
+/** DanyWhere: the editor window: a title and a text one types and dictates
+ * as in any other application (user, 2026-12-23). A dictation in it is an
+ * entry of History like any other, with the window's title; what is typed
+ * stands here only. Made the first time somebody asks for it
+ * (`app_ports::windows`); closing hides it. */
+export default function EditorWindow() {
+  useWindowUseNote();
+  useUnsavedInputNote();
+  useOwnSelectionNote();
+  useWindowKeys(true);
+  const direction = useLanguageDirection();
+  const [kept, setKept] = useState<EditorView | null>(null);
+  useEffect(() => {
+    let here = true;
+    void commands.getEditorSheet().then((answer) => {
+      // Never an empty sheet in its place: that would be kept over it.
+      if (here && answer.status === "ok") setKept(answer.data);
+    });
+    return () => {
+      here = false;
+    };
+  }, []);
+
+  return (
+    <>
+      <div
+        dir={direction}
+        className="flex h-screen select-none flex-col overflow-hidden"
+      >
+        {kept && <EditorSheet kept={kept} />}
+        <div className="flex shrink-0 border-t border-line px-4 py-2 text-xs empty:hidden">
+          <NoticeChip />
+        </div>
+      </div>
+      <NoticePanel />
+    </>
+  );
+}

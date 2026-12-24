@@ -11,6 +11,7 @@ import {
   DEFAULTS_PAGES,
   PROFILE_PAGES,
   FIRST_SETTINGS_PAGE,
+  EDITOR_LOCATION,
   HISTORY_LOCATION,
   MANUAL_LOCATION,
   applicationPages,
@@ -226,14 +227,20 @@ const everySetting: SettingsLocation[] = [
   ...APPLICATION_PAGES.map((page) => ({ kind: "application" as const, page })),
   { kind: "about" },
 ];
-const everyLocation = [HISTORY_LOCATION, MANUAL_LOCATION, ...everySetting];
+const everyLocation = [
+  HISTORY_LOCATION,
+  MANUAL_LOCATION,
+  EDITOR_LOCATION,
+  ...everySetting,
+];
 check(
-  "History is the main window's, the manual its own, every other place the settings'",
+  "History is the main window's, the manual and the editor have their own, every other place the settings'",
   () => {
     assert.equal(windowOf(HISTORY_LOCATION), "main");
     assert.equal(windowOf({ kind: "history", search: true }), "main");
     assert.equal(windowOf(MANUAL_LOCATION), "manual");
     assert.equal(windowOf({ kind: "manual", page: "features/" }), "manual");
+    assert.equal(windowOf(EDITOR_LOCATION), "editor");
     for (const location of everySetting) {
       assert.equal(windowOf(location), "settings", locationKey(location));
     }

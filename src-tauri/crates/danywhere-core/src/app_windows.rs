@@ -18,27 +18,38 @@ pub const SETTINGS: &str = "settings";
 /// The manual window's label.
 pub const MANUAL: &str = "manual";
 
+/// The editor window's label.
+pub const EDITOR: &str = "editor";
+
 /// The recording overlay's label.
 pub const OVERLAY: &str = "recording_overlay";
 
 /// A window of the app's own that a person opens: the main window shows
-/// History, the manual window the user manual, the settings window everything
-/// else (`crate::places`).
+/// History, the manual window the user manual, the editor window the sheet
+/// one writes on (`crate::editor_sheet`), the settings window everything else
+/// (`crate::places`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AppWindow {
     Main,
     Settings,
     Manual,
+    Editor,
 }
 
 impl AppWindow {
-    pub const ALL: [AppWindow; 3] = [AppWindow::Main, AppWindow::Settings, AppWindow::Manual];
+    pub const ALL: [AppWindow; 4] = [
+        AppWindow::Main,
+        AppWindow::Settings,
+        AppWindow::Manual,
+        AppWindow::Editor,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
             AppWindow::Main => MAIN,
             AppWindow::Settings => SETTINGS,
             AppWindow::Manual => MANUAL,
+            AppWindow::Editor => EDITOR,
         }
     }
 
@@ -201,7 +212,8 @@ impl WindowInFront {
 
     /// The label of the one window that says what every window hears of and
     /// the person is to read once: the one in front, else the main window,
-    /// or, while that is closed, the settings before the manual.
+    /// or, while that is closed, the settings, the manual, the editor, in
+    /// this order.
     pub fn telling(&self) -> String {
         let front = self.front();
         if let Some(now) = &front.now {
@@ -421,7 +433,28 @@ mod tests {
         assert_eq!(kept.telling(), MANUAL, "in front");
     }
 
-    use AppWindow::{Main, Manual, Settings};
+    #[test]
+    fn with_the_main_window_closed_the_editor_tells_last() {
+        let kept = WindowInFront::default();
+        kept.shown(EDITOR);
+        assert_eq!(kept.telling(), EDITOR, "the only one open");
+        kept.shown(MANUAL);
+        assert_eq!(kept.telling(), MANUAL);
+        kept.focused(EDITOR, true);
+        assert_eq!(kept.telling(), EDITOR, "in front");
+    }
+
+    use AppWindow::{Editor, Main, Manual, Settings};
+
+    #[test]
+    fn the_editor_open_alone_is_an_open_window_and_comes_back() {
+        let windows = [window(MAIN, false, false, false), behind(EDITOR)];
+        assert!(any_open_beside(&windows, MAIN));
+        assert!(!any_open_beside(&windows, EDITOR));
+        assert_eq!(brought_back(&windows, MAIN), [Editor]);
+        let all = [behind(EDITOR), behind(MAIN), behind(SETTINGS)];
+        assert_eq!(brought_back(&all, MAIN), [Settings, Editor, Main]);
+    }
 
     #[test]
     fn the_manual_open_alone_is_an_open_window_and_comes_back() {

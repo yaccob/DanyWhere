@@ -22,23 +22,17 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
 
 use danywhere_core::context_collection::{CollectionFile, ContextCollection, Opened};
 
 use crate::private_file::{
-    remove_durably, remove_set_aside, remove_stale_temporaries, set_aside, set_aside_files,
-    write_atomically,
+    read_retrying, remove_durably, remove_set_aside, remove_stale_temporaries, set_aside,
+    set_aside_files, write_atomically,
 };
 use crate::settings_disk::Clock;
 
 /// The file's name, in the folder of the settings file.
 pub const FILE_NAME: &str = "collected_context.json";
-
-/// How often a file that exists but can't be read is tried again (another
-/// program may hold it for a moment), and how long between the tries.
-const READ_TRIES: usize = 3;
-const READ_RETRY: Duration = Duration::from_millis(50);
 
 /// The file `collected_context.json` in a folder.
 pub struct ContextFile {
@@ -65,18 +59,7 @@ impl ContextFile {
 
 impl CollectionFile for ContextFile {
     fn read(&self) -> Result<Option<Vec<u8>>, String> {
-        let mut tries = 0;
-        loop {
-            tries += 1;
-            match std::fs::read(&self.path) {
-                Ok(bytes) => return Ok(Some(bytes)),
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-                Err(error) if tries >= READ_TRIES => {
-                    return Err(format!("the file can't be read: {error}"))
-                }
-                Err(_) => std::thread::sleep(READ_RETRY),
-            }
-        }
+        read_retrying(&self.path).map_err(|error| format!("the file can't be read: {error}"))
     }
 
     fn write(&self, bytes: &[u8]) -> Result<(), String> {

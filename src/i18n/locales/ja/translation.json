@@ -131,6 +131,15 @@
     },
     "unavailable": "このビルドの DanyWhere にはマニュアルが含まれていません。"
   },
+  "editor": {
+    "name": "エディター",
+    "title": "タイトル",
+    "text": "テキスト",
+    "clear": "クリア",
+    "undo": "元に戻す",
+    "notSaved": "現在保存できていません。DanyWhere は再試行を続けます。終了する前にテキストをコピーしてください。",
+    "setAside": "DanyWhere はここに保存されていたテキストを読み取れなかったため、空の状態で始めました。読み取れないファイルの場所: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "公式サポート対象外",
     "migration": {

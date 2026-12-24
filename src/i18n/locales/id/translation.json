@@ -131,6 +131,15 @@
     },
     "unavailable": "Build DanyWhere ini tidak menyertakan panduan."
   },
+  "editor": {
+    "name": "Editor",
+    "title": "Judul",
+    "text": "Teks",
+    "clear": "Bersihkan",
+    "undo": "Urungkan",
+    "notSaved": "Saat ini belum tersimpan. DanyWhere terus mencoba; salin teksnya sebelum keluar.",
+    "setAside": "DanyWhere tidak dapat membaca teks yang disimpan di sini dan memulai dengan lembar kosong. Berkas yang tidak terbaca ada di sini: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Tidak didukung secara resmi",
     "migration": {

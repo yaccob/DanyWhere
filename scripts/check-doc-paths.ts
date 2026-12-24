@@ -60,7 +60,10 @@ export function docsIn(files: Iterable<string>): string[] {
  * Files the app writes at run time, which no checkout holds, named in the
  * docs by their bare name.
  */
-export const RUNTIME_FILES = new Set(["settings_store.json"]);
+export const RUNTIME_FILES = new Set([
+  "settings_store.json",
+  "editor_sheet.json",
+]);
 
 /** File extensions that make a code span without a `/` a file name. */
 const FILE_EXTENSIONS = [

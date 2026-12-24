@@ -205,6 +205,8 @@ const GUARDED = [
 
 /** The fields whose selected text may go into a piece. */
 const OPEN = [
+  "EditorWindow.tsx {kept.sheet.text}",
+  "EditorWindow.tsx {kept.sheet.title}",
   "components/onboarding/screens/NameExercise.tsx {text}",
   "components/onboarding/screens/TryIt.tsx ",
   "components/settings/CustomWords.tsx {newWord}",

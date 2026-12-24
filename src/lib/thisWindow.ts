@@ -4,12 +4,14 @@
 import { getAllWindows, getCurrentWindow } from "@tauri-apps/api/window";
 
 /** The main window shows History, the manual window the user manual, the
- * settings window all else. */
-export type AppWindow = "main" | "settings" | "manual";
+ * editor window the sheet one writes on, the settings window all else. */
+export type AppWindow = "main" | "settings" | "manual" | "editor";
 
 export const thisWindow = (): AppWindow => {
   const { label } = getCurrentWindow();
-  return label === "settings" || label === "manual" ? label : "main";
+  return label === "settings" || label === "manual" || label === "editor"
+    ? label
+    : "main";
 };
 
 /** Whether the person is in another window of DanyWhere now, or closed this

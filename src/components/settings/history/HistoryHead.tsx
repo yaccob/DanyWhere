@@ -1,15 +1,21 @@
 // DanyWhere: the head of the page History, on one line whatever the
 // window's width and the language: the title with the manual's chapter, the
-// choice of the view (narrow form only), the page's buttons and the way to
-// the settings, whose texts
-// give way one after the other where they don't fit (`headButtons.ts`).
+// choice of the view (narrow form only), the page's buttons and the ways to
+// the editor and the settings, whose texts give way one after the other where they
+// don't fit (`headButtons.ts`).
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FilePlus, FolderOpen, Settings, Trash2 } from "lucide-react";
+import {
+  FilePlus,
+  FolderOpen,
+  PencilLine,
+  Settings,
+  Trash2,
+} from "lucide-react";
 import { commands } from "@/bindings";
 import { useOsType } from "@/hooks/useOsType";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
-import { settingsKeys } from "@/lib/windowKeys";
+import { editorKeys, settingsKeys } from "@/lib/windowKeys";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { Button } from "../../ui/Button";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
@@ -26,6 +32,7 @@ const ALL_SHOWN: TextsShown = {
   folder: true,
   clear: true,
   transcribe: true,
+  editor: true,
   settings: true,
 };
 
@@ -45,7 +52,7 @@ const measured = (head: HTMLElement, was: TextsShown): TextsShown => {
   const room =
     head.clientWidth - pixels(style.paddingLeft) - pixels(style.paddingRight);
   const [start, end] = head.children;
-  const texts = { folder: 0, clear: 0, transcribe: 0, settings: 0 };
+  const texts = { folder: 0, clear: 0, transcribe: 0, editor: 0, settings: 0 };
   let shownTexts = 0;
   for (const name of GIVES_WAY) {
     const button = end.querySelector(`[data-head-button="${name}"]`);
@@ -145,9 +152,17 @@ export const HistoryHead: React.FC<{
           icon={FolderOpen}
           showsText={shown.folder}
         />
-        {/* DanyWhere: the settings' window, apart from what the page itself
+        {/* DanyWhere: the editor's and the settings' windows, apart from what the page itself
             does; a button that begins something new goes before it. */}
         <div aria-hidden="true" className="h-5 border-s border-line" />
+        <HeadButtonView
+          name="editor"
+          onClick={() => void commands.openPage("editor")}
+          label={t("editor.name")}
+          keys={formatKeyCombination(editorKeys(osType), osType, t)}
+          icon={PencilLine}
+          showsText={shown.editor}
+        />
         <HeadButtonView
           name="settings"
           // As its key does (`lib/windowKeys.ts`).

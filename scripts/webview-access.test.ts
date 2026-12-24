@@ -116,12 +116,23 @@ test("the manual window opens links and no more", () => {
   assert.deepEqual(fsPaths("manual"), []);
 });
 
+// Each window shows notices, some with a button that opens a page in the
+// browser (`src/lib/noticeActions.ts`).
+test("the editor window has its page, a notice's links and no more", () => {
+  assert.deepEqual(permissionsFor("editor").sort(), [
+    "core:default",
+    "opener:default",
+  ]);
+  assert.deepEqual(fsPaths("editor"), []);
+});
+
 test("no path reaches the files with keys", () => {
   const secretFiles = [
     "$APPDATA/settings_store.json",
     "$APPDATA/settings-backups/settings_store.20261205-041500.json",
     "$APPDATA/settings_store.unreadable-20261205-041500.json",
     "$APPDATA/post_process_signin.json",
+    "$APPDATA/editor_sheet.json",
   ];
   for (const path of fsPaths()) {
     for (const file of secretFiles) {

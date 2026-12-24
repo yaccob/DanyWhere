@@ -1094,6 +1094,7 @@
     "language_detection": "when_needed",
     "language_detection_window_secs": 5,
     "last_shown_manual": false,
+    "last_shown_editor": false,
     "last_shown_page": null,
     "lazy_stream_close": false,
     "live_preview_beside_model": true,

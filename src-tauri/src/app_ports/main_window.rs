@@ -21,11 +21,25 @@ pub const WINDOW_MIN_SIZE: (f64, f64) = (720.0, 600.0);
 /// on a small screen; its chapters are behind a button then.
 pub const MANUAL_MIN_SIZE: (f64, f64) = (480.0, 480.0);
 
+/// The editor window's, and what it opens with: a sheet beside the
+/// application one writes for.
+pub const EDITOR_MIN_SIZE: (f64, f64) = (360.0, 280.0);
+pub const EDITOR_OPENING_SIZE: (f64, f64) = (640.0, 520.0);
+
 /// The smallest page size of `window`, in logical pixels.
 fn min_size(window: AppWindow) -> (f64, f64) {
     match window {
         AppWindow::Main | AppWindow::Settings => WINDOW_MIN_SIZE,
         AppWindow::Manual => MANUAL_MIN_SIZE,
+        AppWindow::Editor => EDITOR_MIN_SIZE,
+    }
+}
+
+/// The page size `window` opens with, in logical pixels.
+fn opening_size(window: AppWindow) -> (f64, f64) {
+    match window {
+        AppWindow::Main | AppWindow::Settings | AppWindow::Manual => WINDOW_OPENING_SIZE,
+        AppWindow::Editor => EDITOR_OPENING_SIZE,
     }
 }
 
@@ -57,10 +71,11 @@ pub(crate) fn builder<'a>(
     title: &str,
 ) -> tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
     let (min_width, min_height) = min_size(window);
+    let (width, height) = opening_size(window);
     let builder =
         tauri::WebviewWindowBuilder::new(app, window.label(), tauri::WebviewUrl::App("/".into()))
             .title(title)
-            .inner_size(WINDOW_OPENING_SIZE.0, WINDOW_OPENING_SIZE.1)
+            .inner_size(width, height)
             .min_inner_size(min_width, min_height)
             .resizable(true)
             .maximizable(true)
@@ -77,7 +92,7 @@ pub(crate) fn builder<'a>(
 pub(crate) fn finish(app: &AppHandle, window: &tauri::WebviewWindow, which: AppWindow, bar: f64) {
     if bar > 0.0 {
         let (min_width, min_height) = min_size(which);
-        let (width, height) = WINDOW_OPENING_SIZE;
+        let (width, height) = opening_size(which);
         let _ = window.set_min_size(Some(tauri::LogicalSize::new(min_width, min_height + bar)));
         let _ = window.set_size(tauri::LogicalSize::new(width, height + bar));
     }

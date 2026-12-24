@@ -6,13 +6,16 @@
 import { describe, expect, test } from "bun:test";
 import { render, screen } from "@testing-library/react";
 import { HistoryHead } from "./HistoryHead";
+import { callsOf } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { withSizes, type Sizes } from "@/test/layout";
+import { press } from "@/test/render";
 
 const NAMES = [
   "Datei transkribieren",
   "Leeren …",
   "Aufnahmeordner öffnen",
+  "Editor",
   "Einstellungen",
 ];
 
@@ -40,9 +43,9 @@ const texts = (): string[] =>
         ?.classList.contains("sr-only"),
   );
 
-const WIDTHS = [111, 52, 134, 80];
+const WIDTHS = [111, 52, 134, 40, 80];
 /** The buttons with their icons alone, and the gaps between them. */
-const ICONS = 160;
+const ICONS = 200;
 const GAP = 7.5;
 
 /** The buttons' width as they are drawn: with the texts that show. */
@@ -61,20 +64,22 @@ const german = (room: number): Record<string, Sizes> => ({
   '[data-head-button="transcribe"] > span': { scrollWidth: WIDTHS[0] },
   '[data-head-button="clear"] > span': { scrollWidth: WIDTHS[1] },
   '[data-head-button="folder"] > span': { scrollWidth: WIDTHS[2] },
-  '[data-head-button="settings"] > span': { scrollWidth: WIDTHS[3] },
+  '[data-head-button="editor"] > span': { scrollWidth: WIDTHS[3] },
+  '[data-head-button="settings"] > span': { scrollWidth: WIDTHS[4] },
 });
 
 describe("the texts of the buttons in History's head", () => {
   test("all show where there is room", async () => {
-    await head(german(720));
+    await head(german(820));
     expect(texts()).toEqual(NAMES);
   });
 
   test("the folder's gives way in the smallest window", async () => {
-    await head(german(625));
+    await head(german(715));
     expect(texts()).toEqual([
       "Datei transkribieren",
       "Leeren …",
+      "Editor",
       "Einstellungen",
     ]);
   });
@@ -84,17 +89,27 @@ describe("the texts of the buttons in History's head", () => {
     expect(texts()).toEqual([]);
   });
 
-  for (const room of [720, 625, 300]) {
+  for (const room of [820, 715, 300]) {
     test(`at ${room} each button has its whole name, said and as title`, async () => {
       await head(german(room));
       for (const name of NAMES) {
         const button = screen.getByRole("button", { name });
         expect(button.title).toBe(
-          name === "Einstellungen" ? "Einstellungen (⌘,)" : name,
+          name === "Einstellungen"
+            ? "Einstellungen (⌘,)"
+            : name === "Editor"
+              ? "Editor (⌘3)"
+              : name,
         );
       }
     });
   }
+
+  test("Editor asks for the editor's window", async () => {
+    await head(german(820));
+    await press(screen.getByRole("button", { name: "Editor" }));
+    expect(callsOf("openPage")).toEqual([["editor"]]);
+  });
 
   test("beside the list there is no view to choose", async () => {
     await head(german(870), true);

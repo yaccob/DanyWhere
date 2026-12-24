@@ -131,6 +131,15 @@
     },
     "unavailable": "Bản dựng DanyWhere này không có hướng dẫn sử dụng."
   },
+  "editor": {
+    "name": "Trình soạn thảo",
+    "title": "Tiêu đề",
+    "text": "Văn bản",
+    "clear": "Xóa",
+    "undo": "Hoàn tác",
+    "notSaved": "Hiện chưa được lưu. DanyWhere vẫn đang thử lại; hãy sao chép văn bản trước khi thoát.",
+    "setAside": "DanyWhere không đọc được văn bản đã lưu ở đây và đã bắt đầu với một trang trống. Tệp không đọc được nằm ở đây: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Không được hỗ trợ chính thức",
     "migration": {

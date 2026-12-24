@@ -18,6 +18,7 @@ import {
 import { emit } from "@tauri-apps/api/event";
 import type { AskedPage, ClearCount, UpdateNotesShown } from "@/bindings";
 import App from "./App";
+import EditorWindow from "./EditorWindow";
 import ManualWindow from "./ManualWindow";
 import SettingsWindow from "./SettingsWindow";
 import type { AppWindow } from "@/lib/thisWindow";
@@ -76,7 +77,12 @@ interface Start {
   news?: () => Promise<UpdateNotesShown>;
 }
 
-const PAGES = { main: App, settings: SettingsWindow, manual: ManualWindow };
+const PAGES = {
+  main: App,
+  settings: SettingsWindow,
+  manual: ManualWindow,
+  editor: EditorWindow,
+};
 
 /** The window `label` of a running app. */
 const start = async (
@@ -133,6 +139,7 @@ type Key = { key: string; code: string } & Partial<
 const COMMA: Key = { key: ",", code: "Comma" };
 const ONE: Key = { key: "1", code: "Digit1" };
 const TWO: Key = { key: "2", code: "Digit2" };
+const THREE: Key = { key: "3", code: "Digit3" };
 const F: Key = { key: "f", code: "KeyF" };
 const Q: Key = { key: "q", code: "KeyQ" };
 
@@ -194,13 +201,19 @@ const dialogs = () => screen.queryAllByRole("dialog").length;
 
 for (const os of ["windows", "linux"] as const) {
   describe(`the windows' keys on ${os}`, () => {
-    for (const label of ["main", "settings", "manual"] as const) {
-      test(`Ctrl+, brings the settings forward, Ctrl+1 History and Ctrl+2 the manual, from the window ${label}`, async () => {
+    for (const label of ["main", "settings", "manual", "editor"] as const) {
+      test(`Ctrl+, brings the settings forward, Ctrl+1 History, Ctrl+2 the manual and Ctrl+3 the editor, from the window ${label}`, async () => {
         await start(label, os);
         expect(await type(ctrl(COMMA))).toBe(true);
         expect(await type(ctrl(ONE))).toBe(true);
         expect(await type(ctrl(TWO))).toBe(true);
-        expect(backend.forward).toEqual(["settings", "main", "manual"]);
+        expect(await type(ctrl(THREE))).toBe(true);
+        expect(backend.forward).toEqual([
+          "settings",
+          "main",
+          "manual",
+          "editor",
+        ]);
         // As the first and the last were left.
         expect(Object.keys(backend.waiting)).toEqual(
           label === "main" ? [] : ["main"],
