@@ -10,7 +10,7 @@ use super::{holds_own, lossless, of_layer, same_workflow, Making};
 use crate::append_text::KeyPlatform;
 use crate::profiles::Profile;
 use crate::settings::AppSettings;
-use crate::workflow::page::previous::{changes, WorkflowChanges};
+use crate::workflow::page::previous::{but_what_stays, changes, WorkflowChanges};
 
 /// A profile a change leaves without a workflow of its own, and what comes
 /// from the defaults' with it.
@@ -53,10 +53,13 @@ pub(super) fn follows_now(
             values.workflow = Some(workflow.clone());
             values
         };
+        let [had, own_now, theirs] = [with(stored), with(&own), with(followed)];
+        let changes = changes(&own_now, &theirs);
+        let changes = but_what_stays(changes, [&had, &own_now, &theirs])?;
         let hold_ms = own.get("hold_ms").and_then(serde_json::Value::as_u64);
         Some(FollowsNow {
             profile: is.id.clone(),
-            changes: changes(&with(&own), &with(followed)),
+            changes,
             hold_ms: hold_ms
                 .and_then(|ms| u32::try_from(ms).ok())
                 .unwrap_or(u32::MAX),

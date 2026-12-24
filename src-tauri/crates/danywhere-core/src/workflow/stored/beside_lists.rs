@@ -337,19 +337,34 @@ pub fn replaced_by(
     changes: &[&str],
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> ReplacedWorkflows {
-    let mut next = settings.clone();
-    let (layers, follows) = match change(&mut next) {
-        Ok(()) => {
-            let _ = crate::profile_layers::route_flat(&mut next);
-            keep_changed(settings, &mut next, platform);
-            let _ = settle_after_change(&mut next, platform, None);
-            (
-                replaced(settings, &next),
-                follows_now(settings, &next, platform),
-            )
+    replaced_by_steps(settings, platform, changes, std::iter::once(change))
+}
+
+/// [`replaced_by`] of several changes, each stored before the next one is
+/// made, as their commands do it: what one leaves decides what the next one
+/// replaces, and those before a refused one are stored all the same.
+pub fn replaced_by_steps<C>(
+    settings: &AppSettings,
+    platform: KeyPlatform,
+    changes: &[&str],
+    steps: impl IntoIterator<Item = C>,
+) -> ReplacedWorkflows
+where
+    C: FnOnce(&mut AppSettings) -> Result<(), String>,
+{
+    let mut after = settings.clone();
+    for change in steps {
+        let mut next = after.clone();
+        if change(&mut next).is_err() {
+            break;
         }
-        Err(_) => (Vec::new(), Vec::new()),
-    };
+        let _ = crate::profile_layers::route_flat(&mut next);
+        keep_changed(&after, &mut next, platform);
+        let _ = settle_after_change(&mut next, platform, None);
+        after = next;
+    }
+    let layers = replaced(settings, &after);
+    let follows = follows_now(settings, &after, platform);
     let goes = |id: &str| {
         layers.iter().any(|layer| layer == id) || follows.iter().any(|one| one.profile == id)
     };

@@ -1922,7 +1922,9 @@ mod previous;
 mod runs;
 mod start_over;
 mod template;
-pub use beside_lists::{keep_changed, leaves_changed, replaced_by, ReplacedWorkflows};
+pub use beside_lists::{
+    keep_changed, leaves_changed, replaced_by, replaced_by_steps, ReplacedWorkflows,
+};
 pub use let_go::FollowsNow;
 pub use previous::{
     note_changes, previous, restore, same_workflow, with_previous, MadeBy, Previous, StateBefore,

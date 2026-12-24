@@ -1,7 +1,8 @@
 //! A change of the settings the window is about to make, handed over before
 //! it is made: which layers' workflows, changed by a person, it replaces,
-//! and which profiles follow the defaults' from then on ([`replaced_by`]), so that the window asks first. Each kind is made here
-//! as its own command makes it, on a copy.
+//! and which profiles follow the defaults' from then on ([`replaced_by`]), so
+//! that the window asks first. Each kind is made here as its own command
+//! makes it, on a copy.
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -165,17 +166,10 @@ pub fn replaced_by(
     platform: KeyPlatform,
 ) -> ReplacedWorkflows {
     let changes: Vec<&str> = planned.iter().flat_map(PlannedChange::layers).collect();
-    let mut replaced = stored::replaced_by(settings, platform, &changes, |settings| {
-        for (made, change) in planned.iter().enumerate() {
-            match change.make(settings, kept, platform) {
-                Ok(()) => {}
-                Err(refused) if made == 0 => return Err(refused),
-                // The commands before a refused one are stored all the same.
-                Err(_) => break,
-            }
-        }
-        Ok(())
-    });
+    let steps = planned
+        .iter()
+        .map(|change| |settings: &mut AppSettings| change.make(settings, kept, platform));
+    let mut replaced = stored::replaced_by_steps(settings, platform, &changes, steps);
     let meant = |layer: &str| {
         planned
             .iter()

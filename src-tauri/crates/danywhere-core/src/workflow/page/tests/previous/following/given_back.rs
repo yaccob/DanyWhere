@@ -243,3 +243,75 @@ fn what_goes_before_a_refused_step_of_several_is_asked_about() {
     // Where the first one is refused, nothing is made.
     assert!(asked(&memory, &[refused]).is_empty());
 }
+
+#[test]
+fn a_change_of_several_steps_is_asked_about_as_it_is_stored() {
+    // Without post-processing an instruction shortcut does nothing, so the
+    // workflow changed by hand outlives both steps, made one by one.
+    let memory = with_profile();
+    let check = crate::settings::load(&memory).word_list_llm_check;
+    set(
+        &memory,
+        &Scope::Defaults,
+        "post_process_mode",
+        json!("never"),
+    );
+    set(&memory, &profile_scope(), SWITCH, json!(!check));
+    let settings = crate::settings::load(&memory);
+    let mut entry = serde_json::to_value(&settings.instruction_keys[0]).unwrap();
+    entry["id"] = json!("ins_own");
+    entry["shortcut"] = json!("f8");
+    crate::settings::update(&memory, |settings| {
+        let scope = profile_scope();
+        crate::profile_layers::set_entry(settings, &scope, "instruction_keys", "ins_own", entry)
+    })
+    .unwrap();
+    hold_ms(&memory, &profile_scope(), 400);
+    let entry_reset = PlannedChange::ResetEntry {
+        id: PROFILE.to_string(),
+        field: "instruction_keys".to_string(),
+        entry_id: "ins_own".to_string(),
+    };
+    let said = asked(&memory, &[reset_of(SWITCH), entry_reset]);
+    reset(&memory, SWITCH);
+    crate::settings::update(&memory, |settings| {
+        crate::profile_layers::reset_entry(settings, PROFILE, "instruction_keys", "ins_own")
+    })
+    .unwrap();
+    assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 400);
+    assert!(said.is_empty(), "{said:#?}");
+}
+
+#[test]
+fn a_key_that_goes_on_doing_the_same_is_not_named() {
+    let memory = with_second_end();
+    let check = crate::settings::load(&memory).word_list_llm_check;
+    set(&memory, &profile_scope(), SWITCH, json!(!check));
+    // By hand, one end of the defaults does what the profile's did.
+    let theirs = page_of(&memory, &profile_scope());
+    let ours = page_of(&memory, &Scope::Defaults);
+    let end = |page: &crate::workflow::page::WorkflowEditing| {
+        let mut ends = page.exits.iter().filter(|exit| {
+            exit.on == "press" && exit.to == 0 && exit.steps[0]["do"] == json!("stop_recording")
+        });
+        let end = ends.next().expect("an end by a key");
+        (end.id.clone(), end.keys.clone().unwrap(), end.steps.clone())
+    };
+    let ((_, key, steps), (exit, same_key, before)) = (end(&theirs), end(&ours));
+    assert_eq!(key, same_key);
+    assert_ne!(steps, before);
+    let change = json!({ "op": "set_steps_of_end", "exit": exit, "steps": steps });
+    edited(&memory, &Scope::Defaults, change);
+    let said = asked(&memory, &[reset_of(SWITCH)]);
+    let named = said.follows.iter().flat_map(|one| &one.changes.keys);
+    assert_eq!(
+        named.collect::<Vec<_>>(),
+        Vec::<&String>::new(),
+        "{said:#?}"
+    );
+    // What does change beside it is still named.
+    hold_ms(&memory, &Scope::Defaults, 600);
+    let said = asked(&memory, &[reset_of(SWITCH)]);
+    assert_eq!(hold_times(&said), [(PROFILE, 300, Some(600))]);
+    assert_eq!(said.follows[0].changes.keys, Vec::<String>::new());
+}
