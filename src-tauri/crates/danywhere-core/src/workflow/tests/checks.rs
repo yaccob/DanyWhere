@@ -254,7 +254,7 @@ fn needs(from: u32, steps: Vec<Step>, to: u32, context: CheckContext) -> Vec<Nee
         .push(exit("s4", 3, On::Release, Some("f1"), 0, ending()));
     check(&workflow, &context)
         .into_iter()
-        .filter(|problem| problem.is_error())
+        .filter(|problem| problem.is_error() || matches!(problem, Problem::StepNeeds { .. }))
         .map(|problem| match problem {
             Problem::StepNeeds { exit, need, .. } if exit == "x6" => need,
             other => panic!("another problem: {other:?}"),
@@ -453,6 +453,13 @@ fn a_key_goes_on_only_where_the_system_hands_it_on() {
             vec![Need::PassingKeys],
             "{platform:?} {library:?}"
         );
+        // A hint: nothing hands the key on here, and the rest runs.
+        let problem = Problem::StepNeeds {
+            exit: "x4".to_string(),
+            step: 1,
+            need: Need::PassingKeys,
+        };
+        assert!(!problem.is_error());
     }
 }
 

@@ -29,6 +29,15 @@
 //! more until the coordinator is at rest: its own rules decide then, so a
 //! key the run took another way never leaves a recording without an end.
 //!
+//! A secret start is the way of a tap-through press, which only handy-keys
+//! on macOS reports. The same key comes as a plain press where the system's
+//! shortcuts take it at once: while another app holds the keys (macOS
+//! Secure Input), and where a changed workflow of another library or
+//! computer runs. Then the recording shows from the press on
+//! ([`Follow::shown_at_once`]): its start is a start, its reveal at the
+//! hold time nothing more to do, and its release before that drops it, as
+//! the workflow says.
+//!
 //! After each step of the coordinator, what the exits the run took come to
 //! ([`decide::decisions`]) is held against the effects the coordinator ran:
 //! the same starts under the same binding, cuts, discards, reveals and
@@ -108,6 +117,12 @@ pub(super) struct Follow {
     /// The release of the key an instruction came as, while it waits out
     /// its grace: its combination and when it went up.
     waiting: Option<(String, Instant)>,
+    /// The key the run takes comes as a tap-through press, held back from
+    /// the app in front.
+    held_back: bool,
+    /// The recording that runs began by a secret start whose key came as a
+    /// plain press: it shows already.
+    shown_at_once: bool,
     decided: Vec<Done>,
     done: Vec<Done>,
     /// Steps in which the two sides differed.
@@ -247,6 +262,14 @@ impl Follow {
         match decisions(&kept.made, &ran.taken) {
             Ok(decided) => {
                 for done in decided.into_iter().filter_map(done_of) {
+                    let done = match done {
+                        Done::Secret(binding_id) if !self.held_back => {
+                            self.shown_at_once = true;
+                            Done::Start(binding_id)
+                        }
+                        Done::Reveal if self.shown_at_once => continue,
+                        done => done,
+                    };
                     let done = self.as_begun(&kept, done);
                     if matches!(
                         done,
@@ -374,6 +397,14 @@ impl Follow {
         self.run(Event::Press(keys), at);
     }
 
+    /// A combination went down whose press the keyboard library holds back
+    /// from the app in front until it is a tap or a hold.
+    pub(super) fn press_held_back(&mut self, keys: &str, at: Instant) {
+        self.held_back = true;
+        self.press(keys, at);
+        self.held_back = false;
+    }
+
     /// A combination went up.
     pub(super) fn release(&mut self, keys: &str, at: Instant) {
         self.run(Event::Release(keys), at);
@@ -470,6 +501,7 @@ impl Follow {
         self.switched = false;
         self.before_switch = None;
         self.began = None;
+        self.shown_at_once = false;
         self.outside = true;
         self.waiting = None;
     }
@@ -540,6 +572,7 @@ impl Follow {
             self.switched = false;
             self.before_switch = None;
             self.began = None;
+            self.shown_at_once = false;
             self.waiting = None;
         } else if self.position.circle == REST {
             self.switched = false;

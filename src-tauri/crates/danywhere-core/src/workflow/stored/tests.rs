@@ -11,6 +11,7 @@ use crate::settings::testing::MemoryFile;
 use crate::settings::SystemFacts;
 use crate::workflow::{check, errors, Action, CheckContext, Problem, Step};
 
+mod another_library;
 mod edit;
 mod template;
 
