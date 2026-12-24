@@ -201,7 +201,7 @@ bun test ProfileOverview           # files whose path contains the filter
 - **Never hand an element to `expect`:** a failure prints the whole window, over a gigabyte of log. Compare with `expectSame`, `expectNotSame` and `expectSameList` (`src/test/same.ts`).
 - Expect `rawTextIn()` to be `[]`: no unfilled placeholder, translation key or internal id on the page.
 - All files run in one process in no fixed order: no test may count on another having run before it.
-- happy-dom lays nothing out. After a change to the sidebar, History's head, the footer, the bar over the models, the pages Workflow or Post Process, or their texts, run `bun run build` and `bun scripts/check-window-fit-in-browser.ts`.
+- happy-dom lays nothing out. After a change to the sidebar, History's head, the footer, the bar over the models, the pages Workflow or Post Process, or their texts, run `bun run build` and `bun scripts/check-window-fit-in-browser.ts`. After a change to any page or dialog run `bun scripts/check-window-sizes-in-browser.ts`: at 200 % (⌘+) the smallest window has 360 × 300 pixels, and everything has to hold there (`narrow`, `low` and `max-stage` in `src/App.css`).
 
 ## Code Style
 

@@ -325,7 +325,7 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
       >
         <div className="px-4 py-3">
           {line && <p className="mb-2 text-sm">{line}</p>}
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] narrow:grid-cols-[minmax(0,1fr)] items-center gap-x-2 gap-y-1">
             <span
               id={whoId}
               className={`text-xs text-ink-3 ${locked ? "opacity-50" : ""}`}

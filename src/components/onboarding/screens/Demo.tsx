@@ -565,7 +565,7 @@ export const Demo: React.FC<DemoProps> = ({
           // so the keys sit on the laptop's centre in any language.
           className="group/keycaps mt-[26px] inline-grid cursor-pointer grid-cols-[1fr_auto_1fr] items-center gap-[14px] text-small focus-visible:outline-none"
         >
-          <span className="justify-self-end whitespace-nowrap text-ink-3">
+          <span className="justify-self-end whitespace-nowrap text-ink-3 narrow:whitespace-normal">
             {t("onboarding.demo.yourShortcut")}
           </span>
           {/* The resting keys hold the cell's width while new ones go in,
@@ -586,7 +586,7 @@ export const Demo: React.FC<DemoProps> = ({
               />
             )}
           </span>
-          <span className="justify-self-start whitespace-nowrap text-ink-2 underline decoration-line underline-offset-[3px] transition-colors group-hover/keycaps:text-text group-hover/keycaps:decoration-current">
+          <span className="justify-self-start whitespace-nowrap narrow:whitespace-normal text-ink-2 underline decoration-line underline-offset-[3px] transition-colors group-hover/keycaps:text-text group-hover/keycaps:decoration-current">
             {t(
               capture.capturing
                 ? "onboarding.demo.cancel"

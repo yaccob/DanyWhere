@@ -86,6 +86,9 @@
     "selectAll": "Tout sélectionner",
     "view": "Présentation",
     "searchHistory": "Rechercher dans l'historique",
+    "actualSize": "Taille réelle",
+    "larger": "Zoom avant",
+    "smaller": "Zoom arrière",
     "fullScreen": "Plein écran",
     "window": "Fenêtre",
     "minimize": "Placer dans le Dock",
@@ -1228,6 +1231,10 @@
         "description": "Indique si le Dock affiche DanyWhere même quand aucune fenêtre n'est ouverte. Fermer une fenêtre ne quitte pas DanyWhere. Sans l'icône dans la barre des menus, DanyWhere reste toujours dans le Dock.",
         "whileWindowOpen": "Tant qu'une fenêtre est ouverte",
         "always": "Toujours"
+      },
+      "windowSize": {
+        "label": "Taille du texte et des commandes",
+        "description": "La taille à laquelle les fenêtres affichent le texte, les commandes et les images. Chaque fenêtre a sa propre taille : {{larger}} et {{smaller}} modifient la fenêtre au premier plan, {{normal}} la rétablit. Une fenêtre ouverte pour la première fois prend la dernière taille choisie."
       },
       "autostart": {
         "label": "Lancer au démarrage",

@@ -125,19 +125,23 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   }
 
   // Horizontal layout (default)
+  // In a narrow window a control the row has no room for goes below the
+  // title, at the row's end.
   const horizontalContainerClasses = `${
     grouped
       ? "flex items-center justify-between min-h-12 px-4 p-2"
       : "flex items-center justify-between min-h-12 px-4 p-2 rounded-lg border border-line"
-  }${grow ? " gap-4" : ""}`;
-  const titleClasses = grow ? "max-w-2/3 shrink-0" : "max-w-2/3";
+  } narrow:flex-wrap narrow:gap-x-3 narrow:gap-y-1.5 ${grow ? "gap-4" : ""}`;
+  const titleClasses = `max-w-2/3 narrow:max-w-full narrow:flex-[1_1_9rem] ${grow ? "shrink-0" : ""}`;
   const controlClasses = grow
-    ? "relative flex min-w-0 flex-1 justify-end"
-    : "relative";
+    ? "relative flex min-w-0 flex-1 justify-end narrow:flex-[1_1_100%]"
+    : "relative narrow:ms-auto narrow:max-w-full narrow:min-w-0";
   // DanyWhere: the wrapper's action follows the control at the row's end.
   const control = <div className={controlClasses}>{children}</div>;
   const end = action ? (
-    <div className={`flex items-center gap-1 ${grow ? "min-w-0 flex-1" : ""}`}>
+    <div
+      className={`flex items-center gap-1 narrow:ms-auto narrow:min-w-0 narrow:max-w-full ${grow ? "min-w-0 flex-1 narrow:flex-[1_1_100%]" : ""}`}
+    >
       {control}
       {action}
     </div>

@@ -174,7 +174,7 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
       grouped={grouped}
       layout="stacked"
     >
-      <div className="flex items-center justify-between mb-2 gap-2">
+      <div className="flex flex-wrap items-center justify-between mb-2 gap-2">
         <div className="flex items-center gap-2 text-xs text-ink-3 min-w-0">
           <span
             className={`inline-block w-2 h-2 rounded-full shrink-0 ${

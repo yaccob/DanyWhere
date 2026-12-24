@@ -86,6 +86,9 @@
     "selectAll": "Izberi vse",
     "view": "Prikaz",
     "searchHistory": "Išči v zgodovini",
+    "actualSize": "Dejanska velikost",
+    "larger": "Povečaj",
+    "smaller": "Pomanjšaj",
     "fullScreen": "Celozaslonski način",
     "window": "Okno",
     "minimize": "Pomanjšaj",
@@ -1228,6 +1231,10 @@
         "description": "Ali Dock pokaže DanyWhere tudi, ko ni odprto nobeno okno. Zapiranje okna ne konča DanyWhere. Brez ikone v menijski vrstici DanyWhere vedno ostane v Docku.",
         "whileWindowOpen": "Dokler je odprto kakšno okno",
         "always": "Vedno"
+      },
+      "windowSize": {
+        "label": "Velikost besedila in gumbov",
+        "description": "Kako velike okna prikazujejo besedilo, gumbe in slike. Vsako okno ima svojo velikost: {{larger}} in {{smaller}} spremenita okno v ospredju, {{normal}} ga povrne. Okno, ki se odpre prvič, prevzame nazadnje izbrano velikost."
       },
       "autostart": {
         "label": "Zaženi ob zagonu računalnika",

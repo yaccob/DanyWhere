@@ -86,6 +86,9 @@
     "selectAll": "Alles auswählen",
     "view": "Darstellung",
     "searchHistory": "Im Verlauf suchen",
+    "actualSize": "Originalgröße",
+    "larger": "Vergrößern",
+    "smaller": "Verkleinern",
     "fullScreen": "Vollbild",
     "window": "Fenster",
     "minimize": "Minimieren",
@@ -1228,6 +1231,10 @@
         "description": "Ob das Dock DanyWhere auch zeigt, wenn kein Fenster offen ist. Das Schließen eines Fensters beendet DanyWhere nicht. Ohne das Symbol in der Menüleiste bleibt DanyWhere immer im Dock.",
         "whileWindowOpen": "Solange ein Fenster offen ist",
         "always": "Immer"
+      },
+      "windowSize": {
+        "label": "Größe von Text und Bedienelementen",
+        "description": "Wie groß die Fenster Text, Bedienelemente und Bilder zeigen. Jedes Fenster hat seine eigene Größe: {{larger}} und {{smaller}} ändern das Fenster, das vorn ist, {{normal}} setzt es zurück. Ein Fenster, das zum ersten Mal aufgeht, nimmt die zuletzt gewählte Größe."
       },
       "autostart": {
         "label": "Beim Start ausführen",

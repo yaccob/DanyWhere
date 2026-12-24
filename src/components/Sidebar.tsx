@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Info,
   Layers,
+  Menu,
   MonitorCog,
   SlidersHorizontal,
   type LucideIcon,
@@ -16,6 +17,7 @@ import { useKeptInSight } from "@/hooks/useKeptInSight";
 import { useMoreToScroll } from "@/hooks/useMoreToScroll";
 import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
+import { cancelOnEscape } from "@/lib/escapeLayers";
 import { MoreRows } from "./ui/MoreRows";
 import { isFieldHiddenOn } from "./settings/workflow/defaultsTable";
 // DanyWhere: names a test build (Dev, NoAX) under the wordmark.
@@ -122,7 +124,11 @@ interface SidebarProps {
  * together first, and the sidebar is wider in a window that has the room, so
  * that fewer headings break. Where it still doesn't fit, with more profiles
  * or in a smaller window, an arrow at the edge says that it goes on, and the
- * row of the page shown is kept in sight (`useKeptInSight`). */
+ * row of the page shown is kept in sight (`useKeptInSight`).
+ *
+ * In a window too narrow for it beside a page (`narrow`, App.css: one whose
+ * text is made larger) a bar with a button takes its place, which opens it
+ * over the page until a page is chosen, Escape or a click beside it. */
 export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
   const { t, i18n } = useTranslation();
   const os = useOsType();
@@ -136,6 +142,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
   const [tree, more] = useMoreToScroll<HTMLElement>();
   useKeptInSight(tree, '[aria-current="page"]', locationKey(location));
 
+  // Whether it lies over the page; in a wider window it always shows.
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(false);
+    opener.current?.focus();
+  };
+  useEffect(() => {
+    if (!open) return;
+    tree.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.focus({ preventScroll: true });
+    return cancelOnEscape(window, close);
+  }, [open, tree]);
+  // Asked for from elsewhere (a key, the tray) a page closes it too.
+  const shown = locationKey(location);
+  useEffect(() => setOpen(false), [shown]);
+
   const label = (item: NavItem): string => {
     if ("key" in item.label) return t(item.label.key);
     const id = item.label.profileId;
@@ -144,37 +168,66 @@ export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
   };
 
   return (
-    // The language lets long names break at a syllable.
-    <div
-      lang={i18n.language}
-      className="flex flex-col shrink-0 w-52 min-[900px]:w-60 h-full border-e border-line px-2"
-    >
-      <div className="flex flex-col items-center shrink-0">
-        <HandyTextLogo width={120} className="mx-4 mt-3 mb-2" />
-        <VariantBadge className="mb-2 text-xs" />
-      </div>
-      <ProfileSelector />
-      <div className="relative flex-1 min-h-0">
-        {/* A row the keys lead to comes to a stop clear of the arrows. */}
-        <nav
-          ref={tree}
-          className="relative h-full overflow-y-auto scroll-py-9 flex flex-col w-full gap-px pb-1"
+    <>
+      <div className="hidden shrink-0 border-b border-line px-2 py-1 narrow:block">
+        <button
+          ref={opener}
+          type="button"
+          data-opens-sidebar=""
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+          className="flex max-w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-0.5 text-sm font-semibold hover:bg-line"
         >
-          {items.map((item) => (
-            <NavRow
-              key={item.id}
-              item={item}
-              label={label(item)}
-              onClick={() => onNavigate(item.target)}
-            />
-          ))}
-        </nav>
-        {more.above && <MoreRows edge="above" />}
-        {more.below && <MoreRows edge="below" />}
+          <Menu width={18} height={18} className="shrink-0" />
+          <span className="min-w-0 truncate">
+            {t("sidebar.areas.settings")}
+          </span>
+        </button>
       </div>
-      <div className="flex shrink-0 text-xs py-2 ps-3 empty:hidden">
-        <NoticeChip />
+      {open && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-30 hidden bg-backdrop narrow:block"
+          onClick={close}
+        />
+      )}
+      {/* The language lets long names break at a syllable. */}
+      <div
+        lang={i18n.language}
+        className={`flex flex-col shrink-0 w-52 min-[900px]:w-60 h-full border-e border-line px-2 narrow:fixed narrow:inset-y-0 narrow:start-0 narrow:z-40 narrow:w-64 narrow:max-w-[85vw] narrow:bg-background narrow:shadow-xl ${
+          open ? "" : "narrow:hidden"
+        }`}
+      >
+        <div className="flex flex-col items-center shrink-0 low:hidden">
+          <HandyTextLogo width={120} className="mx-4 mt-3 mb-2" />
+          <VariantBadge className="mb-2 text-xs" />
+        </div>
+        <ProfileSelector />
+        <div className="relative flex-1 min-h-0">
+          {/* A row the keys lead to comes to a stop clear of the arrows. */}
+          <nav
+            ref={tree}
+            className="relative h-full overflow-y-auto scroll-py-9 flex flex-col w-full gap-px pb-1"
+          >
+            {items.map((item) => (
+              <NavRow
+                key={item.id}
+                item={item}
+                label={label(item)}
+                onClick={() => {
+                  if (open) close();
+                  onNavigate(item.target);
+                }}
+              />
+            ))}
+          </nav>
+          {more.above && <MoreRows edge="above" />}
+          {more.below && <MoreRows edge="below" />}
+        </div>
+        <div className="flex shrink-0 text-xs py-2 ps-3 empty:hidden">
+          <NoticeChip />
+        </div>
       </div>
-    </div>
+    </>
   );
 };

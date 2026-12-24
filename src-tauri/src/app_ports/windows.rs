@@ -36,6 +36,9 @@ struct Kept {
     asked: Mutex<Option<AppWindow>>,
     /// Held while a window is made, so that two asks at once make one.
     making: Mutex<()>,
+    /// Held while the windows get the size they are to have
+    /// (`window_zoom::follow`).
+    zooming: Mutex<()>,
     /// The start showed a window: others may be due with it.
     start_shows: AtomicBool,
 }
@@ -285,6 +288,20 @@ pub(crate) fn telling(app: &AppHandle) -> String {
         .map_or(app_windows::MAIN.to_string(), |kept| {
             kept.in_front.telling()
         })
+}
+
+/// The turn to give the windows their size.
+pub(crate) fn zooming(app: &AppHandle) -> std::sync::MutexGuard<'_, ()> {
+    kept(app)
+        .zooming
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The label of the window of the app's own that is in front now, if any.
+/// Waits for no window.
+pub(crate) fn in_front(app: &AppHandle) -> Option<String> {
+    app.try_state::<Kept>()?.in_front.now()
 }
 
 /// `window` shows now.

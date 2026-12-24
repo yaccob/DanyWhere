@@ -86,6 +86,9 @@
     "selectAll": "すべてを選択",
     "view": "表示",
     "searchHistory": "履歴を検索",
+    "actualSize": "実際のサイズ",
+    "larger": "拡大",
+    "smaller": "縮小",
     "fullScreen": "フルスクリーン",
     "window": "ウインドウ",
     "minimize": "しまう",
@@ -1228,6 +1231,10 @@
         "description": "開いているウィンドウがないときも Dock に DanyWhere を表示するかどうか。ウィンドウを閉じても DanyWhere は終了しません。メニューバーのアイコンがない場合、DanyWhere は常に Dock に残ります。",
         "whileWindowOpen": "いずれかのウィンドウが開いている間",
         "always": "常に"
+      },
+      "windowSize": {
+        "label": "文字と操作部の大きさ",
+        "description": "ウィンドウが文字、操作部、図を表示する大きさです。大きさはウィンドウごとに決まります。{{larger}} と {{smaller}} で手前のウィンドウを変え、{{normal}} で元に戻します。初めて開くウィンドウは、最後に選んだ大きさになります。"
       },
       "autostart": {
         "label": "起動時に実行",

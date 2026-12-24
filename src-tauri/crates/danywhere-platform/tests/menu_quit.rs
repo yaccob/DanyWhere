@@ -9,7 +9,8 @@
 //! on 2026-12-18 with `sample`).
 //!
 //! And every key of the menu bar's own items outlasts the opening of their
-//! menu, which ⌘?, the key macOS has for its Help menu, doesn't.
+//! menu, which ⌘?, the key macOS has for its Help menu, doesn't; and what a
+//! press of ⌘ and the keys that type "+", "=", "−" and "0" chooses there.
 
 #[cfg(not(target_os = "macos"))]
 fn main() {}
@@ -20,20 +21,24 @@ fn main() {
     let event_loop = tao::event_loop::EventLoopBuilder::<()>::with_user_event().build();
     macos::without_a_quit_item_nothing_is_sent();
     macos::the_menu_bar_s_keys_outlast_an_opened_menu();
+    macos::a_press_finds_the_entry_of_the_size_by_what_it_types();
     macos::the_quit_from_inside_a_handler_ends_the_loop(event_loop);
 }
 
 #[cfg(target_os = "macos")]
 mod macos {
+    use std::cell::Cell;
     use std::io::Write as _;
     use std::time::Duration;
 
     use danywhere_core::menu_bar::Own;
     use danywhere_platform::menu_quit::{quit_as_the_menu_does, NoQuitItem};
     use objc2::rc::Retained;
-    use objc2::{msg_send, sel, MainThreadMarker, MainThreadOnly};
-    use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSMenu, NSMenuItem};
-    use objc2_foundation::{ns_string, NSString};
+    use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
+    use objc2_app_kit::{
+        NSApplication, NSEvent, NSEventModifierFlags, NSEventType, NSMenu, NSMenuItem,
+    };
+    use objc2_foundation::{ns_string, NSObject, NSPoint, NSString};
     use tao::event::{Event, StartCause};
     use tao::event_loop::{ControlFlow, EventLoop};
 
@@ -86,12 +91,8 @@ mod macos {
         println!("test without_a_quit_item_nothing_is_sent ... ok");
     }
 
-    /// What an item on `key`, as `Own::key` writes one, has left of it once
-    /// AppKit did to its menu what it does right after `menuWillOpen:`: it
-    /// takes the key of "Show Help menu" (symbolic hot key 98, ⇧⌘/) from
-    /// each item there. A menu can't be opened without a screen.
-    fn key_after_opening(mtm: MainThreadMarker, key: &str) -> String {
-        let menu = NSMenu::new(mtm);
+    /// An item on `key`, as `Own::key` writes one, as muda makes it of that.
+    fn item_of(mtm: MainThreadMarker, key: &str) -> Retained<NSMenuItem> {
         let (modifiers, character) = key.rsplit_once('+').expect("a key with ⌘");
         let mut mask = NSEventModifierFlags::empty();
         for modifier in modifiers.split('+') {
@@ -101,6 +102,12 @@ mod macos {
                 other => panic!("{other} in {key}"),
             };
         }
+        let character = if character == "NumpadAdd" {
+            mask |= NSEventModifierFlags::NumericPad;
+            "+"
+        } else {
+            character
+        };
         let item = unsafe {
             NSMenuItem::initWithTitle_action_keyEquivalent(
                 NSMenuItem::alloc(mtm),
@@ -110,6 +117,16 @@ mod macos {
             )
         };
         item.setKeyEquivalentModifierMask(mask);
+        item
+    }
+
+    /// What `item_of(key)` has left of its key once AppKit did to its menu
+    /// what it does right after `menuWillOpen:`: it takes the key of "Show
+    /// Help menu" (symbolic hot key 98, ⇧⌘/) from each item there. A menu
+    /// can't be opened without a screen.
+    fn key_after_opening(mtm: MainThreadMarker, key: &str) -> String {
+        let menu = NSMenu::new(mtm);
+        let item = item_of(mtm, key);
         menu.addItem(&item);
         let _: () = unsafe { msg_send![&*menu, suppressMenuCommandKeys: false] };
         item.keyEquivalent().to_string()
@@ -138,6 +155,102 @@ mod macos {
             }
         }
         println!("test the_menu_bar_s_keys_outlast_an_opened_menu ... ok");
+    }
+
+    /// The menu bar's own entry that a press of ⌘ and `code` chooses, whose
+    /// key types `typed`; `plain`: what it types without ⌘.
+    fn chosen(
+        mtm: MainThreadMarker,
+        flags: NSEventModifierFlags,
+        typed: &str,
+        plain: &str,
+        code: u16,
+    ) -> Option<Own> {
+        let bar = NSMenu::new(mtm);
+        let view = NSMenuItem::new(mtm);
+        let menu = NSMenu::new(mtm);
+        let target = Chosen::new(mtm);
+        for (index, own) in Own::ALL.into_iter().enumerate() {
+            let Some(key) = own.key() else { continue };
+            let item = item_of(mtm, key);
+            item.setTag(index as isize);
+            unsafe {
+                item.setTarget(Some(&target));
+                item.setAction(Some(sel!(choose:)));
+            }
+            menu.addItem(&item);
+        }
+        view.setSubmenu(Some(&menu));
+        bar.addItem(&view);
+        danywhere_platform::app_menu::settle_in(&bar);
+        let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
+            NSEventType::KeyDown,
+            NSPoint::new(0.0, 0.0),
+            flags | NSEventModifierFlags::Command,
+            0.0,
+            0,
+            None,
+            &NSString::from_str(typed),
+            &NSString::from_str(plain),
+            false,
+            code,
+        )
+        .expect("a key's event");
+        bar.performKeyEquivalent(&event);
+        target.ivars().get().map(|tag| Own::ALL[tag as usize])
+    }
+
+    define_class!(
+        // SAFETY: NSObject has no subclassing requirements.
+        #[unsafe(super(NSObject))]
+        #[thread_kind = MainThreadOnly]
+        #[ivars = Cell<Option<isize>>]
+        struct Chosen;
+
+        impl Chosen {
+            #[unsafe(method(choose:))]
+            fn choose(&self, item: &NSMenuItem) {
+                self.ivars().set(Some(item.tag()));
+            }
+        }
+    );
+
+    impl Chosen {
+        fn new(mtm: MainThreadMarker) -> Retained<Self> {
+            let this = Self::alloc(mtm).set_ivars(Cell::new(None));
+            unsafe { msg_send![super(this), init] }
+        }
+    }
+
+    /// ⌘0 and ⌘=, which is Shift+0 on a German keyboard, never take each
+    /// other's place. What the keys type is as macOS's keyboards say it
+    /// (`UCKeyTranslate`); the last two rows hold on every keyboard, the
+    /// others where AppKit goes by the event alone.
+    pub fn a_press_finds_the_entry_of_the_size_by_what_it_types() {
+        let mtm = main_thread();
+        let none = NSEventModifierFlags::empty();
+        let shift = NSEventModifierFlags::Shift;
+        let pad = NSEventModifierFlags::NumericPad;
+        for (what, flags, typed, plain, code, entry) in [
+            ("US ⌘=", none, "=", "=", 24, Own::LargerOnEquals),
+            ("US ⇧⌘=", shift, "=", "+", 24, Own::Larger),
+            ("US ⌘-", none, "-", "-", 27, Own::Smaller),
+            ("US and German ⌘0", none, "0", "0", 29, Own::ActualSize),
+            ("German ⌘+", none, "+", "+", 30, Own::Larger),
+            ("German ⇧⌘0", shift, "0", "=", 29, Own::LargerOnEquals),
+            ("German ⌘-", none, "-", "-", 44, Own::Smaller),
+            ("French ⇧⌘à", shift, "0", "0", 29, Own::ActualSize),
+            ("the number pad's +", pad, "+", "+", 69, Own::Larger),
+            ("the number pad's -", pad, "-", "-", 78, Own::Smaller),
+            ("the number pad's 0", pad, "0", "0", 82, Own::ActualSize),
+        ] {
+            assert_eq!(
+                chosen(mtm, flags, typed, plain, code),
+                Some(entry),
+                "{what}"
+            );
+        }
+        println!("test a_press_finds_the_entry_of_the_size_by_what_it_types ... ok");
     }
 
     pub fn the_quit_from_inside_a_handler_ends_the_loop(event_loop: EventLoop<()>) {

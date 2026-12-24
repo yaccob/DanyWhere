@@ -689,6 +689,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         last_shown_page: None,
         last_shown_manual: false,
         show_in_dock: crate::window_close::ShowInDock::default(),
+        window_zoom: crate::window_zoom::WindowZoom::default(),
         autostart_enabled: default_autostart_enabled(),
         update_checks: crate::updates::UpdateChecks::default(),
         update_notice: crate::updates::UpdateNotice::default(),

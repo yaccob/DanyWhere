@@ -86,6 +86,9 @@
     "selectAll": "Select All",
     "view": "View",
     "searchHistory": "Search in History",
+    "actualSize": "Actual Size",
+    "larger": "Zoom In",
+    "smaller": "Zoom Out",
     "fullScreen": "Full Screen",
     "window": "Window",
     "minimize": "Minimize",
@@ -1228,6 +1231,10 @@
         "description": "Whether the Dock also shows DanyWhere while no window is open. Closing a window doesn't quit DanyWhere. Without the menu bar icon, DanyWhere always stays in the Dock.",
         "whileWindowOpen": "While a window is open",
         "always": "Always"
+      },
+      "windowSize": {
+        "label": "Size of Text and Controls",
+        "description": "How large the windows show text, controls and pictures. Each window has a size of its own: {{larger}} and {{smaller}} change the window in front, {{normal}} sets it back. A window opened for the first time takes the size chosen last."
       },
       "autostart": {
         "label": "Launch on Startup",

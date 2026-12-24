@@ -8,6 +8,7 @@ import { ShowInDockChoice } from "../ShowInDockChoice";
 import { ShowTrayIcon } from "../ShowTrayIcon";
 import { AppLanguageSelector } from "../AppLanguageSelector";
 import { ThemeSelector } from "../ThemeSelector";
+import { WindowSizes } from "../WindowSizes";
 import { ShortcutInput } from "../ShortcutInput";
 import {
   APP_BINDINGS,
@@ -48,6 +49,7 @@ export const ApplicationGeneralSettings: React.FC = () => {
         <ShowInDockChoice descriptionMode="tooltip" grouped={true} />
         <AppLanguageSelector descriptionMode="tooltip" grouped={true} />
         <ThemeSelector descriptionMode="tooltip" grouped={true} />
+        <WindowSizes descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>
       {/* DanyWhere: the shortcuts that do the same in every profile and
           leave it as it is (`danywhere_core::app_keys`): kept once, outside

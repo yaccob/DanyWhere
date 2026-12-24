@@ -409,12 +409,12 @@ function App() {
         {/* `relative`: a text for screen readers only (`sr-only`) is placed,
             and one below the fold would else lengthen the window, which then
             scrolls as a whole. History fills the window: its list scrolls,
-            not the page. */}
+            not the page, but in one that larger text left too small. */}
         <div
           data-scrolls-page=""
           className="relative flex-1 min-h-0 overflow-y-auto"
         >
-          <div className="flex h-full flex-col items-center gap-4 p-4">
+          <div className="flex h-full flex-col items-center gap-4 p-4 narrow:px-2 narrow:low:h-auto">
             <OpenManualProvider value={showManual}>
               <SecureInputWarning />
               <HistorySettings asked={location} />

@@ -86,6 +86,9 @@
     "selectAll": "전체 선택",
     "view": "보기",
     "searchHistory": "히스토리에서 검색",
+    "actualSize": "실제 크기",
+    "larger": "확대",
+    "smaller": "축소",
     "fullScreen": "전체 화면",
     "window": "윈도우",
     "minimize": "최소화",
@@ -1228,6 +1231,10 @@
         "description": "열려 있는 창이 없을 때도 Dock에 DanyWhere를 표시할지 정합니다. 창을 닫아도 DanyWhere는 종료되지 않습니다. 메뉴 막대 아이콘이 없으면 DanyWhere는 항상 Dock에 남습니다.",
         "whileWindowOpen": "창이 하나라도 열려 있는 동안",
         "always": "항상"
+      },
+      "windowSize": {
+        "label": "텍스트와 컨트롤 크기",
+        "description": "창이 텍스트, 컨트롤, 그림을 표시하는 크기입니다. 창마다 크기가 따로 있습니다. {{larger}} 및 {{smaller}} 키는 맨 앞 창의 크기를 바꾸고 {{normal}} 키는 원래대로 되돌립니다. 처음 여는 창은 마지막으로 선택한 크기로 열립니다."
       },
       "autostart": {
         "label": "시작 시 실행",

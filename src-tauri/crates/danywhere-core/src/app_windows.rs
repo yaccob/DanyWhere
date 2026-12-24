@@ -215,6 +215,12 @@ impl WindowInFront {
             .to_string()
     }
 
+    /// The label of the window that is in front now, if one of the app's own
+    /// is.
+    pub fn now(&self) -> Option<String> {
+        self.front().now.clone()
+    }
+
     /// The label of the window that was in front last, in front or not.
     pub fn last(&self) -> String {
         self.front()
@@ -315,7 +321,9 @@ mod tests {
         kept.focused(MAIN, false);
         assert_eq!(kept.telling(), SETTINGS);
         assert!(kept.is(SETTINGS) && !kept.is(MAIN));
+        assert_eq!(kept.now().as_deref(), Some(SETTINGS));
         kept.focused(SETTINGS, false);
+        assert_eq!(kept.now(), None);
         assert_eq!(kept.telling(), MAIN, "another application is in front");
     }
 

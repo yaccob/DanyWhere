@@ -356,3 +356,10 @@
     animation: none !important;
   }
 }
+
+/* A window narrower than the laptop is drawn. */
+@media (width < 560px) {
+  .demo-laptop {
+    zoom: 0.6;
+  }
+}

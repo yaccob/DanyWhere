@@ -7750,6 +7750,13 @@
     },
     "vad_enabled": false,
     "whats_new_last_seen_version": "0.7.4",
+    "window_zoom": {
+      "last": 125,
+      "windows": {
+        "main": 115,
+        "settings": 150
+      }
+    },
     "word_list_llm_check": true,
     "word_lists": [
       {

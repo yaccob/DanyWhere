@@ -141,6 +141,17 @@ interface Props {
   bring?: boolean;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
+type Pointed = { clientX: number; clientY: number };
+
+/** WebKit's event of a pinch on a trackpad, which the DOM's types don't know:
+ * `scale` counts from its start, and the pointer stays where it is. */
+type Gesture = Event & Pointed & { scale: number };
+
 const NONE: ReadonlySet<number> = new Set();
 
 const clamp = (scale: number) => Math.min(LARGEST, Math.max(SMALLEST, scale));
@@ -225,7 +236,9 @@ export const WorkflowPicture: React.FC<Props> = ({
     target: EventTarget | null;
     moved: boolean;
   } | null>(null);
-  const gestureStart = useRef(1);
+  /** The pinch under way: the size it began at and the point of the picture
+   * between the fingers. */
+  const pinched = useRef<{ scale: number; point: Point } | null>(null);
   /** Where the pointer is in the window while over the picture, whether it
    * only `rests` there while the keyboard goes on, and the part of the
    * picture under it. */
@@ -301,7 +314,11 @@ export const WorkflowPicture: React.FC<Props> = ({
   }, [view]);
 
   const fitScale = useCallback(() => {
-    const available = frame.current?.clientWidth ?? 0;
+    const inside = frame.current?.clientWidth ?? 0;
+    // Where the window's size (⌘+) puts the frame's edge inside a pixel of
+    // the screen, a picture of its whole width would scroll by one.
+    const whole = Number.isInteger(inside * window.devicePixelRatio);
+    const available = whole ? inside : inside - 1;
     return available > 0 ? clamp(Math.min(1, available / width)) : 1;
   }, [width]);
 
@@ -674,59 +691,86 @@ export const WorkflowPicture: React.FC<Props> = ({
     return () => observer.disconnect();
   }, [open, at]);
 
-  /** Scales to `next`, keeping the point at `x`, `y` of the frame in place. */
+  /** Scales to `next`, keeping `point` of the picture at `at` in the frame:
+   * without one what lies there now, without a place the middle's. Made
+   * smaller the picture stops at its own edges, but not while fingers are on
+   * it (`held`); made larger it never leaves more free beside them than
+   * there was. */
   const zoomTo = useCallback(
-    (next: number, x?: number, y?: number) => {
+    (next: number, at?: Point, point?: Point, held = false) => {
       fitted.current = false;
       const el = frame.current;
       const { scale: from, x: left, y: top } = now.current;
       const to = clamp(next);
-      const px = x ?? (el?.clientWidth ?? 0) / 2;
-      const py = y ?? (el?.clientHeight ?? 0) / 2;
-      lay(
-        px - ((px - left) / from) * to,
-        py - ((py - top) / from) * to,
-        to,
-        !open,
-      );
+      const { x, y } = at ?? {
+        x: (el?.clientWidth ?? 0) / 2,
+        y: (el?.clientHeight ?? 0) / 2,
+      };
+      const kept = point ?? { x: (x - left) / from, y: (y - top) / from };
+      lay(x - kept.x * to, y - kept.y * to, to, !open && !held && to < from);
       placing.current.place("some");
     },
     [lay, open],
   );
+  /** Made smaller, the picture comes to rest at its own edges once the
+   * fingers leave it; made larger it stays where they left it. */
+  const settle = useCallback(() => {
+    if (open || fitted.current) return;
+    const { x, y, scale } = now.current;
+    lay(x, y, scale, true);
+  }, [lay, open]);
 
   // Ctrl or ⌘ with the wheel, and a pinch (Chromium and Firefox send it
   // as a wheel with Ctrl, WebKit as a gesture), make it larger or smaller.
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
+    /** Where the pointer is in the frame. */
+    const inside = (event: Pointed): Point => {
+      const seen = el.getBoundingClientRect();
+      return {
+        x: event.clientX - seen.left - el.clientLeft,
+        y: event.clientY - seen.top - el.clientTop,
+      };
+    };
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      const seen = el.getBoundingClientRect();
-      zoomTo(
-        now.current.scale * Math.exp(-event.deltaY / 200),
-        event.clientX - seen.left,
-        event.clientY - seen.top,
-      );
+      zoomTo(now.current.scale * Math.exp(-event.deltaY / 200), inside(event));
     };
     const start = (event: Event) => {
       event.preventDefault();
-      gestureStart.current = now.current.scale;
+      const at = inside(event as Gesture);
+      const { scale, x, y } = now.current;
+      pinched.current = {
+        scale,
+        point: { x: (at.x - x) / scale, y: (at.y - y) / scale },
+      };
     };
     const change = (event: Event) => {
       event.preventDefault();
-      const factor = (event as Event & { scale?: number }).scale ?? 1;
-      zoomTo(gestureStart.current * factor);
+      const from = pinched.current;
+      if (!from) return;
+      const gesture = event as Gesture;
+      zoomTo(from.scale * gesture.scale, inside(gesture), from.point, true);
+    };
+    const end = (event: Event) => {
+      event.preventDefault();
+      const smaller = now.current.scale < (pinched.current?.scale ?? 0);
+      pinched.current = null;
+      if (smaller) settle();
     };
     el.addEventListener("wheel", wheel, { passive: false });
     el.addEventListener("gesturestart", start);
     el.addEventListener("gesturechange", change);
+    el.addEventListener("gestureend", end);
     return () => {
       el.removeEventListener("wheel", wheel);
       el.removeEventListener("gesturestart", start);
       el.removeEventListener("gesturechange", change);
+      el.removeEventListener("gestureend", end);
     };
-  }, [zoomTo]);
+  }, [zoomTo, settle]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const el = frame.current;

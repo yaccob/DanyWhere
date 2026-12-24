@@ -86,6 +86,9 @@
     "selectAll": "Selecciona-ho tot",
     "view": "Visualització",
     "searchHistory": "Cerca a l'historial",
+    "actualSize": "Mida real",
+    "larger": "Amplia",
+    "smaller": "Redueix",
     "fullScreen": "Pantalla completa",
     "window": "Finestra",
     "minimize": "Minimitza",
@@ -1228,6 +1231,10 @@
         "description": "Si el Dock mostra el DanyWhere també quan no hi ha cap finestra oberta. Tancar una finestra no fa sortir del DanyWhere. Sense la icona a la barra de menús, el DanyWhere sempre es queda al Dock.",
         "whileWindowOpen": "Mentre hi ha una finestra oberta",
         "always": "Sempre"
+      },
+      "windowSize": {
+        "label": "Mida del text i dels controls",
+        "description": "La mida amb què les finestres mostren el text, els controls i les imatges. Cada finestra té la seva pròpia mida: {{larger}} i {{smaller}} canvien la finestra del davant, {{normal}} la restableix. Una finestra que s'obre per primera vegada pren l'última mida triada."
       },
       "autostart": {
         "label": "Inicia en entrar a la sessió",

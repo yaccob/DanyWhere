@@ -2,6 +2,7 @@
 //! (`app_ports::windows`).
 
 use danywhere_core::places::{AskedPage, AskedPlace, Place};
+use danywhere_core::window_zoom::ZoomStep;
 use tauri::AppHandle;
 
 /// Opens the window of `page` at it: a window's own keys and the gear in the
@@ -49,4 +50,13 @@ pub fn note_shown_page(app: AppHandle, page: String) {
 #[specta::specta]
 pub fn answer_quit(app: AppHandle, window: tauri::WebviewWindow) {
     danywhere_core::quit::saved(&crate::app_ports::quit::AppQuits(&app), window.label());
+}
+
+/// Makes the page of the window `label` one step larger or smaller, or as
+/// large as it is out of the box: that window's own key, or its row in the
+/// settings. On macOS the menu bar does it.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn zoom_window(app: AppHandle, label: String, step: ZoomStep) -> Result<(), String> {
+    crate::app_ports::window_zoom::change(&app, &label, step)
 }

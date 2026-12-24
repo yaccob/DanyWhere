@@ -86,6 +86,9 @@
     "selectAll": "Markera allt",
     "view": "Innehåll",
     "searchHistory": "Sök i historiken",
+    "actualSize": "Verklig storlek",
+    "larger": "Zooma in",
+    "smaller": "Zooma ut",
     "fullScreen": "Helskärm",
     "window": "Fönster",
     "minimize": "Minimera",
@@ -1228,6 +1231,10 @@
         "description": "Om Dock visar DanyWhere även när inget fönster är öppet. Att stänga ett fönster avslutar inte DanyWhere. Utan ikonen i menyraden stannar DanyWhere alltid i Dock.",
         "whileWindowOpen": "Så länge ett fönster är öppet",
         "always": "Alltid"
+      },
+      "windowSize": {
+        "label": "Storlek på text och reglage",
+        "description": "Hur stort fönstren visar text, reglage och bilder. Varje fönster har sin egen storlek: {{larger}} och {{smaller}} ändrar det främsta fönstret, {{normal}} återställer det. Ett fönster som öppnas för första gången får den senast valda storleken."
       },
       "autostart": {
         "label": "Starta vid uppstart",

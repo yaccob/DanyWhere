@@ -5,8 +5,8 @@
 //! [`App`]. The app (`menu_bar`) hands them to the system.
 //!
 //! Only macOS has a menu bar; on Windows and Linux the window hears the same
-//! keys itself, with Ctrl (`src/lib/windowKeys.ts`), and the settings have a
-//! gear in the head of History. The menu's keys act while DanyWhere is in front and
+//! keys itself, with Ctrl (`src/lib/windowKeys.ts`), the settings have a
+//! gear in the head of History and the windows' sizes a row in the settings. The menu's keys act while DanyWhere is in front and
 //! are never registered with the system; a field that records a combination
 //! keeps its keys from the menu bar (`src/lib/keyCapture.ts`).
 
@@ -14,6 +14,7 @@ use crate::places::AskedPage;
 use crate::quit::{self, Quits};
 use crate::tray_i18n::TrayStrings;
 use crate::tray_menu::{self, AppWindows, Opens};
+use crate::window_zoom::ZoomStep;
 
 /// A menu of the bar, in its order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,6 +62,14 @@ pub enum Own {
     ViewSettings,
     ViewManual,
     SearchHistory,
+    /// The size of the window in front (`window_zoom`), on the keys macOS's
+    /// own apps have for it.
+    ActualSize,
+    Larger,
+    /// [`Own::Larger`] on ⌘= too, for the keyboards whose "+" needs Shift;
+    /// it never shows ([`Own::hidden`]).
+    LargerOnEquals,
+    Smaller,
     HelpManual,
     ReportProblem,
 }
@@ -111,7 +120,16 @@ pub fn menus(check_updates: bool) -> Vec<(Menu, Vec<Entry>)> {
         ),
         (
             Menu::View,
-            vec![O(Own::SearchHistory), Separator, S(System::FullScreen)],
+            vec![
+                O(Own::SearchHistory),
+                Separator,
+                O(Own::ActualSize),
+                O(Own::Larger),
+                O(Own::LargerOnEquals),
+                O(Own::Smaller),
+                Separator,
+                S(System::FullScreen),
+            ],
         ),
         (
             Menu::Window,
@@ -168,7 +186,7 @@ impl System {
 }
 
 impl Own {
-    pub const ALL: [Own; 10] = [
+    pub const ALL: [Own; 14] = [
         Own::About,
         Own::CheckUpdates,
         Own::Settings,
@@ -177,6 +195,10 @@ impl Own {
         Own::ViewSettings,
         Own::ViewManual,
         Own::SearchHistory,
+        Own::ActualSize,
+        Own::Larger,
+        Own::LargerOnEquals,
+        Own::Smaller,
         Own::HelpManual,
         Own::ReportProblem,
     ];
@@ -193,6 +215,10 @@ impl Own {
             Own::ViewSettings => "menu_bar:view_settings",
             Own::ViewManual => "menu_bar:view_manual",
             Own::SearchHistory => "menu_bar:search_history",
+            Own::ActualSize => "menu_bar:actual_size",
+            Own::Larger => "menu_bar:larger",
+            Own::LargerOnEquals => "menu_bar:larger_on_equals",
+            Own::Smaller => "menu_bar:smaller",
             Own::HelpManual => "menu_bar:help_manual",
             Own::ReportProblem => "menu_bar:report_problem",
         }
@@ -208,6 +234,9 @@ impl Own {
             Own::ViewSettings => &strings.menu_bar_settings,
             Own::ViewManual => &strings.menu_bar_manual,
             Own::SearchHistory => &strings.menu_bar_search_history,
+            Own::ActualSize => &strings.menu_bar_actual_size,
+            Own::Larger | Own::LargerOnEquals => &strings.menu_bar_larger,
+            Own::Smaller => &strings.menu_bar_smaller,
             Own::HelpManual => &strings.menu_bar_help_manual,
             Own::ReportProblem => &strings.menu_bar_report_problem,
         }
@@ -224,7 +253,32 @@ impl Own {
             Own::ViewHistory => Some("Cmd+1"),
             Own::ViewManual => Some("Cmd+2"),
             Own::SearchHistory => Some("Cmd+F"),
+            // By what a key types: AppKit finds it on every keyboard, "="
+            // on German's Shift+0 too, and on the number pad, and keeps ⌘0
+            // and ⌘= apart there (`danywhere-platform`'s
+            // `tests/menu_quit.rs`). "NumpadAdd" is how Tauri writes "+".
+            Own::ActualSize => Some("Cmd+0"),
+            Own::Larger => Some("Cmd+NumpadAdd"),
+            Own::LargerOnEquals => Some("Cmd+="),
+            Own::Smaller => Some("Cmd+-"),
             Own::About | Own::CheckUpdates | Own::HelpManual | Own::ReportProblem => None,
+        }
+    }
+
+    /// Whether it only gives a key to what another entry says already, so
+    /// that the menu never shows it (`app_menu::settle` in
+    /// `danywhere-platform`).
+    pub fn hidden(self) -> bool {
+        self == Own::LargerOnEquals
+    }
+
+    /// What it asks of the size of the window in front.
+    fn zoom(self) -> Option<ZoomStep> {
+        match self {
+            Own::ActualSize => Some(ZoomStep::Normal),
+            Own::Larger | Own::LargerOnEquals => Some(ZoomStep::Larger),
+            Own::Smaller => Some(ZoomStep::Smaller),
+            _ => None,
         }
     }
 
@@ -237,7 +291,12 @@ impl Own {
             Own::ViewManual | Own::HelpManual => Some(AskedPage::Manual),
             Own::SearchHistory => Some(AskedPage::HistorySearch),
             Own::ReportProblem => Some(AskedPage::ReportProblem),
-            Own::CheckUpdates | Own::Quit => None,
+            Own::CheckUpdates
+            | Own::Quit
+            | Own::ActualSize
+            | Own::Larger
+            | Own::LargerOnEquals
+            | Own::Smaller => None,
         }
     }
 }
@@ -246,6 +305,8 @@ impl Own {
 /// of the same name do.
 pub trait App: AppWindows {
     fn look_for_updates(&self);
+    /// Changes the size of the window in front; nothing without one.
+    fn zoom(&self, step: ZoomStep);
 }
 
 /// Does what the menu item `id` is for; whether it was the menu bar's.
@@ -257,7 +318,9 @@ pub fn clicked(app: &impl App, quits: &impl Quits, id: &str) -> bool {
         Own::CheckUpdates => app.look_for_updates(),
         Own::Quit => quit::asked(quits),
         _ => {
-            if let Some(page) = own.page() {
+            if let Some(step) = own.zoom() {
+                app.zoom(step);
+            } else if let Some(page) = own.page() {
                 tray_menu::open(app, Opens::At(page));
             }
         }

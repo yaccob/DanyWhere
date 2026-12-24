@@ -86,6 +86,9 @@
     "selectAll": "Vælg alt",
     "view": "Oversigt",
     "searchHistory": "Søg i historikken",
+    "actualSize": "Faktisk størrelse",
+    "larger": "Zoom ind",
+    "smaller": "Zoom ud",
     "fullScreen": "Fuld skærm",
     "window": "Vindue",
     "minimize": "Minimer",
@@ -1228,6 +1231,10 @@
         "description": "Om Dock også viser DanyWhere, når intet vindue er åbent. At lukke et vindue afslutter ikke DanyWhere. Uden ikonet i menulinjen bliver DanyWhere altid i Dock.",
         "whileWindowOpen": "Mens et vindue er åbent",
         "always": "Altid"
+      },
+      "windowSize": {
+        "label": "Størrelse på tekst og knapper",
+        "description": "Hvor stort vinduerne viser tekst, knapper og billeder. Hvert vindue har sin egen størrelse: {{larger}} og {{smaller}} ændrer det forreste vindue, {{normal}} sætter det tilbage. Et vindue, der åbnes første gang, får den senest valgte størrelse."
       },
       "autostart": {
         "label": "Start ved opstart",

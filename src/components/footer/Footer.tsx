@@ -25,8 +25,8 @@ interface FooterProps {
  * update's text is cut, then the notices' and the one of History's work. A
  * text that is cut shows whole when one points at it
  * (`scripts/check-window-fit-in-browser.ts` measures all of it). Below 640
- * px, where only larger text on Windows gets the window, those two give way
- * as well, so that nothing lies outside. */
+ * px, where only larger text gets the window, those two give way as well, so
+ * that nothing lies outside, and in a narrow one (App.css) the row breaks. */
 const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
   const [version, setVersion] = useState("");
 
@@ -46,7 +46,7 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
 
   return (
     <div data-footer="" className="w-full border-t border-line pt-3">
-      <div className="flex items-center gap-4 max-[899px]:gap-1.5 text-xs px-4 max-[899px]:px-2.5 pb-3 text-ink-2">
+      <div className="flex items-center gap-4 narrow:flex-wrap max-[899px]:gap-1.5 text-xs px-4 max-[899px]:px-2.5 pb-3 text-ink-2">
         <ProfileInUse />
         <ModelSelector />
         <DictationPlace />
