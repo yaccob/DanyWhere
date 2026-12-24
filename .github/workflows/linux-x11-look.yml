@@ -16,11 +16,46 @@ permissions:
 env:
   RELEASED: "0.11.1"
 
+# One run at a time: a newer push takes the place of the older.
+concurrency:
+  group: linux-x11-look
+  cancel-in-progress: true
+
 jobs:
+  # The run that builds the packages may still be at it: one small job waits
+  # for them, so that no other runner does.
+  packages:
+    name: "Wait for the packages"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Wait for the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          . scripts/ci/linux-x11-look.env
+          if [ -z "$PACKAGES_RUN" ]; then exit 0; fi
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGES_RUN"
+          gh api "$run" --jq '"packages of run \(.id), \(.head_branch), \(.head_sha)"' | tee -a "$GITHUB_STEP_SUMMARY"
+          until [ "$(gh api "$run/artifacts?per_page=100" --jq '[.artifacts[]|select(.name=="danywhere-test-ubuntu-22.04-x86_64-unknown-linux-gnu")]|length')" -ge 1 ]; do
+            if [ "$(gh api "$run" --jq .status)" = completed ]; then
+              echo "ERROR: the run ended without the packages" >&2
+              exit 1
+            fi
+            sleep 45
+          done
+
   look:
+    needs: packages
     name: "${{ matrix.part }}, ${{ matrix.kind }}, ${{ matrix.wm }}"
     strategy:
       fail-fast: false
+      max-parallel: 4
       matrix:
         part: ["look", "update"]
         kind: ["deb", "appimage"]

@@ -247,8 +247,10 @@ def selection(which="primary", target=None):
 
 
 def pids():
-    code, stdout, _ = run(["pgrep", "-x", "danywhere"])
-    return [int(p) for p in stdout.split()] if code == 0 else []
+    """DanyWhere's processes, without one that ended and waits to be collected."""
+    code, stdout, _ = run(["ps", "-C", "danywhere", "-o", "pid=,stat="])
+    rows = [line.split() for line in stdout.decode().splitlines()]
+    return [int(row[0]) for row in rows if len(row) == 2 and not row[1].startswith("Z")]
 
 
 class App:
@@ -340,6 +342,10 @@ def first_settings(speech, **more):
         "update_checks": "never",
         "update_checks_enabled": False,
         "audio_feedback": False,
+        # The screens that come once, which a new installation doesn't get.
+        "server_offer_seen": True,
+        "server_only_offer_seen": True,
+        "whats_new_last_seen_version": "0.12.0",
         **more,
     }
     with open(SETTINGS, "w", encoding="utf-8") as target:
@@ -788,25 +794,37 @@ def whole_dictations(app, speech, letter):
     check("5c-in-the-editor", "exactly what was spoken", repr(text), bool(said) and text.strip() == said.strip())
 
 
+def own_windows():
+    return [(wid, text) for wid, text in desk.windows() if text.lower().startswith("danywhere|")]
+
+
+def picture_of(wid, name):
+    """The window in front at an ordinary size, and its picture."""
+    place(wid, 60, 40, 1200, 860)
+    xdo("windowactivate", "--sync", wid)
+    time.sleep(2)
+    return shot(name)
+
+
 def windows(app, work):
     """Point 6: History, the settings, the workflow, the manual and the editor window."""
     for cls in ("mousepad", "firefox", "gedit", "keepassxc", "xterm"):
         wid = desk.find(cls)
         if wid:
             xdo("windowminimize", wid)
-    wid = activate("danywhere")
-    place(wid, 60, 40, 1100, 800)
-    time.sleep(1)
-    shot("6a-history")
-    key("ctrl+comma", pause=5)
-    shot("6b-settings")
-    say(f"windows: {desk.windows()}")
-    key("ctrl+2", pause=5)
-    shot("6c-manual")
-    key("ctrl+3", pause=4)
-    shot("6d-editor")
-    names = [text for _, text in desk.windows() if text.lower().startswith("danywhere")]
-    check("6-windows", "the windows are there", names, len(names) >= 2)
+    main = desk.find("danywhere")
+    picture_of(main, "6a-history")
+    known = [main]
+    for combo, name in (("ctrl+comma", "6b-settings"), ("ctrl+2", "6c-manual"), ("ctrl+3", "6d-editor")):
+        xdo("windowactivate", "--sync", main)
+        time.sleep(0.5)
+        key(combo, pause=6)
+        new = [(wid, text) for wid, text in own_windows() if wid not in known]
+        check(name, "a window of its own opens", [text for _, text in new], len(new) == 1)
+        for wid, _ in new:
+            known.append(wid)
+            picture_of(wid, name)
+    say(f"windows: {own_windows()}")
     app.quit()
     for page in ("defaults/workflow", "defaults/general", "application/general"):
 
@@ -817,9 +835,9 @@ def windows(app, work):
         store(change)
         app.start()
         time.sleep(4)
-        shot("6e-" + page.replace("/", "-"))
-        say(f"windows: {desk.windows()}")
-        check(f"6e-{page}", "the app runs with this page", pids(), bool(pids()))
+        for number, (wid, text) in enumerate(own_windows()):
+            picture_of(wid, f"6e-{page.replace('/', '-')}-window{number + 1}")
+        check(f"6e-{page}", "the app runs with this page", f"{pids()} {[text for _, text in own_windows()]}", bool(pids()))
         app.quit()
 
 
@@ -968,6 +986,7 @@ def update(options, speech):
     time.sleep(2)
     check("u3-old-still-runs", "0.11.1 still runs until it is restarted", pids(), bool(pids()))
     ended = app.quit()
+    say(f"processes left: {pids()}")
     check("u3-old-ends", "0.11.1 ends when asked", ended, ended)
     new_version = app.version()
     check("u4-version", "another version than before", f"{old_version} → {new_version}", new_version != old_version and options.expect in new_version)
@@ -1041,6 +1060,14 @@ def main():
             shutil.copy(file, os.path.join(out, "app-" + os.path.basename(file)))
         with open(os.path.join(out, "results.json"), "w", encoding="utf-8") as target:
             json.dump(results, target, indent=1, ensure_ascii=False)
+        # What the app complained of, each kind of line once, without the time.
+        kinds = {}
+        for line in App(options.kind).log().splitlines():
+            if re.search(r"\]\[(ERROR|WARN)\]|panicked", line):
+                kind = re.sub(r"\d+", "#", re.sub(r"^(\[[^]]*\]){2}", "", line))[:300]
+                kinds[kind] = kinds.get(kind, 0) + 1
+        for kind, times in kinds.items():
+            say(f"log, {times} times: {kind}")
         failed = [r for r in results if not r["ok"]]
         with open(os.path.join(out, "summary.md"), "w", encoding="utf-8") as target:
             target.write(f"### {options.part}, {options.kind}: {len(results) - len(failed)} of {len(results)} as expected\n\n")
