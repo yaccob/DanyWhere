@@ -355,7 +355,7 @@ fn run(seed: u64) {
                     model.add(step, &text, false);
                 }
             }
-            10 if there.len() > 1 && seed % 2 == 0 => {
+            10 if there.len() > 1 && seed.is_multiple_of(2) => {
                 let (from, to) = (dice.below(there.len()), dice.below(there.len()));
                 log.push(format!("move {from} to {to}"));
                 history

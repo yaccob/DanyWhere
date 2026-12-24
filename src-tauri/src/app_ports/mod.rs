@@ -46,6 +46,8 @@ pub(crate) mod update_announce;
 pub(crate) mod update_install;
 // Closing the window (`danywhere_core::window_close`).
 pub(crate) mod window_close;
+// macOS: a window comes up on the Space the person is on.
+pub(crate) mod window_space;
 pub(crate) mod window_zoom;
 pub(crate) mod windows;
 pub(crate) mod word_list_check;

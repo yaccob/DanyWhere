@@ -238,6 +238,10 @@ pub(crate) fn opened_by_person(app: &AppHandle) {
 /// The window `label` got the focus or lost it.
 pub(crate) fn focused(app: &AppHandle, label: &str, focused: bool) {
     kept(app).in_front.focused(label, focused);
+    #[cfg(target_os = "macos")]
+    if focused {
+        super::window_space::look_again(app);
+    }
     crate::shortcut::profile_sync::own_window_changed(app);
     if !focused && danywhere_platform::own_focus::may_be_kept() {
         look_until_the_focus_is_known(app);
@@ -413,14 +417,15 @@ fn make(app: &AppHandle, window: AppWindow) -> tauri::Result<()> {
 }
 
 /// macOS: `window` begins a step below and beside the main window, whose
-/// place DanyWhere itself chose, so that neither covers the other. The other
-/// systems choose where a new window goes.
+/// place DanyWhere itself chose, so far that the main window's list still
+/// shows beside it. The other systems choose where a new window goes.
 #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
 fn beside_the_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
     #[cfg(target_os = "macos")]
     {
-        /// About the height of a title bar, as macOS cascades windows.
-        const STEP: f64 = 28.0;
+        /// To the right and down, in points; a screen too small for it gets
+        /// the window as far as it goes (`main_window::fit`).
+        const STEP: (f64, f64) = (160.0, 56.0);
         let Some(main) = app.get_webview_window(app_windows::MAIN) else {
             return;
         };
@@ -428,9 +433,10 @@ fn beside_the_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
             return;
         };
         let place = place.to_logical::<f64>(scale);
-        if let Err(error) =
-            window.set_position(tauri::LogicalPosition::new(place.x + STEP, place.y + STEP))
-        {
+        if let Err(error) = window.set_position(tauri::LogicalPosition::new(
+            place.x + STEP.0,
+            place.y + STEP.1,
+        )) {
             warn!("The settings window isn't placed beside the main one: {error}");
         }
     }

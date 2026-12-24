@@ -34,6 +34,8 @@ pub(crate) fn closed(app: &AppHandle, label: &str) {
         label,
     );
     super::windows::closed(app, label);
+    #[cfg(target_os = "macos")]
+    super::window_space::closed(app);
 }
 
 /// Has the Dock follow the choice as it is stored now. Only macOS has one.
@@ -44,7 +46,9 @@ pub(crate) fn follow_choice(app: &AppHandle) {
     show_in_dock(app, shown);
 }
 
-/// Shows the app in macOS's Dock, with its menu bar, or takes it out.
+/// Shows the app in macOS's Dock, with its menu bar, or takes it out. Not
+/// yet while a window of its own shows over another program's full screen
+/// (`app_ports::window_space`).
 #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
 pub(crate) fn show_in_dock(app: &AppHandle, shown: bool) {
     #[cfg(target_os = "macos")]
@@ -54,7 +58,17 @@ pub(crate) fn show_in_dock(app: &AppHandle, shown: bool) {
         } else {
             tauri::ActivationPolicy::Accessory
         };
-        if let Err(e) = app.set_activation_policy(policy) {
+        let handle = app.clone();
+        // Decided where the Spaces are followed, in the order asked for.
+        let asked = app.run_on_main_thread(move || {
+            if shown && super::window_space::dock_waits(&handle) {
+                return;
+            }
+            if let Err(e) = handle.set_activation_policy(policy) {
+                error!("Failed to set activation policy: {e}");
+            }
+        });
+        if let Err(e) = asked {
             error!("Failed to set activation policy: {e}");
         }
     }
