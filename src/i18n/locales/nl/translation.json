@@ -3351,6 +3351,18 @@
         "ask": "Deze wijziging vervangt een workflow die je zelf hebt gewijzigd, en je wijzigingen daarin gaan verloren. Het gaat om:",
         "yes": "Vervangen"
       },
+      "followsNow": {
+        "title": "De workflow van de basisinstellingen volgen?",
+        "ask": "Deze wijziging haalt bij het profiel ‘{{profile}}’ het laatste weg waardoor het een eigen workflow heeft. Daarna volgt het de workflow van de basisinstellingen, en daar komt dan vandaan:",
+        "changes": {
+          "holdMs": "De houdtijd: {{ms}} ms in plaats van {{was}} ms.",
+          "keys": "Wat deze toetsen doen: {{keys}}.",
+          "commands": "Wat de opdrachten van buiten doen.",
+          "defaults": "De regels voor stukjes en eerdere dictaten.",
+          "otherwise": "Iets anders in de workflow, bijvoorbeeld waar een vak naartoe leidt."
+        },
+        "yes": "De basisinstellingen volgen"
+      },
       "checkNames": {
         "goesTo": "Namen controleren – de tekst gaat naar {{who}}",
         "sendsText": "Zonder naverwerking – en toch gaat de tekst naar buiten: naar {{who}}, zodra een woord op een item van de woordenlijsten lijkt.",

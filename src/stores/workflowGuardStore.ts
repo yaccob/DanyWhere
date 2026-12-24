@@ -2,13 +2,16 @@
 // person changed in the diagram. A change of the keys' lists or of when a
 // dictation is post-processed makes a new workflow wherever it changes what
 // they do; the backend says which changed workflows that replaces
-// (`get_workflows_replaced_by`), and nothing is changed before the answer.
+// (`get_workflows_replaced_by`), and which profiles follow the defaults'
+// workflow from then on, since the change takes the last thing that made
+// theirs their own, with what else changes there: and nothing is changed before the answer.
 // One place for every such change; the dialog is
 // `components/shared/WorkflowGuard.tsx`.
 import { create } from "zustand";
 import i18n from "i18next";
 import {
   commands,
+  type FollowsNow,
   type JsonValue,
   type PlannedChange,
   type ReplacedWorkflows,
@@ -17,23 +20,28 @@ import { saving } from "@/lib/fieldSaves";
 import { OWN_WORKFLOW } from "@/lib/profileFields";
 import { notify } from "./noticeStore";
 
-/** The profile values a workflow is made from, and a changed one itself:
- * only a change of one of them can replace a changed one. */
+/** The profile values a workflow is made from, the switch of the names'
+ * check, which alone makes a profile's workflow its own, and a changed one
+ * itself: only a change of one of them can replace a workflow. */
 const WORKFLOW_FIELDS: readonly string[] = [
   "start_keys",
   "hold_keys",
   "end_keys",
   "instruction_keys",
   "post_process_mode",
+  "word_list_llm_check",
   OWN_WORKFLOW,
 ];
 
-/** Whether a change of `field` can replace a changed workflow. */
+/** Whether a change of `field` can replace a workflow. */
 export const makesWorkflow = (field: string) => WORKFLOW_FIELDS.includes(field);
 
 interface Asked {
   /** The layers whose changed workflow goes: `default` or profile ids. */
   layers: string[];
+  /** The profiles that follow the defaults' workflow then, and what comes
+   * from there with it. */
+  follows: FollowsNow[];
   answer: (goOn: boolean) => void;
 }
 
@@ -49,13 +57,14 @@ export const useWorkflowGuard = create<WorkflowGuardState>()(() => ({
   replaced: null,
 }));
 
-const ask = (layers: string[]): Promise<boolean> =>
+const ask = ({ layers, follows }: ReplacedWorkflows): Promise<boolean> =>
   new Promise((resolve) => {
     // A second question takes the place of an unanswered one, which is a no.
     useWorkflowGuard.getState().asked?.answer(false);
     useWorkflowGuard.setState({
       asked: {
         layers,
+        follows,
         answer: (goOn) => {
           useWorkflowGuard.setState({ asked: null });
           resolve(goOn);
@@ -64,8 +73,13 @@ const ask = (layers: string[]): Promise<boolean> =>
     });
   });
 
-/** Asks where `planned` replaces a changed workflow. `null`: not to be made;
- * else what it replaces (no layers where nothing was asked). A field left at
+/** Whether a change that replaces `replaced` has to be asked about. */
+export const asksAbout = ({ layers, follows }: ReplacedWorkflows) =>
+  layers.length > 0 || follows.length > 0;
+
+/** Asks where `planned` replaces a changed workflow or takes a profile's
+ * own from it. `null`: not to be made; else what it replaces (nothing where
+ * nothing was asked, `asksAbout`). A field left at
  * a Quit asks here before it saves, so the Quit waits for the backend's
  * answer too (`fieldSaves.ts`), but not for the person's. */
 export const askBeforeReplacing = async (
@@ -83,12 +97,12 @@ export const askBeforeReplacing = async (
     });
     return null;
   }
-  if (replaced.layers.length === 0) return replaced;
-  return (await ask(replaced.layers)) ? replaced : null;
+  if (!asksAbout(replaced)) return replaced;
+  return (await ask(replaced)) ? replaced : null;
 };
 
-/** Makes the changes `planned` with `make`, after the question where they
- * replace a changed workflow; false where it is a no or `make` failed. */
+/** Makes the changes `planned` with `make`, after the question where one is
+ * needed (`askBeforeReplacing`); false where it is a no or `make` failed. */
 export const guardWorkflows = async (
   planned: PlannedChange[],
   make: () => Promise<boolean>,
@@ -96,7 +110,7 @@ export const guardWorkflows = async (
   const replaced = await askBeforeReplacing(planned);
   if (replaced === null) return false;
   const made = await make();
-  if (made && replaced.layers.length > 0)
+  if (made && asksAbout(replaced))
     useWorkflowGuard.setState({ replaced: { planned, undo: replaced.undo } });
   return made;
 };

@@ -3,15 +3,23 @@
 // (when a dictation is post-processed, a reset in a profile, the default
 // changed from a profile, the setup of post-processing, the defaults'
 // starting picture and diagram), with the layers named; Cancel leaves
-// everything as it was, and without such a workflow nothing is asked.
+// everything as it was, and without such a workflow nothing is asked. And
+// before one that leaves a profile without a workflow of its own, with what
+// comes from the defaults' then.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { act, cleanup, screen, within } from "@testing-library/react";
-import type { PlannedChange } from "@/bindings";
+import type { FollowsNow, PlannedChange } from "@/bindings";
+import { commands } from "@/bindings";
 import { ProfileOverview } from "@/components/settings/profiles/ProfileOverview";
 import { ProfileScopedPage } from "@/components/settings/profiles/ProfileScopedPage";
 import { PostProcessWhen } from "@/components/settings/PostProcessMode";
 import { DecoupleBar } from "@/components/settings/profiles/scope/DecoupleBar";
-import { changeEntry } from "@/components/settings/profiles/scope/profileWriter";
+import {
+  changeEntry,
+  plannedReset,
+  runCoupling,
+  writeValue,
+} from "@/components/settings/profiles/scope/profileWriter";
 import { useDecoupleBar } from "@/components/settings/profiles/scope/decoupleBarStore";
 import { fieldSaved } from "@/lib/fieldSaves";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
@@ -37,7 +45,11 @@ const ALWAYS_IN_WORK: ProfileSpec = {
 
 /** The backend's answer: `layers` run a workflow the person changed. */
 const changedIn = (...layers: string[]) =>
-  mockCommand("getWorkflowsReplacedBy", async () => ({ layers, undo: UNDO }));
+  mockCommand("getWorkflowsReplacedBy", async () => ({
+    layers,
+    follows: [],
+    undo: UNDO,
+  }));
 
 const render = (
   ui: React.ReactElement,
@@ -60,7 +72,7 @@ const asked = (): PlannedChange[][] =>
   callsOf("getWorkflowsReplacedBy").map(([planned]) => planned);
 const click = (name: string) =>
   press(screen.getAllByRole("button", { name })[0]);
-const answer = (name: "Cancel" | "Replace") =>
+const answer = (name: "Cancel" | "Replace" | "Follow the Defaults") =>
   press(within(screen.getByRole("dialog")).getByRole("button", { name }));
 const noQuestion = () => screen.queryByRole("dialog") === null;
 
@@ -283,6 +295,131 @@ describe("back to the defaults in a profile", () => {
     expect(asked()).toEqual([]);
     expect(noQuestion()).toBe(true);
     expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
+  });
+});
+
+describe("the last thing of its own given back in a profile", () => {
+  const FOLLOWS: FollowsNow = {
+    profile: WORK,
+    hold_ms: 300,
+    changes: {
+      keys: [],
+      commands: false,
+      hold_ms: 600,
+      defaults: false,
+      mode: null,
+      follows_again: false,
+      names: [],
+      otherwise: false,
+    },
+  };
+  const followsWith = (
+    changes: Partial<FollowsNow["changes"]> = {},
+    layers: string[] = [],
+  ) =>
+    mockCommand("getWorkflowsReplacedBy", async () => ({
+      layers,
+      follows: [{ ...FOLLOWS, changes: { ...FOLLOWS.changes, ...changes } }],
+      undo: UNDO,
+    }));
+  const dialogText = () => visibleText(screen.getByRole("dialog"));
+
+  test("asks with the hold time that comes from the defaults, and Cancel leaves all as it was", async () => {
+    await render(<PostProcessWhen />, IN_WORK, ALWAYS_IN_WORK);
+    followsWith();
+
+    await click("Reset");
+    expect(dialogText()).toContain("Follow the workflow of the defaults?");
+    expect(dialogText()).toContain("the profile “Work”");
+    expect(dialogText()).toContain("The hold time: 600 ms instead of 300 ms.");
+    // No workflow changed by hand goes.
+    expect(dialogText()).not.toContain("Replace");
+    expect(rawTextIn(screen.getByRole("dialog"))).toEqual([]);
+    await answer("Cancel");
+    expect(noQuestion()).toBe(true);
+    expect(callsOf("resetProfileValues")).toEqual([]);
+
+    await click("Reset");
+    await answer("Follow the Defaults");
+    expect(callsOf("resetProfileValues")).toEqual([
+      [WORK, ["post_process_mode"]],
+    ]);
+  });
+
+  test("names everything else that comes from there", async () => {
+    await render(<PostProcessWhen />, IN_WORK, ALWAYS_IN_WORK);
+    followsWith({
+      hold_ms: null,
+      keys: ["f6", "f7"],
+      commands: true,
+      defaults: true,
+      otherwise: true,
+    });
+
+    await click("Reset");
+    expect(dialogText()).not.toContain("hold time");
+    expect(dialogText()).toContain("What these keys do: F6 and F7.");
+    expect(dialogText()).toContain("What the commands from outside do.");
+    expect(dialogText()).toContain("The rules for pieces");
+    expect(dialogText()).toContain("Something else in the workflow");
+    await answer("Cancel");
+  });
+
+  test("a workflow changed by hand is named as replaced, with what comes instead", async () => {
+    await render(<PostProcessWhen />, IN_WORK, ALWAYS_IN_WORK);
+    followsWith({}, [WORK]);
+
+    await click("Reset");
+    expect(dialogText()).toContain("Replace the changed workflow?");
+    expect(dialogText()).toContain("your changes to it are lost");
+    expect(dialogText()).toContain("600 ms instead of 300 ms");
+    await answer("Replace");
+    expect(callsOf("resetProfileValues").length).toBe(1);
+  });
+
+  test("the switch of the names' check is asked about too, set or given back", async () => {
+    await render(<></>, IN_WORK);
+    followsWith();
+    let made: Promise<boolean> = writeValue(
+      IN_WORK,
+      "word_list_llm_check",
+      false,
+    );
+    await settle();
+    expect(asked()).toEqual([
+      [
+        {
+          kind: "set_value",
+          scope: IN_WORK,
+          field: "word_list_llm_check",
+          value: false,
+        },
+      ],
+    ]);
+    await answer("Cancel");
+    expect(await made).toBe(false);
+    expect(callsOf("setProfileValue")).toEqual([]);
+
+    const planned = plannedReset(WORK, ["word_list_llm_check"], undefined);
+    made = runCoupling(
+      () => commands.resetProfileValues(WORK, ["word_list_llm_check"]),
+      [planned],
+    );
+    await settle();
+    expect(asked().slice(1)).toEqual([[planned]]);
+    await answer("Cancel");
+    expect(await made).toBe(false);
+    expect(callsOf("resetProfileValues")).toEqual([]);
+  });
+
+  test("in German, with no raw keys", async () => {
+    await switchTestLanguage("de");
+    await render(<PostProcessWhen />, IN_WORK, ALWAYS_IN_WORK);
+    followsWith();
+    await click("Zurücksetzen");
+    expect(dialogText()).toContain("Die Haltezeit: 600 ms statt 300 ms.");
+    expect(rawTextIn(screen.getByRole("dialog"))).toEqual([]);
+    await switchTestLanguage("en");
   });
 });
 

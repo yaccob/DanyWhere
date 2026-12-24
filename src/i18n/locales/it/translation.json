@@ -3351,6 +3351,18 @@
         "ask": "Questa modifica sostituisce un flusso di lavoro che hai modificato tu, e le tue modifiche vanno perse. Riguarda:",
         "yes": "Sostituisci"
       },
+      "followsNow": {
+        "title": "Seguire il flusso di lavoro delle impostazioni di base?",
+        "ask": "Questa modifica toglie al profilo «{{profile}}» l'ultima cosa che gli dava un flusso di lavoro proprio. Da quel momento segue quello delle impostazioni di base, e da lì vengono:",
+        "changes": {
+          "holdMs": "Il tempo di pressione: {{ms}} ms invece di {{was}} ms.",
+          "keys": "Ciò che fanno questi tasti: {{keys}}.",
+          "commands": "Ciò che fanno i comandi dall'esterno.",
+          "defaults": "Le regole per i pezzi e le dettature precedenti.",
+          "otherwise": "Qualcos'altro nel flusso di lavoro, per esempio dove porta un riquadro."
+        },
+        "yes": "Segui le impostazioni di base"
+      },
       "checkNames": {
         "goesTo": "Controlla i nomi – il testo va a {{who}}",
         "sendsText": "Senza post-elaborazione – eppure il testo esce: verso {{who}}, appena una parola somiglia a una voce degli elenchi di parole.",

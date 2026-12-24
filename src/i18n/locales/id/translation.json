@@ -3351,6 +3351,18 @@
         "ask": "Perubahan ini menggantikan alur kerja yang Anda ubah sendiri, dan perubahan Anda di dalamnya hilang. Yang terdampak:",
         "yes": "Ganti"
       },
+      "followsNow": {
+        "title": "Ikuti alur kerja pengaturan dasar?",
+        "ask": "Perubahan ini mengambil hal terakhir yang memberi profil “{{profile}}” alur kerjanya sendiri. Setelah itu profil mengikuti alur kerja pengaturan dasar, dan hal-hal ini berasal dari sana:",
+        "changes": {
+          "holdMs": "Waktu tahan: {{ms}} ms, bukan {{was}} ms.",
+          "keys": "Yang dilakukan tombol-tombol ini: {{keys}}.",
+          "commands": "Yang dilakukan perintah dari luar.",
+          "defaults": "Aturan untuk potongan dan dikte sebelumnya.",
+          "otherwise": "Hal lain dalam alur kerja, misalnya ke mana sebuah kotak mengarah."
+        },
+        "yes": "Ikuti Pengaturan Dasar"
+      },
       "checkNames": {
         "goesTo": "Periksa nama – teks dikirim ke {{who}}",
         "sendsText": "Tanpa pascaproses – tetapi teks tetap keluar: ke {{who}}, begitu sebuah kata mirip entri daftar kata.",

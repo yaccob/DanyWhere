@@ -1,6 +1,6 @@
 //! A change of the settings the window is about to make, handed over before
-//! it is made: which layers' workflows, changed by a person, it replaces
-//! ([`replaced_by`]), so that the window asks first. Each kind is made here
+//! it is made: which layers' workflows, changed by a person, it replaces,
+//! and which profiles follow the defaults' from then on ([`replaced_by`]), so that the window asks first. Each kind is made here
 //! as its own command makes it, on a copy.
 
 use serde::Deserialize;
@@ -154,7 +154,8 @@ impl PlannedChange {
 }
 
 /// The layers whose workflow a person changed and the changes `planned`,
-/// made one after the other, replace, but for the one a change of a
+/// made one after the other, replace, and the profiles that follow the
+/// defaults' with them, but for the one a change of a
 /// workflow is about itself; `kept` are the workflows kept beside the
 /// settings, which hold a previous state.
 pub fn replaced_by(
@@ -169,10 +170,12 @@ pub fn replaced_by(
             .iter()
             .try_for_each(|change| change.make(settings, kept, platform))
     });
-    replaced.layers.retain(|layer| {
-        !planned
+    let meant = |layer: &str| {
+        planned
             .iter()
-            .any(|change| change.changes_a_workflow() && change.layers().contains(&layer.as_str()))
-    });
+            .any(|change| change.changes_a_workflow() && change.layers().contains(&layer))
+    };
+    replaced.layers.retain(|layer| !meant(layer));
+    replaced.follows.retain(|follows| !meant(&follows.profile));
     replaced
 }

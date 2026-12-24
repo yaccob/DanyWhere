@@ -3351,6 +3351,18 @@
         "ask": "Thay đổi này thay thế một quy trình do chính bạn đã sửa, và các chỉnh sửa của bạn trong đó sẽ mất. Áp dụng cho:",
         "yes": "Thay thế"
       },
+      "followsNow": {
+        "title": "Theo quy trình của cài đặt cơ bản?",
+        "ask": "Thay đổi này lấy đi thứ cuối cùng khiến hồ sơ “{{profile}}” có quy trình riêng. Sau đó hồ sơ theo quy trình của cài đặt cơ bản, và những điều sau đến từ đó:",
+        "changes": {
+          "holdMs": "Thời gian giữ: {{ms}} ms thay vì {{was}} ms.",
+          "keys": "Việc các phím này làm: {{keys}}.",
+          "commands": "Việc các lệnh từ bên ngoài làm.",
+          "defaults": "Các quy tắc cho các mẩu và các lần đọc trước.",
+          "otherwise": "Một phần khác trong quy trình, ví dụ một ô dẫn đến đâu."
+        },
+        "yes": "Theo cài đặt cơ bản"
+      },
       "checkNames": {
         "goesTo": "Kiểm tra tên – văn bản được gửi đến {{who}}",
         "sendsText": "Không xử lý sau – nhưng văn bản vẫn ra ngoài: đến {{who}}, ngay khi một từ giống một mục trong danh sách từ.",

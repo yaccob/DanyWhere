@@ -699,6 +699,7 @@ describe("Set Up Post-Processing", () => {
     navigated.length = 0;
     mockCommand("getWorkflowsReplacedBy", async () => ({
       layers: ["default"],
+      follows: [],
       undo: [],
     }));
 

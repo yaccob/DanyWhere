@@ -170,7 +170,7 @@ fn known(values: &ProfileValues) -> Option<Workflow> {
 }
 
 /// What is otherwise in `then` than in `now`.
-fn changes(now: &ProfileValues, then: &ProfileValues) -> WorkflowChanges {
+pub(in crate::workflow) fn changes(now: &ProfileValues, then: &ProfileValues) -> WorkflowChanges {
     let mut changes = WorkflowChanges {
         mode: (now.post_process_mode != then.post_process_mode).then_some(then.post_process_mode),
         names: names_back(now, then),

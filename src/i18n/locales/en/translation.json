@@ -3351,6 +3351,18 @@
         "ask": "This change replaces a workflow you changed yourself, and your changes to it are lost. Affected:",
         "yes": "Replace"
       },
+      "followsNow": {
+        "title": "Follow the workflow of the defaults?",
+        "ask": "This change takes away the last thing that gave the profile “{{profile}}” a workflow of its own. From then on it follows the workflow of the defaults, and these come from there:",
+        "changes": {
+          "holdMs": "The hold time: {{ms}} ms instead of {{was}} ms.",
+          "keys": "What these keys do: {{keys}}.",
+          "commands": "What the commands from outside do.",
+          "defaults": "The rules for pieces and earlier dictations.",
+          "otherwise": "Something else in the workflow, such as where a box leads."
+        },
+        "yes": "Follow the Defaults"
+      },
       "checkNames": {
         "goesTo": "Check names – the text goes to {{who}}",
         "sendsText": "Not post-processed – yet the text still goes out: to {{who}}, whenever a word resembles an entry in your word lists.",

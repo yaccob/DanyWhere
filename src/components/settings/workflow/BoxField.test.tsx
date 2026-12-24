@@ -595,7 +595,7 @@ describe("the name of the key an end stands for", () => {
     let answerStored = () => {};
     mockCommand("getWorkflowsReplacedBy", async () => {
       await new Promise<void>((resolve) => (answerAsked = resolve));
-      return { layers: [], undo: [] };
+      return { layers: [], follows: [], undo: [] };
     });
     mockCommand("setProfileEntry", async () => {
       await new Promise<void>((resolve) => (answerStored = resolve));
