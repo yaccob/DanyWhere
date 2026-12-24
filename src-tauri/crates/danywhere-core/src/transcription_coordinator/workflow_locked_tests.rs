@@ -2,10 +2,12 @@
 //! holds the keys (macOS Secure Input): the shortcuts come through the
 //! system's (Tauri's) instead of handy-keys, and each key does what the
 //! same workflow says, in the defaults and in a profile. What the system's
-//! shortcuts can't have (a key without Ctrl, Alt or Cmd at rest, Fn) isn't
-//! registered; no key a person took away comes back.
+//! shortcuts can't have (a key without Ctrl, Alt or Cmd at rest, Fn) or don't
+//! report then (a letter without Ctrl or Cmd) isn't registered; no key a
+//! person took away comes back.
 
 use super::*;
+use crate::key_combo::rules::heard_under_secure_input;
 use crate::workflow::edit::Target;
 use crate::workflow::{Action, Step};
 
@@ -103,7 +105,11 @@ impl Keyboard {
     pub(super) fn locked(settings: &AppSettings) -> Self {
         let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
         let through = KeptWorkflows::default().of(settings, platform, library);
-        let on = |recording| Rc::new(registered(settings, &through, platform, library, recording));
+        let on = |recording| {
+            let mut keys = registered(settings, &through, platform, library, recording);
+            keys.retain(|one| heard_under_secure_input(&one.current_binding));
+            Rc::new(keys)
+        };
         Self {
             at_rest: on(false),
             recording: on(true),
@@ -289,6 +295,7 @@ fn whatever_boxes_are_taken_down_only_the_workflow_s_keys_are_registered() {
             .filter(|exit| exit.on == On::Press)
             .filter_map(|exit| exit.keys.as_deref())
             .filter(|keys| crate::key_combo::registration::has_typing_guard(keys))
+            .filter(|keys| heard_under_secure_input(keys))
             .collect();
         let at_rest = combos(&keyboard.at_rest);
         if at_rest != boxes {

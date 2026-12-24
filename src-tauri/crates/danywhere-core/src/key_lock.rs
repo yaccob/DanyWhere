@@ -6,8 +6,8 @@
 //! macOS Secure Input silences handy-keys. Its fallback registers the
 //! shortcuts through the system's (`secure_input`), which leaves out what
 //! Carbon can't have: a hold shortcut without Ctrl, Alt or Cmd, one with fn,
-//! one another app took, and a letter alone, which macOS keeps to the
-//! password field (`key_combo::rules::heard_under_secure_input`). An end
+//! one another app took, and a letter without Ctrl or Cmd, which macOS keeps
+//! to the password field (`key_combo::rules::heard_under_secure_input`). An end
 //! shortcut left out would leave only a cancel, so a press of a start
 //! shortcut then ends the recording, inserting only ([`way_out`],
 //! `end_keys::EndChoice::InsertOnly`). Which shortcuts there are, and on
@@ -552,7 +552,7 @@ mod tests {
         let mut values = values();
         values.start_keys.push(StartKey {
             id: "second".to_string(),
-            shortcut: "alt+d".to_string(),
+            shortcut: "ctrl+alt+d".to_string(),
         });
         // The hold shortcut on the same keys would keep them registered.
         values.hold_keys.remove(0);
@@ -618,7 +618,11 @@ mod tests {
     fn a_start_shortcut_taken_away_in_the_workflow_is_never_the_way_out() {
         let (values, added) = changed();
         let lock = lock_in(&values, &["end_key:return"], None);
-        assert_eq!(lock.end_with.as_deref(), Some("alt+d"), "the next start");
+        assert_eq!(
+            lock.end_with.as_deref(),
+            Some("ctrl+alt+d"),
+            "the next start"
+        );
         // That one stopped too: the box the person added, which ends then.
         let stopped = ["end_key:return", "start_key:second"];
         let lock = lock_in(&values, &stopped, None);
@@ -644,7 +648,7 @@ mod tests {
         let its_end = "end_key:return#box:w2";
         let lock = lock_in(&values, &["hold_key:space", &added, its_end], None);
         assert_eq!(lock.ends, ids(&["f10"]));
-        assert_eq!(lock.end_with.as_deref(), Some("alt+d"));
+        assert_eq!(lock.end_with.as_deref(), Some("ctrl+alt+d"));
         assert!(way_out(&ids(&[its_end]), &[], "start_key:second"));
         assert!(!way_out(&ids(&["hold_key:space"]), &[], "start_key:second"));
     }
