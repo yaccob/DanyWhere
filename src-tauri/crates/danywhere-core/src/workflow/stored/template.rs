@@ -182,6 +182,18 @@ pub fn apply_template(
 /// its four lists, its workflow and which of them a profile held as its
 /// own. Called under `update_settings`' lock.
 pub fn undo_template(settings: &mut AppSettings, undo: &TemplateUndo) -> Result<(), Refused> {
+    put_state(settings, undo, false)
+}
+
+/// [`undo_template`] of a state kept for longer ([`super::previous`]): with
+/// `as_it_was`, a profile with a workflow of its own then keeps, as its
+/// own, whatever of its lists the defaults have otherwise by now, so that
+/// it comes back as it stood.
+pub(super) fn put_state(
+    settings: &mut AppSettings,
+    undo: &TemplateUndo,
+    as_it_was: bool,
+) -> Result<(), Refused> {
     let refused = |reason: String| Refused::new(format!("template-undo:{reason}"));
     let id = undo.layer.as_str();
     let mut next = settings.clone();
@@ -215,8 +227,11 @@ pub fn undo_template(settings: &mut AppSettings, undo: &TemplateUndo) -> Result<
                 fields[field] = value.clone();
             }
         }
+        // A profile that followed the defaults' workflow follows it again.
+        super::couple(profile);
+        let coupled = profile.values.workflow.take();
         profile.values = serde_json::from_value(fields).map_err(|e| refused(e.to_string()))?;
-        profile.values.workflow = undo.workflow.clone();
+        profile.values.workflow = undo.workflow.clone().or(coupled);
         for field in SET.iter().copied().chain([FIELD, CHECK_SWITCH]) {
             if undo.own.contains(field) {
                 profile.own.insert(field.to_string());
@@ -231,6 +246,14 @@ pub fn undo_template(settings: &mut AppSettings, undo: &TemplateUndo) -> Result<
                 }
                 None => {
                     profile.own_entries.remove(list);
+                }
+            }
+        }
+        if as_it_was && undo.workflow.is_some() {
+            let defaults = crate::profiles::default_values(&next);
+            if let Some(profile) = next.profiles.iter_mut().find(|profile| profile.id == id) {
+                for field in SET.iter().copied().chain([CHECK_SWITCH]) {
+                    crate::profile_layers::own_where_different(profile, &defaults, field);
                 }
             }
         }

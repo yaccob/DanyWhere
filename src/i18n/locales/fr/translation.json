@@ -2990,10 +2990,10 @@
         "more": "Plus",
         "undo": "Annuler",
         "startOver": "Schéma de départ",
-        "startOverAsk": "Revenir au flux de travail d'usine ? Les raccourcis de début, de maintien, de fin et d'instruction des paramètres de base reviennent à ceux d'usine, tout comme vos modifications ici. L'annulation ne peut pas les rétablir.",
+        "startOverAsk": "Revenir au flux de travail d'usine ? Les raccourcis de début, de maintien, de fin et d'instruction des paramètres de base reviennent à ceux d'usine, tout comme vos modifications ici. L'annulation ne peut pas les rétablir. « {{previous}} » le peut.",
         "startOverYes": "Revenir à l'usine",
-        "startOverProfileAsk": "Revenir au workflow des réglages par défaut ? Les raccourcis propres à ce profil ou désactivés dans celui-ci disparaissent pour de bon, et l'annulation ne peut pas les rétablir : {{n}} au total.",
-        "startOverProfileWorkflowAsk": "Revenir au workflow des réglages par défaut ? Le workflow propre à ce profil disparaît pour de bon, et l'annulation ne peut pas le rétablir.",
+        "startOverProfileAsk": "Revenir au workflow des réglages par défaut ? Les raccourcis propres à ce profil ou désactivés dans celui-ci disparaissent, et l'annulation ne peut pas les rétablir : {{n}} au total. « {{previous}} » le peut.",
+        "startOverProfileWorkflowAsk": "Revenir au workflow des réglages par défaut ? Le workflow propre à ce profil disparaît, et l'annulation ne peut pas le rétablir. « {{previous}} » le peut.",
         "startOverProfileYes": "Revenir aux réglages par défaut",
         "cancel": "Annuler",
         "close": "Fermer",
@@ -3053,7 +3053,8 @@
           "removedWith": "Enregistré. Ce qui n'était accessible que par là est parti avec ; Annuler le rétablit.",
           "undone": "Annulé.",
           "startedOver": "Le schéma de départ est de retour.",
-          "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée."
+          "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
+          "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière."
         },
         "newCircleWaits": "Le nouveau cercle n'est enregistré qu'avec son chemin de retour vers le repos : choisissez d'abord la touche de retour."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Le post-traitement reçoit déjà les listes de mots.",
         "ownServer": "le serveur de DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "État précédent",
+        "ask": "Rétablir le flux de travail tel qu'il était avant la dernière modification ?",
+        "changedAt": "Modifié le {{date}}.",
+        "changes": {
+          "follows": "Ce profil suit de nouveau le flux de travail des paramètres de base.",
+          "keys": "Ces touches refont ce qu'elles faisaient alors : {{keys}}.",
+          "commands": "Les commandes venues de l'extérieur refont ce qu'elles faisaient alors.",
+          "holdMs": "La durée de maintien est de nouveau de {{ms}} ms.",
+          "defaults": "Les règles propres au flux de travail pour les morceaux et les dictées précédentes sont de nouveau celles d'alors.",
+          "mode": "Le post-traitement est de nouveau sur « {{mode}} ».",
+          "names": "Ces noms de raccourcis reviennent : {{names}}.",
+          "otherwise": "Autre chose dans le flux de travail redevient comme alors."
+        },
+        "missing": "N'existe plus, mais ses étapes le mentionnent : {{parts}}. Donnez ensuite autre chose à ces étapes.",
+        "parts": {
+          "prompt": "un prompt",
+          "speech_model": "le modèle vocal « {{name}} »",
+          "provider": "un fournisseur",
+          "language_model": "le modèle de langage « {{name}} »",
+          "word_list": "une liste de mots"
+        },
+        "blocked": "Le flux de travail d'avant la dernière modification ne peut pas être rétabli en entier, donc rien ne change.",
+        "why": {
+          "keyOfShortcut": "Une de ses touches appartient maintenant au raccourci « {{name}} ». Donnez d'abord d'autres touches à ce raccourci.",
+          "keyOfProfileShortcut": "Dans le profil « {{profile}} », qui suit ce flux de travail, une de ses touches appartient maintenant au raccourci « {{name}} ». Donnez d'abord d'autres touches à ce raccourci.",
+          "keyNotTaken": "La gestion du clavier utilisée ne peut pas enregistrer sa touche {{keys}} sur cet ordinateur.",
+          "newerVersion": "Une autre version de DanyWhere l'a écrit, et celle-ci ne peut pas le lire.",
+          "shortcutsGone": "Il a besoin de raccourcis qui n'existent plus.",
+          "other": "Cette version ne peut pas l'exécuter tel qu'il était ({{code}})."
+        },
+        "yes": "Rétablir"
       }
     }
   },

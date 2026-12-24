@@ -1149,6 +1149,34 @@ async undoWorkflowTemplate(undo: JsonValue) : Promise<Result<null, string>> {
 }
 },
 /**
+ * DanyWhere: the state the defaults' or a profile's workflow had before
+ * its last change, kept beside the settings, with what is otherwise in it
+ * than now (`danywhere_core::workflow::page::previous`); `None` where
+ * there is none to bring back. Async and on a thread for blocking work, as
+ * [`get_workflow_view`].
+ */
+async getPreviousWorkflow(scope: Scope) : Promise<Result<PreviousWorkflow | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_previous_workflow", { scope }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: brings that state back, `state` naming the one the page
+ * showed; refused with the refusal's code, nothing stored. Gives back what
+ * takes it back (`undo_workflow_template`).
+ */
+async restorePreviousWorkflow(scope: Scope, state: string) : Promise<Result<JsonValue, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_previous_workflow", { scope, state }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * DanyWhere: which layers' workflows, changed by the person, the changes
  * `planned` would replace, so that the window asks before it makes them
  * (`danywhere_core::workflow::planned::replaced_by`); with what brings
@@ -5949,6 +5977,16 @@ translates: boolean }
  * The microphone's level in 16 buckets, about 30 times a second.
  */
 export type MicLevel = number[]
+export type MissingKind = "prompt" | "speech_model" | "provider" | "language_model" | "word_list"
+/**
+ * Something a step names that isn't there any more.
+ */
+export type MissingPart = { kind: MissingKind; 
+/**
+ * Its name, for a model; a prompt, a provider or a word list that is
+ * gone took its name along.
+ */
+name: string | null }
 /**
  * The models for a language, by their names, the one to take first first.
  */
@@ -6850,6 +6888,10 @@ export type PlannedChange =
  */
 { kind: "set_up_post_processing" } | 
 /**
+ * `apply_post_process_choice`, also the one that takes a key away.
+ */
+{ kind: "apply_post_process_choice"; choice: SetupChoice } | 
+/**
  * `edit_workflow`.
  */
 { kind: "edit_workflow"; scope: Scope; edit: JsonValue } | 
@@ -6860,7 +6902,11 @@ export type PlannedChange =
 /**
  * `apply_workflow_template`.
  */
-{ kind: "apply_template"; scope: Scope; template: Template }
+{ kind: "apply_template"; scope: Scope; template: Template } | 
+/**
+ * `restore_previous_workflow`.
+ */
+{ kind: "restore_previous"; scope: Scope; state: string }
 /**
  * Request format a post-processing endpoint speaks. Built-in providers have a
  * fixed format; only the custom provider lets the user change it.
@@ -6980,6 +7026,29 @@ export type PreviewUnavailable =
  * The helper keeps failing to start or to load the model.
  */
 "failing"
+/**
+ * The previous state of a layer's workflow, before it is brought back.
+ */
+export type PreviousWorkflow = { 
+/**
+ * Names it for [`restore`].
+ */
+id: string; 
+/**
+ * When the change after it was made, in milliseconds since the epoch;
+ * none where an older version kept it.
+ */
+at_ms: number | null; changes: WorkflowChanges; 
+/**
+ * What its steps name that isn't there any more. It comes back all the
+ * same, with the steps that name it.
+ */
+missing: MissingPart[]; 
+/**
+ * Why it can't come back as it was, as a refusal's code; then nothing
+ * is brought back.
+ */
+blocked: string | null }
 /**
  * The report as the window shows it and as it goes out. The window takes
  * lines out and joins what is left, the lines' `text` with a line break
@@ -9454,6 +9523,43 @@ export type WordListRecognizer = "this_computer" | "sharplight_server" | "danywh
  * `apply_custom_words_with_replacements`).
  */
 export type WordReplacement = { original: string; replacement: string }
+/**
+ * What is otherwise in the previous state than in the layer now.
+ */
+export type WorkflowChanges = { 
+/**
+ * The keys that do something else, or nothing in one of the two.
+ */
+keys: string[]; 
+/**
+ * The commands from outside do something else.
+ */
+commands: boolean; 
+/**
+ * Its hold time, where it is another one.
+ */
+hold_ms: number | null; 
+/**
+ * Its defaults of its own are others: the rule for the pieces, or
+ * whether earlier dictations go along.
+ */
+defaults: boolean; 
+/**
+ * When a dictation was post-processed, where that is otherwise.
+ */
+mode: PostProcessMode | null; 
+/**
+ * The profile followed the defaults' workflow and now has its own.
+ */
+follows_again: boolean; 
+/**
+ * The names its shortcuts have again.
+ */
+names: string[]; 
+/**
+ * Something else is otherwise, such as where a box leads.
+ */
+otherwise: boolean }
 /**
  * The workflow's defaults of its own (W11): whether earlier dictations go
  * along, and what becomes of the pieces; the other 43 are the layer's

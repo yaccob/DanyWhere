@@ -838,6 +838,8 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::start_workflow_over,
             commands::key_lists::apply_workflow_template,
             commands::key_lists::undo_workflow_template,
+            commands::key_lists::get_previous_workflow,
+            commands::key_lists::restore_previous_workflow,
             commands::key_lists::get_workflows_replaced_by,
             commands::key_lists::change_instruction_keys_setting,
             commands::shortcuts::suspend_all_bindings,

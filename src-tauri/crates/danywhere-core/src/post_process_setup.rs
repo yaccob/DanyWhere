@@ -442,7 +442,10 @@ pub fn prompt_order_once_usable(
 
 /// [`apply_choice`], and when the defaults can post-process after it,
 /// [`make_usable`]: what "finishing" a way does. A choice that removes a
-/// key leaves the mode and the prompts alone.
+/// key leaves the mode and the prompts alone, unless the defaults can
+/// post-process without it (a server of one's own): the window asks before
+/// one that so replaces a changed workflow
+/// (`workflow::planned::PlannedChange::ApplyPostProcessChoice`).
 pub fn apply_setup_choice(settings: &mut AppSettings, choice: &SetupChoice) -> Result<(), String> {
     let mut next = settings.clone();
     apply_choice(&mut next, choice)?;

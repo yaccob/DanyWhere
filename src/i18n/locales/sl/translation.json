@@ -2990,10 +2990,10 @@
         "more": "Več",
         "undo": "Razveljavi",
         "startOver": "Začetna slika",
-        "startOverAsk": "Nazaj na tovarniški potek dela? Bližnjice za začetek, držanje, konec in navodilo v privzetih nastavitvah se vrnejo na tovarniške, prav tako tvoje spremembe tu. Razveljavitev jih ne more vrniti.",
+        "startOverAsk": "Nazaj na tovarniški potek dela? Bližnjice za začetek, držanje, konec in navodilo v privzetih nastavitvah se vrnejo na tovarniške, prav tako tvoje spremembe tu. Razveljavitev jih ne more vrniti. »{{previous}}« jih lahko.",
         "startOverYes": "Nazaj na tovarniškega",
-        "startOverProfileAsk": "Nazaj na potek dela privzetih nastavitev? Bližnjice, ki jih ima ta profil svoje ali izklopljene, izginejo za vedno, razveljavitev pa jih ne more vrniti: skupaj {{n}}.",
-        "startOverProfileWorkflowAsk": "Nazaj na potek dela privzetih nastavitev? Lastni potek dela tega profila izgine za vedno, razveljavitev pa ga ne more vrniti.",
+        "startOverProfileAsk": "Nazaj na potek dela privzetih nastavitev? Bližnjice, ki jih ima ta profil svoje ali izklopljene, izginejo, razveljavitev pa jih ne more vrniti: skupaj {{n}}. »{{previous}}« jih lahko.",
+        "startOverProfileWorkflowAsk": "Nazaj na potek dela privzetih nastavitev? Lastni potek dela tega profila izgine, razveljavitev pa ga ne more vrniti. »{{previous}}« jih lahko.",
         "startOverProfileYes": "Nazaj na privzete nastavitve",
         "cancel": "Prekliči",
         "close": "Zapri",
@@ -3053,7 +3053,8 @@
           "removedWith": "Shranjeno. Kar je bilo dosegljivo le tako, je šlo zraven; Razveljavi to vrne.",
           "undone": "Razveljavljeno.",
           "startedOver": "Začetna slika je nazaj.",
-          "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo."
+          "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo.",
+          "broughtBack": "Prejšnje stanje je spet tu; »Razveljavi« to prekliče."
         },
         "newCircleWaits": "Nov krog se shrani samo skupaj s potjo nazaj v mirovanje: najprej izberi tipko za nazaj."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Naknadna obdelava že dobi sezname besed.",
         "ownServer": "strežniku DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Prejšnje stanje",
+        "ask": "Želiš povrniti potek dela, kakršen je bil pred zadnjo spremembo?",
+        "changedAt": "Spremenjeno {{date}}.",
+        "changes": {
+          "follows": "Ta profil spet sledi poteku dela osnovnih nastavitev.",
+          "keys": "Te tipke spet delajo to, kar so takrat: {{keys}}.",
+          "commands": "Ukazi od zunaj spet delajo to, kar so takrat.",
+          "holdMs": "Čas držanja je spet {{ms}} ms.",
+          "defaults": "Lastna pravila poteka dela za koščke in prejšnja narekovanja so spet takratna.",
+          "mode": "Naknadna obdelava je spet »{{mode}}«.",
+          "names": "Vrnejo se ta imena bližnjic: {{names}}.",
+          "otherwise": "Nekaj drugega v poteku dela je spet kot takrat."
+        },
+        "missing": "Ne obstaja več, vendar je navedeno v njegovih korakih: {{parts}}. Potem tem korakom določi kaj drugega.",
+        "parts": {
+          "prompt": "poziv",
+          "speech_model": "model za govor »{{name}}«",
+          "provider": "ponudnik",
+          "language_model": "jezikovni model »{{name}}«",
+          "word_list": "seznam besed"
+        },
+        "blocked": "Poteka dela izpred zadnje spremembe ni mogoče povrniti v celoti, zato se nič ne spremeni.",
+        "why": {
+          "keyOfShortcut": "Ena od njegovih tipk zdaj pripada bližnjici »{{name}}«. Najprej določi tej bližnjici druge tipke.",
+          "keyOfProfileShortcut": "V profilu »{{profile}}«, ki sledi temu poteku dela, ena od njegovih tipk zdaj pripada bližnjici »{{name}}«. Najprej določi tej bližnjici druge tipke.",
+          "keyNotTaken": "Uporabljena knjižnica tipkovnice njegove tipke {{keys}} na tem računalniku ne more registrirati.",
+          "newerVersion": "Zapisala ga je druga različica DanyWhere, ta pa ga ne more prebrati.",
+          "shortcutsGone": "Potrebuje bližnjice, ki jih ni več.",
+          "other": "Ta različica ga ne more izvajati takega, kot je bil ({{code}})."
+        },
+        "yes": "Povrni"
       }
     }
   },

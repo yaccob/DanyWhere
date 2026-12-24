@@ -10,6 +10,8 @@ import {
   commands,
   type JsonValue,
   type PlannedChange,
+  type PreviousWorkflow,
+  type Result,
   type Template,
   type PieceRuleView,
   type WorkflowHint,
@@ -52,6 +54,11 @@ import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, type Chosen, type Renamed } from "./followPicture";
 import { NewExitField } from "./NewExitField";
 import { OneOf } from "./OneOf";
+import {
+  blockedSentence,
+  usePreviousState,
+  usePreviousWorkflow,
+} from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { WorkflowEditor } from "./WorkflowEditor";
 import { WorkflowField } from "./WorkflowField";
@@ -66,8 +73,8 @@ import {
 
 /** One entry of the page's undo: a change of the workflow handed back by
  * `edit_workflow`, or what brings back whole workflows with their lists and
- * mode (`undo_workflow_template`): a template's, or a change's that replaced
- * a changed one. */
+ * mode (`undo_workflow_template`): a template's, a change's that replaced a
+ * changed one, or the one a state brought back took the place of. */
 type Undo =
   | { edit: JsonValue; renamed: Renamed | null }
   | { replaced: JsonValue };
@@ -175,7 +182,8 @@ const renamedBy = (edit: WorkflowEdit): Renamed | null =>
  * it is changed; what holds for the whole workflow stands below the diagram.
  * Every valid change is stored at once (`edit_workflow`), undo lives as long
  * as the page, and the starting picture is the defaults' in a profile, the
- * factory's in the defaults.
+ * factory's in the defaults. The state before the last change comes back
+ * after a restart too (`PreviousState.tsx`).
  */
 export const WorkflowSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -498,22 +506,25 @@ export const WorkflowSettings: React.FC = () => {
     unmark();
     readAgain();
   };
-  /** Makes the layer's workflow from `template`, once the page asked. */
-  const applyTemplate = async (template: Template) => {
+  /** Puts another whole workflow in the layer's place by `make`, which
+   * gives back what takes it back, once the page asked: a template's, or
+   * the state before. What `make` was refused with, or that it failed
+   * (`null`), says `why`. */
+  const replaceWhole = async (
+    change: PlannedChange,
+    make: () => Promise<Result<JsonValue, string>>,
+    done: string,
+    why: (code: string | null) => string,
+  ) => {
+    const refused = (code: string | null) => say(why(code), true, true);
     try {
-      const of: Scope = JSON.parse(scopeKey);
-      const beside = await askBeside(of, {
-        kind: "apply_template",
-        scope: of,
-        template,
-      });
+      const beside = await askBeside(JSON.parse(scopeKey), change);
       if (beside === null) return;
-      const answer = await commands.applyWorkflowTemplate(
-        JSON.parse(scopeKey),
-        template,
-      );
+      const answer = await make();
       if (answer.status === "error") {
-        say(t("settings.workflow.templates.failed"), true, true);
+        refused(answer.error);
+        // What the page showed may be another by now.
+        readAgain();
         return;
       }
       replaced();
@@ -521,19 +532,46 @@ export const WorkflowSettings: React.FC = () => {
       const undone = beside.layers.length > 0 ? beside.undo : answer.data;
       setUndos((before) => [...before, { replaced: undone }]);
       close();
-      say(
-        t("settings.workflow.edit.told.templateApplied", {
-          keys: keysOf(INSTRUCTION_FROM_REST, os, t),
-        }),
-        false,
-        true,
-      );
+      say(done, false, true);
     } catch {
-      say(t("settings.workflow.templates.failed"), true, true);
+      refused(null);
     }
   };
-  /** Brings back what a template or another change replaced; true where it
-   * went. */
+  /** Makes the layer's workflow from `template`. */
+  const applyTemplate = (template: Template) => {
+    const of: Scope = JSON.parse(scopeKey);
+    return replaceWhole(
+      { kind: "apply_template", scope: of, template },
+      () => commands.applyWorkflowTemplate(of, template),
+      t("settings.workflow.edit.told.templateApplied", {
+        keys: keysOf(INSTRUCTION_FROM_REST, os, t),
+      }),
+      () => t("settings.workflow.templates.failed"),
+    );
+  };
+  /** Brings back the state before the last change. */
+  const restorePrevious = ({ id }: PreviousWorkflow) => {
+    const of: Scope = JSON.parse(scopeKey);
+    return replaceWhole(
+      { kind: "restore_previous", scope: of, state: id },
+      () => commands.restorePreviousWorkflow(of, id),
+      t("settings.workflow.edit.told.broughtBack"),
+      (code) =>
+        code === null
+          ? t("settings.workflow.edit.failed")
+          : code === "previous-gone"
+            ? t("settings.workflow.refused.gone")
+            : blockedSentence(code, os, t),
+    );
+  };
+  const before = usePreviousState(
+    scope,
+    os,
+    usePreviousWorkflow(scope, read),
+    (previous) => void inLine(() => restorePrevious(previous)),
+  );
+  /** Brings back what a template, a state brought back or another change
+   * replaced; true where it went. */
   const bringBack = async (undone: JsonValue): Promise<boolean> => {
     try {
       const answer = await commands.undoWorkflowTemplate(undone);
@@ -569,17 +607,20 @@ export const WorkflowSettings: React.FC = () => {
   };
   const isDefaults = JSON.parse(scopeKey).kind === "defaults";
   // In a profile the starting picture takes its own entries and its own
-  // workflow away for good (undo can't bring them back), so the page asks
-  // unless the profile follows the defaults with nothing of its own.
+  // workflow away (undo can't bring them back, the previous state does), so
+  // the page asks unless the profile follows the defaults with nothing of
+  // its own.
   const ownEntries = editing?.own_entries ?? 0;
   const asksFirst = isDefaults || ownEntries > 0 || !view?.follows_defaults;
+  const back = { previous: t("settings.workflow.previous.button") };
   const askText = isDefaults
-    ? t("settings.workflow.edit.startOverAsk")
+    ? t("settings.workflow.edit.startOverAsk", back)
     : ownEntries > 0
       ? t("settings.workflow.edit.startOverProfileAsk", {
           n: String(ownEntries),
+          ...back,
         })
-      : t("settings.workflow.edit.startOverProfileWorkflowAsk");
+      : t("settings.workflow.edit.startOverProfileWorkflowAsk", back);
 
   // Boxes and circles name the exits of the workflow drawn: only where it
   // is the one the keys run with (not where no key is heard here).
@@ -810,6 +851,7 @@ export const WorkflowSettings: React.FC = () => {
                     {t("settings.workflow.edit.startOver")}
                   </Button>
                 )}
+                {before.button}
               </div>
               {asking && (
                 <div
@@ -838,6 +880,7 @@ export const WorkflowSettings: React.FC = () => {
                   </Button>
                 </div>
               )}
+              {before.question}
               {editing.editable && (
                 <WorkflowTemplates
                   onApply={(tp) => void inLine(() => applyTemplate(tp))}

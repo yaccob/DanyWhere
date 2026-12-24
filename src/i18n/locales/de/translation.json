@@ -2990,10 +2990,10 @@
         "more": "Mehr",
         "undo": "Rückgängig",
         "startOver": "Ausgangsbild",
-        "startOverAsk": "Zurück zum Workflow der Werkseinstellung? Die Start-, Halte-, End- und Anweisungstasten der Grundeinstellungen werden auf die der Werkseinstellung zurückgesetzt, ebenso deine Änderungen hier. Rückgängig bringt sie nicht zurück.",
+        "startOverAsk": "Zurück zum Workflow der Werkseinstellung? Die Start-, Halte-, End- und Anweisungstasten der Grundeinstellungen werden auf die der Werkseinstellung zurückgesetzt, ebenso deine Änderungen hier. Rückgängig bringt sie nicht zurück. „{{previous}}“ holt alles zurück.",
         "startOverYes": "Auf Werkseinstellung zurücksetzen",
-        "startOverProfileAsk": "Zurück zum Workflow der Grundeinstellungen? Tasten, die dieses Profil eigens hat oder ausgeschaltet hat, gehen für immer verloren, und Rückgängig bringt sie nicht zurück: insgesamt {{n}}.",
-        "startOverProfileWorkflowAsk": "Zurück zum Workflow der Grundeinstellungen? Der eigene Workflow dieses Profils geht für immer verloren, und Rückgängig bringt ihn nicht zurück.",
+        "startOverProfileAsk": "Zurück zum Workflow der Grundeinstellungen? Tasten, die dieses Profil eigens hat oder ausgeschaltet hat, verschwinden, und Rückgängig bringt sie nicht zurück: insgesamt {{n}}. „{{previous}}“ holt alles zurück.",
+        "startOverProfileWorkflowAsk": "Zurück zum Workflow der Grundeinstellungen? Der eigene Workflow dieses Profils verschwindet, und Rückgängig bringt ihn nicht zurück. „{{previous}}“ holt alles zurück.",
         "startOverProfileYes": "Zurück zu den Grundeinstellungen",
         "cancel": "Abbrechen",
         "close": "Schließen",
@@ -3053,7 +3053,8 @@
           "removedWith": "Gespeichert. Was nur auf diesem Weg erreichbar war, ist mit verschwunden; „Rückgängig“ bringt es zurück.",
           "undone": "Rückgängig gemacht.",
           "startedOver": "Das Ausgangsbild ist wieder da.",
-          "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung."
+          "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
+          "broughtBack": "Der vorige Stand ist wieder da; „Rückgängig“ nimmt das zurück."
         },
         "newCircleWaits": "Der neue Kreis wird erst mit seinem Weg zurück zur Ruhe gespeichert: Wähle zuerst die Taste zurück."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Die Nachbearbeitung bekommt die Wortlisten schon.",
         "ownServer": "den Server von DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Voriger Stand",
+        "ask": "Den Workflow so zurückholen, wie er vor der letzten Änderung war?",
+        "changedAt": "Geändert am {{date}}.",
+        "changes": {
+          "follows": "Dieses Profil folgt wieder dem Workflow der Grundeinstellungen.",
+          "keys": "Diese Tasten tun wieder, was sie damals taten: {{keys}}.",
+          "commands": "Die Befehle von außen tun wieder, was sie damals taten.",
+          "holdMs": "Die Haltezeit beträgt wieder {{ms}} ms.",
+          "defaults": "Die eigenen Regeln des Workflows für Bausteine und frühere Diktate sind wieder die von damals.",
+          "mode": "Die Nachbearbeitung steht wieder auf „{{mode}}“.",
+          "names": "Diese Namen von Tasten kommen zurück: {{names}}.",
+          "otherwise": "Etwas anderes im Workflow ist wieder wie damals."
+        },
+        "missing": "Nicht mehr da, aber in seinen Schritten genannt: {{parts}}. Gib diesen Schritten danach etwas anderes.",
+        "parts": {
+          "prompt": "ein Prompt",
+          "speech_model": "das Sprachmodell „{{name}}“",
+          "provider": "ein Anbieter",
+          "language_model": "das Modell „{{name}}“ für die Nachbearbeitung",
+          "word_list": "eine Wortliste"
+        },
+        "blocked": "Der Workflow von vor der letzten Änderung lässt sich nicht vollständig zurückholen, deshalb bleibt alles, wie es ist.",
+        "why": {
+          "keyOfShortcut": "Eine seiner Tasten gehört inzwischen zur Tastenkombination „{{name}}“. Gib dieser zuerst andere Tasten.",
+          "keyOfProfileShortcut": "Im Profil „{{profile}}“, das diesem Workflow folgt, gehört eine seiner Tasten inzwischen zur Tastenkombination „{{name}}“. Gib dieser zuerst andere Tasten.",
+          "keyNotTaken": "Die verwendete Tastatur-Implementierung kann seine Taste {{keys}} auf diesem Computer nicht anmelden.",
+          "newerVersion": "Eine andere Version von DanyWhere hat ihn geschrieben, und diese kann ihn nicht lesen.",
+          "shortcutsGone": "Er braucht Tasten, die es nicht mehr gibt.",
+          "other": "Diese Version kann ihn nicht so ausführen, wie er war ({{code}})."
+        },
+        "yes": "Zurückholen"
       }
     }
   },
