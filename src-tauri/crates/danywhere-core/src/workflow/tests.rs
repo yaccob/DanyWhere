@@ -7,6 +7,7 @@ mod checks;
 mod commands;
 mod decide;
 mod diagram;
+mod drawn_templates;
 mod ends;
 mod file_form;
 mod from_lists;
