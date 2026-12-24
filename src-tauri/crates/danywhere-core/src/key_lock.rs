@@ -583,23 +583,23 @@ mod tests {
         assert_eq!(lock_in(&values, &stopped, None).end_with, None);
     }
 
-    /// F10 starts a recording and ends it, by a box a person added: the
-    /// system's shortcuts don't take it, so its recording has no end key.
+    /// F10 starts a recording and ends it, by boxes a person added: the
+    /// system's shortcuts don't take it at rest, but its end is a key of its
+    /// own during the recording. Where that one doesn't get through either,
+    /// it is told, and another start ends the recording.
     #[test]
-    fn a_start_box_that_ends_its_recording_too_is_told_and_another_start_ends_it() {
+    fn a_start_box_that_ends_its_recording_too_ends_it_by_a_key_of_its_own() {
         let (values, added) = changed_with("f10");
-        assert_eq!(ending(&values), [added.as_str()]);
-        let stopped = ids(&["hold_key:space", &added]);
+        assert_eq!(ending(&values), Vec::<String>::new());
         let lock = lock_in(&values, &["hold_key:space", &added], None);
+        assert_eq!(lock.ends, Vec::<String>::new());
+        assert_eq!(lock.others, ids(&["f10"]));
+        let its_end = "end_key:return#box:w2";
+        let lock = lock_in(&values, &["hold_key:space", &added, its_end], None);
         assert_eq!(lock.ends, ids(&["f10"]));
-        assert_eq!(lock.others, Vec::<String>::new());
         assert_eq!(lock.end_with.as_deref(), Some("alt+d"));
-        assert!(way_out(&stopped, &ending(&values), "start_key:second"));
-        assert!(!way_out(
-            &stopped[..1],
-            &ending(&values),
-            "start_key:second"
-        ));
+        assert!(way_out(&ids(&[its_end]), &[], "start_key:second"));
+        assert!(!way_out(&ids(&["hold_key:space"]), &[], "start_key:second"));
     }
 
     /// An end shortcut of the lists on a start shortcut's key comes through

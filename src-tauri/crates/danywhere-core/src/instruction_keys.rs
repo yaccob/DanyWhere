@@ -34,7 +34,7 @@
 use crate::key_combo::{Hotkey, Modifiers};
 
 use crate::append_text::KeyPlatform;
-use crate::end_keys::EndKey;
+use crate::end_keys::{EndKey, BOX_MARKER};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, ShortcutBinding};
 
@@ -102,12 +102,21 @@ pub fn binding_id(id: &str) -> String {
 /// Ids never hold it: they are `instruction_<number>` or [`FACTORY_ID`].
 const HELD_MARKER: &str = "#held:";
 
+/// The binding id of the box `exit_id` a person drew for instruction
+/// shortcut `id` on another key than its own, as
+/// [`crate::end_keys::binding_id_of_box`] for an end.
+pub fn binding_id_of_box(id: &str, exit_id: &str) -> String {
+    format!("{BINDING_PREFIX}{id}{BOX_MARKER}{exit_id}")
+}
+
 /// The instruction shortcut a registered binding id stands for: its own
-/// binding (`instruction_key:<id>`) or one with a hold shortcut's modifiers
-/// (`instruction_key:<id>#held:<modifiers>`).
+/// binding (`instruction_key:<id>`), one with a hold shortcut's modifiers
+/// (`instruction_key:<id>#held:<modifiers>`) or that of a box on another
+/// key ([`binding_id_of_box`]).
 pub fn instruction_id_of(binding_id: &str) -> Option<&str> {
     let id = binding_id.strip_prefix(BINDING_PREFIX)?;
-    Some(id.split_once(HELD_MARKER).map_or(id, |(id, _)| id))
+    let id = id.split_once(HELD_MARKER).map_or(id, |(id, _)| id);
+    Some(id.split_once(BOX_MARKER).map_or(id, |(id, _)| id))
 }
 
 /// Whether a registered binding id is an instruction shortcut's with a hold
@@ -635,6 +644,7 @@ mod tests {
         assert!(is_while_holding("instruction_key:tab#held:ctrl"));
         assert!(!is_while_holding("instruction_key:tab"));
         assert!(!is_while_holding("end_key:tab#held:ctrl"));
+        assert!(!is_while_holding(&binding_id_of_box("tab", "x7")));
     }
 
     #[test]

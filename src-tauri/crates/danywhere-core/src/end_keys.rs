@@ -834,9 +834,29 @@ pub fn binding_id(end_id: &str) -> String {
     format!("{BINDING_PREFIX}{end_id}")
 }
 
-/// The end shortcut a registered binding id stands for.
+/// What follows an end or instruction shortcut's binding id in the binding
+/// of a box a person drew for it in the workflow on another key than its
+/// own (`end_key:<id>#box:<exit>`). Ids never hold it.
+pub(crate) const BOX_MARKER: &str = "#box:";
+
+/// The binding id of the box `exit_id` a person drew for `end` on a key of
+/// its own, beside the end shortcut's own binding
+/// (`workflow::registration::recording_bindings_of`). An end no end shortcut
+/// stands for (a hold shortcut's release) has no shortcut's id in it.
+pub fn binding_id_of_box(end: &EndChoice, exit_id: &str) -> String {
+    let end_id = match end {
+        EndChoice::Key(end_id) => end_id.as_str(),
+        _ => "",
+    };
+    format!("{BINDING_PREFIX}{end_id}{BOX_MARKER}{exit_id}")
+}
+
+/// The end shortcut a registered binding id stands for: its own binding
+/// (`end_key:<id>`) or that of a box on another key
+/// ([`binding_id_of_box`]), empty where no end shortcut stands for its end.
 pub fn end_id_of(binding_id: &str) -> Option<&str> {
-    binding_id.strip_prefix(BINDING_PREFIX)
+    let id = binding_id.strip_prefix(BINDING_PREFIX)?;
+    Some(id.split_once(BOX_MARKER).map_or(id, |(id, _)| id))
 }
 
 /// The end shortcuts of `end_keys` that have a key combination, as bindings
