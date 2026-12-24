@@ -384,7 +384,7 @@ def collect(combo, app, name):
     was = desk.active()
     with Watch(desk) as watch:
         key(combo)
-        time.sleep(0.9)
+        time.sleep(1.1)
         picture = shot(name)
         time.sleep(2.6)
     lines = [line.split("Collected context: ", 1)[1] for line in app.log()[at:].splitlines() if "Collected context: " in line]
@@ -675,6 +675,9 @@ def copy_password():
 def password_never(app, speech, letter, tag):
     """Point 3: a password copied in KeePassXC is never a piece."""
     clear_pieces(app)
+    # Emptied before the password is copied: selecting there would take the primary selection from it.
+    activate("gedit")
+    key("ctrl+a", "Delete")
     copied = copy_password()
     shot(f"3{tag}-keepassxc")
     for which in ("primary", "clipboard"):
@@ -690,7 +693,6 @@ def password_never(app, speech, letter, tag):
     expect_none(f"3{tag}-b-in-keepassxc-text", ADD_TEXT, app, "MarkedSecret")
     activate("gedit")
     expect_none(f"3{tag}-c-in-gedit", ADD_CONTEXT, app, "MarkedSecret")
-    key("ctrl+a", "Delete")
     said = dictate(f"3{tag}-d", app, speech["one"])
     for which in ("primary", "clipboard"):
         targets = selection(which, "TARGETS") or ""
