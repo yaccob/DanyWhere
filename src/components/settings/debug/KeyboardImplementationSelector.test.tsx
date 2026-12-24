@@ -171,11 +171,12 @@ describe("Keyboard Implementation: keys of a changed workflow", () => {
     await renderSelector("handy_keys");
     await press(trigger());
     await press(screen.getByRole("option", { name: SYSTEM }));
+    // The newest warning stands first.
     const said = raisedNotices();
     expect(said.length).toBe(2);
-    expect(said[0]).toContain("F10 isn't registered on this computer.");
-    expect(said[1]).toContain("F11 isn't registered on this computer.");
-    expect(said.join()).not.toContain("ctrl_left");
+    expect(said[0]).toBe("Left ⌃ F11 isn't registered on this computer.");
+    expect(said[1]).toContain("F10 isn't registered on this computer.");
+    expect(said.join()).not.toContain("+");
   });
 });
 
