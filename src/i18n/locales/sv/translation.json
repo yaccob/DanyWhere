@@ -3352,6 +3352,18 @@
         "ask": "Den här ändringen ersätter ett arbetsflöde som du själv har ändrat, och dina ändringar i det går förlorade. Det gäller:",
         "yes": "Ersätt"
       },
+      "followsNow": {
+        "title": "Följa grundinställningarnas arbetsflöde?",
+        "ask": "Den här ändringen tar bort det sista som gav profilen ”{{profile}}” ett eget arbetsflöde. Därefter följer den grundinställningarnas arbetsflöde, och därifrån kommer då:",
+        "changes": {
+          "holdMs": "Hålltiden: {{ms}} ms i stället för {{was}} ms.",
+          "keys": "Vad de här tangenterna gör: {{keys}}.",
+          "commands": "Vad kommandona utifrån gör.",
+          "defaults": "Reglerna för bitar och tidigare dikteringar.",
+          "otherwise": "Något annat i arbetsflödet, till exempel vart en ruta leder."
+        },
+        "yes": "Följ grundinställningarna"
+      },
       "checkNames": {
         "goesTo": "Kontrollera namn – texten går till {{who}}",
         "sendsText": "Utan efterbearbetning – och ändå går texten ut: till {{who}}, så snart ett ord liknar en post i ordlistorna.",

@@ -3352,6 +3352,18 @@
         "ask": "Esta alteração substitui um fluxo de trabalho que você mesmo alterou, e as suas alterações nele são perdidas. Afeta:",
         "yes": "Substituir"
       },
+      "followsNow": {
+        "title": "Seguir o fluxo de trabalho das configurações básicas?",
+        "ask": "Esta alteração retira do perfil “{{profile}}” a última coisa que lhe dava um fluxo de trabalho próprio. Depois disso, ele segue o das configurações básicas, e de lá vêm:",
+        "changes": {
+          "holdMs": "O tempo de segurar: {{ms}} ms em vez de {{was}} ms.",
+          "keys": "O que estas teclas fazem: {{keys}}.",
+          "commands": "O que os comandos de fora fazem.",
+          "defaults": "As regras para peças e ditados anteriores.",
+          "otherwise": "Outra coisa no fluxo de trabalho, por exemplo, aonde uma caixa leva."
+        },
+        "yes": "Seguir as configurações básicas"
+      },
       "checkNames": {
         "goesTo": "Verificar nomes – o texto vai para {{who}}",
         "sendsText": "Sem pós-processamento – e mesmo assim o texto sai: para {{who}}, sempre que uma palavra se parece com uma entrada das listas de palavras.",

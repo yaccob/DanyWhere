@@ -127,8 +127,15 @@ export const ProfileScopedPage: React.FC<ProfileScopedPageProps> = ({
         <Button
           variant="secondary"
           size="sm"
-          disabled={plan.count === 0 || busy}
-          onClick={() => (plan.count > 1 ? setAsking(true) : void reset())}
+          disabled={plan.count === 0}
+          // Not switched off meanwhile: a question before the change gives
+          // the keyboard back to it.
+          aria-disabled={busy}
+          onClick={() => {
+            if (busy) return;
+            if (plan.count > 1) setAsking(true);
+            else void reset();
+          }}
         >
           <span className="inline-flex items-center gap-1">
             <RotateCcw className="size-3.5" aria-hidden="true" />

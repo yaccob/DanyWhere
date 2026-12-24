@@ -3352,6 +3352,18 @@
         "ask": "Este cambio reemplaza un flujo de trabajo que has modificado tú, y tus modificaciones se pierden. Afecta a:",
         "yes": "Reemplazar"
       },
+      "followsNow": {
+        "title": "¿Seguir el flujo de trabajo de la configuración básica?",
+        "ask": "Este cambio quita al perfil «{{profile}}» lo último que le daba un flujo de trabajo propio. Después sigue el de la configuración básica, y de ahí vienen entonces:",
+        "changes": {
+          "holdMs": "El tiempo de pulsación: {{ms}} ms en lugar de {{was}} ms.",
+          "keys": "Lo que hacen estas teclas: {{keys}}.",
+          "commands": "Lo que hacen los comandos desde fuera.",
+          "defaults": "Las reglas para las piezas y los dictados anteriores.",
+          "otherwise": "Otra cosa del flujo de trabajo, por ejemplo, adónde lleva un recuadro."
+        },
+        "yes": "Seguir la configuración básica"
+      },
       "checkNames": {
         "goesTo": "Comprobar nombres – el texto va a {{who}}",
         "sendsText": "Sin posprocesado – y aun así el texto sale: a {{who}}, en cuanto una palabra se parece a una entrada de las listas de palabras.",

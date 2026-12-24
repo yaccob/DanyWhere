@@ -3352,6 +3352,18 @@
         "ask": "Denne ændring erstatter en arbejdsgang, du selv har ændret, og dine ændringer i den går tabt. Det gælder:",
         "yes": "Erstat"
       },
+      "followsNow": {
+        "title": "Følge grundindstillingernes arbejdsgang?",
+        "ask": "Denne ændring fjerner det sidste, der gav profilen “{{profile}}” sin egen arbejdsgang. Derefter følger den grundindstillingernes arbejdsgang, og derfra kommer så:",
+        "changes": {
+          "holdMs": "Holdetiden: {{ms}} ms i stedet for {{was}} ms.",
+          "keys": "Hvad disse taster gør: {{keys}}.",
+          "commands": "Hvad kommandoerne udefra gør.",
+          "defaults": "Reglerne for brikker og tidligere diktater.",
+          "otherwise": "Noget andet i arbejdsgangen, for eksempel hvor en boks fører hen."
+        },
+        "yes": "Følg grundindstillingerne"
+      },
       "checkNames": {
         "goesTo": "Tjek navne – teksten går til {{who}}",
         "sendsText": "Uden efterbehandling – og alligevel går teksten ud: til {{who}}, så snart et ord ligner en post i ordlisterne.",

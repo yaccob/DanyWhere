@@ -3352,6 +3352,18 @@
         "ask": "Bu değişiklik, kendiniz değiştirdiğiniz bir iş akışının yerine yenisini koyar ve ondaki değişiklikleriniz kaybolur. Etkilenen:",
         "yes": "Yenisini koy"
       },
+      "followsNow": {
+        "title": "Temel ayarların iş akışı izlensin mi?",
+        "ask": "Bu değişiklik, “{{profile}}” profiline kendi iş akışını veren son şeyi kaldırır. Bundan sonra profil temel ayarların iş akışını izler ve şunlar oradan gelir:",
+        "changes": {
+          "holdMs": "Basılı tutma süresi: {{was}} ms yerine {{ms}} ms.",
+          "keys": "Bu tuşların yaptıkları: {{keys}}.",
+          "commands": "Dışarıdan komutların yaptıkları.",
+          "defaults": "Parçalar ve önceki dikteler için kurallar.",
+          "otherwise": "İş akışındaki başka bir şey, örneğin bir kutunun nereye götürdüğü."
+        },
+        "yes": "Temel Ayarları İzle"
+      },
       "checkNames": {
         "goesTo": "Adları denetle – metin şuraya gider: {{who}}",
         "sendsText": "Son işleme yok – yine de metin dışarı çıkar: {{who}}, bir sözcük sözcük listelerindeki bir girdiye benzediği anda.",

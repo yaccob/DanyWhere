@@ -1234,7 +1234,8 @@ async restorePreviousWorkflow(scope: Scope, state: string) : Promise<Result<Json
 },
 /**
  * DanyWhere: which layers' workflows, changed by the person, the changes
- * `planned` would replace, so that the window asks before it makes them
+ * `planned` would replace, and which profiles would follow the defaults'
+ * workflow then, so that the window asks before it makes them
  * (`danywhere_core::workflow::planned::replaced_by`); with what brings
  * them back (`undo_workflow_template`).
  */
@@ -5296,6 +5297,24 @@ export type FieldKind =
  */
 { kind: "map" }
 /**
+ * A profile a change leaves without a workflow of its own, and what comes
+ * from the defaults' with it.
+ */
+export type FollowsNow = { 
+/**
+ * The profile's id.
+ */
+profile: string; 
+/**
+ * What the defaults' workflow does otherwise than the profile's own;
+ * never empty.
+ */
+changes: WorkflowChanges; 
+/**
+ * The profile's own hold time, which `changes` may name another for.
+ */
+hold_ms: number }
+/**
  * Key event sent to frontend during recording mode
  * (`src/hooks/useShortcutCapture.ts`)
  */
@@ -7834,7 +7853,8 @@ folded: boolean;
  */
 newest_has_note: boolean }
 /**
- * The changed workflows a change replaces.
+ * The changed workflows a change replaces, and the profiles it leaves
+ * without a workflow of their own.
  */
 export type ReplacedWorkflows = { 
 /**
@@ -7842,6 +7862,12 @@ export type ReplacedWorkflows = {
  * none where the change replaces nothing.
  */
 layers: string[]; 
+/**
+ * The profiles that follow the defaults' workflow from then on, where
+ * that changes more in them than the change itself, among them those of
+ * `layers` that do.
+ */
+follows: FollowsNow[]; 
 /**
  * What brings them back with the lists and the mode they stood beside,
  * and those of the layers changed, as `undo_workflow_template` takes

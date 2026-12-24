@@ -265,6 +265,7 @@ describe("the previous state of a profile", () => {
     await show(PREVIOUS);
     mockCommand("getWorkflowsReplacedBy", async () => ({
       layers: [WORK],
+      follows: [],
       undo: [{ layer: "default" }, { layer: WORK }],
     }));
     await open();

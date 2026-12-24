@@ -112,6 +112,8 @@ type Shown = (
 ) & {
   /** What the backend answers for this case alone. */
   answers?: Record<string, unknown>;
+  /** The profiles of this case, where they are others. */
+  profiles?: ProfileSpec[];
 };
 /** One more shown at a returning person's start, in the setup's frame. */
 const RETURNING = "returning";
@@ -220,6 +222,45 @@ const CASES: [string, Shown][] = [
     page.replace(/profile_\d+/, "one"),
     { window: "settings", page },
   ]),
+  [
+    "the question before a profile follows the defaults",
+    {
+      window: "settings",
+      page: `profile/${PROFILES[1].id}/workflow`,
+      profiles: [
+        {
+          ...PROFILES[1],
+          own: ["post_process_mode"],
+          values: { post_process_mode: "always" },
+        },
+      ],
+      answers: {
+        get_workflows_replaced_by: {
+          layers: ["default", PROFILES[1].id],
+          follows: [
+            {
+              profile: PROFILES[1].id,
+              hold_ms: 300,
+              changes: {
+                keys: Array.from(
+                  { length: 12 },
+                  (_, n) => `ctrl+shift+f${n + 1}`,
+                ),
+                commands: true,
+                hold_ms: 600,
+                defaults: true,
+                mode: null,
+                follows_again: false,
+                names: [],
+                otherwise: true,
+              },
+            },
+          ],
+          undo: [],
+        },
+      },
+    },
+  ],
   ...SETUP.map((setup): [string, Shown] => [
     `setup ${setup}`,
     { window: "main", setup },
@@ -562,7 +603,7 @@ const open = async (
           { id: "prompt_1795300000002", active: true },
         ],
       },
-      profiles: PROFILES,
+      profiles: shown.profiles ?? PROFILES,
     }),
     "plugin:os|locale": language,
     get_workflow_view: VIEWS[`factory-${system}`],

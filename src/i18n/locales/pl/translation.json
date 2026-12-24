@@ -3352,6 +3352,18 @@
         "ask": "Ta zmiana zastępuje przepływ pracy zmieniony przez Ciebie, a Twoje zmiany w nim przepadną. Dotyczy:",
         "yes": "Zastąp"
       },
+      "followsNow": {
+        "title": "Korzystać z przepływu pracy ustawień podstawowych?",
+        "ask": "Ta zmiana odbiera profilowi „{{profile}}” ostatnią rzecz, która dawała mu własny przepływ pracy. Potem profil korzysta z przepływu pracy ustawień podstawowych i stamtąd pochodzą:",
+        "changes": {
+          "holdMs": "Czas przytrzymania: {{ms}} ms zamiast {{was}} ms.",
+          "keys": "To, co robią te klawisze: {{keys}}.",
+          "commands": "To, co robią polecenia z zewnątrz.",
+          "defaults": "Reguły dla kawałków i wcześniejszych dyktowań.",
+          "otherwise": "Coś innego w przepływie pracy, na przykład dokąd prowadzi pole."
+        },
+        "yes": "Korzystaj z ustawień podstawowych"
+      },
       "checkNames": {
         "goesTo": "Sprawdź nazwy – tekst trafia do {{who}}",
         "sendsText": "Bez przetwarzania końcowego – a jednak tekst wychodzi: do {{who}}, gdy tylko słowo przypomina wpis z list słów.",

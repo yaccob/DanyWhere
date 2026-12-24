@@ -3352,6 +3352,18 @@
         "ask": "Diese Änderung ersetzt einen Workflow, den du selbst geändert hast, und deine Änderungen daran gehen verloren. Betroffen:",
         "yes": "Ersetzen"
       },
+      "followsNow": {
+        "title": "Dem Workflow der Grundeinstellungen folgen?",
+        "ask": "Diese Änderung nimmt dem Profil „{{profile}}“ das Letzte, wodurch es einen eigenen Workflow hat. Danach folgt es dem Workflow der Grundeinstellungen, und von dort kommt dann:",
+        "changes": {
+          "holdMs": "Die Haltezeit: {{ms}} ms statt {{was}} ms.",
+          "keys": "Was diese Tasten tun: {{keys}}.",
+          "commands": "Was die Befehle von außen tun.",
+          "defaults": "Die Regeln für Bausteine und frühere Diktate.",
+          "otherwise": "Etwas anderes im Workflow, zum Beispiel wohin ein Kasten führt."
+        },
+        "yes": "Den Grundeinstellungen folgen"
+      },
       "checkNames": {
         "goesTo": "Namen prüfen – der Text geht an {{who}}",
         "sendsText": "Ohne Nachbearbeitung – und doch geht der Text hinaus: an {{who}}, sobald ein Wort einem Eintrag deiner Wortlisten ähnelt.",
