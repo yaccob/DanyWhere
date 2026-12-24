@@ -800,7 +800,8 @@ fn is_a_dictations(binding_id: &str) -> bool {
 /// `wanted`, with each dictation key of `registered` that is down, one of
 /// `held`, as it is registered: a key taken off while it is down never
 /// reports its release, and registered under another binding it would be
-/// there twice. It is let go of once it goes up.
+/// there twice. It is let go of once it goes up. The system's shortcuts
+/// report a key without the side it is named with, so either side counts.
 pub fn keep_held(
     registered: &BTreeMap<String, ShortcutBinding>,
     mut wanted: BTreeMap<String, ShortcutBinding>,
@@ -810,7 +811,7 @@ pub fn keep_held(
         is_a_dictations(&binding.id)
             && held
                 .iter()
-                .any(|keys| identical_press(keys, &binding.current_binding))
+                .any(|keys| crate::key_sides::same_press(keys, &binding.current_binding))
     }) {
         wanted.retain(|_, other| {
             !crate::key_sides::same_press(&other.current_binding, &down.current_binding)
@@ -848,7 +849,7 @@ pub fn with_held(
     for binding in all {
         let down = held
             .iter()
-            .any(|keys| identical_press(keys, &binding.current_binding));
+            .any(|keys| crate::key_sides::same_press(keys, &binding.current_binding));
         let there = wanted.values().any(|other| {
             crate::key_sides::same_press(&other.current_binding, &binding.current_binding)
         });

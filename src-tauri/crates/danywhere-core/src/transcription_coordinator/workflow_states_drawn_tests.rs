@@ -97,6 +97,11 @@ struct Drawn {
     /// The circle of the recording that runs, and whether it shows.
     recording: Option<(u32, bool)>,
     down: Vec<KeyDown>,
+    /// The keys down in the circle of each, when it applied last: only their
+    /// release leads on from it while a recording or another profile's keys
+    /// apply. The key that started a recording isn't one: Escape leads back
+    /// to where the recording came from.
+    waits: [Vec<String>; 2],
     opens: bool,
     did: Vec<String>,
     /// The keys the app in front gets, while no recording runs.
@@ -217,9 +222,11 @@ impl Drawn {
             return;
         }
         for layer in 0..2 {
-            if layer == self.layer && self.recording.is_none() {
+            let there = self.waits[layer].iter().any(|down| down == key);
+            if layer == self.layer && self.recording.is_none() || !there {
                 continue;
             }
+            self.waits[layer].retain(|down| down != key);
             let exit = self.graphs[layer].exit(self.home[layer], On::Release, key);
             if let Some(exit) = exit.filter(|exit| exit.steps.is_empty()) {
                 self.home[layer] = exit.to;
@@ -249,6 +256,22 @@ impl Drawn {
             .cloned();
         if let Some(exit) = exit {
             self.take(&exit);
+        } else if self.recording.is_some() {
+            // A toggle from outside ends a recording it isn't drawn for too,
+            // as it did before there were circles between recordings: whoever
+            // sent it counts on it, and no recording runs on unnoticed.
+            let toggle = crate::workflow::commands::toggle(&self.graph().kept.made, name);
+            let end = toggle.expect("a toggle").end;
+            self.did.push(format!("stop_recording as {end:?}"));
+            self.recording = None;
+        }
+    }
+
+    /// Notes the keys down where a circle without a recording applies.
+    fn settle(&mut self) {
+        if self.recording.is_none() {
+            let heard = self.down.iter().filter(|down| down.heard);
+            self.waits[self.layer] = heard.map(|down| down.key.clone()).collect();
         }
     }
 }
@@ -529,17 +552,22 @@ impl Case<'_> {
     /// drawing, with what was done until then. `None` where the page
     /// doesn't take the workflow.
     fn play(&self) -> Option<Result<usize, String>> {
+        let settings = drawn_on(self.base, &self.edits, self.platform)?;
+        Some(self.play_on(&settings))
+    }
+
+    /// [`Self::play`] with the settings the boxes make.
+    fn play_on(&self, settings: &AppSettings) -> Result<usize, String> {
         let (platform, library) = (self.platform, self.library);
-        let settings = drawn_on(self.base, &self.edits, platform)?;
         let known = known(self.base, platform);
         let mut desk = if self.locked {
-            Desk::locked(&settings)
+            Desk::locked(settings)
         } else {
-            Desk::new(&settings, platform, library)
+            Desk::new(settings, platform, library)
         };
         let through = desk.shared.app().machine().1;
         let kept = |layer: Option<&str>| {
-            let desk = Desk::new(&settings, platform, library);
+            let desk = Desk::new(settings, platform, library);
             desk.profile_of(layer)
         };
         let mut drawn = Drawn {
@@ -551,13 +579,14 @@ impl Case<'_> {
             home: [REST; 2],
             recording: None,
             down: Vec::new(),
+            waits: Default::default(),
             opens: true,
             did: Vec::new(),
             reached: Vec::new(),
         };
         let grey = greys(&drawn.graphs[0]);
         if !grey.is_empty() {
-            return Some(Err(format!("grey: {grey:?}")));
+            return Err(format!("grey: {grey:?}"));
         }
         let mut said = Vec::new();
         for does in &self.does {
@@ -569,10 +598,10 @@ impl Case<'_> {
                 Some(format!("panicked: {}", why.unwrap_or_default()))
             });
             if let Some(differs) = differs {
-                return Some(Err(format!("{said:?}: {differs}")));
+                return Err(format!("{said:?}: {differs}"));
             }
         }
-        Some(Ok(said.len()))
+        Ok(said.len())
     }
 
     fn differs(&self) -> bool {
@@ -725,13 +754,19 @@ fn one_step(
         _ => return None,
     }
     drawn.time(desk.now);
+    drawn.settle();
     differs(desk, drawn, at_work)
 }
 
-/// `workflows` drawn at random for each system and library, `steps` steps
-/// each: how many steps were looked at, how many cases differ from the
+/// `workflows` drawn at random for each system and library, `orders` of
+/// `steps` steps with each: how many steps were looked at, how many cases differ from the
 /// drawing, and the first few of them, each as short as it gets.
-fn at_random(seed: u64, workflows: usize, steps: usize) -> (usize, usize, Vec<String>) {
+fn at_random(
+    seed: u64,
+    workflows: usize,
+    orders: usize,
+    steps: usize,
+) -> (usize, usize, Vec<String>) {
     let (count, differ) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
     let told = std::cell::RefCell::new(Vec::new());
     everywhere(|platform, library, name| {
@@ -748,7 +783,10 @@ fn at_random(seed: u64, workflows: usize, steps: usize) -> (usize, usize, Vec<St
             let Some(edits) = random_boxes(&mut numbers, &base, platform) else {
                 continue;
             };
-            let case = Case {
+            let Some(settings) = drawn_on(&base, &edits, platform) else {
+                continue;
+            };
+            let mut case = Case {
                 platform,
                 library,
                 locked: (platform, library)
@@ -756,15 +794,17 @@ fn at_random(seed: u64, workflows: usize, steps: usize) -> (usize, usize, Vec<St
                     && numbers.below(3) == 0,
                 base: &base,
                 edits,
-                does: (0..steps).map(|_| Does::at_random(&mut numbers)).collect(),
+                does: Vec::new(),
             };
-            match case.play() {
-                None => continue,
-                Some(Ok(looked)) => count.set(count.get() + looked),
-                Some(Err(_)) => {
-                    differ.set(differ.get() + 1);
-                    if told.borrow().len() < 12 {
-                        told.borrow_mut().push(case.shrunk().told());
+            for _ in 0..orders {
+                case.does = (0..steps).map(|_| Does::at_random(&mut numbers)).collect();
+                match case.play_on(&settings) {
+                    Ok(looked) => count.set(count.get() + looked),
+                    Err(_) => {
+                        differ.set(differ.get() + 1);
+                        if told.borrow().len() < 6 {
+                            told.borrow_mut().push(case.clone().shrunk().told());
+                        }
                     }
                 }
             }
@@ -787,7 +827,7 @@ impl Desk {
 /// whatever was drawn and pressed before.
 #[test]
 fn any_workflow_and_any_keys_do_as_drawn() {
-    let (looked, differ, told) = at_random(0x1224_2026_0646, 12, 60);
+    let (looked, differ, told) = at_random(0x1224_2026_0646, 4, 8, 60);
     assert!(differ == 0, "{looked} steps, {differ} differ:\n{}", told.join("\n"));
 }
 
@@ -795,6 +835,6 @@ fn any_workflow_and_any_keys_do_as_drawn() {
 #[test]
 #[ignore = "long: run on purpose, with --ignored"]
 fn any_workflow_and_any_keys_do_as_drawn_at_length() {
-    let (looked, differ, told) = at_random(0x0646_1224_2026, 400, 80);
+    let (looked, differ, told) = at_random(0x0646_1224_2026, 40, 25, 60);
     assert!(differ == 0, "{looked} steps, {differ} differ:\n{}", told.join("\n"));
 }
