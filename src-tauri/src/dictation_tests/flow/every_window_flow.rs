@@ -68,7 +68,7 @@ fn a_dictation_into_danywheres_own_window_is_found_by_app_and_window() {
     use danywhere_core::history_places::{ChosenApp, ChosenWindow};
     use danywhere_core::history_search::HistorySearchQuery;
     use danywhere_core::own_app::testing::{FixedOwnApp, ID};
-    use danywhere_platform::window_capture::{begin_capture, take_capture, CaptureSlot};
+    use danywhere_platform::window_capture::{begin_capture, CaptureSlot};
 
     let settings = never(get_default_settings());
     let slot = std::sync::Arc::new(CaptureSlot::new());
@@ -78,7 +78,7 @@ fn a_dictation_into_danywheres_own_window_is_found_by_app_and_window() {
         1,
         FixedOwnApp::in_front("Settings – DanyWhere"),
     );
-    let captured = take_capture(&slot, 1);
+    let captured = slot.take(1, std::time::Duration::from_secs(60));
     let ports = FakePorts::new(Script {
         window: captured.app().cloned(),
         ..Script::default()
