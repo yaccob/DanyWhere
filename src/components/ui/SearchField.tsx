@@ -1,11 +1,12 @@
 import React from "react";
 import { X } from "lucide-react";
+import { isComposingKeyEvent } from "@/lib/utils/keyboard";
 
 /** DanyWhere: a one-line search field with its sign before the text and a
  * button that clears it after it. Never narrower than its placeholder,
  * which the line of no height before the field measures: the row it stands
- * in breaks instead. Escape clears it, unless something open in front takes
- * the key. `list`: the field has a list of its values, so a sign for it
+ * in breaks instead. Escape clears it, unless something open in front or an
+ * input method takes the key. `list`: the field has a list of its values, so a sign for it
  * stands at its end while nothing is typed; `children`: what belongs to the
  * field besides, such as that list. */
 export const SearchField: React.FC<{
@@ -62,7 +63,8 @@ export const SearchField: React.FC<{
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={(event) => {
         inputProps.onKeyDown?.(event);
-        if (event.defaultPrevented) return;
+        if (event.defaultPrevented || isComposingKeyEvent(event.nativeEvent))
+          return;
         if (event.key === "Escape" && value.length > 0) {
           event.preventDefault();
           onChange("");

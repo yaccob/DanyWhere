@@ -63,7 +63,9 @@ export const useSettingsSearch = (
   const { runsWithoutAccessibility } = useAccessibility();
   const { profiles, displayName } = useProfiles();
   const [typed, setTyped] = useState("");
-  const [active, setActive] = useState(0);
+  /** The hit marked: where it stood, and which it is, since choosing a profile
+   * changes what is listed before it. */
+  const [marked, setMarked] = useState<{ at: number; id?: string }>({ at: 0 });
   const field = useRef<HTMLInputElement>(null);
   const id = useId();
   const searching = typed.trim() !== "";
@@ -111,20 +113,21 @@ export const useSettingsSearch = (
     [all, typed],
   );
   const hits = useMemo(() => groups.flatMap((group) => group.hits), [groups]);
+  const now = hits.findIndex((hit) => hit.id === marked.id);
   return {
     typed,
     searching,
     groups,
     hits,
-    active: Math.min(active, hits.length - 1),
+    active: now >= 0 ? now : Math.min(marked.at, hits.length - 1),
     field,
     listId: `${id}-hits`,
     hitId: (index) => `${id}-${index}`,
     type: useCallback((next: string) => {
       setTyped(next);
-      setActive(0);
+      setMarked({ at: 0 });
     }, []),
-    mark: setActive,
+    mark: (at) => setMarked({ at, id: hits[at]?.id }),
   };
 };
 

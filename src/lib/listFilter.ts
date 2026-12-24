@@ -23,13 +23,24 @@ const ASCII = /^[\x00-\x7f]*$/;
  * vowel and last consonant, written apart as a Mac writes a file's name. */
 const MARK = /^[\p{M}\u1160-\u11ff]$/u;
 
-/** `text` in the one case it is compared in, also where a letter's two have
- * a different number of characters ("ß" and "SS", "İ") or a form for a
- * word's end ("ς"). */
+/** Accents, and the vowel signs Arabic mostly leaves out: "acceleration" is to
+ * find "Accélération", and "iptal" "İptal". Another script's own signs, such
+ * as Hindi's vowels, stay. */
+const ACCENTS = /[\u0300-\u036f\u064b-\u0652]/g;
+
+/** `text` in the one case and without the accents it is compared in, also
+ * where a letter's two cases have a different number of characters ("ß" and
+ * "SS") or a form for a word's end ("ς"). */
 export const fold = (text: string): string =>
   ASCII.test(text)
     ? text.toLowerCase()
-    : text.normalize("NFC").toUpperCase().toLowerCase().replace(/ς/g, "σ");
+    : text
+        .normalize("NFD")
+        .replace(ACCENTS, "")
+        .normalize("NFC")
+        .toUpperCase()
+        .toLowerCase()
+        .replace(/ς/g, "σ");
 
 /** `label` folded letter by letter (the text `fold` gives), a letter with the marks after it as one:
  * a file's name from a Mac writes "ü" as "u" and its dots. */
@@ -96,8 +107,9 @@ export const findWord = (text: string, word: string, from = 0): number => {
 export const wordsOf = (typed: string): string[] =>
   typed
     .split(/\s+/u)
-    .filter((word) => word !== "")
-    .map(fold);
+    .map(fold)
+    // Also what is an accent alone.
+    .filter((word) => word !== "");
 
 export type ListFilter<T> = {
   /** Folds the labels ahead, so the first key typed waits for none of it. */
