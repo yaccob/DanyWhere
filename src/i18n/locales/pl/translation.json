@@ -86,6 +86,9 @@
     "selectAll": "Zaznacz wszystko",
     "view": "Widok",
     "searchHistory": "Szukaj w historii",
+    "actualSize": "Rzeczywista wielkość",
+    "larger": "Powiększ",
+    "smaller": "Pomniejsz",
     "fullScreen": "Pełny ekran",
     "window": "Okno",
     "minimize": "Minimalizuj",
@@ -1237,6 +1240,10 @@
         "description": "Czy Dock pokazuje DanyWhere także wtedy, gdy żadne okno nie jest otwarte. Zamknięcie okna nie kończy DanyWhere. Bez ikony na pasku menu DanyWhere zawsze zostaje w Docku.",
         "whileWindowOpen": "Dopóki jakieś okno jest otwarte",
         "always": "Zawsze"
+      },
+      "windowSize": {
+        "label": "Rozmiar tekstu i elementów sterujących",
+        "description": "Jak duże okna pokazują tekst, elementy sterujące i obrazy. Każde okno ma własny rozmiar: {{larger}} i {{smaller}} zmieniają okno na wierzchu, a {{normal}} przywraca jego rozmiar. Okno otwarte po raz pierwszy przyjmuje ostatnio wybrany rozmiar."
       },
       "autostart": {
         "label": "Uruchamiaj przy starcie",

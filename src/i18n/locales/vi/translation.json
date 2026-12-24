@@ -86,6 +86,9 @@
     "selectAll": "Chọn tất cả",
     "view": "Xem",
     "searchHistory": "Tìm trong Lịch sử",
+    "actualSize": "Kích cỡ thực",
+    "larger": "Phóng to",
+    "smaller": "Thu nhỏ",
     "fullScreen": "Toàn màn hình",
     "window": "Cửa sổ",
     "minimize": "Thu nhỏ",
@@ -1237,6 +1240,10 @@
         "description": "Dock có hiển thị DanyWhere cả khi không có cửa sổ nào mở hay không. Đóng một cửa sổ không thoát DanyWhere. Nếu không có biểu tượng trên thanh menu, DanyWhere luôn ở lại trong Dock.",
         "whileWindowOpen": "Khi có cửa sổ đang mở",
         "always": "Luôn luôn"
+      },
+      "windowSize": {
+        "label": "Cỡ chữ và nút điều khiển",
+        "description": "Cửa sổ hiển thị chữ, nút điều khiển và hình ảnh lớn đến mức nào. Mỗi cửa sổ có cỡ riêng: {{larger}} và {{smaller}} thay đổi cửa sổ phía trước, {{normal}} đưa về ban đầu. Cửa sổ mở lần đầu sẽ dùng cỡ được chọn gần nhất."
       },
       "autostart": {
         "label": "Khởi động cùng hệ thống",

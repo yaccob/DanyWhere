@@ -86,6 +86,9 @@
     "selectAll": "Vybrat vše",
     "view": "Zobrazení",
     "searchHistory": "Hledat v historii",
+    "actualSize": "Skutečná velikost",
+    "larger": "Zvětšit",
+    "smaller": "Zmenšit",
     "fullScreen": "Na celou obrazovku",
     "window": "Okno",
     "minimize": "Minimalizovat",
@@ -1237,6 +1240,10 @@
         "description": "Zda Dock zobrazuje DanyWhere i tehdy, když není otevřené žádné okno. Zavřením okna se DanyWhere neukončí. Bez ikony na řádku nabídek zůstává DanyWhere v Docku vždy.",
         "whileWindowOpen": "Dokud je otevřené nějaké okno",
         "always": "Vždy"
+      },
+      "windowSize": {
+        "label": "Velikost textu a ovládacích prvků",
+        "description": "Jak velké okna zobrazují text, ovládací prvky a obrázky. Každé okno má vlastní velikost: {{larger}} a {{smaller}} mění okno vpředu, {{normal}} ji vrátí zpět. Okno otevřené poprvé převezme naposledy zvolenou velikost."
       },
       "autostart": {
         "label": "Spouštět při startu",

@@ -121,14 +121,14 @@ pub(crate) fn finish(app: &AppHandle, window: &tauri::WebviewWindow, which: AppW
         });
     }
 
+    super::window_zoom::apply(app, window);
+
     // Apply the persisted appearance theme to the native title bar before
     // the window is shown, so it matches the in-app palette without a flash
     // of the wrong theme. See `apply_window_theme` for what this does per
     // platform.
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     crate::shortcut::apply_window_theme(app, crate::settings_store::get_settings(app).theme);
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    let _ = app;
 }
 
 /// Makes the main window at the app's start, hidden, on the main thread.

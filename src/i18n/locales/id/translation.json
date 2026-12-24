@@ -86,6 +86,9 @@
     "selectAll": "Pilih Semua",
     "view": "Tampilan",
     "searchHistory": "Cari di Riwayat",
+    "actualSize": "Ukuran Sebenarnya",
+    "larger": "Perbesar",
+    "smaller": "Perkecil",
     "fullScreen": "Layar Penuh",
     "window": "Jendela",
     "minimize": "Minimalkan",
@@ -1237,6 +1240,10 @@
         "description": "Apakah Dock juga menampilkan DanyWhere saat tidak ada jendela yang terbuka. Menutup jendela tidak menghentikan DanyWhere. Tanpa ikon di bilah menu, DanyWhere selalu tetap di Dock.",
         "whileWindowOpen": "Selama ada jendela terbuka",
         "always": "Selalu"
+      },
+      "windowSize": {
+        "label": "Ukuran Teks dan Kontrol",
+        "description": "Seberapa besar jendela menampilkan teks, kontrol, dan gambar. Setiap jendela punya ukurannya sendiri: {{larger}} dan {{smaller}} mengubah jendela terdepan, {{normal}} mengembalikannya. Jendela yang dibuka pertama kali memakai ukuran yang terakhir dipilih."
       },
       "autostart": {
         "label": "Jalankan saat Komputer Dinyalakan",

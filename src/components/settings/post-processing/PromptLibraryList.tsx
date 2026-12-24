@@ -374,7 +374,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
                 draggedId === prompt.id ? "opacity-60 bg-wash" : ""
               }`}
             >
-              <div className="flex items-center gap-2 min-w-0 min-h-8">
+              <div className="flex items-center gap-2 min-w-0 min-h-8 narrow:flex-wrap">
                 <button
                   type="button"
                   className="touch-none cursor-grab active:cursor-grabbing rounded p-1 text-ink-3 hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
@@ -431,7 +431,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
                 <span
                   data-may-cut=""
                   onMouseEnter={(event) => titleWhenCut(event)}
-                  className="min-w-0 truncate text-sm font-semibold"
+                  className="min-w-0 truncate text-sm font-semibold narrow:-order-1 narrow:basis-full"
                 >
                   {prompt.name}
                 </span>

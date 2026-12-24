@@ -22,8 +22,16 @@
  * `stores/navigationRequestStore.ts`); Quit always works, once every window
  * saved what is typed in a field that saves as it is left
  * (`fieldSaves.ts`).
+ *
+ * Ctrl and +, − or 0 change the size of the window they are pressed in
+ * (`windowSize.ts`), whatever it shows, also while the setup runs or a
+ * dialog is open. On macOS they are the menu bar's alone, and the window
+ * leaves them to it: with ⌘ held WebKit tells the page "0" for Shift+0 on a
+ * German keyboard as on an English one, though it means "=" there, and AppKit
+ * knows.
  */
-import { commands, type AskedPage } from "@/bindings";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { commands, type AskedPage, type ZoomStep } from "@/bindings";
 import { keyCaptureRuns } from "./keyCapture";
 import { formatKeyCombination, type OSType } from "./utils/keyboard";
 
@@ -150,6 +158,29 @@ const PAGES: Record<Exclude<WindowKey, "quit">, AskedPage> = {
   help: "manual",
 };
 
+/** A letter or a sign of a script other than the Latin one. */
+const OTHER_SCRIPT =
+  /^(?!\p{Script=Latin}|\p{Script=Common}|\p{Script=Inherited})\P{ASCII}$/u;
+
+/** The step in a window's size that `press` asks for, on Windows and Linux,
+ * by what the key types: "+" and "=" lie on many keys, with Shift or
+ * without, and what is "0" with Shift on one keyboard is "=" on another. The
+ * key of the digit 0 counts too where it types a letter of its own without
+ * Shift ("à" in French) or another script's digit, and so do the keys that
+ * are "=" and "−" on an English keyboard where they type another script's
+ * letters (Hindi, Thai). */
+export const zoomStepOf = (press: Press, os: OSType): ZoomStep | null => {
+  if (os === "macos") return null;
+  if (!press.ctrlKey || press.metaKey || press.altKey) return null;
+  if (press.key === "+" || press.key === "=") return "larger";
+  if (press.key === "-" || press.key === "_") return "smaller";
+  if (press.key === "0") return "normal";
+  if (press.code === "Digit0" && !press.shiftKey) return "normal";
+  if (!OTHER_SCRIPT.test(press.key)) return null;
+  if (press.code === "Equal") return "larger";
+  return press.code === "Minus" ? "smaller" : null;
+};
+
 const run = (key: WindowKey): void => {
   if (key === "quit") void commands.quitApp();
   else void commands.openPage(PAGES[key]);
@@ -167,6 +198,13 @@ export const pressWindowKey = (
   // The field that records takes it.
   if (keyCaptureRuns()) return;
   const key = windowKeyOf(event, os);
+  const step = key ? null : zoomStepOf(event, os);
+  if (step) {
+    event.preventDefault();
+    // Held it goes on, as in every application.
+    void commands.zoomWindow(getCurrentWindow().label, step);
+    return;
+  }
   if (!key) return;
   const works = key === "quit" || pagesShown;
   if (key === "search" && works && search?.()) {

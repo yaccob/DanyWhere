@@ -115,7 +115,10 @@ export const HistoryHead: React.FC<{
   }, [look]);
 
   return (
-    <div ref={head} className="px-4 flex items-center justify-between gap-3">
+    <div
+      ref={head}
+      className="px-4 flex items-center justify-between gap-3 narrow:flex-wrap narrow:gap-y-1.5"
+    >
       <div className="flex shrink-0 items-center gap-3">
         <div className="flex items-center gap-1">
           <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide whitespace-nowrap">

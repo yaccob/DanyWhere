@@ -86,6 +86,9 @@
     "selectAll": "Tümünü Seç",
     "view": "Görüntü",
     "searchHistory": "Geçmişte Ara",
+    "actualSize": "Gerçek Boyut",
+    "larger": "Büyüt",
+    "smaller": "Küçült",
     "fullScreen": "Tam Ekran",
     "window": "Pencere",
     "minimize": "Küçült",
@@ -1237,6 +1240,10 @@
         "description": "Hiçbir pencere açık değilken de Dock'un DanyWhere'i gösterip göstermeyeceği. Bir pencereyi kapatmak DanyWhere'den çıkmaz. Menü çubuğu simgesi olmadan DanyWhere her zaman Dock'ta kalır.",
         "whileWindowOpen": "Bir pencere açıkken",
         "always": "Her zaman"
+      },
+      "windowSize": {
+        "label": "Metin ve Denetimlerin Boyutu",
+        "description": "Pencerelerin metni, denetimleri ve resimleri ne kadar büyük gösterdiği. Her pencerenin kendi boyutu vardır: {{larger}} ve {{smaller}} öndeki pencereyi değiştirir, {{normal}} eski haline getirir. İlk kez açılan pencere en son seçilen boyutu alır."
       },
       "autostart": {
         "label": "Başlangıçta Çalıştır",

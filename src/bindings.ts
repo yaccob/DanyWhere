@@ -3089,6 +3089,19 @@ async keepEditorSheet(sheet: Sheet, cleared: Sheet | null) : Promise<Result<stri
 }
 },
 /**
+ * Makes the page of the window `label` one step larger or smaller, or as
+ * large as it is out of the box: that window's own key, or its row in the
+ * settings. On macOS the menu bar does it.
+ */
+async zoomWindow(label: string, step: ZoomStep) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("zoom_window", { label, step }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * DanyWhere: ends the app as the tray's Quit does, for a window's Ctrl+Q:
  * each window is asked to save first (`danywhere_core::quit`).
  */
@@ -3478,7 +3491,12 @@ last_shown_editor?: boolean;
  * DanyWhere: whether macOS's Dock shows DanyWhere while no window is
  * open (`window_close`); no other system has the setting.
  */
-show_in_dock?: ShowInDock; autostart_enabled?: boolean; 
+show_in_dock?: ShowInDock; 
+/**
+ * DanyWhere: how large each window of the app's own shows its page
+ * (`window_zoom`).
+ */
+window_zoom?: WindowZoom; autostart_enabled?: boolean; 
 /**
  * DanyWhere: how often DanyWhere looks for an update (`updates::checks`).
  * It replaced the switch `update_checks_enabled`: on is `daily`, off
@@ -9647,6 +9665,19 @@ accessibility: boolean;
  * installed ones that aren't running, each by name.
  */
 apps: AutomationApp[] }
+/**
+ * The windows' sizes in percent, as the settings keep them.
+ */
+export type WindowZoom = { 
+/**
+ * The size chosen last, in whichever window: where one without a size
+ * of its own begins.
+ */
+last: number; 
+/**
+ * Each window's own size, by the window's label.
+ */
+windows: Partial<{ [key in string]: number }> }
 export type WindowsMicrophonePermissionStatus = { supported: boolean; overall_access: PermissionAccess; device_access: PermissionAccess; app_access: PermissionAccess; desktop_app_access: PermissionAccess }
 /**
  * A named list of words that can be switched on in addition to the global
@@ -9966,6 +9997,14 @@ prompts: WorkflowPrompt[];
  * where it has none.
  */
 cancel_keys: string | null }
+/**
+ * What a key, a menu's entry or a button asks of a window's size.
+ */
+export type ZoomStep = "larger" | "smaller" | 
+/**
+ * Back to [`NORMAL`].
+ */
+"normal"
 
 /** tauri-specta globals **/
 

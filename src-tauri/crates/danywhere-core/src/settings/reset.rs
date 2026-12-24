@@ -105,6 +105,7 @@ pub const RESET: &[&str] = &[
     "last_shown_manual",
     "last_shown_editor",
     "show_in_dock",
+    "window_zoom",
     "autostart_enabled",
     "update_checks",
     "update_checks_enabled",

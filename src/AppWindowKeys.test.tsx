@@ -16,7 +16,12 @@ import {
   within,
 } from "@testing-library/react";
 import { emit } from "@tauri-apps/api/event";
-import type { AskedPage, ClearCount, UpdateNotesShown } from "@/bindings";
+import type {
+  AskedPage,
+  ClearCount,
+  UpdateNotesShown,
+  ZoomStep,
+} from "@/bindings";
 import App from "./App";
 import EditorWindow from "./EditorWindow";
 import ManualWindow from "./ManualWindow";
@@ -142,6 +147,8 @@ const TWO: Key = { key: "2", code: "Digit2" };
 const THREE: Key = { key: "3", code: "Digit3" };
 const F: Key = { key: "f", code: "KeyF" };
 const Q: Key = { key: "q", code: "KeyQ" };
+const PLUS: Key = { key: "+", code: "BracketRight" };
+const ZERO: Key = { key: "0", code: "Digit0" };
 
 /** Presses `key` where the focus is; whether the window took it, so that
  * nothing else (macOS's menu bar) gets it. */
@@ -229,6 +236,105 @@ for (const os of ["windows", "linux"] as const) {
         expect(backend.forward).toEqual([]);
       });
     }
+
+    // What each key types on German, US, French, Czech and Russian keyboards.
+    for (const [what, step, keys] of [
+      [
+        "Ctrl++ and Ctrl+= larger",
+        "larger",
+        [
+          { key: "+", code: "BracketRight" },
+          { key: "=", code: "Equal" },
+          { key: "+", code: "Equal", shiftKey: true },
+          // German's "=" lies on Shift+0, French's "+" on Shift+"=".
+          { key: "=", code: "Digit0", shiftKey: true },
+          { key: "=", code: "Minus" },
+          { key: "+", code: "NumpadAdd" },
+          // Shift+1 on a Swiss keyboard, Shift+3 on a Hungarian one.
+          { key: "+", code: "Digit1", shiftKey: true },
+          { key: "+", code: "Digit3", shiftKey: true },
+          // Hindi's and Thai's have a sign of their own on the key of "=".
+          { key: "\u0943", code: "Equal" },
+          { key: "\u0E0A", code: "Equal" },
+        ],
+      ],
+      [
+        "Ctrl+− smaller",
+        "smaller",
+        [
+          { key: "-", code: "Slash" },
+          { key: "-", code: "Minus" },
+          { key: "_", code: "Minus", shiftKey: true },
+          { key: "-", code: "Digit6" },
+          { key: "-", code: "NumpadSubtract" },
+          { key: "\u0E02", code: "Minus" },
+        ],
+      ],
+      [
+        "Ctrl+0 back to normal",
+        "normal",
+        [
+          { key: "0", code: "Digit0" },
+          { key: "0", code: "Numpad0" },
+          { key: "à", code: "Digit0" },
+          { key: "0", code: "Digit0", shiftKey: true },
+          { key: "٠", code: "Digit0" },
+        ],
+      ],
+    ] as [string, ZoomStep, Key[]][]) {
+      for (const label of ["main", "settings", "manual"] as const) {
+        test(`${what}, the window ${label} itself`, async () => {
+          await start(label, os);
+          for (const key of keys) {
+            expect(await type(ctrl(key))).toBe(true);
+          }
+          expect(callsOf("zoomWindow")).toEqual(keys.map(() => [label, step]));
+          expect(backend.forward).toEqual([]);
+        });
+      }
+    }
+
+    test("the size's keys work while held, in a field, in a dialog and in the setup", async () => {
+      await start("main", os);
+      await act(async () => search().focus());
+      expect(await type(ctrl(PLUS))).toBe(true);
+      expect(await type({ ...ctrl(PLUS), repeat: true })).toBe(true);
+      await press(screen.getByRole("button", { name: "Clear…" }));
+      expect(await type(ctrl(ZERO))).toBe(true);
+      expect(callsOf("zoomWindow")).toEqual([
+        ["main", "larger"],
+        ["main", "larger"],
+        ["main", "normal"],
+      ]);
+      expect(dialogs()).toBe(1);
+    });
+
+    test("the size's keys work in the first setup", async () => {
+      await start("main", os, { app: { onboarding_completed: false } });
+      expect(await type(ctrl(PLUS))).toBe(true);
+      expect(callsOf("zoomWindow")).toEqual([["main", "larger"]]);
+    });
+
+    test("without Ctrl, with AltGr and on other keys nothing changes its size", async () => {
+      await start("settings", os);
+      for (const key of [
+        PLUS,
+        ZERO,
+        { ...ctrl(PLUS), altKey: true },
+        { ...ctrl(ZERO), metaKey: true },
+        cmd(PLUS),
+        // US keyboards: ")" on Shift+0.
+        ctrl({ key: ")", code: "Digit0", shiftKey: true }),
+        // German keyboards: "ß" and the accent beside it.
+        ctrl({ key: "ß", code: "Minus" }),
+        ctrl({ key: "´", code: "Equal" }),
+        // The number pad without Num Lock: Ctrl+Insert copies.
+        ctrl({ key: "Insert", code: "Numpad0" }),
+      ]) {
+        expect(await type(key)).toBe(false);
+      }
+      expect(callsOf("zoomWindow")).toEqual([]);
+    });
 
     test("Ctrl+, leaves the settings at the page they show", async () => {
       await start("settings", os);
@@ -331,6 +437,8 @@ for (const os of ["windows", "linux"] as const) {
       expect(backend.forward).toEqual(["main", "settings"]);
       await type(ctrl(Q), inside.body);
       expect(callsOf("quitApp")).toEqual([[]]);
+      expect(await type(ctrl(PLUS), inside.body)).toBe(true);
+      expect(callsOf("zoomWindow")).toEqual([["manual", "larger"]]);
     });
 
     test("a dialog keeps its own window's page only; Ctrl+Q ends all the same", async () => {
@@ -456,13 +564,14 @@ for (const os of ["windows", "linux", "macos"] as const) {
         await open("App Settings");
         await press(screen.getByRole("button", { name: FIELD }));
         const main = os === "macos" ? cmd : ctrl;
-        for (const key of [COMMA, ONE, F, Q]) {
+        for (const key of [COMMA, ONE, F, Q, PLUS, ZERO]) {
           // Taken, so that macOS's menu bar doesn't get it either.
           expect(await type(main(key))).toBe(true);
         }
         expect(current()).toEqual(["General"]);
         expect(backend.forward).toEqual([]);
         expect(callsOf("quitApp")).toEqual([]);
+        expect(callsOf("zoomWindow")).toEqual([]);
         // It listens still.
         expect(screen.queryAllByRole("button", { name: LISTENS }).length).toBe(
           1,
@@ -489,10 +598,10 @@ for (const os of ["windows", "linux", "macos"] as const) {
 }
 
 describe("the windows beside macOS's menu bar", () => {
-  for (const label of ["main", "settings"] as const) {
+  for (const label of ["main", "settings", "manual"] as const) {
     test(`leave the keys to it, the window ${label}`, async () => {
       await start(label, "macos");
-      for (const key of [COMMA, ONE, TWO, F, Q]) {
+      for (const key of [COMMA, ONE, TWO, F, Q, PLUS, ZERO]) {
         expect(await type(cmd(key))).toBe(false);
         expect(await type(ctrl(key))).toBe(false);
       }

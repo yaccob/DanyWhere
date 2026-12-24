@@ -260,6 +260,8 @@ pub mod variant;
 // DanyWhere: closing a window closes the window only; the Dock and the hint.
 pub mod window_close;
 pub mod window_fit;
+// DanyWhere: how large each window shows its page (⌘+, ⌘− and ⌘0).
+pub mod window_zoom;
 pub mod word_check_failure;
 pub mod word_list_check;
 pub mod word_list_recognition;

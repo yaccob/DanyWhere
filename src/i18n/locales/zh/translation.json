@@ -86,6 +86,9 @@
     "selectAll": "全选",
     "view": "显示",
     "searchHistory": "在历史记录中搜索",
+    "actualSize": "实际大小",
+    "larger": "放大",
+    "smaller": "缩小",
     "fullScreen": "全屏幕",
     "window": "窗口",
     "minimize": "最小化",
@@ -1237,6 +1240,10 @@
         "description": "没有窗口打开时，程序坞是否仍显示 DanyWhere。关闭窗口并不会退出 DanyWhere。菜单栏中没有图标时，DanyWhere 始终留在程序坞中。",
         "whileWindowOpen": "有窗口打开时",
         "always": "始终"
+      },
+      "windowSize": {
+        "label": "文字和控件大小",
+        "description": "窗口显示文字、控件和图片的大小。每个窗口都有自己的大小：{{larger}} 和 {{smaller}} 更改最前面的窗口，{{normal}} 将其还原。首次打开的窗口采用最近选择的大小。"
       },
       "autostart": {
         "label": "开机启动",

@@ -344,14 +344,15 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // dictation (`app_ports::update_announce`).
     app_ports::update_announce::start(app_handle);
     // DanyWhere: after each stored change of the settings
-    // (`SettingsFile::changed`) the windows read them again, the one place
-    // that tells them; the workflows of the keys are worked out again, so
+    // (`SettingsFile::changed`) the windows get the size they are to have
+    // and read the settings again, the one place that tells them; the workflows of the keys are worked out again, so
     // that a press finds them (`shortcut::profile_sync::work_out_workflows`);
     // then the tray and the footer look again, since it may change where a
     // dictation's words go. Once here at the start too.
     let after_change = tray::AfterChange::start({
         let app = app_handle.clone();
         move || {
+            app_ports::window_zoom::follow(&app);
             app_events::Bus::put(&app, app_events::SettingsChanged);
             shortcut::profile_sync::work_out_workflows(&app);
             tray::update_tray_menu(&app)
@@ -1046,6 +1047,7 @@ pub fn run(cli_args: CliArgs) {
             commands::windows::answer_quit,
             commands::editor::get_editor_sheet,
             commands::editor::keep_editor_sheet,
+            commands::windows::zoom_window,
             commands::system::quit_app,
             commands::notices::get_active_notices,
             commands::notices::dismiss_notice,

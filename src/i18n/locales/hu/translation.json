@@ -86,6 +86,9 @@
     "selectAll": "Összes kijelölése",
     "view": "Nézet",
     "searchHistory": "Keresés az előzményekben",
+    "actualSize": "Tényleges méret",
+    "larger": "Nagyítás",
+    "smaller": "Kicsinyítés",
     "fullScreen": "Teljes képernyő",
     "window": "Ablak",
     "minimize": "Minimalizálás",
@@ -1237,6 +1240,10 @@
         "description": "A Dock akkor is mutassa-e a DanyWhere-t, ha egyetlen ablak sincs nyitva. Egy ablak bezárása nem lépteti ki a DanyWhere-t. A menüsorban lévő ikon nélkül a DanyWhere mindig a Dockban marad.",
         "whileWindowOpen": "Amíg egy ablak nyitva van",
         "always": "Mindig"
+      },
+      "windowSize": {
+        "label": "A szöveg és a vezérlők mérete",
+        "description": "Mekkorában mutatják az ablakok a szöveget, a vezérlőket és a képeket. Minden ablaknak saját mérete van: a(z) {{larger}} és a(z) {{smaller}} az elöl lévő ablakot módosítja, a(z) {{normal}} visszaállítja. Az először megnyíló ablak a legutóbb választott méretet kapja."
       },
       "autostart": {
         "label": "Indítás bejelentkezéskor",

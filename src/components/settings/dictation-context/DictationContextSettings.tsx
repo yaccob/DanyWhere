@@ -376,7 +376,7 @@ export const DictationContextSettings: React.FC = () => {
           field. */}
       <div
         data-context-limits
-        className="grid grid-cols-3 items-start [&>*]:row-span-3 [&_*:has([data-setting-title])]:grid [&_*:has([data-setting-title])]:grid-rows-subgrid [&_*_*:has([data-setting-title])]:row-span-2 [&_[data-setting-title]]:self-end [&_.flex-wrap>.flex-1]:basis-[calc(100%-1.5rem)] [&_div:has(>div>[data-row-action])]:relative [&_[data-row-action]]:absolute [&_[data-row-action]]:bottom-2 [&_[data-row-action]]:end-2"
+        className="grid grid-cols-3 narrow:grid-cols-1 items-start [&>*]:row-span-3 [&_*:has([data-setting-title])]:grid [&_*:has([data-setting-title])]:grid-rows-subgrid [&_*_*:has([data-setting-title])]:row-span-2 [&_[data-setting-title]]:self-end [&_.flex-wrap>.flex-1]:basis-[calc(100%-1.5rem)] [&_div:has(>div>[data-row-action])]:relative [&_[data-row-action]]:absolute [&_[data-row-action]]:bottom-2 [&_[data-row-action]]:end-2"
       >
         <ScopedSetting field="context_age_limit_minutes">
           <LimitField

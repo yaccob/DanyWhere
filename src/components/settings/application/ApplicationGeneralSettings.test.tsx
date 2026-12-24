@@ -3,7 +3,7 @@
 // no chain, no own value, no profile that deviates, and a change writes the
 // app's shortcut, never a profile's or the defaults' value.
 import { describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { ApplicationGeneralSettings } from "./ApplicationGeneralSettings";
 import { GeneralSettings } from "../general/GeneralSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
@@ -587,6 +587,86 @@ describe("whether the Dock shows DanyWhere without a window", () => {
       });
       expect(screen.queryAllByText("Show Tray Icon").length > 0).toBe(true);
       expect(choice() === null).toBe(true);
+    });
+  }
+});
+
+describe("how large the windows show their pages", () => {
+  const row = (name: string) => within(screen.getByRole("group", { name }));
+  const button = (window: string, name: string) =>
+    row(window).getByRole("button", {
+      name: `${window}: ${name}`,
+    }) as HTMLButtonElement;
+
+  test("each window has its own size, with a step up, a step down and the way back", async () => {
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({
+        app: { window_zoom: { last: 150, windows: { settings: 150 } } },
+      }),
+    });
+    expect(row("Settings").queryAllByText("150 %").length).toBe(1);
+    // No size of its own yet: it opens at the one chosen last.
+    expect(row("History").queryAllByText("150 %").length).toBe(1);
+    expect(row("Manual").queryAllByText("150 %").length).toBe(1);
+
+    await press(button("Settings", "Larger"));
+    await press(button("History", "Smaller"));
+    await press(button("Settings", "Actual Size"));
+    await press(button("Manual", "Larger"));
+    expect(callsOf("zoomWindow")).toEqual([
+      ["settings", "larger"],
+      ["main", "smaller"],
+      ["settings", "normal"],
+      ["manual", "larger"],
+    ]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("at the ends and at 100 % nothing more is offered", async () => {
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({
+        app: {
+          window_zoom: { last: 85, windows: { main: 200, settings: 85 } },
+        },
+      }),
+    });
+    expect(button("History", "Larger").disabled).toBe(true);
+    expect(button("History", "Smaller").disabled).toBe(false);
+    expect(button("Settings", "Larger").disabled).toBe(false);
+    expect(button("Settings", "Smaller").disabled).toBe(true);
+  });
+
+  test("a new installation shows each at 100 %", async () => {
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith(),
+    });
+    expect(screen.queryAllByText("100 %").length).toBe(3);
+    expect(button("History", "Actual Size").disabled).toBe(true);
+  });
+
+  for (const [os, keys] of [
+    ["macos", "⌘+ and ⌘− change the window in front, ⌘0 sets it back"],
+    [
+      "windows",
+      "Ctrl++ and Ctrl+− change the window in front, Ctrl+0 sets it back",
+    ],
+    [
+      "linux",
+      "Ctrl++ and Ctrl+− change the window in front, Ctrl+0 sets it back",
+    ],
+  ] as const) {
+    test(`names the keys on ${os}`, async () => {
+      setOsType(os);
+      await renderPage(<ApplicationGeneralSettings />, {
+        settings: settingsWith(),
+      });
+      await press(
+        screen.getByRole("button", {
+          name: "More information Size of Text and Controls",
+        }),
+      );
+      expect(readableTexts().join("\n")).toContain(keys);
+      expect(rawTextIn()).toEqual([]);
     });
   }
 });

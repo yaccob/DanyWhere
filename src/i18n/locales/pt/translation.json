@@ -86,6 +86,9 @@
     "selectAll": "Selecionar Tudo",
     "view": "Visualizar",
     "searchHistory": "Pesquisar no Histórico",
+    "actualSize": "Tamanho Real",
+    "larger": "Ampliar",
+    "smaller": "Reduzir",
     "fullScreen": "Tela Cheia",
     "window": "Janela",
     "minimize": "Minimizar",
@@ -1237,6 +1240,10 @@
         "description": "Se o Dock mostra o DanyWhere também quando nenhuma janela está aberta. Fechar uma janela não encerra o DanyWhere. Sem o ícone na barra de menus, o DanyWhere fica sempre no Dock.",
         "whileWindowOpen": "Enquanto uma janela está aberta",
         "always": "Sempre"
+      },
+      "windowSize": {
+        "label": "Tamanho do texto e dos controles",
+        "description": "O tamanho com que as janelas mostram texto, controles e imagens. Cada janela tem o seu próprio tamanho: {{larger}} e {{smaller}} mudam a janela da frente, {{normal}} a restaura. Uma janela aberta pela primeira vez assume o último tamanho escolhido."
       },
       "autostart": {
         "label": "Iniciar na Inicialização",

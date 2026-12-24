@@ -70,7 +70,8 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const [place, setPlace] = useState<{
     top: number;
     left: number;
-    arrow: number;
+    /** Where its arrow stands; none where it points at nothing. */
+    arrow: number | null;
     below: boolean;
   } | null>(null);
 
@@ -189,8 +190,11 @@ export const Tooltip: React.FC<TooltipProps> = ({
   // Anything scrolling moves the element out from under its tooltip.
   useEffect(() => {
     if (!open) return;
-    window.addEventListener("scroll", hide, true);
-    return () => window.removeEventListener("scroll", hide, true);
+    const onScroll = (event: Event) => {
+      if (event.target !== tipRef.current) hide();
+    };
+    window.addEventListener("scroll", onScroll, true);
+    return () => window.removeEventListener("scroll", onScroll, true);
   }, [open]);
 
   useLayoutEffect(() => {
@@ -208,10 +212,13 @@ export const Tooltip: React.FC<TooltipProps> = ({
       Math.max(center - w / 2, EDGE),
       window.innerWidth - w - EDGE,
     );
+    // In a window too low for it on either side (its text made larger) it
+    // lies over the element, from the window's top.
+    const fits = roomAbove || roomBelow;
     setPlace({
-      top: below ? a.bottom + GAP : a.top - GAP - h,
+      top: !fits ? EDGE : below ? a.bottom + GAP : a.top - GAP - h,
       left,
-      arrow: Math.min(Math.max(center - left, 12), w - 12),
+      arrow: fits ? Math.min(Math.max(center - left, 12), w - 12) : null,
       below,
     });
     if (!prefersReducedMotion())
@@ -257,19 +264,23 @@ export const Tooltip: React.FC<TooltipProps> = ({
               left: place?.left ?? -9999,
               visibility: place ? "visible" : "hidden",
             }}
-            className="pointer-events-none fixed z-[9999] w-max max-w-[248px] rounded-[9px] bg-plum px-[11px] py-[7px] text-start font-ui text-label leading-[17px] text-background shadow-(--shadow-tooltip)"
+            // One with no room on either side is all the window has, and scrolls
+            // where that isn't enough.
+            className={`${place?.arrow === null ? "max-h-[calc(100vh-16px)] overflow-y-auto" : "pointer-events-none"} fixed z-[9999] w-max max-w-[248px] low:max-w-[calc(100vw-16px)] rounded-[9px] bg-plum px-[11px] py-[7px] text-start font-ui text-label leading-[17px] text-background shadow-(--shadow-tooltip)`}
           >
             {title && <b className="block font-semibold">{title}</b>}
             {/* Block, not inline: WebKit applies a grid's margin in an inline span only
                 after the entrance animation, so the tooltip grows onto its element. */}
             <span className={`block ${title ? "opacity-75" : ""}`}>{text}</span>
-            <span
-              aria-hidden="true"
-              style={{ left: place?.arrow ?? 0 }}
-              className={`absolute size-[8px] -translate-x-1/2 rotate-45 rounded-[1.5px] bg-plum ${
-                place?.below ? "-top-[3.5px]" : "-bottom-[3.5px]"
-              }`}
-            />
+            {place?.arrow !== null && (
+              <span
+                aria-hidden="true"
+                style={{ left: place?.arrow ?? 0 }}
+                className={`absolute size-[8px] -translate-x-1/2 rotate-45 rounded-[1.5px] bg-plum ${
+                  place?.below ? "-top-[3.5px]" : "-bottom-[3.5px]"
+                }`}
+              />
+            )}
           </div>,
           document.body,
         )}

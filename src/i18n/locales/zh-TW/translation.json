@@ -86,6 +86,9 @@
     "selectAll": "全選",
     "view": "顯示方式",
     "searchHistory": "在歷史紀錄中搜尋",
+    "actualSize": "實際大小",
+    "larger": "放大",
+    "smaller": "縮小",
     "fullScreen": "全螢幕",
     "window": "視窗",
     "minimize": "縮到最小",
@@ -1237,6 +1240,10 @@
         "description": "沒有視窗開啟時，Dock 是否仍顯示 DanyWhere。關閉視窗並不會結束 DanyWhere。選單列中沒有圖示時，DanyWhere 一律留在 Dock 中。",
         "whileWindowOpen": "有視窗開啟時",
         "always": "一律顯示"
+      },
+      "windowSize": {
+        "label": "文字與控制項大小",
+        "description": "視窗顯示文字、控制項與圖片的大小。每個視窗都有自己的大小：{{larger}} 和 {{smaller}} 會變更最前面的視窗，{{normal}} 會將其還原。首次開啟的視窗採用最近選擇的大小。"
       },
       "autostart": {
         "label": "開機啟動",

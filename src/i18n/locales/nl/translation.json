@@ -86,6 +86,9 @@
     "selectAll": "Selecteer alles",
     "view": "Weergave",
     "searchHistory": "Zoek in geschiedenis",
+    "actualSize": "Ware grootte",
+    "larger": "Zoom in",
+    "smaller": "Zoom uit",
     "fullScreen": "Volledig scherm",
     "window": "Venster",
     "minimize": "Minimaliseer",
@@ -1237,6 +1240,10 @@
         "description": "Of het Dock DanyWhere ook toont als er geen venster open is. Een venster sluiten sluit DanyWhere niet af. Zonder het pictogram in de menubalk blijft DanyWhere altijd in het Dock.",
         "whileWindowOpen": "Zolang er een venster open is",
         "always": "Altijd"
+      },
+      "windowSize": {
+        "label": "Grootte van tekst en knoppen",
+        "description": "Hoe groot de vensters tekst, knoppen en afbeeldingen tonen. Elk venster heeft een eigen grootte: {{larger}} en {{smaller}} veranderen het voorste venster, {{normal}} zet het terug. Een venster dat voor het eerst opengaat, krijgt de laatst gekozen grootte."
       },
       "autostart": {
         "label": "Starten bij opstarten",

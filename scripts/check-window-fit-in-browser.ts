@@ -787,7 +787,9 @@ const open = async (
   );
   const page = await context.newPage();
   await page.goto(`${origin}/`);
+  // In a window narrowed by larger text the sidebar opens from a button.
   await page.waitForSelector(test.window ? "nav button" : "[data-footer]", {
+    state: "attached",
     timeout: 60000,
   });
   await page.waitForFunction(
