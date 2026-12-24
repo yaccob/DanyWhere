@@ -1080,6 +1080,16 @@ async checkKeyChoice(bindingId: string, combination: string) : Promise<KeyChoice
     return await TAURI_INVOKE("check_key_choice", { bindingId, combination });
 },
 /**
+ * DanyWhere: the names that take each writing key of this keyboard with the
+ * system's shortcuts, by the key's place (`KeyboardEvent.code`), for a field
+ * that begins to record (`danywhere_core::key_combo::pressed_keys`). Empty
+ * where the window can tell alone. Async and on a thread for blocking work:
+ * it waits for the X server.
+ */
+async getPressedKeyNames() : Promise<Partial<{ [key in string]: string[] }>> {
+    return await TAURI_INVOKE("get_pressed_key_names");
+},
+/**
  * DanyWhere: why a press of `combination`, practised as `binding_id` in
  * the first setup's "Try it out!", doesn't reach DanyWhere on this
  * computer (`danywhere_core::key_test`); `None` where nothing known keeps

@@ -44,6 +44,7 @@ pub mod accelerator;
 mod hotkey;
 mod key;
 mod modifiers;
+pub mod pressed_keys;
 pub mod registration;
 pub mod rules;
 
