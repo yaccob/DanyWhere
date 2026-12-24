@@ -1,6 +1,6 @@
 # The Frontend and Its Tests
 
-Read this before you work on the React side (`src/`): the shared fields and controls, the stores and hooks, the onboarding, what the windows may load, and the component tests with their stand-ins. A page that belongs to an area is described there: History in `docs/architecture/history.md`, Workflow in `docs/architecture/workflow.md`, the notices in `docs/architecture/notices.md`, the ways between the windows in `docs/architecture/windows.md`.
+Read this before you work on the React side (`src/`): the shared fields and controls, the stores and hooks, the onboarding, what the windows may load, and the component tests with their stand-ins. A page that belongs to an area is described there: History in `docs/architecture/history.md`, Workflow in `docs/architecture/workflow-page.md`, the notices in `docs/architecture/notices.md`, the ways between the windows in `docs/architecture/windows.md`.
 
 ### Frontend Structure (src/)
 
