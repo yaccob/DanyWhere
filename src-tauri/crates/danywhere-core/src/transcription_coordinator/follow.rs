@@ -459,7 +459,8 @@ impl Follow {
     /// The press of an end shortcut, or of an instruction shortcut's edge:
     /// `combo`, the combination it came as, where a box of a recording
     /// names it, for another key may stand for the same entry; else the
-    /// combination its entry's exit presses. An end shortcut's release goes
+    /// combination its entry's exit presses, the one `combo` is without its
+    /// side first. An end shortcut's release goes
     /// up with its press, unless the press went on to the instruction: that
     /// key's release comes ([`super::CoordinatorState::on_end_key_edge`]).
     pub(super) fn entry_key(&mut self, origin: &Origin, combo: &str, pressed: bool, at: Instant) {
@@ -474,12 +475,19 @@ impl Follow {
             let keys = exit.keys.as_deref();
             keys.is_some_and(|keys| crate::key_sides::identical_press(keys, combo))
         });
+        let of_the_entry = || {
+            pressed_in_a_recording()
+                .filter(|exit| kept.made.origins.get(&exit.id) == Some(origin))
+                .filter_map(|exit| exit.keys.clone())
+        };
         let keys = if named {
             Some(combo.to_string())
         } else {
-            pressed_in_a_recording()
-                .find(|exit| kept.made.origins.get(&exit.id) == Some(origin))
-                .and_then(|exit| exit.keys.clone())
+            // A key named with its side comes for either side where the
+            // system knows none (`key_sides::same_press`).
+            of_the_entry()
+                .find(|keys| crate::key_sides::same_press(keys, combo))
+                .or_else(|| of_the_entry().next())
         };
         let Some(keys) = keys else {
             // No exit stands for that entry: the coordinator decides it.
