@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
 import { OneOf } from "./OneOf";
@@ -60,6 +61,9 @@ const ANSWER = 100;
 const AROUND = 10;
 /** From how many pixels on a press that moves is a drag, not a click. */
 const DRAG = 4;
+/** How long the two halves of a change of the window's size (⌘+) wait for
+ * each other, in ms: the page laid out anew and the size the settings say. */
+const TOGETHER = 250;
 
 /** The area that scrolls the page around `element`: the nearest ancestor
  * marked `data-scrolls-page` (the settings window's content area, App.tsx),
@@ -118,6 +122,8 @@ interface Props {
   /** Whose workflow it is: another one's picture is fitted, the same one's
    * drawn again stays where it is. */
   of: string;
+  /** How large the window shows its page (⌘+), 1 for 100 %. */
+  stage?: number;
   /** What the picture shows, for a screen reader. */
   label: string;
   /** What a click takes: a box or a circle, only a circle (a target is
@@ -194,6 +200,24 @@ interface View {
 
 const AT_REST = { left: 0, top: 0, right: 0, bottom: 0 };
 
+/** The window and the frame as the picture was last laid into them: the
+ * window's size (`stage`), the page's width and its pixels' on the screen,
+ * which that size changes too, the frame. */
+interface Settled {
+  stage: number;
+  page: number;
+  pixels: number;
+  frame: { width: number; height: number };
+}
+
+/** What a smaller size of the window goes back to. */
+interface Left {
+  view: View;
+  fitted: boolean;
+  fittedAt: number | null;
+  frame: Settled["frame"];
+}
+
 /**
  * DanyWhere: a large picture in a small window. It fills the width it is
  * given and reaches down to the window's bottom, and grows with the window.
@@ -201,7 +225,10 @@ const AT_REST = { left: 0, top: 0, right: 0, bottom: 0 };
  * the person zooms or changes the workflow; it is made larger and smaller
  * with its buttons, with Ctrl (⌘ on macOS) and the wheel, a pinch on the
  * trackpad or + and −, and moved by dragging, the wheel, the trackpad or
- * Shift and the arrow keys; 0 fits it again. It stays an SVG, so it stays sharp at every
+ * Shift and the arrow keys; 0 fits it again. Where the whole window is made larger (⌘+),
+ * the picture grows with the page, past its frame, from the size at which it
+ * was fitted, and shows in its middle what it showed there before; made
+ * smaller it goes back the same way. It stays an SVG, so it stays sharp at every
  * size, and it is never touched: what one can click, what is chosen and
  * what changed lies over it (`PictureMarks`).
  *
@@ -219,6 +246,7 @@ const AT_REST = { left: 0, top: 0, right: 0, bottom: 0 };
 export const WorkflowPicture: React.FC<Props> = ({
   drawn,
   of,
+  stage = 1,
   label,
   takes,
   onPick,
@@ -273,6 +301,16 @@ export const WorkflowPicture: React.FC<Props> = ({
   /** Whether the picture still fits the width as at first, so that it
    * follows the frame's width; zooming ends that, fitting again starts it. */
   const fitted = useRef(true);
+  /** The window's size at which the picture fits the width: above it, it is
+   * larger than its frame. Null once the person chose its size. */
+  const fittedAt = useRef<number | null>(1);
+  const stageNow = useRef(stage);
+  const settled = useRef<Settled | null>(null);
+  /** The views the larger sizes of the window left, by its size then, until
+   * the person changes something. */
+  const way = useRef(new Map<number, Left>());
+  const waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const following = useRef<() => void>(() => {});
   const drag = useRef<{
     x: number;
     y: number;
@@ -353,21 +391,33 @@ export const WorkflowPicture: React.FC<Props> = ({
     }
   }, [view]);
 
-  const fitScale = useCallback(() => {
-    const el = frame.current;
-    const inside = el?.clientWidth ?? 0;
-    // Where the window's size (⌘+) puts the frame's edge inside a pixel of
-    // the page, which `clientWidth` rounds, or of the screen, a picture of
-    // its whole width would scroll by one.
-    const whole =
-      Number.isInteger(el?.getBoundingClientRect().width) &&
-      Number.isInteger(inside * window.devicePixelRatio);
-    const available = whole ? inside : inside - 1;
-    return available > 0 ? clamp(Math.min(1, available / width)) : 1;
-  }, [width]);
+  /** The scale at which the picture fits the frame's width; `larger`: the
+   * frame as it is with the window's size that many times smaller. */
+  const fitScale = useCallback(
+    (larger = 1) => {
+      const el = frame.current;
+      const page = window.innerWidth;
+      const more =
+        larger === 1
+          ? 0
+          : page * (larger - 1) - sidebarIn(page * larger) + sidebarIn(page);
+      const inside = el?.clientWidth ?? 0;
+      // Where the window's size (⌘+) puts the frame's edge inside a pixel of
+      // the page, which `clientWidth` rounds, or of the screen, a picture of
+      // its whole width would scroll by one.
+      const whole =
+        Number.isInteger(el?.getBoundingClientRect().width) &&
+        Number.isInteger(inside * window.devicePixelRatio);
+      const available = (whole ? inside : inside - 1) + more;
+      return available > 0 ? clamp(Math.min(1, available / width)) : 1;
+    },
+    [width],
+  );
 
   const fit = useCallback(() => {
     fitted.current = true;
+    fittedAt.current = Math.max(1, stageNow.current);
+    way.current.clear();
     const scale = fitScale();
     const y = Math.max(
       0,
@@ -381,6 +431,113 @@ export const WorkflowPicture: React.FC<Props> = ({
       scroll: { left: 0, top: 0 },
     });
   }, [fitScale, height, show]);
+
+  /** The point of the picture in the middle of what `seen` shows of it. */
+  const middleOf = (seen: Settled["frame"]): Point => {
+    const { scale, x, y } = now.current;
+    const at = (from: number, long: number, room: number) =>
+      ((Math.max(0, from) + Math.min(room, from + long)) / 2 - from) / scale;
+    return {
+      x: at(x, width * scale, seen.width),
+      y: at(y, height * scale, seen.height),
+    };
+  };
+  /** Shows the picture at `scale` with `point` in the middle, as far as its
+   * edges and the box one works at allow, which stays in sight. */
+  const around = (point: Point, scale: number) => {
+    const el = frame.current;
+    if (!el) return;
+    const marked =
+      atOf(drawn, chosen) ??
+      (focused && focused.kind !== "line" ? atOf(drawn, focused) : undefined);
+    const along = (
+      middle: number,
+      room: number,
+      box: { at: number; long: number } | null,
+    ) => {
+      const from = room / 2 - middle * scale;
+      if (!box) return from;
+      const first = EDGE - box.at * scale;
+      const last = room - EDGE - (box.at + box.long) * scale;
+      return Math.max(Math.min(from, last), first);
+    };
+    lay(
+      along(
+        point.x,
+        el.clientWidth,
+        marked ? { at: marked.x, long: marked.width } : null,
+      ),
+      along(
+        point.y,
+        el.clientHeight,
+        marked ? { at: marked.y, long: marked.height } : null,
+      ),
+      scale,
+      true,
+    );
+  };
+  /** A workflow's picture as it is first shown: fitted, in a larger window
+   * as large as one that was fitted before the window grew. */
+  const start = () => {
+    fit();
+    fittedAt.current = 1;
+    const larger = stageNow.current;
+    if (larger <= 1) return;
+    const scale = fitScale(larger);
+    const high = (frame.current?.clientHeight ?? 0) * larger;
+    around({ x: width / 2, y: Math.min(height, high / scale) / 2 }, scale);
+  };
+  /** The window has another width: a fitted picture follows. */
+  const refit = () => {
+    const larger = stageNow.current / (fittedAt.current ?? 1);
+    if (larger <= 1 || !settled.current) fit();
+    else around(middleOf(settled.current.frame), fitScale(larger));
+  };
+  /** The window has another size (⌘+, ⌘−, ⌘0). The browser enlarges the
+   * picture with the page, so its scale stays, but where it fits. */
+  const restage = (was: Settled) => {
+    const el = frame.current;
+    const to = stageNow.current;
+    if (!el) return;
+    const back = way.current.get(to);
+    if (to > was.stage)
+      way.current.set(was.stage, {
+        view: now.current,
+        fitted: fitted.current,
+        fittedAt: fittedAt.current,
+        frame: was.frame,
+      });
+    for (const at of [...way.current.keys()])
+      if (at >= to) way.current.delete(at);
+    if (
+      to < was.stage &&
+      back &&
+      Math.abs(back.frame.width - el.clientWidth) <= 1 &&
+      Math.abs(back.frame.height - el.clientHeight) <= 1
+    ) {
+      const { x, y, room } = back.view;
+      fitted.current = back.fitted;
+      fittedAt.current = back.fittedAt;
+      show({
+        ...back.view,
+        scroll: { left: room.left - x, top: room.top - y },
+      });
+      return;
+    }
+    const point = middleOf(was.frame);
+    const from = fittedAt.current;
+    let { scale } = now.current;
+    if (from !== null && to <= from) {
+      fitted.current = true;
+      fittedAt.current = Math.max(1, to);
+      scale = fitScale();
+    } else if (from !== null && was.stage < from) {
+      scale = fitScale(to / from);
+    }
+    around(point, scale);
+  };
+  const sizing = useRef({ start, refit, restage });
+  sizing.current = { start, refit, restage };
 
   /** What lies there, of the picture as it is shown now. */
   const partThere = (on: { clientX: number; clientY: number }) => {
@@ -625,8 +782,9 @@ export const WorkflowPicture: React.FC<Props> = ({
     const was = shown.current;
     shown.current = { drawn, of };
     if (was?.drawn === drawn && was.of === of) return;
+    way.current.clear();
     if (!was || was.of !== of) {
-      fit();
+      sizing.current.start();
       return;
     }
     fitted.current = false;
@@ -667,15 +825,45 @@ export const WorkflowPicture: React.FC<Props> = ({
     // not its outer one: only the latter refits, so the two never chase
     // each other.
     let outerWidth: number | null = null;
-    const follow = () => {
+    /** `late`: the other half of a change of the window's size didn't come. */
+    const adapt = (late: boolean) => {
+      const was = settled.current;
+      const told = was !== null && was.stage !== stageNow.current;
+      const laidOut =
+        was !== null &&
+        was.page !== window.innerWidth &&
+        was.pixels !== window.devicePixelRatio;
+      if (!late && (told ? was.page === window.innerWidth : laidOut)) {
+        waiting.current ??= setTimeout(() => adapt(true), TOGETHER);
+        return;
+      }
+      if (waiting.current !== null) clearTimeout(waiting.current);
+      waiting.current = null;
       staying.current();
       const height = heightToBottom(el);
-      if (height !== null) setMaxHeight(height);
+      if (height !== null) {
+        setMaxHeight(height);
+        // Now, not with the next drawing: what follows measures the frame.
+        el.style.maxHeight = el.style.minHeight = `${height}px`;
+      }
       const outer = el.getBoundingClientRect().width;
-      if (fitted.current && outer !== outerWidth) fit();
+      if (told) sizing.current.restage(was);
+      else if (outer !== outerWidth) {
+        way.current.clear();
+        if (outerWidth === null && fitted.current) sizing.current.start();
+        else if (fitted.current) sizing.current.refit();
+      }
       outerWidth = outer;
+      settled.current = {
+        stage: stageNow.current,
+        page: window.innerWidth,
+        pixels: window.devicePixelRatio,
+        frame: { width: el.clientWidth, height: el.clientHeight },
+      };
       placing.current.place("least");
     };
+    const follow = () => adapt(false);
+    following.current = follow;
     follow();
     window.addEventListener("resize", follow);
     const observer =
@@ -688,8 +876,15 @@ export const WorkflowPicture: React.FC<Props> = ({
     return () => {
       window.removeEventListener("resize", follow);
       observer?.disconnect();
+      if (waiting.current !== null) clearTimeout(waiting.current);
+      waiting.current = null;
     };
   }, [fit]);
+  useLayoutEffect(() => {
+    if (stageNow.current === stage) return;
+    stageNow.current = stage;
+    following.current();
+  }, [stage]);
 
   // The field opens, at another box, or a part of it does: it looks for its
   // place, and the box one clicked stays under the pointer. One opened from
@@ -701,6 +896,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     null,
   );
   useLayoutEffect(() => {
+    way.current.clear();
     if (!open) {
       lastAt.current = null;
       spots.current = {};
@@ -793,6 +989,8 @@ export const WorkflowPicture: React.FC<Props> = ({
   const zoomTo = useCallback(
     (next: number, at?: Point, point?: Point, held = false) => {
       fitted.current = false;
+      fittedAt.current = null;
+      way.current.clear();
       const el = frame.current;
       const { scale: from, x: left, y: top } = now.current;
       const to = clamp(next);
@@ -937,6 +1135,10 @@ export const WorkflowPicture: React.FC<Props> = ({
     const x = room.left - el.scrollLeft;
     const y = room.top - el.scrollTop;
     if (x === now.current.x && y === now.current.y) return;
+    // A page laid out anew scrolls the frame by itself: `adapt` follows.
+    if (settled.current && settled.current.page !== window.innerWidth) return;
+    if (Math.abs(x - now.current.x) > 1 || Math.abs(y - now.current.y) > 1)
+      way.current.clear();
     now.current = { ...now.current, x, y, scroll: undefined };
     placing.current.place("some");
     point();
