@@ -33,6 +33,7 @@ const picture = (
   height: 0,
   circles: circles.map((_, i) => i),
   problems: [],
+  strong: { line: "", dead: "" },
   lines: [],
   states: circles.map(([circle, held], number) => ({
     id: ids(number),

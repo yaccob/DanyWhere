@@ -2,6 +2,7 @@ import React, {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -10,6 +11,14 @@ import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
+import {
+  DIMMED,
+  linesOf,
+  partAt,
+  samePart,
+  type Meant,
+} from "./belongingLines";
+import { StrongLines } from "./StrongLines";
 import {
   EDGE,
   LEAST,
@@ -114,6 +123,9 @@ interface Props {
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
+  /** The part of the picture the keyboard is at: its lines stand out while
+   * the pointer is on none. */
+  focused?: Meant | null;
   /** What of the picture before is where in this one: `first` stays at its
    * place on the screen, else, without it, the pair nearest the middle of
    * what one sees. */
@@ -170,6 +182,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   onPick,
   chosen = null,
   changed = NONE,
+  focused = null,
   moved,
   field,
   opened = "",
@@ -213,6 +226,10 @@ export const WorkflowPicture: React.FC<Props> = ({
     moved: boolean;
   } | null>(null);
   const gestureStart = useRef(1);
+  /** Where the pointer is in the window while over the picture, and the
+   * part of the picture under it. */
+  const pointer = useRef<{ clientX: number; clientY: number } | null>(null);
+  const [pointed, setPointed] = useState<Meant | null>(null);
   const open = field != null && chosen !== null;
   /** What puts the field in its place, as of the last drawing. */
   const placing = useRef<{
@@ -298,6 +315,34 @@ export const WorkflowPicture: React.FC<Props> = ({
       scroll: { left: 0, top: 0 },
     });
   }, [fitScale, height, show]);
+
+  /** Finds the part under the pointer again: the pointer moved, or the
+   * picture did under it. A picture being dragged goes along with it. */
+  const point = () => {
+    if (drag.current?.moved) return;
+    const el = frame.current;
+    const on = pointer.current;
+    let next: Meant | null = null;
+    if (el && on && !onScrollBar(el, on)) {
+      const lies = el.getBoundingClientRect();
+      const { scale, x, y } = now.current;
+      next = partAt(
+        drawn,
+        (on.clientX - lies.left - el.clientLeft - x) / scale,
+        (on.clientY - lies.top - el.clientTop - y) / scale,
+        scale,
+      );
+    }
+    setPointed((was) => (samePart(was, next) ? was : next));
+  };
+  // A new picture, or this one at another size or place.
+  useLayoutEffect(point, [drawn, view]);
+  // What the pointer was on in the picture before may be numbered otherwise
+  // in this one, for the one render until it is found again.
+  const strong = useMemo(
+    () => linesOf(drawn, pointed ?? focused),
+    [drawn, pointed, focused],
+  );
 
   /** Where `at` of the picture lies in the frame now. */
   const inFrame = (at: DrawnAt): Rect => {
@@ -693,6 +738,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     if (x === now.current.x && y === now.current.y) return;
     now.current = { ...now.current, x, y, scroll: undefined };
     placing.current.place("some");
+    point();
   };
 
   /** What `target` is a place of: a box, a circle or neither. */
@@ -797,17 +843,29 @@ export const WorkflowPicture: React.FC<Props> = ({
           onPointerMove={(event) => {
             const el = frame.current;
             const from = drag.current;
-            if (!el || !from) return;
-            const dx = event.clientX - from.x;
-            const dy = event.clientY - from.y;
-            if (Math.abs(dx) + Math.abs(dy) > DRAG) from.moved = true;
-            if (!from.moved) return;
-            el.scrollLeft = from.left - dx;
-            el.scrollTop = from.top - dy;
+            if (el && from) {
+              const dx = event.clientX - from.x;
+              const dy = event.clientY - from.y;
+              if (Math.abs(dx) + Math.abs(dy) > DRAG) from.moved = true;
+              if (from.moved) {
+                el.scrollLeft = from.left - dx;
+                el.scrollTop = from.top - dy;
+              }
+            }
+            // A finger isn't over anything before it presses.
+            if (event.pointerType === "touch") return;
+            const { clientX, clientY } = event;
+            pointer.current = { clientX, clientY };
+            point();
+          }}
+          onPointerLeave={() => {
+            pointer.current = null;
+            point();
           }}
           onPointerUp={(event) => {
             const from = drag.current;
             drag.current = null;
+            point();
             if (!from || from.moved) return;
             const far =
               Math.abs(event.clientX - from.x) +
@@ -833,7 +891,13 @@ export const WorkflowPicture: React.FC<Props> = ({
           >
             <div
               data-testid="workflow-svg"
-              className="w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
+              data-dimmed={strong.length > 0 ? "" : undefined}
+              style={{ "--dimmed": DIMMED } as React.CSSProperties}
+              // Dimmed are the lines and their heads alone, with the short one
+              // and its ball that lead back to rest (the only ones in a box
+              // 1.2 thick). By their paint, not by `opacity`, for which a
+              // browser puts each of hundreds of lines on a layer of its own.
+              className="w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:block data-dimmed:[&>svg>path]:[stroke-opacity:var(--dimmed)] data-dimmed:[&>svg>defs>marker>path]:[fill-opacity:var(--dimmed)] data-dimmed:[&>svg>g>line[stroke-width='1.2']]:[stroke-opacity:var(--dimmed)] data-dimmed:[&>svg>g>line[stroke-width='1.2']+circle]:[fill-opacity:var(--dimmed)]"
               // The drawer escapes every text it writes (`draw.ts`, `esc`).
               dangerouslySetInnerHTML={{ __html: svg }}
             />
@@ -841,6 +905,7 @@ export const WorkflowPicture: React.FC<Props> = ({
               className="absolute"
               style={{ left: room.left, top: room.top }}
             >
+              <StrongLines drawn={drawn} scale={scale} lines={strong} />
               <PictureMarks
                 drawn={drawn}
                 scale={scale}
