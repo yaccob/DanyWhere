@@ -36,6 +36,7 @@ pub mod key_state;
 pub mod keyboards;
 pub mod menu_quit;
 pub mod microphone_permission;
+pub mod own_focus;
 pub mod own_keys_out;
 pub mod package_on_disk;
 pub mod paste_tx;

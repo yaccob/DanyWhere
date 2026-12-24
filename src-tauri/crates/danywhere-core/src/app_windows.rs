@@ -132,6 +132,8 @@ pub struct WindowInFront(Mutex<Front>);
 #[derive(Debug, Default)]
 struct Front {
     now: Option<String>,
+    /// The one that lost the focus, until it is closed or another gets it.
+    left: Option<String>,
     last: Option<String>,
     open: BTreeSet<String>,
 }
@@ -149,10 +151,11 @@ impl WindowInFront {
         let mut front = self.front();
         if focused {
             front.now = Some(label.to_string());
+            front.left = None;
             front.last = front.now.clone();
             front.open.insert(label.to_string());
         } else if front.now.as_deref() == Some(label) {
-            front.now = None;
+            front.left = front.now.take();
         }
     }
 
@@ -167,7 +170,11 @@ impl WindowInFront {
     /// tells as a focus lost.
     pub fn hidden(&self, label: &str) {
         self.focused(label, false);
-        self.front().open.remove(label);
+        let mut front = self.front();
+        front.open.remove(label);
+        if front.left.as_deref() == Some(label) {
+            front.left = None;
+        }
     }
 
     /// Whether the window `label` is in front now.
@@ -175,9 +182,21 @@ impl WindowInFront {
         self.front().now.as_deref() == Some(label)
     }
 
-    /// The label of the window in front now, if one is.
-    pub fn now(&self) -> Option<String> {
-        self.front().now.clone()
+    /// The label of the window the person works in: the one in front now,
+    /// or the one that lost the focus last and is still open where
+    /// `focus_kept` says that the system's keyboard focus never left the
+    /// app. X11 tells a window of a focus lost for as long as the key of a
+    /// system-wide shortcut is held down, though the person went nowhere.
+    /// `focus_kept` is asked only then, without this one's lock.
+    pub fn worked_in(&self, focus_kept: impl FnOnce() -> bool) -> Option<String> {
+        let left = {
+            let front = self.front();
+            if front.now.is_some() {
+                return front.now.clone();
+            }
+            front.left.clone()?
+        };
+        focus_kept().then_some(left)
     }
 
     /// The label of the one window that says what every window hears of and
@@ -327,6 +346,53 @@ mod tests {
         assert_eq!(kept.telling(), MAIN);
         kept.hidden(MAIN);
         assert_eq!(kept.telling(), MAIN, "every window is closed");
+    }
+
+    /// X11: the key of a shortcut goes down in the settings, whose window
+    /// hears of a focus lost until the key is up again; the X server says
+    /// that the focus never left.
+    #[test]
+    fn a_shortcuts_key_held_down_doesnt_take_the_person_out_of_the_window() {
+        for label in [MAIN, SETTINGS, MANUAL] {
+            let kept = WindowInFront::default();
+            kept.focused(label, true);
+            kept.focused(label, false);
+            assert!(!kept.is(label));
+            assert_eq!(kept.worked_in(|| true).as_deref(), Some(label));
+            // The person went to another application.
+            assert_eq!(kept.worked_in(|| false), None);
+            kept.focused(label, true);
+            assert_eq!(
+                kept.worked_in(|| unreachable!("asked with a window in front"))
+                    .as_deref(),
+                Some(label)
+            );
+        }
+    }
+
+    #[test]
+    fn a_window_closed_or_left_for_another_isnt_worked_in() {
+        let kept = WindowInFront::default();
+        let nobody = || -> bool { unreachable!("asked without a window that lost the focus") };
+        assert_eq!(kept.worked_in(nobody), None, "none was in front yet");
+        kept.focused(SETTINGS, true);
+        kept.hidden(SETTINGS);
+        assert_eq!(kept.worked_in(nobody), None, "closed in front");
+        kept.focused(SETTINGS, true);
+        kept.focused(SETTINGS, false);
+        kept.hidden(SETTINGS);
+        assert_eq!(kept.worked_in(nobody), None, "closed behind another");
+        // The system tells the window that got the focus first, or last.
+        kept.focused(MAIN, true);
+        kept.focused(SETTINGS, true);
+        kept.focused(MAIN, false);
+        assert_eq!(kept.worked_in(nobody).as_deref(), Some(SETTINGS));
+        kept.focused(SETTINGS, false);
+        kept.focused(MAIN, true);
+        assert_eq!(kept.worked_in(nobody).as_deref(), Some(MAIN));
+        kept.focused(MAIN, false);
+        kept.focused(OVERLAY, true);
+        assert_eq!(kept.worked_in(|| true).as_deref(), Some(MAIN));
     }
 
     #[test]

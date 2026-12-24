@@ -233,12 +233,49 @@ pub(crate) fn opened_by_person(app: &AppHandle) {
 pub(crate) fn focused(app: &AppHandle, label: &str, focused: bool) {
     kept(app).in_front.focused(label, focused);
     crate::shortcut::profile_sync::own_window_changed(app);
+    if !focused && danywhere_platform::own_focus::may_be_kept() {
+        look_until_the_focus_is_known(app);
+    }
 }
 
-/// The label of DanyWhere's own window in front now, if one is. Waits for
-/// no window.
-pub(crate) fn now(app: &AppHandle) -> Option<String> {
-    app.try_state::<Kept>()?.in_front.now()
+/// How often DanyWhere looks where the focus is while a grab may hide it.
+const LOOK_EVERY: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// X11: a window of DanyWhere's own was told of a focus lost, which a grab of
+/// the keyboard does too (`danywhere_platform::own_focus`). Where the focus
+/// really goes under that grab, as a window switcher moves it, nobody tells
+/// the window a second time: DanyWhere looks until one of its windows has the
+/// focus again or it is gone, and has the shortcuts follow then.
+fn look_until_the_focus_is_known(app: &AppHandle) {
+    let app = app.clone();
+    let spawned = std::thread::Builder::new()
+        .name("focus-under-a-grab".into())
+        .spawn(move || loop {
+            std::thread::sleep(LOOK_EVERY);
+            let in_front = &kept(&app).in_front;
+            if in_front.worked_in(|| false).is_some() {
+                return;
+            }
+            if in_front
+                .worked_in(danywhere_platform::own_focus::kept)
+                .is_none()
+            {
+                crate::shortcut::profile_sync::own_window_changed(&app);
+                return;
+            }
+        });
+    if let Err(error) = spawned {
+        warn!("No thread to look where the focus went: {error}");
+    }
+}
+
+/// The label of DanyWhere's own window the person works in now, if one is
+/// in front, also while a shortcut's key is held down there (X11,
+/// `danywhere_platform::own_focus`). Waits for no window.
+pub(crate) fn worked_in(app: &AppHandle) -> Option<String> {
+    app.try_state::<Kept>()?
+        .in_front
+        .worked_in(danywhere_platform::own_focus::kept)
 }
 
 /// The label of the one window that says what every window hears of and the
