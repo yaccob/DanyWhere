@@ -89,6 +89,53 @@ impl CoordinatorState {
         Some(start)
     }
 
+    /// Whether `input` is the release of another key than the one that
+    /// recorded, and the workflow's run ends the recording by it: it waits out
+    /// its grace, as the release of the recording's own key does, since X11
+    /// repeats a held key as releases and presses. Its press within the grace
+    /// was such a repeat's and takes the release back.
+    pub(super) fn release_waits_to_end(&mut self, input: &InputEvent, now: Instant) -> bool {
+        let is_anothers = self
+            .recording_binding()
+            .is_some_and(|recording| recording != input.binding_id);
+        // The key an instruction came as has a grace of its own.
+        let instructed = self
+            .instruction
+            .as_ref()
+            .is_some_and(|press| press.via.as_deref() == Some(input.binding_id.as_str()));
+        if !is_anothers || instructed || input.external.is_some() {
+            return false;
+        }
+        if input.is_pressed {
+            let waits = |pending: &PendingRelease| pending.binding_id == input.binding_id;
+            return self
+                .pending_release
+                .take_if(|pending| waits(pending))
+                .is_some();
+        }
+        if self.pending_release.is_some() || !self.follow.ends_going_up(&input.hotkey_string, now) {
+            return false;
+        }
+        self.pending_release = Some(PendingRelease {
+            hold_threshold: input.hold_threshold,
+            binding_id: input.binding_id.clone(),
+            hotkey_string: input.hotkey_string.clone(),
+            deadline: now + RELEASE_GRACE,
+            released_at: now,
+            instruction_key_down: false,
+        });
+        true
+    }
+
+    /// Ends the recording that runs, whichever key began it, where the
+    /// workflow's run decided so as `keys` went up.
+    pub(super) fn end_let_go(&mut self, keys: &str) -> Option<Effect> {
+        let binding_id = self.recording_binding()?.to_string();
+        let end = self.follow.ruled_end().flatten()?;
+        self.let_pending_release_go();
+        Some(self.begin_processing_with(binding_id, keys.to_string(), end))
+    }
+
     /// The end the box of `keys` stands for, where its press comes under
     /// a binding of the box's own while the run doesn't rule: a key that
     /// ends a recording ends one the run doesn't follow too.

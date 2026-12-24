@@ -3033,6 +3033,7 @@
         "unknown-piece-rule": "Parçalar için bu sürümün tanımadığı bir kural.",
         "unknown-prompt": "{{keys}}, artık var olmayan bir prompt belirtiyor; dikte onsuz son işlenir.",
         "not-on-this-system": "{{keys}} bu bilgisayarda kayıtlı değil.",
+        "end-not-on-linux": "Linux'ta {{keys}} kaydı burada hiçbir zaman bitirmez: kayıt sırasında DanyWhere orada yalnızca kayıt da başlatan tuşları duyar. Başlatmak ve bitirmek için aynı tuşu kullan.",
         "insert-before-post-process": "{{keys}}, metni son işlenmeden önce ekliyor.",
         "instruction-as-dictation": "{{keys}} sözlü bir talimat başlatır, ancak bu profil hiçbir zaman son işleme yapmaz: sıradan bir dikte kaydeder.",
         "pieces-in-part": "Parçalara ilişkin kurallar yalnızca kısmen ayarlı; kalanı fabrika kuralları tamamlar.",
@@ -3093,7 +3094,6 @@
         "removeCommand": "{{command}} komutunu kaldır",
         "notEditable": "Bu iş akışı daha yeni bir DanyWhere tarafından yazılmış ya da okunamıyor; bu yüzden burada değiştirilemez.",
         "notRunning": "Değiştirilen bu iş akışı burada çalışmıyor (bir hatası var ya da başka ayarlarla yapılmış); o zamana kadar listelerdeki kısayollar çalışır.",
-        "linuxEnds": "Linux'ta DanyWhere kayıt sırasında başlatma ve basılı tutma tuşları dışında kendi tuşlarını kaydetmez: başka bir tuşa taşınan bir bitirme orada yalnızca bir başlatma ya da basılı tutma tuşunda çalışır.",
         "failed": "Değişiklik yapılamadı.",
         "tooSoon": "İkinci değişiklik ilkinden hemen sonra geldi ve kaydedilmedi. Onu bir daha yap.",
         "told": {
@@ -3147,6 +3147,7 @@
         },
         "unnamed": "Kaydedilmedi: bir kaydı başlatan, kesen ya da bitiren tuş, mevcut tuşlardan birinin yaptığını yapmalı (“Yapar” altından seç).",
         "keyNotTaken": "Kaydedilmedi: kullanılan klavye kitaplığı bu tuşu bu bilgisayarda kaydedemiyor.",
+        "endNotOnLinux": "Kaydedilmedi: Linux'ta {{keys}} kaydı hiçbir zaman bitirmezdi, çünkü kayıt sırasında DanyWhere orada yalnızca kayıt da başlatan tuşları duyar. Başlatmak ve bitirmek için aynı tuşu kullan.",
         "keyOfShortcut": "Kaydedilmedi: bu tuş “{{name}}” kısayoluna ait; tek basış ikisini birden tetikler.",
         "keyOfProfileShortcut": "Kaydedilmedi: bu iş akışını izleyen “{{profile}}” profilinde bu tuş “{{name}}” kısayoluna ait; tek basış ikisini de tetikler.",
         "stepsNotCarriedOut": "Bu bitiş bu adımları uygulayamaz. Durdurma, tanıma ve geçmiş olduğu gibi kalır; ekleme, yazma ve tuşlar bunlardan sonra gelir.",

@@ -3033,6 +3033,7 @@
         "unknown-piece-rule": "Una regla de les peces que aquesta versió no coneix.",
         "unknown-prompt": "{{keys}} indica un prompt que ja no hi és; el dictat es postprocessa sense.",
         "not-on-this-system": "{{keys}} no està registrada en aquest ordinador.",
+        "end-not-on-linux": "A Linux, {{keys}} no acaba mai l'enregistrament aquí: durant un enregistrament, DanyWhere només hi sent les tecles que també n'inicien un. Fes servir la mateixa tecla per iniciar i acabar.",
         "insert-before-post-process": "{{keys}} insereix el text abans de postprocessar-lo.",
         "instruction-as-dictation": "{{keys}} inicia una instrucció dita, però aquest perfil mai no fa postprocessament: enregistra un dictat normal.",
         "pieces-in-part": "Les regles de les peces només estan definides en part; les de fàbrica completen la resta.",
@@ -3093,7 +3094,6 @@
         "removeCommand": "Elimina {{command}}",
         "notEditable": "Aquest flux de treball l'ha escrit un DanyWhere més nou o no es pot llegir, així que aquí no es pot canviar.",
         "notRunning": "Aquest flux de treball canviat no s'executa aquí (té un error o es va fer amb altres paràmetres); mentrestant s'executen les tecles de les llistes.",
-        "linuxEnds": "A Linux, DanyWhere no registra durant un enregistrament cap tecla pròpia a part de les d'inici i de manteniment: un final mogut a una altra tecla només hi funciona en una tecla d'inici o de manteniment.",
         "failed": "No s'ha pogut fer el canvi.",
         "tooSoon": "El segon canvi ha arribat massa aviat després del primer i no s'ha desat. Torna'l a fer.",
         "told": {
@@ -3147,6 +3147,7 @@
         },
         "unnamed": "No desat: una tecla que inicia, talla o acaba un enregistrament ha de fer el que fa una de les tecles existents (tria-ho a «Fa»).",
         "keyNotTaken": "No desat: la gestió del teclat en ús no pot registrar aquesta tecla en aquest ordinador.",
+        "endNotOnLinux": "No desat: a Linux, {{keys}} no acabaria mai l'enregistrament, perquè durant un enregistrament DanyWhere només hi sent les tecles que també n'inicien un. Fes servir la mateixa tecla per iniciar i acabar.",
         "keyOfShortcut": "No s'ha desat: aquesta tecla pertany a la drecera «{{name}}»; una sola pulsació activaria totes dues.",
         "keyOfProfileShortcut": "No s'ha desat: al perfil «{{profile}}», que segueix aquest flux de treball, aquesta tecla pertany a la drecera «{{name}}»; una pulsació activaria totes dues.",
         "stepsNotCarriedOut": "Aquest final no pot executar aquests passos. Aturar, reconèixer i l'historial es queden com estan, i inserir, escriure i les tecles venen després.",

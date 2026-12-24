@@ -3033,6 +3033,7 @@
         "unknown-piece-rule": "Eine Regel für die Bausteine, die diese Version nicht kennt.",
         "unknown-prompt": "{{keys}} nennt einen Prompt, den es nicht mehr gibt; das Diktat wird ohne ihn nachbearbeitet.",
         "not-on-this-system": "{{keys}} ist auf diesem Computer nicht angemeldet.",
+        "end-not-on-linux": "Unter Linux beendet {{keys}} die Aufnahme hier nie: Während einer Aufnahme hört DanyWhere dort nur Tasten, die auch eine starten. Nimm dieselbe Taste zum Starten und Beenden.",
         "insert-before-post-process": "{{keys}} fügt den Text ein, bevor er nachbearbeitet wird.",
         "instruction-as-dictation": "{{keys}} startet eine gesprochene Anweisung, aber dieses Profil bearbeitet nie nach: Es nimmt ein gewöhnliches Diktat auf.",
         "pieces-in-part": "Die Regeln für die Bausteine sind nur zum Teil gesetzt; den Rest geben die Werkseinstellungen.",
@@ -3093,7 +3094,6 @@
         "removeCommand": "{{command}} entfernen",
         "notEditable": "Dieser Workflow wurde von einem neueren DanyWhere geschrieben oder lässt sich nicht lesen, deshalb kann er hier nicht geändert werden.",
         "notRunning": "Dieser geänderte Workflow läuft hier nicht (er hat einen Fehler oder wurde mit anderen Einstellungen gemacht); bis dahin gelten die Tastenlisten.",
-        "linuxEnds": "Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an: Ein auf eine andere Taste verlegtes Ende funktioniert dort nur auf einer Start- oder Haltetaste.",
         "failed": "Die Änderung ließ sich nicht durchführen.",
         "tooSoon": "Die zweite Änderung kam zu schnell nach der ersten und ist nicht gespeichert. Mach sie noch einmal.",
         "told": {
@@ -3147,6 +3147,7 @@
         },
         "unnamed": "Nicht gespeichert: Eine Taste, die eine Aufnahme startet, schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut (wähle es unter „Bewirkt“).",
         "keyNotTaken": "Nicht gespeichert: Die verwendete Tastatur-Implementierung kann diese Taste auf diesem Computer nicht anmelden.",
+        "endNotOnLinux": "Nicht gespeichert: Unter Linux würde {{keys}} die Aufnahme nie beenden, denn DanyWhere hört dort während einer Aufnahme nur Tasten, die auch eine starten. Nimm dieselbe Taste zum Starten und Beenden.",
         "keyOfShortcut": "Nicht gespeichert: Diese Taste gehört zur Tastenkombination „{{name}}“; ein Druck löste dann beide aus.",
         "keyOfProfileShortcut": "Nicht gespeichert: Im Profil „{{profile}}“, das diesem Workflow folgt, gehört diese Taste zur Tastenkombination „{{name}}“; ein Druck löste dann beide aus.",
         "stepsNotCarriedOut": "Diese Schritte kann das Ende nicht ausführen. Stoppen, Erkennen und Verlauf bleiben, wie sie sind, und Einfügen, Tippen und Tasten kommen danach.",

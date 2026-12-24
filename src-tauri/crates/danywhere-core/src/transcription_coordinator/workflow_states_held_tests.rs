@@ -1,5 +1,6 @@
 //! A key that is down while the profile changes: its release comes, and it
-//! is let go of then, whatever the other profile's keys do meanwhile.
+//! is let go of then, whatever the other profile's keys do meanwhile. And one
+//! whose release ends a recording that another key began.
 
 use super::*;
 
@@ -176,5 +177,115 @@ fn an_instruction_key_is_heard_going_up_in_another_profile() {
         assert_eq!(instructed(&mut desk), did, "{name}: as the first time");
         desk.release(&instructs);
         assert_eq!(desk.state.follow.differed, 0, "{name}");
+    });
+}
+
+/// A key first pressed during a recording begun in a circle beside rest,
+/// whose box only leads on to a circle where the key's release ends the
+/// recording: on Linux it is registered during the recording and ends it, with
+/// every keyboard library. On macOS and Windows no box registers such a key:
+/// there its press is grey, as the picture says, and the app's.
+#[test]
+fn a_key_pressed_in_the_recording_ends_it_going_up() {
+    let wrong = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let settings = factory(platform, library);
+        let known = known(&settings, platform);
+        for by in ["ctrl+f7", "t"] {
+            let mut edits = staying(&known, "ctrl+f8", "ctrl+f6");
+            let down = Target::New(3);
+            edits.push(exit(THREE, On::Press, by, down));
+            edits.push(letting_go(down, by, TWO, &known.end));
+            let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+            let heard = platform == KeyPlatform::Linux;
+            let mut wrong = wrong.borrow_mut();
+            let (_, grey, differs) = played(&settings, platform, library);
+            wrong.extend(differs.iter().map(|one| format!("{name}, {by}: {one}")));
+            if (grey > 0) == heard {
+                wrong.push(format!("{name}, {by}: {grey} grey boxes"));
+            }
+            let mut desk = Desk::new(&settings, platform, library);
+            desk.tap(SWITCH);
+            let two = desk.circle();
+            let in_two = desk.keys();
+            // Twice, since nothing may be left of the first time.
+            for round in 0..2 {
+                desk.tap("ctrl+f8");
+                desk.did();
+                desk.press(by);
+                let runs_on = desk.records();
+                desk.release(by);
+                let (did, reached) = (desk.did(), desk.reached());
+                let as_drawn = if heard {
+                    did == [stopped(&known, &settings, platform)]
+                        && reached.is_empty()
+                        && desk.keys() == in_two
+                } else {
+                    did.is_empty() && reached == [by] && desk.records()
+                };
+                if !heard {
+                    desk.tap("ctrl+f6");
+                    desk.did();
+                }
+                if !runs_on || !as_drawn || desk.circle() != two || desk.state.follow.differed != 0
+                {
+                    wrong.push(format!("{name}, {by}, {round}: {did:?}, {reached:?}"));
+                }
+            }
+        }
+    });
+    let wrong = wrong.into_inner();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The key held in a circle ends, going up, the recording another key began
+/// there: it is registered from its press on, on every system, and its
+/// release ends the recording once, however long X11 repeats the key before.
+#[test]
+fn the_key_that_holds_a_circle_ends_a_recording_begun_in_it_going_up() {
+    everywhere(|platform, library, name| {
+        let settings = factory(platform, library);
+        let known = known(&settings, platform);
+        let edits = vec![
+            exit(REST_, On::Press, SWITCH, TWO),
+            exit(TWO, On::Release, SWITCH, REST_),
+            doing(
+                exit(TWO, On::Press, "ctrl+f8", THREE),
+                &[Action::StartRecording],
+            ),
+            letting_go(THREE, SWITCH, REST_, &known.end),
+        ];
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        let (_, grey, differs) = played(&settings, platform, library);
+        assert_eq!((grey, differs), (0, Vec::new()), "{name}");
+        // The key that began it let go of before, or still down.
+        for began_up in [true, false] {
+            let mut desk = Desk::new(&settings, platform, library);
+            desk.press(SWITCH);
+            desk.press("ctrl+f8");
+            if began_up {
+                desk.release("ctrl+f8");
+            }
+            desk.until(desk.now + 1_000);
+            assert!(desk.records(), "{name}");
+            let binding = desk.binding_of(SWITCH).expect("heard");
+            for _ in 0..3 {
+                desk.edge(&binding, SWITCH, false);
+                desk.now += 1;
+                desk.edge(&binding, SWITCH, true);
+                desk.until(desk.now + 100);
+                assert!(desk.records(), "{name}: a repeat ends nothing");
+            }
+            desk.release(SWITCH);
+            assert!(!desk.records(), "{name}, {began_up}");
+            let expected = [STARTS.to_string(), stopped(&known, &settings, platform)];
+            assert_eq!(desk.did(), expected, "{name}, {began_up}");
+            if !began_up {
+                desk.release("ctrl+f8");
+            }
+            assert_eq!(desk.circle(), REST, "{name}, {began_up}");
+            assert_eq!(desk.did(), Vec::<String>::new(), "{name}, {began_up}");
+            assert_eq!(desk.state.follow.differed, 0, "{name}, {began_up}");
+        }
     });
 }

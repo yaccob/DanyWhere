@@ -3033,6 +3033,7 @@
         "unknown-piece-rule": "Pravidlo pro kousky, které tato verze nezná.",
         "unknown-prompt": "{{keys}} uvádí prompt, který už neexistuje; diktát se následně zpracuje bez něj.",
         "not-on-this-system": "{{keys}} není na tomto počítači registrována.",
+        "end-not-on-linux": "V Linuxu {{keys}} nahrávání tady nikdy neukončí: během nahrávání tam DanyWhere slyší jen klávesy, které nahrávání také spouštějí. Použij ke spuštění i ukončení stejnou klávesu.",
         "insert-before-post-process": "{{keys}} vkládá text dřív, než se následně zpracuje.",
         "instruction-as-dictation": "{{keys}} spouští mluvený pokyn, ale tento profil nikdy nedělá následné zpracování: nahraje běžný diktát.",
         "pieces-in-part": "Pravidla pro kousky jsou nastavena jen částečně; zbytek doplní tovární.",
@@ -3093,7 +3094,6 @@
         "removeCommand": "Odebrat {{command}}",
         "notEditable": "Tento pracovní postup napsal novější DanyWhere nebo se nedá přečíst, proto ho tady nelze změnit.",
         "notRunning": "Tento změněný pracovní postup tady neběží (má chybu nebo vznikl s jiným nastavením); do té doby platí zkratky ze seznamů.",
-        "linuxEnds": "V Linuxu DanyWhere během nahrávání nezaregistruje žádné vlastní klávesy kromě startovních a přidržovacích: konec přesunutý na jinou klávesu tam funguje jen na startovní nebo přidržovací klávese.",
         "failed": "Změnu se nepodařilo provést.",
         "tooSoon": "Druhá změna přišla příliš brzy po první a není uložena. Udělej ji znovu.",
         "told": {
@@ -3147,6 +3147,7 @@
         },
         "unnamed": "Neuloženo: klávesa, která nahrávání spouští, přerušuje nebo ukončuje, musí dělat to, co jedna z existujících kláves (vyber to v „Provede“).",
         "keyNotTaken": "Neuloženo: používaná implementace klávesnice tu klávesu na tomto počítači nezaregistruje.",
+        "endNotOnLinux": "Neuloženo: v Linuxu by {{keys}} nahrávání nikdy neukončila, protože během nahrávání tam DanyWhere slyší jen klávesy, které nahrávání také spouštějí. Použij ke spuštění i ukončení stejnou klávesu.",
         "keyOfShortcut": "Neuloženo: tato klávesa patří ke zkratce „{{name}}“; jeden stisk by spustil obě.",
         "keyOfProfileShortcut": "Neuloženo: v profilu „{{profile}}“, který se řídí tímto pracovním postupem, patří tato klávesa ke zkratce „{{name}}“; jedno stisknutí by spustilo obojí.",
         "stepsNotCarriedOut": "Tento konec nemůže provést tyto kroky. Zastavení, rozpoznání a historie zůstávají beze změny a vložení, psaní a klávesy přicházejí po nich.",

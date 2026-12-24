@@ -759,6 +759,15 @@ pub(super) fn ending(from: Target, keys: &str, to: Target, end: &Exit) -> Edit {
     }
 }
 
+/// A box that ends a recording as `end` does once `keys` go up.
+pub(super) fn letting_go(from: Target, keys: &str, to: Target, end: &Exit) -> Edit {
+    let mut edit = ending(from, keys, to, end);
+    if let Edit::AddExit { on, .. } = &mut edit {
+        *on = On::Release;
+    }
+    edit
+}
+
 pub(super) const REST_: Target = Target::Circle(REST);
 /// The circle a key switches to, and its recording.
 pub(super) const TWO: Target = Target::New(1);
@@ -1764,6 +1773,16 @@ fn pictures(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(Stri
         (
             "a dictation while held".to_string(),
             with(there(On::Press), held_only),
+        ),
+        (
+            "an end let go of, on a key pressed in the recording".to_string(),
+            with(
+                staying(&known, "ctrl+f8", "e"),
+                vec![
+                    exit(THREE, On::Press, "ctrl+f7", Target::New(3)),
+                    letting_go(Target::New(3), "ctrl+f7", TWO, &known.end),
+                ],
+            ),
         ),
         (
             "two circles, one key".to_string(),

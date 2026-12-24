@@ -485,9 +485,10 @@ fn listed(
 ///
 /// In a workflow with other circles without a recording than rest their
 /// keys come first ([`states_keys_in_recordings`]), and on Linux the keys of
-/// the boxes that end a recording follow ([`ends_and_cuts`]): what is
-/// registered there changes with every switch, and a recording begun in such
-/// a circle may have no other key that ends it.
+/// the boxes that end a recording follow ([`ends_and_cuts`]), also those that
+/// end it once they go up ([`pressed_to_end`]): what is registered there
+/// changes with every switch, and a recording begun in such a circle may have
+/// no other key that ends it.
 pub fn recording_bindings_of(
     values: &ProfileValues,
     made: &super::Made,
@@ -577,7 +578,90 @@ pub fn recording_bindings_of(
             },
         });
     }
+    if platform == KeyPlatform::Linux {
+        for pressed in pressed_to_end(made, &at_rest, library) {
+            let new = |one: &ShortcutBinding| {
+                !crate::key_sides::same_press(&one.current_binding, &pressed.current_binding)
+            };
+            if bindings.iter().all(new) {
+                bindings.push(pressed);
+            }
+        }
+    }
     bindings
+}
+
+/// The keys pressed during a recording that shows whose release then ends
+/// it, and that aren't registered `at_rest`: each under the
+/// binding of the box its press takes ([`super::decide::binding_in_state`]),
+/// which stands for no entry of the lists where it only leads on.
+fn pressed_to_end(
+    made: &super::Made,
+    at_rest: &[String],
+    library: KeyboardImplementation,
+) -> Vec<ShortcutBinding> {
+    let phases = super::checks::phases_of(&made.workflow);
+    let ending: Vec<&str> = ends(made)
+        .filter(|(exit, _)| exit.on == On::Release)
+        .map(|(_, keys)| keys)
+        .collect();
+    let mut bindings: Vec<ShortcutBinding> = Vec::new();
+    for exit in &made.workflow.exits {
+        let Some(keys) = pressed_with(exit)
+            .filter(|_| shows(phases.get(&exit.from)))
+            .filter(|_| library != KeyboardImplementation::None)
+            .filter(|keys| ending.iter().any(|end| same_key(end, keys)))
+        else {
+            continue;
+        };
+        let there = at_rest
+            .iter()
+            .chain(bindings.iter().map(|one| &one.current_binding))
+            .any(|combo| crate::key_sides::same_press(combo, keys));
+        if !there {
+            bindings.push(binding(super::decide::binding_in_state(&exit.id), keys));
+        }
+    }
+    bindings
+}
+
+/// The exits of the workflow `made` that end a recording by a key, its
+/// press, its release or its hold time, each with that key.
+fn ends(made: &super::Made) -> impl Iterator<Item = (&Exit, &str)> {
+    made.workflow.exits.iter().filter_map(|exit| {
+        let ends = matches!(made.origins.get(&exit.id), Some(super::Origin::Ends(_)));
+        let by_key = matches!(exit.on, On::Press | On::Release | On::Time);
+        let keys = exit.keys.as_deref().filter(|keys| *keys != OTHER_KEY)?;
+        (ends && by_key).then_some((exit, keys))
+    })
+}
+
+/// The exits of the workflow `made`, each with its key, that never end a
+/// recording on `platform` because of the system alone: on Linux DanyWhere
+/// registers no key for a recording only, so an end on a key that isn't one
+/// at rest does nothing there, by its press as by its release or hold time.
+/// None in a workflow with circles without a recording beside rest, whose
+/// ends are registered there too ([`recording_bindings_of`]), and none for a
+/// key at rest or one `library` doesn't take, which has another reason.
+pub(super) fn ends_never_heard(
+    made: &super::Made,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<(&str, &str)> {
+    if platform != KeyPlatform::Linux || super::without_recording(&made.workflow).len() > 1 {
+        return Vec::new();
+    }
+    let at_rest = |exit: &Exit, keys: &str| {
+        let mut starts = made.workflow.exits_from(REST).filter_map(pressed_with);
+        starts.any(|start| match exit.on {
+            On::Press => identical_press(start, keys),
+            _ => same_key(start, keys),
+        })
+    };
+    ends(made)
+        .filter(|(exit, keys)| library_takes(keys, library) && !at_rest(exit, keys))
+        .map(|(exit, keys)| (exit.id.as_str(), keys))
+        .collect()
 }
 
 /// Every combination a box presses that ends a recording that shows, or goes

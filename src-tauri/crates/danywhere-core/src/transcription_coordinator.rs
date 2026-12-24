@@ -519,6 +519,11 @@ impl CoordinatorState {
                 return None;
             }
         }
+        // DanyWhere: another key than the one that holds the recording, whose
+        // release ends it as drawn ([`between`]).
+        if self.release_waits_to_end(&input, now) {
+            return None;
+        }
         let pending_release_binding = self
             .pending_release
             .as_ref()
@@ -805,6 +810,8 @@ impl CoordinatorState {
                 input.hold_threshold,
                 instruction_key_down,
             );
+        } else {
+            return self.end_let_go(&input.hotkey_string);
         }
         None
     }
@@ -897,6 +904,11 @@ impl CoordinatorState {
                     pending.hold_threshold,
                     pending.instruction_key_down,
                 )
+            }
+            Stage::Recording(_) | Stage::Instruction(_) => {
+                self.follow
+                    .release(&pending.hotkey_string, pending.released_at);
+                self.end_let_go(&pending.hotkey_string)
             }
             Stage::Processing => {
                 self.follow
