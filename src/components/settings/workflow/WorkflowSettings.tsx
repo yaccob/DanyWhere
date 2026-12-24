@@ -185,6 +185,28 @@ export const WorkflowSettings: React.FC = () => {
     () => picture.current?.focus({ preventScroll: true }),
     [],
   );
+  /** The last thing pressed was the mouse. */
+  const byMouse = useRef(false);
+  useEffect(() => {
+    const note = ({ type }: Event) => {
+      byMouse.current = type === "pointerdown";
+    };
+    window.addEventListener("pointerdown", note, true);
+    window.addEventListener("keydown", note, true);
+    return () => {
+      window.removeEventListener("pointerdown", note, true);
+      window.removeEventListener("keydown", note, true);
+    };
+  }, []);
+  /** Where what had the focus is gone, the picture takes it, so that the keys
+   * go on there; unmarked after the mouse, as after a press in it. */
+  const keepFocus = useCallback(() => {
+    const on = document.activeElement;
+    const el = picture.current;
+    if (!el || (on && on !== document.body && !on.matches(":disabled"))) return;
+    if (byMouse.current) el.dataset.pressed = "";
+    toPicture();
+  }, [toPicture]);
   /** Whether the field is open, and by keyboard, as of the last drawing. */
   const openNow = useRef(false);
   const listNow = useRef(false);
@@ -321,17 +343,20 @@ export const WorkflowSettings: React.FC = () => {
     onClose: close,
   });
   openNow.current = openAt !== null;
-  // A box taken back took its field along: the keyboard stays with the
-  // picture.
+  // A field that closes takes along what had the focus in it, however it was
+  // opened and closed.
   const fieldOpen = openAt !== null;
   const wasOpen = useRef(false);
   useLayoutEffect(() => {
     const closed = wasOpen.current && !fieldOpen;
     wasOpen.current = fieldOpen;
-    if (!closed || !listNow.current) return;
-    const on = document.activeElement;
-    if (on === null || on === document.body) toPicture();
-  }, [fieldOpen, toPicture]);
+    if (closed) keepFocus();
+  }, [fieldOpen, keepFocus]);
+  // Undo pressed with nothing left to take back can't be pressed any more, and
+  // no key is heard on it.
+  useLayoutEffect(() => {
+    if (!undoable && document.activeElement?.matches(":disabled")) keepFocus();
+  }, [undoable, keepFocus]);
   const circleIn = (number: number) =>
     t("settings.workflow.list.circleNumber", { n: number });
   const field = (box || circle) && (

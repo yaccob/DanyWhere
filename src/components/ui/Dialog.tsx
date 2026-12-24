@@ -153,7 +153,9 @@ export const Dialog: React.FC<DialogProps> = ({
         return;
       }
 
-      if (event.key !== "Tab" || !contentRef.current) return;
+      // A page that took the step itself (Tab on macOS) went on already.
+      if (event.key !== "Tab" || event.defaultPrevented) return;
+      if (!contentRef.current) return;
 
       const focusableElements = getFocusableElements(contentRef.current);
       if (focusableElements.length === 0) {

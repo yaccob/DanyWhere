@@ -73,7 +73,7 @@ export const usePictureKeys = ({
   const at = stand?.at ?? null;
   const box = boxOf(drawn, at);
 
-  const onKey = (event: React.KeyboardEvent): boolean => {
+  const onKey = (event: React.KeyboardEvent, marked: boolean): boolean => {
     if (!drawn || !stand || event.shiftKey || keyCaptureRuns()) return false;
     const step = STEPS[event.key];
     if (step) {
@@ -97,7 +97,8 @@ export const usePictureKeys = ({
     else if (adds) {
       const circle = circleAt(drawn, at);
       if (circle) onOpen({ kind: "circle", id: circle.id });
-    } else if (box) {
+    } else if (box && marked) {
+      // No box goes that one doesn't see marked: the key marks it first.
       const exits = editing?.exits.filter(({ id }) => box.exits.includes(id));
       // A key going up where nothing waits for it is no exit: its field
       // says so.

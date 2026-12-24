@@ -18,6 +18,7 @@ import {
   linesOf,
   meantNow,
   partAt,
+  samePart,
   type Meant,
 } from "./belongingLines";
 import { StrongLines } from "./StrongLines";
@@ -136,8 +137,9 @@ interface Props {
    * wholly in sight. */
   stand?: Chosen | null;
   /** What the page does with a key pressed in the picture, before the
-   * picture moves or changes its size with it; true where it took it. */
-  onKey?: (event: React.KeyboardEvent) => boolean;
+   * picture moves or changes its size with it; true where it took it.
+   * `marked`: one sees where the keyboard stands. */
+  onKey?: (event: React.KeyboardEvent, marked: boolean) => boolean;
   /** Says where the keyboard stands, above the picture to read and for a
    * screen reader. */
   sentence?: string;
@@ -830,7 +832,11 @@ export const WorkflowPicture: React.FC<Props> = ({
   const onKeyDown = (event: React.KeyboardEvent) => {
     const el = frame.current;
     if (!el || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (onKey?.(event)) {
+    // After a press beside every part, and while the pointer lights another
+    // one, the part one stands on has no mark.
+    const marked =
+      (keyed && !pointed) || samePart(pointed, stand) || samePart(chosen, stand);
+    if (onKey?.(event, marked)) {
       takenByKeys();
       event.preventDefault();
       return;
@@ -973,7 +979,9 @@ export const WorkflowPicture: React.FC<Props> = ({
           }
           className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none not-data-pressed:focus-visible:ring-2 focus-visible:ring-logo-primary"
           onKeyDown={onKeyDown}
-          onFocus={() => setKeyed(true)}
+          onFocus={(event) =>
+            setKeyed(event.currentTarget.dataset.pressed === undefined)
+          }
           onBlur={(event) => {
             delete event.currentTarget.dataset.pressed;
             setKeyed(false);

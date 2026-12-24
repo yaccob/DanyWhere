@@ -123,6 +123,13 @@ export const WorkflowField: React.FC<{
         event.preventDefault();
         event.stopPropagation();
       }}
+      // A text that Enter stores is left for that; the keyboard stays there.
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        const on = document.activeElement;
+        if (on === null || on === document.body)
+          (event.target as HTMLElement).focus({ preventScroll: true });
+      }}
       onFocus={(event) => {
         focused.current = true;
         last.current = event.target;

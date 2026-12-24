@@ -21,6 +21,7 @@ import type {
   WorkflowStep,
   WorkflowView,
 } from "@/bindings";
+import i18n from "@/i18n";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { beginKeyCapture } from "@/lib/keyCapture";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
@@ -31,6 +32,8 @@ import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
 import { inPanel, openPanel, pressEscape } from "@/test/workflowPanels";
+import { EntryName } from "./EntryName";
+import { WorkflowField } from "./WorkflowField";
 import { WorkflowSettings } from "./WorkflowSettings";
 import stored from "./testdata/views.json";
 
@@ -741,3 +744,329 @@ test("Windows and Linux go to every control by themselves; a combination with Ta
   expect(document.activeElement === on).toBe(true);
   expect(await key("Tab")).toBe(false);
 });
+
+test("on macOS Tab goes over every control of a window over the page, there and back, its last one too", async () => {
+  await show();
+  await openPanel("template");
+  const dialog = document.querySelector('[aria-modal="true"]')!;
+  const all = [
+    ...dialog.querySelectorAll<HTMLElement>("button, input, [tabindex='0']"),
+  ].filter((one) => !one.matches(":disabled"));
+  expect(all.length).toBeGreaterThan(2);
+  await act(async () => all[0].focus());
+  const at = () => all.indexOf(document.activeElement as HTMLElement);
+  const round = all.map((_, i) => i);
+  const there = [at()];
+  for (let i = 1; i < all.length; i++) {
+    await key("Tab");
+    there.push(at());
+  }
+  expect(there).toEqual(round);
+  await key("Tab");
+  expect(at()).toBe(0);
+  const back: number[] = [];
+  for (let i = 0; i < all.length; i++) {
+    await key("Tab", { shiftKey: true });
+    back.push(at());
+  }
+  expect(back).toEqual([...round].reverse());
+});
+
+/** A press of the mouse, with the focus as each system's window gives it: a
+ * button takes it in Chromium, in WebKit on macOS what holds the button. */
+const click = async (at: Element, os: "macos" | "windows" = "macos") => {
+  const where = { button: 0, clientX: 10, clientY: 10 };
+  await act(async () => {
+    fireEvent.pointerDown(at, where);
+    if (fireEvent.mouseDown(at, where)) {
+      const takes = at.closest<HTMLElement>(
+        `${os === "macos" ? "" : "button, "}input, [tabindex]`,
+      );
+      if (takes) takes.focus();
+      else (document.activeElement as HTMLElement).blur();
+    }
+    fireEvent.pointerUp(at, where);
+    fireEvent.click(at, where);
+  });
+  await settle();
+};
+const boxes = () => [
+  ...frame().querySelectorAll("[data-testid=workflow-marks] [data-box]"),
+];
+const inFieldNamed = (name: string) =>
+  within(field()!).getByRole("button", { name });
+
+for (const [name, leave] of [
+  ["Escape", async () => void (await key("Escape"))],
+  ["its cross", () => press(inFieldNamed("Close"))],
+] as const)
+  test(`a field opened by a click and left by keyboard with ${name} leads back to its box`, async () => {
+    await show();
+    await click(boxes()[0]);
+    const clicked = sentence();
+    await key("Tab");
+    expect(inField()).toBe(true);
+    await leave();
+    expect(field() === null).toBe(true);
+    expect(inPicture()).toBe(true);
+    expect(sentence()).toBe(clicked);
+    expect(stands().length).toBe(1);
+  });
+
+test("a box taken away by keyboard in the field a click opened leaves one at its circle", async () => {
+  await show();
+  await click(boxes()[1]);
+  await key("Tab");
+  await act(async () => inFieldNamed("Remove Exit").focus());
+  const before = picture();
+  await press(inFieldNamed("Remove Exit"));
+  await drawnAgain(before);
+  expect(edits().length).toBe(1);
+  expect(inPicture()).toBe(true);
+  expect(sentence()).toStartWith("Circle ");
+});
+
+test("a field opened and closed with the mouse marks nothing, and the arrows go on from its box", async () => {
+  for (const os of ["macos", "windows"] as const) {
+    await show(true, os);
+    await click(boxes()[0], os);
+    const clicked = sentence();
+    await click(inFieldNamed("Close"), os);
+    expect(field() === null).toBe(true);
+    expect(inPicture()).toBe(true);
+    expect(stands().length).toBe(0);
+    await key("ArrowRight");
+    expect(stands().length).toBe(1);
+    expect(sentence()).toStartWith("Circle ");
+    await key("ArrowLeft");
+    expect(sentence()).toBe(clicked);
+  }
+});
+
+test("Undo pressed by keyboard keeps the keyboard until nothing is left to take back, which leads to the picture", async () => {
+  await show();
+  for (let i = 0; i < 2; i++) {
+    await toTap().catch(() => {});
+    await keys("Home", "ArrowRight", "ArrowRight", "ArrowRight");
+    const before = picture();
+    await key("Backspace");
+    await drawnAgain(before);
+  }
+  expect(edits().length).toBe(2);
+  const undo = () => screen.getByRole("button", { name: "Undo" });
+  for (const left of [1, 0]) {
+    const before = picture();
+    await act(async () => undo().focus());
+    await press(undo());
+    await drawnAgain(before);
+    expect(document.activeElement === undo()).toBe(left > 0);
+    expect(inPicture()).toBe(left === 0);
+  }
+  expect(stands().length).toBe(1);
+});
+
+test("Enter in the name of a shortcut stores it and keeps the keyboard in the name", async () => {
+  cleanup();
+  setOsType("macos");
+  await renderPage(
+    <WorkflowField
+      title="Box"
+      onClose={() => {}}
+      capturing={false}
+      takesFocus
+      message={null}
+    >
+      <EntryName
+        entry={{ list: "end_keys", id: "plain" }}
+        scope={DEFAULTS_SCOPE}
+        values={{
+          end_keys: [{ id: "plain", name: "", shortcut: "ctrl+space" }],
+        }}
+        os="macos"
+      />
+    </WorkflowField>,
+    { settings: settingsWith({}), scope: DEFAULTS_SCOPE },
+  );
+  const name = screen.getByRole<HTMLInputElement>("textbox", { name: "Name" });
+  await act(async () => name.focus());
+  await key("Enter");
+  expect(document.activeElement === name).toBe(true);
+  await act(async () => {
+    fireEvent.change(name, { target: { value: "Send" } });
+  });
+  await key("Enter");
+  expect(document.activeElement === name).toBe(true);
+  expect(callsOf("setProfileEntry").length).toBe(1);
+  expect(name.value).toBe("Send");
+});
+
+test("a key takes away no box that has no mark, after a press beside it or while the pointer lights another: it marks it first", async () => {
+  await show();
+  await click(boxes()[0]);
+  const clicked = sentence();
+  await click(frame());
+  expect(field() === null).toBe(true);
+  expect(stands().length).toBe(0);
+  await key("Delete");
+  expect(edits()).toEqual([]);
+  expect(stands().length).toBe(1);
+  expect(sentence()).toBe(clicked);
+  // The pointer lights the box beside, which hides the mark.
+  const lies = boxes()[1].getAttribute("x");
+  const middle = {
+    clientX:
+      Number(lies) * scaleNow() + Number(boxes()[1].getAttribute("width")) / 4,
+    clientY:
+      Number(boxes()[1].getAttribute("y")) * scaleNow() +
+      Number(boxes()[1].getAttribute("height")) / 4,
+  };
+  await act(async () => {
+    fireEvent.pointerMove(boxes()[1], middle);
+  });
+  expect(stands().length).toBe(0);
+  await key("Backspace");
+  expect(edits()).toEqual([]);
+  expect(stands().length).toBe(1);
+  const before = picture();
+  await key("Backspace");
+  await drawnAgain(before);
+  expect(edits().length).toBe(1);
+});
+const scaleNow = () => {
+  const drawn = screen.getByTestId("workflow-svg").parentElement!;
+  const marks = screen.getByTestId("workflow-marks");
+  return (
+    parseFloat(drawn.style.width) /
+    Number(marks.getAttribute("viewBox")!.split(" ")[2])
+  );
+};
+
+/** Numbers in a fixed order that follows no pattern of the page. */
+const numbers = (seed: number) => () => {
+  seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0;
+  return (seed ^ (seed >>> 13)) >>> 0;
+};
+
+for (const [os, seed] of [
+  ["macos", 7],
+  ["macos", 641],
+  ["windows", 23],
+  ["windows", 1224],
+] as const)
+  test(`whatever keys and clicks come in whatever order (${os}, ${seed}), the keyboard has a place, a key takes away the box one stands on alone, undo brings back exactly that, and a number typed is stored`, async () => {
+    await show(true, os);
+    const next = numbers(seed);
+    const any = <V,>(of: readonly V[]): V => of[next() % of.length];
+    const now = () => JSON.stringify(view);
+    const past: string[] = [];
+    let typedTimes = 0;
+    await enter();
+    for (let i = 0; i < 90; i++) {
+      const before = now();
+      const drawn = picture();
+      const made = edits().length;
+      const at = sentence();
+      const on =
+        inPicture() &&
+        (stands().length === 1 ||
+          frame().querySelector("[data-chosen]") !== null);
+      const numberNow = () =>
+        field()?.querySelector<HTMLInputElement>("input[type=number]") ?? null;
+      let number = numberNow();
+      let did = any([
+        ...["ArrowRight", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"],
+        ...["ArrowRight", "ArrowDown", "Home", "Enter", "Enter", "n", "Escape"],
+        ...["Tab", "Backspace", "Delete", "undo", "undo button", "box"],
+        ...["circle", "nothing", "close", "type", "type"],
+      ]);
+      let typed: number | null = null;
+      // There the key takes back what is typed.
+      const inNumber = document.activeElement === number;
+      if (did === "undo" && inNumber) did = "ArrowRight";
+      // The box that waits for the hold time has it.
+      if (did === "type")
+        for (const one of boxes()) {
+          if ((number = numberNow())) break;
+          await click(one, os);
+        }
+      if (did === "type" && !number) did = "Enter";
+      if (did === "close" && !field()) did = "ArrowRight";
+      if (did === "undo button" && past.length === 0) did = "Home";
+      // A press of Enter on a button is a click of it, which happy-dom
+      // leaves out; what each button does is not this test's.
+      if (did === "type") {
+        typed = 100 + (next() % 280) * 10;
+        await act(async () => {
+          number!.focus();
+          fireEvent.change(number!, { target: { value: String(typed) } });
+        });
+        const leaves = any(["Escape", "Enter", "circle", "box", "nothing"]);
+        if (leaves === "circle" || leaves === "nothing")
+          await click(leaves === "circle" ? mark("state") : frame(), os);
+        else if (leaves === "box") await click(any(boxes()), os);
+        else await key(leaves);
+      } else if (did === "undo")
+        await key("z", os === "macos" ? { metaKey: true } : { ctrlKey: true });
+      else if (did === "undo button")
+        await click(screen.getByRole("button", { name: "Undo" }), os);
+      else if (did === "box") await click(any(boxes()), os);
+      else if (did === "circle") await click(mark("state"), os);
+      else if (did === "nothing") await click(frame(), os);
+      else if (did === "close") await click(inFieldNamed("Close"), os);
+      else await key(did);
+      const step = `${i} ${did}`;
+      const boxesIn = (stored: string) =>
+        JSON.stringify((JSON.parse(stored) as WorkflowView).diagram);
+      if (boxesIn(now()) !== boxesIn(before)) await drawnAgain(drawn);
+      // The picture doesn't say how long the hold time is: nothing tells when
+      // it was drawn anew, and a change before that is turned down with a word.
+      else if (edits().length > made)
+        await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+
+      const has = document.activeElement as HTMLElement;
+      expect([step, has === document.body, has.matches(":disabled")]).toEqual([
+        step,
+        false,
+        false,
+      ]);
+      expect([step, sentence() !== ""]).toEqual([step, true]);
+      const tooSoon = i18n.t("settings.workflow.edit.tooSoon");
+      if (typed !== null && !document.body.textContent!.includes(tooSoon)) {
+        expect([step, view.hold_ms]).toEqual([step, typed]);
+        typedTimes += 1;
+      }
+      const removes = did === "Backspace" || did === "Delete";
+      if (removes && on && at!.includes(" in circle ") && now() !== before) {
+        const was = JSON.parse(before) as WorkflowView;
+        const kept = JSON.stringify(view.diagram.transitions);
+        const gone = was.diagram.transitions.filter(
+          (one) => !kept.includes(JSON.stringify(one)),
+        );
+        // One stands on its circle, whose number may be another one now.
+        expect(gone.length).toBeGreaterThan(0);
+        expect([step, / in circle \d+\.$/.test(sentence()!)]).toEqual([
+          step,
+          false,
+        ]);
+        expect(new Set(gone.map((one) => `${one.on} ${one.keys}`)).size).toBe(
+          1,
+        );
+      } else if (did.startsWith("undo")) {
+        if (past.length) expect([step, now()]).toEqual([step, past.pop()!]);
+        continue;
+      } else if (typed === null && now() !== before)
+        throw new Error(`${step} changed the workflow`);
+      if (now() !== before) past.push(before);
+    }
+    expect(typedTimes).toBeGreaterThan(0);
+    expect(edits().length).toBeGreaterThan(5);
+
+    /** One of the picture's circles. */
+    function mark(kind: "state") {
+      return any([
+        ...frame().querySelectorAll(
+          `[data-testid=workflow-marks] [data-${kind}]`,
+        ),
+      ]);
+    }
+  });
