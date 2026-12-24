@@ -754,6 +754,9 @@ class Look:
         return f"{rows} entries"
 
     def go(self):
+        self.picture("desktop-before")
+        self.note("0", "the desktop before", "-", self.desk.clear_first_run(), None)
+        self.picture("desktop-cleared")
         self.app.first_run()
         print("history:", self.seed_history(), flush=True)
         self.app.start("--start-hidden")

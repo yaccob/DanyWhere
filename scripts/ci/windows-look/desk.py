@@ -173,6 +173,26 @@ class Desk(dcw.WindowsDesktop):
         return self.find(lambda w: dcw.base_name(w["path"]).lower() in names and w["title"]
                          and w["right"] - w["left"] > 100 and (title is None or title in w["title"]), wait)
 
+    def clear_first_run(self):
+        """Windows 11 on GitHub's ARM64 runner still shows the first sign-in's privacy page over the whole screen: its
+        program is ended. Returns what was on the screen and what was ended."""
+        subprocess.run(["reg", "add", r"HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE", "/v", "DisablePrivacyExperience",
+                        "/t", "REG_DWORD", "/d", "1", "/f"], capture_output=True, check=False)
+        width, height = self.user32.GetSystemMetrics(0), self.user32.GetSystemMetrics(1)
+        seen, ended = [], []
+        for window in self.windows():
+            if not dcw.shown(window):
+                continue
+            name = dcw.base_name(window["path"])
+            seen.append(f"{name} | {window['title']} | {window['class']}")
+            whole = window["right"] - window["left"] >= width and window["bottom"] - window["top"] >= height
+            if whole and name.lower() in ("wwahost.exe", "useroobebroker.exe", "applicationframehost.exe", "cloudexperiencehost.exe", "msoobe.exe"):
+                ended.append(name)
+        for name in {*ended, *(["WWAHost.exe", "UserOOBEBroker.exe"] if ended else [])}:
+            subprocess.run(["taskkill", "/IM", name, "/T", "/F"], capture_output=True, check=False)
+        time.sleep(2 if ended else 0)
+        return {"windows": seen, "ended": ended}
+
     def place(self, handle, left=0, top=0, width=1000, height=700):
         self.user32.ShowWindow(handle, 1)
         self.user32.SetWindowPos(handle, None, left, top, width, height, 0x0040)
