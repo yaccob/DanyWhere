@@ -143,16 +143,28 @@ pub(super) fn loaded_keeping_through(
     if settled.changed {
         changed = true;
     }
+    // One name per key, in the lists and the workflows at once. Last: a
+    // changed workflow an older app dropped is back beside the lists it was
+    // changed beside only now, and is renamed and noted anew with them.
+    if super::key_names::migrate(&mut settings, facts.platform()) {
+        let kept = Some(&settled.kept);
+        let again =
+            crate::workflow::stored::settle_through(json, &mut settings, facts.platform(), kept);
+        return (settings, true, again.kept);
+    }
     (settings, changed, settled.kept)
 }
 
 /// The settings in `stored`, completed and migrated, without the workflow
 /// brought in line with the lists.
 fn loaded_completed(facts: &SystemFacts, stored: Option<serde_json::Value>) -> (AppSettings, bool) {
-    loaded_completed_through(Serde, facts, stored)
+    let (mut settings, changed) = loaded_completed_through(Serde, facts, stored);
+    let renamed = super::key_names::migrate(&mut settings, facts.platform());
+    (settings, changed || renamed)
 }
 
-/// [`loaded_completed`] with the stored JSON converted through `json`.
+/// [`loaded_completed`] with the stored JSON converted through `json`, the
+/// keys still under the names they were stored with.
 fn loaded_completed_through(
     json: impl JsonConversion,
     facts: &SystemFacts,
@@ -166,9 +178,7 @@ fn loaded_completed_through(
         .unwrap_or_default();
     let (mut settings, changed) = completed(json, facts, stored);
     aside.put_back(&mut settings);
-    // DanyWhere: one name per key, in the lists and the workflows at once.
-    let renamed = super::key_names::migrate(&mut settings, facts.platform());
-    (settings, changed || renamed)
+    (settings, changed)
 }
 
 /// [`loaded_completed`] with the workflows aside.

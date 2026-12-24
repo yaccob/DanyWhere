@@ -8,6 +8,8 @@ use crate::workflow::edit::{Edit, Target};
 use crate::workflow::stored::{edit_layer, lossless, settle};
 use crate::workflow::{Action, On, Step, Workflow, REST};
 
+mod whole_files;
+
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 const LIBRARIES: [KeyboardImplementation; 2] = [
     KeyboardImplementation::HandyKeys,
