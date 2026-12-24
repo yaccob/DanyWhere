@@ -303,6 +303,38 @@ fn through_the_settings_file_nothing_is_replaced_and_nothing_offered() {
     }
 }
 
+/// What a switch of the library takes from a changed workflow is told, key
+/// by key, in the defaults and in a profile; nothing of a workflow the lists
+/// make, whose keys go back to the factory's.
+#[test]
+fn the_keys_a_switch_of_the_library_takes_from_a_changed_workflow_are_told() {
+    use crate::workflow::view::keys_lost;
+    use KeyboardImplementation::{HandyKeys, None, Tauri};
+    let platform = KeyPlatform::Macos;
+    let with = |mut settings: AppSettings, library| {
+        settings.keyboard_implementation = library;
+        settle(&mut settings, platform, Option::None);
+        settings
+    };
+    for layer in LAYERS {
+        let settings = changed(platform, layer, "fn+f10", "ctrl_left+f11");
+        let mut lost = keys_lost(&with(settings.clone(), Tauri), HandyKeys, platform);
+        lost.sort();
+        assert_eq!(lost, ["ctrl_left+f11", "fn+f10"], "{layer}");
+        let back = keys_lost(&with(settings.clone(), HandyKeys), Tauri, platform);
+        assert_eq!(back, Vec::<String>::new(), "{layer}: back");
+        let none = keys_lost(&with(settings, None), HandyKeys, platform);
+        assert_eq!(none, Vec::<String>::new(), "{layer}: no library");
+        let settings = changed(platform, layer, "ctrl+f10", "ctrl+f11");
+        let all_there = keys_lost(&with(settings, Tauri), HandyKeys, platform);
+        assert_eq!(all_there, Vec::<String>::new(), "{layer}: all taken");
+    }
+    let mut unchanged = crate::settings::loaded_for(&facts(platform), json!({}));
+    unchanged.start_keys[0].shortcut = "fn+space".to_string();
+    let lost = keys_lost(&with(unchanged, Tauri), HandyKeys, platform);
+    assert_eq!(lost, Vec::<String>::new(), "the lists' workflow");
+}
+
 /// Settings whose lists have a start shortcut (the factory's own) on keys
 /// only handy-keys takes, `layer`'s workflow changed.
 fn with_a_key_tauri_refuses(platform: KeyPlatform, layer: &str) -> AppSettings {

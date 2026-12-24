@@ -254,6 +254,55 @@ fn hands_on_for_another_key(workflow: &Workflow, problem: &Problem) -> bool {
     })
 }
 
+/// The keys of the workflows a person changed, the defaults' and each
+/// profile's own, whose press came to DanyWhere on `platform` with the
+/// keyboard library `before` and doesn't with the one of `settings`: what a
+/// switch of the library took from them, since they neither go back to the
+/// factory's keys nor to the lists' (`stored::runs`). Each once; none where
+/// no library is in use now, which hears no key at all.
+pub fn keys_lost(
+    settings: &AppSettings,
+    before: KeyboardImplementation,
+    platform: KeyPlatform,
+) -> Vec<String> {
+    let library = settings.keyboard_implementation;
+    if library == KeyboardImplementation::None {
+        return Vec::new();
+    }
+    let profiles = settings.profiles.iter().map(|profile| Scope::Profile {
+        id: profile.id.clone(),
+    });
+    let mut lost: Vec<String> = Vec::new();
+    for scope in std::iter::once(Scope::Defaults).chain(profiles) {
+        let Some(values) = values_of(settings, &scope) else {
+            continue;
+        };
+        let is_changed = |stored: &serde_json::Value| !super::stored::lossless(stored);
+        if !values.workflow.as_ref().is_some_and(is_changed) {
+            continue;
+        }
+        let runs =
+            |library| super::stored::runs(&values, settings.hold_threshold_ms, platform, library).0;
+        let (was, is) = (runs(before), runs(library));
+        let heard =
+            |made: &Made, library| super::registration::heard(&values, made, platform, library);
+        let (heard_before, heard_now) = (heard(&was, before), heard(&is, library));
+        for exit in &is.workflow.exits {
+            let Some(keys) = exit.keys.as_deref() else {
+                continue;
+            };
+            let known = |other: &String| crate::key_sides::identical_press(other, keys);
+            if heard_before.contains(&exit.id)
+                && !heard_now.contains(&exit.id)
+                && !lost.iter().any(known)
+            {
+                lost.push(keys.to_string());
+            }
+        }
+    }
+    lost
+}
+
 /// What the page shows of `scope`'s workflow on `platform` (`wayland`: a
 /// Linux session on Wayland) with the settings' keyboard library and hold
 /// time; none for a profile that isn't there. Where no key is heard here,

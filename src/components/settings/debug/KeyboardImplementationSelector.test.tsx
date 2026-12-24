@@ -81,7 +81,7 @@ describe("Keyboard Implementation: the ways are named by what they do", () => {
 describe("Keyboard Implementation: the stored values stay", () => {
   test("choosing a way sends its stored value", async () => {
     mockCommand("changeKeyboardImplementationSetting", async () =>
-      ok({ success: true, reset_bindings: [] }),
+      ok({ success: true, reset_bindings: [], keys_lost: [] }),
     );
     await renderSelector("tauri");
     await press(trigger());
@@ -93,7 +93,7 @@ describe("Keyboard Implementation: the stored values stay", () => {
 
   test("and back", async () => {
     mockCommand("changeKeyboardImplementationSetting", async () =>
-      ok({ success: true, reset_bindings: [] }),
+      ok({ success: true, reset_bindings: [], keys_lost: [] }),
     );
     await renderSelector("handy_keys");
     await press(trigger());
@@ -122,7 +122,11 @@ describe("Keyboard Implementation: what the change did to the shortcuts", () => 
 
   test("one that has no keys now is named, not called reset to the defaults", async () => {
     mockCommand("changeKeyboardImplementationSetting", async () =>
-      ok({ success: true, reset_bindings: ["paste_last_transcript"] }),
+      ok({
+        success: true,
+        reset_bindings: ["paste_last_transcript"],
+        keys_lost: [],
+      }),
     );
     await renderPage(<KeyboardImplementationSelector />, {
       settings: leftWith(""),
@@ -136,7 +140,11 @@ describe("Keyboard Implementation: what the change did to the shortcuts", () => 
 
   test("one back on its default keys is said as before", async () => {
     mockCommand("changeKeyboardImplementationSetting", async () =>
-      ok({ success: true, reset_bindings: ["paste_last_transcript"] }),
+      ok({
+        success: true,
+        reset_bindings: ["paste_last_transcript"],
+        keys_lost: [],
+      }),
     );
     await renderPage(<KeyboardImplementationSelector />, {
       settings: leftWith("ctrl+shift+v"),
@@ -146,6 +154,28 @@ describe("Keyboard Implementation: what the change did to the shortcuts", () => 
     expect(raisedNotices()).toEqual([
       "Keyboard shortcuts were incompatible and reset to defaults",
     ]);
+  });
+});
+
+// A workflow the person changed keeps its keys, so nothing is reset: each key
+// the new way can't register is named, as the page Workflow names it.
+describe("Keyboard Implementation: keys of a changed workflow", () => {
+  test("each one that does nothing now is said", async () => {
+    mockCommand("changeKeyboardImplementationSetting", async () =>
+      ok({
+        success: true,
+        reset_bindings: [],
+        keys_lost: ["fn+f10", "ctrl_left+f11"],
+      }),
+    );
+    await renderSelector("handy_keys");
+    await press(trigger());
+    await press(screen.getByRole("option", { name: SYSTEM }));
+    const said = raisedNotices();
+    expect(said.length).toBe(2);
+    expect(said[0]).toContain("F10 isn't registered on this computer.");
+    expect(said[1]).toContain("F11 isn't registered on this computer.");
+    expect(said.join()).not.toContain("ctrl_left");
   });
 });
 
