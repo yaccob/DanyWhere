@@ -115,8 +115,8 @@ test("no two hits read alike, and none leads to another's row", () => {
 
 test("an accent typed alone finds nothing, and marks nothing", () => {
   const from = all("fr", "macos", PLACES[0]);
-  expect(hitsOf(from, "\\u0301")).toEqual([]);
-  expect(markedTitle("Écran", "\\u0301")).toEqual([
+  expect(hitsOf(from, "\u0301")).toEqual([]);
+  expect(markedTitle("Écran", "\u0301")).toEqual([
     { text: "Écran", found: false },
   ]);
   expect(markedTitle("Écran", "ecr")[0]).toEqual({ text: "Écr", found: true });
