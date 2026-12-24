@@ -16,6 +16,10 @@
 //! that combination takes in a recording say its end and its instruction,
 //! by the entry of the lists each stands for ([`Made::origins`]).
 //!
+//! A key a person added on the page to record while it is held has no hold
+//! shortcut's end: its release takes the exit drawn for it, whatever that
+//! ends as, and it holds under its own binding ([`records_while_held`]).
+//!
 //! A combination that cuts to an instruction has no end of its own in a
 //! recording: the coordinator takes the cut first, and during the
 //! instruction such a press means nothing, so its end is never asked.
@@ -27,7 +31,7 @@ use std::collections::HashMap;
 
 use super::from_lists::{Made, Origin};
 use super::kept::Kept;
-use super::model::{On, REST};
+use super::model::{Action, On, REST};
 use super::run::{step, Event, Position};
 use crate::end_keys::EndChoice;
 use crate::settings::AppSettings;
@@ -82,6 +86,10 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
         .find_map(|exit| match made.origins.get(&exit.id) {
             Some(Origin::Ends(EndChoice::Held(id))) => Some(id.clone()),
             _ => None,
+        })
+        .or_else(|| {
+            (own && records_while_held(&pressed.taken, &tapped.taken, &held.taken))
+                .then(|| binding_id.to_string())
         });
     let in_a_recording = |exit: &&super::Exit| {
         exit.from != REST
@@ -115,6 +123,26 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
         instruction,
         way_out: false,
     }
+}
+
+/// Whether a key added at rest records while it is held: its press starts a
+/// recording, and letting go of it, soon or after its hold time, ends or
+/// discards that. No hold shortcut of the lists names its release then
+/// ([`Roles::hold`] is its own binding); how the recording ends is the
+/// run's to decide.
+fn records_while_held(
+    pressed: &[&super::Exit],
+    tapped: &[&super::Exit],
+    held: &[&super::Exit],
+) -> bool {
+    let has = |exits: &[&super::Exit], actions: &[Action]| {
+        exits
+            .iter()
+            .flat_map(|exit| &exit.steps)
+            .any(|step| actions.contains(&step.action))
+    };
+    let over = [Action::StopRecording, Action::DiscardRecording];
+    has(pressed, &[Action::StartRecording]) && (has(tapped, &over) || has(held, &over))
 }
 
 /// [`roles_of`] for every binding an exit at rest starts a recording under
