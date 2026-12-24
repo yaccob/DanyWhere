@@ -220,6 +220,35 @@ test("the picture moves under a pointer that stays: what is under it now counts"
   expect(strong()).toEqual([`into ${k}`, `out of ${k}`]);
 });
 
+test("the page scrolls under a pointer that stays, and some browsers say so by what it is over only", async () => {
+  let top = 0;
+  withSizes({
+    '[data-testid="workflow-picture"]': {
+      clientWidth: 1000,
+      clientHeight: 500,
+      width: 1000,
+      top: () => top,
+    },
+  });
+  await show();
+  // Two boxes, one below the other.
+  const [first, second] = boxes()
+    .map((box) => boxes().filter((other) => inBox(other)[0] === inBox(box)[0]))
+    .find((column) => column.length > 1)!;
+  const [x, y] = inBox(first);
+  const [, by] = inBox(second);
+  await moveTo([x, y]);
+  top = (y - by) * scale();
+  await act(async () => {
+    fireEvent.pointerOver(frame(), {
+      clientX: x * scale(),
+      clientY: y * scale(),
+    });
+  });
+  const k = second.getAttribute("data-box");
+  expect(strong()).toEqual([`into ${k}`, `out of ${k}`]);
+});
+
 test("while the picture is dragged the same lines stay", async () => {
   await show();
   const [first] = boxes();
@@ -227,13 +256,16 @@ test("while the picture is dragged the same lines stay", async () => {
   const [x, y] = inBox(first).map((v) => v * scale());
   await moveTo(inBox(first));
   await act(async () => {
+    const there = { clientX: x + 90, clientY: y + 90 };
     fireEvent.pointerDown(frame(), { button: 0, clientX: x, clientY: y });
-    fireEvent.pointerMove(frame(), { clientX: x + 90, clientY: y + 90 });
+    // The browser says first that the frame has the pointer now.
+    fireEvent.pointerOver(frame(), there);
+    fireEvent.pointerMove(frame(), there);
   });
   expect(strong()).toEqual([`into ${k}`, `out of ${k}`]);
 });
 
-test("the keyboard on a box's or a circle's button does the same, the pointer goes first, and leaving puts all back", async () => {
+test("the keyboard on a box's or a circle's button does the same, a pointer that moves goes first, and leaving puts all back", async () => {
   await show();
   const list = screen.getByTestId("workflow-list");
   const button = (part: string) =>
@@ -258,6 +290,65 @@ test("the keyboard on a box's or a circle's button does the same, the pointer go
   expect(strong()).toEqual(byPointer);
   await act(async () => (document.activeElement as HTMLElement).blur());
   expect(strong()).toBe(null);
+});
+
+test("the keyboard comes to another part while the pointer rests on one: the keyboard's counts until the pointer moves", async () => {
+  await show();
+  const list = screen.getByTestId("workflow-list");
+  const [first, second, third] = boxes().map((box) => ({
+    at: inBox(box),
+    lines: ["into", "out of"].map(
+      (way) => `${way} ${box.getAttribute("data-box")}`,
+    ),
+    button: list.querySelector<HTMLElement>(
+      `[data-opens="box ${box.getAttribute("data-box")}"]`,
+    )!,
+  }));
+  await moveTo(first.at);
+  expect(strong()).toEqual(first.lines);
+  for (const { button, lines } of [second, third]) {
+    await act(async () => button.focus());
+    expect(strong()).toEqual(lines);
+  }
+  // The picture moves for the keyboard, and the browser says again where
+  // the pointer rests.
+  await act(async () => {
+    frame().scrollTop += 7;
+    fireEvent.scroll(frame());
+  });
+  expect(strong()).toEqual(third.lines);
+  await act(async () => {
+    frame().scrollTop -= 7;
+    fireEvent.scroll(frame());
+  });
+  await moveTo(first.at);
+  expect(strong()).toEqual(third.lines);
+  await moveTo([first.at[0] + 3, first.at[1]]);
+  expect(strong()).toEqual(first.lines);
+  // A press where it rests counts as well.
+  await act(async () => second.button.focus());
+  expect(strong()).toEqual(second.lines);
+  await act(async () => {
+    const [clientX, clientY] = first.at.map((v) => v * scale());
+    fireEvent.pointerDown(frame(), { button: 0, clientX, clientY });
+    second.button.blur();
+    fireEvent.pointerUp(frame(), { button: 0, clientX, clientY });
+  });
+  expect(strong()).toEqual(first.lines);
+});
+
+test("a window that is closed or left with the pointer on a box shows the picture at rest", async () => {
+  await show();
+  const [first] = boxes();
+  await moveTo(inBox(first));
+  expect(strong()?.length).toBe(2);
+  // Closing only hides it, and no pointer leaves a hidden window.
+  await act(async () => {
+    window.dispatchEvent(new Event("blur"));
+  });
+  expect(strong()).toBe(null);
+  await moveTo(inBox(first));
+  expect(strong()?.length).toBe(2);
 });
 
 test("what never happens stays grey and dashed as it stands out, in light and dark", async () => {
