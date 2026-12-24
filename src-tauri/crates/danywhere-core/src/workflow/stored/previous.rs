@@ -353,8 +353,7 @@ pub fn note_changes(
             of_layer(now, id).is_some_and(|now| same_workflow(&earlier.workflow, now))
         };
         let by_restore = made == MadeBy::Restored
-            && (brought_back.is_some()
-                || layer.earlier.iter().chain(&layer.older).any(is_earlier));
+            && (brought_back.is_some() || layer.earlier.iter().chain(&layer.older).any(is_earlier));
         layer.before.insert(
             0,
             StateBefore {
