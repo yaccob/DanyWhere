@@ -1,4 +1,5 @@
 use std::cell::{Cell, RefCell};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -269,6 +270,53 @@ fn a_window_left_while_it_answers_gives_nothing() {
             none(NoSelection::AppChanged)
         );
     }
+}
+
+/// DanyWhere while the input method's activation round may hold the front:
+/// a window of its own has the focus, but nobody went there.
+struct Round {
+    /// How often it is asked before the round begins.
+    begins_after: usize,
+    asked: AtomicUsize,
+}
+
+impl OwnApp for Round {
+    fn id(&self) -> String {
+        ID.into()
+    }
+
+    fn name(&self) -> String {
+        "DanyWhere".into()
+    }
+
+    fn in_front(&self) -> bool {
+        self.asked.fetch_add(1, Ordering::SeqCst) < self.begins_after
+    }
+
+    fn window_title(&self) -> Option<String> {
+        None
+    }
+}
+
+#[test]
+fn a_window_that_got_the_focus_without_the_person_is_not_asked() {
+    let round = Round {
+        begins_after: 0,
+        asked: AtomicUsize::new(0),
+    };
+    let windows = Fake::selecting("in a window behind");
+    let system = System::answering(terminal_text());
+    let answer = read_now(&round, &windows, &system, &[], true, &|| {});
+    assert_eq!(answer, terminal_text());
+    assert_eq!((windows.asked.get(), system.reads()), (0, 1));
+
+    // It begins while the window answers.
+    let round = Round {
+        begins_after: 1,
+        asked: AtomicUsize::new(0),
+    };
+    let answer = read_now(&round, &windows, &system, &[], true, &|| {});
+    assert_eq!(answer, none(NoSelection::AppChanged));
 }
 
 #[test]

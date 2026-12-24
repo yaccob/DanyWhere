@@ -89,7 +89,13 @@ const TITLE_WITHIN: Duration = Duration::from_millis(500);
 /// Every wait here has a limit, and none is on the main thread: a press runs
 /// on the thread of its own.
 impl OwnWindows for AppSide {
+    /// None while the system says that another application is in front: a
+    /// window's lost focus is told on the main thread, which may be late, and
+    /// that window's text must not stand in for the application's.
     fn in_front(&self) -> Option<String> {
+        if danywhere_platform::window_capture::other_frontmost_app().is_some() {
+            return None;
+        }
         crate::app_ports::windows::now(&self.0)
     }
 

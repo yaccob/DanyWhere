@@ -68,7 +68,8 @@ impl std::fmt::Debug for WindowSelection {
 
 /// DanyWhere's own windows, as a request asks them.
 pub trait OwnWindows {
-    /// The label of the one in front, if one is. Waits for no window.
+    /// The label of the one that has the focus, if one has it. Waits for no
+    /// window.
     fn in_front(&self) -> Option<String>;
     /// What `window` has selected; `None` where it doesn't answer within
     /// [`ANSWER_WITHIN`].
@@ -89,7 +90,10 @@ pub fn read_now(
     waiting: &dyn Fn(),
 ) -> SelectionAnswer {
     let no = SelectionAnswer::None;
-    let Some(window) = windows.in_front() else {
+    // Not a window that has the focus without the person's having gone there
+    // (`OwnApp::in_front`): its text isn't the one they look at.
+    let in_front = || windows.in_front().filter(|_| own.in_front());
+    let Some(window) = in_front() else {
         return system.read_now(excluded, accessibility_granted, waiting);
     };
     let (id, name) = (own.id(), own.name());
@@ -102,7 +106,7 @@ pub fn read_now(
                 .title(&window)
                 .and_then(|title| own_window_title(&title, &name));
             // The person went on while the window answered.
-            if windows.in_front().as_deref() != Some(window.as_str()) {
+            if in_front().as_deref() != Some(window.as_str()) {
                 return no(NoSelection::AppChanged);
             }
             system.piece_taken();
