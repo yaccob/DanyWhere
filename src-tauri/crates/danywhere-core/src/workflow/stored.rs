@@ -1000,12 +1000,29 @@ pub fn edit_layer(
     let mut checks = CheckContext::new(platform, making.library);
     checks.never_post_processes =
         values.post_process_mode == crate::settings::PostProcessMode::Never;
+    // A whole workflow put back, by an undo, is read by the lists it was
+    // changed with; the one there now may be read by others.
+    let put_back_by = match edit {
+        Edit::Replace { workflow, .. } => Workflow::from_json(workflow)
+            .ok()
+            .filter(|workflow| noted_origins(workflow).is_some())
+            .map(|workflow| {
+                lists_read_by(
+                    &body(&workflow),
+                    &values,
+                    making.hold_ms,
+                    platform,
+                    making.library,
+                )
+            }),
+        _ => None,
+    };
     let edited = apply(
         &workflow,
         edit,
         &EditContext {
             checks,
-            lists: &lists,
+            lists: put_back_by.as_ref().unwrap_or(&lists),
         },
     )?;
     keys_beside_layers(&next, id, &workflow, &edited.workflow)?;

@@ -565,3 +565,40 @@ fn a_replaced_workflow_comes_back_with_another_library_that_takes_its_keys() {
         }
     }
 }
+
+/// The commands from outside that end a secret recording (only handy-keys on
+/// macOS records so) taken away with another library: what is left that
+/// library's lists read too, and undo brings back the workflow before, which
+/// they don't.
+#[test]
+fn undo_with_another_library_brings_back_the_commands_its_lists_don_t_have() {
+    let platform = KeyPlatform::Macos;
+    let commands_away = |settings: &mut AppSettings, layer: &str, name: &str| {
+        let edits = workflow_of(&super::layer(settings, layer))
+            .exits
+            .iter()
+            .filter(|exit| exit.on == On::Command && exit.keys.as_deref() == Some(name))
+            .map(|exit| Edit::RemoveExit {
+                exit: exit.id.clone(),
+            })
+            .collect();
+        let edit = Edit::Several { edits };
+        let done = edit_layer(settings, layer, &edit, platform).expect("the commands away");
+        settle(settings, platform, None);
+        done.undo.expect("its undo")
+    };
+    let exits =
+        |settings: &AppSettings, layer: &str| workflow_of(&super::layer(settings, layer)).exits;
+    for layer in LAYERS {
+        let mut settings = changed(platform, layer, "ctrl+f10", "ctrl+f11");
+        commands_away(&mut settings, layer, crate::workflow::TOGGLE);
+        settings.keyboard_implementation = KeyboardImplementation::Tauri;
+        settle(&mut settings, platform, None);
+        let before = exits(&settings, layer);
+        let undo = commands_away(&mut settings, layer, crate::workflow::TOGGLE_POST_PROCESS);
+        let undone = edit_layer(&mut settings, layer, &undo, platform);
+        assert_eq!(undone.err().map(|refused| refused.code), None, "{layer}");
+        settle(&mut settings, platform, None);
+        assert_eq!(exits(&settings, layer), before, "{layer}");
+    }
+}
