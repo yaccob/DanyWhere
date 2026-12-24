@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "ओपन-सोर्स लाइसेंस",
-        "description": "DanyWhere और उसमें शामिल सॉफ़्टवेयर के लाइसेंस",
+        "description": "DanyWhere का लाइसेंस (FSL-1.1-MIT) और उसमें शामिल सॉफ़्टवेयर के लाइसेंस",
         "button": "लाइसेंस देखें"
       },
       "basedOn": {

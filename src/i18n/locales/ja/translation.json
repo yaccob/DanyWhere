@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "オープンソースライセンス",
-        "description": "DanyWhere と同梱のソフトウェアのライセンス",
+        "description": "DanyWhere のライセンス（FSL-1.1-MIT）と同梱のソフトウェアのライセンス",
         "button": "ライセンスを見る"
       },
       "basedOn": {

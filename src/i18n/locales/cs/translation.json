@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "Licence open source",
-        "description": "Licence aplikace DanyWhere a softwaru, který obsahuje",
+        "description": "Licence aplikace DanyWhere (FSL-1.1-MIT) a licence softwaru, který obsahuje",
         "button": "Zobrazit licence"
       },
       "basedOn": {

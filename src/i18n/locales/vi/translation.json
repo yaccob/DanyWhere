@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "Giấy phép nguồn mở",
-        "description": "Giấy phép của DanyWhere và phần mềm đi kèm",
+        "description": "Giấy phép của DanyWhere (FSL-1.1-MIT) và giấy phép của phần mềm đi kèm",
         "button": "Xem giấy phép"
       },
       "basedOn": {

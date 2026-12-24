@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Open source-licenser",
-        "description": "Licenserne for DanyWhere og den software, det indeholder",
+        "description": "Licensen for DanyWhere (FSL-1.1-MIT) og licenserne for den software, det indeholder",
         "button": "Vis licenser"
       },
       "basedOn": {

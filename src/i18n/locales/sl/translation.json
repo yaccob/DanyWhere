@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Odprtokodne licence",
-        "description": "Licence aplikacije DanyWhere in programske opreme, ki jo vsebuje",
+        "description": "Licenca aplikacije DanyWhere (FSL-1.1-MIT) in licence programske opreme, ki jo vsebuje",
         "button": "Prikaži licence"
       },
       "basedOn": {

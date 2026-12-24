@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Nyílt forráskódú licencek",
-        "description": "A DanyWhere és a benne található szoftverek licencei",
+        "description": "A DanyWhere licence (FSL-1.1-MIT) és a benne található szoftverek licencei",
         "button": "Licencek megtekintése"
       },
       "basedOn": {

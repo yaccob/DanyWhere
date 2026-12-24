@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Llicències de codi obert",
-        "description": "Les llicències del DanyWhere i del programari que inclou",
+        "description": "La llicència del DanyWhere (FSL-1.1-MIT) i les llicències del programari que inclou",
         "button": "Mostra les llicències"
       },
       "basedOn": {
