@@ -6,6 +6,7 @@ use std::path::Path;
 use std::sync::mpsc;
 use std::time::Duration;
 
+use crate::input_method::activation_round::{go_round, Round, Rounds};
 use crate::platform_host::Host;
 use crate::window_capture::OwnPlace;
 
@@ -33,6 +34,11 @@ pub trait InputSources: Send + Sync {
     /// of its application brought it every time (2026-11-24, macOS 27).
     /// Returns whether the activation went back to that application.
     fn reconnect_focused_field(&self) -> bool;
+    /// Whether [`Self::reconnect_focused_field`] has DanyWhere in front now
+    /// (`activation_round::Rounds::under_way`). Waits for nothing.
+    fn holds_the_front(&self) -> bool {
+        false
+    }
 }
 
 /// How long a caller waits for the main thread to run a TIS call.
@@ -44,11 +50,15 @@ const MAIN_THREAD_WAIT: Duration = Duration::from_secs(2);
 /// the call runs inline.
 pub struct CarbonInputSources {
     host: Host,
+    rounds: Rounds,
 }
 
 impl CarbonInputSources {
     pub fn new(host: Host) -> Self {
-        CarbonInputSources { host }
+        CarbonInputSources {
+            host,
+            rounds: Rounds::default(),
+        }
     }
 
     fn on_main<T: Send + 'static>(
@@ -111,7 +121,11 @@ impl InputSources for CarbonInputSources {
         // DanyWhere's windows are put back where they lay once the
         // activation went back (`activation_round`): taking it brings them
         // in front of every other application's.
-        crate::input_method::activation_round::go_round(&MacRound { sources: self })
+        go_round(&MacRound { sources: self }, &self.rounds)
+    }
+
+    fn holds_the_front(&self) -> bool {
+        self.rounds.under_way()
     }
 }
 
@@ -120,7 +134,7 @@ struct MacRound<'a> {
     sources: &'a CarbonInputSources,
 }
 
-impl crate::input_method::activation_round::Round for MacRound<'_> {
+impl Round for MacRound<'_> {
     fn own_places(&self) -> Vec<OwnPlace> {
         // The window list is read here, off the main thread.
         crate::window_capture::own_window_places()

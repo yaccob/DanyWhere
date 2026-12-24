@@ -2864,7 +2864,6 @@
       "ownWorkflow": "Questo profilo ha un proprio flusso di lavoro; il diagramma mostra quello.",
       "failed": "Non è stato possibile disegnare il diagramma.",
       "viewFailed": "Non è stato possibile calcolare il flusso di lavoro.",
-      "commands": "Non disegnati: i comandi dall'esterno (--toggle-transcription, --toggle-post-process), che a riposo avviano una registrazione del testo e completano qualsiasi registrazione visibile.",
       "grey": "In grigio e tratteggiato: al momento nessun tasto porta lì. Questi riquadri non fanno nulla.",
       "unheard": {
         "no_library": "Implementazione tastiera è impostata su Nessuna: DanyWhere non registra alcun tasto, quindi i tasti del diagramma qui non fanno nulla; i comandi dall'esterno avviano una registrazione del testo e la completano.",
@@ -2994,7 +2993,6 @@
         "check-names-beside-post-process": "{{keys}} controlla i nomi accanto alla post-elaborazione, che riceve già gli elenchi di parole."
       },
       "edit": {
-        "heading": "Modifica il flusso di lavoro",
         "clickHint": "Clicca un riquadro o un cerchio per modificarlo.",
         "more": "Altro",
         "undo": "Annulla modifica",
@@ -3007,7 +3005,6 @@
         "cancel": "Annulla",
         "close": "Chiudi",
         "holdMs": "Tempo di pressione (ms)",
-        "ownMs": "Tempo di pressione proprio (ms; vuoto: quello del flusso di lavoro)",
         "change": "Modifica",
         "changeBox": "Modifica «{{event}}» in {{circle}}",
         "boxIn": "«{{event}}» in {{circle}}",
@@ -3027,8 +3024,7 @@
         "events": {
           "press": "pressione",
           "release": "rilascio",
-          "time": "tenere premuto per il tempo di pressione",
-          "command": "comando dall'esterno"
+          "time": "tenere premuto per il tempo di pressione"
         },
         "target": "Porta a",
         "newTarget": "Dove porta la nuova uscita",
@@ -3045,9 +3041,6 @@
         "does": "Fa",
         "doesNothing": "niente",
         "command": "Comando",
-        "commands": "Comandi dall'esterno",
-        "noCommands": "Questo flusso di lavoro non accetta comandi dall'esterno.",
-        "commandLine": "In {{circle}}, porta a {{to}}:",
         "commandOf": "Comando in {{circle}}",
         "commandIn": "{{command}} in {{circle}}",
         "removeCommand": "Rimuovi {{command}}",
@@ -3065,7 +3058,16 @@
           "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata.",
           "broughtBack": "Lo stato precedente è tornato; «Annulla modifica» lo revoca."
         },
-        "newCircleWaits": "Il nuovo cerchio viene salvato solo insieme al suo ritorno al riposo: scegli prima il tasto di ritorno."
+        "newCircleWaits": "Il nuovo cerchio viene salvato solo insieme al suo ritorno al riposo: scegli prima il tasto di ritorno.",
+        "commandsCount": "Comandi dall'esterno ({{n}})",
+        "holdForAll": "per tutti",
+        "holdForAllMs": "per tutti ({{ms}} ms)",
+        "holdOnlyHere": "solo qui",
+        "commandsWhy": "Anche un altro programma o uno script può controllare DanyWhere qui, senza un tasto.",
+        "commandsHow": "Avvia DanyWhere con uno di questi comandi:",
+        "noCommandsHere": "Questo cerchio non accetta comandi dall'esterno.",
+        "commandsElsewhere": "Comandi in cerchi che il diagramma non mostra ({{n}})",
+        "addCommand": "Aggiungi un comando"
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",
@@ -3328,7 +3330,21 @@
           "other": "Questa versione non può eseguirlo com'era ({{code}})."
         },
         "yes": "Ripristina"
-      }
+      },
+      "bar": {
+        "template": "Modello…",
+        "defaults": "Valori predefiniti…",
+        "postProcess": "Post-elaborazione: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} avvisi",
+        "count_one": "{{count}} avviso",
+        "count_two": "{{count}} avvisi",
+        "count_few": "{{count}} avvisi",
+        "count_many": "{{count}} avvisi",
+        "count_other": "{{count}} avvisi"
+      },
+      "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla."
     }
   },
   "footer": {
@@ -3640,7 +3656,7 @@
       "notGivenAway": "Nulla aggiunto: l'app non condivide la selezione",
       "excludedApp": "Nulla aggiunto: app esclusa dal contesto",
       "secretField": "Nulla aggiunto: il focus è su un campo password",
-      "ownApp": "Nulla aggiunto: non da DanyWhere stesso",
+      "ownApp": "Nulla aggiunto: in DanyWhere solo da un campo di testo",
       "noAccessibility": "Nulla aggiunto: consenti DanyWhere in Accessibilità",
       "unavailable": "Aggiungere pezzi qui non è ancora disponibile",
       "reading": "Lettura della selezione …",

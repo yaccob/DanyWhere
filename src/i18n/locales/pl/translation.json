@@ -2864,7 +2864,6 @@
       "ownWorkflow": "Ten profil ma własny przepływ pracy; diagram pokazuje ten przepływ.",
       "failed": "Nie udało się narysować diagramu.",
       "viewFailed": "Nie udało się ustalić przepływu pracy.",
-      "commands": "Nie narysowano: poleceń z zewnątrz (--toggle-transcription, --toggle-post-process), które w spoczynku rozpoczynają nagrywanie tekstu i kończą każde widoczne nagrywanie.",
       "grey": "Na szaro i linią przerywaną: w tej chwili żaden klawisz tam nie prowadzi. Te pola nic nie robią.",
       "unheard": {
         "no_library": "Implementacja klawiatury jest ustawiona na Brak: DanyWhere nie rejestruje żadnych klawiszy, więc klawisze z diagramu nic tu nie robią; polecenia z zewnątrz rozpoczynają nagrywanie tekstu i je kończą.",
@@ -2994,7 +2993,6 @@
         "check-names-beside-post-process": "{{keys}} sprawdza nazwy obok przetwarzania końcowego, które już dostaje listy słów."
       },
       "edit": {
-        "heading": "Zmień przepływ pracy",
         "clickHint": "Kliknij pole lub koło, aby je zmienić.",
         "more": "Więcej",
         "undo": "Cofnij",
@@ -3007,7 +3005,6 @@
         "cancel": "Anuluj",
         "close": "Zamknij",
         "holdMs": "Czas przytrzymania (ms)",
-        "ownMs": "Własny czas przytrzymania (ms; puste: czas przepływu pracy)",
         "change": "Zmień",
         "changeBox": "Zmień „{{event}}” w {{circle}}",
         "boxIn": "„{{event}}” w {{circle}}",
@@ -3027,8 +3024,7 @@
         "events": {
           "press": "naciśnięcie",
           "release": "puszczenie",
-          "time": "przytrzymanie przez czas przytrzymania",
-          "command": "polecenie z zewnątrz"
+          "time": "przytrzymanie przez czas przytrzymania"
         },
         "target": "Prowadzi do",
         "newTarget": "Dokąd prowadzi nowe wyjście",
@@ -3045,9 +3041,6 @@
         "does": "Robi",
         "doesNothing": "nic",
         "command": "Polecenie",
-        "commands": "Polecenia z zewnątrz",
-        "noCommands": "Ten przepływ pracy nie przyjmuje poleceń z zewnątrz.",
-        "commandLine": "W {{circle}} prowadzi do {{to}}:",
         "commandOf": "Polecenie w {{circle}}",
         "commandIn": "{{command}} w {{circle}}",
         "removeCommand": "Usuń {{command}}",
@@ -3065,7 +3058,16 @@
           "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję.",
           "broughtBack": "Poprzedni stan wrócił; „Cofnij” to odwoła."
         },
-        "newCircleWaits": "Nowe koło zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz klawisz powrotu."
+        "newCircleWaits": "Nowe koło zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz klawisz powrotu.",
+        "commandsCount": "Polecenia z zewnątrz ({{n}})",
+        "holdForAll": "dla wszystkich",
+        "holdForAllMs": "dla wszystkich ({{ms}} ms)",
+        "holdOnlyHere": "tylko tutaj",
+        "commandsWhy": "Inny program lub skrypt też może tu sterować DanyWhere, bez klawisza.",
+        "commandsHow": "Uruchamia DanyWhere z jednym z tych poleceń:",
+        "noCommandsHere": "To koło nie przyjmuje poleceń z zewnątrz.",
+        "commandsElsewhere": "Polecenia w kołach, których diagram nie pokazuje ({{n}})",
+        "addCommand": "Dodaj polecenie"
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",
@@ -3328,7 +3330,21 @@
           "other": "Ta wersja nie może go uruchomić takim, jaki był ({{code}})."
         },
         "yes": "Przywróć"
-      }
+      },
+      "bar": {
+        "template": "Szablon…",
+        "defaults": "Wartości domyślne…",
+        "postProcess": "Przetwarzanie końcowe: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} uwagi",
+        "count_one": "{{count}} uwaga",
+        "count_two": "{{count}} uwagi",
+        "count_few": "{{count}} uwagi",
+        "count_many": "{{count}} uwag",
+        "count_other": "{{count}} uwagi"
+      },
+      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi."
     }
   },
   "footer": {
@@ -3640,7 +3656,7 @@
       "notGivenAway": "Nic nie dodano: aplikacja nie udostępnia zaznaczenia",
       "excludedApp": "Nic nie dodano: aplikacja wyłączona z kontekstu",
       "secretField": "Nic nie dodano: fokus jest w polu hasła",
-      "ownApp": "Nic nie dodano: nie z samego DanyWhere",
+      "ownApp": "Nic nie dodano: w DanyWhere tylko z pola tekstowego",
       "noAccessibility": "Nic nie dodano: zezwól DanyWhere w Dostępności",
       "unavailable": "Dodawanie kawałków nie jest tu jeszcze dostępne",
       "reading": "Odczytywanie zaznaczenia …",

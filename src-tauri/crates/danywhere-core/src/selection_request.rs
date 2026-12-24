@@ -13,6 +13,9 @@
 //! there since the last piece ([`SelectionAnswer::FromClipboard`],
 //! [`automation`]).
 //!
+//! With one of DanyWhere's own windows in front the window itself is asked,
+//! on every system ([`own_window`]).
+//!
 //! **Which of "nothing is selected" and "doesn't give it away" is said:**
 //! [`NoSelection::NothingSelected`] when the application answered and the
 //! selection is empty or white space only; [`NoSelection::NotGivenAway`]
@@ -34,6 +37,7 @@ use crate::context_collection::NewPiece;
 
 pub mod automation;
 pub mod clipboard_owner;
+pub mod own_window;
 pub mod patience;
 pub mod primary;
 
@@ -50,7 +54,9 @@ pub enum NoSelection {
     ExcludedApp,
     /// A password field has the focus, or Secure Input is on.
     SecretField,
-    /// DanyWhere itself is in front.
+    /// DanyWhere itself is in front, and no text field in its window has the
+    /// focus ([`own_window`]); on Linux also a selection made in DanyWhere's
+    /// window that is no longer in front.
     OwnApp,
     /// Accessibility isn't granted.
     NoAccessibility,
@@ -115,6 +121,10 @@ pub trait SelectionOnRequest: Send + Sync {
     fn keeps_old_selections(&self) -> bool {
         false
     }
+
+    /// A piece was taken past this reader, from DanyWhere's own window
+    /// ([`own_window`]): what it notes since the last piece begins anew.
+    fn piece_taken(&self) {}
 }
 
 /// The longest a request takes before it says

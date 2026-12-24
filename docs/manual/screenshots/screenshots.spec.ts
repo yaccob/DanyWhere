@@ -77,6 +77,9 @@ interface Shot {
    * the profile); none for the defaults' General, where the window opens
    * (`FIRST_SETTINGS_PAGE`). */
   path?: NavStep[];
+  /** The button above the diagram of the page Workflow that opens the
+   * group shown, by its label's translation key. */
+  opensKey?: string;
   /** The settings group shown, by its title's translation key. */
   groupTitleKey: string;
   /** Show only the group's title, description and first rows of its list;
@@ -99,8 +102,9 @@ interface Shot {
 
 const SHOTS: Shot[] = [
   // A profile's own value: Terminal never post-processes. The mode is the
-  // section When beside the diagram on the profile's page Workflow; its own value
-  // shows the pill "Own value ↺" and the default's value.
+  // section When, behind its button above the diagram on the profile's page
+  // Workflow; its own value shows the pill "Own value ↺" and the default's
+  // value.
   {
     name: "profile-own-values",
     scene: "profiles",
@@ -109,6 +113,7 @@ const SHOTS: Shot[] = [
       { name: "Terminal" },
       { key: "sidebar.workflow" },
     ],
+    opensKey: "settings.workflow.bar.postProcess",
     groupTitleKey: "settings.postProcessing.sections.when",
   },
   // A default with the profile that deviates from it: the section When of
@@ -118,6 +123,7 @@ const SHOTS: Shot[] = [
     name: "defaults-with-profiles",
     scene: "profiles",
     path: [{ key: "sidebar.workflow" }],
+    opensKey: "settings.workflow.bar.postProcess",
     groupTitleKey: "settings.postProcessing.sections.when",
   },
   // The overview of the profile settings: the profiles with their
@@ -244,13 +250,14 @@ const openWindow = async (
 };
 
 /** Clicks the sidebar rows of `path` one after the other (`NavStep`) and
- * waits until the page shows the group titled `title` and nothing on it
+ * the button `opensKey` names there, and waits until the page shows the group titled `title` and nothing on it
  * changes any more (the commands it asks are answered). */
 const navigate = async (
   page: Page,
   language: string,
   path: NavStep[],
   title: string,
+  opensKey?: string,
 ): Promise<void> => {
   for (let step = 1; step <= path.length; step += 1) {
     const labels = path
@@ -274,6 +281,14 @@ const navigate = async (
       }
       row?.click();
     }, labels);
+  }
+  if (opensKey) {
+    // The label up to the choice it names.
+    const [named] = translation(language, opensKey).split("{{");
+    await page
+      .locator("[data-workflow-bar] button")
+      .filter({ hasText: named.trim() })
+      .click();
   }
   await page.waitForFunction(
     (wanted) =>
@@ -470,6 +485,13 @@ const prepareShot = (
             "important",
           );
         }
+      }
+      // What a button opens lies over the page with a shadow, on a veil one
+      // sees through, which would be a bitmap as well.
+      for (let node = group.parentElement; node; node = node.parentElement) {
+        node.style.setProperty("box-shadow", "none", "important");
+        if (node.matches(".bg-backdrop"))
+          node.style.setProperty("background", "none", "important");
       }
       const { x, y, width, height } = group.getBoundingClientRect();
       let cut: number | null = null;
@@ -699,7 +721,8 @@ for (const language of LANGUAGES_MADE) {
         const title = translation(language, shot.groupTitleKey);
         if (shot.clock) await page.clock.setFixedTime(new Date(shot.clock));
         await openWindow(page, language, theme, shot.scene ?? "fresh");
-        if (shot.path) await navigate(page, language, shot.path, title);
+        if (shot.path)
+          await navigate(page, language, shot.path, title, shot.opensKey);
         for (const key of shot.pressKeys ?? []) {
           await pressButton(page, title, translation(language, key));
         }

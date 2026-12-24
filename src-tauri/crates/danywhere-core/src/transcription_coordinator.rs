@@ -333,9 +333,14 @@ enum Command {
     StartLocked {
         binding_id: String,
     },
-    /// DanyWhere: an end shortcut (`end_keys`) was pressed.
+    /// DanyWhere: an end shortcut's edge (`end_keys`), stamped when it was
+    /// observed, as a key's edge is.
     EndKey {
         end_id: String,
+        key: String,
+        is_pressed: bool,
+        hold_threshold: Duration,
+        received_at: Instant,
     },
     /// DanyWhere: an instruction key's edge (`instruction_keys`), stamped
     /// when it was observed, as a key's edge is.
@@ -1034,28 +1039,6 @@ impl CoordinatorState {
         ))
     }
 
-    /// DanyWhere: an end shortcut (`end_keys`) was pressed: it ends the
-    /// recording however it was started, held or locked, with that end.
-    /// Nothing while idle or transcribing.
-    fn on_end_key(&mut self, end_id: &str) -> Option<Effect> {
-        let origin = crate::workflow::Origin::Ends(EndChoice::Key(end_id.to_string()));
-        self.follow.entry_key(&origin, true, Instant::now());
-        let binding_id = self.recording_binding()?.to_string();
-        // DanyWhere: the end is the one the workflow's run decided
-        // ([`follow`]), the shortcut's own where it doesn't rule.
-        let end = match self.follow.ruled_end() {
-            Some(Some(end)) => end,
-            Some(None) => {
-                debug!("End shortcut '{end_id}' ends nothing here");
-                return None;
-            }
-            None => EndChoice::Key(end_id.to_string()),
-        };
-        // A key-up still in its grace window belongs to this recording.
-        self.let_pending_release_go();
-        Some(self.begin_processing_with(binding_id, "end-key".to_string(), end))
-    }
-
     /// DanyWhere: the flow went on to `step`; it means something only
     /// while it works on a recording.
     fn on_flow_step(&mut self, step: FlowStep) {
@@ -1396,20 +1379,6 @@ impl TranscriptionCoordinator {
         }
     }
 
-    /// DanyWhere: an end shortcut (`end_keys`) was pressed: ends the running
-    /// recording with it; nothing without one.
-    pub fn finish_with_end_key(&self, end_id: &str) {
-        if self
-            .tx
-            .send(Command::EndKey {
-                end_id: end_id.to_string(),
-            })
-            .is_err()
-        {
-            warn!("Transcription coordinator channel closed");
-        }
-    }
-
     /// DanyWhere: an edge of instruction key `instruction_id`
     /// (`instruction_keys`, registered only during a recording);
     /// `hold_threshold` decides between a tap and a hold, as in
@@ -1614,14 +1583,27 @@ fn handle_step(
             crate::tapped_key_log::begin();
         }
     }
+    // An end shortcut's release means something only where its press went
+    // on to the instruction.
+    if let Step::Command(Command::EndKey {
+        key,
+        is_pressed: false,
+        ..
+    }) = &step
+    {
+        if state.cut_to_with(key).is_none() {
+            return;
+        }
+    }
     // DanyWhere: the run beside the coordinator follows the workflow of
     // the profile whose keys apply now, asked at a key's edge only.
     let edge_at = match &step {
         Step::Command(Command::Input(input) | Command::TapThrough { input, .. }) => {
             Some(input.received_at)
         }
-        Step::Command(Command::InstructionKey { received_at, .. }) => Some(*received_at),
-        Step::Command(Command::EndKey { .. }) => Some(Instant::now()),
+        Step::Command(
+            Command::InstructionKey { received_at, .. } | Command::EndKey { received_at, .. },
+        ) => Some(*received_at),
         _ => None,
     };
     if let Some(at) = edge_at {
@@ -1710,10 +1692,20 @@ fn handle_step(
                 None => debug!("Not starting a recording: one runs already"),
             }
         }
-        Command::EndKey { end_id } => match state.on_end_key(&end_id) {
-            Some(effect) => run_effect(runner, state, reported, effect),
-            None => debug!("End shortcut '{end_id}' without a recording"),
-        },
+        Command::EndKey {
+            end_id,
+            key,
+            is_pressed,
+            hold_threshold,
+            received_at,
+        } => {
+            let effect =
+                state.on_end_key_edge(&end_id, &key, is_pressed, hold_threshold, received_at);
+            match effect {
+                Some(effect) => run_effect(runner, state, reported, effect),
+                None => debug!("End shortcut '{end_id}' ends nothing"),
+            }
+        }
         Command::InstructionKey {
             instruction_id,
             key,
@@ -1919,6 +1911,7 @@ mod cancel;
 pub use cancel::{clean_up_audio, Cancelling, CleanUp, CleanUpAudio};
 mod classify;
 use classify::{classify_busy_input, classify_ptt_event, BusyAction, PttAction};
+mod end_key;
 mod follow;
 mod from_rest;
 mod if_let_go;

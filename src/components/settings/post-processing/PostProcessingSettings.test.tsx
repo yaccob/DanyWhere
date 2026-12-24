@@ -848,7 +848,7 @@ describe("a stored API key the window knows only as a mark", () => {
 });
 
 // DanyWhere: the "?" next to the title Prompts opens the manual's chapter on
-// prompts, on the manual's page of the settings window
+// prompts, in the manual's window
 // (`OpenManualProvider`), beside the group's info button, on the page of the
 // Defaults and on a profile's page alike.
 describe("the manual's chapter from Prompts", () => {

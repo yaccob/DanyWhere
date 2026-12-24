@@ -857,7 +857,7 @@ mod tests {
             self.runs.fetch_add(1, Ordering::SeqCst);
             if self.waits.swap(false, Ordering::SeqCst) {
                 let started = Instant::now();
-                while !interrupted() && started.elapsed() < Duration::from_secs(5) {
+                while !interrupted() && started.elapsed() < Duration::from_secs(30) {
                     thread::sleep(Duration::from_millis(5));
                 }
                 return RunEnd::Interrupted;
@@ -883,7 +883,7 @@ mod tests {
 
     fn wait_until(what: impl Fn() -> bool) -> bool {
         let started = Instant::now();
-        while started.elapsed() < Duration::from_secs(3) {
+        while started.elapsed() < Duration::from_secs(30) {
             if what() {
                 return true;
             }
@@ -1573,7 +1573,7 @@ mod tests {
         #[test]
         fn an_interrupted_run_ends_the_helper_at_once() {
             let folder = tempfile::tempdir().unwrap();
-            let helper = helper(folder.path(), "exec sleep 30");
+            let helper = helper(folder.path(), "exec sleep 60");
             let asked = AtomicU32::new(0);
             let started = Instant::now();
             let end = run(
@@ -1585,7 +1585,7 @@ mod tests {
                 &|| asked.fetch_add(1, Ordering::SeqCst) >= 2,
             );
             assert_eq!(end, RunEnd::Interrupted);
-            assert!(started.elapsed() < Duration::from_secs(5));
+            assert!(started.elapsed() < Duration::from_secs(30));
         }
     }
 }

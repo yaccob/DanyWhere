@@ -94,6 +94,15 @@ impl SecureInputHost for AppSide {
             .unregister(binding)
     }
 
+    fn ends_with_its_key(&self, binding: &ShortcutBinding) {
+        let releases = self
+            .0
+            .try_state::<danywhere_core::main_key::MainKeyReleases>();
+        if let Some(releases) = releases {
+            releases.ends_with_its_key(&binding.current_binding);
+        }
+    }
+
     fn publish(&self, status: SecureInputStatus, recording: bool) {
         super::key_lock::keys_changed(&self.0, &status, recording);
         self.0.send(CoreEvent::SecureInput(status));

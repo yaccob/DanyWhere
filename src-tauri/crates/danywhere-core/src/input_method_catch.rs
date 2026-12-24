@@ -166,7 +166,7 @@ pub fn caught_ends<'a>(
     let caught: Vec<CaughtEnd> = registered
         .into_iter()
         .filter_map(|binding| {
-            let id = end_keys::end_id_of(&binding.id)?;
+            let id = end_keys::end_id_of(&binding.id).filter(|id| !id.is_empty())?;
             let combination = &binding.current_binding;
             let key = catch_key(combination)?;
             [false, true]

@@ -55,19 +55,19 @@ A held combination counts as released as soon as you release its main key, the k
 What follows the end of a recording are the steps of the box that ended it, in their order, such as **finish, recognize, post-process, with earlier dictations, into History, insert, space**. Click a box on the page **Workflow** to see them in the field at it, where the steps every end has, such as **recognize**, are under **More**:
 
 - **finish**, **recognize** and **into History** are part of every end; they stay grey.
-- **post-process:** the text goes to a language model before it goes in, as after an instruction shortcut, with no instruction to speak. After an instruction shortcut, the step is **post-process with the instruction**. A dictation is post-processed by this step only while **Post Processing**, beside the diagram, is **On Request**; with **Never** nothing is, and with **Always** every dictation is. Out of the box, only the end on the start shortcut's combination has it.
+- **post-process:** the text goes to a language model before it goes in, as after an instruction shortcut, with no instruction to speak. After an instruction shortcut, the step is **post-process with the instruction**. A dictation is post-processed by this step only while **Post Processing**, above the diagram, is **On Request**; with **Never** nothing is, and with **Always** every dictation is. Out of the box, only the end on the start shortcut's combination has it.
 - **insert** puts the text where your cursor is, or **to the clipboard** instead.
 - **append a text:** what comes after the text, such as a space, a new line or any text you like. It is appended however the dictation arrives.
 - **press a key:** a key press such as Enter, sent after the text has gone in, and after it another one if you add a second step.
 
 **Add a step** adds a step that inserts, appends or presses a key; the arrows move it, and **×** takes it away. A step can work with a value of its own: click it, and under **Deviate in** you choose, for example, another prompt for **post-process**, which goes along with the profile's prompts in the place of a spoken instruction, so rules such as your paragraph rule still apply; where it disagrees with them, it wins. **Default** takes the value back. The steps of an end hold for all the ways it is reached.
 
-What a step works with where it doesn't say otherwise is under **Defaults of the Workflow**, below the diagram:
+What a step works with where it doesn't say otherwise is under **Defaults of the Workflow**, which **Defaults …** above the diagram opens:
 
 - **Send Context**, on the tab **Post-Process**: earlier dictations from the same window or the same app go along, so the model knows what you've been writing about. **Earlier Dictations From**, under **Defaults › Post Process › Context from Earlier Dictations**, says which of the two; out of the box it's **the Same Window**. A step **with earlier dictations** or **without earlier dictations** decides for its end. This only counts when the dictation is post-processed. What you have selected never goes along with it; a text from another app goes along as a piece.
 - **Take context pieces along**, on the tab **Pieces**: your pieces of the context, listed under **Defaults › Post Process › Pieces**, go along when the dictation is post-processed. **Take text pieces along** says the same of your pieces of the text. Under **Pieces at this exit**, a box can do it differently.
 
-Whether a dictation is post-processed is up to **Post Processing**, beside the diagram on the page **Workflow**, set to **On Request** out of the box: then a dictation is post-processed when you press an instruction shortcut during it, or when the steps of its end post-process. **Never** and **Always** decide on their own. [The spoken instruction](../spoken-instruction/) shows all three choices.
+Whether a dictation is post-processed is up to **Post Processing**, above the diagram on the page **Workflow**, set to **On Request** out of the box: then a dictation is post-processed when you press an instruction shortcut during it, or when the steps of its end post-process. **Never** and **Always** decide on their own. [The spoken instruction](../spoken-instruction/) shows all three choices.
 
 ## The shortcuts of a new installation
 
@@ -169,7 +169,7 @@ A new installation already has this on its one combination: tap <kbd>⌃ Space</
 ## Limits
 
 :::caution[Linux]
-On Linux, DanyWhere can't take a combination only while a recording runs. So it takes no end shortcut's own combination, and an instruction shortcut needs the combination of a start or hold shortcut. The page **Workflow** says so below the diagram. A recording ends there when you let go of a hold shortcut, or tap a start shortcut again. For the recipe above, give the step **press a key** to the end on a start shortcut's combination, or to the release of a hold shortcut. For a dictation polished with one key, add **post-process** to the release of a hold shortcut: hold it while you speak and let go.
+On Linux, DanyWhere can't take a combination only while a recording runs. So it takes no end shortcut's own combination, and an instruction shortcut needs the combination of a start or hold shortcut. The field of a box that ends a recording says so on the page **Workflow**. A recording ends there when you let go of a hold shortcut, or tap a start shortcut again. For the recipe above, give the step **press a key** to the end on a start shortcut's combination, or to the release of a hold shortcut. For a dictation polished with one key, add **post-process** to the release of a hold shortcut: hold it while you speak and let go.
 :::
 
 **On a Mac without Accessibility**, DanyWhere can't press keys, so a step **press a key** sends nothing. A new installation's shortcuts press no key, so nothing changes for them.

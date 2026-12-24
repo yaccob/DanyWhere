@@ -28,12 +28,15 @@ impl OwnApp for AppSide {
         self.0.package_info().name.clone()
     }
 
+    /// Not while the input method's activation round holds the front for a
+    /// moment: DanyWhere's window has the focus then, but nobody went there.
     fn in_front(&self) -> bool {
-        super::windows::now(&self.0).is_some()
+        !danywhere_platform::input_method::current().holds_the_front()
+            && super::windows::worked_in(&self.0).is_some()
     }
 
     fn window_title(&self) -> Option<String> {
-        let label = super::windows::now(&self.0)?;
+        let label = super::windows::worked_in(&self.0)?;
         self.0.get_webview_window(&label)?.title().ok()
     }
 }

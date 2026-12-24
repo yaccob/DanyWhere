@@ -334,13 +334,17 @@ impl EffectRunner for AppEffects {
 
     fn roles(&mut self, binding_id: &str) -> Roles {
         let (now, kept) = self.keys_now.take().unwrap_or_else(|| self.read_keys_now());
+        // DanyWhere: while another app holds the keys and what ends the
+        // recording doesn't get through, a start shortcut ends too.
+        let uncovered = crate::app_ports::secure_input::uncovered(&self.app);
+        let ending = crate::shortcut::profile_sync::starts_that_end(
+            &uncovered,
+            &now,
+            &kept,
+            danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+        );
         Roles {
-            // DanyWhere: while another app holds the keys and an end
-            // shortcut doesn't get through, a start shortcut ends too.
-            way_out: danywhere_core::key_lock::way_out(
-                &crate::app_ports::secure_input::uncovered(&self.app),
-                binding_id,
-            ),
+            way_out: danywhere_core::key_lock::way_out(&uncovered, &ending, binding_id),
             // DanyWhere: as the workflow of the profile whose keys apply
             // now (`app_profiles::HeldKey`) has it, kept since the last
             // change of the settings (`workflow::roles`).

@@ -29,10 +29,7 @@ export const WorkflowTemplates: React.FC<Props> = ({ onApply }) => {
   return (
     <div className="space-y-2">
       <div role="group" aria-labelledby={headingId} className="space-y-2">
-        <p id={headingId} className="font-semibold text-sm">
-          {t("settings.workflow.templates.heading")}
-        </p>
-        <p className="text-sm text-ink-2">
+        <p id={headingId} className="text-sm text-ink-2">
           {t("settings.workflow.templates.intro", {
             onRequest: t(
               "settings.postProcessing.mode.options.withInstructionKey",

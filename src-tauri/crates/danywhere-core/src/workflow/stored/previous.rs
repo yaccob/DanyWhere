@@ -65,8 +65,8 @@ pub struct StateBefore {
     /// The state ([`TemplateUndo`]), as JSON: one of a newer build's form
     /// stays in the file as it is and isn't offered.
     pub state: Value,
-    /// The change brought an earlier state back ([`restore`]): undoing it
-    /// keeps that state again.
+    /// The change brought an earlier state of this layer back ([`restore`]):
+    /// undoing it keeps that state again.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_restore: bool,
     /// The state that change brought back, where it was one of these.
@@ -146,7 +146,7 @@ where
 
 /// Whether layer `id` of `settings` has a workflow of its own: the defaults
 /// always, a profile where it doesn't follow theirs.
-fn holds_own(settings: &AppSettings, id: &str) -> bool {
+pub(super) fn holds_own(settings: &AppSettings, id: &str) -> bool {
     id == DEFAULT_PROFILE_ID
         || settings.profiles.iter().any(|profile| {
             profile.id == id && profile.own.contains(FIELD) && profile.values.workflow.is_some()
@@ -233,7 +233,11 @@ fn state_left(
     if nothing_left {
         return None;
     }
-    Some(left)
+    // Only an undo right after the change needs the profiles' part.
+    Some(TemplateUndo {
+        switched_off: BTreeMap::new(),
+        ..left
+    })
 }
 
 /// The name of `entry` of a list, by its id.
@@ -297,9 +301,22 @@ pub fn note_changes(
             read_state(&kept.state).is_some_and(|state| is_now(&state, now, id))
         };
         if made == MadeBy::TakenBack {
+            // A profile that follows the defaults again leaves its workflow
+            // as one the lists replaced.
+            let forget_left = |layer: &mut KeptLayer| {
+                let is_left = |earlier: &super::Earlier| {
+                    left.workflow
+                        .as_ref()
+                        .is_some_and(|left| same_workflow(left, &earlier.workflow))
+                };
+                if layer.earlier.as_ref().is_some_and(is_left) {
+                    layer.earlier = (!layer.older.is_empty()).then(|| layer.older.remove(0));
+                }
+            };
             // More changes were taken back than states are kept: what is
             // left was taken back too.
             if layer.before.is_empty() {
+                forget_left(layer);
                 continue;
             }
             // Back where the last change began: what came of it goes, but
@@ -313,16 +330,7 @@ pub fn note_changes(
                     continue;
                 }
                 if !undone.by_restore {
-                    // A profile that follows the defaults again leaves its
-                    // workflow as one the lists replaced.
-                    let is_left = |earlier: &super::Earlier| {
-                        left.workflow
-                            .as_ref()
-                            .is_some_and(|left| same_workflow(left, &earlier.workflow))
-                    };
-                    if layer.earlier.as_ref().is_some_and(is_left) {
-                        layer.earlier = (!layer.older.is_empty()).then(|| layer.older.remove(0));
-                    }
+                    forget_left(layer);
                     continue;
                 }
             }
@@ -342,12 +350,20 @@ pub fn note_changes(
                 state: Box::new(state),
             }
         });
+        // A workflow the lists replaced has no place among the states. A
+        // layer the change only reached along with another one, a profile
+        // beside the defaults, had nothing brought back.
+        let is_earlier = |earlier: &super::Earlier| {
+            of_layer(now, id).is_some_and(|now| same_workflow(&earlier.workflow, now))
+        };
+        let by_restore = made == MadeBy::Restored
+            && (brought_back.is_some() || layer.earlier.iter().chain(&layer.older).any(is_earlier));
         layer.before.insert(
             0,
             StateBefore {
                 at_ms: Some(at_ms),
                 state,
-                by_restore: made == MadeBy::Restored,
+                by_restore,
                 brought_back,
                 names_left: names_left(&left, now, id),
                 extra: Extra::new(),

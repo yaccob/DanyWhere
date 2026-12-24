@@ -100,7 +100,7 @@ fn changed(layer: &str, end_keys: &str, added: &str) -> AppSettings {
 impl Keyboard {
     /// The keyboard while another app holds the keys: the run stays that
     /// of the settings' library, what is registered goes through Tauri's.
-    fn locked(settings: &AppSettings) -> Self {
+    pub(super) fn locked(settings: &AppSettings) -> Self {
         let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
         let through = KeptWorkflows::default().of(settings, platform, library);
         let on = |recording| Rc::new(registered(settings, &through, platform, library, recording));
@@ -315,7 +315,9 @@ fn whatever_boxes_are_taken_down_only_the_workflow_s_keys_are_registered() {
             }
         }
     }
-    assert!(steps > 0);
+    // On Linux only its own workflows can be changed in a test.
+    let changed_here = systems_changed_here().contains(&KeyPlatform::Macos);
+    assert_eq!(steps > 0, changed_here);
     none_wrong("registered while the keys are held", steps, &wrong);
 }
 

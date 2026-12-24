@@ -2864,7 +2864,6 @@
       "ownWorkflow": "Denne profil har sin egen arbejdsgang; diagrammet viser den.",
       "failed": "Diagrammet kunne ikke tegnes.",
       "viewFailed": "Arbejdsgangen kunne ikke beregnes.",
-      "commands": "Tegnes ikke: kommandoerne udefra (--toggle-transcription, --toggle-post-process), som i hvile starter en tekstoptagelse og afslutter enhver optagelse, der vises.",
       "grey": "Gråt og stiplet: ingen tast fører derhen lige nu. Disse bokse gør ingenting.",
       "unheard": {
         "no_library": "Tastaturimplementering er sat til Ingen: DanyWhere registrerer ingen taster, så tasterne i diagrammet gør ingenting her; kommandoerne udefra starter en tekstoptagelse og afslutter den.",
@@ -2994,7 +2993,6 @@
         "check-names-beside-post-process": "{{keys}} tjekker navnene ved siden af efterbehandlingen, som allerede får ordlisterne."
       },
       "edit": {
-        "heading": "Ændr arbejdsgangen",
         "clickHint": "Klik på en boks eller en cirkel for at ændre den.",
         "more": "Mere",
         "undo": "Fortryd",
@@ -3007,7 +3005,6 @@
         "cancel": "Annullér",
         "close": "Luk",
         "holdMs": "Holdetid (ms)",
-        "ownMs": "Egen holdetid (ms; tom: arbejdsgangens)",
         "change": "Ændr",
         "changeBox": "Ændr “{{event}}” i {{circle}}",
         "boxIn": "“{{event}}” i {{circle}}",
@@ -3027,8 +3024,7 @@
         "events": {
           "press": "tryk",
           "release": "slip",
-          "time": "hold i holdetiden",
-          "command": "kommando udefra"
+          "time": "hold i holdetiden"
         },
         "target": "Fører til",
         "newTarget": "Hvor den nye udgang fører hen",
@@ -3045,9 +3041,6 @@
         "does": "Gør",
         "doesNothing": "ingenting",
         "command": "Kommando",
-        "commands": "Kommandoer udefra",
-        "noCommands": "Denne arbejdsgang tager ingen kommando udefra.",
-        "commandLine": "I {{circle}}, fører til {{to}}:",
         "commandOf": "Kommando i {{circle}}",
         "commandIn": "{{command}} i {{circle}}",
         "removeCommand": "Fjern {{command}}",
@@ -3065,7 +3058,16 @@
           "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion.",
           "broughtBack": "Den forrige tilstand er tilbage; “Fortryd” tager det tilbage."
         },
-        "newCircleWaits": "Den nye cirkel gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten tilbage."
+        "newCircleWaits": "Den nye cirkel gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten tilbage.",
+        "commandsCount": "Kommandoer udefra ({{n}})",
+        "holdForAll": "for alle",
+        "holdForAllMs": "for alle ({{ms}} ms)",
+        "holdOnlyHere": "kun her",
+        "commandsWhy": "Et andet program eller et script kan også styre DanyWhere her, uden en tast.",
+        "commandsHow": "Det starter DanyWhere med en af disse kommandoer:",
+        "noCommandsHere": "Denne cirkel tager ingen kommando udefra.",
+        "commandsElsewhere": "Kommandoer i cirkler, som diagrammet ikke viser ({{n}})",
+        "addCommand": "Tilføj en kommando"
       },
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",
@@ -3328,7 +3330,21 @@
           "other": "Denne version kan ikke køre den, som den var ({{code}})."
         },
         "yes": "Hent tilbage"
-      }
+      },
+      "bar": {
+        "template": "Skabelon …",
+        "defaults": "Standardværdier …",
+        "postProcess": "Efterbehandling: {{mode}} …"
+      },
+      "notes": {
+        "count_zero": "{{count}} bemærkninger",
+        "count_one": "{{count}} bemærkning",
+        "count_two": "{{count}} bemærkninger",
+        "count_few": "{{count}} bemærkninger",
+        "count_many": "{{count}} bemærkninger",
+        "count_other": "{{count}} bemærkninger"
+      },
+      "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting."
     }
   },
   "footer": {
@@ -3640,7 +3656,7 @@
       "notGivenAway": "Intet tilføjet: appen deler ikke sin markering",
       "excludedApp": "Intet tilføjet: appen er udelukket fra kontekst",
       "secretField": "Intet tilføjet: et adgangskodefelt har fokus",
-      "ownApp": "Intet tilføjet: ikke fra DanyWhere selv",
+      "ownApp": "Intet tilføjet: i DanyWhere kun fra et tekstfelt",
       "noAccessibility": "Intet tilføjet: tillad DanyWhere under Tilgængelighed",
       "unavailable": "Tilføjelse af brikker er ikke tilgængelig her endnu",
       "reading": "Læser markeringen …",

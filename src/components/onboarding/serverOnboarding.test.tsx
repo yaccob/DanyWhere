@@ -7,7 +7,7 @@
 // is and then picks the server's model for his languages; this computer's
 // way stays as it was.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import type {
   AppSettings,
   ModelInfo,
@@ -215,8 +215,6 @@ interface Setup {
   strong?: boolean | Promise<boolean> | "fails";
   /** The speech helper's devices answer once this is resolved. */
   devicesAfter?: Promise<void>;
-  /** How long the choice waits for that answer at most. */
-  undecidedMs?: number;
 }
 
 /** The speech helper's devices (`speech_devices`): whether this computer
@@ -235,6 +233,37 @@ const speechDevices = (gpu: boolean) => ({
     : [],
   gpu,
 });
+
+// How long the choice waits for that answer at most. The tests let this
+// time pass themselves (`passDeadline`), so that it is never over only
+// because the computer is slow. No other timer waits this long.
+const UNDECIDED_MS = 86_400_001;
+const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
+/** The choice's deadlines that run now, by their timer. */
+const deadlines = new Map<unknown, () => void>();
+const holdDeadlines = () => {
+  globalThis.setTimeout = ((run: () => void, ms?: number) => {
+    const timer = realSetTimeout(run, ms);
+    if (ms === UNDECIDED_MS) deadlines.set(timer, run);
+    return timer;
+  }) as typeof setTimeout;
+  globalThis.clearTimeout = ((timer: ReturnType<typeof setTimeout>) => {
+    deadlines.delete(timer);
+    realClearTimeout(timer);
+  }) as typeof clearTimeout;
+};
+/** The choice has waited as long as it waits at most. */
+const passDeadline = async () => {
+  expect(deadlines.size).toBe(1);
+  await act(async () => {
+    for (const [timer, run] of deadlines) {
+      realClearTimeout(timer as ReturnType<typeof setTimeout>);
+      run();
+    }
+    deadlines.clear();
+  });
+};
 
 /**
  * The backend as the onboarding meets it: `get_server_sign_in` and
@@ -259,7 +288,6 @@ const renderFlow = async ({
   rightPackage = null,
   strong = gpu && localModel && speechHere === "yes",
   devicesAfter = Promise.resolve(),
-  undecidedMs = 3000,
 }: Setup) => {
   let signInNow = signIn;
   let stateNow = state;
@@ -297,7 +325,7 @@ const renderFlow = async ({
     <OnboardingFlow
       onComplete={() => {}}
       serverRecheckMs={20}
-      undecidedAtMostMs={undecidedMs}
+      undecidedAtMostMs={UNDECIDED_MS}
     />,
     {
       settings: settingsWith({
@@ -327,10 +355,14 @@ const way = () => useOnboardingStore.getState().way;
 // The store outlives a test: start each fresh, and leave no way behind
 // for the next test file.
 beforeEach(() => {
+  holdDeadlines();
   localStorage.clear();
   useOnboardingStore.getState().reset(false);
 });
 afterEach(() => {
+  globalThis.setTimeout = realSetTimeout;
+  globalThis.clearTimeout = realClearTimeout;
+  deadlines.clear();
   localStorage.clear();
   useOnboardingStore.getState().reset(false);
 });
@@ -885,13 +917,12 @@ describe("onboarding › which way the choice starts on", () => {
     await renderFlow({
       at: "where",
       strong: new Promise((resolve) => (answer = resolve)),
-      undecidedMs: 40,
     });
     expect(checked()).toBe(null);
-    await waitFor(() => expect(checked()).toBe("server"));
+    await passDeadline();
+    expect(checked()).toBe("server");
     expect(recommended()).toBe("server");
-    answer(true);
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await act(async () => answer(true));
     expect(checked()).toBe("server");
     expect(recommended()).toBe("server");
   });

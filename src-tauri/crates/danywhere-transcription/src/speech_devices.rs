@@ -453,13 +453,13 @@ mod tests {
             assert_eq!(std::fs::read_to_string(&count).unwrap(), "x\nx\n");
             let other = tempfile::tempdir().unwrap();
             let hanging = HelperDevices::within(
-                Some(helper(other.path(), "sleep 30")),
+                Some(helper(other.path(), "sleep 60")),
                 None,
                 Duration::from_millis(200),
             );
             let started = Instant::now();
             assert!(hanging.get().is_err());
-            assert!(started.elapsed() < Duration::from_secs(10));
+            assert!(started.elapsed() < Duration::from_secs(30));
         }
 
         #[test]

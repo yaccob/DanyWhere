@@ -7,6 +7,7 @@
 // prompts, the channel) and what lies outside the workflow (Cancel, the
 // keys and providers, the excluded apps, "Always-On Microphone") stays where
 // it was. Each value has exactly one place.
+import { openPanel } from "@/test/workflowPanels";
 import { describe, expect, test } from "bun:test";
 import en from "@/i18n/locales/en/translation.json";
 import { GeneralSettings } from "./general/GeneralSettings";
@@ -163,7 +164,9 @@ describe("the page Workflow", () => {
   for (const [name, scope] of SCOPES) {
     test(`sets when a dictation is post-processed, in ${name}`, async () => {
       mockCommand("getWorkflowView", async () => ok(null));
-      const texts = await shown(<WorkflowSettings />, scope);
+      await shown(<WorkflowSettings />, scope);
+      await openPanel("postProcess");
+      const texts = readableTexts(document.body);
       expect(
         texts.includes(text("settings.postProcessing.mode.options.always")),
       ).toBe(true);

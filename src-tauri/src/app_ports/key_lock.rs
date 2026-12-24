@@ -31,13 +31,13 @@ pub struct KeyLockNotices {
 fn lock_now(app: &AppHandle, stopped: &[String], holder: Option<&str>) -> KeyLock {
     let settings = crate::settings_store::get_settings(app);
     let (now, layer, _) = super::held_key::keys_and_layer(app, &settings);
-    let (wanted, starts) = crate::shortcut::profile_sync::locked_keys(
+    let (wanted, starts, ending) = crate::shortcut::profile_sync::locked_keys(
         &now,
         &layer,
         danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
         &crate::shortcut::profile_sync::kept_workflows(app),
     );
-    KeyLock::of(&wanted, &starts, stopped, holder)
+    KeyLock::of(&wanted, &starts, &ending, stopped, holder)
 }
 
 /// The lock for the settings window: with the shortcuts that still work but

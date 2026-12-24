@@ -46,7 +46,6 @@ use log::{debug, info, warn};
 use tauri::{AppHandle, Manager};
 
 use super::backend::ShortcutBackend;
-use danywhere_core::key_combo::accelerator::accelerator;
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 
 /// One binding the backend has registered now.
@@ -462,10 +461,7 @@ impl ShortcutBackend for MemoryBackend {
 pub(crate) fn as_reported(registered: &Registered) -> Result<(String, Option<String>), String> {
     match registered.implementation {
         KeyboardImplementation::Tauri => {
-            let shortcut = accelerator(&registered.combination)
-                .parse::<tauri_plugin_global_shortcut::Shortcut>()
-                .map_err(|error| format!("{}: {error}", registered.combination))?;
-            Ok((shortcut.into_string(), Some(registered.combination.clone())))
+            Ok(super::tauri_impl::reported_as(&registered.combination))
         }
         KeyboardImplementation::HandyKeys => Ok((registered.combination.clone(), None)),
         KeyboardImplementation::None => Err("no backend registers anything".into()),
@@ -622,7 +618,7 @@ mod tests {
             implementation: KeyboardImplementation::Tauri,
         };
         let (hotkey, waits) = as_reported(&tauri).unwrap();
-        assert_eq!(hotkey.to_lowercase(), "control+space");
+        assert_eq!(hotkey, "ctrl+space");
         assert_eq!(waits.as_deref(), Some("ctrl+space"));
         let handy = Registered {
             implementation: KeyboardImplementation::HandyKeys,

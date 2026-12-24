@@ -37,7 +37,9 @@
 //!   its key ([`at_rest_of`]);
 //! - while a recording shows, every other key its circles press, under the
 //!   end or instruction key it stands for ([`recording_bindings_of`]), also
-//!   one that was a start or hold shortcut's until its exit at rest went.
+//!   one that was a start or hold shortcut's until its exit at rest went,
+//!   and each further key for one end or instruction key under a binding of
+//!   its box.
 //!
 //! A press exit whose key doesn't come to DanyWhere on this system
 //! ([`heard`]) stays in the workflow, since a profile goes from one computer
@@ -50,6 +52,7 @@ use super::kept::Kept;
 use super::keys::{kinds, readable, same_key, with_held_modifiers as is_with};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use crate::append_text::KeyPlatform;
+use crate::end_keys::EndChoice;
 use crate::key_combo::registration::key_registration;
 use crate::key_combo::{Hotkey, Modifiers};
 use crate::key_sides::identical_press;
@@ -464,7 +467,12 @@ fn listed(
 /// by the entry it stands for (`Follow::entry_key`). Besides which it is
 /// asked for goes by what is registered at rest then ([`at_rest_of`]): a
 /// start or hold shortcut whose box at rest is gone leaves its combination
-/// to the end or instruction key that has it too. None on Linux.
+/// to the end or instruction key that has it too. A person may draw more
+/// boxes for one entry, each on a key of its own: the first takes the
+/// entry's binding where the entry's own key has none, each other one a
+/// binding of the box (`end_keys::binding_id_of_box`,
+/// `instruction_keys::binding_id_of_box`), so that every end drawn ends the
+/// recording. None on Linux.
 pub fn recording_bindings_of(
     values: &ProfileValues,
     made: &super::Made,
@@ -488,8 +496,9 @@ pub fn recording_bindings_of(
         if covered {
             continue;
         }
-        // The entry the exit pressed with it in a recording stands for.
-        let id = made
+        // The entry the exit pressed with it in a recording stands for, and
+        // the binding of that box alone.
+        let stands_for = made
             .workflow
             .exits
             .iter()
@@ -500,26 +509,41 @@ pub fn recording_bindings_of(
                     .is_some_and(|keys| identical_press(keys, &combo))
             })
             .find_map(|exit| match made.origins.get(&exit.id) {
-                Some(super::Origin::Ends(crate::end_keys::EndChoice::Key(id))) => {
-                    Some(crate::end_keys::binding_id(id))
-                }
-                Some(super::Origin::Instructs { id }) => {
-                    Some(crate::instruction_keys::binding_id(id))
-                }
+                Some(super::Origin::Ends(end)) => Some((
+                    match end {
+                        EndChoice::Key(id) => Some(crate::end_keys::binding_id(id)),
+                        _ => None,
+                    },
+                    crate::end_keys::binding_id_of_box(end, &exit.id),
+                )),
+                Some(super::Origin::Instructs { id }) => Some((
+                    Some(crate::instruction_keys::binding_id(id)),
+                    crate::instruction_keys::binding_id_of_box(id, &exit.id),
+                )),
                 _ => None,
             });
-        let Some(id) = id else {
+        let Some((entry, own)) = stands_for else {
             continue;
         };
-        if bindings.iter().any(|binding| binding.id == id) {
+        let listed = named.iter().find(|one| Some(&one.id) == entry.as_ref());
+        // A profile that never post-processes takes no instruction key.
+        if listed.is_none() && crate::instruction_keys::instruction_id_of(&own).is_some() {
             continue;
         }
-        if let Some(listed) = named.iter().find(|binding| binding.id == id) {
-            bindings.push(ShortcutBinding {
+        let free = |id: &str| bindings.iter().all(|binding| binding.id != id);
+        bindings.push(match listed {
+            Some(listed) if free(&listed.id) => ShortcutBinding {
                 current_binding: combo,
                 ..listed.clone()
-            });
-        }
+            },
+            _ => ShortcutBinding {
+                id: own,
+                name: listed.map(|one| one.name.clone()).unwrap_or_default(),
+                description: String::new(),
+                default_binding: combo.clone(),
+                current_binding: combo,
+            },
+        });
     }
     bindings
 }

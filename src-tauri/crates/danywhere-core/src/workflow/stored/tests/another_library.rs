@@ -303,6 +303,38 @@ fn through_the_settings_file_nothing_is_replaced_and_nothing_offered() {
     }
 }
 
+/// What a switch of the library takes from a changed workflow is told, key
+/// by key, in the defaults and in a profile; nothing of a workflow the lists
+/// make, whose keys go back to the factory's.
+#[test]
+fn the_keys_a_switch_of_the_library_takes_from_a_changed_workflow_are_told() {
+    use crate::workflow::view::keys_lost;
+    use KeyboardImplementation::{HandyKeys, None, Tauri};
+    let platform = KeyPlatform::Macos;
+    let with = |mut settings: AppSettings, library| {
+        settings.keyboard_implementation = library;
+        settle(&mut settings, platform, Option::None);
+        settings
+    };
+    for layer in LAYERS {
+        let settings = changed(platform, layer, "fn+f10", "ctrl_left+f11");
+        let mut lost = keys_lost(&with(settings.clone(), Tauri), HandyKeys, platform);
+        lost.sort();
+        assert_eq!(lost, ["ctrl_left+f11", "fn+f10"], "{layer}");
+        let back = keys_lost(&with(settings.clone(), HandyKeys), Tauri, platform);
+        assert_eq!(back, Vec::<String>::new(), "{layer}: back");
+        let none = keys_lost(&with(settings, None), HandyKeys, platform);
+        assert_eq!(none, Vec::<String>::new(), "{layer}: no library");
+        let settings = changed(platform, layer, "ctrl+f10", "ctrl+f11");
+        let all_there = keys_lost(&with(settings, Tauri), HandyKeys, platform);
+        assert_eq!(all_there, Vec::<String>::new(), "{layer}: all taken");
+    }
+    let mut unchanged = crate::settings::loaded_for(&facts(platform), json!({}));
+    unchanged.start_keys[0].shortcut = "fn+space".to_string();
+    let lost = keys_lost(&with(unchanged, Tauri), HandyKeys, platform);
+    assert_eq!(lost, Vec::<String>::new(), "the lists' workflow");
+}
+
 /// Settings whose lists have a start shortcut (the factory's own) on keys
 /// only handy-keys takes, `layer`'s workflow changed.
 fn with_a_key_tauri_refuses(platform: KeyPlatform, layer: &str) -> AppSettings {
@@ -399,8 +431,17 @@ fn a_key_nothing_hands_on_here_is_a_hint_beside_the_picture() {
         .filter(|hint| hint.code == "step-needs")
         .map(|hint| (hint.keys.as_deref(), hint.error))
         .collect();
-    // The factory's own hold shortcut alone, and the one added.
-    let alone = [(Some("ctrl+shift+space"), false), (Some("ctrl+x"), false)];
+    // The factory's own hold shortcut alone, whose keys are those of the
+    // system the test runs on, and the one added.
+    let starts = |keys: &str| settings.start_keys.iter().any(|one| one.shortcut == keys);
+    let alone: Vec<_> = settings
+        .hold_keys
+        .iter()
+        .map(|hold| hold.shortcut.as_str())
+        .filter(|keys| !starts(keys))
+        .map(|keys| (Some(keys), false))
+        .collect();
+    assert_eq!(alone.len(), 2, "{alone:?}");
     assert_eq!(hints, alone);
 }
 
@@ -426,11 +467,15 @@ fn a_change_made_with_another_library_keeps_what_the_exits_stand_for() {
             let hold = Edit::SetHoldMs { ms: 700 };
             edit_layer(&mut there, layer, &hold, platform).expect("the hold time");
             // Steps no end carries out are refused as at home.
-            let end = before
-                .exits
-                .iter()
-                .find(|exit| exit.to == REST && exit.keys.as_deref() == Some("ctrl+space"))
-                .expect("an end's box");
+            let stops = |exit: &&crate::workflow::Exit| {
+                exit.to == REST
+                    && exit.on == On::Press
+                    && exit
+                        .steps
+                        .iter()
+                        .any(|step| step.action == Action::StopRecording)
+            };
+            let end = before.exits.iter().find(stops).expect("an end's box");
             let without_history = Edit::SetStepsOfEnd {
                 exit: end.id.clone(),
                 steps: vec![Step::of(Action::StopRecording), Step::of(Action::Insert)],
@@ -518,5 +563,42 @@ fn a_replaced_workflow_comes_back_with_another_library_that_takes_its_keys() {
                 assert_eq!(made.workflow.exits, body(&was).exits, "{what}");
             }
         }
+    }
+}
+
+/// The commands from outside that end a secret recording (only handy-keys on
+/// macOS records so) taken away with another library: what is left that
+/// library's lists read too, and undo brings back the workflow before, which
+/// they don't.
+#[test]
+fn undo_with_another_library_brings_back_the_commands_its_lists_don_t_have() {
+    let platform = KeyPlatform::Macos;
+    let commands_away = |settings: &mut AppSettings, layer: &str, name: &str| {
+        let edits = workflow_of(&super::layer(settings, layer))
+            .exits
+            .iter()
+            .filter(|exit| exit.on == On::Command && exit.keys.as_deref() == Some(name))
+            .map(|exit| Edit::RemoveExit {
+                exit: exit.id.clone(),
+            })
+            .collect();
+        let edit = Edit::Several { edits };
+        let done = edit_layer(settings, layer, &edit, platform).expect("the commands away");
+        settle(settings, platform, None);
+        done.undo.expect("its undo")
+    };
+    let exits =
+        |settings: &AppSettings, layer: &str| workflow_of(&super::layer(settings, layer)).exits;
+    for layer in LAYERS {
+        let mut settings = changed(platform, layer, "ctrl+f10", "ctrl+f11");
+        commands_away(&mut settings, layer, crate::workflow::TOGGLE);
+        settings.keyboard_implementation = KeyboardImplementation::Tauri;
+        settle(&mut settings, platform, None);
+        let before = exits(&settings, layer);
+        let undo = commands_away(&mut settings, layer, crate::workflow::TOGGLE_POST_PROCESS);
+        let undone = edit_layer(&mut settings, layer, &undo, platform);
+        assert_eq!(undone.err().map(|refused| refused.code), None, "{layer}");
+        settle(&mut settings, platform, None);
+        assert_eq!(exits(&settings, layer), before, "{layer}");
     }
 }

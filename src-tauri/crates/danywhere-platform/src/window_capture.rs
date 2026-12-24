@@ -278,15 +278,16 @@ enum Front<T> {
     Other(T),
 }
 
-/// Who is in front as the system says (`system`), or, where it names no
-/// application (`names_apps`, Linux), DanyWhere once a window of its own
-/// has the focus. A system that does name them is believed: with nothing
-/// named there DanyWhere isn't in front either.
+/// Who is in front as the system says (`system`): another application, or
+/// nothing, where it names them (`names_apps`). DanyWhere where it names
+/// DanyWhere's process, on Linux where it names nobody, and only once a
+/// window of DanyWhere's own has the focus: with the tray's menu open on
+/// Windows or every window closed on macOS its process is in front, but no
+/// text goes into it, so nothing is in front then.
 fn in_front<T>(system: Option<Front<T>>, names_apps: bool, own: &dyn OwnApp) -> Option<Front<T>> {
-    if names_apps {
-        system
-    } else {
-        own.in_front().then_some(Front::Own)
+    match system {
+        Some(Front::Other(_)) | None if names_apps => system,
+        _ => own.in_front().then_some(Front::Own),
     }
 }
 

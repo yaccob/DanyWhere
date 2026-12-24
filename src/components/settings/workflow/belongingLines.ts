@@ -1,9 +1,12 @@
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 
-/** How much of its colour a line keeps while others stand out: clearly
- * less than theirs, and still to be seen on light and dark. */
-export const DIMMED = 0.4;
+/** How much of its colour a line keeps while others stand out, in a
+ * picture shown at `scale`: clearly less than theirs, and still to be seen
+ * on light and dark. One made small, as a large one is that fits its
+ * window, draws them thinner than a pixel, which is pale already. */
+export const dimmedAt = (scale: number) =>
+  Math.min(0.7, Math.max(0.4, 0.2 / scale));
 
 /** The short line from a box to the ball that stands for rest, and the
  * ball's radius, as `draw.ts` draws them. */

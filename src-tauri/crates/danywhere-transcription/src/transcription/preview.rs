@@ -169,7 +169,7 @@ mod tests {
 
     /// Waits until `done`, two seconds at most; whether it came.
     fn wait_until(done: impl Fn() -> bool) -> bool {
-        let limit = Instant::now() + Duration::from_secs(2);
+        let limit = Instant::now() + Duration::from_secs(30);
         while !done() {
             if Instant::now() > limit {
                 return false;

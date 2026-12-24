@@ -854,12 +854,26 @@ fn danywhere_in_front_is_captured_with_its_windows_title() {
 
 #[test]
 fn the_main_window_is_captured_as_the_app_without_a_title() {
-    for own in [FixedOwnApp::in_front("DanyWhere"), FixedOwnApp::default()] {
-        assert_eq!(
-            capture_front_or_own(|_| Some(Front::Own), true, &[], &own),
-            own_window(None)
-        );
-    }
+    let own = FixedOwnApp::in_front("DanyWhere");
+    assert_eq!(
+        capture_front_or_own(|_| Some(Front::Own), true, &[], &own),
+        own_window(None)
+    );
+}
+
+/// DanyWhere's process is in front without a window of its own: the tray's
+/// open menu on Windows, every window closed on macOS. No text goes into
+/// DanyWhere there, so no application is named and no profile chosen: a
+/// dictation keeps the one it began in, and a finished text isn't redone.
+#[test]
+fn danywheres_process_without_a_window_of_its_own_is_no_application() {
+    let own = FixedOwnApp::default();
+    assert_eq!(
+        capture_front_or_own(|_| Some(Front::Own), true, &[], &own),
+        FrontCapture::Nothing
+    );
+    let front = named(in_front(Some(Front::Own), true, &own), &own);
+    assert_eq!(id_for_profile(front, true), None);
 }
 
 #[test]

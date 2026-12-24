@@ -1,5 +1,5 @@
 //! DanyWhere: what a dictation loses to a Sharplight server that is away,
-//! measured in time, through the manager as a dictation goes: the link asks
+//! through the manager as a dictation goes: the link asks
 //! at the dictation's start (`before_use`), the model is loaded at the start,
 //! the recording is run at its end, and this computer's engine takes over
 //! where the server isn't reached.
@@ -20,8 +20,14 @@
 //! a moment writes the next dictations again, and a look at the page Server
 //! while the server is away loads nothing here and says nothing.
 //!
-//! The rhythm and the limits are five times faster than the app's, so a
-//! test takes seconds; the bounds leave a busy machine a second of room.
+//! The rhythm is five times faster than the app's, and so is the model
+//! list's limit where the server doesn't answer, so a test takes seconds.
+//! What a dictation waited for is told by order and by what the server got
+//! (who held the model when the recording ended, which requests went out),
+//! never by a tight limit on the computer's clock, which a busy machine
+//! misses: [`SOON`] only parts a dictation that ends once the link knows the
+//! server away from one that waits for its run's whole limit. The times are
+//! printed.
 
 use super::*;
 use crate::sharplight_client::stub::{Answer, Stub};
@@ -29,6 +35,7 @@ use crate::sharplight_client::{
     keep_offer_in, BearerFault, BearerFuture, BearerSource, Rhythm, SharplightClient,
     SharplightTarget, MODELS_LIMIT,
 };
+use danywhere_core::helper_rescue::server_run_limit;
 use danywhere_core::server_choice::ChosenServer;
 use danywhere_core::speech_server::{ServerDown, ServerLink};
 
@@ -36,7 +43,8 @@ use danywhere_core::speech_server::{ServerDown, ServerLink};
 const KEY: &str = "sl_test_key";
 
 /// The app's rhythm and limits, five times faster: a model list may take
-/// a second.
+/// a second. For a server that doesn't answer; one that does has the app's
+/// own limit ([`answering`]).
 fn rhythm() -> Rhythm {
     Rhythm {
         models_limit: MODELS_LIMIT / 5,
@@ -44,8 +52,21 @@ fn rhythm() -> Rhythm {
     }
 }
 
-/// Room for a busy machine on top of each bound.
-const ROOM: Duration = Duration::from_secs(1);
+/// [`rhythm`] with the app's own limit for the model list, for a server that
+/// answers: a machine that stalls a moment never turns it into one that
+/// isn't reached.
+fn answering() -> Rhythm {
+    Rhythm {
+        models_limit: MODELS_LIMIT,
+        ..rhythm()
+    }
+}
+
+/// How long a dictation is waited for after its recording's end: far longer
+/// than the asks and pauses it may wait for (seconds), however busy the
+/// machine, and half of the least a run's whole limit is
+/// (`server_run_limit`, a minute), which a dictation that hangs waits for.
+const SOON: Duration = Duration::from_secs(30);
 
 /// What the server lists: Parakeet Ultra, which writes the dictation's
 /// text, and the live model.
@@ -114,7 +135,11 @@ fn started_asking_with(
     missing: bool,
     target: impl Fn(&str) -> Option<SharplightTarget>,
 ) -> (WithSharplight, Option<Stub>) {
-    started_in(rhythm(), server, missing, target)
+    let rhythm = match server {
+        Server::Refuses | Server::NeverAnswers => rhythm(),
+        Server::Answers | Server::AnswersPiecesAfter(_) => answering(),
+    };
+    started_in(rhythm, server, missing, target)
 }
 
 /// [`started_asking_with`], with a link in `rhythm`.
@@ -183,6 +208,7 @@ fn started_in(
     let with = WithSharplight {
         test,
         client,
+        stub: stub.clone(),
         notices: fakes.notices,
         _dir: dir,
     };
@@ -192,53 +218,105 @@ fn started_in(
 struct WithSharplight {
     test: Setup,
     client: SharplightClient,
+    /// The stub, where the server is one.
+    stub: Option<Stub>,
     notices: Arc<RecordingNotices>,
     _dir: tempfile::TempDir,
 }
 
-/// What a dictation of `speaking` gave, and how long after its recording
-/// ended it gave it.
+/// How long a dictation speaks.
+#[derive(Clone, Copy)]
+enum Speaking {
+    /// This long, whatever the start's ask does meanwhile.
+    For(Duration),
+    /// This long at least, and on until this engine holds the model: a
+    /// person speaks for seconds, the tests for as long as a busy machine
+    /// lets its threads wait.
+    Until(Duration, Engine),
+}
+
+/// What a dictation gave.
 struct Dictated {
     text: Result<String, String>,
-    lost: Duration,
     /// The engine that held the model when the recording ended.
     held_at_end: Option<Engine>,
+    /// How often the link asked the stub for its models between the
+    /// recording's end and the text.
+    asked_after_end: usize,
 }
 
 impl WithSharplight {
-    /// A dictation of `speaking`, as the app runs one: its start tells the
-    /// link and loads the model, its end runs the recording. Gives up once
-    /// it has lost `bound` and some room after the recording's end.
-    fn dictate(&self, speaking: Duration, bound: Duration) -> Dictated {
+    /// How often the link asked the stub for its models so far.
+    fn asks(&self) -> usize {
+        self.seen_at("/v1/models")
+    }
+
+    /// How many pieces reached the stub so far.
+    fn pieces(&self) -> usize {
+        self.seen_at("/v1/audio/transcriptions")
+    }
+
+    fn seen_at(&self, path: &str) -> usize {
+        self.stub
+            .as_ref()
+            .map_or(0, |stub| stub.seen_at(path).len())
+    }
+
+    /// A dictation as the app runs one: its start tells the link and loads
+    /// the model, its end runs the recording. Fails where its text takes
+    /// longer than [`SOON`] after the recording's end.
+    fn dictate(&self, speaking: Speaking) -> Dictated {
         let started = Instant::now();
         // `StartModel::before_checks`, then the start's load as the app
         // starts it, which leaves a model that is loaded where it is.
         self.client.before_use();
         self.test.manager.initiate_model_load(&id(ULTRA), false);
-        std::thread::sleep(speaking.saturating_sub(started.elapsed()));
-        let ended = Instant::now();
-        let held_at_end = self.test.manager.holding_engine();
-        let (done, text) = std::sync::mpsc::channel();
+        let length = match speaking {
+            Speaking::For(length) | Speaking::Until(length, _) => length,
+        };
+        std::thread::sleep(length.saturating_sub(started.elapsed()));
+        if let Speaking::Until(_, engine) = speaking {
+            assert!(
+                wait_until(|| self.test.manager.holding_engine() == Some(engine)),
+                "{engine:?} never held the model while the person spoke, but {:?}",
+                self.test.manager.holding_engine()
+            );
+        }
+        let samples = (length.as_secs_f64() * SECOND as f64) as usize;
         let manager = self.test.manager.clone();
         let settings = self.test.settings.clone();
-        let seconds = (speaking.as_secs_f64() * SECOND as f64) as usize;
-        std::thread::spawn(move || {
-            let text = manager
-                .transcribe(vec![0.0; seconds], &settings)
-                .map_err(|error| error.to_string());
-            let _ = done.send(text);
+        let held_at_end = self.test.manager.holding_engine();
+        let asked = self.asks();
+        let text = soon(samples, move || {
+            manager
+                .transcribe(vec![0.0; samples], &settings)
+                .map_err(|error| error.to_string())
         });
-        let text = text
-            .recv_timeout(bound + ROOM)
-            .unwrap_or_else(|_| panic!("the dictation lost more than {bound:?} and {ROOM:?}"));
-        let lost = ended.elapsed();
-        // The measurement, for whoever runs the test with `--nocapture`.
-        eprintln!("speaking {speaking:?}: lost {lost:?} after the recording's end");
         Dictated {
             text,
-            lost,
             held_at_end,
+            asked_after_end: self.asks() - asked,
         }
+    }
+
+    /// Waits until the manager has heard, on a thread of its own, that the
+    /// link reaches the server again: a dictation that starts before keeps
+    /// the model here.
+    fn goes_back_to_the_server(&self) {
+        assert!(
+            wait_until(|| self
+                .test
+                .manager
+                .reload_model_on_next_use
+                .load(Ordering::Acquire)),
+            "the model goes back to the server at its next use"
+        );
+    }
+
+    /// A notice says that the server didn't transcribe: it may come a moment
+    /// after the text, once the link's ask after a failed piece answered.
+    fn says_so(&self) -> bool {
+        wait_until(|| self.said_so())
     }
 
     fn said_so(&self) -> bool {
@@ -247,6 +325,30 @@ impl WithSharplight {
                 if notice.code == NoticeCode::ServerDidNotTranscribe)
         })
     }
+}
+
+/// What `end`, a recording's end of `samples`, gave, on a thread of its own;
+/// fails where that takes longer than [`SOON`].
+fn soon<T: Send + 'static>(samples: usize, end: impl FnOnce() -> T + Send + 'static) -> T {
+    assert!(
+        SOON < server_run_limit(samples),
+        "a run's whole limit is told apart"
+    );
+    let ended = Instant::now();
+    let (done, given) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = done.send(end());
+    });
+    let given = given
+        .recv_timeout(SOON)
+        .unwrap_or_else(|_| panic!("the recording's end took longer than {SOON:?}"));
+    // The measurement, for whoever runs the test with `--nocapture`.
+    eprintln!(
+        "{:.2} s of audio: lost {:?} after the recording's end",
+        samples as f64 / SECOND as f64,
+        ended.elapsed()
+    );
+    given
 }
 
 /// The server accepts the connection and never answers, and the first
@@ -258,7 +360,7 @@ fn a_server_that_never_answers_costs_the_first_dictation_after_the_start_nothing
     let (with, _stub) = started_after_a_kept_offer(Server::NeverAnswers, false);
     let speaking = rhythm().models_limit * 2;
 
-    let dictated = with.dictate(speaking, Duration::ZERO);
+    let dictated = with.dictate(Speaking::Until(speaking, Engine::Sharplight));
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
     assert_eq!(
@@ -266,9 +368,9 @@ fn a_server_that_never_answers_costs_the_first_dictation_after_the_start_nothing
         Some(Engine::Sharplight),
         "this computer holds the model when the recording ends"
     );
-    assert!(dictated.lost <= ROOM, "lost {:?}", dictated.lost);
+    assert_eq!(with.pieces(), 0, "nothing waits for the server");
     assert!(
-        with.said_so(),
+        with.says_so(),
         "a notice says that the server didn't transcribe"
     );
 }
@@ -279,13 +381,16 @@ fn a_server_that_never_answers_costs_the_first_dictation_after_the_start_nothing
 fn a_short_dictation_loses_no_more_than_the_starts_ask_may_still_take() {
     let (with, _stub) = started_after_a_kept_offer(Server::NeverAnswers, false);
     let speaking = rhythm().models_limit / 4;
-    let bound = rhythm().models_limit - speaking;
 
-    let dictated = with.dictate(speaking, bound);
+    let dictated = with.dictate(Speaking::For(speaking));
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
-    assert!(dictated.lost <= bound + ROOM, "lost {:?}", dictated.lost);
-    assert!(with.said_so());
+    assert!(
+        dictated.asked_after_end <= 1,
+        "no second ask is waited for: {}",
+        dictated.asked_after_end
+    );
+    assert!(with.says_so());
 }
 
 /// A server that refuses the connection: the start's ask knows it at once,
@@ -295,12 +400,15 @@ fn a_short_dictation_loses_no_more_than_the_starts_ask_may_still_take() {
 fn a_server_that_refuses_costs_the_first_dictation_after_the_start_nothing() {
     let (with, _stub) = started_after_a_kept_offer(Server::Refuses, false);
 
-    let dictated = with.dictate(rhythm().models_limit * 2, Duration::ZERO);
+    let dictated = with.dictate(Speaking::Until(
+        rhythm().models_limit * 2,
+        Engine::Sharplight,
+    ));
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
     assert_eq!(dictated.held_at_end, Some(Engine::Sharplight));
-    assert!(dictated.lost <= ROOM, "lost {:?}", dictated.lost);
-    assert!(with.said_so());
+    assert_eq!(with.pieces(), 0, "nothing waits for the server");
+    assert!(with.says_so());
 }
 
 /// A model without files here stays with the server, which alone runs it;
@@ -309,14 +417,18 @@ fn a_server_that_refuses_costs_the_first_dictation_after_the_start_nothing() {
 #[test]
 fn a_model_without_files_here_fails_soon_once_the_server_is_known_away() {
     let (with, _stub) = started_after_a_kept_offer(Server::NeverAnswers, true);
-    let speaking = rhythm().models_limit / 4;
-    let bound = rhythm().models_limit - speaking;
+    // Before the start's ask, whose answer a load that comes later finds.
+    with.test.manager.load_model(&id(ULTRA)).unwrap();
 
-    let dictated = with.dictate(speaking, bound);
+    let dictated = with.dictate(Speaking::For(rhythm().models_limit / 4));
 
     assert!(dictated.text.is_err(), "{:?}", dictated.text);
     assert_eq!(dictated.held_at_end, Some(Engine::Server));
-    assert!(dictated.lost <= bound + ROOM, "lost {:?}", dictated.lost);
+    assert!(
+        dictated.asked_after_end <= 1,
+        "no second ask is waited for: {}",
+        dictated.asked_after_end
+    );
     assert!(with.test.runs.loads().is_empty(), "nothing loads it here");
 }
 
@@ -327,11 +439,10 @@ fn a_server_that_answers_writes_the_text_without_a_wait_or_another_request() {
     let (with, stub) = started_after_a_kept_offer(Server::Answers, false);
     let stub = stub.unwrap();
 
-    let dictated = with.dictate(rhythm().models_limit, Duration::ZERO);
+    let dictated = with.dictate(Speaking::Until(rhythm().models_limit, Engine::Server));
 
     assert_eq!(dictated.text.as_deref(), Ok(SERVER_TEXT));
     assert_eq!(dictated.held_at_end, Some(Engine::Server));
-    assert!(dictated.lost <= ROOM, "lost {:?}", dictated.lost);
     assert_eq!(stub.seen_at("/v1/models").len(), 1, "one ask at the start");
     assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
     assert!(!with.said_so());
@@ -350,16 +461,20 @@ fn a_server_back_after_a_moment_writes_the_next_dictations() {
         vec![Answer::json(502, "{}"), Answer::json(200, MODELS)],
     );
 
-    let first = with.dictate(rhythm().models_limit * 2, Duration::ZERO);
+    let first = with.dictate(Speaking::Until(
+        rhythm().models_limit * 2,
+        Engine::Sharplight,
+    ));
     assert_eq!(first.text.as_deref(), Ok(RecordingRuns::TEXT));
-    assert!(with.said_so());
+    assert!(with.says_so());
     assert!(
         wait_until(|| with.client.down().is_none()),
         "the link reaches the server again by itself"
     );
+    with.goes_back_to_the_server();
 
     for next in 0..3 {
-        let dictated = with.dictate(rhythm().models_limit, Duration::ZERO);
+        let dictated = with.dictate(Speaking::Until(rhythm().models_limit, Engine::Server));
         assert_eq!(
             dictated.text.as_deref(),
             Ok(SERVER_TEXT),
@@ -402,12 +517,15 @@ fn a_dictation_that_starts_while_a_looks_ask_is_under_way_loses_nothing_more() {
     with.client.look(true);
     std::thread::sleep(rhythm().models_limit / 4);
 
-    let dictated = with.dictate(rhythm().models_limit * 2, Duration::ZERO);
+    let dictated = with.dictate(Speaking::Until(
+        rhythm().models_limit * 2,
+        Engine::Sharplight,
+    ));
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
     assert_eq!(dictated.held_at_end, Some(Engine::Sharplight));
-    assert!(dictated.lost <= ROOM, "lost {:?}", dictated.lost);
-    assert!(with.said_so());
+    assert_eq!(with.pieces(), 0, "nothing waits for the server");
+    assert!(with.says_so());
 }
 
 /// A person signed in from the app, whose token is due at the dictation's
@@ -419,12 +537,15 @@ fn a_sign_in_whose_token_never_comes_costs_a_dictation_nothing() {
         SharplightTarget::signed_in(address, Arc::new(TokenNeverComes))
     });
 
-    let dictated = with.dictate(rhythm().models_limit * 2, Duration::ZERO);
+    let dictated = with.dictate(Speaking::Until(
+        rhythm().models_limit * 2,
+        Engine::Sharplight,
+    ));
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
     assert_eq!(dictated.held_at_end, Some(Engine::Sharplight));
-    assert!(dictated.lost <= ROOM, "lost {:?}", dictated.lost);
-    assert!(with.said_so());
+    assert_eq!(with.pieces(), 0, "nothing waits for the server");
+    assert!(with.says_so());
 }
 
 /// The same sign-in, and a dictation that ends before the start's ask has an
@@ -435,12 +556,15 @@ fn a_short_dictation_loses_no_more_to_a_sign_in_whose_token_never_comes() {
         SharplightTarget::signed_in(address, Arc::new(TokenNeverComes))
     });
     let speaking = rhythm().models_limit / 4;
-    let bound = rhythm().models_limit - speaking;
 
-    let dictated = with.dictate(speaking, bound);
+    let dictated = with.dictate(Speaking::For(speaking));
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
-    assert!(dictated.lost <= bound + ROOM, "lost {:?}", dictated.lost);
+    assert!(
+        dictated.asked_after_end <= 1,
+        "no second ask is waited for: {}",
+        dictated.asked_after_end
+    );
 }
 
 /// A model without files here, and a server that isn't reached when the
@@ -458,7 +582,7 @@ fn a_model_without_files_here_is_run_by_a_server_back_before_the_recording_ended
         vec![Answer::json(502, "{}"), Answer::json(200, MODELS)],
     );
 
-    let dictated = with.dictate(rhythm().retry_first / 4, rhythm().models_limit);
+    let dictated = with.dictate(Speaking::For(rhythm().retry_first / 4));
 
     assert_eq!(dictated.text.as_deref(), Ok(SERVER_TEXT));
     assert_eq!(dictated.held_at_end, Some(Engine::Server));
@@ -470,12 +594,15 @@ fn a_model_without_files_here_is_run_by_a_server_back_before_the_recording_ended
 fn a_model_without_files_here_waits_for_one_more_ask_at_most() {
     let (with, _stub) = started_after_a_kept_offer(Server::NeverAnswers, true);
     with.test.manager.load_model(&id(ULTRA)).unwrap();
-    let bound = rhythm().models_limit;
 
-    let dictated = with.dictate(rhythm().models_limit * 3 / 2, bound);
+    let dictated = with.dictate(Speaking::For(rhythm().models_limit * 3 / 2));
 
     assert!(dictated.text.is_err(), "{:?}", dictated.text);
-    assert!(dictated.lost <= bound + ROOM, "lost {:?}", dictated.lost);
+    assert!(
+        dictated.asked_after_end <= 1,
+        "no second ask is waited for: {}",
+        dictated.asked_after_end
+    );
 }
 
 /// A look found the server away a moment before a dictation starts, so the
@@ -491,11 +618,11 @@ fn a_dictation_right_after_a_look_found_the_server_away_waits_for_nothing() {
         "the look found the server away"
     );
 
-    let dictated = with.dictate(rhythm().models_limit / 4, Duration::ZERO);
+    let dictated = with.dictate(Speaking::For(rhythm().models_limit / 4));
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
-    assert!(dictated.lost <= ROOM, "lost {:?}", dictated.lost);
-    assert!(with.said_so());
+    assert_eq!(with.pieces(), 0, "nothing waits for the server");
+    assert!(with.says_so());
 }
 
 /// A server that was away for a dictation and for the ten minutes after it,
@@ -506,7 +633,7 @@ fn a_dictation_right_after_a_look_found_the_server_away_waits_for_nothing() {
 fn a_server_back_after_the_link_fell_silent_writes_the_next_dictation() {
     let rhythm = Rhythm {
         after_use: rhythm().retry_first * 3 / 2,
-        ..rhythm()
+        ..answering()
     };
     let (with, stub) = started_in(rhythm, Server::Answers, false, |address| {
         SharplightTarget::from_settings(address, KEY)
@@ -514,26 +641,19 @@ fn a_server_back_after_the_link_fell_silent_writes_the_next_dictation() {
     let stub = stub.unwrap();
     stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
 
-    let away = with.dictate(rhythm.models_limit, Duration::ZERO);
+    let speaking = Duration::from_secs(1);
+    let away = with.dictate(Speaking::Until(speaking, Engine::Sharplight));
     assert_eq!(away.text.as_deref(), Ok(RecordingRuns::TEXT));
-    assert!(with.said_so());
+    assert!(with.says_so());
     assert!(
         wait_until(|| with.client.last_down().is_none()),
         "the link forgets the failure"
     );
     let asked = stub.seen_at("/v1/models").len();
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
-    // The manager hears of it on a thread of its own.
-    assert!(
-        wait_until(|| with
-            .test
-            .manager
-            .reload_model_on_next_use
-            .load(Ordering::Acquire)),
-        "the model goes back to the server at its next use"
-    );
+    with.goes_back_to_the_server();
 
-    let next = with.dictate(rhythm.models_limit, Duration::ZERO);
+    let next = with.dictate(Speaking::Until(speaking, Engine::Server));
 
     assert_eq!(next.text.as_deref(), Ok(SERVER_TEXT));
     assert_eq!(next.held_at_end, Some(Engine::Server));
@@ -594,7 +714,7 @@ fn a_look_that_found_the_server_busy_or_refusing_sends_no_piece_and_says_so() {
             with.test.manager.kept_back(),
         );
 
-        let dictated = with.dictate(rhythm().models_limit / 2, Duration::ZERO);
+        let dictated = with.dictate(Speaking::For(rhythm().models_limit / 2));
 
         let pieces = stub.seen_at("/v1/audio/transcriptions").len();
         assert_eq!(sign, None, "{status}: the overlay shows no cloud");
@@ -608,14 +728,14 @@ fn a_look_that_found_the_server_busy_or_refusing_sends_no_piece_and_says_so() {
             Ok(RecordingRuns::TEXT),
             "{status}: this computer writes the text"
         );
-        assert!(dictated.lost <= ROOM, "{status}: lost {:?}", dictated.lost);
     }
 }
 
 /// A minute's recording cut twice for text pieces (`piece_cuts`): its
 /// three parts go to the server one after the other, the whole minute in
-/// two pieces of 30 s; the parts may take one round trip more at most.
-/// Measured with a server that answers each piece after 300 ms (on Linux:
+/// two pieces of 30 s; the parts take one round trip more at most, one
+/// request more and no ask of the link's between them. The times are
+/// printed, for a server that answers each piece after 300 ms (on Linux:
 /// whole 1.80 s, three parts 1.06 s, the faster of two runs each).
 #[test]
 fn a_minute_in_three_parts_takes_at_most_one_round_trip_more_than_the_whole() {
@@ -629,6 +749,9 @@ fn a_minute_in_three_parts_takes_at_most_one_round_trip_more_than_the_whole() {
     ));
     let minute = vec![0.0f32; 60 * SECOND];
     let seen = || stub.seen_at("/v1/audio/transcriptions").len();
+    // The start's ask is over: none is left to come.
+    assert!(wait_until(|| with.client.quiet()));
+    let asks = with.asks();
     // Each way twice, one after the other: the first may open a connection.
     let mut whole_took = Duration::MAX;
     let mut parts_took = Duration::MAX;
@@ -666,98 +789,107 @@ fn a_minute_in_three_parts_takes_at_most_one_round_trip_more_than_the_whole() {
     );
     assert_eq!(part_pieces, 3);
     assert!(
-        parts_took <= whole_took + round_trip + ROOM,
-        "whole {whole_took:?}, parts {parts_took:?}"
+        part_pieces <= whole_pieces + 1,
+        "whole {whole_pieces} requests, parts {part_pieces}"
     );
+    assert_eq!(with.asks(), asks, "no part waits for an ask");
 }
 
 /// The same minute, cut twice, where the server refuses the connection or
 /// takes it and never answers, as the first dictation after the start: the
-/// three parts lose no more than the whole minute does (the bound of this
-/// file), since the first part that finds the server away takes the model
-/// back to this computer for the others.
+/// three parts lose no more than the whole minute does, since the first part
+/// that finds the server away takes the model back to this computer for the
+/// others: no more pieces and no more asks wait for the server.
 #[test]
 fn a_minute_in_three_parts_loses_no_more_than_the_whole_to_a_server_away() {
+    let minute = 60 * SECOND;
     for server in [Server::Refuses, Server::NeverAnswers] {
-        let minute = vec![0.0f32; 60 * SECOND];
-        let mut took = Vec::new();
         for in_parts in [false, true] {
             let (with, _stub) = started_after_a_kept_offer(server, false);
             with.client.before_use();
             with.test.manager.initiate_model_load(&id(ULTRA), false);
-            let started = Instant::now();
-            let heard = if in_parts {
-                with.test
-                    .manager
-                    .transcribe_parts(
-                        minute.chunks(20 * SECOND).map(<[f32]>::to_vec).collect(),
-                        &with.test.settings,
-                    )
-                    .map(|parts| parts.len())
-            } else {
-                with.test
-                    .manager
-                    .transcribe_recording(minute.clone(), &with.test.settings)
-                    .map(|_| 1)
-            };
-            took.push(started.elapsed());
-            assert!(heard.is_ok(), "{server:?} {in_parts}: {heard:?}");
+            let manager = with.test.manager.clone();
+            let settings = with.test.settings.clone();
+            let heard = soon(minute, move || {
+                let minute = vec![0.0f32; minute];
+                if in_parts {
+                    let parts = minute.chunks(20 * SECOND).map(<[f32]>::to_vec).collect();
+                    manager
+                        .transcribe_parts(parts, &settings)
+                        .map(|parts| parts.len())
+                } else {
+                    manager.transcribe_recording(minute, &settings).map(|_| 1)
+                }
+            });
+            let case = format!("{server:?}, in parts: {in_parts}");
+            assert_eq!(heard.ok(), Some(if in_parts { 3 } else { 1 }), "{case}");
+            assert_eq!(
+                with.test.manager.holding_engine(),
+                Some(Engine::Sharplight),
+                "{case}: the model is back here"
+            );
+            assert!(
+                with.pieces() <= 1,
+                "{case}: {} pieces waited for the server",
+                with.pieces()
+            );
         }
-        eprintln!(
-            "60 s, {server:?}, first dictation: whole {:?}, three parts {:?}",
-            took[0], took[1]
-        );
-        assert!(
-            took[1] <= took[0] + ROOM,
-            "{server:?}: whole {:?}, parts {:?}",
-            took[0],
-            took[1]
-        );
     }
-}
-
-/// How long what was sent of a second while it was spoken is waited for
-/// alone before it goes out whole as well: 3.3 s, the app's own.
-fn wait_ahead() -> Duration {
-    super::super::super::ahead::answer_within(SECOND)
 }
 
 /// A dictation of a second whose piece goes out while it is spoken, beside
 /// a preview in the server, started as the app starts one: the link asks
 /// at its start and the server answers, then `meanwhile` happens before
-/// its end. What it gave, and how long after its recording ended.
+/// its end. What it gave; fails where its text takes longer than [`SOON`]
+/// after its recording's end.
 fn dictate_ahead(with: &WithSharplight, stub: &Stub, meanwhile: impl FnOnce()) -> Dictated {
+    dictate_ahead_of(SECOND, with, stub, meanwhile)
+}
+
+/// [`dictate_ahead`] of `samples`.
+fn dictate_ahead_of(
+    samples: usize,
+    with: &WithSharplight,
+    stub: &Stub,
+    meanwhile: impl FnOnce(),
+) -> Dictated {
     with.test.manager.load_model(&id(ULTRA)).unwrap();
     with.client.before_use();
     assert!(
-        wait_until(|| matches!(
-            with.client.state(),
-            crate::server_client::LinkState::Connected(_)
-        ) && !stub.seen_at("/v1/models").is_empty()),
+        wait_until(|| with.client.quiet() && !stub.seen_at("/v1/models").is_empty()),
         "the start's ask is answered"
     );
-    // The answer has reached the link.
-    std::thread::sleep(Duration::from_millis(200));
+    with.client.others_had_their_turn();
+    assert!(matches!(
+        with.client.state(),
+        crate::server_client::LinkState::Connected(_)
+    ));
     assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
     let mut session = with
         .test
         .manager
         .begin_live_decode(&id(ULTRA), with.test.settings.clone(), true)
         .expect("a live decode");
-    session.feed(vec![0.0; SECOND]);
+    session.feed(vec![0.0; samples]);
     meanwhile();
     let ended = Instant::now();
     let held_at_end = with.test.manager.holding_engine();
+    let asked = with.asks();
     let text = session
-        .finish(SECOND)
+        .finish(samples)
         .map_err(|error| error.to_string())
         .map(|result| result.map(|done| done.text).unwrap_or_default());
     let lost = ended.elapsed();
-    eprintln!("a second sent while spoken: lost {lost:?} after the recording's end");
+    eprintln!(
+        "{:.2} s sent while spoken: lost {lost:?} after the recording's end",
+        samples as f64 / SECOND as f64
+    );
+    assert!(SOON < server_run_limit(samples));
+    assert!(lost < SOON, "lost {lost:?}");
     Dictated {
         text,
-        lost,
         held_at_end,
+        asked_after_end: with.asks() - asked,
     }
 }
 
@@ -784,10 +916,9 @@ fn a_line_that_dies_while_spoken_costs_the_wait_and_one_ask() {
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
     assert_eq!(dictated.held_at_end, Some(Engine::Server));
-    let bound = wait_ahead() + rhythm().models_limit + ROOM;
-    assert!(dictated.lost <= bound, "lost {:?}", dictated.lost);
+    assert_eq!(dictated.asked_after_end, 1, "one ask ends the wait");
     assert!(
-        with.said_so(),
+        with.says_so(),
         "a notice says that the server didn't write it"
     );
     assert!(
@@ -813,7 +944,6 @@ fn a_slow_line_that_lives_gives_its_late_text() {
     });
 
     assert_eq!(dictated.text.as_deref(), Ok(SERVER_TEXT));
-    assert!(dictated.lost <= slow + ROOM, "lost {:?}", dictated.lost);
     assert!(!with.said_so(), "nobody is told");
     assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
     assert!(stub.seen_at("/v1/audio/transcriptions").len() <= 2);
@@ -835,7 +965,17 @@ fn a_slow_line_that_lives_gives_its_late_text() {
 /// server, as it did when the run gave up after its limit.
 #[test]
 fn a_busy_server_whose_piece_gets_no_answer_costs_the_wait_and_one_ask() {
-    let (with, stub) = started_after_a_kept_offer(Server::Answers, false);
+    // No retry of the link's own comes between the asks this test counts.
+    let (with, stub) = started_in(
+        Rhythm {
+            retry_first: Duration::from_secs(600),
+            retry_max: Duration::from_secs(600),
+            ..answering()
+        },
+        Server::Answers,
+        false,
+        |address| SharplightTarget::from_settings(address, KEY),
+    );
     let stub = stub.unwrap();
     let never = Duration::from_secs(600);
 
@@ -852,23 +992,27 @@ fn a_busy_server_whose_piece_gets_no_answer_costs_the_wait_and_one_ask() {
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
     assert_eq!(dictated.held_at_end, Some(Engine::Server));
-    let bound = wait_ahead() + rhythm().models_limit + ROOM;
-    assert!(dictated.lost <= bound, "lost {:?}", dictated.lost);
-    let told: Vec<Option<String>> = with
-        .notices
-        .take()
-        .into_iter()
-        .filter_map(|call| match call {
-            NoticeCall::Raise(notice) | NoticeCall::RaiseWithoutOverlay(notice)
-                if notice.code == NoticeCode::ServerDidNotTranscribe =>
-            {
-                Some(notice.detail)
-            }
-            _ => None,
-        })
-        .collect();
+    assert_eq!(dictated.asked_after_end, 1, "one ask ends the wait");
+    let told = std::cell::RefCell::new(Vec::<Option<String>>::new());
+    wait_until(|| {
+        let mut told = told.borrow_mut();
+        told.extend(
+            with.notices
+                .take()
+                .into_iter()
+                .filter_map(|call| match call {
+                    NoticeCall::Raise(notice) | NoticeCall::RaiseWithoutOverlay(notice)
+                        if notice.code == NoticeCode::ServerDidNotTranscribe =>
+                    {
+                        Some(notice.detail)
+                    }
+                    _ => None,
+                }),
+        );
+        !told.is_empty()
+    });
     assert_eq!(
-        told,
+        told.into_inner(),
         vec![Some("busy".to_string())],
         "the notice names a busy server"
     );
@@ -901,16 +1045,21 @@ fn a_busy_list_ends_no_piece_that_answers_within_its_wait() {
     let (with, stub) = started_in(
         Rhythm {
             gap: Duration::ZERO,
-            ..rhythm()
+            ..answering()
         },
         Server::Answers,
         false,
         |address| SharplightTarget::from_settings(address, KEY),
     );
     let stub = stub.unwrap();
-    let within = wait_ahead() / 2;
+    // Longer than the grace a run gets once the server is known away
+    // (`LOST_GRACE`), and far within the wait.
+    let within = Duration::from_millis(500);
+    // 29 s, whose answer is waited for 11.7 s.
+    let samples = 29 * SECOND;
+    assert!(within * 20 < super::super::super::ahead::answer_within(samples));
 
-    let dictated = dictate_ahead(&with, &stub, || {
+    let dictated = dictate_ahead_of(samples, &with, &stub, || {
         stub.answer(
             "/v1/models",
             vec![Answer::json(503, r#"{"error":{"code":"busy"}}"#)],
@@ -927,6 +1076,5 @@ fn a_busy_list_ends_no_piece_that_answers_within_its_wait() {
     });
 
     assert_eq!(dictated.text.as_deref(), Ok(SERVER_TEXT));
-    assert!(dictated.lost <= within + ROOM, "lost {:?}", dictated.lost);
     assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
 }

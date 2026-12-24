@@ -68,7 +68,7 @@ fn a_dictation_into_danywheres_own_window_is_found_by_app_and_window() {
     use danywhere_core::history_places::{ChosenApp, ChosenWindow};
     use danywhere_core::history_search::HistorySearchQuery;
     use danywhere_core::own_app::testing::{FixedOwnApp, ID};
-    use danywhere_platform::window_capture::{begin_capture, take_capture, CaptureSlot};
+    use danywhere_platform::window_capture::{begin_capture, CaptureSlot};
 
     let settings = never(get_default_settings());
     let slot = std::sync::Arc::new(CaptureSlot::new());
@@ -78,7 +78,7 @@ fn a_dictation_into_danywheres_own_window_is_found_by_app_and_window() {
         1,
         FixedOwnApp::in_front("Settings – DanyWhere"),
     );
-    let captured = take_capture(&slot, 1);
+    let captured = slot.take(1, std::time::Duration::from_secs(60));
     let ports = FakePorts::new(Script {
         window: captured.app().cloned(),
         ..Script::default()
@@ -120,5 +120,99 @@ fn a_dictation_into_danywheres_own_window_is_found_by_app_and_window() {
         let found =
             danywhere_storage::history_query::search_count(ports.history(), &query).unwrap();
         assert_eq!(found, 1, "{query:?}");
+    }
+}
+
+/// A dictation whose recording could not be transcribed keeps its app and
+/// its window too: its entry waits for "Transcribe Again", and History finds
+/// it by them. An application the person excluded stays out of it.
+#[test]
+fn a_dictation_that_could_not_be_transcribed_keeps_its_window() {
+    let failed = || Script {
+        transcription: Err("the model crashed".to_string()),
+        window: Some(notes_window().into()),
+        ..Script::default()
+    };
+    let ports = FakePorts::new(failed());
+    finish(&ports, snapshot_with(never(get_default_settings())));
+    ports.set_script(Script {
+        front_excluded: true,
+        ..failed()
+    });
+    finish(&ports, snapshot_with(never(get_default_settings())));
+
+    let entries = ports.entries();
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].transcription_text, "");
+    assert_eq!(entries[0].window_context.window(), Some(notes_window()));
+    assert_eq!(entries[1].window_context.app(), None);
+}
+
+/// The same where the speech model has no files here and the server didn't
+/// take the dictation; and the window is asked for once, so the notice of
+/// the failure waits for it no longer than `window_capture` waits at most.
+#[test]
+fn a_dictation_that_needs_the_server_keeps_its_window_and_asks_for_it_once() {
+    for reason in danywhere_core::server_dictation::ServerNeeded::ALL {
+        let ports = FakePorts::new(Script {
+            needs_server: Some(reason),
+            window: Some(notes_window().into()),
+            ..Script::default()
+        });
+        finish(&ports, snapshot_with(never(get_default_settings())));
+        assert_eq!(
+            ports.entries()[0].window_context.window(),
+            Some(notes_window()),
+            "{reason:?}"
+        );
+        let asked = ports.checkpoints();
+        let asked = asked.iter().filter(|seen| seen.at == "take window");
+        assert_eq!(asked.count(), 1, "{reason:?}");
+    }
+}
+
+/// The note beside the recording of a dictation that could not be
+/// transcribed, from which the next start saves the entry where History
+/// can't be written: with its window, without an excluded application.
+#[test]
+fn the_note_of_a_dictation_that_could_not_be_transcribed_has_its_window() {
+    for excluded in [false, true] {
+        let ports = FakePorts::new(Script {
+            transcription: Err("the model crashed".to_string()),
+            window: Some(notes_window().into()),
+            front_excluded: excluded,
+            entry_save_fails: Some("database or disk is full"),
+            ..Script::default()
+        });
+        finish(&ports, snapshot_with(never(get_default_settings())));
+        let note = ports.look("after").note.expect("the note stays");
+        assert_eq!(
+            note.window_app(),
+            (!excluded).then_some(notes_window().into()),
+            "excluded: {excluded}"
+        );
+    }
+}
+
+/// A dictation whose transcription failed may wait for a window that answers
+/// late. Cancelled meanwhile it leaves nothing, as one cancelled while it was
+/// transcribed: no entry, no recording, no notice of the failure.
+#[test]
+fn a_failed_dictation_cancelled_while_its_window_is_waited_for_leaves_nothing() {
+    for at in [CancelAt::Transcribing, CancelAt::Window] {
+        let ports = FakePorts::new(Script {
+            transcription: Err("the model crashed".to_string()),
+            window: Some(notes_window().into()),
+            cancel_at: Some(at),
+            ..Script::default()
+        });
+        finish(&ports, snapshot_with(never(get_default_settings())));
+        assert_eq!(ports.entries().len(), 0, "{at:?}");
+        let events = ports.take_events();
+        assert!(
+            !events.iter().any(|event| matches!(event, Event::Raise(_))),
+            "{at:?}: {events:?}"
+        );
+        assert_eq!(ports.recordings(), Vec::<String>::new(), "{at:?}");
     }
 }

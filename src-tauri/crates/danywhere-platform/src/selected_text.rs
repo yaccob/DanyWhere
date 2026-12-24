@@ -277,9 +277,7 @@ impl danywhere_core::selection_request::SelectionOnRequest for RequestedSelectio
                 answer,
                 SelectionAnswer::Text(_) | SelectionAnswer::FromClipboard(_)
             ) {
-                if let Some((host, way)) = &self.clipboard {
-                    way.taken(host.as_ref());
-                }
+                self.piece_taken();
             }
             answer
         }
@@ -287,6 +285,14 @@ impl danywhere_core::selection_request::SelectionOnRequest for RequestedSelectio
         {
             let _ = (excluded, accessibility_granted, &self.state);
             danywhere_core::selection_request::NoSelectionReading.read_now(&[], false, waiting)
+        }
+    }
+
+    /// Windows: the clipboard as it is now counts as seen.
+    fn piece_taken(&self) {
+        #[cfg(windows)]
+        if let Some((host, way)) = &self.clipboard {
+            way.taken(host.as_ref());
         }
     }
 

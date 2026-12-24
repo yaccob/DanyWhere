@@ -13,19 +13,20 @@
 //! as the app's start and discard do it, and with the press and the
 //! release handed to the coordinator.
 
+use std::any::Any;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use danywhere_core::live_preview::testing::RecordingPreview;
-use danywhere_core::server_protocol::{ClientMessage, ServerMessage, UpdateKind};
+use danywhere_core::server_protocol::{ClientMessage, PostProcessOffer, ServerMessage, UpdateKind};
 use danywhere_core::speech_engine::SpeechEngine;
 use danywhere_core::speech_server::ServerLink;
 
-use super::fake::{connected, Guest, Said, PREVIEW, WAIT};
-use super::ServerClient;
+use super::fake::{by_hand, connected, hello, Guest, Said, PREVIEW, WAIT};
+use super::{LinkState, ServerClient};
 use crate::transcription::press_testing::{
     manager_previewed_in, press_too_short, Coordinated, Previewed, Recorder, FRAME, HOLD_TIME,
-    TOO_SHORT,
+    SOON, TOO_SHORT,
 };
 
 /// A manager whose preview runs in the server of `client`.
@@ -135,7 +136,7 @@ async fn a_press_held_past_the_hold_time_reaches_a_danywhere_server_whole() {
     let (frames, after, previewed) = tokio::task::spawn_blocking(move || {
         let keys = Coordinated::over(&previewed.manager);
         let pressed = keys.press();
-        keys.release(pressed, Duration::from_millis(1000));
+        keys.release_once_let_go(pressed);
         keys.until("the stop", |did| did.stopped == 1);
         let did = keys.did.lock().unwrap();
         let after = did.let_go_at.expect("let go").duration_since(pressed);
@@ -200,8 +201,9 @@ async fn answers_the_first_audio(mut guest: Guest) -> Guest {
 }
 
 /// How much later the preview's first words come from a DanyWhere server
-/// now that the audio waits for the hold time. Printed as a table; it
-/// holds that they never come before the hold time and not much later.
+/// now that the audio waits for the hold time. The times are printed as a
+/// table and not checked; the order is: nothing is let go before the hold
+/// time, and after it the words come by themselves, while the key is down.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_preview_s_first_words_from_a_danywhere_server_come_after_the_hold_time() {
     let (client, _dial, _arrivals, guest) = connected().await;
@@ -215,7 +217,7 @@ async fn the_preview_s_first_words_from_a_danywhere_server_come_after_the_hold_t
             .manager
             .start_stream(crate::transcription::press_testing::previewed());
         let recorder = Recorder::start(&previewed.manager, pressed);
-        let words = previewed.first_words(Duration::from_secs(5));
+        let words = previewed.first_words();
         recorder.stop();
         previewed.manager.cancel_stream();
         (words.expect("words").duration_since(pressed), previewed)
@@ -229,7 +231,8 @@ async fn the_preview_s_first_words_from_a_danywhere_server_come_after_the_hold_t
     let after = tokio::task::spawn_blocking(move || {
         let keys = Coordinated::over(&previewed.manager);
         let pressed = keys.press();
-        let words = previewed.first_words(Duration::from_secs(5));
+        keys.hands_nothing_before_the_hold_time(pressed, || false);
+        let words = previewed.first_words();
         keys.release(pressed, Duration::from_millis(1500));
         keys.until("the stop", |did| did.stopped == 1);
         previewed.manager.cancel_stream();
@@ -247,13 +250,15 @@ async fn the_preview_s_first_words_from_a_danywhere_server_come_after_the_hold_t
         after.as_millis() as i128 - before.as_millis() as i128
     );
     assert!(after >= HOLD_TIME, "no words before the hold time");
-    assert!(after < before + HOLD_TIME + Duration::from_millis(300));
 }
 
 /// What a dictation's end waits for its preview in a DanyWhere server that
 /// hangs (reads and answers nothing) or whose connection is gone and
-/// refused at the address, before and after the audio was held back: no
-/// longer than before.
+/// refused at the address, before and after the audio was held back:
+/// nothing, in either case. The link of the one that hangs never gives it
+/// up here, so an end that waited for its preview would never come, and
+/// one that doesn't stays far below [`SOON`] on a busy machine too; the
+/// times are printed as a table.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_dictation_s_end_loses_no_time_to_a_danywhere_server_that_hangs_or_refuses() {
     let held = Duration::from_millis(1000);
@@ -261,13 +266,18 @@ async fn a_dictation_s_end_loses_no_time_to_a_danywhere_server_that_hangs_or_ref
     for server in ["hangs", "refuses"] {
         let mut ends = Vec::new();
         for held_back in [false, true] {
-            let (client, dial, _arrivals, mut guest) = connected().await;
-            if server == "hangs" {
-                guest.mute();
+            // The link's other end, kept until the dictation is over.
+            let (client, _other_end): (ServerClient, Box<dyn Any + Send>) = if server == "hangs" {
+                // A link that stays connected and never says anything.
+                let state = LinkState::Connected(hello(PostProcessOffer::default()));
+                let (client, link) = by_hand(state);
+                (client, Box::new(link))
             } else {
+                let (client, dial, arrivals, mut guest) = connected().await;
                 dial.line().unreachable(true);
                 guest.close();
-            }
+                (client, Box::new((dial, arrivals)))
+            };
             let previewed = previewed_in(&client);
             let end = tokio::task::spawn_blocking(move || {
                 crate::transcription::press_testing::dictation_end_after(
@@ -292,9 +302,6 @@ async fn a_dictation_s_end_loses_no_time_to_a_danywhere_server_that_hangs_or_ref
         );
     }
     for (server, before, now) in rows {
-        assert!(
-            now <= before + Duration::from_millis(100),
-            "{server}: {now:?} against {before:?}"
-        );
+        assert!(before < SOON && now < SOON, "{server}: {now:?}, {before:?}");
     }
 }

@@ -48,7 +48,8 @@ pub struct ApplicationInfo {
 
 /// The id of the profile a dictation into `frontmost_app` uses: the profile
 /// the application is assigned to while `auto_by_app` is on, otherwise the
-/// active one.
+/// active one. An empty id stands for an application the system doesn't
+/// name ([`FrontmostApp`]) and is assigned to none.
 pub fn profile_for_dictation<'a>(
     profiles: &'a [Profile],
     active_id: &'a str,
@@ -56,7 +57,7 @@ pub fn profile_for_dictation<'a>(
     frontmost_app: Option<&str>,
 ) -> &'a str {
     if auto_by_app {
-        if let Some(app) = frontmost_app {
+        if let Some(app) = frontmost_app.filter(|app| !app.is_empty()) {
             if let Some(profile) = profiles
                 .iter()
                 .find(|profile| profile.apps.iter().any(|assigned| assigned == app))
@@ -393,6 +394,12 @@ pub fn chooses_by_app(settings: &AppSettings) -> bool {
     settings.profile_auto_by_app && has_assignments(settings)
 }
 
+/// The application `app` as the log names it: by its id, "?" where the
+/// system doesn't name it (no id, or Linux's empty one).
+pub(crate) fn logged_app(app: Option<&str>) -> &str {
+    app.filter(|id| !id.is_empty()).unwrap_or("?")
+}
+
 /// The application in front, asked of `front` only while it can choose the
 /// profile ([`chooses_by_app`]). A dictation's start and end and the
 /// shortcuts that follow the profile (`shortcut::profile_sync`) all look it
@@ -432,7 +439,7 @@ pub fn choose_at_start(settings: &AppSettings, frontmost: Option<&str>) -> Start
     if let Some(profile) = chosen {
         log::info!(
             "Dictation into {} uses profile {}",
-            frontmost.unwrap_or("?"),
+            logged_app(frontmost),
             profile.id
         );
     }
@@ -498,7 +505,7 @@ pub fn choose_at_end(
     });
     log::info!(
         "The recording ends in {}: profile {end_id} instead of {start_id}{}",
-        frontmost_at_end.unwrap_or("?"),
+        logged_app(frontmost_at_end),
         if change.transcription_differs {
             ", transcribed with its values"
         } else {
@@ -895,6 +902,28 @@ mod tests {
                 .settings_seen_from(&settings, SeenFrom::OwnWindow)
                 .selected_model,
             "parakeet"
+        );
+    }
+
+    #[test]
+    fn the_log_names_an_application_the_system_does_not_name_with_a_question_mark() {
+        assert_eq!(logged_app(Some("com.apple.mail")), "com.apple.mail");
+        assert_eq!(logged_app(Some("")), "?");
+        assert_eq!(logged_app(None), "?");
+    }
+
+    /// An application the system doesn't name (Linux: an empty id) has no
+    /// profile, also where a list of applications holds an empty entry, as
+    /// an imported file's can.
+    #[test]
+    fn an_application_without_a_name_has_no_profile() {
+        let mut settings = with_mail_profile();
+        settings.profile_auto_by_app = true;
+        settings.profiles.last_mut().expect("the profile Mail").apps = strings(&["", "Mail"]);
+        assert_eq!(profile_now(&settings, Some("")).0, DEFAULT_PROFILE_ID);
+        assert_eq!(
+            profile_at_end(&settings, DEFAULT_PROFILE_ID, Some("")),
+            None
         );
     }
 

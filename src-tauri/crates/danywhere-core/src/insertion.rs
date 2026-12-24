@@ -177,6 +177,13 @@ pub trait InputMethod: Send + Sync {
     /// The state for the settings and the setup guide.
     fn status(&self) -> InputMethodStatus;
 
+    /// Whether the input method has DanyWhere in front for a moment, to have
+    /// the application in front hand it its text field: nobody went to
+    /// DanyWhere's window then. Waits for nothing.
+    fn holds_the_front(&self) -> bool {
+        false
+    }
+
     /// Adds a hold on the DanyWhere source for one operation (a dictation
     /// whose text is to go through the input method, from its recording's
     /// start or right before its insertion; a "Paste Last"). Operations
