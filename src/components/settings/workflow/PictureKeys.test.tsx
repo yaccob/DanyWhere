@@ -1005,6 +1005,8 @@ for (const [os, seed] of ORDERS)
     const now = () => JSON.stringify(view);
     const past: string[] = [];
     let typedTimes = 0;
+    /** A number typed too soon after a change: it waits in its field. */
+    let waits: number | null = null;
     await enter();
     for (let i = 0; i < 90; i++) {
       const before = now();
@@ -1027,6 +1029,7 @@ for (const [os, seed] of ORDERS)
       let typed: number | null = null;
       // There the key takes back what is typed.
       const inNumber = document.activeElement === number;
+      const onControl = inField() && !inNumber;
       if (did === "undo" && inNumber) did = "ArrowRight";
       // The box that waits for the hold time has it.
       if (did === "type")
@@ -1037,6 +1040,8 @@ for (const [os, seed] of ORDERS)
       if (did === "type" && !number) did = "Enter";
       if (did === "close" && !field()) did = "ArrowRight";
       if (did === "undo button" && past.length === 0) did = "Home";
+      // Every box may be gone by now.
+      if (did === "box" && !boxes().length) did = "nothing";
       // A press of Enter on a button is a click of it, which happy-dom
       // leaves out; what each button does is not this test's.
       if (did === "type") {
@@ -1045,7 +1050,10 @@ for (const [os, seed] of ORDERS)
           number!.focus();
           fireEvent.change(number!, { target: { value: String(typed) } });
         });
-        const leaves = any(["Escape", "Enter", "circle", "box", "nothing"]);
+        const leaves = any([
+          ...["Escape", "Enter", "circle", "nothing"],
+          ...(boxes().length ? ["box"] : []),
+        ]);
         if (leaves === "circle" || leaves === "nothing")
           await click(leaves === "circle" ? mark("state") : frame(), os);
         else if (leaves === "box") await click(any(boxes()), os);
@@ -1079,7 +1087,8 @@ for (const [os, seed] of ORDERS)
       if (typed !== null && !document.body.textContent!.includes(tooSoon)) {
         expect([step, view.hold_ms]).toEqual([step, typed]);
         typedTimes += 1;
-      }
+        waits = null;
+      } else if (typed !== null) waits = typed;
       const removes = did === "Backspace" || did === "Delete";
       const stood = / in (?:circle (\d+)|Rest \(0\))\.$/.exec(at!);
       if (removes && on && stood) {
@@ -1112,10 +1121,23 @@ for (const [os, seed] of ORDERS)
       } else if (did.startsWith("undo")) {
         if (past.length) expect([step, now()]).toEqual([step, past.pop()!]);
         continue;
-      } else if (typed === null && now() !== before)
-        throw new Error(`${step} changed the workflow`);
+      } else if (
+        did === "Enter" &&
+        onControl &&
+        (edits()[made] as { op?: string } | undefined)?.op === "set_target"
+      ) {
+        // The list of circles in the field, opened by Home, had the keys.
+      } else if (typed === null && now() !== before) {
+        // Nothing but that number, stored now that its field is left.
+        const stored = { ...(JSON.parse(before) as WorkflowView) };
+        stored.hold_ms = waits ?? NaN;
+        expect([step, now()]).toEqual([step, JSON.stringify(stored)]);
+        waits = null;
+      }
       if (now() !== before) past.push(before);
     }
+    // The four orders do all of it; another may take away every box early on.
+    if (lastOrder) return;
     expect(typedTimes).toBeGreaterThan(0);
     expect(edits().length).toBeGreaterThan(5);
 

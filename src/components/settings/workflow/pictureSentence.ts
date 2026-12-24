@@ -16,7 +16,8 @@ import { boxesFrom } from "./pictureWalk";
 
 const phases = new WeakMap<WorkflowView, Map<number, Phase>>();
 
-/** What records in the circle, as its workflow's circle has it. */
+/** What records in the circle, as its workflow's circle has it; nothing to
+ * say where it shows several of them in which something else does. */
 const phaseIn = (view: WorkflowView, { circles }: DrawnCircle): Phase => {
   let known = phases.get(view);
   if (!known) {
@@ -24,7 +25,8 @@ const phaseIn = (view: WorkflowView, { circles }: DrawnCircle): Phase => {
     known = new Map(view.diagram.states.map((s, i) => [s.circle, each[i]]));
     phases.set(view, known);
   }
-  return known.get(circles[0]) ?? "rest";
+  const each = new Set(circles.map((circle) => known.get(circle) ?? "rest"));
+  return each.size === 1 ? [...each][0] : "rest";
 };
 
 const upper = (text: string) =>

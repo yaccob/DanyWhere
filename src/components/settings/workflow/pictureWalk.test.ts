@@ -11,7 +11,7 @@ import type { WorkflowView } from "@/bindings";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
-import type { T } from "@/lib/workflowDiagram/fromView";
+import { phasesOf, type T } from "@/lib/workflowDiagram/fromView";
 import de from "@/i18n/locales/de/translation.json";
 import en from "@/i18n/locales/en/translation.json";
 import {
@@ -284,6 +284,48 @@ const says = (
     }
   }
   assert.ok(merged > 0, "no circle was merged with another one");
+}
+
+// A circle's sentence says what records in it, in every workflow of the tests:
+// nothing where it shows two circles that do the same and one of them records a
+// text, the other an instruction.
+{
+  const byHand = JSON.parse(
+    readFileSync(join(import.meta.dir, "testdata/byHand.json"), "utf8"),
+  ) as { states: Record<string, { view: WorkflowView }> };
+  const wrong: string[] = [];
+  let both = 0;
+  for (const view of [
+    ...["factory-macos", "factory-windows"].map((name) => VIEWS[name]),
+    ...Object.values(byHand.states).map((state) => state.view),
+  ]) {
+    const drawn = await drawnOf(view);
+    const each = phasesOf(view);
+    for (const { id, circles } of drawn.states) {
+      const runs = new Set(
+        view.diagram.states.flatMap((state, i) =>
+          circles.includes(state.circle) ? [each[i]] : [],
+        ),
+      );
+      if (runs.size > 1) both += 1;
+      const said = standSentence(
+        drawn,
+        view,
+        { kind: "circle", id },
+        "macos",
+        english,
+      );
+      for (const [phase, words] of [
+        ["ahead", "text recording runs ahead"],
+        ["text", "text recording runs,"],
+        ["instruction", "instruction recording runs,"],
+      ] as const)
+        if (said.includes(words) !== (runs.size === 1 && runs.has(phase)))
+          wrong.push(`${[...runs]}: ${said}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+  assert.ok(both > 0, "no circle shows two in which something else records");
 }
 
 const inGerman = await drawView(
