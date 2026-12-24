@@ -42,6 +42,8 @@ pub(super) struct App {
     locked: bool,
     /// The workflow of each layer asked for, until the settings change.
     fresh: BTreeMap<String, Arc<Kept>>,
+    /// What each of them is with the system's shortcuts, kept as long.
+    through_system: Vec<(Arc<Kept>, Arc<Kept>)>,
     followed: Option<Followed>,
     pub standing: Standing,
     pub registered: BTreeMap<String, ShortcutBinding>,
@@ -75,6 +77,15 @@ impl App {
         (self.platform, through)
     }
 
+    /// `combo` as it is reported: the system's shortcuts know no side.
+    fn comes_as(&self, combo: &str) -> String {
+        if self.locked {
+            widened(combo)
+        } else {
+            combo.to_string()
+        }
+    }
+
     fn layer_name(&self) -> String {
         let default = || DEFAULT_PROFILE_ID.to_string();
         self.layer.clone().unwrap_or_else(default)
@@ -99,7 +110,14 @@ impl App {
         let starting = crate::start_keys::bindings_to_register(&keys.start_keys, &keys.hold_keys);
         let (platform, library) = self.machine();
         let kept = if self.locked {
-            KeptWorkflows::default().of(&keys, platform, library)
+            let mut known = self.through_system.iter();
+            let made = known.find(|(of, _)| Arc::ptr_eq(of, &kept));
+            let made = made.map(|(_, made)| made.clone());
+            made.unwrap_or_else(|| {
+                let made = KeptWorkflows::default().of(&keys, platform, library);
+                self.through_system.push((kept, made.clone()));
+                made
+            })
         } else {
             kept
         };
@@ -122,13 +140,24 @@ impl App {
                 library,
             )
         } else {
-            keep_held(&self.registered, wanted, &standing.held)
+            wanted
         };
+        let wanted = keep_held(&self.registered, wanted, &standing.held);
+        let mut taken: Vec<String> = Vec::new();
         let wanted: BTreeMap<_, _> = wanted
             .into_iter()
+            .map(|(id, mut binding)| {
+                if self.locked {
+                    binding.current_binding = widened(&binding.current_binding);
+                }
+                (id, binding)
+            })
             .filter(|(id, binding)| {
                 let keys = &binding.current_binding;
-                key_registration(id, keys, platform, library).registers()
+                // A second one on the same keys is refused as already in use.
+                let free = !self.locked || !taken.contains(keys);
+                taken.push(keys.clone());
+                free && key_registration(id, keys, platform, library).registers()
                     && library_takes(keys, library)
             })
             .collect();
@@ -151,6 +180,13 @@ impl App {
             assert_eq!(twice, 1, "{} is registered twice", one.current_binding);
         }
     }
+}
+
+/// `keys` as the fallback asks the system for them while another app holds
+/// the keys, and as they come then: either side
+/// (`secure_input::plan_fallback_binding`).
+fn widened(keys: &str) -> String {
+    keys.replace("_left", "").replace("_right", "")
 }
 
 /// What follows a start whose microphone didn't open.
@@ -287,6 +323,7 @@ impl Desk {
             library,
             locked: false,
             fresh: BTreeMap::new(),
+            through_system: Vec::new(),
             followed: None,
             standing: Standing::default(),
             registered: BTreeMap::new(),
@@ -403,12 +440,7 @@ impl Desk {
     fn edge(&mut self, binding: &ShortcutBinding, combo: &str, is_pressed: bool) {
         let received_at = self.at();
         let hold_threshold = Duration::from_millis(HOLD_MS);
-        // The system's shortcuts know no side of a modifier.
-        let key = if self.shared.app().locked {
-            combo.replace("_left", "").replace("_right", "")
-        } else {
-            combo.to_string()
-        };
+        let key = self.shared.app().comes_as(combo);
         let command = if let Some(id) = crate::end_keys::end_id_of(&binding.id) {
             Command::EndKey {
                 end_id: id.to_string(),
@@ -447,10 +479,11 @@ impl Desk {
         }
         let binding = {
             let app = self.shared.app();
+            let comes_as = app.comes_as(combo);
             let found = app
                 .registered
                 .values()
-                .find(|binding| identical_press(&binding.current_binding, combo));
+                .find(|binding| identical_press(&binding.current_binding, &comes_as));
             found.cloned()
         };
         self.down.push(Down {
@@ -558,6 +591,7 @@ impl Desk {
         let mut app = self.shared.app();
         app.settings = settings;
         app.fresh.clear();
+        app.through_system.clear();
         app.sync();
     }
 
@@ -1408,8 +1442,11 @@ fn a_key_with_its_side_switches_while_another_app_holds_the_keys() {
         Desk::locked(&settings),
         Desk::new(&settings, platform, library),
     ] {
-        desk.press("ctrl_left+f9");
-        assert_eq!(desk.keys(), [LEFT, "ctrl_right+f8"]);
+        let as_registered = |desk: &Desk, keys: &str| desk.shared.app().comes_as(keys);
+        desk.press(LEFT);
+        let mut both = [LEFT, "ctrl_right+f8"].map(|keys| as_registered(&desk, keys));
+        both.sort();
+        assert_eq!(desk.keys(), both);
         desk.release(LEFT);
         let two = desk.circle();
         assert_ne!(two, REST);
@@ -1422,11 +1459,80 @@ fn a_key_with_its_side_switches_while_another_app_holds_the_keys() {
         }
         assert_eq!(desk.did().len(), 4);
         // No box at rest waits for this one: it stays until it is up.
+        let back = as_registered(&desk, "ctrl_right+f8");
         desk.press("ctrl_right+f8");
         assert_eq!(desk.circle(), REST);
-        assert!(desk.keys().contains(&"ctrl_right+f8".to_string()));
+        assert!(desk.keys().contains(&back));
         desk.release("ctrl_right+f8");
-        assert!(!desk.keys().contains(&"ctrl_right+f8".to_string()));
+        assert!(!desk.keys().contains(&back));
+    }
+}
+
+/// A key drawn for either side in one circle and for one side in another:
+/// for the system's shortcuts it is one key, and each tap leads on once.
+#[test]
+fn a_key_of_either_side_and_of_one_side_is_one_key_while_another_app_holds_the_keys() {
+    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    if crate::settings::system_platform() == KeyPlatform::Linux {
+        return;
+    }
+    let names = ["ctrl+f9", "ctrl_left+f9", "ctrl_right+f9"];
+    let settings = factory(platform, library);
+    for first in names {
+        for second in names {
+            for third in names {
+                let edits = vec![
+                    exit(REST_, On::Press, first, TWO),
+                    exit(TWO, On::Press, second, THREE),
+                    exit(THREE, On::Press, third, REST_),
+                ];
+                let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+                let what = format!("{first}, {second}, {third}");
+                let mut desk = Desk::locked(&settings);
+                let mut been = Vec::new();
+                for _ in 0..6 {
+                    desk.tap("ctrl_left+f9");
+                    been.push(desk.circle());
+                }
+                assert_eq!(been[2], REST, "{what}: {been:?}");
+                assert_eq!(been[..3], been[3..], "{what}");
+                assert!(been[0] != REST && been[1] != REST, "{what}: {been:?}");
+                assert_ne!(been[0], been[1], "{what}");
+                assert_eq!(desk.reached(), Vec::<String>::new(), "{what}");
+            }
+        }
+    }
+    // The same with a recording between two taps.
+    let known = known(&settings, platform);
+    for first in names {
+        for second in names {
+            for third in names {
+                let edits = vec![
+                    exit(REST_, On::Press, first, TWO),
+                    doing(
+                        exit(TWO, On::Press, second, THREE),
+                        &[Action::StartRecording],
+                    ),
+                    ending(THREE, third, TWO, &known.end),
+                    exit(TWO, On::Press, "ctrl+f6", REST_),
+                ];
+                let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+                let what = format!("{first}, {second}, recording, {third}");
+                let mut desk = Desk::locked(&settings);
+                desk.tap("ctrl_left+f9");
+                let two = desk.circle();
+                assert_ne!(two, REST, "{what}");
+                for round in 0..2 {
+                    desk.tap("ctrl_left+f9");
+                    assert!(desk.records(), "{what}, {round}");
+                    desk.tap("ctrl_left+f9");
+                    assert!(!desk.records(), "{what}, {round}");
+                    assert_eq!(desk.circle(), two, "{what}, {round}");
+                }
+                assert_eq!(desk.did().len(), 4, "{what}");
+                assert_eq!(desk.reached(), Vec::<String>::new(), "{what}");
+            }
+        }
     }
 }
 

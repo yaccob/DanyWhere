@@ -202,6 +202,29 @@ pub fn shadows_in(
     service_available: bool,
     workflows: &KeptWorkflows,
 ) -> Registered {
+    shadows_beside(
+        &[],
+        settings_now,
+        layer,
+        recording,
+        service_available,
+        workflows,
+    )
+}
+
+/// [`shadows_in`] while the fallback has `registered` registered: one of
+/// them whose key is down stays as it is until the key goes up, though the
+/// circle that applies now names the key with a side or without. The
+/// system knows no side, and it reports the release to nobody once the
+/// registration that got the press is gone.
+pub fn shadows_beside(
+    registered: &[ShortcutBinding],
+    settings_now: &AppSettings,
+    layer: &str,
+    recording: bool,
+    service_available: bool,
+    workflows: &KeptWorkflows,
+) -> Registered {
     let (platform, implementation) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
     let fresh = workflows.of(settings_now, platform, implementation);
     // The run's workflow is made with the settings' library; the fallback
@@ -227,14 +250,16 @@ pub fn shadows_in(
         &kept,
         standing.circle_of(&kept),
     );
-    danywhere_core::workflow::registration::with_held(
+    let wanted = danywhere_core::workflow::registration::with_held(
         &kept.values,
         &kept.made,
         wanted,
         &standing.held,
         platform,
         implementation,
-    )
+    );
+    let registered = registered.iter().map(|one| (one.id.clone(), one.clone()));
+    danywhere_core::workflow::registration::keep_held(&registered.collect(), wanted, &standing.held)
 }
 
 /// The shortcuts a lock of the keys is told by (`key_lock::KeyLock::of`),
