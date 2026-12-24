@@ -109,7 +109,7 @@ Seule l'instruction a l'étape **avec les dictées précédentes**.
 
 Linux ne prend aucune combinaison seulement pendant un enregistrement, donc <kbd>⇥</kbd> ne peut pas y passer à l'instruction : c'est <kbd>Ctrl+Alt+Maj+Espace</kbd> qui le fait, et c'est aussi un raccourci de maintien. Pendant un enregistrement, maintenez-la pendant que vous dites l'instruction et relâchez-la, ou appuyez brièvement dessus et terminez avec <kbd>Ctrl+Alt+Espace</kbd>. Sous Wayland, DanyWhere n'entend que le raccourci que vous lui donnez dans les réglages du bureau (`danywhere --toggle-transcription` et `danywhere --toggle-post-process`) : chaque appui commence ou termine un enregistrement ; avec le premier, le texte entre tel que vous l'avez dit, comme quand vous relâchez le raccourci de maintien, avec le second il est post-traité. Le maintien ne fonctionne pas.
 
-Sous Linux, DanyWhere ne sait pas vers quelle fenêtre une dictée est partie, donc aucune dictée précédente n'y est envoyée comme contexte. Voyez aussi les limites à la fin de ce chapitre.
+Sous Linux, DanyWhere ne reconnaît pour l'instant que ses propres fenêtres, donc aucune dictée précédente n'est envoyée comme contexte quand vous dictez dans une autre app. Voyez aussi les limites à la fin de ce chapitre.
 
 </TabItem>
 </Tabs>
