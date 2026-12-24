@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. {{circle}}의 상자 {{all}}개 중 {{n}}번째.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "{{circle}}(으)로 이어짐",
         "leadsToRest": "대기로 돌아감",
         "held": "누르고 있는 키: {{keys}}",
         "phase": {
           "ahead": "텍스트 녹음이 미리 진행 중, 아직 표시되지 않음",
           "text": "텍스트 녹음 중",
-          "instruction": "지시 녹음 중"
+          "instruction": "지시 녹음 중",
+          "none": "녹음 안 함"
         },
         "boxes_zero": "상자 {{count}}개",
         "boxes_one": "상자 {{count}}개",

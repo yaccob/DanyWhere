@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Kotak {{n}} dari {{all}} di {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Menuju {{circle}}",
         "leadsToRest": "Kembali ke diam",
         "held": "ditahan: {{keys}}",
         "phase": {
           "ahead": "rekaman teks berjalan lebih dulu, belum terlihat",
           "text": "rekaman teks berjalan",
-          "instruction": "rekaman instruksi berjalan"
+          "instruction": "rekaman instruksi berjalan",
+          "none": "tidak ada rekaman berjalan"
         },
         "boxes_zero": "{{count}} kotak",
         "boxes_one": "{{count}} kotak",

@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Кутия {{n}} от {{all}} в {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Води до {{circle}}",
         "leadsToRest": "Води обратно в покой",
         "held": "задържани: {{keys}}",
         "phase": {
           "ahead": "записът на текст тече предварително, още не се вижда",
           "text": "записът на текст тече",
-          "instruction": "записът на инструкция тече"
+          "instruction": "записът на инструкция тече",
+          "none": "не тече запис"
         },
         "boxes_zero": "{{count}} кутии",
         "boxes_one": "{{count}} кутия",

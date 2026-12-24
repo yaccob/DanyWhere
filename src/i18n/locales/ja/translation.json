@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}、{{boxes}}。",
         "circle": "{{circle}}：{{state}}。",
         "box": "{{event}}：{{does}}。{{leads}}。{{circle}}の四角 {{all}} 個中 {{n}} 個目。",
+        "doing": "{{event}}：{{does}}。",
         "leadsTo": "{{circle}}に進む",
         "leadsToRest": "待機に戻る",
         "held": "押しているキー：{{keys}}",
         "phase": {
           "ahead": "テキスト録音を前もって実行中（まだ表示なし）",
           "text": "テキスト録音中",
-          "instruction": "指示録音中"
+          "instruction": "指示録音中",
+          "none": "録音なし"
         },
         "boxes_zero": "四角 {{count}} 個",
         "boxes_one": "四角 {{count}} 個",

@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Requadre {{n}} de {{all}} a {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Porta a {{circle}}",
         "leadsToRest": "Torna al repòs",
         "held": "premut: {{keys}}",
         "phase": {
           "ahead": "l'enregistrament del text corre per endavant, encara no es veu",
           "text": "l'enregistrament del text està en marxa",
-          "instruction": "l'enregistrament de la instrucció està en marxa"
+          "instruction": "l'enregistrament de la instrucció està en marxa",
+          "none": "no hi ha cap enregistrament en marxa"
         },
         "boxes_zero": "{{count}} requadres",
         "boxes_one": "{{count}} requadre",

@@ -146,6 +146,9 @@ interface Props {
   /** Says where the keyboard stands, above the picture to read and for a
    * screen reader. */
   sentence?: string;
+  /** What the boxes there do, after the sentence, for a screen reader alone:
+   * the diagram shows them beside the circle. */
+  doing?: string;
   /** The keys that do something there, shown in the place of the pointer's
    * help while the keyboard is in the picture. */
   keys?: string;
@@ -229,6 +232,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   found = 0,
   onKey,
   sentence = "",
+  doing = "",
   keys = "",
   frameRef,
   moved,
@@ -1016,9 +1020,10 @@ export const WorkflowPicture: React.FC<Props> = ({
           aria-live="polite"
           aria-atomic="true"
           data-testid="workflow-stand"
-          className={`min-h-[2lh] px-1 text-sm break-words text-ink ${keyed ? "sticky top-0 z-30 bg-background" : ""}`}
+          className={`min-h-[2lh] px-1 text-sm break-words text-ink ${keyed ? "sticky top-0 z-30 bg-background" : "relative"}`}
         >
           {sentence}
+          {doing && <span className="sr-only"> {doing}</span>}
         </p>
       )}
       <div className="relative">

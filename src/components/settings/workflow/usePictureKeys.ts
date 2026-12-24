@@ -20,7 +20,7 @@ import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { says } from "@/lib/windowKeys";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
-import { standSentence } from "./pictureSentence";
+import { doingThere, standSentence } from "./pictureSentence";
 import {
   circleAt,
   walk,
@@ -148,6 +148,7 @@ export const usePictureKeys = ({
   return {
     onKey,
     sentence: drawn && view ? standSentence(drawn, view, at, os, t) : "",
+    doing: drawn && view ? doingThere(drawn, view, at, os, t) : "",
     keys: keys.join(" · "),
   };
 };

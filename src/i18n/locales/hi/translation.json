@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}।",
         "circle": "{{circle}}: {{state}}।",
         "box": "{{event}}: {{does}}। {{leads}}। {{circle}} में डिब्बा {{n}}, कुल {{all}}।",
+        "doing": "{{event}}: {{does}}।",
         "leadsTo": "{{circle}} पर ले जाता है",
         "leadsToRest": "विश्राम पर वापस ले जाता है",
         "held": "दबी हुई: {{keys}}",
         "phase": {
           "ahead": "टेक्स्ट रिकॉर्डिंग पहले से चल रही है, अभी दिखती नहीं",
           "text": "टेक्स्ट रिकॉर्डिंग चल रही है",
-          "instruction": "निर्देश रिकॉर्डिंग चल रही है"
+          "instruction": "निर्देश रिकॉर्डिंग चल रही है",
+          "none": "कोई रिकॉर्डिंग नहीं चल रही है"
         },
         "boxes_zero": "{{count}} डिब्बे",
         "boxes_one": "{{count}} डिब्बा",

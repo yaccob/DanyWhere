@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Vak {{n}} van {{all}} in {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Leidt naar {{circle}}",
         "leadsToRest": "Leidt terug naar rust",
         "held": "ingedrukt: {{keys}}",
         "phase": {
           "ahead": "tekstopname loopt vooraf, nog niet zichtbaar",
           "text": "tekstopname loopt",
-          "instruction": "instructieopname loopt"
+          "instruction": "instructieopname loopt",
+          "none": "er loopt geen opname"
         },
         "boxes_zero": "{{count}} vakken",
         "boxes_one": "{{count}} vak",

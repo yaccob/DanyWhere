@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}، {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. المربع {{n}} من {{all}} في {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "يقود إلى {{circle}}",
         "leadsToRest": "يعود إلى السكون",
         "held": "مضغوط: {{keys}}",
         "phase": {
           "ahead": "تسجيل النص يعمل مسبقًا ولا يظهر بعد",
           "text": "تسجيل النص يعمل",
-          "instruction": "تسجيل التعليمات يعمل"
+          "instruction": "تسجيل التعليمات يعمل",
+          "none": "لا يعمل أي تسجيل"
         },
         "boxes_zero": "لا مربعات",
         "boxes_one": "مربع واحد",

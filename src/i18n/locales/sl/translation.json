@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Okvir {{n}} od {{all}}, {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Vodi v: {{circle}}",
         "leadsToRest": "Vodi nazaj v mirovanje",
         "held": "pridržano: {{keys}}",
         "phase": {
           "ahead": "snemanje besedila teče vnaprej, še ni vidno",
           "text": "snemanje besedila teče",
-          "instruction": "snemanje navodila teče"
+          "instruction": "snemanje navodila teče",
+          "none": "snemanje ne teče"
         },
         "boxes_zero": "{{count}} okvirov",
         "boxes_one": "{{count}} okvir",

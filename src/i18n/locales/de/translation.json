@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Kasten {{n}} von {{all}} in {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Führt zu {{circle}}",
         "leadsToRest": "Führt zurück in die Ruhe",
         "held": "gehalten: {{keys}}",
         "phase": {
           "ahead": "Textaufnahme läuft vorab, noch nicht zu sehen",
           "text": "Textaufnahme läuft",
-          "instruction": "Anweisungsaufnahme läuft"
+          "instruction": "Anweisungsaufnahme läuft",
+          "none": "keine Aufnahme läuft"
         },
         "boxes_zero": "{{count}} Kästen",
         "boxes_one": "{{count}} Kasten",

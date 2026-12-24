@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. {{circle}} içinde kutu {{n}}/{{all}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Çıktığı yer: {{circle}}",
         "leadsToRest": "Beklemeye döner",
         "held": "basılı: {{keys}}",
         "phase": {
           "ahead": "metin kaydı önceden sürüyor, henüz görünmüyor",
           "text": "metin kaydı sürüyor",
-          "instruction": "talimat kaydı sürüyor"
+          "instruction": "talimat kaydı sürüyor",
+          "none": "kayıt yapılmıyor"
         },
         "boxes_zero": "{{count}} kutu",
         "boxes_one": "{{count}} kutu",

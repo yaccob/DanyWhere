@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Box {{n}} of {{all}} in {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Leads to {{circle}}",
         "leadsToRest": "Leads back to rest",
         "held": "held: {{keys}}",
         "phase": {
           "ahead": "text recording runs ahead, not shown yet",
           "text": "text recording runs",
-          "instruction": "instruction recording runs"
+          "instruction": "instruction recording runs",
+          "none": "no recording runs"
         },
         "boxes_zero": "{{count}} boxes",
         "boxes_one": "{{count}} box",

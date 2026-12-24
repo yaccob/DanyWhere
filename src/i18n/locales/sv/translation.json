@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Ruta {{n}} av {{all}} i {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Leder till {{circle}}",
         "leadsToRest": "Leder tillbaka till vila",
         "held": "nedhållen: {{keys}}",
         "phase": {
           "ahead": "textinspelningen pågår i förväg, syns inte än",
           "text": "textinspelningen pågår",
-          "instruction": "instruktionsinspelningen pågår"
+          "instruction": "instruktionsinspelningen pågår",
+          "none": "ingen inspelning pågår"
         },
         "boxes_zero": "{{count}} rutor",
         "boxes_one": "{{count}} ruta",

@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Recuadro {{n}} de {{all}} en {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Lleva a {{circle}}",
         "leadsToRest": "Vuelve al reposo",
         "held": "pulsado: {{keys}}",
         "phase": {
           "ahead": "la grabación del texto corre por adelantado, aún no se ve",
           "text": "la grabación del texto está en marcha",
-          "instruction": "la grabación de la instrucción está en marcha"
+          "instruction": "la grabación de la instrucción está en marcha",
+          "none": "no hay ninguna grabación en marcha"
         },
         "boxes_zero": "{{count}} recuadros",
         "boxes_one": "{{count}} recuadro",

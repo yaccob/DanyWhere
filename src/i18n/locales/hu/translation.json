@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. {{n}}. doboz a(z) {{all}} közül itt: {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Ide vezet: {{circle}}",
         "leadsToRest": "Visszavezet a nyugalomba",
         "held": "nyomva: {{keys}}",
         "phase": {
           "ahead": "a szövegfelvétel előre fut, még nem látszik",
           "text": "a szövegfelvétel fut",
-          "instruction": "az utasításfelvétel fut"
+          "instruction": "az utasításfelvétel fut",
+          "none": "nem fut felvétel"
         },
         "boxes_zero": "{{count}} doboz",
         "boxes_one": "{{count}} doboz",

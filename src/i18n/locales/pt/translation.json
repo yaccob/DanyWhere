@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Caixa {{n}} de {{all}} em {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Leva a {{circle}}",
         "leadsToRest": "Leva de volta ao repouso",
         "held": "pressionado: {{keys}}",
         "phase": {
           "ahead": "a gravação do texto corre antecipadamente, ainda não visível",
           "text": "a gravação do texto está em curso",
-          "instruction": "a gravação da instrução está em curso"
+          "instruction": "a gravação da instrução está em curso",
+          "none": "nenhuma gravação está em curso"
         },
         "boxes_zero": "{{count}} caixas",
         "boxes_one": "{{count}} caixa",

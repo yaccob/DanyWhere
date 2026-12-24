@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}}, {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Prowadzi do: {{circle}}",
         "leadsToRest": "Prowadzi z powrotem do spoczynku",
         "held": "przytrzymane: {{keys}}",
         "phase": {
           "ahead": "nagrywanie tekstu trwa z wyprzedzeniem, jeszcze niewidoczne",
           "text": "nagrywanie tekstu trwa",
-          "instruction": "nagrywanie instrukcji trwa"
+          "instruction": "nagrywanie instrukcji trwa",
+          "none": "nagrywanie nie trwa"
         },
         "boxes_zero": "{{count}} pól",
         "boxes_one": "{{count}} pole",

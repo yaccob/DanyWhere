@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Блок {{n}} з {{all}}, {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Веде сюди: {{circle}}",
         "leadsToRest": "Веде назад у спокій",
         "held": "утримується: {{keys}}",
         "phase": {
           "ahead": "запис тексту йде заздалегідь, його ще не видно",
           "text": "іде запис тексту",
-          "instruction": "іде запис інструкції"
+          "instruction": "іде запис інструкції",
+          "none": "запис не йде"
         },
         "boxes_zero": "{{count}} блоків",
         "boxes_one": "{{count}} блок",

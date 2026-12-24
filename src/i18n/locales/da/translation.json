@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Boks {{n}} af {{all}} i {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Fører til {{circle}}",
         "leadsToRest": "Fører tilbage til hvile",
         "held": "holdt nede: {{keys}}",
         "phase": {
           "ahead": "tekstoptagelsen kører på forhånd, vises ikke endnu",
           "text": "tekstoptagelsen kører",
-          "instruction": "instruktionsoptagelsen kører"
+          "instruction": "instruktionsoptagelsen kører",
+          "none": "ingen optagelse kører"
         },
         "boxes_zero": "{{count}} bokse",
         "boxes_one": "{{count}} boks",

@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}}, {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Vede do: {{circle}}",
         "leadsToRest": "Vede zpět do klidu",
         "held": "drženo: {{keys}}",
         "phase": {
           "ahead": "nahrávání textu běží předem, zatím není vidět",
           "text": "nahrávání textu běží",
-          "instruction": "nahrávání pokynu běží"
+          "instruction": "nahrávání pokynu běží",
+          "none": "žádné nahrávání neběží"
         },
         "boxes_zero": "{{count}} polí",
         "boxes_one": "{{count}} pole",

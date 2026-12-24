@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}，{{boxes}}。",
         "circle": "{{circle}}：{{state}}。",
         "box": "{{event}}：{{does}}。{{leads}}。{{circle}} 中的第 {{n}} 个方框，共 {{all}} 个。",
+        "doing": "{{event}}：{{does}}。",
         "leadsTo": "通向{{circle}}",
         "leadsToRest": "回到空闲",
         "held": "按住：{{keys}}",
         "phase": {
           "ahead": "文本录音已提前进行，尚未显示",
           "text": "文本录音进行中",
-          "instruction": "指令录音进行中"
+          "instruction": "指令录音进行中",
+          "none": "没有录音"
         },
         "boxes_zero": "{{count}} 个方框",
         "boxes_one": "{{count}} 个方框",

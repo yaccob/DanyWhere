@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}} : {{state}}.",
         "box": "{{event}} : {{does}}. {{leads}}. Boîte {{n}} sur {{all}} dans {{circle}}.",
+        "doing": "{{event}} : {{does}}.",
         "leadsTo": "Mène à {{circle}}",
         "leadsToRest": "Ramène au repos",
         "held": "maintenu : {{keys}}",
         "phase": {
           "ahead": "l'enregistrement du texte tourne par avance, pas encore affiché",
           "text": "l'enregistrement du texte tourne",
-          "instruction": "l'enregistrement de l'instruction tourne"
+          "instruction": "l'enregistrement de l'instruction tourne",
+          "none": "aucun enregistrement ne tourne"
         },
         "boxes_zero": "{{count}} boîtes",
         "boxes_one": "{{count}} boîte",

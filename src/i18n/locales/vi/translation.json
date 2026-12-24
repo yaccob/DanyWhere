@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Ô {{n}} trên {{all}} trong {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Dẫn đến {{circle}}",
         "leadsToRest": "Trở về nghỉ",
         "held": "đang giữ: {{keys}}",
         "phase": {
           "ahead": "ghi âm văn bản chạy trước, chưa hiển thị",
           "text": "đang ghi âm văn bản",
-          "instruction": "đang ghi âm chỉ dẫn"
+          "instruction": "đang ghi âm chỉ dẫn",
+          "none": "không ghi âm"
         },
         "boxes_zero": "{{count}} ô",
         "boxes_one": "{{count}} ô",

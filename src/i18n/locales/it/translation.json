@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Riquadro {{n}} di {{all}} in {{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "Porta a {{circle}}",
         "leadsToRest": "Riporta a riposo",
         "held": "tenuto premuto: {{keys}}",
         "phase": {
           "ahead": "la registrazione del testo è in corso in anticipo, non ancora visibile",
           "text": "la registrazione del testo è in corso",
-          "instruction": "la registrazione dell'istruzione è in corso"
+          "instruction": "la registrazione dell'istruzione è in corso",
+          "none": "nessuna registrazione è in corso"
         },
         "boxes_zero": "{{count}} riquadri",
         "boxes_one": "{{count}} riquadro",

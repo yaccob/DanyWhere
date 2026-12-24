@@ -2972,13 +2972,15 @@
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. תיבה {{n}} מתוך {{all}} ב{{circle}}.",
+        "doing": "{{event}}: {{does}}.",
         "leadsTo": "מוביל אל {{circle}}",
         "leadsToRest": "מוביל חזרה למנוחה",
         "held": "מוחזק: {{keys}}",
         "phase": {
           "ahead": "הקלטת הטקסט פועלת מראש ועדיין אינה מוצגת",
           "text": "הקלטת הטקסט פועלת",
-          "instruction": "הקלטת ההוראה פועלת"
+          "instruction": "הקלטת ההוראה פועלת",
+          "none": "שום הקלטה אינה פועלת"
         },
         "boxes_zero": "אין תיבות",
         "boxes_one": "תיבה אחת",
