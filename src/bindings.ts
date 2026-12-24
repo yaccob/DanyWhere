@@ -3984,18 +3984,6 @@ export type AskedPlace = { place: Place;
  * was seen, "What's New" say, which then gives way to the place.
  */
 window_was_shown: boolean }
-/**
- * The sheet as the window begins with it.
- */
-export type EditorView = { sheet: Sheet; cleared: Sheet | null; set_aside: string | null }
-/**
- * What the editor window holds.
- */
-export type Sheet = { 
-/**
- * The title the person gave it; empty for none.
- */
-title?: string; text?: string }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 
@@ -4717,6 +4705,18 @@ phase: string;
  * cuts or ends otherwise.
  */
 entry: ExitEntry | null }
+/**
+ * The sheet as the window begins with it.
+ */
+export type EditorView = { sheet: Sheet; 
+/**
+ * What the last "Clear" took, while it can be undone.
+ */
+cleared: Sheet | null; 
+/**
+ * Where the file lies that couldn't be read at this start.
+ */
+set_aside: string | null }
 /**
  * What the settings page offers for a provider's model.
  */
@@ -8498,6 +8498,14 @@ export type SetupWay =
  * DanyWhere's own model on this computer (`local_llm`).
  */
 { kind: "local_model"; model: string }
+/**
+ * What the editor window holds.
+ */
+export type Sheet = { 
+/**
+ * The title the person gave it; empty for none.
+ */
+title?: string; text?: string }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 /**
  * DanyWhere: why the shortcuts didn't do what the window asked of them (a

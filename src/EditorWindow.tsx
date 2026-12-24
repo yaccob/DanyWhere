@@ -38,6 +38,8 @@ function EditorSheet({ kept }: { kept: EditorView }) {
   const title = useRef<HTMLInputElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   const keeper = useRef<SheetKeeper | null>(null);
+  // Where the cursor was as the text was left.
+  const cursor = useRef<[number, number] | null>(null);
   const [empty, setEmpty] = useState(isEmpty(kept.sheet));
   const [cleared, setCleared] = useState(kept.cleared);
   const [isKept, setIsKept] = useState(true);
@@ -181,6 +183,14 @@ function EditorSheet({ kept }: { kept: EditorView }) {
         aria-label={t("editor.text")}
         defaultValue={kept.sheet.text}
         onInput={written}
+        onBlur={({ currentTarget: area }) => {
+          cursor.current = [area.selectionStart, area.selectionEnd];
+        }}
+        onFocus={({ currentTarget: area }) => {
+          // WebKitGTK begins at the top where Tab comes back to the text. A
+          // click sets its own place after this.
+          if (cursor.current) area.setSelectionRange(...cursor.current);
+        }}
         className="min-h-0 flex-1 resize-none select-text rounded-md border border-line-strong bg-wash px-3 py-2 text-base text-text focus:border-logo-primary focus:outline-none"
       />
     </div>

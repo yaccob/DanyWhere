@@ -170,6 +170,16 @@ describe("the editor window", () => {
   });
 });
 
+/** WebKitGTK puts it at the beginning where Tab comes back to the text. */
+test("the cursor is where it was after a word in the title", async () => {
+  await open({ sheet: MAIL });
+  text().setSelectionRange(5, 7);
+  await act(async () => title().focus());
+  text().setSelectionRange(0, 0);
+  await act(async () => text().focus());
+  expect([text().selectionStart, text().selectionEnd]).toEqual([5, 7]);
+});
+
 describe("Clear", () => {
   test("is off on an empty sheet", async () => {
     await open();
