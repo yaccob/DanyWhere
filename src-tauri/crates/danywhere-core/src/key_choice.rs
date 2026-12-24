@@ -15,8 +15,10 @@
 //!   macOS with Accessibility, hear the keys before any other program, so
 //!   there is nothing to ask.
 //! - Keys the system's shortcuts refuse for any other reason (a key X11
-//!   doesn't know, say): [`KeyChoiceProblem::CannotBeRegistered`], never
-//!   said to be another program's.
+//!   doesn't know, say), and those Tauri's plugin has no name for or would
+//!   take another key for (`key_combo::accelerator::cannot_take`):
+//!   [`KeyChoiceProblem::CannotBeRegistered`], never said to be another
+//!   program's.
 //!
 //! Entries already stored keep their state in their rows
 //! (`src/lib/keyProblems.ts`): profiles move between computers.
@@ -186,6 +188,11 @@ fn before_the_system(
         KeyRegistration::FnNotReported => return Err(KeyChoiceProblem::FnNotReported),
         KeyRegistration::Plain | KeyRegistration::TapThrough => {}
     }
+    if implementation == KeyboardImplementation::Tauri
+        && crate::key_combo::accelerator::cannot_take(combination, platform)
+    {
+        return Err(KeyChoiceProblem::CannotBeRegistered);
+    }
     let asks_the_system =
         implementation == KeyboardImplementation::Tauri && platform != KeyPlatform::Windows;
     Ok(if asks_the_system {
@@ -270,6 +277,47 @@ mod tests {
             problem(START, "ctrl+alt+d", Windows, Tauri, &Refusing),
             None
         );
+    }
+
+    /// A key the system's shortcuts have no name for, or would take another
+    /// key for, is refused at the field on every system, whatever the system
+    /// would answer; handy-keys takes it.
+    #[test]
+    fn a_key_the_systems_shortcuts_cannot_take_is_refused_at_the_field() {
+        for (combination, platform) in [
+            ("ctrl+alt+numlock", Linux),
+            ("ctrl+alt+'", Linux),
+            ("ctrl+alt+keypadenter", Linux),
+            ("ctrl+alt+keypadequals", Windows),
+            ("ctrl+alt+menu", Windows),
+            ("ctrl+alt+keypadcomma", Macos),
+        ] {
+            for binding in [START, END, PASTE_LAST] {
+                let system = FakeSystem::default();
+                assert_eq!(
+                    problem(binding, combination, platform, Tauri, &system),
+                    Some(CannotBeRegistered),
+                    "{binding} {combination} {platform:?}"
+                );
+                assert!(system.asked.borrow().is_empty(), "{combination}: asked");
+                assert_eq!(
+                    problem(binding, combination, platform, HandyKeys, &system),
+                    None
+                );
+            }
+        }
+        for (combination, platform) in [
+            ("ctrl+alt+numlock", Windows),
+            ("ctrl+alt+'", Macos),
+            ("ctrl+alt+keypad1", Linux),
+            ("ctrl+alt+forwarddelete", Windows),
+        ] {
+            assert_eq!(
+                problem(START, combination, platform, Tauri, &FakeSystem::default()),
+                None,
+                "{combination} {platform:?}"
+            );
+        }
     }
 
     #[test]

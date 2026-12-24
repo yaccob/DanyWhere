@@ -6,7 +6,7 @@ use super::{accelerator, Hotkey};
 
 /// The rule of Tauri's global-shortcut plugin: at least one main key, no
 /// fn key, and a combination its parser takes ([`accelerator::parse`], after
-/// [`accelerator::accelerator`] turns `return` into `enter`).
+/// [`accelerator::accelerator`] put it into the parser's names).
 pub fn check_for_tauri(raw: &str) -> Result<(), String> {
     if raw.trim().is_empty() {
         return Err("Shortcut cannot be empty".into());

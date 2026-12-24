@@ -408,6 +408,36 @@ describe("the field without a mouse", () => {
     ]);
   });
 
+  // With the system's shortcuts the window records the keys: ⌦ (Entf) and
+  // the keypad's keys are stored by the names the core reads, never as
+  // another key ("delete" is Backspace to handy-keys).
+  for (const [code, key, stored, shown] of [
+    ["Backspace", "Backspace", "backspace", "⌃⌫"],
+    ["Delete", "Delete", "forwarddelete", "⌃⌦"],
+    ["Numpad1", "1", "keypad1", "⌃ Keypad 1"],
+    ["NumpadAdd", "+", "keypadplus", "⌃ Keypad +"],
+    ["NumpadEnter", "Enter", "keypadenter", "⌃⌤"],
+  ] as const) {
+    test(`${code} is stored as ${stored} and shown so`, async () => {
+      await renderWith("tauri");
+      await press(screen.getByText("⌃⇧V"));
+      await act(async () => {
+        fireEvent.keyDown(window, { code: "ControlLeft", key: "Control" });
+        fireEvent.keyDown(window, { code, key, ctrlKey: true });
+      });
+      expect(screen.queryAllByText(shown).length).toBe(1);
+      await act(async () => {
+        // The key's other name once Shift or Num Lock changed meanwhile.
+        fireEvent.keyUp(window, { code, key: "End", ctrlKey: true });
+        fireEvent.keyUp(window, { code: "ControlLeft", key: "Control" });
+      });
+      await settle();
+      expect(callsOf("setProfileEntry").map((call) => call[3])).toEqual([
+        binding(PASTE, "ctrl+shift+v", { current_binding: `ctrl+${stored}` }),
+      ]);
+    });
+  }
+
   // DanyWhere's own keyboard reading, by the very events the backend sends
   // for each sequence (a test in handy_keys.rs holds it to the same table):
   // the field once took ⌃Esc for the Escape that ends it, since the backend

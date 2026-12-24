@@ -20,12 +20,7 @@ import {
   storeLayerName,
 } from "@/components/settings/end-keys/keyRefLabel";
 import { brokeOff, causeOf } from "@/lib/shortcutsFailure";
-import {
-  getKeyName,
-  MODIFIERS,
-  normalizeKey,
-  type OSType,
-} from "@/lib/utils/keyboard";
+import { MODIFIERS, recordedKeyName, type OSType } from "@/lib/utils/keyboard";
 
 /**
  * DanyWhere: the toast for a refused binding. Without Accessibility "Paste
@@ -439,22 +434,26 @@ export const useShortcutCapture = (
   // Tauri shortcuts: this window's own key events.
   useEffect(() => {
     if (!capturing || handyKeys) return;
+    // DanyWhere: by the key itself, since its name may be another once it
+    // goes up (a keypad key on Windows whose Shift went up before it).
     const pressed = new Set<string>();
+    const idOf = (e: KeyboardEvent) => e.code || recordedKeyName(e, osType);
     const recorded: string[] = [];
     const onDown = (e: KeyboardEvent) => {
       if (endsCapture(escapeCancels, e)) return;
       e.preventDefault();
-      const key = normalizeKey(getKeyName(e, osType));
+      const id = idOf(e);
       // The Enter that began the capture, still held down.
-      if (e.repeat && !pressed.has(key)) return;
-      pressed.add(key);
+      if (e.repeat && !pressed.has(id)) return;
+      pressed.add(id);
+      const key = recordedKeyName(e, osType);
       if (!recorded.includes(key)) recorded.push(key);
       setPartial(recorded.join("+"));
       setRefusal(null);
     };
     const onUp = (e: KeyboardEvent) => {
       e.preventDefault();
-      pressed.delete(normalizeKey(getKeyName(e, osType)));
+      pressed.delete(idOf(e));
       if (pressed.size || !recorded.length) return;
       const sorted = [...recorded].sort(
         (a, b) => +!MODIFIERS.includes(a) - +!MODIFIERS.includes(b),
