@@ -259,7 +259,24 @@ pub fn shadows_beside(
         implementation,
     );
     let registered = registered.iter().map(|one| (one.id.clone(), one.clone()));
-    danywhere_core::workflow::registration::keep_held(&registered.collect(), wanted, &standing.held)
+    let mut wanted = danywhere_core::workflow::registration::keep_held(
+        &registered.collect(),
+        wanted,
+        &standing.held,
+    );
+    // Every recording's keys are wanted during one, whichever circle it
+    // began in. One a password field keeps to itself is told as stopped, so
+    // it is left out where this recording doesn't wait for it.
+    let runs_here =
+        |run: &danywhere_core::workflow::Followed| std::sync::Arc::ptr_eq(&run.kept, &kept);
+    if recording && followed.as_ref().is_none_or(runs_here) {
+        let circle = standing.circle_of(&kept);
+        wanted.retain(|_, one| {
+            danywhere_core::key_combo::rules::heard_under_secure_input(&one.current_binding)
+                || !danywhere_core::key_lock::only_in_another_recording(&kept, circle, one)
+        });
+    }
+    wanted
 }
 
 /// The shortcuts a lock of the keys is told by (`key_lock::KeyLock::of`),
