@@ -154,8 +154,9 @@ mod system {
         let mut before = Vec::new();
         loop {
             // The one in use first, then the others as Windows lists them.
-            let mut layouts = vec![in_use()];
-            layouts.extend(set_up().into_iter().filter(|one| *one != layouts[0]));
+            let first = in_use();
+            let mut layouts = vec![first];
+            layouts.extend(set_up().into_iter().filter(|one| *one != first));
             layouts.retain(|one| !one.is_invalid());
             if layouts != before {
                 hears((!layouts.is_empty()).then(|| Keyboard {

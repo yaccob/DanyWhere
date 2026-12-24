@@ -64,9 +64,11 @@ pub(super) use system::follow;
 mod system {
     use super::keyboard;
     use danywhere_core::key_combo::key_labels::Keyboard;
+    use std::borrow::Cow;
     use x11rb::connection::Connection as _;
     use x11rb::protocol::xkb::{
-        ConnectionExt as _, EventType, MapPart, SelectEventsAux, SelectEventsAuxStateNotify,
+        ConnectionExt as _, EventType, MapPart, NKNDetail, SelectEventsAux,
+        SelectEventsAuxNewKeyboardNotify, SelectEventsAuxStateNotify, SelectEventsRequest,
         StatePart, ID,
     };
     use x11rb::protocol::Event;
@@ -86,12 +88,12 @@ mod system {
     fn wait(hears: &dyn Fn(Option<Keyboard>)) -> Result<(), Failure> {
         let (conn, _) = x11rb::connect(None)?;
         // Which layout is in use only XKB tells; without it, the first is.
-        let xkb = chosen_layouts(&conn)
+        let xkb = follow_with_xkb(&conn)
             .inspect_err(|e| log::info!("The X server doesn't tell the layout in use: {e}"))
             .is_ok();
         hears(read(&conn, xkb)?);
         loop {
-            // Every client hears of another list of symbols without asking.
+            // Without XKB every client hears of another list of symbols.
             let changed = matches!(
                 conn.wait_for_event()?,
                 Event::MappingNotify(_)
@@ -105,24 +107,48 @@ mod system {
         }
     }
 
-    /// Asks to hear of another layout of the list in use.
-    fn chosen_layouts(conn: &RustConnection) -> Result<(), Failure> {
+    /// Asks to hear of another list of symbols and of another layout of it in
+    /// use.
+    fn follow_with_xkb(conn: &RustConnection) -> Result<(), Failure> {
         conn.xkb_use_extension(1, 0)?.reply()?;
+        let asked = events();
+        conn.xkb_select_events(
+            asked.device_spec,
+            asked.clear,
+            asked.select_all,
+            asked.affect_map,
+            asked.map,
+            &asked.details,
+        )?
+        .check()?;
+        Ok(())
+    }
+
+    /// The events asked for. The list of symbols is among them, since a
+    /// client that uses XKB is told of another one only where it asks: a
+    /// session may set up the person's layouts after DanyWhere has started.
+    pub(super) fn events() -> SelectEventsRequest<'static> {
         // Not of the modifiers, which would be each press of one.
         let state = SelectEventsAuxStateNotify {
             affect_state: StatePart::GROUP_LOCK,
             state_details: StatePart::GROUP_LOCK,
         };
-        conn.xkb_select_events(
-            ID::USE_CORE_KBD.into(),
-            EventType::from(0u16),
-            EventType::from(0u16),
-            MapPart::from(0u16),
-            MapPart::from(0u16),
-            &SelectEventsAux::new().state_notify(state),
-        )?
-        .check()?;
-        Ok(())
+        SelectEventsRequest {
+            device_spec: ID::USE_CORE_KBD.into(),
+            clear: EventType::from(0u16),
+            // `MapNotify` has no details of its own but the parts below.
+            select_all: EventType::MAP_NOTIFY,
+            affect_map: MapPart::KEY_SYMS,
+            map: MapPart::KEY_SYMS,
+            details: Cow::Owned(
+                SelectEventsAux::new()
+                    .new_keyboard_notify(SelectEventsAuxNewKeyboardNotify {
+                        affect_new_keyboard: NKNDetail::KEYCODES,
+                        new_keyboard_details: NKNDetail::KEYCODES,
+                    })
+                    .state_notify(state),
+            ),
+        }
     }
 
     fn read(conn: &RustConnection, xkb: bool) -> Result<Option<Keyboard>, Failure> {

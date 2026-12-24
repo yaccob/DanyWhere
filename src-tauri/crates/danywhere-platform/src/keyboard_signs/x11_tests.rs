@@ -158,3 +158,65 @@ fn symbols_of_every_alphabet_have_their_character() {
         assert_eq!(character(symbol), expected, "{symbol:#x}");
     }
 }
+
+/// The X server tells a client that uses XKB of another list of symbols
+/// (setxkbmap, a session that sets up its layouts late, another keyboard)
+/// only where it asked for that.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_x_server_is_asked_to_tell_another_list_and_another_layout() {
+    use x11rb::protocol::xkb::{EventType, MapPart, NKNDetail, StatePart};
+
+    let asked = system::events();
+    let keyboard = asked.details.new_keyboard_notify;
+    let keyboard = keyboard.map(|one| (one.affect_new_keyboard, one.new_keyboard_details));
+    assert_eq!(keyboard, Some((NKNDetail::KEYCODES, NKNDetail::KEYCODES)));
+    let layout = asked.details.state_notify;
+    let layout = layout.map(|one| (one.affect_state, one.state_details));
+    assert_eq!(layout, Some((StatePart::GROUP_LOCK, StatePart::GROUP_LOCK)));
+    assert_eq!(asked.select_all, EventType::MAP_NOTIFY);
+    assert_eq!(
+        (asked.affect_map, asked.map),
+        (MapPart::KEY_SYMS, MapPart::KEY_SYMS)
+    );
+    // Panics where the events and their details don't fit together.
+    let (request, _) = asked.serialize(135);
+    let new_keyboard_map_and_state = 0b111u16.to_ne_bytes();
+    assert_eq!(request[0][6..8], new_keyboard_map_and_state);
+}
+
+/// On a real X server, whose layout it changes: `xvfb-run cargo test -p
+/// danywhere-platform --lib an_x_server -- --ignored`, with `setxkbmap`.
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "needs an X server of its own and setxkbmap"]
+fn an_x_server_tells_each_switch_of_the_layout() {
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    let set = |layout: &str| {
+        let status = std::process::Command::new("setxkbmap").arg(layout).status();
+        assert!(status.expect("setxkbmap").success());
+    };
+    set("us");
+    let (tell, told) = mpsc::channel();
+    std::thread::spawn(move || {
+        follow(&move |keyboard: Option<Keyboard>| {
+            let _ = tell.send(labels(KeyPlatform::Linux, HANDY_KEYS, keyboard.as_ref()));
+        })
+    });
+    // A switch may be told in several steps.
+    let wait_for = |label: Option<&str>| loop {
+        let labels = told
+            .recv_timeout(Duration::from_secs(10))
+            .expect("the switch");
+        if labels.get("y").map(String::as_str) == label {
+            break;
+        }
+    };
+    wait_for(None);
+    set("de");
+    wait_for(Some("Z"));
+    set("us");
+    wait_for(None);
+}
