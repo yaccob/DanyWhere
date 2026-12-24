@@ -1,7 +1,7 @@
 /**
- * DanyWhere: the places of the app's three windows. The main window has one,
- * History, and the manual window one, the user manual. The settings window
- * has all others and a sidebar that is a tree: its three areas (qa
+ * DanyWhere: the places of the app's windows. The main window has one,
+ * History, the manual window one, the user manual, and the editor window one,
+ * its sheet. The settings window has all others and a sidebar that is a tree: its three areas (qa
  * 2026-11-19_1711 P3, P6, P11), the defaults, the profile settings and the
  * application settings, then About.
  * Everything here is pure, so it can be checked without a window
@@ -63,8 +63,15 @@ export type HistoryLocation = { kind: "history"; search?: true };
  * place. */
 export type ManualLocation = { kind: "manual"; page?: string };
 
+/** What the editor window shows: its sheet, as it was left. */
+export type EditorLocation = { kind: "editor" };
+
 /** A place of any window. */
-export type NavLocation = HistoryLocation | ManualLocation | SettingsLocation;
+export type NavLocation =
+  | HistoryLocation
+  | ManualLocation
+  | EditorLocation
+  | SettingsLocation;
 
 /** The window that shows `location`; the backend's own rule is
  * `danywhere_core::places`. */
@@ -74,6 +81,8 @@ export const windowOf = (location: NavLocation): AppWindow => {
       return "main";
     case "manual":
       return "manual";
+    case "editor":
+      return "editor";
     default:
       return "settings";
   }
@@ -83,6 +92,9 @@ export const HISTORY_LOCATION: HistoryLocation = { kind: "history" };
 
 /** The user manual where one read last. */
 export const MANUAL_LOCATION: ManualLocation = { kind: "manual" };
+
+/** The editor. */
+export const EDITOR_LOCATION: EditorLocation = { kind: "editor" };
 
 /** What the settings window shows as it is made, unless it is to be where
  * it was open last (`startLocation`). The first setup ends there too: beside
@@ -287,6 +299,7 @@ export const locationOfKey = (key: string): NavLocation | null => {
     case "profiles":
     case "history":
     case "manual":
+    case "editor":
     case "about":
       return { kind: key };
   }
@@ -385,8 +398,8 @@ export const resolveLocation = (
 
 /** The page of the settings window `key` names where it is there as it
  * stands; the first page for one that is gone (a deleted profile's, Debug
- * without debug mode), for History and the manual, which are other windows',
- * and for a key that names none. */
+ * without debug mode), for History, the manual and the editor, which are
+ * other windows', and for a key that names none. */
 export const placeStillThere = (
   key: string | null | undefined,
   settings: NavSettings | null | undefined,
@@ -395,6 +408,7 @@ export const placeStillThere = (
   return place &&
     place.kind !== "history" &&
     place.kind !== "manual" &&
+    place.kind !== "editor" &&
     sameLocation(resolveLocation(place, navContext(settings)), place)
     ? place
     : FIRST_SETTINGS_PAGE;

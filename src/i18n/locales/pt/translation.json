@@ -131,6 +131,15 @@
     },
     "unavailable": "Esta versão do DanyWhere não inclui o manual."
   },
+  "editor": {
+    "name": "Editor",
+    "title": "Título",
+    "text": "Texto",
+    "clear": "Limpar",
+    "undo": "Desfazer",
+    "notSaved": "Não salvo no momento. O DanyWhere continua tentando; copie o texto antes de sair.",
+    "setAside": "O DanyWhere não conseguiu ler o texto salvo aqui e começou com uma folha vazia. O arquivo ilegível está aqui: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Não suportado oficialmente",
     "migration": {

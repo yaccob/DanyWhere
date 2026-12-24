@@ -11,7 +11,7 @@ Cada dictado llega al **Historial**, aunque algo haya fallado al insertarlo. Ah�
 
 La ventana principal de DanyWhere es el **Historial**, y **Abrir el historial** en el menú de la bandeja lleva allí en cualquier momento. La configuración tiene su propia ventana al lado: la abre **Configuración**, arriba a la derecha del historial, y también **Configuración…** en el menú de la bandeja. Este manual también tiene su ventana: el **?** junto a un ajuste lo abre en su capítulo, al lado de la configuración, para que el ajuste siga a la vista; **Manual** en el menú de la bandeja y el libro en la parte inferior del historial lo abren donde leíste por última vez. En esa ventana, una ruta como **Configuración de la aplicación › General** lleva a esa página de la configuración. Las entradas se agrupan por día, bajo **Hoy**, **Ayer** y las fechas anteriores, con la más reciente arriba. El encabezado de un día se queda a la vista mientras te desplazas y, cuando el día entero está cargado, dice cuántas entradas tiene.
 
-Con **Configuración de la aplicación › General › Mostrar al iniciar DanyWhere** eliges qué aparece cuando DanyWhere se inicia de nuevo, por ejemplo después de salir de él: **Historial** o **Las ventanas abiertas por última vez**, con la configuración en la página en la que estaba, y el manual, si estaban abiertos. Mientras DanyWhere está en marcha, una ventana que cerraste vuelve tal como la dejaste. Si abres DanyWhere otra vez, pasan al frente las ventanas que siguen abiertas; si todas están cerradas, vuelve el historial.
+Con **Configuración de la aplicación › General › Mostrar al iniciar DanyWhere** eliges qué aparece cuando DanyWhere se inicia de nuevo, por ejemplo después de salir de él: **Historial** o **Las ventanas abiertas por última vez**, con la configuración en la página en la que estaba, el manual y el editor, si estaban abiertos. Mientras DanyWhere está en marcha, una ventana que cerraste vuelve tal como la dejaste. Si abres DanyWhere otra vez, pasan al frente las ventanas que siguen abiertas; si todas están cerradas, vuelve el historial.
 
 Cada ventana se cierra por separado, de la forma que sea. Cerrar la última tampoco cierra DanyWhere: sigue dictando en la bandeja del sistema, y la primera vez lo dice. Para salir de él, elige **Salir** en el menú de la bandeja, o pulsa la tecla de abajo mientras una de sus ventanas está delante. En un escritorio sin iconos de bandeja, como GNOME sin su extensión AppIndicator, abrir DanyWhere otra vez trae de vuelta el historial. En macOS, el Dock muestra DanyWhere mientras haya una ventana abierta; con **Configuración de la aplicación › General › Mostrar en el Dock** en **Siempre**, se queda allí también sin ninguna.
 
@@ -22,10 +22,11 @@ Mientras una de las ventanas de DanyWhere está delante, estas teclas llevan a l
 | <kbd>⌘1</kbd> | <kbd>Ctrl+1</kbd> | el historial |
 | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> | el historial, con el cursor en el campo de búsqueda; en el manual, su propia búsqueda |
 | <kbd>⌘2</kbd> | <kbd>Ctrl+2</kbd> | el manual |
+| <kbd>⌘3</kbd> | <kbd>Ctrl+3</kbd> | el editor |
 | <kbd>⌘,</kbd> | <kbd>Ctrl+,</kbd> | la configuración |
 | <kbd>⌘Q</kbd> | <kbd>Ctrl+Q</kbd> | cierra DanyWhere por completo; después no puedes dictar hasta que lo abras de nuevo |
 
-En un Mac están todas en la barra de menús, junto con **Informar de un problema…**, y <kbd>⌘?</kbd> también abre el manual. El menú **Ventana** muestra el historial, la configuración y el manual, y debajo las ventanas abiertas; <kbd>⌘W</kbd> cierra la que está delante.
+En un Mac están todas en la barra de menús, junto con **Informar de un problema…**, y <kbd>⌘?</kbd> también abre el manual. El menú **Ventana** muestra el historial, la configuración, el manual y el editor, y debajo las ventanas abiertas; <kbd>⌘W</kbd> cierra la que está delante.
 
 Cada entrada es una línea: la hora, la app, el principio del texto y pequeños iconos de lo que contiene: ✨ para un texto posprocesado, un micrófono para una instrucción hablada, un clip para el contexto, una nube con una flecha cuando algo de ella salió de este ordenador o puede que haya salido, o cuando nadie lo puede saber (señálala: dice adónde, y cuál de estos casos es), y la estrella para una grabación conservada para siempre. Cuando se usa un servidor DanyWhere, un signo justo después de la hora dice quién calculó el texto; [Un servidor DanyWhere](../danywhere-server/) lo explica. Reproducir y copiar están siempre al final de la línea; pasa el puntero por ella para ver la estrella, la varita, **Re-transcribir** y la papelera. Un clic en la línea abre la entrada en su sitio, y un clic en su primera línea la vuelve a cerrar. La entrada más reciente está abierta, y puede haber varias abiertas a la vez. Los dos botones junto al título **Historial** cambian entre **Compacta: una línea por entrada** y **Detallada: todas las entradas abiertas**; DanyWhere recuerda la elección.
 
@@ -118,6 +119,15 @@ Después, un aviso dice **Se eliminó: 1.234 entradas.** y ofrece **Deshacer** d
 Las grabaciones se guardan comprimidas. **Espacio para grabaciones** en **Configuración de la aplicación › Almacenamiento** limita su espacio: 500 MB en una instalación nueva, sitio para unas 54 horas de dictado. Más allá se borran las grabaciones más antiguas; sus entradas y textos se quedan, marcados con **Grabación eliminada para no superar el límite de espacio**. Esa página remite a la línea de arriba para cuánto se quedan las entradas.
 
 La estrella, **Conservar esta entrada de forma permanente**, protege la entrada entera, su texto y su grabación, del vaciado, del tiempo que se quedan las entradas y de un espacio para grabaciones lleno. Las grabaciones de archivos transcritos nunca se borran automáticamente. La papelera borra una entrada con su grabación al instante, sin preguntar.
+
+## El editor
+
+**Editor**, arriba a la derecha del historial, abre una ventana con un título y una hoja de texto; también la abren el menú de la bandeja y la tecla de arriba. En ella escribes y dictas como en cualquier otra aplicación, por ejemplo para componer un correo con varios dictados antes de copiarlo a su sitio.
+
+- **Los dictados** hechos en ella son entradas del historial como las demás, con **DanyWhere** como aplicación y el título del editor como ventana, así que puedes filtrar por ellos. Lo que **escribes con el teclado** está solo en el editor.
+- **El título** lo cambias cuando quieras. Sin título, la ventana se llama **Editor**.
+- **El texto se queda** hasta que lo borras, también si cierras la ventana o sales de DanyWhere. Se guarda con cada carácter, en un archivo de este ordenador que solo tú puedes leer. Vaciar el historial o restablecer la configuración no lo toca.
+- **Limpiar** quita el texto y el título sin preguntar. En su lugar aparece **Deshacer** hasta que vuelvas a escribir o dictar, o salgas de DanyWhere.
 
 ## La última transcripción, otra vez
 

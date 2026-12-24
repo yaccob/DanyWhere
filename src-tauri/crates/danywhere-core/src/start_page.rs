@@ -1,6 +1,6 @@
 //! DanyWhere: which windows show after DanyWhere starts: the main window
 //! with History, or with it the settings window at its page and the manual
-//! window where they were open when DanyWhere ended (`start_page`, user, 2026-12-22 and
+//! window and the editor where they were open when DanyWhere ended (`start_page`, user, 2026-12-22 and
 //! 2026-12-23). The start of the app is meant, not a window coming back
 //! while DanyWhere runs (`crate::app_windows::brought_back`).
 //!
@@ -10,8 +10,8 @@
 //! the settings window's page while that is open, else History's
 //! ([`WindowsOpen`]). It is what the one window of before kept, so its
 //! settings file means the same, and a version from before opens its window
-//! at that page. Whether the manual window was open stands beside it
-//! (`last_shown_manual`). A page that is gone when the app starts (a deleted
+//! at that page. Whether the manual window and the editor were open
+//! stands beside it (`last_shown_manual`, `last_shown_editor`). A page that is gone when the app starts (a deleted
 //! profile's, say) gives way to the settings' first one, which the window
 //! decides (`startLocation`), since it knows its pages.
 
@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::app_windows::AppWindow;
-use crate::places::{HISTORY_KEY, MANUAL_KEY};
+use crate::places::{EDITOR_KEY, HISTORY_KEY, MANUAL_KEY};
 use crate::settings::AppSettings;
 use crate::settings_access::{self, SettingsAccess};
 
@@ -49,19 +49,25 @@ struct Shown {
     settings: bool,
     page: Option<String>,
     manual: bool,
+    editor: bool,
 }
 
-/// What the settings keep of them (`last_shown_page`, `last_shown_manual`).
-type Kept = (Option<String>, bool);
+/// What the settings keep of them (`last_shown_page`, `last_shown_manual`,
+/// `last_shown_editor`).
+type Kept = (Option<String>, bool, bool);
 
 fn kept_in(settings: &AppSettings) -> Kept {
-    (settings.last_shown_page.clone(), settings.last_shown_manual)
+    (
+        settings.last_shown_page.clone(),
+        settings.last_shown_manual,
+        settings.last_shown_editor,
+    )
 }
 
 /// Whether `page` is one of the settings window's: neither another window's,
 /// nor the manual, which was one of its pages once.
 fn is_settings_page(page: &str) -> bool {
-    page != HISTORY_KEY && page != MANUAL_KEY
+    page != HISTORY_KEY && page != MANUAL_KEY && page != EDITOR_KEY
 }
 
 impl WindowsOpen {
@@ -83,6 +89,7 @@ impl WindowsOpen {
             AppWindow::Main => return false,
             AppWindow::Settings => self.shown().settings = open,
             AppWindow::Manual => self.shown().manual = open,
+            AppWindow::Editor => self.shown().editor = open,
         }
         true
     }
@@ -101,7 +108,7 @@ impl WindowsOpen {
                 .filter(|page| is_settings_page(page))
                 .unwrap_or(FIRST_PAGE),
         };
-        (Some(page.to_string()), shown.manual)
+        (Some(page.to_string()), shown.manual, shown.editor)
     }
 
     /// Keeps the windows as they are now for the next start, where the start
@@ -115,7 +122,11 @@ impl WindowsOpen {
         settings_access::update(access, |settings| {
             // Asked once more under the settings' lock: of two changes at
             // once the later one stays.
-            (settings.last_shown_page, settings.last_shown_manual) = self.now(&kept_in(settings));
+            (
+                settings.last_shown_page,
+                settings.last_shown_manual,
+                settings.last_shown_editor,
+            ) = self.now(&kept_in(settings));
             Ok(())
         })
         .map(|_| ())
@@ -133,6 +144,7 @@ pub fn opens(settings: &AppSettings) -> Vec<AppWindow> {
     [
         (page.is_some_and(is_settings_page), AppWindow::Settings),
         (manual, AppWindow::Manual),
+        (settings.last_shown_editor, AppWindow::Editor),
     ]
     .into_iter()
     .filter_map(|(open, window)| open.then_some(window))
@@ -144,7 +156,7 @@ mod tests {
     use super::*;
     use crate::fake_app::FakeApp;
     use crate::settings::{self, AppSettings};
-    use AppWindow::{Manual, Settings};
+    use AppWindow::{Editor, Manual, Settings};
 
     fn app() -> FakeApp {
         FakeApp::with(&settings::get_default_settings())
@@ -158,6 +170,7 @@ mod tests {
         assert!(map.remove("start_page").is_some());
         assert!(map.remove("last_shown_page").is_some());
         assert!(map.remove("last_shown_manual").is_some());
+        assert!(map.remove("last_shown_editor").is_some());
         store
     }
 
@@ -171,6 +184,7 @@ mod tests {
         assert_eq!(read.start_page, StartPage::History);
         assert_eq!(read.last_shown_page, None);
         assert!(!read.last_shown_manual);
+        assert!(!read.last_shown_editor);
     }
 
     #[test]
@@ -243,6 +257,23 @@ mod tests {
         }
         window.keep(&app).unwrap();
         assert_eq!(opens(&app.settings()), []);
+    }
+
+    #[test]
+    fn the_editor_comes_back_where_it_was_open_last_in_front_of_the_others() {
+        let app = app_of_last_windows();
+        let window = WindowsOpen::default();
+        for (others, editor, expected) in [
+            (false, true, vec![Editor]),
+            (true, true, vec![Settings, Manual, Editor]),
+            (true, false, vec![Settings, Manual]),
+        ] {
+            window.opened(Settings, others);
+            window.opened(Manual, others);
+            assert!(window.opened(Editor, editor));
+            window.keep(&app).unwrap();
+            assert_eq!(opens(&app.settings()), expected);
+        }
     }
 
     /// From when the manual was a page of theirs.

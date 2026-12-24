@@ -121,6 +121,7 @@ pub(super) fn build_menu(
                 &strings.unload_model,
                 inputs.model_loaded && !inputs.models_locked,
             )?,
+            Line::Editor => add(tray_menu::EDITOR_ID, &strings.menu_bar_editor, true)?,
             Line::Settings => add(tray_menu::SETTINGS_ID, &strings.settings, true)?,
             Line::Manual => add(tray_menu::MANUAL_ID, &strings.menu_bar_manual, true)?,
             // DanyWhere: looking by hand always works, also with the

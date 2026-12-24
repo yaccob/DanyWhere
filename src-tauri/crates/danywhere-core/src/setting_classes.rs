@@ -179,6 +179,7 @@ pub const INTERNAL: &[&str] = &[
     // The windows open last, and the settings' page then (`start_page`).
     "last_shown_page",
     "last_shown_manual",
+    "last_shown_editor",
     // A dictation said that post-processing isn't set up (`not_set_up_notice`).
     "not_set_up_told",
     // Closing the window said that DanyWhere keeps running (`window_close`).

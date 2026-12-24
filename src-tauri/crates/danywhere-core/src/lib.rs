@@ -47,6 +47,7 @@ pub mod dictation_snapshot;
 // DanyWhere: what the end of a dictation runs with, read once.
 pub mod dictation_start;
 pub mod dictation_state;
+pub mod editor_sheet;
 pub mod end_keys;
 // DanyWhere: what follows an end or hold shortcut, as steps (stage 1 of
 // the workflows), and its prompt in a post-processing.

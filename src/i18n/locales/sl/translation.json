@@ -131,6 +131,15 @@
     },
     "unavailable": "Ta različica aplikacije DanyWhere nima priročnika."
   },
+  "editor": {
+    "name": "Urejevalnik",
+    "title": "Naslov",
+    "text": "Besedilo",
+    "clear": "Počisti",
+    "undo": "Razveljavi",
+    "notSaved": "Trenutno ni shranjeno. DanyWhere poskuša naprej; pred izhodom kopiraj besedilo.",
+    "setAside": "DanyWhere ni mogel prebrati tukaj shranjenega besedila in je začel s praznim listom. Neberljiva datoteka je tukaj: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Ni uradno podprt",
     "migration": {

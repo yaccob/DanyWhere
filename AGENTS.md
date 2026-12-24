@@ -19,7 +19,7 @@ Before you change code in an area, read its file; where two fit, read both. For 
 - `docs/architecture/history.md` - History: database (`danywhere-storage`), search, clearing, recordings, what was sent to whom, the page
 - `docs/architecture/settings.md` - a new or changed setting, migrations, the settings file, profiles, "Reset All Settings"
 - `docs/architecture/notices.md` - a new or changed error or warning for the user
-- `docs/architecture/windows.md` - the main, the settings and the manual window, ways between pages, closing, Quit, the tray's menu, macOS's menu bar
+- `docs/architecture/windows.md` - the main, the settings, the manual and the editor window, ways between pages, closing, Quit, the tray's menu, macOS's menu bar
 - `docs/architecture/updates.md` - updates, release notes in the app, a package replaced while DanyWhere runs, restarts
 - `docs/architecture/platform.md` - `danywhere-platform`: clipboard, pasting and typing, input method, Accessibility, what the system says
 - `docs/architecture/app.md` - start and wiring, command line, headless runs, signals, log, "Report a Problem", and the notes on macOS, Windows, Linux, Nix and the test builds

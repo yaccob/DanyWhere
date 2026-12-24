@@ -1,7 +1,7 @@
 /**
  * DanyWhere: the windows' own keys, the same in each. On Windows and Linux
- * Ctrl+, opens the settings, Ctrl+1 History, Ctrl+2 the manual, Ctrl+F
- * History's search, each in its window, and Ctrl+Q ends DanyWhere as the
+ * Ctrl+, opens the settings, Ctrl+1 History, Ctrl+2 the manual, Ctrl+3
+ * the editor, Ctrl+F History's search, each in its window, and Ctrl+Q ends DanyWhere as the
  * tray's Quit does. On macOS the menu bar has them with ⌘
  * (`danywhere_core::menu_bar`); it gets a key only after the window's page
  * left it, so the window keeps from it what a press may not do now.
@@ -32,6 +32,7 @@ export type WindowKey =
   | "history"
   | "search"
   | "manual"
+  | "editor"
   | "help"
   | "quit";
 
@@ -42,6 +43,10 @@ export const settingsKeys = (os: OSType): string =>
 /** The manual's. */
 export const manualKeys = (os: OSType): string =>
   os === "macos" ? "command+2" : "ctrl+2";
+
+/** The editor's. */
+export const editorKeys = (os: OSType): string =>
+  os === "macos" ? "command+3" : "ctrl+3";
 
 type Press = Pick<
   KeyboardEvent,
@@ -86,8 +91,27 @@ export const windowKeyOf = (press: Press, os: OSType): WindowKey | null => {
   // The digit's key, whatever it types without Shift ("&" in French).
   if (press.key === "1" || press.code === "Digit1") return "history";
   if (press.key === "2" || press.code === "Digit2") return "manual";
+  if (press.key === "3" || press.code === "Digit3") return "editor";
   if (says(press, "f", "KeyF")) return "search";
   if (says(press, "q", "KeyQ")) return "quit";
+  return null;
+};
+
+/** What `press` does to a text: takes its last change back (⌘Z, Ctrl+Z) or
+ * makes it again (with Shift, and Ctrl+Y but on macOS). */
+export const textUndoOf = (
+  press: Press,
+  os: OSType,
+): "undo" | "redo" | null => {
+  const mac = os === "macos";
+  const [main, other] = mac
+    ? [press.metaKey, press.ctrlKey]
+    : [press.ctrlKey, press.metaKey];
+  if (!main || other || press.altKey) return null;
+  // What the key says decides where it says a letter: Z and Y change places
+  // on a German keyboard.
+  if (says(press, "z", "KeyZ")) return press.shiftKey ? "redo" : "undo";
+  if (!mac && !press.shiftKey && says(press, "y", "KeyY")) return "redo";
   return null;
 };
 
@@ -98,12 +122,7 @@ export const wantsUndo = (
   press: Press & Pick<KeyboardEvent, "target">,
   os: OSType,
 ): boolean => {
-  const [main, other] =
-    os === "macos"
-      ? [press.metaKey, press.ctrlKey]
-      : [press.ctrlKey, press.metaKey];
-  if (!main || other || press.altKey || press.shiftKey) return false;
-  if (!says(press, "z", "KeyZ")) return false;
+  if (textUndoOf(press, os) !== "undo") return false;
   const at = press.target;
   return !(
     at instanceof HTMLElement &&
@@ -127,6 +146,7 @@ const PAGES: Record<Exclude<WindowKey, "quit">, AskedPage> = {
   history: "history",
   search: "history_search",
   manual: "manual",
+  editor: "editor",
   help: "manual",
 };
 

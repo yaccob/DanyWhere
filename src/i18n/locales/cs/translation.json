@@ -131,6 +131,15 @@
     },
     "unavailable": "Toto sestavení DanyWhere neobsahuje příručku."
   },
+  "editor": {
+    "name": "Editor",
+    "title": "Název",
+    "text": "Text",
+    "clear": "Vymazat",
+    "undo": "Vrátit zpět",
+    "notSaved": "Teď není uloženo. DanyWhere to zkouší dál; před ukončením si text zkopíruj.",
+    "setAside": "DanyWhere nemohl přečíst zde uložený text a začal s prázdným listem. Nečitelný soubor je zde: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Oficiálně nepodporováno",
     "migration": {

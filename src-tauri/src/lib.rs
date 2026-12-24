@@ -309,9 +309,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         Ok(folder) => {
             let (collection, _opened) = danywhere_storage::context_file::open(&folder);
             app_handle.manage(Arc::new(collection));
+            // DanyWhere: the editor's sheet, from its file there too.
+            app_handle.manage(Arc::new(danywhere_storage::editor_file::open(&folder)));
         }
         Err(error) => log::warn!(
-            "The collected context isn't opened, as the app's data folder is unknown: {error}"
+            "The collected context and the editor's sheet aren't opened, as the app's data folder is unknown: {error}"
         ),
     }
     // DanyWhere: the thread the shortcuts of the collected context run on,
@@ -1040,6 +1042,8 @@ pub fn run(cli_args: CliArgs) {
             commands::windows::note_setup_screens,
             commands::windows::note_shown_page,
             commands::windows::answer_quit,
+            commands::editor::get_editor_sheet,
+            commands::editor::keep_editor_sheet,
             commands::system::quit_app,
             commands::notices::get_active_notices,
             commands::notices::dismiss_notice,

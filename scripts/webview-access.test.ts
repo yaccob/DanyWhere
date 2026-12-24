@@ -116,12 +116,18 @@ test("the manual window opens links and no more", () => {
   assert.deepEqual(fsPaths("manual"), []);
 });
 
+test("the editor window has its page and no more", () => {
+  assert.deepEqual(permissionsFor("editor"), ["core:default"]);
+  assert.deepEqual(fsPaths("editor"), []);
+});
+
 test("no path reaches the files with keys", () => {
   const secretFiles = [
     "$APPDATA/settings_store.json",
     "$APPDATA/settings-backups/settings_store.20261205-041500.json",
     "$APPDATA/settings_store.unreadable-20261205-041500.json",
     "$APPDATA/post_process_signin.json",
+    "$APPDATA/editor_sheet.json",
   ];
   for (const path of fsPaths()) {
     for (const file of secretFiles) {

@@ -131,6 +131,15 @@
     },
     "unavailable": "גרסה זו של DanyWhere אינה כוללת את המדריך."
   },
+  "editor": {
+    "name": "עורך",
+    "title": "כותרת",
+    "text": "טקסט",
+    "clear": "נקה",
+    "undo": "בטל",
+    "notSaved": "לא נשמר כרגע. DanyWhere ממשיך לנסות; כדאי להעתיק את הטקסט לפני היציאה.",
+    "setAside": "DanyWhere לא הצליח לקרוא את הטקסט שנשמר כאן והתחיל בדף ריק. הקובץ שאינו קריא נמצא כאן: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "לא נתמך באופן רשמי",
     "migration": {

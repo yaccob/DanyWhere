@@ -99,7 +99,8 @@ export default function SettingsWindow() {
     if (
       !requested ||
       requested.kind === "history" ||
-      requested.kind === "manual"
+      requested.kind === "manual" ||
+      requested.kind === "editor"
     )
       return;
     // A place asked for again is asked for anew.

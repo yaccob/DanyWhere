@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { platform } from "@tauri-apps/plugin-os";
 import App from "./App";
+import EditorWindow from "./EditorWindow";
 import ManualWindow from "./ManualWindow";
 import SettingsWindow from "./SettingsWindow";
 import { installCompatShims } from "./lib/compat";
@@ -25,8 +26,14 @@ import { commands } from "./bindings";
 import { useTranscriptionJobsStore } from "./stores/transcriptionJobsStore";
 
 /** DanyWhere: starts the page of the window it is in: the main window's with
- * History, the settings window's or the manual's (`lib/thisWindow.ts`). */
-const PAGES = { main: App, settings: SettingsWindow, manual: ManualWindow };
+ * History, the settings window's, the manual's or the editor's
+ * (`lib/thisWindow.ts`). */
+const PAGES = {
+  main: App,
+  settings: SettingsWindow,
+  manual: ManualWindow,
+  editor: EditorWindow,
+};
 
 const startApp = () => {
   const window = thisWindow();

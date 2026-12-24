@@ -81,6 +81,7 @@ fn the_window_menu_leads_to_each_window_and_edit_and_help_are_the_usual_ones() {
             "Verlauf [Cmd+1]",
             "Einstellungen [Cmd+,]",
             "Handbuch [Cmd+2]",
+            "Editor [Cmd+3]",
             "-",
             "Alle nach vorne bringen",
         ]
@@ -269,6 +270,7 @@ fn an_entry_of_a_page_shows_its_window_with_it() {
     for own in [Own::ViewManual, Own::HelpManual] {
         assert_eq!(asked(own), ["front manual"], "{own:?}: where one read last");
     }
+    assert_eq!(asked(Own::ViewEditor), ["front editor"], "as it was left");
     for (own, window, page) in [
         (Own::About, "settings", "About"),
         (Own::ViewHistory, "main", "History"),

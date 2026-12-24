@@ -153,6 +153,7 @@ fn generate_tray_translations() {
                 ("history", "/sidebar/history"),
                 ("settings", "/sidebar/areas/settings"),
                 ("manual", "/sidebar/manual"),
+                ("editor", "/editor/name"),
                 ("reportProblem", "/settings/about/problemReport/button"),
             ]
             .map(|(key, at)| (key, parsed.pointer(at)));

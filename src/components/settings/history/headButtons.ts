@@ -6,7 +6,13 @@
 /** The order in which the buttons give up their texts: the folder's first,
  * the longest and the least used, the settings' last, the one way there that
  * is in sight. */
-export const GIVES_WAY = ["folder", "clear", "transcribe", "settings"] as const;
+export const GIVES_WAY = [
+  "folder",
+  "clear",
+  "transcribe",
+  "editor",
+  "settings",
+] as const;
 export type HeadButton = (typeof GIVES_WAY)[number];
 
 export type TextsShown = Record<HeadButton, boolean>;
@@ -31,6 +37,7 @@ export const textsShown = (
       folder: true,
       clear: true,
       transcribe: true,
+      editor: true,
       settings: true,
     };
     let width = rest + GIVES_WAY.reduce((sum, name) => sum + texts[name], 0);
