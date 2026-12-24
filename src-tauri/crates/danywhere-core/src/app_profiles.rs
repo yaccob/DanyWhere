@@ -306,8 +306,7 @@ impl LastFront {
             SeenFrom::Tray => self.settings_now(settings),
             // A dictation into DanyWhere's own window.
             SeenFrom::OwnWindow => {
-                let own: Option<&str> = None;
-                let _ = &self.own_id;
+                let own = chooses_by_app(settings).then_some(self.own_id.as_str());
                 settings_now(settings, own)
             }
         }
