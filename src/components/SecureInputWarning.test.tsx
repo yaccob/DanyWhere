@@ -1,7 +1,7 @@
 // DanyWhere: the bar shown while macOS Secure Input blocks shortcuts. Its
 // "How to fix" opens DanyWhere's own manual, never another project's
-// documentation: on the settings window's manual page, or, where nothing
-// can show that page, the same chapter of the manual's website.
+// documentation: in the manual's window, or, where nothing can show that,
+// the same chapter of the manual's website.
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import type { KeyLock, SecureInputStatus } from "@/bindings";
@@ -45,7 +45,7 @@ const renderBar = async (openManual?: (page?: string) => void) => {
 };
 
 describe("the Secure Input bar's How to fix", () => {
-  test("shows the manual's chapter on the settings window's manual page", async () => {
+  test("shows the manual's chapter in its window", async () => {
     const shown: (string | undefined)[] = [];
     await renderBar((page) => shown.push(page));
     expect(
@@ -58,7 +58,7 @@ describe("the Secure Input bar's How to fix", () => {
     expect(openedInBrowser()).toEqual([]);
   });
 
-  test("without a manual page it opens the chapter on the manual's website", async () => {
+  test("where the manual can't show it opens the chapter on the manual's website", async () => {
     await renderBar();
 
     await press(screen.getByRole("button", { name: "How to fix" }));

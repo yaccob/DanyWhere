@@ -168,3 +168,23 @@ h1#_top {
 .sl-markdown-content :is(th, td) {
   border-color: var(--dw-line);
 }
+
+/* The app's scrollbars. WebKitGTK, in which its Linux window shows the
+   manual, would draw a white track beside a dark page. */
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: var(--sl-color-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 3px solid transparent;
+  border-radius: 20px;
+  background-clip: content-box;
+  background-color: var(--sl-color-gray-5);
+}

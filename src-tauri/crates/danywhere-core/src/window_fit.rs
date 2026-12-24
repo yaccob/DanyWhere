@@ -138,6 +138,51 @@ fn slide(wanted: f64, length: f64, free_start: f64, free_length: f64) -> f64 {
     wanted.clamp(free_start, last)
 }
 
+/// Where a window comes that is read beside another one, `anchor`, whose
+/// controls are to stay in sight (the manual beside the settings), as both
+/// show: on the side of `anchor`, on its screen, that has room for it, the
+/// right one first; without that much room on either, on the side with more
+/// of it, narrowed to it as far as its smallest size allows, so that it covers
+/// as little as can be. Its upper edge is `anchor`'s, where it fits.
+///
+/// `now` is the window as it stands, with its place where it has one already:
+/// `None` where it covers no more of `anchor` there than it would here, since
+/// the person may have put it there. `None` without screens too.
+pub fn beside(
+    now: (Option<(f64, f64)>, f64, f64),
+    anchor: &Rect,
+    min_logical: (f64, f64),
+    screens: &[Screen],
+    primary: usize,
+) -> Option<Rect> {
+    let (place, width, height) = now;
+    let screen = screens[screen_for(anchor, screens, primary)?];
+    let scale = if screen.scale > 0.0 {
+        screen.scale
+    } else {
+        1.0
+    };
+    let left = (anchor.x - screen.free.x).max(0.0);
+    let right = (screen.free.right() - anchor.right()).max(0.0);
+    // Of two sides with as little room the left one: the settings have the
+    // sidebar there, and their controls at the right.
+    let to_the_right = right >= width || (left < width && right > left);
+    let room = if to_the_right { right } else { left };
+    let width = width.min(room.max(min_logical.0 * scale));
+    let x = if to_the_right {
+        anchor.right()
+    } else {
+        anchor.x - width
+    };
+    let free = [Screen { ..screen }];
+    let best = fit(Rect::new(x, anchor.y, width, height), min_logical, &free, 0);
+    let stays = place.is_some_and(|(x, y)| {
+        let here = Rect::new(x, y, now.1, height);
+        here.overlap_area(anchor) <= best.overlap_area(anchor)
+    });
+    (!stays).then_some(best)
+}
+
 /// How the main window stands just before it is shown: whether the person
 /// is looking at it (visible and not minimized before it was shown), and,
 /// once a minimized window was given back, whether it is maximized or full

@@ -13,7 +13,7 @@ import { expectSame } from "@/test/same";
 import { asWindow } from "@/test/windows";
 
 const ABOUT = selectArea("about");
-const MANUAL = selectArea("manual");
+const PROFILES = selectArea("profiles");
 
 const ControlledDialog: React.FC<{
   title: string;
@@ -230,13 +230,13 @@ describe("openLocation with modal dialogs", () => {
     let second = false;
     await act(async () => {
       first = openLocation(ABOUT);
-      second = openLocation(MANUAL);
+      second = openLocation(PROFILES);
     });
     expect(first).toBe(true);
     expect(second).toBe(true);
     expect(closed).toBe(1);
     expect(screen.queryAllByRole("dialog").length).toBe(0);
-    expect(useNavigationRequest.getState().requested).toEqual(MANUAL);
+    expect(useNavigationRequest.getState().requested).toEqual(PROFILES);
   });
 
   test("turning closeOnNavigation off protects an already open dialog", async () => {
@@ -302,12 +302,12 @@ describe("openLocation with modal dialogs", () => {
 
     // Seen by now, it gives way as ever.
     await act(async () => {
-      accepted = openLocation(MANUAL);
+      accepted = openLocation(PROFILES);
     });
     expect(accepted).toBe(true);
     expect(closed).toBe(1);
     expect(screen.queryAllByRole("dialog").length).toBe(0);
-    expect(useNavigationRequest.getState().requested).toEqual(MANUAL);
+    expect(useNavigationRequest.getState().requested).toEqual(PROFILES);
   });
 
   test("where the window wasn't on the screen, a protected dialog beside a yielding one refuses the request", async () => {

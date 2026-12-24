@@ -17,6 +17,18 @@ pub const WINDOW_OPENING_SIZE: (f64, f64) = (960.0, 680.0);
 /// The smallest page size of a window of the app's own, in logical pixels.
 pub const WINDOW_MIN_SIZE: (f64, f64) = (720.0, 600.0);
 
+/// The manual window's: narrower, so that it finds room beside the settings
+/// on a small screen; its chapters are behind a button then.
+pub const MANUAL_MIN_SIZE: (f64, f64) = (480.0, 480.0);
+
+/// The smallest page size of `window`, in logical pixels.
+fn min_size(window: AppWindow) -> (f64, f64) {
+    match window {
+        AppWindow::Main | AppWindow::Settings => WINDOW_MIN_SIZE,
+        AppWindow::Manual => MANUAL_MIN_SIZE,
+    }
+}
+
 /// Title bar height in logical pixels (macOS draws it inside the inner size).
 /// Call on the main thread.
 #[cfg(target_os = "macos")]
@@ -44,11 +56,12 @@ pub(crate) fn builder<'a>(
     window: AppWindow,
     title: &str,
 ) -> tauri::WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+    let (min_width, min_height) = min_size(window);
     let builder =
         tauri::WebviewWindowBuilder::new(app, window.label(), tauri::WebviewUrl::App("/".into()))
             .title(title)
             .inner_size(WINDOW_OPENING_SIZE.0, WINDOW_OPENING_SIZE.1)
-            .min_inner_size(WINDOW_MIN_SIZE.0, WINDOW_MIN_SIZE.1)
+            .min_inner_size(min_width, min_height)
             .resizable(true)
             .maximizable(true)
             .visible(false);
@@ -61,13 +74,11 @@ pub(crate) fn builder<'a>(
 /// What a window of the app's own gets once it is made, before it shows.
 /// `bar`: how high macOS's title bar is, which it draws inside the inner
 /// size; the window and its smallest size grow to fit it.
-pub(crate) fn finish(app: &AppHandle, window: &tauri::WebviewWindow, bar: f64) {
+pub(crate) fn finish(app: &AppHandle, window: &tauri::WebviewWindow, which: AppWindow, bar: f64) {
     if bar > 0.0 {
+        let (min_width, min_height) = min_size(which);
         let (width, height) = WINDOW_OPENING_SIZE;
-        let _ = window.set_min_size(Some(tauri::LogicalSize::new(
-            WINDOW_MIN_SIZE.0,
-            WINDOW_MIN_SIZE.1 + bar,
-        )));
+        let _ = window.set_min_size(Some(tauri::LogicalSize::new(min_width, min_height + bar)));
         let _ = window.set_size(tauri::LogicalSize::new(width, height + bar));
     }
 
@@ -116,7 +127,7 @@ pub(crate) fn make(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let bar = 0.0;
     app.manage(TitleBar(bar));
-    finish(app, &window, bar);
+    finish(app, &window, AppWindow::Main, bar);
     if bar > 0.0 {
         let _ = window.center();
     }
@@ -164,12 +175,20 @@ pub(crate) fn show(app: &AppHandle, window: AppWindow) -> bool {
         maximized: shown.is_maximized().unwrap_or(true),
         full_screen: shown.is_fullscreen().unwrap_or(true),
     };
-    if window_fit::fits_before_showing(state) {
-        fit(app, &shown);
-    }
+    let placed = window_fit::fits_before_showing(state)
+        .then(|| fit(app, &shown, window))
+        .flatten();
     if let Err(e) = shown.show() {
         log::error!("Failed to show webview window: {}", e);
     }
+    // X11: a window manager may choose a new window's place itself as it
+    // first shows it, and takes ours from then on.
+    #[cfg(target_os = "linux")]
+    if let (AppWindow::Manual, Some((x, y))) = (window, placed) {
+        let _ = shown.set_position(tauri::LogicalPosition::new(x, y));
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = placed;
     if let Err(e) = shown.set_focus() {
         log::error!("Failed to focus webview window: {}", e);
     }
@@ -409,6 +428,77 @@ struct Fitting {
     inner: Option<(f64, f64)>,
 }
 
+impl Fitting {
+    const NONE: Fitting = Fitting {
+        place: None,
+        inner: None,
+    };
+}
+
+/// What shows of the window `now`: its outer rectangle without the invisible
+/// borders; `None` where its place isn't known.
+fn shown_rect(now: &WindowNow) -> Option<Rect> {
+    let invisible = now.invisible;
+    now.place.map(|(x, y)| {
+        Rect::new(
+            x + invisible.left,
+            y + invisible.top,
+            (now.outer.0 - invisible.left - invisible.right).max(0.0),
+            (now.outer.1 - invisible.top - invisible.bottom).max(0.0),
+        )
+    })
+}
+
+/// Asks `window_fit::beside` where the window `now` goes beside `anchor`,
+/// another window of the app's own, as [`fitting`] asks where it fits; `None`
+/// where it stays. A window the system hasn't laid out yet has no place and no
+/// frame of its own: it gets one like `anchor`'s.
+fn beside(
+    now: WindowNow,
+    anchor: &WindowNow,
+    min_inner: (f64, f64),
+    screens: &[Screen],
+    primary: usize,
+) -> Option<Fitting> {
+    let anchor_rect = shown_rect(anchor)?;
+    let scale = screens[window_fit::screen_for(&anchor_rect, screens, primary)?].scale;
+    let now = if now.place.is_some() {
+        now
+    } else {
+        WindowNow {
+            outer: (
+                now.outer.0 + anchor.frame_logical.0 * scale,
+                now.outer.1 + anchor.frame_logical.1 * scale,
+            ),
+            frame_logical: anchor.frame_logical,
+            invisible: anchor.invisible,
+            ..now
+        }
+    };
+    let across = now.invisible.left + now.invisible.right;
+    let down = now.invisible.top + now.invisible.bottom;
+    let shown = (now.outer.0 - across, now.outer.1 - down);
+    let min_shown = (
+        min_inner.0 + now.frame_logical.0 - across / scale,
+        min_inner.1 + now.frame_logical.1 - down / scale,
+    );
+    let place = shown_rect(&now).map(|rect| (rect.x, rect.y));
+    let result = window_fit::beside(
+        (place, shown.0, shown.1),
+        &anchor_rect,
+        min_shown,
+        screens,
+        primary,
+    )?;
+    Some(Fitting {
+        place: Some((result.x - now.invisible.left, result.y - now.invisible.top)),
+        inner: ((result.width, result.height) != shown).then_some((
+            result.width + across - now.frame_logical.0 * scale,
+            result.height + down - now.frame_logical.1 * scale,
+        )),
+    })
+}
+
 /// Asks `window_fit::fit` with what shows of the window now (its outer
 /// rectangle without the invisible borders) and its smallest inner size
 /// (`min_inner`, logical pixels); the outer place and the inner size it
@@ -416,10 +506,7 @@ struct Fitting {
 /// (Wayland, where the compositor places it) is fitted by its size alone, as
 /// if it stood in the main screen's upper left corner, and isn't moved.
 fn fitting(now: WindowNow, min_inner: (f64, f64), screens: &[Screen], primary: usize) -> Fitting {
-    let unchanged = Fitting {
-        place: None,
-        inner: None,
-    };
+    let unchanged = Fitting::NONE;
     let invisible = now.invisible;
     let origin = match now.place {
         Some((x, y)) => (x + invisible.left, y + invisible.top),
@@ -516,21 +603,51 @@ fn outer_as_laid_out(
     }
 }
 
-/// Fits a window into the free part of a screen before it is shown
-/// (`danywhere_core::window_fit`): at the start, as it is made, and when it
-/// comes back from the tray or the Dock. Nothing happens where the system tells no screens.
-fn fit(app: &AppHandle, window: &tauri::WebviewWindow) {
-    let monitors = match window.available_monitors() {
-        Ok(monitors) if !monitors.is_empty() => monitors,
-        _ => return,
-    };
+/// `window` as the system tells it now, in the rule's space.
+fn as_told(window: &tauri::WebviewWindow) -> Option<WindowNow> {
     let (Ok(outer), Ok(inner), Ok(scale)) = (
         window.outer_size(),
         window.inner_size(),
         window.scale_factor(),
     ) else {
-        return;
+        return None;
     };
+    let (place, outer) = outer_as_laid_out(window.outer_position().ok(), outer, inner);
+    Some(window_in_space(
+        place,
+        outer,
+        inner,
+        scale,
+        PHYSICAL_SPACE,
+        invisible_borders(window),
+    ))
+}
+
+/// The window the manual is read beside: the settings, else History, where
+/// it is on the screen and its place is known. Wayland tells no place, and
+/// takes none.
+fn read_beside(app: &AppHandle) -> Option<WindowNow> {
+    #[cfg(target_os = "linux")]
+    if danywhere_platform::utils::is_wayland() {
+        return None;
+    }
+    [AppWindow::Settings, AppWindow::Main]
+        .into_iter()
+        .find(|window| on_screen(app, *window))
+        .and_then(|window| as_told(&app.get_webview_window(window.label())?))
+}
+
+/// Fits a window into the free part of a screen before it is shown
+/// (`danywhere_core::window_fit`): at the start, as it is made, and when it
+/// comes back from the tray or the Dock; the manual beside the settings.
+/// Returns the place it was given, if any. Nothing happens where the system
+/// tells no screens.
+fn fit(app: &AppHandle, window: &tauri::WebviewWindow, which: AppWindow) -> Option<(f64, f64)> {
+    let monitors = match window.available_monitors() {
+        Ok(monitors) if !monitors.is_empty() => monitors,
+        _ => return None,
+    };
+    let now = as_told(window)?;
     let primary_monitor = window.primary_monitor().ok().flatten();
     let primary = primary_monitor
         .and_then(|main| {
@@ -544,25 +661,16 @@ fn fit(app: &AppHandle, window: &tauri::WebviewWindow) {
         .map(|m| screen_in_space(m.work_area(), m.scale_factor(), PHYSICAL_SPACE))
         .collect();
     let bar = app.try_state::<TitleBar>().map_or(0.0, |bar| bar.0);
-    let min = (WINDOW_MIN_SIZE.0, WINDOW_MIN_SIZE.1 + bar);
-    let (place, outer) = outer_as_laid_out(window.outer_position().ok(), outer, inner);
-    let now = window_in_space(
-        place,
-        outer,
-        inner,
-        scale,
-        PHYSICAL_SPACE,
-        invisible_borders(window),
-    );
-    let fitting = fitting(now, min, &screens, primary);
+    let (min_width, min_height) = min_size(which);
+    let min = (min_width, min_height + bar);
+    let fitting = (which == AppWindow::Manual)
+        .then(|| read_beside(app))
+        .flatten()
+        .and_then(|anchor| beside(now, &anchor, min, &screens, primary))
+        .unwrap_or_else(|| fitting(now, min, &screens, primary));
     // Only the numbers of the window and the screens, which hold nothing of
     // the person's.
-    if fitting
-        != (Fitting {
-            place: None,
-            inner: None,
-        })
-    {
+    if fitting != Fitting::NONE {
         log::info!(
             "Window {} fitted into a screen's free part: {:?} of {} screen(s), was {:?}",
             window.label(),
@@ -594,11 +702,121 @@ fn fit(app: &AppHandle, window: &tauri::WebviewWindow) {
             log::warn!("Failed to fit the window's place: {e}");
         }
     }
+    fitting.place
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The settings as Linux and macOS tell them: 960 × 680 with a title bar
+    /// of 28 at `x`, 100.
+    fn settings_at(x: f64) -> WindowNow {
+        WindowNow {
+            place: Some((x, 100.0)),
+            outer: (960.0, 708.0),
+            frame_logical: (0.0, 28.0),
+            invisible: Margins::default(),
+        }
+    }
+
+    fn screen(width: f64, scale: f64) -> [Screen; 1] {
+        [Screen {
+            free: Rect::new(0.0, 0.0, width, 1000.0 * scale),
+            scale,
+        }]
+    }
+
+    #[test]
+    fn the_manual_opens_beside_the_settings_and_is_narrowed_to_the_room_there() {
+        // Never shown yet: no place, no frame.
+        let fresh = WindowNow {
+            place: None,
+            outer: WINDOW_OPENING_SIZE,
+            frame_logical: (0.0, 0.0),
+            invisible: Margins::default(),
+        };
+        let opens = |width| {
+            beside(
+                fresh,
+                &settings_at(0.0),
+                MANUAL_MIN_SIZE,
+                &screen(width, 1.0),
+                0,
+            )
+        };
+        assert_eq!(
+            opens(1920.0),
+            Some(Fitting {
+                place: Some((960.0, 100.0)),
+                inner: None
+            })
+        );
+        assert_eq!(
+            opens(1600.0),
+            Some(Fitting {
+                place: Some((960.0, 100.0)),
+                inner: Some((640.0, 680.0))
+            })
+        );
+        // Without room it keeps the smallest size.
+        assert_eq!(opens(1000.0).unwrap().inner, Some((480.0, 680.0)));
+    }
+
+    #[test]
+    fn the_manual_opened_again_stays_where_it_covers_no_settings() {
+        let at = |x| WindowNow {
+            place: Some((x, 100.0)),
+            ..settings_at(0.0)
+        };
+        let again = |x| {
+            beside(
+                at(x),
+                &settings_at(0.0),
+                MANUAL_MIN_SIZE,
+                &screen(2000.0, 1.0),
+                0,
+            )
+        };
+        assert_eq!(again(1000.0), None);
+        assert_eq!(again(28.0).unwrap().place, Some((960.0, 100.0)));
+        let unknown = WindowNow {
+            place: None,
+            ..settings_at(0.0)
+        };
+        assert_eq!(
+            beside(at(0.0), &unknown, MANUAL_MIN_SIZE, &screen(2000.0, 1.0), 0),
+            None,
+            "the settings' place isn't told"
+        );
+    }
+
+    /// Windows at 150 %: the windows touch as they show, their invisible
+    /// borders lie over each other.
+    #[test]
+    fn the_manual_touches_the_settings_as_both_show_on_windows() {
+        let invisible = Margins {
+            left: 11.0,
+            top: 0.0,
+            right: 11.0,
+            bottom: 11.0,
+        };
+        let settings = WindowNow {
+            place: Some((-11.0, 0.0)),
+            outer: (1464.0, 1077.0),
+            frame_logical: (16.0, 38.0),
+            invisible,
+        };
+        let manual = WindowNow {
+            place: Some((30.0, 30.0)),
+            ..settings
+        };
+        let fitting = beside(manual, &settings, MANUAL_MIN_SIZE, &screen(2560.0, 1.5), 0).unwrap();
+        // The settings show from 0 to 1442.
+        assert_eq!(fitting.place, Some((1442.0 - 11.0, 0.0)));
+        // 1118 are left, with 22 of invisible borders and 24 of frame.
+        assert_eq!(fitting.inner, Some((1118.0 + 22.0 - 24.0, 1077.0 - 57.0)));
+    }
 
     fn work_area(x: i32, y: i32, width: u32, height: u32) -> PhysicalRect<i32, u32> {
         PhysicalRect {

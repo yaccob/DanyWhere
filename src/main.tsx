@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { platform } from "@tauri-apps/plugin-os";
 import App from "./App";
+import ManualWindow from "./ManualWindow";
 import SettingsWindow from "./SettingsWindow";
 import { installCompatShims } from "./lib/compat";
 import {
@@ -23,9 +24,13 @@ import { commands } from "./bindings";
 import { useTranscriptionJobsStore } from "./stores/transcriptionJobsStore";
 
 /** DanyWhere: starts the page of the window it is in: the main window's with
- * History, or the settings window's (`lib/thisWindow.ts`). */
+ * History, the settings window's or the manual's (`lib/thisWindow.ts`). */
+const PAGES = { main: App, settings: SettingsWindow, manual: ManualWindow };
+
 const startApp = () => {
-  const main = thisWindow() === "main";
+  const window = thisWindow();
+  const main = window === "main";
+  const Page = PAGES[window];
   installCompatShims();
 
   // Set platform before render so CSS can scope per-platform (e.g. scrollbar styles)
@@ -45,8 +50,8 @@ const startApp = () => {
   useModelStore.getState().initialize();
   useTranscriptionJobsStore.getState().initialize();
   // DanyWhere: the places the backend asks this window to show, for the
-  // tray's menu, macOS's menu bar and the other window's buttons.
-  void listenForPlaces();
+  // tray's menu, macOS's menu bar and the other windows' buttons.
+  const places = listenForPlaces();
   // DanyWhere: once notices listen, warn about prompts that still have old
   // parts, so the warning also pops up (src-tauri/src/prompt_frame.rs); once
   // per start, which is the main window's.
@@ -55,12 +60,22 @@ const startApp = () => {
     .initialize()
     .then(() => (main ? commands.checkPromptsForOldParts() : undefined));
 
-  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-    <React.StrictMode>{main ? <App /> : <SettingsWindow />}</React.StrictMode>,
+  const root = ReactDOM.createRoot(
+    document.getElementById("root") as HTMLElement,
   );
+  const render = () =>
+    root.render(
+      <React.StrictMode>
+        <Page />
+      </React.StrictMode>,
+    );
+  // DanyWhere: a manual made for a "?" begins at its chapter, not at the page
+  // one read last and then there.
+  if (window === "manual") void places.then(render, render);
+  else render();
 };
 
-// DanyWhere: the settings window shows the user manual in a frame
+// DanyWhere: the manual window shows the user manual in a frame
 // (`ManualPage`). For a file the build lacks, the app's origin answers with
 // this page; in a frame the app doesn't start a second time, and the manual's
 // page moves on to another page (or says the build has no manual).

@@ -10,21 +10,21 @@ export type OpenManual = (page?: string) => void;
 const OpenManualContext = createContext<OpenManual | null>(null);
 
 /**
- * DanyWhere: the settings window shows the user manual on a page of its own
- * (`ManualPage`); this lets a control deep inside a settings page, such as
- * the "?" next to Workflow (`ManualHelpButton`), go there.
- * `SettingsPage` provides it, and `App` for the Secure Input bar above it.
+ * DanyWhere: the user manual has a window of its own (`ManualWindow`); this
+ * lets a control deep inside a page, such as the "?" next to Workflow
+ * (`ManualHelpButton`), show it there. `SettingsPage` and `SettingsWindow`
+ * provide it, and `App` for History; the first setup, during which only the
+ * main window shows, doesn't.
  */
 export const OpenManualProvider = OpenManualContext.Provider;
 
-/** How to show the manual from here; none outside the settings window. */
+/** How to show the manual from here; none in the first setup. */
 export const useOpenManual = (): OpenManual | null =>
   useContext(OpenManualContext);
 
 /**
- * DanyWhere: shows a chapter of DanyWhere's own manual from anywhere: on
- * the settings window's manual page where there is one (`useOpenManual`),
- * else the same chapter of the manual's website in the default browser
+ * DanyWhere: shows a chapter of DanyWhere's own manual from anywhere: in
+ * the manual's window where it can show (`useOpenManual`), else the same chapter of the manual's website in the default browser
  * (`webManualUrl`), as during the onboarding.
  */
 export const useShowManualPage = (): ((page: string) => void) => {
