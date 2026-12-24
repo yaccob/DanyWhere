@@ -933,11 +933,15 @@ pub fn edit_layer(
     platform: KeyPlatform,
 ) -> Result<Done, Refused> {
     let mut next = settings.clone();
-    let put_back = match edit {
-        Edit::Replace { entries, .. } => entries.as_slice(),
-        _ => &[],
+    let (put_back, followed) = match edit {
+        Edit::Replace {
+            entries, follows, ..
+        } => (entries.as_slice(), *follows),
+        _ => (&[][..], false),
     };
     put_entries_back(&mut next, id, put_back)?;
+    let theirs = followed.then(|| theirs_again(&next, id)).flatten();
+    let edit = theirs.as_ref().unwrap_or(edit);
     let values = layer_values(&next, id)?;
     let stored = values.workflow.clone();
     let stored = stored.map(|stored| check_names::moved_in(stored, values.word_list_llm_check));
@@ -959,15 +963,23 @@ pub fn edit_layer(
         },
     )?;
     keys_beside_layers(&next, id, &workflow, &edited.workflow)?;
-    if edited.told == Told::Unchanged && put_back.is_empty() {
+    if edited.told == Told::Unchanged && put_back.is_empty() && theirs.is_none() {
         return Ok(Done {
             told: Told::Unchanged,
             undo: None,
         });
     }
     let before = with_origins(&workflow, &lists).to_json();
-    store_edited(&mut next, id, &edited.workflow, platform)?;
-    let mut taken = taken_away(&values, &layer_values(&next, id)?);
+    match next.profiles.iter_mut().find(|profile| profile.id == id) {
+        // Its own goes as the lists' replacing it does (`couple`): a copy of
+        // the defaults' would stay as it is once theirs changes.
+        Some(profile) if theirs.is_some() => couple(profile),
+        _ => {
+            store_edited(&mut next, id, &edited.workflow, platform)?;
+        }
+    }
+    let follows = !previous::holds_own(settings, id);
+    let mut taken = taken_away(&values, &layer_values(&next, id)?, follows);
     held_as(settings, id, &mut taken);
     *settings = next;
     Ok(Done {
@@ -978,7 +990,25 @@ pub fn edit_layer(
         undo: Some(Edit::Replace {
             workflow: before,
             entries: taken,
+            follows,
         }),
+    })
+}
+
+/// The change that gives profile `id`, which followed the defaults'
+/// workflow before the change now undone, theirs again, as it is by now;
+/// `None` where it has lists, a mode or a switch of its own (since then, or
+/// still), whose workflow is its own.
+fn theirs_again(settings: &AppSettings, id: &str) -> Option<Edit> {
+    let defaults = settings.default_values.as_ref()?;
+    let profile = settings.profiles.iter().find(|profile| profile.id == id)?;
+    if lists_own(profile) || switch_own(profile, defaults.word_list_llm_check) {
+        return None;
+    }
+    Some(Edit::Replace {
+        workflow: defaults.workflow.clone()?,
+        entries: Vec::new(),
+        follows: true,
     })
 }
 
@@ -1252,26 +1282,27 @@ pub fn bindings_beside_workflows(before: &AppSettings, next: &AppSettings) -> Re
 }
 
 /// The entries of the lists that `before` has and `after` lacks, by
-/// their id, each with its place in `before`.
-fn taken_away(before: &ProfileValues, after: &ProfileValues) -> Vec<ListEntry> {
+/// their id, each with its place in `before`; with `renamed`, those that
+/// have another combination in `after` too.
+fn taken_away(before: &ProfileValues, after: &ProfileValues, renamed: bool) -> Vec<ListEntry> {
     let (Ok(before), Ok(after)) = (serde_json::to_value(before), serde_json::to_value(after))
     else {
         return Vec::new();
     };
-    let id_of = |entry: &Value| entry.get("id").and_then(Value::as_str).map(str::to_string);
     let mut taken = Vec::new();
     for list in LISTS {
-        let now: Vec<Option<String>> = after[list]
-            .as_array()
-            .map(|entries| entries.iter().map(id_of).collect())
-            .unwrap_or_default();
         for (index, entry) in before[list].as_array().into_iter().flatten().enumerate() {
-            if !now.contains(&id_of(entry)) {
+            let now = after[list]
+                .as_array()
+                .and_then(|now| now.iter().find(|now| now.get("id") == entry.get("id")));
+            let other_keys = now.is_some_and(|now| now.get("shortcut") != entry.get("shortcut"));
+            if now.is_none() || (renamed && other_keys) {
                 taken.push(ListEntry {
                     list: list.to_string(),
                     index,
                     entry: entry.clone(),
                     followed: false,
+                    renamed: other_keys,
                     off_in: Vec::new(),
                 });
             }
@@ -1332,8 +1363,10 @@ fn held_as(settings: &AppSettings, id: &str, taken: &mut [ListEntry]) {
 }
 
 /// Puts `entries` back into layer `id`'s lists, each at its place, through
-/// the layers' own way of changing a list (`profile_layers::set_value`,
-/// with its checks); an entry whose id the list has again stays out. Each
+/// the layers' own way of changing lists together
+/// (`profile_layers::set_profile_values`, with its checks); an entry whose
+/// id the list has again stays out, and one the change renamed
+/// ([`ListEntry::renamed`]) only gets its combination back. Each
 /// comes back held as it was ([`held_as`]): one a profile followed
 /// follows the defaults again, and one the defaults get back stays
 /// switched off in the profiles that had switched it off.
@@ -1351,13 +1384,13 @@ fn put_entries_back(
     {
         return Err(Refused::new("entries-not-back:list"));
     }
-    let scope = if id == DEFAULT_PROFILE_ID {
-        crate::profile_layers::Scope::Defaults
-    } else {
-        crate::profile_layers::Scope::Profile { id: id.to_string() }
+    let values_now = |settings: &AppSettings| {
+        serde_json::to_value(layer_values(settings, id)?)
+            .map_err(|e| Refused::new(format!("unreadable:{e}")))
     };
-    let values = serde_json::to_value(layer_values(settings, id)?)
-        .map_err(|e| Refused::new(format!("unreadable:{e}")))?;
+    let not_back = |reason: String| Refused::new(format!("entries-not-back:{reason}"));
+    let values = values_now(settings)?;
+    let mut changes: Vec<(&str, Value)> = Vec::new();
     for list in LISTS {
         let mut back: Vec<&ListEntry> = entries.iter().filter(|e| e.list == list).collect();
         if back.is_empty() {
@@ -1367,20 +1400,33 @@ fn put_entries_back(
         let mut now = values[list].as_array().cloned().unwrap_or_default();
         for entry in back {
             let id = entry.entry.get("id");
-            if now.iter().any(|other| other.get("id") == id) {
-                continue;
+            match now.iter_mut().find(|other| other.get("id") == id) {
+                Some(other) if entry.renamed => {
+                    other["shortcut"] = entry.entry["shortcut"].clone();
+                }
+                Some(_) => {}
+                None => now.insert(entry.index.min(now.len()), entry.entry.clone()),
             }
-            now.insert(entry.index.min(now.len()), entry.entry.clone());
         }
-        crate::profile_layers::set_value(settings, &scope, list, Value::Array(now))
-            .map_err(|reason| Refused::new(format!("entries-not-back:{reason}")))?;
+        changes.push((list, Value::Array(now)));
     }
-    let not_back = |reason: String| Refused::new(format!("entries-not-back:{reason}"));
+    if id == DEFAULT_PROFILE_ID {
+        crate::profile_layers::set_default_values(settings, &changes).map_err(not_back)?;
+    } else {
+        crate::profile_layers::set_profile_values(settings, id, &changes).map_err(not_back)?;
+    }
+    let values = values_now(settings)?;
+    // One renamed that got something since, a name, stays the profile's own.
+    let as_it_was = |entry: &ListEntry| {
+        let list = values[entry.list.as_str()].as_array();
+        list.is_some_and(|list| list.contains(&entry.entry))
+    };
     for entry in entries {
         let Some(entry_id) = entry.entry.get("id").and_then(Value::as_str) else {
             continue;
         };
-        if entry.followed && id != DEFAULT_PROFILE_ID {
+        let follows = entry.followed && (!entry.renamed || as_it_was(entry));
+        if follows && id != DEFAULT_PROFILE_ID {
             crate::profile_layers::reset_entry(settings, id, &entry.list, entry_id)
                 .map_err(not_back)?;
         }
