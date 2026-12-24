@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import type { Chosen } from "./followPicture";
@@ -15,14 +15,36 @@ export const WorkflowList: React.FC<{
   /** Opens the field at a box or a circle, `from` the button that takes the
    * focus again; none where nothing can be changed. */
   onChoose?: (chosen: Chosen, from: HTMLElement) => void;
-}> = ({ drawn, onChoose }) => {
+  /** The box or circle whose button has the focus, null once none has. */
+  onFocused?: (focused: Chosen | null) => void;
+}> = ({ drawn, onChoose, onFocused }) => {
   const { t } = useTranslation();
+  const table = useRef<HTMLTableElement>(null);
+  const tell = (at: Element | null) => {
+    const part = at instanceof HTMLElement ? at.dataset.opens : undefined;
+    const [kind, number] = part?.split(" ") ?? [];
+    if (kind === "box") onFocused?.({ kind, k: Number(number) });
+    else if (kind === "circle") onFocused?.({ kind, id: Number(number) });
+    else onFocused?.(null);
+  };
+  // In a picture drawn anew the button that keeps the focus may stand for
+  // another box, or be gone without a word.
+  useLayoutEffect(() => {
+    const at = document.activeElement;
+    tell(table.current?.contains(at) ? at : null);
+  }, [drawn, onChoose === undefined]);
   return (
     <details className="text-sm">
       <summary className="cursor-pointer text-ink-2">
         {t("settings.workflow.list.title")}
       </summary>
-      <table className="mt-2 w-full text-start" data-testid="workflow-list">
+      <table
+        ref={table}
+        className="mt-2 w-full text-start"
+        data-testid="workflow-list"
+        onFocus={(event) => tell(event.target)}
+        onBlur={() => tell(null)}
+      >
         <caption className="sr-only">
           {t("settings.workflow.list.caption")}
         </caption>
@@ -57,6 +79,7 @@ export const WorkflowList: React.FC<{
                 {onChoose && drawn.boxes[i - 1]?.from !== box.from && (
                   <button
                     type="button"
+                    data-opens={`circle ${drawn.states.find((state) => state.number === box.from)?.id}`}
                     className="block underline text-logo-primary"
                     aria-label={t("settings.workflow.edit.addFrom", {
                       circle: t("settings.workflow.list.circleNumber", {
@@ -99,6 +122,7 @@ export const WorkflowList: React.FC<{
                 <td className="ps-2">
                   <button
                     type="button"
+                    data-opens={`box ${box.k}`}
                     className="underline text-logo-primary"
                     aria-label={t("settings.workflow.edit.changeBox", {
                       event: box.event,

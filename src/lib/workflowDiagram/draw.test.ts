@@ -98,7 +98,11 @@ const bareShapes = (svg: string) =>
     .replace(/url\(#g\)/g, "url(#a)");
 assert.ok(bareShapes(dead.svg) === bareShapes(plain.svg), "the same places");
 assert.deepEqual(dead.states, plain.states);
-assert.deepEqual(dead.lines, plain.lines);
+assert.deepEqual(
+  dead.lines.map((line) => ({ ...line, dead: false })),
+  plain.lines,
+);
+assert.ok(dead.lines.some((line) => line.dead));
 assert.deepEqual(
   dead.boxes.map((b) => ({ ...b, muted: false })),
   plain.boxes,
