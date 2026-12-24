@@ -166,9 +166,15 @@ pub fn replaced_by(
 ) -> ReplacedWorkflows {
     let changes: Vec<&str> = planned.iter().flat_map(PlannedChange::layers).collect();
     let mut replaced = stored::replaced_by(settings, platform, &changes, |settings| {
-        planned
-            .iter()
-            .try_for_each(|change| change.make(settings, kept, platform))
+        for (made, change) in planned.iter().enumerate() {
+            match change.make(settings, kept, platform) {
+                Ok(()) => {}
+                Err(refused) if made == 0 => return Err(refused),
+                // The commands before a refused one are stored all the same.
+                Err(_) => break,
+            }
+        }
+        Ok(())
     });
     let meant = |layer: &str| {
         planned

@@ -222,3 +222,24 @@ fn a_switch_made_the_default_asks_where_the_defaults_workflow_does_otherwise() {
         [(PROFILE, 300, Some(600))]
     );
 }
+
+#[test]
+fn what_goes_before_a_refused_step_of_several_is_asked_about() {
+    // "Page to Defaults" sends its changes one after the other, and those
+    // before a refused one are stored.
+    let memory = with_second_end();
+    end_in_the_list(&memory, &profile_scope(), OWN_END, "f7");
+    hold_ms(&memory, &Scope::Defaults, 600);
+    let refused = PlannedChange::ResetEntry {
+        id: PROFILE.to_string(),
+        field: SWITCH.to_string(),
+        entry_id: OWN_END.to_string(),
+    };
+    let planned = [reset_of("end_keys"), refused.clone()];
+    assert_eq!(
+        hold_times(&asked(&memory, &planned)),
+        [(PROFILE, 300, Some(600))]
+    );
+    // Where the first one is refused, nothing is made.
+    assert!(asked(&memory, &[refused]).is_empty());
+}
