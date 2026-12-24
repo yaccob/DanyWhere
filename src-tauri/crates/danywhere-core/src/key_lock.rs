@@ -173,6 +173,8 @@ impl KeyLock {
                 lock.others.push(keys);
             }
         }
+        // A key that starts and ends is named once, as the end it is.
+        lock.others.retain(|keys| !lock.ends.contains(keys));
         lock
     }
 

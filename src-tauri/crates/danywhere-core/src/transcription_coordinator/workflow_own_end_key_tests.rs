@@ -793,3 +793,6 @@ fn in_a_workflow_nobody_changed_every_key_does_what_it_did() {
     );
     assert!(stopped > 0);
 }
+
+#[path = "workflow_own_end_key_told_tests.rs"]
+mod told;

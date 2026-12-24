@@ -2,8 +2,13 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { act, render } from "@testing-library/react";
 import { Glob } from "bun";
 import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { callsOf, emitEvent } from "@/test/bindings-mock";
-import { answerSelectionAsks, ownSelection } from "./ownSelection";
+import {
+  addressIsSecret,
+  answerSelectionAsks,
+  ownSelection,
+} from "./ownSelection";
 
 const field = (id: string) =>
   document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement;
@@ -147,22 +152,157 @@ describe("answerSelectionAsks", () => {
   });
 });
 
-describe("the app's fields for keys and passwords", () => {
-  // A field whose type changes shows its key as text for a while.
-  test("each one that can show its text is marked", () => {
-    const root = new URL("..", import.meta.url).pathname;
-    let found = 0;
-    for (const path of new Glob("**/*.tsx").scanSync(root)) {
-      if (path.endsWith(".test.tsx")) continue;
-      const source = readFileSync(`${root}/${path}`, "utf8");
-      for (const match of source.matchAll(/type=\{[^}]*"password"[^}]*\}/g)) {
-        found += 1;
-        // The element's opening tag around it.
-        const from = source.lastIndexOf("<", match.index);
-        const before = source.slice(from, match.index);
-        expect(`${path}: ${before}`).toContain("data-secret");
+describe("addressIsSecret", () => {
+  test("an ordinary address may be given away", () => {
+    for (const address of [
+      "",
+      "speech.example.com",
+      "speech.example.com:8765",
+      "ws://192.168.1.20:8765/",
+      "wss://[fe80::1]:8765",
+      "http://localhost:11434/v1",
+      "https://api.example.com/v1beta/openai/",
+      " https://eu-central-1.models.example.com/v1 ",
+      // As they are typed.
+      "https:",
+      "https://",
+      "https://speech.example.com:",
+    ])
+      expect([address, addressIsSecret(address)]).toEqual([address, false]);
+  });
+
+  test("one that holds a password or a key isn't, nor while it is typed", () => {
+    for (const address of [
+      "https://anna:made-up@api.example.com/v1",
+      "anna@speech.example.com",
+      "https://api.example.com/v1?key=made-up",
+      "https://api.example.com/v1#made-up",
+      // The password before its "@" is there.
+      "https://anna:made-up",
+      "anna:made-up",
+      "https://anna:12345678",
+      // A key in the path, as a gateway of one's own may want it.
+      "https://gateway.example.com/k3y0madeup1madeup2madeup3/v1",
+      "https://api.example.com/v1;key=made-up",
+      // A key pasted into the wrong field.
+      "sk-made-up-0123456789abcdef",
+    ])
+      expect([address, addressIsSecret(address)]).toEqual([address, true]);
+  });
+});
+
+/** The fields for a key, a password or an address that may hold one. */
+const GUARDED = [
+  "components/settings/PostProcessingSettingsApi/ApiKeyField.tsx {draft}",
+  "components/settings/PostProcessingSettingsApi/BaseUrlField.tsx {draft}",
+  "components/settings/application/ServerSettings.tsx {draft}",
+  "components/settings/application/ServerSignIn.tsx {draft}",
+  "components/settings/post-processing/setup/GuidedKey.tsx {key}",
+  "components/settings/profiles/ProfileImportDialog.tsx {password}",
+  "components/settings/profiles/ProfilePasswordDialog.tsx {confirmation}",
+  "components/settings/profiles/ProfilePasswordDialog.tsx {password}",
+];
+
+/** The fields whose selected text may go into a piece. */
+const OPEN = [
+  "components/onboarding/screens/NameExercise.tsx {text}",
+  "components/onboarding/screens/TryIt.tsx ",
+  "components/settings/CustomWords.tsx {newWord}",
+  "components/settings/PostProcessTimeouts.tsx {draft}",
+  "components/settings/PreferredLanguages.tsx {query}",
+  "components/settings/WordLists.tsx {newName}",
+  "components/settings/WordLists.tsx {shownName}",
+  "components/settings/about/ProblemReport.tsx {out.address}",
+  "components/settings/dictation-context/DictationContextSettings.tsx {draft}",
+  "components/settings/dictation-context/DictationContextSettings.tsx {draft}",
+  "components/settings/history/HistoryTextBox.tsx {draft}",
+  "components/settings/history/InstructionField.tsx {text}",
+  "components/settings/post-processing/PromptLibraryList.tsx {draft ?? String(number)}",
+  "components/settings/post-processing/PromptLibraryList.tsx {draftName}",
+  "components/settings/post-processing/PromptLibraryList.tsx {draftText}",
+  "components/settings/profiles/ProfileApps.tsx {typed}",
+  "components/settings/profiles/ProfileNameDialog.tsx {draft}",
+  "components/settings/workflow/EntryName.tsx {name}",
+  "components/settings/workflow/StepDetails.tsx {text.draft}",
+  "components/settings/workflow/WorkflowDefaults.tsx {typed}",
+  "components/settings/workflow/WorkflowDefaults.tsx {typed}",
+  "components/shared/LanguagePicker.tsx {picker.query}",
+  "components/shared/modelTable/ModelTable.tsx {filters.query}",
+  "components/ui/Input.tsx ",
+  "components/ui/SearchField.tsx {value}",
+  "components/ui/Textarea.tsx ",
+];
+
+/** The types of an input whose selected text no page can read. */
+const WITHOUT_TEXT = ["checkbox", "radio", "range", "number"];
+
+/** The fields `source` (`path`) holds, each as the path and what it shows:
+ * `guarded` where its text is never given away, `open` where it may be. */
+function fieldsOf(path: string, source: string) {
+  const guarded: string[] = [];
+  const open: string[] = [];
+  const file = ts.createSourceFile(
+    path,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const attributes = new Map<string, string>();
+      for (const it of node.attributes.properties)
+        if (ts.isJsxAttribute(it))
+          attributes.set(it.name.getText(), it.initializer?.getText() ?? "");
+      const type = attributes.get("type")?.replace(/^"(.*)"$/, "$1");
+      const isField =
+        /^(Input|Textarea|input|textarea)$/.test(node.tagName.getText()) ||
+        attributes.has("contentEditable");
+      if (isField && !WITHOUT_TEXT.includes(type ?? "")) {
+        const shows =
+          attributes.get("value") ?? attributes.get("defaultValue") ?? "";
+        const safe = type === "password" || attributes.has("data-secret");
+        (safe ? guarded : open).push(`${path} ${shows}`);
       }
     }
-    expect(found).toBe(2);
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return { guarded, open };
+}
+
+describe("the app's text fields", () => {
+  test("a field whose text may be read is found, whatever its type says", () => {
+    const source = `
+      <Input type={kind} value={key} onChange={(event) => put(event)} />
+      <textarea value={note}></textarea>
+      <div contentEditable />
+      <Input type={shown ? "text" : "password"} value={token} />
+      <Input type="password" value={password} />
+      <Input data-secret type={kind} value={secret} />
+      <input type="checkbox" value={on} />`;
+    expect(fieldsOf("New.tsx", `<>${source}</>`)).toEqual({
+      open: ["New.tsx {key}", "New.tsx {note}", "New.tsx ", "New.tsx {token}"],
+      guarded: ["New.tsx {password}", "New.tsx {secret}"],
+    });
+  });
+
+  // A new field fails here until it is sorted in. One for a key, a password
+  // or an address that may hold one belongs to the guarded ones: of the type
+  // "password", or marked `data-secret`.
+  test("each one is known, and those for keys and passwords are guarded", () => {
+    const root = new URL("..", import.meta.url).pathname;
+    const guarded: string[] = [];
+    const open: string[] = [];
+    for (const path of new Glob("**/*.tsx").scanSync(root)) {
+      if (path.endsWith(".test.tsx") || path.startsWith("test/")) continue;
+      const found = fieldsOf(path, readFileSync(`${root}/${path}`, "utf8"));
+      guarded.push(...found.guarded);
+      open.push(...found.open);
+    }
+    expect({ guarded: guarded.sort(), open: open.sort() }).toEqual({
+      guarded: GUARDED,
+      open: OPEN,
+    });
   });
 });

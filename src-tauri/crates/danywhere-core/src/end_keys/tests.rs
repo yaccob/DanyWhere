@@ -1870,3 +1870,25 @@ fn the_binding_of_a_box_names_its_entry() {
     assert_eq!(instruction_keys::instruction_id_of(&of_box), Some("tab"));
     assert_eq!(end_id_of(&of_box), None);
 }
+
+/// A recording of a start key a person added on the page that a service
+/// ends ("Copy Last Transcript" during a recording) ends as the first start
+/// key's does, which is what its signs say from its start on too.
+#[test]
+fn a_start_added_on_the_page_ended_by_no_key_ends_as_the_first_start_key_does() {
+    let mut values = values_with(vec![
+        end("polish", "", "space", "", true),
+        end("plain", "", "ctrl+space", "", true),
+    ]);
+    values.end_keys[0].post_processes = true;
+    values.start_keys = vec![StartKey {
+        id: "first".to_string(),
+        shortcut: "ctrl+space".to_string(),
+    }];
+    let added = crate::workflow::decide::binding_of_exit("w1");
+    let by_no_key = |id: &str| EndChoice::Start(id.to_string()).by_no_key();
+    let first = resolve(&values, &by_no_key("first"), "start_key:first");
+    assert_eq!(first.id, "plain");
+    assert_eq!(expected_end(&values, &added).id, first.id);
+    assert_eq!(resolve(&values, &by_no_key(&added), &added).id, first.id);
+}

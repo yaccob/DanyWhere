@@ -143,8 +143,16 @@ pub trait ContextKeyHost: Send + Sync {
     fn collection(&self) -> Option<Arc<ContextCollection>>;
     /// The selection of the application in front, read now (blocks for up
     /// to `selection_request::ANSWER_LIMIT_MS`); `waiting` is called when
-    /// the read begins a wait the person should hear of.
-    fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer;
+    /// the read begins a wait the person should hear of. `pressed_in`: what
+    /// [`own_window`](Self::own_window) said at the press, which may have
+    /// waited for the read before it.
+    fn read_selection(&self, pressed_in: Option<&str>, waiting: &dyn Fn()) -> SelectionAnswer;
+    /// The label of DanyWhere's own window the person works in now, if one
+    /// is in front. Asked on the thread that hears the keys: waits for no
+    /// window.
+    fn own_window(&self) -> Option<String> {
+        None
+    }
     /// Whether the reader's texts may have been selected long ago
     /// (`SelectionOnRequest::keeps_old_selections`).
     fn keeps_old_selections(&self) -> bool {
@@ -163,21 +171,40 @@ pub trait ContextKeyHost: Send + Sync {
 /// Runs one press of `key` with `host` and returns its notice, which it
 /// has shown unless a dictation's session has the overlay.
 pub fn press(key: ContextKey, host: &dyn ContextKeyHost) -> CollectedNotice {
-    press_noting_wait(key, host, &Cell::new(None), host.now_ms())
+    press_noting_wait(host, &Cell::new(None), &Pressed::now(key, host))
 }
 
-/// [`press`] made at `pressed_ms` (milliseconds since the Unix epoch),
-/// noting in `waited` when its read began to wait. A piece it adds is taken
-/// at the press, not at the end of a read that may wait seconds for its
-/// application: so it stands where it was pressed among what is spoken.
-fn press_noting_wait(
+/// A press as it was made: what may be another by the time it runs.
+struct Pressed {
     key: ContextKey,
+    /// Milliseconds since the Unix epoch.
+    at_ms: i64,
+    /// DanyWhere's own window it was made in; only for a key that adds.
+    window: Option<String>,
+}
+
+impl Pressed {
+    fn now(key: ContextKey, host: &dyn ContextKeyHost) -> Self {
+        Self {
+            key,
+            at_ms: host.now_ms(),
+            window: if key.adds() { host.own_window() } else { None },
+        }
+    }
+}
+
+/// [`press`] as it was made (`pressed`), noting in `waited` when its read
+/// began to wait. A piece it adds is taken at the press, not at the end of a
+/// read that may wait seconds for its application: so it stands where it was
+/// pressed among what is spoken.
+fn press_noting_wait(
     host: &dyn ContextKeyHost,
     waited: &Cell<Option<Instant>>,
-    pressed_ms: i64,
+    pressed: &Pressed,
 ) -> CollectedNotice {
+    let key = pressed.key;
     let notice = match host.collection() {
-        Some(collection) => change(key, &collection, host, waited, pressed_ms),
+        Some(collection) => change(&collection, host, waited, pressed),
         None => failed(key),
     };
     log::info!("Collected context: {key:?} {}", summary(&notice));
@@ -187,14 +214,14 @@ fn press_noting_wait(
     notice
 }
 
-/// What `key` does to `collection`.
+/// What the press does to `collection`.
 fn change(
-    key: ContextKey,
     collection: &ContextCollection,
     host: &dyn ContextKeyHost,
     waited: &Cell<Option<Instant>>,
-    pressed_ms: i64,
+    pressed: &Pressed,
 ) -> CollectedNotice {
+    let key = pressed.key;
     match key {
         ContextKey::Add | ContextKey::AddToText => {
             let role = match key {
@@ -210,15 +237,16 @@ fn change(
                     host.show_collected_notice(&CollectedNotice::Reading, limit);
                 }
             };
-            let (piece, from_clipboard) = match host.read_selection(&reading) {
-                SelectionAnswer::Text(piece) => (piece, false),
-                SelectionAnswer::FromClipboard(piece) => (piece, true),
-                SelectionAnswer::None(reason) => {
-                    return CollectedNotice::NotTaken {
-                        reason: reason.into(),
+            let (piece, from_clipboard) =
+                match host.read_selection(pressed.window.as_deref(), &reading) {
+                    SelectionAnswer::Text(piece) => (piece, false),
+                    SelectionAnswer::FromClipboard(piece) => (piece, true),
+                    SelectionAnswer::None(reason) => {
+                        return CollectedNotice::NotTaken {
+                            reason: reason.into(),
+                        }
                     }
-                }
-            };
+                };
             // Within the collection the key fills: the same text pressed
             // into the other one by mistake isn't there yet.
             if host.keeps_old_selections() && collection.newest_is_in(&piece.text, role) {
@@ -226,7 +254,7 @@ fn change(
                     reason: NotTaken::AlreadyAdded,
                 };
             }
-            match listing::add_as(collection, piece, role, pressed_ms, host.events()) {
+            match listing::add_as(collection, piece, role, pressed.at_ms, host.events()) {
                 Ok(Added::Piece { piece, left }) if from_clipboard => {
                     CollectedNotice::AddedFromClipboard {
                         chars: count(piece.chars),
@@ -358,8 +386,8 @@ fn count(n: usize) -> u32 {
 }
 
 enum Job {
-    /// A press, when it was made, and that moment by the host's clock.
-    Press(ContextKey, Instant, i64),
+    /// A press, and when it was made.
+    Press(Pressed, Instant),
     Flush(mpsc::Sender<()>),
 }
 
@@ -383,27 +411,29 @@ impl ContextKeys {
         let _ = std::thread::Builder::new()
             .name("collected-context-keys".to_string())
             .spawn(move || {
-                // The last adding press: its key, and from its press to the
-                // end of its read.
-                let mut last_read: Option<(ContextKey, Instant, Instant)> = None;
+                // The last adding press, and from it to the end of its read.
+                let mut last_read: Option<(Pressed, Instant, Instant)> = None;
                 for job in inbox {
                     match job {
-                        Job::Press(key, at, _)
-                            if last_read.is_some_and(|(read, from, to)| {
-                                read == key && from <= at && at <= to
+                        Job::Press(pressed, at)
+                            if last_read.as_ref().is_some_and(|(read, from, to)| {
+                                read.key == pressed.key
+                                    && read.window == pressed.window
+                                    && (*from..=*to).contains(&at)
                             }) =>
                         {
+                            let key = pressed.key;
                             log::info!(
                                 "Collected context: {key:?} pressed again while the selection \
                                  was being read; the same request"
                             );
                             done_with.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                         }
-                        Job::Press(key, at, pressed_ms) => {
+                        Job::Press(pressed, at) => {
                             let waited = Cell::new(None);
-                            press_noting_wait(key, host.as_ref(), &waited, pressed_ms);
-                            if key.adds() {
-                                last_read = Some((key, at, Instant::now()));
+                            press_noting_wait(host.as_ref(), &waited, &pressed);
+                            if pressed.key.adds() {
+                                last_read = Some((pressed, at, Instant::now()));
                             }
                             done_with.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                         }
@@ -429,7 +459,8 @@ impl ContextKeys {
 
     /// Sends a press counted in `pending` to the thread.
     fn queue(&self, key: ContextKey) {
-        let pressed = Job::Press(key, Instant::now(), self.host.now_ms());
+        let at = Instant::now();
+        let pressed = Job::Press(Pressed::now(key, self.host.as_ref()), at);
         if self.jobs.send(pressed).is_err() {
             self.pending
                 .fetch_sub(1, std::sync::atomic::Ordering::SeqCst);

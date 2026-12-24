@@ -34,7 +34,7 @@ impl ContextKeyHost for AppSide {
             .map(|state| state.inner().clone())
     }
 
-    fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer {
+    fn read_selection(&self, pressed_in: Option<&str>, waiting: &dyn Fn()) -> SelectionAnswer {
         // The profile in use names the excluded applications; macOS says
         // whether DanyWhere may read other applications.
         let settings = crate::settings_store::get_settings(&self.0);
@@ -49,11 +49,16 @@ impl ContextKeyHost for AppSide {
         own_window::read_now(
             self,
             self,
+            pressed_in,
             reader.inner().as_ref(),
             &settings.dictation_context.excluded_apps,
             granted,
             waiting,
         )
+    }
+
+    fn own_window(&self) -> Option<String> {
+        own_window::worked_in(self, self)
     }
 
     fn keeps_old_selections(&self) -> bool {
@@ -95,10 +100,12 @@ impl OwnWindows for AppSide {
     /// the window of a focus lost while the shortcut's own key is held down:
     /// it is the one the person works in all the same.
     fn in_front(&self) -> Option<String> {
-        if danywhere_platform::window_capture::other_frontmost_app().is_some() {
-            return None;
-        }
-        crate::app_ports::windows::worked_in(&self.0)
+        // The system only once a window of ours says so: with another
+        // application in front it costs that one nothing.
+        let window = crate::app_ports::windows::worked_in(&self.0)?;
+        danywhere_platform::window_capture::other_frontmost_app()
+            .is_none()
+            .then_some(window)
     }
 
     fn selection(&self, window: &str) -> Option<WindowSelection> {

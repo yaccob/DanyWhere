@@ -568,7 +568,12 @@ pub fn at_rest_of(
         if let (Some(keys), Some(super::Origin::Starts { binding_id })) =
             (exit.keys.as_deref(), made.origins.get(&exit.id))
         {
-            keys_of_starts.push((binding_id, keys));
+            // A binding has one key: a second box for one entry, which only
+            // a secret start still is (`edit::origins_of`), leaves the
+            // first one its key.
+            if keys_of_starts.iter().all(|(id, _)| id != binding_id) {
+                keys_of_starts.push((binding_id, keys));
+            }
         }
     }
     let (usable, _) = super::from_lists::usable(values);
