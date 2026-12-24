@@ -143,11 +143,15 @@ function EditorSheet({ kept }: { kept: EditorView }) {
     <div
       data-not-a-draft
       onKeyDown={onKeyDown}
-      className="flex min-h-0 flex-1 flex-col gap-3 p-4"
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
     >
       <div className="flex shrink-0 items-center gap-3">
         <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-          <span className="shrink-0 text-ink-2">{t("editor.title")}</span>
+          {/* The smallest window at 200 % has 180 pixels: the title's field
+           * needs them. */}
+          <span className="shrink-0 text-ink-2 max-[240px]:sr-only">
+            {t("editor.title")}
+          </span>
           <Input
             ref={title}
             type="text"
@@ -215,7 +219,7 @@ function EditorSheet({ kept }: { kept: EditorView }) {
               area.setSelectionRange(...cursor.current);
           });
         }}
-        className="min-h-0 flex-1 resize-none select-text rounded-md border border-line-strong bg-wash px-3 py-2 text-base text-text focus:border-logo-primary focus:outline-none"
+        className="min-h-16 flex-1 resize-none select-text rounded-md border border-line-strong bg-wash px-3 py-2 text-base text-text focus:border-logo-primary focus:outline-none"
       />
     </div>
   );

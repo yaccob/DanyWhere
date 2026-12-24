@@ -5,8 +5,9 @@
 //     [--languages=de,bg] [--cases=models] [--pictures=<folder>]
 //
 // At 200 % the smallest window (`WINDOW_MIN_SIZE`, 720 × 600) has 360 × 300 of
-// the page's pixels, which is how the web view lays the page out and how this
-// script opens it: a page that is whole there is whole at every size between.
+// the page's pixels, the smallest editor (`EDITOR_MIN_SIZE`) 180 × 140, which is
+// how the web view lays the page out and how this script opens it: a page that is
+// whole there is whole at every size between.
 // At 85 %, the smallest, it only looks whether something small to press gets
 // too small.
 //
@@ -64,11 +65,21 @@ const LANGUAGES = readdirSync(
 /** Those in which every button is pressed. */
 const PRESSED = only ?? ["ar", "bg", "de"];
 
-/** The smallest window at 200 % and at 85 %. */
-const LARGEST = { width: 360, height: 300 };
-/** The smallest window at 115 %, just narrower than at 100 %. */
-const LARGER = { width: 626, height: 521 };
-const SMALLEST = { width: 847, height: 706 };
+type Size = { width: number; height: number };
+/** The smallest window at 200 %, at 115 % (just narrower than at 100 %) and at
+ * 85 %. */
+const sizesOf = (window: Shown["window"]): [Size, Size, Size] =>
+  window === "editor"
+    ? [
+        { width: 180, height: 140 },
+        { width: 313, height: 243 },
+        { width: 423, height: 329 },
+      ]
+    : [
+        { width: 360, height: 300 },
+        { width: 626, height: 521 },
+        { width: 847, height: 706 },
+      ];
 /** The least a thing to press may measure on the screen at 85 %, in points:
  * its width and height together with the room free around it are more. */
 const LEAST_PRESSED = 11;
@@ -97,6 +108,7 @@ type Shown = (
   | { window: "settings"; page: string }
   | { window: "main"; setup?: string }
   | { window: "manual" }
+  | { window: "editor" }
 ) & {
   /** What the backend answers for this case alone. */
   answers?: Record<string, unknown>;
@@ -155,6 +167,22 @@ const CASES: [string, Shown][] = [
     },
   ],
   ["the manual", { window: "manual" }],
+  [
+    "the editor with a long text",
+    {
+      window: "editor",
+      answers: {
+        get_editor_sheet: {
+          sheet: {
+            title: "A title that goes on for longer than the window is wide",
+            text: "One line of a letter that somebody dictates. ".repeat(60),
+          },
+          cleared: null,
+          set_aside: "/Users/somebody/Library/DanyWhere/sheet-unreadable.json",
+        },
+      },
+    },
+  ],
   [
     "the offer of the server",
     {
@@ -505,7 +533,7 @@ const browser = await { chromium, webkit }[engine].launch();
 const open = async (
   shown: Shown,
   language: string,
-  size: { width: number; height: number },
+  size: Size,
   system: System,
 ): Promise<Page> => {
   const context = await browser.newContext({ viewport: size });
@@ -582,7 +610,9 @@ const open = async (
       ? "[data-onboarding] button"
       : shown.window === "manual"
         ? "iframe"
-        : "[data-scrolls-page]",
+        : shown.window === "editor"
+          ? "textarea"
+          : "[data-scrolls-page]",
     { timeout: 90000 },
   );
   await page.waitForFunction(
@@ -606,7 +636,8 @@ const pressAll = async (
   system: System,
 ): Promise<string[]> => {
   const faults: string[] = [];
-  let page = await open(shown, language, LARGEST, system);
+  const [largest] = sizesOf(shown.window);
+  let page = await open(shown, language, largest, system);
   const area =
     (await page.locator('[role="dialog"]').count()) > 0
       ? '[role="dialog"]'
@@ -647,7 +678,7 @@ const pressAll = async (
       (await page.locator(buttons).count()) !== count
     ) {
       await page.context().close();
-      page = await open(shown, language, LARGEST, system);
+      page = await open(shown, language, largest, system);
     }
   }
   await page.context().close();
@@ -669,14 +700,15 @@ const work = async () => {
     // too, both with a scroll bar that takes room.
     const system = systemOf(language);
     const faults: string[] = [];
+    const [largest, larger, smallest] = sizesOf(shown.window);
     const looking = async () => {
       for (const [size, least] of [
-        [LARGEST, 0],
-        [LARGER, 0],
-        [SMALLEST, LEAST_PRESSED],
+        [largest, 0],
+        [larger, 0],
+        [smallest, LEAST_PRESSED],
       ] as const) {
         const page = await open(shown, language, size, system);
-        if (pictures && size === LARGEST)
+        if (pictures && size === largest)
           await page.screenshot({
             path: `${pictures}/${name.replaceAll(/[ /]+/g, "-")}-${language}.png`,
           });
@@ -690,6 +722,15 @@ const work = async () => {
                   ?.documentElement;
               const over = (root?.scrollWidth ?? 0) - (root?.clientWidth ?? 0);
               return over > 1 ? [`the manual scrolls sideways by ${over}`] : [];
+            })),
+          );
+        // Two lines of the text one writes, whatever is said above it.
+        if (shown.window === "editor")
+          faults.push(
+            ...(await page.evaluate(() => {
+              const high =
+                document.querySelector("textarea")?.clientHeight ?? 0;
+              return high < 48 ? [`the text has ${high} pixels of height`] : [];
             })),
           );
         await page.context().close();
