@@ -7,9 +7,10 @@ use serde::Deserialize;
 use serde_json::Value;
 use specta::Type;
 
-use super::stored::{self, ReplacedWorkflows};
+use super::stored::{self, Kept, ReplacedWorkflows};
 use super::templates::Template;
 use crate::append_text::KeyPlatform;
+use crate::post_process_setup::SetupChoice;
 use crate::profile_layers::{self, Scope};
 use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::AppSettings;
@@ -51,16 +52,25 @@ pub enum PlannedChange {
     UseAsDefault { id: String, field: String },
     /// Finishing a setup of post-processing (`make_usable`).
     SetUpPostProcessing,
+    /// `apply_post_process_choice`, also the one that takes a key away.
+    ApplyPostProcessChoice { choice: SetupChoice },
     /// `edit_workflow`.
     EditWorkflow { scope: Scope, edit: Value },
     /// `start_workflow_over`.
     StartOver { scope: Scope },
     /// `apply_workflow_template`.
     ApplyTemplate { scope: Scope, template: Template },
+    /// `restore_previous_workflow`.
+    RestorePrevious { scope: Scope, state: String },
 }
 
 impl PlannedChange {
-    fn make(&self, settings: &mut AppSettings, platform: KeyPlatform) -> Result<(), String> {
+    fn make(
+        &self,
+        settings: &mut AppSettings,
+        kept: Option<&Kept>,
+        platform: KeyPlatform,
+    ) -> Result<(), String> {
         match self {
             Self::SetValue {
                 scope,
@@ -89,6 +99,9 @@ impl PlannedChange {
                 profile_layers::adopt_as_default(settings, id, field)
             }
             Self::SetUpPostProcessing => crate::post_process_setup::make_usable(settings),
+            Self::ApplyPostProcessChoice { choice } => {
+                crate::post_process_setup::apply_setup_choice(settings, choice)
+            }
             Self::EditWorkflow { scope, edit } => {
                 super::page::edit(settings, scope, edit, platform).map(|_| ())
             }
@@ -97,6 +110,9 @@ impl PlannedChange {
             }
             Self::ApplyTemplate { scope, template } => {
                 super::page::apply_template(settings, scope, *template, platform).map(|_| ())
+            }
+            Self::RestorePrevious { scope, state } => {
+                super::page::previous::restore(settings, kept, scope, state, platform).map(|_| ())
             }
         }
     }
@@ -109,7 +125,8 @@ impl PlannedChange {
             | Self::RemoveEntry { scope, .. }
             | Self::EditWorkflow { scope, .. }
             | Self::StartOver { scope }
-            | Self::ApplyTemplate { scope, .. } => vec![match scope {
+            | Self::ApplyTemplate { scope, .. }
+            | Self::RestorePrevious { scope, .. } => vec![match scope {
                 Scope::Defaults => DEFAULT_PROFILE_ID,
                 Scope::Profile { id } => id,
             }],
@@ -117,7 +134,9 @@ impl PlannedChange {
             | Self::ResetEntry { id, .. }
             | Self::ResetProfile { id } => vec![id],
             Self::UseAsDefault { id, .. } => vec![DEFAULT_PROFILE_ID, id],
-            Self::SetUpPostProcessing => vec![DEFAULT_PROFILE_ID],
+            Self::SetUpPostProcessing | Self::ApplyPostProcessChoice { .. } => {
+                vec![DEFAULT_PROFILE_ID]
+            }
         }
     }
 
@@ -126,16 +145,21 @@ impl PlannedChange {
     fn changes_a_workflow(&self) -> bool {
         matches!(
             self,
-            Self::EditWorkflow { .. } | Self::StartOver { .. } | Self::ApplyTemplate { .. }
+            Self::EditWorkflow { .. }
+                | Self::StartOver { .. }
+                | Self::ApplyTemplate { .. }
+                | Self::RestorePrevious { .. }
         )
     }
 }
 
 /// The layers whose workflow a person changed and the changes `planned`,
 /// made one after the other, replace, but for the one a change of a
-/// workflow is about itself.
+/// workflow is about itself; `kept` are the workflows kept beside the
+/// settings, which hold a previous state.
 pub fn replaced_by(
     settings: &AppSettings,
+    kept: Option<&Kept>,
     planned: &[PlannedChange],
     platform: KeyPlatform,
 ) -> ReplacedWorkflows {
@@ -143,7 +167,7 @@ pub fn replaced_by(
     let mut replaced = stored::replaced_by(settings, platform, &changes, |settings| {
         planned
             .iter()
-            .try_for_each(|change| change.make(settings, platform))
+            .try_for_each(|change| change.make(settings, kept, platform))
     });
     replaced.layers.retain(|layer| {
         !planned

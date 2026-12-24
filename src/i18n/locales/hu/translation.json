@@ -2990,10 +2990,10 @@
         "more": "Továbbiak",
         "undo": "Visszavonás",
         "startOver": "Kiindulási ábra",
-        "startOverAsk": "Vissza a gyári munkafolyamathoz? Az alapértelmezések indító, tartó, záró és utasítás gyorsbillentyűi visszaállnak a gyáriakra, és az itteni módosításaid is. A visszavonás nem hozza vissza őket.",
+        "startOverAsk": "Vissza a gyári munkafolyamathoz? Az alapértelmezések indító, tartó, záró és utasítás gyorsbillentyűi visszaállnak a gyáriakra, és az itteni módosításaid is. A visszavonás nem hozza vissza őket. A(z) „{{previous}}” igen.",
         "startOverYes": "Vissza a gyárihoz",
-        "startOverProfileAsk": "Vissza az alapbeállítások munkafolyamatához? A profil saját vagy kikapcsolt billentyűparancsai végleg elvesznek, és a visszavonás sem hozza vissza őket: összesen {{n}}.",
-        "startOverProfileWorkflowAsk": "Vissza az alapbeállítások munkafolyamatához? A profil saját munkafolyamata végleg elvész, és a visszavonás sem hozza vissza.",
+        "startOverProfileAsk": "Vissza az alapbeállítások munkafolyamatához? A profil saját vagy kikapcsolt billentyűparancsai eltűnnek, és a visszavonás sem hozza vissza őket: összesen {{n}}. A(z) „{{previous}}” igen.",
+        "startOverProfileWorkflowAsk": "Vissza az alapbeállítások munkafolyamatához? A profil saját munkafolyamata eltűnik, és a visszavonás sem hozza vissza. A(z) „{{previous}}” igen.",
         "startOverProfileYes": "Vissza az alapbeállításokhoz",
         "cancel": "Mégse",
         "close": "Bezárás",
@@ -3053,7 +3053,8 @@
           "removedWith": "Mentve. Ami csak így volt elérhető, az vele ment; a Visszavonás visszahozza.",
           "undone": "Visszavonva.",
           "startedOver": "A kiindulási ábra visszatért.",
-          "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít."
+          "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít.",
+          "broughtBack": "Az előző állapot visszatért; a „Visszavonás” ezt visszavonja."
         },
         "newCircleWaits": "Az új kör csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki a visszavezető billentyűt."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Az utófeldolgozás már megkapja a szólistákat.",
         "ownServer": "a DanyWhere szervere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Előző állapot",
+        "ask": "Visszahozod a munkafolyamatot úgy, ahogy az utolsó módosítás előtt volt?",
+        "changedAt": "Módosítva: {{date}}.",
+        "changes": {
+          "follows": "Ez a profil újra az alapbeállítások munkafolyamatát követi.",
+          "keys": "Ezek a billentyűk újra azt teszik, amit akkor: {{keys}}.",
+          "commands": "A kívülről érkező parancsok újra azt teszik, amit akkor.",
+          "holdMs": "A tartási idő újra {{ms}} ms.",
+          "defaults": "A munkafolyamat saját szabályai a darabokra és a korábbi diktálásokra újra az akkoriak.",
+          "mode": "Az utófeldolgozás újra „{{mode}}”.",
+          "names": "A billentyűparancsok e nevei visszatérnek: {{names}}.",
+          "otherwise": "A munkafolyamatban valami más is újra olyan, mint akkor."
+        },
+        "missing": "Már nincs meg, de a lépései megnevezik: {{parts}}. Utána adj meg mást ezekben a lépésekben.",
+        "parts": {
+          "prompt": "egy prompt",
+          "speech_model": "a(z) „{{name}}” beszédmodell",
+          "provider": "egy szolgáltató",
+          "language_model": "a(z) „{{name}}” nyelvi modell",
+          "word_list": "egy szólista"
+        },
+        "blocked": "Az utolsó módosítás előtti munkafolyamat nem hozható vissza teljesen, ezért semmi sem változik.",
+        "why": {
+          "keyOfShortcut": "Az egyik billentyűje most a(z) „{{name}}” billentyűparancsé. Előbb adj annak más billentyűket.",
+          "keyOfProfileShortcut": "A(z) „{{profile}}” profilban, amely ezt a munkafolyamatot követi, az egyik billentyűje most a(z) „{{name}}” billentyűparancsé. Előbb adj annak más billentyűket.",
+          "keyNotTaken": "A használt billentyűzetkönyvtár nem tudja regisztrálni a(z) {{keys}} billentyűjét ezen a számítógépen.",
+          "newerVersion": "A DanyWhere egy másik verziója írta, és ez nem tudja elolvasni.",
+          "shortcutsGone": "Olyan billentyűparancsokra van szüksége, amelyek már nincsenek meg.",
+          "other": "Ez a verzió nem tudja úgy futtatni, ahogy volt ({{code}})."
+        },
+        "yes": "Visszahozás"
       }
     }
   },

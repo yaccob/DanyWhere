@@ -2990,10 +2990,10 @@
         "more": "Altro",
         "undo": "Annulla modifica",
         "startOver": "Diagramma iniziale",
-        "startOverAsk": "Tornare al flusso di lavoro di fabbrica? I tasti di avvio, di tenuta, di fine e di istruzione delle impostazioni di base tornano a quelli di fabbrica, così come le tue modifiche qui. Annulla non può riportarli.",
+        "startOverAsk": "Tornare al flusso di lavoro di fabbrica? I tasti di avvio, di tenuta, di fine e di istruzione delle impostazioni di base tornano a quelli di fabbrica, così come le tue modifiche qui. Annulla non può riportarli. «{{previous}}» sì.",
         "startOverYes": "Torna a quello di fabbrica",
-        "startOverProfileAsk": "Tornare al workflow delle impostazioni predefinite? Le scorciatoie proprie di questo profilo o disattivate in esso vanno perse per sempre e annulla non può riportarle: {{n}} in tutto.",
-        "startOverProfileWorkflowAsk": "Tornare al workflow delle impostazioni predefinite? Il workflow proprio di questo profilo va perso per sempre e annulla non può riportarlo.",
+        "startOverProfileAsk": "Tornare al workflow delle impostazioni predefinite? Le scorciatoie proprie di questo profilo o disattivate in esso scompaiono e annulla non può riportarle: {{n}} in tutto. «{{previous}}» sì.",
+        "startOverProfileWorkflowAsk": "Tornare al workflow delle impostazioni predefinite? Il workflow proprio di questo profilo scompare e annulla non può riportarlo. «{{previous}}» sì.",
         "startOverProfileYes": "Torna alle impostazioni predefinite",
         "cancel": "Annulla",
         "close": "Chiudi",
@@ -3053,7 +3053,8 @@
           "removedWith": "Salvato. Ciò che si raggiungeva solo così è sparito con esso; Annulla lo ripristina.",
           "undone": "Annullato.",
           "startedOver": "Il diagramma iniziale è tornato.",
-          "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata."
+          "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata.",
+          "broughtBack": "Lo stato precedente è tornato; «Annulla modifica» lo revoca."
         },
         "newCircleWaits": "Il nuovo cerchio viene salvato solo insieme al suo ritorno al riposo: scegli prima il tasto di ritorno."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "La post-elaborazione riceve già gli elenchi di parole.",
         "ownServer": "il server di DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Stato precedente",
+        "ask": "Ripristinare il flusso di lavoro com'era prima dell'ultima modifica?",
+        "changedAt": "Modificato il {{date}}.",
+        "changes": {
+          "follows": "Questo profilo segue di nuovo il flusso di lavoro delle impostazioni di base.",
+          "keys": "Questi tasti fanno di nuovo ciò che facevano allora: {{keys}}.",
+          "commands": "I comandi dall'esterno fanno di nuovo ciò che facevano allora.",
+          "holdMs": "Il tempo di pressione è di nuovo {{ms}} ms.",
+          "defaults": "Le regole proprie del flusso di lavoro per i pezzi e le dettature precedenti sono di nuovo quelle di allora.",
+          "mode": "La post-elaborazione è di nuovo su «{{mode}}».",
+          "names": "Tornano questi nomi di scorciatoie: {{names}}.",
+          "otherwise": "Qualcos'altro nel flusso di lavoro è di nuovo com'era allora."
+        },
+        "missing": "Non c'è più, ma i suoi passi lo nominano: {{parts}}. Dopo, assegna qualcos'altro a quei passi.",
+        "parts": {
+          "prompt": "un prompt",
+          "speech_model": "il modello vocale «{{name}}»",
+          "provider": "un provider",
+          "language_model": "il modello linguistico «{{name}}»",
+          "word_list": "un elenco di parole"
+        },
+        "blocked": "Il flusso di lavoro di prima dell'ultima modifica non può tornare per intero, quindi non cambia nulla.",
+        "why": {
+          "keyOfShortcut": "Uno dei suoi tasti ora appartiene alla scorciatoia «{{name}}». Dai prima altri tasti a quella scorciatoia.",
+          "keyOfProfileShortcut": "Nel profilo «{{profile}}», che segue questo flusso di lavoro, uno dei suoi tasti ora appartiene alla scorciatoia «{{name}}». Dai prima altri tasti a quella scorciatoia.",
+          "keyNotTaken": "La libreria di tastiera in uso non può registrare il suo tasto {{keys}} su questo computer.",
+          "newerVersion": "L'ha scritto un'altra versione di DanyWhere e questa non può leggerlo.",
+          "shortcutsGone": "Ha bisogno di scorciatoie che non ci sono più.",
+          "other": "Questa versione non può eseguirlo com'era ({{code}})."
+        },
+        "yes": "Ripristina"
       }
     }
   },

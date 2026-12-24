@@ -2990,10 +2990,10 @@
         "more": "Více",
         "undo": "Zpět",
         "startOver": "Výchozí obraz",
-        "startOverAsk": "Zpět na tovární pracovní postup? Startovní, přidržovací, ukončovací a instrukční zkratky základního nastavení se vrátí na tovární a také tvé změny zde. Zpět je nevrátí.",
+        "startOverAsk": "Zpět na tovární pracovní postup? Startovní, přidržovací, ukončovací a instrukční zkratky základního nastavení se vrátí na tovární a také tvé změny zde. Zpět je nevrátí. „{{previous}}“ ano.",
         "startOverYes": "Zpět na tovární",
-        "startOverProfileAsk": "Vrátit se k pracovnímu postupu výchozího nastavení? Zkratky, které má tento profil vlastní nebo vypnuté, zmizí natrvalo a Zpět je nevrátí: celkem {{n}}.",
-        "startOverProfileWorkflowAsk": "Vrátit se k pracovnímu postupu výchozího nastavení? Vlastní pracovní postup tohoto profilu zmizí natrvalo a Zpět ho nevrátí.",
+        "startOverProfileAsk": "Vrátit se k pracovnímu postupu výchozího nastavení? Zkratky, které má tento profil vlastní nebo vypnuté, zmizí a Zpět je nevrátí: celkem {{n}}. „{{previous}}“ ano.",
+        "startOverProfileWorkflowAsk": "Vrátit se k pracovnímu postupu výchozího nastavení? Vlastní pracovní postup tohoto profilu zmizí a Zpět ho nevrátí. „{{previous}}“ ano.",
         "startOverProfileYes": "Zpět na výchozí nastavení",
         "cancel": "Zrušit",
         "close": "Zavřít",
@@ -3053,7 +3053,8 @@
           "removedWith": "Uloženo. Co šlo dosáhnout jen touto cestou, zmizelo s ní; Zpět to vrátí.",
           "undone": "Vráceno zpět.",
           "startedOver": "Výchozí obraz je zpět.",
-          "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn."
+          "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn.",
+          "broughtBack": "Předchozí stav je zpátky; tlačítko „Zpět“ to zruší."
         },
         "newCircleWaits": "Nový kruh se uloží jen spolu s cestou zpět do klidu: nejdřív zvol klávesu zpět."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Následné zpracování už seznamy slov dostává.",
         "ownServer": "serveru DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Předchozí stav",
+        "ask": "Vrátit pracovní postup do podoby před poslední změnou?",
+        "changedAt": "Změněno {{date}}.",
+        "changes": {
+          "follows": "Tento profil se zase řídí pracovním postupem základního nastavení.",
+          "keys": "Tyto klávesy zase dělají to, co tehdy: {{keys}}.",
+          "commands": "Příkazy zvenčí zase dělají to, co tehdy.",
+          "holdMs": "Doba držení je zase {{ms}} ms.",
+          "defaults": "Vlastní pravidla pracovního postupu pro kousky textu a dřívější diktáty jsou zase tehdejší.",
+          "mode": "Následné zpracování je zase „{{mode}}“.",
+          "names": "Vrátí se tyto názvy zkratek: {{names}}.",
+          "otherwise": "Něco dalšího v pracovním postupu je zase jako tehdy."
+        },
+        "missing": "Už neexistuje, ale jeho kroky to uvádějí: {{parts}}. Potom těmto krokům nastav něco jiného.",
+        "parts": {
+          "prompt": "prompt",
+          "speech_model": "model řeči „{{name}}“",
+          "provider": "poskytovatel",
+          "language_model": "jazykový model „{{name}}“",
+          "word_list": "seznam slov"
+        },
+        "blocked": "Pracovní postup z doby před poslední změnou se nedá vrátit celý, proto se nic nemění.",
+        "why": {
+          "keyOfShortcut": "Jedna z jeho kláves teď patří ke zkratce „{{name}}“. Nejdřív dej té zkratce jiné klávesy.",
+          "keyOfProfileShortcut": "V profilu „{{profile}}“, který se řídí tímto pracovním postupem, patří jedna z jeho kláves teď ke zkratce „{{name}}“. Nejdřív dej té zkratce jiné klávesy.",
+          "keyNotTaken": "Používaná implementace klávesnice jeho klávesu {{keys}} na tomto počítači nezaregistruje.",
+          "newerVersion": "Zapsala ho jiná verze DanyWhere a tato ho neumí přečíst.",
+          "shortcutsGone": "Potřebuje zkratky, které už neexistují.",
+          "other": "Tato verze ho neumí spustit tak, jak byl ({{code}})."
+        },
+        "yes": "Vrátit"
       }
     }
   },

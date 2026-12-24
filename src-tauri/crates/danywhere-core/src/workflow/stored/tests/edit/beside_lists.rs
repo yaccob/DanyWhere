@@ -280,13 +280,13 @@ fn layers_of(replaced: &ReplacedWorkflows) -> Vec<&str> {
 fn a_planned_change_names_each_layer_whose_changed_workflow_it_replaces() {
     let of = |id: &str, planned: PlannedChange| {
         let settings = crate::settings::load(&changed_in(id));
-        replaced_by(&settings, &[planned], platform())
+        replaced_by(&settings, None, &[planned], platform())
     };
     let settings = crate::settings::load(&with_a_second_end());
     let mode = other_mode(&settings, DEFAULT_PROFILE_ID);
     let default = DEFAULT_PROFILE_ID;
     assert!(
-        replaced_by(&settings, &[mode_set(default, mode)], platform())
+        replaced_by(&settings, None, &[mode_set(default, mode)], platform())
             .layers
             .is_empty()
     );
@@ -320,10 +320,10 @@ fn the_defaults_starting_picture_names_a_profile_whose_changed_workflow_goes_wit
         scope: Scope::Defaults,
     };
     let settings = crate::settings::load(&changed_in(FOLLOWS));
-    let replaced = replaced_by(&settings, &[start_over()], platform());
+    let replaced = replaced_by(&settings, None, &[start_over()], platform());
     assert_eq!(layers_of(&replaced), [FOLLOWS]);
     let settings = crate::settings::load(&changed_in(DEFAULT_PROFILE_ID));
-    assert!(replaced_by(&settings, &[start_over()], platform())
+    assert!(replaced_by(&settings, None, &[start_over()], platform())
         .layers
         .is_empty());
 }
@@ -367,7 +367,7 @@ fn an_end_removed_in_the_defaults_diagram_names_a_profile_whose_changed_workflow
         scope: Scope::Defaults,
         edit,
     };
-    let replaced = replaced_by(&settings, &[planned], platform());
+    let replaced = replaced_by(&settings, None, &[planned], platform());
     assert_eq!(layers_of(&replaced), [FOLLOWS]);
 }
 
@@ -399,7 +399,7 @@ fn a_reset_in_a_profile_names_it_only_where_its_changed_workflow_goes() {
             id: FOLLOWS.to_string(),
             fields: fields.iter().map(|field| field.to_string()).collect(),
         };
-        replaced_by(&settings, &[planned], platform())
+        replaced_by(&settings, None, &[planned], platform())
     };
     assert_eq!(layers_of(&reset(&["post_process_mode"])), [FOLLOWS]);
     assert!(reset(&["paste_method"]).layers.is_empty());
@@ -415,7 +415,7 @@ fn a_replaced_workflow_comes_back_with_the_mode_it_stood_beside() {
         let memory = changed_in(id);
         let before = crate::settings::load(&memory);
         let mode = other_mode(&before, switched);
-        let replaced = replaced_by(&before, &[mode_set(switched, mode)], platform());
+        let replaced = replaced_by(&before, None, &[mode_set(switched, mode)], platform());
         crate::settings::update(&memory, |settings| {
             let mode = serde_json::to_value(mode).unwrap();
             let scope = scope_of(switched);
@@ -484,8 +484,58 @@ fn a_setup_nobody_asked_for_leaves_a_changed_workflow_and_its_mode() {
     };
     assert_eq!(mode_after(&changed), PostProcessMode::Never);
     assert_eq!(mode_after(&unchanged), PostProcessMode::WithInstructionKey);
-    let set_up = replaced_by(&changed, &[PlannedChange::SetUpPostProcessing], platform());
+    let set_up = replaced_by(
+        &changed,
+        None,
+        &[PlannedChange::SetUpPostProcessing],
+        platform(),
+    );
     assert_eq!(layers_of(&set_up), [DEFAULT_PROFILE_ID]);
+}
+
+#[test]
+fn a_key_taken_away_names_the_changed_workflow_it_replaces_where_it_stays_ready() {
+    use crate::post_process_setup::SetupChoice;
+    // The defaults never post-process, and their workflow was changed.
+    let memory = with_a_second_end();
+    crate::settings::update(&memory, |settings| {
+        settings.post_process_mode = PostProcessMode::Never;
+        settings
+            .post_process_models
+            .insert("custom".to_string(), "a-model".to_string());
+        Ok(())
+    })
+    .unwrap();
+    let end = press_end(&crate::settings::load(&memory), DEFAULT_PROFILE_ID);
+    change_stored(
+        &memory,
+        DEFAULT_PROFILE_ID,
+        Edit::SetEvent {
+            exit: end.id,
+            on: On::Press,
+            keys: Some("f5".to_string()),
+        },
+    );
+    let settings = crate::settings::load(&memory);
+    let taking_away = |provider: &str| {
+        let choice = SetupChoice {
+            provider_id: provider.to_string(),
+            model: None,
+            api_key: Some(String::new()),
+            effort: None,
+        };
+        replaced_by(
+            &settings,
+            None,
+            &[PlannedChange::ApplyPostProcessChoice { choice }],
+            platform(),
+        )
+    };
+    // A server of one's own needs no key: post-processing is ready without
+    // it, and the defaults would do it on request from then on.
+    assert_eq!(layers_of(&taking_away("custom")), [DEFAULT_PROFILE_ID]);
+    // One that needs its key isn't ready then: nothing is replaced.
+    assert!(layers_of(&taking_away("openai")).is_empty());
 }
 
 #[test]

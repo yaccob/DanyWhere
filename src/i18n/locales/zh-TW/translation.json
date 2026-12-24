@@ -2990,10 +2990,10 @@
         "more": "更多",
         "undo": "復原",
         "startOver": "起始圖",
-        "startOverAsk": "回到出廠的工作流程？基本設定的開始、按住、結束與指示按鍵會回到出廠狀態，你在這裡的更改也一樣。復原也無法恢復。",
+        "startOverAsk": "回到出廠的工作流程？基本設定的開始、按住、結束與指示按鍵會回到出廠狀態，你在這裡的更改也一樣。復原也無法恢復。「{{previous}}」可以還原。",
         "startOverYes": "回到出廠設定",
-        "startOverProfileAsk": "恢復為預設值的工作流程？此設定檔自有或已關閉的快速鍵將永久刪除，復原也無法恢復：共 {{n}} 個。",
-        "startOverProfileWorkflowAsk": "恢復為預設值的工作流程？此設定檔自有的工作流程將永久刪除，復原也無法恢復。",
+        "startOverProfileAsk": "恢復為預設值的工作流程？此設定檔自有或已關閉的快速鍵將刪除，復原也無法恢復：共 {{n}} 個。「{{previous}}」可以還原。",
+        "startOverProfileWorkflowAsk": "恢復為預設值的工作流程？此設定檔自有的工作流程將刪除，復原也無法恢復。「{{previous}}」可以還原。",
         "startOverProfileYes": "恢復為預設值",
         "cancel": "取消",
         "close": "關閉",
@@ -3053,7 +3053,8 @@
           "removedWith": "已儲存。只能經由此途徑到達的部分也一併移除；「復原」可以還原。",
           "undone": "已復原。",
           "startedOver": "起始圖已恢復。",
-          "templateApplied": "已用範本建立工作流程。{{keys}} 開始語音指令。"
+          "templateApplied": "已用範本建立工作流程。{{keys}} 開始語音指令。",
+          "broughtBack": "已還原上一個狀態；「復原」可取消此操作。"
         },
         "newCircleWaits": "新的圓只有連同它返回閒置的路徑一起才會儲存：請先選擇返回的按鍵。"
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "後處理已經會收到詞彙表。",
         "ownServer": "DanyWhere 的伺服器",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "上一個狀態",
+        "ask": "將工作流程還原成上次變更之前的樣子？",
+        "changedAt": "變更時間：{{date}}。",
+        "changes": {
+          "follows": "此設定檔重新遵循基本設定的工作流程。",
+          "keys": "這些按鍵恢復當時的作用：{{keys}}。",
+          "commands": "來自外部的指令恢復當時的作用。",
+          "holdMs": "按住時間恢復為 {{ms}} 毫秒。",
+          "defaults": "工作流程本身關於片段和先前聽寫的規則恢復為當時的規則。",
+          "mode": "後處理恢復為「{{mode}}」。",
+          "names": "以下快速鍵名稱將恢復：{{names}}。",
+          "otherwise": "工作流程中的其他內容恢復為當時的樣子。"
+        },
+        "missing": "已不存在，但其步驟中仍指定了：{{parts}}。還原後請為這些步驟另行指定。",
+        "parts": {
+          "prompt": "一個提示詞",
+          "speech_model": "語音模型「{{name}}」",
+          "provider": "一個供應商",
+          "language_model": "語言模型「{{name}}」",
+          "word_list": "一個詞表"
+        },
+        "blocked": "上次變更之前的工作流程無法完整還原，因此不做任何變更。",
+        "why": {
+          "keyOfShortcut": "它的一個按鍵現在屬於快速鍵「{{name}}」。請先為該快速鍵設定其他按鍵。",
+          "keyOfProfileShortcut": "在遵循此工作流程的設定檔「{{profile}}」中，它的一個按鍵現在屬於快速鍵「{{name}}」。請先為該快速鍵設定其他按鍵。",
+          "keyNotTaken": "目前使用的鍵盤函式庫無法在這台電腦上註冊它的按鍵 {{keys}}。",
+          "newerVersion": "它由另一個版本的 DanyWhere 寫入，此版本無法讀取。",
+          "shortcutsGone": "它需要的快速鍵已不存在。",
+          "other": "此版本無法照原樣執行它（{{code}}）。"
+        },
+        "yes": "還原"
       }
     }
   },

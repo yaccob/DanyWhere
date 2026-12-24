@@ -100,9 +100,13 @@ Los pasos que hacen de cada final lo que es se quedan en gris y no se pueden qui
 **Deshacer**, encima del diagrama, o <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> en Windows y Linux) revierte tus cambios uno a uno, mientras sigas en la página. **Imagen inicial** vuelve al principio:
 
 - En la **configuración básica**, tras una pregunta, recupera el flujo de trabajo de fábrica. Los atajos de inicio, mantener, fin e instrucción de la configuración básica también vuelven a los de fábrica.
-- En un **perfil**, recupera el flujo de trabajo de la configuración básica. Si el perfil tiene un flujo de trabajo o atajos propios, o ha desactivado alguno, pregunta antes: se pierden para siempre.
+- En un **perfil**, recupera el flujo de trabajo de la configuración básica. Si el perfil tiene un flujo de trabajo o atajos propios, o ha desactivado alguno, pregunta antes.
 
-Deshacer no puede revertir **Imagen inicial**.
+Deshacer no puede revertir **Imagen inicial**, pero **Estado anterior** sí. También vuelven los nombres que habías dado a los atajos; un nombre dado después se queda.
+
+**Estado anterior**, a su lado, recupera el flujo de trabajo tal como estaba antes del último cambio, también después de reiniciar o de actualizar, en la configuración básica y en cada perfil. El botón solo aparece si hay algo que recuperar. Un clic muestra cuándo se hizo ese cambio y qué será distinto; nada cambia hasta que elijas **Recuperar**. El estado sustituido se guarda en su lugar: **Deshacer** u otro clic en **Estado anterior** te devuelve a él. Un dictado en curso termina con el flujo de trabajo con el que empezó.
+
+Un estado vuelve entero o no vuelve. Si, por ejemplo, una de sus teclas pertenece ahora a otro atajo, la página lo dice y no cambia nada. Si sus pasos nombran un prompt o un modelo que ya no existe, la página lo indica antes de que decidas.
 
 :::note
 Un flujo de trabajo que escribió un DanyWhere más nuevo, o que no se puede leer, no se puede cambiar aquí; la página lo dice. Si un flujo de trabajo cambiado no se ejecuta aquí, porque tiene un error o se hizo con otros ajustes, la página lo dice en rojo, y hasta entonces se ejecutan los atajos de las listas.

@@ -2990,10 +2990,10 @@
         "more": "Lainnya",
         "undo": "Urungkan",
         "startOver": "Gambar Awal",
-        "startOverAsk": "Kembali ke alur kerja bawaan pabrik? Pintasan mulai, tahan, akhir, dan instruksi milik pengaturan bawaan kembali ke bawaan pabrik, begitu juga perubahanmu di sini. Urungkan tidak dapat mengembalikannya.",
+        "startOverAsk": "Kembali ke alur kerja bawaan pabrik? Pintasan mulai, tahan, akhir, dan instruksi milik pengaturan bawaan kembali ke bawaan pabrik, begitu juga perubahanmu di sini. Urungkan tidak dapat mengembalikannya. “{{previous}}” bisa.",
         "startOverYes": "Kembali ke Bawaan Pabrik",
-        "startOverProfileAsk": "Kembali ke alur kerja pengaturan bawaan? Pintasan milik profil ini sendiri atau yang dimatikan di dalamnya hilang selamanya, dan urungkan tidak dapat mengembalikannya: total {{n}}.",
-        "startOverProfileWorkflowAsk": "Kembali ke alur kerja pengaturan bawaan? Alur kerja milik profil ini sendiri hilang selamanya, dan urungkan tidak dapat mengembalikannya.",
+        "startOverProfileAsk": "Kembali ke alur kerja pengaturan bawaan? Pintasan milik profil ini sendiri atau yang dimatikan di dalamnya hilang, dan urungkan tidak dapat mengembalikannya: total {{n}}. “{{previous}}” bisa.",
+        "startOverProfileWorkflowAsk": "Kembali ke alur kerja pengaturan bawaan? Alur kerja milik profil ini sendiri hilang, dan urungkan tidak dapat mengembalikannya. “{{previous}}” bisa.",
         "startOverProfileYes": "Kembali ke Pengaturan Bawaan",
         "cancel": "Batal",
         "close": "Tutup",
@@ -3053,7 +3053,8 @@
           "removedWith": "Tersimpan. Yang hanya bisa dicapai lewat jalur ini ikut hilang; Urungkan mengembalikannya.",
           "undone": "Dibatalkan.",
           "startedOver": "Gambar awal kembali.",
-          "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan."
+          "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",
+          "broughtBack": "Keadaan sebelumnya sudah kembali; “Urungkan” membatalkannya."
         },
         "newCircleWaits": "Lingkaran baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol kembali."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Pascaproses sudah menerima daftar kata.",
         "ownServer": "server DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Keadaan Sebelumnya",
+        "ask": "Kembalikan alur kerja seperti sebelum perubahan terakhir?",
+        "changedAt": "Diubah pada {{date}}.",
+        "changes": {
+          "follows": "Profil ini kembali mengikuti alur kerja pengaturan dasar.",
+          "keys": "Tombol-tombol ini kembali melakukan apa yang dulu dilakukannya: {{keys}}.",
+          "commands": "Perintah dari luar kembali melakukan apa yang dulu dilakukannya.",
+          "holdMs": "Waktu tahan kembali {{ms}} ms.",
+          "defaults": "Aturan alur kerja sendiri untuk potongan dan dikte sebelumnya kembali seperti dulu.",
+          "mode": "Pascaproses kembali ke “{{mode}}”.",
+          "names": "Nama pintasan ini kembali: {{names}}.",
+          "otherwise": "Hal lain dalam alur kerja kembali seperti dulu."
+        },
+        "missing": "Sudah tidak ada, tetapi disebut dalam langkahnya: {{parts}}. Setelah itu, beri langkah-langkah itu pilihan lain.",
+        "parts": {
+          "prompt": "sebuah prompt",
+          "speech_model": "model suara “{{name}}”",
+          "provider": "sebuah penyedia",
+          "language_model": "model bahasa “{{name}}”",
+          "word_list": "sebuah daftar kata"
+        },
+        "blocked": "Alur kerja sebelum perubahan terakhir tidak dapat dikembalikan seutuhnya, jadi tidak ada yang diubah.",
+        "why": {
+          "keyOfShortcut": "Salah satu tombolnya kini milik pintasan “{{name}}”. Beri pintasan itu tombol lain dahulu.",
+          "keyOfProfileShortcut": "Di profil “{{profile}}”, yang mengikuti alur kerja ini, salah satu tombolnya kini milik pintasan “{{name}}”. Beri pintasan itu tombol lain dahulu.",
+          "keyNotTaken": "Pustaka papan ketik yang dipakai tidak bisa mendaftarkan tombolnya {{keys}} di komputer ini.",
+          "newerVersion": "Versi DanyWhere lain yang menulisnya, dan versi ini tidak bisa membacanya.",
+          "shortcutsGone": "Alur kerja itu memerlukan pintasan yang sudah tidak ada.",
+          "other": "Versi ini tidak bisa menjalankannya seperti semula ({{code}})."
+        },
+        "yes": "Kembalikan"
       }
     }
   },

@@ -2990,10 +2990,10 @@
         "more": "Mais",
         "undo": "Desfazer",
         "startOver": "Diagrama inicial",
-        "startOverAsk": "Voltar ao fluxo de trabalho de fábrica? Os atalhos de início, de segurar, de fim e de instrução das configurações básicas voltam aos de fábrica, e suas alterações aqui também. Desfazer não consegue recuperá-los.",
+        "startOverAsk": "Voltar ao fluxo de trabalho de fábrica? Os atalhos de início, de segurar, de fim e de instrução das configurações básicas voltam aos de fábrica, e suas alterações aqui também. Desfazer não consegue recuperá-los. “{{previous}}” consegue.",
         "startOverYes": "Voltar ao de fábrica",
-        "startOverProfileAsk": "Voltar ao fluxo de trabalho das configurações básicas? Os atalhos próprios deste perfil ou desativados nele são perdidos para sempre, e Desfazer não consegue recuperá-los: {{n}} no total.",
-        "startOverProfileWorkflowAsk": "Voltar ao fluxo de trabalho das configurações básicas? O fluxo de trabalho próprio deste perfil é perdido para sempre, e Desfazer não consegue recuperá-lo.",
+        "startOverProfileAsk": "Voltar ao fluxo de trabalho das configurações básicas? Os atalhos próprios deste perfil ou desativados nele desaparecem, e Desfazer não consegue recuperá-los: {{n}} no total. “{{previous}}” consegue.",
+        "startOverProfileWorkflowAsk": "Voltar ao fluxo de trabalho das configurações básicas? O fluxo de trabalho próprio deste perfil desaparece, e Desfazer não consegue recuperá-lo. “{{previous}}” consegue.",
         "startOverProfileYes": "Voltar às configurações básicas",
         "cancel": "Cancelar",
         "close": "Fechar",
@@ -3053,7 +3053,8 @@
           "removedWith": "Salvo. O que só podia ser alcançado por aqui foi junto; Desfazer traz de volta.",
           "undone": "Desfeito.",
           "startedOver": "O diagrama inicial voltou.",
-          "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada."
+          "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada.",
+          "broughtBack": "O estado anterior voltou; “Desfazer” reverte isso."
         },
         "newCircleWaits": "O novo círculo só é salvo junto com o seu caminho de volta ao repouso: escolha primeiro a tecla de volta."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "O pós-processamento já recebe as listas de palavras.",
         "ownServer": "o servidor do DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Estado anterior",
+        "ask": "Trazer de volta o fluxo de trabalho como era antes da última alteração?",
+        "changedAt": "Alterado em {{date}}.",
+        "changes": {
+          "follows": "Este perfil volta a seguir o fluxo de trabalho das configurações básicas.",
+          "keys": "Estas teclas voltam a fazer o que faziam então: {{keys}}.",
+          "commands": "Os comandos de fora voltam a fazer o que faziam então.",
+          "holdMs": "O tempo de segurar volta a ser de {{ms}} ms.",
+          "defaults": "As regras próprias do fluxo de trabalho para peças e ditados anteriores voltam a ser as de então.",
+          "mode": "O pós-processamento volta a “{{mode}}”.",
+          "names": "Estes nomes de atalhos voltam: {{names}}.",
+          "otherwise": "Outra coisa no fluxo de trabalho volta a ser como então."
+        },
+        "missing": "Não existe mais, mas é citado nos passos dele: {{parts}}. Depois, dê outra coisa a esses passos.",
+        "parts": {
+          "prompt": "um prompt",
+          "speech_model": "o modelo de fala “{{name}}”",
+          "provider": "um provedor",
+          "language_model": "o modelo de linguagem “{{name}}”",
+          "word_list": "uma lista de palavras"
+        },
+        "blocked": "O fluxo de trabalho de antes da última alteração não pode voltar por inteiro, então nada muda.",
+        "why": {
+          "keyOfShortcut": "Uma das teclas dele agora pertence ao atalho “{{name}}”. Primeiro dê outras teclas a esse atalho.",
+          "keyOfProfileShortcut": "No perfil “{{profile}}”, que segue este fluxo de trabalho, uma das teclas dele agora pertence ao atalho “{{name}}”. Primeiro dê outras teclas a esse atalho.",
+          "keyNotTaken": "A biblioteca de teclado em uso não consegue registrar a tecla {{keys}} dele neste computador.",
+          "newerVersion": "Outra versão do DanyWhere o gravou, e esta não consegue lê-lo.",
+          "shortcutsGone": "Ele precisa de atalhos que não existem mais.",
+          "other": "Esta versão não consegue executá-lo como era ({{code}})."
+        },
+        "yes": "Trazer de volta"
       }
     }
   },

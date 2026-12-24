@@ -58,46 +58,94 @@ pub fn runs(
         log::info!("The stored workflow is not what the lists make in this build; the lists' runs");
         return (made, Source::Lists);
     }
-    if noted_origins(&workflow).is_none() {
-        log::warn!("The stored workflow doesn't say what its exits stand for; the lists' runs");
-        return (made, Source::Lists);
+    match runs_as_stored(&workflow, &made, values, platform, library) {
+        Ok(own) => (own, Source::Stored),
+        Err(why) => {
+            log::warn!(
+                "The stored workflow doesn't run, the lists' does: {}",
+                why.log
+            );
+            (made, Source::Lists)
+        }
+    }
+}
+
+/// Why a workflow a person changed doesn't run.
+struct NotRun {
+    /// The code the page has a sentence for.
+    code: String,
+    log: String,
+}
+
+/// `workflow`, one a person changed, with the entries its exits stand for
+/// in `lists`, what the lists of `values` make, where it runs ([`runs`]).
+fn runs_as_stored(
+    workflow: &Workflow,
+    lists: &Made,
+    values: &ProfileValues,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Result<Made, NotRun> {
+    if noted_origins(workflow).is_none() {
+        return Err(NotRun {
+            code: "previous-stands-for-nothing".to_string(),
+            log: "it doesn't say what its exits stand for".to_string(),
+        });
     }
     let mut context = CheckContext::new(platform, library);
     context.never_post_processes =
         values.post_process_mode == crate::settings::PostProcessMode::Never;
-    let problems = check(&workflow, &context);
-    let found = errors(&problems);
+    let problems = check(workflow, &context);
+    let found: Vec<&str> = errors(&problems)
+        .iter()
+        .map(|problem| problem.code())
+        .collect();
     if !found.is_empty() {
-        log::warn!(
-            "The stored workflow has errors and doesn't run; the lists' runs: {:?}",
-            found
-                .iter()
-                .map(|problem| problem.code())
-                .collect::<Vec<_>>()
-        );
-        return (made, Source::Lists);
+        return Err(NotRun {
+            code: format!("breaks:{}", found.join(",")),
+            log: format!("it has errors: {found:?}"),
+        });
     }
-    if let Err(exit) = edit::keys_taken(&workflow, &made, library) {
-        log::warn!(
-            "The stored workflow's exit {exit} has a key the keyboard library doesn't take; the lists' runs"
-        );
-        return (made, Source::Lists);
+    if let Err(exit) = edit::keys_taken(workflow, lists, library) {
+        return Err(NotRun {
+            code: format!("key-not-taken:{exit}"),
+            log: format!("its exit {exit} has a key the keyboard library doesn't take"),
+        });
     }
-    if let Err(code) = edit::carried_out(&workflow, &made, context.never_post_processes) {
-        log::warn!(
-            "The stored workflow says what its end doesn't carry out ({code}); the lists' runs"
-        );
-        return (made, Source::Lists);
+    if let Err(code) = edit::carried_out(workflow, lists, context.never_post_processes) {
+        return Err(NotRun {
+            log: format!("it says what its end doesn't carry out ({code})"),
+            code,
+        });
     }
-    match edit::nameable(&workflow, &made) {
-        Ok(own) => (own, Source::Stored),
-        Err(unnamed) => {
-            log::warn!(
-                "The stored workflow's exit {} stands for nothing the app can carry out; the lists' runs",
-                unnamed.exit
-            );
-            (made, Source::Lists)
-        }
+    edit::nameable(workflow, lists).map_err(|unnamed| NotRun {
+        code: "previous-stands-for-nothing".to_string(),
+        log: format!(
+            "its exit {} stands for nothing the app can carry out",
+            unnamed.exit
+        ),
+    })
+}
+
+/// Why the workflow `values` hold, one a person changed, doesn't run for
+/// them ([`runs`]), as a code; `None` where it runs, or is the lists'.
+pub fn why_not(
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Option<String> {
+    let stored = values.workflow.as_ref()?;
+    if lossless(stored) || runs(values, hold_ms, platform, library).1 == Source::Stored {
+        return None;
+    }
+    let Ok(workflow) = Workflow::from_json(stored) else {
+        return Some("previous-of-a-newer-version".to_string());
+    };
+    let made = from_lists(values, hold_ms, platform, library);
+    match runs_as_stored(&body(&workflow), &made, values, platform, library) {
+        Err(why) => Some(why.code),
+        Ok(_) => Some("previous-comes-back-otherwise".to_string()),
     }
 }
 

@@ -80,7 +80,7 @@ fn a_changed_workflow_that_is_all_a_profile_has_of_its_own_goes_back_to_the_defa
             },
         };
         assert_eq!(
-            replaced_by(&settings, &[planned], platform()).layers,
+            replaced_by(&settings, None, &[planned], platform()).layers,
             [FOLLOWS]
         );
         reset(&memory, FOLLOWS, fields);

@@ -12,6 +12,7 @@ import { PostProcessingSettings } from "../PostProcessingSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
 import { useNoticeStore } from "@/stores/noticeStore";
+import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
@@ -1077,6 +1078,44 @@ describe("post-processing setup: connected", () => {
     expect(callsOf("applyPostProcessChoice")).toEqual([
       [{ provider_id: "anthropic", model: null, api_key: "", effort: null }],
     ]);
+  });
+
+  test("a key of one's own: taking it away asks before it replaces a changed workflow", async () => {
+    await renderSetup(
+      ready({
+        provider_id: "anthropic",
+        model: "claude-haiku-5-5",
+        way: { kind: "guided_key", provider: "anthropic" },
+      }),
+    );
+    mockCommand("getWorkflowsReplacedBy", async () => ({
+      layers: ["default"],
+      undo: null,
+    }));
+    const choice = {
+      provider_id: "anthropic",
+      model: null,
+      api_key: "",
+      effort: null,
+    };
+    const removeKey = async () => {
+      await press(button("Disconnect")!);
+      await press(button("Click again to remove the key")!);
+    };
+    await openCard();
+    await removeKey();
+    expect(callsOf("getWorkflowsReplacedBy")).toEqual([
+      [[{ kind: "apply_post_process_choice", choice }]],
+    ]);
+    expect(callsOf("applyPostProcessChoice")).toEqual([]);
+    // A no leaves the key where it is.
+    await act(async () => useWorkflowGuard.getState().asked!.answer(false));
+    expect(callsOf("applyPostProcessChoice")).toEqual([]);
+    expect(raisedNotices()).toEqual([]);
+
+    await removeKey();
+    await act(async () => useWorkflowGuard.getState().asked!.answer(true));
+    expect(callsOf("applyPostProcessChoice")).toEqual([[choice]]);
   });
 
   test("a key of one's own: the second click is asked again after leaving the button", async () => {

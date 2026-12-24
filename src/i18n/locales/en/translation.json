@@ -2990,10 +2990,10 @@
         "more": "More",
         "undo": "Undo",
         "startOver": "Starting Picture",
-        "startOverAsk": "Back to the factory's workflow? The defaults' start, hold, end and instruction shortcuts go back to the factory's, and so do your changes here. Undo can't bring them back.",
+        "startOverAsk": "Back to the factory's workflow? The defaults' start, hold, end and instruction shortcuts go back to the factory's, and so do your changes here. Undo can't bring them back. “{{previous}}” brings it all back.",
         "startOverYes": "Back to the Factory's",
-        "startOverProfileAsk": "Back to the defaults' workflow? Shortcuts this profile has of its own or switched off go for good, and undo can't bring them back: {{n}} in all.",
-        "startOverProfileWorkflowAsk": "Back to the defaults' workflow? This profile's own workflow goes for good, and Undo can't bring it back.",
+        "startOverProfileAsk": "Back to the defaults' workflow? Shortcuts this profile has of its own or switched off go, and undo can't bring them back: {{n}} in all. “{{previous}}” brings it all back.",
+        "startOverProfileWorkflowAsk": "Back to the defaults' workflow? This profile's own workflow goes, and Undo can't bring it back. “{{previous}}” brings it all back.",
         "startOverProfileYes": "Back to the Defaults'",
         "cancel": "Cancel",
         "close": "Close",
@@ -3053,7 +3053,8 @@
           "removedWith": "Saved. What could only be reached this way went with it; Undo brings it back.",
           "undone": "Undone.",
           "startedOver": "The starting picture is back.",
-          "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction."
+          "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction.",
+          "broughtBack": "The previous state is back; Undo takes it back."
         },
         "newCircleWaits": "The new circle is saved only together with its way back to rest: choose the key back first."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Post-processing gets the word lists already.",
         "ownServer": "DanyWhere's server",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Previous State",
+        "ask": "Bring back the workflow as it was before its last change?",
+        "changedAt": "Changed on {{date}}.",
+        "changes": {
+          "follows": "This profile follows the workflow of the defaults again.",
+          "keys": "These keys do what they did then: {{keys}}.",
+          "commands": "The commands from outside do what they did then.",
+          "holdMs": "The hold time is {{ms}} ms again.",
+          "defaults": "The workflow's own rules for pieces and earlier dictations are those of then.",
+          "mode": "Post-processing is “{{mode}}” again.",
+          "names": "These names of shortcuts come back: {{names}}.",
+          "otherwise": "Something else in the workflow is as it was then."
+        },
+        "missing": "No longer there, but named in its steps: {{parts}}. Give those steps something else afterwards.",
+        "parts": {
+          "prompt": "a prompt",
+          "speech_model": "the speech model “{{name}}”",
+          "provider": "a provider",
+          "language_model": "the language model “{{name}}”",
+          "word_list": "a word list"
+        },
+        "blocked": "The workflow as it was before its last change can't come back whole, so nothing is changed.",
+        "why": {
+          "keyOfShortcut": "One of its keys now belongs to the shortcut “{{name}}”. Give that shortcut other keys first.",
+          "keyOfProfileShortcut": "In the profile “{{profile}}”, which follows this workflow, one of its keys now belongs to the shortcut “{{name}}”. Give that shortcut other keys first.",
+          "keyNotTaken": "The keyboard library in use can't register its key {{keys}} on this computer.",
+          "newerVersion": "Another version of DanyWhere wrote it, and this one can't read it.",
+          "shortcutsGone": "It needs shortcuts that are no longer there.",
+          "other": "This version can't run it as it was ({{code}})."
+        },
+        "yes": "Bring Back"
       }
     }
   },

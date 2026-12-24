@@ -2990,10 +2990,10 @@
         "more": "Meer",
         "undo": "Ongedaan maken",
         "startOver": "Beginplaatje",
-        "startOverAsk": "Terug naar de fabrieks-workflow? De start-, houd-, eind- en instructietoetsen van de basisinstellingen gaan terug naar die van de fabriek, en je wijzigingen hier ook. Ongedaan maken brengt ze niet terug.",
+        "startOverAsk": "Terug naar de fabrieks-workflow? De start-, houd-, eind- en instructietoetsen van de basisinstellingen gaan terug naar die van de fabriek, en je wijzigingen hier ook. Ongedaan maken brengt ze niet terug. ‘{{previous}}’ wel.",
         "startOverYes": "Terug naar de fabrieks-workflow",
-        "startOverProfileAsk": "Terug naar de workflow van de standaardinstellingen? Sneltoetsen die dit profiel zelf heeft of heeft uitgeschakeld, verdwijnen voorgoed en ongedaan maken brengt ze niet terug: {{n}} in totaal.",
-        "startOverProfileWorkflowAsk": "Terug naar de workflow van de standaardinstellingen? De eigen workflow van dit profiel verdwijnt voorgoed en ongedaan maken brengt hem niet terug.",
+        "startOverProfileAsk": "Terug naar de workflow van de standaardinstellingen? Sneltoetsen die dit profiel zelf heeft of heeft uitgeschakeld, verdwijnen en ongedaan maken brengt ze niet terug: {{n}} in totaal. ‘{{previous}}’ wel.",
+        "startOverProfileWorkflowAsk": "Terug naar de workflow van de standaardinstellingen? De eigen workflow van dit profiel verdwijnt en ongedaan maken brengt hem niet terug. ‘{{previous}}’ wel.",
         "startOverProfileYes": "Terug naar de standaardinstellingen",
         "cancel": "Annuleren",
         "close": "Sluiten",
@@ -3053,7 +3053,8 @@
           "removedWith": "Opgeslagen. Wat alleen zo bereikbaar was, is mee verdwenen; Ongedaan maken haalt het terug.",
           "undone": "Ongedaan gemaakt.",
           "startedOver": "Het beginplaatje is terug.",
-          "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie."
+          "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",
+          "broughtBack": "De vorige stand is terug; ‘Ongedaan maken’ draait dat terug."
         },
         "newCircleWaits": "De nieuwe cirkel wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets terug."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "De naverwerking krijgt de woordenlijsten al.",
         "ownServer": "de server van DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Vorige stand",
+        "ask": "De workflow terughalen zoals die was vóór de laatste wijziging?",
+        "changedAt": "Gewijzigd op {{date}}.",
+        "changes": {
+          "follows": "Dit profiel volgt weer de workflow van de basisinstellingen.",
+          "keys": "Deze toetsen doen weer wat ze toen deden: {{keys}}.",
+          "commands": "De opdrachten van buiten doen weer wat ze toen deden.",
+          "holdMs": "De houdtijd is weer {{ms}} ms.",
+          "defaults": "De eigen regels van de workflow voor stukjes en eerdere dictaten zijn weer die van toen.",
+          "mode": "Naverwerking staat weer op ‘{{mode}}’.",
+          "names": "Deze namen van sneltoetsen komen terug: {{names}}.",
+          "otherwise": "Iets anders in de workflow is weer zoals toen."
+        },
+        "missing": "Bestaat niet meer, maar wordt in de stappen genoemd: {{parts}}. Geef die stappen daarna iets anders.",
+        "parts": {
+          "prompt": "een prompt",
+          "speech_model": "het spraakmodel ‘{{name}}’",
+          "provider": "een provider",
+          "language_model": "het taalmodel ‘{{name}}’",
+          "word_list": "een woordenlijst"
+        },
+        "blocked": "De workflow van vóór de laatste wijziging kan niet volledig terugkomen, dus er verandert niets.",
+        "why": {
+          "keyOfShortcut": "Een van de toetsen hoort nu bij de sneltoets ‘{{name}}’. Geef die sneltoets eerst andere toetsen.",
+          "keyOfProfileShortcut": "In het profiel ‘{{profile}}’, dat deze workflow volgt, hoort een van de toetsen nu bij de sneltoets ‘{{name}}’. Geef die sneltoets eerst andere toetsen.",
+          "keyNotTaken": "De gebruikte toetsenbordbibliotheek kan de toets {{keys}} op deze computer niet registreren.",
+          "newerVersion": "Een andere versie van DanyWhere heeft hem geschreven, en deze kan hem niet lezen.",
+          "shortcutsGone": "Hij heeft sneltoetsen nodig die er niet meer zijn.",
+          "other": "Deze versie kan hem niet uitvoeren zoals hij was ({{code}})."
+        },
+        "yes": "Terughalen"
       }
     }
   },

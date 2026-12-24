@@ -2990,10 +2990,10 @@
         "more": "Més",
         "undo": "Desfés",
         "startOver": "Imatge inicial",
-        "startOverAsk": "Tornar al flux de treball de fàbrica? Les tecles d'inici, de manteniment, de final i d'instrucció dels paràmetres de base tornen a les de fàbrica, i també els teus canvis aquí. Desfer no els pot recuperar.",
+        "startOverAsk": "Tornar al flux de treball de fàbrica? Les tecles d'inici, de manteniment, de final i d'instrucció dels paràmetres de base tornen a les de fàbrica, i també els teus canvis aquí. Desfer no els pot recuperar. «{{previous}}» sí que pot.",
         "startOverYes": "Torna al de fàbrica",
-        "startOverProfileAsk": "Tornar al flux de treball de la configuració per defecte? Les dreceres pròpies d'aquest perfil o desactivades en ell es perden per sempre i desfer no les pot recuperar: {{n}} en total.",
-        "startOverProfileWorkflowAsk": "Tornar al flux de treball de la configuració per defecte? El flux de treball propi d'aquest perfil es perd per sempre i desfer no el pot recuperar.",
+        "startOverProfileAsk": "Tornar al flux de treball de la configuració per defecte? Les dreceres pròpies d'aquest perfil o desactivades en ell desapareixen i desfer no les pot recuperar: {{n}} en total. «{{previous}}» sí que pot.",
+        "startOverProfileWorkflowAsk": "Tornar al flux de treball de la configuració per defecte? El flux de treball propi d'aquest perfil desapareix i desfer no el pot recuperar. «{{previous}}» sí que pot.",
         "startOverProfileYes": "Torna a la configuració per defecte",
         "cancel": "Cancel·la",
         "close": "Tanca",
@@ -3053,7 +3053,8 @@
           "removedWith": "Desat. El que només s'hi podia arribar per aquí se n'ha anat amb ell; Desfés ho recupera.",
           "undone": "Desfet.",
           "startedOver": "La imatge inicial és de nou aquí.",
-          "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada."
+          "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada.",
+          "broughtBack": "L'estat anterior ha tornat; «Desfés» ho reverteix."
         },
         "newCircleWaits": "El cercle nou només es desa amb el seu camí de tornada al repòs: tria primer la tecla de tornada."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "El postprocessament ja rep les llistes de paraules.",
         "ownServer": "el servidor de DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Estat anterior",
+        "ask": "Vols recuperar el flux de treball tal com era abans de l'últim canvi?",
+        "changedAt": "Canviat el {{date}}.",
+        "changes": {
+          "follows": "Aquest perfil torna a seguir el flux de treball de la configuració bàsica.",
+          "keys": "Aquestes tecles tornen a fer el que feien aleshores: {{keys}}.",
+          "commands": "Les ordres externes tornen a fer el que feien aleshores.",
+          "holdMs": "El temps de manteniment torna a ser de {{ms}} ms.",
+          "defaults": "Les regles pròpies del flux de treball per a les peces i els dictats anteriors tornen a ser les d'aleshores.",
+          "mode": "El postprocessament torna a ser «{{mode}}».",
+          "names": "Tornen aquests noms de dreceres: {{names}}.",
+          "otherwise": "Una altra cosa del flux de treball torna a ser com aleshores."
+        },
+        "missing": "Ja no hi són, però els seus passos els anomenen: {{parts}}. Després, dona una altra cosa a aquests passos.",
+        "parts": {
+          "prompt": "una indicació",
+          "speech_model": "el model de veu «{{name}}»",
+          "provider": "un proveïdor",
+          "language_model": "el model de llenguatge «{{name}}»",
+          "word_list": "una llista de paraules"
+        },
+        "blocked": "El flux de treball d'abans de l'últim canvi no es pot recuperar sencer, així que no canvia res.",
+        "why": {
+          "keyOfShortcut": "Una de les seves tecles ara pertany a la drecera «{{name}}». Primer dona altres tecles a aquesta drecera.",
+          "keyOfProfileShortcut": "Al perfil «{{profile}}», que segueix aquest flux de treball, una de les seves tecles ara pertany a la drecera «{{name}}». Primer dona altres tecles a aquesta drecera.",
+          "keyNotTaken": "La gestió del teclat en ús no pot registrar la seva tecla {{keys}} en aquest ordinador.",
+          "newerVersion": "L'ha escrit una altra versió de DanyWhere i aquesta no el pot llegir.",
+          "shortcutsGone": "Necessita dreceres que ja no hi són.",
+          "other": "Aquesta versió no el pot executar tal com era ({{code}})."
+        },
+        "yes": "Recupera"
       }
     }
   },

@@ -2990,10 +2990,10 @@
         "more": "Mer",
         "undo": "Ångra",
         "startOver": "Startbild",
-        "startOverAsk": "Tillbaka till fabrikens arbetsflöde? Standardinställningarnas kortkommandon för start, håll, slut och instruktion går tillbaka till fabrikens, och det gör dina ändringar här också. Ångra kan inte få tillbaka dem.",
+        "startOverAsk": "Tillbaka till fabrikens arbetsflöde? Standardinställningarnas kortkommandon för start, håll, slut och instruktion går tillbaka till fabrikens, och det gör dina ändringar här också. Ångra kan inte få tillbaka dem. Det kan ”{{previous}}”.",
         "startOverYes": "Tillbaka till fabrikens",
-        "startOverProfileAsk": "Tillbaka till standardinställningarnas arbetsflöde? Kortkommandon som profilen har som egna eller har stängt av försvinner för gott, och ångra kan inte få tillbaka dem: {{n}} totalt.",
-        "startOverProfileWorkflowAsk": "Tillbaka till standardinställningarnas arbetsflöde? Profilens eget arbetsflöde försvinner för gott, och ångra kan inte få tillbaka det.",
+        "startOverProfileAsk": "Tillbaka till standardinställningarnas arbetsflöde? Kortkommandon som profilen har som egna eller har stängt av försvinner, och ångra kan inte få tillbaka dem: {{n}} totalt. Det kan ”{{previous}}”.",
+        "startOverProfileWorkflowAsk": "Tillbaka till standardinställningarnas arbetsflöde? Profilens eget arbetsflöde försvinner, och ångra kan inte få tillbaka det. Det kan ”{{previous}}”.",
         "startOverProfileYes": "Tillbaka till standardinställningarna",
         "cancel": "Avbryt",
         "close": "Stäng",
@@ -3053,7 +3053,8 @@
           "removedWith": "Sparat. Det som bara kunde nås på det sättet försvann med den; Ångra tar tillbaka det.",
           "undone": "Ångrat.",
           "startedOver": "Startbilden är tillbaka.",
-          "templateApplied": "Arbetsflödet är gjort av mallen. {{keys}} startar en talad instruktion."
+          "templateApplied": "Arbetsflödet är gjort av mallen. {{keys}} startar en talad instruktion.",
+          "broughtBack": "Föregående läge är tillbaka; ”Ångra” tar tillbaka det."
         },
         "newCircleWaits": "Den nya cirkeln sparas bara tillsammans med sin väg tillbaka till vila: välj först tangenten tillbaka."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Efterbearbetningen får redan ordlistorna.",
         "ownServer": "DanyWheres server",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Föregående läge",
+        "ask": "Hämta tillbaka arbetsflödet som det var före den senaste ändringen?",
+        "changedAt": "Ändrat {{date}}.",
+        "changes": {
+          "follows": "Den här profilen följer grundinställningarnas arbetsflöde igen.",
+          "keys": "De här tangenterna gör åter det de gjorde då: {{keys}}.",
+          "commands": "Kommandona utifrån gör åter det de gjorde då.",
+          "holdMs": "Hålltiden är åter {{ms}} ms.",
+          "defaults": "Arbetsflödets egna regler för bitar och tidigare dikteringar är åter de från då.",
+          "mode": "Efterbearbetningen är åter ”{{mode}}”.",
+          "names": "De här namnen på kortkommandon kommer tillbaka: {{names}}.",
+          "otherwise": "Något annat i arbetsflödet är åter som då."
+        },
+        "missing": "Finns inte längre, men nämns i dess steg: {{parts}}. Ge de stegen något annat efteråt.",
+        "parts": {
+          "prompt": "en prompt",
+          "speech_model": "talmodellen ”{{name}}”",
+          "provider": "en leverantör",
+          "language_model": "språkmodellen ”{{name}}”",
+          "word_list": "en ordlista"
+        },
+        "blocked": "Arbetsflödet från före den senaste ändringen kan inte komma tillbaka helt, så inget ändras.",
+        "why": {
+          "keyOfShortcut": "En av dess tangenter hör nu till kortkommandot ”{{name}}”. Ge först det kortkommandot andra tangenter.",
+          "keyOfProfileShortcut": "I profilen ”{{profile}}”, som följer det här arbetsflödet, hör en av dess tangenter nu till kortkommandot ”{{name}}”. Ge först det kortkommandot andra tangenter.",
+          "keyNotTaken": "Tangentbordsbiblioteket som används kan inte registrera dess tangent {{keys}} på den här datorn.",
+          "newerVersion": "En annan version av DanyWhere skrev det, och den här kan inte läsa det.",
+          "shortcutsGone": "Det behöver kortkommandon som inte längre finns.",
+          "other": "Den här versionen kan inte köra det som det var ({{code}})."
+        },
+        "yes": "Hämta tillbaka"
       }
     }
   },

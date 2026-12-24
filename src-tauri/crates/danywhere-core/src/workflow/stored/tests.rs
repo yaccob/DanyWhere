@@ -131,6 +131,26 @@ fn workflow_of(values: &ProfileValues) -> Workflow {
     Workflow::from_json(values.workflow.as_ref().expect("a workflow")).unwrap()
 }
 
+/// The layers with a workflow the lists replaced, kept to bring back.
+pub(in crate::workflow) fn replaced_in(kept: &Kept) -> Vec<&str> {
+    kept.layers
+        .iter()
+        .filter(|(_, layer)| layer.earlier.is_some())
+        .map(|(id, _)| id.as_str())
+        .collect()
+}
+
+/// Brings back what is previous in layer `id`, as the page does.
+pub(in crate::workflow) fn bring_back(
+    settings: &mut AppSettings,
+    kept: &Kept,
+    id: &str,
+    platform: KeyPlatform,
+) -> Result<TemplateUndo, String> {
+    let state = previous(settings, Some(kept), id, platform).ok_or("nothing to bring back")?;
+    restore(settings, Some(kept), id, &state.id, platform).map_err(|refused| refused.code)
+}
+
 /// What the lists of `values` make in `settings` on `platform`.
 fn made(settings: &AppSettings, values: &ProfileValues, platform: KeyPlatform) -> Workflow {
     from_lists(
@@ -524,7 +544,7 @@ fn the_move_keeps_the_lists_and_the_mode_in_the_file_and_is_written_once() {
             "{id}"
         );
     }
-    assert!(to_offer(&kept).is_empty());
+    assert!(replaced_in(&kept).is_empty());
     // A second start changes nothing.
     let writes = memory.writes();
     let kept_before = memory.kept();
@@ -558,15 +578,21 @@ fn back_from_an_older_app_that_left_the_lists_the_kept_workflow_comes_back() {
     let back = crate::settings::load(&older);
     assert_eq!(back.default_values.unwrap().workflow, Some(more));
     let kept = Kept::read(&older.kept().unwrap()).unwrap();
-    assert!(to_offer(&kept).is_empty());
+    assert!(replaced_in(&kept).is_empty());
 }
 
 #[test]
-fn back_from_an_older_app_that_changed_the_lists_they_apply_and_the_earlier_one_is_offered_once() {
+fn back_from_an_older_app_that_changed_the_lists_they_apply_and_the_earlier_one_can_be_brought_back(
+) {
     let platform = crate::settings::system_platform();
     let memory = MemoryFile::holding(file("0.11.0"));
     let settings = crate::settings::load(&memory);
-    let more = said_more(&settings, platform);
+    // One that runs: only such a one can be brought back.
+    let before = settings.default_values.clone().unwrap();
+    let mut more = made(&settings, &before, platform);
+    more.hold_ms += 100;
+    let more = noting_entries(&more, &settings, &before, platform);
+    let more = noted_changed(&more, &settings, &before, platform);
     crate::settings::update(&memory, |settings| {
         settings.default_values.as_mut().unwrap().workflow = Some(more.clone());
         Ok(())
@@ -583,15 +609,11 @@ fn back_from_an_older_app_that_changed_the_lists_they_apply_and_the_earlier_one_
         body(&workflow_of(&defaults)),
         made(&back, &defaults, platform)
     );
-    let mut kept = Kept::read(&older.kept().unwrap()).unwrap();
-    assert_eq!(to_offer(&kept), vec![DEFAULT_PROFILE_ID.to_string()]);
-    // Said once.
-    assert!(told(&mut kept, DEFAULT_PROFILE_ID));
-    assert!(to_offer(&kept).is_empty());
-    assert!(!told(&mut kept, DEFAULT_PROFILE_ID));
-    // And restorable all the same.
+    let kept = Kept::read(&older.kept().unwrap()).unwrap();
+    assert_eq!(replaced_in(&kept), [DEFAULT_PROFILE_ID]);
+    // And it can be brought back.
     let mut settings = back;
-    restore_earlier(&mut settings, &mut kept, DEFAULT_PROFILE_ID, platform).unwrap();
+    bring_back(&mut settings, &kept, DEFAULT_PROFILE_ID, platform).unwrap();
     let restored = workflow_of(settings.default_values.as_ref().unwrap());
     assert_eq!(
         body(&restored),
@@ -617,7 +639,9 @@ fn back_from_an_older_app_that_changed_the_lists_they_apply_and_the_earlier_one_
             platform
         )
     );
-    assert!(kept.layers[DEFAULT_PROFILE_ID].earlier.is_none());
+    // What is previous now is what the lists made before it was changed.
+    let now = previous(&settings, Some(&kept), DEFAULT_PROFILE_ID, platform).unwrap();
+    assert_ne!(now.workflow(), Some(&more));
     // It stays the source at the next settling.
     let before = settings.default_values.as_ref().unwrap().workflow.clone();
     let _ = settle(&mut settings, platform, Some(&kept));
@@ -649,7 +673,7 @@ fn a_change_of_the_lists_here_makes_the_workflow_anew_and_offers_nothing() {
         sha_of(&stored, &defaults, platform)
     );
     let kept = Kept::read(&memory.kept().unwrap()).unwrap();
-    assert!(to_offer(&kept).is_empty());
+    assert!(replaced_in(&kept).is_empty());
     assert_eq!(
         kept.layers[DEFAULT_PROFILE_ID].workflow,
         defaults.workflow.unwrap()

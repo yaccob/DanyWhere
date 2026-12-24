@@ -2990,10 +2990,10 @@
         "more": "更多",
         "undo": "撤销",
         "startOver": "初始图",
-        "startOverAsk": "恢复为出厂的工作流？基础设置的开始、按住、结束和指令按键会恢复为出厂状态，你在这里的更改也一样。撤销也无法恢复。",
+        "startOverAsk": "恢复为出厂的工作流？基础设置的开始、按住、结束和指令按键会恢复为出厂状态，你在这里的更改也一样。撤销也无法恢复。“{{previous}}”可以恢复。",
         "startOverYes": "恢复为出厂设置",
-        "startOverProfileAsk": "恢复为默认设置的工作流？此配置文件自有或已关闭的快捷键将永久删除，撤销也无法恢复：共 {{n}} 个。",
-        "startOverProfileWorkflowAsk": "恢复为默认设置的工作流？此配置文件自有的工作流将永久删除，撤销也无法恢复。",
+        "startOverProfileAsk": "恢复为默认设置的工作流？此配置文件自有或已关闭的快捷键将删除，撤销也无法恢复：共 {{n}} 个。“{{previous}}”可以恢复。",
+        "startOverProfileWorkflowAsk": "恢复为默认设置的工作流？此配置文件自有的工作流将删除，撤销也无法恢复。“{{previous}}”可以恢复。",
         "startOverProfileYes": "恢复为默认设置",
         "cancel": "取消",
         "close": "关闭",
@@ -3053,7 +3053,8 @@
           "removedWith": "已保存。只能通过此途径到达的部分也一并移除；“撤销”可以恢复。",
           "undone": "已撤销。",
           "startedOver": "初始图已恢复。",
-          "templateApplied": "已用模板创建工作流。{{keys}} 开始语音指令。"
+          "templateApplied": "已用模板创建工作流。{{keys}} 开始语音指令。",
+          "broughtBack": "已恢复上一状态；“撤销”可取消此操作。"
         },
         "newCircleWaits": "新的圆只有连同它返回空闲的路径一起才会保存：请先选择返回的按键。"
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "后处理已经会收到词表。",
         "ownServer": "DanyWhere 的服务器",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "上一状态",
+        "ask": "将工作流恢复到上次更改之前的样子？",
+        "changedAt": "更改时间：{{date}}。",
+        "changes": {
+          "follows": "此配置文件重新遵循基本设置的工作流。",
+          "keys": "这些按键恢复当时的作用：{{keys}}。",
+          "commands": "来自外部的命令恢复当时的作用。",
+          "holdMs": "按住时间恢复为 {{ms}} 毫秒。",
+          "defaults": "工作流自身关于片段和先前听写的规则恢复为当时的规则。",
+          "mode": "后处理恢复为“{{mode}}”。",
+          "names": "以下快捷键名称将恢复：{{names}}。",
+          "otherwise": "工作流中的其他内容恢复为当时的样子。"
+        },
+        "missing": "已不存在，但其步骤中仍指定了：{{parts}}。恢复后请为这些步骤另行指定。",
+        "parts": {
+          "prompt": "一个提示词",
+          "speech_model": "语音模型“{{name}}”",
+          "provider": "一个提供商",
+          "language_model": "语言模型“{{name}}”",
+          "word_list": "一个词表"
+        },
+        "blocked": "上次更改之前的工作流无法完整恢复，因此不做任何更改。",
+        "why": {
+          "keyOfShortcut": "它的一个按键现在属于快捷键“{{name}}”。请先为该快捷键设置其他按键。",
+          "keyOfProfileShortcut": "在遵循此工作流的配置文件“{{profile}}”中，它的一个按键现在属于快捷键“{{name}}”。请先为该快捷键设置其他按键。",
+          "keyNotTaken": "当前使用的键盘库无法在这台电脑上注册它的按键 {{keys}}。",
+          "newerVersion": "它由另一个版本的 DanyWhere 写入，此版本无法读取。",
+          "shortcutsGone": "它需要的快捷键已不存在。",
+          "other": "此版本无法按原样运行它（{{code}}）。"
+        },
+        "yes": "恢复"
       }
     }
   },

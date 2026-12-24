@@ -666,7 +666,16 @@ pub type Generation = (u64, u64);
 ///
 /// The workflows kept for the profiles the change deleted go with them; a
 /// layer the settings lost otherwise (a file set aside) stays.
-fn store(file: &dyn SettingsFile, before: Option<&AppSettings>, mut settings: AppSettings) {
+///
+/// The state each layer had in `before` is kept beside the settings too
+/// where the change gave it another workflow
+/// (`workflow::stored::note_changes`).
+fn store(
+    file: &dyn SettingsFile,
+    made: crate::workflow::stored::MadeBy,
+    before: Option<&AppSettings>,
+    mut settings: AppSettings,
+) {
     let _ = crate::profile_layers::route_flat(&mut settings);
     let kept = kept_workflows(file);
     let mut left = kept.clone();
@@ -680,17 +689,27 @@ fn store(file: &dyn SettingsFile, before: Option<&AppSettings>, mut settings: Ap
                 .retain(|id, _| !has(before, id) || has(&settings, id));
         }
     }
-    let settled = crate::workflow::stored::settle_after_change(
+    let mut settled = crate::workflow::stored::settle_after_change(
         &mut settings,
         system_platform(),
         left.as_ref(),
     );
+    if let Some(before) = before {
+        crate::workflow::stored::note_changes(
+            made,
+            before,
+            &settings,
+            &mut settled.kept,
+            system_platform(),
+            chrono::Utc::now().timestamp_millis(),
+        );
+    }
     file.write(stored_value(&settings));
     keep_workflows(file, kept.as_ref(), &settled.kept);
 }
 
 /// The workflows `file` keeps beside the settings.
-fn kept_workflows(file: &dyn SettingsFile) -> Option<crate::workflow::stored::Kept> {
+pub fn kept_workflows(file: &dyn SettingsFile) -> Option<crate::workflow::stored::Kept> {
     file.kept_workflows()
         .and_then(|value| crate::workflow::stored::Kept::read(&value))
 }
@@ -746,11 +765,22 @@ pub fn update(
     file: &dyn SettingsFile,
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> Result<(AppSettings, AppSettings), String> {
+    update_made(file, crate::workflow::stored::MadeBy::Changed, change)
+}
+
+/// [`update`] by a change of a workflow that makes its lists anew, takes a
+/// change back or brings an earlier state back (`made`), which decides what is kept of the state it
+/// leaves (`workflow::stored::note_changes`).
+pub fn update_made(
+    file: &dyn SettingsFile,
+    made: crate::workflow::stored::MadeBy,
+    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
+) -> Result<(AppSettings, AppSettings), String> {
     let before = std::cell::OnceCell::new();
     let changed = locked_update(
         &SETTINGS_CHANGE,
         || load(file),
-        |settings| store(file, before.get(), settings),
+        |settings| store(file, made, before.get(), settings),
         |settings| {
             let before = before.get_or_init(|| settings.clone());
             match file.window_marks() {

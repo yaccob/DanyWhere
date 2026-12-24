@@ -2990,10 +2990,10 @@
         "more": "Mere",
         "undo": "Fortryd",
         "startOver": "Startbillede",
-        "startOverAsk": "Tilbage til fabrikkens arbejdsgang? Standardindstillingernes start-, hold-, slut- og instruktionsgenveje går tilbage til fabrikkens, og det samme gør dine ændringer her. Fortryd kan ikke bringe dem tilbage.",
+        "startOverAsk": "Tilbage til fabrikkens arbejdsgang? Standardindstillingernes start-, hold-, slut- og instruktionsgenveje går tilbage til fabrikkens, og det samme gør dine ændringer her. Fortryd kan ikke bringe dem tilbage. Det kan “{{previous}}”.",
         "startOverYes": "Tilbage til fabrikkens",
-        "startOverProfileAsk": "Tilbage til standardindstillingernes arbejdsgang? Genveje, som profilen har som sine egne eller har slået fra, forsvinder for altid, og fortryd kan ikke bringe dem tilbage: {{n}} i alt.",
-        "startOverProfileWorkflowAsk": "Tilbage til standardindstillingernes arbejdsgang? Profilens egen arbejdsgang forsvinder for altid, og fortryd kan ikke bringe den tilbage.",
+        "startOverProfileAsk": "Tilbage til standardindstillingernes arbejdsgang? Genveje, som profilen har som sine egne eller har slået fra, forsvinder, og fortryd kan ikke bringe dem tilbage: {{n}} i alt. Det kan “{{previous}}”.",
+        "startOverProfileWorkflowAsk": "Tilbage til standardindstillingernes arbejdsgang? Profilens egen arbejdsgang forsvinder, og fortryd kan ikke bringe den tilbage. Det kan “{{previous}}”.",
         "startOverProfileYes": "Tilbage til standardindstillingerne",
         "cancel": "Annullér",
         "close": "Luk",
@@ -3053,7 +3053,8 @@
           "removedWith": "Gemt. Det, der kun kunne nås denne vej, forsvandt med den; Fortryd henter det tilbage.",
           "undone": "Fortrudt.",
           "startedOver": "Startbilledet er tilbage.",
-          "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion."
+          "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion.",
+          "broughtBack": "Den forrige tilstand er tilbage; “Fortryd” tager det tilbage."
         },
         "newCircleWaits": "Den nye cirkel gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten tilbage."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Efterbehandlingen får allerede ordlisterne.",
         "ownServer": "DanyWheres server",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Forrige tilstand",
+        "ask": "Vil du hente arbejdsgangen tilbage, som den var før den seneste ændring?",
+        "changedAt": "Ændret {{date}}.",
+        "changes": {
+          "follows": "Denne profil følger igen grundindstillingernes arbejdsgang.",
+          "keys": "Disse taster gør igen, hvad de gjorde dengang: {{keys}}.",
+          "commands": "Kommandoerne udefra gør igen, hvad de gjorde dengang.",
+          "holdMs": "Holdetiden er igen {{ms}} ms.",
+          "defaults": "Arbejdsgangens egne regler for brikker og tidligere diktater er igen dem fra dengang.",
+          "mode": "Efterbehandling er igen “{{mode}}”.",
+          "names": "Disse navne på genveje kommer tilbage: {{names}}.",
+          "otherwise": "Noget andet i arbejdsgangen er igen som dengang."
+        },
+        "missing": "Findes ikke længere, men nævnes i dens trin: {{parts}}. Giv bagefter de trin noget andet.",
+        "parts": {
+          "prompt": "en prompt",
+          "speech_model": "talemodellen “{{name}}”",
+          "provider": "en udbyder",
+          "language_model": "sprogmodellen “{{name}}”",
+          "word_list": "en ordliste"
+        },
+        "blocked": "Arbejdsgangen fra før den seneste ændring kan ikke hentes helt tilbage, så intet ændres.",
+        "why": {
+          "keyOfShortcut": "En af dens taster hører nu til genvejen “{{name}}”. Giv først den genvej andre taster.",
+          "keyOfProfileShortcut": "I profilen “{{profile}}”, som følger denne arbejdsgang, hører en af dens taster nu til genvejen “{{name}}”. Giv først den genvej andre taster.",
+          "keyNotTaken": "Den brugte tastaturimplementering kan ikke registrere dens tast {{keys}} på denne computer.",
+          "newerVersion": "En anden version af DanyWhere har skrevet den, og denne kan ikke læse den.",
+          "shortcutsGone": "Den har brug for genveje, som ikke længere findes.",
+          "other": "Denne version kan ikke køre den, som den var ({{code}})."
+        },
+        "yes": "Hent tilbage"
       }
     }
   },
