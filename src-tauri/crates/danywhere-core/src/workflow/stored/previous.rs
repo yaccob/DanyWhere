@@ -42,8 +42,8 @@ use super::runs::why_not;
 use super::template::{put_state, TemplateUndo};
 use super::{
     bare, body, changed_form, check_names, from_lists, from_lists_of, keys_beside_layers,
-    layer_values, lists_checksum, lossless, noted_origins, of_layer, same_shape, settle,
-    stored_form, with_origins, Kept, KeptLayer, Making, Refused, FIELD, FROM_LISTS, LISTS,
+    layer_values, lists_checksum, lists_read_by, lossless, noted_origins, of_layer, same_shape,
+    settle, stored_form, with_origins, Kept, KeptLayer, Making, Refused, FIELD, FROM_LISTS, LISTS,
 };
 use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
@@ -710,7 +710,9 @@ fn with_workflow(
     {
         return Err(Refused::new("previous-stands-for-nothing"));
     } else {
-        changed_form(&with_origins(&body(&workflow), &made), &sha256, &values)
+        let workflow = body(&workflow);
+        let lists = lists_read_by(&workflow, &values, making.hold_ms, platform, making.library);
+        changed_form(&with_origins(&workflow, &lists), &sha256, &values)
     };
     super::put_layer(&mut settings, id, back, true);
     Ok(settings)

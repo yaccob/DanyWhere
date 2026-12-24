@@ -69,7 +69,7 @@ impl CoordinatorState {
                         return None;
                     };
                     self.last_press = Some(now);
-                    self.follow.press(&input.hotkey_string, now);
+                    self.follow.press_held_back(&input.hotkey_string, now);
                     // Whether it starts is the workflow's run's.
                     let binding_id = self.follow.starts(true, &input.binding_id)?;
                     Some(self.begin_secretly(binding_id, input.hotkey_string, now, press))

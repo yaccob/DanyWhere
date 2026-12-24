@@ -257,6 +257,7 @@ pub(crate) fn switch(
         return Ok(ImplementationChangeResult {
             success: true,
             reset_bindings: vec![],
+            keys_lost: vec![],
         });
     }
 
@@ -293,6 +294,7 @@ pub(crate) fn switch(
         return Ok(ImplementationChangeResult {
             success: true,
             reset_bindings: vec![],
+            keys_lost: keys_lost(host, current_impl),
         });
     }
 
@@ -307,7 +309,19 @@ pub(crate) fn switch(
     Ok(ImplementationChangeResult {
         success: true,
         reset_bindings,
+        keys_lost: keys_lost(host, current_impl),
     })
+}
+
+/// The keys of workflows the person changed that came with `before` and
+/// don't with the implementation stored now (`workflow::view::keys_lost`).
+fn keys_lost(host: &dyn ShortcutHost, before: KeyboardImplementation) -> Vec<String> {
+    let platform = danywhere_core::append_text::KeyPlatform::current();
+    let lost = danywhere_core::workflow::view::keys_lost(&host.settings(), before, platform);
+    if !lost.is_empty() {
+        warn!("Keys of a changed workflow that aren't registered now: {lost:?}");
+    }
+    lost
 }
 
 /// Starts handy-keys unless it runs already, with rollback to Tauri on
@@ -926,6 +940,30 @@ mod tests {
                 "reconcile fallback".to_string()
             ]
         );
+    }
+
+    /// A workflow the person changed keeps its keys: none goes back to the
+    /// factory's, and the switch says which one does nothing now.
+    #[test]
+    fn switching_says_which_keys_of_a_changed_workflow_the_new_backend_cannot_register() {
+        use danywhere_core::workflow::{edit::Edit, stored};
+        let host = FakeHost::new(KeyboardImplementation::HandyKeys).with_start_key("ctrl_left+f11");
+        let platform = KeyPlatform::current();
+        host.update_settings(&mut |settings| {
+            settings.default_values = Some(danywhere_core::profiles::ProfileValues::from_settings(
+                settings,
+            ));
+            danywhere_core::profiles::ensure_profiles(settings);
+            stored::settle(settings, platform, None);
+            let edit = Edit::SetHoldMs { ms: 700 };
+            stored::edit_layer(settings, "default", &edit, platform).expect("changed");
+        });
+        let result = switch(&host, "tauri").expect("switched");
+        assert_eq!(result.reset_bindings, Vec::<String>::new());
+        assert_eq!(result.keys_lost, ["ctrl_left+f11"]);
+        assert_eq!(host.stored().start_keys[0].shortcut, "ctrl_left+f11");
+        let back = switch(&host, "handy_keys").expect("switched back");
+        assert_eq!(back.keys_lost, Vec::<String>::new());
     }
 
     #[test]

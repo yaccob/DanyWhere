@@ -5266,7 +5266,12 @@ export type ImplementationChangeResult = { success: boolean;
 /**
  * List of binding IDs that were reset to defaults due to incompatibility
  */
-reset_bindings: string[] }
+reset_bindings: string[]; 
+/**
+ * The keys of workflows the person changed that the new implementation
+ * can't register: they stay in the workflow and do nothing now
+ */
+keys_lost: string[] }
 /**
  * What an import takes from the file only with the user's consent, each as
  * the value the dialog showed: a consent holds for exactly that value.

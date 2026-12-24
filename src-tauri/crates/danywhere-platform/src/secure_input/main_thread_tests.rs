@@ -25,6 +25,7 @@ impl SettingsAccess for OnMain {
 }
 
 impl SecureInputHost for OnMain {
+    fn ends_with_its_key(&self, _: &ShortcutBinding) {}
     fn shortcuts_initialized(&self) -> bool {
         true
     }
