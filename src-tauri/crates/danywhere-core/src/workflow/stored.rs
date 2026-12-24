@@ -45,9 +45,11 @@
 //!   ([`Kept`], through the port's `SettingsFile::kept_workflows`), with the
 //!   checksum it came from. A layer that comes without a workflow (an older
 //!   app wrote the file) gets the kept one back where the checksums match;
-//!   else the lists apply, and where the kept one said something else the
-//!   core says once that it can be restored ([`to_offer`], [`told`],
-//!   [`restore_earlier`]).
+//!   else the lists apply, and where the kept one said something else it
+//!   can be brought back.
+//! - The state before each change of a layer's workflow is kept there too,
+//!   with its lists and the time ([`note_changes`]), and the page brings
+//!   the newest back ([`previous`](previous()), [`restore`]).
 //!
 //! What runs is the stored workflow ([`runs`]): one the lists say all of
 //! where it is what they make, one they can't say where no check finds an
@@ -298,14 +300,30 @@ pub struct KeptLayer {
     /// [`checksum`] of the layer's values it belongs to.
     pub sha256: String,
     /// A workflow the lists replaced that said something else, which can
-    /// be restored ([`restore_earlier`]).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// be brought back ([`previous`](previous()), [`restore`]).
+    #[serde(
+        default,
+        deserialize_with = "previous::readable_one",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub earlier: Option<Earlier>,
     /// The workflows replaced before `earlier`, newest first, at most
     /// [`OLDER_KEPT`]: a replacement never takes one that is kept to
-    /// restore; [`restore_earlier`] offers the newest of them next.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    /// restore.
+    #[serde(
+        default,
+        deserialize_with = "previous::readable",
+        skip_serializing_if = "Vec::is_empty"
+    )]
     pub older: Vec<Earlier>,
+    /// The layer's states before its last changes, newest first
+    /// ([`note_changes`]).
+    #[serde(
+        default,
+        deserialize_with = "previous::readable",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub before: Vec<StateBefore>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -317,9 +335,10 @@ pub const OLDER_KEPT: usize = 4;
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct Earlier {
     pub workflow: Value,
-    /// Whether the person was told that it can be restored.
+    /// When the lists replaced it, in milliseconds since the epoch; `None`
+    /// where an older version kept it.
     #[serde(default)]
-    pub told: bool,
+    pub at_ms: Option<i64>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -503,7 +522,10 @@ fn made_anew(
     };
     let earlier = match &values.workflow {
         Some(stored) => Some(stored),
-        None => kept.map(|kept| &kept.workflow),
+        // Null for a profile that followed the defaults'.
+        None => kept
+            .map(|kept| &kept.workflow)
+            .filter(|workflow| !workflow.is_null()),
     }
     .filter(|stored| says_more(stored) && !same(stored))
     .cloned();
@@ -814,7 +836,8 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
         let before = kept.and_then(|kept| kept.layers.get(&id));
         if layer.workflow.is_none()
             && layer.earlier.is_none()
-            && before.is_none_or(|b| b.earlier.is_none() && b.older.is_empty())
+            && before
+                .is_none_or(|b| b.earlier.is_none() && b.older.is_empty() && b.before.is_empty())
         {
             continue;
         }
@@ -832,7 +855,7 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
                 older.truncate(OLDER_KEPT);
                 Some(Earlier {
                     workflow,
-                    told: false,
+                    at_ms: Some(chrono::Utc::now().timestamp_millis()),
                     extra: Extra::new(),
                 })
             }
@@ -845,6 +868,9 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
                 sha256: layer.sha256,
                 earlier,
                 older,
+                before: before
+                    .map(|before| before.before.clone())
+                    .unwrap_or_default(),
                 extra: before
                     .map(|before| before.extra.clone())
                     .unwrap_or_default(),
@@ -858,145 +884,14 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
     if let Some(kept) = kept {
         for (id, layer) in &kept.layers {
             let said_more = !layer.workflow.is_null() && !lossless(&layer.workflow);
-            let restorable = layer.earlier.is_some() || !layer.older.is_empty();
+            let restorable =
+                layer.earlier.is_some() || !layer.older.is_empty() || !layer.before.is_empty();
             if !now.layers.contains_key(id) && (said_more || restorable) {
                 now.layers.insert(id.clone(), layer.clone());
             }
         }
     }
     now
-}
-
-/// The layers whose earlier workflow can be restored and of which the
-/// person wasn't told yet: the core says it once.
-pub fn to_offer(kept: &Kept) -> Vec<String> {
-    kept.layers
-        .iter()
-        .filter(|(_, layer)| layer.earlier.as_ref().is_some_and(|earlier| !earlier.told))
-        .map(|(id, _)| id.clone())
-        .collect()
-}
-
-/// Notes that the person was told of layer `id`'s earlier workflow;
-/// returns whether that changed anything.
-pub fn told(kept: &mut Kept, id: &str) -> bool {
-    match kept
-        .layers
-        .get_mut(id)
-        .and_then(|layer| layer.earlier.as_mut())
-    {
-        Some(earlier) if !earlier.told => {
-            earlier.told = true;
-            true
-        }
-        _ => false,
-    }
-}
-
-/// Puts layer `id`'s earlier workflow back in place of the lists' (a
-/// profile then holds it as its own), noted as made from the layer's
-/// values now, and lossless only where it is what they make. The kept
-/// earlier one goes, and the one replaced before it
-/// ([`KeptLayer::older`]) is offered next. Fails where nothing is kept
-/// for `id`, the layer is gone, the earlier one notes no entries its exits
-/// stand for and the lists are no longer those it was made from, or one
-/// of its keys went to another shortcut since (`key-of-shortcut:…`, as on
-/// the page); nothing changes then.
-pub fn restore_earlier(
-    original: &mut AppSettings,
-    kept: &mut Kept,
-    id: &str,
-    platform: KeyPlatform,
-) -> Result<(), String> {
-    let mut next = original.clone();
-    let settings = &mut next;
-    let making = Making::of(settings, platform);
-    let earlier = kept
-        .layers
-        .get(id)
-        .and_then(|layer| layer.earlier.clone())
-        .ok_or_else(|| format!("workflow-nothing-to-restore:{id}"))?;
-    let restore = |values: &mut ProfileValues| {
-        let sha256 = making.changed_checksum(values);
-        let made = from_lists(values, making.hold_ms, making.platform, making.library);
-        let stored = check_names::moved_in(earlier.workflow.clone(), values.word_list_llm_check);
-        let workflow = match Workflow::from_json(&stored) {
-            // Its exits stand for the entries it notes, whatever the
-            // lists' numbering is now; one that notes none, by their ids,
-            // only in the lists it was made from: in others the same id
-            // may be another entry's exit.
-            Ok(workflow) if bare(&workflow) == bare(&made.workflow) => {
-                stored_form(&made.workflow, &making.checksum(values), true)
-            }
-            Ok(workflow)
-                if noted_origins(&workflow).is_none()
-                    && from_lists_of(&earlier.workflow)
-                        .is_none_or(|note| note.sha256 != sha256) =>
-            {
-                return Err(format!("workflow-earlier-stands-for-nothing:{id}"));
-            }
-            Ok(workflow) => changed_form(&with_origins(&body(&workflow), &made), &sha256, values),
-            // Of a newer form or unreadable: as it was, never run.
-            Err(_) => {
-                let mut value = earlier.workflow.clone();
-                if let Some(map) = value.as_object_mut() {
-                    let note = FromLists {
-                        sha256: sha256.clone(),
-                        lossless: false,
-                        lists: String::new(),
-                        names_check: from_lists_of(&stored).and_then(|note| note.names_check),
-                        extra: Extra::new(),
-                    };
-                    map.insert(
-                        FROM_LISTS.to_string(),
-                        serde_json::to_value(note).unwrap_or(Value::Null),
-                    );
-                }
-                value
-            }
-        };
-        values.workflow = Some(workflow.clone());
-        let sha256 = making.checksum_for(&workflow, values);
-        Ok((workflow, sha256))
-    };
-    let (workflow, sha256) = if id == DEFAULT_PROFILE_ID {
-        let defaults = settings
-            .default_values
-            .as_mut()
-            .ok_or_else(|| "workflow-no-defaults".to_string())?;
-        restore(defaults)?
-    } else {
-        let profile = settings
-            .profiles
-            .iter_mut()
-            .find(|profile| profile.id == id)
-            .ok_or_else(|| format!("workflow-profile-gone:{id}"))?;
-        let restored = restore(&mut profile.values)?;
-        profile.own.insert(FIELD.to_string());
-        restored
-    };
-    // Its keys may have gone to another shortcut since it was replaced:
-    // checked as a change on the page is ([`keys_beside_layers`]), against
-    // the workflow the layer runs now.
-    if let (Ok(before), Ok(restored)) = (
-        Workflow::from_json(of_layer(original, id).unwrap_or(&Value::Null)),
-        Workflow::from_json(&workflow),
-    ) {
-        keys_beside_layers(settings, id, &body(&before), &body(&restored))
-            .map_err(|refused| refused.code)?;
-    }
-    if let Some(layer) = kept.layers.get_mut(id) {
-        layer.workflow = workflow;
-        layer.sha256 = sha256;
-        // The one replaced before it is offered next.
-        layer.earlier = (!layer.older.is_empty()).then(|| layer.older.remove(0));
-    }
-    // Profiles that follow the defaults follow a restored one too; the
-    // flat copy is the layer's in use.
-    let settled = settle(settings, platform, Some(kept));
-    *kept = settled.kept;
-    *original = next;
-    Ok(())
 }
 
 /// The values of layer `id` (`default` or a profile's id), with the
@@ -1779,10 +1674,15 @@ pub(crate) fn couple(profile: &mut Profile) {
 mod beside_lists;
 pub mod check_names;
 mod no_exit;
+mod previous;
 mod runs;
 mod start_over;
 mod template;
 pub use beside_lists::{keep_changed, replaced_by, ReplacedWorkflows};
+pub use previous::{
+    note_changes, previous, restore, same_workflow, with_previous, MadeBy, Previous, StateBefore,
+    STATES_KEPT,
+};
 pub use runs::{
     changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_out_of, runs,
     Source,
@@ -1791,4 +1691,4 @@ pub use start_over::start_over;
 pub use template::{apply_template, undo_template, TemplateUndo};
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

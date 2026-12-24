@@ -13,6 +13,7 @@ import {
   type PlannedChange,
   type ReplacedWorkflows,
 } from "@/bindings";
+import { saving } from "@/lib/fieldSaves";
 import { OWN_WORKFLOW } from "@/lib/profileFields";
 import { notify } from "./noticeStore";
 
@@ -64,13 +65,15 @@ const ask = (layers: string[]): Promise<boolean> =>
   });
 
 /** Asks where `planned` replaces a changed workflow. `null`: not to be made;
- * else what it replaces (no layers where nothing was asked). */
+ * else what it replaces (no layers where nothing was asked). A field left at
+ * a Quit asks here before it saves, so the Quit waits for the backend's
+ * answer too (`fieldSaves.ts`), but not for the person's. */
 export const askBeforeReplacing = async (
   planned: PlannedChange[],
 ): Promise<ReplacedWorkflows | null> => {
   let replaced: ReplacedWorkflows;
   try {
-    replaced = await commands.getWorkflowsReplacedBy(planned);
+    replaced = await saving(commands.getWorkflowsReplacedBy(planned));
   } catch (error) {
     notify({
       cause: { app: "SettingsNotChanged" },

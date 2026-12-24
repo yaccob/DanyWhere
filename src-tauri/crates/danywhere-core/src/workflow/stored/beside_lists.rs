@@ -63,7 +63,8 @@ pub fn keep_changed(before: &AppSettings, settings: &mut AppSettings, platform: 
         let followed = then.values.workflow.is_none() && !then.own.contains(FIELD);
         let stored = if holds_own && !same_lists(&then.values, &profile.values) {
             profile.values.workflow.as_ref()
-        } else if followed && lists_own(profile) {
+        } else if followed && !holds_own && lists_own(profile) {
+            // One the change gave it, a state brought back, stays.
             // Its lists may be the defaults' still, held as its own.
             defaults_then.workflow.as_ref()
         } else {

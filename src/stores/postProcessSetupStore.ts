@@ -12,6 +12,7 @@ import {
   type PostProcessSignInFinished,
   type SampleResult,
   type SetupAnswers,
+  type SetupChoice,
   type SetupStatus,
   type SignInFailure,
   type SignInIntent,
@@ -186,6 +187,15 @@ const save = (
  * way begins, since a sign-in ends in the browser. */
 export const mayBeSetUp = async (): Promise<boolean> =>
   (await askBeforeReplacing([{ kind: "set_up_post_processing" }])) !== null;
+
+/** Takes a key away (`choice` with an empty one), after the question where
+ * that replaces a workflow the person changed; `null`: a no. */
+const removeKey = async (choice: SetupChoice) =>
+  (await askBeforeReplacing([
+    { kind: "apply_post_process_choice", choice },
+  ])) === null
+    ? null
+    : commands.applyPostProcessChoice(choice);
 
 export const usePostProcessSetupStore = create<PostProcessSetupState>()(
   (set, get) => ({
@@ -411,12 +421,17 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
           way?.kind === "local_model"
         )
           return;
-        const removed = await commands.applyPostProcessChoice({
+        // Where post-processing is ready without the key too, the default
+        // settings that never post-process then do it on request, which may
+        // replace a workflow the person changed: they are asked first.
+        const choice = {
           provider_id: provider,
           model: null,
           api_key: "",
           effort: null,
-        });
+        };
+        const removed = await removeKey(choice);
+        if (removed === null) return;
         if (removed.status === "error") failed = removed.error;
       }
       if (failed !== null) {

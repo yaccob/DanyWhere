@@ -2990,10 +2990,10 @@
         "more": "Więcej",
         "undo": "Cofnij",
         "startOver": "Diagram początkowy",
-        "startOverAsk": "Wrócić do fabrycznego przepływu pracy? Klawisze startu, przytrzymania, końca i instrukcji ustawień podstawowych wracają do fabrycznych, a twoje zmiany tutaj także. Cofnięcie ich nie przywróci.",
+        "startOverAsk": "Wrócić do fabrycznego przepływu pracy? Klawisze startu, przytrzymania, końca i instrukcji ustawień podstawowych wracają do fabrycznych, a twoje zmiany tutaj także. Cofnięcie ich nie przywróci. „{{previous}}” to potrafi.",
         "startOverYes": "Wróć do fabrycznego",
-        "startOverProfileAsk": "Wrócić do przepływu pracy ustawień domyślnych? Skróty własne tego profilu lub w nim wyłączone znikną na zawsze i cofnięcie ich nie przywróci: łącznie {{n}}.",
-        "startOverProfileWorkflowAsk": "Wrócić do przepływu pracy ustawień domyślnych? Własny przepływ pracy tego profilu zniknie na zawsze i cofnięcie go nie przywróci.",
+        "startOverProfileAsk": "Wrócić do przepływu pracy ustawień domyślnych? Skróty własne tego profilu lub w nim wyłączone znikną i cofnięcie ich nie przywróci: łącznie {{n}}. „{{previous}}” to potrafi.",
+        "startOverProfileWorkflowAsk": "Wrócić do przepływu pracy ustawień domyślnych? Własny przepływ pracy tego profilu zniknie i cofnięcie go nie przywróci. „{{previous}}” to potrafi.",
         "startOverProfileYes": "Wróć do ustawień domyślnych",
         "cancel": "Anuluj",
         "close": "Zamknij",
@@ -3053,7 +3053,8 @@
           "removedWith": "Zapisano. To, do czego dało się dojść tylko tą drogą, zniknęło razem z nią; Cofnij to przywraca.",
           "undone": "Cofnięto.",
           "startedOver": "Diagram początkowy wrócił.",
-          "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję."
+          "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję.",
+          "broughtBack": "Poprzedni stan wrócił; „Cofnij” to odwoła."
         },
         "newCircleWaits": "Nowe koło zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz klawisz powrotu."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Przetwarzanie końcowe już dostaje listy słów.",
         "ownServer": "serwera DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Poprzedni stan",
+        "ask": "Przywrócić przepływ pracy sprzed ostatniej zmiany?",
+        "changedAt": "Zmieniono: {{date}}.",
+        "changes": {
+          "follows": "Ten profil znów korzysta z przepływu pracy ustawień podstawowych.",
+          "keys": "Te klawisze znów robią to, co wtedy: {{keys}}.",
+          "commands": "Polecenia z zewnątrz znów robią to, co wtedy.",
+          "holdMs": "Czas przytrzymania znów wynosi {{ms}} ms.",
+          "defaults": "Własne reguły przepływu pracy dla kawałków i wcześniejszych dyktowań są znów takie jak wtedy.",
+          "mode": "Postprocess jest znów ustawiony na „{{mode}}”.",
+          "names": "Wracają te nazwy skrótów: {{names}}.",
+          "otherwise": "Coś innego w przepływie pracy jest znów takie jak wtedy."
+        },
+        "missing": "Już nie istnieje, ale jest wymienione w jego krokach: {{parts}}. Potem ustaw w tych krokach coś innego.",
+        "parts": {
+          "prompt": "prompt",
+          "speech_model": "model mowy „{{name}}”",
+          "provider": "dostawca",
+          "language_model": "model językowy „{{name}}”",
+          "word_list": "lista słów"
+        },
+        "blocked": "Przepływu pracy sprzed ostatniej zmiany nie da się przywrócić w całości, więc nic się nie zmienia.",
+        "why": {
+          "keyOfShortcut": "Jeden z jego klawiszy należy teraz do skrótu „{{name}}”. Najpierw nadaj temu skrótowi inne klawisze.",
+          "keyOfProfileShortcut": "W profilu „{{profile}}”, który podąża za tym przepływem pracy, jeden z jego klawiszy należy teraz do skrótu „{{name}}”. Najpierw nadaj temu skrótowi inne klawisze.",
+          "keyNotTaken": "Używana biblioteka klawiatury nie może zarejestrować jego klawisza {{keys}} na tym komputerze.",
+          "newerVersion": "Zapisała go inna wersja DanyWhere, a ta nie potrafi go odczytać.",
+          "shortcutsGone": "Potrzebuje skrótów, których już nie ma.",
+          "other": "Ta wersja nie może go uruchomić takim, jaki był ({{code}})."
+        },
+        "yes": "Przywróć"
       }
     }
   },

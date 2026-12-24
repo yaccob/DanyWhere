@@ -152,7 +152,10 @@ fn an_earlier_workflow_comes_back_only_where_its_keys_are_still_free() {
     )
     .unwrap();
     kept = stored::settle(&mut settings, platform(), Some(&kept)).kept;
-    assert_eq!(stored::to_offer(&kept), [DEFAULT_PROFILE_ID]);
+    assert_eq!(
+        crate::workflow::stored::tests::replaced_in(&kept),
+        [DEFAULT_PROFILE_ID]
+    );
     // Meanwhile a whole app's shortcut took its key.
     settings
         .bindings
@@ -160,8 +163,13 @@ fn an_earlier_workflow_comes_back_only_where_its_keys_are_still_free() {
         .unwrap()
         .current_binding = "ctrl+f9".to_string();
     let before = (serde_json::to_value(&settings).unwrap(), kept.clone());
-    let refused = stored::restore_earlier(&mut settings, &mut kept, DEFAULT_PROFILE_ID, platform())
-        .unwrap_err();
+    let refused = crate::workflow::stored::tests::bring_back(
+        &mut settings,
+        &kept,
+        DEFAULT_PROFILE_ID,
+        platform(),
+    )
+    .unwrap_err();
     assert!(refused.starts_with("key-of-shortcut:"), "{refused}");
     assert_eq!(
         serde_json::to_value(&settings).unwrap(),
@@ -196,7 +204,10 @@ fn a_profile_s_starting_picture_takes_back_a_workflow_changed_on_the_page() {
         .own
         .contains("workflow"));
     let kept: stored::Kept = serde_json::from_value(memory.kept().unwrap()).unwrap();
-    assert_eq!(stored::to_offer(&kept), [PROFILE]);
+    assert_eq!(
+        crate::workflow::stored::tests::replaced_in(&kept),
+        [PROFILE]
+    );
 }
 
 /// Gives profile `PROFILE` an end key of its own on `keys`, so that its

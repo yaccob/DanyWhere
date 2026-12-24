@@ -42,12 +42,14 @@ const KEYS: [string, number][] = [
 ];
 
 /** Texts about the one field `custom_words`, which is exactly one list in
- * the defaults and in each profile: they keep the singular. */
+ * the defaults and in each profile, and about one list of several (the one
+ * a step of the workflow names): they keep the singular. */
 const ONE_LIST = [
   "settings.profileView.fields.customWords",
   "settings.advanced.wordLists.groupDescription",
   "settings.advanced.wordLists.profileDescription",
   "settings.advanced.wordLists.activeDescription",
+  "settings.workflow.previous.parts.word_list",
 ];
 
 /** The plural of "word list" in each language, in the forms its sentences

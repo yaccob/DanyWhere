@@ -659,7 +659,7 @@ describe("changing the workflow", () => {
     expect(callsOf("startWorkflowOver")).toEqual([]);
     const ask = screen.getByRole("alertdialog");
     expect(ask.textContent ?? "").toContain(
-      "This profile's own workflow goes for good, and Undo can't bring it back.",
+      "This profile's own workflow goes, and Undo can't bring it back. “Previous State” brings it all back.",
     );
     await press(within(ask).getByRole("button", { name: "Cancel" }));
     expect(callsOf("startWorkflowOver")).toEqual([]);

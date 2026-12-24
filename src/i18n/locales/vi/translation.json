@@ -2990,10 +2990,10 @@
         "more": "Thêm",
         "undo": "Hoàn tác",
         "startOver": "Sơ đồ ban đầu",
-        "startOverAsk": "Quay về quy trình gốc? Các phím bắt đầu, giữ, kết thúc và chỉ dẫn của cài đặt cơ bản trở về như gốc, các thay đổi của bạn ở đây cũng vậy. Hoàn tác không thể khôi phục chúng.",
+        "startOverAsk": "Quay về quy trình gốc? Các phím bắt đầu, giữ, kết thúc và chỉ dẫn của cài đặt cơ bản trở về như gốc, các thay đổi của bạn ở đây cũng vậy. Hoàn tác không thể khôi phục chúng. “{{previous}}” thì có thể.",
         "startOverYes": "Quay về như gốc",
-        "startOverProfileAsk": "Quay lại quy trình của cài đặt mặc định? Các phím tắt riêng của hồ sơ này hoặc đã bị tắt trong đó sẽ mất vĩnh viễn và hoàn tác không thể khôi phục: tổng cộng {{n}}.",
-        "startOverProfileWorkflowAsk": "Quay lại quy trình của cài đặt mặc định? Quy trình riêng của hồ sơ này sẽ mất vĩnh viễn và hoàn tác không thể khôi phục.",
+        "startOverProfileAsk": "Quay lại quy trình của cài đặt mặc định? Các phím tắt riêng của hồ sơ này hoặc đã bị tắt trong đó sẽ bị bỏ và hoàn tác không thể khôi phục: tổng cộng {{n}}. “{{previous}}” thì có thể.",
+        "startOverProfileWorkflowAsk": "Quay lại quy trình của cài đặt mặc định? Quy trình riêng của hồ sơ này sẽ bị bỏ và hoàn tác không thể khôi phục. “{{previous}}” thì có thể.",
         "startOverProfileYes": "Quay lại mặc định",
         "cancel": "Hủy",
         "close": "Đóng",
@@ -3053,7 +3053,8 @@
           "removedWith": "Đã lưu. Những gì chỉ đến được bằng lối này đã mất theo; Hoàn tác sẽ đưa chúng trở lại.",
           "undone": "Đã hoàn tác.",
           "startedOver": "Sơ đồ ban đầu đã trở lại.",
-          "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói."
+          "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói.",
+          "broughtBack": "Trạng thái trước đã trở lại; “Hoàn tác” sẽ bỏ việc đó."
         },
         "newCircleWaits": "Vòng tròn mới chỉ được lưu cùng với đường quay về nghỉ của nó: hãy chọn phím quay về trước."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Bước xử lý sau đã nhận danh sách từ.",
         "ownServer": "máy chủ của DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Trạng thái trước",
+        "ask": "Khôi phục quy trình như trước lần thay đổi cuối?",
+        "changedAt": "Đã thay đổi vào {{date}}.",
+        "changes": {
+          "follows": "Hồ sơ này lại theo quy trình của cài đặt cơ bản.",
+          "keys": "Các phím này lại làm những gì chúng đã làm khi đó: {{keys}}.",
+          "commands": "Các lệnh từ bên ngoài lại làm những gì chúng đã làm khi đó.",
+          "holdMs": "Thời gian giữ lại là {{ms}} ms.",
+          "defaults": "Các quy tắc riêng của quy trình cho các mẩu và các lần đọc trước lại như khi đó.",
+          "mode": "Xử lý sau lại là “{{mode}}”.",
+          "names": "Các tên phím tắt này trở lại: {{names}}.",
+          "otherwise": "Một phần khác trong quy trình lại như khi đó."
+        },
+        "missing": "Không còn nữa nhưng được nêu trong các bước của nó: {{parts}}. Sau đó hãy chọn thứ khác cho các bước ấy.",
+        "parts": {
+          "prompt": "một câu lệnh",
+          "speech_model": "mô hình giọng nói “{{name}}”",
+          "provider": "một nhà cung cấp",
+          "language_model": "mô hình ngôn ngữ “{{name}}”",
+          "word_list": "một danh sách từ"
+        },
+        "blocked": "Không thể khôi phục trọn vẹn quy trình trước lần thay đổi cuối, nên không có gì thay đổi.",
+        "why": {
+          "keyOfShortcut": "Một phím của nó nay thuộc về phím tắt “{{name}}”. Trước hết hãy gán phím khác cho phím tắt đó.",
+          "keyOfProfileShortcut": "Trong hồ sơ “{{profile}}”, vốn theo quy trình này, một phím của nó nay thuộc về phím tắt “{{name}}”. Trước hết hãy gán phím khác cho phím tắt đó.",
+          "keyNotTaken": "Thư viện bàn phím đang dùng không thể đăng ký phím {{keys}} của nó trên máy tính này.",
+          "newerVersion": "Một phiên bản DanyWhere khác đã ghi nó và phiên bản này không đọc được.",
+          "shortcutsGone": "Nó cần những phím tắt không còn nữa.",
+          "other": "Phiên bản này không thể chạy nó như trước ({{code}})."
+        },
+        "yes": "Khôi phục"
       }
     }
   },

@@ -100,9 +100,13 @@ Les étapes qui font de chaque fin ce qu'elle est restent grises et ne peuvent p
 **Annuler**, au-dessus du schéma, ou <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> sous Windows et Linux) reprend vos modifications une à une, tant que vous restez sur la page. **Schéma de départ** revient au début :
 
 - Dans les **paramètres de base**, après une question, il rétablit le flux de travail d'usine. Les raccourcis de début, de maintien, de fin et d'instruction des paramètres de base reviennent eux aussi à ceux d'usine.
-- Dans un **profil**, il rétablit le flux de travail des paramètres de base. Si le profil a un flux de travail ou des raccourcis propres, ou s'il en a désactivé, il demande d'abord : ils disparaissent pour de bon.
+- Dans un **profil**, il rétablit le flux de travail des paramètres de base. Si le profil a un flux de travail ou des raccourcis propres, ou s'il en a désactivé, il demande d'abord.
 
-Annuler ne peut pas reprendre **Schéma de départ**.
+Annuler ne peut pas reprendre **Schéma de départ**, mais **État précédent** le peut. Les noms que vous aviez donnés aux raccourcis reviennent aussi ; un nom donné depuis reste.
+
+**État précédent**, juste à côté, rétablit le flux de travail tel qu'il était avant la dernière modification, même après un redémarrage ou une mise à jour, dans les paramètres de base et dans chaque profil. Le bouton n'apparaît que s'il y a quelque chose à rétablir. Un clic montre quand cette modification a été faite et ce qui sera différent ; rien ne change tant que vous n'avez pas choisi **Rétablir**. L'état remplacé est gardé à sa place : **Annuler** ou un autre clic sur **État précédent** vous y ramène. Une dictée en cours se termine avec le flux de travail avec lequel elle a commencé.
+
+Un état revient en entier ou pas du tout. Si, par exemple, une de ses touches appartient maintenant à un autre raccourci, la page le dit et ne change rien. Si ses étapes mentionnent un prompt ou un modèle qui n'existe plus, la page le nomme avant que vous décidiez.
 
 :::note
 Un flux de travail écrit par un DanyWhere plus récent, ou illisible, ne peut pas être modifié ici ; la page le dit. Si un flux de travail modifié ne fonctionne pas ici, parce qu'il contient une erreur ou a été fait avec d'autres réglages, la page le dit en rouge, et les raccourcis des listes fonctionnent en attendant.

@@ -647,7 +647,7 @@ fn an_imported_changed_workflow_is_kept_to_restore_and_offered_never_run() {
         bare(&Workflow::from_json(&earlier.workflow).unwrap()),
         bare(&Workflow::from_json(&own).unwrap())
     );
-    assert!(to_offer(&kept).contains(&id));
+    assert!(replaced_in(&kept).contains(&id.as_str()));
 }
 
 #[test]
@@ -1494,8 +1494,8 @@ fn a_restored_workflow_stands_for_its_entries_also_after_the_lists_changed() {
     .unwrap();
     kept = settle(&mut settings, platform(), Some(&kept)).kept;
     assert!(note(&settings, DEFAULT_PROFILE_ID).lossless);
-    assert_eq!(to_offer(&kept), [DEFAULT_PROFILE_ID]);
-    restore_earlier(&mut settings, &mut kept, DEFAULT_PROFILE_ID, platform()).unwrap();
+    assert_eq!(replaced_in(&kept), [DEFAULT_PROFILE_ID]);
+    bring_back(&mut settings, &kept, DEFAULT_PROFILE_ID, platform()).unwrap();
     assert!(!note(&settings, DEFAULT_PROFILE_ID).lossless);
     assert_eq!(standing_for(&settings, DEFAULT_PROFILE_ID, "f5"), [own]);
 }
@@ -1545,7 +1545,7 @@ fn earlier_without_entries() -> (AppSettings, Kept, crate::workflow::Exit) {
 
 #[test]
 fn an_earlier_workflow_without_its_entries_is_restored_while_the_lists_are_as_it_was_made_from() {
-    let (mut settings, mut kept, end) = earlier_without_entries();
+    let (mut settings, kept, end) = earlier_without_entries();
     let lists = from_lists(
         &layer(&settings, DEFAULT_PROFILE_ID),
         settings.hold_threshold_ms,
@@ -1553,7 +1553,7 @@ fn an_earlier_workflow_without_its_entries_is_restored_while_the_lists_are_as_it
         settings.keyboard_implementation,
     );
     let own = lists.origins.get(&end.id).cloned().unwrap();
-    restore_earlier(&mut settings, &mut kept, DEFAULT_PROFILE_ID, platform()).unwrap();
+    bring_back(&mut settings, &kept, DEFAULT_PROFILE_ID, platform()).unwrap();
     assert_eq!(standing_for(&settings, DEFAULT_PROFILE_ID, "f5"), [own]);
 }
 
@@ -1576,13 +1576,12 @@ fn an_earlier_workflow_without_its_entries_isnt_restored_once_the_lists_changed(
         serde_json::to_value(&ends).unwrap(),
     )
     .unwrap();
-    let mut kept = settle(&mut settings, platform(), Some(&kept)).kept;
+    let kept = settle(&mut settings, platform(), Some(&kept)).kept;
     assert!(kept.layers[DEFAULT_PROFILE_ID].earlier.is_some());
     let before = serde_json::to_value(&settings).unwrap();
-    let refused =
-        restore_earlier(&mut settings, &mut kept, DEFAULT_PROFILE_ID, platform()).unwrap_err();
+    let refused = bring_back(&mut settings, &kept, DEFAULT_PROFILE_ID, platform()).unwrap_err();
     assert!(
-        refused.starts_with("workflow-earlier-stands-for-nothing"),
+        refused.starts_with("previous-stands-for-nothing"),
         "{refused}"
     );
     assert_eq!(serde_json::to_value(&settings).unwrap(), before);
