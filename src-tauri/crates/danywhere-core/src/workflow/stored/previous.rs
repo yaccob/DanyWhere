@@ -233,7 +233,11 @@ fn state_left(
     if nothing_left {
         return None;
     }
-    Some(left)
+    // Only an undo right after the change needs the profiles' part.
+    Some(TemplateUndo {
+        switched_off: BTreeMap::new(),
+        ..left
+    })
 }
 
 /// The name of `entry` of a list, by its id.

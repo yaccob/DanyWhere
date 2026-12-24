@@ -51,6 +51,45 @@ pub struct TemplateUndo {
     /// off where an end didn't check (`check_names::switch_after`).
     #[serde(default)]
     pub names_check: Option<bool>,
+    /// For the defaults, what each profile had switched off of their lists:
+    /// an entry the change takes from the defaults is no longer noted there,
+    /// and would come to the profile when the undo brings it back.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub switched_off: BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
+}
+
+/// What each profile has switched off of the defaults' lists, by profile
+/// and list.
+fn switched_off(settings: &AppSettings) -> BTreeMap<String, BTreeMap<String, BTreeSet<String>>> {
+    let of = |profile: &crate::profiles::Profile| -> BTreeMap<String, BTreeSet<String>> {
+        LISTS
+            .iter()
+            .filter_map(|list| Some((list, profile.own_entries.get(*list)?)))
+            .filter(|(_, held)| !held.off.is_empty())
+            .map(|(list, held)| (list.to_string(), held.off.clone()))
+            .collect()
+    };
+    settings
+        .profiles
+        .iter()
+        .map(|profile| (profile.id.clone(), of(profile)))
+        .filter(|(_, lists)| !lists.is_empty())
+        .collect()
+}
+
+/// Notes in the profiles of `settings` what `undo` says they had switched
+/// off, before the defaults get those entries back.
+fn switch_off_again(settings: &mut AppSettings, undo: &TemplateUndo) {
+    for profile in &mut settings.profiles {
+        for (list, off) in undo.switched_off.get(&profile.id).into_iter().flatten() {
+            let held = profile.own_entries.entry(list.clone()).or_default();
+            for id in off {
+                if !held.own.contains(id) {
+                    held.off.insert(id.clone());
+                }
+            }
+        }
+    }
 }
 
 impl TemplateUndo {
@@ -99,6 +138,11 @@ impl TemplateUndo {
             own,
             own_entries,
             names_check,
+            switched_off: if id == DEFAULT_PROFILE_ID {
+                switched_off(settings)
+            } else {
+                BTreeMap::new()
+            },
         })
     }
 }
@@ -210,6 +254,9 @@ pub(super) fn put_state(
                 )
             })
             .collect();
+        if !as_it_was {
+            switch_off_again(&mut next, undo);
+        }
         crate::profile_layers::set_default_values(&mut next, &changes).map_err(refused)?;
         if let Some(defaults) = next.default_values.as_mut() {
             defaults.workflow = undo.workflow.clone();

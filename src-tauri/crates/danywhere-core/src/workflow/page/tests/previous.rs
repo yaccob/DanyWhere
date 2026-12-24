@@ -1149,3 +1149,22 @@ fn undoing_a_restore_of_the_defaults_leaves_a_profile_its_previous_state() {
         );
     }
 }
+
+#[test]
+fn undoing_a_restore_of_the_defaults_leaves_a_profile_what_it_switched_off() {
+    let memory = with_profile();
+    hold_ms(&memory, &profile_scope(), 700);
+    started_over(&memory, &Scope::Defaults);
+    // It holds the ends of then as its own, and the defaults' switched off.
+    brought_back(&memory, &profile_scope()).unwrap();
+    let profile = || crate::settings::load(&memory).profiles[0].clone();
+    let before = profile();
+    assert!(before.own_entries["end_keys"].off.contains("press"));
+    // The defaults have no such end now, and have it again.
+    let undo = brought_back(&memory, &Scope::Defaults).unwrap();
+    assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 700);
+    taken_back(&memory, &undo);
+    assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 700);
+    assert_eq!(profile().own_entries, before.own_entries);
+    assert_eq!(profile().values.end_keys, before.values.end_keys);
+}
