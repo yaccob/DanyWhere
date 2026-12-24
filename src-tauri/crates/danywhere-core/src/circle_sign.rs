@@ -216,6 +216,9 @@ pub trait CircleSurface {
     /// Says it on the overlay for [`SHOWN_FOR`], in the place of what it
     /// said before.
     fn say_on_overlay(&self, sign: &CircleSign);
+    /// Where a state still shows there, names it `sign` for the rest of its
+    /// time; else nothing.
+    fn rename_on_overlay(&self, sign: &CircleSign);
     /// Takes it off the overlay where it still shows.
     fn take_off_overlay(&self);
     /// Says it as the system's notification where no tray icon is there to
@@ -254,6 +257,14 @@ impl CircleTeller {
         }
         if surface.overlay_shows() {
             surface.say_on_overlay(sign);
+        }
+    }
+
+    /// The pictures were drawn with other numbers, and the state now is `sign`
+    /// by them: said in the place of the number the overlay may still show.
+    pub fn numbered(&self, surface: &impl CircleSurface, sign: &CircleSign) {
+        if matches!(sign, CircleSign::Numbered { .. } | CircleSign::Unnumbered) {
+            surface.rename_on_overlay(sign);
         }
     }
 

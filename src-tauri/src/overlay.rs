@@ -1120,10 +1120,7 @@ static CIRCLE_GENERATION: AtomicU64 = AtomicU64::new(u64::MAX);
 /// asked whether the overlay is free, so no recording's show comes between.
 pub fn show_circle_on_main(app_handle: &AppHandle, sign: &danywhere_core::circle_sign::CircleSign) {
     // Sent before the state, so the overlay has the name when it renders.
-    let event = crate::app_events::CircleShown { sign: sign.clone() };
-    if let Err(error) = event.emit_to(app_handle, "recording_overlay") {
-        log::warn!("Failed to send the overlay the workflow's state: {error}");
-    }
+    send_circle(app_handle, sign);
     show_overlay_state_on_main(app_handle, CIRCLE_STATE);
     CIRCLE_GENERATION.store(
         OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst),
@@ -1132,10 +1129,34 @@ pub fn show_circle_on_main(app_handle: &AppHandle, sign: &danywhere_core::circle
     hide_unless_newer(app_handle, danywhere_core::circle_sign::SHOWN_FOR);
 }
 
+fn send_circle(app_handle: &AppHandle, sign: &danywhere_core::circle_sign::CircleSign) {
+    let event = crate::app_events::CircleShown { sign: sign.clone() };
+    if let Err(error) = event.emit_to(app_handle, "recording_overlay") {
+        log::warn!("Failed to send the overlay the workflow's state: {error}");
+    }
+}
+
+/// Whether the workflow's state was the last thing shown on the overlay.
+fn circle_shows() -> bool {
+    CIRCLE_GENERATION.load(Ordering::SeqCst) == OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst)
+}
+
+/// DanyWhere: the state on the overlay has another name now, its number in
+/// a picture drawn since: said in its place, for no longer than it stands
+/// anyway. On the main thread.
+pub fn rename_circle_on_main(
+    app_handle: &AppHandle,
+    sign: &danywhere_core::circle_sign::CircleSign,
+) {
+    if circle_shows() {
+        send_circle(app_handle, sign);
+    }
+}
+
 /// Takes the workflow's state off the overlay where it still shows. On the
 /// main thread.
 pub fn hide_circle_on_main(app_handle: &AppHandle) {
-    if CIRCLE_GENERATION.load(Ordering::SeqCst) == OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst) {
+    if circle_shows() {
         hide_recording_overlay(app_handle);
     }
 }

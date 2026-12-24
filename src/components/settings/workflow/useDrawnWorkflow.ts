@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type WorkflowEditing, type WorkflowView } from "@/bindings";
+import { namesDrawn, noteDrawn } from "@/lib/circleNumbers";
 import type { Scope } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import { workflowColours } from "@/lib/workflowDiagram/appColours";
@@ -100,7 +101,8 @@ export const useDrawnWorkflow = (
   dark: boolean,
   valueWords: ValueWords,
 ) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { language } = i18n;
   const scopeKey = JSON.stringify(scope);
   const [read, setRead] = useState<Read | undefined>(undefined);
   const [viewFailed, setViewFailed] = useState(false);
@@ -246,9 +248,7 @@ export const useDrawnWorkflow = (
   useEffect(() => {
     if (!read) return;
     const { view, editing } = read;
-    // Another workflow than the stored one has its circles numbered
-    // otherwise.
-    const names = editing?.runs ? editing.circle_names : [];
+    const names = namesDrawn(editing);
     if (!view) {
       setShown({ ...read, drawn: null });
       return;
@@ -272,6 +272,8 @@ export const useDrawnWorkflow = (
       })
       .then((drawn) => {
         if (!current) return;
+        // The overlay and the tray say a circle's number as it stands here.
+        noteDrawn(view, names, os, language, drawn);
         put(read, drawn);
         setFailed(false);
       })
@@ -283,7 +285,7 @@ export const useDrawnWorkflow = (
     return () => {
       current = false;
     };
-  }, [read, os, t, dark, valueWords, put]);
+  }, [read, os, t, language, dark, valueWords, put]);
 
   // A large picture takes seconds: until it is there, the field shows what
   // stood before the change and takes no other.

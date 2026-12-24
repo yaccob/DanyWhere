@@ -167,6 +167,10 @@ impl CircleSurface for Surface<'_> {
         crate::overlay::show_circle_on_main(self.app, sign);
     }
 
+    fn rename_on_overlay(&self, sign: &CircleSign) {
+        crate::overlay::rename_circle_on_main(self.app, sign);
+    }
+
     fn take_off_overlay(&self) {
         crate::overlay::hide_circle_on_main(self.app);
     }
@@ -235,6 +239,18 @@ pub(crate) fn numbers_drawn(app: &AppHandle, layer: &str, numbers: Vec<CircleNum
         .is_some_and(|known| known.tell(layer, numbers));
     if new {
         crate::tray::sync_tray(app);
+        // The overlay may say the state by the number it had, or by none.
+        on_main(app, |app, teller| {
+            let Some(now) = told(app) else {
+                return;
+            };
+            let surface = Surface {
+                app,
+                now: &now,
+                working: recording(app),
+            };
+            teller.numbered(&surface, &sign_of(app, &now));
+        });
     }
 }
 

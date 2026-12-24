@@ -74,6 +74,12 @@ impl CircleSurface for Screen {
         self.shown.set(self.shown.get() + 1);
         self.overlay.replace(Some(sign.clone()));
     }
+    fn rename_on_overlay(&self, sign: &CircleSign) {
+        let mut overlay = self.overlay.borrow_mut();
+        if overlay.is_some() {
+            overlay.replace(sign.clone());
+        }
+    }
     fn take_off_overlay(&self) {
         self.overlay.replace(None);
     }
@@ -127,6 +133,16 @@ impl App {
 
     fn switches(&self, now: WorkflowCircleNow) {
         self.goes_to(now, CircleChange::Switched);
+    }
+
+    /// The window that draws tells the picture's number of `circle`.
+    fn picture_says(&self, layer: &str, circle: u32, number: u32) {
+        if self
+            .numbers
+            .tell(layer, vec![CircleNumber { circle, number }])
+        {
+            self.teller.numbered(&self.screen, &self.now());
+        }
     }
 
     fn overlay_hidden(&self) {
@@ -409,5 +425,39 @@ fn every_language_has_the_texts_with_their_placeholders() {
         ] {
             assert!(!text.is_empty() && !text.contains("{{"), "{locale}: {text}");
         }
+    }
+}
+
+#[test]
+fn a_number_that_comes_later_takes_the_place_of_the_one_shown() {
+    let app = App::new(true, true);
+    app.switches(in_circle("default", 14, None));
+    assert_eq!(app.screen.says(), Some(CircleSign::Unnumbered));
+    app.picture_says("default", 14, 2);
+    assert_eq!(app.screen.says(), Some(CircleSign::Numbered { number: 2 }));
+    // Another circle was put in before it.
+    app.picture_says("default", 14, 3);
+    assert_eq!(app.screen.says(), Some(CircleSign::Numbered { number: 3 }));
+    assert_eq!(app.screen.shown.get(), 1, "it doesn't come up again for it");
+}
+
+#[test]
+fn a_number_that_comes_later_brings_nothing_onto_the_overlay() {
+    let app = App::new(true, true);
+    app.switches(in_circle("default", 14, None));
+    app.screen.recording_begins();
+    app.picture_says("default", 14, 2);
+    assert_eq!(app.screen.says(), None, "the recording has it");
+    // Nor over a name, or the word that rest applies again.
+    for (now, says) in [
+        (english_state(), named("English")),
+        (at_rest(), CircleSign::Rest),
+    ] {
+        let app = App::new(true, true);
+        app.switches(english_state());
+        app.switches(now);
+        app.picture_says("default", 14, 5);
+        app.picture_says("mail", 7, 6);
+        assert_eq!(app.screen.says(), Some(says));
     }
 }
