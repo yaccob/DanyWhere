@@ -516,6 +516,19 @@ describe("the manual and Application Theme", () => {
     )?.value,
   });
 
+  test("a right click and F5 in the manual load nothing anew", async () => {
+    await renderWindow();
+    const doc = (await loadedFrame()).contentDocument!;
+    const goesOn = (event: Event) =>
+      doc.querySelector("h1")!.dispatchEvent(event);
+    const init = { bubbles: true, cancelable: true };
+
+    expect(goesOn(new MouseEvent("contextmenu", init))).toBe(false);
+    expect(goesOn(new KeyboardEvent("keydown", { ...init, key: "F5" }))).toBe(
+      false,
+    );
+  });
+
   test("the page on screen follows a change of the theme", async () => {
     await renderWindow(
       { kind: "manual" },

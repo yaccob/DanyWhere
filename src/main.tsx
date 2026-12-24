@@ -10,6 +10,7 @@ import {
   getStoredTheme,
   syncThemeFromSettings,
 } from "./lib/utils/theme";
+import { keepPage } from "./lib/keepPage";
 import { followStoredAppearance } from "./lib/followAppearance";
 import { loadUserTheme } from "./lib/loadUserTheme";
 import { answerSelectionAsks } from "./lib/ownSelection";
@@ -36,6 +37,8 @@ const startApp = () => {
 
   // Set platform before render so CSS can scope per-platform (e.g. scrollbar styles)
   document.documentElement.dataset.platform = platform();
+  // DanyWhere: no "Reload" or "Back", which would throw away what is typed.
+  keepPage(document, platform());
 
   // Apply the last-known theme synchronously before render to avoid a flash of
   // the wrong palette, then reconcile with the persisted setting once it loads.
