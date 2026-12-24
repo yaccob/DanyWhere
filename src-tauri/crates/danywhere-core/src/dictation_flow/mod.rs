@@ -26,7 +26,7 @@ use specta::Type;
 
 use crate::cancellation::complete_unless_cancelled;
 use crate::delivery::{DictationTarget, Insertion, InsertionContext};
-use crate::dictation_context::ContextQuery;
+use crate::dictation_context::{ContextQuery, EntryWindowContext};
 use crate::dictation_record::DeliveryWay;
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::history_entry::{NewDictation, SpokenInstruction, TranscribedWith};
@@ -974,10 +974,7 @@ async fn finish_transcribed<P: DictationPorts>(
     );
     // DanyWhere: its window, and its context with what became of it,
     // whether or not it asked for any.
-    entry.window_context = crate::dictation_context::EntryWindowContext {
-        window_app_id: window.as_ref().map(|app| app.app_id.clone()),
-        window_app_name: window.as_ref().map(|app| app.app_name.clone()),
-        window_title: window.and_then(|app| app.title),
+    entry.window_context = EntryWindowContext {
         context_requested: snapshot.with_context,
         context_entry_ids: if snapshot.with_context {
             processed.context_entry_ids.clone()
@@ -986,7 +983,7 @@ async fn finish_transcribed<P: DictationPorts>(
         },
         word_replacements,
         context_outcome: processed.context_outcome.clone(),
-        ..Default::default()
+        ..EntryWindowContext::of_app(window)
     };
     entry.recording_not_saved = wav_saved.is_err();
     entry.recording_removed = wav_saved.is_err();
@@ -1235,13 +1232,16 @@ fn fail_transcription<P: DictationPorts>(
             },
             chrono::Utc::now().timestamp(),
         );
+        // DanyWhere: its window, as every dictation keeps it.
+        let captured = ports.take_window();
+        entry.window_context = EntryWindowContext::of_app(captured.app().cloned());
         entry.recording_not_saved = failure.wav_saved.is_err();
         entry.recording_removed = failure.wav_saved.is_err();
         saving::hand_over(
             ports,
             DictationNote {
                 not_transcribed: false,
-                ..DictationNote::of_dictation(snapshot)
+                ..DictationNote::of_dictation(snapshot).with_window(&captured)
             },
             saving::Finished {
                 entry,

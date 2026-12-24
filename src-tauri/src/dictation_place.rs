@@ -61,8 +61,17 @@ pub struct Line {
 /// observer of the application in front (`shortcut::profile_sync::sync_now`),
 /// which asks the system once per change of the application in front
 /// anyway; the line itself asks the system nothing.
-#[derive(Default)]
 pub struct FrontFollowed(Mutex<danywhere_core::app_profiles::LastFront>);
+
+impl FrontFollowed {
+    /// `own_id`: DanyWhere's own among the applications
+    /// (`app_ports::own_app::id`).
+    pub fn new(own_id: String) -> Self {
+        Self(Mutex::new(danywhere_core::app_profiles::LastFront::new(
+            own_id,
+        )))
+    }
+}
 
 /// The settings of a dictation as it would start now: the stored ones with
 /// the values of the profile the application in front gets
@@ -75,7 +84,8 @@ pub fn settings_now(app: &AppHandle) -> AppSettings {
 /// The settings of a dictation as it would start now, as `seen_from`
 /// answers for it (`danywhere_core::app_profiles::SeenFrom`): the tray for
 /// the application one worked in before, the main window's footer for a
-/// dictation into that window, with the profile in use.
+/// dictation into that window, with the profile DanyWhere is assigned to,
+/// else the one in use.
 pub fn settings_seen_from(app: &AppHandle, seen_from: SeenFrom) -> AppSettings {
     let stored = crate::settings_store::get_settings(app);
     match app.try_state::<FrontFollowed>() {
@@ -88,8 +98,8 @@ pub fn settings_seen_from(app: &AppHandle, seen_from: SeenFrom) -> AppSettings {
     }
 }
 
-/// The application `front` came to the front (`None`: DanyWhere's own
-/// window, or none); the tray and the footer look again where that changes
+/// The application `front` came to the front (`None`: none, or one the
+/// system doesn't name); the tray and the footer look again where that changes
 /// the profile a dictation would start with, and only then.
 pub fn front_seen(app: &AppHandle, settings: &AppSettings, front: Option<String>) {
     let Some(followed) = app.try_state::<FrontFollowed>() else {

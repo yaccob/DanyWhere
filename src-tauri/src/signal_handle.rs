@@ -28,7 +28,7 @@ pub fn send_transcription_input(app: &AppHandle, post_process: bool, source: &st
     let settings = crate::settings_store::get_settings(app);
     let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
         &settings,
-        &danywhere_platform::window_capture::SystemFrontmost,
+        &crate::app_ports::AppSide::of(app),
     );
     let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
     let kept = crate::shortcut::profile_sync::kept_workflows(app).of(

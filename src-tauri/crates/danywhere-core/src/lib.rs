@@ -139,6 +139,7 @@ pub mod model_spec;
 pub mod not_set_up_notice;
 pub mod notice_board;
 pub mod notices;
+pub mod own_app;
 pub mod own_keys;
 pub mod package_fit;
 // DanyWhere: the way a request to OpenRouter takes by what its key's

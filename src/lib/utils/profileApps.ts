@@ -52,6 +52,12 @@ export const appChoices = <A extends ApplicationLike>(
   assigned: string[],
 ): A[] => applications.filter((app) => !assigned.includes(app.id));
 
+/** Whether the system lists the applications there are (macOS), beyond
+ * DanyWhere itself, which the backend always names. Elsewhere the others'
+ * ids are typed in. */
+export const listsOtherApps = (applications: ApplicationLike[]): boolean =>
+  applications.length > 1;
+
 /** The name to show for `appId`: the listed application's, else the id. */
 export const appLabel = (
   appId: string,

@@ -1001,7 +1001,7 @@ async setProfileAutoByApp(enabled: boolean) : Promise<Result<null, string>> {
 },
 /**
  * The applications that can be assigned, running ones first. Only macOS
- * lists them; elsewhere the list is empty and ids are typed in.
+ * lists others than DanyWhere; elsewhere their ids are typed in.
  */
 async listApplications() : Promise<ApplicationInfo[]> {
     return await TAURI_INVOKE("list_applications");
@@ -4816,7 +4816,7 @@ export type EntryContextOutcome =
  */
 { kind: "app_excluded" } | 
 /**
- * No app was captured for it (on Linux none is yet).
+ * No app was captured for it (on Linux only DanyWhere itself is yet).
  */
 { kind: "no_app" } | 
 /**

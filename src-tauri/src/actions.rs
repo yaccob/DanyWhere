@@ -1338,10 +1338,8 @@ pub fn stop_transcription(
         let stored = crate::settings_store::get_settings(app);
         let settled =
             crate::overlay::at_the_end(app, current_recording_session(app), &stored, || {
-                let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
-                    &stored,
-                    &danywhere_platform::window_capture::SystemFrontmost,
-                );
+                let frontmost =
+                    danywhere_core::app_profiles::frontmost_if_choosing(&stored, &AppSide::of(app));
                 danywhere_core::app_profiles::settle_at_end(
                     &stored,
                     &app.state::<danywhere_core::app_profiles::CurrentDictation>(),
@@ -1486,7 +1484,7 @@ impl ShortcutAction for ToggleProfileAutoAction {
         crate::shortcut::off_handler_thread(move || {
             danywhere_core::app_profiles::toggle_from_shortcut(
                 &AppSide::of(&app),
-                &danywhere_platform::window_capture::SystemFrontmost,
+                &AppSide::of(&app),
             );
         });
     }

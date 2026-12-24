@@ -932,6 +932,43 @@ fn a_failed_instruction_keeps_its_text_ready_also_when_its_recording_was_not_sav
     assert_eq!((last.id, text.as_str()), (entries[0].id, "hello"));
 }
 
+/// A dictation whose instruction, or whose text before it, could not be
+/// transcribed keeps its app and its window, as every dictation does; never
+/// an application the settings exclude.
+#[test]
+fn a_failed_instruction_or_text_before_it_keeps_its_window() {
+    for (transcription, instruction) in [
+        (Ok("hello"), Err("the model failed")),
+        (Ok(" "), Err("the model failed")),
+        (Err("the text failed"), Ok(POLISH)),
+        (Err("the text failed"), Err("the model failed")),
+    ] {
+        for excluded in [false, true] {
+            let ports = FakePorts::new(Script {
+                transcription: transcription.map(str::to_string).map_err(str::to_string),
+                instruction: instruction.map(str::to_string).map_err(str::to_string),
+                window: Some(notes_window().into()),
+                front_excluded: excluded,
+                ..script(tone(SAMPLES), tone(SAID), POLISH)
+            });
+            let slot = slot();
+            cut(&ports, slot);
+            end(
+                &ports,
+                slot,
+                ended_without_post_processing(&no_server(), "", false),
+            );
+            let entries = ports.entries();
+            assert_eq!(entries.len(), 1);
+            assert_eq!(
+                entries[0].window_context.window(),
+                (!excluded).then_some(notes_window()),
+                "{transcription:?}, {instruction:?}, excluded: {excluded}"
+            );
+        }
+    }
+}
+
 /// A failed instruction with no text before it, or with a text that failed
 /// itself, leaves nothing to paste: the notice says only that the
 /// transcription failed, and "Paste Last Transcript" finds nothing.

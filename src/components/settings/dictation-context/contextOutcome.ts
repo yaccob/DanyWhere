@@ -87,7 +87,8 @@ const reason = (key: string): ContextLine => ({
 });
 
 /** What the line "Context" says of `outcome`. `linux`: the app runs on
- * Linux, where no window is captured yet, and "no app" says so. */
+ * Linux, where only DanyWhere's own windows are captured yet, and "no app"
+ * says so. */
 export const contextLine = (
   outcome: EntryContextOutcome,
   linux: boolean,

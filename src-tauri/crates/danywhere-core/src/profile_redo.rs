@@ -838,7 +838,7 @@ fn redo_for_insert(
     if plan != RedoPlan::Keep {
         info!(
             "Inserting into {} (profile {target_id}), made with profile {}: {from:?} differs, {plan:?}",
-            frontmost.as_deref().unwrap_or("?"),
+            crate::app_profiles::logged_app(frontmost.as_deref()),
             made.profile_id
         );
         let audio = match (plan, within) {
