@@ -65,8 +65,8 @@ pub struct StateBefore {
     /// The state ([`TemplateUndo`]), as JSON: one of a newer build's form
     /// stays in the file as it is and isn't offered.
     pub state: Value,
-    /// The change brought an earlier state back ([`restore`]): undoing it
-    /// keeps that state again.
+    /// The change brought an earlier state of this layer back ([`restore`]):
+    /// undoing it keeps that state again.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_restore: bool,
     /// The state that change brought back, where it was one of these.
@@ -342,12 +342,21 @@ pub fn note_changes(
                 state: Box::new(state),
             }
         });
+        // A workflow the lists replaced has no place among the states. A
+        // layer the change only reached along with another one, a profile
+        // beside the defaults, had nothing brought back.
+        let is_earlier = |earlier: &super::Earlier| {
+            of_layer(now, id).is_some_and(|now| same_workflow(&earlier.workflow, now))
+        };
+        let by_restore = made == MadeBy::Restored
+            && (brought_back.is_some()
+                || layer.earlier.iter().chain(&layer.older).any(is_earlier));
         layer.before.insert(
             0,
             StateBefore {
                 at_ms: Some(at_ms),
                 state,
-                by_restore: made == MadeBy::Restored,
+                by_restore,
                 brought_back,
                 names_left: names_left(&left, now, id),
                 extra: Extra::new(),
