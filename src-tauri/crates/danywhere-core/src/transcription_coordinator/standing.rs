@@ -17,7 +17,8 @@
 //! [`super::EffectRunner::stands`]), so that the shortcuts registered follow
 //! (`workflow::registration::registered_now`), with the keys down: one that
 //! is down stays registered until it goes up, or its release would never
-//! come (`workflow::registration::keep_held`).
+//! come (`workflow::registration::keep_held`). That holds for the keys of
+//! every workflow that is known here, whichever profile's keys apply.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -255,7 +256,17 @@ impl Homes {
         }
     }
 
-    pub(super) fn standing(&self, held: Vec<String>) -> Standing {
+    /// What applies, with the keys `held` down by the run. A key down where
+    /// another workflow stands is one of them too, also where the run's own
+    /// workflow has no such key: its release is still to come, and only it
+    /// leads on from there.
+    pub(super) fn standing(&self, mut held: Vec<String>) -> Standing {
+        for down in self.homes.iter().flat_map(|home| &home.stood.held) {
+            let same = |keys: &String| crate::key_sides::identical_press(keys, &down.keys);
+            if !held.iter().any(same) {
+                held.push(down.keys.clone());
+            }
+        }
         Standing {
             circles: self
                 .homes

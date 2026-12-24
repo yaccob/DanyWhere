@@ -1114,40 +1114,6 @@ fn each_workflow_keeps_its_circle_while_another_profile_applies() {
     });
 }
 
-/// The key that switched is down while the shortcuts change, also over a
-/// change of the profile: its release comes, and it is let go of then.
-#[test]
-fn the_switching_key_stays_registered_until_it_goes_up() {
-    everywhere(|platform, library, name| {
-        let settings = factory(platform, library);
-        let known = known(&settings, platform);
-        // No box waits for it in the circle it leads to.
-        let edits = vec![
-            exit(REST_, On::Press, SWITCH, TWO),
-            exit(TWO, On::Press, "ctrl+f8", REST_),
-        ];
-        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
-        let own = vec![Edit::SetHoldMs { ms: 700 }];
-        let mut settings = edited(&settings, WORK, own, platform);
-        settings.hold_threshold_ms = HOLD_MS;
-        let mut desk = Desk::new(&settings, platform, library);
-        desk.press(SWITCH);
-        assert_eq!(desk.keys(), ["ctrl+f8", SWITCH], "{name}");
-        desk.release(SWITCH);
-        assert_eq!(desk.keys(), ["ctrl+f8"], "{name}");
-        desk.tap("ctrl+f8");
-        desk.press(SWITCH);
-        desk.profile(Some(WORK));
-        desk.release(SWITCH);
-        desk.profile(None);
-        assert_eq!(desk.keys(), ["ctrl+f8"], "{name}");
-        desk.tap("ctrl+f8");
-        desk.tap(SWITCH);
-        assert_eq!(desk.keys(), ["ctrl+f8"], "{name}: pressed anew");
-        let _ = &known;
-    });
-}
-
 /// While a dictation is worked on: the switch works at once, a start is
 /// remembered and means what it means in the circle it was pressed in, and
 /// nothing else is taken until then.
@@ -2006,3 +1972,5 @@ fn any_order_of_the_keys(rounds: usize) {
 
 #[path = "workflow_states_drawn_tests.rs"]
 mod drawn;
+#[path = "workflow_states_held_tests.rs"]
+mod held;

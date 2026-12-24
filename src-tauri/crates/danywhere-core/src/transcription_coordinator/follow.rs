@@ -246,7 +246,9 @@ impl Follow {
         }
         // A key no exit of the new workflow names isn't registered with
         // its keys: its release never comes, and its next press is a new
-        // one, not a repeat.
+        // one, not a repeat. One a circle of the old workflow waits for
+        // stays registered until it is up ([`Homes::standing`]), and its
+        // release leads on there.
         if let Some(new) = &kept {
             let workflow = &new.made.workflow;
             self.position
@@ -324,8 +326,7 @@ impl Follow {
             return;
         }
         if let Some(kept) = self.kept.clone() {
-            self.homes
-                .note(&kept, &self.position, why, self.remembers);
+            self.homes.note(&kept, &self.position, why, self.remembers);
         }
     }
 
