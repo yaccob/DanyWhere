@@ -1796,6 +1796,9 @@ mod sha;
 #[path = "workflow_taken_down_tests.rs"]
 mod workflow_taken_down;
 
+#[path = "workflow_built_up_tests.rs"]
+mod workflow_built_up;
+
 #[path = "workflow_decide_tests.rs"]
 mod workflow_decide;
 
