@@ -3,7 +3,8 @@
  * (the first approved drawing's `core.js`, and the user's keys drawn again from the
  * model in main as `users-keys.svg`): it numbers the states of an unfolded
  * workflow, merges equal ones, names each event by the key that moves,
- * lays the picture out with ELK and draws it as SVG.
+ * lays the picture out with ELK, takes the needless steps out of its lines
+ * (`straighten.ts`) and draws it as SVG.
  *
  * Every step keeps the order of the original, so the drawing's own model
  * gives the approved picture byte for byte (`draw.test.ts`). What is new
@@ -14,6 +15,7 @@
  */
 
 import { CAP_ROW, capsOf, capsWidth, drawCaps, keysOf, type Cap } from "./caps";
+import { SPACING, straighten } from "./straighten";
 
 /** The ELK instance's one method the drawer uses. */
 export interface Layouter {
@@ -767,13 +769,13 @@ function elkGraph(
       "elk.edgeRouting": "ORTHOGONAL",
       "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
       "elk.layered.crossingMinimization.forceNodeModelOrder": "false",
-      "elk.spacing.nodeNode": "14",
+      "elk.spacing.nodeNode": String(SPACING.node),
       "elk.layered.spacing.nodeNodeBetweenLayers": "34",
-      "elk.spacing.edgeEdge": "10",
+      "elk.spacing.edgeEdge": String(SPACING.edge),
       "elk.layered.spacing.edgeEdgeBetweenLayers": "16",
-      "elk.spacing.edgeNode": "12",
+      "elk.spacing.edgeNode": String(SPACING.edgeNode),
       "elk.layered.spacing.edgeNodeBetweenLayers": "24",
-      "elk.spacing.portPort": "10",
+      "elk.spacing.portPort": String(SPACING.port),
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
       "elk.layered.mergeEdges": "false",
     },
@@ -1282,6 +1284,9 @@ export interface DrawInput {
    * for a page that changes the workflow; the picture is otherwise the
    * same. */
   ids?: boolean;
+  /** The lines as ELK routed them, with the steps `straighten` takes out:
+   * for the checks that compare the two. */
+  asLaidOut?: boolean;
 }
 
 /** The picture of `graph`. */
@@ -1296,6 +1301,8 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
     input.words,
   );
   const L = await elk.layout(graph);
+  if (!input.asLaidOut)
+    straighten(L, { corner: CLEAR + JUMP, head: CLEAR_ARROW + JUMP });
   const given = new Map(
     merged.states.flatMap((s) =>
       s.number === undefined ? [] : [[s.id, s.number] as [number, number]],
