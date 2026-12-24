@@ -13,6 +13,14 @@
 //   - scripts/ci/desktop-check-linux-install.sh, which puts the package into
 //     the image, an rpm or an AppImage, against stand-ins for dnf, rpm and
 //     an AppImage.
+//
+// No verdict here hangs on how fast the computer is. The inside script's
+// pauses are words ("before", "audio", …) for a stand-in for sleep, which
+// ends each when what the pause is there for has happened: the app took the
+// signal, enough pictures were taken, the text is in History. The clock only
+// ends a wait for something that never comes (GIVE_UP_S), and then the test
+// says what was waited for. (With pauses of fixed length a busy computer
+// took 6 pictures where the test asks for 8.)
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -42,6 +50,15 @@ const MODEL_FILE = "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf";
 const MODEL_ID = `handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/${MODEL_FILE}`;
 const IDENTIFIER = "com.yaccob.danywhere";
 
+/** How many pictures of a dictation the test asks for. */
+const PICTURES = 8;
+/** How long a stand-in waits for something before it gives up, in seconds:
+ * only an end for what never comes. */
+const GIVE_UP_S = 25;
+/** How often the script looks for a compositor or an app that never comes. */
+const PATIENCE = 3;
+const REAL_SLEEP = Bun.which("sleep") ?? "/bin/sleep";
+
 const sandboxes: string[] = [];
 
 function sandbox(): string {
@@ -59,7 +76,8 @@ function program(dir: string, name: string, body: string): void {
 
 /** The stand-in for DanyWhere: writes the log the app writes, toggles a
  * recording on SIGUSR2, lets its overlay's text grow while it records and
- * stores the sentence in History. `FAKE_APP` names what goes wrong. */
+ * stores the sentence in History. `FAKE_APP` names what goes wrong. Its log
+ * says that it listens for signals only once it does. */
 const FAKE_APP = `#!/usr/bin/env python3
 import datetime, json, os, signal, sqlite3, sys, time
 
@@ -89,10 +107,12 @@ if x11 or os.environ.get("DANYWHERE_NO_GTK_LAYER_SHELL") == "1":
     say("danywhere_app_lib::overlay", "DEBUG", "GTK layer shell not available, falling back to regular window")
 else:
     say("danywhere_app_lib::overlay", "DEBUG", "GTK layer shell initialized for overlay window")
-say("danywhere_app_lib::signal_handle", "DEBUG", "Signal handler registered (SIGUSR2; SIGUSR1 is left to WebKitGTK)")
 
 signals = []
 signal.signal(signal.SIGUSR2, lambda *_: signals.append(time.time()))
+with open(os.path.join(state, "app-pid"), "w") as noted:
+    noted.write(str(os.getpid()))
+say("danywhere_app_lib::signal_handle", "DEBUG", "Signal handler registered (SIGUSR2; SIGUSR1 is left to WebKitGTK)")
 overlay = os.path.join(state, "overlay")
 recording = False
 updates = 0
@@ -120,14 +140,106 @@ while True:
             db.execute("INSERT INTO transcription_history (transcription_text) VALUES (?)", ("${SPOKEN}",))
             db.commit()
             db.close()
+            open(os.path.join(state, "stored"), "w").close()
     if recording and time.time() - signals[handled - 1] > 0.3:
         updates += 1
-        with open(overlay, "w") as picture:
+        with open(overlay + ".new", "w") as picture:
             picture.write(str(updates))
+        os.replace(overlay + ".new", overlay)
+`;
+
+/** What the stand-ins for sleep and paplay wait with: `wait.py <pause>` ends
+ * when what the pause is there for has happened. It reads the journal, to
+ * which each stand-in adds a line for what it did. */
+const WAIT = `#!/usr/bin/env python3
+import datetime, os, re, sys, time
+
+pause = sys.argv[1]
+state = os.environ["FAKE_STATE"]
+out = os.environ["FAKE_OUT"]
+app_dies = os.environ.get("FAKE_APP") == "dies"
+journal = os.path.join(state, "journal")
+gave_up = os.path.join(state, "gave-up")
+
+def note(line):
+    with open(journal, "a") as lines:
+        lines.write(line + "\\n")
+
+def pictures():
+    """The dictation's pictures so far: the milliseconds in the name, and the overlay's update it shows."""
+    with open(journal) as lines:
+        found = re.findall(r"^picture shot-\\d+_(\\d+)ms\\.ppm (\\d+)$", lines.read(), re.M)
+    return [(int(ms), int(update)) for ms, update in found]
+
+def event(name):
+    with open(os.path.join(out, "events.log")) as lines:
+        for line in lines:
+            if line.rstrip().endswith(" " + name):
+                return datetime.datetime.strptime(line[:23], "%Y-%m-%d %H:%M:%S.%f")
+
+def app_took_the_signal():
+    if not app_dies:
+        return os.path.exists(os.path.join(state, "signals"))
+    with open(os.path.join(state, "app-pid")) as noted:
+        try:
+            os.kill(int(noted.read()), 0)
+        except ProcessLookupError:
+            return True
+    return False
+
+def text_is_stored():
+    return app_dies or os.path.exists(os.path.join(state, "stored"))
+
+def two_more_pictures():
+    # Two: the first may have been begun before the pause.
+    return len(pictures()) >= before + 2
+
+def pictures_enough():
+    return len(pictures()) >= ${PICTURES}
+
+def overlay_changed():
+    # What the verdict asks for, by its own reckoning: three different pictures within the audio's time.
+    if app_dies:
+        return True
+    start = event("signal start")
+    begin = (event("audio start") - start).total_seconds() * 1000
+    end = (datetime.datetime.now() - start).total_seconds() * 1000
+    return len({update for ms, update in pictures() if update and begin <= ms <= end}) >= 3
+
+def words_before_the_end():
+    # The verdict reads the log's times to the second, so the first words count as up to 1.4 s after the stream's
+    # start. The app's stand-in updates its overlay every 0.1 s at most: the 16th comes later than that.
+    return app_dies or any(update >= 16 for _, update in pictures())
+
+def compositor_is_up():
+    return os.path.exists(os.path.join(os.environ["XDG_RUNTIME_DIR"], "wayland-1"))
+
+wanted = {
+    "compositor": [compositor_is_up],
+    "before": [app_took_the_signal],
+    "audio": [overlay_changed, words_before_the_end],
+    "after": [],
+    "end": [text_is_stored],
+}[pause]
+if os.environ["FAKE_PICTURES"] == "all through" and pause != "compositor":
+    wanted.append(two_more_pictures)
+    if pause == "audio":
+        wanted.append(pictures_enough)
+note("pause " + pause)
+before = len(pictures())
+until = time.monotonic() + ${GIVE_UP_S}
+for came in wanted:
+    # Once one wait was in vain, the rest of the dictation is not waited for.
+    while not os.path.exists(gave_up) and not came():
+        if time.monotonic() > until:
+            with open(gave_up, "w") as said:
+                said.write(f"in the pause '{pause}' this never came: {came.__name__}")
+        time.sleep(0.05)
 `;
 
 /** The stand-ins for what the image brings. sway opens the socket a
- * compositor opens; grim writes the screen as the app's stand-in has it. */
+ * compositor opens; grim writes the screen as the app's stand-in has it: 64 by
+ * 36 pixels of the digit 0, the overlay's update in the last of them. */
 function toolbox(dir: string): string {
   const bin = join(dir, "bin");
   mkdirSync(bin);
@@ -148,16 +260,34 @@ time.sleep(120)
   program(
     bin,
     "grim",
-    `#!/usr/bin/env python3
-import os, sys
-assert sys.argv[1:3] == ["-t", "ppm"], sys.argv
-overlay = os.path.join(os.environ["FAKE_STATE"], "overlay")
-width = int(open(overlay).read() or 0) if os.path.exists(overlay) else 0
-pixels = bytearray(b"\\x30" * (64 * 36 * 3))
-for x in range(8, 8 + min(width, 50)):
-    pixels[(30 * 64 + x) * 3:(30 * 64 + x) * 3 + 3] = b"\\xee\\xee\\xee"
-with open(sys.argv[3], "wb") as out:
-    out.write(b"P6\\n64 36\\n255\\n" + bytes(pixels))
+    `#!/bin/sh
+[ "$1 $2" = "-t ppm" ] || exit 9
+update=$(cat "$FAKE_STATE/overlay" 2> /dev/null)
+printf 'P6\\n64 36\\n255\\n%06912d' "\${update:-0}" > "$3"
+echo "picture \${3##*/} \${update:-0}" >> "$FAKE_STATE/journal"
+`,
+  );
+  program(bin, "wait.py", WAIT);
+  // The script's own short pauses are noted and cut short, and a compositor
+  // that comes is up after the first look for it; the script's long pauses
+  // (DESKTOP_CHECK_PAUSES) are words, and end with what they are there for.
+  program(
+    bin,
+    "sleep",
+    `#!/bin/sh
+case "$1" in
+  1)
+    if grep -q "app start" "$FAKE_OUT/events.log" 2> /dev/null; then
+      echo "look for the app" >> "$FAKE_STATE/journal"
+    else
+      echo "look for the compositor" >> "$FAKE_STATE/journal"
+      [ -n "$FAKE_SWAY" ] || exec wait.py compositor
+    fi
+    exec "${REAL_SLEEP}" 0.1 ;;
+  [0-9]*) echo "sleep $1" >> "$FAKE_STATE/journal"; exec "${REAL_SLEEP}" 0.1 ;;
+  up) exit 0 ;;
+esac
+exec wait.py "$1"
 `,
   );
   const noted = (name: string, then: string) =>
@@ -169,7 +299,7 @@ with open(sys.argv[3], "wb") as out:
   noted("pulseaudio", "exit 0");
   noted("pactl", "exit 0");
   noted("swaymsg", "exit 0");
-  noted("paplay", "sleep 2.5");
+  noted("paplay", "exec wait.py audio");
   // dbus-run-session -- <command>: the command, in this session.
   program(bin, "dbus-run-session", `#!/bin/sh\nshift\nexec "$@"\n`);
   program(bin, "danywhere", FAKE_APP);
@@ -183,7 +313,12 @@ type Dictation = {
   state: string;
   appCalls: Array<Record<string, unknown>>;
   toolCalls: string[];
-  ms: number;
+  /** What the stand-ins did, in its order: "picture <file> <the overlay's
+   * update>", "sleep <seconds>", "look for <the compositor or the app>" and
+   * "pause <name>". */
+  journal: string[];
+  /** What a stand-in waited for in vain, or "". */
+  gaveUp: string;
 };
 
 function dictate(
@@ -198,7 +333,9 @@ function dictate(
     mkdirSync(join(dir, folder));
   writeFileSync(join(dir, "speech", MODEL_FILE), "a model");
   writeFileSync(join(dir, "speech", "jfk.wav"), "a recording");
-  const started = Date.now();
+  writeFileSync(join(state, "journal"), "");
+  const good = Object.keys(faults).length === 0;
+  const neverUp = faults.FAKE_SWAY || faults.FAKE_APP === "no-start";
   const result = spawnSync(
     "bash",
     [
@@ -218,12 +355,17 @@ function dictate(
         HOME: join(dir, "home"),
         XDG_RUNTIME_DIR: join(dir, "xdg"),
         FAKE_STATE: state,
+        FAKE_OUT: out,
+        // One dictation is held up until pictures were taken in each of its
+        // parts; the others go on once the verdict has what it reads.
+        FAKE_PICTURES: good && variant === "layer" ? "all through" : "",
         DESKTOP_CHECK_APP: join(bin, "danywhere"),
-        // The pauses of a real run, cut short: before the dictation, before
-        // the audio, after it, after the stop signal; and how long the
-        // compositor and the app may take to come up.
-        DESKTOP_CHECK_PAUSES: "0.3 0.5 0.3 1",
-        DESKTOP_CHECK_PATIENCE: "3",
+        // The pauses of a real run, by name: before the dictation, before the
+        // audio, after it, after the stop signal.
+        DESKTOP_CHECK_PAUSES: "up before after end",
+        // How many looks the compositor and the app get to come up: a few
+        // where they never do, else more than a busy computer needs.
+        DESKTOP_CHECK_PATIENCE: String(neverUp ? PATIENCE : 500),
       },
     },
   );
@@ -238,8 +380,19 @@ function dictate(
     state,
     appCalls: lines(join(state, "app-calls")).map((text) => JSON.parse(text)),
     toolCalls: lines(join(state, "tool-calls")),
-    ms: Date.now() - started,
+    journal: lines(join(state, "journal")),
+    gaveUp: lines(join(state, "gave-up")).join("\n"),
   };
+}
+
+const dictations = new Map<string, Dictation>();
+
+/** The dictation of a variant in which nothing goes wrong: one run, which
+ * every test that asks for it reads. */
+function goodDictation(variant: string): Dictation {
+  const run = dictations.get(variant) ?? dictate(variant);
+  dictations.set(variant, run);
+  return run;
 }
 
 function verdictOf(run: Dictation, variant: string) {
@@ -259,7 +412,8 @@ const test = (name: string, body: () => void) => tests.push([name, body]);
 
 for (const variant of ["layer", "window", "x11"]) {
   test(`one dictation leaves what the verdict reads, and it passes (${variant})`, () => {
-    const run = dictate(variant);
+    const run = goodDictation(variant);
+    assert.equal(run.gaveUp, "", run.output);
     assert.equal(run.code, 0, run.output);
     const verdict = verdictOf(run, variant);
     assert.equal(verdict.code, 0, `${verdict.output}\n${run.output}`);
@@ -268,7 +422,7 @@ for (const variant of ["layer", "window", "x11"]) {
 }
 
 test("the app is started hidden, with the model, the settings and the variant's switch", () => {
-  const layer = dictate("layer");
+  const layer = goodDictation("layer");
   assert.equal(layer.appCalls.length, 1, layer.output);
   const call = layer.appCalls[0] as {
     args: string[];
@@ -293,13 +447,13 @@ test("the app is started hidden, with the model, the settings and the variant's 
   assert.equal(settings.keyboard_implementation, "none");
   assert.equal(settings.update_checks_enabled, false);
 
-  const window = dictate("window").appCalls[0] as {
+  const window = goodDictation("window").appCalls[0] as {
     layer_off: string;
     backend: string;
   };
   assert.equal(window.layer_off, "1");
   assert.equal(window.backend, "");
-  const x11 = dictate("x11").appCalls[0] as {
+  const x11 = goodDictation("x11").appCalls[0] as {
     layer_off: string;
     backend: string;
   };
@@ -307,7 +461,8 @@ test("the app is started hidden, with the model, the settings and the variant's 
 });
 
 test("the events come in their order, the idle picture before the start signal", () => {
-  const run = dictate("layer");
+  const run = goodDictation("layer");
+  assert.equal(run.gaveUp, "", run.output);
   const events = readFileSync(join(run.out, "events.log"), "utf8")
     .split("\n")
     .filter(Boolean);
@@ -341,8 +496,22 @@ test("the events come in their order, the idle picture before the start signal",
   assert.ok(shots.includes("idle.ppm"));
   const taken = shots.filter((name) => /^shot-\d{3}_\d{6}ms\.ppm$/.test(name));
   assert.ok(
-    taken.length >= 8,
+    taken.length >= PICTURES,
     `pictures all through the dictation: ${taken.length}`,
+  );
+  // None is left out: they are numbered without a gap, and between two of
+  // them the script pauses once, for a fifth of a second.
+  assert.deepEqual(
+    taken.map((name) => Number(name.slice(5, 8))),
+    taken.map((_, index) => index + 1),
+  );
+  const shooting = run.journal
+    .filter((line) => /^(picture shot-|sleep )/.test(line))
+    .map((line) => line.replace(/^picture .*/, "picture"));
+  const first = shooting.indexOf("picture");
+  assert.deepEqual(
+    shooting.slice(first),
+    taken.flatMap(() => ["picture", "sleep 0.2"]),
   );
   // The recording goes into the virtual microphone, and the sound server has one.
   assert.ok(
@@ -372,12 +541,20 @@ test("a variant that does not exist", () => {
   assert.equal(run.appCalls.length, 0);
 });
 
+/** How often the script looked for something in vain. */
+const looks = (run: Dictation, what: string) =>
+  run.journal.filter((line) => line === `look for ${what}`).length;
+
 test("the compositor does not come up", () => {
   const run = dictate("layer", { FAKE_SWAY: "no-socket" });
   assert.equal(run.code, 1, run.output);
   assert.match(run.output, /compositor|sway/i);
   assert.equal(run.appCalls.length, 0, "no app without a compositor");
-  assert.ok(run.ms < 20_000, `gives up after its patience, took ${run.ms} ms`);
+  assert.equal(
+    looks(run, "the compositor"),
+    PATIENCE,
+    "gives up after its patience",
+  );
 });
 
 test("the app does not come up", () => {
@@ -388,11 +565,12 @@ test("the app does not come up", () => {
     !existsSync(join(run.state, "signals")),
     "no signal to an app that is not up",
   );
-  assert.ok(run.ms < 20_000, `gives up after its patience, took ${run.ms} ms`);
+  assert.equal(looks(run, "the app"), PATIENCE, "gives up after its patience");
 });
 
 test("the app dies in the dictation: the run ends, and the verdict says so", () => {
   const run = dictate("layer", { FAKE_APP: "dies" });
+  assert.equal(run.gaveUp, "", run.output);
   assert.equal(run.code, 0, run.output);
   assert.match(
     readFileSync(join(run.out, "events.log"), "utf8"),
