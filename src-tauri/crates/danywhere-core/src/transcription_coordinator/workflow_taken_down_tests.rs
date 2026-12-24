@@ -55,7 +55,7 @@ struct Down {
 /// where it is.
 #[derive(Clone)]
 pub(super) struct Keyboard {
-    settings: Rc<AppSettings>,
+    pub(super) settings: Rc<AppSettings>,
     pub(super) kept: Arc<Kept>,
     /// The profile whose keys apply.
     layer: &'static str,
@@ -64,8 +64,8 @@ pub(super) struct Keyboard {
     platform: KeyPlatform,
     library: KeyboardImplementation,
     /// What is registered at rest and while a recording shows.
-    at_rest: Rc<Vec<ShortcutBinding>>,
-    recording: Rc<Vec<ShortcutBinding>>,
+    pub(super) at_rest: Rc<Vec<ShortcutBinding>>,
+    pub(super) recording: Rc<Vec<ShortcutBinding>>,
     state: CoordinatorState,
     t0: Instant,
     now: u64,
@@ -104,6 +104,16 @@ impl Keyboard {
         library: KeyboardImplementation,
     ) -> Self {
         let kept = KeptWorkflows::default().of(settings, platform, library);
+        Self::with(settings, kept, platform, library)
+    }
+
+    /// [`Self::new`] with the workflow of `settings`, worked out before.
+    pub(super) fn with(
+        settings: &AppSettings,
+        kept: Arc<Kept>,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Self {
         assert!(kept.runs, "the workflow runs");
         let on = |recording| Rc::new(registered(settings, &kept, platform, library, recording));
         Self {
@@ -530,6 +540,33 @@ fn led_to_by_commands(start: &Keyboard, diagram: &WorkflowDiagram) -> BTreeMap<u
     found
 }
 
+/// Settings with what the app and the page make of them, worked out once for
+/// whatever looks at them: a workflow of many keys takes long to work out.
+pub(super) struct Shown {
+    /// The keyboard at rest, with the workflow and the shortcuts registered.
+    pub(super) start: Keyboard,
+    pub(super) view: WorkflowView,
+}
+
+impl Shown {
+    pub(super) fn of(
+        settings: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Self {
+        Self::by(Keyboard::new(settings, platform, library))
+    }
+
+    /// What the page shows beside the keyboard `start`.
+    pub(super) fn by(start: Keyboard) -> Self {
+        let view = view(&start.settings, &Scope::Defaults, start.platform, false);
+        Self {
+            view: view.expect("the page shows it"),
+            start,
+        }
+    }
+}
+
 /// Plays every box of the picture of `settings`, and beside them every key
 /// of `keys` the picture shows nothing for.
 pub(super) fn played(
@@ -538,13 +575,19 @@ pub(super) fn played(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Played {
+    played_in(&Shown::of(settings, platform, library), keys)
+}
+
+/// [`played`] with what the settings make worked out before.
+pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
+    let Shown { start, view } = shown;
     let WorkflowView {
         diagram,
         unregistered,
         unreached_states,
         unreached_transitions,
         ..
-    } = view(settings, &Scope::Defaults, platform, false).expect("the page shows it");
+    } = view;
     let grey = |transition: &WorkflowTransition| {
         transition.on == WorkflowMoves::Press
             && transition
@@ -552,9 +595,8 @@ pub(super) fn played(
                 .as_ref()
                 .is_some_and(|exit| unregistered.contains(exit))
     };
-    let start = Keyboard::new(settings, platform, library);
     let mut out = Played::default();
-    let mut reached: BTreeMap<u32, Keyboard> = led_to_by_commands(&start, &diagram);
+    let mut reached: BTreeMap<u32, Keyboard> = led_to_by_commands(start, diagram);
     reached.insert(0, start.clone());
     let mut queue: VecDeque<u32> = reached.keys().copied().collect();
     while let Some(state) = queue.pop_front() {
@@ -571,7 +613,7 @@ pub(super) fn played(
             })
             .copied();
         for transition in &from_here {
-            let name = named(&diagram, transition);
+            let name = named(diagram, transition);
             let mut keyboard = here.clone();
             keyboard.did.clear();
             keyboard.reached.clear();
@@ -647,7 +689,7 @@ pub(super) fn played(
                 if held_back
                     && !elsewhere
                     && here.phase().1
-                    && only_after_a_command(&start.kept, &diagram, combo)
+                    && only_after_a_command(&start.kept, diagram, combo)
                 {
                     out.after_a_command.insert(combo.clone());
                     continue;
@@ -695,7 +737,7 @@ pub(super) fn played(
         if works == unreached_transitions.contains(&index) {
             out.wrong.push(format!(
                 "{} {}, but {} grey",
-                named(&diagram, transition),
+                named(diagram, transition),
                 if works { "works" } else { "does nothing" },
                 if works { "is" } else { "isn't" },
             ));
