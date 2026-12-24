@@ -147,3 +147,49 @@ fn a_dictation_that_could_not_be_transcribed_keeps_its_window() {
     assert_eq!(entries[0].window_context.window(), Some(notes_window()));
     assert_eq!(entries[1].window_context.app(), None);
 }
+
+/// The same where the speech model has no files here and the server didn't
+/// take the dictation; and the window is asked for once, so the notice of
+/// the failure waits for it no longer than `window_capture` waits at most.
+#[test]
+fn a_dictation_that_needs_the_server_keeps_its_window_and_asks_for_it_once() {
+    for reason in danywhere_core::server_dictation::ServerNeeded::ALL {
+        let ports = FakePorts::new(Script {
+            needs_server: Some(reason),
+            window: Some(notes_window().into()),
+            ..Script::default()
+        });
+        finish(&ports, snapshot_with(never(get_default_settings())));
+        assert_eq!(
+            ports.entries()[0].window_context.window(),
+            Some(notes_window()),
+            "{reason:?}"
+        );
+        let asked = ports.checkpoints();
+        let asked = asked.iter().filter(|seen| seen.at == "take window");
+        assert_eq!(asked.count(), 1, "{reason:?}");
+    }
+}
+
+/// The note beside the recording of a dictation that could not be
+/// transcribed, from which the next start saves the entry where History
+/// can't be written: with its window, without an excluded application.
+#[test]
+fn the_note_of_a_dictation_that_could_not_be_transcribed_has_its_window() {
+    for excluded in [false, true] {
+        let ports = FakePorts::new(Script {
+            transcription: Err("the model crashed".to_string()),
+            window: Some(notes_window().into()),
+            front_excluded: excluded,
+            entry_save_fails: Some("database or disk is full"),
+            ..Script::default()
+        });
+        finish(&ports, snapshot_with(never(get_default_settings())));
+        let note = ports.look("after").note.expect("the note stays");
+        assert_eq!(
+            note.window_app(),
+            (!excluded).then_some(notes_window().into()),
+            "excluded: {excluded}"
+        );
+    }
+}

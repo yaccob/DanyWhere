@@ -40,6 +40,20 @@ fn a_capture_begun_in_one_slot_leaves_another_alone() {
     assert_eq!(other.take(4, Duration::ZERO), captured("Other app's"));
 }
 
+/// A window that never answers, such as one whose thread hangs, holds its
+/// dictation's end, and with it the notice of a failed one, 0.8 s at most.
+#[test]
+fn a_window_that_never_answers_is_waited_for_0_8_s_at_most() {
+    assert_eq!(CAPTURE_LIMIT, Duration::from_millis(800));
+    let slot = CaptureSlot::new();
+    slot.begin(3);
+    let asked = Instant::now();
+    assert_eq!(take_capture(&slot, 3), FrontCapture::Nothing);
+    let waited = asked.elapsed();
+    assert!(waited >= CAPTURE_LIMIT, "{waited:?}");
+    assert!(waited < CAPTURE_LIMIT * 2, "{waited:?}");
+}
+
 /// Every dictation has its window captured, also where no profile ever
 /// post-processes (user, 2026-12-23): here with a window of DanyWhere's own
 /// in front, which Linux needs no desktop for.
