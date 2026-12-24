@@ -29,15 +29,7 @@ fn through_the_fallback(
     let kept = KeptWorkflows::default().of(settings, platform, library);
     let starting =
         crate::start_keys::bindings_to_register(&settings.start_keys, &settings.hold_keys);
-    let wanted = registered_now(
-        starting,
-        settings,
-        true,
-        crate::workflow::REST,
-        platform,
-        library,
-        &kept,
-    );
+    let wanted = registered_now(starting, settings, true, REST, platform, library, &kept);
     let gets_through = |one: &ShortcutBinding| {
         let keys = widened(&one.current_binding);
         key_registration(&one.id, &keys, platform, library).registers()

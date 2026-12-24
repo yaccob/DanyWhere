@@ -403,7 +403,12 @@ impl Desk {
     fn edge(&mut self, binding: &ShortcutBinding, combo: &str, is_pressed: bool) {
         let received_at = self.at();
         let hold_threshold = Duration::from_millis(HOLD_MS);
-        let key = combo.to_string();
+        // The system's shortcuts know no side of a modifier.
+        let key = if self.shared.app().locked {
+            combo.replace("_left", "").replace("_right", "")
+        } else {
+            combo.to_string()
+        };
         let command = if let Some(id) = crate::end_keys::end_id_of(&binding.id) {
             Command::EndKey {
                 end_id: id.to_string(),
@@ -526,7 +531,7 @@ impl Desk {
     }
 
     /// The command `name` from outside, as `signal_handle` sends it.
-    fn from_outside(&mut self, name: &str) {
+    fn commanded(&mut self, name: &str) {
         self.until(self.now + 40);
         let kept = self.shared.app().kept();
         let toggle = crate::workflow::commands::toggle(&kept.made, name).expect("a toggle");
@@ -1192,11 +1197,11 @@ fn a_command_from_outside_does_what_is_drawn_in_the_circle() {
         let mut desk = Desk::new(&without, platform, library);
         desk.tap(SWITCH);
         let two = desk.circle();
-        desk.from_outside(toggle);
+        desk.commanded(toggle);
         assert_eq!(desk.did(), Vec::<String>::new(), "{name}: not drawn there");
         assert_eq!(desk.circle(), two, "{name}");
         desk.tap("ctrl+f8");
-        desk.from_outside(toggle);
+        desk.commanded(toggle);
         assert!(!desk.records(), "{name}: it ends");
         assert_eq!(desk.did().len(), 2, "{name}");
         assert_eq!(desk.circle(), two, "{name}");
@@ -1213,15 +1218,15 @@ fn a_command_from_outside_does_what_is_drawn_in_the_circle() {
         });
         let with = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
         let mut desk = Desk::new(&with, platform, library);
-        desk.from_outside(toggle);
-        desk.from_outside(toggle);
+        desk.commanded(toggle);
+        desk.commanded(toggle);
         assert_eq!(desk.did().len(), 2, "{name}: at rest");
         assert_eq!(desk.circle(), REST, "{name}");
         desk.tap(SWITCH);
         for _ in 0..2 {
-            desk.from_outside(toggle);
+            desk.commanded(toggle);
             assert!(desk.records(), "{name}");
-            desk.from_outside(toggle);
+            desk.commanded(toggle);
             assert!(!desk.records(), "{name}");
             assert_eq!(desk.did().len(), 2, "{name}");
             assert_eq!(desk.circle(), two, "{name}");
@@ -1378,6 +1383,51 @@ fn a_circle_works_while_another_app_holds_the_keys() {
     }
     desk.tap(SWITCH);
     assert_eq!(desk.circle(), REST);
+}
+
+/// The same with a key named with its side, which the system's shortcuts
+/// report without: down while the shortcuts change, it stays until it goes
+/// up, and it leads there and back.
+#[test]
+fn a_key_with_its_side_switches_while_another_app_holds_the_keys() {
+    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    if crate::settings::system_platform() == KeyPlatform::Linux {
+        return;
+    }
+    const LEFT: &str = "ctrl_left+f9";
+    let settings = factory(platform, library);
+    let known = known(&settings, platform);
+    let edits = vec![
+        exit(REST_, On::Press, LEFT, TWO),
+        exit(TWO, On::Press, "ctrl_right+f8", REST_),
+        doing(exit(TWO, On::Press, LEFT, THREE), &[Action::StartRecording]),
+        ending(THREE, "ctrl_left+f7", TWO, &known.end),
+    ];
+    let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+    for mut desk in [
+        Desk::locked(&settings),
+        Desk::new(&settings, platform, library),
+    ] {
+        desk.press("ctrl_left+f9");
+        assert_eq!(desk.keys(), [LEFT, "ctrl_right+f8"]);
+        desk.release(LEFT);
+        let two = desk.circle();
+        assert_ne!(two, REST);
+        for _ in 0..2 {
+            desk.tap(LEFT);
+            assert!(desk.records());
+            desk.tap("ctrl_left+f7");
+            assert!(!desk.records());
+            assert_eq!(desk.circle(), two);
+        }
+        assert_eq!(desk.did().len(), 4);
+        // No box at rest waits for this one: it stays until it is up.
+        desk.press("ctrl_right+f8");
+        assert_eq!(desk.circle(), REST);
+        assert!(desk.keys().contains(&"ctrl_right+f8".to_string()));
+        desk.release("ctrl_right+f8");
+        assert!(!desk.keys().contains(&"ctrl_right+f8".to_string()));
+    }
 }
 
 /// A hold time in a circle without a recording passes by itself.
