@@ -642,5 +642,35 @@ pub(crate) mod tests {
             );
             assert!(!app.heard_enter(Duration::from_millis(200)));
         }
+
+        /// Each name the field may store for a key takes that very key on the
+        /// keyboard the X server has, whichever layout that is. Set another
+        /// one before (`setxkbmap de`) to try it.
+        #[test]
+        #[ignore = "needs an X server"]
+        fn a_key_recorded_is_the_key_registered_on_this_keyboard() {
+            use danywhere_core::append_text::KeyPlatform;
+            use danywhere_core::key_combo::accelerator::accelerator;
+            use danywhere_core::key_combo::pressed_keys::{names, x_key_code};
+
+            let app = Window1::open();
+            let manager = GlobalHotKeyManager::new().unwrap();
+            let names = names(KeyPlatform::Linux, &danywhere_platform::keymap::XKeymap);
+            assert!(names.len() > 40, "no keyboard: {names:?}");
+            let mut wrong = Vec::new();
+            for (place, names) in &names {
+                for name in names {
+                    let hotkey: HotKey = accelerator(name).parse().unwrap();
+                    manager.register(hotkey).unwrap();
+                    app.press(x_key_code(place).unwrap());
+                    if !shortcut_heard(Duration::from_secs(1)) {
+                        wrong.push(format!("{name} at {place}"));
+                    }
+                    manager.unregister(hotkey).unwrap();
+                }
+            }
+            super::super::let_go(|| manager.unregister(HotKey::new(None, Code::Enter)));
+            assert!(wrong.is_empty(), "other keys: {}", wrong.join(", "));
+        }
     }
 }

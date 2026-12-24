@@ -14,6 +14,7 @@ import { settingsWith } from "@/test/fixtures";
 import { renderPage, settle } from "@/test/render";
 import { mockIpc } from "@/test/tauri-mock";
 import { asWindow } from "@/test/windows";
+import en from "@/i18n/locales/en/translation.json";
 
 setDefaultTimeout(60_000);
 
@@ -24,15 +25,20 @@ const Field: React.FC<{ name: string; lookUp: boolean }> = ({
   lookUp,
 }) => {
   const box = useRef<HTMLDivElement>(null);
-  const { capturing, start, cancel } = useShortcutCapture(name, "linux", {
-    escapeCancels: true,
-    lookUp,
-    onCapture: (keys) => void taken.push(keys),
-  });
+  const { capturing, refusal, start, cancel } = useShortcutCapture(
+    name,
+    "linux",
+    {
+      escapeCancels: true,
+      lookUp,
+      onCapture: (keys) => void taken.push(keys),
+    },
+  );
   usePressAway(capturing, box, cancel);
   return (
     <div ref={box} data-testid={name} data-listens={capturing || undefined}>
       <button onClick={() => void start()}>{`start ${name}`}</button>
+      <p>{refusal}</p>
     </div>
   );
 };
@@ -303,4 +309,66 @@ test("the Enter that began it, still held down, is no key pressed", async () => 
     fireEvent.keyUp(window, { key: "F7", code: "F7" });
   });
   expect([listening(), taken]).toEqual([[], ["f7"]]);
+});
+
+// The keys as a German keyboard sends them; the names are the X server's
+// (`key_combo/pressed_keys_cases.json`).
+const press = (key: string, code: string, keyCode = 0) =>
+  act(async () => {
+    const event = { key, code, keyCode, ctrlKey: true };
+    fireEvent.keyDown(window, {
+      key: "Control",
+      code: "ControlLeft",
+      keyCode: 17,
+    });
+    fireEvent.keyDown(window, event);
+    fireEvent.keyUp(window, event);
+    fireEvent.keyUp(window, {
+      key: "Control",
+      code: "ControlLeft",
+      keyCode: 17,
+    });
+  });
+const german = () =>
+  mockCommand("getPressedKeyNames", () => ({
+    KeyY: ["z"],
+    KeyZ: ["y"],
+    Slash: ["-"],
+    Semicolon: [],
+  }));
+
+test("the system's shortcuts get the key pressed on a German keyboard, not the one an English one has there", async () => {
+  await show("tauri");
+  german();
+  for (const [key, code] of [
+    ["z", "KeyY"],
+    ["y", "KeyZ"],
+    ["-", "Slash"],
+  ]) {
+    await click("change");
+    await press(key, code);
+  }
+  expect(taken).toEqual(["ctrl+z", "ctrl+y", "ctrl+-"]);
+});
+
+test("a key the system's shortcuts can't take is refused at the field, which goes on listening", async () => {
+  await show("tauri");
+  german();
+  await click("change");
+  await press("ö", "Semicolon");
+  expect([listening(), taken]).toEqual([["change"], []]);
+  expect(
+    screen.queryByText(en.settings.startKeys.notTaken.cannotRegister) === null,
+  ).toBe(false);
+  await press("z", "KeyY");
+  expect([listening(), backend.off, taken]).toEqual([[], false, ["ctrl+z"]]);
+});
+
+test("a keyboard that can't be asked records as before, and gives the shortcuts back", async () => {
+  await show("tauri");
+  mockCommand("getPressedKeyNames", (() =>
+    Promise.reject(new Error("no answer"))) as never);
+  await click("change");
+  await press("z", "KeyY");
+  expect([listening(), backend.off, taken]).toEqual([[], false, ["ctrl+y"]]);
 });

@@ -33,6 +33,7 @@ pub mod insert_service;
 pub mod insertion_place;
 pub mod key_state;
 pub mod keyboards;
+pub mod keymap;
 pub mod menu_quit;
 pub mod microphone_permission;
 pub mod own_focus;

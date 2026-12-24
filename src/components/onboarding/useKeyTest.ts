@@ -10,6 +10,12 @@ import {
   type OSType,
 } from "@/lib/utils/keyboard";
 import {
+  askPressedKeyNames,
+  pressedKey,
+  type PressedKeyNames,
+} from "@/lib/utils/pressedKey";
+import { useSettings } from "@/hooks/useSettings";
+import {
   ANSWER_MS,
   initialKeyTest,
   isWholePress,
@@ -83,11 +89,31 @@ export const useKeyTest = ({
 
   // The window's own keys: only those of the shortcut are kept, nothing is
   // held back from the note, and nothing goes to the log.
+  const { getSetting } = useSettings();
+  const bySystem = getSetting("keyboard_implementation") === "tauri";
+  // With the system's shortcuts the keys are named as the field that
+  // recorded them names them; by their places until the names are there.
+  const keyNames = useRef<PressedKeyNames>({});
+  useEffect(() => {
+    if (!bySystem || !shortcut || waits) return;
+    let current = true;
+    void askPressedKeyNames(os).then((names) => {
+      if (current) keyNames.current = names;
+    });
+    return () => {
+      current = false;
+    };
+  }, [bySystem, shortcut, waits, os]);
   const down = useRef<string[]>([]);
   useEffect(() => {
     if (!shortcut || waits) return;
     down.current = [];
-    const name = (event: KeyboardEvent) => normalizeKey(getKeyName(event, os));
+    const name = (event: KeyboardEvent) => {
+      if (!bySystem) return normalizeKey(getKeyName(event, os));
+      const key = pressedKey(event, os, keyNames.current);
+      // Never a shortcut's key, though it may say the same letter.
+      return key.refused ? event.code : key.name;
+    };
     const onDown = (event: KeyboardEvent) => {
       if (event.repeat || isComposingKeyEvent(event)) return;
       const key = name(event);
@@ -114,7 +140,7 @@ export const useKeyTest = ({
       window.removeEventListener("keyup", onUp, true);
       window.removeEventListener("blur", onBlur);
     };
-  }, [shortcut, waits, os]);
+  }, [shortcut, waits, os, bySystem]);
 
   // A whole press waits for DanyWhere's answer.
   useEffect(() => {
