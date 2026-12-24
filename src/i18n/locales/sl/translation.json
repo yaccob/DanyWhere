@@ -1380,6 +1380,7 @@
         "create": "Ustvari seznam",
         "rename": "Preimenuj",
         "delete": "Izbriši seznam",
+        "deleted": "Seznam »{{name}}« je izbrisan.",
         "empty": "Dodatnih seznamov še ni",
         "checkNamesIn_zero": "Preveri imena: v {{count}} izhodih brez naknadne obdelave",
         "checkNamesIn_one": "Preveri imena: v {{count}} izhodu brez naknadne obdelave",

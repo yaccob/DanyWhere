@@ -1380,6 +1380,7 @@
         "create": "Crear lista",
         "rename": "Renombrar",
         "delete": "Eliminar lista",
+        "deleted": "Se eliminó la lista «{{name}}».",
         "empty": "Aún no hay listas adicionales",
         "checkNamesIn_zero": "Comprobar nombres: en {{count}} salidas sin posprocesado",
         "checkNamesIn_one": "Comprobar nombres: en {{count}} salida sin posprocesado",

@@ -1380,6 +1380,7 @@
         "create": "Crea elenco",
         "rename": "Rinomina",
         "delete": "Elimina elenco",
+        "deleted": "Elenco «{{name}}» eliminato.",
         "empty": "Ancora nessun elenco aggiuntivo",
         "checkNamesIn_zero": "Controlla i nomi: in {{count}} uscite senza post-elaborazione",
         "checkNamesIn_one": "Controlla i nomi: in {{count}} uscita senza post-elaborazione",

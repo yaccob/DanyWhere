@@ -1380,6 +1380,7 @@
         "create": "Vytvořit seznam",
         "rename": "Přejmenovat",
         "delete": "Smazat seznam",
+        "deleted": "Seznam „{{name}}“ smazán.",
         "empty": "Zatím žádné doplňkové seznamy",
         "checkNamesIn_zero": "Zkontrolovat jména: v {{count}} výstupech bez následného zpracování",
         "checkNamesIn_one": "Zkontrolovat jména: v {{count}} výstupu bez následného zpracování",

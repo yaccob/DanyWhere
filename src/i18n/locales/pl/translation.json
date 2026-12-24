@@ -1380,6 +1380,7 @@
         "create": "Utwórz listę",
         "rename": "Zmień nazwę",
         "delete": "Usuń listę",
+        "deleted": "Usunięto listę „{{name}}”.",
         "empty": "Brak dodatkowych list",
         "checkNamesIn_zero": "Sprawdź nazwy: w {{count}} wyjściach bez przetwarzania końcowego",
         "checkNamesIn_one": "Sprawdź nazwy: w {{count}} wyjściu bez przetwarzania końcowego",

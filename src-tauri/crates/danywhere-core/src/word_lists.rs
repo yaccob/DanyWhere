@@ -11,6 +11,9 @@ use specta::Type;
 use crate::settings::AppSettings;
 use crate::settings_access::{self, SettingsAccess};
 
+mod deleted;
+pub use deleted::{delete_list, restore_list, DeletedWordList};
+
 /// A named list of words that can be switched on in addition to the global
 /// list.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
@@ -104,19 +107,6 @@ pub fn set_words(settings: &mut AppSettings, id: &str, words: Vec<String>) -> Re
         }
     }
     list_mut(settings, id)?.words = cleaned;
-    Ok(())
-}
-
-/// Delete list `id`. Deleting the active list leaves only the global list.
-pub fn remove_list(settings: &mut AppSettings, id: &str) -> Result<(), String> {
-    let before = settings.word_lists.len();
-    settings.word_lists.retain(|list| list.id != id);
-    if settings.word_lists.len() == before {
-        return Err(format!("Word list '{id}' not found"));
-    }
-    if settings.active_word_list_id.as_deref() == Some(id) {
-        settings.active_word_list_id = None;
-    }
     Ok(())
 }
 
@@ -327,22 +317,6 @@ mod tests {
         assert_eq!(s.word_lists[0].words, strings(&["Jira", "Confluence"]));
         assert!(rename_list(&mut s, "gone", "X").is_err());
         assert!(set_words(&mut s, "gone", vec![]).is_err());
-    }
-
-    #[test]
-    fn deleting_the_active_list_leaves_only_the_global_list() {
-        let mut s = settings(&["g"], vec![list("a", &[]), list("b", &[])], Some("b"));
-        remove_list(&mut s, "b").unwrap();
-        assert_eq!(s.active_word_list_id, None);
-        assert_eq!(s.word_lists, vec![list("a", &[])]);
-    }
-
-    #[test]
-    fn deleting_another_list_keeps_the_active_one() {
-        let mut s = settings(&["g"], vec![list("a", &[]), list("b", &[])], Some("b"));
-        remove_list(&mut s, "a").unwrap();
-        assert_eq!(s.active_word_list_id.as_deref(), Some("b"));
-        assert!(remove_list(&mut s, "gone").is_err());
     }
 
     #[test]

@@ -1380,6 +1380,7 @@
         "create": "Créer la liste",
         "rename": "Renommer",
         "delete": "Supprimer la liste",
+        "deleted": "Liste « {{name}} » supprimée.",
         "empty": "Aucune liste supplémentaire pour l'instant",
         "checkNamesIn_zero": "Vérifier les noms : dans {{count}} sorties sans post-traitement",
         "checkNamesIn_one": "Vérifier les noms : dans {{count}} sortie sans post-traitement",

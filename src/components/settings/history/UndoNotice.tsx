@@ -1,5 +1,6 @@
-// DanyWhere: what the notices above History's list share that offer "Undo"
-// for a while: a status the screen reader reads once, the button, and the
+// DanyWhere: what the notices that offer "Undo" for a while share, those
+// above History's list and those after a deleted word list
+// (`../WordListUndoNotices.tsx`): a status the screen reader reads once, the button, and the
 // countdown, one bar that shrinks by a CSS animation (no text changes every
 // second, so nothing flickers or is read again); the notice ends by one
 // timer (`onOver`).
@@ -13,7 +14,9 @@ export const UndoNotice: React.FC<{
   expiresAt: number;
   onUndo: () => void;
   onOver: () => void;
-}> = ({ text, expiresAt, onUndo, onOver }) => {
+  /** The room around it. */
+  className?: string;
+}> = ({ text, expiresAt, onUndo, onOver, className = "mx-4" }) => {
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -26,7 +29,7 @@ export const UndoNotice: React.FC<{
   return (
     <div
       role="status"
-      className="relative mx-4 overflow-hidden rounded-lg border border-line bg-wash px-3 py-2 text-sm text-text"
+      className={`relative overflow-hidden rounded-lg border border-line bg-wash px-3 py-2 text-sm text-text ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 break-words">{text}</span>

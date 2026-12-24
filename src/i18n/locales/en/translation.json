@@ -1380,6 +1380,7 @@
         "create": "Create List",
         "rename": "Rename",
         "delete": "Delete List",
+        "deleted": "List “{{name}}” deleted.",
         "empty": "No additional lists yet",
         "checkNamesIn_zero": "Check names: in {{count}} exits without post-processing",
         "checkNamesIn_one": "Check names: in {{count}} exit without post-processing",

@@ -125,7 +125,7 @@ export const DecoupleBar: React.FC<{ profileId: string }> = ({ profileId }) => {
     <div
       ref={ref}
       role="status"
-      className="sticky bottom-2 z-10 mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 rounded-lg border border-line bg-background px-3 py-2 text-sm shadow-md"
+      className="sticky bottom-[calc(0.5rem+var(--undo-notices-room,0px))] z-10 mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 rounded-lg border border-line bg-background px-3 py-2 text-sm shadow-md"
     >
       <Info className="size-4 shrink-0 text-logo-primary" aria-hidden="true" />
       <span className="min-w-0 flex-1">

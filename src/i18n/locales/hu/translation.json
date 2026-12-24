@@ -1380,6 +1380,7 @@
         "create": "Lista létrehozása",
         "rename": "Átnevezés",
         "delete": "Lista törlése",
+        "deleted": "A lista törölve: „{{name}}”.",
         "empty": "Még nincsenek további listák",
         "checkNamesIn_zero": "Nevek ellenőrzése: {{count}} utófeldolgozás nélküli kimenetben",
         "checkNamesIn_one": "Nevek ellenőrzése: {{count}} utófeldolgozás nélküli kimenetben",

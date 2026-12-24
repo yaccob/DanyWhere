@@ -1380,6 +1380,7 @@
         "create": "목록 만들기",
         "rename": "이름 바꾸기",
         "delete": "목록 삭제",
+        "deleted": "목록 ‘{{name}}’을(를) 삭제했습니다.",
         "empty": "아직 추가 목록이 없습니다",
         "checkNamesIn_zero": "이름 확인: 후처리 없는 출구 {{count}}개",
         "checkNamesIn_one": "이름 확인: 후처리 없는 출구 {{count}}개",

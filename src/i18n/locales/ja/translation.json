@@ -1380,6 +1380,7 @@
         "create": "リストを作成",
         "rename": "名前を変更",
         "delete": "リストを削除",
+        "deleted": "リスト「{{name}}」を削除しました。",
         "empty": "追加のリストはまだありません",
         "checkNamesIn_zero": "名前を確認: 後処理のない {{count}} 個の出口",
         "checkNamesIn_one": "名前を確認: 後処理のない {{count}} 個の出口",
