@@ -269,7 +269,16 @@ pub fn note_edge(position: &mut Position, keys: &str, pressed: bool, now_ms: u64
         if can_press(position.down(), keys) {
             position.held.push(Held::new(keys, now_ms));
         }
-    } else if let Up::Held(index) = release_of(position.down(), keys) {
-        position.held.remove(index);
+    } else {
+        let_go(position, keys);
+    }
+}
+
+/// The key of `position` that goes up with `keys`, taken out of the keys
+/// down; the circle stays.
+pub fn let_go(position: &mut Position, keys: &str) -> Option<Held> {
+    match release_of(position.down(), keys) {
+        Up::Held(index) => Some(position.held.remove(index)),
+        Up::Modifiers | Up::Nothing => None,
     }
 }

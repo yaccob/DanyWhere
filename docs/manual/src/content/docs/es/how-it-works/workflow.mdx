@@ -92,7 +92,10 @@ Un recuadro o un círculo se cambia allí donde está: haz clic en él y al lado
 
 El diagrama se queda donde está mientras trabajas: un cambio no mueve el recuadro en el que estás ni cambia el tamaño. Detrás de una salida hay a menudo varios recuadros; por eso, tras un cambio, cada otro recuadro que cambió con él tiene un marco discontinuo, hasta el cambio siguiente. Si el campo tapa algo que quieres ver, arrástralo por su título. Una flecha en su borde dice que allí sigue: desplázate dentro de él.
 
-Para añadir un camino desde un círculo, haz clic en el círculo, o en **Añadir una salida** a su lado en la lista. Elige la tecla y luego adónde lleva; si hiciste clic en el círculo del diagrama, también puedes hacer clic allí en el destino. En **Hace** eliges si no hace nada o lo que hace otra salida de ese círculo, y **Añadir** la guarda. Si en **Lleva a** eliges **un círculo nuevo**, necesita también una tecla de vuelta al reposo. Una tecla que inicia, corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda.
+Para añadir un camino desde un círculo, haz clic en el círculo, o en **Añadir una salida** a su lado en la lista. Elige la tecla, qué hace y adónde lleva; con **Elegir en el diagrama** haces clic en el destino en el diagrama. **Añadir** guarda la salida. Lo que ofrece **Hace** depende del círculo:
+
+- **Mientras no se graba nada**, en reposo o en un estado al que una tecla solo cambia, la tecla cambia a otro estado o inicia una grabación de texto o de instrucción. Más en [Cambiar de estado con una tecla](#cambiar-de-estado-con-una-tecla).
+- **Durante una grabación** la salida no hace nada o hace lo que hace otra salida de ese círculo. Si allí eliges **un círculo nuevo** en **Lleva a**, necesita también una tecla de vuelta al reposo. Una tecla que corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda.
 
 **Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. Está en el campo de cada uno de esos recuadros y, para todo el flujo de trabajo, en **Valores predeterminados…**, en la pestaña **Tiempo**.
 
@@ -114,6 +117,36 @@ Un estado vuelve entero o no vuelve. Si, por ejemplo, una de sus teclas pertenec
 :::note
 Un flujo de trabajo que escribió un DanyWhere más nuevo, o que no se puede leer, no se puede cambiar aquí; la página lo dice. Si un flujo de trabajo cambiado no se ejecuta aquí, porque tiene un error o se hizo con otros ajustes, la página lo dice en rojo, y hasta entonces se ejecutan los atajos de las listas.
 :::
+
+## Cambiar de estado con una tecla
+
+Una tecla no tiene que iniciar una grabación. También puede cambiar solo a otro estado, en el que tus teclas significan otra cosa. Con eso no se graba nada. El estado rige hasta que una tecla lleva fuera de él; no hay límite de tiempo. Una tecla sin recuadro en ese estado va a la aplicación que está delante.
+
+Para añadir un estado:
+
+<Steps>
+
+1. Haz clic en el círculo **0** del diagrama, que es el reposo.
+2. Haz clic en **Elegir tecla** y pulsa la tecla que debe cambiar de estado, por ejemplo <kbd>⌃F9</kbd> (<kbd>Ctrl+F9</kbd> en Windows y Linux). **Hace** ya dice **solo cambiar a otro estado**, y **Lleva a** dice **un círculo nuevo**.
+3. Ponle un nombre al estado en **Nombre** si quieres, por ejemplo «Instrucciones».
+4. Haz clic en **Añadir**. La misma tecla lleva también de vuelta; con **Elegir tecla de vuelta** eliges antes otra.
+
+</Steps>
+
+Después dices qué hacen allí tus teclas: haz clic en el círculo nuevo y añade una salida. Elige la tecla y, en **Hace**, **iniciar la grabación del texto** o **iniciar la grabación de la instrucción**. Adónde lleva la grabación decide qué rige después:
+
+- **un círculo nuevo**: la grabación termina con la misma tecla, y vuelves a tu estado. Así se mantiene durante varios dictados. **Termina como** dice qué pasa con el texto. Una rama así aún no puede tener un final propio: termina exactamente como uno de los que hay, y si cambias los pasos de ese final, cambian en los dos sitios.
+- **un círculo existente**: la grabación sigue como cualquier otra que lleva allí y termina como ella, casi siempre en reposo. Si el círculo supone una tecla mantenida, el campo lo dice y propone el círculo donde la grabación sigue sin ella.
+
+**Como prefijo** usas un estado cuando cada una de sus teclas lleva fuera de él: primero <kbd>⌃F9</kbd>, luego <kbd>T</kbd>, y empieza una grabación de texto que termina en reposo. En un estado, una tecla puede ser también una sola letra; en reposo, en Windows y Linux, no. Mientras rige el estado no puedes escribir esa letra; el campo te dice cuál.
+
+**Solo mientras mantienes una tecla** rige el estado si soltarla lleva fuera: haz clic en el recuadro de la tecla de vuelta, luego en **Más**, y pon **Evento** en **soltar**. Usa para eso una tecla sin <kbd>⌃</kbd>, <kbd>⌥</kbd>, <kbd>⇧</kbd> ni <kbd>⌘</kbd>, por ejemplo <kbd>F9</kbd>: una que sigues manteniendo cuenta con cualquier otra tecla, así que <kbd>T</kbd> sería <kbd>⌃T</kbd>.
+
+**Para volver,** usa la tecla que lleva fuera o **Volver al reposo** en el menú de la bandeja. Si cancelas una grabación, vuelves al estado del que salió. Tras iniciar DanyWhere siempre rige el reposo, igual que tras un cambio en el flujo de trabajo. Cuando cambia el perfil, cada flujo de trabajo recuerda su estado.
+
+**Dónde lo ves:** al cambiar, la superposición muestra un momento el nombre del estado, y la bandeja lo nombra mientras rige. Si en ese momento muestra un dictado, el nombre aparece después. Con la superposición desactivada y sin icono en la bandeja, lo dice una notificación. En el diagrama el nombre está debajo del círculo. Lo cambias o lo borras en el campo del círculo; sin nombre ves el número. Un círculo en el que se graba también puede tener un nombre; ese solo aparece en el diagrama.
+
+**Para quitar** un estado, usa el recuadro que lleva a él: **Quitar salida**. Si nada más lleva allí, el círculo desaparece con todo lo que solo él alcanzaba. **Deshacer** lo recupera todo, también el nombre.
 
 ## Encontrar un recuadro
 
@@ -163,7 +196,7 @@ Donde la página sabe que las teclas no pueden funcionar como están dibujadas, 
 - Con **Implementación del teclado** en **Ninguna**, en **Configuración de la aplicación › Accesibilidad**, DanyWhere no registra ninguna tecla. Las teclas del diagrama no hacen nada entonces; solo los comandos desde fuera inician y completan una grabación. Aun así puedes cambiar cada recuadro y cada círculo; en cuanto vuelvas a elegir una implementación, las teclas funcionan como las muestra el diagrama.
 
 :::caution[Linux]
-En Linux, DanyWhere no registra durante una grabación teclas propias aparte de las de inicio y mantener. Un fin que mueves a otra tecla solo funciona allí en una tecla de inicio o mantener. El campo de un recuadro así también lo dice.
+En Linux, DanyWhere no registra durante una grabación teclas propias aparte de las de inicio y mantener. Un fin que mueves a otra tecla solo funciona allí en una tecla de inicio o mantener. El campo de un recuadro así también lo dice. Una salida que añades tú es distinta: su tecla funciona también allí.
 :::
 
 ## Siguiente

@@ -1,6 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { WorkflowEditing } from "@/bindings";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
 import {
   scopeValues,
   type LayeredSettings,
@@ -20,6 +20,8 @@ import { EntryName } from "./EntryName";
 import { ExitPieces } from "./ExitPieces";
 import { HoldTime } from "./HoldTime";
 import { FieldSection } from "./FieldSection";
+import { HeldInstead } from "./HeldInstead";
+import { TakesFromTyping } from "./TakesFromTyping";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
 
 /** What the field of a box or a circle takes from the page. */
@@ -39,6 +41,10 @@ export interface FieldProps {
   onCapturing: (capturing: boolean) => void;
   onClose: () => void;
 }
+
+/** Whether a person added `exit` on the page: the exits made from the lists
+ * are named otherwise (`edit::is_added`). */
+const isAdded = (exit: EditableExit) => /^w\d+$/.test(exit.id);
 
 /** What of a field is opened: at a box the steps, by their place, and the
  * part one needs less often, at a circle the rows of its commands. */
@@ -115,6 +121,8 @@ export const BoxField: React.FC<
   const exits = editing.exits.filter((exit) => box.exits.includes(exit.id));
   const first = exits[0];
 
+  // The circle it couldn't lead to, to name one that will do.
+  const [turnedDown, setTurnedDown] = useState<number | null>(null);
   const lead = async (circle: number) => {
     const done = await onEdit(
       several(
@@ -126,6 +134,7 @@ export const BoxField: React.FC<
       ),
     );
     // Refused, the field says why, and another circle may do.
+    setTurnedDown(done ? null : circle);
     if (done) onPicking(false);
   };
   useEffect(() => {
@@ -141,6 +150,11 @@ export const BoxField: React.FC<
     );
 
   const key = formatKeyCombination(first.keys ?? "", os, t);
+  // Its key changes wherever it is one; at rest a letter alone could never
+  // be typed again.
+  const atRest = editing.exits.some(
+    (exit) => exit.from === 0 && exit.keys === first.keys,
+  );
   const steps = (only: "seen" | "unseen") => (
     <BoxSteps
       exit={first}
@@ -166,7 +180,9 @@ export const BoxField: React.FC<
     <div className="space-y-2" data-testid="workflow-box">
       {first.keys && (
         <AddKeyButton
-          captureId={(now) => `workflow:${first.id}:${now}`}
+          captureId={(now) =>
+            `${atRest ? "workflow" : "workflow_state"}:${first.id}:${now}`
+          }
           label={key}
           name={t("settings.workflow.box.ownValue", {
             name: t("settings.workflow.edit.changeKey"),
@@ -179,9 +195,13 @@ export const BoxField: React.FC<
           onCapturingChange={onCapturing}
         />
       )}
+      {first.on === "press" && first.from !== 0 && first.keys && (
+        <TakesFromTyping keys={first.keys} os={os} />
+      )}
       {/* An end on another key than a start or hold key isn't registered
-          during a recording there (`workflow/registration.rs`). */}
-      {os === "linux" && first.end !== null && (
+          during a recording there, one a person added is
+          (`workflow/registration.rs`, `keys_a_person_put`). */}
+      {os === "linux" && first.end !== null && !isAdded(first) && (
         <p className="text-ink-2">{t("settings.workflow.edit.linuxEnds")}</p>
       )}
       {[...(box.muted ? [t("settings.workflow.greyBox")] : []), ...notes].map(
@@ -205,6 +225,17 @@ export const BoxField: React.FC<
         onSelect={(value) => void lead(Number(value))}
         onPick={() => onPicking(true)}
       />
+      {turnedDown !== null && first.on === "press" && first.keys && (
+        <HeldInstead
+          editing={editing}
+          drawn={drawn}
+          os={os}
+          circle={turnedDown}
+          from={first.from}
+          keys={first.keys}
+          onInstead={(free) => void lead(free)}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"

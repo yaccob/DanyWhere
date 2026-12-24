@@ -77,7 +77,8 @@ impl CoordinatorState {
 
     /// An edge of end shortcut `end_id`, which came as `key`: its press ends
     /// the recording, or goes on to the instruction where its box there
-    /// says so, and only then its release means something.
+    /// says so, and only then its release means something. In a workflow with
+    /// circles between recordings it is a key as any other ([`super::between`]).
     pub(super) fn on_end_key_edge(
         &mut self,
         end_id: &str,
@@ -86,6 +87,9 @@ impl CoordinatorState {
         hold_threshold: Duration,
         at: Instant,
     ) -> Option<Effect> {
+        if self.follow.has_states() && !key.is_empty() {
+            return self.end_key_as_any(end_id, key, is_pressed, hold_threshold, at);
+        }
         if !is_pressed {
             let instruction_id = self.cut_to_with(key)?;
             return self.on_instruction_key(&instruction_id, key, false, at, hold_threshold);

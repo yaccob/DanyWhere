@@ -26,6 +26,8 @@ pub mod autostart;
 pub mod cancellation;
 pub mod catalog;
 pub mod chinese_script;
+// DanyWhere: which state the workflow is in, for the overlay and the tray.
+pub mod circle_sign;
 pub mod claude_at_openrouter;
 pub mod collected_context;
 pub mod collected_pill;

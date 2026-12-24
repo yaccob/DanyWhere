@@ -514,6 +514,7 @@ fn a_change_of_the_application_in_front_takes_none_of_the_whole_apps_shortcuts_o
                     implementation,
                 ),
                 frozen: Vec::new(),
+                held: Vec::new(),
                 label: format!("{front:?}"),
             };
             following.sync(&backend, || wanted(Some("Terminal")));
@@ -574,6 +575,7 @@ fn target(bindings: &[(&str, &str)]) -> Target {
     Target {
         wanted: set(bindings),
         frozen: Vec::new(),
+        held: Vec::new(),
         label: "the active profile".to_string(),
     }
 }
@@ -1326,8 +1328,10 @@ fn a_box_taken_down_at_rest_takes_its_key_along_at_once() {
                 platform,
                 KeptWorkflows::default().of(s, platform, library),
                 followed,
+                &Default::default(),
             ),
             frozen: Vec::new(),
+            held: Vec::new(),
             label: "the active profile".to_string(),
         };
         let log = CallLog::default();
@@ -1455,6 +1459,7 @@ fn during_a_recording_the_shortcuts_mean_the_workflow_the_run_kept() {
             platform,
             fresh.clone(),
             Some(&kept_by_run),
+            &Default::default(),
         );
         assert_eq!(
             keys(&during, &binding).as_deref(),
@@ -1469,6 +1474,7 @@ fn during_a_recording_the_shortcuts_mean_the_workflow_the_run_kept() {
             platform,
             fresh.clone(),
             Some(&kept_by_run),
+            &Default::default(),
         );
         assert_eq!(
             keys(&switched, &binding).as_deref(),
@@ -1483,6 +1489,7 @@ fn during_a_recording_the_shortcuts_mean_the_workflow_the_run_kept() {
             platform,
             fresh,
             Some(&kept_by_run),
+            &Default::default(),
         );
         assert_eq!(
             keys(&at_rest, &binding).as_deref(),

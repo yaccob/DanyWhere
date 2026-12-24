@@ -48,6 +48,7 @@ const editingWith = (
   hold_ms,
   own_entries: 0,
   circles: [0],
+  circle_names: [],
   exits: [],
   defaults,
   factory: FACTORY,

@@ -34,7 +34,7 @@ use crate::workflow::view::{view, WorkflowView};
 use crate::workflow::{stored, Kept, KeptWorkflows, On, OTHER_KEY, REST};
 
 /// A key no list names.
-const ANOTHER_KEY: &str = "f20";
+pub(super) const ANOTHER_KEY: &str = "f20";
 /// Before a press: past the debounce of the one before it.
 const APART: u64 = 40;
 /// Before a release: a key let go of right after a hold time of another one
@@ -66,6 +66,8 @@ pub(super) struct Keyboard {
     /// What is registered at rest and while a recording shows.
     pub(super) at_rest: Rc<Vec<ShortcutBinding>>,
     pub(super) recording: Rc<Vec<ShortcutBinding>>,
+    /// What is registered in each other circle without a recording.
+    states: Rc<BTreeMap<u32, Vec<ShortcutBinding>>>,
     state: CoordinatorState,
     t0: Instant,
     now: u64,
@@ -86,15 +88,30 @@ pub(super) fn registered(
     library: KeyboardImplementation,
     recording: bool,
 ) -> Vec<ShortcutBinding> {
+    registered_from(settings, kept, platform, library, recording, REST)
+}
+
+/// [`registered`] while the workflow is in `circle`, one without a
+/// recording.
+fn registered_from(
+    settings: &AppSettings,
+    kept: &Kept,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    recording: bool,
+    circle: u32,
+) -> Vec<ShortcutBinding> {
     let starting =
         crate::start_keys::bindings_to_register(&settings.start_keys, &settings.hold_keys);
-    registered_now(starting, settings, recording, platform, library, kept)
-        .into_values()
-        .filter(|binding| {
-            key_registration(&binding.id, &binding.current_binding, platform, library).registers()
-                && library_takes(&binding.current_binding, library)
-        })
-        .collect()
+    registered_now(
+        starting, settings, recording, circle, platform, library, kept,
+    )
+    .into_values()
+    .filter(|binding| {
+        key_registration(&binding.id, &binding.current_binding, platform, library).registers()
+            && library_takes(&binding.current_binding, library)
+    })
+    .collect()
 }
 
 impl Keyboard {
@@ -119,6 +136,17 @@ impl Keyboard {
         Self {
             at_rest: on(false),
             recording: on(true),
+            states: Rc::new(
+                kept.idle
+                    .iter()
+                    .filter(|circle| **circle != REST)
+                    .map(|&circle| {
+                        let there =
+                            registered_from(settings, &kept, platform, library, false, circle);
+                        (circle, there)
+                    })
+                    .collect(),
+            ),
             settings: Rc::new(settings.clone()),
             kept,
             layer: DEFAULT_PROFILE_ID,
@@ -141,10 +169,11 @@ impl Keyboard {
     }
 
     pub(super) fn hears(&self, combo: &str) -> Option<ShortcutBinding> {
-        let registered = if self.state.phase().records_shown() {
+        let circle = self.state.follow.standing().circle_of(&self.kept);
+        let registered: &[ShortcutBinding] = if self.state.phase().records_shown() {
             &self.recording
         } else {
-            &self.at_rest
+            self.states.get(&circle).unwrap_or(&self.at_rest)
         };
         registered
             .iter()
@@ -392,7 +421,7 @@ impl Keyboard {
 }
 
 /// What `transition` says happens, as [`Keyboard::did`] names it.
-fn says(transition: &WorkflowTransition, kept: &Kept) -> Vec<String> {
+pub(super) fn says(transition: &WorkflowTransition, kept: &Kept) -> Vec<String> {
     let has = |action: &str| transition.steps.iter().any(|step| step.action == action);
     transition
         .steps
@@ -419,7 +448,7 @@ fn says(transition: &WorkflowTransition, kept: &Kept) -> Vec<String> {
 
 /// The recording's phase after `transition` from `before`: whether one
 /// runs, and whether it shows.
-fn leads_to(transition: &WorkflowTransition, before: (bool, bool)) -> (bool, bool) {
+pub(super) fn leads_to(transition: &WorkflowTransition, before: (bool, bool)) -> (bool, bool) {
     transition
         .steps
         .iter()
@@ -450,7 +479,7 @@ pub(super) fn main_key(combo: &str) -> &str {
     combo.rsplit('+').next().unwrap_or(combo)
 }
 
-fn named(diagram: &WorkflowDiagram, transition: &WorkflowTransition) -> String {
+pub(super) fn named(diagram: &WorkflowDiagram, transition: &WorkflowTransition) -> String {
     let state = &diagram.states[transition.from as usize];
     format!(
         "circle {} with {:?} down: {:?} {}",
@@ -600,7 +629,16 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
     reached.insert(0, start.clone());
     let mut queue: VecDeque<u32> = reached.keys().copied().collect();
     while let Some(state) = queue.pop_front() {
-        let here = reached[&state].clone();
+        let mut here = reached[&state].clone();
+        // A key still down that a circle without a recording doesn't wait
+        // for isn't drawn there.
+        let drawn = &diagram.states[state as usize];
+        if start.states.contains_key(&drawn.circle) {
+            let down: Vec<String> = here.down.iter().map(|down| down.combo.clone()).collect();
+            for combo in down.iter().filter(|combo| !drawn.held.contains(combo)) {
+                here.release(combo);
+            }
+        }
         let from_here: Vec<&WorkflowTransition> = diagram
             .transitions
             .iter()
@@ -1169,8 +1207,15 @@ fn a_workflow_nobody_changed_registers_all_of_its_lists() {
                     &settings.start_keys,
                     &settings.hold_keys,
                 );
-                let at_rest =
-                    registered_now(starting.clone(), &settings, false, platform, library, &kept);
+                let at_rest = registered_now(
+                    starting.clone(),
+                    &settings,
+                    false,
+                    REST,
+                    platform,
+                    library,
+                    &kept,
+                );
                 let starting: BTreeMap<String, ShortcutBinding> = starting
                     .into_iter()
                     .map(|binding| (binding.id.clone(), binding))

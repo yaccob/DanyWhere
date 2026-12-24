@@ -7,7 +7,11 @@ import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { LeadsTo, type FieldProps } from "./BoxField";
+import { phaseOfCircle } from "./circleFacts";
 import { circleName, exitName } from "./circleNames";
+import { FormRow } from "./FormRow";
+import { HeldInstead } from "./HeldInstead";
+import { TakesFromTyping } from "./TakesFromTyping";
 import {
   COMMANDS,
   commandAsTyped,
@@ -42,22 +46,12 @@ export interface AddedExit {
 const targetOf = (value: string): WorkflowTarget =>
   value === NEW ? { new: 0 } : { circle: Number(value) };
 
-/** One row of the form: what it chooses, and the choice. */
-const Row: React.FC<{ label: string; children: React.ReactNode }> = ({
-  label,
-  children,
-}) => (
-  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-    <span>{label}</span>
-    {children}
-  </div>
-);
-
 /**
  * DanyWhere: in the field at a circle, a new exit from it: by a key (its
- * press, its release, the hold time), or by a command from outside in the
- * row of those (`CircleCommands`), to a circle or a new one with its way
- * back, doing nothing or what an exit of that circle does. Opened with the
+ * press, its release, the hold time) where a recording runs (elsewhere the
+ * keys are `StateExitField`'s), or by a command from outside in the row of
+ * those (`CircleCommands`), to a circle or a new one with its way back,
+ * doing nothing or what an exit of that circle does. Opened with the
  * mouse, a click on a circle in the picture says where it leads once its key
  * is chosen. What is chosen and not added stays with the profile it was
  * chosen in.
@@ -129,15 +123,9 @@ export const NewExitField: React.FC<
     return () => onTarget(null);
   });
 
-  const circleOptions = (withNew: boolean) => [
-    ...editing.circles.map((c) => ({
-      value: String(c),
-      label: circleName(c, drawn, t),
-    })),
-    ...(withNew
-      ? [{ value: NEW, label: t("settings.workflow.edit.newCircle") }]
-      : []),
-  ];
+  const optionsFor = (of: readonly number[]) =>
+    of.map((c) => ({ value: String(c), label: circleName(c, drawn, t) }));
+  const isIdle = (c: number) => phaseOfCircle(editing, c) === "idle";
   const fromCircles = circles.includes(Number(from)) ? circles : [Number(from)];
   const doesOptions = [
     { value: "", label: t("settings.workflow.edit.doesNothing") },
@@ -192,7 +180,7 @@ export const NewExitField: React.FC<
       data-testid={by === "command" ? "workflow-add-command" : "workflow-add"}
     >
       {on === "command" ? (
-        <Row label={t("settings.workflow.edit.command")}>
+        <FormRow label={t("settings.workflow.edit.command")}>
           <Dropdown
             ariaLabel={t("settings.workflow.edit.command")}
             compact
@@ -203,9 +191,9 @@ export const NewExitField: React.FC<
             selectedValue={command}
             onSelect={(value) => put({ command: value })}
           />
-        </Row>
+        </FormRow>
       ) : (
-        <Row
+        <FormRow
           label={
             keys
               ? t("settings.workflow.edit.key", {
@@ -215,7 +203,10 @@ export const NewExitField: React.FC<
           }
         >
           <AddKeyButton
-            captureId={(now) => `workflow:new:${now}`}
+            // Only at rest a letter alone could never be typed again.
+            captureId={(now) =>
+              `${from === "0" ? "workflow" : "workflow_state"}:new:${now}`
+            }
             label={t("settings.workflow.edit.chooseKey")}
             pressKeys={t("settings.workflow.edit.pressKeys")}
             onAdd={(captured) => {
@@ -225,13 +216,11 @@ export const NewExitField: React.FC<
             }}
             onCapturingChange={onCapturing}
           />
-        </Row>
+        </FormRow>
       )}
-      {os === "linux" && circle.number !== 0 && by === "key" && (
-        <p className="text-ink-2">{t("settings.workflow.edit.linuxEnds")}</p>
-      )}
+      {by === "key" && from !== "0" && <TakesFromTyping keys={keys} os={os} />}
       {by === "key" && (
-        <Row label={t("settings.workflow.edit.event")}>
+        <FormRow label={t("settings.workflow.edit.event")}>
           <Dropdown
             ariaLabel={t("settings.workflow.edit.newEvent")}
             compact
@@ -242,15 +231,29 @@ export const NewExitField: React.FC<
             selectedValue={on}
             onSelect={(value) => put({ on: value })}
           />
-        </Row>
+        </FormRow>
       )}
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.newTarget")}
-        options={circleOptions(true)}
+        options={[
+          ...optionsFor(editing.circles),
+          { value: NEW, label: t("settings.workflow.edit.newCircle") },
+        ]}
         selected={to}
         onSelect={(value) => put({ to: value })}
         onPick={() => onPicking(true)}
       />
+      {to !== NEW && by === "key" && on === "press" && keys !== "" && (
+        <HeldInstead
+          editing={editing}
+          drawn={drawn}
+          os={os}
+          circle={Number(to)}
+          from={Number(from)}
+          keys={keys}
+          onInstead={(free) => put({ to: String(free) })}
+        />
+      )}
       {to === NEW && !backKeys && (
         <p className="text-ink-2" role="status">
           {t("settings.workflow.edit.newCircleWaits")}
@@ -258,7 +261,7 @@ export const NewExitField: React.FC<
       )}
       {to === NEW && (
         <>
-          <Row
+          <FormRow
             label={
               backKeys
                 ? t("settings.workflow.edit.backKey", {
@@ -268,14 +271,15 @@ export const NewExitField: React.FC<
             }
           >
             <AddKeyButton
-              captureId={(now) => `workflow:back:${now}`}
+              captureId={(now) => `workflow_state:back:${now}`}
               label={t("settings.workflow.edit.chooseBackKey")}
               pressKeys={t("settings.workflow.edit.pressKeys")}
               onAdd={(captured) => put({ backKeys: captured })}
               onCapturingChange={onCapturing}
             />
-          </Row>
-          <Row label={t("settings.workflow.edit.backDoes")}>
+          </FormRow>
+          <TakesFromTyping keys={backKeys} os={os} />
+          <FormRow label={t("settings.workflow.edit.backDoes")}>
             <Dropdown
               ariaLabel={t("settings.workflow.edit.backDoes")}
               compact
@@ -283,10 +287,10 @@ export const NewExitField: React.FC<
               selectedValue={backLike}
               onSelect={(value) => put({ backLike: value })}
             />
-          </Row>
+          </FormRow>
         </>
       )}
-      <Row label={t("settings.workflow.edit.does")}>
+      <FormRow label={t("settings.workflow.edit.does")}>
         <Dropdown
           ariaLabel={t("settings.workflow.edit.does")}
           compact
@@ -294,16 +298,19 @@ export const NewExitField: React.FC<
           selectedValue={like}
           onSelect={(value) => put({ like: value })}
         />
-      </Row>
-      <Row label={t("settings.workflow.edit.from")}>
+      </FormRow>
+      <FormRow label={t("settings.workflow.edit.from")}>
         <Dropdown
           ariaLabel={t("settings.workflow.edit.from")}
           compact
-          options={circleOptions(false)}
+          // Out of a circle of the other kind it is another form's.
+          options={optionsFor(
+            editing.circles.filter((c) => isIdle(c) === isIdle(circles[0])),
+          )}
           selectedValue={from}
           onSelect={(value) => put({ from: value, like: "", backLike: "" })}
         />
-      </Row>
+      </FormRow>
       <div className="flex gap-2">
         <Button size="sm" disabled={!ready} onClick={() => void add()}>
           {t("settings.workflow.edit.addConfirm")}

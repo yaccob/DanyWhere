@@ -1127,6 +1127,36 @@ async editWorkflow(scope: Scope, edit: JsonValue) : Promise<Result<WorkflowEdite
 }
 },
 /**
+ * DanyWhere: the circle without a recording the workflow whose keys apply
+ * is in now, for a window that opens (`WorkflowCircleChanged` tells every
+ * later change).
+ */
+async getWorkflowCircleNow() : Promise<WorkflowCircleNow> {
+    return await TAURI_INVOKE("get_workflow_circle_now");
+},
+/**
+ * DanyWhere: brings the workflow whose keys apply back to rest; `false`,
+ * and nothing done, while a recording runs.
+ */
+async bringWorkflowToRest() : Promise<boolean> {
+    return await TAURI_INVOKE("bring_workflow_to_rest");
+},
+/**
+ * DanyWhere: the circles a person sees by the number the workflow's
+ * picture writes in them (`danywhere_core::circle_sign::to_number`), by
+ * layer; nothing for a layer whose workflow has none.
+ */
+async getCirclesToNumber() : Promise<CirclesToNumber[]> {
+    return await TAURI_INVOKE("get_circles_to_number");
+},
+/**
+ * DanyWhere: the numbers the picture of the workflow of `layer` writes in
+ * its circles, from the window that drew it.
+ */
+async tellCircleNumbers(layer: string, numbers: CircleNumber[]) : Promise<void> {
+    await TAURI_INVOKE("tell_circle_numbers", { layer, numbers });
+},
+/**
  * DanyWhere: the starting picture of the defaults' or a profile's
  * workflow (`danywhere_core::workflow::page::start_over`): the defaults'
  * in a profile, the factory's in the defaults.
@@ -3235,6 +3265,7 @@ async getProblemReport(asked: NoticeAsked | null) : Promise<ProblemReport> {
 
 export const events = __makeEvents__<{
 checkForUpdates: CheckForUpdates,
+circleShown: CircleShown,
 collectedContextChanged: CollectedContextChanged,
 collectedContextNotice: CollectedContextNotice,
 dictationInProgressChanged: DictationInProgressChanged,
@@ -3287,9 +3318,11 @@ updateAnnounced: UpdateAnnounced,
 updateLoadChanged: UpdateLoadChanged,
 updateNewsAsked: UpdateNewsAsked,
 userThemeChanged: UserThemeChanged,
-waitingKeysChanged: WaitingKeysChanged
+waitingKeysChanged: WaitingKeysChanged,
+workflowCircleChanged: WorkflowCircleChanged
 }>({
 checkForUpdates: "check-for-updates",
+circleShown: "circle-shown",
 collectedContextChanged: "collected-context-changed",
 collectedContextNotice: "collected-context-notice",
 dictationInProgressChanged: "dictation-in-progress-changed",
@@ -3342,7 +3375,8 @@ updateAnnounced: "update-announced",
 updateLoadChanged: "update-load-changed",
 updateNewsAsked: "update-news-asked",
 userThemeChanged: "user-theme-changed",
-waitingKeysChanged: "waiting-keys-changed"
+waitingKeysChanged: "waiting-keys-changed",
+workflowCircleChanged: "workflow-circle-changed"
 })
 
 /** user-defined constants **/
@@ -4228,6 +4262,60 @@ export type ChosenWindow =
  * The files transcribed under this name.
  */
 { kind: "file"; name: string }
+/**
+ * Why the circle is another one now.
+ */
+export type CircleChange = 
+/**
+ * A key led from one circle without a recording to another.
+ */
+"switched" | 
+/**
+ * A dictation ended in another circle than the one it came from.
+ */
+"dictation" | 
+/**
+ * Another workflow applies: another profile's (the application in
+ * front, or the one in use), or the same layer's after a change.
+ */
+"workflow" | 
+/**
+ * It was brought back to rest from the window or the tray.
+ */
+"to_rest"
+/**
+ * The name a person gave a circle.
+ */
+export type CircleName = { circle: number; name: string }
+/**
+ * A circle of a workflow and the number its picture writes in it.
+ */
+export type CircleNumber = { circle: number; number: number }
+/**
+ * DanyWhere: the state the workflow is in now, as the overlay says it for
+ * a moment (`danywhere_core::circle_sign`), sent before it shows.
+ */
+export type CircleShown = { sign: CircleSign }
+/**
+ * The state the workflow is in, as it is named to the person.
+ */
+export type CircleSign = { kind: "rest" } | { kind: "named"; name: string } | 
+/**
+ * Without a name: its number in the workflow's picture.
+ */
+{ kind: "numbered"; number: number } | 
+/**
+ * Without a name, and no picture was drawn yet.
+ */
+{ kind: "unnumbered" }
+/**
+ * The circles of a layer's workflow whose number is asked for.
+ */
+export type CirclesToNumber = { 
+/**
+ * `default` or a profile's id.
+ */
+layer: string; circles: number[] }
 /**
  * A clearing under way: hidden, and deleted once it is finished.
  */
@@ -9741,6 +9829,28 @@ names: string[];
  */
 otherwise: boolean }
 /**
+ * The workflow whose keys apply is in another circle without a recording
+ * now, and why (`app_ports::workflow_circle`). A window that opens later
+ * asks `get_workflow_circle_now` first.
+ */
+export type WorkflowCircleChanged = { now: WorkflowCircleNow; why: CircleChange }
+/**
+ * The circle without a recording the workflow whose keys apply is in.
+ */
+export type WorkflowCircleNow = { 
+/**
+ * Whose keys apply: `default`, or a profile's id.
+ */
+layer: string; 
+/**
+ * The circle's number in that layer's workflow; 0 is rest.
+ */
+circle: number; 
+/**
+ * The name a person gave it ([`Workflow::circle_name`]).
+ */
+name: string | null }
+/**
  * The workflow's defaults of its own (W11): whether earlier dictations go
  * along, and what becomes of the pieces; the other 43 are the layer's
  * values (`step_values::PARAMETERS`).
@@ -9790,7 +9900,12 @@ own_entries: number;
 /**
  * Its circles, rest (0) first.
  */
-circles: number[]; exits: EditableExit[]; 
+circles: number[]; 
+/**
+ * The names a person gave circles, changed with
+ * `Edit::SetCircleName`; a circle without a name isn't in it.
+ */
+circle_names: CircleName[]; exits: EditableExit[]; 
 /**
  * The workflow's defaults of its own as they are, and as the factory
  * has them.

@@ -39,6 +39,7 @@ import { useDebugShortcut } from "./hooks/useDebugShortcut";
 import { useLanguageDirection } from "./hooks/useLanguageDirection";
 import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
 import { useWindowKeys } from "./hooks/useWindowKeys";
+import { useCircleNumbers } from "./lib/circleNumbers";
 import { useWindowUseNote } from "./hooks/useWindowUseNote";
 import { useUnsavedInputNote } from "./hooks/useUnsavedInputNote";
 import { OpenManualProvider } from "./hooks/useOpenManual";
@@ -101,6 +102,9 @@ function App() {
   // `search` its search field takes the cursor.
   const [location, setLocation] = useState<HistoryLocation>(HISTORY_LOCATION);
   const { settings } = useSettings();
+  // DanyWhere: the numbers of the workflow's circles, for the overlay and
+  // the tray (`lib/circleNumbers.ts`).
+  useCircleNumbers(settings);
   useDebugShortcut();
   // DanyWhere: Ctrl+, Ctrl+1, Ctrl+F and Ctrl+Q (`lib/windowKeys.ts`).
   useWindowKeys(onboardingStep === "done" && onboardingPreview === null);

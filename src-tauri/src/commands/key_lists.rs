@@ -150,6 +150,44 @@ pub fn get_workflow_editing(
     )
 }
 
+/// DanyWhere: the circle without a recording the workflow whose keys apply
+/// is in now, for a window that opens (`WorkflowCircleChanged` tells every
+/// later change).
+#[tauri::command]
+#[specta::specta]
+pub fn get_workflow_circle_now(app: AppHandle) -> danywhere_core::workflow::WorkflowCircleNow {
+    crate::app_ports::workflow_circle::now(&app)
+}
+
+/// DanyWhere: brings the workflow whose keys apply back to rest; `false`,
+/// and nothing done, while a recording runs.
+#[tauri::command]
+#[specta::specta]
+pub fn bring_workflow_to_rest(app: AppHandle) -> bool {
+    crate::app_ports::workflow_circle::to_rest(&app)
+}
+
+/// DanyWhere: the circles a person sees by the number the workflow's
+/// picture writes in them (`danywhere_core::circle_sign::to_number`), by
+/// layer; nothing for a layer whose workflow has none.
+#[tauri::command]
+#[specta::specta]
+pub fn get_circles_to_number(app: AppHandle) -> Vec<danywhere_core::circle_sign::CirclesToNumber> {
+    crate::app_ports::workflow_circle::to_number(&app)
+}
+
+/// DanyWhere: the numbers the picture of the workflow of `layer` writes in
+/// its circles, from the window that drew it.
+#[tauri::command]
+#[specta::specta]
+pub fn tell_circle_numbers(
+    app: AppHandle,
+    layer: String,
+    numbers: Vec<danywhere_core::circle_sign::CircleNumber>,
+) {
+    crate::app_ports::workflow_circle::numbers_drawn(&app, &layer, numbers);
+}
+
 /// DanyWhere: changes the defaults' or a profile's workflow by `edit`, as
 /// the page "Workflow" hands it over (`danywhere_core::workflow::edit::Edit`
 /// in its JSON form), stored at once; refused with the refusal's code,

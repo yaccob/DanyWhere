@@ -36,6 +36,7 @@ use crate::app_ports::windows::OpenWindows;
 use crate::app_surface::SurfaceExt;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
+use danywhere_core::circle_sign::{beside_icon, tray_circle, TrayCircle};
 use danywhere_core::context_collection::ContextCollection;
 use danywhere_core::context_keys::tray::{tray_count, TrayCount};
 use danywhere_core::context_keys::{ContextKey, ContextKeys};
@@ -101,6 +102,10 @@ struct MenuInputs {
     /// tooltip, and the menu's lists of both collections
     /// (`danywhere_core::context_keys::tray`).
     collected: TrayCount,
+    /// DanyWhere: the state the workflow is in, other than rest: its name
+    /// beside the icon or in the tooltip, and the menu's two lines
+    /// (`danywhere_core::circle_sign`).
+    circle: Option<TrayCircle>,
 }
 
 /// What the profile submenu shows: each profile by its shown name, the
@@ -569,13 +574,20 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     };
     // DanyWhere: read at every look, so the numbers are right from the
     // tray's first look after a start on.
+    let strings = get_tray_translations(Some(settings.app_language.clone()));
     let collected = tray_count(
         // DanyWhere: the pieces of both collections, text and context.
         &app.try_state::<Arc<ContextCollection>>()
             .map(|collection| collection.pieces())
             .unwrap_or_default(),
         KeyPlatform::current(),
-        &get_tray_translations(Some(settings.app_language.clone())),
+        &strings,
+    );
+    let circle = tray_circle(
+        &crate::app_ports::workflow_circle::sign_told(app),
+        icon_state == TrayIconState::Recording,
+        KeyPlatform::current(),
+        &strings,
     );
     TrayDesired {
         icon_path: icon_path_for(theme, icon_state, badge, &settings),
@@ -596,6 +608,7 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             place: place_line,
             text_to,
             collected,
+            circle,
         },
     }
 }
@@ -940,11 +953,14 @@ fn apply_on_main(app: &AppHandle) {
                     if let Err(err) = tray.set_tooltip(Some(tooltip)) {
                         error!("Failed to set tray tooltip: {err}");
                     }
-                    // DanyWhere: the collected context's number beside the
-                    // icon, where the system shows text there (macOS, and
+                    // DanyWhere: the state the workflow is in and the
+                    // collected context's number beside the icon, where the system shows text there (macOS, and
                     // Linux's indicator label); Windows has it in the
                     // tooltip. Best-effort, like the tooltip.
-                    if let Err(err) = tray.set_title(desired.menu.collected.title.as_deref()) {
+                    if let Err(err) = tray.set_title(beside_icon(
+                        desired.menu.circle.as_ref(),
+                        desired.menu.collected.title.as_deref(),
+                    )) {
                         error!("Failed to set tray title: {err}");
                     }
                 }
@@ -1269,6 +1285,7 @@ mod tests {
             place: None,
             text_to: Vec::new(),
             collected: TrayCount::default(),
+            circle: None,
         }
     }
 

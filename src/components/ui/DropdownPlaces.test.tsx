@@ -314,6 +314,10 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     count: 5,
     tested: "components/settings/workflow/WorkflowEditor.test.tsx",
   },
+  "components/settings/workflow/StateExitField.tsx": {
+    count: 4,
+    tested: "components/settings/workflow/StateExitField.test.tsx",
+  },
   "components/settings/workflow/StepDetails.tsx": {
     count: 2,
     tested: "components/settings/workflow/BoxField.test.tsx",

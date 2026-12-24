@@ -17,9 +17,9 @@
 //!   so its boxes go on top of the first keys of the lists.
 //!
 //! What of the picture isn't so today stands in a table by name
-//! ([`GREY_THOUGH_FREE`], [`DEAD_TODAY`]), where a mended one makes its test
-//! fail until its line is gone, and in the tests that are ignored, each with
-//! what is missing.
+//! ([`GREY_THOUGH_FREE`]), where a mended one makes its test fail until its
+//! line is gone, and in the tests that are ignored, each with what is
+//! missing.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -1213,15 +1213,7 @@ fn a_state_works(what: &str, edit: fn(&Drawn) -> Edit, tapped: &[(&str, &str)]) 
     looks.finish(what);
 }
 
-/// What is missing for the tests below, which `#[ignore]` holds back: the
-/// run goes back to rest after every press without a recording
-/// (`follow::settle`), no key that starts nothing is registered at rest
-/// (`registration::at_rest_of`), nor one of a circle without a recording,
-/// and an end counts only where it leads to rest (`decide::of_exit`). The
-/// keyboard here ([`Keyboard`]) then has to hear the keys of the circle it
-/// is in as the app registers them.
 #[test]
-#[ignore = "states without a recording don't work yet: the switch is never registered"]
 fn a_box_switches_into_a_state_without_a_recording_and_back() {
     a_state_works(
         "a switch",
@@ -1241,7 +1233,6 @@ fn a_box_switches_into_a_state_without_a_recording_and_back() {
 }
 
 #[test]
-#[ignore = "states without a recording don't work yet: the prefix is never registered"]
 fn a_prefix_gives_the_next_key_another_meaning_once() {
     a_state_works(
         "a prefix",
@@ -1257,7 +1248,6 @@ fn a_prefix_gives_the_next_key_another_meaning_once() {
 }
 
 #[test]
-#[ignore = "states without a recording don't work yet: the run falls back to rest, and an end that doesn't lead to rest ends nothing"]
 fn a_state_stays_over_two_dictations_until_a_key_leads_out_of_it() {
     a_state_works(
         "a state that stays",
@@ -1277,7 +1267,6 @@ fn a_state_stays_over_two_dictations_until_a_key_leads_out_of_it() {
 }
 
 #[test]
-#[ignore = "states without a recording don't work yet: an end that doesn't lead to rest ends nothing"]
 fn an_end_may_lead_into_a_state_without_a_recording() {
     a_state_works(
         "an end into a state",
@@ -1290,43 +1279,6 @@ fn an_end_may_lead_into_a_state_without_a_recording() {
             (SWITCH, TO_THE_APP),
         ],
     );
-}
-
-/// A case of a state without a recording: its name, its boxes, and what the
-/// keys do today.
-type Today = (
-    &'static str,
-    fn(&Drawn) -> Edit,
-    &'static [(&'static str, &'static str)],
-);
-
-/// What the cases above do today, one line for each: whoever makes one work
-/// takes its line away and the `#[ignore]` of its test.
-#[rustfmt::skip]
-const DEAD_TODAY: [Today; 4] = [
-    ("a switch", a_switch, &[(SWITCH, TO_THE_APP), (FIRST, STARTS), (FIRST, ENDS)]),
-    ("a prefix", a_prefix, &[(SWITCH, TO_THE_APP), (THERE, TO_THE_APP), (FIRST, STARTS), (FIRST, ENDS)]),
-    ("a state that stays", a_state_that_stays, &[(SWITCH, TO_THE_APP), (FIRST, STARTS), (FIRST, ENDS), (THERE, TO_THE_APP)]),
-    ("an end into a state", an_end_into_a_state, &[(FIRST, STARTS), (FIRST, "")]),
-];
-
-/// The page takes a state without a recording, and it stays stored, but
-/// today no key leads into it.
-#[test]
-fn a_state_without_a_recording_is_stored_and_does_nothing_today() {
-    for on in machines() {
-        for (name, edit, tapped) in DEAD_TODAY {
-            let settings = with_state(on, edit);
-            let read = crate::settings::loaded_for(
-                &facts(on.0),
-                serde_json::to_value(&settings).expect("the settings as stored"),
-            );
-            assert_eq!(workflow_stored(&read), workflow_stored(&settings), "{name}");
-            let (keys, expected): (Vec<&str>, Vec<&str>) = tapped.iter().copied().unzip();
-            let did = taps(&settings, on, &keys);
-            assert_eq!(did, expected, "{name} on {}", machine_name(on));
-        }
-    }
 }
 
 // ---- What the page refuses ---------------------------------------------------

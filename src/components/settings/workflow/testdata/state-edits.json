@@ -1,0 +1,118 @@
+[
+  {
+    "name": "a key that switches, and back",
+    "edit": {
+      "op": "several",
+      "edits": [
+        {
+          "op": "add_exit",
+          "from": { "circle": 0 },
+          "on": "press",
+          "keys": "ctrl+f9",
+          "to": { "new": 0 },
+          "steps": [],
+          "like": null
+        },
+        {
+          "op": "add_exit",
+          "from": { "new": 0 },
+          "on": "press",
+          "keys": "ctrl+f9",
+          "to": { "circle": 0 },
+          "steps": [],
+          "like": null
+        },
+        { "op": "set_circle_name", "circle": { "new": 0 }, "name": "English" }
+      ]
+    }
+  },
+  {
+    "name": "another name",
+    "edit": {
+      "op": "set_circle_name",
+      "circle": { "circle": "$state" },
+      "name": "Letters"
+    }
+  },
+  {
+    "name": "another key",
+    "edit": { "op": "rename_key", "from": "ctrl+f9", "to": "ctrl+f8" }
+  },
+  {
+    "name": "a dictation on a letter, back in the state",
+    "edit": {
+      "op": "several",
+      "edits": [
+        {
+          "op": "add_exit",
+          "from": { "circle": "$state" },
+          "on": "press",
+          "keys": "t",
+          "to": { "new": 0 },
+          "steps": [{ "do": "start_recording" }],
+          "like": null
+        },
+        {
+          "op": "add_exit",
+          "from": { "new": 0 },
+          "on": "press",
+          "keys": "t",
+          "to": { "circle": "$state" },
+          "steps": "$endSteps",
+          "like": "$end"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a dictation in the branch there is",
+    "edit": {
+      "op": "add_exit",
+      "from": { "circle": "$state" },
+      "on": "press",
+      "keys": "e",
+      "to": { "circle": "$free" },
+      "steps": [{ "do": "start_recording" }],
+      "like": null
+    }
+  },
+  {
+    "name": "an instruction, back in the state",
+    "edit": {
+      "op": "several",
+      "edits": [
+        {
+          "op": "add_exit",
+          "from": { "circle": "$state" },
+          "on": "press",
+          "keys": "i",
+          "to": { "new": 0 },
+          "steps": [{ "do": "start_instruction" }],
+          "like": null
+        },
+        {
+          "op": "add_exit",
+          "from": { "new": 0 },
+          "on": "press",
+          "keys": "i",
+          "to": { "circle": "$state" },
+          "steps": "$spokenEndSteps",
+          "like": "$spokenEnd"
+        }
+      ]
+    }
+  },
+  {
+    "name": "only while the key is held",
+    "edit": {
+      "op": "set_event",
+      "exit": "$back",
+      "on": "release",
+      "keys": "ctrl+f8"
+    }
+  },
+  {
+    "name": "the way in taken away",
+    "edit": { "op": "remove_exit", "exit": "$switch" }
+  }
+]

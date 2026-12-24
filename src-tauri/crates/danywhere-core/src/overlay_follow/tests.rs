@@ -73,6 +73,7 @@ fn the_dictation_s_own_looks_follow_and_short_messages_stay() {
         "one_profile",
         "profile",
         "collected",
+        "circle",
         "",
     ] {
         assert!(!follows(state), "{state} stays");

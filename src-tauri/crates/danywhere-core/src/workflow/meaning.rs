@@ -7,6 +7,8 @@
 //! the hold time still runs, whether the recording runs free or is held,
 //! and by which key, at once or once the other keys down went up.
 
+use std::collections::HashMap;
+
 use super::checks::{phases_of, Phase};
 use super::keys::same_key;
 use super::model::{Workflow, REST};
@@ -47,11 +49,21 @@ impl Meaning {
     }
 }
 
+/// Whether no recording runs in `circle`, rest or another.
+fn no_recording(phases: &HashMap<u32, Phase>, circle: u32) -> bool {
+    phases.get(&circle) == Some(&Phase::Idle)
+}
+
 /// Whether the release of `keys` in `circle` ends the recording.
-fn ends_at_release(workflow: &Workflow, circle: u32, keys: &str) -> bool {
+fn ends_at_release(
+    workflow: &Workflow,
+    phases: &HashMap<u32, Phase>,
+    circle: u32,
+    keys: &str,
+) -> bool {
     workflow.exits_from(circle).any(|exit| {
         exit.on == super::On::Release
-            && exit.to == REST
+            && no_recording(phases, exit.to)
             && exit
                 .keys
                 .as_deref()
@@ -62,7 +74,12 @@ fn ends_at_release(workflow: &Workflow, circle: u32, keys: &str) -> bool {
 /// Of `keys` down in `circle`, those whose release ends the recording once
 /// the others went up, one after the other in their order, as far as the
 /// workflow goes on their releases (no hold time passes meanwhile).
-fn holding_at_end(workflow: &Workflow, circle: u32, keys: &[&str]) -> Vec<String> {
+fn holding_at_end(
+    workflow: &Workflow,
+    phases: &HashMap<u32, Phase>,
+    circle: u32,
+    keys: &[&str],
+) -> Vec<String> {
     let after_release = |circle: u32, keys: &str| {
         workflow
             .exits_from(circle)
@@ -84,12 +101,12 @@ fn holding_at_end(workflow: &Workflow, circle: u32, keys: &[&str]) -> Vec<String
                     continue;
                 }
                 match after_release(at, others) {
-                    Some(REST) => return false,
+                    Some(next) if no_recording(phases, next) => return false,
                     Some(next) => at = next,
                     None => {}
                 }
             }
-            after_release(at, key) == Some(REST)
+            after_release(at, key).is_some_and(|to| no_recording(phases, to))
         })
         .map(|(_, key)| key.to_string())
         .collect()
@@ -134,7 +151,7 @@ pub fn meaning_of(workflow: &Workflow, position: &Position) -> Meaning {
         ending: position
             .held
             .iter()
-            .filter(|held| ends_at_release(workflow, position.circle, &held.keys))
+            .filter(|held| ends_at_release(workflow, &phases, position.circle, &held.keys))
             .map(|held| held.named.clone())
             .collect(),
         holding: {
@@ -143,7 +160,7 @@ pub fn meaning_of(workflow: &Workflow, position: &Position) -> Meaning {
                 .iter()
                 .map(|held| held.keys.as_str())
                 .collect();
-            let holding = holding_at_end(workflow, position.circle, &keys);
+            let holding = holding_at_end(workflow, &phases, position.circle, &keys);
             position
                 .held
                 .iter()
@@ -158,7 +175,9 @@ pub fn meaning_of(workflow: &Workflow, position: &Position) -> Meaning {
 /// first state the walk through `to` reaches with the same phase, keys
 /// down and timing, else with the same phase and keys down. The keys stay
 /// as they are. `None` where `to` has no such circle: no way of its own
-/// leads there (a key down that holds nothing in `to`, say).
+/// leads there (a key down that holds nothing in `to`, say). Without a
+/// recording rest: which circle without one a workflow is in is its own
+/// (`transcription_coordinator::standing`), and means nothing in another.
 pub fn same_state(from: &Workflow, position: &Position, to: &Workflow) -> Option<Position> {
     let wanted = meaning_of(from, position);
     if wanted.phase == Phase::Idle {
@@ -196,10 +215,10 @@ pub fn same_state(from: &Workflow, position: &Position, to: &Workflow) -> Option
                     ending: state
                         .keys()
                         .into_iter()
-                        .filter(|keys| ends_at_release(to, state.circle, keys))
+                        .filter(|keys| ends_at_release(to, &phases, state.circle, keys))
                         .map(str::to_string)
                         .collect(),
-                    holding: holding_at_end(to, state.circle, &state.keys()),
+                    holding: holding_at_end(to, &phases, state.circle, &state.keys()),
                 },
             ))
         })

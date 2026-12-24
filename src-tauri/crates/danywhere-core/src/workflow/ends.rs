@@ -86,7 +86,7 @@ pub fn when_tapped(workflow: &Workflow, combo: &str) -> Option<EndOf> {
             return None;
         }
         position = ran.position;
-        if nr == 1 && position.circle == super::REST {
+        if nr == 1 && super::without_recording(workflow).contains(&position.circle) {
             return None;
         }
     }
@@ -98,7 +98,8 @@ pub fn when_tapped(workflow: &Workflow, combo: &str) -> Option<EndOf> {
 pub enum Said {
     /// After a dictation: an instruction shortcut cut the recording.
     AfterDictation,
-    /// From rest: the recording is the instruction from its first moment.
+    /// Out of a circle without a recording: the recording is the
+    /// instruction from its first moment.
     Alone,
 }
 
@@ -126,6 +127,7 @@ impl TakenEnd<'_> {
 /// hold time belong to a key that went down.
 pub fn ends_taken<'a>(made: &'a Made, heard: &HashSet<String>) -> Vec<TakenEnd<'a>> {
     let workflow = &made.workflow;
+    let idle = super::without_recording(workflow);
     let has = |exit: &Exit, action: &Action| exit.steps.iter().any(|step| step.action == *action);
     let mut seen = HashSet::from([(REST, None)]);
     let mut queue = VecDeque::from([(REST, None)]);
@@ -141,10 +143,11 @@ pub fn ends_taken<'a>(made: &'a Made, heard: &HashSet<String>) -> Vec<TakenEnd<'
             if let Some(Origin::Ends(choice)) = made.origins.get(&exit.id) {
                 ends.push(TakenEnd { exit, choice, said });
             }
-            // A secret recording another of rest's keys interrupts is gone:
-            // that key starts at rest.
-            let from_rest = circle == REST || has(exit, &Action::DiscardRecording);
-            let said_then = if exit.to == REST {
+            // No recording runs before it: out of rest or another circle
+            // without one, or a secret recording another of rest's keys
+            // interrupts is gone, and that key starts at rest.
+            let from_rest = idle.contains(&circle) || has(exit, &Action::DiscardRecording);
+            let said_then = if idle.contains(&exit.to) {
                 None
             } else if has(exit, &Action::StartInstruction) {
                 Some(if from_rest {

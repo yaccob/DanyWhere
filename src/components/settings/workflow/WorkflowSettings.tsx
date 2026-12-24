@@ -39,6 +39,7 @@ import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
+import { drawnName } from "./circleNames";
 import { OneOf } from "./OneOf";
 import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
@@ -392,8 +393,7 @@ export const WorkflowSettings: React.FC = () => {
   useLayoutEffect(() => {
     if (!undoable && document.activeElement?.matches(":disabled")) keepFocus();
   }, [undoable, keepFocus]);
-  const circleIn = (number: number) =>
-    t("settings.workflow.list.circleNumber", { n: number });
+  const circleIn = (number: number) => drawnName(number, drawn!, t);
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
