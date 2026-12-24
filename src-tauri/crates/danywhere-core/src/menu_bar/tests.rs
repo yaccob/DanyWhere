@@ -364,7 +364,7 @@ fn search_looks_in_the_window_in_front() {
         (Some(AppWindow::Main), "main", "HistorySearch"),
         (Some(AppWindow::Settings), "settings", "SettingsSearch"),
         (Some(AppWindow::Manual), "manual", "ManualSearch"),
-        (Some(AppWindow::Editor), "main", "HistorySearch"),
+        (Some(AppWindow::Editor), "editor", "EditorSearch"),
     ] {
         assert_eq!(
             asked_in(in_front, Own::Search),

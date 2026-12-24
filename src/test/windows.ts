@@ -17,6 +17,7 @@ const windowOfPlace = (place: Place): AppWindow => {
   const page = place.kind === "page" ? place.value : place.value.page;
   if (page === "manual" || page === "editor") return page;
   if (page === "manual_search") return "manual";
+  if (page === "editor_search") return "editor";
   return page === "history" || page === "history_search" ? "main" : "settings";
 };
 

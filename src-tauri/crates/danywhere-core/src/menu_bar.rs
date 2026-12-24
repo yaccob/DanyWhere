@@ -304,7 +304,8 @@ impl Own {
             Own::Search => Some(match in_front {
                 Some(AppWindow::Settings) => AskedPage::SettingsSearch,
                 Some(AppWindow::Manual) => AskedPage::ManualSearch,
-                Some(AppWindow::Main | AppWindow::Editor) | None => AskedPage::HistorySearch,
+                Some(AppWindow::Editor) => AskedPage::EditorSearch,
+                Some(AppWindow::Main) | None => AskedPage::HistorySearch,
             }),
             Own::ReportProblem => Some(AskedPage::ReportProblem),
             Own::CheckUpdates

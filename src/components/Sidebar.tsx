@@ -31,7 +31,7 @@ import {
 } from "./SettingsSearch";
 import type { SearchHit } from "@/lib/settingsSearch";
 import { useSettingHunt } from "@/stores/settingHuntStore";
-import { useSettingsSearchAsk } from "@/stores/settingsSearchStore";
+import { useWindowSearchAsk } from "@/stores/windowSearchStore";
 // DanyWhere: the tree of the settings' three areas (P3, P6, P11) and About.
 import {
   locationKey,
@@ -182,10 +182,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
   }, [open, tree, field]);
   // The search asked for by its key or the menu bar. Where the sidebar isn't
   // on the page it opens over it.
-  const asked = useSettingsSearchAsk((state) => state.asked);
+  const asked = useWindowSearchAsk((state) => state.asked);
   useEffect(() => {
     if (!asked) return;
-    useSettingsSearchAsk.getState().done();
+    useWindowSearchAsk.getState().done();
     const input = field.current;
     if (!input) return;
     if (input.getClientRects().length === 0) {

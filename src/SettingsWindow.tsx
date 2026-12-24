@@ -35,7 +35,7 @@ import {
 } from "@/lib/navigation";
 import { keepPageOfThisWindow, pageOfThisWindow } from "@/lib/shownPage";
 import {
-  searchSettingsHere,
+  searchThisWindow,
   showManual,
   useNavigationRequest,
 } from "@/stores/navigationRequestStore";
@@ -50,7 +50,7 @@ const firstPage = (settings: AppSettings): SettingsLocation => {
 /** Ctrl+F (⌘F) is this window's on every page, also where a dialog keeps the
  * cursor: never History's. */
 const searchHere = (): boolean => {
-  searchSettingsHere();
+  searchThisWindow();
   return true;
 };
 

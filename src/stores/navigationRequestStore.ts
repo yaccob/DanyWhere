@@ -26,7 +26,7 @@ import {
 } from "@/lib/navigation";
 import { runOpens, type Opens } from "@/lib/placeOpens";
 import { thisWindow } from "@/lib/thisWindow";
-import { useSettingsSearchAsk } from "./settingsSearchStore";
+import { useWindowSearchAsk } from "./windowSearchStore";
 import { useSetupScreens } from "./setupScreensStore";
 
 interface NavigationRequest {
@@ -153,10 +153,10 @@ export const openLocation = (
 export const showManual = (page?: string): void =>
   void openLocation({ kind: "manual", page });
 
-/** Puts the cursor into the search of the settings, which this window shows;
- * a dialog over them keeps it. */
-export const searchSettingsHere = (): void => {
-  if (openModalDialogs().length === 0) useSettingsSearchAsk.getState().ask();
+/** Puts the cursor into the search of this window, the settings' or the
+ * editor's; a dialog over them keeps it. */
+export const searchThisWindow = (): void => {
+  if (openModalDialogs().length === 0) useWindowSearchAsk.getState().ask();
 };
 
 /** Opens the manual's search with `typed` in it, over the page one read
@@ -173,6 +173,8 @@ const PAGE_LOCATIONS: Record<AskedPage, NavLocation | null> = {
   history_search: SEARCH_HISTORY,
   // Over the page they show.
   settings_search: null,
+  // In the sheet it holds.
+  editor_search: null,
   manual_search: { kind: "manual", search: "" },
   manual: MANUAL_LOCATION,
   editor: EDITOR_LOCATION,
@@ -190,7 +192,8 @@ const showAsked = ({ place, window_was_shown }: AskedPlace): void => {
     openLocation(location, opens, window_was_shown);
   switch (place.kind) {
     case "page": {
-      if (place.value === "settings_search") searchSettingsHere();
+      if (place.value === "settings_search" || place.value === "editor_search")
+        searchThisWindow();
       const location = PAGE_LOCATIONS[place.value];
       if (location) show(location);
       return;

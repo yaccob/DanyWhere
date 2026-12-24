@@ -17,7 +17,7 @@ import { expectSame } from "@/test/same";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { notify, useNoticeStore } from "@/stores/noticeStore";
 import { rawTextIn } from "@/test/visible";
-import { asWindow, playBackend } from "@/test/windows";
+import { asWindow, playBackend, type Backend } from "@/test/windows";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 type System = "macos" | "windows" | "linux";
@@ -28,6 +28,7 @@ const SHEET = {
 };
 
 let stop = () => {};
+let ask: Backend["ask"] = () => {};
 let os: System = "macos";
 afterEach(() => {
   stop();
@@ -41,7 +42,7 @@ const open = async (sheet: Sheet = SHEET, system: System = "macos") => {
   mockCommand("getEditorSheet", async () =>
     ok({ sheet, cleared: null, set_aside: null }),
   );
-  ({ stop } = await playBackend());
+  ({ stop, ask } = await playBackend());
   await renderPage(<EditorWindow />, { settings: settingsWith() });
   await settle();
 };
@@ -201,6 +202,24 @@ for (const system of ["macos", "windows", "linux"] as const)
   });
 
 describe("the search in the text", () => {
+  test("macOS's menu bar opens it, and again marks what is looked for", async () => {
+    await open();
+    const clicked = () =>
+      act(async () => {
+        ask({ kind: "page", value: "editor_search" });
+        await Promise.resolve();
+      });
+    await clicked();
+    await settle();
+    expectSame(document.activeElement, sought());
+    await seek("Anna");
+    await putCursor(text(), 0);
+    await clicked();
+    await settle();
+    expectSame(document.activeElement, sought());
+    expect(selected(sought())).toBe("Anna");
+  });
+
   test("Escape closes it and leaves the place marked", async () => {
     await open();
     await putCursor(text(), 0);

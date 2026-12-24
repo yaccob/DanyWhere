@@ -15,6 +15,7 @@ import { useOsType } from "./hooks/useOsType";
 import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
 import { useUnsavedInputNote } from "./hooks/useUnsavedInputNote";
 import { useWindowKeys } from "./hooks/useWindowKeys";
+import { useWindowSearchAsk } from "./stores/windowSearchStore";
 import { useWindowUseNote } from "./hooks/useWindowUseNote";
 import { keepSheets, type SheetKeeper } from "@/lib/editorSheet";
 import {
@@ -443,6 +444,13 @@ export default function EditorWindow() {
   useWindowKeys(true, search);
   const direction = useLanguageDirection();
   const [kept, setKept] = useState<EditorView | null>(null);
+  // Asked for by macOS's menu bar; once the sheet is there to search in.
+  const asked = useWindowSearchAsk((state) => state.asked);
+  useEffect(() => {
+    if (!asked || !find.current) return;
+    useWindowSearchAsk.getState().done();
+    search();
+  }, [asked, kept, search]);
   useEffect(() => {
     let here = true;
     void commands.getEditorSheet().then((answer) => {

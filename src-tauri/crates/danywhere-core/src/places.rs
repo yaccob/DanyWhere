@@ -56,6 +56,8 @@ pub enum AskedPage {
     SettingsSearch,
     /// The user manual's search, over the page one read last.
     ManualSearch,
+    /// The editor as it was left, with its search open.
+    EditorSearch,
     /// The user manual, where one read last.
     Manual,
     /// The editor, as it was left.
@@ -112,7 +114,7 @@ impl Place {
             Place::Named { page, .. } if page == HISTORY_KEY => AppWindow::Main,
             Place::Page(AskedPage::Manual | AskedPage::ManualSearch) => AppWindow::Manual,
             Place::Named { page, .. } if page == MANUAL_KEY => AppWindow::Manual,
-            Place::Page(AskedPage::Editor) => AppWindow::Editor,
+            Place::Page(AskedPage::Editor | AskedPage::EditorSearch) => AppWindow::Editor,
             Place::Named { page, .. } if page == EDITOR_KEY => AppWindow::Editor,
             Place::Page(_) | Place::Piece(_) | Place::Named { .. } => AppWindow::Settings,
         }
@@ -320,6 +322,10 @@ pub(crate) mod tests {
             AppWindow::Manual
         );
         assert_eq!(named("manual").window(), AppWindow::Manual);
+        assert_eq!(
+            Place::Page(AskedPage::EditorSearch).window(),
+            AppWindow::Editor
+        );
         assert_eq!(chapter("features/").window(), AppWindow::Manual);
         for page in [
             "defaults/general",

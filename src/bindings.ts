@@ -4084,6 +4084,10 @@ export type AskedPage =
  */
 "manual_search" | 
 /**
+ * The editor as it was left, with its search open.
+ */
+"editor_search" | 
+/**
  * The user manual, where one read last.
  */
 "manual" | 
