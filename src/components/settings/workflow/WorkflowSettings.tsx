@@ -54,8 +54,8 @@ const CLOSED: Opened = { steps: [], more: false, commands: [] };
  * program from the settings as they are (`get_workflow_view`). A click on
  * a box or a circle, or a row of the list, opens the field at it, in which
  * it is changed; what holds for the whole workflow opens with the buttons
- * above the diagram (`WorkflowBar`), and below it stand only two closed
- * rows, the commands from outside and the diagram as a list.
+ * above the diagram (`WorkflowBar`), and below it stands only one closed
+ * row, the diagram as a list.
  * Every valid change is stored at once (`edit_workflow`), undo lives as long
  * as the page, and the starting picture is the defaults' in a profile, the
  * factory's in the defaults. The state before the last change comes back
@@ -343,7 +343,8 @@ export const WorkflowSettings: React.FC = () => {
     : [];
 
   // An answer is said once: over the page while something is open there,
-  // else in the row of the commands, the field, or above the diagram.
+  // else in the field, at the commands in the picture's place, or above the
+  // diagram.
   const above = !openPanel && !field && !message?.inCommands ? message : null;
   return (
     <div className="w-full space-y-6">
