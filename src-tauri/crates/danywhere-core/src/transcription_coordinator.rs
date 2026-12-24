@@ -3,8 +3,6 @@ use crate::start_keys::Roles;
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use std::sync::mpsc::{self, Sender};
-use std::thread;
 use std::time::{Duration, Instant};
 
 const DEBOUNCE: Duration = Duration::from_millis(30);
@@ -132,6 +130,8 @@ struct PendingPress {
     /// DanyWhere: from how long a hold it is one, for the audio its
     /// recording holds back ([`CoordinatorState::held_back`]).
     hold_threshold: Duration,
+    /// DanyWhere: the command from outside it was, no key.
+    command: Option<&'static str>,
 }
 
 impl PendingPress {
@@ -342,6 +342,8 @@ enum Command {
         hold_threshold: Duration,
         received_at: Instant,
     },
+    /// DanyWhere: back to rest from another circle without a recording.
+    ToRest,
     /// DanyWhere: an instruction key's edge (`instruction_keys`), stamped
     /// when it was observed, as a key's edge is.
     InstructionKey {
@@ -573,6 +575,13 @@ impl CoordinatorState {
         let press = input
             .press()
             .map(|press| self.instruction_press(press, &input.binding_id));
+        // What it means while a dictation is at work says the circle the
+        // workflow is in, where it has others than rest ([`standing`]).
+        let press = match (self.follow.press_at_work(), &self.pending_press) {
+            (Some(meant), _) => meant,
+            (None, Some(pending)) if self.follow.has_states() => Some(pending.press.clone()),
+            (None, _) => press,
+        };
 
         // A busy pipeline can't accept lifecycle changes now: classify the
         // input against any already-remembered press instead of dropping it
@@ -613,6 +622,10 @@ impl CoordinatorState {
                         "Remembering press for '{}': pipeline busy",
                         input.binding_id
                     );
+                    let command = input
+                        .external
+                        .as_ref()
+                        .and_then(|end| self.follow.command_of(&input.binding_id, end));
                     self.pending_press = Some(PendingPress {
                         // A tap never ends on a release: locked from the start.
                         locked: press.mode == PressMode::Tap,
@@ -623,6 +636,7 @@ impl CoordinatorState {
                         tap_through: false,
                         held: false,
                         hold_threshold: input.hold_threshold,
+                        command,
                     });
                 }
                 (BusyAction::Forget, _) => {
@@ -641,6 +655,12 @@ impl CoordinatorState {
         if let Some(effect) = self.press_as_ruled(&input, now) {
             return effect;
         }
+        // A start whose key no list says anything of drives its recording
+        // as its box's circle goes on.
+        let press = match self.stage {
+            Stage::Idle => self.follow.own_press().or(press),
+            _ => press,
+        };
         if input.is_pressed {
             match &self.stage {
                 // DanyWhere: an exit at rest that starts the spoken
@@ -735,11 +755,16 @@ impl CoordinatorState {
                         // shortcut ends too (`key_lock`).
                         (None, None) if input.roles.way_out => EndChoice::InsertOnly,
                         (None, None) => {
-                            debug!(
-                                "Ignoring press for '{}': no end shortcut has its combination",
-                                input.binding_id
-                            );
-                            return None;
+                            match self.end_of_its_box(&input.binding_id, &input.hotkey_string) {
+                                Some(end) => end,
+                                None => {
+                                    debug!(
+                                    "Ignoring press for '{}': no end shortcut has its combination",
+                                    input.binding_id
+                                );
+                                    return None;
+                                }
+                            }
                         }
                     };
                     let id = id.clone();
@@ -749,6 +774,10 @@ impl CoordinatorState {
                 }
                 Stage::Processing => {}
             }
+        } else if self.stage == Stage::Idle {
+            // A release may start a recording in a workflow a person
+            // changed; one the lists make has no such box.
+            return self.start_as_ruled(&input.hotkey_string, now, input.hold_threshold);
         } else if let Some(press) = self
             .instruction
             .as_mut()
@@ -800,11 +829,18 @@ impl CoordinatorState {
         let held = self
             .held_back_deadline()
             .map(|at| (at, Step::HoldTimeReached));
-        match (grace, held) {
+        let next = match (grace, held) {
             (Some(grace), Some(held)) if held.0 < grace.0 => Some(held),
             (Some(grace), _) => Some(grace),
             (None, held) => held,
-        }
+        };
+        // Only in a workflow with circles between recordings, and only
+        // there, where neither of the others waits.
+        next.or_else(|| {
+            self.follow
+                .hold_time_due(self.stage == Stage::Processing)
+                .map(|at| (at, Step::TimePassed))
+        })
     }
 
     /// DanyWhere: whether the recording's audio may go to a server now,
@@ -1068,6 +1104,9 @@ impl CoordinatorState {
         self.cancelled = false;
         self.step = FlowStep::Transcribing;
         let pending = self.pending_press.take()?;
+        if self.follow.has_states() {
+            return self.start_remembered(pending);
+        }
         // A press remembered while the dictation was at work starts
         // outside the workflow, which took no exit for it (`follow`): the
         // run is out of step until the coordinator is at rest again.
@@ -1185,233 +1224,6 @@ impl CoordinatorState {
         self.let_pending_release_go();
         self.instruction = None;
         Effect::Discard { binding_id }
-    }
-}
-
-/// Serialises all transcription lifecycle events through a single thread
-/// to eliminate race conditions between keyboard shortcuts, signals, and
-/// the async transcribe-paste pipeline. The thread is a thin shell: it
-/// transports commands to the pure [`CoordinatorState`] and executes the
-/// returned [`Effect`]s.
-pub struct TranscriptionCoordinator {
-    tx: Sender<Command>,
-    /// DanyWhere: the dictation's phase as the thread last published it.
-    board: PhaseBoard,
-}
-
-impl TranscriptionCoordinator {
-    /// DanyWhere: the coordinator thread with `runner` as its executor: the
-    /// app's is `coordinator_effects::AppEffects` (with `new`), a test's
-    /// records what it was asked to do.
-    pub fn with_runner(mut runner: impl EffectRunner) -> Self {
-        let (tx, rx) = mpsc::channel();
-        let board = PhaseBoard::default();
-        let thread_board = board.clone();
-
-        thread::spawn(move || {
-            let mut state = CoordinatorState::new();
-            // DanyWhere: the phase as last published.
-            let mut reported = Reported::on(thread_board);
-
-            loop {
-                let step = if let Some((deadline, due)) = state.next_deadline() {
-                    match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-                        Ok(cmd) => Step::Command(cmd),
-                        Err(mpsc::RecvTimeoutError::Timeout) => due,
-                        Err(mpsc::RecvTimeoutError::Disconnected) => break,
-                    }
-                } else {
-                    match rx.recv() {
-                        Ok(cmd) => Step::Command(cmd),
-                        Err(_) => break,
-                    }
-                };
-                // DanyWhere: a panic drops only the take this step was
-                // about (review finding 25); before, it ended the thread,
-                // and no shortcut started a recording until a restart.
-                let handled = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    handle_step(&mut runner, &mut state, &mut reported, step)
-                }));
-                if handled.is_err() {
-                    recover_after_panic(&mut runner, &mut state, &mut reported);
-                }
-            }
-            debug!("Transcription coordinator exited");
-        });
-
-        Self { tx, board }
-    }
-
-    /// DanyWhere: the dictation's phase now, as the coordinator published
-    /// it last; on any thread.
-    pub fn phase(&self) -> DictationPhase {
-        self.board.now()
-    }
-
-    /// DanyWhere: a reader of the phase that outlives a borrow of the
-    /// coordinator.
-    pub fn phase_board(&self) -> PhaseBoard {
-        self.board.clone()
-    }
-
-    /// Send a key's edge for a start or hold shortcut (`start_keys`); the
-    /// coordinator thread finds what its combination is now.
-    /// `hold_threshold` decides between a tap and a hold, measured from `at`,
-    /// when the key went down, to its release's: a backend that hears of an
-    /// edge late, such as macOS's system shortcuts behind a busy main
-    /// thread, says when it was.
-    pub fn send_input(
-        &self,
-        binding_id: &str,
-        hotkey_string: &str,
-        is_pressed: bool,
-        hold_threshold: Duration,
-        at: Instant,
-    ) {
-        self.send(InputEvent {
-            binding_id: binding_id.to_string(),
-            hotkey_string: hotkey_string.to_string(),
-            is_pressed,
-            hold_threshold,
-            external: None,
-            received_at: at,
-            roles: Roles::default(),
-        });
-    }
-
-    /// DanyWhere: a report of the keyboard library on the tap-through press
-    /// of hold shortcut `binding_id` (registered so by `handy_keys`). The
-    /// library decides tap or hold; nothing here measures it again.
-    pub fn send_tap_through(&self, binding_id: &str, hotkey_string: &str, phase: TapThroughPhase) {
-        let input = InputEvent {
-            binding_id: binding_id.to_string(),
-            hotkey_string: hotkey_string.to_string(),
-            is_pressed: phase == TapThroughPhase::Pressed,
-            hold_threshold: Duration::ZERO,
-            external: None,
-            received_at: Instant::now(),
-            roles: Roles::default(),
-        };
-        if self.tx.send(Command::TapThrough { input, phase }).is_err() {
-            warn!("Transcription coordinator channel closed");
-        }
-    }
-
-    /// Send an external trigger (SIGUSR2, CLI flag) as `binding_id`. Always a
-    /// toggle press, always exempt from debounce — see
-    /// [`InputEvent::external`]; during a recording it ends it with `end`
-    /// (`start_keys::remote_toggle`).
-    pub fn send_external_input(&self, binding_id: &str, source: &str, end: EndChoice) {
-        self.send(InputEvent {
-            binding_id: binding_id.to_string(),
-            hotkey_string: source.to_string(),
-            is_pressed: true,
-            hold_threshold: Duration::ZERO,
-            external: Some(end),
-            received_at: Instant::now(),
-            roles: Roles::default(),
-        });
-    }
-
-    fn send(&self, input: InputEvent) {
-        if self.tx.send(Command::Input(input)).is_err() {
-            warn!("Transcription coordinator channel closed");
-        }
-    }
-
-    /// DanyWhere: cancel the dictation, whatever it does now. Every way to
-    /// cancel hands this in; the coordinator's thread cleans up
-    /// ([`EffectRunner::cancel`]).
-    pub fn cancel(&self) {
-        if self.tx.send(Command::Cancel).is_err() {
-            warn!("Transcription coordinator channel closed");
-        }
-    }
-
-    pub fn notify_processing_finished(&self) {
-        if self.tx.send(Command::ProcessingFinished).is_err() {
-            warn!("Transcription coordinator channel closed");
-        }
-    }
-
-    /// DanyWhere: the dictation flow went on to `step` with the stopped
-    /// recording.
-    pub fn flow_step(&self, step: FlowStep) {
-        if self.tx.send(Command::FlowStep(step)).is_err() {
-            warn!("Transcription coordinator channel closed");
-        }
-    }
-
-    /// DanyWhere: the dictation flow hands its text to a paste thread now;
-    /// [`TranscriptionCoordinator::inserted`] follows when that thread
-    /// ends, however. Until then the dictation is in progress
-    /// (`DictationPhase::Inserting` once the flow ended).
-    pub fn inserting(&self) {
-        if self.tx.send(Command::Inserting).is_err() {
-            warn!("Transcription coordinator channel closed");
-        }
-    }
-
-    /// DanyWhere: a paste thread [`TranscriptionCoordinator::inserting`]
-    /// announced ended.
-    pub fn inserted(&self) {
-        if self.tx.send(Command::Inserted).is_err() {
-            warn!("Transcription coordinator channel closed");
-        }
-    }
-
-    /// DanyWhere: ends the running recording, however it was started, as the
-    /// next press of its shortcut would. Does nothing without a recording.
-    pub fn finish_recording(&self) {
-        self.finish_recording_as(None);
-    }
-
-    /// DanyWhere: starts a locked recording for `binding_id` if nothing is
-    /// recording or being transcribed (see `CoordinatorState::on_start_locked`).
-    pub fn start_locked_recording(&self, binding_id: &str) {
-        if self
-            .tx
-            .send(Command::StartLocked {
-                binding_id: binding_id.to_string(),
-            })
-            .is_err()
-        {
-            warn!("Transcription coordinator channel closed");
-        }
-    }
-
-    /// DanyWhere: an edge of instruction key `instruction_id`
-    /// (`instruction_keys`, registered only during a recording);
-    /// `hold_threshold` decides between a tap and a hold, as in
-    /// [`TranscriptionCoordinator::send_input`].
-    pub fn send_instruction_key(
-        &self,
-        instruction_id: &str,
-        key: &str,
-        is_pressed: bool,
-        hold_threshold: Duration,
-        at: Instant,
-    ) {
-        let command = Command::InstructionKey {
-            instruction_id: instruction_id.to_string(),
-            key: key.to_string(),
-            is_pressed,
-            hold_threshold,
-            received_at: at,
-        };
-        if self.tx.send(command).is_err() {
-            warn!("Transcription coordinator channel closed");
-        }
-    }
-
-    /// DanyWhere: [`TranscriptionCoordinator::finish_recording`] for an "end
-    /// dictation" service: ends the recording with `end`
-    /// (`start_keys::service_end`), or as a press of its own key without one
-    /// (see `CoordinatorState::on_finish_as`).
-    pub fn finish_recording_as(&self, end: Option<EndChoice>) {
-        if self.tx.send(Command::Finish { end }).is_err() {
-            warn!("Transcription coordinator channel closed");
-        }
     }
 }
 
@@ -1546,6 +1358,10 @@ pub trait EffectRunner: Send + 'static {
         None
     }
 
+    /// DanyWhere: which circle without a recording each workflow is in and
+    /// the keys down ([`standing`]), told where it changed.
+    fn stands(&mut self, _standing: &Standing) {}
+
     /// DanyWhere: the workflow the recording follows, with its layer, told
     /// where it changed; `None` at rest. Its shortcuts and end go by it.
     fn workflow_followed(&mut self, _followed: Option<crate::workflow::Followed>) {}
@@ -1561,6 +1377,9 @@ enum Step {
     /// DanyWhere: the hold time of a press that holds back its audio
     /// passed without a command.
     HoldTimeReached,
+    /// DanyWhere: a hold time passed a circle without a recording waits for
+    /// ([`follow::Follow::hold_time_due`]).
+    TimePassed,
 }
 
 /// DanyWhere: one step of the coordinator thread.
@@ -1585,14 +1404,15 @@ fn handle_step(
         }
     }
     // An end shortcut's release means something only where its press went
-    // on to the instruction.
+    // on to the instruction, or where the workflow has circles between
+    // recordings.
     if let Step::Command(Command::EndKey {
         key,
         is_pressed: false,
         ..
     }) = &step
     {
-        if state.cut_to_with(key).is_none() {
+        if state.cut_to_with(key).is_none() && !state.follow.has_states() {
             return;
         }
     }
@@ -1605,6 +1425,7 @@ fn handle_step(
         Step::Command(
             Command::InstructionKey { received_at, .. } | Command::EndKey { received_at, .. },
         ) => Some(*received_at),
+        Step::Command(Command::ToRest) => Some(Instant::now()),
         _ => None,
     };
     if let Some(at) = edge_at {
@@ -1616,6 +1437,14 @@ fn handle_step(
         Step::Command(cmd) => cmd,
         Step::HoldTimeReached => {
             let_held_back_go(runner, state, Some(Instant::now()));
+            return;
+        }
+        Step::TimePassed => {
+            if let Some(effect) = state.on_time_passed() {
+                run_effect(runner, state, reported, effect);
+            }
+            state.settle_follow();
+            publish_phase(runner, state, reported);
             return;
         }
         Step::GraceExpired => {
@@ -1707,6 +1536,7 @@ fn handle_step(
                 None => debug!("End shortcut '{end_id}' ends nothing"),
             }
         }
+        Command::ToRest => state.on_to_rest(),
         Command::InstructionKey {
             instruction_id,
             key,
@@ -1808,6 +1638,9 @@ fn run_effect(
     effect: Effect,
 ) {
     state.follow.saw(&effect);
+    // What is registered follows the keys down, so they are told before a
+    // start or an end changes what is wanted.
+    publish_standing(runner, state, reported);
     match effect {
         Effect::Start {
             binding_id,
@@ -1908,6 +1741,7 @@ fn run_effect(
     }
 }
 
+mod between;
 mod cancel;
 pub use cancel::{clean_up_audio, Cancelling, CleanUp, CleanUpAudio};
 mod classify;
@@ -1915,6 +1749,8 @@ use classify::{classify_busy_input, classify_ptt_event, BusyAction, PttAction};
 mod end_key;
 mod follow;
 mod from_rest;
+mod handle;
+pub use handle::TranscriptionCoordinator;
 mod if_let_go;
 pub use if_let_go::KeysNow;
 mod instruction;
@@ -1922,7 +1758,9 @@ use instruction::InstructionPress;
 mod phase;
 mod publish;
 pub use phase::{DictationPhase, FlowStep, PhaseBoard, PhaseChange, StartsHolder, StartsHolders};
-use publish::{announce, claim_start, publish_phase, Reported};
+use publish::{announce, claim_start, publish_phase, publish_standing, Reported};
+mod standing;
+pub use standing::Standing;
 
 mod tap_through;
 pub use tap_through::TapThroughPhase;

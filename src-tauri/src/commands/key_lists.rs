@@ -150,6 +150,23 @@ pub fn get_workflow_editing(
     )
 }
 
+/// DanyWhere: the circle without a recording the workflow whose keys apply
+/// is in now, for a window that opens (`WorkflowCircleChanged` tells every
+/// later change).
+#[tauri::command]
+#[specta::specta]
+pub fn get_workflow_circle_now(app: AppHandle) -> danywhere_core::workflow::WorkflowCircleNow {
+    crate::app_ports::workflow_circle::now(&app)
+}
+
+/// DanyWhere: brings the workflow whose keys apply back to rest; `false`,
+/// and nothing done, while a recording runs.
+#[tauri::command]
+#[specta::specta]
+pub fn bring_workflow_to_rest(app: AppHandle) -> bool {
+    crate::app_ports::workflow_circle::to_rest(&app)
+}
+
 /// DanyWhere: changes the defaults' or a profile's workflow by `edit`, as
 /// the page "Workflow" hands it over (`danywhere_core::workflow::edit::Edit`
 /// in its JSON form), stored at once; refused with the refusal's code,

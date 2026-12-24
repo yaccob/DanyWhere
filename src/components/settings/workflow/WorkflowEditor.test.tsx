@@ -96,6 +96,7 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
     hold_ms: view.hold_ms,
     own_entries: 0,
     circles,
+    circle_names: [],
     exits: all,
     defaults: FACTORY_DEFAULTS,
     factory: FACTORY_DEFAULTS,

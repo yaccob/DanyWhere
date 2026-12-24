@@ -465,6 +465,7 @@ const mockWorkflow = () => {
     hold_ms: 300,
     own_entries: 0,
     circles: [0],
+    circle_names: [],
     exits: [],
     defaults,
     factory: defaults,

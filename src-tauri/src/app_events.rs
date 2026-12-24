@@ -35,6 +35,7 @@ use danywhere_core::model_spec::DownloadProgress;
 use danywhere_core::notices::Notice;
 use danywhere_core::settings::Theme;
 use danywhere_core::transcription_coordinator::RecordingPhase;
+use danywhere_core::workflow::{CircleChange, WorkflowCircleNow};
 
 /// [`EventSink::send`] on the `AppHandle` itself, for code that holds one
 /// (decision N11; see [`AppSide`]).
@@ -256,6 +257,15 @@ pub struct ModelDownloadFailed {
 /// means for the shortcuts (`SecureInputWarning.tsx`).
 #[derive(Clone, Debug, PartialEq, Serialize, Type, tauri_specta::Event)]
 pub struct SecureInputChanged(pub SecureInputStatus);
+
+/// The workflow whose keys apply is in another circle without a recording
+/// now, and why (`app_ports::workflow_circle`). A window that opens later
+/// asks `get_workflow_circle_now` first.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct WorkflowCircleChanged {
+    pub now: WorkflowCircleNow,
+    pub why: CircleChange,
+}
 
 /// The app's theme setting changed; the recording overlay applies it
 /// (`src/overlay/main.tsx`), since it can't see the settings window's

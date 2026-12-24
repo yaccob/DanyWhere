@@ -117,6 +117,7 @@
 //!   through.
 
 mod checks;
+mod circle_now;
 pub mod commands;
 pub mod decide;
 pub mod diagram;
@@ -133,6 +134,7 @@ pub mod planned;
 pub mod registration;
 pub mod roles;
 pub mod run;
+mod states;
 pub mod step_values;
 pub mod stored;
 pub mod templates;
@@ -142,6 +144,7 @@ mod walk;
 #[cfg(test)]
 pub(crate) use checks::phases_of;
 pub use checks::{check, errors, CheckContext, Need, Phase, Problem, Severity};
+pub use circle_now::{CircleChange, WorkflowCircleNow};
 pub use from_lists::{
     for_settings, from_lists, LayerWorkflows, ListProblem, Made, Origin,
     OWN_KEY_IN_SECRET_DOES_ITS_OWN, SHORT_HOLD_WITH_INSTRUCTION_SENDS,
@@ -152,6 +155,7 @@ pub use model::{
     skipped_fields, Action, After, Defaults, Exit, On, PieceRule, Pieces, PiecesOverride,
     RuleOverride, Step, Stored, Workflow, FORMAT, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
+pub use states::{without_recording, Drives};
 pub use step_values::{ExitValues, Parameter, PARAMETERS};
 
 #[cfg(test)]

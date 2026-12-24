@@ -1579,8 +1579,9 @@ fn put_layer(settings: &mut AppSettings, id: &str, stored: Value, own: bool) {
 }
 
 /// Whether `a` and `b` are one workflow, whatever their exits and circles
-/// are called and in whichever order they come, and however their keys
-/// are written ([`canonical`]).
+/// are numbered and in whichever order they come, and however their keys
+/// are written ([`canonical`]); the names a person gave circles are part
+/// of it, since the lists can't say them.
 fn same_shape(a: &Workflow, b: &Workflow) -> bool {
     a.hold_ms == b.hold_ms && a.defaults == b.defaults && canonical(a) == canonical(b)
 }
@@ -1597,11 +1598,16 @@ fn key_form(keys: &Option<String>) -> String {
     parts.join("+")
 }
 
+/// An exit as [`canonical`] tells it: its circle, its event with its key, its
+/// steps and rules, and the circle it leads to.
+type CanonicalExit = (usize, String, String, usize);
+
 /// `workflow`'s exits from rest on, each circle numbered in the order a
 /// walk from rest finds it, each circle's exits in the order of their
-/// event, key, steps and rules: the same for two workflows that differ in
-/// names and order only.
-fn canonical(workflow: &Workflow) -> Vec<(usize, String, String, usize)> {
+/// event, key, steps and rules, and the names of the circles: the same for
+/// two workflows that differ in the exits' ids, the circles' numbers and
+/// the order only.
+fn canonical(workflow: &Workflow) -> (Vec<CanonicalExit>, Vec<(usize, &str)>) {
     let mut numbers: BTreeMap<u32, usize> = BTreeMap::from([(super::model::REST, 0)]);
     let mut queue = std::collections::VecDeque::from([super::model::REST]);
     let mut out = Vec::new();
@@ -1628,7 +1634,12 @@ fn canonical(workflow: &Workflow) -> Vec<(usize, String, String, usize)> {
             out.push((numbers[&circle], format!("{on} {keys}"), rest, to));
         }
     }
-    out
+    let mut names: Vec<(usize, &str)> = numbers
+        .iter()
+        .filter_map(|(circle, nr)| Some((*nr, workflow.circle_name(*circle)?)))
+        .collect();
+    names.sort();
+    (out, names)
 }
 
 /// Settings whose lists of layer `id` say all of `workflow`, changed from

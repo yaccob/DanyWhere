@@ -775,7 +775,8 @@ fn phases(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
         for exit in workflow.exits_from(nr) {
             let (after, lacks) = simulate(exit, phase, context);
             problems.extend(lacks);
-            if exit.to == REST && after != Phase::Idle {
+            // Into rest, or another circle known to be without a recording.
+            if phase_of.get(&exit.to) == Some(&Phase::Idle) && after != Phase::Idle {
                 let lost = if phase == Phase::Secret {
                     Problem::StepNeeds {
                         exit: exit.id.clone(),

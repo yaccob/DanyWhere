@@ -145,13 +145,17 @@ fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
     added
 }
 
-/// The keys that go on to the instruction somewhere in `workflow`.
+/// The keys that go on to the instruction somewhere in `workflow`: out of a
+/// recording, not one that starts the instruction where none runs, which no
+/// key that holds a recording is pressed beside.
 fn instruction_keys(workflow: &Workflow) -> Vec<&str> {
+    let idle = super::without_recording(workflow);
     workflow
         .exits
         .iter()
         .filter(|exit| {
             exit.on == On::Press
+                && !idle.contains(&exit.from)
                 && exit
                     .steps
                     .iter()
@@ -161,7 +165,7 @@ fn instruction_keys(workflow: &Workflow) -> Vec<&str> {
         .collect()
 }
 
-/// The exit of `circle`, outside rest, a press of `pressed` takes as a key
+/// The exit of `circle`, one of a recording, a press of `pressed` takes as a key
 /// that goes on to the instruction with a held key's modifiers added.
 pub(super) fn with_held_modifiers<'w>(
     workflow: &'w Workflow,
@@ -170,7 +174,7 @@ pub(super) fn with_held_modifiers<'w>(
 ) -> Option<&'w Exit> {
     let added: Vec<u8> = holding_modifiers(workflow).into_iter().map(kinds).collect();
     let instruction = instruction_keys(workflow);
-    workflow.exits_from(circle).find(|exit| {
+    let found = workflow.exits_from(circle).find(|exit| {
         exit.on == On::Press
             && exit.keys.as_deref().is_some_and(|keys| {
                 instruction
@@ -178,7 +182,9 @@ pub(super) fn with_held_modifiers<'w>(
                     .any(|key| crate::key_sides::identical_press(key, keys))
                     && is_with(keys, pressed, &added)
             })
-    })
+    })?;
+    // Without a recording no key holds one.
+    (!super::without_recording(workflow).contains(&circle)).then_some(found)
 }
 
 /// Whether the press `exit` of a circle other than rest is registered: a
@@ -279,7 +285,10 @@ fn asked_in(
             exit: exit.id.clone(),
         })
         .collect();
-    if circle == REST || platform == KeyPlatform::Linux || library == KeyboardImplementation::None {
+    if platform == KeyPlatform::Linux
+        || library == KeyboardImplementation::None
+        || super::without_recording(workflow).contains(&circle)
+    {
         return registered;
     }
     let added = holding_modifiers(workflow);
@@ -473,22 +482,45 @@ fn listed(
 /// binding of the box (`end_keys::binding_id_of_box`,
 /// `instruction_keys::binding_id_of_box`), so that every end drawn ends the
 /// recording. None on Linux.
+///
+/// In a workflow with other circles without a recording than rest their
+/// keys come first ([`states_keys_in_recordings`]), and on Linux the keys of
+/// the boxes that end a recording follow ([`ends_and_cuts`]): what is
+/// registered there changes with every switch, and a recording begun in such
+/// a circle may have no other key that ends it.
 pub fn recording_bindings_of(
     values: &ProfileValues,
     made: &super::Made,
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<ShortcutBinding> {
-    if platform == KeyPlatform::Linux {
-        return Vec::new();
-    }
-    let at_rest: Vec<String> = registered_at_rest(values, made, platform, library)
+    let has_states = super::without_recording(&made.workflow).len() > 1;
+    let mut at_rest: Vec<String> = registered_at_rest(values, made, platform, library)
         .into_iter()
         .map(|binding| binding.current_binding)
         .collect();
-    let combos = asked_during(&made.workflow, &at_rest, platform, library);
-    let mut bindings = listed(values, &combos, platform);
+    let mut states = if has_states {
+        states_keys_in_recordings(values, made, platform, library)
+    } else {
+        Vec::new()
+    };
+    states.retain(|binding| {
+        at_rest
+            .iter()
+            .all(|keys| !crate::key_sides::same_press(keys, &binding.current_binding))
+    });
+    at_rest.extend(states.iter().map(|binding| binding.current_binding.clone()));
+    let mut bindings = states;
     let named = named_bindings(values, platform);
+    let combos = match platform {
+        KeyPlatform::Linux if has_states => ends_and_cuts(made, &at_rest, library),
+        KeyPlatform::Linux => return Vec::new(),
+        _ => {
+            let combos = asked_during(&made.workflow, &at_rest, platform, library);
+            bindings.extend(listed(values, &combos, platform));
+            combos
+        }
+    };
     for combo in combos {
         let covered = bindings
             .iter()
@@ -548,6 +580,34 @@ pub fn recording_bindings_of(
     bindings
 }
 
+/// Every combination a box presses that ends a recording that shows, or goes
+/// on to its instruction, and that isn't registered `at_rest`, each once.
+fn ends_and_cuts(
+    made: &super::Made,
+    at_rest: &[String],
+    library: KeyboardImplementation,
+) -> Vec<String> {
+    let phases = super::checks::phases_of(&made.workflow);
+    let mut combos: Vec<String> = Vec::new();
+    for exit in &made.workflow.exits {
+        let ends_or_cuts = matches!(
+            made.origins.get(&exit.id),
+            Some(super::Origin::Ends(_) | super::Origin::Instructs { .. })
+        );
+        let Some(keys) = pressed_with(exit)
+            .filter(|_| ends_or_cuts && shows(phases.get(&exit.from)))
+            .filter(|keys| library != KeyboardImplementation::None && readable(keys))
+        else {
+            continue;
+        };
+        let new = |combo: &String| !identical_press(combo, keys);
+        if at_rest.iter().all(new) && combos.iter().all(new) {
+            combos.push(keys.to_string());
+        }
+    }
+    combos
+}
+
 /// The bindings registered all along: `starting`, those the keyboard
 /// library registers at its start, with the start and hold shortcuts of the
 /// lists as the workflow `made` that runs has them at rest (W10): with the
@@ -598,7 +658,205 @@ pub fn at_rest_of(
         }
     }
     starting.extend(starts_of_their_own(made));
+    starting.extend(others_at_rest(made));
     starting
+}
+
+/// The keys at rest that start nothing, such as one that only leads to
+/// another circle without a recording, each under its box's own binding. A
+/// workflow the lists make has none.
+fn others_at_rest(made: &super::Made) -> Vec<ShortcutBinding> {
+    let mut bindings: Vec<ShortcutBinding> = Vec::new();
+    for exit in made.workflow.exits_from(REST) {
+        let starts = matches!(
+            made.origins.get(&exit.id),
+            Some(super::Origin::Starts { .. })
+        );
+        if let Some(keys) = pressed_with(exit).filter(|_| !starts) {
+            bindings.push(binding(super::decide::binding_of_switch(&exit.id), keys));
+        }
+    }
+    bindings
+}
+
+/// The combination a press box waits for, one of its own.
+fn pressed_with(exit: &Exit) -> Option<&str> {
+    exit.keys
+        .as_deref()
+        .filter(|keys| exit.on == On::Press && *keys != OTHER_KEY)
+}
+
+/// The binding `id` on `keys`, of a box: no name, no other keys to go back
+/// to.
+fn binding(id: String, keys: &str) -> ShortcutBinding {
+    ShortcutBinding {
+        id,
+        name: String::new(),
+        description: String::new(),
+        default_binding: keys.to_string(),
+        current_binding: keys.to_string(),
+    }
+}
+
+/// The keys of `circle`, one without a recording other than rest, of the
+/// workflow `made` that runs: exactly its press boxes', each combination
+/// once. A key that is one at rest too keeps the binding it has there, so
+/// that switching doesn't take it off and register it anew, unless it is
+/// held back from the app in front there or a letter alone, which rest
+/// doesn't register; the same key of two such circles has one binding. A
+/// box that starts secretly has none: only a hold shortcut at rest does.
+pub fn in_state(
+    values: &ProfileValues,
+    made: &super::Made,
+    circle: u32,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<ShortcutBinding> {
+    use crate::key_combo::registration::KeyRegistration::Plain;
+    let workflow = &made.workflow;
+    let idle = super::without_recording(workflow);
+    let at_rest = bindings_at_rest(values, made);
+    let mut bindings: Vec<ShortcutBinding> = Vec::new();
+    for exit in workflow.exits_from(circle) {
+        let secret = exit
+            .steps
+            .iter()
+            .any(|step| step.action == Action::StartSecret);
+        let Some(keys) = pressed_with(exit).filter(|_| !secret) else {
+            continue;
+        };
+        if bindings
+            .iter()
+            .any(|other| identical_press(&other.current_binding, keys))
+        {
+            continue;
+        }
+        let rests = at_rest
+            .iter()
+            .find(|at_rest| identical_press(&at_rest.current_binding, keys))
+            .filter(|at_rest| {
+                key_registration(&at_rest.id, &at_rest.current_binding, platform, library) == Plain
+            });
+        if let Some(rests) = rests {
+            bindings.push(rests.clone());
+            continue;
+        }
+        let first = workflow
+            .exits
+            .iter()
+            .filter(|other| other.from != REST && idle.contains(&other.from))
+            .find(|other| pressed_with(other).is_some_and(|other| identical_press(other, keys)))
+            .unwrap_or(exit);
+        bindings.push(binding(super::decide::binding_in_state(&first.id), keys));
+    }
+    bindings
+}
+
+/// The keys of the circles without a recording other than rest that a box
+/// of a recording that shows presses too: they stay as they are registered
+/// while such a recording runs, on Linux too, which registers nothing then
+/// that wasn't registered before.
+fn states_keys_in_recordings(
+    values: &ProfileValues,
+    made: &super::Made,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<ShortcutBinding> {
+    let workflow = &made.workflow;
+    let phases = super::checks::phases_of(workflow);
+    let pressed_there = |keys: &str| {
+        workflow
+            .exits
+            .iter()
+            .filter(|exit| shows(phases.get(&exit.from)))
+            .any(|exit| pressed_with(exit).is_some_and(|other| identical_press(other, keys)))
+    };
+    let mut bindings: Vec<ShortcutBinding> = Vec::new();
+    for circle in workflow.circle_numbers() {
+        if circle == REST || phases.get(&circle) != Some(&super::Phase::Idle) {
+            continue;
+        }
+        for binding in in_state(values, made, circle, platform, library) {
+            let new = bindings.iter().all(|other| {
+                !crate::key_sides::same_press(&other.current_binding, &binding.current_binding)
+            });
+            if new && pressed_there(&binding.current_binding) {
+                bindings.push(binding);
+            }
+        }
+    }
+    bindings
+}
+
+/// Whether the key of `binding` is a dictation's: a start, hold, end or
+/// instruction shortcut's, or a box's own; not one of the whole app's.
+fn is_a_dictations(binding_id: &str) -> bool {
+    crate::start_keys::is_dictation_binding(binding_id)
+        || super::decide::is_exit_binding(binding_id)
+        || crate::end_keys::end_id_of(binding_id).is_some()
+        || crate::instruction_keys::instruction_id_of(binding_id).is_some()
+}
+
+/// `wanted`, with each dictation key of `registered` that is down, one of
+/// `held`, as it is registered: a key taken off while it is down never
+/// reports its release, and registered under another binding it would be
+/// there twice. It is let go of once it goes up.
+pub fn keep_held(
+    registered: &BTreeMap<String, ShortcutBinding>,
+    mut wanted: BTreeMap<String, ShortcutBinding>,
+    held: &[String],
+) -> BTreeMap<String, ShortcutBinding> {
+    for down in registered.values().filter(|binding| {
+        is_a_dictations(&binding.id)
+            && held
+                .iter()
+                .any(|keys| identical_press(keys, &binding.current_binding))
+    }) {
+        wanted.retain(|_, other| {
+            !crate::key_sides::same_press(&other.current_binding, &down.current_binding)
+        });
+        wanted.insert(down.id.clone(), down.clone());
+    }
+    wanted
+}
+
+/// `wanted` with each key of the workflow `made` that is down, one of
+/// `held`: as [`keep_held`], for whoever keeps no table of what is
+/// registered (the fallback while another app holds the keys).
+pub fn with_held(
+    values: &ProfileValues,
+    made: &super::Made,
+    mut wanted: BTreeMap<String, ShortcutBinding>,
+    held: &[String],
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> BTreeMap<String, ShortcutBinding> {
+    if held.is_empty() {
+        return wanted;
+    }
+    let circles = made.workflow.circle_numbers();
+    let idle = super::without_recording(&made.workflow);
+    let all = bindings_at_rest(values, made)
+        .into_iter()
+        .chain(
+            circles
+                .into_iter()
+                .filter(|circle| *circle != REST && idle.contains(circle))
+                .flat_map(|circle| in_state(values, made, circle, platform, library)),
+        )
+        .chain(recording_bindings_of(values, made, platform, library));
+    for binding in all {
+        let down = held
+            .iter()
+            .any(|keys| identical_press(keys, &binding.current_binding));
+        let there = wanted.values().any(|other| {
+            crate::key_sides::same_press(&other.current_binding, &binding.current_binding)
+        });
+        if down && !there {
+            wanted.insert(binding.id.clone(), binding);
+        }
+    }
+    wanted
 }
 
 /// The start and hold shortcuts `kept`, the workflow of the keys of
@@ -606,12 +864,20 @@ pub fn at_rest_of(
 /// added after them, whether the system registers them or not: the lists'
 /// where the workflow doesn't run.
 pub fn starts_of(values: &ProfileValues, kept: &Kept) -> Vec<ShortcutBinding> {
-    let starting = crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
     if kept.runs {
-        at_rest_of(starting, values, &kept.made)
+        let mut starts = bindings_at_rest(values, &kept.made);
+        let others = others_at_rest(&kept.made);
+        starts.retain(|start| others.iter().all(|other| other.id != start.id));
+        starts
     } else {
-        starting
+        crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys)
     }
+}
+
+/// [`at_rest_of`] for the start and hold shortcuts of `values` alone.
+fn bindings_at_rest(values: &ProfileValues, made: &super::Made) -> Vec<ShortcutBinding> {
+    let starting = crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
+    at_rest_of(starting, values, made)
 }
 
 /// The start and hold shortcuts of `values` the system registers all along
@@ -626,8 +892,7 @@ fn registered_at_rest(
     if library == KeyboardImplementation::None {
         return Vec::new();
     }
-    let starting = crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
-    at_rest_of(starting, values, made)
+    bindings_at_rest(values, made)
         .into_iter()
         .filter(|binding| {
             key_registration(&binding.id, &binding.current_binding, platform, library).registers()
@@ -638,8 +903,9 @@ fn registered_at_rest(
 /// The press exits of the workflow `made` that runs, by their ids, whose
 /// keys come to DanyWhere on `platform` with `library`: what the picture
 /// draws as heard, the others grey, by the very bindings the app registers
-/// ([`registered_now`]). At rest an exit whose start or hold shortcut is
-/// registered; in every other circle a key registered all along, and while
+/// ([`registered_now`]). At rest an exit whose start or hold shortcut, or
+/// own key, is registered, in another circle without a recording one whose
+/// key is one of that circle's ([`in_state`]); in every other circle a key registered all along, and while
 /// the recording shows one registered during it. A key of rest pressed in a
 /// recording that doesn't show yet is heard only while it is one at rest.
 pub fn heard(
@@ -649,6 +915,9 @@ pub fn heard(
     library: KeyboardImplementation,
 ) -> HashSet<String> {
     let taken = |binding: &ShortcutBinding| library_takes(&binding.current_binding, library);
+    let registers = |binding: &ShortcutBinding| {
+        key_registration(&binding.id, &binding.current_binding, platform, library).registers()
+    };
     let mut at_rest = registered_at_rest(values, made, platform, library);
     at_rest.retain(taken);
     let mut during = recording_bindings_of(values, made, platform, library);
@@ -664,12 +933,24 @@ pub fn heard(
             };
             let has = |binding: &ShortcutBinding| identical_press(&binding.current_binding, keys);
             if exit.from == REST {
-                let Some(super::Origin::Starts { binding_id }) = made.origins.get(&exit.id) else {
-                    return false;
+                let own = super::decide::binding_of_switch(&exit.id);
+                let id = match made.origins.get(&exit.id) {
+                    Some(super::Origin::Starts { binding_id }) => binding_id,
+                    _ => &own,
                 };
                 return at_rest
                     .iter()
-                    .any(|binding| binding.id == *binding_id && has(binding));
+                    .any(|binding| binding.id == *id && has(binding));
+            }
+            if phases.get(&exit.from) == Some(&super::Phase::Idle) {
+                let secret = exit
+                    .steps
+                    .iter()
+                    .any(|step| step.action == Action::StartSecret);
+                return !secret
+                    && in_state(values, made, exit.from, platform, library)
+                        .iter()
+                        .any(|binding| has(binding) && taken(binding) && registers(binding));
             }
             at_rest.iter().any(has)
                 || shows(phases.get(&exit.from))
@@ -733,23 +1014,32 @@ fn keys_of(binding: &ShortcutBinding) -> String {
 /// doesn't run ([`Kept::runs`]): then every end and instruction key of the
 /// lists is registered during a recording ([`list_bindings`]), so that no
 /// key is dead.
+///
+/// `circle` is the one without a recording the workflow is in
+/// (`transcription_coordinator::Standing`): in another than rest exactly
+/// that circle's keys are registered beside the whole app's shortcuts
+/// ([`in_state`]). During a recording it doesn't matter.
 pub fn registered_now(
     mut starting: Vec<ShortcutBinding>,
     settings: &AppSettings,
     recording: bool,
+    circle: u32,
     platform: KeyPlatform,
     library: KeyboardImplementation,
     kept: &Kept,
 ) -> BTreeMap<String, ShortcutBinding> {
     let values = ProfileValues::from_settings(settings);
-    if kept.runs {
+    let in_a_state = kept.runs && !recording && circle != REST;
+    if in_a_state {
+        starting.retain(|binding| !is_a_dictations(&binding.id));
+    } else if kept.runs {
         starting = at_rest_of(starting, &values, &kept.made);
     }
     let mut wanted: BTreeMap<String, ShortcutBinding> = starting
         .into_iter()
         .map(|binding| (binding.id.clone(), binding))
         .collect();
-    if !recording {
+    if !recording && !in_a_state {
         return wanted;
     }
     // What takes its press before a key of the workflow: what is registered
@@ -761,10 +1051,12 @@ pub fn registered_now(
         .filter(|binding| {
             key_registration(&binding.id, &binding.current_binding, platform, library).registers()
         })
-        .chain(settings.bindings.get(CANCEL))
+        .chain(settings.bindings.get(CANCEL).filter(|_| recording))
         .map(|binding| (binding.id.clone(), keys_of(binding)))
         .collect();
-    let during = if kept.runs {
+    let during = if in_a_state {
+        in_state(&values, &kept.made, circle, platform, library)
+    } else if kept.runs {
         recording_bindings_of(&values, &kept.made, platform, library)
     } else {
         log::error!("The workflow of the keys has errors: the lists' keys are registered");

@@ -45,6 +45,7 @@ use super::backend::{register_all, unregister_all, ShortcutBackend, Unregistered
 use super::work::{app_work, ShortcutWork, WAIT_LIMIT};
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
+use danywhere_core::transcription_coordinator::Standing;
 use danywhere_core::workflow::{Kept, KeptWorkflows};
 
 /// What is registered, by binding id.
@@ -101,11 +102,14 @@ pub fn desired_in(
         platform,
         workflows.of(settings_now, platform, settings_now.keyboard_implementation),
         workflows.followed().as_ref(),
+        &workflows.standing(),
     )
 }
 
 /// [`desired_in`] on `platform`, with `fresh`, the workflow of the
-/// settings now, and `followed`, the one the recording follows.
+/// settings now, `followed`, the one the recording follows, and
+/// `standing`, which circle without a recording each workflow is in.
+#[allow(clippy::too_many_arguments)]
 pub fn desired_following(
     settings_now: &AppSettings,
     layer: &str,
@@ -114,16 +118,18 @@ pub fn desired_following(
     platform: KeyPlatform,
     fresh: std::sync::Arc<Kept>,
     followed: Option<&danywhere_core::workflow::Followed>,
+    standing: &Standing,
 ) -> Registered {
     let implementation = settings_now.keyboard_implementation;
     let (keys, kept) = meant(settings_now, layer, fresh, followed.filter(|_| recording));
-    desired_with(
+    desired_at(
         &keys,
         recording,
         service_available,
         platform,
         implementation,
         &kept,
+        standing.circle_of(&kept),
     )
 }
 
@@ -208,13 +214,26 @@ pub fn shadows_in(
         .filter(|_| recording)
         .map(|followed| in_library(followed, settings_now, platform, implementation, workflows));
     let (keys, kept) = meant(settings_now, layer, fresh, followed.as_ref());
-    desired_with(
+    // A workflow with other circles is a person's, the same one with every
+    // library, so its circle holds here too. A key that is down stays until
+    // it goes up, as `Following::sync` keeps it.
+    let standing = workflows.standing();
+    let wanted = desired_at(
         &keys,
         recording,
         service_available,
         platform,
         implementation,
         &kept,
+        standing.circle_of(&kept),
+    );
+    danywhere_core::workflow::registration::with_held(
+        &kept.values,
+        &kept.made,
+        wanted,
+        &standing.held,
+        platform,
+        implementation,
     )
 }
 
@@ -254,7 +273,9 @@ pub fn starts_that_end(
         return Vec::new();
     }
     let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
-    let wanted = desired_with(keys, true, service_available, platform, library, kept);
+    // During a recording the circle it came from doesn't matter.
+    let rest = danywhere_core::workflow::REST;
+    let wanted = desired_at(keys, true, service_available, platform, library, kept, rest);
     danywhere_core::key_lock::starts_that_end(&wanted, kept)
 }
 
@@ -346,10 +367,8 @@ pub fn desired_through(
     )
 }
 
-/// [`desired`] on `platform` through `implementation` with the workflow
-/// `kept` of the keys of `settings_now`: what
-/// `workflow::registration::registered_now` makes of the bindings the
-/// backends register at their start.
+/// [`desired_at`] rest, for the tests.
+#[cfg(test)]
 pub fn desired_with(
     settings_now: &AppSettings,
     recording: bool,
@@ -358,10 +377,36 @@ pub fn desired_with(
     implementation: KeyboardImplementation,
     kept: &Kept,
 ) -> Registered {
+    desired_at(
+        settings_now,
+        recording,
+        service_available,
+        platform,
+        implementation,
+        kept,
+        danywhere_core::workflow::REST,
+    )
+}
+
+/// [`desired`] on `platform` through `implementation` with the workflow
+/// `kept` of the keys of `settings_now`: what
+/// `workflow::registration::registered_now` makes of the bindings the
+/// backends register at their start, in `circle`, the one without a
+/// recording the workflow is in.
+pub fn desired_at(
+    settings_now: &AppSettings,
+    recording: bool,
+    service_available: bool,
+    platform: KeyPlatform,
+    implementation: KeyboardImplementation,
+    kept: &Kept,
+    circle: u32,
+) -> Registered {
     danywhere_core::workflow::registration::registered_now(
         super::backend::start_bindings(settings_now, service_available),
         settings_now,
         recording,
+        circle,
         platform,
         implementation,
         kept,
@@ -422,6 +467,9 @@ pub(crate) struct Target {
     pub wanted: Registered,
     /// Those to leave as they are ([`plan`]).
     pub frozen: Vec<String>,
+    /// The combinations down that stay registered until they go up
+    /// (`workflow::registration::keep_held`).
+    pub held: Vec<String>,
     /// For whom, in the log: the application in front or the active profile.
     pub label: String,
 }
@@ -461,6 +509,11 @@ impl Following {
         }
         let mut target = target();
         target.frozen.extend(self.aside.iter().cloned());
+        target.wanted = danywhere_core::workflow::registration::keep_held(
+            &self.registered,
+            target.wanted,
+            &target.held,
+        );
         let plan = plan(&self.registered, &target.wanted, &target.frozen);
         if plan == Plan::default() {
             return None;
@@ -683,11 +736,14 @@ fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> 
             )
         }),
         frozen: crate::app_dictation_keys::released_bindings(),
+        held: kept_workflows(app).standing().held,
         label: frontmost
             .filter(|id| !id.is_empty())
             .unwrap_or_else(|| "the active profile".to_string()),
     });
     drop(table);
+    // DanyWhere: which circle applies may be another one with the profile.
+    crate::app_ports::workflow_circle::tell(app, &now, &layer);
     // DanyWhere: the local model is warmed up for the profile that applies
     // now (`local_llm::prewarm`).
     crate::commands::local_llm::tell_profile_now(app, &now);
@@ -983,5 +1039,7 @@ pub fn own_window_changed(app: &AppHandle) {
     }
 }
 
+#[cfg(test)]
+mod circle_tests;
 #[cfg(test)]
 mod tests;

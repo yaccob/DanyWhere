@@ -119,6 +119,7 @@ const show = async (
     hold_ms: changed ? 700 : holdMs(os),
     own_entries: 0,
     circles: [0],
+    circle_names: [],
     exits: [],
     defaults: changed ? WORKFLOW_OTHER : WORKFLOW_FACTORY,
     factory: WORKFLOW_FACTORY,

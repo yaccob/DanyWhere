@@ -837,6 +837,8 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::get_workflow_view,
             commands::key_lists::get_workflow_editing,
             commands::key_lists::edit_workflow,
+            commands::key_lists::get_workflow_circle_now,
+            commands::key_lists::bring_workflow_to_rest,
             commands::key_lists::start_workflow_over,
             commands::key_lists::apply_workflow_template,
             commands::key_lists::undo_workflow_template,
@@ -1092,6 +1094,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::ModelDownloadCancelled,
             app_events::ModelDownloadFailed,
             app_events::SecureInputChanged,
+            app_events::WorkflowCircleChanged,
             app_events::ThemeChanged,
             app_events::UserThemeChanged,
             app_events::CheckForUpdates,
@@ -1317,6 +1320,7 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the workflows of the keys, worked out at a change of
         // the settings (`shortcut::profile_sync::work_out_workflows`).
         .manage(Arc::new(danywhere_core::workflow::KeptWorkflows::new()))
+        .manage(app_ports::workflow_circle::Told::default())
         // DanyWhere: "Report a problem" reads the helper's devices on one
         // thread at a time.
         .manage(app_ports::problem_report::DevicesRead::default())

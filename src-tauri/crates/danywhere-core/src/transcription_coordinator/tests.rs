@@ -1,5 +1,5 @@
 use super::*;
-use std::sync::Arc;
+use std::sync::{mpsc, Arc};
 
 /// The three activation modes Handy had, as the tests below were
 /// written: since 2026-11-26 the lists the pressed combination is in
@@ -1795,6 +1795,9 @@ mod sha;
 
 #[path = "workflow_taken_down_tests.rs"]
 mod workflow_taken_down;
+
+#[path = "workflow_states_tests.rs"]
+mod workflow_states;
 
 #[path = "workflow_built_up_tests.rs"]
 mod workflow_built_up;
