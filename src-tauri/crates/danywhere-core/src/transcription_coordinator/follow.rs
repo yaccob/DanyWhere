@@ -328,6 +328,14 @@ impl Follow {
         }
     }
 
+    /// The end the workflow the recording began in, else the one followed
+    /// now, draws for `binding_id`, a hold key of its own
+    /// ([`crate::workflow::roles::own_hold_end`]), where the run doesn't rule.
+    pub(super) fn own_hold_end(&self, binding_id: &str) -> Option<EndChoice> {
+        let kept = self.began.as_ref().or(self.kept.as_ref())?;
+        crate::workflow::roles::own_hold_end(&kept.made, binding_id)
+    }
+
     /// What the run decided in this step of the coordinator, where it is
     /// the one to decide: a workflow that runs, followed in step, nothing
     /// decided outside it so far.

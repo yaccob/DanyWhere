@@ -125,6 +125,35 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
     }
 }
 
+/// How the recording of `binding_id`, a key added at rest that records while
+/// it is held ([`Roles::hold`] is its own binding), ends once it is let go
+/// of after its hold time: as the exit drawn for it says. The run decides it
+/// itself where it is in step; this is for a press remembered while the
+/// dictation before it was at work, which starts outside the run.
+pub fn own_hold_end(made: &Made, binding_id: &str) -> Option<EndChoice> {
+    if !super::decide::is_exit_binding(binding_id) {
+        return None;
+    }
+    let workflow = &made.workflow;
+    let starts = Origin::Starts {
+        binding_id: binding_id.to_string(),
+    };
+    let combo = workflow
+        .exits_from(REST)
+        .filter(|exit| exit.on == On::Press)
+        .find(|exit| made.origins.get(&exit.id) == Some(&starts))
+        .and_then(|exit| exit.keys.as_deref())?;
+    let pressed = step(workflow, &Position::rest(), Event::Press(combo), 0);
+    let release = Event::Release(combo);
+    let held = step(workflow, &pressed.position, release, LONG_AFTER);
+    held.taken
+        .iter()
+        .find_map(|exit| match made.origins.get(&exit.id) {
+            Some(Origin::Ends(end)) => Some(end.clone()),
+            _ => None,
+        })
+}
+
 /// Whether a key added at rest records while it is held: its press starts a
 /// recording, and letting go of it, soon or after its hold time, ends or
 /// discards that. No hold shortcut of the lists names its release then

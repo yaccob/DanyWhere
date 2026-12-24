@@ -1378,3 +1378,84 @@ fn a_key_takes_over_from_a_hold_key() {
     });
     looks.finish("a key that takes over");
 }
+
+/// How the recording ends of a key at rest, `keys`, pressed while the
+/// dictation before it is still at work and let go of long after: the
+/// coordinator starts it once that one is done, outside the run.
+fn held_while_busy(kept: &std::sync::Arc<Kept>, keys: &str) -> Option<crate::end_keys::EndChoice> {
+    use super::*;
+    let mut rest = kept.made.workflow.exits_from(REST);
+    let exit = rest.find(|exit| exit.keys.as_deref() == Some(keys))?;
+    let Some(Origin::Starts { binding_id }) = kept.made.origins.get(&exit.id) else {
+        return None;
+    };
+    let t0 = Instant::now();
+    let edge = |pressed: bool, after: u64| InputEvent {
+        binding_id: binding_id.clone(),
+        hotkey_string: keys.to_string(),
+        is_pressed: pressed,
+        hold_threshold: Duration::from_millis(300),
+        external: None,
+        received_at: t0 + Duration::from_millis(after),
+        roles: kept.roles.get(binding_id).cloned().unwrap_or_default(),
+    };
+    let mut state = CoordinatorState::new();
+    state.stage = Stage::Processing;
+    let at = |after| Some(t0 + Duration::from_millis(after));
+    state.follow.offer_in(Some(kept.clone()), None, at(0));
+    assert_eq!(state.on_input(edge(true, 0), t0), None);
+    state.settle_follow();
+    match state.on_processing_finished()? {
+        Effect::Start { binding_id, .. } => state.on_start_result(&binding_id, true),
+        other => panic!("{keys}: {other:?}"),
+    }
+    state.settle_follow();
+    state.follow.offer_in(Some(kept.clone()), None, at(2_000));
+    let up = edge(false, 2_000);
+    let effect = state.on_input(up, t0 + Duration::from_millis(2_000));
+    match effect.or_else(|| state.on_grace_expired())? {
+        Effect::Stop { end, .. } => Some(end),
+        other => panic!("{keys}: {other:?}"),
+    }
+}
+
+/// A key drawn to record while it is held, its release like any end there
+/// is, pressed while the dictation before it is still at work: it ends as
+/// the box of its release says.
+#[test]
+fn a_key_held_while_a_dictation_is_at_work_ends_as_its_box_says() {
+    let (mut looked, mut wrong) = (0, Vec::new());
+    for on in machines() {
+        let settings = first_keys(on, true);
+        let drawn = Drawn::of(&settings, on.0);
+        let text = drawn.begin().to;
+        let ends = drawn.exits.iter().filter(|exit| {
+            let stops = exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording);
+            exit.from == text && exit.on == On::Press && exit.to == REST && stops
+        });
+        for finish in ends {
+            let (new, long, keys) = (Target::New(1), Target::New(2), "ctrl+f12");
+            let short = does(new, On::Release, keys, HOME, Action::DiscardRecording);
+            let edit = together(vec![
+                adds(HOME, On::Press, keys, new, Some(drawn.begin())),
+                short,
+                adds(new, On::Time, keys, long, None),
+                adds(long, On::Release, keys, HOME, Some(finish)),
+            ]);
+            let (settings, _) = changed(&settings, &edit, on.0).expect("the page takes it");
+            let kept = kept_of(&settings, on.0);
+            let says = kept.made.origins.get(&finish.id);
+            let does = held_while_busy(&kept, keys);
+            looked += 1;
+            if does.clone().map(Origin::Ends).as_ref() != says {
+                let name = machine_name(on);
+                wrong.push(format!(
+                    "{name}, like {:?}: {says:?}, {does:?}",
+                    finish.keys
+                ));
+            }
+        }
+    }
+    assert!(looked >= 4, "only {looked} looked at");
+    assert!(wrong.is_empty(), "{} of {looked}: {wrong:#?}", wrong.len());
+}
