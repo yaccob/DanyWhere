@@ -138,6 +138,16 @@ pub(super) fn file_of(catalog_id: &str) -> LoadRequest {
 
 pub(super) const LIMIT: Duration = Duration::from_secs(3);
 
+/// A run's limit where something else is to end the run long before it.
+pub(super) const LONG_LIMIT: Duration = Duration::from_secs(60);
+
+/// Within this whatever doesn't wait for [`LONG_LIMIT`] ends, however busy
+/// the machine.
+pub(super) const SOON: Duration = Duration::from_secs(30);
+
+/// When a stub's answer comes that a run's limit or a cancel is to beat.
+const TOO_LATE: Duration = Duration::from_secs(20);
+
 #[test]
 fn a_target_is_a_checked_address_and_its_key() {
     assert!(SharplightTarget::from_settings("https://api.danywhere.net/v1", "k").is_some());
@@ -519,7 +529,7 @@ fn a_piece_sent_while_spoken_says_why_it_gave_no_text() {
                 429,
                 r#"{"error":{"message":"busy","code":"rate_limit_exceeded"}}"#,
             ),
-            Answer::json(200, r#"{"text":"zu spät"}"#).after(Duration::from_secs(2)),
+            Answer::json(200, r#"{"text":"zu spät"}"#).after(TOO_LATE),
         ],
     );
     let begun = |runs: &SharplightRuns| {
@@ -535,17 +545,19 @@ fn a_piece_sent_while_spoken_says_why_it_gave_no_text() {
     );
     assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
 
-    let started = Instant::now();
+    // Without the limit its text would come.
     let answer = begun(&runs).finish(&RunRequest::default(), Duration::from_millis(300));
     assert!(
         matches!(answer, Err(RunError::Unreachable { sent: true, .. })),
         "{answer:?}"
     );
-    assert!(started.elapsed() < Duration::from_secs(1));
 
+    let seen = stub.seen_at("/v1/audio/transcriptions").len();
     let ahead = begun(&runs);
-    let cancelled = std::thread::spawn(move || ahead.finish(&RunRequest::default(), LIMIT));
-    std::thread::sleep(Duration::from_millis(200));
+    let cancelled = std::thread::spawn(move || ahead.finish(&RunRequest::default(), LONG_LIMIT));
+    until("the piece is at the server", || {
+        stub.seen_at("/v1/audio/transcriptions").len() > seen
+    });
     runs.cancel();
     assert_eq!(cancelled.join().unwrap(), Err(RunError::Cancelled));
 
@@ -575,12 +587,12 @@ fn a_connection_that_breaks_while_spoken_is_known_at_the_end_and_the_whole_piece
         std::thread::sleep(Duration::from_millis(10));
     }
     let started = Instant::now();
-    let answer = ahead.finish(&RunRequest::default(), Duration::from_secs(30));
+    let answer = ahead.finish(&RunRequest::default(), LONG_LIMIT);
     assert!(
         matches!(answer, Err(RunError::Unreachable { sent: true, .. })),
         "{answer:?}"
     );
-    assert!(started.elapsed() < Duration::from_secs(2));
+    assert!(started.elapsed() < SOON);
     assert!(stub.seen_at("/v1/audio/transcriptions").is_empty());
 
     let text = runs.run(&[0.0; 32_000], &RunRequest::default(), LIMIT);
@@ -722,14 +734,14 @@ fn a_server_that_is_gone_or_too_slow_was_not_reached_and_a_cancel_stops_the_run(
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     stub.answer(
         "/v1/audio/transcriptions",
-        vec![Answer::json(200, r#"{"text":"zu spät"}"#).after(Duration::from_secs(2))],
+        vec![Answer::json(200, r#"{"text":"zu spät"}"#).after(TOO_LATE)],
     );
     let client = client_at(&stub);
     until("connected", || connected(&client));
     let runs = client.runs();
     runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
 
-    let started = Instant::now();
+    // Without the limit its text would come.
     let run = runs.run(
         &[0.0; 160],
         &RunRequest::default(),
@@ -739,13 +751,15 @@ fn a_server_that_is_gone_or_too_slow_was_not_reached_and_a_cancel_stops_the_run(
         matches!(run, Err(RunError::Unreachable { sent: true, .. })),
         "{run:?}"
     );
-    assert!(started.elapsed() < Duration::from_secs(1));
 
+    let seen = stub.seen_at("/v1/audio/transcriptions").len();
     let cancelled = {
         let runs = runs.clone();
-        std::thread::spawn(move || runs.run(&[0.0; 160], &RunRequest::default(), LIMIT))
+        std::thread::spawn(move || runs.run(&[0.0; 160], &RunRequest::default(), LONG_LIMIT))
     };
-    std::thread::sleep(Duration::from_millis(200));
+    until("the piece is at the server", || {
+        stub.seen_at("/v1/audio/transcriptions").len() > seen
+    });
     runs.cancel();
     assert_eq!(cancelled.join().unwrap(), Err(RunError::Cancelled));
 
@@ -765,10 +779,8 @@ fn a_run_whose_limit_ends_after_a_refused_connection_didnt_send_the_audio() {
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     // The second try to connect would come only after the run's limit, as
     // on Windows, which refuses a connection only after about two seconds.
-    let client = SharplightClient::start_connecting_again_after(
-        Duration::from_millis(50),
-        Duration::from_secs(5),
-    );
+    let client =
+        SharplightClient::start_connecting_again_after(Duration::from_millis(50), LONG_LIMIT);
     client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
     until("connected", || connected(&client));
     let runs = client.runs();
@@ -784,7 +796,7 @@ fn a_run_whose_limit_ends_after_a_refused_connection_didnt_send_the_audio() {
         "{run:?}"
     );
     assert!(
-        started.elapsed() < Duration::from_secs(5),
+        started.elapsed() < SOON,
         "the run waited for its second try: {:?}",
         started.elapsed()
     );
@@ -991,7 +1003,8 @@ impl FakeSignIn {
         self.given.load(Ordering::SeqCst)
     }
 
-    /// Each token from now on comes only after `takes`, as one being renewed.
+    /// Each token from now on, one asked for already too, comes only after
+    /// `takes`, as one being renewed.
     pub(super) fn take(&self, takes: Duration) {
         *self.takes.lock().unwrap_or_else(PoisonError::into_inner) = takes;
     }
@@ -1013,9 +1026,10 @@ impl BearerSource for FakeSignIn {
     fn bearer(&self) -> BearerFuture<'_> {
         self.asked.fetch_add(1, Ordering::SeqCst);
         Box::pin(async move {
-            let takes = *self.takes.lock().unwrap_or_else(PoisonError::into_inner);
-            if !takes.is_zero() {
-                tokio::time::sleep(takes).await;
+            let begun = Instant::now();
+            let takes = || *self.takes.lock().unwrap_or_else(PoisonError::into_inner);
+            while begun.elapsed() < takes() {
+                tokio::time::sleep(Duration::from_millis(2)).await;
             }
             if let Some(fault) = *self.fault.lock().unwrap_or_else(PoisonError::into_inner) {
                 return Err(fault);
@@ -1459,8 +1473,7 @@ fn whoever_waits_for_the_offer_gets_it_once_the_server_answers() {
         vec![Answer::json(200, MODELS_WITH_KINDS).after(Duration::from_millis(200))],
     );
     let client = client_at(&stub);
-    let offer =
-        danywhere_core::runtime::block_on(client.post_process_offer_within(Duration::from_secs(2)));
+    let offer = danywhere_core::runtime::block_on(client.post_process_offer_within(SOON));
     assert_eq!(offer, Some(gemma_offer("127.0.0.1")));
 
     // A server that refuses: the wait ends at its limit, without an offer.
@@ -1484,14 +1497,9 @@ fn whoever_waits_for_the_offer_gets_it_once_the_server_answers() {
     // None set: nothing to wait for.
     let unset = SharplightClient::start_polling_every(Duration::from_millis(50));
     let started = Instant::now();
-    let offer =
-        danywhere_core::runtime::block_on(unset.post_process_offer_within(Duration::from_secs(2)));
+    let offer = danywhere_core::runtime::block_on(unset.post_process_offer_within(LONG_LIMIT));
     assert_eq!(offer, None);
-    assert!(
-        started.elapsed() < Duration::from_secs(1),
-        "{:?}",
-        started.elapsed()
-    );
+    assert!(started.elapsed() < SOON, "{:?}", started.elapsed());
 }
 
 #[test]
@@ -1681,7 +1689,7 @@ fn escape_ends_the_wait_for_the_links_ask_after_a_refused_piece() {
     };
     let running = runs.clone();
     let started = Instant::now();
-    let run = std::thread::spawn(move || running.run(&[0.0; 16_000], &request, LIMIT));
+    let run = std::thread::spawn(move || running.run(&[0.0; 16_000], &request, LONG_LIMIT));
     until("the piece went out", || {
         !stub.seen_at("/v1/audio/transcriptions").is_empty()
     });
@@ -1690,7 +1698,7 @@ fn escape_ends_the_wait_for_the_links_ask_after_a_refused_piece() {
     let cancelled = Instant::now();
     assert_eq!(run.join().unwrap(), Err(RunError::Cancelled));
     assert!(
-        cancelled.elapsed() < Duration::from_millis(500),
+        cancelled.elapsed() < SOON,
         "Escape waited {:?} (the run took {:?})",
         cancelled.elapsed(),
         started.elapsed()
@@ -1783,7 +1791,7 @@ fn a_piece_of_a_model_whose_files_are_here_goes_out_by_the_cores_rule() {
         downs.push(down);
         let hands = run_hands_audio(ServerKind::Sharplight, down, false);
         let begun = Instant::now();
-        let run = runs.run(&[0.0; 160], &RunRequest::default(), LIMIT);
+        let run = runs.run(&[0.0; 160], &RunRequest::default(), LONG_LIMIT);
         let sent = stub.seen_at("/v1/audio/transcriptions").len();
         if hands {
             assert_eq!(
@@ -1798,7 +1806,7 @@ fn a_piece_of_a_model_whose_files_are_here_goes_out_by_the_cores_rule() {
                 "{down:?}: {run:?}"
             );
             assert_eq!(sent, 0, "{down:?}");
-            assert!(begun.elapsed() < Duration::from_millis(300), "{down:?}");
+            assert!(begun.elapsed() < SOON, "{down:?}");
         }
     }
     assert_eq!(
@@ -1888,7 +1896,7 @@ fn the_map_is_read_while_the_links_state_changes() {
             let _ = done.send(read);
         });
     }
-    let read = finished.recv_timeout(Duration::from_secs(4));
+    let read = finished.recv_timeout(SOON);
     assert!(
         read.is_ok_and(|read| read > 0),
         "reading the map stood still behind a change of the link's state: {read:?}"

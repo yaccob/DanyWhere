@@ -980,16 +980,18 @@ fn an_ask_ends_in_its_time_and_lets_a_tokens_renewal_finish() {
     let (client, _clock) = link(rhythm, &file, signed(&stub, &source));
     until("connected from the kept offer", || connected(&client));
     let given = source.tokens_given();
-    source.take(limit * 4);
+    // Until the test lets it end.
+    source.take(Duration::from_secs(3600));
 
     // The ask's limit runs on the computer's clock: it is the time the
-    // server takes, not the rhythm's. That the ask ended in it shows the
-    // renewal, which takes four times as long, still under way.
+    // server takes, not the rhythm's. The ask ended while the renewal is
+    // still under way.
     client.before_use();
     until("the ask ended in its time", || {
         down_why(&client) == Some(ServerDown::Unreachable)
     });
     assert_eq!(source.tokens_given(), given, "the renewal is under way");
+    source.take(Duration::ZERO);
     until("the renewal finished", || {
         source.tokens_given() == given + 1
     });

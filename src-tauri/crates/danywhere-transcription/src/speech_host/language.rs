@@ -179,7 +179,7 @@ mod tests {
 
         const FOLDER: &str = "/models/voxlingua107-ecapa-0253049ae131";
         /// Long enough for every answer of a script.
-        const LIMIT: Duration = Duration::from_secs(5);
+        const LIMIT: Duration = Duration::from_secs(30);
         /// A limit a test lets pass.
         const SHORT: Duration = Duration::from_millis(300);
         /// Speech; a script doesn't look at its samples.

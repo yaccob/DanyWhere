@@ -117,13 +117,20 @@ fn a_load_or_a_run_outside_a_dictation_holds_nothing_and_the_dictation_s_run_is_
 #[test]
 fn a_dictation_waiting_for_a_load_tells_what_is_left_of_it() {
     let (test, fakes) = setup_on(settings(), None, Journal::default());
-    test.runs.load_after(Duration::from_millis(800));
+    // The load ends once the dictation waits for it.
+    test.runs.load_after(Duration::from_secs(3600));
     assert!(test.manager.initiate_model_load(&id(ULTRA), false));
     std::thread::sleep(Duration::from_millis(300));
-    let _runs = test.manager.runs_for(Some(7));
-    test.manager
-        .transcribe(vec![0.0; 3 * SECOND], &test.settings)
-        .unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            wait_until(|| !fakes.surface.told_steps().is_empty());
+            test.runs.load_after(Duration::ZERO);
+        });
+        let _runs = test.manager.runs_for(Some(7));
+        test.manager
+            .transcribe(vec![0.0; 3 * SECOND], &test.settings)
+            .unwrap();
+    });
     let load = test.manager.helper_load_limit(&test.file(ULTRA), false);
     let told = fakes.surface.told_steps();
     let (run, waited) = told.split_last().expect("steps");
@@ -133,7 +140,7 @@ fn a_dictation_waiting_for_a_load_tells_what_is_left_of_it() {
     };
     assert!(left <= load, "{left:?} {load:?}");
     assert!(
-        left + Duration::from_secs(5) > load,
+        left > load / 2,
         "what is left of the load: {left:?} {load:?}"
     );
     assert!(

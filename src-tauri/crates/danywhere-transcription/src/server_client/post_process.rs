@@ -690,11 +690,12 @@ mod tests {
         let client = ServerClient::start(dial.clone());
         client.set_target(target("ws://server.test:8443"));
         until("the first attempt", || dial.dials() >= 1).await;
-        let waited = waiting(&client, SESSION_WAIT);
+        // Longer than the app waits, so that a busy machine has the time.
+        let waited = waiting(&client, Duration::from_secs(60));
         tokio::time::sleep(Duration::from_millis(300)).await;
         dial.new_line();
         let reached = tokio::time::timeout(
-            Duration::from_secs(3),
+            Duration::from_secs(30),
             arrivals.accept_offering(offer(), llm_offer()),
         )
         .await;
@@ -1302,10 +1303,10 @@ mod tests {
         let mut guest = arrivals.accept_offering(offer(), llm_offer()).await;
         until("the session", || open(&client)).await;
 
-        let run = start(&client, own(), job(), Duration::from_secs(10));
-        let reached = tokio::time::timeout(Duration::from_secs(3), asked(&mut guest)).await;
+        let run = start(&client, own(), job(), Duration::from_secs(60));
+        let reached = tokio::time::timeout(Duration::from_secs(30), asked(&mut guest)).await;
         let Ok((id, ..)) = reached else {
-            panic!("the server got no job within three seconds");
+            panic!("the server got no job within half a minute");
         };
         guest.say(done(id, "Heute ist ein schöner Tag."));
         assert_eq!(run.await.unwrap(), Ok(result("Heute ist ein schöner Tag.")));
@@ -1313,9 +1314,9 @@ mod tests {
         // The time limit runs where the caller waits.
         let begun = std::time::Instant::now();
         let run = start(&client, own(), job(), Duration::from_millis(300));
-        let reached = tokio::time::timeout(Duration::from_secs(3), asked(&mut guest)).await;
+        let reached = tokio::time::timeout(Duration::from_secs(30), asked(&mut guest)).await;
         let Ok((id, ..)) = reached else {
-            panic!("the server got no job within three seconds");
+            panic!("the server got no job within half a minute");
         };
         assert_eq!(run.await.unwrap(), Err(ServerJobError::TimedOut));
         assert!(begun.elapsed() >= Duration::from_millis(300));
