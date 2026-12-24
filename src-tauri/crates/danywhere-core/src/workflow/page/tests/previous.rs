@@ -1168,3 +1168,187 @@ fn undoing_a_restore_of_the_defaults_leaves_a_profile_what_it_switched_off() {
     assert_eq!(profile().own_entries, before.own_entries);
     assert_eq!(profile().values.end_keys, before.values.end_keys);
 }
+
+// ---- Undo in a profile that followed the defaults ------------------------------
+
+/// Whether the profile holds a workflow of its own.
+fn holds_its_own(memory: &MemoryFile) -> bool {
+    crate::settings::load(memory).profiles[0]
+        .own
+        .contains(crate::profiles::WORKFLOW_FIELD)
+}
+
+/// The profile follows the defaults' workflow with nothing of its own: the
+/// page says so, a change of theirs reaches it, after a restart too.
+fn assert_follows(memory: &MemoryFile) {
+    for memory in [&copy_of(memory), &restarted(memory)] {
+        assert!(!holds_its_own(memory));
+        let settings = crate::settings::load(memory);
+        assert!(settings.profiles[0].own_entries.is_empty());
+        let shown = crate::workflow::view::view(&settings, &profile_scope(), platform(), false);
+        assert!(shown.unwrap().follows_defaults);
+        let page = page_of(memory, &profile_scope());
+        assert_eq!(page.exits, page_of(memory, &Scope::Defaults).exits);
+        hold_ms(memory, &Scope::Defaults, 1900);
+        assert_eq!(page_of(memory, &profile_scope()).hold_ms, 1900);
+    }
+}
+
+/// The same files once more, to change them on trial.
+fn copy_of(memory: &MemoryFile) -> MemoryFile {
+    let next = MemoryFile::holding(memory.stored().unwrap());
+    match memory.kept() {
+        Some(kept) => next.with_kept(kept),
+        None => next,
+    }
+}
+
+#[test]
+fn a_change_taken_back_in_a_profile_that_followed_changed_defaults_follows_them_again() {
+    let memory = with_profile();
+    hold_ms(&memory, &Scope::Defaults, 600);
+    let before = state_of(&memory);
+    let undo = hold_ms(&memory, &profile_scope(), 700).undo.unwrap();
+    assert!(holds_its_own(&memory));
+    edited(&memory, &profile_scope(), undo);
+    assert_eq!(state_of(&memory), before);
+    assert_eq!(offered(&memory, &profile_scope()), None);
+    assert_follows(&memory);
+}
+
+#[test]
+fn changes_taken_back_one_by_one_follow_the_defaults_again_with_the_last() {
+    let memory = with_profile();
+    hold_ms(&memory, &Scope::Defaults, 600);
+    // More than states are kept.
+    let undos: Vec<Value> = (1..=7)
+        .map(|n| {
+            hold_ms(&memory, &profile_scope(), 600 + n * 100)
+                .undo
+                .unwrap()
+        })
+        .collect();
+    for (left, undo) in undos.into_iter().enumerate().rev() {
+        assert!(holds_its_own(&memory));
+        edited(&memory, &profile_scope(), undo);
+        let hold = 600 + u32::try_from(left).unwrap() * 100;
+        assert_eq!(page_of(&memory, &profile_scope()).hold_ms, hold);
+    }
+    assert_eq!(offered(&memory, &profile_scope()), None);
+    assert_follows(&memory);
+}
+
+#[test]
+fn a_change_taken_back_after_the_previous_state_and_its_undo_follows_the_defaults_again() {
+    let memory = with_profile();
+    hold_ms(&memory, &Scope::Defaults, 600);
+    let first = hold_ms(&memory, &profile_scope(), 700).undo.unwrap();
+    let restored = brought_back(&memory, &profile_scope()).unwrap();
+    assert_follows(&memory);
+    taken_back(&memory, &restored);
+    assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 700);
+    assert!(holds_its_own(&memory));
+    edited(&memory, &profile_scope(), first);
+    assert_eq!(offered(&memory, &profile_scope()), None);
+    assert_follows(&memory);
+}
+
+#[test]
+fn a_change_taken_back_takes_the_defaults_workflow_of_now() {
+    let memory = with_profile();
+    hold_ms(&memory, &Scope::Defaults, 600);
+    let undo = hold_ms(&memory, &profile_scope(), 700).undo.unwrap();
+    hold_ms(&memory, &Scope::Defaults, 800);
+    edited(&memory, &profile_scope(), undo);
+    assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 800);
+    assert_follows(&memory);
+}
+
+#[test]
+fn a_change_taken_back_leaves_a_profile_the_workflow_it_had_of_its_own() {
+    // Another one than the defaults', and one just like theirs.
+    for own in [700, 600] {
+        let memory = with_profile();
+        hold_ms(&memory, &Scope::Defaults, 600);
+        hold_ms(&memory, &profile_scope(), 650);
+        hold_ms(&memory, &profile_scope(), own);
+        let undo = hold_ms(&memory, &profile_scope(), 800).undo.unwrap();
+        edited(&memory, &profile_scope(), undo);
+        assert_eq!(page_of(&memory, &profile_scope()).hold_ms, own);
+        assert!(holds_its_own(&memory));
+        hold_ms(&memory, &Scope::Defaults, 900);
+        assert_eq!(page_of(&memory, &profile_scope()).hold_ms, own);
+    }
+}
+
+/// An end shortcut on F6 in the defaults, which the profile follows.
+const F6_END: &str = "end_1795307930035";
+
+/// Renames F6 in every exit of the profile, which its lists then say, and
+/// gives back the undo.
+fn f6_renamed_in_the_profile(memory: &MemoryFile) -> Value {
+    let rename = json!({ "op": "rename_key", "from": "f6", "to": "alt+f6" });
+    let undo = edited(memory, &profile_scope(), rename).undo.unwrap();
+    let profile = crate::settings::load(memory).profiles[0].clone();
+    assert!(profile.own_entries["end_keys"].own.contains(F6_END));
+    undo
+}
+
+#[test]
+fn a_key_renamed_and_taken_back_gives_the_defaults_lists_back_too() {
+    for changed in [false, true] {
+        let memory = with_profile();
+        end_in_the_list(&memory, &Scope::Defaults, F6_END, "f6");
+        if changed {
+            let exits = page_of(&memory, &Scope::Defaults).exits;
+            let on_f6 = |exit: &&EditableExit| exit.keys.as_deref() == Some("f6");
+            let one = &exits.iter().find(on_f6).unwrap().id;
+            edited(
+                &memory,
+                &Scope::Defaults,
+                json!({ "op": "set_event", "exit": one, "on": "press", "keys": "alt+f6" }),
+            );
+        }
+        assert_eq!(page_of(&memory, &Scope::Defaults).changed, changed);
+        let before = state_of(&memory);
+        let undo = f6_renamed_in_the_profile(&memory);
+        edited(&memory, &profile_scope(), undo);
+        assert_eq!(state_of(&memory), before, "{changed}");
+        assert_follows(&memory);
+    }
+}
+
+#[test]
+fn a_key_renamed_and_taken_back_keeps_a_name_given_to_its_end_since() {
+    let memory = with_profile();
+    end_in_the_list(&memory, &Scope::Defaults, F6_END, "f6");
+    let f6_end = || {
+        let ends = crate::settings::load(&memory).profiles[0]
+            .values
+            .end_keys
+            .clone();
+        ends.into_iter().find(|end| end.id == F6_END).unwrap()
+    };
+    let undo = f6_renamed_in_the_profile(&memory);
+    let mut end = f6_end();
+    end.name = "Mine".to_string();
+    crate::settings::update(&memory, |settings| {
+        let end = serde_json::to_value(&end).unwrap();
+        crate::profile_layers::set_entry(settings, &profile_scope(), "end_keys", F6_END, end)
+    })
+    .unwrap();
+    edited(&memory, &profile_scope(), undo);
+    let end = f6_end();
+    assert_eq!((end.shortcut.as_str(), end.name.as_str()), ("f6", "Mine"));
+}
+
+#[test]
+fn a_change_taken_back_keeps_a_name_given_to_an_end_since() {
+    let memory = with_profile();
+    hold_ms(&memory, &Scope::Defaults, 600);
+    let undo = hold_ms(&memory, &profile_scope(), 700).undo.unwrap();
+    named(&memory, &profile_scope(), "Mine");
+    edited(&memory, &profile_scope(), undo);
+    assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 600);
+    assert_eq!(name_of(&memory, &profile_scope()), "Mine");
+}

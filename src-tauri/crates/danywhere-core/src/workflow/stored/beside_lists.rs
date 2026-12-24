@@ -159,6 +159,7 @@ impl Change {
         let edit = Edit::Replace {
             workflow: next.to_json(),
             entries: Vec::new(),
+            follows: false,
         };
         apply(&body(workflow), &edit, &EditContext { checks, lists })
             .ok()

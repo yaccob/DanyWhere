@@ -146,7 +146,7 @@ where
 
 /// Whether layer `id` of `settings` has a workflow of its own: the defaults
 /// always, a profile where it doesn't follow theirs.
-fn holds_own(settings: &AppSettings, id: &str) -> bool {
+pub(super) fn holds_own(settings: &AppSettings, id: &str) -> bool {
     id == DEFAULT_PROFILE_ID
         || settings.profiles.iter().any(|profile| {
             profile.id == id && profile.own.contains(FIELD) && profile.values.workflow.is_some()
@@ -301,9 +301,22 @@ pub fn note_changes(
             read_state(&kept.state).is_some_and(|state| is_now(&state, now, id))
         };
         if made == MadeBy::TakenBack {
+            // A profile that follows the defaults again leaves its workflow
+            // as one the lists replaced.
+            let forget_left = |layer: &mut KeptLayer| {
+                let is_left = |earlier: &super::Earlier| {
+                    left.workflow
+                        .as_ref()
+                        .is_some_and(|left| same_workflow(left, &earlier.workflow))
+                };
+                if layer.earlier.as_ref().is_some_and(is_left) {
+                    layer.earlier = (!layer.older.is_empty()).then(|| layer.older.remove(0));
+                }
+            };
             // More changes were taken back than states are kept: what is
             // left was taken back too.
             if layer.before.is_empty() {
+                forget_left(layer);
                 continue;
             }
             // Back where the last change began: what came of it goes, but
@@ -317,16 +330,7 @@ pub fn note_changes(
                     continue;
                 }
                 if !undone.by_restore {
-                    // A profile that follows the defaults again leaves its
-                    // workflow as one the lists replaced.
-                    let is_left = |earlier: &super::Earlier| {
-                        left.workflow
-                            .as_ref()
-                            .is_some_and(|left| same_workflow(left, &earlier.workflow))
-                    };
-                    if layer.earlier.as_ref().is_some_and(is_left) {
-                        layer.earlier = (!layer.older.is_empty()).then(|| layer.older.remove(0));
-                    }
+                    forget_left(layer);
                     continue;
                 }
             }

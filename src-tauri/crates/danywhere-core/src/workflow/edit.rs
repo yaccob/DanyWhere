@@ -43,7 +43,8 @@
 //! exit stands for ([`STANDS_FOR`]), so it stays that entry whatever the
 //! lists' numbering of their exits is later; undo ([`Edit::Replace`])
 //! carries the entries a change took away from the lists
-//! ([`ListEntry`]), which come back with it. An exit that ends a recording
+//! ([`ListEntry`]), which come back with it, and that a profile followed
+//! the defaults' workflow, which it then follows again. An exit that ends a recording
 //! has to say what the app carries out for its entry ([`carried_out`]):
 //! whether the text is post-processed, inserted, typed after and which
 //! keys follow, in that order; only the values its steps run with may
@@ -149,6 +150,11 @@ pub enum Edit {
         workflow: Value,
         #[serde(default)]
         entries: Vec<ListEntry>,
+        /// In a profile: it followed the defaults' workflow before the
+        /// change, and follows it again, as it is by now; `workflow` is the
+        /// one it takes where it got lists of its own since.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        follows: bool,
     },
 }
 
@@ -163,6 +169,10 @@ pub struct ListEntry {
     /// it, rather than holding it as its own.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub followed: bool,
+    /// The change left the entry in its list and gave it another
+    /// combination: that one goes back, and what the entry got since stays.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub renamed: bool,
     /// In the defaults: the profiles that had the entry switched off.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub off_in: Vec<String>,
