@@ -91,7 +91,10 @@ impl CoordinatorState {
             return self.end_key_as_any(end_id, key, is_pressed, hold_threshold, at);
         }
         if !is_pressed {
-            let instruction_id = self.cut_to_with(key)?;
+            let Some(instruction_id) = self.cut_to_with(key) else {
+                self.follow.up_elsewhere(key, at);
+                return None;
+            };
             return self.on_instruction_key(&instruction_id, key, false, at, hold_threshold);
         }
         let ended = self.on_end_key_as(end_id, key, at);

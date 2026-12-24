@@ -1404,15 +1404,15 @@ fn handle_step(
         }
     }
     // An end shortcut's release means something only where its press went
-    // on to the instruction, or where the workflow has circles between
-    // recordings.
+    // on to the instruction, or where a workflow has circles between
+    // recordings, also another profile's.
     if let Step::Command(Command::EndKey {
         key,
         is_pressed: false,
         ..
     }) = &step
     {
-        if state.cut_to_with(key).is_none() && !state.follow.has_states() {
+        if state.cut_to_with(key).is_none() && !state.follow.knows_states() {
             return;
         }
     }
