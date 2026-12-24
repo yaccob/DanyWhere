@@ -394,6 +394,12 @@ pub fn chooses_by_app(settings: &AppSettings) -> bool {
     settings.profile_auto_by_app && has_assignments(settings)
 }
 
+/// The application `app` as the log names it: by its id, "?" where the
+/// system doesn't name it (no id, or Linux's empty one).
+pub(crate) fn logged_app(app: Option<&str>) -> &str {
+    app.filter(|id| !id.is_empty()).unwrap_or("?")
+}
+
 /// The application in front, asked of `front` only while it can choose the
 /// profile ([`chooses_by_app`]). A dictation's start and end and the
 /// shortcuts that follow the profile (`shortcut::profile_sync`) all look it
@@ -433,7 +439,7 @@ pub fn choose_at_start(settings: &AppSettings, frontmost: Option<&str>) -> Start
     if let Some(profile) = chosen {
         log::info!(
             "Dictation into {} uses profile {}",
-            frontmost.unwrap_or("?"),
+            logged_app(frontmost),
             profile.id
         );
     }
@@ -499,7 +505,7 @@ pub fn choose_at_end(
     });
     log::info!(
         "The recording ends in {}: profile {end_id} instead of {start_id}{}",
-        frontmost_at_end.unwrap_or("?"),
+        logged_app(frontmost_at_end),
         if change.transcription_differs {
             ", transcribed with its values"
         } else {
@@ -897,6 +903,13 @@ mod tests {
                 .selected_model,
             "parakeet"
         );
+    }
+
+    #[test]
+    fn the_log_names_an_application_the_system_does_not_name_with_a_question_mark() {
+        assert_eq!(logged_app(Some("com.apple.mail")), "com.apple.mail");
+        assert_eq!(logged_app(Some("")), "?");
+        assert_eq!(logged_app(None), "?");
     }
 
     /// An application the system doesn't name (Linux: an empty id) has no
