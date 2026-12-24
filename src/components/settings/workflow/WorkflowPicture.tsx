@@ -314,10 +314,14 @@ export const WorkflowPicture: React.FC<Props> = ({
   }, [view]);
 
   const fitScale = useCallback(() => {
-    const inside = frame.current?.clientWidth ?? 0;
+    const el = frame.current;
+    const inside = el?.clientWidth ?? 0;
     // Where the window's size (⌘+) puts the frame's edge inside a pixel of
-    // the screen, a picture of its whole width would scroll by one.
-    const whole = Number.isInteger(inside * window.devicePixelRatio);
+    // the page, which `clientWidth` rounds, or of the screen, a picture of
+    // its whole width would scroll by one.
+    const whole =
+      Number.isInteger(el?.getBoundingClientRect().width) &&
+      Number.isInteger(inside * window.devicePixelRatio);
     const available = whole ? inside : inside - 1;
     return available > 0 ? clamp(Math.min(1, available / width)) : 1;
   }, [width]);

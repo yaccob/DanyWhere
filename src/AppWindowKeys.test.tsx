@@ -237,6 +237,12 @@ for (const os of ["windows", "linux"] as const) {
           { key: "=", code: "Digit0", shiftKey: true },
           { key: "=", code: "Minus" },
           { key: "+", code: "NumpadAdd" },
+          // Shift+1 on a Swiss keyboard, Shift+3 on a Hungarian one.
+          { key: "+", code: "Digit1", shiftKey: true },
+          { key: "+", code: "Digit3", shiftKey: true },
+          // Hindi's and Thai's have a sign of their own on the key of "=".
+          { key: "\u0943", code: "Equal" },
+          { key: "\u0E0A", code: "Equal" },
         ],
       ],
       [
@@ -248,6 +254,7 @@ for (const os of ["windows", "linux"] as const) {
           { key: "_", code: "Minus", shiftKey: true },
           { key: "-", code: "Digit6" },
           { key: "-", code: "NumpadSubtract" },
+          { key: "\u0E02", code: "Minus" },
         ],
       ],
       [
@@ -305,6 +312,9 @@ for (const os of ["windows", "linux"] as const) {
         cmd(PLUS),
         // US keyboards: ")" on Shift+0.
         ctrl({ key: ")", code: "Digit0", shiftKey: true }),
+        // German keyboards: "ß" and the accent beside it.
+        ctrl({ key: "ß", code: "Minus" }),
+        ctrl({ key: "´", code: "Equal" }),
         // The number pad without Num Lock: Ctrl+Insert copies.
         ctrl({ key: "Insert", code: "Numpad0" }),
       ]) {

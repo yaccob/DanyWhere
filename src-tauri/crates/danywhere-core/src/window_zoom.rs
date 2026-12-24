@@ -247,8 +247,7 @@ mod tests {
         assert_eq!(WindowZoom::default().factor(MAIN), 1.0);
     }
 
-    /// A store from before has none, and one that holds nonsense loses the
-    /// nonsense alone.
+    /// A store from before has none.
     #[test]
     fn a_store_without_it_reads_as_the_normal_size() {
         let mut store = serde_json::to_value(settings::get_default_settings()).unwrap();

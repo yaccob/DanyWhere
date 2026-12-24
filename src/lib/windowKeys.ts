@@ -138,18 +138,27 @@ const PAGES: Record<Exclude<WindowKey, "quit">, AskedPage> = {
   help: "manual",
 };
 
+/** A letter or a sign of a script other than the Latin one. */
+const OTHER_SCRIPT =
+  /^(?!\p{Script=Latin}|\p{Script=Common}|\p{Script=Inherited})\P{ASCII}$/u;
+
 /** The step in a window's size that `press` asks for, on Windows and Linux,
  * by what the key types: "+" and "=" lie on many keys, with Shift or
  * without, and what is "0" with Shift on one keyboard is "=" on another. The
  * key of the digit 0 counts too where it types a letter of its own without
- * Shift ("à" in French) or another script's digit. */
+ * Shift ("à" in French) or another script's digit, and so do the keys that
+ * are "=" and "−" on an English keyboard where they type another script's
+ * letters (Hindi, Thai). */
 export const zoomStepOf = (press: Press, os: OSType): ZoomStep | null => {
   if (os === "macos") return null;
   if (!press.ctrlKey || press.metaKey || press.altKey) return null;
   if (press.key === "+" || press.key === "=") return "larger";
   if (press.key === "-" || press.key === "_") return "smaller";
   if (press.key === "0") return "normal";
-  return press.code === "Digit0" && !press.shiftKey ? "normal" : null;
+  if (press.code === "Digit0" && !press.shiftKey) return "normal";
+  if (!OTHER_SCRIPT.test(press.key)) return null;
+  if (press.code === "Equal") return "larger";
+  return press.code === "Minus" ? "smaller" : null;
 };
 
 const run = (key: WindowKey): void => {

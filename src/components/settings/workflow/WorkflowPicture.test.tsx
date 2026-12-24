@@ -25,8 +25,8 @@ const drawn = (height: number): Drawn => ({
 const frame = () => screen.getByTestId("workflow-picture");
 
 /** Shows a diagram in a frame of `width` × 440 whose corner lies at 200, 100
- * of the window. */
-const show = (height: number, width = 800) => {
+ * of the window; `exact`: its width before the browser rounds it. */
+const show = (height: number, width = 800, exact?: number) => {
   const seen = { width };
   withSizes({
     '[data-testid="workflow-picture"]': {
@@ -40,7 +40,8 @@ const show = (height: number, width = 800) => {
   });
   const shown = drawn(height);
   render(<WorkflowPicture drawn={shown} of="a" label="A" takes="none" />);
-  frame().getBoundingClientRect = () => new DOMRect(200, 100, seen.width, 440);
+  frame().getBoundingClientRect = () =>
+    new DOMRect(200, 100, exact ?? seen.width, 440);
   return {
     resize: (to: number) =>
       act(async () => {
@@ -191,6 +192,21 @@ describe("the whole window's size", () => {
     try {
       show(500, 577);
       expect(scale() * WIDTH).toBeCloseTo(576, 5);
+    } finally {
+      window.devicePixelRatio = real;
+    }
+  });
+
+  // WebKit at 200 %, in a window of an odd width: 436.5 of the page's pixels,
+  // each two of the screen's, and `clientWidth` says 437.
+  test("nor where the browser rounds the frame's width up", async () => {
+    const real = window.devicePixelRatio;
+    window.devicePixelRatio = 2;
+    try {
+      const { resize } = show(500, 437, 436.5);
+      await resize(437);
+      expect(scale() * WIDTH).toBeLessThanOrEqual(436.5);
+      expect(scale() * WIDTH).toBeGreaterThan(435);
     } finally {
       window.devicePixelRatio = real;
     }
