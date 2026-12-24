@@ -465,7 +465,10 @@ fn keys_twice(workflow: &Workflow) -> Vec<Problem> {
 fn followed(workflow: &Workflow) -> Vec<Problem> {
     let walk = Walk::of(workflow);
     let reached: HashSet<u32> = walk.states.iter().map(|state| state.circle).collect();
-    let stuck = stuck(&walk);
+    let stuck: BTreeSet<u32> = (0..walk.states.len())
+        .filter(|at| !walk.reaching.contains(at))
+        .map(|at| walk.states[at].circle)
+        .collect();
     let mut problems = Vec::new();
     for nr in workflow.circle_numbers() {
         if !reached.contains(&nr) {
@@ -490,26 +493,6 @@ fn followed(workflow: &Workflow) -> Vec<Problem> {
         }
     }
     problems
-}
-
-/// The circles `walk` gets into from which it doesn't reach rest.
-fn stuck(walk: &Walk) -> BTreeSet<u32> {
-    (0..walk.states.len())
-        .filter(|at| !walk.reaching.contains(at))
-        .map(|at| walk.states[at].circle)
-        .collect()
-}
-
-/// The circles a person gets into with keys and that no key leads back to
-/// rest from, only a command from outside ([`Problem::NoWayToRest`] counts
-/// it as a way): a recording that only Escape is left for. A workflow stored
-/// with one runs all the same; a change that brings one is refused
-/// (`edit::apply`). What only a command leads into, a command may lead out
-/// of: a person who dictates with commands alone needs no key.
-pub fn left_by_no_key(workflow: &Workflow) -> BTreeSet<u32> {
-    let mut by_keys = workflow.clone();
-    by_keys.exits.retain(|exit| exit.on != On::Command);
-    stuck(&Walk::of(&by_keys))
 }
 
 /// Where a recording is between two events.
