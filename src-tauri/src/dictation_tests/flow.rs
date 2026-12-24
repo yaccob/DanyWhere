@@ -1758,6 +1758,10 @@ mod work_steps_flow;
 // DanyWhere: the word list check (`flow/word_list_check_flow.rs`).
 mod word_list_check_flow;
 
+// DanyWhere: the app and the window of every dictation
+// (`flow/every_window_flow.rs`).
+mod every_window_flow;
+
 // DanyWhere: the context of earlier dictations
 // (`flow/earlier_dictations_flow.rs`).
 mod earlier_dictations_flow;

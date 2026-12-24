@@ -169,6 +169,11 @@ impl WindowInFront {
         self.front().now.as_deref() == Some(label)
     }
 
+    /// The label of the window in front now, if one is.
+    pub fn now(&self) -> Option<String> {
+        self.front().now.clone()
+    }
+
     /// The label of the one window that says what every window hears of and
     /// the person is to read once: the one in front, else the main window,
     /// or another one that is open while the main window is closed.

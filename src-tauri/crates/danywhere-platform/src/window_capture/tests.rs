@@ -817,3 +817,120 @@ mod asking_for_titles {
         assert!(logged.lock().unwrap().seen.len() <= LoggedReasons::LIMIT);
     }
 }
+
+// --- DanyWhere itself in front ---
+
+use danywhere_core::own_app::testing::{FixedOwnApp, ID as OWN_ID};
+
+/// DanyWhere captured with this window title.
+fn own_window(title: Option<&str>) -> FrontCapture {
+    FrontCapture::App(CapturedApp {
+        app_id: OWN_ID.to_string(),
+        app_name: "DanyWhere".to_string(),
+        title: title.map(str::to_string),
+    })
+}
+
+fn notes() -> Front<FrontWindow> {
+    Front::Other((
+        "com.apple.Notes".to_string(),
+        "Notes".to_string(),
+        Some("Shopping".to_string()),
+    ))
+}
+
+#[test]
+fn danywhere_in_front_is_captured_with_its_windows_title() {
+    let own = FixedOwnApp::in_front("Trip (2026)");
+    // macOS and Windows name DanyWhere's process, Linux names nobody.
+    for (system, names_apps) in [(Some(Front::Own), true), (None, false)] {
+        assert_eq!(
+            capture_front_or_own(|_| system, names_apps, &[], &own),
+            own_window(Some("Trip (2026)")),
+            "names_apps: {names_apps}"
+        );
+    }
+}
+
+#[test]
+fn the_main_window_is_captured_as_the_app_without_a_title() {
+    for own in [FixedOwnApp::in_front("DanyWhere"), FixedOwnApp::default()] {
+        assert_eq!(
+            capture_front_or_own(|_| Some(Front::Own), true, &[], &own),
+            own_window(None)
+        );
+    }
+}
+
+#[test]
+fn danywhere_can_be_excluded_like_any_app() {
+    let own = FixedOwnApp::in_front("Settings – DanyWhere");
+    for entry in [OWN_ID, "danywhere"] {
+        for (system, names_apps) in [(Some(Front::Own), true), (None, false)] {
+            assert_eq!(
+                capture_front_or_own(|_| system, names_apps, &[entry.to_string()], &own),
+                FrontCapture::Excluded
+            );
+        }
+    }
+}
+
+#[test]
+fn a_system_that_names_another_app_or_none_is_believed() {
+    // A window of DanyWhere's own was told of its focus last, but the
+    // system names another application by now.
+    let own = FixedOwnApp::in_front("Settings – DanyWhere");
+    assert_eq!(
+        app_of(capture_front_or_own(|_| Some(notes()), true, &[], &own)).app_name,
+        "Notes"
+    );
+    assert_eq!(
+        capture_front_or_own(|_| None, true, &[], &own),
+        FrontCapture::Nothing
+    );
+    // Linux with another application in front: not named.
+    assert_eq!(
+        capture_front_or_own(|_| None, false, &[], &FixedOwnApp::default()),
+        FrontCapture::Nothing
+    );
+}
+
+#[test]
+fn danywhere_in_front_chooses_the_profile_by_its_own_id() {
+    let own = FixedOwnApp::in_front("DanyWhere");
+    let itself = Some((OWN_ID.to_string(), "DanyWhere".to_string()));
+    assert_eq!(named(in_front(Some(Front::Own), true, &own), &own), itself);
+    assert_eq!(named(in_front(None, false, &own), &own), itself);
+    assert_eq!(named(in_front(None, true, &own), &own), None);
+    let other = ("com.apple.Notes".to_string(), "Notes".to_string());
+    assert_eq!(
+        named(
+            in_front(Some(Front::Other(other.clone())), true, &own),
+            &own
+        ),
+        Some(other)
+    );
+}
+
+#[test]
+fn danywhere_goes_by_one_id_per_system() {
+    let own = own_app_id("com.yaccob.danywhere");
+    #[cfg(not(target_os = "windows"))]
+    assert_eq!(own, "com.yaccob.danywhere");
+    // Windows names an application by its program file.
+    #[cfg(target_os = "windows")]
+    assert!(own.ends_with(".exe"), "{own}");
+}
+
+#[test]
+fn an_app_the_system_never_names_is_one_without_a_profile() {
+    let notes = Some(("com.apple.Notes".to_string(), "Notes".to_string()));
+    assert_eq!(
+        id_for_profile(notes.clone(), true).as_deref(),
+        Some("com.apple.Notes")
+    );
+    // macOS and Windows: nothing in front says nothing.
+    assert_eq!(id_for_profile(None, true), None);
+    // Linux: some other application than DanyWhere.
+    assert_eq!(id_for_profile(None, false).as_deref(), Some(""));
+}

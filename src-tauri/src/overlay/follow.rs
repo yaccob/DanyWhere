@@ -11,7 +11,6 @@ use danywhere_core::app_profiles::{shown_of, CurrentDictation};
 use danywhere_core::overlay_follow::{self, ProfileAsk, Screen, System, LOOK_EVERY};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::transcription_coordinator::DictationPhase;
-use danywhere_platform::window_capture::SystemFrontmost;
 use tauri::{AppHandle, Manager};
 
 use super::screen::overlay_monitor_quietly;
@@ -137,7 +136,10 @@ fn name_profile(app: &AppHandle, poll: u64) {
     let follow = dictation.overlay_follow();
     let session = dictation.sessions().current();
     let stored = crate::settings_store::get_settings(app);
-    let front = danywhere_core::app_profiles::frontmost_if_choosing(&stored, &SystemFrontmost);
+    let front = danywhere_core::app_profiles::frontmost_if_choosing(
+        &stored,
+        &crate::app_ports::AppSide::of(app),
+    );
     let start = app.state::<CurrentDictation>().own();
     let held = || {
         board.end_if_let_go(

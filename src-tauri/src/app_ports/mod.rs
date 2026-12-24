@@ -25,6 +25,8 @@ pub(crate) mod key_test;
 pub(crate) mod main_window;
 pub(crate) mod package_fit;
 pub(crate) mod package_replaced;
+// DanyWhere as the application in front (`danywhere_core::own_app`).
+pub(crate) mod own_app;
 // DanyWhere's own keys after a text (`danywhere_core::own_keys`).
 pub(crate) mod own_keys;
 pub(crate) mod platform;
@@ -57,7 +59,9 @@ use tauri::AppHandle;
 /// [`danywhere_transcription::transcription_jobs::JobPostProcessing`]
 /// (`app_managers`), [`danywhere_core::notices::NoticeStoreHost`] and with it
 /// [`danywhere_core::notice_board::NoticeBoard`], and [`danywhere_core::machinery::Machinery`]
-/// (`app_machinery`). The ports can't be implemented on `AppHandle` itself
+/// (`app_machinery`), [`danywhere_core::own_app::OwnApp`] and
+/// [`danywhere_core::app_profiles::FrontmostApp`] (`app_ports::own_app`).
+/// The ports can't be implemented on `AppHandle` itself
 /// once they live in the core crate: trait and type would both be foreign
 /// to the app crate (Rust's orphan rule). Code that holds an `AppHandle`
 /// keeps calling the ports' methods it uses on it through the app's

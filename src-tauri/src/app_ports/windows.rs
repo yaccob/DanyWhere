@@ -233,6 +233,13 @@ pub(crate) fn opened_by_person(app: &AppHandle) {
 /// The window `label` got the focus or lost it.
 pub(crate) fn focused(app: &AppHandle, label: &str, focused: bool) {
     kept(app).in_front.focused(label, focused);
+    crate::shortcut::profile_sync::own_window_changed(app);
+}
+
+/// The label of DanyWhere's own window in front now, if one is. Waits for
+/// no window.
+pub(crate) fn now(app: &AppHandle) -> Option<String> {
+    app.try_state::<Kept>()?.in_front.now()
 }
 
 /// The label of the one window that says what every window hears of and the
@@ -257,6 +264,7 @@ pub(crate) fn shown(app: &AppHandle, window: AppWindow) {
 pub(crate) fn closed(app: &AppHandle, label: &str) {
     let kept = kept(app);
     kept.in_front.hidden(label);
+    crate::shortcut::profile_sync::own_window_changed(app);
     if label == app_windows::SETTINGS {
         kept.settings.opened(false);
         keep_for_next_start(app);

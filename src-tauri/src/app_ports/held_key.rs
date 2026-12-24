@@ -42,7 +42,7 @@ fn keys_now(
     held: &danywhere_core::app_profiles::HeldKey,
 ) -> (danywhere_core::profiles::ProfileValues, String) {
     let settings = crate::settings_store::get_settings(app);
-    let (now, layer, _) = keys_and_layer_with(&settings, held);
+    let (now, layer, _) = keys_and_layer_with(&settings, held, &super::AppSide::of(app));
     (
         danywhere_core::profiles::ProfileValues::from_settings(&now),
         layer,
@@ -62,20 +62,23 @@ pub fn keys_and_layer(
     app: &AppHandle,
     settings: &AppSettings,
 ) -> (AppSettings, String, Option<String>) {
+    let front = super::AppSide::of(app);
     match app.try_state::<danywhere_core::app_profiles::HeldKey>() {
-        Some(held) => keys_and_layer_with(settings, &held),
-        None => keys_and_layer_with(settings, &danywhere_core::app_profiles::HeldKey::default()),
+        Some(held) => keys_and_layer_with(settings, &held, &front),
+        None => keys_and_layer_with(
+            settings,
+            &danywhere_core::app_profiles::HeldKey::default(),
+            &front,
+        ),
     }
 }
 
 fn keys_and_layer_with(
     settings: &AppSettings,
     held: &danywhere_core::app_profiles::HeldKey,
+    front: &dyn danywhere_core::app_profiles::FrontmostApp,
 ) -> (AppSettings, String, Option<String>) {
-    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
-        settings,
-        &danywhere_platform::window_capture::SystemFrontmost,
-    );
+    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(settings, front);
     let applies = danywhere_core::app_profiles::settings_now(settings, frontmost.as_deref());
     let layer_now = danywhere_core::app_profiles::dictation_profile(settings, frontmost.as_deref())
         .map(|profile| profile.id.clone())

@@ -9,6 +9,7 @@ use zeroize::Zeroizing;
 
 use danywhere_core::app_profiles;
 use danywhere_core::app_profiles::ApplicationInfo;
+use danywhere_core::own_app::OwnApp;
 use danywhere_core::profile_import_trust::ImportConsent;
 use danywhere_core::profile_transfer;
 use danywhere_core::profile_transfer::{
@@ -77,15 +78,15 @@ pub fn set_profile_apps(app: AppHandle, id: String, apps: Vec<String>) -> Result
 }
 
 /// The applications that can be assigned, running ones first. Only macOS
-/// lists them; elsewhere the list is empty and ids are typed in.
+/// lists others than DanyWhere; elsewhere their ids are typed in.
 #[tauri::command]
 #[specta::specta]
 pub fn list_applications(app: AppHandle) -> Vec<ApplicationInfo> {
-    let own_id = app.config().identifier.clone();
+    let own = AppSide::of(&app);
     app_profiles::merge_applications(
         danywhere_platform::window_capture::running_applications(),
         danywhere_platform::window_capture::installed_applications(),
-        &own_id,
+        (&own.id(), &own.name()),
     )
 }
 

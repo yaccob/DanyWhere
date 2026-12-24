@@ -683,6 +683,14 @@ const open = async (
       profiles: test.profiles,
     }),
     "plugin:os|locale": language,
+    // Every system offers DanyWhere itself for a profile; only macOS lists
+    // others, so elsewhere the field for a typed name stands beside it.
+    list_applications: [
+      { id: "com.yaccob.danywhere", name: "DanyWhere", running: true },
+      ...(test.system === "macos"
+        ? [{ id: "com.apple.Notes", name: "Notes", running: false }]
+        : []),
+    ],
     get_history_apps: HISTORY_APPS,
     get_history_windows: HISTORY_WINDOWS,
     get_workflow_view: workflowViews[`factory-${test.system}`],

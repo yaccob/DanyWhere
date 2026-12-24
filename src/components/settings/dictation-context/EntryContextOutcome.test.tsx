@@ -221,10 +221,10 @@ describe("the line Context, without earlier dictations", () => {
     );
   });
 
-  test("on Linux no window is captured yet", () => {
+  test("on Linux only DanyWhere's own windows are captured yet", () => {
     setOsType("linux");
     expect(reads({ kind: "no_app" })).toBe(
-      "Context: none. DanyWhere doesn't capture windows on Linux yet.",
+      "Context: none. On Linux, DanyWhere so far only captures its own windows.",
     );
     // Any other reason reads there as everywhere.
     expect(reads({ kind: "no_title" })).toBe(

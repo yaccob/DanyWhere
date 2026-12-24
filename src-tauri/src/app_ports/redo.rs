@@ -35,7 +35,7 @@ impl RedoPorts for AppSide {
     }
 
     fn frontmost(&self) -> &dyn FrontmostApp {
-        &danywhere_platform::window_capture::SystemFrontmost
+        self
     }
 
     fn dictation_look(&self, stored: &AppSettings) -> AppSettings {
