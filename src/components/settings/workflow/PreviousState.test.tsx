@@ -3,7 +3,7 @@
 // it, what goes to the program, the way back, and a state that can't come
 // back as it was.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import type {
   PreviousWorkflow,
   WorkflowChanges,
@@ -20,6 +20,7 @@ import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
+import { openPanel, panelButton, panelOpen } from "@/test/workflowPanels";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { blockedSentence, changeLines } from "./PreviousState";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -95,10 +96,11 @@ const show = async (
     </>,
     { settings, scope },
   );
-  await screen.findByText(
-    i18n.t("settings.workflow.edit.heading"),
-    {},
-    { timeout: 10_000 },
+  await waitFor(
+    () => expect(panelButton("defaults") !== undefined).toBe(true),
+    {
+      timeout: 10_000,
+    },
   );
   await settle();
   return page;
@@ -106,7 +108,10 @@ const show = async (
 
 const button = () => screen.queryByRole("button", { name: "Previous State" });
 const question = () => screen.getByTestId("workflow-previous");
-const open = () => press(button()!);
+const open = async () => {
+  if (!panelOpen()) await openPanel("template");
+  await press(button()!);
+};
 const bringBack = () =>
   press(within(question()).getByRole("button", { name: "Bring Back" }));
 const message = () => screen.getByTestId("workflow-message").textContent;
@@ -114,11 +119,13 @@ const message = () => screen.getByTestId("workflow-message").textContent;
 describe("the previous state", () => {
   test("is offered only where there is one, beside the starting picture", async () => {
     const { unmount } = await show(null);
+    await openPanel("template");
     expect(button() === null).toBe(true);
     expect(callsOf("getPreviousWorkflow")[0]).toEqual([DEFAULTS_SCOPE]);
     unmount();
 
     await show(PREVIOUS);
+    await openPanel("template");
     const starting = screen.getByRole("button", { name: "Starting Picture" });
     expect(button()!.parentElement === starting.parentElement).toBe(true);
     expect(screen.queryByTestId("workflow-previous") === null).toBe(true);
@@ -208,7 +215,13 @@ describe("the previous state", () => {
     ).toBe(true);
   });
 
-  test("of a workflow this build can't change is offered too", async () => {
+  test("of a workflow this build can't change is offered too, alone", async () => {
+    const { unmount } = await show(null, DEFAULTS_SCOPE, {
+      ...EDITING,
+      editable: false,
+    });
+    expect(panelButton("template") === undefined).toBe(true);
+    unmount();
     await show(PREVIOUS, DEFAULTS_SCOPE, { ...EDITING, editable: false });
     await open();
     await bringBack();
@@ -258,7 +271,9 @@ describe("the previous state of a profile", () => {
     expect(callsOf("getWorkflowsReplacedBy").slice(-1)).toEqual([
       [[{ kind: "restore_previous", scope: DEFAULTS_SCOPE, state: "5f1c" }]],
     ]);
-    const dialog = screen.getByRole("dialog");
+    const dialog = screen.getByRole("dialog", {
+      name: "Replace the changed workflow?",
+    });
     expect(visibleText(dialog)).toContain("Work");
     expect(callsOf("restorePreviousWorkflow")).toEqual([]);
     await press(within(dialog).getByRole("button", { name: "Replace" }));
@@ -326,6 +341,7 @@ describe("its sentences", () => {
     setOsType("linux");
     await switchTestLanguage("de");
     await show({ ...PREVIOUS, changes: EVERY });
+    await openPanel("template");
     await press(screen.getByRole("button", { name: "Voriger Stand" }));
     const text = visibleText(question());
     expect(text).toContain("Geändert am 23. Dezember 2026");

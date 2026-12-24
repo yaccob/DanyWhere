@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} comprova els noms al costat del postprocessament, que ja rep les llistes de paraules."
       },
       "edit": {
-        "heading": "Canvia el flux de treball",
         "clickHint": "Fes clic en un requadre o en un cercle per canviar-lo.",
         "more": "Més",
         "undo": "Desfés",
@@ -2998,7 +2997,6 @@
         "cancel": "Cancel·la",
         "close": "Tanca",
         "holdMs": "Temps de manteniment (ms)",
-        "ownMs": "Temps de manteniment propi (ms; buit: el del flux de treball)",
         "change": "Canvia",
         "changeBox": "Canvia «{{event}}» a {{circle}}",
         "boxIn": "«{{event}}» a {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Fa",
         "doesNothing": "res",
         "command": "Ordre",
-        "commands": "Ordres externes",
         "noCommands": "Aquest flux de treball no accepta cap ordre externa.",
         "commandLine": "A {{circle}}, porta a {{to}}:",
         "commandOf": "Ordre a {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada.",
           "broughtBack": "L'estat anterior ha tornat; «Desfés» ho reverteix."
         },
-        "newCircleWaits": "El cercle nou només es desa amb el seu camí de tornada al repòs: tria primer la tecla de tornada."
+        "newCircleWaits": "El cercle nou només es desa amb el seu camí de tornada al repòs: tria primer la tecla de tornada.",
+        "commandsCount": "Ordres externes ({{n}})",
+        "holdForAll": "per a tots",
+        "holdForAllMs": "per a tots ({{ms}} ms)",
+        "holdOnlyHere": "només aquí"
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Aquesta versió no el pot executar tal com era ({{code}})."
         },
         "yes": "Recupera"
-      }
+      },
+      "bar": {
+        "template": "Plantilla…",
+        "defaults": "Valors per defecte…",
+        "postProcess": "Postprocessament: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} avisos",
+        "count_one": "{{count}} avís",
+        "count_two": "{{count}} avisos",
+        "count_few": "{{count}} avisos",
+        "count_many": "{{count}} avisos",
+        "count_other": "{{count}} avisos"
+      },
+      "greyBox": "Ara mateix cap tecla porta aquí: aquest requadre no fa res."
     }
   },
   "footer": {

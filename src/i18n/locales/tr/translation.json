@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} adları, sözcük listelerini zaten alan son işlemenin yanında denetliyor."
       },
       "edit": {
-        "heading": "İş Akışını Değiştir",
         "clickHint": "Değiştirmek için bir kutuya veya daireye tıkla.",
         "more": "Daha fazla",
         "undo": "Geri Al",
@@ -2998,7 +2997,6 @@
         "cancel": "İptal",
         "close": "Kapat",
         "holdMs": "Basılı tutma süresi (ms)",
-        "ownMs": "Kendi basılı tutma süresi (ms; boş: iş akışınınki)",
         "change": "Değiştir",
         "changeBox": "{{circle}} içinde “{{event}}” öğesini değiştir",
         "boxIn": "{{circle}} içinde “{{event}}”",
@@ -3036,7 +3034,6 @@
         "does": "Yapar",
         "doesNothing": "hiçbir şey",
         "command": "Komut",
-        "commands": "Dışarıdan komutlar",
         "noCommands": "Bu iş akışı dışarıdan komut almaz.",
         "commandLine": "{{circle}} içinde, {{to}} öğesine çıkar:",
         "commandOf": "{{circle}} içinde komut",
@@ -3056,7 +3053,11 @@
           "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",
           "broughtBack": "Önceki durum geri geldi; “Geri Al” bunu geri alır."
         },
-        "newCircleWaits": "Yeni daire, beklemeye dönüş yoluyla birlikte kaydedilir: önce geri dönüş tuşunu seçin."
+        "newCircleWaits": "Yeni daire, beklemeye dönüş yoluyla birlikte kaydedilir: önce geri dönüş tuşunu seçin.",
+        "commandsCount": "Dışarıdan komutlar ({{n}})",
+        "holdForAll": "tümü için",
+        "holdForAllMs": "tümü için ({{ms}} ms)",
+        "holdOnlyHere": "yalnızca burada"
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
@@ -3319,7 +3320,21 @@
           "other": "Bu sürüm onu eskisi gibi çalıştıramıyor ({{code}})."
         },
         "yes": "Geri Getir"
-      }
+      },
+      "bar": {
+        "template": "Şablon…",
+        "defaults": "Varsayılan Değerler…",
+        "postProcess": "Son İşleme: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} not",
+        "count_one": "{{count}} not",
+        "count_two": "{{count}} not",
+        "count_few": "{{count}} not",
+        "count_many": "{{count}} not",
+        "count_other": "{{count}} not"
+      },
+      "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz."
     }
   },
   "footer": {

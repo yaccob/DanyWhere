@@ -322,7 +322,7 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     count: 1,
     tested: "components/settings/workflow/WorkflowDefaults.test.tsx",
   },
-  "components/settings/workflow/WorkflowEditor.tsx": {
+  "components/settings/workflow/WorkflowCommands.tsx": {
     count: 1,
     tested: "components/settings/workflow/WorkflowEditor.test.tsx",
   },

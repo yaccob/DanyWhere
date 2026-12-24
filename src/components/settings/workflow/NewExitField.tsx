@@ -210,6 +210,9 @@ export const NewExitField: React.FC<
           />
         </Row>
       )}
+      {os === "linux" && circle.number !== 0 && on !== "command" && (
+        <p className="text-ink-2">{t("settings.workflow.edit.linuxEnds")}</p>
+      )}
       <Row label={t("settings.workflow.edit.event")}>
         <Dropdown
           ariaLabel={t("settings.workflow.edit.newEvent")}

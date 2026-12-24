@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} comprueba los nombres junto al posprocesado, que ya recibe las listas de palabras."
       },
       "edit": {
-        "heading": "Cambiar el flujo de trabajo",
         "clickHint": "Haz clic en un recuadro o un círculo para cambiarlo.",
         "more": "Más",
         "undo": "Deshacer",
@@ -2998,7 +2997,6 @@
         "cancel": "Cancelar",
         "close": "Cerrar",
         "holdMs": "Tiempo de pulsación (ms)",
-        "ownMs": "Tiempo de pulsación propio (ms; vacío: el del flujo de trabajo)",
         "change": "Cambiar",
         "changeBox": "Cambiar «{{event}}» en {{circle}}",
         "boxIn": "«{{event}}» en {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Hace",
         "doesNothing": "nada",
         "command": "Comando",
-        "commands": "Comandos desde fuera",
         "noCommands": "Este flujo de trabajo no admite comandos desde fuera.",
         "commandLine": "En {{circle}}, lleva a {{to}}:",
         "commandOf": "Comando en {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada.",
           "broughtBack": "El estado anterior ha vuelto; «Deshacer» lo revierte."
         },
-        "newCircleWaits": "El círculo nuevo solo se guarda junto con su camino de vuelta al reposo: elige primero la tecla de vuelta."
+        "newCircleWaits": "El círculo nuevo solo se guarda junto con su camino de vuelta al reposo: elige primero la tecla de vuelta.",
+        "commandsCount": "Comandos desde fuera ({{n}})",
+        "holdForAll": "para todos",
+        "holdForAllMs": "para todos ({{ms}} ms)",
+        "holdOnlyHere": "solo aquí"
       },
       "refused": {
         "holdTime": "El tiempo de pulsación va de {{min}} a {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Esta versión no puede ejecutarlo tal como estaba ({{code}})."
         },
         "yes": "Recuperar"
-      }
+      },
+      "bar": {
+        "template": "Plantilla…",
+        "defaults": "Valores predeterminados…",
+        "postProcess": "Posprocesar: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} avisos",
+        "count_one": "{{count}} aviso",
+        "count_two": "{{count}} avisos",
+        "count_few": "{{count}} avisos",
+        "count_many": "{{count}} avisos",
+        "count_other": "{{count}} avisos"
+      },
+      "greyBox": "Ahora mismo ninguna tecla lleva aquí: este recuadro no hace nada."
     }
   },
   "footer": {

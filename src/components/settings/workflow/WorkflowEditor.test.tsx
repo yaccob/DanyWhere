@@ -22,6 +22,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import i18n from "@/i18n";
+import { inPanel, openPanel, panelOpen } from "@/test/workflowPanels";
 import { rawTextIn } from "@/test/visible";
 import { WorkflowGuard } from "@/components/shared/WorkflowGuard";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -140,11 +141,7 @@ const show = async ({
     { settings, scope },
   );
   await screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
-  await screen.findByText(
-    i18n.t("settings.workflow.edit.heading"),
-    {},
-    { timeout: 10_000 },
-  );
+  await screen.findByTestId("workflow-messages", {}, { timeout: 10_000 });
   return page;
 };
 
@@ -467,8 +464,10 @@ describe("changing the workflow", () => {
     expect(within(form).queryAllByRole("status").length).toBe(0);
   });
 
-  test("the field of the workflow's defaults stands below the picture", async () => {
+  test("the button Defaults … opens the field of the workflow's defaults", async () => {
     await show();
+    expect(screen.queryByTestId("workflow-defaults") === null).toBe(true);
+    await openPanel("defaults");
     const field = screen.getByTestId("workflow-defaults");
     expect(within(field).getAllByRole("tab").length).toBe(6);
   });
@@ -596,25 +595,6 @@ describe("changing the workflow", () => {
     expect(edit.keys).toBe("toggle_post_process");
   });
 
-  test("the hold time is saved on leaving its field, and a wrong one is refused with a sentence", async () => {
-    await show();
-    const field = screen.getByLabelText("Hold time (ms)") as HTMLInputElement;
-    await act(async () => {
-      fireEvent.change(field, { target: { value: "700" } });
-      fireEvent.blur(field);
-    });
-    expect(lastEdit()[1]).toEqual({ op: "set_hold_ms", ms: 700 });
-    mockCommand("editWorkflow", async () =>
-      err("hold-time-out-of-range:50-3000"),
-    );
-    await act(async () => {
-      fireEvent.change(field, { target: { value: "10" } });
-      fireEvent.keyDown(field, { key: "Enter" });
-    });
-    await act(async () => {});
-    expect(message()).toBe("The hold time takes 50 to 3000 ms.");
-  });
-
   test("undo hands back the change that undoes the last one, for the page's session", async () => {
     await show();
     const undo = screen.getByRole("button", { name: "Undo" });
@@ -634,6 +614,7 @@ describe("changing the workflow", () => {
 
   test("the starting picture asks first in the defaults, and not in a profile that follows them", async () => {
     await show();
+    await openPanel("template");
     await press(screen.getByRole("button", { name: "Starting Picture" }));
     expect(callsOf("startWorkflowOver")).toEqual([]);
     const ask = screen.getByRole("alertdialog");
@@ -643,10 +624,13 @@ describe("changing the workflow", () => {
     await press(screen.getByRole("button", { name: "Starting Picture" }));
     await press(screen.getByRole("button", { name: "Back to the Factory's" }));
     expect(callsOf("startWorkflowOver")).toEqual([[DEFAULTS_SCOPE]]);
+    // It is in place: nothing more to choose, and the page says so.
+    expect(panelOpen()).toBe(false);
     expect(message()).toBe("The starting picture is back.");
 
     const profile = { kind: "profile" as const, id: WORK };
     await show({ scope: profile, view: { ...VIEW, follows_defaults: true } });
+    await openPanel("template");
     await press(screen.getByRole("button", { name: "Starting Picture" }));
     expect(screen.queryByRole("alertdialog") === null).toBe(true);
     expect(callsOf("startWorkflowOver").slice(-1)).toEqual([[profile]]);
@@ -655,6 +639,7 @@ describe("changing the workflow", () => {
   test("in a profile whose workflow was changed the starting picture asks first, without any shortcut of its own", async () => {
     const profile = { kind: "profile" as const, id: WORK };
     await show({ scope: profile, editing: { ...EDITING, changed: true } });
+    await openPanel("template");
     await press(screen.getByRole("button", { name: "Starting Picture" }));
     expect(callsOf("startWorkflowOver")).toEqual([]);
     const ask = screen.getByRole("alertdialog");
@@ -671,6 +656,7 @@ describe("changing the workflow", () => {
   test("in a profile with entries of its own the starting picture asks first and says how many go", async () => {
     const profile = { kind: "profile" as const, id: WORK };
     await show({ scope: profile, editing: { ...EDITING, own_entries: 3 } });
+    await openPanel("template");
     await press(screen.getByRole("button", { name: "Starting Picture" }));
     expect(callsOf("startWorkflowOver")).toEqual([]);
     const ask = screen.getByRole("alertdialog");
@@ -721,14 +707,32 @@ describe("the keys as each system writes them", () => {
       expect(line).toMatch(/Ctrl|Alt|Shift|Win|Super/);
     }
   });
-  test("Linux says that an end moved off a start or hold key isn't registered during a recording", async () => {
+  test("Linux says at an end's key, and at a new exit's, that one moved off a start or hold key isn't registered during a recording", async () => {
     setOsType("linux");
     await show();
+    // Of the whole page it is only said where it counts.
+    expect(
+      screen.queryByText(/On Linux DanyWhere registers no keys of its own/) ===
+        null,
+    ).toBe(true);
+    await chooseEndInList();
+    expect(
+      screen.getByText(/On Linux DanyWhere registers no keys of its own/),
+    ).toBeTruthy();
+    await clickOn(svg().querySelector('[data-state="0"] circle')!);
+    expect(
+      screen.queryByText(/On Linux DanyWhere registers no keys of its own/) ===
+        null,
+    ).toBe(true);
+    await clickOn(
+      svg().querySelector('[data-state]:not([data-state="0"]) circle')!,
+    );
     expect(
       screen.getByText(/On Linux DanyWhere registers no keys of its own/),
     ).toBeTruthy();
     setOsType("macos");
     await show();
+    await chooseEndInList();
     expect(
       screen.queryByText(/On Linux DanyWhere registers no keys of its own/) ===
         null,
@@ -822,6 +826,7 @@ describe("a changed workflow that is replaced", () => {
   test("comes back with Undo after another choice of when a dictation is post-processed", async () => {
     await showGuarded();
     replaces("default");
+    await openPanel("postProcess");
     await press(screen.getByRole("button", { name: "Always" }));
     await answer("Replace");
     expect(callsOf("setProfileValue").length).toBe(1);
@@ -839,6 +844,7 @@ describe("a changed workflow that is replaced", () => {
   test("a no to the question leaves nothing to undo", async () => {
     await showGuarded();
     replaces("default");
+    await openPanel("postProcess");
     await press(screen.getByRole("button", { name: "Always" }));
     await answer("Cancel");
     expect(callsOf("setProfileValue")).toEqual([]);
@@ -850,6 +856,7 @@ describe("a changed workflow that is replaced", () => {
   test("the defaults' starting picture asks for a profile whose workflow goes with it", async () => {
     await showGuarded();
     replaces(WORK);
+    await openPanel("template");
     await press(screen.getByRole("button", { name: "Starting Picture" }));
     await press(screen.getByRole("button", { name: "Back to the Factory's" }));
     expect(callsOf("getWorkflowsReplacedBy")).toEqual([
@@ -893,13 +900,14 @@ describe("the templates", () => {
       | { kind: "profile"; id: string } = DEFAULTS_SCOPE,
   ) => {
     await show({ scope });
+    await openPanel("template");
     mockCommand("applyWorkflowTemplate", async () => ok(TEMPLATE_UNDO));
     mockCommand("undoWorkflowTemplate", async () => ok(null));
   };
 
   test("are offered by what they do, each a button of its own", async () => {
     await showWithTemplates();
-    const group = screen.getByRole("group", { name: "Start From a Template" });
+    const group = inPanel().getByRole("group");
     expect(
       within(group)
         .getAllByRole("button")
@@ -948,8 +956,10 @@ describe("the templates", () => {
   for (const replacedBy of ["Use Template", "Undo", "Starting Picture"]) {
     test(`an exit begun at a circle goes with the workflow it was begun in: "${replacedBy}"`, async () => {
       await showWithTemplates({ kind: "profile", id: WORK });
-      const click = (name: string) =>
-        press(screen.getByRole("button", { name }));
+      const click = async (name: string) => {
+        if (name !== "Undo" && !panelOpen()) await openPanel("template");
+        await press(screen.getByRole("button", { name }));
+      };
       const replace = async () => {
         if (replacedBy === "Use Template") await click(TEMPLATE_NAMES[2]);
         await click(replacedBy);
@@ -986,7 +996,10 @@ describe("the templates", () => {
     );
     await press(screen.getByRole("button", { name: TEMPLATE_NAMES[0] }));
     await press(screen.getByRole("button", { name: "Use Template" }));
-    expect(message()).toBe("The template couldn't be used.");
+    // It is said where it was chosen, and another one may do.
+    expect(inPanel().getByTestId("workflow-message").textContent).toBe(
+      "The template couldn't be used.",
+    );
     expect(
       screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
     ).toBe(true);

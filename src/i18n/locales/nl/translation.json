@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} controleert de namen naast de naverwerking, die de woordenlijsten al krijgt."
       },
       "edit": {
-        "heading": "Workflow wijzigen",
         "clickHint": "Klik op een vak of een cirkel om het te wijzigen.",
         "more": "Meer",
         "undo": "Ongedaan maken",
@@ -2998,7 +2997,6 @@
         "cancel": "Annuleren",
         "close": "Sluiten",
         "holdMs": "Houdtijd (ms)",
-        "ownMs": "Eigen houdtijd (ms; leeg: die van de workflow)",
         "change": "Wijzigen",
         "changeBox": "“{{event}}” in {{circle}} wijzigen",
         "boxIn": "“{{event}}” in {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Doet",
         "doesNothing": "niets",
         "command": "Opdracht",
-        "commands": "Opdrachten van buiten",
         "noCommands": "Deze workflow accepteert geen opdrachten van buiten.",
         "commandLine": "In {{circle}}, leidt naar {{to}}:",
         "commandOf": "Opdracht in {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",
           "broughtBack": "De vorige stand is terug; ‘Ongedaan maken’ draait dat terug."
         },
-        "newCircleWaits": "De nieuwe cirkel wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets terug."
+        "newCircleWaits": "De nieuwe cirkel wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets terug.",
+        "commandsCount": "Opdrachten van buiten ({{n}})",
+        "holdForAll": "voor alle",
+        "holdForAllMs": "voor alle ({{ms}} ms)",
+        "holdOnlyHere": "alleen hier"
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Deze versie kan hem niet uitvoeren zoals hij was ({{code}})."
         },
         "yes": "Terughalen"
-      }
+      },
+      "bar": {
+        "template": "Sjabloon…",
+        "defaults": "Standaardwaarden…",
+        "postProcess": "Naverwerken: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} opmerkingen",
+        "count_one": "{{count}} opmerking",
+        "count_two": "{{count}} opmerkingen",
+        "count_few": "{{count}} opmerkingen",
+        "count_many": "{{count}} opmerkingen",
+        "count_other": "{{count}} opmerkingen"
+      },
+      "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets."
     }
   },
   "footer": {

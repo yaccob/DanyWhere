@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} prüft die Namen neben der Nachbearbeitung, die die Wortlisten schon bekommt."
       },
       "edit": {
-        "heading": "Workflow ändern",
         "clickHint": "Klick auf einen Kasten oder Kreis, um ihn zu ändern.",
         "more": "Mehr",
         "undo": "Rückgängig",
@@ -2998,7 +2997,6 @@
         "cancel": "Abbrechen",
         "close": "Schließen",
         "holdMs": "Haltezeit (ms)",
-        "ownMs": "Eigene Haltezeit (ms; leer: die des Workflows)",
         "change": "Ändern",
         "changeBox": "„{{event}}“ in {{circle}} ändern",
         "boxIn": "„{{event}}“ in {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Bewirkt",
         "doesNothing": "nichts",
         "command": "Befehl",
-        "commands": "Befehle von außen",
         "noCommands": "Dieser Workflow nimmt keinen Befehl von außen an.",
         "commandLine": "In {{circle}}, führt zu {{to}}:",
         "commandOf": "Befehl in {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
           "broughtBack": "Der vorige Stand ist wieder da; „Rückgängig“ nimmt das zurück."
         },
-        "newCircleWaits": "Der neue Kreis wird erst mit seinem Weg zurück zur Ruhe gespeichert: Wähle zuerst die Taste zurück."
+        "newCircleWaits": "Der neue Kreis wird erst mit seinem Weg zurück zur Ruhe gespeichert: Wähle zuerst die Taste zurück.",
+        "commandsCount": "Befehle von außen ({{n}})",
+        "holdForAll": "für alle",
+        "holdForAllMs": "für alle ({{ms}} ms)",
+        "holdOnlyHere": "nur hier"
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Diese Version kann ihn nicht so ausführen, wie er war ({{code}})."
         },
         "yes": "Zurückholen"
-      }
+      },
+      "bar": {
+        "template": "Vorlage …",
+        "defaults": "Vorgaben …",
+        "postProcess": "Nachbearbeiten: {{mode}} …"
+      },
+      "notes": {
+        "count_zero": "{{count}} Hinweise",
+        "count_one": "{{count}} Hinweis",
+        "count_two": "{{count}} Hinweise",
+        "count_few": "{{count}} Hinweise",
+        "count_many": "{{count}} Hinweise",
+        "count_other": "{{count}} Hinweise"
+      },
+      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts."
     }
   },
   "footer": {

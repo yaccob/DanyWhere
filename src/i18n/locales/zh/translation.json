@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} 在后处理旁边检查名称，而后处理已经会收到词表。"
       },
       "edit": {
-        "heading": "更改工作流",
         "clickHint": "点击方框或圆即可更改。",
         "more": "更多",
         "undo": "撤销",
@@ -2998,7 +2997,6 @@
         "cancel": "取消",
         "close": "关闭",
         "holdMs": "按住时间（毫秒）",
-        "ownMs": "自己的按住时间（毫秒；留空：采用工作流的）",
         "change": "更改",
         "changeBox": "更改 {{circle}} 中的“{{event}}”",
         "boxIn": "{{circle}} 中的“{{event}}”",
@@ -3036,7 +3034,6 @@
         "does": "执行",
         "doesNothing": "无",
         "command": "命令",
-        "commands": "来自外部的命令",
         "noCommands": "这个工作流不接受来自外部的命令。",
         "commandLine": "在 {{circle}}，通向 {{to}}：",
         "commandOf": "{{circle}} 中的命令",
@@ -3056,7 +3053,11 @@
           "templateApplied": "已用模板创建工作流。{{keys}} 开始语音指令。",
           "broughtBack": "已恢复上一状态；“撤销”可取消此操作。"
         },
-        "newCircleWaits": "新的圆只有连同它返回空闲的路径一起才会保存：请先选择返回的按键。"
+        "newCircleWaits": "新的圆只有连同它返回空闲的路径一起才会保存：请先选择返回的按键。",
+        "commandsCount": "来自外部的命令（{{n}}）",
+        "holdForAll": "用于全部",
+        "holdForAllMs": "用于全部（{{ms}} 毫秒）",
+        "holdOnlyHere": "仅此处"
       },
       "refused": {
         "holdTime": "按住时间可设为 {{min}} 到 {{max}} 毫秒。",
@@ -3319,7 +3320,21 @@
           "other": "此版本无法按原样运行它（{{code}}）。"
         },
         "yes": "恢复"
-      }
+      },
+      "bar": {
+        "template": "模板…",
+        "defaults": "默认值…",
+        "postProcess": "后处理：{{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} 条提示",
+        "count_one": "{{count}} 条提示",
+        "count_two": "{{count}} 条提示",
+        "count_few": "{{count}} 条提示",
+        "count_many": "{{count}} 条提示",
+        "count_other": "{{count}} 条提示"
+      },
+      "greyBox": "目前没有任何按键通向这里。这个方框不起作用。"
     }
   },
   "footer": {

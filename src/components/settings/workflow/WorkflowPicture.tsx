@@ -127,10 +127,6 @@ interface Props {
   /** The box or circle wasn't clicked (it was opened from the list, or was
    * just added), so it may lie out of sight and is then brought in. */
   bring?: boolean;
-  /** Before the size's buttons: the way back (Undo). */
-  before?: React.ReactNode;
-  /** Between the buttons and the picture. */
-  children?: React.ReactNode;
 }
 
 const NONE: ReadonlySet<number> = new Set();
@@ -179,8 +175,6 @@ export const WorkflowPicture: React.FC<Props> = ({
   opened = "",
   narrow = false,
   bring = false,
-  before,
-  children,
 }) => {
   const { t } = useTranslation();
   const { svg, width, height } = drawn;
@@ -722,7 +716,6 @@ export const WorkflowPicture: React.FC<Props> = ({
         data-picture-bar=""
         className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1"
       >
-        {before}
         <button
           type="button"
           className={button}
@@ -761,7 +754,6 @@ export const WorkflowPicture: React.FC<Props> = ({
           {t("settings.workflow.picture.help")}
         </span>
       </div>
-      {children}
       <div className="relative">
         <div
           ref={frame}

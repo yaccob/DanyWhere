@@ -309,13 +309,10 @@ export const WorkflowDefaults: React.FC<Props> = ({
   return (
     <section
       className="space-y-3 text-sm"
-      aria-labelledby={`${id}-title`}
+      aria-label={t(`${K}.title`)}
       data-testid="workflow-defaults"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p id={`${id}-title`} className="font-semibold">
-          {t(`${K}.title`)}
-        </p>
         <div
           role="radiogroup"
           aria-label={t(`${K}.mode`)}
@@ -338,7 +335,11 @@ export const WorkflowDefaults: React.FC<Props> = ({
         </div>
       </div>
       <p className="text-ink-2">{t(`${K}.intro`)}</p>
-      <div role="tablist" aria-label={t(`${K}.title`)} className="flex gap-1">
+      <div
+        role="tablist"
+        aria-label={t(`${K}.title`)}
+        className="flex flex-wrap gap-1"
+      >
         {DEFAULTS_TABS.map((name) => {
           const n = differing(name).length;
           const tabLabel = t(`${K}.tabs.${name}`);

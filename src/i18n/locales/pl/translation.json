@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} sprawdza nazwy obok przetwarzania końcowego, które już dostaje listy słów."
       },
       "edit": {
-        "heading": "Zmień przepływ pracy",
         "clickHint": "Kliknij pole lub koło, aby je zmienić.",
         "more": "Więcej",
         "undo": "Cofnij",
@@ -2998,7 +2997,6 @@
         "cancel": "Anuluj",
         "close": "Zamknij",
         "holdMs": "Czas przytrzymania (ms)",
-        "ownMs": "Własny czas przytrzymania (ms; puste: czas przepływu pracy)",
         "change": "Zmień",
         "changeBox": "Zmień „{{event}}” w {{circle}}",
         "boxIn": "„{{event}}” w {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Robi",
         "doesNothing": "nic",
         "command": "Polecenie",
-        "commands": "Polecenia z zewnątrz",
         "noCommands": "Ten przepływ pracy nie przyjmuje poleceń z zewnątrz.",
         "commandLine": "W {{circle}} prowadzi do {{to}}:",
         "commandOf": "Polecenie w {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję.",
           "broughtBack": "Poprzedni stan wrócił; „Cofnij” to odwoła."
         },
-        "newCircleWaits": "Nowe koło zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz klawisz powrotu."
+        "newCircleWaits": "Nowe koło zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz klawisz powrotu.",
+        "commandsCount": "Polecenia z zewnątrz ({{n}})",
+        "holdForAll": "dla wszystkich",
+        "holdForAllMs": "dla wszystkich ({{ms}} ms)",
+        "holdOnlyHere": "tylko tutaj"
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Ta wersja nie może go uruchomić takim, jaki był ({{code}})."
         },
         "yes": "Przywróć"
-      }
+      },
+      "bar": {
+        "template": "Szablon…",
+        "defaults": "Wartości domyślne…",
+        "postProcess": "Przetwarzanie końcowe: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} uwagi",
+        "count_one": "{{count}} uwaga",
+        "count_two": "{{count}} uwagi",
+        "count_few": "{{count}} uwagi",
+        "count_many": "{{count}} uwag",
+        "count_other": "{{count}} uwagi"
+      },
+      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi."
     }
   },
   "footer": {

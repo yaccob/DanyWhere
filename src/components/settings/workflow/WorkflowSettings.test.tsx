@@ -18,6 +18,7 @@ import { ipcCalls, mockIpc } from "@/test/tauri-mock";
 import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import i18n from "@/i18n";
+import { openPanel } from "@/test/workflowPanels";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -80,7 +81,14 @@ const boxHasLines = (lines: string[]) => {
   );
 };
 
-const notes = () => screen.getByTestId("workflow-notes").textContent ?? "";
+/** What is said above the diagram, the notes behind their number too. */
+const notes = async () => {
+  const several = screen
+    .queryByTestId("workflow-notes")
+    ?.querySelector('[aria-expanded="false"]');
+  if (several) await press(several as HTMLElement);
+  return screen.getByTestId("workflow-messages").textContent ?? "";
+};
 
 afterEach(() => {
   delete document.documentElement.dataset.theme;
@@ -99,8 +107,9 @@ describe("the page Workflow", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("says once for the whole workflow what becomes of the pieces", async () => {
+  test("of a workflow it can't change, the button Defaults … says what becomes of the pieces", async () => {
     await show(viewOf("factory-macos"));
+    await openPanel("defaults");
     const pieces = screen.getByTestId("workflow-pieces").textContent;
     expect(pieces).toContain(
       "Take text pieces along: yes · Text pieces afterwards: disable",
@@ -195,7 +204,7 @@ describe("the page Workflow", () => {
     expect(view.unregistered.length > 0).toBe(true);
     await show(view);
     expect(pictureSvg().innerHTML).toContain('stroke-dasharray="4 3"');
-    expect(notes()).toContain("Grey and dashed");
+    expect(await notes()).toContain("Grey and dashed");
     await press(screen.getByText("As a List"));
     const list = screen.getByTestId("workflow-list");
     expect(within(list).getAllByText("(doesn't work here)").length > 0).toBe(
@@ -206,7 +215,7 @@ describe("the page Workflow", () => {
   test("what no key leads to is grey too, though its own keys are registered", async () => {
     const view = viewOf("factory-macos");
     await show(view);
-    expect(notes()).not.toContain("Grey and dashed");
+    expect(await notes()).not.toContain("Grey and dashed");
     const state = view.diagram.states.findIndex((s) => s.held.length > 0);
     view.unreached_states = [state];
     view.unreached_transitions = view.diagram.transitions.flatMap((way, i) =>
@@ -214,7 +223,7 @@ describe("the page Workflow", () => {
     );
     expect(view.unregistered).toEqual([]);
     await show(view);
-    expect(notes()).toContain("Grey and dashed: no key leads there");
+    expect(await notes()).toContain("Grey and dashed: no key leads there");
     expect(pictureSvg().innerHTML).toContain('stroke-dasharray="4 3"');
     await press(screen.getByText("As a List"));
     expect(
@@ -228,14 +237,16 @@ describe("the page Workflow", () => {
     const view = viewOf("factory-linux");
     view.keys_unheard = "desktop";
     await show(view);
-    expect(notes()).toContain("On Wayland the desktop hands out the shortcuts");
-    expect(notes()).not.toContain("Grey and dashed");
+    expect(await notes()).toContain(
+      "On Wayland the desktop hands out the shortcuts",
+    );
+    expect(await notes()).not.toContain("Grey and dashed");
     view.keys_unheard = "no_library";
     await show(view);
-    expect(notes()).toContain("Keyboard Implementation is set to None");
+    expect(await notes()).toContain("Keyboard Implementation is set to None");
   });
 
-  test("what the lists leave out and the checks' hints stand under the picture", async () => {
+  test("what the lists leave out and the checks' hints stand above the picture, behind their number", async () => {
     const view = viewOf("factory-macos");
     view.left_out = [
       { kind: "twice", list: "end", keys: "shift+return" },
@@ -252,53 +263,35 @@ describe("the page Workflow", () => {
       },
     ];
     await show(view);
-    expect(notes()).toContain(
+    const shut = screen.getByTestId("workflow-messages").textContent;
+    expect(shut).toContain("4 notices");
+    expect(shut).not.toContain("End shortcut");
+    expect(await notes()).toContain(
       "End shortcut ⇧↩ is there twice; only the first counts.",
     );
-    expect(notes()).toContain(
+    expect(await notes()).toContain(
       "Hold shortcut “ctrl+nonsense” can't be read and is left out.",
     );
-    expect(notes()).toContain(
+    expect(await notes()).toContain(
       "Left ⌃ Space is pressed together with ⌃ Space, which came first",
     );
-    expect(notes()).toContain(
+    expect(await notes()).toContain(
       "⌃↩ names a prompt that's no longer there; the dictation post-processes without it.",
     );
-    expect(notes()).toContain("Not drawn: the commands from outside");
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("names the whole app's keys beside the picture, never in its corner", async () => {
-    cleanup();
-    mockCommand("getWorkflowView", async () => ok(viewOf("factory-macos")));
-    mockCommand("getSelectionOnRequest", async () => true);
-    await renderPage(<WorkflowSettings />, {
-      settings: settingsWith({
-        profiles: [{ id: WORK, name: "Work" }],
-        app: {
-          bindings: {
-            add_collected_context: binding(
-              "add_collected_context",
-              "ctrl+shift+c",
-            ),
-            copy_last_transcript: binding("copy_last_transcript", ""),
-          },
-        },
-      }),
-      scope: DEFAULTS_SCOPE,
-    });
-    await screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
-    const appKeys =
-      screen.queryByTestId("workflow-app-keys")?.textContent ?? "";
-    expect(appKeys).toContain("Shortcuts for the Whole App");
-    expect(appKeys).toContain("⌃⇧C: Add to Context");
-    // A shortcut without keys isn't listed.
-    expect(appKeys).not.toContain("End Without Inserting");
-    // The corner keeps cancelling alone.
-    const corner = pictureSvg().textContent ?? "";
-    expect(corner).toContain("esc: cancel");
-    expect(corner).not.toContain("⌃⇧C");
-    expect(rawTextIn()).toEqual([]);
+  test("one hint alone stands there itself", async () => {
+    const view = viewOf("factory-macos");
+    view.left_out = [{ kind: "twice", list: "end", keys: "shift+return" }];
+    await show(view);
+    expect(screen.getByTestId("workflow-notes").textContent).toBe(
+      "End shortcut ⇧↩ is there twice; only the first counts.",
+    );
+    expect(
+      within(screen.getByTestId("workflow-notes")).queryAllByRole("button")
+        .length,
+    ).toBe(0);
   });
 
   test("a command's hint names the command as typed, never its id", async () => {
@@ -320,13 +313,15 @@ describe("the page Workflow", () => {
       },
     ];
     await show(view);
-    expect(notes()).toContain(
+    expect(await notes()).toContain(
       "--toggle-post-process names a prompt that's no longer there",
     );
-    expect(notes()).toContain(
+    expect(await notes()).toContain(
       "--toggle-transcription names a prompt that's no longer there",
     );
-    expect(notes().toLowerCase().includes("toggle_post_process")).toBe(false);
+    expect((await notes()).toLowerCase().includes("toggle_post_process")).toBe(
+      false,
+    );
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -699,18 +694,18 @@ describe("the page in a wide window", () => {
     expect(high <= 500).toBe(true);
   });
 
-  test("the diagram is 440 pixels high at least, and what holds for the whole workflow stands below it, so it has the room", async () => {
+  test("the diagram is 440 pixels high at least, and what opens stands above it over the page, so it has the room", async () => {
     await showScrolling();
     const { frame } = layOut(660, 640, 263);
     await act(async () => {
       window.dispatchEvent(new Event("resize"));
     });
     expect(parseFloat(frame.style.maxHeight)).toBe(440);
-    expect(
-      (frame.compareDocumentPosition(screen.getByTestId("workflow-pieces")) &
-        Node.DOCUMENT_POSITION_FOLLOWING) !==
-        0,
-    ).toBe(true);
+    await openPanel("postProcess");
+    await act(async () => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(parseFloat(frame.style.maxHeight)).toBe(440);
   });
 
   test("fits the full width at first, and again as the window widens", async () => {

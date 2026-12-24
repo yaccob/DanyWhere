@@ -1,71 +1,38 @@
-import React, { useId } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEditing } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
-import { useDraft } from "@/hooks/useDraft";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { circleName } from "./circleNames";
 import { COMMANDS, commandAsTyped, type WorkflowEdit } from "./workflowEdits";
 
 /**
- * DanyWhere: what of the workflow holds for all of it and stands in no box
- * (W10), below the diagram: the hold time and the commands from outside. A
- * box or a circle is changed in the field at it (`BoxField`,
- * `NewExitField`). It only calls the core's operations (`edit_workflow`),
- * which check and store each change.
+ * DanyWhere: the commands from outside a workflow takes, which the diagram
+ * doesn't draw: a closed row below it that says how many there are, and
+ * opened each with its circle, to change or remove. One is added in the
+ * field at a circle (`NewExitField`).
  */
-export const WorkflowEditor: React.FC<{
+export const WorkflowCommands: React.FC<{
   editing: WorkflowEditing;
   drawn: Drawn | null;
   /** Makes a change; true where it went in. */
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
-}> = ({ editing, drawn, onEdit }) => {
+  /** What came of a change made here. */
+  children?: React.ReactNode;
+}> = ({ editing, drawn, onEdit, children }) => {
   const { t } = useTranslation();
-  const id = useId();
-  const hold = useDraft(String(editing.hold_ms), editing);
-
-  const commitHold = () => {
-    if (!hold.isTyped()) return;
-    const ms = Number(hold.draft);
-    if (hold.draft.trim() === "" || !Number.isFinite(ms)) {
-      hold.put(String(editing.hold_ms));
-      return;
-    }
-    hold.put(hold.draft);
-    if (ms !== editing.hold_ms)
-      void onEdit({ op: "set_hold_ms", ms }).then((done) => {
-        // Not stored, the field shows what is.
-        if (!done) hold.back();
-      });
-  };
-
   const commands = editing.exits.filter((exit) => exit.on === "command");
-
   return (
-    <div className="space-y-3 text-sm" data-testid="workflow-editor">
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2" htmlFor={`${id}-hold`}>
-          {t("settings.workflow.edit.holdMs")}
-        </label>
-        <input
-          id={`${id}-hold`}
-          type="number"
-          min={50}
-          max={3000}
-          step={10}
-          className="w-24 px-2 py-1 rounded border border-line bg-transparent"
-          value={hold.draft}
-          onChange={(event) => hold.type(event.target.value)}
-          onBlur={commitHold}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") commitHold();
-          }}
-        />
-      </div>
-
-      <div className="space-y-1" data-testid="workflow-commands">
-        <p className="font-semibold">{t("settings.workflow.edit.commands")}</p>
+    <details className="text-sm" data-testid="workflow-commands">
+      <summary className="cursor-pointer text-ink-2">
+        {t("settings.workflow.edit.commandsCount", {
+          n: String(commands.length),
+        })}
+      </summary>
+      <div className="mt-2 space-y-2">
+        <p className="text-ink-2">{t("settings.workflow.commands")}</p>
+        {children}
         {commands.length === 0 && (
           <p className="text-ink-3">{t("settings.workflow.edit.noCommands")}</p>
         )}
@@ -112,6 +79,6 @@ export const WorkflowEditor: React.FC<{
           ))}
         </ul>
       </div>
-    </div>
+    </details>
   );
 };

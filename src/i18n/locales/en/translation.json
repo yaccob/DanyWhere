@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} checks the names beside post-processing, which gets the word lists already."
       },
       "edit": {
-        "heading": "Change the Workflow",
         "clickHint": "Click a box or a circle to change it.",
         "more": "More",
         "undo": "Undo",
@@ -2998,7 +2997,6 @@
         "cancel": "Cancel",
         "close": "Close",
         "holdMs": "Hold time (ms)",
-        "ownMs": "Its own hold time (ms; empty: the workflow's)",
         "change": "Change",
         "changeBox": "Change “{{event}}” in {{circle}}",
         "boxIn": "“{{event}}” in {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Does",
         "doesNothing": "nothing",
         "command": "Command",
-        "commands": "Commands from outside",
         "noCommands": "This workflow takes no command from outside.",
         "commandLine": "In {{circle}}, leads to {{to}}:",
         "commandOf": "Command in {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction.",
           "broughtBack": "The previous state is back; Undo takes it back."
         },
-        "newCircleWaits": "The new circle is saved only together with its way back to rest: choose the key back first."
+        "newCircleWaits": "The new circle is saved only together with its way back to rest: choose the key back first.",
+        "commandsCount": "Commands from outside ({{n}})",
+        "holdForAll": "for all",
+        "holdForAllMs": "for all ({{ms}} ms)",
+        "holdOnlyHere": "only here"
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "This version can't run it as it was ({{code}})."
         },
         "yes": "Bring Back"
-      }
+      },
+      "bar": {
+        "template": "Template …",
+        "defaults": "Defaults …",
+        "postProcess": "Post-Process: {{mode}} …"
+      },
+      "notes": {
+        "count_zero": "{{count}} notices",
+        "count_one": "{{count}} notice",
+        "count_two": "{{count}} notices",
+        "count_few": "{{count}} notices",
+        "count_many": "{{count}} notices",
+        "count_other": "{{count}} notices"
+      },
+      "greyBox": "No key leads here at the moment: this box does nothing."
     }
   },
   "footer": {

@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} vérifie les noms à côté du post-traitement, qui reçoit déjà les listes de mots."
       },
       "edit": {
-        "heading": "Modifier le flux de travail",
         "clickHint": "Cliquez sur une boîte ou un cercle pour le modifier.",
         "more": "Plus",
         "undo": "Annuler",
@@ -2998,7 +2997,6 @@
         "cancel": "Annuler",
         "close": "Fermer",
         "holdMs": "Durée de maintien (ms)",
-        "ownMs": "Sa propre durée de maintien (ms ; vide : celle du flux de travail)",
         "change": "Modifier",
         "changeBox": "Modifier « {{event}} » dans {{circle}}",
         "boxIn": "« {{event}} » dans {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Fait",
         "doesNothing": "rien",
         "command": "Commande",
-        "commands": "Commandes venues de l'extérieur",
         "noCommands": "Ce flux de travail ne prend aucune commande venue de l'extérieur.",
         "commandLine": "Dans {{circle}}, mène à {{to}} :",
         "commandOf": "Commande dans {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
           "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière."
         },
-        "newCircleWaits": "Le nouveau cercle n'est enregistré qu'avec son chemin de retour vers le repos : choisissez d'abord la touche de retour."
+        "newCircleWaits": "Le nouveau cercle n'est enregistré qu'avec son chemin de retour vers le repos : choisissez d'abord la touche de retour.",
+        "commandsCount": "Commandes venues de l'extérieur ({{n}})",
+        "holdForAll": "pour toutes",
+        "holdForAllMs": "pour toutes ({{ms}} ms)",
+        "holdOnlyHere": "ici seulement"
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Cette version ne peut pas l'exécuter tel qu'il était ({{code}})."
         },
         "yes": "Rétablir"
-      }
+      },
+      "bar": {
+        "template": "Modèle…",
+        "defaults": "Valeurs par défaut…",
+        "postProcess": "Post-traitement : {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} remarques",
+        "count_one": "{{count}} remarque",
+        "count_two": "{{count}} remarques",
+        "count_few": "{{count}} remarques",
+        "count_many": "{{count}} remarques",
+        "count_other": "{{count}} remarques"
+      },
+      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien."
     }
   },
   "footer": {
