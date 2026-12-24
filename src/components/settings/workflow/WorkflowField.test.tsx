@@ -36,6 +36,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { fieldSaved } from "@/lib/fieldSaves";
+import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { WorkflowSettings } from "./WorkflowSettings";
 import stored from "./testdata/views.json";
@@ -1238,6 +1239,25 @@ describe("a second change while the first is still being made", () => {
     await act(async () => answers[0]());
     await waitFor(() => expect(saved).toBe(true));
     expect(view.hold_ms).toBe(900);
+  });
+
+  test("a Quit goes on without an answer to the question whether other layers' workflows go, and the change isn't made", async () => {
+    await show();
+    mockCommand("getWorkflowsReplacedBy", async () => ({
+      layers: ["default"],
+      undo: [],
+    }));
+    await type(holdTime(), "900");
+    let saved = false;
+    await act(async () => {
+      void fieldSaved().then(() => {
+        saved = true;
+      });
+    });
+    await waitFor(() => expect(saved).toBe(true), { timeout: 4000 });
+    expect(edits()).toEqual([]);
+    // Every test file shares the savings under way: none is left behind.
+    await act(async () => useWorkflowGuard.getState().asked!.answer(false));
   });
 
   test("refused by the program, a field shows what is stored by then", async () => {

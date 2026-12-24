@@ -15,8 +15,8 @@ const SAVED_WITHIN_MS = 2000;
 
 const running = new Set<Promise<unknown>>();
 
-/** Notes `write`, a command that stores what a field holds, until it is
- * answered; hands it back. */
+/** Notes `write`, a command that stores what a field holds or one that has to
+ * be answered before it can be, until it is answered; hands it back. */
 export const saving = <T>(write: Promise<T>): Promise<T> => {
   const over = () => running.delete(write);
   running.add(write);
