@@ -14,7 +14,8 @@ import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { expectSame } from "@/test/same";
-import { setOsType } from "@/test/tauri-mock";
+import { mockIpc, setOsType } from "@/test/tauri-mock";
+import { notify, useNoticeStore } from "@/stores/noticeStore";
 import { rawTextIn } from "@/test/visible";
 import { asWindow, playBackend } from "@/test/windows";
 
@@ -298,6 +299,23 @@ describe("the search in the text", () => {
     expect(selected(text())).toBe("Anna");
   });
 
+  test("Escape closes the open list of notices first, then the search", async () => {
+    await open();
+    await find();
+    await act(async () => {
+      notify({ level: "error", title: "It failed", cause: "person" });
+      useNoticeStore.getState().openPanel();
+    });
+    expect(useNoticeStore.getState().panelOpen).toBe(true);
+    await escape();
+    expect([useNoticeStore.getState().panelOpen, bar() !== null]).toEqual([
+      false,
+      true,
+    ]);
+    await escape();
+    expectSame(bar(), null);
+  });
+
   test("a key of an input method neither goes on nor closes it", async () => {
     await open();
     await find();
@@ -360,14 +378,55 @@ describe("a dictation while the search is open", () => {
     expect(callsOf("keepEditorSheet")).toEqual([]);
   });
 
-  test("goes into the text with one of the bar's buttons in focus", async () => {
+  // The text shows no cursor then: nobody marked the place to be written over.
+  for (const [how, init] of [
+    ["by the paste keys", { key: "v", code: "KeyV", metaKey: true }],
+    ["typed, on macOS several letters at once", { key: "do", code: "KeyA" }],
+    ["typed, on Windows by a key without a name", { key: "Unidentified" }],
+    ["typed, a character of two units", { key: "😀" }],
+  ] as const)
+    test(`goes behind the place with a button of the bar in focus, ${how}`, async () => {
+      await open();
+      await find();
+      await seek("gate");
+      await act(async () => button("Next match").focus());
+      await act(async () => void fireEvent.keyDown(button("Next match"), init));
+      expectSame(document.activeElement, text());
+      await dictate("door");
+      expect(text().value).toBe(SHEET.text.replace("gate", "gatedoor"));
+      expect(sought().value).toBe("gate");
+    });
+
+  test("takes no place away where nothing has the focus any more", async () => {
+    await open();
+    await putCursor(text(), 6, 10);
+    await find();
+    await seek("gate");
+    await act(async () => sought().blur());
+    // The text comes with the key, before the page does anything else.
+    await act(async () => {
+      fireEvent.keyDown(document.body, {
+        key: "v",
+        code: "KeyV",
+        metaKey: true,
+      });
+      expect([text().selectionStart, text().selectionEnd]).toEqual([34, 34]);
+    });
+    expectSame(document.activeElement, text());
+    await dictate("door");
+    expect(text().value).toBe(SHEET.text.replace("gate", "gatedoor"));
+  });
+
+  test("takes no place away after the window was closed over the search", async () => {
     await open();
     await find();
     await seek("gate");
-    await act(async () => button("Next match").focus());
+    mockIpc("plugin:window|is_visible", () => false);
+    await act(async () => void fireEvent.blur(window));
+    await settle();
+    expectSame(document.activeElement, text());
     await dictate("door");
-    expect(text().value).toBe(SHEET.text.replace("gate", "door"));
-    expect(sought().value).toBe("gate");
+    expect(text().value).toBe(SHEET.text.replace("gate", "gatedoor"));
   });
 });
 
@@ -434,6 +493,30 @@ describe("undo and redo with the search open", () => {
     });
 });
 
+test("the menu bar's Undo of what was sought is one step, stopped or not", async () => {
+  for (const cancelable of [true, false]) {
+    await open();
+    await find();
+    for (const value of ["gate", "fence", "Anna"])
+      await seek(value, "insertFromPaste");
+    await act(async () => {
+      const init = { inputType: "historyUndo", bubbles: true, cancelable };
+      if (!fireEvent(sought(), new InputEvent("beforeinput", init))) return;
+      // What the system's own list has there may be anything.
+      fireEvent.input(sought(), {
+        target: { value: "fen" },
+        inputType: "historyUndo",
+      });
+    });
+    await settle();
+    expect([cancelable, sought().value]).toEqual([cancelable, "fence"]);
+    await key({ key: "z", code: "KeyZ", ...main() });
+    expect([cancelable, sought().value]).toEqual([cancelable, "gate"]);
+    stop();
+    document.body.replaceChildren();
+  }
+});
+
 test("which keys go on, on each system", () => {
   const step = (system: OSType, init: KeyboardEventInit) =>
     findStepOf(new KeyboardEvent("keydown", init), system);
@@ -477,12 +560,19 @@ test("which keys write something", () => {
     { key: "v", ctrlKey: true },
     { key: "V", ctrlKey: true, shiftKey: true },
     { key: "Insert", shiftKey: true },
+    // What is typed for the person: one key for several letters, or no name.
+    { key: "Hello Anna", code: "KeyA" },
+    { key: "Dead", code: "KeyE", altKey: true },
+    { key: "Unidentified" },
+    { key: "😀" },
   ])
     expect([init, writes(init)]).toEqual([init, true]);
   for (const init of [
     { key: " " },
     { key: "Enter" },
-    { key: "Tab" },
+    { key: "Tab", code: "Tab" },
+    { key: "ArrowDown", code: "ArrowDown" },
+    { key: "Shift", code: "ShiftLeft", shiftKey: true },
     { key: "Insert", ctrlKey: true },
     { key: "c", metaKey: true },
     { key: "a", ctrlKey: true },

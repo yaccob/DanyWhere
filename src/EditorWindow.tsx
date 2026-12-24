@@ -23,6 +23,7 @@ import {
   type Stand,
   type Written,
 } from "@/lib/editorUndo";
+import { behind } from "@/lib/textFind";
 import { textUndoOf } from "@/lib/windowKeys";
 import { openModalDialogs } from "@/stores/navigationRequestStore";
 
@@ -69,6 +70,10 @@ function EditorSheet({
   const pressed = useRef(false);
   // The field one wrote in last.
   const lastField = useRef<HTMLElement | null>(null);
+  // The place the search went to while the cursor was in its bar. Where the
+  // cursor comes back by itself, it goes behind that place: a dictation must
+  // not take away what nobody saw selected.
+  const unseen = useRef<Place | null>(null);
   const [empty, setEmpty] = useState(isEmpty(kept.sheet));
   const [cleared, setCleared] = useState(kept.cleared);
   const [isKept, setIsKept] = useState(true);
@@ -100,13 +105,36 @@ function EditorSheet({
     area.scrollTop = area.scrollHeight;
   }, []);
 
+  /** The next one to come back to a field finds `place` marked there. */
+  const leave = useCallback((place: Place) => {
+    unseen.current = place;
+    lastField.current = place.field === "title" ? title.current : text.current;
+    if (place.field === "text") cursor.current = [place.from, place.to];
+  }, []);
+  const select = useCallback(
+    (place: Place) => {
+      leave(place);
+      const field = place.field === "title" ? title.current : text.current;
+      unseen.current = null;
+      field?.focus({ preventScroll: true });
+      field?.setSelectionRange(place.from, place.to);
+    },
+    [leave],
+  );
+
   // Closed, the window only hides: opened again, one goes on in the text.
   useEffect(() => {
     const left = () =>
       void getCurrentWindow()
         .isVisible()
         .then((visible) => {
-          if (!visible) text.current?.focus();
+          const area = text.current;
+          if (visible || !area) return;
+          if (unseen.current) {
+            const end = cursor.current?.[1] ?? area.selectionEnd;
+            cursor.current = [end, end];
+          }
+          area.focus();
         });
     window.addEventListener("blur", left);
     return () => window.removeEventListener("blur", left);
@@ -118,8 +146,9 @@ function EditorSheet({
   useEffect(() => {
     const backToField = () => {
       if (document.activeElement !== document.body) return;
-      if (openModalDialogs().length === 0)
-        (lastField.current ?? text.current)?.focus();
+      if (openModalDialogs().length > 0) return;
+      if (unseen.current) select(behind(unseen.current));
+      else (lastField.current ?? text.current)?.focus();
     };
     window.addEventListener("keydown", backToField, true);
     window.addEventListener("focus", backToField);
@@ -127,22 +156,8 @@ function EditorSheet({
       window.removeEventListener("keydown", backToField, true);
       window.removeEventListener("focus", backToField);
     };
-  }, []);
+  }, [select]);
 
-  /** The next one to come back to a field finds `place` marked there. */
-  const leave = useCallback((place: Place) => {
-    lastField.current = place.field === "title" ? title.current : text.current;
-    if (place.field === "text") cursor.current = [place.from, place.to];
-  }, []);
-  const select = useCallback(
-    (place: Place) => {
-      leave(place);
-      const field = place.field === "title" ? title.current : text.current;
-      field?.focus({ preventScroll: true });
-      field?.setSelectionRange(place.from, place.to);
-    },
-    [leave],
-  );
   const find = useEditorFind(title, text, whole(kept.sheet), select, leave);
   const { ask, isIn, isOpen, undo: undoSought, written: sheetWritten } = find;
   useEffect(() => {
@@ -299,8 +314,9 @@ function EditorSheet({
       onKeyDown={onKeyDown}
       onFocus={(event) => {
         const at: EventTarget = event.target;
-        if (at === title.current || at === text.current)
-          lastField.current = event.target;
+        if (at !== title.current && at !== text.current) return;
+        lastField.current = event.target;
+        unseen.current = null;
       }}
       className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 ${isOpen ? "[@media(height<240px)]:gap-1.5 [@media(height<240px)]:p-2" : ""}`}
     >

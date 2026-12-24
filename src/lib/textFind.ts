@@ -58,23 +58,47 @@ const folded = (text: string): Folded => {
   };
 };
 
+/** What is one character with what stands before it: an accent or another
+ * mark, what joins two emoji, the tone of their skin, the second unit. */
+const JOINED = /^[\p{M}\u200d\udc00-\udfff\u{1f3fb}-\u{1f3ff}]/u;
+const PICTURE = /^\p{Extended_Pictographic}/u;
+
+/** Whether `at` lies between two characters as one sees them. A place that
+ * ends within one would leave the rest of it behind, written over. */
+const isBetween = (text: string, at: number): boolean => {
+  if (at <= 0 || at >= text.length || text.charCodeAt(at) < 0x300) return true;
+  const rest = String.fromCodePoint(text.codePointAt(at) ?? 0);
+  return !(
+    JOINED.test(rest) ||
+    (text[at - 1] === "\u200d" && PICTURE.test(rest))
+  );
+};
+
+/** The place's end, where what comes next leaves it as it is. */
+export const behind = (place: Place): Place => ({ ...place, from: place.to });
+
 /** Every place where `query` stands, the title's first, none within another. */
 export const placesOf = (sheet: Written, query: string): Place[] => {
   const sought = withoutCase(query.normalize("NFC"));
   const places: Place[] = [];
   if (!sought) return places;
   for (const field of ["title", "text"] as const) {
-    const { text, begin, end } = folded(sheet[field]);
+    const whole = sheet[field];
+    const { text, begin, end } = folded(whole);
+    let last = 0;
     for (
       let at = text.indexOf(sought);
       at >= 0;
       at = text.indexOf(sought, at + sought.length)
-    )
-      places.push({
-        field,
-        from: begin(at),
-        to: end(at + sought.length - 1),
-      });
+    ) {
+      let from = begin(at);
+      let to = end(at + sought.length - 1);
+      while (!isBetween(whole, from)) from--;
+      while (!isBetween(whole, to)) to++;
+      if (from < last) continue;
+      places.push({ field, from, to });
+      last = to;
+    }
   }
   return places;
 };

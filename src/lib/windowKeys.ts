@@ -145,13 +145,19 @@ export const findKeys = (way: FindWay, os: OSType): string =>
   (os === "macos" ? "g" : "f3");
 
 /** Whether `press` writes something where the cursor is: a character, or the
- * paste keys, with which a dictation comes too. A space presses a button. */
+ * paste keys, with which a dictation comes too. A space presses a button. One
+ * that is typed for the person comes on macOS as one key with several letters
+ * and on Windows as a key without a name. */
 export const writesText = (press: Press): boolean => {
-  const { key, ctrlKey, metaKey, altKey, shiftKey } = press;
+  const { key, code, ctrlKey, metaKey, altKey, shiftKey } = press;
   if (key === "Insert") return shiftKey;
   if (says(press, "v", "KeyV") && ctrlKey !== metaKey && !altKey) return true;
+  const isWritten =
+    [...key].length === 1
+      ? key !== " "
+      : key === "Unidentified" || /^(Key|Digit)/.test(code);
   // AltGr is Ctrl+Alt on Windows.
-  return key.length === 1 && key !== " " && !metaKey && ctrlKey <= altKey;
+  return isWritten && !metaKey && ctrlKey <= altKey;
 };
 
 /** Whether `press` takes the last change of a page back (⌘Z, Ctrl+Z), which

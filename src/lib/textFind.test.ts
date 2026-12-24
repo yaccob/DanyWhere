@@ -104,6 +104,81 @@ check("a line break and a space that doesn't break are spaces", () => {
   assert.deepEqual(found("a\n\nb", "a\n\nb"), ["a\n\nb"]);
 });
 
+check("a character of several signs is found whole", () => {
+  assert.deepEqual(found("👍🏽 and 👍", "👍"), ["👍🏽", "👍"]);
+  assert.deepEqual(found("👩‍👩‍👧!", "👩"), ["👩‍👩‍👧"]);
+  assert.deepEqual(found("👩‍👩‍👧!", "👧"), ["👩‍👩‍👧"]);
+  assert.deepEqual(found("❤️ ❤", "❤"), ["❤️", "❤"]);
+  // An accent that no single character has with its letter.
+  assert.deepEqual(found("n̈n", "n"), ["n̈", "n"]);
+  assert.deepEqual(found("किताब", "क"), ["कि"]);
+});
+
+/** The second description: letter by letter, as one sees them. */
+const seen = (text: string, query: string): string[] => {
+  const Segmenter = (
+    Intl as unknown as {
+      Segmenter: new () => {
+        segment: (text: string) => Iterable<{ segment: string; index: number }>;
+      };
+    }
+  ).Segmenter;
+  const letters = [...new Segmenter().segment(text)];
+  const plain = (what: string) =>
+    what
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/[\n\u00a0]/g, " ");
+  const all: string[] = [];
+  for (let at = 0; at < letters.length; at++)
+    for (let to = at + 1; to <= letters.length; to++) {
+      const part = letters.slice(at, to).map(({ segment }) => segment);
+      if (plain(part.join("")) !== plain(query)) continue;
+      all.push(`${letters[at].index}:${part.join("")}`);
+      at = to - 1;
+      break;
+    }
+  return all;
+};
+
+check("any text and any part of it, against a second description", () => {
+  const LETTERS = [
+    ..."a|A|b|ä|Ä|ß|é|n\u0308|\n| |\u00a0|한|👍|👍🏽|👩‍👧|🇦🇹|Ж|ж|ي|東|कि|1".split(
+      "|",
+    ),
+    ...["ä", "Ä", "é", "한"].map((letter) => letter.normalize("NFD")),
+  ];
+  let state = 7;
+  const roll = (below: number) => {
+    state = (Math.imul(state, 1103515245) + 12345) >>> 0;
+    return (state >>> 8) % below;
+  };
+  let hits = 0;
+  for (let n = 0; n < 4000; n++) {
+    const few = LETTERS.slice(roll(LETTERS.length)).slice(0, 2 + roll(5));
+    const some = (length: number) =>
+      Array.from({ length }, () => few[roll(few.length)]);
+    const text = some(roll(14));
+    const from = roll(text.length + 1);
+    const query =
+      roll(4) === 0 ? some(1 + roll(3)) : text.slice(from, from + 1 + roll(3));
+    if (!query.length) continue;
+    const got = placesOf(
+      { title: "", text: text.join("") },
+      query.join(""),
+    ).map(({ from, to }) => `${from}:${text.join("").slice(from, to)}`);
+    const due = seen(text.join(""), query.join(""));
+    // 👍 is found in 👍🏽 too: more than letter by letter, never half a letter.
+    if (/👍/u.test(query.join("")) && /👍🏽/u.test(text.join(""))) continue;
+    assert.deepEqual(
+      [text.join(""), query.join(""), got],
+      [text.join(""), query.join(""), due],
+    );
+    hits += got.length;
+  }
+  assert.ok(hits > 2000, `only ${hits} places`);
+});
+
 const PLACES = [
   place("title", 0, 2),
   place("text", 4, 6),

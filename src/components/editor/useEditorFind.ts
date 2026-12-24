@@ -1,7 +1,8 @@
 // DanyWhere: the search in the editor window's sheet: ⌘F (Ctrl+F) opens a bar
 // that finds words in the title and the text. The place it is at is the
 // selection of its field, as in any text editor: the field shows it once it
-// has the cursor, and what is dictated or typed then goes in its place.
+// has the cursor, and what is dictated or typed then goes in its place. Where
+// nobody saw it selected there, it goes behind it.
 import {
   useCallback,
   useEffect,
@@ -13,6 +14,7 @@ import {
 import { useOsType } from "@/hooks/useOsType";
 import { editorUndo, type Place, type Written } from "@/lib/editorUndo";
 import {
+  behind,
   firstPlace,
   nextPlace,
   placeAt,
@@ -234,10 +236,11 @@ export function useEditorFind(
 
   useEffect(() => {
     if (!isOpen) return;
-    // On a button of the bar nothing can be written: it goes into the sheet.
+    // On a button of the bar nothing can be written: it goes into the sheet,
+    // and behind the place found, which the sheet doesn't show as selected.
     const toSheet = (event: KeyboardEvent) => {
       if (isIn() || !bar.current?.contains(document.activeElement)) return;
-      if (writesText(event)) select(cursorNow.current);
+      if (writesText(event)) select(behind(cursorNow.current));
     };
     const moved = () => hold(here());
     window.addEventListener("keydown", toSheet, true);

@@ -68,12 +68,13 @@ export const FindBar: React.FC<{
         placeholder={t("editor.find.field")}
         title={t("editor.find.field")}
         value={query}
-        onChange={(event) =>
-          find.seek(
-            event.target.value,
-            (event.nativeEvent as InputEvent).inputType ?? "",
-          )
-        }
+        onChange={(event) => {
+          const { inputType = "" } = event.nativeEvent as InputEvent;
+          // The system's own step that couldn't be stopped: `onSystemStep`
+          // has made the bar's in its place.
+          if (inputType.startsWith("history")) return;
+          find.seek(event.target.value, inputType);
+        }}
         onKeyDown={(event) => {
           if (event.key !== "Enter" || isComposingKeyEvent(event.nativeEvent))
             return;
