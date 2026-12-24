@@ -16,6 +16,11 @@ export const WINDOW_SIZES = [85, 100, 115, 125, 150, 175, 200];
 export const sizeOf = (zoom: WindowZoom | undefined, label: string): number =>
   zoom?.windows?.[label] ?? zoom?.last ?? 100;
 
+/** How much of a page `wide` pixels wide the settings' sidebar takes beside
+ * what the page shows: nothing where it opens over it (`Sidebar.tsx`). */
+export const sidebarIn = (wide: number): number =>
+  wide < 720 ? 0 : wide < 900 ? 208 : 240;
+
 /** The keys, as the system writes them. */
 export const sizeKeys = (
   os: OSType,

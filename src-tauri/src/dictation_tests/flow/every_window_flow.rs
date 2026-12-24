@@ -216,3 +216,75 @@ fn a_failed_dictation_cancelled_while_its_window_is_waited_for_leaves_nothing() 
         assert_eq!(ports.recordings(), Vec::<String>::new(), "{at:?}");
     }
 }
+
+/// A dictation into the editor window ends as one into another application
+/// does, whatever becomes of it: its text goes in once with its end's keys,
+/// and it is one entry of History; without an answer of the language model
+/// too. Cancelled it goes in nowhere.
+#[test]
+fn a_dictation_into_the_editor_ends_as_in_another_application() {
+    let editor = CapturedWindow {
+        app_id: danywhere_core::own_app::testing::ID.to_string(),
+        app_name: "DanyWhere".to_string(),
+        title: "Mail to Anna".to_string(),
+    };
+    let cancels = [
+        None,
+        Some(CancelAt::Transcribing),
+        Some(CancelAt::Window),
+        Some(CancelAt::PostProcessing),
+        Some(CancelAt::AfterPostProcessing),
+    ];
+    let run = |window: &CapturedWindow, cancel_at, answer, heard: bool, keys: &str| {
+        let (url, _requests) = llm_server(vec![(answer, POLISHED)]);
+        let settings = with_end(post_process_settings(&url), POST_PROCESS_ID, keys, true);
+        let mut script = Script {
+            window: Some(window.clone().into()),
+            cancel_at,
+            ..Script::default()
+        };
+        if !heard {
+            script.transcription = Err("the model crashed".to_string());
+        }
+        let ports = FakePorts::new(script);
+        finish(&ports, snapshot_of(settings, None, post_processing()));
+        let pasted: Vec<_> = ports
+            .take_events()
+            .into_iter()
+            .filter_map(|event| match event {
+                Event::Paste {
+                    text, append_text, ..
+                } => Some((text, append_text)),
+                _ => None,
+            })
+            .collect();
+        let entries: Vec<_> = ports
+            .entries()
+            .into_iter()
+            .map(|entry| {
+                assert_eq!(entry.window_context.window(), Some(window.clone()));
+                (entry.transcription_text, entry.post_processed_text)
+            })
+            .collect();
+        (pasted, entries)
+    };
+    for cancel_at in cancels {
+        for answer in ["200 OK", "401 Unauthorized"] {
+            for heard in [true, false] {
+                for keys in ["", "{Enter}", "{Shift+Enter}"] {
+                    let case = format!("{cancel_at:?}, {answer}, heard: {heard}, {keys}");
+                    let (pasted, entries) = run(&editor, cancel_at, answer, heard, keys);
+                    let elsewhere = run(&notes_window(), cancel_at, answer, heard, keys);
+                    assert_eq!((pasted.clone(), entries.clone()), elsewhere, "{case}");
+                    if cancel_at.is_none() {
+                        assert_eq!(pasted.len(), usize::from(heard), "{case}");
+                        assert!(pasted.iter().all(|(_, append)| append == keys), "{case}");
+                        assert_eq!(entries.len(), 1, "{case}");
+                    } else if heard {
+                        assert_eq!(pasted, [], "{case}");
+                    }
+                }
+            }
+        }
+    }
+}

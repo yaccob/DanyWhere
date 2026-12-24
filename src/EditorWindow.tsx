@@ -15,6 +15,7 @@ import { useWindowKeys } from "./hooks/useWindowKeys";
 import { useWindowUseNote } from "./hooks/useWindowUseNote";
 import { keepSheets, type SheetKeeper } from "@/lib/editorSheet";
 import { textUndoOf } from "@/lib/windowKeys";
+import { openModalDialogs } from "@/stores/navigationRequestStore";
 
 const EMPTY: Sheet = { title: "", text: "" };
 
@@ -30,6 +31,13 @@ const writeOver = (area: HTMLTextAreaElement, text: string): void => {
   area.setSelectionRange(text.length, text.length);
 };
 
+/** A click beside the fields, on a button too, leaves the cursor in the field
+ * it is in, as a toolbar does, so a dictation under way still lands there. */
+const keepCursor = (event: React.MouseEvent): void => {
+  if (!(event.target as Element).closest("input, textarea"))
+    event.preventDefault();
+};
+
 /** The sheet itself, from what the backend kept. The fields hold what is
  * written, not React: their own undo stays whole that way. */
 function EditorSheet({ kept }: { kept: EditorView }) {
@@ -41,6 +49,8 @@ function EditorSheet({ kept }: { kept: EditorView }) {
   // Where the cursor was as the text was left.
   const cursor = useRef<[number, number] | null>(null);
   const pressed = useRef(false);
+  // The field one wrote in last.
+  const lastField = useRef<HTMLElement | null>(null);
   const [empty, setEmpty] = useState(isEmpty(kept.sheet));
   const [cleared, setCleared] = useState(kept.cleared);
   const [isKept, setIsKept] = useState(true);
@@ -80,6 +90,23 @@ function EditorSheet({ kept }: { kept: EditorView }) {
         });
     window.addEventListener("blur", left);
     return () => window.removeEventListener("blur", left);
+  }, []);
+
+  // Where nothing has the focus, as after a notice that had it and is gone,
+  // the paste keys of a dictation would write nowhere: the key that comes
+  // brings the focus back first, and so does the window coming in front.
+  useEffect(() => {
+    const backToField = () => {
+      if (document.activeElement !== document.body) return;
+      if (openModalDialogs().length === 0)
+        (lastField.current ?? text.current)?.focus();
+    };
+    window.addEventListener("keydown", backToField, true);
+    window.addEventListener("focus", backToField);
+    return () => {
+      window.removeEventListener("keydown", backToField, true);
+      window.removeEventListener("focus", backToField);
+    };
   }, []);
 
   const keep = (sheet: Sheet, undo: Sheet | null) => {
@@ -143,6 +170,11 @@ function EditorSheet({ kept }: { kept: EditorView }) {
     <div
       data-not-a-draft
       onKeyDown={onKeyDown}
+      onFocus={(event) => {
+        const at: EventTarget = event.target;
+        if (at === title.current || at === text.current)
+          lastField.current = event.target;
+      }}
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
     >
       <div className="flex shrink-0 items-center gap-3">
@@ -252,6 +284,7 @@ export default function EditorWindow() {
     <>
       <div
         dir={direction}
+        onMouseDown={keepCursor}
         className="flex h-screen select-none flex-col overflow-hidden"
       >
         {kept && <EditorSheet kept={kept} />}
