@@ -218,11 +218,9 @@ export const WorkflowDefaults: React.FC<Props> = ({
   const text = (row: DefaultsRow, value: unknown) =>
     rowText(row, value, values);
 
-  const write = (row: DefaultsRow, value: unknown) => {
-    if (!row.workflow) {
-      void writeValue(scope, row.field, value);
-      return;
-    }
+  /** Stores a value; true where it went in. */
+  const write = (row: DefaultsRow, value: unknown): Promise<boolean> => {
+    if (!row.workflow) return writeValue(scope, row.field, value);
     const pieces = {
       text: {
         along: values.text_along as boolean,
@@ -235,11 +233,12 @@ export const WorkflowDefaults: React.FC<Props> = ({
     };
     switch (row.workflow) {
       case "earlier_dictations":
-        void onEdit({ op: "set_earlier_dictations", value: value as boolean });
-        return;
+        return onEdit({
+          op: "set_earlier_dictations",
+          value: value as boolean,
+        });
       case "hold_ms":
-        void onEdit({ op: "set_hold_ms", ms: value as number });
-        return;
+        return onEdit({ op: "set_hold_ms", ms: value as number });
       case "text_along":
         pieces.text.along = value as boolean;
         break;
@@ -253,7 +252,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
         pieces.context.after = value as string;
         break;
     }
-    void onEdit({ op: "set_default_pieces", pieces });
+    return onEdit({ op: "set_default_pieces", pieces });
   };
 
   const onTabKey = (event: React.KeyboardEvent) => {
@@ -281,6 +280,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
       row={row}
       label={label(row)}
       value={values[row.field]}
+      read={editing}
       factory={factory[row.field]}
       differs={differs(row)}
       grey={greyReason(row, values)}
@@ -491,13 +491,14 @@ const ValueRow: React.FC<{
   row: DefaultsRow;
   label: string;
   value: unknown;
+  read: unknown;
   factory: unknown;
   differs: boolean;
   grey: string | null;
   text: (value: unknown) => string;
   open: boolean;
   onOpen: (open: boolean) => void;
-  onWrite: (value: unknown) => void;
+  onWrite: (value: unknown) => Promise<boolean>;
   onPage: (() => void) | null;
   choices: Choice[] | null;
   hint: string | null;
@@ -505,6 +506,7 @@ const ValueRow: React.FC<{
   row,
   label,
   value,
+  read,
   factory,
   differs,
   grey,
@@ -550,7 +552,7 @@ const ValueRow: React.FC<{
             variant="secondary"
             size="sm"
             aria-label={t(`${K}.factoryOf`, { name: label })}
-            onClick={() => onWrite(factory)}
+            onClick={() => void onWrite(factory)}
           >
             {t(`${K}.factory`)}
           </Button>
@@ -563,6 +565,7 @@ const ValueRow: React.FC<{
           row={row}
           label={label}
           value={value}
+          read={read}
           choices={choices}
           text={text}
           onWrite={onWrite}
@@ -578,11 +581,13 @@ export const ValueControl: React.FC<{
   row: DefaultsRow;
   label: string;
   value: unknown;
+  /** What `value` was read with (`useDraft`). */
+  read?: unknown;
   choices: Choice[] | null;
   text: (value: unknown) => string;
   /** Stores the value; false where it wasn't stored. */
-  onWrite: (value: unknown) => void | Promise<boolean>;
-}> = ({ row, label, value, choices, text, onWrite }) => {
+  onWrite: (value: unknown) => Promise<boolean>;
+}> = ({ row, label, value, read, choices, text, onWrite }) => {
   const { t } = useTranslation();
   const scale = row.number?.scale ?? 1;
   const shownOf = (v: unknown) =>
@@ -593,15 +598,21 @@ export const ValueControl: React.FC<{
       : row.kind === "words"
         ? (Array.isArray(value) ? value : []).join(", ")
         : String(value ?? "");
-  const { draft: typed, type, put } = useDraft(shownAtStart);
+  const {
+    draft: typed,
+    type,
+    put,
+    back,
+    isTyped,
+  } = useDraft(shownAtStart, read);
   // A field only entered and left writes nothing: only a text changed
   // against the one shown is written, never the value rounded or held to
   // the field's limits on its own.
   const untouched = typed === shownAtStart;
   /** Stores what was typed; not stored, the field shows what is. */
   const store = (next: unknown) =>
-    void Promise.resolve(onWrite(next)).then((done) => {
-      if (done === false) put(shownAtStart);
+    void onWrite(next).then((done) => {
+      if (!done) back();
     });
   const [devices, setDevices] = useState<AudioDevice[] | null>(null);
   useEffect(() => {
@@ -626,11 +637,12 @@ export const ValueControl: React.FC<{
       <Switch
         ariaLabel={label}
         checked={value === true}
-        onChange={(checked) => onWrite(checked)}
+        onChange={(checked) => void onWrite(checked)}
       />
     );
   if (row.kind === "number") {
     const commit = () => {
+      if (!isTyped()) return;
       put(typed);
       if (untouched) return;
       const shown = Number(typed);

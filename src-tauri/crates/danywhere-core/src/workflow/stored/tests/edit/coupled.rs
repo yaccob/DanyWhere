@@ -119,3 +119,17 @@ fn beside_shortcuts_of_the_profile_s_own_the_workflow_goes_back_to_what_they_mak
     assert!(profile(&settings, WORK).own_entries.is_empty());
     assert!(profile(&settings, WORK).own.is_empty());
 }
+
+#[test]
+fn coupled_twice_before_it_settles_a_changed_workflow_is_still_kept_to_restore() {
+    let (memory, changed) = work_changed();
+    crate::settings::update(&memory, |settings| {
+        crate::profile_layers::reset_values(settings, WORK, &[FIELD.to_string()])?;
+        crate::profile_layers::reset_profile(settings, WORK)
+    })
+    .unwrap();
+    assert_eq!(
+        earlier_of(&memory, WORK).map(|w| w["exits"].clone()),
+        Some(changed["exits"].clone())
+    );
+}

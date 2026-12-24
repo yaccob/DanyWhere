@@ -20,6 +20,8 @@ on:
       - ".github/workflows/test.yml"
       # The primary selection's tests against a real X server and Wayland
       - "scripts/ci/primary-selection-tests.sh"
+      # wtype's keys in a GTK 3 window
+      - "scripts/ci/wtype-gtk3-tests.sh"
       # The local model's helper and its tests, and the app's side of their
       # contract (src-llm-host-tests/ContractTests.cs)
       - "src-llm-host/**"
@@ -45,6 +47,8 @@ on:
       - ".github/workflows/test.yml"
       # The primary selection's tests against a real X server and Wayland
       - "scripts/ci/primary-selection-tests.sh"
+      # wtype's keys in a GTK 3 window
+      - "scripts/ci/wtype-gtk3-tests.sh"
       # The local model's helper and its tests, and the app's side of their
       # contract (src-llm-host-tests/ContractTests.cs)
       - "src-llm-host/**"
@@ -99,7 +103,7 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 15
         run: |
-          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libgtk-layer-shell-dev xvfb xclip sway wl-clipboard
+          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libgtk-layer-shell-dev xvfb xclip sway wl-clipboard wtype python3-gi gir1.2-gtk-3.0
 
       # The app's test programs need the Windows manifest tauri-build gives
       # the binaries only (src-tauri/build.rs, windows_test_manifest).
@@ -145,6 +149,13 @@ jobs:
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         timeout-minutes: 20
         run: bash scripts/ci/primary-selection-tests.sh --locked
+
+      # The tests that paste through the real wtype into a GTK 3 window,
+      # `ignore`d above, in a sway of their own. After failed tests too.
+      - name: Run wtype's tests in a GTK 3 window (Linux)
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        timeout-minutes: 20
+        run: bash scripts/ci/wtype-gtk3-tests.sh --locked
 
       # Clippy runs after failed tests too, for the same reason. A lint
       # denied in one crate would leave the crates built on it unchecked, so

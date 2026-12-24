@@ -40,8 +40,8 @@
     "test:layers": "bun scripts/check-layers.test.ts",
     "check:workflows": "bun scripts/check-workflows.ts",
     "test:workflows": "bun scripts/check-workflows.test.ts",
-    "check:docs": "bun scripts/check-doc-paths.ts",
-    "test:docs": "bun scripts/check-doc-paths.test.ts",
+    "check:docs": "bun scripts/check-doc-paths.ts && bun scripts/check-agents-md.ts",
+    "test:docs": "bun scripts/check-doc-paths.test.ts && bun scripts/check-agents-md.test.ts",
     "check:version": "bun scripts/check-version.ts",
     "test:version": "bun scripts/check-version.test.ts",
     "postinstall": "bun scripts/check-nix-deps.ts"

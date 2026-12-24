@@ -3,7 +3,7 @@
 // `src/i18n/index.ts` before any component loads, answers the Tauri plugins,
 // lets frames load the user manual's pages (`manual-frame.ts`), and after
 // every test puts back what a test may have changed (`putBack.ts`). How to
-// write a test: AGENTS.md, "Component tests".
+// write a test: docs/architecture/frontend.md, "Component tests".
 import "./dom";
 import { afterEach, mock } from "bun:test";
 import { create } from "zustand";
