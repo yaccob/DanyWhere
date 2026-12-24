@@ -1,0 +1,123 @@
+name: "Windows look"
+
+# A trial, on its own branch only: the packages an earlier run kept, on a Windows desktop of GitHub's. "Add to Text"
+# and "Add to Context" pressed in real programs (scripts/ci/windows-look/collect.py), and the way from the public
+# MSI of 0.11.1 to the new one as the updater takes it (msi_update.py). It builds nothing of the app and knows no
+# secret; its logs and pictures are public.
+on:
+  push:
+    branches: [trial/windows-look]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-look
+  cancel-in-progress: true
+
+env:
+  PACKAGES_RUN: "50811928127"
+  NEW_VERSION: "0.11.1"
+  # Which jobs and steps this push runs; "all" for every step.
+  STEPS: "all"
+
+jobs:
+  collect:
+    name: "Pieces (${{ matrix.arch }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc }
+          - { arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Facts
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ci/windows-look/facts.ps1 | tee facts.txt
+      - name: Fetch the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" --name "danywhere-test-${{ matrix.target }}" --dir packages
+          find packages -type f -exec ls -l {} +
+      - name: Fetch and build the programs beside it
+        run: python scripts/ci/windows-look/tools.py tools
+      - name: Look
+        run: |
+          package="$(find packages -name '*-setup.exe' | head -1)"
+          only="$STEPS"; [ "$only" = all ] && only=""
+          python scripts/ci/windows-look/collect.py --package "$package" --tools tools --out look/collect --only "$only"
+      - name: Keep what came
+        if: always()
+        run: mkdir -p look && cp facts.txt look/ || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: look-collect-${{ matrix.arch }}
+          path: look
+          retention-days: 30
+
+  msi:
+    name: "MSI update (${{ matrix.arch }}, ${{ matrix.cases }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc, cases: "plain,shared", name: x64-plain }
+          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc, cases: "loaded,read-only", name: x64-held }
+          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc, cases: "control", name: x64-control }
+          - { arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, cases: "plain,loaded,read-only", name: arm64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Facts
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ci/windows-look/facts.ps1 | tee facts.txt
+      - name: Fetch the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" --name "danywhere-test-${{ matrix.target }}" --dir packages
+          gh release download danywhere-v0.11.1 --repo "$GITHUB_REPOSITORY" --pattern "DanyWhere_0.11.1_${{ matrix.arch }}_en-US.msi" --dir released
+          find packages released -type f -exec sha256sum {} +
+      - name: Log every msiexec
+        run: MSYS_NO_PATHCONV=1 reg add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer' /v Logging /t REG_SZ /d voicewarmupx /f
+      - name: From 0.11.1 to the new MSI
+        run: |
+          new="$(find packages -name '*.msi' | head -1)"
+          old="$(find released -name '*.msi' | head -1)"
+          python scripts/ci/windows-look/msi_update.py --old "$old" --new "$new" --new-version "$NEW_VERSION" --out look --cases "${{ matrix.cases }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: look-msi-${{ matrix.name }}
+          path: look
+          retention-days: 30
+
+  package:
+    name: "What the MSI says of a restart"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+      - name: Read the row out of the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" --pattern "danywhere-test-*-pc-windows-msvc" --dir packages
+          gh release download danywhere-v0.11.1 --repo "$GITHUB_REPOSITORY" --pattern "*_en-US.msi" --dir released
+          find packages released -name '*.msi' | while read -r msi; do
+            bun scripts/ci/msi-never-restarts-check.ts "$msi" || echo "→ exit $?"
+          done
