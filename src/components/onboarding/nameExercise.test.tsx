@@ -5,8 +5,8 @@
 // (`get_first_terms_way`); the terms reach the word list through
 // `save_first_terms`, which these tests answer as the backend's
 // `first_terms::save` does.
-import { beforeEach, describe, expect, test } from "bun:test";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { TermsWay } from "@/bindings";
 import { OnboardingFlow } from "./OnboardingFlow";
 import { useOnboardingStore, type OnboardingStep } from "./onboardingStore";
@@ -109,25 +109,32 @@ const take = async (text: string) => {
 const takeLate = async (text: string) => {
   const field = note();
   field.focus();
-  await act(async () => {
-    emitEvent("recordingStateEvent", { phase: "started" });
-    emitEvent("recordingStateEvent", { phase: "locked" });
-    emitEvent("recordingStateEvent", { phase: "stopped" });
-  });
-  await act(async () => {
-    emitEvent("transcriptionCompleteEvent", {
-      outcome: "typed",
-      audio_seconds: 2,
-      wait_seconds: 0.3,
+  // The step waits for a late text only so long by `performance.now`: it
+  // stands still, so that a slow computer can't use that time up.
+  const clock = spyOn(performance, "now").mockReturnValue(performance.now());
+  try {
+    await act(async () => {
+      emitEvent("recordingStateEvent", { phase: "started" });
+      emitEvent("recordingStateEvent", { phase: "locked" });
+      emitEvent("recordingStateEvent", { phase: "stopped" });
     });
-  });
-  await act(async () => {
-    await new Promise((done) => setTimeout(done, 120));
-  });
-  await act(async () => {
-    fireEvent.input(field, { target: { value: `${field.value}${text}` } });
-  });
-  await settle();
+    await act(async () => {
+      emitEvent("transcriptionCompleteEvent", {
+        outcome: "typed",
+        audio_seconds: 2,
+        wait_seconds: 0.3,
+      });
+    });
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 120));
+    });
+    await act(async () => {
+      fireEvent.input(field, { target: { value: `${field.value}${text}` } });
+    });
+    await settle();
+  } finally {
+    clock.mockRestore();
+  }
 };
 
 /** A take that ends with `outcome` and no text. */
@@ -853,16 +860,12 @@ describe("the end of the setup", () => {
       const restore = lessMotion ? askForLessMotion() : () => {};
       try {
         await press(button(end));
-        // The glove's flight into the tray, where motion is wanted.
-        for (let wait = 0; wait < 4; wait++)
-          await act(async () => {
-            await new Promise((done) => setTimeout(done, 300));
-          });
-        await settle();
+        // The glove's flight into the tray, where motion is wanted: All
+        // set shows once it has landed, on a slow computer later.
+        await waitFor(allSetShows, { timeout: 4000 });
       } finally {
         restore();
       }
-      allSetShows();
     });
   }
 
