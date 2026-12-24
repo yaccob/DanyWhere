@@ -13,7 +13,7 @@ use super::checks::{phases_of, Phase};
 use super::keys::same_key;
 use super::model::{Workflow, REST};
 use super::run::Position;
-use super::walk::Walk;
+use super::walk::{first_reached, Walk, WalkState};
 use crate::key_sides::same_press;
 
 /// What a circle with keys down means. The keys are named as the workflow
@@ -172,7 +172,7 @@ pub fn meaning_of(workflow: &Workflow, position: &Position) -> Meaning {
 }
 
 /// The circle of `to` that means what `position` means in `from`: the
-/// first state the walk through `to` reaches with the same phase, keys
+/// first state a walk through `to` reaches with the same phase, keys
 /// down and timing, else with the same phase and keys down. The keys stay
 /// as they are. `None` where `to` has no such circle: no way of its own
 /// leads there (a key down that holds nothing in `to`, say). Without a
@@ -186,15 +186,28 @@ pub fn same_state(from: &Workflow, position: &Position, to: &Workflow) -> Option
             ..position.clone()
         });
     }
+    let walk = Walk::with_keys(to, &wanted.held);
+    let same = states_meaning(&wanted, to, &walk.states);
+    first_reached(to, &wanted.held, &same).map(|circle| Position {
+        circle,
+        ..position.clone()
+    })
+}
+
+/// Of `states`, those of a walk through `to`, the ones that mean `wanted`:
+/// those with the same keys timing, or without any such, whatever is timing.
+pub(super) fn states_meaning<'a>(
+    wanted: &Meaning,
+    to: &Workflow,
+    states: &'a [WalkState],
+) -> Vec<&'a WalkState> {
     let phases = phases_of(to);
-    let walk = Walk::of(to);
-    let meanings: Vec<(u32, Meaning)> = walk
-        .states
+    let meanings: Vec<(&WalkState, Meaning)> = states
         .iter()
         .filter_map(|state| {
             let phase = *phases.get(&state.circle)?;
             Some((
-                state.circle,
+                state,
                 Meaning {
                     phase,
                     held: state.keys().into_iter().map(str::to_string).collect(),
@@ -223,13 +236,18 @@ pub fn same_state(from: &Workflow, position: &Position, to: &Workflow) -> Option
             ))
         })
         .collect();
-    [true, false].into_iter().find_map(|with_timing| {
+    let same = |with_timing: bool| -> Vec<&WalkState> {
+        let same = |(_, meaning): &&(_, Meaning)| meaning.same(wanted, with_timing);
         meanings
             .iter()
-            .find(|(_, meaning)| meaning.same(&wanted, with_timing))
-            .map(|(circle, _)| Position {
-                circle: *circle,
-                ..position.clone()
-            })
-    })
+            .filter(same)
+            .map(|(state, _)| *state)
+            .collect()
+    };
+    let timing = same(true);
+    if timing.is_empty() {
+        same(false)
+    } else {
+        timing
+    }
 }
