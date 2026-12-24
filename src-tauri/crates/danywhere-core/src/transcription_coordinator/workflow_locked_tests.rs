@@ -100,7 +100,7 @@ fn changed(layer: &str, end_keys: &str, added: &str) -> AppSettings {
 impl Keyboard {
     /// The keyboard while another app holds the keys: the run stays that
     /// of the settings' library, what is registered goes through Tauri's.
-    fn locked(settings: &AppSettings) -> Self {
+    pub(super) fn locked(settings: &AppSettings) -> Self {
         let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
         let through = KeptWorkflows::default().of(settings, platform, library);
         let on = |recording| Rc::new(registered(settings, &through, platform, library, recording));

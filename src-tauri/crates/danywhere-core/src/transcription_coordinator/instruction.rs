@@ -69,8 +69,18 @@ impl CoordinatorState {
         let origin = crate::workflow::Origin::Instructs {
             id: instruction_id.to_string(),
         };
-        self.follow.entry_key(&origin, is_pressed, now);
+        self.follow.entry_key(&origin, key, is_pressed, now);
         if is_pressed {
+            // The same key may end the recording in another circle.
+            if let Some(Some(end)) = self.follow.ruled_end() {
+                let binding_id = self.recording_binding()?.to_string();
+                self.let_pending_release_go();
+                return Some(self.begin_processing_with(
+                    binding_id,
+                    "instruction-key".to_string(),
+                    end,
+                ));
+            }
             // Whether it cuts, and to which instruction, is the workflow's
             // run's ([`super::follow`]) where it rules.
             let cut_to = match self.follow.ruled_instruction() {

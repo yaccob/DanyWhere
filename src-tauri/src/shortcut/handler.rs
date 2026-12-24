@@ -132,13 +132,19 @@ fn hand_on_shortcut_event(
     at: Instant,
 ) {
     // DanyWhere: an end shortcut (`end_keys`), registered only while a
-    // recording runs, ends it on its press.
+    // recording runs, ends it on its press; with the key it came as, since
+    // the workflow may have boxes for one end on several keys, and its
+    // release, since the same key may go on to the instruction elsewhere.
     if let Some(end_id) = danywhere_core::end_keys::end_id_of(binding_id) {
-        if is_pressed {
-            match app.try_state::<TranscriptionCoordinator>() {
-                Some(coordinator) => coordinator.finish_with_end_key(end_id),
-                None => warn!("TranscriptionCoordinator is not initialized"),
-            }
+        match app.try_state::<TranscriptionCoordinator>() {
+            Some(coordinator) => coordinator.send_end_key(
+                end_id,
+                hotkey_string,
+                is_pressed,
+                std::time::Duration::from_millis(get_settings(app).hold_threshold_ms),
+                at,
+            ),
+            None => warn!("TranscriptionCoordinator is not initialized"),
         }
         return;
     }
