@@ -91,12 +91,14 @@ const TITLE_WITHIN: Duration = Duration::from_millis(500);
 impl OwnWindows for AppSide {
     /// None while the system says that another application is in front: a
     /// window's lost focus is told on the main thread, which may be late, and
-    /// that window's text must not stand in for the application's.
+    /// that window's text must not stand in for the application's. X11 tells
+    /// the window of a focus lost while the shortcut's own key is held down:
+    /// it is the one the person works in all the same.
     fn in_front(&self) -> Option<String> {
         if danywhere_platform::window_capture::other_frontmost_app().is_some() {
             return None;
         }
-        crate::app_ports::windows::now(&self.0)
+        crate::app_ports::windows::worked_in(&self.0)
     }
 
     fn selection(&self, window: &str) -> Option<WindowSelection> {
