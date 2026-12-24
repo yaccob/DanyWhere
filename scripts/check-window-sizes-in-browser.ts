@@ -242,7 +242,10 @@ const CASES: [string, Shown][] = [
               profile: PROFILES[1].id,
               hold_ms: 300,
               changes: {
-                keys: Array.from({ length: 12 }, (_, n) => `ctrl+shift+f${n + 1}`),
+                keys: Array.from(
+                  { length: 12 },
+                  (_, n) => `ctrl+shift+f${n + 1}`,
+                ),
                 commands: true,
                 hold_ms: 600,
                 defaults: true,
