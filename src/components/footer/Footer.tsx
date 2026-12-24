@@ -54,7 +54,7 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
         {/* Update Status */}
         <UpdateChecker />
         <div className="-ms-3 max-[899px]:-ms-0.5 flex shrink-0 items-center gap-1 whitespace-nowrap">
-          <span>•</span>
+          <span className="max-[899px]:hidden">•</span>
           {/* eslint-disable-next-line i18next/no-literal-string */}
           <span>v{version}</span>
           <VariantBadge className="ms-1 text-[10px]" />
