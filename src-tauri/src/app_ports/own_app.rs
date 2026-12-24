@@ -32,11 +32,11 @@ impl OwnApp for AppSide {
     /// moment: DanyWhere's window has the focus then, but nobody went there.
     fn in_front(&self) -> bool {
         !danywhere_platform::input_method::current().holds_the_front()
-            && super::windows::now(&self.0).is_some()
+            && super::windows::worked_in(&self.0).is_some()
     }
 
     fn window_title(&self) -> Option<String> {
-        let label = super::windows::now(&self.0)?;
+        let label = super::windows::worked_in(&self.0)?;
         self.0.get_webview_window(&label)?.title().ok()
     }
 }
