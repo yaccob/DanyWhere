@@ -102,6 +102,11 @@ struct Drawn {
     /// apply. The key that started a recording isn't one: Escape leads back
     /// to where the recording came from.
     waits: [Vec<String>; 2],
+    /// The circle each was in when it applied last, and which of those keys
+    /// went up since: a box that ends the recording leads into a circle that
+    /// is over already where it lasts until one of them goes up.
+    stood: [u32; 2],
+    gone: [Vec<String>; 2],
     opens: bool,
     did: Vec<String>,
     /// The keys the app in front gets, while no recording runs.
@@ -161,7 +166,10 @@ impl Drawn {
             self.recording = None;
         } else if graph.idle.contains(&exit.to) {
             self.recording = None;
-            self.home[self.layer] = exit.to;
+            self.home[self.layer] = match before {
+                Some(_) => self.without_the_gone(exit.to),
+                None => exit.to,
+            };
         } else {
             self.recording = Some((exit.to, shows));
         }
@@ -207,6 +215,12 @@ impl Drawn {
             passed: false,
             heard: exit.is_some() || came,
         });
+        let again = |gone: &String| gone == key && (exit.is_some() || came);
+        if self.recording.is_some() && self.gone[self.layer].iter().any(again) {
+            self.gone[self.layer].retain(|gone| gone != key);
+            self.waits[self.layer].push(key.to_string());
+            self.home[self.layer] = self.without_the_gone(self.stood[self.layer]);
+        }
         if let Some(exit) = exit {
             self.take(&exit);
         }
@@ -227,6 +241,7 @@ impl Drawn {
                 continue;
             }
             self.waits[layer].retain(|down| down != key);
+            self.gone[layer].push(key.to_string());
             let exit = self.graphs[layer].exit(self.home[layer], On::Release, key);
             if let Some(exit) = exit.filter(|exit| exit.steps.is_empty()) {
                 self.home[layer] = exit.to;
@@ -267,9 +282,20 @@ impl Drawn {
         }
     }
 
+    /// Where the keys that went up meanwhile lead from `circle`.
+    fn without_the_gone(&self, circle: u32) -> u32 {
+        self.gone[self.layer].iter().fold(circle, |circle, key| {
+            let exit = self.graph().exit(circle, On::Release, key);
+            exit.filter(|exit| exit.steps.is_empty())
+                .map_or(circle, |exit| exit.to)
+        })
+    }
+
     /// Notes the keys down where a circle without a recording applies.
     fn settle(&mut self) {
         if self.recording.is_none() {
+            self.stood[self.layer] = self.home[self.layer];
+            self.gone[self.layer].clear();
             let heard = self.down.iter().filter(|down| down.heard);
             self.waits[self.layer] = heard.map(|down| down.key.clone()).collect();
         }
@@ -580,6 +606,8 @@ impl Case<'_> {
             recording: None,
             down: Vec::new(),
             waits: Default::default(),
+            stood: [REST; 2],
+            gone: Default::default(),
             opens: true,
             did: Vec::new(),
             reached: Vec::new(),

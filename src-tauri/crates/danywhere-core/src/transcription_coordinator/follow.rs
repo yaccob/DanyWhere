@@ -108,6 +108,9 @@ pub(super) struct Follow {
     homes: Homes,
     /// The coordinator recorded at its last step.
     recorded: bool,
+    /// The coordinator remembers a press while a dictation is at work: it
+    /// counts in the circle it was pressed in.
+    remembers: bool,
     /// What a press while a dictation is at work means, where the run said
     /// it ([`Follow::at_work`]): the start it is, none for nothing.
     at_work: Option<Option<super::Press>>,
@@ -231,7 +234,7 @@ impl Follow {
             }
         } else {
             // Each workflow is in a circle without a recording of its own.
-            let home = kept.as_ref().map(|new| self.homes.of(new));
+            let home = kept.as_ref().map(|new| self.homes.back(new));
             let home = home.unwrap_or_default();
             self.position.circle = home.circle;
             for held in home.held {
@@ -282,12 +285,11 @@ impl Follow {
         self.kept.as_ref().is_some_and(|kept| kept.has_states())
     }
 
-    /// The circle a recording began in, or the one the run is in where none
-    /// runs.
-    fn home_circle(&self) -> u32 {
-        self.kept
-            .as_ref()
-            .map_or(REST, |kept| self.homes.of(kept).circle)
+    /// The run goes back to the circle the recording came from, or to the
+    /// one the keys that went up since lead on to from there.
+    fn go_home(&mut self) {
+        let home = self.kept.as_ref().map(|kept| self.homes.back(kept));
+        self.position.circle = home.map_or(REST, |home| home.circle);
     }
 
     /// What applies now, for whoever registers the keys.
@@ -311,9 +313,8 @@ impl Follow {
             return;
         }
         self.position.circle = REST;
-        if let Some(kept) = self.kept.clone() {
-            self.homes.note(&kept, &self.position, CircleChange::ToRest);
-        }
+        self.remembers = false;
+        self.note_circle(CircleChange::ToRest);
     }
 
     /// The run took a box without a step from one circle without a
@@ -323,7 +324,8 @@ impl Follow {
             return;
         }
         if let Some(kept) = self.kept.clone() {
-            self.homes.note(&kept, &self.position, why);
+            self.homes
+                .note(&kept, &self.position, why, self.remembers);
         }
     }
 
@@ -636,6 +638,9 @@ impl Follow {
     /// A combination went down.
     pub(super) fn press(&mut self, keys: &str, at: Instant) {
         crate::workflow::run::forget_unheard_release(&mut self.position, keys, false);
+        if self.in_a_recording() || self.recorded {
+            self.let_home_hear_press(keys, at);
+        }
         self.run(Event::Press(keys), at);
     }
 
@@ -659,8 +664,17 @@ impl Follow {
             return;
         }
         let now = self.ms(at);
-        let current = self.kept.clone().filter(|_| !self.in_a_recording());
+        let runs = self.in_a_recording() || self.recorded || self.remembers;
+        let current = self.kept.clone().filter(|_| !runs);
         self.homes.released(keys, current.as_ref(), now);
+    }
+
+    /// `keys` went down, also for the circle the recording came from.
+    fn let_home_hear_press(&mut self, keys: &str, at: Instant) {
+        let now = self.ms(at);
+        if let Some(began) = self.began.as_ref().or(self.kept.as_ref()) {
+            self.homes.pressed(keys, began, now);
+        }
     }
 
     /// A combination went down or up where the coordinator decides
@@ -672,6 +686,8 @@ impl Follow {
     pub(super) fn edge_outside(&mut self, keys: &str, pressed: bool, at: Instant) {
         if !pressed {
             self.let_homes_hear(keys, at);
+        } else if self.remembers {
+            self.let_home_hear_press(keys, at);
         }
         let now = self.ms(at);
         crate::workflow::run::note_edge(&mut self.position, keys, pressed, now);
@@ -802,7 +818,7 @@ impl Follow {
     /// down.
     pub(super) fn rest(&mut self) {
         if self.in_a_recording() {
-            self.position.circle = self.home_circle();
+            self.go_home();
         }
         self.switched = false;
         self.before_switch = None;
@@ -878,7 +894,10 @@ impl Follow {
         if !recording {
             self.lost = false;
             if self.in_a_recording() {
-                self.position.circle = self.home_circle();
+                self.go_home();
+            } else if let Some(kept) = self.kept.as_ref().filter(|_| !self.remembers) {
+                let began = self.began.as_ref().unwrap_or(kept);
+                self.position.circle = self.homes.led_on(began, kept, self.position.circle);
             }
             self.note_circle(why);
             self.switched = false;
@@ -889,7 +908,7 @@ impl Follow {
         } else if !self.in_a_recording() {
             // A recording the run doesn't follow: no key leads it on from
             // the circle it stands in meanwhile.
-            self.position.circle = self.home_circle();
+            self.go_home();
             self.switched = false;
         }
     }
@@ -1088,6 +1107,7 @@ impl super::CoordinatorState {
             self.stage,
             super::Stage::Recording(_) | super::Stage::Instruction(_)
         );
+        self.follow.remembers = self.pending_press.is_some();
         self.follow.settle(recording);
     }
 
