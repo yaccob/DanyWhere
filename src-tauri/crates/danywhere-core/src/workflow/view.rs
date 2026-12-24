@@ -24,8 +24,9 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 /// One layer's workflow as the page shows it.
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 pub struct WorkflowView {
-    /// A profile's workflow is the defaults' (a profile follows the
-    /// defaults' workflow or has a whole one of its own, user, 518 a); always
+    /// A profile follows the defaults' workflow, so a change of theirs is
+    /// one of its too (it does, or has a whole one of its own, user, 518 a:
+    /// `stored::holds_own`, also where that equals theirs today); always
     /// false for the defaults.
     pub follows_defaults: bool,
     /// The hold time.
@@ -326,12 +327,8 @@ pub fn view(
     let drawn_with = super::stored::library_stored_for(settings, platform);
     // What runs: the stored workflow, a changed one too, where it runs
     // here; else the lists'.
-    let followed = |values: ProfileValues| super::stored::followed(settings, values);
-    let make = |values: &ProfileValues| {
-        super::stored::runs(values, settings.hold_threshold_ms, platform, drawn_with).0
-    };
-    let values = followed(values_of(settings, scope)?);
-    let made = make(&values);
+    let values = super::stored::followed(settings, values_of(settings, scope)?);
+    let made = super::stored::runs(&values, settings.hold_threshold_ms, platform, drawn_with).0;
     let heard = match keys_unheard {
         Some(_) => HashSet::new(),
         None => super::registration::heard(&values, &made, platform, drawn_with),
@@ -341,10 +338,7 @@ pub fn view(
     } = made;
     let follows_defaults = match scope {
         Scope::Defaults => false,
-        Scope::Profile { .. } => {
-            let defaults = make(&followed(values_of(settings, &Scope::Defaults)?));
-            defaults.workflow == workflow && defaults.left_out == left_out
-        }
+        Scope::Profile { id } => !super::stored::holds_own(settings, id),
     };
     let context = CheckContext {
         prompts: Some(

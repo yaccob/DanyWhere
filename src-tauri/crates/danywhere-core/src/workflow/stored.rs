@@ -32,7 +32,10 @@
 //!   (a key renamed, an end or instruction shortcut removed), say all of
 //!   it, they are written along and the workflow is theirs; else it is
 //!   stored as it is, not lossless, a profile holding it as its own, and
-//!   the lists stay at the last state they could say (plan 2d).
+//!   the lists stay at the last state they could say (plan 2d). In a
+//!   profile whose lists follow the defaults' it is stored so too where the
+//!   lists say all of it ([`put_as_lists_say`]): what a person set there
+//!   stays, whatever the defaults' workflow is or becomes.
 //! - A profile holds its own workflow where it holds an own or switched-off
 //!   entry of one of the four lists or its own post-processing mode, and
 //!   where its workflow says more than the lists can (`lossless` false);
@@ -680,6 +683,16 @@ pub fn followed(settings: &AppSettings, mut values: ProfileValues) -> ProfileVal
     values
 }
 
+/// Whether layer `id` of `settings` has a workflow of its own: the defaults
+/// always, a profile where it doesn't follow theirs, also where the two are
+/// the same today.
+pub fn holds_own(settings: &AppSettings, id: &str) -> bool {
+    id == DEFAULT_PROFILE_ID
+        || settings.profiles.iter().any(|profile| {
+            profile.id == id && profile.own.contains(FIELD) && profile.values.workflow.is_some()
+        })
+}
+
 /// Whether profile `profile`'s lists or mode are its own: then its
 /// workflow is.
 fn lists_own(profile: &Profile) -> bool {
@@ -970,6 +983,9 @@ pub struct Done {
 /// changes where it is refused. Called under `update_settings`' lock, so
 /// every valid change is stored at once; `settings::update` then settles
 /// every layer ([`settle`]) with the workflows kept beside the settings.
+///
+/// A change in a profile makes the workflow its own; only its undo couples
+/// again what the change took from the defaults ([`theirs_again`]).
 pub fn edit_layer(
     settings: &mut AppSettings,
     id: &str,
@@ -1045,9 +1061,13 @@ pub fn edit_layer(
             store_edited(&mut next, id, &edited.workflow, platform)?;
         }
     }
-    let follows = !previous::holds_own(settings, id);
-    let mut taken = taken_away(&values, &layer_values(&next, id)?, follows);
+    let follows = !holds_own(settings, id);
+    let in_profile = id != DEFAULT_PROFILE_ID;
+    let mut taken = taken_away(&values, &layer_values(&next, id)?, in_profile);
     held_as(settings, id, &mut taken);
+    // Beside shortcuts of the profile's own, a renamed one comes back by its
+    // entry only where the profile followed that; its own the workflow says.
+    taken.retain(|entry| follows || entry.followed || !entry.renamed);
     *settings = next;
     Ok(Done {
         told: match edited.told {
@@ -1523,7 +1543,8 @@ fn put_entries_back(
 }
 
 /// Stores `workflow` as layer `id`'s, noted as made from the layer's
-/// values: where the lists say all of it, as they make it (`lossless`);
+/// values: where the lists say all of it, as they make it
+/// ([`put_as_lists_say`]);
 /// where lists changed as the workflow was can say it (a key renamed, an
 /// end or instruction shortcut removed), with those lists written along
 /// (plan 2d), so an older app and the registration of the keys work with
@@ -1538,15 +1559,9 @@ pub fn store_edited(
 ) -> Result<bool, Refused> {
     let making = Making::of(settings, platform);
     let values = layer_values(settings, id)?;
-    let sha256 = making.checksum(&values);
     let made = from_lists(&values, making.hold_ms, platform, making.library);
     let lossless = if same_shape(workflow, &made.workflow) {
-        put_layer(
-            settings,
-            id,
-            stored_form(&made.workflow, &sha256, true),
-            false,
-        );
+        put_as_lists_say(settings, id, &made, &making)?;
         true
     } else if let Some(next) = written_back(settings, id, workflow, &made, platform) {
         *settings = next;
@@ -1576,6 +1591,33 @@ fn put_layer(settings: &mut AppSettings, id: &str, stored: Value, own: bool) {
             profile.own.insert(FIELD.to_string());
         }
     }
+}
+
+/// Stores `made`, what the lists of layer `id` make and a person set there,
+/// as the layer's: noted as the lists' (`lossless`), or, in a profile whose
+/// lists and mode aren't its own, as one the person changed. Such a profile
+/// would follow the defaults' workflow otherwise ([`settle`]), which says
+/// something else where a person changed it, and may at any time. Builds
+/// before this rule keep such a workflow as well: they take it for any
+/// other changed one.
+fn put_as_lists_say(
+    settings: &mut AppSettings,
+    id: &str,
+    made: &Made,
+    making: &Making,
+) -> Result<(), Refused> {
+    let values = layer_values(settings, id)?;
+    let mut profiles = settings.profiles.iter();
+    let follows_by_lists =
+        id != DEFAULT_PROFILE_ID && profiles.any(|profile| profile.id == id && !lists_own(profile));
+    let stored = if follows_by_lists {
+        let sha256 = making.changed_checksum(&values);
+        changed_form(&with_origins(&made.workflow, made), &sha256, &values)
+    } else {
+        stored_form(&made.workflow, &making.checksum(&values), true)
+    };
+    put_layer(settings, id, stored, follows_by_lists);
+    Ok(())
 }
 
 /// Whether `a` and `b` are one workflow, whatever their exits and circles
@@ -1723,17 +1765,11 @@ fn written_back(
     }
     let making = Making::of(&next, platform);
     let values = layer_values(&next, id).ok()?;
-    let sha256 = making.checksum(&values);
     let made = from_lists(&values, making.hold_ms, platform, making.library);
     if !same_shape(workflow, &made.workflow) {
         return None;
     }
-    put_layer(
-        &mut next,
-        id,
-        stored_form(&made.workflow, &sha256, true),
-        false,
-    );
+    put_as_lists_say(&mut next, id, &made, &making).ok()?;
     Some(next)
 }
 

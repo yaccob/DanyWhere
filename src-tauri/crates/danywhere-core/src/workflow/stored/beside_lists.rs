@@ -18,8 +18,8 @@ use specta::Type;
 
 use super::template::TemplateUndo;
 use super::{
-    body, canonical, from_lists, from_lists_of, lists_checksum, lists_own, lists_read_by, lossless,
-    of_layer, same_shape, settle_after_change, Making, FIELD, FROM_LISTS,
+    body, canonical, from_lists, from_lists_of, holds_own, lists_checksum, lists_own,
+    lists_read_by, lossless, of_layer, same_shape, settle_after_change, Making, FIELD, FROM_LISTS,
 };
 use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
@@ -343,11 +343,6 @@ fn replaced(before: &AppSettings, after: &AppSettings) -> Vec<String> {
             (Ok(was), Ok(now)) => lossless(is) && !same_shape(&bare(&was), &bare(&now)),
             _ => was != is,
         }
-    };
-    let holds_own = |settings: &AppSettings, id: &str| {
-        settings.profiles.iter().any(|profile| {
-            profile.id == id && profile.own.contains(FIELD) && profile.values.workflow.is_some()
-        })
     };
     let defaults_gone = gone(DEFAULT_PROFILE_ID);
     let mut layers = Vec::new();
