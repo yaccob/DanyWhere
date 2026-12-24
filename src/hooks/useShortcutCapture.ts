@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { notify } from "@/stores/noticeStore";
-import { commands, events } from "@/bindings";
+import { commands, events, type KeyChoiceProblem } from "@/bindings";
 import { useShowManualPage } from "@/hooks/useOpenManual";
 import { useScopePlace } from "@/hooks/useScopedDraft";
 import { useSettings } from "@/hooks/useSettings";
@@ -21,6 +21,11 @@ import {
 } from "@/components/settings/end-keys/keyRefLabel";
 import { brokeOff, causeOf } from "@/lib/shortcutsFailure";
 import { MODIFIERS, recordedKeyName, type OSType } from "@/lib/utils/keyboard";
+import {
+  askPressedKeyNames,
+  pressedKey,
+  type PressedKeyNames,
+} from "@/lib/utils/pressedKey";
 
 /**
  * DanyWhere: the toast for a refused binding. Without Accessibility "Paste
@@ -103,6 +108,9 @@ export const useShortcutCapture = (
   // of listening after them.
   const [refusal, setRefusal] = useState<string | null>(null);
   const [round, setRound] = useState(0);
+  // DanyWhere: which names take the keys of this keyboard, asked anew for
+  // each capture and as its keys go up, since the layout may have changed.
+  const keyNames = useRef<PressedKeyNames>({});
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
@@ -176,6 +184,14 @@ export const useShortcutCapture = (
   const placeNow = useRef(place);
   placeNow.current = place;
 
+  /** Says why the keys can't work, and listens on. */
+  const refuse = useCallback((problem: KeyChoiceProblem) => {
+    const now = latest.current;
+    setPartial("");
+    setRefusal(keyChoiceText(problem, now.t, now.osType));
+    setRound((n) => n + 1);
+  }, []);
+
   const commit = useCallback(
     async (binding: string) => {
       const now = latest.current;
@@ -189,9 +205,7 @@ export const useShortcutCapture = (
           });
         if (placeNow.current !== pressedFor) return;
         if (problem) {
-          setPartial("");
-          setRefusal(keyChoiceText(problem, now.t, now.osType));
-          setRound((n) => n + 1);
+          refuse(problem);
           return;
         }
       }
@@ -210,7 +224,7 @@ export const useShortcutCapture = (
       }
       await finish();
     },
-    [finish],
+    [finish, refuse],
   );
 
   /** Resolves to whether capture began. */
@@ -223,6 +237,8 @@ export const useShortcutCapture = (
     /** Has the shortcuts off, or says why not. */
     const ask = async (): Promise<boolean> => {
       // Nobody waits any more for what waited for its turn.
+      if (over()) return false;
+      if (!handyKeys) keyNames.current = await askPressedKeyNames(osType);
       if (over()) return false;
       if (handyKeys) {
         // Refused while macOS Secure Input is on (no key events would
@@ -298,7 +314,16 @@ export const useShortcutCapture = (
     setRefusal(null);
     setCapturing(true);
     return true;
-  }, [bindingId, finish, giveBack, handyKeys, inert, showManualPage, t]);
+  }, [
+    bindingId,
+    finish,
+    giveBack,
+    handyKeys,
+    inert,
+    osType,
+    showManualPage,
+    t,
+  ]);
 
   const cancel = useCallback(() => {
     if (capturing) finish();
@@ -438,7 +463,16 @@ export const useShortcutCapture = (
     // goes up (a keypad key on Windows whose Shift went up before it).
     const pressed = new Set<string>();
     const idOf = (e: KeyboardEvent) => e.code || recordedKeyName(e, osType);
-    const recorded: string[] = [];
+    const downs: KeyboardEvent[] = [];
+    let over = false;
+    const named = (events: KeyboardEvent[]) => {
+      const keys = events.map((e) => pressedKey(e, osType, keyNames.current));
+      return {
+        names: [...new Set(keys.map((key) => key.name))],
+        // One of them is a key the system's shortcuts have no name for.
+        refused: keys.some((key) => key.refused),
+      };
+    };
     const onDown = (e: KeyboardEvent) => {
       if (endsCapture(escapeCancels, e)) return;
       e.preventDefault();
@@ -446,16 +480,26 @@ export const useShortcutCapture = (
       // The Enter that began the capture, still held down.
       if (e.repeat && !pressed.has(id)) return;
       pressed.add(id);
-      const key = recordedKeyName(e, osType);
-      if (!recorded.includes(key)) recorded.push(key);
-      setPartial(recorded.join("+"));
+      if (!e.repeat) downs.push(e);
+      setPartial(named(downs).names.join("+"));
       setRefusal(null);
     };
-    const onUp = (e: KeyboardEvent) => {
+    const onUp = async (e: KeyboardEvent) => {
       e.preventDefault();
       pressed.delete(idOf(e));
-      if (pressed.size || !recorded.length) return;
-      const sorted = [...recorded].sort(
+      if (pressed.size || !downs.length) return;
+      const events = [...downs];
+      // By the layout these keys were pressed with: a second keyboard may
+      // have one of its own, and X11 lists that of the one used last.
+      const now = await askPressedKeyNames(osType);
+      if (over) return;
+      if (Object.keys(now).length) keyNames.current = now;
+      const { names, refused } = named(events);
+      if (refused && !latest.current.inert && !latest.current.lookUp) {
+        refuse("cannot_be_registered");
+        return;
+      }
+      const sorted = names.sort(
         (a, b) => +!MODIFIERS.includes(a) - +!MODIFIERS.includes(b),
       );
       commit(sorted.join("+"));
@@ -463,10 +507,11 @@ export const useShortcutCapture = (
     window.addEventListener("keydown", onDown);
     window.addEventListener("keyup", onUp);
     return () => {
+      over = true;
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
     };
-  }, [capturing, handyKeys, commit, escapeCancels, osType, round]);
+  }, [capturing, handyKeys, commit, refuse, escapeCancels, osType, round]);
 
   return { capturing, partial, refusal, start, cancel };
 };

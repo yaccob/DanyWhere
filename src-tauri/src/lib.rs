@@ -843,6 +843,7 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::change_hold_keys_setting,
             commands::key_lists::change_practice_keys_setting,
             commands::key_lists::check_key_choice,
+            commands::key_lists::get_pressed_key_names,
             commands::key_lists::get_key_test_reason,
             commands::key_lists::get_workflow_view,
             commands::key_lists::get_workflow_editing,

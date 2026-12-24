@@ -117,11 +117,13 @@ const renderTry = async ({
   reason = null,
   overlay = "live",
   keys = KEYS[os],
+  library = "handy_keys",
 }: {
   os?: OSType;
   reason?: KeyTestReason | null;
   overlay?: "none" | "minimal" | "live";
   keys?: string;
+  library?: "tauri" | "handy_keys";
 } = {}) => {
   setOsType(os);
   mockIpc(CHECK_ACCESSIBILITY, () => true);
@@ -135,7 +137,7 @@ const renderTry = async ({
         hold_keys: [holdKey("hold_1795300000001", keys)],
         overlay_style: overlay,
       },
-      app: { onboarding_completed: false },
+      app: { onboarding_completed: false, keyboard_implementation: library },
     }),
   });
   await settle();
@@ -418,6 +420,31 @@ describe("arrived in the window, not at DanyWhere", () => {
     await pass(ANSWER_MS);
     expect(shows(UNHEARD)).toBe(false);
   });
+
+  // On a German keyboard the key at the place of "Y" says Z, and the
+  // system's shortcuts take it as "z".
+  for (const [os, names] of [
+    ["linux", { KeyY: ["z"], KeyZ: ["y"] }],
+    ["windows", {}],
+  ] as const) {
+    test(`with the system's shortcuts a letter is the key that says it (${os})`, async () => {
+      mockCommand("getPressedKeyNames", () => names as never);
+      await renderTry({ os, keys: "ctrl+alt+z", library: "tauri" });
+      const pressAt = async (key: string, code: string, keyCode: number) => {
+        await down("ctrl", "alt");
+        await act(async () => {
+          fireEvent.keyDown(window, { key, code, keyCode });
+          fireEvent.keyUp(window, { key, code, keyCode });
+        });
+        await up("alt", "ctrl");
+        await pass(ANSWER_MS);
+      };
+      await pressAt("y", "KeyZ", 89);
+      expect(shows(UNHEARD)).toBe(false);
+      await pressAt("z", "KeyY", 90);
+      expect(shows(UNHEARD)).toBe(true);
+    });
+  }
 
   test("a press DanyWhere answers in time is heard, not accused", async () => {
     await renderTry({ reason: NEEDS_MODIFIER });

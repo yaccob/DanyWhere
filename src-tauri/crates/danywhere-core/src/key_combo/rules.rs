@@ -2,8 +2,7 @@
 //! keyboard implementations: handy-keys (with Accessibility on macOS) and
 //! Tauri's global-shortcut plugin.
 
-use super::registration::has_typing_guard;
-use super::{accelerator, Hotkey, Key};
+use super::{accelerator, Hotkey, Key, Modifiers};
 
 /// The rule of Tauri's global-shortcut plugin: at least one main key, no
 /// fn key, and a combination its parser takes ([`accelerator::parse`], after
@@ -53,19 +52,23 @@ pub fn check_for_handy_keys(raw: &str) -> Result<(), String> {
 }
 
 /// Whether macOS's system shortcuts (Carbon) report `combination` while
-/// Secure Input is on: not a key that types a character, alone or with
-/// Shift. It types into the password field instead, and nothing says so.
-/// Apple documents none of it. Seen in the running app on macOS (2026-12-24)
-/// with T alone, while ⌃⌥J and Return came through; others report the same of
-/// letters and digits, disagree about Shift, and got F19 and the arrow keys.
-/// Punctuation and the keypad's characters are taken to be like letters. The
-/// space bar isn't: a report has it come through. An unreadable
-/// combination counts as reported; its registration fails on its own.
+/// Secure Input is on: a key that types a character only with Control or
+/// Command. Alone, with Shift, with Option (either side) or with both it
+/// types into the password field instead, ⌥T a "†", and nothing says so.
+/// Apple documents none of it; measured on macOS 27.2.1 (2026-12-24) with
+/// letters, digits, punctuation and the keypad's characters. The space bar,
+/// Return, Escape, Tab, ⌫, the arrows, F9 and the keypad's Enter came
+/// through with Option and without. So Option is no guard here, as it is for
+/// typing (`registration::has_typing_guard`). An unreadable combination
+/// counts as reported; its registration fails on its own.
 pub fn heard_under_secure_input(combination: &str) -> bool {
-    has_typing_guard(combination)
-        || !combination
-            .parse::<Hotkey>()
-            .is_ok_and(|hotkey| hotkey.key.is_some_and(types_a_character))
+    let Ok(hotkey) = combination.parse::<Hotkey>() else {
+        return true;
+    };
+    hotkey
+        .modifiers
+        .intersects(Modifiers::CTRL | Modifiers::CMD)
+        || !hotkey.key.is_some_and(types_a_character)
 }
 
 /// Whether `key` types a character one sees: a letter, a digit, a sign.
@@ -98,13 +101,17 @@ mod tests {
             "-",
             "keypad1",
             "section",
+            "option+t",
+            "option+shift+t",
+            "option+1",
+            "option+period",
+            "option+keypad1",
         ] {
             assert!(silent.parse::<Hotkey>().is_ok(), "{silent}");
             assert!(!heard_under_secure_input(silent), "{silent}");
         }
         for heard in [
             "ctrl+option+j",
-            "option+t",
             "cmd_right+1",
             "return",
             "shift+return",
@@ -120,6 +127,50 @@ mod tests {
             assert!(heard.parse::<Hotkey>().is_ok(), "{heard}");
             assert!(heard_under_secure_input(heard), "{heard}");
         }
+    }
+
+    /// What was measured on macOS 27.2.1 (2026-12-24), key by key and with
+    /// every set of modifiers, each on either side.
+    #[test]
+    fn only_control_or_command_brings_a_character_key_through_secure_input() {
+        let characters = ["t", "1", "period", "-", "section", "keypad1", "keypadplus"];
+        let others = [
+            "space",
+            "return",
+            "escape",
+            "tab",
+            "delete",
+            "left",
+            "f9",
+            "keypadenter",
+        ];
+        let sides = |name: &str| ["", "_left", "_right"].map(|side| format!("{name}{side}+"));
+        let either = |name: &str| [vec![String::new()], sides(name).to_vec()].concat();
+        let mut wrong = Vec::new();
+        for ctrl in either("ctrl") {
+            for option in either("option") {
+                for shift in either("shift") {
+                    for cmd in either("cmd") {
+                        let held = format!("{ctrl}{option}{shift}{cmd}");
+                        let through = !ctrl.is_empty() || !cmd.is_empty();
+                        let keys = characters.map(|key| (key, through)).into_iter();
+                        for (key, heard) in keys.chain(others.map(|key| (key, true))) {
+                            let keys = format!("{held}{key}");
+                            assert!(keys.parse::<Hotkey>().is_ok(), "{keys}");
+                            if heard_under_secure_input(&keys) != heard {
+                                wrong.push(keys);
+                            }
+                        }
+                        // Modifiers alone: Secure Input doesn't touch them.
+                        let alone = held.trim_end_matches('+');
+                        if !alone.is_empty() && !heard_under_secure_input(alone) {
+                            wrong.push(alone.to_string());
+                        }
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{} wrong: {wrong:?}", wrong.len());
     }
 
     #[test]

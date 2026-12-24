@@ -89,6 +89,24 @@ pub fn check_key_choice(
     )
 }
 
+/// DanyWhere: the names that take each writing key of this keyboard with the
+/// system's shortcuts, by the key's place (`KeyboardEvent.code`), for a field
+/// that begins to record (`danywhere_core::key_combo::pressed_keys`). Empty
+/// where the window can tell alone. Async and on a thread for blocking work:
+/// it waits for the X server.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_pressed_key_names() -> std::collections::BTreeMap<String, Vec<String>> {
+    tauri::async_runtime::spawn_blocking(|| {
+        danywhere_core::key_combo::pressed_keys::names(
+            system_platform(),
+            &danywhere_platform::keymap::XKeymap,
+        )
+    })
+    .await
+    .unwrap_or_default()
+}
+
 /// DanyWhere: why a press of `combination`, practised as `binding_id` in
 /// the first setup's "Try it out!", doesn't reach DanyWhere on this
 /// computer (`danywhere_core::key_test`); `None` where nothing known keeps
