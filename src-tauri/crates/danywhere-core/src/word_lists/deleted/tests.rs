@@ -5,6 +5,8 @@ use super::*;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::word_lists::active_list;
 
+mod never_deleted;
+
 const NAMES: &str = "word_list_1795300000001";
 const CODE: &str = "word_list_1795300000002";
 const PLACES: &str = "word_list_1795300000003";
@@ -173,6 +175,43 @@ fn undo_keeps_what_was_changed_meanwhile() {
     // Home chose "Names" itself and still does.
     assert_eq!(active(&s, &profile(HOME)).as_deref(), Some(NAMES));
     assert_eq!(s.active_profile_id, WORK);
+}
+
+#[test]
+fn a_list_made_meanwhile_stays_behind_the_one_that_comes_back() {
+    let new = |s: &mut AppSettings| set_list(s, &Scope::Defaults, list("word_list_9", "New", &[]));
+    // The only list there is deleted, and another one made.
+    let mut s = stored();
+    for id in [CODE, PLACES] {
+        delete_list(&mut s, &Scope::Defaults, id, &[]).unwrap();
+    }
+    let deleted = delete_list(&mut s, &Scope::Defaults, NAMES, &[]).unwrap();
+    new(&mut s);
+    restore_list(&mut s, &deleted).unwrap();
+    assert_eq!(ids(&s, &Scope::Defaults), [NAMES, "word_list_9"]);
+    // The lists around it are gone too by then.
+    let mut s = stored();
+    let deleted = delete_list(&mut s, &Scope::Defaults, CODE, &[]).unwrap();
+    new(&mut s);
+    for id in [NAMES, PLACES] {
+        delete_list(&mut s, &Scope::Defaults, id, &deleted.order).unwrap();
+    }
+    restore_list(&mut s, &deleted).unwrap();
+    assert_eq!(ids(&s, &Scope::Defaults), [CODE, "word_list_9"]);
+}
+
+#[test]
+fn a_profiles_own_lists_keep_their_order_beside_a_new_one_of_the_defaults() {
+    let mut s = stored();
+    let work = profile(WORK);
+    set_list(&mut s, &work, list("word_list_7", "One", &[]));
+    let deleted = delete_list(&mut s, &work, PLACES, &[]).unwrap();
+    set_list(&mut s, &work, list("word_list_8", "Two", &[]));
+    set_list(&mut s, &Scope::Defaults, list("word_list_9", "New", &[]));
+    let there = ids(&s, &work);
+    let own = delete_list(&mut s, &work, "word_list_8", &deleted.order).unwrap();
+    restore_list(&mut s, &own).unwrap();
+    assert_eq!(ids(&s, &work), there);
 }
 
 #[test]
