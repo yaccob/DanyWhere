@@ -2204,6 +2204,8 @@
         },
         "saveError": "Din tekst kunne ikke gemmes. Prøv igen.",
         "changeError": "Flytning eller sletning mislykkedes. Prøv igen.",
+        "deleted": "Versionen »{{text}}« er slettet.",
+        "undoError": "Versionen kunne ikke gendannes. Prøv igen.",
         "unchanged": "AI'en returnerede den samme tekst som postens resultat, så der blev ikke tilføjet en ny version."
       },
       "madeWith": {

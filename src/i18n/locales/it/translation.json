@@ -2204,6 +2204,8 @@
         },
         "saveError": "Impossibile salvare il tuo testo. Riprova.",
         "changeError": "Impossibile spostare o eliminare. Riprova.",
+        "deleted": "Versione «{{text}}» eliminata.",
+        "undoError": "Impossibile ripristinare la versione. Riprova.",
         "unchanged": "L'IA ha restituito lo stesso testo del risultato dell'elemento, quindi non è stata aggiunta alcuna nuova versione."
       },
       "madeWith": {

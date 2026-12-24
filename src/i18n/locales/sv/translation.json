@@ -2204,6 +2204,8 @@
         },
         "saveError": "Det gick inte att spara din text. Försök igen.",
         "changeError": "Det gick inte att flytta eller ta bort. Försök igen.",
+        "deleted": "Versionen ”{{text}}” har tagits bort.",
+        "undoError": "Det gick inte att återställa versionen. Försök igen.",
         "unchanged": "AI:n returnerade samma text som postens resultat, så ingen ny version lades till."
       },
       "madeWith": {

@@ -2204,6 +2204,8 @@
         },
         "saveError": "Failed to save your text. Please try again.",
         "changeError": "Moving or deleting didn't work. Please try again.",
+        "deleted": "Version “{{text}}” deleted.",
+        "undoError": "The deleted version couldn't be brought back. Please try again.",
         "unchanged": "The AI returned the same text as the entry's result, so no new version was added."
       },
       "madeWith": {

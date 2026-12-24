@@ -2204,6 +2204,8 @@
         },
         "saveError": "无法保存你的文本。请重试。",
         "changeError": "无法移动或删除。请重试。",
+        "deleted": "已删除版本“{{text}}”。",
+        "undoError": "无法恢复该版本。请重试。",
         "unchanged": "AI 返回的文本与条目的结果相同，因此没有添加新版本。"
       },
       "madeWith": {

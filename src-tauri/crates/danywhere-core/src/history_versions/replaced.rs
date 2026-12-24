@@ -163,6 +163,50 @@ pub(super) fn remove(left: &mut Vec<HistoryVersion>, index: usize) {
     }
 }
 
+/// `step` without what it kept.
+pub(super) fn bare(step: &VersionStep) -> VersionStep {
+    VersionStep {
+        replaced: None,
+        ..step.clone()
+    }
+}
+
+/// Version `at` of `stack`, once deleted, is back (`deleted::restore`): what
+/// [`remove`] kept of it on another version it says itself again, and what
+/// it kept of a version that is there again goes too. A way another request
+/// took as well meanwhile ([`compact`]) stays said there.
+pub(super) fn said_again(stack: &mut [HistoryVersion], at: usize) {
+    let says = steps_of(of_version(stack[at].clone()));
+    let others = stack.iter().enumerate().filter(|(index, _)| *index != at);
+    let others_say: Vec<VersionStep> = others
+        .flat_map(|(_, version)| &version.steps)
+        .filter(|step| step.by == VersionAuthor::Ai)
+        .filter_map(|step| own(bare(step)).map(|step| *step))
+        .collect();
+    for (index, version) in stack.iter_mut().enumerate() {
+        let said = if index == at { &others_say } else { &says };
+        for step in &mut version.steps {
+            if step.replaced.is_none() {
+                continue;
+            }
+            let mut kept = steps_of(step.replaced.take());
+            kept.retain(|step| !said.contains(step));
+            step.replaced = linked(kept.into_iter().map(Box::new));
+        }
+    }
+}
+
+/// The steps of `chain`, each without what it kept in turn.
+fn steps_of(chain: Option<Box<VersionStep>>) -> Vec<VersionStep> {
+    let mut steps = Vec::new();
+    let mut next = chain;
+    while let Some(mut step) = next {
+        next = step.replaced.take();
+        steps.push(*step);
+    }
+    steps
+}
+
 /// What `version` keeps of its steps' requests, in a chain: each AI step
 /// as [`own`] keeps it, and what any other step kept.
 fn of_version(version: HistoryVersion) -> Option<Box<VersionStep>> {

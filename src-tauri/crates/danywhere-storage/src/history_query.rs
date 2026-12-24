@@ -745,7 +745,7 @@ mod tests {
         .expect("post-process");
         assert_eq!(found(&conn, "raw", &[id]), vec![id]);
 
-        delete_version_with_conn(&conn, id, 0).expect("delete the transcription");
+        delete_version_with_conn(&conn, id, 0, None).expect("delete the transcription");
 
         assert_eq!(found(&conn, "raw", &[id]), Vec::<i64>::new());
         assert_eq!(found(&conn, "clean", &[id]), vec![id]);

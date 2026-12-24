@@ -9,8 +9,11 @@ use rusqlite::{params, Connection, Row};
 use super::history::HistoryManager;
 use super::history_query::text_ref;
 use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_versions::deleted::{
+    self, DeletedVersion, VersionDeleted, VersionRestored,
+};
 use danywhere_core::history_versions::{
-    apply_post_processing, delete_version, move_version, post_processed_columns, refuse_blank,
+    apply_post_processing, move_version, post_processed_columns, refuse_blank,
     requested_after_delete, save_version, stored_json, transcript_column, with_new_transcription,
     HistoryVersion, NewTranscription, PostProcessTarget, PostProcessed, SaveVersionMode,
     StackColumns, StoredPostProcessing, VersionStep,
@@ -127,16 +130,62 @@ pub fn save_version_with_conn(
     })
 }
 
-/// See [`delete_version`]. When the version deleted had a ✨ step, the
+/// See [`deleted::delete`]. When the version deleted had a ✨ step, the
 /// entry counts as post-processed only while another version with one
-/// stays, so transcribing it again post-processes only then.
-pub fn delete_version_with_conn(conn: &Connection, id: i64, index: u32) -> Result<HistoryEntry> {
+/// stays, so transcribing it again post-processes only then. Its text is
+/// nowhere in the database any more; what "Undo" needs is the answer's.
+pub fn delete_version_with_conn(
+    conn: &Connection,
+    id: i64,
+    index: u32,
+    earlier: Option<&DeletedVersion>,
+) -> Result<VersionDeleted> {
     in_write(conn, |conn| {
         let entry = HistoryManager::entry_with_conn(conn, id)?;
-        let versions = delete_version(&entry.versions, index)?;
-        let requested = requested_after_delete(&entry.versions, index, &versions);
+        let (versions, deleted) = deleted::delete(&entry, index, earlier)?;
+        let marked = entry.post_process_requested;
+        let requested = requested_after_delete(&entry.versions, marked, index, &versions);
         store_stack(conn, &entry, &versions, None, requested)?;
-        HistoryManager::entry_with_conn(conn, id)
+        Ok(VersionDeleted {
+            entry: HistoryManager::entry_with_conn(conn, id)?,
+            deleted,
+        })
+    })
+}
+
+/// See [`deleted::restore`]; `None`: the entry is gone, and nothing of it
+/// comes back with the version.
+pub fn restore_version_with_conn(
+    conn: &Connection,
+    id: i64,
+    deleted: &DeletedVersion,
+) -> Result<Option<VersionRestored>> {
+    in_write(conn, |conn| {
+        let Some(entry) = HistoryManager::entry_if_there(conn, id)? else {
+            return Ok(None);
+        };
+        let restored = deleted::restore(&entry, deleted)?;
+        let post_processed = restored
+            .post_processed
+            .as_ref()
+            .map(|(text, prompt)| (text.as_str(), prompt.as_deref()));
+        store_stack(
+            conn,
+            &entry,
+            &restored.versions,
+            post_processed,
+            restored.requested,
+        )?;
+        if restored.untouched {
+            conn.execute(
+                "UPDATE transcription_history SET own_post_process_requested = ?1 WHERE id = ?2",
+                params![deleted.own_post_process_requested, id],
+            )?;
+        }
+        Ok(Some(VersionRestored {
+            entry: HistoryManager::entry_with_conn(conn, id)?,
+            place: restored.place,
+        }))
     })
 }
 
@@ -276,10 +325,28 @@ impl HistoryManager {
     }
 
     /// See [`delete_version_with_conn`]; tells the frontend.
-    pub fn delete_version(&self, id: i64, index: u32) -> Result<HistoryEntry> {
-        let entry = self.write(|conn| delete_version_with_conn(conn, id, index))?;
-        self.emit_entry(&entry);
-        Ok(entry)
+    pub fn delete_version(
+        &self,
+        id: i64,
+        index: u32,
+        earlier: Option<&DeletedVersion>,
+    ) -> Result<VersionDeleted> {
+        let done = self.write(|conn| delete_version_with_conn(conn, id, index, earlier))?;
+        self.emit_entry(&done.entry);
+        Ok(done)
+    }
+
+    /// See [`restore_version_with_conn`]; tells the frontend.
+    pub fn restore_version(
+        &self,
+        id: i64,
+        deleted: &DeletedVersion,
+    ) -> Result<Option<VersionRestored>> {
+        let done = self.write(|conn| restore_version_with_conn(conn, id, deleted))?;
+        if let Some(done) = &done {
+            self.emit_entry(&done.entry);
+        }
+        Ok(done)
     }
 
     /// See [`move_version_with_conn`]; tells the frontend.
@@ -310,6 +377,11 @@ impl HistoryManager {
         Ok(entry)
     }
 }
+
+#[cfg(test)]
+mod undo_sequences;
+#[cfg(test)]
+mod undo_tests;
 
 #[cfg(test)]
 mod tests {
@@ -620,7 +692,9 @@ mod tests {
             vec!["raw", "raw fixed", "Clean.", "Clean, mine."]
         );
 
-        let e = delete_version_with_conn(&conn, id, 1).expect("delete");
+        let e = delete_version_with_conn(&conn, id, 1, None)
+            .expect("delete")
+            .entry;
 
         assert_eq!(texts(&e.versions), vec!["raw", "Clean.", "Clean, mine."]);
         for name in [
@@ -656,7 +730,7 @@ mod tests {
             assert_eq!(error.to_string(), code);
         }
         let alone = insert(&conn, "raw", None);
-        let error = delete_version_with_conn(&conn, alone, 0).expect_err("refused");
+        let error = delete_version_with_conn(&conn, alone, 0, None).expect_err("refused");
         assert_eq!(error.to_string(), "last_version");
         let error = move_version_with_conn(&conn, id, 0, 5).expect_err("refused");
         assert_eq!(error.to_string(), "no_such_version");
@@ -686,7 +760,9 @@ mod tests {
         let conn = database();
         let id = insert(&conn, "raw words", Some("Clean."));
 
-        let e = delete_version_with_conn(&conn, id, 0).expect("delete");
+        let e = delete_version_with_conn(&conn, id, 0, None)
+            .expect("delete")
+            .entry;
 
         assert_eq!(texts(&e.versions), vec!["Clean."]);
         assert_eq!(stored_stack(&conn, id), e.versions);
@@ -704,7 +780,9 @@ mod tests {
         let conn = database();
         let id = insert(&conn, "raw", Some("Clean."));
 
-        let e = delete_version_with_conn(&conn, id, 1).expect("delete");
+        let e = delete_version_with_conn(&conn, id, 1, None)
+            .expect("delete")
+            .entry;
 
         assert_eq!(texts(&e.versions), vec!["raw"]);
         assert_eq!(e.post_processed_text, None);
@@ -730,7 +808,9 @@ mod tests {
         )
         .expect("post-process");
 
-        let e = delete_version_with_conn(&conn, id, 2).expect("delete");
+        let e = delete_version_with_conn(&conn, id, 2, None)
+            .expect("delete")
+            .entry;
 
         assert_eq!(texts(&e.versions), vec!["raw", "Clean."]);
         assert!(e.post_process_requested);
@@ -740,7 +820,9 @@ mod tests {
         let marked = insert(&conn, "raw", None);
         set(&conn, marked, "post_process_requested", "1");
         save_version_with_conn(&conn, marked, 0, "mine", SaveVersionMode::New, 6).expect("save");
-        let e = delete_version_with_conn(&conn, marked, 1).expect("delete");
+        let e = delete_version_with_conn(&conn, marked, 1, None)
+            .expect("delete")
+            .entry;
         assert!(e.post_process_requested);
     }
 
@@ -1423,7 +1505,7 @@ mod tests {
     fn a_missing_entry_fails() {
         let conn = database();
         assert!(save_version_with_conn(&conn, 42, 0, "x", SaveVersionMode::New, 1).is_err());
-        assert!(delete_version_with_conn(&conn, 42, 0).is_err());
+        assert!(delete_version_with_conn(&conn, 42, 0, None).is_err());
         assert!(move_version_with_conn(&conn, 42, 0, 1).is_err());
         assert!(
             store_post_processing_with_conn(&conn, 42, OnTop, PostProcessed::default(), 1).is_err()

@@ -52,17 +52,18 @@ const NEWEST: Record<string, RegExp> = {
 // How English and German may name a version: as the current, the previous
 // or a new one, by count ("3 versions"), or as the versions above the
 // current one (or above the transcription just named).
+// A deleted version is said to be deleted, or named by its text.
 const NAMED = {
   en: {
     allowed:
-      /\b(?:current|previous|new) versions?\b|\bversions? above (?:the current one|it)\b|\{\{count\}\} versions?\b/giu,
+      /\b(?:current|previous|new) versions?\b|\bversions? above (?:the current one|it)\b|\{\{count\}\} versions?\b|\bdeleted version\b|\bversion “\{\{text\}\}”/giu,
     noun: /\bversions?\b/iu,
     vague: /\b(?:this|that) (?:version|one)\b/iu,
     top: /\btop\b/iu,
   },
   de: {
     allowed:
-      /\b(?:aktuelle[nrs]?|vorige[nrs]?|neue[nrs]?) Fassung(?:en)?\b|\bFassung(?:en)? (?:über der aktuellen|darüber)(?![\p{L}])|\{\{count\}\} Fassung(?:en)?\b/giu,
+      /\b(?:aktuelle[nrs]?|vorige[nrs]?|neue[nrs]?) Fassung(?:en)?\b|\bFassung(?:en)? (?:über der aktuellen|darüber)(?![\p{L}])|\{\{count\}\} Fassung(?:en)?\b|\bgelöschte Fassung\b|\bFassung „\{\{text\}\}“/giu,
     noun: /\bFassung/iu,
     // „dieser Computer“ is the app's name for the user's machine (where a
     // transcription was computed, `step.here…`); it points at no version.
