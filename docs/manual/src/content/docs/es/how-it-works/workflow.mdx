@@ -44,9 +44,7 @@ Con **Más pequeño**, **Más grande** y **Ajustar al ancho**, sobre el diagrama
 
 **Entre los botones y el diagrama**, la página nombra lo que dejó fuera: una entrada que está dos veces en una lista, una tecla que no se puede leer y los problemas que encontró en el flujo de trabajo. Si hay varios, dice cuántos, por ejemplo **3 avisos**; un clic los muestra. También está ahí qué fue de tu último cambio.
 
-**Bajo el diagrama** hay dos filas plegadas. **Comandos desde fuera** muestra qué comandos acepta cada círculo, con su número entre paréntesis. El diagrama no los dibuja: `--toggle-transcription` y `--toggle-post-process` en la línea de comandos inician en reposo una grabación del texto y completan cualquier grabación que se vea.
-
-**Como lista** contiene lo mismo que el diagrama, una fila por recuadro: el círculo del que sale, su tecla, qué ocurre y adónde lleva. También está para un lector de pantalla, y es el camino sin ratón: **Cambiar** abre el mismo campo en el recuadro, y todo en él funciona con el teclado.
+**Bajo el diagrama** hay una fila plegada, **Como lista**. Contiene lo mismo que el diagrama, una fila por recuadro: el círculo del que sale, su tecla, qué ocurre y adónde lleva. También está para un lector de pantalla, y es el camino sin ratón: **Cambiar** abre el mismo campo en el recuadro, y todo en él funciona con el teclado.
 
 ## El flujo de trabajo de la configuración básica y el propio de un perfil
 
@@ -96,7 +94,9 @@ El diagrama se queda donde está mientras trabajas: un cambio no mueve el recuad
 
 Para añadir un camino desde un círculo, haz clic en el círculo, o en **Añadir una salida** a su lado en la lista. Elige la tecla y luego adónde lleva; si hiciste clic en el círculo del diagrama, también puedes hacer clic allí en el destino. En **Hace** eliges si no hace nada o lo que hace otra salida de ese círculo, y **Añadir** la guarda. Si en **Lleva a** eliges **un círculo nuevo**, necesita también una tecla de vuelta al reposo. Una tecla que inicia, corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda.
 
-**Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. Está en el campo de cada uno de esos recuadros y, para todo el flujo de trabajo, en **Valores predeterminados…**, en la pestaña **Tiempo**. En la fila **Comandos desde fuera**, bajo el diagrama, eliges qué comando sale de un círculo, o lo quitas; añades uno en el campo de su círculo, con el evento **comando desde fuera**.
+**Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. Está en el campo de cada uno de esos recuadros y, para todo el flujo de trabajo, en **Valores predeterminados…**, en la pestaña **Tiempo**.
+
+Con los **comandos desde fuera**, otro programa o un script controla DanyWhere sin ninguna tecla, por ejemplo un atajo de tu escritorio o un botón de otro dispositivo. Inicia DanyWhere con `--toggle-transcription` o `--toggle-post-process`; en reposo eso inicia una grabación del texto, y en cualquier círculo donde se vea una grabación, la completa. El diagrama no los dibuja. Haz clic en un círculo y abre **Comandos desde fuera** al final de su campo: allí eliges el comando y adónde lleva, lo quitas o añades otro con **Añadir un comando**. Los comandos en círculos que el diagrama no muestra están en el campo del círculo 0, en una fila propia.
 
 Los pasos que hacen de cada final lo que es se quedan en gris y no se pueden quitar. La página rechaza un cambio tras el cual una grabación ya no podría terminar, o una tecla haría dos cosas en un mismo círculo. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** en **Más**; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
 
@@ -123,10 +123,10 @@ Un flujo de trabajo que escribió un DanyWhere más nuevo, o que no se puede lee
 
 ## En Linux, en Wayland y sin teclas
 
-Donde la página sabe que las teclas no pueden funcionar como están dibujadas, dice por qué encima del diagrama, y no puedes hacer clic en los recuadros ni en los círculos:
+Donde la página sabe que las teclas no pueden funcionar como están dibujadas, dice por qué encima del diagrama y en el campo que abres:
 
-- **En Wayland**, el escritorio reparte los atajos. Las teclas del diagrama solo funcionan cuando las asignas en los ajustes del escritorio. [Configurar DanyWhere en Linux](../../troubleshooting/linux/) muestra cómo, y otro camino.
-- Con **Implementación del teclado** en **Ninguna**, en **Configuración de la aplicación › Accesibilidad**, DanyWhere no registra ninguna tecla. Las teclas del diagrama no hacen nada entonces; solo los comandos externos inician y completan una grabación.
+- **En Wayland**, el escritorio reparte los atajos. Las teclas del diagrama solo funcionan cuando las asignas en los ajustes del escritorio. Aun así puedes cambiar cada recuadro y cada círculo. [Configurar DanyWhere en Linux](../../troubleshooting/linux/) muestra cómo, y otro camino.
+- Con **Implementación del teclado** en **Ninguna**, en **Configuración de la aplicación › Accesibilidad**, DanyWhere no registra ninguna tecla. Las teclas del diagrama no hacen nada entonces; solo los comandos desde fuera inician y completan una grabación. Los cambias en el campo del círculo 0, el único que se abre entonces.
 
 :::caution[Linux]
 En Linux, DanyWhere no registra durante una grabación teclas propias aparte de las de inicio y mantener. Un fin que mueves a otra tecla solo funciona allí en una tecla de inicio o mantener. El campo de un recuadro así también lo dice.

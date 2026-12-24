@@ -106,8 +106,8 @@ interface Props {
   /** What the picture shows, for a screen reader. */
   label: string;
   /** What a click takes: a box or a circle, only a circle (a target is
-   * chosen), or nothing, where nothing can be changed. */
-  takes: "all" | "circles" | "none";
+   * chosen), only rest, or nothing, where nothing can be changed. */
+  takes: "all" | "circles" | "rest" | "none";
   /** A click (not a drag) on a box or a circle, by their numbers in the
    * picture, or on neither. */
   onPick?: (picked: Chosen | null) => void;

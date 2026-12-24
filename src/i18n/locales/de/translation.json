@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Dieses Profil hat einen eigenen Workflow; das Diagramm zeigt ihn.",
       "failed": "Das Diagramm ließ sich nicht zeichnen.",
       "viewFailed": "Der Workflow ließ sich nicht ermitteln.",
-      "commands": "Nicht gezeichnet: die Befehle von außen (--toggle-transcription, --toggle-post-process), die in der Ruhe eine Textaufnahme starten und jede Aufnahme abschließen, die zu sehen ist.",
       "grey": "Grau und gestrichelt: Dorthin führt im Moment keine Taste. Diese Kästen bewirken nichts.",
       "unheard": {
         "no_library": "Als Tastatur-Implementierung ist „Keine“ gewählt: DanyWhere meldet keine Tasten an, die Tasten im Diagramm bewirken hier also nichts; die Befehle von außen starten eine Textaufnahme und schließen sie ab.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "drücken",
           "release": "loslassen",
-          "time": "für die Haltezeit festhalten",
-          "command": "Befehl von außen"
+          "time": "für die Haltezeit festhalten"
         },
         "target": "Führt zu",
         "newTarget": "Wohin der neue Ausgang führt",
@@ -3034,8 +3032,6 @@
         "does": "Bewirkt",
         "doesNothing": "nichts",
         "command": "Befehl",
-        "noCommands": "Dieser Workflow nimmt keinen Befehl von außen an.",
-        "commandLine": "In {{circle}}, führt zu {{to}}:",
         "commandOf": "Befehl in {{circle}}",
         "commandIn": "{{command}} in {{circle}}",
         "removeCommand": "{{command}} entfernen",
@@ -3057,7 +3053,14 @@
         "commandsCount": "Befehle von außen ({{n}})",
         "holdForAll": "für alle",
         "holdForAllMs": "für alle ({{ms}} ms)",
-        "holdOnlyHere": "nur hier"
+        "holdOnlyHere": "nur hier",
+        "commandsWhy": "Ein anderes Programm oder ein Skript kann DanyWhere hier auch ohne Taste steuern.",
+        "commandsHow": "Es startet DanyWhere mit einem dieser Befehle:",
+        "noCommandsHere": "Dieser Kreis nimmt keinen Befehl von außen an.",
+        "commandsElsewhere": "Befehle in Kreisen, die das Diagramm nicht zeigt ({{n}})",
+        "addCommand": "Befehl hinzufügen",
+        "clickRestHint": "Klick auf Kreis 0 (Ruhe), um die Befehle von außen zu ändern.",
+        "commands": "Befehle von außen"
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",

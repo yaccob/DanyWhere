@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Hồ sơ này có quy trình riêng; sơ đồ hiển thị quy trình đó.",
       "failed": "Không thể vẽ sơ đồ.",
       "viewFailed": "Không thể tính toán quy trình làm việc.",
-      "commands": "Không vẽ: các lệnh từ bên ngoài (--toggle-transcription, --toggle-post-process), bắt đầu ghi âm văn bản khi đang nghỉ và hoàn tất mọi bản ghi âm đang hiện.",
       "grey": "Màu xám và nét đứt: hiện không có phím nào dẫn tới đó. Các ô này không làm gì cả.",
       "unheard": {
         "no_library": "Triển khai bàn phím được đặt là Không có: DanyWhere không đăng ký phím nào, nên các phím trong sơ đồ không làm gì ở đây; các lệnh từ bên ngoài bắt đầu ghi âm văn bản và hoàn tất nó.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "nhấn",
           "release": "nhả",
-          "time": "giữ đủ thời gian giữ",
-          "command": "lệnh từ bên ngoài"
+          "time": "giữ đủ thời gian giữ"
         },
         "target": "Dẫn đến",
         "newTarget": "Lối ra mới dẫn đến đâu",
@@ -3034,8 +3032,6 @@
         "does": "Làm",
         "doesNothing": "không có gì",
         "command": "Lệnh",
-        "noCommands": "Quy trình này không nhận lệnh từ bên ngoài.",
-        "commandLine": "Trong {{circle}}, dẫn đến {{to}}:",
         "commandOf": "Lệnh trong {{circle}}",
         "commandIn": "{{command}} trong {{circle}}",
         "removeCommand": "Xóa {{command}}",
@@ -3057,7 +3053,14 @@
         "commandsCount": "Lệnh từ bên ngoài ({{n}})",
         "holdForAll": "cho tất cả",
         "holdForAllMs": "cho tất cả ({{ms}} ms)",
-        "holdOnlyHere": "chỉ ở đây"
+        "holdOnlyHere": "chỉ ở đây",
+        "commandsWhy": "Một chương trình khác hoặc một tập lệnh cũng có thể điều khiển DanyWhere tại đây mà không cần phím.",
+        "commandsHow": "Chương trình đó khởi động DanyWhere bằng một trong các lệnh sau:",
+        "noCommandsHere": "Vòng tròn này không nhận lệnh từ bên ngoài.",
+        "commandsElsewhere": "Lệnh trong các vòng tròn không có trong sơ đồ ({{n}})",
+        "addCommand": "Thêm lệnh",
+        "clickRestHint": "Nhấp vào vòng tròn 0 (nghỉ) để thay đổi các lệnh từ bên ngoài.",
+        "commands": "Lệnh từ bên ngoài"
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",

@@ -2855,7 +2855,6 @@
       "ownWorkflow": "이 프로필에는 자체 워크플로가 있습니다. 다이어그램에는 그 워크플로가 표시됩니다.",
       "failed": "다이어그램을 그리지 못했습니다.",
       "viewFailed": "워크플로를 계산할 수 없습니다.",
-      "commands": "그리지 않음: 외부 명령(--toggle-transcription, --toggle-post-process). 대기 중이면 텍스트 녹음을 시작하고, 보이는 녹음을 완료합니다.",
       "grey": "회색 점선: 지금은 어떤 키로도 그곳에 갈 수 없습니다. 이 상자들은 아무 일도 하지 않습니다.",
       "unheard": {
         "no_library": "키보드 구현이 없음으로 설정되어 있습니다. DanyWhere가 키를 등록하지 않으므로 다이어그램의 키는 여기서 아무 일도 하지 않으며, 외부 명령으로 텍스트 녹음을 시작하고 완료할 수 있습니다.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "누르기",
           "release": "떼기",
-          "time": "길게 누르는 시간만큼 누르고 있기",
-          "command": "외부 명령"
+          "time": "길게 누르는 시간만큼 누르고 있기"
         },
         "target": "이어지는 곳",
         "newTarget": "새 출구가 이어지는 곳",
@@ -3034,8 +3032,6 @@
         "does": "하는 일",
         "doesNothing": "없음",
         "command": "명령",
-        "noCommands": "이 워크플로는 외부 명령을 받지 않습니다.",
-        "commandLine": "{{circle}}에서 {{to}}(으)로 이어짐:",
         "commandOf": "{{circle}}의 명령",
         "commandIn": "{{circle}}의 {{command}}",
         "removeCommand": "{{command}} 제거",
@@ -3057,7 +3053,14 @@
         "commandsCount": "외부 명령 ({{n}})",
         "holdForAll": "모두에 적용",
         "holdForAllMs": "모두에 적용 ({{ms}} ms)",
-        "holdOnlyHere": "여기만"
+        "holdOnlyHere": "여기만",
+        "commandsWhy": "여기서는 다른 프로그램이나 스크립트로도 키 없이 DanyWhere를 조작할 수 있습니다.",
+        "commandsHow": "다음 명령 중 하나로 DanyWhere를 실행합니다:",
+        "noCommandsHere": "이 원은 외부 명령을 받지 않습니다.",
+        "commandsElsewhere": "다이어그램에 없는 원의 명령 ({{n}})",
+        "addCommand": "명령 추가",
+        "clickRestHint": "외부 명령을 바꾸려면 원 0(대기)을 클릭하세요.",
+        "commands": "외부 명령"
       },
       "refused": {
         "holdTime": "길게 누르는 시간은 {{min}}~{{max}} ms입니다.",

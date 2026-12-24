@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Denne profil har sin egen arbejdsgang; diagrammet viser den.",
       "failed": "Diagrammet kunne ikke tegnes.",
       "viewFailed": "Arbejdsgangen kunne ikke beregnes.",
-      "commands": "Tegnes ikke: kommandoerne udefra (--toggle-transcription, --toggle-post-process), som i hvile starter en tekstoptagelse og afslutter enhver optagelse, der vises.",
       "grey": "Gråt og stiplet: ingen tast fører derhen lige nu. Disse bokse gør ingenting.",
       "unheard": {
         "no_library": "Tastaturimplementering er sat til Ingen: DanyWhere registrerer ingen taster, så tasterne i diagrammet gør ingenting her; kommandoerne udefra starter en tekstoptagelse og afslutter den.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "tryk",
           "release": "slip",
-          "time": "hold i holdetiden",
-          "command": "kommando udefra"
+          "time": "hold i holdetiden"
         },
         "target": "Fører til",
         "newTarget": "Hvor den nye udgang fører hen",
@@ -3034,8 +3032,6 @@
         "does": "Gør",
         "doesNothing": "ingenting",
         "command": "Kommando",
-        "noCommands": "Denne arbejdsgang tager ingen kommando udefra.",
-        "commandLine": "I {{circle}}, fører til {{to}}:",
         "commandOf": "Kommando i {{circle}}",
         "commandIn": "{{command}} i {{circle}}",
         "removeCommand": "Fjern {{command}}",
@@ -3057,7 +3053,14 @@
         "commandsCount": "Kommandoer udefra ({{n}})",
         "holdForAll": "for alle",
         "holdForAllMs": "for alle ({{ms}} ms)",
-        "holdOnlyHere": "kun her"
+        "holdOnlyHere": "kun her",
+        "commandsWhy": "Et andet program eller et script kan også styre DanyWhere her, uden en tast.",
+        "commandsHow": "Det starter DanyWhere med en af disse kommandoer:",
+        "noCommandsHere": "Denne cirkel tager ingen kommando udefra.",
+        "commandsElsewhere": "Kommandoer i cirkler, som diagrammet ikke viser ({{n}})",
+        "addCommand": "Tilføj en kommando",
+        "clickRestHint": "Klik på cirkel 0 (hvile) for at ændre kommandoerne udefra.",
+        "commands": "Kommandoer udefra"
       },
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",

@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Este perfil tiene un flujo de trabajo propio; el diagrama lo muestra.",
       "failed": "No se pudo dibujar el diagrama.",
       "viewFailed": "No se pudo calcular el flujo de trabajo.",
-      "commands": "No se dibujan: los comandos externos (--toggle-transcription, --toggle-post-process), que en reposo inician una grabación del texto y completan cualquier grabación que se vea.",
       "grey": "En gris y con línea discontinua: ahora mismo ninguna tecla lleva ahí. Estos recuadros no hacen nada.",
       "unheard": {
         "no_library": "Implementación del teclado está en Ninguna: DanyWhere no registra ninguna tecla, por lo que las teclas del diagrama no hacen nada aquí; los comandos externos inician una grabación del texto y la completan.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "pulsar",
           "release": "soltar",
-          "time": "mantener pulsado el tiempo de pulsación",
-          "command": "comando desde fuera"
+          "time": "mantener pulsado el tiempo de pulsación"
         },
         "target": "Lleva a",
         "newTarget": "Adónde lleva la nueva salida",
@@ -3034,8 +3032,6 @@
         "does": "Hace",
         "doesNothing": "nada",
         "command": "Comando",
-        "noCommands": "Este flujo de trabajo no admite comandos desde fuera.",
-        "commandLine": "En {{circle}}, lleva a {{to}}:",
         "commandOf": "Comando en {{circle}}",
         "commandIn": "{{command}} en {{circle}}",
         "removeCommand": "Quitar {{command}}",
@@ -3057,7 +3053,14 @@
         "commandsCount": "Comandos desde fuera ({{n}})",
         "holdForAll": "para todos",
         "holdForAllMs": "para todos ({{ms}} ms)",
-        "holdOnlyHere": "solo aquí"
+        "holdOnlyHere": "solo aquí",
+        "commandsWhy": "Otro programa o un script también puede controlar DanyWhere aquí, sin ninguna tecla.",
+        "commandsHow": "Inicia DanyWhere con uno de estos comandos:",
+        "noCommandsHere": "Este círculo no admite comandos desde fuera.",
+        "commandsElsewhere": "Comandos en círculos que el diagrama no muestra ({{n}})",
+        "addCommand": "Añadir un comando",
+        "clickRestHint": "Haz clic en el círculo 0 (reposo) para cambiar los comandos desde fuera.",
+        "commands": "Comandos desde fuera"
       },
       "refused": {
         "holdTime": "El tiempo de pulsación va de {{min}} a {{max}} ms.",

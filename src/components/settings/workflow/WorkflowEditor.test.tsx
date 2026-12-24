@@ -564,37 +564,6 @@ describe("changing the workflow", () => {
     expect(edit.edits[1].to).toEqual({ circle: 0 });
   });
 
-  test("the commands from outside are listed, changed and removed", async () => {
-    await show();
-    const commands = screen.getByTestId("workflow-commands");
-    expect(commands.textContent).toContain("In rest, leads to");
-    await choose("Command in rest", "--toggle-post-process");
-    expect(lastEdit()[1]).toEqual({
-      op: "set_event",
-      exit: "c1",
-      on: "command",
-      keys: "toggle_post_process",
-    });
-    await press(
-      within(commands).getByRole("button", {
-        name: "Remove --toggle-transcription",
-      }),
-    );
-    expect(lastEdit()[1]).toEqual({ op: "remove_exit", exit: "c1" });
-  });
-
-  test("a command from outside is added like any exit", async () => {
-    await show();
-    await addFromInList("circle 0");
-    await choose("Event of the new exit", "command from outside", "keyboard");
-    await choose("Command", "--toggle-post-process");
-    await press(screen.getByRole("button", { name: "Add" }));
-    const edit = lastEdit()[1] as { op: string; on: string; keys: string };
-    expect(edit.op).toBe("add_exit");
-    expect(edit.on).toBe("command");
-    expect(edit.keys).toBe("toggle_post_process");
-  });
-
   test("undo hands back the change that undoes the last one, for the page's session", async () => {
     await show();
     const undo = screen.getByRole("button", { name: "Undo" });

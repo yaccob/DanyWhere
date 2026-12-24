@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Ten profil ma własny przepływ pracy; diagram pokazuje ten przepływ.",
       "failed": "Nie udało się narysować diagramu.",
       "viewFailed": "Nie udało się ustalić przepływu pracy.",
-      "commands": "Nie narysowano: poleceń z zewnątrz (--toggle-transcription, --toggle-post-process), które w spoczynku rozpoczynają nagrywanie tekstu i kończą każde widoczne nagrywanie.",
       "grey": "Na szaro i linią przerywaną: w tej chwili żaden klawisz tam nie prowadzi. Te pola nic nie robią.",
       "unheard": {
         "no_library": "Implementacja klawiatury jest ustawiona na Brak: DanyWhere nie rejestruje żadnych klawiszy, więc klawisze z diagramu nic tu nie robią; polecenia z zewnątrz rozpoczynają nagrywanie tekstu i je kończą.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "naciśnięcie",
           "release": "puszczenie",
-          "time": "przytrzymanie przez czas przytrzymania",
-          "command": "polecenie z zewnątrz"
+          "time": "przytrzymanie przez czas przytrzymania"
         },
         "target": "Prowadzi do",
         "newTarget": "Dokąd prowadzi nowe wyjście",
@@ -3034,8 +3032,6 @@
         "does": "Robi",
         "doesNothing": "nic",
         "command": "Polecenie",
-        "noCommands": "Ten przepływ pracy nie przyjmuje poleceń z zewnątrz.",
-        "commandLine": "W {{circle}} prowadzi do {{to}}:",
         "commandOf": "Polecenie w {{circle}}",
         "commandIn": "{{command}} w {{circle}}",
         "removeCommand": "Usuń {{command}}",
@@ -3057,7 +3053,14 @@
         "commandsCount": "Polecenia z zewnątrz ({{n}})",
         "holdForAll": "dla wszystkich",
         "holdForAllMs": "dla wszystkich ({{ms}} ms)",
-        "holdOnlyHere": "tylko tutaj"
+        "holdOnlyHere": "tylko tutaj",
+        "commandsWhy": "Inny program lub skrypt też może tu sterować DanyWhere, bez klawisza.",
+        "commandsHow": "Uruchamia DanyWhere z jednym z tych poleceń:",
+        "noCommandsHere": "To koło nie przyjmuje poleceń z zewnątrz.",
+        "commandsElsewhere": "Polecenia w kołach, których diagram nie pokazuje ({{n}})",
+        "addCommand": "Dodaj polecenie",
+        "clickRestHint": "Kliknij koło 0 (spoczynek), aby zmienić polecenia z zewnątrz.",
+        "commands": "Polecenia z zewnątrz"
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",

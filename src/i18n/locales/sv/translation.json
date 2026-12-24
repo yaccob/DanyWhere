@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Den här profilen har ett eget arbetsflöde; diagrammet visar det.",
       "failed": "Diagrammet kunde inte ritas.",
       "viewFailed": "Arbetsflödet kunde inte beräknas.",
-      "commands": "Ritas inte: kommandona utifrån (--toggle-transcription, --toggle-post-process), som i vila startar en textinspelning och slutför varje inspelning som syns.",
       "grey": "Grått och streckat: just nu leder ingen tangent dit. De här rutorna gör ingenting.",
       "unheard": {
         "no_library": "Tangentbordsimplementering är inställd på Ingen: DanyWhere registrerar inga tangenter, så tangenterna i diagrammet gör ingenting här; kommandona utifrån startar en textinspelning och slutför den.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "tryck",
           "release": "släpp",
-          "time": "håll ned under hålltiden",
-          "command": "kommando utifrån"
+          "time": "håll ned under hålltiden"
         },
         "target": "Leder till",
         "newTarget": "Vart den nya utgången leder",
@@ -3034,8 +3032,6 @@
         "does": "Gör",
         "doesNothing": "ingenting",
         "command": "Kommando",
-        "noCommands": "Det här arbetsflödet tar inga kommandon utifrån.",
-        "commandLine": "I {{circle}}, leder till {{to}}:",
         "commandOf": "Kommando i {{circle}}",
         "commandIn": "{{command}} i {{circle}}",
         "removeCommand": "Ta bort {{command}}",
@@ -3057,7 +3053,14 @@
         "commandsCount": "Kommandon utifrån ({{n}})",
         "holdForAll": "för alla",
         "holdForAllMs": "för alla ({{ms}} ms)",
-        "holdOnlyHere": "bara här"
+        "holdOnlyHere": "bara här",
+        "commandsWhy": "Ett annat program eller ett skript kan också styra DanyWhere här, utan tangent.",
+        "commandsHow": "Det startar DanyWhere med ett av de här kommandona:",
+        "noCommandsHere": "Den här cirkeln tar inga kommandon utifrån.",
+        "commandsElsewhere": "Kommandon i cirklar som bilden inte visar ({{n}})",
+        "addCommand": "Lägg till ett kommando",
+        "clickRestHint": "Klicka på cirkel 0 (vila) för att ändra kommandona utifrån.",
+        "commands": "Kommandon utifrån"
       },
       "refused": {
         "holdTime": "Hålltiden är {{min}} till {{max}} ms.",

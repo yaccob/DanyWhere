@@ -2855,7 +2855,6 @@
       "ownWorkflow": "此設定檔有自己的工作流程；圖中顯示的就是它。",
       "failed": "無法繪製圖表。",
       "viewFailed": "無法計算工作流程。",
-      "commands": "未繪製：來自外部的指令（--toggle-transcription、--toggle-post-process），它們會在閒置時開始文字錄音，並完成任何正在顯示的錄音。",
       "grey": "灰色虛線：目前沒有任何按鍵通往那裡。這些方框不起作用。",
       "unheard": {
         "no_library": "鍵盤實作設為「無」：DanyWhere 不註冊任何按鍵，因此圖中的按鍵在這裡不起作用；來自外部的指令可以開始並完成文字錄音。",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "按下",
           "release": "放開",
-          "time": "按住達到按住時間",
-          "command": "來自外部的指令"
+          "time": "按住達到按住時間"
         },
         "target": "通向",
         "newTarget": "新出口通向哪裡",
@@ -3034,8 +3032,6 @@
         "does": "執行",
         "doesNothing": "無",
         "command": "指令",
-        "noCommands": "這個工作流程不接受來自外部的指令。",
-        "commandLine": "在 {{circle}}，通向 {{to}}：",
         "commandOf": "{{circle}} 中的指令",
         "commandIn": "{{circle}} 中的 {{command}}",
         "removeCommand": "移除 {{command}}",
@@ -3057,7 +3053,14 @@
         "commandsCount": "來自外部的指令（{{n}}）",
         "holdForAll": "用於全部",
         "holdForAllMs": "用於全部（{{ms}} 毫秒）",
-        "holdOnlyHere": "僅此處"
+        "holdOnlyHere": "僅此處",
+        "commandsWhy": "其他程式或指令碼也可以在這裡控制 DanyWhere，不需要按鍵。",
+        "commandsHow": "它用以下其中一個指令啟動 DanyWhere：",
+        "noCommandsHere": "這個圓不接受來自外部的指令。",
+        "commandsElsewhere": "圖表中未顯示的圓的指令（{{n}}）",
+        "addCommand": "新增指令",
+        "clickRestHint": "點一下圓 0（閒置）即可更改來自外部的指令。",
+        "commands": "來自外部的指令"
       },
       "refused": {
         "holdTime": "按住時間可設為 {{min}} 到 {{max}} 毫秒。",

@@ -34,19 +34,20 @@ import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
+import { commandsOf, CommandRows } from "./CommandRows";
 import { OneOf } from "./OneOf";
+import { drawsWhatIsEdited, restOf } from "./sameWorkflow";
 import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { useWorkflowChanges } from "./useWorkflowChanges";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
-import { WorkflowCommands } from "./WorkflowCommands";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowPanel } from "./WorkflowPanel";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
 
-const CLOSED: Opened = { steps: [], more: false };
+const CLOSED: Opened = { steps: [], more: false, commands: [] };
 
 /**
  * DanyWhere: the page "Workflow", for the defaults and each profile: what
@@ -217,15 +218,22 @@ export const WorkflowSettings: React.FC = () => {
   ];
   const openPanel = panel && panels.includes(panel) ? panel : null;
 
-  // Boxes and circles name the exits of the workflow drawn: only where it
-  // is the one the keys run with (not where no key is heard here).
+  // Boxes and circles name the exits of the workflow drawn: where that is
+  // another one than the page changes, only rest is the same in both.
   const inPicture = shown?.scopeKey === scopeKey ? shown : null;
-  const clickable =
-    !!drawn && !!inPicture?.editing?.editable && !inPicture.view?.keys_unheard;
+  const clickable = !!drawn && !!inPicture?.editing?.editable;
+  const whole = useMemo(
+    () =>
+      inPicture?.view?.keys_unheard !== "no_library" ||
+      !inPicture.editing ||
+      drawsWhatIsEdited(inPicture.view, inPicture.editing),
+    [inPicture],
+  );
+  const known = drawn && !whole ? restOf(drawn) : drawn;
   const onPick = (picked: Chosen | null) => {
     if (!drawn || !clickable) return;
     if (picking) {
-      const circle = circleOf(drawn, picked);
+      const circle = circleOf(known, picked);
       if (circle) target.current?.(circle.circles[0]);
       return;
     }
@@ -233,12 +241,12 @@ export const WorkflowSettings: React.FC = () => {
     else close();
   };
 
-  const box = clickable ? boxOf(drawn, chosen) : undefined;
-  const circle = clickable ? circleOf(drawn, chosen) : undefined;
+  const box = clickable ? boxOf(known, chosen) : undefined;
+  const circle = clickable ? circleOf(known, chosen) : undefined;
   const openAt = box || circle ? chosen : null;
   const fieldProps = (): FieldProps => ({
     editing: inPicture!.editing!,
-    drawn: drawn!,
+    drawn: known!,
     scope,
     os,
     onEdit: onFieldEdit,
@@ -265,9 +273,11 @@ export const WorkflowSettings: React.FC = () => {
               event: box.event,
               circle: circleIn(box.from),
             })
-          : t("settings.workflow.edit.addFrom", {
-              circle: circleIn(circle!.number),
-            })
+          : whole
+            ? t("settings.workflow.edit.addFrom", {
+                circle: circleIn(circle!.number),
+              })
+            : circleIn(circle!.number)
       }
       onClose={close}
       line={
@@ -284,6 +294,11 @@ export const WorkflowSettings: React.FC = () => {
       message={message?.inCommands || openPanel ? null : message}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >
+      {inPicture!.view!.keys_unheard && (
+        <p className="text-ink-2" data-testid="workflow-unheard">
+          {t(`settings.workflow.unheard.${inPicture!.view!.keys_unheard}`)}
+        </p>
+      )}
       {box ? (
         <BoxField
           {...fieldProps()}
@@ -301,6 +316,9 @@ export const WorkflowSettings: React.FC = () => {
           {...fieldProps()}
           circle={circle!}
           asksPicture={!byList}
+          takesKeys={whole}
+          commandsOpen={opened.commands}
+          onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
           onAdded={(exit) => {
             setClicked(false);
             added(exit);
@@ -397,10 +415,34 @@ export const WorkflowSettings: React.FC = () => {
             <WorkflowMessages
               states={states}
               notes={notes}
-              clickable={clickable}
+              clickable={!clickable || !drawn ? "none" : whole ? "all" : "rest"}
               message={above}
               drawing={!!drawn && !field && drawing}
             />
+          )}
+          {/* Without a picture no circle opens a field, so the commands, which
+              may be the only way to dictate, stand in its place. */}
+          {view && failed && !drawn && editing?.editable && (
+            <div className="space-y-2 text-sm" data-testid="workflow-commands">
+              <p className="font-semibold">
+                {t("settings.workflow.edit.commandsCount", {
+                  n: String(commandsOf(editing).length),
+                })}
+              </p>
+              <p className="text-ink-2">
+                {t("settings.workflow.edit.commandsWhy")}
+              </p>
+              <CommandRows
+                editing={editing}
+                drawn={null}
+                onEdit={onCommandEdit}
+                exits={commandsOf(editing)}
+                named
+              />
+              {!openPanel && message?.inCommands && (
+                <Said message={message} drawing={drawing} />
+              )}
+            </div>
           )}
           {view && drawn && (
             <WorkflowPicture
@@ -408,31 +450,29 @@ export const WorkflowSettings: React.FC = () => {
               of={shown!.scopeKey}
               moved={shown!.moved}
               label={t("settings.workflow.picture.label")}
-              takes={!clickable ? "none" : picking ? "circles" : "all"}
+              takes={
+                !clickable
+                  ? "none"
+                  : !whole
+                    ? "rest"
+                    : picking
+                      ? "circles"
+                      : "all"
+              }
               onPick={onPick}
               chosen={openAt}
               changed={changed}
               field={field}
-              opened={`${openings} ${opened.steps.join(",")} ${opened.more}`}
+              opened={`${openings} ${opened.steps.join(",")} ${opened.more} ${opened.commands.join(",")}`}
               narrow={picking}
               bring={!clicked}
             />
-          )}
-          {view && editing?.editable && (
-            <WorkflowCommands
-              editing={editing}
-              drawn={drawn}
-              onEdit={onCommandEdit}
-            >
-              {!openPanel && message?.inCommands && (
-                <Said message={message} drawing={drawing} />
-              )}
-            </WorkflowCommands>
           )}
           {drawn && (
             <WorkflowList
               drawn={drawn}
               onChoose={clickable ? open : undefined}
+              restOnly={!whole}
             />
           )}
         </div>

@@ -44,9 +44,7 @@ Avec **Plus petit**, **Plus grand** et **Ajuster à la largeur**, au-dessus du s
 
 **Entre les boutons et le schéma**, la page nomme ce qu'elle a laissé de côté : une entrée présente deux fois dans une liste, une touche illisible et les problèmes trouvés dans le flux de travail. S'il y en a plusieurs, elle dit combien, par exemple **3 remarques** ; un clic les montre. Ce que votre dernière modification a donné figure là aussi.
 
-**Sous le schéma** se trouvent deux lignes repliées. **Commandes venues de l'extérieur** montre quelles commandes chaque cercle accepte, avec leur nombre entre parenthèses. Le schéma ne les dessine pas : `--toggle-transcription` et `--toggle-post-process` sur la ligne de commande démarrent au repos un enregistrement du texte et achèvent tout enregistrement affiché.
-
-**En liste** contient la même chose que le schéma, une ligne par boîte : le cercle qu'elle quitte, sa touche, ce qui se passe et où elle mène. Elle sert aussi à un lecteur d'écran, et c'est le chemin sans souris : **Modifier** ouvre le même champ à la boîte, et tout y fonctionne au clavier.
+**Sous le schéma** se trouve une ligne repliée, **En liste**. Elle contient la même chose que le schéma, une ligne par boîte : le cercle qu'elle quitte, sa touche, ce qui se passe et où elle mène. Elle sert aussi à un lecteur d'écran, et c'est le chemin sans souris : **Modifier** ouvre le même champ à la boîte, et tout y fonctionne au clavier.
 
 ## Le flux de travail des paramètres de base et celui d'un profil
 
@@ -96,7 +94,9 @@ Le schéma reste où il est pendant que vous travaillez : une modification ne d�
 
 Pour ajouter un chemin depuis un cercle, cliquez sur le cercle, ou sur **Ajouter une sortie** à côté de lui dans la liste. Choisissez la touche, puis où il mène ; si vous avez cliqué sur le cercle dans le schéma, vous pouvez aussi y cliquer sur la destination. Sous **Fait**, vous choisissez s'il ne fait rien ou ce que fait une autre sortie de ce cercle, et **Ajouter** l'enregistre. Si vous choisissez **un nouveau cercle** sous **Mène à**, il faut aussi une touche de retour au repos. Une touche qui démarre, coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes ; sinon la page ne l'enregistre pas.
 
-**Durée de maintien (ms)** est le temps pendant lequel une touche doit rester enfoncée avant qu'une boîte avec **maintenir** compte. Elle va de 50 à 3000 ms. Elle figure dans le champ de chaque boîte de ce genre et, pour tout le flux de travail, sous **Valeurs par défaut…** dans l'onglet **Durée**. Dans la ligne **Commandes venues de l'extérieur**, sous le schéma, vous choisissez quelle commande quitte un cercle, ou vous la supprimez ; vous en ajoutez une dans le champ de son cercle, avec l'événement **commande venue de l'extérieur**.
+**Durée de maintien (ms)** est le temps pendant lequel une touche doit rester enfoncée avant qu'une boîte avec **maintenir** compte. Elle va de 50 à 3000 ms. Elle figure dans le champ de chaque boîte de ce genre et, pour tout le flux de travail, sous **Valeurs par défaut…** dans l'onglet **Durée**.
+
+Avec les **commandes venues de l'extérieur**, un autre programme ou un script commande DanyWhere sans touche, par exemple un raccourci de votre bureau ou un bouton d'un autre appareil. Il lance DanyWhere avec `--toggle-transcription` ou `--toggle-post-process` ; au repos, cela démarre un enregistrement du texte, et dans tout cercle où un enregistrement est affiché, cela l'achève. Le schéma ne les dessine pas. Cliquez sur un cercle et ouvrez **Commandes venues de l'extérieur** à la fin de son champ : vous y choisissez la commande et où elle mène, vous la supprimez ou vous en ajoutez une avec **Ajouter une commande**. Les commandes dans des cercles que le schéma ne montre pas se trouvent dans le champ du cercle 0, sur une ligne à part.
 
 Les étapes qui font de chaque fin ce qu'elle est restent grises et ne peuvent pas être retirées. La page refuse une modification après laquelle un enregistrement ne pourrait plus se terminer, ou une touche ferait deux choses dans un même cercle. Une étape **post-traiter** a un **Prompt** : **Par défaut** post-traite avec les prompts des valeurs par défaut, ou vous choisissez pour cette fin un prompt de votre bibliothèque. Une boîte qui termine un enregistrement a un **Nom** sous **Plus** ; l'historique l'affiche, et sans nom la boîte porte le nom de sa touche.
 
@@ -123,10 +123,10 @@ Un flux de travail écrit par un DanyWhere plus récent, ou illisible, ne peut p
 
 ## Sous Linux, sous Wayland et sans touches
 
-Là où la page sait que les touches ne peuvent pas agir comme dessiné, elle dit pourquoi au-dessus du schéma, et vous ne pouvez pas cliquer sur les boîtes ni sur les cercles :
+Là où la page sait que les touches ne peuvent pas agir comme dessiné, elle dit pourquoi au-dessus du schéma et dans le champ que vous ouvrez :
 
-- **Sous Wayland**, le bureau distribue les raccourcis. Les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau. [Configurer DanyWhere sous Linux](../../troubleshooting/linux/) montre comment, et un autre chemin.
-- Avec **Gestion du clavier** réglée sur **Aucune**, sous **Paramètres de l'application › Accessibilité**, DanyWhere n'enregistre aucune touche. Les touches du schéma ne font alors rien ; seules les commandes venues de l'extérieur démarrent et achèvent un enregistrement.
+- **Sous Wayland**, le bureau distribue les raccourcis. Les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau. Vous pouvez quand même modifier chaque boîte et chaque cercle. [Configurer DanyWhere sous Linux](../../troubleshooting/linux/) montre comment, et un autre chemin.
+- Avec **Gestion du clavier** réglée sur **Aucune**, sous **Paramètres de l'application › Accessibilité**, DanyWhere n'enregistre aucune touche. Les touches du schéma ne font alors rien ; seules les commandes venues de l'extérieur démarrent et achèvent un enregistrement. Vous les modifiez dans le champ du cercle 0, le seul qui s'ouvre alors.
 
 :::caution[Linux]
 Sous Linux, DanyWhere n'enregistre pendant un enregistrement aucune touche propre en dehors des touches de début et de maintien. Une fin que vous déplacez sur une autre touche n'y fonctionne que sur une touche de début ou de maintien. Le champ d'une telle boîte le dit aussi.

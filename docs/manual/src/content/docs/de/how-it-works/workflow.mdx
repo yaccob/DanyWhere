@@ -44,9 +44,7 @@ Mit **Kleiner**, **Größer** und **Auf Breite** über dem Diagramm änderst du 
 
 **Zwischen den Knöpfen und dem Diagramm** nennt die Seite, was sie weggelassen hat: einen Eintrag, der zweimal in einer Liste steht, eine Taste, die sich nicht lesen lässt, und Probleme, die sie im Workflow gefunden hat. Sind es mehrere, nennt sie ihre Zahl, etwa **3 Hinweise**; ein Klick zeigt sie. Auch was aus deiner letzten Änderung wurde, steht dort.
 
-**Unter dem Diagramm** stehen zwei zugeklappte Zeilen. **Befehle von außen** zeigt, welche Befehle jeder Kreis annimmt, mit ihrer Zahl in Klammern. Das Diagramm zeichnet sie nicht: `--toggle-transcription` und `--toggle-post-process` auf der Kommandozeile starten in der Ruhe eine Textaufnahme und schließen jede Aufnahme ab, die zu sehen ist.
-
-**Als Liste** enthält dasselbe wie das Diagramm, eine Zeile pro Kasten: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt. Sie ist auch für einen Screenreader da, und sie ist der Weg ohne Maus: **Ändern** öffnet dasselbe Feld am Kasten, und alles darin geht mit der Tastatur.
+**Unter dem Diagramm** steht eine zugeklappte Zeile, **Als Liste**. Sie enthält dasselbe wie das Diagramm, eine Zeile pro Kasten: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt. Sie ist auch für einen Screenreader da, und sie ist der Weg ohne Maus: **Ändern** öffnet dasselbe Feld am Kasten, und alles darin geht mit der Tastatur.
 
 ## Der Workflow der Grundeinstellungen und der eigene eines Profils
 
@@ -96,7 +94,9 @@ Das Diagramm bleibt beim Ändern, wo es ist: Weder rückt der Kasten, an dem du 
 
 Um einen Weg aus einem Kreis hinzuzufügen, klick auf den Kreis oder in der Liste auf **Ausgang hinzufügen** neben ihm. Wähl die Taste und dann, wohin er führt; hast du den Kreis im Diagramm angeklickt, kannst du auch das Ziel dort anklicken. Unter **Bewirkt** wählst du, ob er nichts tut oder das, was ein anderer Ausgang dieses Kreises tut, und **Hinzufügen** speichert ihn. Wählst du unter **Führt zu** **ein neuer Kreis**, braucht er auch eine Taste zurück in die Ruhe. Eine Taste, die eine Aufnahme startet, schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht.
 
-**Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Sie steht im Feld jedes solchen Kastens und für den ganzen Workflow unter **Vorgaben …** im Reiter **Zeit**. In der Zeile **Befehle von außen** unter dem Diagramm wählst du, welcher Befehl einen Kreis verlässt, oder entfernst ihn; einen neuen fügst du im Feld seines Kreises hinzu, mit dem Ereignis **Befehl von außen**.
+**Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Sie steht im Feld jedes solchen Kastens und für den ganzen Workflow unter **Vorgaben …** im Reiter **Zeit**.
+
+Mit **Befehlen von außen** steuert ein anderes Programm oder ein Skript DanyWhere ohne Taste, etwa ein Tastenkürzel deines Desktops oder ein Knopf an einem anderen Gerät. Es startet DanyWhere mit `--toggle-transcription` oder `--toggle-post-process`; in der Ruhe beginnt damit eine Textaufnahme, und in jedem Kreis, in dem eine Aufnahme zu sehen ist, wird sie abgeschlossen. Das Diagramm zeichnet sie nicht. Klick auf einen Kreis und öffne am Ende seines Feldes **Befehle von außen**: Dort wählst du den Befehl und wohin er führt, entfernst ihn oder fügst mit **Befehl hinzufügen** einen hinzu. Befehle in Kreisen, die das Diagramm nicht zeigt, stehen im Feld von Kreis 0 in einer eigenen Zeile.
 
 Die Schritte, die jedes Ende ausmachen, bleiben grau und lassen sich nicht wegnehmen. Die Seite lehnt eine Änderung ab, nach der eine Aufnahme nicht mehr enden könnte oder eine Taste in einem Kreis zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat unter **Mehr** einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
 
@@ -123,10 +123,10 @@ Einen Workflow, den ein neueres DanyWhere geschrieben hat oder der sich nicht le
 
 ## Unter Linux, unter Wayland und ohne Tasten
 
-Wo die Seite weiß, dass die Tasten nicht wie gezeichnet wirken können, sagt sie über dem Diagramm, warum, und die Kästen und Kreise lassen sich nicht anklicken:
+Wo die Seite weiß, dass die Tasten nicht wie gezeichnet wirken können, sagt sie über dem Diagramm und in dem Feld, das du öffnest, warum:
 
-- **Unter Wayland** vergibt der Desktop die Tastenkürzel. Die Tasten im Diagramm wirken erst, wenn du sie in den Einstellungen des Desktops belegst. [DanyWhere unter Linux einrichten](../../troubleshooting/linux/) zeigt, wie, und einen anderen Weg.
-- Ist **Tastatur-Implementierung** unter **App-Einstellungen › Bedienungshilfen** auf **Keine** gestellt, meldet DanyWhere keine Tasten an. Die Tasten im Diagramm bewirken dann nichts; nur die Befehle von außen starten und beenden eine Aufnahme.
+- **Unter Wayland** vergibt der Desktop die Tastenkürzel. Die Tasten im Diagramm wirken erst, wenn du sie in den Einstellungen des Desktops belegst. Ändern kannst du trotzdem jeden Kasten und Kreis. [DanyWhere unter Linux einrichten](../../troubleshooting/linux/) zeigt, wie, und einen anderen Weg.
+- Ist **Tastatur-Implementierung** unter **App-Einstellungen › Bedienungshilfen** auf **Keine** gestellt, meldet DanyWhere keine Tasten an. Die Tasten im Diagramm bewirken dann nichts; nur die Befehle von außen starten und beenden eine Aufnahme. Du änderst sie im Feld von Kreis 0, dem einzigen, das sich dann öffnet.
 
 :::caution[Linux]
 Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an. Ein Ende, das du auf eine andere Taste verlegst, funktioniert dort nur auf einer Start- oder Haltetaste. Das Feld so eines Kastens sagt es auch.

@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Ta profil ima svoj potek dela; diagram prikazuje tega.",
       "failed": "Diagrama ni bilo mogoče narisati.",
       "viewFailed": "Poteka dela ni bilo mogoče izračunati.",
-      "commands": "Ni narisano: zunanji ukazi (--toggle-transcription, --toggle-post-process), ki v mirovanju začnejo snemanje besedila in dokončajo vsako snemanje, ki je vidno.",
       "grey": "Sivo in črtkano: trenutno tja ne vodi nobena tipka. Ti okvirji ne naredijo ničesar.",
       "unheard": {
         "no_library": "Implementacija tipkovnice je nastavljena na Brez: DanyWhere ne registrira nobenih tipk, zato tipke v diagramu tu ne naredijo ničesar; zunanji ukazi začnejo snemanje besedila in ga dokončajo.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "pritisk",
           "release": "spustitev",
-          "time": "držanje ves čas držanja",
-          "command": "ukaz od zunaj"
+          "time": "držanje ves čas držanja"
         },
         "target": "Vodi v",
         "newTarget": "Kam vodi novi izhod",
@@ -3034,8 +3032,6 @@
         "does": "Izvede",
         "doesNothing": "nič",
         "command": "Ukaz",
-        "noCommands": "Ta potek dela ne sprejema ukazov od zunaj.",
-        "commandLine": "V {{circle}} vodi v {{to}}:",
         "commandOf": "Ukaz v {{circle}}",
         "commandIn": "{{command}} v {{circle}}",
         "removeCommand": "Odstrani {{command}}",
@@ -3057,7 +3053,14 @@
         "commandsCount": "Ukazi od zunaj ({{n}})",
         "holdForAll": "za vse",
         "holdForAllMs": "za vse ({{ms}} ms)",
-        "holdOnlyHere": "samo tukaj"
+        "holdOnlyHere": "samo tukaj",
+        "commandsWhy": "Tudi drug program ali skript lahko tukaj upravlja DanyWhere, brez tipke.",
+        "commandsHow": "DanyWhere zažene z enim od teh ukazov:",
+        "noCommandsHere": "Ta krog ne sprejema ukazov od zunaj.",
+        "commandsElsewhere": "Ukazi v krogih, ki jih na sliki ni ({{n}})",
+        "addCommand": "Dodaj ukaz",
+        "clickRestHint": "Klikni krog 0 (mirovanje), da spremeniš ukaze od zunaj.",
+        "commands": "Ukazi od zunaj"
       },
       "refused": {
         "holdTime": "Čas držanja je od {{min}} do {{max}} ms.",

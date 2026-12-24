@@ -14,6 +14,7 @@ import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { BoxSteps } from "./BoxSteps";
+import type { CommandRow } from "./CircleCommands";
 import { circleName } from "./circleNames";
 import { EntryName } from "./EntryName";
 import { ExitPieces } from "./ExitPieces";
@@ -39,11 +40,12 @@ export interface FieldProps {
   onClose: () => void;
 }
 
-/** What of a box's field is opened: the steps, by their place, and the
- * part one needs less often. */
+/** What of a field is opened: at a box the steps, by their place, and the
+ * part one needs less often, at a circle the rows of its commands. */
 export interface Opened {
   steps: number[];
   more: boolean;
+  commands: CommandRow[];
 }
 
 /** Where an exit leads: the list, and the way to click it in the picture. */

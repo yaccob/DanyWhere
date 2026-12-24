@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Profil ini punya alur kerja sendiri; diagram menampilkannya.",
       "failed": "Diagram tidak dapat digambar.",
       "viewFailed": "Alur kerja tidak dapat dihitung.",
-      "commands": "Tidak digambar: perintah dari luar (--toggle-transcription, --toggle-post-process), yang memulai rekaman teks saat diam dan menyelesaikan rekaman apa pun yang tampil.",
       "grey": "Abu-abu dan putus-putus: saat ini tidak ada tombol yang menuju ke sana. Kotak-kotak ini tidak melakukan apa pun.",
       "unheard": {
         "no_library": "Implementasi Keyboard diatur ke Tidak Ada: DanyWhere tidak mendaftarkan tombol apa pun, jadi tombol di diagram tidak berfungsi di sini; perintah dari luar memulai rekaman teks dan menyelesaikannya.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "tekan",
           "release": "lepas",
-          "time": "tahan selama waktu tahan",
-          "command": "perintah dari luar"
+          "time": "tahan selama waktu tahan"
         },
         "target": "Menuju",
         "newTarget": "Ke mana jalur keluar baru menuju",
@@ -3034,8 +3032,6 @@
         "does": "Melakukan",
         "doesNothing": "tidak ada",
         "command": "Perintah",
-        "noCommands": "Alur kerja ini tidak menerima perintah dari luar.",
-        "commandLine": "Di {{circle}}, menuju {{to}}:",
         "commandOf": "Perintah di {{circle}}",
         "commandIn": "{{command}} di {{circle}}",
         "removeCommand": "Hapus {{command}}",
@@ -3057,7 +3053,14 @@
         "commandsCount": "Perintah dari luar ({{n}})",
         "holdForAll": "untuk semua",
         "holdForAllMs": "untuk semua ({{ms}} ms)",
-        "holdOnlyHere": "hanya di sini"
+        "holdOnlyHere": "hanya di sini",
+        "commandsWhy": "Program lain atau skrip juga dapat mengendalikan DanyWhere di sini, tanpa tombol.",
+        "commandsHow": "Program itu menjalankan DanyWhere dengan salah satu perintah ini:",
+        "noCommandsHere": "Lingkaran ini tidak menerima perintah dari luar.",
+        "commandsElsewhere": "Perintah di lingkaran yang tidak ada di gambar ({{n}})",
+        "addCommand": "Tambah Perintah",
+        "clickRestHint": "Klik lingkaran 0 (diam) untuk mengubah perintah dari luar.",
+        "commands": "Perintah dari luar"
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",

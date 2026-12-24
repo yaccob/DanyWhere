@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Bu profilin kendi iş akışı var; şema onu gösteriyor.",
       "failed": "Şema çizilemedi.",
       "viewFailed": "İş akışı hesaplanamadı.",
-      "commands": "Çizilmedi: dışarıdan gelen komutlar (--toggle-transcription, --toggle-post-process); bunlar beklemedeyken bir metin kaydı başlatır ve görünen her kaydı tamamlar.",
       "grey": "Gri ve kesikli: şu anda oraya hiçbir tuş götürmüyor. Bu kutular hiçbir şey yapmaz.",
       "unheard": {
         "no_library": "Klavye Uygulaması Yok olarak ayarlı: DanyWhere hiçbir tuşu kaydetmiyor, bu yüzden şemadaki tuşlar burada bir şey yapmaz; dışarıdan gelen komutlar bir metin kaydı başlatır ve tamamlar.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "basma",
           "release": "bırakma",
-          "time": "basılı tutma süresi boyunca basılı tutma",
-          "command": "dışarıdan komut"
+          "time": "basılı tutma süresi boyunca basılı tutma"
         },
         "target": "Nereye çıkar",
         "newTarget": "Yeni çıkışın nereye çıkacağı",
@@ -3034,8 +3032,6 @@
         "does": "Yapar",
         "doesNothing": "hiçbir şey",
         "command": "Komut",
-        "noCommands": "Bu iş akışı dışarıdan komut almaz.",
-        "commandLine": "{{circle}} içinde, {{to}} öğesine çıkar:",
         "commandOf": "{{circle}} içinde komut",
         "commandIn": "{{circle}} içinde {{command}}",
         "removeCommand": "{{command}} komutunu kaldır",
@@ -3057,7 +3053,14 @@
         "commandsCount": "Dışarıdan komutlar ({{n}})",
         "holdForAll": "tümü için",
         "holdForAllMs": "tümü için ({{ms}} ms)",
-        "holdOnlyHere": "yalnızca burada"
+        "holdOnlyHere": "yalnızca burada",
+        "commandsWhy": "Başka bir program veya bir betik de DanyWhere'i burada tuşsuz kontrol edebilir.",
+        "commandsHow": "DanyWhere'i şu komutlardan biriyle başlatır:",
+        "noCommandsHere": "Bu daire dışarıdan komut almaz.",
+        "commandsElsewhere": "Şemada görünmeyen dairelerdeki komutlar ({{n}})",
+        "addCommand": "Komut Ekle",
+        "clickRestHint": "Dışarıdan komutları değiştirmek için daire 0'a (bekleme) tıkla.",
+        "commands": "Dışarıdan komutlar"
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",

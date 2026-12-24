@@ -128,8 +128,6 @@ const COMMAND: EditableExit = {
   phase: "idle",
   entry: null,
 };
-const removeCommand = () =>
-  screen.getByRole("button", { name: "Remove --toggle-transcription" });
 const change = (edit: Record<string, unknown>) => {
   const all = view.diagram.transitions;
   switch (edit.op) {
@@ -1098,24 +1096,6 @@ describe("a second change while the first is still being made", () => {
     expect(drawing() === first).toBe(true);
   });
 
-  test("in the row of the commands too, where it was made", async () => {
-    commandsToo = true;
-    await show();
-    const answers = slowly();
-    await click(tapped());
-    await remove("space");
-    await press(removeCommand());
-    expect(edits().length).toBe(1);
-    const inRow = () =>
-      within(screen.getByTestId("workflow-commands"))
-        .getAllByTestId("workflow-message")
-        .map((said) => said.textContent);
-    expect(inRow()).toEqual([tooSoon]);
-    expect(screen.getAllByTestId("workflow-message").length).toBe(1);
-    await act(async () => answers[0]());
-    expect(inRow()).toEqual([`Saved. ${tooSoon}`]);
-  });
-
   /** The text that the box's last step types, its field opened. */
   const openText = async () => {
     await click(tapped());
@@ -1700,7 +1680,7 @@ describe("undo at the diagram", () => {
 describe("below the diagram, and without a mouse", () => {
   const list = () => within(screen.getByTestId("workflow-list"));
 
-  test("exactly two rows stand there, both closed, the first counting the commands", async () => {
+  test("exactly one row stands there, closed: the list", async () => {
     commandsToo = true;
     await show();
     const page = frame().closest("[data-scrolls-page]")!;
@@ -1718,18 +1698,7 @@ describe("below the diagram, and without a mouse", () => {
     };
     expect(
       below.filter((one) => !shut(one)).map((one) => one.textContent),
-    ).toEqual(["Commands from outside (1)", "As a List"]);
-  });
-
-  test("what is changed in the row of the commands is answered there, with a field open too", async () => {
-    commandsToo = true;
-    await show();
-    await click(tapped());
-    refuses = "exit-not-found:c1";
-    await press(removeCommand());
-    const said = screen.getByTestId("workflow-message");
-    expect(said.textContent).toContain("isn't there any more");
-    expect(screen.getByTestId("workflow-commands").contains(said)).toBe(true);
+    ).toEqual(["As a List"]);
   });
 
   test("the list's “Change” opens the same field, takes the focus into it and gets it back", async () => {

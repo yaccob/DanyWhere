@@ -390,6 +390,41 @@ fn where_no_key_is_heard_the_keys_stay_in_the_drawing_every_press_unregistered()
     );
 }
 
+/// Whether each drawn exit is, by its id, that very exit of the workflow
+/// the page changes: what the window asks before it opens a box
+/// (`drawsWhatIsEdited` in `src/components/settings/workflow/sameWorkflow.ts`).
+fn draws_what_is_edited(settings: &AppSettings, wayland: bool) -> bool {
+    let platform = KeyPlatform::Linux;
+    let shown = view(settings, &Scope::Defaults, platform, wayland).unwrap();
+    let editing = crate::workflow::page::editing(settings, &Scope::Defaults, platform).unwrap();
+    let moves = |on: WorkflowMoves| serde_json::to_value(on).unwrap();
+    shown.diagram.transitions.iter().all(|drawn| {
+        let Some(id) = drawn.exit.as_ref() else {
+            return true;
+        };
+        let from = shown.diagram.states[drawn.from as usize].circle;
+        editing.exits.iter().any(|exit| {
+            &exit.id == id
+                && exit.from == from
+                && moves(drawn.on) == exit.on.as_str()
+                && exit.keys.as_deref() == Some(drawn.keys.as_str())
+        })
+    })
+}
+
+#[test]
+fn where_the_desktop_has_the_keys_the_boxes_are_the_exits_the_page_changes() {
+    let mut settings = settings_on(KeyPlatform::Linux);
+    settings.keyboard_implementation = KeyboardImplementation::Tauri;
+    crate::workflow::stored::settle(&mut settings, KeyPlatform::Linux, None);
+    assert!(draws_what_is_edited(&settings, true));
+    // Without a keyboard library the stored workflow has the commands from
+    // outside alone, under ids the drawn one gives to keys.
+    settings.keyboard_implementation = KeyboardImplementation::None;
+    crate::workflow::stored::settle(&mut settings, KeyPlatform::Linux, None);
+    assert!(!draws_what_is_edited(&settings, false));
+}
+
 #[test]
 fn a_command_s_hint_names_the_command_never_a_key_and_each_hint_stands_once() {
     // An end that names a prompt that's gone: every way to it, the keys'

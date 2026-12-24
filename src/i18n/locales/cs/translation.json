@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Tento profil má vlastní pracovní postup; diagram ukazuje ten.",
       "failed": "Diagram se nepodařilo nakreslit.",
       "viewFailed": "Pracovní postup se nepodařilo zjistit.",
-      "commands": "Nekreslí se: příkazy zvenčí (--toggle-transcription, --toggle-post-process), které v klidu spustí nahrávání textu a dokončí každé nahrávání, které je vidět.",
       "grey": "Šedě a přerušovaně: tam teď nevede žádná klávesa. Tato pole nic nedělají.",
       "unheard": {
         "no_library": "Implementace klávesnice je nastavena na Žádná: DanyWhere neregistruje žádné klávesy, takže klávesy v diagramu tu nic nedělají; příkazy zvenčí spouštějí nahrávání textu a dokončují ho.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "stisknutí",
           "release": "puštění",
-          "time": "podržení po dobu držení",
-          "command": "příkaz zvenčí"
+          "time": "podržení po dobu držení"
         },
         "target": "Vede do",
         "newTarget": "Kam nový výstup vede",
@@ -3034,8 +3032,6 @@
         "does": "Provede",
         "doesNothing": "nic",
         "command": "Příkaz",
-        "noCommands": "Tento pracovní postup nepřijímá žádný příkaz zvenčí.",
-        "commandLine": "V {{circle}}, vede do {{to}}:",
         "commandOf": "Příkaz v {{circle}}",
         "commandIn": "{{command}} v {{circle}}",
         "removeCommand": "Odebrat {{command}}",
@@ -3057,7 +3053,14 @@
         "commandsCount": "Příkazy zvenčí ({{n}})",
         "holdForAll": "pro všechny",
         "holdForAllMs": "pro všechny ({{ms}} ms)",
-        "holdOnlyHere": "jen zde"
+        "holdOnlyHere": "jen zde",
+        "commandsWhy": "Jiný program nebo skript tu může DanyWhere ovládat i bez klávesy.",
+        "commandsHow": "Spustí DanyWhere s jedním z těchto příkazů:",
+        "noCommandsHere": "Tento kruh nepřijímá žádný příkaz zvenčí.",
+        "commandsElsewhere": "Příkazy v kruzích, které diagram neukazuje ({{n}})",
+        "addCommand": "Přidat příkaz",
+        "clickRestHint": "Klikni na kruh 0 (klid) a změň příkazy zvenčí.",
+        "commands": "Příkazy zvenčí"
       },
       "refused": {
         "holdTime": "Doba držení je {{min}} až {{max}} ms.",
