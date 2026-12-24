@@ -166,7 +166,9 @@ fn loaded_completed_through(
         .unwrap_or_default();
     let (mut settings, changed) = completed(json, facts, stored);
     aside.put_back(&mut settings);
-    (settings, changed)
+    // DanyWhere: one name per key, in the lists and the workflows at once.
+    let renamed = super::key_names::migrate(&mut settings, facts.platform());
+    (settings, changed || renamed)
 }
 
 /// [`loaded_completed`] with the workflows aside.

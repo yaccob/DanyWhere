@@ -183,6 +183,45 @@ fn renoted(stored: &Value, values: &ProfileValues, hold_ms: u64, sha256: &str) -
     Some(stored)
 }
 
+/// `stored`, a workflow a person changed, with its exits' keys renamed by
+/// `rename`: the same keys under other names. `lists`: the values of its
+/// layer before and after the same renaming, where that changed them; one
+/// changed beside those lists is noted beside them now, so that [`settle`]
+/// keeps it. `None` where nothing changes, and for one the lists say all
+/// of, which they make anew.
+pub(crate) fn with_renamed_keys(
+    stored: &Value,
+    lists: Option<(&ProfileValues, &ProfileValues)>,
+    (hold_ms, platform, library): (u64, KeyPlatform, KeyboardImplementation),
+    rename: &dyn Fn(&str) -> Option<String>,
+) -> Option<Value> {
+    let renamed = |exit: &Value| rename(exit.get("keys")?.as_str()?);
+    let exits = stored.get("exits").and_then(Value::as_array);
+    let renames = exits.is_some_and(|exits| exits.iter().any(|exit| renamed(exit).is_some()));
+    let noted = lists.filter(|(before, _)| beside_lists_of(stored, before, hold_ms));
+    if (!renames && noted.is_none()) || lossless(stored) {
+        return None;
+    }
+    let mut now = stored.clone();
+    for exit in now
+        .get_mut("exits")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+    {
+        if let Some(keys) = renamed(exit) {
+            exit["keys"] = Value::String(keys);
+        }
+    }
+    if let Some((_, after)) = noted {
+        let note = now.get_mut(FROM_LISTS)?.as_object_mut()?;
+        let sha256 = changed_checksum(after, hold_ms, platform, library);
+        note.insert("sha256".to_string(), Value::String(sha256));
+        note.insert("lists".to_string(), Value::String(lists_checksum(after)));
+    }
+    Some(now)
+}
+
 /// The SHA-256, in hex, of what [`from_lists`] makes a workflow from: the
 /// four lists, the post-processing mode, the hold time, the system and the
 /// keyboard library, and the switch `word_list_llm_check` where it is on

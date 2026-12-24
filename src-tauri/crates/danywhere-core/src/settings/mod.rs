@@ -14,6 +14,7 @@ use crate::append_text::KeyPlatform;
 // I2). Every item keeps its path `crate::settings::<item>`.
 mod defaults;
 mod facts;
+mod key_names;
 mod log_line;
 mod migrations;
 pub mod reset;

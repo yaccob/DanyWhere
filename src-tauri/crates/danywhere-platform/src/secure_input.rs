@@ -555,6 +555,13 @@ mod imp {
         ShadowPlan::Shadow { shadow, degraded }
     }
 
+    /// What is handed to Carbon for `keys`, if anything.
+    #[cfg(test)]
+    pub fn shadow_for_test(keys: &str) -> Option<String> {
+        let hotkey: handy_keys::Hotkey = keys.parse().ok()?;
+        carbon_equivalent(&hotkey).map(|(shadow, _)| shadow)
+    }
+
     /// Registrations match only when the callback id and Carbon string match.
     fn same_shadow(a: &ShortcutBinding, b: &ShortcutBinding) -> bool {
         a.id == b.id && a.current_binding == b.current_binding
@@ -1079,6 +1086,25 @@ mod fallback_tests {
         let mut after = taken(&calls);
         after.sort();
         assert_eq!(after, ["-cancel", "-end_key:return", "-end_key:space"]);
+    }
+
+    /// The plugin calls ⌦ "delete" and handy-keys ⌫, so ⌃⌥⌫ was registered
+    /// as ⌃⌥⌦: what is registered is the key the person chose.
+    #[test]
+    fn a_shortcut_with_backspace_is_registered_as_backspace() {
+        use danywhere_core::key_combo::accelerator::accelerator;
+        for (stored, registered) in [
+            ("ctrl+option+delete", "ctrl+option+backspace"),
+            ("ctrl+shift+backspace", "ctrl+shift+backspace"),
+            ("ctrl+option+forwarddelete", "ctrl+option+delete"),
+            ("ctrl_left+option+delete", "ctrl+option+backspace"),
+            ("ctrl+option+return", "ctrl+option+enter"),
+            ("ctrl+option+s", "ctrl+option+s"),
+            ("ctrl+keypadenter", "ctrl+numpadenter"),
+        ] {
+            let shadow = imp::shadow_for_test(stored).expect(stored);
+            assert_eq!(accelerator(&shadow), registered, "{stored}");
+        }
     }
 
     #[test]

@@ -1,0 +1,637 @@
+{
+  "note": "Every key a field records from the window's own key events, with the system's shortcuts (Tauri's plugin): the KeyboardEvent, the name stored for it, the code whose key the plugin then takes (null: refused, no other key taken) and how the page shows it in English. Written from the key tables of global-hotkey 0.8 and handy-keys, not from DanyWhere's code.",
+  "cases": [
+    {
+      "code": "Backspace",
+      "os": ["macos", "windows", "linux"],
+      "name": "backspace",
+      "takes": "Backspace",
+      "shown": { "macos": "⌫", "windows": "Backspace", "linux": "Backspace" }
+    },
+    {
+      "code": "Delete",
+      "os": ["macos", "windows", "linux"],
+      "name": "forwarddelete",
+      "takes": "Delete",
+      "shown": { "macos": "⌦", "windows": "Delete", "linux": "Delete" }
+    },
+    {
+      "code": "Insert",
+      "os": ["macos", "windows", "linux"],
+      "name": "insert",
+      "takes": "Insert",
+      "shown": { "macos": "Insert", "windows": "Insert", "linux": "Insert" }
+    },
+    {
+      "code": "Enter",
+      "os": ["macos", "windows", "linux"],
+      "name": "enter",
+      "takes": "Enter",
+      "shown": { "macos": "↩", "windows": "Enter", "linux": "Enter" }
+    },
+    {
+      "code": "Numpad0",
+      "key": "0",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypad0",
+      "takes": "Numpad0",
+      "shown": {
+        "macos": "Keypad 0",
+        "windows": "Keypad 0",
+        "linux": "Keypad 0"
+      }
+    },
+    {
+      "code": "Numpad1",
+      "key": "1",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypad1",
+      "takes": "Numpad1",
+      "shown": {
+        "macos": "Keypad 1",
+        "windows": "Keypad 1",
+        "linux": "Keypad 1"
+      }
+    },
+    {
+      "code": "Numpad2",
+      "key": "2",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypad2",
+      "takes": "Numpad2",
+      "shown": {
+        "macos": "Keypad 2",
+        "windows": "Keypad 2",
+        "linux": "Keypad 2"
+      }
+    },
+    {
+      "code": "Numpad3",
+      "key": "3",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypad3",
+      "takes": "Numpad3",
+      "shown": {
+        "macos": "Keypad 3",
+        "windows": "Keypad 3",
+        "linux": "Keypad 3"
+      }
+    },
+    {
+      "code": "Numpad4",
+      "key": "4",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypad4",
+      "takes": "Numpad4",
+      "shown": {
+        "macos": "Keypad 4",
+        "windows": "Keypad 4",
+        "linux": "Keypad 4"
+      }
+    },
+    {
+      "code": "Numpad5",
+      "key": "5",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypad5",
+      "takes": "Numpad5",
+      "shown": {
+        "macos": "Keypad 5",
+        "windows": "Keypad 5",
+        "linux": "Keypad 5"
+      }
+    },
+    {
+      "code": "Numpad6",
+      "key": "6",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypad6",
+      "takes": "Numpad6",
+      "shown": {
+        "macos": "Keypad 6",
+        "windows": "Keypad 6",
+        "linux": "Keypad 6"
+      }
+    },
+    {
+      "code": "Numpad7",
+      "key": "7",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypad7",
+      "takes": "Numpad7",
+      "shown": {
+        "macos": "Keypad 7",
+        "windows": "Keypad 7",
+        "linux": "Keypad 7"
+      }
+    },
+    {
+      "code": "Numpad8",
+      "key": "8",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypad8",
+      "takes": "Numpad8",
+      "shown": {
+        "macos": "Keypad 8",
+        "windows": "Keypad 8",
+        "linux": "Keypad 8"
+      }
+    },
+    {
+      "code": "Numpad9",
+      "key": "9",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypad9",
+      "takes": "Numpad9",
+      "shown": {
+        "macos": "Keypad 9",
+        "windows": "Keypad 9",
+        "linux": "Keypad 9"
+      }
+    },
+    {
+      "code": "NumpadDecimal",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypaddecimal",
+      "takes": "NumpadDecimal",
+      "shown": {
+        "macos": "Keypad .",
+        "windows": "Keypad .",
+        "linux": "Keypad ."
+      }
+    },
+    {
+      "code": "NumpadMultiply",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypadmultiply",
+      "takes": "NumpadMultiply",
+      "shown": {
+        "macos": "Keypad *",
+        "windows": "Keypad *",
+        "linux": "Keypad *"
+      }
+    },
+    {
+      "code": "NumpadAdd",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypadplus",
+      "takes": "NumpadAdd",
+      "shown": {
+        "macos": "Keypad +",
+        "windows": "Keypad +",
+        "linux": "Keypad +"
+      }
+    },
+    {
+      "code": "NumpadSubtract",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypadminus",
+      "takes": "NumpadSubtract",
+      "shown": {
+        "macos": "Keypad -",
+        "windows": "Keypad -",
+        "linux": "Keypad -"
+      }
+    },
+    {
+      "code": "NumpadDivide",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypaddivide",
+      "takes": "NumpadDivide",
+      "shown": {
+        "macos": "Keypad /",
+        "windows": "Keypad /",
+        "linux": "Keypad /"
+      }
+    },
+    {
+      "code": "NumpadEnter",
+      "os": ["macos"],
+      "name": "keypadenter",
+      "takes": "NumpadEnter",
+      "shown": { "macos": "⌤" }
+    },
+    {
+      "code": "NumpadEnter",
+      "os": ["windows"],
+      "name": "enter",
+      "takes": "Enter",
+      "shown": { "windows": "Enter" },
+      "note": "Windows gives both Enter keys one virtual key, VK_RETURN: its shortcuts can't tell them apart."
+    },
+    {
+      "code": "NumpadEnter",
+      "os": ["linux"],
+      "name": "keypadenter",
+      "takes": null,
+      "shown": { "linux": "Keypad Enter" },
+      "note": "global-hotkey has no keysym for it."
+    },
+    {
+      "code": "NumpadEqual",
+      "os": ["macos"],
+      "name": "keypadequals",
+      "takes": "NumpadEqual",
+      "shown": { "macos": "Keypad =" }
+    },
+    {
+      "code": "NumpadEqual",
+      "os": ["windows", "linux"],
+      "name": "keypadequals",
+      "takes": null,
+      "shown": { "windows": "Keypad =", "linux": "Keypad =" },
+      "note": "On Windows global-hotkey takes the letter E for it (VK_E), on X11 it has no keysym."
+    },
+    {
+      "code": "NumpadComma",
+      "os": ["macos", "windows", "linux"],
+      "name": "keypadcomma",
+      "takes": null,
+      "shown": {
+        "macos": "Keypad ,",
+        "windows": "Keypad ,",
+        "linux": "Keypad ,"
+      }
+    },
+    {
+      "code": "NumLock",
+      "os": ["macos"],
+      "name": "keypadclear",
+      "takes": "NumLock",
+      "shown": { "macos": "Keypad ⌧" },
+      "note": "A Mac keyboard has Clear there, keycode 0x47 in both libraries."
+    },
+    {
+      "code": "NumLock",
+      "os": ["windows"],
+      "name": "numlock",
+      "takes": "NumLock",
+      "shown": { "windows": "Num Lock" }
+    },
+    {
+      "code": "NumLock",
+      "os": ["linux"],
+      "name": "numlock",
+      "takes": null,
+      "shown": { "linux": "Num Lock" },
+      "note": "On X11 global-hotkey takes F1 for it."
+    },
+    {
+      "code": "Quote",
+      "os": ["macos", "windows"],
+      "name": "'",
+      "takes": "Quote",
+      "shown": { "macos": "'", "windows": "'" }
+    },
+    {
+      "code": "Quote",
+      "os": ["linux"],
+      "name": "'",
+      "takes": null,
+      "shown": { "linux": "'" },
+      "note": "On X11 global-hotkey asks for the keysym leftsinglequotemark, another key or none."
+    },
+    {
+      "code": "Numpad1",
+      "key": "End",
+      "os": ["windows"],
+      "name": "end",
+      "takes": "End",
+      "shown": { "windows": "End" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "Numpad7",
+      "key": "Home",
+      "os": ["windows"],
+      "name": "home",
+      "takes": "Home",
+      "shown": { "windows": "Home" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "Numpad9",
+      "key": "PageUp",
+      "os": ["windows"],
+      "name": "pageup",
+      "takes": "PageUp",
+      "shown": { "windows": "Page Up" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "Numpad3",
+      "key": "PageDown",
+      "os": ["windows"],
+      "name": "pagedown",
+      "takes": "PageDown",
+      "shown": { "windows": "Page Down" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "Numpad0",
+      "key": "Insert",
+      "os": ["windows"],
+      "name": "insert",
+      "takes": "Insert",
+      "shown": { "windows": "Insert" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "NumpadDecimal",
+      "key": "Delete",
+      "os": ["windows"],
+      "name": "forwarddelete",
+      "takes": "Delete",
+      "shown": { "windows": "Delete" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "Numpad8",
+      "key": "ArrowUp",
+      "os": ["windows"],
+      "name": "up",
+      "takes": "ArrowUp",
+      "shown": { "windows": "↑" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "Numpad2",
+      "key": "ArrowDown",
+      "os": ["windows"],
+      "name": "down",
+      "takes": "ArrowDown",
+      "shown": { "windows": "↓" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "Numpad4",
+      "key": "ArrowLeft",
+      "os": ["windows"],
+      "name": "left",
+      "takes": "ArrowLeft",
+      "shown": { "windows": "←" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "Numpad6",
+      "key": "ArrowRight",
+      "os": ["windows"],
+      "name": "right",
+      "takes": "ArrowRight",
+      "shown": { "windows": "→" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "Numpad5",
+      "key": "Clear",
+      "os": ["windows"],
+      "name": "keypadclear",
+      "takes": null,
+      "shown": { "windows": "Keypad ⌧" },
+      "note": "Num Lock off: Windows gives the key the virtual key of its other meaning."
+    },
+    {
+      "code": "Numpad1",
+      "key": "End",
+      "os": ["linux"],
+      "name": "keypad1",
+      "takes": "Numpad1",
+      "shown": { "linux": "Keypad 1" },
+      "note": "X11's grab is on the key itself, whatever Num Lock says."
+    },
+    {
+      "code": "MediaPlayPause",
+      "os": ["macos", "windows"],
+      "name": "playpause",
+      "takes": "MediaPlayPause",
+      "shown": { "macos": "Play/Pause", "windows": "Play/Pause" }
+    },
+    {
+      "code": "MediaPlayPause",
+      "os": ["linux"],
+      "name": "playpause",
+      "takes": null,
+      "shown": { "linux": "Play/Pause" },
+      "note": "global-hotkey has no keysym for it."
+    },
+    {
+      "code": "MediaStop",
+      "os": ["macos", "windows", "linux"],
+      "name": "stop",
+      "takes": "MediaStop",
+      "shown": { "macos": "Stop", "windows": "Stop", "linux": "Stop" }
+    },
+    {
+      "code": "MediaTrackPrevious",
+      "os": ["macos", "windows", "linux"],
+      "name": "prevtrack",
+      "takes": "MediaTrackPrevious",
+      "shown": {
+        "macos": "Previous Track",
+        "windows": "Previous Track",
+        "linux": "Previous Track"
+      }
+    },
+    {
+      "code": "MediaTrackNext",
+      "os": ["macos", "windows", "linux"],
+      "name": "nexttrack",
+      "takes": "MediaTrackNext",
+      "shown": {
+        "macos": "Next Track",
+        "windows": "Next Track",
+        "linux": "Next Track"
+      }
+    },
+    {
+      "code": "Space",
+      "os": ["macos", "windows", "linux"],
+      "name": "space",
+      "takes": "Space",
+      "shown": { "macos": "Space", "windows": "Space", "linux": "Space" }
+    },
+    {
+      "code": "Tab",
+      "os": ["macos", "windows", "linux"],
+      "name": "tab",
+      "takes": "Tab",
+      "shown": { "macos": "⇥", "windows": "Tab", "linux": "Tab" }
+    },
+    {
+      "code": "Escape",
+      "os": ["macos", "windows", "linux"],
+      "name": "esc",
+      "takes": "Escape",
+      "shown": { "macos": "esc", "windows": "Esc", "linux": "Esc" }
+    },
+    {
+      "code": "Home",
+      "os": ["macos", "windows", "linux"],
+      "name": "home",
+      "takes": "Home",
+      "shown": { "macos": "↖", "windows": "Home", "linux": "Home" }
+    },
+    {
+      "code": "End",
+      "os": ["macos", "windows", "linux"],
+      "name": "end",
+      "takes": "End",
+      "shown": { "macos": "↘", "windows": "End", "linux": "End" }
+    },
+    {
+      "code": "PageUp",
+      "os": ["macos", "windows", "linux"],
+      "name": "pageup",
+      "takes": "PageUp",
+      "shown": { "macos": "⇞", "windows": "Page Up", "linux": "Page Up" }
+    },
+    {
+      "code": "PageDown",
+      "os": ["macos", "windows", "linux"],
+      "name": "pagedown",
+      "takes": "PageDown",
+      "shown": { "macos": "⇟", "windows": "Page Down", "linux": "Page Down" }
+    },
+    {
+      "code": "ArrowUp",
+      "os": ["macos", "windows", "linux"],
+      "name": "up",
+      "takes": "ArrowUp",
+      "shown": { "macos": "↑", "windows": "↑", "linux": "↑" }
+    },
+    {
+      "code": "CapsLock",
+      "os": ["macos", "windows", "linux"],
+      "name": "capslock",
+      "takes": "CapsLock",
+      "shown": { "macos": "⇪", "windows": "Caps Lock", "linux": "Caps Lock" }
+    },
+    {
+      "code": "Pause",
+      "os": ["macos", "windows", "linux"],
+      "name": "pause",
+      "takes": "Pause",
+      "shown": { "macos": "Pause", "windows": "Pause", "linux": "Pause" }
+    },
+    {
+      "code": "PrintScreen",
+      "os": ["macos", "windows", "linux"],
+      "name": "printscreen",
+      "takes": "PrintScreen",
+      "shown": {
+        "macos": "Print Screen",
+        "windows": "Print Screen",
+        "linux": "Print Screen"
+      }
+    },
+    {
+      "code": "ScrollLock",
+      "os": ["macos", "windows", "linux"],
+      "name": "scrolllock",
+      "takes": "ScrollLock",
+      "shown": {
+        "macos": "Scroll Lock",
+        "windows": "Scroll Lock",
+        "linux": "Scroll Lock"
+      }
+    },
+    {
+      "code": "KeyE",
+      "os": ["macos", "windows", "linux"],
+      "name": "e",
+      "takes": "KeyE",
+      "shown": { "macos": "E", "windows": "E", "linux": "E" }
+    },
+    {
+      "code": "Digit1",
+      "os": ["macos", "windows", "linux"],
+      "name": "1",
+      "takes": "Digit1",
+      "shown": { "macos": "1", "windows": "1", "linux": "1" }
+    },
+    {
+      "code": "F1",
+      "os": ["macos", "windows", "linux"],
+      "name": "f1",
+      "takes": "F1",
+      "shown": { "macos": "F1", "windows": "F1", "linux": "F1" }
+    },
+    {
+      "code": "F13",
+      "os": ["macos", "windows", "linux"],
+      "name": "f13",
+      "takes": "F13",
+      "shown": { "macos": "F13", "windows": "F13", "linux": "F13" }
+    },
+    {
+      "code": "BracketLeft",
+      "os": ["macos", "windows", "linux"],
+      "name": "[",
+      "takes": "BracketLeft",
+      "shown": { "macos": "[", "windows": "[", "linux": "[" }
+    },
+    {
+      "code": "Backslash",
+      "os": ["macos", "windows", "linux"],
+      "name": "\\",
+      "takes": "Backslash",
+      "shown": { "macos": "\\", "windows": "\\", "linux": "\\" }
+    },
+    {
+      "code": "Minus",
+      "os": ["macos", "windows", "linux"],
+      "name": "-",
+      "takes": "Minus",
+      "shown": { "macos": "-", "windows": "-", "linux": "-" }
+    },
+    {
+      "code": "Equal",
+      "os": ["macos", "windows", "linux"],
+      "name": "=",
+      "takes": "Equal",
+      "shown": { "macos": "=", "windows": "=", "linux": "=" }
+    },
+    {
+      "code": "Backquote",
+      "os": ["macos", "windows", "linux"],
+      "name": "`",
+      "takes": "Backquote",
+      "shown": { "macos": "`", "windows": "`", "linux": "`" }
+    },
+    {
+      "code": "Slash",
+      "os": ["macos", "windows", "linux"],
+      "name": "/",
+      "takes": "Slash",
+      "shown": { "macos": "/", "windows": "/", "linux": "/" }
+    },
+    {
+      "code": "Semicolon",
+      "os": ["macos", "windows", "linux"],
+      "name": ";",
+      "takes": "Semicolon",
+      "shown": { "macos": ";", "windows": ";", "linux": ";" }
+    },
+    {
+      "code": "Comma",
+      "os": ["macos", "windows", "linux"],
+      "name": ",",
+      "takes": "Comma",
+      "shown": { "macos": ",", "windows": ",", "linux": "," }
+    },
+    {
+      "code": "Period",
+      "os": ["macos", "windows", "linux"],
+      "name": ".",
+      "takes": "Period",
+      "shown": { "macos": ".", "windows": ".", "linux": "." }
+    },
+    {
+      "code": "ContextMenu",
+      "os": ["macos", "windows", "linux"],
+      "name": "menu",
+      "takes": null,
+      "shown": { "macos": "Menu", "windows": "Menu", "linux": "Menu" }
+    }
+  ]
+}

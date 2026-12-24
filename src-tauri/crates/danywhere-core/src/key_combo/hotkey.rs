@@ -46,7 +46,9 @@ impl Hotkey {
     /// on Windows and Linux. The same rule, with the system passed in
     /// instead of the build's: lowercase, full modifier names ("command",
     /// "option" on macOS; "super", "alt" elsewhere), `_left`/`_right` for
-    /// one side, `fn` only on macOS.
+    /// one side, `fn` only on macOS. One name is another: ⌫ is "backspace",
+    /// never handy-keys' "delete", which the system's shortcuts call ⌦ and
+    /// older versions stored for either key (`settings::key_names`).
     pub fn to_handy_string_for(&self, macos: bool) -> String {
         fn mod_names(
             mods: Modifiers,
@@ -105,7 +107,10 @@ impl Hotkey {
         }
 
         if let Some(key) = &self.key {
-            let key_str = key.to_string().to_lowercase();
+            let key_str = match key {
+                Key::Delete => "backspace".to_string(),
+                _ => key.to_string().to_lowercase(),
+            };
             let mut result = parts.join("+");
             if !result.is_empty() {
                 result.push('+');
