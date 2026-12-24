@@ -36,18 +36,27 @@ export interface JumpRoom {
 const REACH = 0.899;
 /** What a unit away from a circle's middle weighs against one a box goes. */
 const AWAY = 2;
+/** A step lower than this looks like a slip: none gets as low by a move. */
+const LOW = 8;
 const E = 0.01;
 
-interface Node {
-  circle: boolean;
+interface Room {
   x: number;
   y: number;
   w: number;
   h: number;
+}
+
+interface Node extends Room {
+  circle: boolean;
+  /** What it takes up, `y` counted from its own: itself, then its labels
+   * (a circle's name below it). */
+  rooms: Room[];
   ends: { line: Line; first: boolean }[];
-  /** The nodes of its column, above it and below it. */
-  above: Node[];
-  below: Node[];
+  /** The nodes of its column, above it and below it, each with how far
+   * apart the two heights are at least. */
+  above: { o: Node; least: number }[];
+  below: { o: Node; least: number }[];
   /** The lines that pass its column. */
   passing: Line[];
 }
@@ -111,6 +120,9 @@ function jumpsOf(a: Line, as: Shape, b: Shape): number {
   }
   return n;
 }
+/** The height of a shape's lowest step, at most the one a step keeps. */
+const lowest = ({ ys, xs }: Shape) =>
+  Math.min(LOW, ...xs.map((_, i) => Math.abs(ys[i] - ys[i + 1])));
 const crossings = (a: Line, as: Shape, b: Line, bs: Shape) =>
   jumpsOf(a, as, bs) + jumpsOf(b, bs, as);
 
@@ -170,12 +182,15 @@ function between(a: Line, as: Shape, b: Line, bs: Shape): number {
   return least;
 }
 
-/** Whether a line passes the node at the height `y` at a distance; one that
- * begins or ends there only touches it with that end. */
-function passes(l: Line, s: Shape, n: Node, y: number): boolean {
+/** Whether a line passes the node at the height `y` and its labels at a
+ * distance; one that begins or ends there only touches it with that end. */
+const passes = (l: Line, s: Shape, n: Node, y: number): boolean =>
+  n.rooms.every((room) => passesRoom(l, s, n, room, y));
+
+function passesRoom(l: Line, s: Shape, n: Node, r: Room, y: number): boolean {
   const near = SPACING.edgeNode - E;
-  const top = y - near,
-    bottom = y + n.h + near;
+  const top = y + r.y - near,
+    bottom = y + r.y + r.h + near;
   for (let i = 0; i < s.ys.length; i++) {
     if (s.ys[i] <= top || s.ys[i] >= bottom) continue;
     const a = begins(l, s, i),
@@ -183,16 +198,39 @@ function passes(l: Line, s: Shape, n: Node, y: number): boolean {
     // Away from its box, or into it, never through it.
     if (l.from === n && i === 0 && b > a) continue;
     if (l.to === n && i === s.ys.length - 1 && b > a) continue;
-    if (overlap(a, b, n.x, n.x + n.w) > 0) return false;
+    if (overlap(a, b, r.x, r.x + r.w) > 0) return false;
   }
   for (let i = 0; i < s.xs.length; i++)
     if (
-      s.xs[i] > n.x - near &&
-      s.xs[i] < n.x + n.w + near &&
+      s.xs[i] > r.x - near &&
+      s.xs[i] < r.x + r.w + near &&
       overlap(s.ys[i], s.ys[i + 1], top, bottom) > 0
     )
       return false;
   return true;
+}
+
+/** The labels of a node as ELK placed them, counted from its corner. */
+const labelsOf = (n: ElkNode) =>
+  ((n as { labels?: Label[] }).labels ?? []).filter((l) => l.width && l.height);
+interface Label {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}
+
+/** How much lower than `upper` the node `lower` has to lie at least; null
+ * where neither is above the other. */
+function leastBelow(upper: Node, lower: Node): number | null {
+  const leasts = upper.rooms.flatMap((a) =>
+    lower.rooms.flatMap((b) =>
+      overlap(a.x, a.x + a.w, b.x, b.x + b.w) > -SPACING.node
+        ? [a.y + a.h - b.y + SPACING.node]
+        : [],
+    ),
+  );
+  return leasts.length ? Math.max(...leasts) : null;
 }
 
 /** ELK's layout as nodes and lines, each knowing what it can come near:
@@ -206,6 +244,15 @@ function read(layout: ElkNode): { nodes: Node[]; lines: Line[] } {
       y: n.y!,
       w: n.width!,
       h: n.height!,
+      rooms: [
+        { x: n.x!, y: 0, w: n.width!, h: n.height! },
+        ...labelsOf(n).map((label) => ({
+          x: n.x! + (label.x ?? 0),
+          y: label.y ?? 0,
+          w: label.width!,
+          h: label.height!,
+        })),
+      ],
       ends: [],
       above: [],
       below: [],
@@ -237,9 +284,12 @@ function read(layout: ElkNode): { nodes: Node[]; lines: Line[] } {
   });
   const nodes = [...byId.values()];
   for (const n of nodes)
-    for (const o of nodes)
-      if (o !== n && o.x < n.x + n.w && n.x < o.x + o.w)
-        (o.y < n.y ? n.above : n.below).push(o);
+    for (const o of nodes) {
+      if (o === n) continue;
+      const above = o.y < n.y;
+      const least = above ? leastBelow(o, n) : leastBelow(n, o);
+      if (least !== null) (above ? n.above : n.below).push({ o, least });
+    }
   const reach = (l: Line) => {
     const xs = [l.x0, l.x1, ...l.xs];
     return [Math.min(...xs), Math.max(...xs)];
@@ -250,7 +300,9 @@ function read(layout: ElkNode): { nodes: Node[]; lines: Line[] } {
     l.to.ends.push({ line: l, first: false });
     const [x0, x1] = reaches.get(l)!;
     for (const n of nodes)
-      if (overlap(x0, x1, n.x, n.x + n.w) > -SPACING.edgeNode) {
+      if (
+        n.rooms.some((r) => overlap(x0, x1, r.x, r.x + r.w) > -SPACING.edgeNode)
+      ) {
         l.nodes.push(n);
         n.passing.push(l);
       }
@@ -354,10 +406,11 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
   /** Whether the nodes and the ends at circles keep their distances. */
   function nodesFit(m: Move): boolean {
     for (const [n, y] of m.nodes) {
-      if (!inside(y, y + n.h)) return false;
-      const gap = SPACING.node - E;
-      if (n.above.some((o) => heightIn(m, o) + o.h + gap > y)) return false;
-      if (n.below.some((o) => y + n.h + gap > heightIn(m, o))) return false;
+      if (!n.rooms.every((r) => inside(y + r.y, y + r.y + r.h))) return false;
+      if (n.above.some(({ o, least }) => y - heightIn(m, o) < least - E))
+        return false;
+      if (n.below.some(({ o, least }) => heightIn(m, o) - y < least - E))
+        return false;
     }
     for (const l of m.lines.keys())
       for (const [c, first] of [
@@ -384,6 +437,7 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
     let more = 0;
     for (const [l, s] of m.lines) {
       if (!inside(Math.min(...s.ys), Math.max(...s.ys))) return false;
+      if (lowest(s) < lowest(l) - E) return false;
       if (!l.nodes.every((n) => passes(l, s, n, heightIn(m, n)))) return false;
     }
     for (const [n, y] of m.nodes)
@@ -442,11 +496,12 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
       if (n.circle)
         for (const r of [-REACH, REACH]) found.push(n.y + ((1 + r) * n.h) / 2);
       const down = y === low;
-      const rooms = down
-        ? n.below.map((o) => o.y - n.y - n.h)
-        : n.above.map((o) => n.y - o.y - o.h);
-      const least = Math.min(...rooms) - SPACING.node;
-      found.push(down ? y + least : y - least);
+      const free = Math.min(
+        ...(down
+          ? n.below.map(({ o, least }) => o.y - n.y - least)
+          : n.above.map(({ o, least }) => n.y - o.y - least)),
+      );
+      found.push(down ? y + free : y - free);
     }
     return [...new Set(found)].filter((y) => y >= low && y <= high);
   }
