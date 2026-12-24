@@ -190,6 +190,18 @@ describe("when a dictation is post-processed", () => {
     });
 });
 
+test("the profiles that can have a choice of their own lie over its window", async () => {
+  await show();
+  await openPanel("postProcess");
+  await press(
+    inPanel().getByRole("button", { name: "Different value for a profile …" }),
+  );
+  // Inside it they would be cut off at its edge.
+  expect(inPanel().getByRole("menu").style.position).toBe("fixed");
+  await press(inPanel().getByRole("menuitem", { name: "Work" }));
+  expect(callsOf("holdProfileValue")).toEqual([[WORK, "post_process_mode"]]);
+});
+
 describe("the workflow's defaults", () => {
   test("a value of each tab is changed there", async () => {
     await show();
