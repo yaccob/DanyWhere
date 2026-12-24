@@ -575,8 +575,11 @@ const addAt = async (
   await way.open({ kind: "circle", id: stateId(from) });
   await way.button("Choose Key");
   await pressKeys(...codes);
-  await way.target(to);
+  // At rest what the key does comes first: it says which circles there are
+  // to lead to.
+  if (from !== 0) await way.target(to);
   await tell();
+  if (from === 0) await way.target(to);
   await changing(() => way.button("Add"));
   await way.close();
 };
@@ -595,7 +598,7 @@ const undoAll = async (way: Way, n: number) => {
   for (let i = 0; i < n; i++) await changing(() => way.undo());
 };
 
-const STARTING = /^press .*: start text recording$/;
+const STARTING = /^(press .*: )?start text recording$/;
 const ENDS =
   "finish text recording, post-process, with earlier dictations, insert, space";
 /** The box may name of the key only what isn't down already. */
