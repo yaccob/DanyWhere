@@ -1277,6 +1277,11 @@ impl TranscriptionJobManager {
         } else {
             instruction.clone()
         };
+        // DanyWhere: an entry deleted meanwhile goes to no language model.
+        if cancelled.load(Ordering::Acquire) {
+            keep_recording();
+            return Ok(JobEnd::Cancelled);
+        }
         let processed = counting_text_pieces(
             self.host.post_processing.post_process(
                 &stored,
@@ -1455,6 +1460,10 @@ impl TranscriptionJobManager {
                 instruction,
             ),
         };
+        // DanyWhere: an entry deleted meanwhile goes to no language model.
+        if cancelled.load(Ordering::Acquire) {
+            return Ok(JobEnd::Cancelled);
+        }
         let processed = counting_text_pieces(
             self.host.post_processing.post_process(
                 &settings,

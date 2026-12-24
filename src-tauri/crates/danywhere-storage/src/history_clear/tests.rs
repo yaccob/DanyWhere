@@ -1,3 +1,5 @@
+mod entry_tests;
+
 use super::*;
 use danywhere_core::collected_context::ContextPiece;
 use danywhere_core::events::testing::RecordingSink;
@@ -9,7 +11,7 @@ const DAY: i64 = 24 * 60 * 60;
 
 struct Open {
     dir: tempfile::TempDir,
-    history: HistoryManager,
+    history: Arc<HistoryManager>,
     announced: Arc<RecordingSink>,
 }
 
@@ -23,7 +25,7 @@ fn open_in(dir: tempfile::TempDir) -> Open {
     .expect("open history");
     Open {
         dir,
-        history,
+        history: Arc::new(history),
         announced,
     }
 }

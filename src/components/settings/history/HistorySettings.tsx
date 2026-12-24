@@ -112,9 +112,19 @@ import { HistoryPlaceNotice } from "./HistoryPlaceNotice";
 // DanyWhere: a deleted version comes back for ten seconds.
 import { HistoryVersionNotices } from "./HistoryVersionNotices";
 import { deleteVersion } from "./versionDeletion";
+// DanyWhere: and so does an entry deleted with its trash can.
+import { HistoryEntryNotices } from "./HistoryEntryNotices";
+import { deleteEntry } from "./entryDeletion";
 import { HistoryKeepLine } from "./HistoryKeepLine";
 
 const PAGE_SIZE = 30;
+
+const lowestId = (before: number, page: HistoryEntry[]): number =>
+  page.reduce((lowest, { id }) => Math.min(lowest, id), before);
+
+/** How long the page waits for the row of an entry that came back, to give
+ * it the focus, in milliseconds: the search is asked about it first. */
+const BACK_WITHIN_MS = 2000;
 
 /** DanyWhere: the entries of `list`, the ones shown for the window of
  * `filter`, that were made there. One given another window stays in the list
@@ -260,6 +270,11 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const entriesRef = useRef<HistoryEntry[]>([]);
   const loadingRef = useRef(false);
+  // DanyWhere: the lowest id the pages loaded so far hold, also once that
+  // entry was deleted: one that comes back takes its place among them, and
+  // one from below comes with its page.
+  const hasMoreRef = useRef(false);
+  const loadedDownTo = useRef(Infinity);
   // DanyWhere: the History of one window (the criterion context is chosen
   // by), and an entry to scroll to once it shows.
   const [windowFilter, setWindowFilter] = useState<WindowFilter | null>(null);
@@ -387,6 +402,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   const queryRef = useRef<HistorySearchQuery | null>(null);
   const searchEntriesRef = useRef<HistoryEntry[]>([]);
   const searchHasMoreRef = useRef(false);
+  const searchLoadedDownTo = useRef(Infinity);
   const searchLoadingRef = useRef(false);
   // Counts the queries, so a late answer to an earlier one is dropped.
   const searchGeneration = useRef(0);
@@ -486,6 +502,10 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         if (generation !== searchGeneration.current) return;
         if (result.status === "ok") {
           const { entries: found, has_more } = result.data;
+          searchLoadedDownTo.current = lowestId(
+            isFirstPage ? Infinity : searchLoadedDownTo.current,
+            found,
+          );
           setSearchInvalid(null);
           setSearchEntries((prev) => {
             if (isFirstPage) return found;
@@ -555,7 +575,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
           prev,
           entry,
           matches,
-          searchHasMoreRef.current,
+          searchHasMoreRef.current && entry.id < searchLoadedDownTo.current,
         );
         searchEntriesRef.current = next;
         return next;
@@ -589,6 +609,11 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       );
       if (result.status === "ok") {
         const { entries: newEntries, has_more } = result.data;
+        loadedDownTo.current = lowestId(
+          isFirstPage ? Infinity : loadedDownTo.current,
+          newEntries,
+        );
+        hasMoreRef.current = has_more;
         setEntries((prev) => {
           if (isFirstPage) return newEntries;
           const existingIds = new Set(prev.map((entry) => entry.id));
@@ -664,17 +689,25 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     const unlisten = events.historyUpdatePayload.listen((event) => {
       const payload: HistoryUpdatePayload = event.payload;
       if (payload.action === "added") {
-        setEntries((prev) => [
-          payload.entry,
-          ...prev.filter((entry) => entry.id !== payload.entry.id),
-        ]);
+        // DanyWhere: a new one goes first; one "Undo" brings back goes to
+        // its old place.
+        const { entry } = payload;
+        useHistoryPlaceStore.getState().entryBack(entry.id);
+        useHistoryVersionStore.getState().entryBack(entry.id);
+        setEntries((prev) =>
+          mergeSearchUpdate(
+            prev,
+            entry,
+            true,
+            hasMoreRef.current && entry.id < loadedDownTo.current,
+          ),
+        );
         // DanyWhere: a new dictation in the shown window shows there too.
         const filter = windowFilterRef.current;
         if (filter && inWindow(payload.entry.window_context, filter)) {
-          setWindowEntries((prev) => [
-            payload.entry,
-            ...prev.filter((entry) => entry.id !== payload.entry.id),
-          ]);
+          setWindowEntries((prev) =>
+            mergeSearchUpdate(prev, entry, true, false),
+          );
         }
       } else if (payload.action === "updated") {
         setEntries((prev) =>
@@ -707,9 +740,10 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       // gone, also by a clearing, goes its usual way.
       if (payload.action === "deleted") {
         dictation.release(payload.id);
-        // And there is nothing left to undo about its app or its versions.
-        useHistoryPlaceStore.getState().forget(payload.id);
-        useHistoryVersionStore.getState().forget(payload.id);
+        // And there is nothing to undo about its app or its versions, unless
+        // "Undo" brings it back.
+        useHistoryPlaceStore.getState().entryGone(payload.id);
+        useHistoryVersionStore.getState().entryGone(payload.id);
       }
       // DanyWhere: the number of the shown app's dictations is counted
       // again; an entry kept or let go doesn't change it.
@@ -794,15 +828,12 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       );
     }
     dictation.release(id);
+    const deleted = shownEntries.find((e) => e.id === id);
     // Optimistically remove
     updateEntries((prev) => prev.filter((e) => e.id !== id));
     try {
-      const result = await commands.deleteHistoryEntry(id);
-      if (result.status !== "ok") {
-        throw new Error(String(result.error));
-      }
-      works.forget(id);
-      useHistoryVersionStore.getState().forget(id);
+      // DanyWhere: "Undo" brings it back for ten seconds.
+      await deleteEntry(id, deleted, works);
     } catch (error) {
       console.error("Failed to delete entry:", error);
       loadPage();
@@ -818,8 +849,8 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     dictation.release(id);
     updateEntries((prev) => prev.filter((e) => e.id !== id));
     works.forget(id);
-    useHistoryPlaceStore.getState().forget(id);
-    useHistoryVersionStore.getState().forget(id);
+    useHistoryPlaceStore.getState().entryGone(id);
+    useHistoryVersionStore.getState().entryGone(id);
   });
 
   const transcribeFile = async () => {
@@ -905,6 +936,33 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     focusRow.current = null;
     document.querySelector<HTMLElement>(`[data-history-row="${id}"]`)?.focus();
   });
+  // DanyWhere: an entry "Undo" brought back is the chosen one, and the
+  // keyboard goes on from its row, whose button "Undo" is gone, once the row
+  // is there, unless the focus went elsewhere meanwhile.
+  const backRow = useRef<{ id: number; until: number } | null>(null);
+  const focusBackRow = () => {
+    const back = backRow.current;
+    if (back === null) return;
+    const free =
+      document.activeElement === null ||
+      document.activeElement === document.body;
+    if (!free || Date.now() > back.until) {
+      backRow.current = null;
+      return;
+    }
+    const row = document.querySelector<HTMLElement>(
+      `[data-history-row="${back.id}"]`,
+    );
+    if (row === null) return;
+    backRow.current = null;
+    row.focus();
+  };
+  useLayoutEffect(focusBackRow);
+  const entryBack = (id: number) => {
+    backRow.current = { id, until: Date.now() + BACK_WITHIN_MS };
+    workIn(id);
+    focusBackRow();
+  };
   // DanyWhere: in the other form the chosen entry lies elsewhere in the list.
   const chosenId = selection.chosen;
   const drawnWide = useRef(wide);
@@ -1189,6 +1247,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
           />
         )}
         <HistoryClearNotice />
+        <HistoryEntryNotices works={works} onBack={entryBack} />
         <HistoryPlaceNotice />
         <HistoryVersionNotices works={works} matcher={matcher} />
         <HistoryKeepLine />

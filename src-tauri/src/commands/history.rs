@@ -96,18 +96,19 @@ pub async fn update_recording_storage_limit(
         .map_err(|e| e.to_string())
 }
 
+/// DanyWhere: deletes entry `id`, as a clearing of it alone: hidden at once
+/// everywhere, back with [`undo_history_clear`] for ten seconds, deleted for
+/// good after them, at the quit or at the next start. `None`: it was gone.
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_history_entry(
-    _app: AppHandle,
-    history_manager: State<'_, Arc<HistoryManager>>,
-    jobs: State<'_, Arc<TranscriptionJobManager>>,
+    clearings: State<'_, Arc<Clearings>>,
     id: i64,
-) -> Result<(), String> {
-    jobs.cancel(id);
-    history_manager
-        .delete_entry(id)
+) -> Result<Option<ClearBatch>, String> {
+    let clearings = Arc::clone(&clearings);
+    danywhere_core::runtime::spawn_blocking(move || clearings.delete_entry(id))
         .await
+        .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())
 }
 

@@ -14,6 +14,7 @@ use danywhere_core::notice_board::testing::NoticeCall;
 use danywhere_core::recognition::testing::{FakeHost, RecordingRuns};
 use danywhere_core::recognition::{Loaded, RunText, SharplightRecognition};
 use danywhere_core::word_list_check::{Asker, CheckAnswer, CheckFailed, CheckNames};
+use std::sync::atomic::AtomicUsize;
 use std::time::Instant;
 use tempfile::TempDir;
 use TranscriptionJobStatus::{Failed, Finished, PostProcessing, Queued, Running};
@@ -22,6 +23,8 @@ use TranscriptionJobStatus::{Failed, Finished, PostProcessing, Queued, Running};
 /// (`None`: it fails there).
 struct Post {
     answer: Option<&'static str>,
+    /// How often it was asked to post-process.
+    asked: Arc<AtomicUsize>,
 }
 
 impl CheckNames for Post {
@@ -46,6 +49,9 @@ impl JobPostProcessing for Post {
         _prompt_ids: Option<&[String]>,
         _spoken_instruction: Option<&str>,
     ) -> ProcessedTranscription {
+        if post_process {
+            self.asked.fetch_add(1, Ordering::SeqCst);
+        }
         let text = self
             .answer
             .filter(|_| post_process)
@@ -77,6 +83,7 @@ struct Built {
     events: Arc<RecordingSink>,
     fakes: Fakes,
     runs: RecordingRuns,
+    asked: Arc<AtomicUsize>,
     data: TempDir,
 }
 
@@ -113,6 +120,7 @@ fn built(history: FakeJobHistory, heard: &str, answer: Option<&'static str>) -> 
     let (transcription, fakes) = manager_with_recognition(data.path(), &settings, recognition);
     let history = Arc::new(history);
     let events = Arc::new(RecordingSink::default());
+    let asked = Arc::new(AtomicUsize::new(0));
     let jobs = TranscriptionJobManager::new(JobHost {
         history: history.clone(),
         transcription: Arc::new(transcription),
@@ -120,7 +128,10 @@ fn built(history: FakeJobHistory, heard: &str, answer: Option<&'static str>) -> 
         events: events.clone(),
         surface: fakes.surface.clone(),
         notices: fakes.notices.clone(),
-        post_processing: Arc::new(Post { answer }),
+        post_processing: Arc::new(Post {
+            answer,
+            asked: asked.clone(),
+        }),
         work: Default::default(),
     });
     Built {
@@ -129,6 +140,7 @@ fn built(history: FakeJobHistory, heard: &str, answer: Option<&'static str>) -> 
         events,
         fakes,
         runs,
+        asked,
         data,
     }
 }
@@ -446,4 +458,39 @@ fn a_transcription_stays_where_history_cannot_store_what_goes_beside_it() {
     assert_eq!(built.states_until_done(1), [Queued, Finished]);
     assert_eq!(built.texts(1), ["old words", "Neue Wörter."]);
     assert_eq!(built.raised(), []);
+}
+
+/// Its entry goes into the bin, or the job is cancelled, as it begins: the
+/// text goes to no language model any more, and nothing of the job is left.
+#[test]
+fn a_post_processing_cancelled_before_its_request_sends_nothing() {
+    let built = built(dictation(), "", Some("POLISHED"));
+    {
+        // The job stands still where it reads its entry.
+        let held = built.history.held();
+        built.jobs.reprocess(1, ReprocessMode::PostProcess, None);
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while !matches!(built.jobs.under_way().as_slice(), [(1, PostProcessing)]) {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+        built.jobs.cancel(1);
+        drop(held);
+    }
+    assert_eq!(
+        built.states_until_done(1),
+        [Queued, PostProcessing, Finished]
+    );
+    assert_eq!(built.asked.load(Ordering::SeqCst), 0);
+    assert_eq!(built.texts(1), ["old words"]);
+    assert_eq!(built.writes(), []);
+    assert_eq!(built.raised(), []);
+
+    // Back from the bin it can be post-processed as before.
+    built.jobs.reprocess(1, ReprocessMode::PostProcess, None);
+    assert_eq!(
+        built.states_until_done(1),
+        [Queued, PostProcessing, Finished]
+    );
+    assert_eq!(built.texts(1), ["old words", "POLISHED"]);
 }

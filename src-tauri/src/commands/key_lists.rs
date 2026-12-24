@@ -351,7 +351,8 @@ pub fn restore_previous_workflow(
 }
 
 /// DanyWhere: which layers' workflows, changed by the person, the changes
-/// `planned` would replace, so that the window asks before it makes them
+/// `planned` would replace, and which profiles would follow the defaults'
+/// workflow then, so that the window asks before it makes them
 /// (`danywhere_core::workflow::planned::replaced_by`); with what brings
 /// them back (`undo_workflow_template`).
 #[tauri::command]

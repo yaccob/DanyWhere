@@ -15,6 +15,7 @@ on:
       - "src/styles/danywhere-wordmark.css"
       # license_notices.rs reads these (the workflows: the AppImage list's pins)
       - "LICENSE"
+      - "NOTICE"
       - "licenses/**"
       - ".github/workflows/build.yml"
       - ".github/workflows/test.yml"
@@ -42,6 +43,7 @@ on:
       - "src/styles/danywhere-wordmark.css"
       # license_notices.rs reads these (the workflows: the AppImage list's pins)
       - "LICENSE"
+      - "NOTICE"
       - "licenses/**"
       - ".github/workflows/build.yml"
       - ".github/workflows/test.yml"

@@ -23,6 +23,7 @@ import { wantsUndo } from "@/lib/windowKeys";
 import { forgetDrafts } from "@/stores/scopedDraftStore";
 import {
   askBeforeReplacing,
+  asksAbout,
   useWorkflowGuard,
 } from "@/stores/workflowGuardStore";
 import type { Renamed } from "./followPicture";
@@ -61,7 +62,7 @@ const ONE_PRESS = 1000;
 const askBeside = async (scope: Scope, change: PlannedChange) =>
   scope.kind === "defaults"
     ? askBeforeReplacing([change])
-    : { layers: [], undo: [] };
+    : { layers: [], follows: [], undo: [] };
 
 /** Whether `change` is made in the layer named by `scopeKey`. */
 const isMadeIn = (change: PlannedChange, scopeKey: string): boolean => {
@@ -204,7 +205,7 @@ export const useWorkflowChanges = ({
         if (from !== "undo" && undo != null)
           setUndos((before) => [
             ...before,
-            beside.layers.length > 0
+            asksAbout(beside)
               ? { replaced: beside.undo }
               : {
                   edit: undo,
@@ -332,7 +333,7 @@ export const useWorkflowChanges = ({
       }
       replaced();
       if (layer.current !== scopeKey) return true;
-      const undone = beside.layers.length > 0 ? beside.undo : answer.data;
+      const undone = asksAbout(beside) ? beside.undo : answer.data;
       setUndos((before) => [...before, { replaced: undone }]);
       close();
       toRest();

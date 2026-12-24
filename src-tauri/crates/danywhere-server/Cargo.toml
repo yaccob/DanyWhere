@@ -4,7 +4,7 @@ version = "0.11.1"
 description = "DanyWhere Server: speech recognition for the app over one session per dictation, without a window"
 authors = ["yaccob"]
 edition = "2021"
-license = "MIT"
+license = "FSL-1.1-MIT"
 publish = false
 
 # The server beside the app: core < adapters < app, and this crate where the

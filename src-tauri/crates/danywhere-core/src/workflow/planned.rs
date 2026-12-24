@@ -1,7 +1,8 @@
 //! A change of the settings the window is about to make, handed over before
-//! it is made: which layers' workflows, changed by a person, it replaces
-//! ([`replaced_by`]), so that the window asks first. Each kind is made here
-//! as its own command makes it, on a copy.
+//! it is made: which layers' workflows, changed by a person, it replaces,
+//! and which profiles follow the defaults' from then on ([`replaced_by`]), so
+//! that the window asks first. Each kind is made here as its own command
+//! makes it, on a copy.
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -154,7 +155,8 @@ impl PlannedChange {
 }
 
 /// The layers whose workflow a person changed and the changes `planned`,
-/// made one after the other, replace, but for the one a change of a
+/// made one after the other, replace, and the profiles that follow the
+/// defaults' with them, but for the one a change of a
 /// workflow is about itself; `kept` are the workflows kept beside the
 /// settings, which hold a previous state.
 pub fn replaced_by(
@@ -164,15 +166,16 @@ pub fn replaced_by(
     platform: KeyPlatform,
 ) -> ReplacedWorkflows {
     let changes: Vec<&str> = planned.iter().flat_map(PlannedChange::layers).collect();
-    let mut replaced = stored::replaced_by(settings, platform, &changes, |settings| {
+    let steps = planned
+        .iter()
+        .map(|change| |settings: &mut AppSettings| change.make(settings, kept, platform));
+    let mut replaced = stored::replaced_by_steps(settings, platform, &changes, steps);
+    let meant = |layer: &str| {
         planned
             .iter()
-            .try_for_each(|change| change.make(settings, kept, platform))
-    });
-    replaced.layers.retain(|layer| {
-        !planned
-            .iter()
-            .any(|change| change.changes_a_workflow() && change.layers().contains(&layer.as_str()))
-    });
+            .any(|change| change.changes_a_workflow() && change.layers().contains(&layer))
+    };
+    replaced.layers.retain(|layer| !meant(layer));
+    replaced.follows.retain(|follows| !meant(&follows.profile));
     replaced
 }

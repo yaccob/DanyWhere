@@ -3,18 +3,19 @@
 //! `history_clear::UNDO_SECONDS`, and is finished then on a thread of its
 //! own, when the app quits ([`Clearings::finish_all`]) or at the next start
 //! ([`Clearings::at_start`]) at the latest. After a clearing the space goes
-//! back to the disk (`VACUUM`) once no dictation runs.
+//! back to the disk (`VACUUM`) once no dictation runs. An entry deleted with
+//! its trash can is a clearing of it alone ([`Clearings::delete_entry`]).
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use log::{info, warn};
 
 use crate::history::HistoryManager;
-use danywhere_core::history_clear::{ClearBatch, ClearRequest, UNDO_SECONDS};
+use danywhere_core::history_clear::{ClearBatch, ClearRequest, ClearScope, UNDO_SECONDS};
 
 /// How long [`Clearings`] waits for no dictation to run before it gives
 /// the space back, looking every [`LOOK_EVERY`]; past it the next clearing
@@ -37,8 +38,9 @@ pub struct Clearings {
     /// Told the entries a clearing hid: the History jobs at work on one of
     /// them are cancelled, as when one entry is deleted.
     on_hidden: Arc<OnHidden>,
-    /// The clearings "Undo" can still take back.
-    waiting: Arc<Mutex<HashSet<i64>>>,
+    /// The clearings "Undo" can still take back, each with the moment its
+    /// time is over.
+    waiting: Arc<Mutex<HashMap<i64, Instant>>>,
     /// How many of its steps run now: a hiding, an "Undo", a deletion with
     /// the space given back after it ([`Clearings::at_work`]).
     steps: Arc<AtomicUsize>,
@@ -77,7 +79,7 @@ impl Clearings {
             undo_for,
             idle,
             on_hidden,
-            waiting: Arc::new(Mutex::new(HashSet::new())),
+            waiting: Arc::new(Mutex::new(HashMap::new())),
             steps: Arc::default(),
         }
     }
@@ -96,6 +98,33 @@ impl Clearings {
     /// Hides what `request` takes and finishes it after the time for
     /// "Undo"; `None` where it takes nothing.
     pub fn clear(&self, request: &ClearRequest) -> Result<Option<ClearBatch>> {
+        self.hide_and_finish(request, true)
+    }
+
+    /// Deletes entry `id` as a clearing of it alone, also one with ★; `None`
+    /// where it is gone already. The database keeps the little space it
+    /// took: a `VACUUM`, which holds a large one for seconds, isn't worth it
+    /// for one entry, whose bytes are overwritten all the same.
+    pub fn delete_entry(&self, id: i64) -> Result<Option<ClearBatch>> {
+        // Before it is hidden too: a job at work on it that found its entry
+        // gone would tell of a failure.
+        (self.on_hidden)(&[id]);
+        self.hide_and_finish(
+            &ClearRequest {
+                scope: ClearScope::Entries { ids: vec![id] },
+                include_saved: true,
+                recordings_only: false,
+                counted_up_to: None,
+            },
+            false,
+        )
+    }
+
+    fn hide_and_finish(
+        &self,
+        request: &ClearRequest,
+        gives_space_back: bool,
+    ) -> Result<Option<ClearBatch>> {
         let _step = Step::begin(&self.steps);
         let Some((batch, ids)) = self.history.hide_with_ids(request)? else {
             return Ok(None);
@@ -104,7 +133,7 @@ impl Clearings {
         self.waiting
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .insert(batch.batch);
+            .insert(batch.batch, Instant::now() + self.undo_for);
         let history = self.history.clone();
         let waiting = self.waiting.clone();
         let steps = self.steps.clone();
@@ -121,31 +150,45 @@ impl Clearings {
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .remove(&number);
-                if due {
+                if due.is_some() {
                     finish(&history, number);
-                    give_space_back_when_idle(&history, &*idle);
+                    if gives_space_back {
+                        give_space_back_when_idle(&history, &*idle);
+                    }
                 }
             })?;
         Ok(Some(batch))
     }
 
     /// Takes clearing `batch` back while "Undo" can; how many entries came
-    /// back (none once it was finished).
+    /// back (none once it was finished). One that couldn't be taken back can
+    /// be again until its time is over.
     pub fn undo(&self, batch: i64) -> Result<u32> {
         let _step = Step::begin(&self.steps);
-        let can = self
+        let Some(until) = self
             .waiting
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .remove(&batch);
-        if !can {
+            .remove(&batch)
+        else {
             return Ok(0);
-        }
+        };
         match self.history.undo_clearing(batch) {
             Ok(ids) => Ok(u32::try_from(ids.len()).unwrap_or(u32::MAX)),
             Err(e) => {
-                // It stays hidden, and goes as any clearing does.
-                finish(&self.history, batch);
+                // It stays hidden. Put back under the lock before its time
+                // is over, the thread that waits for that finishes it.
+                let waits = {
+                    let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+                    let waits = Instant::now() < until;
+                    if waits {
+                        waiting.insert(batch, until);
+                    }
+                    waits
+                };
+                if !waits {
+                    finish(&self.history, batch);
+                }
                 Err(e)
             }
         }

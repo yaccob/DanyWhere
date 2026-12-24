@@ -379,6 +379,43 @@ describe("what is about one box alone", () => {
     expect(await openBox(/^Change “press Ctrl/)).not.toContain(grey);
   });
 
+  test("an end no key ends on Linux says so in each of its boxes, and the page once", async () => {
+    setOsType("linux");
+    view = viewOf("factory-linux");
+    const ends = view.diagram.transitions.filter(
+      (one) => one.on === "press" && one.from !== 0 && one.exit !== null,
+    );
+    const exits = [...new Set(ends.map((one) => one.exit!))].slice(0, 2);
+    expect(exits.length).toBe(2);
+    view.hints = exits.map((exit) => ({
+      code: "end-not-on-linux",
+      error: false,
+      exit,
+      keys: "ctrl+f12",
+      command: null,
+    }));
+    await show();
+    const says = "On Linux Ctrl+F12 never ends the recording here";
+    const said = () => document.body.textContent!.split(says).length - 1;
+    expect(said()).toBe(1);
+    await press(screen.getByText("As a List"));
+    const changes = screen.getAllByRole("button", { name: /^Change “press/ });
+    let boxes = 0;
+    for (let at = 0; at < changes.length; at++) {
+      const all = screen.getAllByRole("button", { name: /^Change “press/ });
+      await press(all[at]);
+      const box = screen.getByTestId("workflow-box").textContent ?? "";
+      if (box.includes(says)) {
+        boxes++;
+        expect(box).toContain("Use the same key to start and to end.");
+      }
+      await press(screen.getByRole("button", { name: "Close" }));
+      if (!screen.queryAllByRole("button", { name: /^Change “press/ }).length)
+        await press(screen.getByText("As a List"));
+    }
+    expect(boxes >= 2).toBe(true);
+  });
+
   test("a hint of the checks stands in its box's field too", async () => {
     const exit = view.diagram.transitions[0].exit!;
     view.hints = [

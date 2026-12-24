@@ -303,7 +303,9 @@ pub fn editing(
 
 /// Changes `scope`'s workflow by `edit` as the window hands it over
 /// (`Edit` in its JSON form); refused with the refusal's code, nothing
-/// changed. Called under `update_settings`' lock.
+/// changed: `edit::apply`'s, or `end-not-on-linux:<keys>` where it would
+/// bring an end that never ends a recording on `platform`
+/// ([`brings_an_unheard_end`]). Called under `update_settings`' lock.
 pub fn edit(
     settings: &mut AppSettings,
     scope: &Scope,
@@ -312,14 +314,64 @@ pub fn edit(
 ) -> Result<WorkflowEdited, String> {
     let edit: Edit =
         serde_json::from_value(edit.clone()).map_err(|error| format!("unreadable:{error}"))?;
-    let done = stored::edit_layer(settings, layer_id(scope), &edit, platform)
+    let mut next = settings.clone();
+    let done = stored::edit_layer(&mut next, layer_id(scope), &edit, platform)
         .map_err(|refused| refused.code)?;
+    if let Some(keys) = brings_an_unheard_end(settings, &next, scope, &edit, platform) {
+        return Err(format!("{}:{keys}", super::view::END_NOT_ON_LINUX));
+    }
+    *settings = next;
     Ok(WorkflowEdited {
         told: done.told,
         undo: done
             .undo
             .map(|undo| serde_json::to_value(undo).unwrap_or(Value::Null)),
     })
+}
+
+/// The key of an end `edit` brought into `scope`'s workflow, from `before`
+/// to `after`, that could never end a recording on `platform`
+/// (`registration::ends_never_heard`): more boxes end by it than before. One
+/// that is there already, by the lists or from another computer, stays and
+/// may be changed otherwise. Two changes always go in, and the box says what
+/// no longer works: an undo, and one that only takes boxes away, for which
+/// nobody chose a key.
+fn brings_an_unheard_end(
+    before: &AppSettings,
+    after: &AppSettings,
+    scope: &Scope,
+    edit: &Edit,
+    platform: KeyPlatform,
+) -> Option<String> {
+    fn only_removes(edit: &Edit) -> bool {
+        match edit {
+            Edit::RemoveExit { .. } => true,
+            Edit::Several { edits } => edits.iter().all(only_removes),
+            _ => false,
+        }
+    }
+    if matches!(edit, Edit::Replace { .. }) || only_removes(edit) {
+        return None;
+    }
+    let unheard = |settings: &AppSettings| -> Vec<String> {
+        let library = stored::library_stored_for(settings, platform);
+        super::view::that_runs(settings, scope, platform)
+            .map(|(_, made)| {
+                super::registration::ends_never_heard(&made, platform, library)
+                    .into_iter()
+                    .map(|(_, keys)| keys.to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let (had, has) = (unheard(before), unheard(after));
+    let boxes_on = |ends: &[String], keys: &str| {
+        let on = |other: &&String| crate::key_sides::identical_press(other, keys);
+        ends.iter().filter(on).count()
+    };
+    has.iter()
+        .find(|keys| boxes_on(&has, keys) > boxes_on(&had, keys))
+        .cloned()
 }
 
 /// The factory's values of the defaults, which their starting picture

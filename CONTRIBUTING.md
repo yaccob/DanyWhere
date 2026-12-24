@@ -39,4 +39,4 @@ User-facing text comes from the locale files in `src/i18n/locales/`, and every o
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
+By contributing, you agree that your contributions are licensed under the [MIT License](https://opensource.org/license/mit), so that they can become part of DanyWhere, which is under the [Functional Source License](LICENSE).

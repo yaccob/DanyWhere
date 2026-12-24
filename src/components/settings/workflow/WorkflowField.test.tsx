@@ -1227,7 +1227,7 @@ describe("a second change while the first is still being made", () => {
       await new Promise<void>((resolve) => {
         answerAsked = resolve;
       });
-      return { layers: [], undo: [] };
+      return { layers: [], follows: [], undo: [] };
     });
     const answers = slowly();
     await type(holdTime(), "900");
@@ -1251,6 +1251,7 @@ describe("a second change while the first is still being made", () => {
     await openHold();
     mockCommand("getWorkflowsReplacedBy", async () => ({
       layers: ["default"],
+      follows: [],
       undo: [],
     }));
     await type(holdTime(), "900");

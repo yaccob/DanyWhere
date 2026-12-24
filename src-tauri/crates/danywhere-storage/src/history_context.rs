@@ -209,7 +209,7 @@ pub fn record_entry_context(
 }
 
 /// DanyWhere: marks the entries `ids` as sent as context at `now`
-/// (`SentAsContext`). Returns the ids of those there are.
+/// (`SentAsContext`). Returns the ids of those History shows.
 pub fn mark_sent_as_context(conn: &Connection, ids: &[i64], now: i64) -> Result<Vec<i64>> {
     mark_in(conn, "sent_as_context", ids, now)
 }
@@ -231,11 +231,13 @@ pub fn mark_maybe_sent_as_context(conn: &Connection, ids: &[i64], now: i64) -> R
 fn mark_in(conn: &Connection, column: &str, ids: &[i64], now: i64) -> Result<Vec<i64>> {
     let mut changed = Vec::new();
     for id in ids {
+        // One a clearing hides now says it once "Undo" brings it back.
+        let table = crate::history_clear::table_of(conn, *id)?;
         let updated = conn.execute(
-            &format!("UPDATE transcription_history SET {column} = ?1 WHERE id = ?2"),
+            &format!("UPDATE {table} SET {column} = ?1 WHERE id = ?2"),
             params![now.to_string(), id],
         )?;
-        if updated > 0 && !changed.contains(id) {
+        if updated > 0 && table == "transcription_history" && !changed.contains(id) {
             changed.push(*id);
         }
     }

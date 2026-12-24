@@ -52,6 +52,8 @@ Ein Profil ohne eigene Tasten folgt dem Workflow der Grundeinstellungen. Seine S
 
 Sobald du den Workflow auf der Seite eines Profils änderst, hat das Profil einen eigenen Workflow, und statt jenes Satzes sagt die Seite das. Das gilt ebenso, wenn es eigene Tasten hat oder eine eigene Wahl unter **Nachbearbeitung** über dem Diagramm. Ein im Diagramm geänderter Workflow zählt zu den **Eigenen Werten** des Profils, und **Seite auf Grundeinstellungen** setzt ihn nach einer Rückfrage auf den der Grundeinstellungen zurück. Es behält ihn, auch wenn er dem der Grundeinstellungen gleicht, bis du die Änderung rückgängig machst oder **Ausgangsbild** oder **Seite auf Grundeinstellungen** wählst.
 
+Nimmst du einem Profil das letzte Eigene, eine Taste, die Wahl der **Nachbearbeitung** oder das Prüfen der Namen, folgt es wieder dem Workflow der Grundeinstellungen. Würde sich damit noch etwas ändern, zum Beispiel die Haltezeit, fragt DanyWhere vorher und nennt es; **Abbrechen** lässt alles, wie es war.
+
 ## Mit einer Vorlage beginnen
 
 Du musst einen Workflow nicht Kasten für Kasten bauen. **Vorlage …** über dem Diagramm bietet drei ganze Workflows an, jeden mit den Tasten dieses Computers:
@@ -196,7 +198,7 @@ Wo die Seite weiß, dass die Tasten nicht wie gezeichnet wirken können, sagt si
 - Ist **Tastatur-Implementierung** unter **App-Einstellungen › Bedienungshilfen** auf **Keine** gestellt, meldet DanyWhere keine Tasten an. Die Tasten im Diagramm bewirken dann nichts; nur die Befehle von außen starten und beenden eine Aufnahme. Ändern kannst du trotzdem jeden Kasten und Kreis; sobald du wieder eine Implementierung wählst, wirken die Tasten so, wie das Diagramm sie zeigt.
 
 :::caution[Linux]
-Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an. Ein Ende, das du auf eine andere Taste verlegst, funktioniert dort nur auf einer Start- oder Haltetaste. Das Feld so eines Kastens sagt es auch. Für einen Ausgang, den du selbst hinzufügst, gilt das nicht: Seine Taste wirkt auch dort.
+Unter Linux hört DanyWhere während einer Aufnahme nur Tasten, die auch eine starten, durch Antippen oder Halten. Ein Ende auf einer anderen Taste nimmt die Seite dort deshalb nicht an und sagt, warum: Nimm dieselbe Taste zum Starten und Beenden. Hat ein Workflow schon so ein Ende, etwa weil er von einem anderen Computer kommt, bleibt er, wie er ist; das Feld des Kastens sagt, dass seine Taste dort nichts bewirkt. In einem Workflow mit einem Zustand, in den [eine Taste umschaltet](#mit-einer-taste-umschalten), wirkt ein Ende auch unter Linux auf einer eigenen Taste.
 :::
 
 ## Weiter

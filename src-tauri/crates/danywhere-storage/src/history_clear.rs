@@ -48,6 +48,26 @@ const MIRRORS: [(&str, &str); 2] = [
     ("history_clear_text_pieces", "entry_text_pieces"),
 ];
 
+/// Where an entry's row is: in History, or in the clearing that hides it and
+/// may still give it back.
+const ENTRY_TABLES: [&str; 2] = ["transcription_history", "history_clear_entries"];
+
+/// The one of [`ENTRY_TABLES`] entry `id`'s row is in; History where it is in
+/// neither. A request that was out when its entry was hidden is noted there,
+/// so that the entry says whom it went to when "Undo" brings it back.
+pub(crate) fn table_of(conn: &Connection, id: i64) -> Result<&'static str> {
+    let [history, hidden] = ENTRY_TABLES;
+    let holds = |table: &str| {
+        conn.query_row(
+            &format!("SELECT EXISTS(SELECT 1 FROM {table} WHERE id = ?1)"),
+            [id],
+            |row| row.get::<_, bool>(0),
+        )
+    };
+    let is_hidden = !holds(history)? && !columns(conn, hidden)?.is_empty() && holds(hidden)?;
+    Ok(if is_hidden { hidden } else { history })
+}
+
 /// The tables of a fixed form beside them: the clearings, the context
 /// pieces with their texts (whose table keeps each text once), the
 /// recordings of a clearing of recordings only, and History's own clock
@@ -518,13 +538,17 @@ impl HistoryManager {
         };
         let ids: Vec<i64> = if recordings_only {
             let ids = ids_in(&tx, "history_clear_recordings", "entry_id", batch)?;
-            tx.execute(
-                "UPDATE transcription_history SET recording_removed =
-                    (SELECT r.recording_removed FROM history_clear_recordings r
-                     WHERE r.clear_batch = ?1 AND r.entry_id = transcription_history.id)
-                 WHERE id IN (SELECT entry_id FROM history_clear_recordings WHERE clear_batch = ?1)",
-                [batch],
-            )?;
+            for table in ENTRY_TABLES {
+                tx.execute(
+                    &format!(
+                        "UPDATE {table} SET recording_removed =
+                            (SELECT r.recording_removed FROM history_clear_recordings r
+                             WHERE r.clear_batch = ?1 AND r.entry_id = {table}.id)
+                         WHERE id IN (SELECT entry_id FROM history_clear_recordings WHERE clear_batch = ?1)"
+                    ),
+                    [batch],
+                )?;
+            }
             ids
         } else {
             let ids = ids_in(&tx, "history_clear_entries", "id", batch)?;
@@ -655,6 +679,7 @@ impl HistoryManager {
                 delete_batch_rows(&tx, batch, Some(&done))?;
                 Ok(tx.commit()?)
             })?;
+            self.deleted_lately.add(deleted);
             finished.deleted += done.len();
         }
         Ok(finished)
@@ -663,9 +688,11 @@ impl HistoryManager {
     fn finish_recordings(&self, conn: &mut Connection, batch: i64) -> Result<Finished> {
         let rows: Vec<(i64, Option<RecordingFiles>)> = self.step_on(conn, |conn| {
             let mut statement = conn.prepare(
-                "SELECT r.entry_id, h.file_name, h.spoken_instruction_file
+                "SELECT r.entry_id, COALESCE(h.file_name, c.file_name),
+                        COALESCE(h.spoken_instruction_file, c.spoken_instruction_file)
                  FROM history_clear_recordings r
                  LEFT JOIN transcription_history h ON h.id = r.entry_id
+                 LEFT JOIN history_clear_entries c ON c.id = r.entry_id
                  WHERE r.clear_batch = ?1",
             )?;
             let rows = statement
@@ -697,11 +724,15 @@ impl HistoryManager {
         let chosen = serde_json::to_string(&done)?;
         self.step_on(conn, |conn| {
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            tx.execute(
-                "UPDATE transcription_history SET spoken_instruction_file = NULL
-                 WHERE id IN (SELECT value FROM json_each(?1))",
-                [&chosen],
-            )?;
+            for table in ENTRY_TABLES {
+                tx.execute(
+                    &format!(
+                        "UPDATE {table} SET spoken_instruction_file = NULL
+                         WHERE id IN (SELECT value FROM json_each(?1))"
+                    ),
+                    [&chosen],
+                )?;
+            }
             delete_batch_rows(&tx, batch, Some(&done))?;
             Ok(tx.commit()?)
         })?;
@@ -857,7 +888,7 @@ impl HistoryManager {
             .optional()?
             .unwrap_or(0);
         if let Some((_, Some(noted_up_to))) = before {
-            for table in ["transcription_history", "history_clear_entries"] {
+            for table in ENTRY_TABLES {
                 tx.execute(
                     &format!(
                         "UPDATE {table} SET {CLOCK_NOTED_COLUMN} = ?1
@@ -1075,7 +1106,7 @@ fn scrub_kept_requests(tx: &Transaction<'_>, deleted: &HashMap<i64, Vec<String>>
     if deleted.is_empty() {
         return Ok(());
     }
-    for table in ["transcription_history", "history_clear_entries"] {
+    for table in ENTRY_TABLES {
         let rows: Vec<(i64, Option<String>, Option<String>)> = {
             let mut statement = tx.prepare(&format!(
                 "SELECT id, versions, failed_step FROM {table}
@@ -1153,6 +1184,7 @@ pub fn at_start(
 pub mod clearings;
 #[cfg(any(test, feature = "test-support"))]
 pub mod held;
+pub(crate) mod lately;
 pub(crate) mod write_turn;
 
 #[cfg(test)]

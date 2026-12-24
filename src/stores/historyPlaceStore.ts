@@ -14,6 +14,8 @@ export interface PlaceNotice {
   after: EntryPlace;
   /** When the notice goes, in the window's clock. */
   expiresAt: number;
+  /** The entry is deleted and may come back: until then it doesn't show. */
+  away?: true;
 }
 
 interface HistoryPlaceState {
@@ -24,7 +26,10 @@ interface HistoryPlaceState {
   show: (id: number, before: EntryPlace, after: EntryPlace) => void;
   hide: () => void;
   /** The entry is gone, and with it what there was to undo. */
-  forget: (id: number) => void;
+  entryGone: (id: number) => void;
+  /** "Undo" brought the entry back: so is its notice, for the time it still
+   * has, unless a later one took its place. */
+  entryBack: (id: number) => void;
 }
 
 const samePlace = (a: EntryPlace, b: EntryPlace): boolean =>
@@ -42,6 +47,12 @@ export const useHistoryPlaceStore = create<HistoryPlaceState>((set) => ({
       };
     }),
   hide: () => set({ notice: null }),
-  forget: (id) =>
-    set(({ notice }) => (notice?.id === id ? { notice: null } : {})),
+  entryGone: (id) =>
+    set(({ notice }) =>
+      notice?.id === id ? { notice: { ...notice, away: true } } : {},
+    ),
+  entryBack: (id) =>
+    set(({ notice }) =>
+      notice?.id === id ? { notice: { ...notice, away: undefined } } : {},
+    ),
 }));

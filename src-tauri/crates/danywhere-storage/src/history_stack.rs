@@ -342,7 +342,13 @@ impl HistoryManager {
         id: i64,
         deleted: &DeletedVersion,
     ) -> Result<Option<VersionRestored>> {
-        let done = self.write(|conn| restore_version_with_conn(conn, id, deleted))?;
+        // An entry gone for good since then doesn't come back with a request.
+        let deleted = DeletedVersion {
+            stack: self.deleted_lately.taken_out_of(&deleted.stack),
+            order: self.deleted_lately.taken_out_of(&deleted.order),
+            ..deleted.clone()
+        };
+        let done = self.write(|conn| restore_version_with_conn(conn, id, &deleted))?;
         if let Some(done) = &done {
             self.emit_entry(&done.entry);
         }
