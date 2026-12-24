@@ -673,37 +673,11 @@ describe("the keys as each system writes them", () => {
       expect(line).toMatch(/Ctrl|Alt|Shift|Win|Super/);
     }
   });
-  test("Linux says at an end's key that one moved off a start or hold key isn't registered during a recording; an exit a person adds is", async () => {
+  test("an end's key that ends its recording on Linux says nothing of Linux", async () => {
     setOsType("linux");
     await show();
-    // Of the whole page it is only said where it counts.
-    expect(
-      screen.queryByText(/On Linux DanyWhere registers no keys of its own/) ===
-        null,
-    ).toBe(true);
     await chooseEndInList();
-    expect(
-      screen.getByText(/On Linux DanyWhere registers no keys of its own/),
-    ).toBeTruthy();
-    await clickOn(svg().querySelector('[data-state="0"] circle')!);
-    expect(
-      screen.queryByText(/On Linux DanyWhere registers no keys of its own/) ===
-        null,
-    ).toBe(true);
-    await clickOn(
-      svg().querySelector('[data-state]:not([data-state="0"]) circle')!,
-    );
-    expect(
-      screen.queryByText(/On Linux DanyWhere registers no keys of its own/) ===
-        null,
-    ).toBe(true);
-    setOsType("macos");
-    await show();
-    await chooseEndInList();
-    expect(
-      screen.queryByText(/On Linux DanyWhere registers no keys of its own/) ===
-        null,
-    ).toBe(true);
+    expect(screen.queryByText(/On Linux/) === null).toBe(true);
   });
 });
 
@@ -719,6 +693,10 @@ describe("the sentences", () => {
       ["breaks:recording-left-running", /left running/],
       ["unnamed:w1", /has to do what one of the existing keys does/],
       ["key-not-taken:w1", /can't register that key/],
+      [
+        "end-not-on-linux:ctrl+f12",
+        /on Linux Ctrl\+F12 would never end .* Use the same key to start and to end\./,
+      ],
       ["steps-not-carried-out:x3", /can't carry out these steps/],
       ["post-process-place:x3", /right after the text is recognized/],
       ["post-process-never:x3", /never post-processes/],

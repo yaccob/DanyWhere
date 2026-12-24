@@ -3033,6 +3033,7 @@
         "unknown-piece-rule": "Pravilo za koščke, ki ga ta različica ne pozna.",
         "unknown-prompt": "{{keys}} navaja prompt, ki ga ni več; narekovanje se naknadno obdela brez njega.",
         "not-on-this-system": "{{keys}} ni registrirana v tem računalniku.",
+        "end-not-on-linux": "V Linuxu {{keys}} tukaj nikoli ne konča snemanja: med snemanjem DanyWhere tam sliši le tipke, ki snemanje tudi začnejo. Za začetek in konec uporabi isto tipko.",
         "insert-before-post-process": "{{keys}} vstavi besedilo, preden je naknadno obdelano.",
         "instruction-as-dictation": "{{keys}} začne izgovorjeno navodilo, vendar ta profil nikoli ne izvaja naknadne obdelave: posname običajen narek.",
         "pieces-in-part": "Pravila za koščke so nastavljena le delno; ostalo dopolnijo tovarniška.",
@@ -3093,7 +3094,6 @@
         "removeCommand": "Odstrani {{command}}",
         "notEditable": "Ta potek dela je zapisal novejši DanyWhere ali ga ni mogoče prebrati, zato ga tu ni mogoče spremeniti.",
         "notRunning": "Ta spremenjeni potek dela tu ne teče (ima napako ali je nastal z drugimi nastavitvami); do takrat veljajo bližnjice s seznamov.",
-        "linuxEnds": "V Linuxu DanyWhere med snemanjem ne registrira lastnih tipk razen tipk za začetek in držanje: konec, premaknjen na drugo tipko, tam deluje le na tipki za začetek ali držanje.",
         "failed": "Spremembe ni bilo mogoče narediti.",
         "tooSoon": "Druga sprememba je prišla prehitro po prvi in ni shranjena. Naredi jo še enkrat.",
         "told": {
@@ -3147,6 +3147,7 @@
         },
         "unnamed": "Ni shranjeno: tipka, ki začne, prekine ali konča snemanje, mora početi to, kar ena od obstoječih tipk (izberi jo pri »Izvede«).",
         "keyNotTaken": "Ni shranjeno: uporabljena knjižnica tipkovnice te tipke na tem računalniku ne more registrirati.",
+        "endNotOnLinux": "Ni shranjeno: v Linuxu {{keys}} nikoli ne bi končala snemanja, ker med snemanjem DanyWhere tam sliši le tipke, ki snemanje tudi začnejo. Za začetek in konec uporabi isto tipko.",
         "keyOfShortcut": "Ni shranjeno: ta tipka pripada bližnjici »{{name}}«; en pritisk bi sprožil obe.",
         "keyOfProfileShortcut": "Ni shranjeno: v profilu »{{profile}}«, ki sledi temu delovnemu toku, ta tipka pripada bližnjici »{{name}}«; en pritisk bi sprožil oboje.",
         "stepsNotCarriedOut": "Ta konec ne more izvesti teh korakov. Ustavitev, prepoznavanje in zgodovina ostanejo, kot so, vstavljanje, tipkanje in tipke pa pridejo za njimi.",

@@ -481,7 +481,8 @@ export const WorkflowSettings: React.FC = () => {
           ? [t("settings.workflow.grey")]
           : []),
         ...view.left_out.map((entry) => leftOutSentence(entry, os, t)),
-        ...view.hints.map((hint) => hintSentence(hint, os, t)),
+        // One that each of several boxes says stands here once.
+        ...new Set(view.hints.map((hint) => hintSentence(hint, os, t))),
       ]
     : [];
 

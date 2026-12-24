@@ -3033,6 +3033,7 @@
         "unknown-piece-rule": "Una regola per i pezzi che questa versione non conosce.",
         "unknown-prompt": "{{keys}} indica un prompt che non esiste più; la dettatura viene post-elaborata senza.",
         "not-on-this-system": "{{keys}} non è registrata su questo computer.",
+        "end-not-on-linux": "Su Linux {{keys}} non termina mai la registrazione qui: durante una registrazione DanyWhere sente lì solo i tasti che ne avviano anche una. Usa lo stesso tasto per avviare e terminare.",
         "insert-before-post-process": "{{keys}} inserisce il testo prima della post-elaborazione.",
         "instruction-as-dictation": "{{keys}} avvia un'istruzione parlata, ma questo profilo non fa mai la post-elaborazione: registra una normale dettatura.",
         "pieces-in-part": "Le regole per i pezzi sono definite solo in parte; quelle di fabbrica completano il resto.",
@@ -3093,7 +3094,6 @@
         "removeCommand": "Rimuovi {{command}}",
         "notEditable": "Questo flusso di lavoro è stato scritto da un DanyWhere più recente o non si può leggere, quindi non si può modificare qui.",
         "notRunning": "Questo flusso di lavoro modificato qui non è in esecuzione (ha un errore o è stato creato con altre impostazioni); finché non lo è, valgono i tasti degli elenchi.",
-        "linuxEnds": "Su Linux DanyWhere non registra tasti propri durante una registrazione oltre ai tasti di avvio e di tenuta: una fine spostata su un altro tasto funziona lì solo su un tasto di avvio o di tenuta.",
         "failed": "La modifica non è stata possibile.",
         "tooSoon": "La seconda modifica è arrivata troppo presto dopo la prima e non è stata salvata. Rifalla.",
         "told": {
@@ -3147,6 +3147,7 @@
         },
         "unnamed": "Non salvato: un tasto che avvia, interrompe o termina una registrazione deve fare ciò che fa uno dei tasti esistenti (sceglilo sotto «Fa»).",
         "keyNotTaken": "Non salvato: la libreria di tastiera in uso non può registrare quel tasto su questo computer.",
+        "endNotOnLinux": "Non salvato: su Linux {{keys}} non terminerebbe mai la registrazione, perché durante una registrazione DanyWhere sente lì solo i tasti che ne avviano anche una. Usa lo stesso tasto per avviare e terminare.",
         "keyOfShortcut": "Non salvato: quel tasto appartiene alla scorciatoia «{{name}}»; una pressione attiverebbe entrambi.",
         "keyOfProfileShortcut": "Non salvato: nel profilo «{{profile}}», che segue questo flusso di lavoro, quel tasto appartiene alla scorciatoia «{{name}}»; una pressione le attiverebbe entrambe.",
         "stepsNotCarriedOut": "Questa fine non può eseguire questi passaggi. Arresto, riconoscimento e cronologia restano come sono, e inserimento, digitazione e tasti vengono dopo.",

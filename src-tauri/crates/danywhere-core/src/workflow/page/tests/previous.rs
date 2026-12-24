@@ -22,7 +22,7 @@ fn profile_scope() -> Scope {
 fn edited(memory: &MemoryFile, scope: &Scope, change: Value) -> WorkflowEdited {
     let mut out = None;
     crate::settings::update_made(memory, made_by(&change), |settings| {
-        out = Some(edit(settings, scope, &change, platform())?);
+        out = Some(edit_anywhere(settings, scope, &change)?);
         Ok(())
     })
     .unwrap_or_else(|code| panic!("{change}: {code}"));

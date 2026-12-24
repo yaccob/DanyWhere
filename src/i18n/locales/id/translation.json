@@ -3033,6 +3033,7 @@
         "unknown-piece-rule": "Aturan potongan yang tidak dikenal versi ini.",
         "unknown-prompt": "{{keys}} menyebut prompt yang sudah tidak ada; dikte dipascaproses tanpanya.",
         "not-on-this-system": "{{keys}} tidak terdaftar di komputer ini.",
+        "end-not-on-linux": "Di Linux, {{keys}} tidak pernah mengakhiri rekaman di sini: selama rekaman, DanyWhere di sana hanya mendengar tombol yang juga memulai rekaman. Pakai tombol yang sama untuk memulai dan mengakhiri.",
         "insert-before-post-process": "{{keys}} menyisipkan teks sebelum dipascaproses.",
         "instruction-as-dictation": "{{keys}} memulai instruksi lisan, tetapi profil ini tidak pernah melakukan pascapemrosesan: ia merekam dikte biasa.",
         "pieces-in-part": "Aturan potongan baru sebagian ditetapkan; aturan bawaan pabrik melengkapi sisanya.",
@@ -3093,7 +3094,6 @@
         "removeCommand": "Hapus {{command}}",
         "notEditable": "Alur kerja ini ditulis oleh DanyWhere yang lebih baru atau tidak bisa dibaca, jadi tidak bisa diubah di sini.",
         "notRunning": "Alur kerja yang diubah ini tidak berjalan di sini (ada kesalahan, atau dibuat dengan pengaturan lain); sementara itu pintasan dari daftar yang berjalan.",
-        "linuxEnds": "Di Linux, selama rekaman DanyWhere tidak mendaftarkan tombol sendiri selain tombol mulai dan tahan: akhir yang dipindah ke tombol lain hanya berfungsi di sana pada tombol mulai atau tahan.",
         "failed": "Perubahan tidak bisa dilakukan.",
         "tooSoon": "Perubahan kedua terlalu cepat setelah yang pertama dan tidak disimpan. Lakukan lagi.",
         "told": {
@@ -3147,6 +3147,7 @@
         },
         "unnamed": "Tidak disimpan: tombol yang memulai, memotong, atau mengakhiri rekaman harus melakukan apa yang dilakukan salah satu tombol yang ada (pilih di bawah “Melakukan”).",
         "keyNotTaken": "Tidak disimpan: pustaka papan ketik yang dipakai tidak bisa mendaftarkan tombol itu di komputer ini.",
+        "endNotOnLinux": "Tidak disimpan: di Linux, {{keys}} tidak akan pernah mengakhiri rekaman, karena selama rekaman DanyWhere di sana hanya mendengar tombol yang juga memulai rekaman. Pakai tombol yang sama untuk memulai dan mengakhiri.",
         "keyOfShortcut": "Tidak disimpan: tombol itu milik pintasan “{{name}}”; satu tekanan akan memicu keduanya.",
         "keyOfProfileShortcut": "Tidak disimpan: di profil “{{profile}}”, yang mengikuti alur kerja ini, tombol itu milik pintasan “{{name}}”; satu tekanan akan memicu keduanya.",
         "stepsNotCarriedOut": "Akhir ini tidak dapat menjalankan langkah-langkah ini. Berhenti, mengenali, dan riwayat tetap seperti adanya, dan menyisipkan, mengetik, serta tombol datang setelahnya.",

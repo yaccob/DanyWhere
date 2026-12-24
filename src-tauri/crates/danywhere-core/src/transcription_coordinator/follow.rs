@@ -588,6 +588,26 @@ impl Follow {
         })
     }
 
+    /// Whether the run would end the recording if `keys` went up at `at`,
+    /// where it is the one to decide.
+    pub(super) fn ends_going_up(&mut self, keys: &str, at: Instant) -> bool {
+        let now = self.ms(at);
+        let Some(kept) = self.kept.as_ref().filter(|_| !self.lost && !self.outside) else {
+            return false;
+        };
+        let ran = step(
+            &kept.made.workflow,
+            &self.position,
+            Event::Release(keys),
+            now,
+        );
+        decisions(&kept.made, &ran.taken).is_ok_and(|decided| {
+            decided
+                .iter()
+                .any(|decision| matches!(decision, Decision::Stop(_)))
+        })
+    }
+
     /// The instruction the run cut to in this step, as [`Self::ruled_end`].
     pub(super) fn ruled_instruction(&self) -> Option<Option<String>> {
         self.ruling().map(|ruled| {
@@ -1065,8 +1085,8 @@ impl super::CoordinatorState {
         let held = id == input.binding_id && !self.is_locked();
         let instruction_key = input.roles.instruction.is_some();
         if input.roles.way_out && !held && !instruction_key {
-            self.follow.rest();
             self.let_pending_release_go();
+            self.follow.rest();
             return Some(Some(self.begin_processing_with(
                 id,
                 input.hotkey_string.clone(),

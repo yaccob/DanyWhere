@@ -3033,6 +3033,7 @@
         "unknown-piece-rule": "Một quy tắc về các mẩu mà phiên bản này không biết.",
         "unknown-prompt": "{{keys}} nêu một prompt không còn nữa; lần đọc chính tả được xử lý sau mà không có nó.",
         "not-on-this-system": "{{keys}} chưa được đăng ký trên máy tính này.",
+        "end-not-on-linux": "Trên Linux, {{keys}} không bao giờ kết thúc bản ghi ở đây: trong lúc ghi âm, DanyWhere ở đó chỉ nghe các phím cũng dùng để bắt đầu ghi. Hãy dùng cùng một phím để bắt đầu và kết thúc.",
         "insert-before-post-process": "{{keys}} chèn văn bản trước khi nó được xử lý sau.",
         "instruction-as-dictation": "{{keys}} bắt đầu một chỉ dẫn bằng lời nói, nhưng hồ sơ này không bao giờ hậu xử lý: nó ghi một bản đọc chính tả thông thường.",
         "pieces-in-part": "Các quy tắc về mẩu chỉ được đặt một phần; phần còn lại do quy tắc gốc bổ sung.",
@@ -3093,7 +3094,6 @@
         "removeCommand": "Xóa {{command}}",
         "notEditable": "Quy trình này do một bản DanyWhere mới hơn viết hoặc không đọc được, nên không thể thay đổi ở đây.",
         "notRunning": "Quy trình đã thay đổi này không chạy ở đây (có lỗi, hoặc được tạo với cài đặt khác); các phím trong danh sách vẫn chạy cho đến khi nó chạy được.",
-        "linuxEnds": "Trên Linux, DanyWhere không đăng ký phím riêng nào trong lúc ghi âm ngoài các phím bắt đầu và giữ: một phần kết thúc chuyển sang phím khác ở đó chỉ hoạt động trên phím bắt đầu hoặc phím giữ.",
         "failed": "Không thể thực hiện thay đổi.",
         "tooSoon": "Thay đổi thứ hai đến quá sớm sau thay đổi thứ nhất và chưa được lưu. Hãy thực hiện lại.",
         "told": {
@@ -3147,6 +3147,7 @@
         },
         "unnamed": "Chưa lưu: một phím bắt đầu, cắt hoặc kết thúc bản ghi âm phải làm việc mà một trong các phím hiện có làm (chọn ở “Làm”).",
         "keyNotTaken": "Chưa lưu: thư viện bàn phím đang dùng không thể đăng ký phím đó trên máy tính này.",
+        "endNotOnLinux": "Chưa lưu: trên Linux, {{keys}} sẽ không bao giờ kết thúc bản ghi, vì trong lúc ghi âm DanyWhere ở đó chỉ nghe các phím cũng dùng để bắt đầu ghi. Hãy dùng cùng một phím để bắt đầu và kết thúc.",
         "keyOfShortcut": "Chưa lưu: phím đó thuộc về phím tắt “{{name}}”; một lần nhấn sẽ kích hoạt cả hai.",
         "keyOfProfileShortcut": "Chưa lưu: trong hồ sơ “{{profile}}”, vốn theo quy trình này, phím đó thuộc về phím tắt “{{name}}”; một lần nhấn sẽ kích hoạt cả hai.",
         "stepsNotCarriedOut": "Kết thúc này không thể thực hiện các bước này. Dừng, nhận dạng và lịch sử giữ nguyên, còn chèn, gõ và phím đến sau chúng.",
