@@ -13,7 +13,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: windows-look
+  group: windows-look-2
   cancel-in-progress: true
 
 env:
