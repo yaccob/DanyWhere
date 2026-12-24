@@ -58,8 +58,9 @@
 //! of (`app_profiles::HeldKey`).
 //! The commands from outside (`--toggle-transcription`, its signal)
 //! start and end a recording with what the workflow's exits for them stand
-//! for ([`commands::remote`], by [`Made::origins`]), the lists' only where
-//! the workflow has an error.
+//! for ([`commands::command`], by [`Made::origins`]), the lists' only where
+//! the workflow has an error; each does what the circle the dictation is in
+//! has for it, and nothing where that circle has no exit for it.
 //! What a press of a start or hold key is, by which the coordinator
 //! decides what it does in a recording (whether it starts, holds, which
 //! end it is and which instruction it cuts to), is read from the workflow

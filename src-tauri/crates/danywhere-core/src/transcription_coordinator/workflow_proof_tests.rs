@@ -1026,7 +1026,7 @@ fn the_end_a_tapped_start_key_is_expected_to_take_is_the_workflow_s() {
 /// The commands from outside start and end with what the workflow's exits
 /// stand for, in every case: the same as the lists said
 /// (`start_keys::remote_toggle`), which the app no longer asks while the
-/// workflow runs (`workflow::commands::remote`).
+/// workflow runs (`workflow::commands::command`).
 #[test]
 fn the_commands_from_outside_are_the_workflow_s_in_every_case() {
     use crate::workflow::commands::{name_of, toggle, Toggle};

@@ -303,7 +303,7 @@ fn a_command_at_rest_starts_the_instruction_and_its_next_command_sends_it() {
             vec![Decision::Stop(EndChoice::Start("instruction".to_string()))],
         ]
     );
-    // The command's toggle is the one the app sends (`commands::remote`).
+    // The command's toggle is the one the app sends (`commands::command`).
     let toggle = super::super::commands::toggle(&made, "toggle").expect("a toggle");
     assert_eq!(toggle.binding_id, "start_key:instruction");
 }

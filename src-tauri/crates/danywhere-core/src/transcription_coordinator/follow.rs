@@ -55,14 +55,16 @@
 //! an end shortcut's end ([`Follow::ruled_end`]) and an instruction key's
 //! cut and send ([`Follow::ruled_instruction`]); its own rules decide only
 //! where the run doesn't rule, and for what lies outside the workflow. A
-//! command from outside ends with the end the app read from the workflow's
-//! command exits and always ends, so its toggles stay paired.
+//! command from outside does what the circle the run is in has for it, and
+//! nothing where it has none ([`Follow::command_drawn`],
+//! [`super::external`]).
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use log::info;
 
+use super::external::External;
 use super::standing::{Homes, Standing};
 use super::Effect;
 use crate::end_keys::EndChoice;
@@ -129,6 +131,9 @@ pub(super) struct Follow {
     /// The release of the key an instruction came as, while it waits out
     /// its grace: its combination and when it went up.
     waiting: Option<(String, Instant)>,
+    /// Whether the circle of the recording has an exit for the command that
+    /// came last; `None` where the run doesn't know its circle.
+    command_drawn: Option<bool>,
     /// The key the run takes comes as a tap-through press, held back from
     /// the app in front.
     held_back: bool,
@@ -526,7 +531,7 @@ impl Follow {
     }
 
     /// `end`, read in the workflow of the profile whose keys apply now (a
-    /// command's from outside, `workflow::commands::remote`), in the ids of
+    /// command's from outside, `workflow::commands::command`), in the ids of
     /// the profile the recording began in, as [`Self::as_begun`] says the
     /// run's own; as it is where no end there follows into it.
     pub(super) fn end_as_begun(&self, end: EndChoice) -> EndChoice {
@@ -729,14 +734,39 @@ impl Follow {
         }
     }
 
-    /// A command from outside: the workflow's name for it, by the end the
-    /// app chose for it (`workflow::commands::remote`).
-    /// The app read it in the profile in use (`signal_handle`), which
-    /// isn't the run's where a held key keeps the keys in the profile it
-    /// began in (`app_profiles::HeldKey`): then the coordinator decides it
-    /// outside the run, which goes to rest where it ends a recording.
-    pub(super) fn command(&mut self, binding_id: &str, end: &EndChoice, at: Instant) {
-        match self.command_of(binding_id, end) {
+    /// A toggle from outside, by its name in the workflow.
+    /// The app read what it starts and ends with in the profile in use
+    /// (`signal_handle`), which isn't the run's where a held key keeps the
+    /// keys in the profile it began in (`app_profiles::HeldKey`): then the
+    /// coordinator decides it outside the run, which goes to rest where it
+    /// ends a recording. A command the circle of a recording has no exit
+    /// for changes nothing.
+    pub(super) fn command(&mut self, binding_id: &str, from: &External, at: Instant) {
+        self.command_drawn = None;
+        let name = match from {
+            External::Own(end) => self.toggle_of(binding_id, end),
+            External::Command(command) => {
+                let in_a_recording = self.in_a_recording();
+                if in_a_recording && !self.lost {
+                    self.command_drawn = self.has_exit_for(command.name, at);
+                    if self.command_drawn == Some(false) {
+                        info!("The circle of the recording has no box for the command");
+                        return;
+                    }
+                }
+                let read_here = self.kept.as_ref().is_some_and(|kept| {
+                    crate::workflow::commands::read(&kept.made, command.name) == *command
+                });
+                // What the other profile doesn't say, only the run can.
+                let unsaid = if in_a_recording {
+                    command.end.is_none()
+                } else {
+                    self.position.circle != REST || command.binding_id.is_none()
+                };
+                (read_here || unsaid).then_some(command.name)
+            }
+        };
+        match name {
             Some(name) => self.run(Event::Command(name), at),
             None if self.in_a_recording() => self.rest(),
             // In another circle than rest it does what is drawn there, and
@@ -751,9 +781,42 @@ impl Follow {
         }
     }
 
+    /// Whether the circle the run is in at `at`, the hold times that passed
+    /// by then taken, has an exit for the command `name`; `None` without a
+    /// workflow.
+    fn has_exit_for(&mut self, name: &str, at: Instant) -> Option<bool> {
+        let now = self.ms(at);
+        let kept = self.kept.as_ref()?;
+        let workflow = &kept.made.workflow;
+        let circle = step(workflow, &self.position, Event::Tick, now)
+            .position
+            .circle;
+        let mut exits = workflow.exits_from(circle);
+        Some(exits.any(|exit| crate::workflow::commands::is_for(exit, name)))
+    }
+
+    /// Whether the circle of the recording has an exit for the command that
+    /// came last; `None` where the run doesn't know its circle.
+    pub(super) fn command_drawn(&self) -> Option<bool> {
+        self.command_drawn
+    }
+
+    /// The workflow followed now.
+    pub(super) fn workflow(&self) -> Option<&crate::workflow::Workflow> {
+        self.kept.as_ref().map(|kept| &kept.made.workflow)
+    }
+
+    /// The workflow's name for `from`.
+    pub(super) fn name_of(&self, binding_id: &str, from: &External) -> Option<&'static str> {
+        match from {
+            External::Command(command) => Some(command.name),
+            External::Own(end) => self.toggle_of(binding_id, end),
+        }
+    }
+
     /// The command of the workflow that starts under `binding_id` and ends
     /// with `end` (`workflow::commands::toggle`).
-    pub(super) fn command_of(&self, binding_id: &str, end: &EndChoice) -> Option<&'static str> {
+    fn toggle_of(&self, binding_id: &str, end: &EndChoice) -> Option<&'static str> {
         let kept = self.kept.as_ref()?;
         [
             crate::workflow::TOGGLE,
@@ -1005,8 +1068,8 @@ impl super::CoordinatorState {
             }
             return;
         }
-        if let Some(end) = &input.external {
-            self.follow.command(&input.binding_id, end, now);
+        if let Some(from) = &input.external {
+            self.follow.command(&input.binding_id, from, now);
         } else if input.is_pressed {
             self.follow.press(&input.hotkey_string, now);
         } else if self.instruction.as_ref().is_some_and(|press| {
@@ -1026,7 +1089,7 @@ impl super::CoordinatorState {
     fn switch_at_work(&mut self, input: &super::InputEvent, now: Instant) -> bool {
         let keys = input.hotkey_string.as_str();
         let event = match &input.external {
-            Some(end) => match self.follow.command_of(&input.binding_id, end) {
+            Some(from) => match self.follow.name_of(&input.binding_id, from) {
                 Some(name) => Event::Command(name),
                 None => return false,
             },

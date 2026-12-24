@@ -192,16 +192,17 @@ impl Thread {
     }
 
     /// The command `--toggle-transcription` as the app sends it for this
-    /// workflow (`workflow::commands::remote`).
+    /// workflow (`workflow::commands::command`).
     fn command(&mut self) {
-        let toggle = crate::workflow::commands::toggle(&self.runner.kept.made, "toggle")
-            .expect("the workflow's toggle");
+        let made = &self.runner.kept.made;
+        let command = crate::workflow::commands::read(made, crate::workflow::TOGGLE);
+        let binding_id = command.binding_id.clone().expect("it starts");
         self.step(Step::Command(Command::Input(InputEvent {
-            binding_id: toggle.binding_id,
+            binding_id,
             hotkey_string: "toggle".to_string(),
             is_pressed: true,
             hold_threshold: THRESHOLD,
-            external: Some(toggle.end),
+            external: Some(External::Command(command)),
             received_at: Instant::now(),
             roles: crate::start_keys::Roles::default(),
         })));

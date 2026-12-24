@@ -1,7 +1,10 @@
+use danywhere_core::profiles::ProfileValues;
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
+use danywhere_core::workflow::Kept;
 #[cfg(unix)]
 use log::debug;
 use log::warn;
+use std::sync::Arc;
 use tauri::{AppHandle, Manager};
 
 #[cfg(target_os = "macos")]
@@ -13,18 +16,45 @@ use signal_hook::iterator::Signals;
 #[cfg(unix)]
 use std::thread;
 
-/// Send a transcription input to the coordinator.
-/// Used by signal handlers, CLI flags, and any other external trigger.
-/// DanyWhere: it toggles as the workflow of the profile that applies now
-/// says (`workflow::commands::remote`, the workflow kept since the last
-/// change of the settings): out of the lists, as a tap of the first start
-/// shortcut, and with `post_process` as after an instruction shortcut
-/// without an instruction.
+/// Send a command from outside to the coordinator.
+/// Used by signal handlers and CLI flags.
+/// DanyWhere: it does what the workflow of the profile that applies now has
+/// for it in the circle the dictation is in, and nothing where that circle
+/// has no box for it (`workflow::commands::command`, the workflow kept
+/// since the last change of the settings): out of the lists, it toggles as
+/// a tap of the first start shortcut, and with `post_process` as after an
+/// instruction shortcut without an instruction.
 pub fn send_transcription_input(app: &AppHandle, post_process: bool, source: &str) {
     let Some(c) = app.try_state::<TranscriptionCoordinator>() else {
         warn!("TranscriptionCoordinator not initialized");
         return;
     };
+    let (kept, values) = workflow_now(app);
+    c.send_command(
+        danywhere_core::workflow::commands::command(&kept, &values, post_process),
+        source,
+    );
+}
+
+/// DanyWhere: the toggle of the settings window's own field that dictates
+/// into itself (`commands::field_dictation`): as `--toggle-transcription`,
+/// but its button ends what it started in any circle
+/// (`workflow::commands::remote`).
+pub fn toggle_for_field(app: &AppHandle) {
+    const SOURCE: &str = "instruction field";
+    let Some(c) = app.try_state::<TranscriptionCoordinator>() else {
+        warn!("TranscriptionCoordinator not initialized");
+        return;
+    };
+    let (kept, values) = workflow_now(app);
+    match danywhere_core::workflow::commands::remote(&kept, &values, false) {
+        Some(toggle) => c.send_external_input(&toggle.binding_id, SOURCE, toggle.end),
+        None => warn!("{SOURCE}: no start or hold shortcut to toggle as"),
+    }
+}
+
+/// The workflow of the profile that applies now, with that profile's values.
+fn workflow_now(app: &AppHandle) -> (Arc<Kept>, ProfileValues) {
     let settings = crate::settings_store::get_settings(app);
     let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
         &settings,
@@ -36,11 +66,7 @@ pub fn send_transcription_input(app: &AppHandle, post_process: bool, source: &st
         danywhere_core::append_text::KeyPlatform::current(),
         now.keyboard_implementation,
     );
-    let values = danywhere_core::profiles::ProfileValues::from_settings(&now);
-    match danywhere_core::workflow::commands::remote(&kept, &values, post_process) {
-        Some(toggle) => c.send_external_input(&toggle.binding_id, source, toggle.end),
-        None => warn!("{source}: no start or hold shortcut to toggle as"),
-    }
+    (kept, ProfileValues::from_settings(&now))
 }
 
 /// Listen for Unix signals that remotely toggle transcription.
