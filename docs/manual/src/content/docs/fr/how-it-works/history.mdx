@@ -11,7 +11,7 @@ Chaque dictée arrive dans l'**Historique**, même quand son insertion a échou�
 
 La fenêtre principale de DanyWhere est l'**Historique**, et **Ouvrir l'historique** dans le menu de la barre système y mène à tout moment. Les paramètres ont leur propre fenêtre à côté : **Paramètres**, en haut à droite de l'historique, l'ouvre, tout comme **Paramètres…** dans le menu de la barre système. Ce manuel a lui aussi sa fenêtre : le **?** à côté d'un réglage l'ouvre au bon chapitre, à côté des paramètres, pour que le réglage reste visible ; **Manuel** dans le menu de la barre système et le livre en bas de l'historique l'ouvrent là où vous avez lu en dernier. Dans cette fenêtre, un chemin comme **Paramètres de l'application › Général** mène à cette page des paramètres. Les entrées sont groupées par jour, sous **Aujourd’hui**, **Hier** et les dates d'avant, les plus récentes en haut. Le titre d'un jour reste visible pendant que vous faites défiler et, une fois toute la journée chargée, indique combien d'entrées elle compte.
 
-Avec **Paramètres de l'application › Général › Afficher au démarrage de DanyWhere**, vous choisissez ce qui s'affiche quand DanyWhere démarre de nouveau, par exemple après que vous l'avez quitté : **Historique** ou **Les dernières fenêtres ouvertes**, avec les paramètres à la page où ils étaient, et le manuel, s'ils étaient ouverts. Tant que DanyWhere tourne, une fenêtre fermée revient telle que vous l'avez laissée. Si vous ouvrez de nouveau DanyWhere, les fenêtres encore ouvertes passent au premier plan ; si toutes sont fermées, c'est l'historique qui revient.
+Avec **Paramètres de l'application › Général › Afficher au démarrage de DanyWhere**, vous choisissez ce qui s'affiche quand DanyWhere démarre de nouveau, par exemple après que vous l'avez quitté : **Historique** ou **Les dernières fenêtres ouvertes**, avec les paramètres à la page où ils étaient, le manuel et l'éditeur, s'ils étaient ouverts. Tant que DanyWhere tourne, une fenêtre fermée revient telle que vous l'avez laissée. Si vous ouvrez de nouveau DanyWhere, les fenêtres encore ouvertes passent au premier plan ; si toutes sont fermées, c'est l'historique qui revient.
 
 Chaque fenêtre se ferme séparément, quelle que soit la manière. Fermer la dernière ne quitte pas non plus DanyWhere : il continue de dicter dans la barre système et le dit la première fois. Pour le quitter, choisissez **Quitter** dans le menu de la barre système, ou utilisez la touche ci-dessous tant qu'une de ses fenêtres est au premier plan. Sur un bureau sans icônes de barre système, comme GNOME sans son extension AppIndicator, ouvrir de nouveau DanyWhere fait revenir l'historique. Sur macOS, le Dock affiche DanyWhere tant qu'une fenêtre est ouverte ; avec **Paramètres de l'application › Général › Afficher dans le Dock** sur **Toujours**, il y reste aussi sans fenêtre.
 
@@ -22,10 +22,11 @@ Tant qu'une des fenêtres de DanyWhere est au premier plan, ces touches mènent 
 | <kbd>⌘1</kbd> | <kbd>Ctrl+1</kbd> | l'historique |
 | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> | l'historique, avec le curseur dans le champ de recherche ; dans le manuel, sa propre recherche |
 | <kbd>⌘2</kbd> | <kbd>Ctrl+2</kbd> | le manuel |
+| <kbd>⌘3</kbd> | <kbd>Ctrl+3</kbd> | l'éditeur |
 | <kbd>⌘,</kbd> | <kbd>Ctrl+,</kbd> | les paramètres |
 | <kbd>⌘Q</kbd> | <kbd>Ctrl+Q</kbd> | quitte DanyWhere ; vous ne pouvez plus dicter ensuite, jusqu'à ce que vous l'ouvriez de nouveau |
 
-Sur un Mac, elles sont toutes dans la barre des menus, avec **Signaler un problème…**, et <kbd>⌘?</kbd> ouvre aussi le manuel. Le menu **Fenêtre** contient l'historique, les paramètres et le manuel, puis les fenêtres ouvertes ; <kbd>⌘W</kbd> ferme celle qui est au premier plan.
+Sur un Mac, elles sont toutes dans la barre des menus, avec **Signaler un problème…**, et <kbd>⌘?</kbd> ouvre aussi le manuel. Le menu **Fenêtre** contient l'historique, les paramètres, le manuel et l'éditeur, puis les fenêtres ouvertes ; <kbd>⌘W</kbd> ferme celle qui est au premier plan.
 
 Chaque entrée tient sur une ligne : l'heure, l'app, le début du texte et de petites icônes pour ce qu'elle contient : ✨ pour un texte post-traité, un micro pour une instruction orale, un trombone pour le contexte, un nuage avec une flèche quand quelque chose d'elle a quitté cet ordinateur ou l'a peut-être quitté, ou quand personne ne peut le dire (pointe dessus : il dit vers où, et lequel de ces cas), et l'étoile pour un enregistrement conservé. Quand un serveur DanyWhere est utilisé, un signe juste après l'heure dit qui a calculé le texte ; [Un serveur DanyWhere](../danywhere-server/) l'explique. La lecture et la copie sont toujours au bout de la ligne ; survolez-la pour l'étoile, la baguette, **Re-transcrire** et la corbeille. Un clic sur la ligne ouvre l'entrée sur place, et un clic sur sa première ligne la referme. L'entrée la plus récente est ouverte, et plusieurs peuvent l'être à la fois. Les deux boutons à côté du titre **Historique** passent de **Compact : une ligne par entrée** à **Détaillé : toutes les entrées ouvertes** et inversement ; DanyWhere retient votre choix.
 
@@ -118,6 +119,15 @@ Ensuite, un message dit **Supprimé : 1 234 entrées.** et propose **Annuler** p
 Les enregistrements sont stockés compressés. **Espace pour les enregistrements** dans **Paramètres de l'application › Stockage** limite leur place : 500 Mo pour une nouvelle installation, de quoi garder environ 54 heures de dictée. Au-delà, les plus anciens enregistrements sont supprimés ; leurs entrées et textes restent, marqués **Enregistrement supprimé pour respecter la limite d'espace**. Cette page renvoie à la ligne ci-dessus pour la durée de conservation des entrées.
 
 L'étoile, **Conserver cette entrée définitivement**, protège toute l'entrée, son texte et son enregistrement, contre le vidage, contre la durée de conservation et contre un espace d'enregistrements plein. Les enregistrements de fichiers transcrits ne sont jamais supprimés automatiquement. La corbeille supprime une entrée avec son enregistrement tout de suite, sans demander.
+
+## L'éditeur
+
+**Éditeur**, en haut à droite de l'historique, ouvre une fenêtre avec un titre et une feuille de texte ; le menu de la barre système et la touche ci-dessus l'ouvrent aussi. Vous y tapez et dictez comme dans toute autre application, par exemple pour composer un e-mail à partir de plusieurs dictées avant de le copier ailleurs.
+
+- **Les dictées** qui y sont faites sont des entrées de l'historique comme les autres, avec **DanyWhere** comme application et le titre de l'éditeur comme fenêtre ; vous pouvez donc filtrer d'après eux. Ce que vous **tapez** ne se trouve que dans l'éditeur.
+- **Le titre** se change à tout moment. Sans titre, la fenêtre s'appelle **Éditeur**.
+- **Le texte reste** jusqu'à ce que vous le supprimiez, même si vous fermez la fenêtre ou quittez DanyWhere. Il est enregistré à chaque caractère, dans un fichier de cet ordinateur que vous seul pouvez lire. Vider l'historique ou réinitialiser les paramètres n'y touche pas.
+- **Effacer** enlève le texte et le titre sans demander. **Annuler** prend sa place jusqu'à ce que vous tapiez ou dictiez de nouveau, ou que vous quittiez DanyWhere.
 
 ## La dernière transcription, encore une fois
 

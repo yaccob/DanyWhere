@@ -11,7 +11,7 @@ Every dictation lands in the **History**, even when inserting it went wrong. The
 
 DanyWhere's main window is the **History**, and **Open History** in the tray menu leads there at any time. The settings have a window of their own beside it: **Settings** at the top right of the History opens it, and so does **Settings…** in the tray menu. This manual has a window too: the **?** beside a setting opens it at its chapter, next to the settings, so the setting stays in sight; **Manual** in the tray menu and the book at the bottom of the History open it where you read last. In that window, a path such as **App Settings › General** leads to that page of the settings. The entries are grouped by day, under **Today**, **Yesterday** and the dates before, the newest at the top. A day's heading stays in view while you scroll and, once the whole day is loaded, says how many entries it has.
 
-With **App Settings › General › When DanyWhere Starts, Show** you choose what shows when DanyWhere starts anew, for example after you quit it: **History**, or **The windows open last**, with the settings at the page they were at, and the manual, if they were open. While DanyWhere runs, a window you closed comes back as you left it. If any window is still open, opening DanyWhere again brings the open ones to the front; if all are closed, it brings the History.
+With **App Settings › General › When DanyWhere Starts, Show** you choose what shows when DanyWhere starts anew, for example after you quit it: **History**, or **The windows open last**, with the settings at the page they were at, the manual and the editor, if they were open. While DanyWhere runs, a window you closed comes back as you left it. If any window is still open, opening DanyWhere again brings the open ones to the front; if all are closed, it brings the History.
 
 Each window closes on its own, whichever way you do it. Closing the last one doesn't quit DanyWhere either: it goes on dictating in the tray, and the first time it says so. To quit it, choose **Quit** in the tray menu, or press the key below while one of its windows is in front. On a desktop without tray icons, such as GNOME without its AppIndicator extension, opening DanyWhere again brings the History back. On macOS the Dock shows DanyWhere while a window is open; with **App Settings › General › Show in Dock** set to **Always** it stays there without one too.
 
@@ -22,10 +22,11 @@ While one of DanyWhere's windows is in front, these keys lead to the same places
 | <kbd>⌘1</kbd> | <kbd>Ctrl+1</kbd> | History |
 | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> | History, with the cursor in its search field; in the manual, the manual's search |
 | <kbd>⌘2</kbd> | <kbd>Ctrl+2</kbd> | the manual |
+| <kbd>⌘3</kbd> | <kbd>Ctrl+3</kbd> | the editor |
 | <kbd>⌘,</kbd> | <kbd>Ctrl+,</kbd> | the settings |
 | <kbd>⌘Q</kbd> | <kbd>Ctrl+Q</kbd> | quits DanyWhere; after that you can't dictate until you open it again |
 
-On a Mac the menu bar has them all, with **Report a Problem…**, and <kbd>⌘?</kbd> opens the manual too. The menu **Window** lists the History, the settings and the manual, and below them the windows that are open; <kbd>⌘W</kbd> closes the one in front.
+On a Mac the menu bar has them all, with **Report a Problem…**, and <kbd>⌘?</kbd> opens the manual too. The menu **Window** lists the History, the settings, the manual and the editor, and below them the windows that are open; <kbd>⌘W</kbd> closes the one in front.
 
 Each entry is one line: the time, the app, the beginning of the text, and small icons for what it holds: ✨ for a post-processed text, a microphone for a spoken instruction, a paper clip for context, a cloud with an arrow when something of it left this computer or may have, or when nobody can tell (point at it: it says where to, and in which of these ways), and the star for a recording kept for good. With a DanyWhere server in use, a sign right after the time says who computed the text; [A DanyWhere server](../danywhere-server/) explains it. Play and copy are always at the end of the line; point at it for the star, the wand, **Re-transcribe** and the bin. A click on the line opens the entry in place, and a click on its first line closes it again. The newest entry is open, and several can be open at once. The two buttons next to the title **History** switch between **Compact: one line per entry** and **Detailed: every entry open**; DanyWhere remembers the choice.
 
@@ -118,6 +119,15 @@ Afterwards a notice says **1,234 entries deleted.** with **Undo** for ten second
 Recordings are stored compressed. **Storage for Recordings** under **App Settings › Storage** limits their space: 500 MB on a new installation, room for about 54 hours of dictation. Beyond it, the oldest recordings are deleted; their entries and texts stay, marked **Recording deleted to stay within the storage limit**. That page points to the line above for how long entries stay.
 
 The star, **Keep this entry permanently**, protects the whole entry, its text and its recording, from clearing, from the time entries stay and from a full storage for recordings. Recordings of transcribed files are never deleted automatically. The bin deletes an entry with its recording at once, without asking.
+
+## The editor
+
+**Editor** at the top right of the History opens a window with a title and a sheet of text; the tray menu and the key above open it too. You type and dictate there as in any other app, for example to put a mail together from several dictations before you copy it over.
+
+- **Dictations** in it are entries of the History like all others, with **DanyWhere** as their app and the editor's title as their window, so you can filter for them. What you **type** stands in the editor only.
+- **The title** is yours to change at any time. Without one the window is called **Editor**.
+- **The text stays** until you delete it, also when you close the window or quit DanyWhere. It is saved with every character, in a file on this computer that only you can read. Clearing the History or resetting the settings leaves it alone.
+- **Clear** takes text and title away without asking. In its place stands **Undo** until you type or dictate again, or quit DanyWhere.
 
 ## The last transcript, once more
 
