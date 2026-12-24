@@ -2766,12 +2766,28 @@ async saveHistoryVersion(id: number, base: number, text: string, mode: SaveVersi
 },
 /**
  * Deletes version `index` of the entry, without asking: any version, the
- * transcription too. Errors: `last_version` (the only one),
- * `no_such_version`, or the database's message.
+ * transcription too. What the answer calls `deleted` is all
+ * [`restore_history_version`] needs to take it back; `earlier` is that of
+ * the version of this entry deleted last before it that can still come
+ * back. Errors: `last_version` (the only one), `no_such_version`, or the
+ * database's message.
  */
-async deleteHistoryVersion(id: number, index: number) : Promise<Result<HistoryEntry, string>> {
+async deleteHistoryVersion(id: number, index: number, earlier: DeletedVersion | null) : Promise<Result<VersionDeleted, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_history_version", { id, index }) };
+    return { status: "ok", data: await TAURI_INVOKE("delete_history_version", { id, index, earlier }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes the deletion of a version back: it is where it was, with all it
+ * had, and what came since stays. The answer names its place; `None`: the
+ * entry is gone. Errors: the database's message.
+ */
+async restoreHistoryVersion(id: number, deleted: DeletedVersion) : Promise<Result<VersionRestored | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_history_version", { id, deleted }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -4495,6 +4511,37 @@ export type ContextScope =
  */
 export type ContextTally = { pieces: number; chars: number }
 export type CustomSounds = { start: boolean; stop: boolean }
+/**
+ * A deleted version, with what "Undo" needs to put it back.
+ */
+export type DeletedVersion = { 
+/**
+ * Its place in `stack`, counted from the bottom.
+ */
+index: number; 
+/**
+ * The entry's stack before, the version included.
+ */
+stack: HistoryVersion[]; 
+/**
+ * `stack` with the versions deleted before it that may still come back
+ * at their places, so that each finds its own in whichever order they
+ * come back.
+ */
+order: HistoryVersion[]; 
+/**
+ * Its place in `order`.
+ */
+place: number; 
+/**
+ * The entry's latest post-processing before, and its prompt.
+ */
+post_processed_text: string | null; post_process_prompt: string | null; 
+/**
+ * Whether the entry counted as post-processed before, and what it kept
+ * of the dictation's own ask.
+ */
+post_process_requested: boolean; own_post_process_requested: boolean | null }
 /**
  * A deleted list, with what "Undo" needs to put it back.
  */
@@ -9505,6 +9552,11 @@ export type VersionAuthor =
  */
 "user"
 /**
+ * What deleting a version answers: the entry as it is now, and what "Undo"
+ * needs.
+ */
+export type VersionDeleted = { entry: HistoryEntry; deleted: DeletedVersion }
+/**
  * One version's notes as the file has them.
  */
 export type VersionNotes = { 
@@ -9520,6 +9572,11 @@ date?: string;
  * The notes in Markdown by language (`en`, `de`, …).
  */
 notes: Partial<{ [key in string]: string }> }
+/**
+ * What "Undo" answers: the entry as it is now, and the place its version
+ * has in it.
+ */
+export type VersionRestored = { entry: HistoryEntry; place: number }
 /**
  * One change that made a version what it is.
  */

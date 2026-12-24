@@ -9,7 +9,8 @@
 //! their result on top; nothing is deleted on the way. Only the top version
 //! can be changed in place. All versions are alike (H3): any can be moved
 //! anywhere and deleted, the transcription included, as long as one is left,
-//! and nothing asks first (H4). A version doesn't remember which one it was
+//! and nothing asks first (H4); a deleted one comes back with "Undo" for ten
+//! seconds ([`deleted`]). A version doesn't remember which one it was
 //! made from (H7), but it keeps its steps (who, when, with which prompt).
 //!
 //! Storage. While the column `versions` is NULL, the stack is derived from
@@ -1153,6 +1154,7 @@ pub fn test_version(text: &str, by: VersionAuthor) -> HistoryVersion {
 }
 
 mod deep;
+pub mod deleted;
 #[cfg(test)]
 mod offer_cases;
 pub mod replaced;

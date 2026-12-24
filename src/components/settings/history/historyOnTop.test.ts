@@ -111,7 +111,12 @@ check("the current version has a menu to move and delete it", () => {
   has(track, /onDelete\(/u, "VersionTrack.tsx");
   const settings = source("HistorySettings.tsx");
   has(settings, /commands\.moveHistoryVersion/u, "HistorySettings.tsx");
-  has(settings, /commands\.deleteHistoryVersion/u, "HistorySettings.tsx");
+  has(settings, /deleteVersion=\{deleteVersion\}/u, "HistorySettings.tsx");
+  has(
+    source("versionDeletion.ts"),
+    /commands\.deleteHistoryVersion/u,
+    "versionDeletion.ts",
+  );
 });
 
 check(

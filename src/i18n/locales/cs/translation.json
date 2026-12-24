@@ -2204,6 +2204,8 @@
         },
         "saveError": "Váš text se nepodařilo uložit. Zkuste to znovu.",
         "changeError": "Přesunutí nebo smazání se nezdařilo. Zkuste to znovu.",
+        "deleted": "Verze „{{text}}“ smazána.",
+        "undoError": "Verzi se nepodařilo obnovit. Zkuste to znovu.",
         "unchanged": "AI vrátila stejný text jako výsledek záznamu, proto se nepřidala žádná nová verze."
       },
       "madeWith": {

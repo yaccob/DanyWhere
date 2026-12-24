@@ -15,8 +15,10 @@ use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::history_places::assign::{ChosenPlace, EntryPlace, PlaceChange};
 use danywhere_core::history_places::{ChosenApp, KnownApp, KnownWindow};
 use danywhere_core::history_search::{HistorySearchQuery, KnownProfile};
+use danywhere_core::history_versions::deleted::{DeletedVersion, VersionDeleted, VersionRestored};
 use danywhere_core::history_versions::SaveVersionMode;
 use danywhere_storage::history::{HistoryManager, PaginatedHistory};
+use danywhere_transcription::transcription_jobs::TranscriptionJobManager;
 
 /// Sets the height a History text box of `kind` may grow to, in pixels;
 /// `None` puts the kind back to its default.
@@ -69,16 +71,44 @@ pub async fn save_history_version(
 }
 
 /// Deletes version `index` of the entry, without asking: any version, the
-/// transcription too. Errors: `last_version` (the only one),
-/// `no_such_version`, or the database's message.
+/// transcription too. What the answer calls `deleted` is all
+/// [`restore_history_version`] needs to take it back; `earlier` is that of
+/// the version of this entry deleted last before it that can still come
+/// back. Errors: `last_version` (the only one), `no_such_version`, or the
+/// database's message.
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_history_version(
     history: State<'_, Arc<HistoryManager>>,
     id: i64,
     index: u32,
-) -> std::result::Result<HistoryEntry, String> {
-    change_entry(&history, move |history| history.delete_version(id, index)).await
+    earlier: Option<DeletedVersion>,
+) -> std::result::Result<VersionDeleted, String> {
+    change_entry(&history, move |history| {
+        history.delete_version(id, index, earlier.as_ref())
+    })
+    .await
+}
+
+/// Takes the deletion of a version back: it is where it was, with all it
+/// had, and what came since stays. The answer names its place; `None`: the
+/// entry is gone. Errors: the database's message.
+#[tauri::command]
+#[specta::specta]
+pub async fn restore_history_version(
+    history: State<'_, Arc<HistoryManager>>,
+    jobs: State<'_, Arc<TranscriptionJobManager>>,
+    id: i64,
+    deleted: DeletedVersion,
+) -> std::result::Result<Option<VersionRestored>, String> {
+    let restored = change_entry(&history, move |history| {
+        history.restore_version(id, &deleted)
+    })
+    .await?;
+    if let Some(restored) = &restored {
+        jobs.version_is_back(id, restored.place);
+    }
+    Ok(restored)
 }
 
 /// Moves version `from` of the entry to place `to` (counted from the
@@ -326,7 +356,11 @@ mod tests {
             ),
             (
                 "deleted",
-                Box::pin(async { delete_history_version(state(), id, 0).await.map(|_| ()) }),
+                Box::pin(async {
+                    delete_history_version(state(), id, 0, None)
+                        .await
+                        .map(|_| ())
+                }),
             ),
             (
                 "starred",

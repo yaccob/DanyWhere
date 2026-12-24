@@ -495,6 +495,17 @@ impl Jobs {
             .or_else(|| self.files.pop_front().map(|id| (id, Work::TRANSCRIBE)))
     }
 
+    /// DanyWhere: a deleted version of the entry is back at `place`: its
+    /// job that waits still means the version it was asked for, now one
+    /// further up.
+    fn version_is_back(&mut self, entry_id: i64, place: u32) {
+        for (_, work) in self.retries.iter_mut().filter(|(id, _)| *id == entry_id) {
+            work.version = work
+                .version
+                .map(|version| version + u32::from(version >= place));
+        }
+    }
+
     /// Drops the entry from the queues; whether it was in one.
     fn unqueue(&mut self, entry_id: i64) -> bool {
         let before = self.retries.len() + self.files.len();
@@ -774,6 +785,13 @@ impl TranscriptionJobManager {
         }
         self.host.surface.refresh_tray();
         self.wake.notify_one();
+    }
+
+    /// DanyWhere: "Undo" put a deleted version of the entry back at `place`
+    /// (`history_versions::deleted`): a job that waits for its turn goes on
+    /// with the version it was asked for.
+    pub fn version_is_back(&self, entry_id: i64, place: u32) {
+        self.lock().version_is_back(entry_id, place);
     }
 
     /// Stops the entry's job: a queued one is dropped, a running one stops

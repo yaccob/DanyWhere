@@ -190,7 +190,7 @@ const WRITES: [OtherWrite; 14] = [
     ),
     other(
         "version deleted",
-        |history, id| history.delete_version(id, 1).map(|_| ()),
+        |history, id| history.delete_version(id, 1, None).map(|_| ()),
         |history, id| versions(history, id) == ["words"],
     ),
     other(

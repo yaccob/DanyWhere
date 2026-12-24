@@ -20,6 +20,7 @@ import {
   type StepProfile,
 } from "@/bindings";
 import { useHistoryPlaceStore } from "@/stores/historyPlaceStore";
+import { useHistoryVersionStore } from "@/stores/historyVersionStore";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
 import { useDictationInProgress } from "@/hooks/useDictationInProgress";
 import { InProgressRow } from "./InProgressRow";
@@ -108,6 +109,9 @@ import { contextUsersOf } from "./sent";
 import { ClearHistoryDialog } from "./ClearHistoryDialog";
 import { HistoryClearNotice } from "./HistoryClearNotice";
 import { HistoryPlaceNotice } from "./HistoryPlaceNotice";
+// DanyWhere: a deleted version comes back for ten seconds.
+import { HistoryVersionNotices } from "./HistoryVersionNotices";
+import { deleteVersion } from "./versionDeletion";
 import { HistoryKeepLine } from "./HistoryKeepLine";
 
 const PAGE_SIZE = 30;
@@ -703,8 +707,9 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       // gone, also by a clearing, goes its usual way.
       if (payload.action === "deleted") {
         dictation.release(payload.id);
-        // And there is nothing left to undo about its app.
+        // And there is nothing left to undo about its app or its versions.
         useHistoryPlaceStore.getState().forget(payload.id);
+        useHistoryVersionStore.getState().forget(payload.id);
       }
       // DanyWhere: the number of the shown app's dictations is counted
       // again; an entry kept or let go doesn't change it.
@@ -797,6 +802,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         throw new Error(String(result.error));
       }
       works.forget(id);
+      useHistoryVersionStore.getState().forget(id);
     } catch (error) {
       console.error("Failed to delete entry:", error);
       loadPage();
@@ -813,6 +819,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     updateEntries((prev) => prev.filter((e) => e.id !== id));
     works.forget(id);
     useHistoryPlaceStore.getState().forget(id);
+    useHistoryVersionStore.getState().forget(id);
   });
 
   const transcribeFile = async () => {
@@ -1014,7 +1021,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         cancelTranscription={commands.cancelHistoryEntryTranscription}
         saveVersion={commands.saveHistoryVersion}
         moveVersion={commands.moveHistoryVersion}
-        deleteVersion={commands.deleteHistoryVersion}
+        deleteVersion={deleteVersion}
       />
     );
   };
@@ -1183,6 +1190,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         )}
         <HistoryClearNotice />
         <HistoryPlaceNotice />
+        <HistoryVersionNotices works={works} matcher={matcher} />
         <HistoryKeepLine />
         {/* DanyWhere: the entry beside the list lies over its frame, though
             it is its row's child: the box that scrolls has no position of
