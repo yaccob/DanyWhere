@@ -131,6 +131,15 @@
     },
     "unavailable": "This build of DanyWhere has no manual."
   },
+  "editor": {
+    "name": "Editor",
+    "title": "Title",
+    "text": "Text",
+    "clear": "Clear",
+    "undo": "Undo",
+    "notSaved": "Not saved at the moment. DanyWhere keeps trying; copy the text before you quit.",
+    "setAside": "DanyWhere couldn't read the text kept here and began with an empty sheet. The unreadable file is here: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Not officially supported",
     "migration": {

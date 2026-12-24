@@ -131,6 +131,15 @@
     },
     "unavailable": "Deze build van DanyWhere bevat geen handleiding."
   },
+  "editor": {
+    "name": "Editor",
+    "title": "Titel",
+    "text": "Tekst",
+    "clear": "Wissen",
+    "undo": "Ongedaan maken",
+    "notSaved": "Op dit moment niet opgeslagen. DanyWhere blijft het proberen; kopieer de tekst voordat je stopt.",
+    "setAside": "DanyWhere kon de hier bewaarde tekst niet lezen en is met een leeg blad begonnen. Het onleesbare bestand staat hier: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Niet officieel ondersteund",
     "migration": {

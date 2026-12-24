@@ -1,14 +1,34 @@
 //! Writing a private file of the app's data folder: atomically, readable
 //! and writable by the user only, and setting aside a file that can't be
 //! read, so that it is never overwritten unread. The settings file
-//! (`settings_disk`) and the collected context's file (`context_file`)
-//! are written this way.
+//! (`settings_disk`), the collected context's file (`context_file`) and the
+//! editor's (`editor_file`) are written this way.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use chrono::NaiveDateTime;
+
+/// How often a file that exists but can't be read is tried again (another
+/// program may hold it for a moment), and how long between the tries.
+const READ_TRIES: usize = 3;
+const READ_RETRY: Duration = Duration::from_millis(50);
+
+/// The bytes of the file at `path`, `None` where there is no file.
+pub(crate) fn read_retrying(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
+    let mut tries = 0;
+    loop {
+        tries += 1;
+        match std::fs::read(path) {
+            Ok(bytes) => return Ok(Some(bytes)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) if tries >= READ_TRIES => return Err(error),
+            Err(_) => std::thread::sleep(READ_RETRY),
+        }
+    }
+}
 
 /// The time in the names of the files set aside (and of the settings'
 /// backups).

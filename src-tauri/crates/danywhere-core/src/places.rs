@@ -7,9 +7,11 @@
 //!   brings the main window forward and nothing else ([`SetupScreens`]).
 //! - **The manual window** has the user manual, so that a setting stays in
 //!   sight while one reads about it (user, 2026-12-23).
+//! - **The editor window** has the sheet one writes and dictates on
+//!   (`crate::editor_sheet`).
 //! - **The settings window** has all else.
 //!
-//! The latter two are made the first time somebody asks for them, and show
+//! The latter three are made the first time somebody asks for them, and show
 //! themselves as they were left where the ask names no page of theirs
 //! ([`Place::as_left`]).
 //!
@@ -35,6 +37,9 @@ pub const HISTORY_KEY: &str = "history";
 /// The windows' name for the user manual, the manual window's one page.
 pub const MANUAL_KEY: &str = "manual";
 
+/// The windows' name for the editor, the editor window's one page.
+pub const EDITOR_KEY: &str = "editor";
+
 /// A page something outside the windows asks for, by what it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
@@ -49,6 +54,8 @@ pub enum AskedPage {
     HistorySearch,
     /// The user manual, where one read last.
     Manual,
+    /// The editor, as it was left.
+    Editor,
     /// About.
     About,
     /// About with "Report a Problem" open.
@@ -99,6 +106,8 @@ impl Place {
             Place::Named { page, .. } if page == HISTORY_KEY => AppWindow::Main,
             Place::Page(AskedPage::Manual) => AppWindow::Manual,
             Place::Named { page, .. } if page == MANUAL_KEY => AppWindow::Manual,
+            Place::Page(AskedPage::Editor) => AppWindow::Editor,
+            Place::Named { page, .. } if page == EDITOR_KEY => AppWindow::Editor,
             Place::Page(_) | Place::Piece(_) | Place::Named { .. } => AppWindow::Settings,
         }
     }
@@ -106,8 +115,8 @@ impl Place {
     /// The window is to come as it was left: nothing in it is asked for.
     fn as_left(&self) -> bool {
         match self {
-            Place::Page(AskedPage::Settings | AskedPage::Manual) => true,
-            Place::Named { page, opens: None } => page == MANUAL_KEY,
+            Place::Page(AskedPage::Settings | AskedPage::Manual | AskedPage::Editor) => true,
+            Place::Named { page, opens: None } => page == MANUAL_KEY || page == EDITOR_KEY,
             _ => false,
         }
     }
@@ -354,6 +363,15 @@ pub(crate) mod tests {
         assert_eq!(taken.place, chapter("features/"));
     }
 
+    /// With its text and the cursor where they were, whether it is open
+    /// already or not.
+    #[test]
+    fn the_editor_comes_as_it_was_left() {
+        for place in [Place::Page(AskedPage::Editor), named("editor")] {
+            assert_eq!(opened(place), ["front editor"]);
+        }
+    }
+
     #[test]
     fn a_window_gets_its_place_once_and_the_last_one_asked_for() {
         let app = Fake::default();
@@ -395,6 +413,7 @@ pub(crate) mod tests {
             Place::Page(AskedPage::Server),
             Place::Page(AskedPage::HistorySearch),
             Place::Page(AskedPage::Manual),
+            Place::Page(AskedPage::Editor),
             chapter("features/"),
             named("about"),
         ] {

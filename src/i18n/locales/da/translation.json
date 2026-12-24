@@ -131,6 +131,15 @@
     },
     "unavailable": "Denne udgave af DanyWhere har ingen brugervejledning."
   },
+  "editor": {
+    "name": "Editor",
+    "title": "Titel",
+    "text": "Tekst",
+    "clear": "Ryd",
+    "undo": "Fortryd",
+    "notSaved": "Ikke gemt lige nu. DanyWhere bliver ved med at prøve; kopiér teksten, før du afslutter.",
+    "setAside": "DanyWhere kunne ikke læse teksten, der var gemt her, og begyndte med et tomt ark. Den ulæselige fil ligger her: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Ikke officielt understøttet",
     "migration": {

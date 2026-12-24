@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { act, screen, within } from "@testing-library/react";
 import type { AskedPage, Place } from "@/bindings";
 import App from "./App";
+import EditorWindow from "./EditorWindow";
 import ManualWindow from "./ManualWindow";
 import SettingsWindow from "./SettingsWindow";
 import {
@@ -33,7 +34,12 @@ import { asWindow, playBackend, type Backend } from "@/test/windows";
 let backend: Backend;
 afterEach(() => backend.stop());
 
-const PAGES = { main: App, settings: SettingsWindow, manual: ManualWindow };
+const PAGES = {
+  main: App,
+  settings: SettingsWindow,
+  manual: ManualWindow,
+  editor: EditorWindow,
+};
 
 /** The window `label` of someone who finished the setup long ago; `waiting`:
  * the places that waited for it as it was made. */

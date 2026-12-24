@@ -3040,6 +3040,25 @@ async answerQuit() : Promise<void> {
     await TAURI_INVOKE("answer_quit");
 },
 /**
+ * The sheet as the window begins with it.
+ */
+async getEditorSheet() : Promise<EditorView> {
+    return await TAURI_INVOKE("get_editor_sheet");
+},
+/**
+ * Keeps `sheet` as the window has it now, and `cleared`, what its "Undo"
+ * brings back; answers once it is on the disk. The window's title follows
+ * first, whatever the disk does.
+ */
+async keepEditorSheet(sheet: Sheet, cleared: Sheet | null) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("keep_editor_sheet", { sheet, cleared }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * DanyWhere: ends the app as the tray's Quit does, for a window's Ctrl+Q:
  * each window is asked to save first (`danywhere_core::quit`).
  */
@@ -3418,6 +3437,11 @@ last_shown_page?: string | null;
  * `last_shown_page` is.
  */
 last_shown_manual?: boolean; 
+/**
+ * DanyWhere: whether the editor window was open last; kept as
+ * `last_shown_page` is.
+ */
+last_shown_editor?: boolean; 
 /**
  * DanyWhere: whether macOS's Dock shows DanyWhere while no window is
  * open (`window_close`); no other system has the setting.
@@ -3940,6 +3964,10 @@ export type AskedPage =
  */
 "manual" | 
 /**
+ * The editor, as it was left.
+ */
+"editor" | 
+/**
  * About.
  */
 "about" | 
@@ -3956,6 +3984,18 @@ export type AskedPlace = { place: Place;
  * was seen, "What's New" say, which then gives way to the place.
  */
 window_was_shown: boolean }
+/**
+ * The sheet as the window begins with it.
+ */
+export type EditorView = { sheet: Sheet; cleared: Sheet | null; set_aside: string | null }
+/**
+ * What the editor window holds.
+ */
+export type Sheet = { 
+/**
+ * The title the person gave it; empty for none.
+ */
+title?: string; text?: string }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 

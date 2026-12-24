@@ -15,16 +15,16 @@ export const asWindow = (label: AppWindow): void => mockWindows(label);
 const windowOfPlace = (place: Place): AppWindow => {
   if (place.kind === "piece") return "settings";
   const page = place.kind === "page" ? place.value : place.value.page;
-  if (page === "manual") return "manual";
+  if (page === "manual" || page === "editor") return page;
   return page === "history" || page === "history_search" ? "main" : "settings";
 };
 
 /** The window comes as it was left: nothing in it is asked for. */
 const asLeft = (place: Place): boolean =>
   place.kind === "page"
-    ? place.value === "settings" || place.value === "manual"
+    ? ["settings", "manual", "editor"].includes(place.value)
     : place.kind === "named" &&
-      place.value.page === "manual" &&
+      ["manual", "editor"].includes(place.value.page) &&
       place.value.opens === null;
 
 export interface Backend {

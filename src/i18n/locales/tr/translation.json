@@ -131,6 +131,15 @@
     },
     "unavailable": "DanyWhere'in bu sürümünde kılavuz bulunmuyor."
   },
+  "editor": {
+    "name": "Düzenleyici",
+    "title": "Başlık",
+    "text": "Metin",
+    "clear": "Temizle",
+    "undo": "Geri al",
+    "notSaved": "Şu anda kaydedilmedi. DanyWhere denemeyi sürdürüyor; çıkmadan önce metni kopyalayın.",
+    "setAside": "DanyWhere burada saklanan metni okuyamadı ve boş bir sayfayla başladı. Okunamayan dosya burada: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Resmi olarak desteklenmiyor",
     "migration": {

@@ -12,6 +12,7 @@ use crate::quit::{self, Quits};
 pub const OPEN_HISTORY_ID: &str = "open_history";
 pub const SETTINGS_ID: &str = "settings";
 pub const MANUAL_ID: &str = "manual";
+pub const EDITOR_ID: &str = "editor";
 pub const SERVER_ID: &str = "server";
 pub const SECURE_INPUT_ID: &str = "secure_input_warning";
 pub const NOTICE_ID: &str = "notice";
@@ -41,6 +42,8 @@ pub enum Line {
     /// Where a dictation is transcribed.
     Place,
     UnloadModel,
+    /// The editor window.
+    Editor,
     /// The settings window.
     Settings,
     /// The manual window.
@@ -110,7 +113,7 @@ pub fn lines(shown: Shown) -> Vec<Line> {
             }
         }
     }
-    lines.extend([Line::Settings, Line::Manual]);
+    lines.extend([Line::Editor, Line::Settings, Line::Manual]);
     if shown.check_updates {
         lines.push(Line::CheckUpdates);
     }
@@ -141,6 +144,7 @@ pub fn opens(id: &str) -> Option<Opens> {
         OPEN_HISTORY_ID => Some(Opens::At(AskedPage::History)),
         SETTINGS_ID => Some(Opens::At(AskedPage::Settings)),
         MANUAL_ID => Some(Opens::At(AskedPage::Manual)),
+        EDITOR_ID => Some(Opens::At(AskedPage::Editor)),
         SERVER_ID => Some(Opens::At(AskedPage::Server)),
         SECURE_INPUT_ID | NOTICE_ID => Some(Opens::Main),
         _ => None,
@@ -219,6 +223,7 @@ pub(crate) mod tests {
                 Line::Model,
                 Line::UnloadModel,
                 Line::Separator,
+                Line::Editor,
                 Line::Settings,
                 Line::Manual,
                 Line::CheckUpdates,
@@ -240,6 +245,7 @@ pub(crate) mod tests {
                 Line::Separator,
                 Line::CollectedPieces,
                 Line::Separator,
+                Line::Editor,
                 Line::Settings,
                 Line::Manual,
                 Line::CheckUpdates,
@@ -272,6 +278,7 @@ pub(crate) mod tests {
                 Line::Place,
                 Line::UnloadModel,
                 Line::Separator,
+                Line::Editor,
                 Line::Settings,
                 Line::Manual,
                 Line::CheckUpdates,
@@ -381,6 +388,7 @@ pub(crate) mod tests {
         );
         assert_eq!(asked(opens(SETTINGS_ID).unwrap()), ["front settings"]);
         assert_eq!(asked(opens(MANUAL_ID).unwrap()), ["front manual"]);
+        assert_eq!(asked(opens(EDITOR_ID).unwrap()), ["front editor"]);
         assert_eq!(
             asked(opens(SERVER_ID).unwrap()),
             [

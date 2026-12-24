@@ -131,6 +131,15 @@
     },
     "unavailable": "Ta wersja DanyWhere nie zawiera instrukcji."
   },
+  "editor": {
+    "name": "Edytor",
+    "title": "Tytuł",
+    "text": "Tekst",
+    "clear": "Wyczyść",
+    "undo": "Cofnij",
+    "notSaved": "Teraz niezapisane. DanyWhere próbuje dalej; skopiuj tekst przed zakończeniem.",
+    "setAside": "DanyWhere nie mógł odczytać zachowanego tu tekstu i zaczął od pustej kartki. Nieczytelny plik jest tutaj: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Nieoficjalnie wspierane",
     "migration": {

@@ -131,6 +131,15 @@
     },
     "unavailable": "Esta compilación de DanyWhere no incluye el manual."
   },
+  "editor": {
+    "name": "Editor",
+    "title": "Título",
+    "text": "Texto",
+    "clear": "Limpiar",
+    "undo": "Deshacer",
+    "notSaved": "Sin guardar en este momento. DanyWhere lo sigue intentando; copia el texto antes de salir.",
+    "setAside": "DanyWhere no pudo leer el texto guardado aquí y empezó con una hoja vacía. El archivo ilegible está aquí: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Sin soporte oficial",
     "migration": {

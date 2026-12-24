@@ -60,6 +60,7 @@ pub enum Own {
     ViewHistory,
     ViewSettings,
     ViewManual,
+    ViewEditor,
     SearchHistory,
     HelpManual,
     ReportProblem,
@@ -124,6 +125,7 @@ pub fn menus(check_updates: bool) -> Vec<(Menu, Vec<Entry>)> {
                 O(Own::ViewHistory),
                 O(Own::ViewSettings),
                 O(Own::ViewManual),
+                O(Own::ViewEditor),
                 Separator,
                 // Below it macOS lists the windows that are open.
                 S(System::BringAllToFront),
@@ -168,7 +170,7 @@ impl System {
 }
 
 impl Own {
-    pub const ALL: [Own; 10] = [
+    pub const ALL: [Own; 11] = [
         Own::About,
         Own::CheckUpdates,
         Own::Settings,
@@ -176,6 +178,7 @@ impl Own {
         Own::ViewHistory,
         Own::ViewSettings,
         Own::ViewManual,
+        Own::ViewEditor,
         Own::SearchHistory,
         Own::HelpManual,
         Own::ReportProblem,
@@ -192,6 +195,7 @@ impl Own {
             Own::ViewHistory => "menu_bar:view_history",
             Own::ViewSettings => "menu_bar:view_settings",
             Own::ViewManual => "menu_bar:view_manual",
+            Own::ViewEditor => "menu_bar:view_editor",
             Own::SearchHistory => "menu_bar:search_history",
             Own::HelpManual => "menu_bar:help_manual",
             Own::ReportProblem => "menu_bar:report_problem",
@@ -207,6 +211,7 @@ impl Own {
             Own::ViewHistory => &strings.menu_bar_history,
             Own::ViewSettings => &strings.menu_bar_settings,
             Own::ViewManual => &strings.menu_bar_manual,
+            Own::ViewEditor => &strings.menu_bar_editor,
             Own::SearchHistory => &strings.menu_bar_search_history,
             Own::HelpManual => &strings.menu_bar_help_manual,
             Own::ReportProblem => &strings.menu_bar_report_problem,
@@ -223,6 +228,7 @@ impl Own {
             Own::Quit => Some("Cmd+Q"),
             Own::ViewHistory => Some("Cmd+1"),
             Own::ViewManual => Some("Cmd+2"),
+            Own::ViewEditor => Some("Cmd+3"),
             Own::SearchHistory => Some("Cmd+F"),
             Own::About | Own::CheckUpdates | Own::HelpManual | Own::ReportProblem => None,
         }
@@ -235,6 +241,7 @@ impl Own {
             Own::Settings | Own::ViewSettings => Some(AskedPage::Settings),
             Own::ViewHistory => Some(AskedPage::History),
             Own::ViewManual | Own::HelpManual => Some(AskedPage::Manual),
+            Own::ViewEditor => Some(AskedPage::Editor),
             Own::SearchHistory => Some(AskedPage::HistorySearch),
             Own::ReportProblem => Some(AskedPage::ReportProblem),
             Own::CheckUpdates | Own::Quit => None,

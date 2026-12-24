@@ -131,6 +131,15 @@
     },
     "unavailable": "Den här versionen av DanyWhere har ingen handbok."
   },
+  "editor": {
+    "name": "Redigerare",
+    "title": "Titel",
+    "text": "Text",
+    "clear": "Rensa",
+    "undo": "Ångra",
+    "notSaved": "Inte sparat just nu. DanyWhere fortsätter försöka; kopiera texten innan du avslutar.",
+    "setAside": "DanyWhere kunde inte läsa texten som sparats här och började med ett tomt blad. Den oläsliga filen finns här: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Stöds inte officiellt",
     "migration": {

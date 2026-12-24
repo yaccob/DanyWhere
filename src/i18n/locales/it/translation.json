@@ -131,6 +131,15 @@
     },
     "unavailable": "Questa build di DanyWhere non include il manuale."
   },
+  "editor": {
+    "name": "Editor",
+    "title": "Titolo",
+    "text": "Testo",
+    "clear": "Svuota",
+    "undo": "Annulla",
+    "notSaved": "Al momento non salvato. DanyWhere continua a provare; copia il testo prima di uscire.",
+    "setAside": "DanyWhere non è riuscito a leggere il testo conservato qui e ha iniziato con un foglio vuoto. Il file illeggibile si trova qui: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Non ufficialmente supportato",
     "migration": {

@@ -131,6 +131,15 @@
     },
     "unavailable": "Aquesta compilació de DanyWhere no inclou el manual."
   },
+  "editor": {
+    "name": "Editor",
+    "title": "Títol",
+    "text": "Text",
+    "clear": "Neteja",
+    "undo": "Desfés",
+    "notSaved": "Ara mateix no s'ha desat. DanyWhere ho continua intentant; copia el text abans de sortir.",
+    "setAside": "DanyWhere no ha pogut llegir el text desat aquí i ha començat amb un full buit. El fitxer il·legible és aquí: {{file}}"
+  },
   "onboarding": {
     "customModelDescription": "Sense suport oficial",
     "migration": {
