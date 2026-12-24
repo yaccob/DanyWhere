@@ -564,7 +564,7 @@ impl Desk {
     }
 
     /// The command `name` from outside, as `signal_handle` sends it.
-    fn commanded(&mut self, name: &str) {
+    pub(super) fn commanded(&mut self, name: &str) {
         self.until(self.now + 40);
         let kept = self.shared.app().kept();
         let toggle = crate::workflow::commands::toggle(&kept.made, name).expect("a toggle");
@@ -1804,7 +1804,7 @@ fn every_box_of_the_picture_does_what_it_says_in_every_circle() {
 /// Whether a press and a release of one of the registered keys ends the
 /// recording that runs, or of one after another: no recording is left that
 /// no key ends.
-fn a_key_ends_it(desk: &Desk) -> bool {
+pub(super) fn a_key_ends_it(desk: &Desk) -> bool {
     let mut desk = desk.clone();
     desk.busy = false;
     let down: Vec<String> = desk.down.iter().map(|down| down.combo.clone()).collect();
