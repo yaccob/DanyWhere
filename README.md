@@ -121,7 +121,9 @@ DanyWhere is a one-person side project. Bug reports are welcome in this reposito
 
 ## License
 
-MIT License — see [LICENSE](LICENSE). Handy is copyright CJ Pais; DanyWhere's modifications are copyright Jakob Stemberger.
+DanyWhere is source-available under the [Functional Source License 1.1, MIT future license](LICENSE) (FSL-1.1-MIT): you may read, use, change and share it for any purpose except a competing commercial product or service. Each version becomes available under the MIT License two years after it was made available.
+
+The parts that come from Handy, copyright CJ Pais, are under the MIT License, and so is every version of DanyWhere up to 0.11.1; see [NOTICE](NOTICE).
 
 Handy is open-source software, but the Handy name, logo, icon and brand assets are not. DanyWhere uses its own name and branding and does not imply endorsement by or affiliation with Handy.
 
