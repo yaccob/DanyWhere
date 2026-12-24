@@ -10,7 +10,7 @@
 
 use serde_json::Value;
 
-use super::workflow_states::{everywhere, factory, Desk, WORK};
+use super::workflow_states::{a_key_ends_it, everywhere, factory, Desk, WORK};
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
@@ -719,40 +719,50 @@ fn own_a_held_state_is_over_with_its_key_however_the_dictation_ends() {
     });
 }
 
-/// Taking away the last key that leads out of a recording is refused, with
-/// the sentence for a circle without a way to rest, though a command from
-/// outside would end it.
+/// Every key's box out of a recording may go while a command from outside
+/// is left to end it: what a start key then starts is over with Escape, and
+/// with the command.
 #[test]
-fn own_a_recording_keeps_a_key_that_ends_it() {
+fn own_a_recording_no_key_ends_is_over_with_escape_and_with_the_command() {
     with_a_keyboard(|platform, library, name| {
-        let read = Page::new(platform, library, Scope::Defaults).reads();
-        let mut circles: Vec<u32> = read
-            .exits
-            .iter()
-            .filter(|exit| exit.phase != "idle")
-            .map(|exit| exit.from)
-            .collect();
-        circles.sort_unstable();
-        circles.dedup();
-        for circle in circles {
-            let mut page = Page::new(platform, library, Scope::Defaults);
-            let refused = loop {
-                let exits = page.reads().exits;
-                let by_key = exits
-                    .iter()
-                    .find(|exit| exit.from == circle && exit.on != "command");
-                let Some(exit) = by_key else {
-                    panic!("{name}: no key leads out of circle {circle}");
-                };
+        let mut page = Page::new(platform, library, Scope::Defaults);
+        for exit in page.reads().exits {
+            if exit.phase != "idle" && exit.on != "command" {
                 let remove = serde_json::json!({ "op": "remove_exit", "exit": exit.id });
-                let mut tried = page.settings.clone();
-                match edit(&mut tried, &page.scope, &remove, platform) {
-                    Ok(_) => page.make(&remove),
-                    Err(refused) => break refused.to_string(),
-                };
-            };
-            assert!(refused.contains("no-way-to-rest"), "{name}: {refused}");
+                let tried = edit(&mut page.settings.clone(), &page.scope, &remove, platform);
+                if tried.is_ok() {
+                    page.make(&remove);
+                }
+            }
         }
+        assert!(
+            nobody_is_caught(&page.reads(), name),
+            "{name}: a key ends all"
+        );
+        let (mut recordings, exits) = (0, page.reads().exits.into_iter());
+        let starts = exits.filter(|exit| exit.from == REST && exit.on == "press");
+        for key in starts.filter_map(|exit| exit.keys) {
+            for (held, commanded) in [(50, false), (900, false), (50, true), (900, true)] {
+                let what = format!("{name}: {key} for {held} ms, by command {commanded}");
+                let mut desk = page.desk();
+                for _ in 0..2 {
+                    desk.press(&key);
+                    desk.until(desk.now + held);
+                    desk.release(&key);
+                    if !desk.records() {
+                        continue;
+                    }
+                    recordings += 1;
+                    if commanded {
+                        desk.commanded(crate::workflow::TOGGLE);
+                    } else {
+                        desk.escape();
+                    }
+                    assert_eq!((desk.records(), desk.circle()), (false, REST), "{what}");
+                }
+            }
+        }
+        assert!(recordings > 0, "{name}: nothing was recorded");
     });
 }
 
@@ -846,14 +856,17 @@ fn thrown(dice: &mut Dice, page: &WorkflowEditing, known: &Known) -> Value {
 }
 
 /// What must hold for every workflow that is stored, read from its boxes
-/// alone: from each circle keys lead into, keys lead to rest, and a
-/// recording is left only by a box that ends it.
-fn nobody_is_caught(page: &WorkflowEditing, name: &str) {
-    let reach = |start: u32| {
+/// alone: from each circle keys lead into, keys or a command from outside
+/// lead to rest, and a recording is left only by a box that ends it. Gives
+/// back whether no key leads to rest from one of them, which leaves a
+/// recording to Escape and to the command.
+fn nobody_is_caught(page: &WorkflowEditing, name: &str) -> bool {
+    let reach = |start: u32, commands: bool| {
         let (mut seen, mut next) = (vec![start], vec![start]);
         while let Some(at) = next.pop() {
-            let by_key = |exit: &&EditableExit| exit.from == at && exit.on != "command";
-            for exit in page.exits.iter().filter(by_key) {
+            let leads =
+                |exit: &&EditableExit| exit.from == at && (commands || exit.on != "command");
+            for exit in page.exits.iter().filter(leads) {
                 if !seen.contains(&exit.to) {
                     seen.push(exit.to);
                     next.push(exit.to);
@@ -862,8 +875,11 @@ fn nobody_is_caught(page: &WorkflowEditing, name: &str) {
         }
         seen
     };
-    for circle in reach(REST) {
-        assert!(reach(circle).contains(&REST), "{name}: caught in {circle}");
+    let mut by_no_key = false;
+    for circle in reach(REST, false) {
+        let ways = reach(circle, true);
+        assert!(ways.contains(&REST), "{name}: caught in {circle}");
+        by_no_key |= !reach(circle, false).contains(&REST);
     }
     let phase = |circle: u32| {
         let out = page.exits.iter().find(|exit| exit.from == circle);
@@ -876,6 +892,7 @@ fn nobody_is_caught(page: &WorkflowEditing, name: &str) {
             assert!(ends, "{name}: {exit:?} leaves the recording on");
         }
     }
+    by_no_key
 }
 
 #[test]
@@ -919,7 +936,9 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
             page.settings = made;
         }
         // Any keys, pressed and held, in any order: with none down any more
-        // the presses alone end the recording and lead to rest.
+        // the presses alone end the recording and lead to rest. Escape ends
+        // every recording, and it is needed only where no key registered
+        // meanwhile does.
         let mut keys: Vec<String> = page
             .reads()
             .exits
@@ -944,6 +963,14 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
                 desk.tap(&key);
                 desk.until(desk.now + 1_000);
                 tries += 1;
+                if desk.records() {
+                    let mut given_up = desk.clone();
+                    given_up.escape();
+                    assert!(!given_up.records(), "{seed}, round {round}: Escape");
+                    if tries % 20 == 0 && !a_key_ends_it(&desk) {
+                        desk = given_up;
+                    }
+                }
             }
             let (records, stands) = (desk.records(), desk.circle());
             assert!(
@@ -958,4 +985,3 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
         "{taken} taken, {refused} refused"
     );
 }
-
