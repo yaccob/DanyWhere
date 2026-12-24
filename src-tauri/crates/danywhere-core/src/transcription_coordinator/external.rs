@@ -69,6 +69,12 @@ impl CoordinatorState {
         };
         match &self.pending_press {
             Some(pending) => {
+                // One remembered by a command starts in the circle that one
+                // leads to; a key's in one of its kind.
+                let led_to = pending.command.and_then(|name| self.follow.leads_to(name));
+                if let Some(circle) = led_to {
+                    return !self.follow.has_box_for(circle, command.name);
+                }
                 let phase = if self.follow.instruction_binding(&pending.binding_id) {
                     Phase::Instruction
                 } else {

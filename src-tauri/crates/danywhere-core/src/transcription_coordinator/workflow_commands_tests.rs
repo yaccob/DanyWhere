@@ -327,6 +327,11 @@ fn both(numbers: &mut Numbers, desks: &mut [Desk; 2], keys: &[String]) -> String
         14 => "nothing".to_string(),
         _ => {
             let work = desks[0].state.stage == Stage::Processing;
+            // A command remembered started outside the run before.
+            let pending = &mut desks[0].state.pending_press;
+            if let Some(pending) = pending.as_mut().filter(|_| work) {
+                pending.command = None;
+            }
             for desk in desks {
                 if work {
                     desk.finish();
@@ -402,3 +407,6 @@ fn in_workflows_nobody_changed_the_commands_do_as_before() {
         "{compared} steps, {commands} commands, {ended} ends"
     );
 }
+
+#[path = "workflow_commands_alone_tests.rs"]
+mod alone;

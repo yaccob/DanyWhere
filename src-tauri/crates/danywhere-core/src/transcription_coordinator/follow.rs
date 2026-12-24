@@ -744,7 +744,17 @@ impl Follow {
     pub(super) fn command(&mut self, binding_id: &str, from: &External, at: Instant) {
         self.command_drawn = None;
         let name = match from {
-            External::Own(end) => self.toggle_of(binding_id, end),
+            External::Own(end) => {
+                let name = self.toggle_of(binding_id, end);
+                let starts = |name| self.leads_to_a_recording(name);
+                if !self.in_a_recording() && !name.is_some_and(starts) {
+                    // It is no command, so it starts its dictation all the
+                    // same, outside the run, which stays in its circle.
+                    self.lose();
+                    return;
+                }
+                name
+            }
             External::Command(command) => {
                 let in_a_recording = self.in_a_recording();
                 if in_a_recording && !self.lost {
@@ -791,8 +801,28 @@ impl Follow {
         let circle = step(workflow, &self.position, Event::Tick, now)
             .position
             .circle;
-        let mut exits = workflow.exits_from(circle);
-        Some(exits.any(|exit| crate::workflow::commands::is_for(exit, name)))
+        Some(self.has_box_for(circle, name))
+    }
+
+    /// Whether `circle` has an exit for the command `name`.
+    pub(super) fn has_box_for(&self, circle: u32, name: &str) -> bool {
+        let is = |exit: &crate::workflow::Exit| crate::workflow::commands::is_for(exit, name);
+        self.workflow()
+            .is_some_and(|workflow| workflow.exits_from(circle).any(is))
+    }
+
+    /// The circle the command `name` leads to out of the one without a
+    /// recording the run stands in.
+    pub(super) fn leads_to(&self, name: &str) -> Option<u32> {
+        let mut exits = self.workflow()?.exits_from(self.position.circle);
+        let exit = exits.find(|exit| crate::workflow::commands::is_for(exit, name))?;
+        (!self.in_a_recording()).then_some(exit.to)
+    }
+
+    fn leads_to_a_recording(&self, name: &str) -> bool {
+        let idle = self.kept.as_ref().map(|kept| &kept.idle);
+        self.leads_to(name)
+            .is_some_and(|circle| idle.is_some_and(|idle| !idle.contains(&circle)))
     }
 
     /// Whether the circle of the recording has an exit for the command that

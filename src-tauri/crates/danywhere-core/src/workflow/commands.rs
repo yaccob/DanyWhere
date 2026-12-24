@@ -128,12 +128,17 @@ pub(crate) fn drawn_in(workflow: &Workflow, name: &str, phase: Phase, held: bool
 
 /// What a toggle of DanyWhere's own (the button in a field that dictates
 /// into it) starts and ends with in `kept`, the workflow of `values`, the
-/// profile that applies now: the workflow's, where it runs, else the
-/// lists'. It ends what it started wherever the dictation is.
+/// profile that applies now: the workflow's, where it runs and still has
+/// the command's boxes, else the lists', since the button is no command
+/// from outside. It ends what it started wherever the dictation is.
 pub fn remote(kept: &Kept, values: &ProfileValues, post_process: bool) -> Option<Toggle> {
-    if kept.runs {
-        return toggle(&kept.made, name_of(post_process));
-    }
-    crate::start_keys::remote_toggle(values, post_process)
-        .map(|(binding_id, end)| Toggle { binding_id, end })
+    let drawn = if kept.runs {
+        toggle(&kept.made, name_of(post_process))
+    } else {
+        None
+    };
+    drawn.or_else(|| {
+        crate::start_keys::remote_toggle(values, post_process)
+            .map(|(binding_id, end)| Toggle { binding_id, end })
+    })
 }

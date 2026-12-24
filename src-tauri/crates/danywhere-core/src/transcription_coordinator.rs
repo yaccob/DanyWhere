@@ -1135,7 +1135,11 @@ impl CoordinatorState {
         self.cancelled = false;
         self.step = FlowStep::Transcribing;
         let pending = self.pending_press.take()?;
-        if self.follow.has_states() {
+        // A command goes through the run in every workflow: no key says how
+        // its recording ends, only the circle it leads to does.
+        if self.follow.has_states()
+            || (pending.command.is_some() && self.follow.workflow().is_some())
+        {
             return self.start_remembered(pending);
         }
         // A press remembered while the dictation was at work starts
