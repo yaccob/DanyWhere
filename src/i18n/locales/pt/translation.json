@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Peça de texto desativada: {{piece}}",
     "pieceInContext": "Contexto: {{piece}}",
     "keepsRunningInTray": "O DanyWhere continua na bandeja do sistema. Para sair, use o menu dela.",
-    "keepsRunning": "O DanyWhere continua em execução. Inicie-o de novo para trazer a janela de volta."
+    "keepsRunning": "O DanyWhere continua em execução. Inicie-o de novo para trazer a janela de volta.",
+    "circleNamed": "Estado: {{name}}",
+    "circleNumbered": "Estado {{n}}",
+    "circleUnnumbered": "Outro estado",
+    "circleToRest": "Voltar ao repouso",
+    "circleAtRest": "De volta ao repouso"
   },
   "menuBar": {
     "about": "Sobre o DanyWhere",

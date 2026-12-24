@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "テキストのピース（無効）: {{piece}}",
     "pieceInContext": "コンテキスト: {{piece}}",
     "keepsRunningInTray": "DanyWhere はシステムトレイで動作し続けます。終了はトレイメニューから。",
-    "keepsRunning": "DanyWhere は動作し続けます。もう一度起動するとウィンドウが戻ります。"
+    "keepsRunning": "DanyWhere は動作し続けます。もう一度起動するとウィンドウが戻ります。",
+    "circleNamed": "状態: {{name}}",
+    "circleNumbered": "状態 {{n}}",
+    "circleUnnumbered": "別の状態",
+    "circleToRest": "待機に戻る",
+    "circleAtRest": "待機に戻りました"
   },
   "menuBar": {
     "about": "DanyWhereについて",

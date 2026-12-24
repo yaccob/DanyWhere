@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Кусочек текста отключён: {{piece}}",
     "pieceInContext": "Контекст: {{piece}}",
     "keepsRunningInTray": "DanyWhere продолжает работать в трее. Выйти можно через меню в трее.",
-    "keepsRunning": "DanyWhere продолжает работать. Запустите его снова, чтобы вернуть окно."
+    "keepsRunning": "DanyWhere продолжает работать. Запустите его снова, чтобы вернуть окно.",
+    "circleNamed": "Состояние: {{name}}",
+    "circleNumbered": "Состояние {{n}}",
+    "circleUnnumbered": "Другое состояние",
+    "circleToRest": "Назад в покой",
+    "circleAtRest": "Снова в покое"
   },
   "menuBar": {
     "about": "О программе DanyWhere",

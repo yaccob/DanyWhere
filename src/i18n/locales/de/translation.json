@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Textbaustein deaktiviert: {{piece}}",
     "pieceInContext": "Kontext: {{piece}}",
     "keepsRunningInTray": "DanyWhere läuft weiter im Tray. Beenden über das Tray-Menü.",
-    "keepsRunning": "DanyWhere läuft weiter. Starte es erneut, um das Fenster zurückzuholen."
+    "keepsRunning": "DanyWhere läuft weiter. Starte es erneut, um das Fenster zurückzuholen.",
+    "circleNamed": "Zustand: {{name}}",
+    "circleNumbered": "Zustand {{n}}",
+    "circleUnnumbered": "Anderer Zustand",
+    "circleToRest": "Zurück in die Ruhe",
+    "circleAtRest": "Wieder in der Ruhe"
   },
   "menuBar": {
     "about": "Über DanyWhere",

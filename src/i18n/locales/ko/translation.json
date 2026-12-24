@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "텍스트 조각(비활성화됨): {{piece}}",
     "pieceInContext": "컨텍스트: {{piece}}",
     "keepsRunningInTray": "DanyWhere는 시스템 트레이에서 계속 실행됩니다. 종료는 트레이 메뉴에서 하세요.",
-    "keepsRunning": "DanyWhere는 계속 실행됩니다. 다시 시작하면 창이 돌아옵니다."
+    "keepsRunning": "DanyWhere는 계속 실행됩니다. 다시 시작하면 창이 돌아옵니다.",
+    "circleNamed": "상태: {{name}}",
+    "circleNumbered": "상태 {{n}}",
+    "circleUnnumbered": "다른 상태",
+    "circleToRest": "대기로 돌아가기",
+    "circleAtRest": "다시 대기 상태"
   },
   "menuBar": {
     "about": "DanyWhere에 관하여",

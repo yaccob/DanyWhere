@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Potongan teks nonaktif: {{piece}}",
     "pieceInContext": "Konteks: {{piece}}",
     "keepsRunningInTray": "DanyWhere tetap berjalan di baki sistem. Keluar lewat menunya.",
-    "keepsRunning": "DanyWhere tetap berjalan. Mulai lagi untuk memunculkan jendelanya."
+    "keepsRunning": "DanyWhere tetap berjalan. Mulai lagi untuk memunculkan jendelanya.",
+    "circleNamed": "Keadaan: {{name}}",
+    "circleNumbered": "Keadaan {{n}}",
+    "circleUnnumbered": "Keadaan Lain",
+    "circleToRest": "Kembali ke Diam",
+    "circleAtRest": "Kembali diam"
   },
   "menuBar": {
     "about": "Tentang DanyWhere",

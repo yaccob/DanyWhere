@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "قطعة نص معطّلة: {{piece}}",
     "pieceInContext": "السياق: {{piece}}",
     "keepsRunningInTray": "يواصل DanyWhere العمل في صينية النظام. يمكن إنهاؤه من قائمتها.",
-    "keepsRunning": "يواصل DanyWhere العمل. شغّله مرة أخرى لإعادة النافذة."
+    "keepsRunning": "يواصل DanyWhere العمل. شغّله مرة أخرى لإعادة النافذة.",
+    "circleNamed": "الحالة: {{name}}",
+    "circleNumbered": "الحالة {{n}}",
+    "circleUnnumbered": "حالة أخرى",
+    "circleToRest": "العودة إلى السكون",
+    "circleAtRest": "عدت إلى السكون"
   },
   "menuBar": {
     "about": "حول DanyWhere",

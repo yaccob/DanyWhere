@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Tekstbrik deaktiveret: {{piece}}",
     "pieceInContext": "Kontekst: {{piece}}",
     "keepsRunningInTray": "DanyWhere kører videre i meddelelsesområdet. Afslut det fra menuen dér.",
-    "keepsRunning": "DanyWhere kører videre. Start det igen for at få vinduet tilbage."
+    "keepsRunning": "DanyWhere kører videre. Start det igen for at få vinduet tilbage.",
+    "circleNamed": "Tilstand: {{name}}",
+    "circleNumbered": "Tilstand {{n}}",
+    "circleUnnumbered": "En anden tilstand",
+    "circleToRest": "Tilbage til hvile",
+    "circleAtRest": "I hvile igen"
   },
   "menuBar": {
     "about": "Om DanyWhere",

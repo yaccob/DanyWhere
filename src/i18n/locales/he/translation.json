@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "פיסת טקסט מושבתת: {{piece}}",
     "pieceInContext": "הקשר: {{piece}}",
     "keepsRunningInTray": "DanyWhere ממשיך לפעול במגש המערכת. היציאה היא מהתפריט שם.",
-    "keepsRunning": "DanyWhere ממשיך לפעול. הפעלה נוספת שלו תחזיר את החלון."
+    "keepsRunning": "DanyWhere ממשיך לפעול. הפעלה נוספת שלו תחזיר את החלון.",
+    "circleNamed": "מצב: {{name}}",
+    "circleNumbered": "מצב {{n}}",
+    "circleUnnumbered": "מצב אחר",
+    "circleToRest": "חזרה למנוחה",
+    "circleAtRest": "שוב במנוחה"
   },
   "menuBar": {
     "about": "אודות DanyWhere",

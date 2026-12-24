@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Peça de text desactivada: {{piece}}",
     "pieceInContext": "Context: {{piece}}",
     "keepsRunningInTray": "El DanyWhere continua a la safata del sistema. Surt-ne des del seu menú.",
-    "keepsRunning": "El DanyWhere continua funcionant. Torna'l a iniciar per recuperar la finestra."
+    "keepsRunning": "El DanyWhere continua funcionant. Torna'l a iniciar per recuperar la finestra.",
+    "circleNamed": "Estat: {{name}}",
+    "circleNumbered": "Estat {{n}}",
+    "circleUnnumbered": "Un altre estat",
+    "circleToRest": "Torna al repòs",
+    "circleAtRest": "De nou en repòs"
   },
   "menuBar": {
     "about": "Quant a DanyWhere",

@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Textbit inaktiverad: {{piece}}",
     "pieceInContext": "Kontext: {{piece}}",
     "keepsRunningInTray": "DanyWhere fortsätter köra i systemfältet. Avsluta det från menyn där.",
-    "keepsRunning": "DanyWhere fortsätter köra. Starta det igen för att få tillbaka fönstret."
+    "keepsRunning": "DanyWhere fortsätter köra. Starta det igen för att få tillbaka fönstret.",
+    "circleNamed": "Tillstånd: {{name}}",
+    "circleNumbered": "Tillstånd {{n}}",
+    "circleUnnumbered": "Ett annat tillstånd",
+    "circleToRest": "Tillbaka till vila",
+    "circleAtRest": "I vila igen"
   },
   "menuBar": {
     "about": "Om DanyWhere",

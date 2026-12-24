@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Pezzo di testo disattivato: {{piece}}",
     "pieceInContext": "Contesto: {{piece}}",
     "keepsRunningInTray": "DanyWhere resta attivo nella barra di sistema. Per uscire usa il suo menu.",
-    "keepsRunning": "DanyWhere resta attivo. Avvialo di nuovo per riavere la finestra."
+    "keepsRunning": "DanyWhere resta attivo. Avvialo di nuovo per riavere la finestra.",
+    "circleNamed": "Stato: {{name}}",
+    "circleNumbered": "Stato {{n}}",
+    "circleUnnumbered": "Un altro stato",
+    "circleToRest": "Torna al riposo",
+    "circleAtRest": "Di nuovo a riposo"
   },
   "menuBar": {
     "about": "Informazioni su DanyWhere",

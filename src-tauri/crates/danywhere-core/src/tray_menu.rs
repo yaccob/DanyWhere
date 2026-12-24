@@ -16,6 +16,9 @@ pub const SERVER_ID: &str = "server";
 pub const SECURE_INPUT_ID: &str = "secure_input_warning";
 pub const NOTICE_ID: &str = "notice";
 
+/// The menu item id of the line that brings the workflow back to rest.
+pub const CIRCLE_TO_REST_ID: &str = "circle_to_rest";
+
 /// The menu item id of "Quit".
 pub const QUIT_ID: &str = "quit";
 
@@ -28,6 +31,10 @@ pub enum Line {
     Separator,
     SecureInputWarning,
     Notice,
+    /// The state the workflow is in, other than rest (`circle_sign`).
+    Circle,
+    /// Brings it back to rest.
+    CircleToRest,
     /// The main window with History.
     OpenHistory,
     /// Cancels the dictation under way.
@@ -58,6 +65,8 @@ pub struct Shown {
     pub update_news: bool,
     pub secure_input: bool,
     pub notice: bool,
+    /// The workflow is in a circle without a recording other than rest.
+    pub circle: bool,
     pub profiles: bool,
     pub language: bool,
     pub word_lists: bool,
@@ -85,6 +94,11 @@ pub fn lines(shown: Shown) -> Vec<Line> {
     }
     if shown.secure_input || shown.notice {
         lines.push(Line::Separator);
+    }
+    // Other keys mean something else now: above everything one opens, and
+    // during a dictation too.
+    if shown.circle {
+        lines.extend([Line::Circle, Line::CircleToRest, Line::Separator]);
     }
     lines.push(Line::OpenHistory);
     if shown.busy {
@@ -190,6 +204,7 @@ pub(crate) mod tests {
         update_news: true,
         secure_input: true,
         notice: true,
+        circle: true,
         profiles: true,
         language: true,
         word_lists: true,
@@ -261,6 +276,9 @@ pub(crate) mod tests {
                 Line::SecureInputWarning,
                 Line::Notice,
                 Line::Separator,
+                Line::Circle,
+                Line::CircleToRest,
+                Line::Separator,
                 Line::OpenHistory,
                 Line::Separator,
                 Line::CollectedPieces,
@@ -289,12 +307,35 @@ pub(crate) mod tests {
         assert_eq!(locked, rest);
     }
 
+    #[test]
+    fn a_state_of_the_workflow_stands_above_history_also_during_a_dictation() {
+        for busy in [false, true] {
+            let with = lines(Shown {
+                circle: true,
+                ..plain(busy)
+            });
+            assert_eq!(
+                with[..5],
+                [
+                    Line::Version,
+                    Line::Separator,
+                    Line::Circle,
+                    Line::CircleToRest,
+                    Line::Separator
+                ]
+            );
+            let mut rest = lines(plain(busy));
+            rest.drain(..2);
+            assert_eq!(with[5..], rest, "everything else as at rest");
+        }
+    }
+
     /// In every state the menu can be in: "Open History" is there once,
     /// with "Cancel" right below it exactly while a dictation runs, and no
     /// two separators meet, nor does one begin or end the menu.
     #[test]
     fn every_menu_has_history_and_no_stray_separator() {
-        for bits in 0..512u32 {
+        for bits in 0..1024u32 {
             let bit = |at: u32| bits & (1 << at) != 0;
             let shown = Shown {
                 busy: bit(0),
@@ -306,6 +347,7 @@ pub(crate) mod tests {
                 word_lists: bit(6),
                 place: bit(7),
                 check_updates: bit(8),
+                circle: bit(9),
             };
             let lines = lines(shown);
             let at: Vec<usize> = (0..lines.len())

@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Kawałek tekstu wyłączony: {{piece}}",
     "pieceInContext": "Kontekst: {{piece}}",
     "keepsRunningInTray": "DanyWhere działa dalej w zasobniku systemowym. Zamkniesz go z menu zasobnika.",
-    "keepsRunning": "DanyWhere działa dalej. Uruchom go ponownie, aby przywrócić okno."
+    "keepsRunning": "DanyWhere działa dalej. Uruchom go ponownie, aby przywrócić okno.",
+    "circleNamed": "Stan: {{name}}",
+    "circleNumbered": "Stan {{n}}",
+    "circleUnnumbered": "Inny stan",
+    "circleToRest": "Wróć do spoczynku",
+    "circleAtRest": "Znów w spoczynku"
   },
   "menuBar": {
     "about": "O programie DanyWhere",

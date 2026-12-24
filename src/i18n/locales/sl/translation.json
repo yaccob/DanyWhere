@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Košček besedila onemogočen: {{piece}}",
     "pieceInContext": "Kontekst: {{piece}}",
     "keepsRunningInTray": "DanyWhere teče naprej v sistemski vrstici. Končate ga v njenem meniju.",
-    "keepsRunning": "DanyWhere teče naprej. Zaženite ga znova in okno se vrne."
+    "keepsRunning": "DanyWhere teče naprej. Zaženite ga znova in okno se vrne.",
+    "circleNamed": "Stanje: {{name}}",
+    "circleNumbered": "Stanje {{n}}",
+    "circleUnnumbered": "Drugo stanje",
+    "circleToRest": "Nazaj v mirovanje",
+    "circleAtRest": "Spet v mirovanju"
   },
   "menuBar": {
     "about": "O aplikaciji DanyWhere",

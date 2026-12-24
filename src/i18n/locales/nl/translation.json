@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Tekststukje uitgeschakeld: {{piece}}",
     "pieceInContext": "Context: {{piece}}",
     "keepsRunningInTray": "DanyWhere draait door in het systeemvak. Afsluiten kan via het menu daar.",
-    "keepsRunning": "DanyWhere draait door. Start het opnieuw om het venster terug te halen."
+    "keepsRunning": "DanyWhere draait door. Start het opnieuw om het venster terug te halen.",
+    "circleNamed": "Toestand: {{name}}",
+    "circleNumbered": "Toestand {{n}}",
+    "circleUnnumbered": "Andere toestand",
+    "circleToRest": "Terug naar rust",
+    "circleAtRest": "Weer in rust"
   },
   "menuBar": {
     "about": "Over DanyWhere",

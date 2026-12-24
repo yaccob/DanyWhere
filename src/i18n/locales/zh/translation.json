@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "文本片段（已停用）：{{piece}}",
     "pieceInContext": "上下文：{{piece}}",
     "keepsRunningInTray": "DanyWhere 继续在系统托盘中运行。可从托盘菜单退出。",
-    "keepsRunning": "DanyWhere 继续运行。再次启动它即可找回窗口。"
+    "keepsRunning": "DanyWhere 继续运行。再次启动它即可找回窗口。",
+    "circleNamed": "状态：{{name}}",
+    "circleNumbered": "状态 {{n}}",
+    "circleUnnumbered": "其他状态",
+    "circleToRest": "返回空闲",
+    "circleAtRest": "已返回空闲"
   },
   "menuBar": {
     "about": "关于 DanyWhere",

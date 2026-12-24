@@ -6,15 +6,24 @@
 //! (`EffectRunner::stands`); which workflow applies follows the profile. Both
 //! make the shortcuts pass (`shortcut::profile_sync`), so each pass tells
 //! what applies then ([`tell`]), once per change and in order.
+//!
+//! What the overlay and the tray make of it is
+//! `danywhere_core::circle_sign`'s: here it gets the overlay, asked and
+//! shown on the main thread, and the system's notification.
 
 use std::sync::{Mutex, PoisonError};
 
+use danywhere_core::circle_sign::{
+    self, CircleNumber, CircleNumbers, CircleSign, CircleSurface, CircleTeller, CirclesToNumber,
+};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::transcription_coordinator::{
     DictationPhase, Standing, TranscriptionCoordinator,
 };
+use danywhere_core::tray_i18n::get_tray_translations;
 use danywhere_core::workflow::{CircleChange, WorkflowCircleNow};
 use tauri::{AppHandle, Manager};
+use tauri_plugin_notification::NotificationExt;
 
 use crate::app_events::{Bus, WorkflowCircleChanged};
 
@@ -67,7 +76,165 @@ pub(crate) fn tell(app: &AppHandle, keys: &AppSettings, layer: &str) {
     };
     let before = before.map(|(before, _)| before);
     if let Some(why) = CircleChange::between(before.as_ref(), &now, why) {
+        let changed = now.clone();
         app.put(WorkflowCircleChanged { now, why });
+        crate::tray::sync_tray(app);
+        on_main(app, move |app, teller| {
+            let surface = Surface {
+                app,
+                now: &changed,
+                working: crate::app_surface::phase_now(app).in_progress(),
+            };
+            teller.changed(&surface, &sign_of(app, &changed), why);
+        });
+    }
+}
+
+/// The circle told last; rest before the first.
+fn told(app: &AppHandle) -> Option<WorkflowCircleNow> {
+    let told = app.try_state::<Told>()?;
+    let told = told.0.lock().unwrap_or_else(PoisonError::into_inner);
+    told.as_ref().map(|(now, _)| now.clone())
+}
+
+fn sign_of(app: &AppHandle, now: &WorkflowCircleNow) -> CircleSign {
+    match app.try_state::<CircleNumbers>() {
+        Some(numbers) => CircleSign::of(now, &numbers),
+        None => CircleSign::of(now, &CircleNumbers::default()),
+    }
+}
+
+/// The state told last, as the tray names it.
+pub(crate) fn sign_told(app: &AppHandle) -> CircleSign {
+    told(app).map_or(CircleSign::Rest, |now| sign_of(app, &now))
+}
+
+/// The overlay was hidden (`overlay::hide_recording_overlay`): what it
+/// couldn't say meanwhile is said now.
+pub(crate) fn overlay_hidden(app: &AppHandle) {
+    on_main(app, |app, teller| {
+        let Some(now) = told(app) else {
+            return;
+        };
+        // The dictation whose overlay just went may still count as at work;
+        // a recording has begun since only where it says so.
+        let surface = Surface {
+            app,
+            now: &now,
+            working: recording(app),
+        };
+        teller.overlay_free(&surface, &sign_of(app, &now));
+    });
+}
+
+fn recording(app: &AppHandle) -> bool {
+    matches!(
+        crate::app_surface::phase_now(app),
+        DictationPhase::Starting | DictationPhase::Recording { .. }
+    )
+}
+
+/// Runs `what` on the main thread, where every show of the overlay runs, and
+/// never waits for it.
+fn on_main(app: &AppHandle, what: impl FnOnce(&AppHandle, &CircleTeller) + Send + 'static) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(teller) = handle.try_state::<CircleTeller>() {
+            what(&handle, &teller);
+        }
+    });
+}
+
+/// The overlay and the notification for the circle `now`, on the main
+/// thread.
+struct Surface<'a> {
+    app: &'a AppHandle,
+    now: &'a WorkflowCircleNow,
+    /// A recording or a dictation is at work.
+    working: bool,
+}
+
+impl CircleSurface for Surface<'_> {
+    fn overlay_shows(&self) -> bool {
+        crate::overlay::overlay_shows(self.app)
+    }
+
+    fn overlay_taken(&self) -> bool {
+        self.working || crate::overlay::overlay_taken(self.app)
+    }
+
+    fn say_on_overlay(&self, sign: &CircleSign) {
+        crate::overlay::show_circle_on_main(self.app, sign);
+    }
+
+    fn take_off_overlay(&self) {
+        crate::overlay::hide_circle_on_main(self.app);
+    }
+
+    fn notify_without_tray(&self, sign: &CircleSign) {
+        let (app, now, sign) = (self.app.clone(), self.now.clone(), sign.clone());
+        let spawned = std::thread::Builder::new()
+            .name("workflow-state".into())
+            .spawn(move || notify(&app, &now, &sign));
+        if let Err(error) = spawned {
+            log::error!("No thread to say which state the workflow is in: {error}");
+        }
+    }
+}
+
+/// Says `sign`, that of `now`, as the system's notification, unless a tray
+/// icon says it or another circle applies by now.
+fn notify(app: &AppHandle, now: &WorkflowCircleNow, sign: &CircleSign) {
+    let settings = crate::settings_store::get_settings(app);
+    if super::window_close::tray_icon_on(app, &settings)
+        && danywhere_platform::tray_host::shows_tray_icons()
+    {
+        return;
+    }
+    if told(app).as_ref() != Some(now) {
+        return;
+    }
+    let strings = get_tray_translations(Some(settings.app_language));
+    let shown = app
+        .notification()
+        .builder()
+        .title("DanyWhere")
+        .body(sign.sentence(&strings))
+        .show();
+    if let Err(error) = shown {
+        log::warn!("The overlay is off, no tray icon shows and the system took no notification: nobody heard which state the workflow is in ({error})");
+    }
+}
+
+/// The circles whose number the window that draws is asked for, by layer.
+pub(crate) fn to_number(app: &AppHandle) -> Vec<CirclesToNumber> {
+    let settings = crate::settings_store::get_settings(app);
+    let workflows = crate::shortcut::profile_sync::kept_workflows(app);
+    let of = |layer: &str, keys: &AppSettings| {
+        let kept = workflows.of(
+            keys,
+            danywhere_core::append_text::KeyPlatform::current(),
+            keys.keyboard_implementation,
+        );
+        circle_sign::to_number(layer, &kept)
+    };
+    let default = danywhere_core::app_profiles::with_values(&settings, None);
+    std::iter::once(of(danywhere_core::profiles::DEFAULT_PROFILE_ID, &default))
+        .chain(settings.profiles.iter().map(|profile| {
+            let keys = danywhere_core::app_profiles::with_values(&settings, Some(&profile.values));
+            of(&profile.id, &keys)
+        }))
+        .flatten()
+        .collect()
+}
+
+/// The picture of the workflow of `layer` was drawn with `numbers`.
+pub(crate) fn numbers_drawn(app: &AppHandle, layer: &str, numbers: Vec<CircleNumber>) {
+    let new = app
+        .try_state::<CircleNumbers>()
+        .is_some_and(|known| known.tell(layer, numbers));
+    if new {
+        crate::tray::sync_tray(app);
     }
 }
 
@@ -77,10 +244,7 @@ pub(crate) fn to_rest(app: &AppHandle) -> bool {
     let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() else {
         return false;
     };
-    if matches!(
-        coordinator.phase(),
-        DictationPhase::Starting | DictationPhase::Recording { .. }
-    ) {
+    if recording(app) {
         return false;
     }
     coordinator.bring_to_rest();

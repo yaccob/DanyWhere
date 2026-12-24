@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Metin parçası devre dışı: {{piece}}",
     "pieceInContext": "Bağlam: {{piece}}",
     "keepsRunningInTray": "DanyWhere sistem tepsisinde çalışmaya devam ediyor. Çıkış tepsi menüsünde.",
-    "keepsRunning": "DanyWhere çalışmaya devam ediyor. Pencere için yeniden başlatın."
+    "keepsRunning": "DanyWhere çalışmaya devam ediyor. Pencere için yeniden başlatın.",
+    "circleNamed": "Durum: {{name}}",
+    "circleNumbered": "Durum {{n}}",
+    "circleUnnumbered": "Başka Bir Durum",
+    "circleToRest": "Beklemeye Dön",
+    "circleAtRest": "Yeniden beklemede"
   },
   "menuBar": {
     "about": "DanyWhere Hakkında",

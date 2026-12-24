@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Szövegdarab kikapcsolva: {{piece}}",
     "pieceInContext": "Kontextus: {{piece}}",
     "keepsRunningInTray": "A DanyWhere tovább fut a rendszertálcán. Kilépni az ottani menüből lehet.",
-    "keepsRunning": "A DanyWhere tovább fut. Indítsa el újra, és az ablak visszatér."
+    "keepsRunning": "A DanyWhere tovább fut. Indítsa el újra, és az ablak visszatér.",
+    "circleNamed": "Állapot: {{name}}",
+    "circleNumbered": "{{n}}. állapot",
+    "circleUnnumbered": "Másik állapot",
+    "circleToRest": "Vissza a nyugalomba",
+    "circleAtRest": "Ismét nyugalomban"
   },
   "menuBar": {
     "about": "A DanyWhere névjegye",

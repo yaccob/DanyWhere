@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Kousek textu vypnut: {{piece}}",
     "pieceInContext": "Kontext: {{piece}}",
     "keepsRunningInTray": "DanyWhere běží dál v systémové liště. Ukončíte ho z její nabídky.",
-    "keepsRunning": "DanyWhere běží dál. Dalším spuštěním okno znovu otevřete."
+    "keepsRunning": "DanyWhere běží dál. Dalším spuštěním okno znovu otevřete.",
+    "circleNamed": "Stav: {{name}}",
+    "circleNumbered": "Stav {{n}}",
+    "circleUnnumbered": "Jiný stav",
+    "circleToRest": "Zpět do klidu",
+    "circleAtRest": "Opět v klidu"
   },
   "menuBar": {
     "about": "O aplikaci DanyWhere",

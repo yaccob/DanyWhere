@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Mẩu văn bản đã tắt: {{piece}}",
     "pieceInContext": "Ngữ cảnh: {{piece}}",
     "keepsRunningInTray": "DanyWhere vẫn chạy trong khay hệ thống. Thoát từ menu ở khay.",
-    "keepsRunning": "DanyWhere vẫn đang chạy. Khởi động lại nó để cửa sổ hiện trở lại."
+    "keepsRunning": "DanyWhere vẫn đang chạy. Khởi động lại nó để cửa sổ hiện trở lại.",
+    "circleNamed": "Trạng thái: {{name}}",
+    "circleNumbered": "Trạng thái {{n}}",
+    "circleUnnumbered": "Trạng thái khác",
+    "circleToRest": "Về trạng thái nghỉ",
+    "circleAtRest": "Đã về trạng thái nghỉ"
   },
   "menuBar": {
     "about": "Giới thiệu về DanyWhere",

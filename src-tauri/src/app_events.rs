@@ -497,6 +497,13 @@ pub struct KeyHintShown {
     pub hint: danywhere_core::key_hints::KeyHint,
 }
 
+/// DanyWhere: the state the workflow is in now, as the overlay says it for
+/// a moment (`danywhere_core::circle_sign`), sent before it shows.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct CircleShown {
+    pub sign: danywhere_core::circle_sign::CircleSign,
+}
+
 /// DanyWhere: the collected pieces changed
 /// (`danywhere_core::context_collection::listing`): how many pieces each
 /// collection, text and context, holds now, with how many characters, and

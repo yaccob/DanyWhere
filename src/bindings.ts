@@ -1126,6 +1126,21 @@ async bringWorkflowToRest() : Promise<boolean> {
     return await TAURI_INVOKE("bring_workflow_to_rest");
 },
 /**
+ * DanyWhere: the circles a person sees by the number the workflow's
+ * picture writes in them (`danywhere_core::circle_sign::to_number`), by
+ * layer; nothing for a layer whose workflow has none.
+ */
+async getCirclesToNumber() : Promise<CirclesToNumber[]> {
+    return await TAURI_INVOKE("get_circles_to_number");
+},
+/**
+ * DanyWhere: the numbers the picture of the workflow of `layer` writes in
+ * its circles, from the window that drew it.
+ */
+async tellCircleNumbers(layer: string, numbers: CircleNumber[]) : Promise<void> {
+    await TAURI_INVOKE("tell_circle_numbers", { layer, numbers });
+},
+/**
  * DanyWhere: the starting picture of the defaults' or a profile's
  * workflow (`danywhere_core::workflow::page::start_over`): the defaults'
  * in a profile, the factory's in the defaults.
@@ -3196,6 +3211,7 @@ async getProblemReport(asked: NoticeAsked | null) : Promise<ProblemReport> {
 
 export const events = __makeEvents__<{
 checkForUpdates: CheckForUpdates,
+circleShown: CircleShown,
 collectedContextChanged: CollectedContextChanged,
 collectedContextNotice: CollectedContextNotice,
 dictationInProgressChanged: DictationInProgressChanged,
@@ -3252,6 +3268,7 @@ waitingKeysChanged: WaitingKeysChanged,
 workflowCircleChanged: WorkflowCircleChanged
 }>({
 checkForUpdates: "check-for-updates",
+circleShown: "circle-shown",
 collectedContextChanged: "collected-context-changed",
 collectedContextNotice: "collected-context-notice",
 dictationInProgressChanged: "dictation-in-progress-changed",
@@ -4202,6 +4219,35 @@ export type CircleChange =
  * The name a person gave a circle.
  */
 export type CircleName = { circle: number; name: string }
+/**
+ * A circle of a workflow and the number its picture writes in it.
+ */
+export type CircleNumber = { circle: number; number: number }
+/**
+ * DanyWhere: the state the workflow is in now, as the overlay says it for
+ * a moment (`danywhere_core::circle_sign`), sent before it shows.
+ */
+export type CircleShown = { sign: CircleSign }
+/**
+ * The state the workflow is in, as it is named to the person.
+ */
+export type CircleSign = { kind: "rest" } | { kind: "named"; name: string } | 
+/**
+ * Without a name: its number in the workflow's picture.
+ */
+{ kind: "numbered"; number: number } | 
+/**
+ * Without a name, and no picture was drawn yet.
+ */
+{ kind: "unnumbered" }
+/**
+ * The circles of a layer's workflow whose number is asked for.
+ */
+export type CirclesToNumber = { 
+/**
+ * `default` or a profile's id.
+ */
+layer: string; circles: number[] }
 /**
  * A clearing under way: hidden, and deleted once it is finished.
  */

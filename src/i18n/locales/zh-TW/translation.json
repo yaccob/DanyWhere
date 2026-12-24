@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "文字片段（已停用）：{{piece}}",
     "pieceInContext": "上下文：{{piece}}",
     "keepsRunningInTray": "DanyWhere 會繼續在系統匣中執行。可從系統匣選單結束。",
-    "keepsRunning": "DanyWhere 會繼續執行。再次啟動它即可找回視窗。"
+    "keepsRunning": "DanyWhere 會繼續執行。再次啟動它即可找回視窗。",
+    "circleNamed": "狀態：{{name}}",
+    "circleNumbered": "狀態 {{n}}",
+    "circleUnnumbered": "其他狀態",
+    "circleToRest": "返回閒置",
+    "circleAtRest": "已返回閒置"
   },
   "menuBar": {
     "about": "關於 DanyWhere",

@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Text piece disabled: {{piece}}",
     "pieceInContext": "Context: {{piece}}",
     "keepsRunningInTray": "DanyWhere keeps running in the tray. Quit it from the tray menu.",
-    "keepsRunning": "DanyWhere keeps running. Start it again to bring the window back."
+    "keepsRunning": "DanyWhere keeps running. Start it again to bring the window back.",
+    "circleNamed": "State: {{name}}",
+    "circleNumbered": "State {{n}}",
+    "circleUnnumbered": "Another State",
+    "circleToRest": "Back to Rest",
+    "circleAtRest": "Back at rest"
   },
   "menuBar": {
     "about": "About DanyWhere",

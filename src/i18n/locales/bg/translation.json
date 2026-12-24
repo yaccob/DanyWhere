@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Текстово парче, деактивирано: {{piece}}",
     "pieceInContext": "Контекст: {{piece}}",
     "keepsRunningInTray": "DanyWhere продължава да работи в системната област. Изход – от менюто там.",
-    "keepsRunning": "DanyWhere продължава да работи. Стартирайте го отново, за да върнете прозореца."
+    "keepsRunning": "DanyWhere продължава да работи. Стартирайте го отново, за да върнете прозореца.",
+    "circleNamed": "Състояние: {{name}}",
+    "circleNumbered": "Състояние {{n}}",
+    "circleUnnumbered": "Друго състояние",
+    "circleToRest": "Обратно към покой",
+    "circleAtRest": "Отново в покой"
   },
   "menuBar": {
     "about": "За DanyWhere",

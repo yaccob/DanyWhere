@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "Шматочок тексту вимкнено: {{piece}}",
     "pieceInContext": "Контекст: {{piece}}",
     "keepsRunningInTray": "DanyWhere працює далі в системному треї. Вийти можна через меню в треї.",
-    "keepsRunning": "DanyWhere працює далі. Запустіть його знову, щоб повернути вікно."
+    "keepsRunning": "DanyWhere працює далі. Запустіть його знову, щоб повернути вікно.",
+    "circleNamed": "Стан: {{name}}",
+    "circleNumbered": "Стан {{n}}",
+    "circleUnnumbered": "Інший стан",
+    "circleToRest": "Назад у спокій",
+    "circleAtRest": "Знову у спокої"
   },
   "menuBar": {
     "about": "Про DanyWhere",

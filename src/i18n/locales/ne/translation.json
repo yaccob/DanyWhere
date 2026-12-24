@@ -68,7 +68,12 @@
     "pieceInTextDisabled": "पाठको टुक्रा निष्क्रिय: {{piece}}",
     "pieceInContext": "सन्दर्भ: {{piece}}",
     "keepsRunningInTray": "DanyWhere सिस्टम ट्रेमा चलिरहन्छ। ट्रे मेनुबाट यसलाई अन्त्य गर्नुहोस्।",
-    "keepsRunning": "DanyWhere चलिरहन्छ। विन्डो फर्काउन यसलाई फेरि सुरु गर्नुहोस्।"
+    "keepsRunning": "DanyWhere चलिरहन्छ। विन्डो फर्काउन यसलाई फेरि सुरु गर्नुहोस्।",
+    "circleNamed": "अवस्था: {{name}}",
+    "circleNumbered": "अवस्था {{n}}",
+    "circleUnnumbered": "अर्को अवस्था",
+    "circleToRest": "विश्राममा फर्कनुहोस्",
+    "circleAtRest": "फेरि विश्राममा"
   },
   "menuBar": {
     "about": "DanyWhere को बारेमा",

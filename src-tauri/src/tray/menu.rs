@@ -17,6 +17,7 @@ fn shown_lines(inputs: &MenuInputs, looking_locked: bool) -> tray_menu::Shown {
         update_news: inputs.update.is_some(),
         secure_input: inputs.secure_input,
         notice: inputs.notice.is_some(),
+        circle: inputs.circle.is_some(),
         profiles: inputs.profiles.is_some(),
         language: inputs.language.is_some(),
         word_lists: inputs.word_lists.is_some(),
@@ -82,6 +83,19 @@ pub(super) fn build_menu(
                     add(tray_menu::NOTICE_ID, code.tray_title(&strings), true)?;
                 }
             }
+            // DanyWhere: the state the workflow is in
+            // (`danywhere_core::circle_sign`), and the way back to rest.
+            Line::Circle => {
+                if let Some(circle) = &inputs.circle {
+                    add("circle", &collected_menu::menu_text(&circle.line), false)?;
+                }
+            }
+            Line::CircleToRest => {
+                if let Some(circle) = &inputs.circle {
+                    let label = &strings.circle_to_rest;
+                    add(tray_menu::CIRCLE_TO_REST_ID, label, circle.can_leave)?;
+                }
+            }
             Line::OpenHistory => add(tray_menu::OPEN_HISTORY_ID, &strings.open_history, true)?,
             Line::Cancel => add("cancel", &strings.cancel, true)?,
             // DanyWhere: both collections with their pieces and the
@@ -134,6 +148,9 @@ pub(super) fn build_menu(
     if inputs.secure_input {
         tooltip = format!("{tooltip} — {}", secure_input_label(&strings));
     }
+    if let Some(circle) = inputs.circle.as_ref().and_then(|c| c.tooltip.as_ref()) {
+        tooltip = format!("{tooltip}\n{circle}");
+    }
     if let Some(count) = &inputs.collected.tooltip {
         tooltip = format!("{tooltip}\n{count}");
     }
@@ -183,6 +200,15 @@ mod tests {
         lines(shown_lines(inputs, false))
     }
 
+    fn circle() -> danywhere_core::circle_sign::TrayCircle {
+        danywhere_core::circle_sign::TrayCircle {
+            line: "State 2".to_string(),
+            title: None,
+            tooltip: None,
+            can_leave: true,
+        }
+    }
+
     #[test]
     fn the_menu_begins_with_history_and_has_cancel_below_it_during_a_dictation() {
         assert_eq!(
@@ -210,12 +236,14 @@ mod tests {
     #[test]
     fn each_line_that_comes_and_goes_follows_its_input() {
         type Change = fn(&mut MenuInputs);
-        let cases: [(Line, Change); 7] = [
+        let cases: [(Line, Change); 9] = [
             (Line::UpdateNews, |i| i.update = Some("0.12.1".to_string())),
             (Line::SecureInputWarning, |i| i.secure_input = true),
             (Line::Notice, |i| {
                 i.notice = Some(danywhere_core::notices::NoticeCode::PasteFailed)
             }),
+            (Line::Circle, |i| i.circle = Some(circle())),
+            (Line::CircleToRest, |i| i.circle = Some(circle())),
             (Line::Profile, |i| {
                 i.profiles = Some(ProfileMenu {
                     active: "default".to_string(),
