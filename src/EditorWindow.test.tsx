@@ -127,14 +127,14 @@ describe("the editor window", () => {
     await open();
     const answer = slowDisk();
     await write(text(), "a");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectSame(screen.queryByRole("alert"), null);
     await answer("error");
     expect(screen.getByRole("alert").textContent).toContain("Not saved");
     expect(last(callsOf("noteUnsavedInput"))).toEqual([true, true]);
     await act(async () => new Promise((done) => setTimeout(done, 2100)));
     expect(kept()).toHaveLength(2);
     await answer("ok");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectSame(screen.queryByRole("alert"), null);
     expect(last(callsOf("noteUnsavedInput"))).toEqual([false, false]);
   });
 
@@ -183,12 +183,12 @@ describe("Clear", () => {
     await press(button("Clear") as HTMLElement);
     expect(holds()).toEqual({ title: "", text: "" });
     expect(kept()).toEqual([[EMPTY, MAIL]]);
-    expect(button("Clear")).toBeNull();
+    expectSame(button("Clear"), null);
     expectSame(document.activeElement, text());
     await press(button("Undo") as HTMLElement);
     expect(holds()).toEqual({ title: "Mail to Anna", text: MAIL.text ?? "" });
     expect(kept()[1]).toEqual([MAIL, null]);
-    expect(button("Undo")).toBeNull();
+    expectSame(button("Undo"), null);
     expect(text().selectionStart).toBe(text().value.length);
   });
 
@@ -200,8 +200,8 @@ describe("Clear", () => {
       await open({ sheet: MAIL });
       await press(button("Clear") as HTMLElement);
       await write(field(), "new");
-      expect(button("Undo")).toBeNull();
-      expect(button("Clear")).not.toBeNull();
+      expectSame(button("Undo"), null);
+      expect(button("Clear") !== null).toBe(true);
       expect(last(kept())?.[1]).toBeNull();
     });
   }
@@ -284,8 +284,8 @@ test("every text of it is there in another language", async () => {
   await switchTestLanguage("de");
   await open({ sheet: MAIL });
   expect(screen.getByRole("textbox", { name: "Titel" })).toBeTruthy();
-  expect(button("Leeren")).not.toBeNull();
+  expect(button("Leeren") !== null).toBe(true);
   await press(button("Leeren") as HTMLElement);
-  expect(button("Rückgängig")).not.toBeNull();
+  expect(button("Rückgängig") !== null).toBe(true);
   expect(rawTextIn()).toEqual([]);
 });
