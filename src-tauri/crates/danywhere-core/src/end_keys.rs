@@ -701,6 +701,12 @@ pub fn end_with_combination<'a>(values: &'a ProfileValues, keys: &str) -> Option
 /// the hold shortcut of its combination, else the first end.
 fn as_start(values: &ProfileValues, start_id: &str) -> EndKey {
     let Some(key) = values.start_keys.iter().find(|key| key.id == start_id) else {
+        // A start a person added on the page "Workflow" is no entry: it ends
+        // as the first start shortcut, which its signs say too
+        // ([`expected_end`]).
+        if crate::workflow::decide::is_exit_binding(start_id) {
+            return fallback_end(values);
+        }
         return first_end(values);
     };
     end_with_combination(values, &key.shortcut)

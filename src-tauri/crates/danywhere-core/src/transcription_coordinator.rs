@@ -929,15 +929,16 @@ impl CoordinatorState {
             }
             return None;
         }
+        let own_end = self.follow.own_hold_end(&binding_id);
         let Some(hold) = &mut self.hold else {
             // No hold bookkeeping means we cannot tell a tap from a hold;
             // stopping is the safe reading (it is what push-to-talk always did).
-            let end = Press::tap().held_end(&binding_id);
+            let end = own_end.unwrap_or_else(|| Press::tap().held_end(&binding_id));
             return Some(self.begin_processing_with(binding_id, hotkey_string, end));
         };
         let held = released_at.saturating_duration_since(hold.pressed_at);
         if held >= threshold {
-            let end = hold.press.held_end(&binding_id);
+            let end = own_end.unwrap_or_else(|| hold.press.held_end(&binding_id));
             return Some(self.begin_processing_with(binding_id, hotkey_string, end));
         }
         match hold.press.mode {

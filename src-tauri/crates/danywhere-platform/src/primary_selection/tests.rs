@@ -124,7 +124,7 @@ impl danywhere_core::context_keys::ContextKeyHost for PressHost {
     ) -> Option<std::sync::Arc<danywhere_core::context_collection::ContextCollection>> {
         Some(self.collection.clone())
     }
-    fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer {
+    fn read_selection(&self, _: Option<&str>, waiting: &dyn Fn()) -> SelectionAnswer {
         use danywhere_core::selection_request::SelectionOnRequest;
         self.reader.read_now(&[], false, waiting)
     }

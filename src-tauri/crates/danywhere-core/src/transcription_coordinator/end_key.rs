@@ -9,7 +9,7 @@ use log::{debug, warn};
 
 use super::{Command, CoordinatorState, Effect, TranscriptionCoordinator};
 use crate::end_keys::EndChoice;
-use crate::key_sides::identical_press;
+use crate::key_sides::same_press;
 
 impl TranscriptionCoordinator {
     /// DanyWhere: an end shortcut (`end_keys`) was pressed: ends the running
@@ -102,6 +102,6 @@ impl CoordinatorState {
     /// went on to in this recording.
     pub(super) fn cut_to_with(&self, key: &str) -> Option<String> {
         let press = self.instruction.as_ref()?;
-        (press.via.is_none() && identical_press(&press.key, key)).then(|| press.id.clone())
+        (press.via.is_none() && same_press(&press.key, key)).then(|| press.id.clone())
     }
 }

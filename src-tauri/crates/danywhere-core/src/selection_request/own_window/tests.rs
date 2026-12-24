@@ -119,6 +119,7 @@ fn read_with(windows: &Fake, system: &System, excluded: &[&str], granted: bool) 
     read_now(
         &FixedOwnApp::in_front("Trip (2026)"),
         windows,
+        windows.in_front().as_deref(),
         system,
         &excluded,
         granted,
@@ -272,6 +273,38 @@ fn a_window_left_while_it_answers_gives_nothing() {
     }
 }
 
+// A press that waited for the read before it: the person has gone to another
+// window since, into one of DanyWhere's or out of it.
+#[test]
+fn a_window_in_front_only_since_the_press_gives_nothing() {
+    for (pressed_in, now) in [
+        (None, Some("settings")),
+        (Some("main"), Some("settings")),
+        (Some("settings"), None),
+    ] {
+        let windows = Fake {
+            front: RefCell::new(now),
+            ..Fake::selecting("words")
+        };
+        let system = System::answering(terminal_text());
+        let answer = read_now(
+            &FixedOwnApp::in_front("Trip (2026)"),
+            &windows,
+            pressed_in,
+            &system,
+            &[],
+            true,
+            &|| {},
+        );
+        assert_eq!(
+            answer,
+            none(NoSelection::AppChanged),
+            "{pressed_in:?} {now:?}"
+        );
+        assert_eq!((windows.asked.get(), system.reads()), (0, 0));
+    }
+}
+
 /// DanyWhere while the input method's activation round may hold the front:
 /// a window of its own has the focus, but nobody went there.
 struct Round {
@@ -306,7 +339,7 @@ fn a_window_that_got_the_focus_without_the_person_is_not_asked() {
     };
     let windows = Fake::selecting("in a window behind");
     let system = System::answering(terminal_text());
-    let answer = read_now(&round, &windows, &system, &[], true, &|| {});
+    let answer = read_now(&round, &windows, None, &system, &[], true, &|| {});
     assert_eq!(answer, terminal_text());
     assert_eq!((windows.asked.get(), system.reads()), (0, 1));
 
@@ -315,7 +348,15 @@ fn a_window_that_got_the_focus_without_the_person_is_not_asked() {
         begins_after: 1,
         asked: AtomicUsize::new(0),
     };
-    let answer = read_now(&round, &windows, &system, &[], true, &|| {});
+    let answer = read_now(
+        &round,
+        &windows,
+        Some("settings"),
+        &system,
+        &[],
+        true,
+        &|| {},
+    );
     assert_eq!(answer, none(NoSelection::AppChanged));
 }
 

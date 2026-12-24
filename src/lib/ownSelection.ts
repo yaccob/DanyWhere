@@ -24,12 +24,19 @@ const isSecret = (field: HTMLElement): boolean =>
   (field instanceof HTMLInputElement && field.type === "password") ||
   field.closest("[data-secret]") !== null;
 
-/** Whether `address`, as a person types it, may hold a name and a password
- * (before an "@") or a key (behind a "?" or a "#"): its field is marked
- * `data-secret` then. The backend keeps none of these parts of an address
- * either (`server_key`, `failed_step`). */
+/** An address without a secret part: scheme, host, port and path. */
+const PLAIN_ADDRESS =
+  /^\s*(?:[a-z][a-z0-9+.-]*:\/\/)?(?:\[[0-9a-f:.]*\]|[^\s/:;@?#[\]]*)(?::\d{0,5})?(?:\/[^\s:;@?#]*)?\s*$/i;
+
+/** Whether `address`, as a person types it, may hold a password or a key: a
+ * part that is neither scheme, host, port nor path, such as a password before
+ * its "@" is typed or a key behind a "?" (the backend keeps none of them
+ * either: `server_key`, `failed_step`), or a word between two dots or slashes
+ * as long as a key and with a digit in it. Its field is marked `data-secret`
+ * then. */
 export const addressIsSecret = (address: string): boolean =>
-  /[@?#]/.test(address);
+  !PLAIN_ADDRESS.test(address) ||
+  address.split(/[/.]/).some((word) => word.length >= 20 && /\d/.test(word));
 
 /** What is selected in `field`, which is edited in place: nothing where the
  * selection reaches beyond it. */

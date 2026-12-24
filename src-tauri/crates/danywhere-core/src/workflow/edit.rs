@@ -37,9 +37,11 @@
 //! mends it goes), and where an exit that starts, cuts or ends a recording
 //! would stand for nothing the app can carry out ([`nameable`]): such an
 //! exit stands for the entry of the lists it was made from, or for the one
-//! of the exit it was added like ([`LIKE`]); an exit at rest that starts a
-//! recording without either starts under a binding of its own
-//! (`decide::binding_of_exit`). A changed workflow notes the entry each
+//! of the exit it was added like ([`LIKE`]), whose rule for the pieces it
+//! takes too; an exit at rest that starts a recording without either, or
+//! like one whose entry has its key at rest already, starts under a binding
+//! of its own (`decide::binding_of_exit`), and so do those a workflow
+//! stored earlier notes one entry for. A changed workflow notes the entry each
 //! exit stands for ([`STANDS_FOR`]), so it stays that entry whatever the
 //! lists' numbering of their exits is later; undo ([`Edit::Replace`])
 //! carries the entries a change took away from the lists
@@ -105,7 +107,7 @@ pub enum Edit {
     /// The circle the exit leads to.
     SetTarget { exit: String, to: Target },
     /// A new exit; `like` names an exit of the workflow whose entry of the
-    /// lists it stands for.
+    /// lists it stands for, and whose rule for the pieces it has.
     AddExit {
         from: Target,
         on: On,
@@ -413,7 +415,40 @@ pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> 
             origins.insert(exit.id.clone(), origin);
         }
     }
+    tell_starts_apart(workflow, &mut origins);
     origins
+}
+
+/// Gives every further start key of one entry of the lists a binding of its
+/// own, as [`second_start`] does for one added now: a workflow stored
+/// before that notes the entry for each of them, and its one binding would
+/// go to the last. The entry stays with the key that is the lists' own,
+/// else with the first one.
+fn tell_starts_apart(workflow: &Workflow, origins: &mut HashMap<String, Origin>) {
+    let presses = |added: bool| {
+        workflow
+            .exits_from(REST)
+            .filter(move |exit| exit.on == On::Press && exit.extra.contains_key(LIKE) == added)
+    };
+    let mut bound: BTreeSet<String> = BTreeSet::new();
+    for exit in presses(false).chain(presses(true)) {
+        let Some(Origin::Starts { binding_id }) = origins.get(&exit.id) else {
+            continue;
+        };
+        if !bound.insert(binding_id.clone()) && starts_openly(&exit.steps) {
+            let binding_id = decide::binding_of_exit(&exit.id);
+            origins.insert(exit.id.clone(), Origin::Starts { binding_id });
+        }
+    }
+}
+
+/// Whether `steps` start a recording that shows from the press on. Not a
+/// secret start, which only a hold shortcut's binding has.
+fn starts_openly(steps: &[Step]) -> bool {
+    matches!(
+        steps.first().map(|step| &step.action),
+        Some(Action::StartRecording | Action::StartInstruction)
+    )
 }
 
 /// `workflow` with the origins of its exits in `lists`, where the app can
@@ -753,11 +788,26 @@ fn change(
                 extra.insert(LIKE.to_string(), of);
             }
             let id = fresh_id(workflow);
-            // It stands for the entry the exit it is like stands for.
+            // What becomes of the pieces is part of what it does.
+            let pieces = like
+                .as_ref()
+                .and_then(|like| workflow.exits.iter().find(|exit| &exit.id == like))
+                .and_then(|exit| exit.pieces.clone());
+            // It stands for the entry the exit it is like stands for; a
+            // second start key for one of its own.
+            let own = second_start(workflow, from, on, steps, like.as_deref());
             if let (Some(like), Some(Value::Object(noted))) =
                 (like, workflow.extra.get_mut(STANDS_FOR))
             {
-                if let Some(origin) = noted.get(like).cloned() {
+                let origin = if own {
+                    serde_json::to_value(Origin::Starts {
+                        binding_id: decide::binding_of_exit(&id),
+                    })
+                    .ok()
+                } else {
+                    noted.get(like).cloned()
+                };
+                if let Some(origin) = origin {
                     noted.insert(id.clone(), origin);
                 }
             }
@@ -769,7 +819,7 @@ fn change(
                 ms: if *on == On::Time { *ms } else { None },
                 to,
                 steps: steps.clone(),
-                pieces: None,
+                pieces,
                 extra,
             });
         }
@@ -813,6 +863,32 @@ fn change(
         }
     }
     Ok(())
+}
+
+/// Whether an exit out of circle `from` on a press, with `steps`, added
+/// `like` another, starts a recording at rest as an entry of the lists for
+/// which a press at rest stands already. An entry has one binding, and a
+/// binding one combination: standing for that entry too, the new key would
+/// take it from the key that is there. So it starts under a binding of its
+/// own (`decide::binding_of_exit`), unless it starts secretly
+/// ([`starts_openly`]).
+fn second_start(
+    workflow: &Workflow,
+    from: u32,
+    on: &On,
+    steps: &[Step],
+    like: Option<&str>,
+) -> bool {
+    if from != REST || *on != On::Press || !starts_openly(steps) {
+        return false;
+    }
+    let noted = noted_origins(workflow).unwrap_or_default();
+    let Some(origin @ Origin::Starts { .. }) = like.and_then(|like| noted.get(like)) else {
+        return false;
+    };
+    workflow
+        .exits_from(REST)
+        .any(|exit| exit.on == On::Press && noted.get(&exit.id) == Some(origin))
 }
 
 /// Whether every hold time of `changed` is one the page takes, or one of
