@@ -431,8 +431,17 @@ fn a_key_nothing_hands_on_here_is_a_hint_beside_the_picture() {
         .filter(|hint| hint.code == "step-needs")
         .map(|hint| (hint.keys.as_deref(), hint.error))
         .collect();
-    // The factory's own hold shortcut alone, and the one added.
-    let alone = [(Some("ctrl+shift+space"), false), (Some("ctrl+x"), false)];
+    // The factory's own hold shortcut alone, whose keys are those of the
+    // system the test runs on, and the one added.
+    let starts = |keys: &str| settings.start_keys.iter().any(|one| one.shortcut == keys);
+    let alone: Vec<_> = settings
+        .hold_keys
+        .iter()
+        .map(|hold| hold.shortcut.as_str())
+        .filter(|keys| !starts(keys))
+        .map(|keys| (Some(keys), false))
+        .collect();
+    assert_eq!(alone.len(), 2, "{alone:?}");
     assert_eq!(hints, alone);
 }
 
@@ -458,11 +467,15 @@ fn a_change_made_with_another_library_keeps_what_the_exits_stand_for() {
             let hold = Edit::SetHoldMs { ms: 700 };
             edit_layer(&mut there, layer, &hold, platform).expect("the hold time");
             // Steps no end carries out are refused as at home.
-            let end = before
-                .exits
-                .iter()
-                .find(|exit| exit.to == REST && exit.keys.as_deref() == Some("ctrl+space"))
-                .expect("an end's box");
+            let stops = |exit: &&crate::workflow::Exit| {
+                exit.to == REST
+                    && exit.on == On::Press
+                    && exit
+                        .steps
+                        .iter()
+                        .any(|step| step.action == Action::StopRecording)
+            };
+            let end = before.exits.iter().find(stops).expect("an end's box");
             let without_history = Edit::SetStepsOfEnd {
                 exit: end.id.clone(),
                 steps: vec![Step::of(Action::StopRecording), Step::of(Action::Insert)],
