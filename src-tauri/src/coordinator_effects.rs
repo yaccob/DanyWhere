@@ -423,7 +423,7 @@ impl EffectRunner for AppEffects {
         let settings = crate::settings_store::get_settings(&self.app);
         let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
             &settings,
-            &danywhere_platform::window_capture::SystemFrontmost,
+            &crate::app_ports::AppSide::of(&self.app),
         );
         if !danywhere_core::instruction_keys::is_taken_now(
             &settings,

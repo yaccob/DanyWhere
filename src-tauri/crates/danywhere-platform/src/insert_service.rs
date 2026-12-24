@@ -18,6 +18,7 @@
 //! front, so ⌃⇧V inserts with Accessibility and without.
 
 use crate::platform_host::{Host, PlatformHost};
+use danywhere_core::app_profiles::FrontmostApp;
 
 /// The Objective-C message named by `NSMessage` in `Info.plist`; the
 /// provider's method is `insertLastDictation:userData:error:`.
@@ -97,18 +98,16 @@ impl ServiceKind {
 }
 
 /// The two "end dictation" services with the binding each stands for in
-/// the profile that applies in `settings` (`start_keys::service_binding`),
-/// if any.
+/// the profile that applies in `settings` with `front` in front
+/// (`start_keys::service_binding`), if any.
 pub fn service_bindings(
     settings: &danywhere_core::settings::AppSettings,
+    front: &dyn FrontmostApp,
 ) -> Vec<(
     ServiceKind,
     Option<danywhere_core::settings::ShortcutBinding>,
 )> {
-    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
-        settings,
-        &crate::window_capture::SystemFrontmost,
-    );
+    let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(settings, front);
     let (_, values) = danywhere_core::app_profiles::profile_now(settings, frontmost.as_deref());
     [
         ServiceKind::EndDictation,
@@ -774,7 +773,7 @@ pub fn shows_not_ready_notice(overlay_shows_session: bool) -> bool {
 /// dictation shortcut, "Paste Last Transcript", the setting or the mode
 /// changes. Apps that are already open learn a changed shortcut only after a
 /// restart.
-pub fn sync_dictation_service_shortcuts(host: &dyn PlatformHost) {
+pub fn sync_dictation_service_shortcuts(host: &(impl PlatformHost + FrontmostApp)) {
     #[cfg(target_os = "macos")]
     macos::sync_dictation_service_shortcuts(host);
     #[cfg(not(target_os = "macos"))]
@@ -805,6 +804,7 @@ pub fn current_shortcut(host: &dyn PlatformHost) -> Option<String> {
 #[cfg(target_os = "macos")]
 mod macos {
     use crate::platform_host::{Host, PlatformHost};
+    use danywhere_core::app_profiles::FrontmostApp;
     use log::{error, info, warn};
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
@@ -983,7 +983,7 @@ mod macos {
         Some(value.to_string())
     }
 
-    pub fn sync_dictation_service_shortcuts(host: &dyn PlatformHost) {
+    pub fn sync_dictation_service_shortcuts(host: &(impl PlatformHost + FrontmostApp)) {
         sync_insert_service_shortcut(host);
         clear_retired_context_service(host);
         let settings = danywhere_core::settings_access::read(host);
@@ -991,7 +991,7 @@ mod macos {
         let mut wrote_shortcut = false;
         let mut has_shortcuts = false;
         for (kind, wanted) in
-            dictation_service_shortcuts(&super::service_bindings(&settings), enabled)
+            dictation_service_shortcuts(&super::service_bindings(&settings, host), enabled)
         {
             let Some(key) = status_key_for(host, kind) else {
                 continue;

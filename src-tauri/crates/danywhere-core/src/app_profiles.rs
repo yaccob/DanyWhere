@@ -84,8 +84,7 @@ pub fn manual_mode(settings: &AppSettings) -> bool {
 
 /// Whether some dictation can post-process: the active profile may (its
 /// mode isn't "never", `settings::PostProcessMode`), or, while choosing by
-/// application is on, a profile with applications may. Recordings capture
-/// their window as context only then (`dictation_context::capture_wanted`).
+/// application is on, a profile with applications may.
 pub fn post_processing_reachable(settings: &AppSettings) -> bool {
     // The flat fields hold the active profile's latest values.
     settings.post_process_mode.allows()
@@ -255,22 +254,31 @@ pub fn settings_now(settings: &AppSettings, frontmost_app: Option<&str>) -> AppS
 /// The application whose profile the line about a dictation as it would
 /// start now follows (the tray's and the footer's, `words_go`): the last
 /// application in front other than DanyWhere. Opening DanyWhere's own
-/// window, or nothing in front (the system names neither,
-/// `window_capture::frontmost_app`), leaves it as it was, so that looking
-/// at the line doesn't change what it says.
+/// window, or nothing in front, leaves it as it was, so that looking at the
+/// line doesn't change what it says.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct LastFront(Option<String>);
+pub struct LastFront {
+    /// DanyWhere's own id among the applications (`own_app::OwnApp::id`).
+    own_id: String,
+    last: Option<String>,
+}
 
 impl LastFront {
-    /// The application `front` came to the front (`None`: DanyWhere's own
-    /// window, or none); returns whether the profile a dictation would
+    pub fn new(own_id: impl Into<String>) -> Self {
+        Self {
+            own_id: own_id.into(),
+            last: None,
+        }
+    }
+
+    /// The application `front` came to the front (`None`: none); returns whether the profile a dictation would
     /// start with changed, so the line is to be asked again only then.
     pub fn seen(&mut self, settings: &AppSettings, front: Option<String>) -> bool {
-        let Some(front) = front else {
+        let Some(front) = front.filter(|front| *front != self.own_id) else {
             return false;
         };
         let before = self.profile_id(settings).to_string();
-        self.0 = Some(front);
+        self.last = Some(front);
         before != self.profile_id(settings)
     }
 
@@ -280,14 +288,14 @@ impl LastFront {
             &settings.profiles,
             &settings.active_profile_id,
             chooses_by_app(settings),
-            self.0.as_deref(),
+            self.last.as_deref(),
         )
     }
 
     /// `settings` with the values of the profile a dictation started now
     /// gets ([`settings_now`]). Never store these.
     pub fn settings_now(&self, settings: &AppSettings) -> AppSettings {
-        let front = self.0.as_deref().filter(|_| chooses_by_app(settings));
+        let front = self.last.as_deref().filter(|_| chooses_by_app(settings));
         settings_now(settings, front)
     }
 
@@ -296,9 +304,11 @@ impl LastFront {
     pub fn settings_seen_from(&self, settings: &AppSettings, seen_from: SeenFrom) -> AppSettings {
         match seen_from {
             SeenFrom::Tray => self.settings_now(settings),
-            // A dictation into DanyWhere's own window: no application in
-            // front (`window_capture::frontmost_app` names none).
-            SeenFrom::OwnWindow => settings_now(settings, None),
+            // A dictation into DanyWhere's own window.
+            SeenFrom::OwnWindow => {
+                let own = chooses_by_app(settings).then_some(self.own_id.as_str());
+                settings_now(settings, own)
+            }
         }
     }
 }
@@ -312,8 +322,8 @@ pub enum SeenFrom {
     /// front other than DanyWhere ([`LastFront`]).
     Tray,
     /// DanyWhere's own window (the footer): a dictation started there goes
-    /// into that window, which no profile is assigned to, so it answers for
-    /// the profile in use.
+    /// into that window, so it answers for the profile DanyWhere is
+    /// assigned to, else for the one in use.
     OwnWindow,
 }
 
@@ -327,25 +337,23 @@ pub fn with_values(settings: &AppSettings, values: Option<&ProfileValues>) -> Ap
 }
 
 /// The applications to offer: the running ones first, then the installed
-/// ones, each once, by name, without DanyWhere itself (`own_id`) and
-/// without hidden helpers, whose name starts with "." (such as the copy an
+/// ones, each once, by name. DanyWhere itself (its id and name) is one of
+/// the running ones whatever the system lists, since a dictation can go into
+/// its own windows (user, 2026-12-23). Without hidden helpers, whose name starts with "." (such as the copy an
 /// app runs to replace itself).
 pub fn merge_applications(
     running: Vec<(String, String)>,
     installed: Vec<(String, String)>,
-    own_id: &str,
+    (own_id, own_name): (&str, &str),
 ) -> Vec<ApplicationInfo> {
     let mut apps: Vec<ApplicationInfo> = Vec::new();
     let mut add = |(id, name): (String, String), running: bool| {
-        if id.is_empty()
-            || id == own_id
-            || name.starts_with('.')
-            || apps.iter().any(|app| app.id == id)
-        {
+        if id.is_empty() || name.starts_with('.') || apps.iter().any(|app| app.id == id) {
             return;
         }
         apps.push(ApplicationInfo { id, name, running });
     };
+    add((own_id.to_string(), own_name.to_string()), true);
     for app in running {
         add(app, true);
     }
@@ -368,12 +376,14 @@ pub struct DictationProfile {
     pub values: ProfileValues,
 }
 
-/// The application in front, as the system names it (layer rework, strand
-/// W6): the adapter `window_capture::SystemFrontmost` asks the system, tests
-/// give one of their own ([`testing::FixedFrontmost`]).
+/// The application in front, DanyWhere among them (layer rework, strand
+/// W6): the app's `app_ports::own_app` answers with what the system names
+/// (`window_capture::frontmost_id`), tests give one of their own
+/// ([`testing::FixedFrontmost`]).
 pub trait FrontmostApp: Send + Sync {
-    /// The id of the application in front; `None` for DanyWhere itself and
-    /// where the system doesn't say.
+    /// The id of the application in front; `None` where the system doesn't
+    /// say. Empty for another application than DanyWhere on a system that
+    /// names none (Linux): one no profile is assigned to.
     fn frontmost_app(&self) -> Option<String>;
 }
 
@@ -727,6 +737,7 @@ pub mod testing {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::own_app::testing::ID as OWN_ID;
     use crate::profiles::{ensure_profiles, DEFAULT_PROFILE_ID};
 
     fn strings(words: &[&str]) -> Vec<String> {
@@ -787,14 +798,16 @@ mod tests {
     fn the_line_follows_the_application_in_front_past_danywheres_window() {
         let mut settings = with_mail_profile();
         settings.profile_auto_by_app = true;
-        let mut front = LastFront::default();
+        let mut front = LastFront::new(OWN_ID);
         assert_eq!(front.settings_now(&settings).selected_model, "parakeet");
         // Mail comes to the front: its profile.
         assert!(front.seen(&settings, Some("com.apple.mail".to_string())));
         assert_eq!(front.settings_now(&settings).selected_model, "whisper");
-        // DanyWhere's own window (the system names nothing): no change.
-        assert!(!front.seen(&settings, None));
-        assert_eq!(front.settings_now(&settings).selected_model, "whisper");
+        // DanyWhere's own window, or nothing in front: no change.
+        for own in [Some(OWN_ID.to_string()), None] {
+            assert!(!front.seen(&settings, own));
+            assert_eq!(front.settings_now(&settings).selected_model, "whisper");
+        }
         // Mail again, or another application with the same profile: no
         // new look.
         assert!(!front.seen(&settings, Some("com.apple.mail".to_string())));
@@ -816,9 +829,9 @@ mod tests {
     fn the_problem_report_answers_for_the_application_one_worked_in() {
         let mut settings = with_mail_profile();
         settings.profile_auto_by_app = true;
-        let mut front = LastFront::default();
+        let mut front = LastFront::new(OWN_ID);
         front.seen(&settings, Some("com.apple.mail".to_string()));
-        front.seen(&settings, None);
+        front.seen(&settings, Some(OWN_ID.to_string()));
         assert_eq!(
             front
                 .settings_seen_from(&settings, crate::problem_report::SEEN_FROM)
@@ -828,17 +841,17 @@ mod tests {
     }
 
     /// A dictation started in DanyWhere's own window goes into that
-    /// window, which no profile is assigned to: the footer there answers
-    /// for the profile in use, the tray's menu for the application one
-    /// worked in before.
+    /// window: with no profile assigned to DanyWhere the footer there
+    /// answers for the profile in use, the tray's menu for the application
+    /// one worked in before.
     #[test]
     fn the_footer_answers_for_danywheres_window_the_tray_for_the_application_before() {
         let mut settings = with_mail_profile();
         settings.profile_auto_by_app = true;
-        let mut front = LastFront::default();
+        let mut front = LastFront::new(OWN_ID);
         front.seen(&settings, Some("com.apple.mail".to_string()));
-        // DanyWhere's window comes to the front: the system names nothing.
-        front.seen(&settings, None);
+        // DanyWhere's window comes to the front.
+        front.seen(&settings, Some(OWN_ID.to_string()));
         let tray = front.settings_seen_from(&settings, SeenFrom::Tray);
         let footer = front.settings_seen_from(&settings, SeenFrom::OwnWindow);
         assert_eq!(
@@ -847,10 +860,41 @@ mod tests {
             "the tray answers for Mail's profile, the footer for the profile in use"
         );
         // A dictation into DanyWhere's window starts with the same profile
-        // the footer names: no application in front.
+        // the footer names.
         assert_eq!(
-            profile_now(&settings, None).1.selected_model,
+            profile_now(&settings, Some(OWN_ID)).1.selected_model,
             footer.selected_model
+        );
+    }
+
+    /// With a profile assigned to DanyWhere the footer names it, as the
+    /// dictation into its window gets it; the tray's line stays with the
+    /// application before.
+    #[test]
+    fn the_footer_names_the_profile_assigned_to_danywhere() {
+        let mut settings = with_mail_profile();
+        settings.profile_auto_by_app = true;
+        settings.profiles.last_mut().expect("the profile Mail").apps = strings(&[OWN_ID]);
+        let mut front = LastFront::new(OWN_ID);
+        front.seen(&settings, Some("com.apple.TextEdit".to_string()));
+        assert!(!front.seen(&settings, Some(OWN_ID.to_string())));
+        let tray = front.settings_seen_from(&settings, SeenFrom::Tray);
+        let footer = front.settings_seen_from(&settings, SeenFrom::OwnWindow);
+        assert_eq!(
+            (tray.selected_model.as_str(), footer.selected_model.as_str()),
+            ("parakeet", "whisper")
+        );
+        assert_eq!(
+            profile_now(&settings, Some(OWN_ID)).1.selected_model,
+            "whisper"
+        );
+        // Not where nobody chose that applications choose.
+        settings.profile_auto_by_app = false;
+        assert_eq!(
+            front
+                .settings_seen_from(&settings, SeenFrom::OwnWindow)
+                .selected_model,
+            "parakeet"
         );
     }
 
@@ -1426,7 +1470,7 @@ mod tests {
     }
 
     #[test]
-    fn applications_running_first_each_once_without_danywhere() {
+    fn applications_running_first_each_once_danywhere_among_them() {
         let running = vec![
             ("com.apple.mail".to_string(), "Mail".to_string()),
             ("com.yaccob.danywhere".to_string(), "DanyWhere".to_string()),
@@ -1436,16 +1480,38 @@ mod tests {
             ("com.apple.mail".to_string(), "Mail".to_string()),
             ("com.apple.Notes".to_string(), "Notes".to_string()),
         ];
-        let apps = merge_applications(running, installed, "com.yaccob.danywhere");
+        let apps = merge_applications(running, installed, (OWN_ID, "DanyWhere"));
         let ids: Vec<(&str, bool)> = apps.iter().map(|a| (a.id.as_str(), a.running)).collect();
         assert_eq!(
             ids,
             vec![
+                (OWN_ID, true),
                 ("com.apple.mail", true),
                 ("com.apple.Notes", false),
                 ("com.apple.TextEdit", false),
             ]
         );
+    }
+
+    /// Where the system lists no applications (Windows, Linux), and where it
+    /// leaves DanyWhere out (without an icon in the Dock) or lists it as
+    /// installed only.
+    #[test]
+    fn danywhere_is_offered_whatever_the_system_lists() {
+        let itself = (OWN_ID.to_string(), "DanyWhere".to_string());
+        let another_name = (OWN_ID.to_string(), "DanyWhere 2".to_string());
+        for (running, installed) in [
+            (vec![], vec![]),
+            (vec![], vec![itself.clone()]),
+            (vec![another_name], vec![itself]),
+        ] {
+            let apps = merge_applications(running, installed, (OWN_ID, "DanyWhere"));
+            let named: Vec<(&str, &str, bool)> = apps
+                .iter()
+                .map(|app| (app.id.as_str(), app.name.as_str(), app.running))
+                .collect();
+            assert_eq!(named, vec![(OWN_ID, "DanyWhere", true)]);
+        }
     }
 
     /// A name that starts with "." is a hidden helper, such as one an app
@@ -1464,8 +1530,8 @@ mod tests {
             ("com.example.hidden".to_string(), ".Hidden".to_string()),
             ("com.apple.Notes".to_string(), "Notes".to_string()),
         ];
-        let apps = merge_applications(running, installed, "com.yaccob.danywhere");
+        let apps = merge_applications(running, installed, (OWN_ID, "DanyWhere"));
         let ids: Vec<&str> = apps.iter().map(|a| a.id.as_str()).collect();
-        assert_eq!(ids, vec!["com.apple.mail", "com.apple.Notes"]);
+        assert_eq!(ids, vec![OWN_ID, "com.apple.mail", "com.apple.Notes"]);
     }
 }

@@ -43,7 +43,7 @@ mod platform {
     /// focus Windows doesn't say reliably (Chromium, WPF and terminals draw
     /// their own), so it is not known.
     pub fn now() -> InsertionPlace {
-        let (app_id, app_name) = crate::window_capture::frontmost_app().unzip();
+        let (app_id, app_name) = crate::window_capture::other_frontmost_app().unzip();
         InsertionPlace {
             app_id,
             app_name,

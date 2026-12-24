@@ -196,10 +196,13 @@ fn reconcile_release(app: &AppHandle) {
         None => {
             let settings = crate::settings_store::get_settings(app);
             let services: Vec<ShortcutBinding> =
-                danywhere_platform::insert_service::service_bindings(&settings)
-                    .into_iter()
-                    .filter_map(|(_, binding)| binding)
-                    .collect();
+                danywhere_platform::insert_service::service_bindings(
+                    &settings,
+                    &crate::app_ports::AppSide::of(app),
+                )
+                .into_iter()
+                .filter_map(|(_, binding)| binding)
+                .collect();
             bindings_to_release(&services, can_call_a_service)
         }
     };
@@ -410,8 +413,9 @@ mod tests {
     #[test]
     fn every_default_dictation_shortcut_can_insert() {
         let settings = danywhere_core::settings::get_default_settings();
+        let nobody = danywhere_core::app_profiles::testing::FixedFrontmost::default();
         let services: Vec<ShortcutBinding> =
-            danywhere_platform::insert_service::service_bindings(&settings)
+            danywhere_platform::insert_service::service_bindings(&settings, &nobody)
                 .into_iter()
                 .filter_map(|(_, binding)| binding)
                 .collect();
@@ -420,7 +424,7 @@ mod tests {
         assert_eq!(bindings_to_release(&services, can_call_a_service).len(), 1);
         let before = danywhere_core::end_keys::with_variant_b_keys(settings);
         let services: Vec<ShortcutBinding> =
-            danywhere_platform::insert_service::service_bindings(&before)
+            danywhere_platform::insert_service::service_bindings(&before, &nobody)
                 .into_iter()
                 .filter_map(|(_, binding)| binding)
                 .collect();
