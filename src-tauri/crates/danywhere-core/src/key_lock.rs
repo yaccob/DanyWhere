@@ -6,10 +6,12 @@
 //! macOS Secure Input silences handy-keys. Its fallback registers the
 //! shortcuts through the system's (`secure_input`), which leaves out what
 //! Carbon can't have: a hold shortcut without Ctrl, Alt or Cmd, one with fn,
-//! one another app took. An end shortcut left out would leave only a cancel,
-//! so a press of a start shortcut then ends the recording, inserting only
-//! ([`way_out`], `end_keys::EndChoice::InsertOnly`). Which shortcuts there
-//! are, and on which keys, says the workflow that runs, as the fallback
+//! one another app took, and a letter alone, which macOS keeps to the
+//! password field (`key_combo::rules::heard_under_secure_input`). An end
+//! shortcut left out would leave only a cancel, so a press of a start
+//! shortcut then ends the recording, inserting only ([`way_out`],
+//! `end_keys::EndChoice::InsertOnly`). Which shortcuts there are, and on
+//! which keys, says the workflow that runs, as the fallback
 //! registers it ([`KeyLock::of`]): one a person took away on the page
 //! "Workflow" is never named, nor offered as the way out.
 //!
@@ -33,7 +35,7 @@ use crate::instruction_keys::instruction_id_of;
 use crate::key_sides::{identical_press, same_press};
 use crate::settings::ShortcutBinding;
 use crate::start_keys::{hold_id_of, start_id_of};
-use crate::workflow::decide::{is_exit_binding, is_switch_binding};
+use crate::workflow::decide::{is_exit_binding, is_state_binding, is_switch_binding};
 use crate::workflow::{Kept, On, Origin, REST};
 
 /// The holder's name when the process macOS names has ended meanwhile.
@@ -133,8 +135,8 @@ pub fn remedy_for(holder: Option<&str>) -> KeyLockRemedy {
 
 impl KeyLock {
     /// The lock as the shortcuts feel it: `wanted` are those the fallback
-    /// registers during a recording, by their ids, `starts` the start and
-    /// hold shortcuts at rest in their order
+    /// registers, during a recording and while none runs, by their ids,
+    /// `starts` the start and hold shortcuts at rest in their order
     /// (`workflow::registration::starts_of`), `ending` those of them whose
     /// key ends a recording too ([`starts_that_end`]), and `stopped` the ids
     /// that don't get through.
@@ -223,6 +225,40 @@ pub fn starts_that_end(wanted: &BTreeMap<String, ShortcutBinding>, kept: &Kept) 
         .filter(|one| ends_one(&one.current_binding) && alone(one))
         .map(|one| one.id.clone())
         .collect()
+}
+
+/// Whether the key `binding`, registered for the recordings of the workflow
+/// `kept`, means nothing in the one that runs, begun in `circle`: no box of
+/// a recording begun there or at rest waits for it, only one of a recording
+/// begun in another circle. A start or hold shortcut at rest never is.
+pub fn only_in_another_recording(kept: &Kept, circle: u32, binding: &ShortcutBinding) -> bool {
+    let of_a_recording = is_state_binding(&binding.id) || end_id_of(&binding.id).is_some();
+    if !kept.runs || !of_a_recording {
+        return false;
+    }
+    let workflow = &kept.made.workflow;
+    // A command from outside may begin one as at rest from any circle.
+    let mut reached = vec![circle, REST];
+    let mut next = 0;
+    while let Some(from) = reached.get(next).copied() {
+        next += 1;
+        for exit in workflow.exits_from(from) {
+            if !kept.idle.contains(&exit.to) && !reached.contains(&exit.to) {
+                reached.push(exit.to);
+            }
+        }
+    }
+    let mut waiting = workflow
+        .exits
+        .iter()
+        .filter(|exit| !kept.idle.contains(&exit.from) && exit.on == On::Press)
+        .filter(|exit| {
+            exit.keys
+                .as_deref()
+                .is_some_and(|keys| same_press(keys, &binding.current_binding))
+        })
+        .peekable();
+    waiting.peek().is_some() && waiting.all(|exit| !reached.contains(&exit.from))
 }
 
 /// Whether the shortcut `id` ends a recording: an end shortcut, or one of

@@ -259,14 +259,32 @@ pub fn shadows_beside(
         implementation,
     );
     let registered = registered.iter().map(|one| (one.id.clone(), one.clone()));
-    danywhere_core::workflow::registration::keep_held(&registered.collect(), wanted, &standing.held)
+    let mut wanted = danywhere_core::workflow::registration::keep_held(
+        &registered.collect(),
+        wanted,
+        &standing.held,
+    );
+    // Every recording's keys are wanted during one, whichever circle it
+    // began in. One a password field keeps to itself is told as stopped, so
+    // it is left out where this recording doesn't wait for it.
+    let runs_here =
+        |run: &danywhere_core::workflow::Followed| std::sync::Arc::ptr_eq(&run.kept, &kept);
+    if recording && followed.as_ref().is_none_or(runs_here) {
+        let circle = standing.circle_of(&kept);
+        wanted.retain(|_, one| {
+            danywhere_core::key_combo::rules::heard_under_secure_input(&one.current_binding)
+                || !danywhere_core::key_lock::only_in_another_recording(&kept, circle, one)
+        });
+    }
+    wanted
 }
 
 /// The shortcuts a lock of the keys is told by (`key_lock::KeyLock::of`),
 /// for `settings_now`, the keys of `layer`: those the Secure Input fallback
 /// registers during a recording ([`shadows_in`]) and the cancel shortcut,
-/// the start and hold shortcuts the same workflow has at rest, in their
-/// order, and those of them whose key ends a recording too
+/// those it registers only while nothing records (the keys of the circle
+/// that applies), the start and hold shortcuts the same workflow has at
+/// rest, in their order, and those of them whose key ends a recording too
 /// (`key_lock::starts_that_end`).
 pub fn locked_keys(
     settings_now: &AppSettings,
@@ -281,6 +299,11 @@ pub fn locked_keys(
     let values = danywhere_core::profiles::ProfileValues::from_settings(&keys);
     let starts = danywhere_core::workflow::registration::starts_of(&values, &kept);
     let ending = danywhere_core::key_lock::starts_that_end(&wanted, &kept);
+    // Named too, but no end: none of them is registered while one could end.
+    let idle = shadows_in(settings_now, layer, false, service_available, workflows);
+    for (id, binding) in idle {
+        wanted.entry(id).or_insert(binding);
+    }
     (wanted, starts, ending)
 }
 
