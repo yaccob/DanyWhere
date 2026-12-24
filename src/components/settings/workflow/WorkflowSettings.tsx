@@ -316,6 +316,8 @@ export const WorkflowSettings: React.FC = () => {
   const view = read?.scopeKey === scopeKey ? read.view : undefined;
   const editing = read?.scopeKey === scopeKey ? read.editing : null;
   const drawn = shown?.drawn ?? null;
+  /** The box or circle whose button in the list has the focus. */
+  const [focused, setFocused] = useState<Chosen | null>(null);
 
   // The shortcuts of the whole app (`danywhere_core::app_keys`) do the same
   // in every circle and end nothing: they stand beside the picture, never
@@ -796,6 +798,7 @@ export const WorkflowSettings: React.FC = () => {
               onPick={onPick}
               chosen={openAt}
               changed={changed}
+              focused={focused}
               field={field}
               opened={`${openings} ${opened.steps.join(",")} ${opened.more}`}
               narrow={picking}
@@ -947,6 +950,7 @@ export const WorkflowSettings: React.FC = () => {
             <WorkflowList
               drawn={drawn}
               onChoose={clickable ? open : undefined}
+              onFocused={setFocused}
             />
           )}
         </div>

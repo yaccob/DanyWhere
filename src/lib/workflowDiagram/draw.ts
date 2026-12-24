@@ -860,6 +860,18 @@ export interface DrawnCircle {
   at: DrawnAt;
 }
 
+/** A line as a page that lets it stand out reads it. */
+export interface DrawnLine {
+  k: number;
+  into: boolean;
+  /** Its corners, without the jumps over other lines. */
+  points: [number, number][];
+  /** Its way as the picture draws it (an SVG path), jumps included. */
+  path: string;
+  /** It never happens and is drawn grey and dashed. */
+  dead: boolean;
+}
+
 export interface Drawn {
   svg: string;
   width: number;
@@ -871,7 +883,10 @@ export interface Drawn {
   /** Every circle, by its number. */
   states: DrawnCircle[];
   /** The lines, each by the box it leads to (`into`) or away from. */
-  lines: { k: number; into: boolean; points: [number, number][] }[];
+  lines: DrawnLine[];
+  /** The colours a page draws a line in that is to stand out, by whether
+   * it ever happens. */
+  strong: { line: string; dead: string };
   /** What didn't fit the drawing's rules (none for a good picture). */
   problems: string[];
 }
@@ -927,7 +942,7 @@ function render(
   const ox = M,
     oy = TOP;
   const parts: string[] = [],
-    lines: { id: string; pts: [number, number][] }[] = [],
+    lines: { id: string; pts: [number, number][]; path: string }[] = [],
     problems: string[] = [];
   for (const e of L.edges!) {
     const sec = e.sections![0];
@@ -959,6 +974,7 @@ function render(
     lines.push({
       id: e.id,
       pts: pts.map(([x, y]): [number, number] => [x + ox, y + oy]),
+      path: "",
     });
   }
   const segments = (LN: { pts: [number, number][] }) =>
@@ -1041,9 +1057,10 @@ function render(
       }
       d.push(`L${f1(b[0])},${f1(b[1])}`);
     }
+    LN.path = d.join(" ");
     const dead = !!boxes.get(Number(LN.id.slice(1, -1)))?.dead;
     parts.push(
-      `<path d="${d.join(" ")}" fill="none" stroke="${dead ? palette.mutedInk : palette.line}" stroke-width="1.2"${dead ? DASHED : ""} marker-end="url(#${dead ? "g" : "a"})"/>`,
+      `<path d="${LN.path}" fill="none" stroke="${dead ? palette.mutedInk : palette.line}" stroke-width="1.2"${dead ? DASHED : ""} marker-end="url(#${dead ? "g" : "a"})"/>`,
     );
   });
   for (const [nid, n] of nodes) {
@@ -1187,6 +1204,7 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
     input.ids,
   );
   const numbered = (s: number) => r.num.get(s)!;
+  const palette = input.palette ?? LIGHT;
   const nodes = new Map(L.children!.map((n) => [n.id, n]));
   const place = (id: string, width?: number, height?: number): DrawnAt => {
     const n = nodes.get(id)!;
@@ -1203,11 +1221,14 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
     height: Number(f1(r.H, 0)),
     problems: r.problems,
     // An edge is called `e<box>a` on its way in and `e<box>b` on its way out.
-    lines: r.lines.map(({ id, pts }) => ({
+    lines: r.lines.map(({ id, pts, path }) => ({
       k: Number(id.slice(1, -1)),
       into: id.endsWith("a"),
       points: pts,
+      path,
+      dead: !!boxes[Number(id.slice(1, -1))].dead,
     })),
+    strong: { line: palette.ink, dead: palette.mutedInk },
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
     boxes: boxes
       .map((b) => ({
