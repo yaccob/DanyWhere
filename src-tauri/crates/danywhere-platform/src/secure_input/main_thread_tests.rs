@@ -29,7 +29,7 @@ impl SecureInputHost for OnMain {
     fn shortcuts_initialized(&self) -> bool {
         true
     }
-    fn shadows(&self, _recording: bool) -> Vec<ShortcutBinding> {
+    fn shadows(&self, _: bool, _: &[ShortcutBinding]) -> Vec<ShortcutBinding> {
         vec![ShortcutBinding {
             id: "start_key:front".to_string(),
             name: String::new(),

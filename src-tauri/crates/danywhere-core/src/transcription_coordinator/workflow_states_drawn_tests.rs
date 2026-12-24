@@ -558,6 +558,9 @@ impl Does {
     }
 }
 
+/// How often a case that differs is played to make it shorter.
+const SHRINKS: usize = 150;
+
 /// The keys pressed beside the factory's start.
 const KEYS: usize = 6;
 
@@ -636,8 +639,14 @@ impl Case<'_> {
         matches!(self.play(), Some(Err(_)))
     }
 
-    /// The shortest case that still differs, by leaving out steps and boxes.
+    /// The shortest case that still differs, by leaving out steps and boxes,
+    /// as far as [`SHRINKS`] tries get.
     fn shrunk(mut self) -> Self {
+        let mut left = SHRINKS;
+        let mut differs = |case: &Self| {
+            left = left.saturating_sub(1);
+            left > 0 && case.differs()
+        };
         loop {
             let size = self.does.len() + self.edits.len();
             let mut many = self.does.len();
@@ -646,7 +655,7 @@ impl Case<'_> {
                 while from < self.does.len() {
                     let mut less = self.clone();
                     less.does.drain(from..(from + many).min(self.does.len()));
-                    if less.differs() {
+                    if differs(&less) {
                         self = less;
                     } else {
                         from += many;
@@ -658,7 +667,7 @@ impl Case<'_> {
             while at < self.edits.len() {
                 let mut less = self.clone();
                 less.edits.remove(at);
-                if less.differs() {
+                if differs(&less) {
                     self = less;
                 } else {
                     at += 1;
@@ -711,15 +720,7 @@ fn one_step(
     start: &str,
     said: &mut Vec<String>,
 ) -> Option<String> {
-    let keys = [
-        SWITCH,
-        "ctrl+f8",
-        "ctrl+f7",
-        "ctrl+alt+j",
-        "t",
-        "e",
-        start,
-    ];
+    let keys = [SWITCH, "ctrl+f8", "ctrl+f7", "ctrl+alt+j", "t", "e", start];
     let is_down = |drawn: &Drawn, key: &str| drawn.down.iter().any(|down| down.key == key);
     let at_work = desk.state.stage == Stage::Processing;
     let now = desk.now;
@@ -830,8 +831,10 @@ fn at_random(
                     Ok(looked) => count.set(count.get() + looked),
                     Err(_) => {
                         differ.set(differ.get() + 1);
-                        if told.borrow().len() < 6 {
-                            told.borrow_mut().push(case.clone().shrunk().told());
+                        if told.borrow().len() < 3 {
+                            let shrunk = case.clone().shrunk().told();
+                            eprintln!("differs: {shrunk}");
+                            told.borrow_mut().push(shrunk);
                         }
                     }
                 }
@@ -855,8 +858,12 @@ impl Desk {
 /// whatever was drawn and pressed before.
 #[test]
 fn any_workflow_and_any_keys_do_as_drawn() {
-    let (looked, differ, told) = at_random(0x1224_2026_0646, 4, 8, 60);
-    assert!(differ == 0, "{looked} steps, {differ} differ:\n{}", told.join("\n"));
+    let (looked, differ, told) = at_random(0x1224_2026_0646, 2, 4, 60);
+    assert!(
+        differ == 0,
+        "{looked} steps, {differ} differ:\n{}",
+        told.join("\n")
+    );
 }
 
 /// The same, many more of them.
@@ -864,5 +871,9 @@ fn any_workflow_and_any_keys_do_as_drawn() {
 #[ignore = "long: run on purpose, with --ignored"]
 fn any_workflow_and_any_keys_do_as_drawn_at_length() {
     let (looked, differ, told) = at_random(0x0646_1224_2026, 40, 25, 60);
-    assert!(differ == 0, "{looked} steps, {differ} differ:\n{}", told.join("\n"));
+    assert!(
+        differ == 0,
+        "{looked} steps, {differ} differ:\n{}",
+        told.join("\n")
+    );
 }

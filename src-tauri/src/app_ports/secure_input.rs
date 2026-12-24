@@ -67,13 +67,14 @@ impl SecureInputHost for AppSide {
             .is_some()
     }
 
-    fn shadows(&self, recording: bool) -> Vec<ShortcutBinding> {
+    fn shadows(&self, recording: bool, registered: &[ShortcutBinding]) -> Vec<ShortcutBinding> {
         let settings = crate::settings_store::get_settings(&self.0);
         // The keys of the profile that applies, as a held key keeps them,
         // and during a recording the workflow it kept, as the shortcuts
         // registered otherwise.
         let (now, layer, _) = super::held_key::keys_and_layer(&self.0, &settings);
-        crate::shortcut::profile_sync::shadows_in(
+        crate::shortcut::profile_sync::shadows_beside(
+            registered,
             &now,
             &layer,
             recording,

@@ -1774,3 +1774,57 @@ fn the_lock_is_told_by_the_changed_workflow_s_keys() {
     let next = lock(&s, &["end_key:enter"]);
     assert_eq!(next.end_with.as_deref(), Some("ctrl+f11"));
 }
+
+/// DanyWhere: ⌃F9 leads from rest to a circle whose key back is the left
+/// ⌃F9. While another app holds the keys (Secure Input) both are one key, so
+/// the fallback keeps the registration that got the press until the key is
+/// up, and registers the circle's own then.
+#[test]
+fn the_secure_input_fallback_keeps_a_key_that_is_down_as_it_registered_it() {
+    use danywhere_core::transcription_coordinator::Standing;
+    use danywhere_core::workflow::edit::{Edit, Target};
+    use danywhere_core::workflow::{stored, Exit, On, REST};
+    let platform = KeyPlatform::Macos;
+    let mut settings = a_changed_workflow_in("default");
+    let add = |from: Target, keys: &str, to: Target| Edit::AddExit {
+        from,
+        on: On::Press,
+        keys: Some(keys.to_string()),
+        ms: None,
+        to,
+        steps: Vec::new(),
+        like: None,
+    };
+    let edits = vec![
+        add(Target::Circle(REST), "ctrl+f9", Target::New(1)),
+        add(Target::New(1), "ctrl_left+f9", Target::Circle(REST)),
+    ];
+    stored::edit_layer(&mut settings, "default", &Edit::Several { edits }, platform).unwrap();
+    stored::settle(&mut settings, platform, None);
+    let workflows = KeptWorkflows::new();
+    let on_f9 = |set: Registered| -> Vec<ShortcutBinding> {
+        let f9 = set.into_values();
+        f9.filter(|one| one.current_binding.ends_with("f9"))
+            .collect()
+    };
+    let shadows = |registered: &[ShortcutBinding]| {
+        let shadows = shadows_beside(registered, &settings, "default", false, true, &workflows);
+        on_f9(shadows)
+    };
+    let at_rest = shadows(&[]);
+    assert_eq!(at_rest.len(), 1);
+    assert_eq!(at_rest[0].current_binding, "ctrl+f9");
+    let kept = workflows.of(&settings, platform, KeyboardImplementation::Tauri);
+    let other = |exit: &&Exit| exit.keys.as_deref() == Some("ctrl_left+f9");
+    let there = kept.made.workflow.exits.iter().find(other).unwrap().from;
+    let stand = |held: &[&str]| {
+        workflows.stand(Standing::in_circle(kept.clone(), there, held));
+    };
+    stand(&["ctrl+f9"]);
+    assert_eq!(shadows(&at_rest), at_rest);
+    stand(&[]);
+    let own = shadows(&at_rest);
+    assert_eq!(own.len(), 1);
+    assert_eq!(own[0].current_binding, "ctrl_left+f9");
+    assert_ne!(own[0].id, at_rest[0].id);
+}
