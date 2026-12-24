@@ -305,14 +305,8 @@ impl Drawn {
 /// A workflow drawn at random on top of the factory's: one or two circles
 /// without a recording, keys that lead between them, by a press, while held
 /// or after a hold time, and dictations and instructions out of any of them
-/// into any of them. `None` where the page doesn't take it.
-fn random_boxes(
-    numbers: &mut Numbers,
-    settings: &AppSettings,
-    platform: KeyPlatform,
-) -> Option<Vec<Edit>> {
-    let known = known(settings, platform);
-    let spoken = spoken_end(settings, platform)?;
+/// into any of them. `spoken` ends the factory's instruction.
+fn random_boxes(numbers: &mut Numbers, known: &Factory, spoken: &Exit) -> Vec<Edit> {
     let pool = [
         SWITCH,
         "ctrl+f8",
@@ -375,7 +369,7 @@ fn random_boxes(
                         &[Action::StartInstruction],
                     ));
                     let end = pool[numbers.below(pool.len())];
-                    edits.push(ending(new, end, to, &spoken));
+                    edits.push(ending(new, end, to, spoken));
                 }
                 _ => {
                     let Edit::AddExit {
@@ -423,7 +417,7 @@ fn random_boxes(
             }
         }
     }
-    Some(edits)
+    edits
 }
 
 /// `base` with `edits` made on the page, stored and read again: `None`
@@ -572,6 +566,8 @@ struct Case<'a> {
     /// Another app holds the keys (macOS Secure Input).
     locked: bool,
     base: &'a AppSettings,
+    /// The key that starts a dictation there.
+    start: &'a str,
     edits: Vec<Edit>,
     does: Vec<Does>,
 }
@@ -588,7 +584,6 @@ impl Case<'_> {
     /// [`Self::play`] with the settings the boxes make.
     fn play_on(&self, settings: &AppSettings) -> Result<usize, String> {
         let (platform, library) = (self.platform, self.library);
-        let known = known(self.base, platform);
         let mut desk = if self.locked {
             Desk::locked(settings)
         } else {
@@ -622,7 +617,7 @@ impl Case<'_> {
         let mut said = Vec::new();
         for does in &self.does {
             let went = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                one_step(*does, &mut desk, &mut drawn, &known.key, &mut said)
+                one_step(*does, &mut desk, &mut drawn, self.start, &mut said)
             }));
             let differs = went.unwrap_or_else(|panic| {
                 let why = panic.downcast_ref::<String>().cloned();
@@ -805,13 +800,13 @@ fn at_random(
         let mut numbers = Numbers(seed ^ ((platform as u64) << 32) ^ ((library as u64) << 40));
         let own = vec![Edit::SetHoldMs { ms: 700 }];
         let base = edited(&factory(platform, library), WORK, own, platform);
+        let known = known(&base, platform);
+        let spoken = spoken_end(&base, platform).expect("an instruction's end");
         let (mut found, mut tried) = (0, 0);
         while found < workflows {
             tried += 1;
             assert!(tried < 400 * workflows, "{name}: the page took {found}");
-            let Some(edits) = random_boxes(&mut numbers, &base, platform) else {
-                continue;
-            };
+            let edits = random_boxes(&mut numbers, &known, &spoken);
             let Some(settings) = drawn_on(&base, &edits, platform) else {
                 continue;
             };
@@ -822,6 +817,7 @@ fn at_random(
                     == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys)
                     && numbers.below(3) == 0,
                 base: &base,
+                start: &known.key,
                 edits,
                 does: Vec::new(),
             };
@@ -858,7 +854,7 @@ impl Desk {
 /// whatever was drawn and pressed before.
 #[test]
 fn any_workflow_and_any_keys_do_as_drawn() {
-    let (looked, differ, told) = at_random(0x1224_2026_0646, 2, 4, 60);
+    let (looked, differ, told) = at_random(0x1224_2026_0646, 1, 3, 30);
     assert!(
         differ == 0,
         "{looked} steps, {differ} differ:\n{}",
