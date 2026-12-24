@@ -67,7 +67,9 @@ impl Windows for OpenWindows<'_> {
         let was_shown = self.shows(window);
         match window {
             AppWindow::Main => main_window::show_main_window_by_app(self.0),
-            AppWindow::Settings | AppWindow::Manual | AppWindow::Editor => show_or_make(self.0, vec![window]),
+            AppWindow::Settings | AppWindow::Manual | AppWindow::Editor => {
+                show_or_make(self.0, vec![window])
+            }
         }
         if was_shown {
             come_in_front(self.0, window);
@@ -416,9 +418,7 @@ fn title(app: &AppHandle, window: AppWindow) -> String {
         &app.package_info().name,
         match window {
             AppWindow::Manual => &strings.menu_bar_manual,
-            AppWindow::Main | AppWindow::Settings | AppWindow::Editor => {
-                &strings.menu_bar_settings
-            }
+            AppWindow::Main | AppWindow::Settings | AppWindow::Editor => &strings.menu_bar_settings,
         },
         cfg!(target_os = "macos"),
     )

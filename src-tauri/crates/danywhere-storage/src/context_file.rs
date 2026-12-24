@@ -26,8 +26,8 @@ use std::sync::Arc;
 use danywhere_core::context_collection::{CollectionFile, ContextCollection, Opened};
 
 use crate::private_file::{
-    read_retrying, remove_durably, remove_set_aside, remove_stale_temporaries, set_aside, set_aside_files,
-    write_atomically,
+    read_retrying, remove_durably, remove_set_aside, remove_stale_temporaries, set_aside,
+    set_aside_files, write_atomically,
 };
 use crate::settings_disk::Clock;
 

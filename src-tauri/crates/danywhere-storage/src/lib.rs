@@ -13,10 +13,10 @@
 
 pub mod common_words;
 pub mod context_file;
-pub mod editor_file;
 pub mod context_piece_history;
 pub mod dictation_history;
 pub mod dictation_record_history;
+pub mod editor_file;
 pub mod failed_step_history;
 pub mod history;
 pub mod history_clear;
