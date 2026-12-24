@@ -85,20 +85,27 @@ export const asksAbout = ({ layers, follows }: ReplacedWorkflows) =>
 export const askBeforeReplacing = async (
   planned: PlannedChange[],
 ): Promise<ReplacedWorkflows | null> => {
-  let replaced: ReplacedWorkflows;
-  try {
-    replaced = await saving(commands.getWorkflowsReplacedBy(planned));
-  } catch (error) {
-    notify({
-      cause: { app: "SettingsNotChanged" },
-      title: i18n.t("settings.profileView.errors.save"),
-      detail: String(error),
-      level: "warning",
-    });
-    return null;
+  let agreed: string | null = null;
+  for (;;) {
+    let replaced: ReplacedWorkflows;
+    try {
+      replaced = await saving(commands.getWorkflowsReplacedBy(planned));
+    } catch (error) {
+      notify({
+        cause: { app: "SettingsNotChanged" },
+        title: i18n.t("settings.profileView.errors.save"),
+        detail: String(error),
+        level: "warning",
+      });
+      return null;
+    }
+    // A yes is to what was named: another window may have changed the
+    // settings while the question stood.
+    const named = JSON.stringify([replaced.layers, replaced.follows]);
+    if (!asksAbout(replaced) || named === agreed) return replaced;
+    if (!(await ask(replaced))) return null;
+    agreed = named;
   }
-  if (!asksAbout(replaced)) return replaced;
-  return (await ask(replaced)) ? replaced : null;
 };
 
 /** Makes the changes `planned` with `make`, after the question where one is

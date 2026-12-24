@@ -28,7 +28,9 @@ import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith, type ProfileSpec } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
+import { expectSame } from "@/test/same";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 import { WorkflowGuard } from "./WorkflowGuard";
 
 setDefaultTimeout(30_000);
@@ -410,6 +412,89 @@ describe("the last thing of its own given back in a profile", () => {
     await answer("Cancel");
     expect(await made).toBe(false);
     expect(callsOf("resetProfileValues")).toEqual([]);
+  });
+
+  test("the button that led to the question has the keyboard again after a no", async () => {
+    await render(
+      <ProfileScopedPage profileId={WORK} page="workflow">
+        <div />
+      </ProfileScopedPage>,
+      IN_WORK,
+      ALWAYS_IN_WORK,
+    );
+    followsWith();
+    const button = screen.getByRole("button", { name: "Page to Defaults" });
+    for (const no of ["Cancel", "Escape"]) {
+      button.focus();
+      await press(button);
+      // One switched off would lose the keyboard to the page.
+      expect(button.hasAttribute("disabled")).toBe(false);
+      if (no === "Escape")
+        await act(async () => {
+          document.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+          );
+        });
+      else await answer("Cancel");
+      await settle();
+      expect(noQuestion()).toBe(true);
+      expectSame(document.activeElement, button);
+    }
+    expect(callsOf("resetProfileValues")).toEqual([]);
+  });
+
+  test("a second press while the backend is still asked begins nothing more", async () => {
+    await render(
+      <ProfileScopedPage profileId={WORK} page="workflow">
+        <div />
+      </ProfileScopedPage>,
+      IN_WORK,
+      ALWAYS_IN_WORK,
+    );
+    let answered = () => {};
+    mockCommand("getWorkflowsReplacedBy", async () => {
+      await new Promise<void>((resolve) => (answered = resolve));
+      return { layers: [], follows: [], undo: [] };
+    });
+    await click("Page to Defaults");
+    await click("Page to Defaults");
+    expect(asked().length).toBe(1);
+    answered();
+    await settle();
+    expect(callsOf("resetProfileValues").length).toBe(1);
+  });
+
+  test("what another window changed while the question stood is asked about anew", async () => {
+    await render(<PostProcessWhen />, IN_WORK, ALWAYS_IN_WORK);
+    followsWith();
+    await click("Reset");
+    expect(dialogText()).toContain("600 ms instead of 300 ms");
+    followsWith({ hold_ms: 900 });
+    await answer("Follow the Defaults");
+    expect(callsOf("resetProfileValues")).toEqual([]);
+    expect(dialogText()).toContain("900 ms instead of 300 ms");
+    await answer("Cancel");
+    expect(callsOf("resetProfileValues")).toEqual([]);
+
+    await click("Reset");
+    await answer("Follow the Defaults");
+    expect(noQuestion()).toBe(true);
+    expect(callsOf("resetProfileValues").length).toBe(1);
+  });
+
+  test("a change that couldn't be stored leaves nothing to undo", async () => {
+    await render(<PostProcessWhen />, IN_WORK, ALWAYS_IN_WORK);
+    followsWith();
+    const before = useWorkflowGuard.getState().replaced;
+    mockCommand("resetProfileValues", async () => ({
+      status: "error" as const,
+      error: "disk full",
+    }));
+    await click("Reset");
+    await answer("Follow the Defaults");
+    expect(noQuestion()).toBe(true);
+    expect(useWorkflowGuard.getState().replaced).toBe(before);
+    expect(raisedNotices().length).toBe(1);
   });
 
   test("in German, with no raw keys", async () => {
