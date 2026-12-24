@@ -5,7 +5,7 @@
 // starting picture and diagram), with the layers named; Cancel leaves
 // everything as it was, and without such a workflow nothing is asked.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import type { PlannedChange } from "@/bindings";
 import { ProfileOverview } from "@/components/settings/profiles/ProfileOverview";
 import { ProfileScopedPage } from "@/components/settings/profiles/ProfileScopedPage";
@@ -13,6 +13,7 @@ import { PostProcessWhen } from "@/components/settings/PostProcessMode";
 import { DecoupleBar } from "@/components/settings/profiles/scope/DecoupleBar";
 import { changeEntry } from "@/components/settings/profiles/scope/profileWriter";
 import { useDecoupleBar } from "@/components/settings/profiles/scope/decoupleBarStore";
+import { fieldSaved } from "@/lib/fieldSaves";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
@@ -161,6 +162,21 @@ test("a name for an end goes without a question where the workflow stays", async
   expect(asked().length).toBe(1);
   expect(noQuestion()).toBe(true);
   expect(callsOf("setProfileEntry").length).toBe(1);
+});
+
+test("a Quit doesn't wait for a person to answer the question, and nothing is changed", async () => {
+  await render(<PostProcessWhen />);
+  changedIn("default");
+  await click("Always");
+  expect(noQuestion()).toBe(false);
+  let saved = false;
+  await act(async () => {
+    void fieldSaved().then(() => (saved = true));
+  });
+  await settle();
+  expect(saved).toBe(true);
+  expect(callsOf("setProfileValue")).toEqual([]);
+  await answer("Cancel");
 });
 
 describe("back to the defaults in a profile", () => {

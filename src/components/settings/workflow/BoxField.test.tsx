@@ -10,15 +10,17 @@ import {
   cleanup,
   fireEvent,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { useState } from "react";
 import type { EditableExit } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { OSType } from "@/lib/utils/keyboard";
+import { fieldSaved } from "@/lib/fieldSaves";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
-import { callsOf, mockCommand } from "@/test/bindings-mock";
+import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { setLaptop } from "@/test/laptop";
 import { setOsType } from "@/test/tauri-mock";
 import { press, renderPage } from "@/test/render";
@@ -573,6 +575,59 @@ describe("the name of the key an end stands for", () => {
     expect(entry.name).toBe("Send");
     expect(entry.shortcut).toBe("ctrl+space");
     expect(edits.length).toBe(0);
+  });
+
+  /** Types a name and asks for a Quit with the cursor still in the field,
+   * the backend's answers held back. */
+  const quitWhileTyped = async () => {
+    await show();
+    await openMore();
+    let answerAsked = () => {};
+    let answerStored = () => {};
+    mockCommand("getWorkflowsReplacedBy", async () => {
+      await new Promise<void>((resolve) => (answerAsked = resolve));
+      return { layers: [], undo: [] };
+    });
+    mockCommand("setProfileEntry", async () => {
+      await new Promise<void>((resolve) => (answerStored = resolve));
+      return ok(null);
+    });
+    const name = within(field()).getByRole("textbox", { name: "Name" });
+    const quit = { saved: false };
+    await act(async () => {
+      name.focus();
+      fireEvent.change(name, { target: { value: "Send" } });
+    });
+    await act(async () => {
+      void fieldSaved().then(() => (quit.saved = true));
+    });
+    expect(callsOf("getWorkflowsReplacedBy").length).toBe(1);
+    return {
+      quit,
+      asked: () => act(async () => answerAsked()),
+      stored: () => act(async () => answerStored()),
+    };
+  };
+
+  test("a Quit waits for a name from the moment its field is left, also while the backend is asked whom it reaches", async () => {
+    const { quit, asked, stored } = await quitWhileTyped();
+    expect(quit.saved).toBe(false);
+    await asked();
+    expect(callsOf("setProfileEntry").length).toBe(1);
+    expect(quit.saved).toBe(false);
+    await stored();
+    await waitFor(() => expect(quit.saved).toBe(true));
+  });
+
+  test("a Quit doesn't wait for ever where the backend never says whom a name reaches", async () => {
+    const { quit, asked, stored } = await quitWhileTyped();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1000)));
+    expect(quit.saved).toBe(false);
+    await waitFor(() => expect(quit.saved).toBe(true), { timeout: 2000 });
+    expect(callsOf("setProfileEntry")).toEqual([]);
+    // Every test file shares the savings under way: none is left behind.
+    await asked();
+    await stored();
   });
 
   test("a hold shortcut's name follows its held keys", async () => {
