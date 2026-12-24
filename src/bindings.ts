@@ -10055,8 +10055,9 @@ exit: string | null; steps: WorkflowStep[] }
  */
 export type WorkflowView = { 
 /**
- * A profile's workflow is the defaults' (a profile follows the
- * defaults' workflow or has a whole one of its own, user, 518 a); always
+ * A profile follows the defaults' workflow, so a change of theirs is
+ * one of its too (it does, or has a whole one of its own, user, 518 a:
+ * `stored::holds_own`, also where that equals theirs today); always
  * false for the defaults.
  */
 follows_defaults: boolean; 
