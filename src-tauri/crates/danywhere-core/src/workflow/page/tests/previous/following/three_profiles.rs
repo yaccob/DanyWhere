@@ -79,6 +79,7 @@ fn does(settings: &AppSettings, id: &str, what: &str) -> Does {
         starting,
         &now,
         true,
+        crate::workflow::REST,
         platform(),
         library,
         &kept,
