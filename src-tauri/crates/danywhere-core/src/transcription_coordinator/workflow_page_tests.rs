@@ -11,6 +11,7 @@
 use serde_json::Value;
 
 use super::workflow_states::{a_key_ends_it, everywhere, factory, Desk, WORK};
+use super::Command;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
@@ -625,47 +626,58 @@ fn own_an_end_changed_is_changed_in_the_branches_that_end_like_it() {
     });
 }
 
-/// A state that lasts while F9 is held, with a dictation on T in it.
-fn a_held_state(platform: KeyPlatform, library: KeyboardImplementation) -> (Page, u32) {
-    let (mut page, outer, _) = a_state_in_a_state(platform, library, "f9");
-    let back = page.reads().exits.into_iter().find(|exit| {
-        exit.from == outer && exit.on == "press" && exit.keys.as_deref() == Some("f9")
-    });
-    page.make(
-        &serde_json::json!({ "op": "set_event", "exit": back.unwrap().id,
-        "on": "release", "keys": "f9" }),
-    );
-    (page, outer)
+/// A state that lasts while a key is held, with a dictation on T in it, its
+/// circle and the key: F9, or ⌃F9 where a key without a modifier isn't
+/// registered at rest (`key_combo::registration`). There T is pressed once
+/// Ctrl is up again: the combination lasts until F9 goes up.
+fn a_held_state(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> (Page, u32, &'static str) {
+    for key in ["f9", "ctrl+f9"] {
+        let (mut page, outer, _) = a_state_in_a_state(platform, library, key);
+        let back = page.reads().exits.into_iter().find(|exit| {
+            exit.from == outer && exit.on == "press" && exit.keys.as_deref() == Some(key)
+        });
+        page.make(
+            &serde_json::json!({ "op": "set_event", "exit": back.unwrap().id,
+            "on": "release", "keys": key }),
+        );
+        if page.desk().keys().iter().any(|one| one == key) {
+            return (page, outer, key);
+        }
+    }
+    panic!("no key is registered at rest");
 }
 
 #[test]
 fn own_a_held_state_is_over_with_its_key_however_the_dictation_ends() {
     with_a_keyboard(|platform, library, name| {
-        let (page, outer) = a_held_state(platform, library);
+        let (page, outer, key) = a_held_state(platform, library);
         let dictating = |busy: bool| {
             let mut desk = page.desk();
             desk.busy = busy;
-            desk.press("f9");
+            desk.press(key);
             desk.tap("t");
             assert!(desk.records(), "{name}");
             desk
         };
         // Cancelled, with the key let go of before or after.
         let mut desk = dictating(false);
-        desk.release("f9");
+        desk.release(key);
         assert!(desk.records(), "{name}: the dictation goes on");
         desk.escape();
         assert_eq!((desk.records(), desk.circle()), (false, REST), "{name}");
         let mut desk = dictating(false);
         desk.escape();
         assert_eq!((desk.records(), desk.circle()), (false, outer), "{name}");
-        desk.release("f9");
+        desk.release(key);
         assert_eq!(desk.circle(), REST, "{name}: after Escape");
         // While the dictation is worked on.
         let mut desk = dictating(true);
         desk.tap("t");
         assert_eq!((desk.records(), desk.circle()), (false, outer), "{name}");
-        desk.release("f9");
+        desk.release(key);
         assert_eq!(desk.circle(), REST, "{name}: at work");
         desk.finish();
         assert_eq!((desk.records(), desk.circle()), (false, REST), "{name}");
@@ -673,7 +685,7 @@ fn own_a_held_state_is_over_with_its_key_however_the_dictation_ends() {
         let mut desk = dictating(true);
         desk.tap("t");
         desk.tap("t");
-        desk.release("f9");
+        desk.release(key);
         desk.did();
         desk.finish();
         assert!(desk.records(), "{name}: the press remembered counts");
@@ -681,18 +693,18 @@ fn own_a_held_state_is_over_with_its_key_however_the_dictation_ends() {
         desk.tap("t");
         desk.finish();
         assert_eq!((desk.records(), desk.circle()), (false, REST), "{name}");
-        // Or given up.
+        // Or given up on the overlay; Escape is the app's in front meanwhile.
         let mut desk = dictating(true);
         desk.tap("t");
         desk.tap("t");
-        desk.release("f9");
-        desk.escape();
+        desk.release(key);
+        desk.command(Command::Cancel);
         desk.finish();
         assert_eq!((desk.records(), desk.circle()), (false, REST), "{name}");
         // Let go of in another profile.
         let mut desk = dictating(false);
         desk.profile(Some(WORK));
-        desk.release("f9");
+        desk.release(key);
         assert!(desk.records(), "{name}: the dictation goes on");
         desk.tap("t");
         assert_eq!((desk.records(), desk.circle()), (false, REST), "{name}");
@@ -702,9 +714,9 @@ fn own_a_held_state_is_over_with_its_key_however_the_dictation_ends() {
         // press came to DanyWhere.
         for cancelled in [false, true] {
             let mut desk = dictating(false);
-            desk.release("f9");
-            let heard = desk.keys().iter().any(|key| key == "f9");
-            desk.press("f9");
+            desk.release(key);
+            let heard = desk.keys().iter().any(|one| one == key);
+            desk.press(key);
             assert!(desk.records(), "{name}: the dictation goes on");
             if cancelled {
                 desk.escape();
@@ -713,7 +725,7 @@ fn own_a_held_state_is_over_with_its_key_however_the_dictation_ends() {
             }
             let stands = if heard { outer } else { REST };
             assert_eq!((desk.records(), desk.circle()), (false, stands), "{name}");
-            desk.release("f9");
+            desk.release(key);
             assert_eq!(desk.circle(), REST, "{name}");
         }
     });
@@ -769,16 +781,15 @@ fn own_a_recording_no_key_ends_is_over_with_escape_and_with_the_command() {
 #[test]
 fn own_a_state_held_by_its_key_is_over_with_it_also_while_a_dictation_runs() {
     with_a_keyboard(|platform, library, name| {
-        // A key without a modifier: with one held, T is another combination.
-        let (page, outer) = a_held_state(platform, library);
+        let (page, outer, key) = a_held_state(platform, library);
         let mut desk = page.desk();
-        desk.press("f9");
+        desk.press(key);
         assert_eq!(desk.circle(), outer, "{name}");
         let stands = dictates_twice(&mut desk, "t", "start_recording", name);
         assert_eq!(stands, outer, "{name}: still held");
         desk.tap("t");
         assert!(desk.records(), "{name}");
-        desk.release("f9");
+        desk.release(key);
         assert!(desk.records(), "{name}: the dictation goes on");
         desk.tap("t");
         assert!(!desk.records(), "{name}");
@@ -788,9 +799,9 @@ fn own_a_state_held_by_its_key_is_over_with_it_also_while_a_dictation_runs() {
         desk.tap("t");
         assert_eq!(desk.reached(), ["t"], "{name}: typed again");
         // And the key works as before.
-        desk.press("f9");
+        desk.press(key);
         assert_eq!(desk.circle(), outer, "{name}");
-        desk.release("f9");
+        desk.release(key);
         assert_eq!(desk.circle(), REST, "{name}");
     });
 }
