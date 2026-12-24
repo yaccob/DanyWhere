@@ -89,21 +89,41 @@ impl CoordinatorState {
         Some(start)
     }
 
-    /// Whether `input` is the release of another key than the one that
-    /// recorded, and the workflow's run ends the recording by it: it waits out
-    /// its grace, as the release of the recording's own key does, since X11
-    /// repeats a held key as releases and presses. Its press within the grace
-    /// was such a repeat's and takes the release back.
+    /// Of two keys let go of shortly after one another the first counts
+    /// first: the release that waits out its grace is carried out before the
+    /// one `input` is, of another key. Where the recording ended by it, that
+    /// effect; `input`'s key is up then too.
+    pub(super) fn first_let_go(&mut self, input: &InputEvent, now: Instant) -> Option<Effect> {
+        let another_waits = self
+            .pending_release
+            .as_ref()
+            .is_some_and(|pending| pending.binding_id != input.binding_id);
+        let records = self.recording_binding().is_some();
+        if input.is_pressed || input.external.is_some() || !records || !another_waits {
+            return None;
+        }
+        let effect = self.on_grace_expired()?;
+        self.follow_input(input, now);
+        Some(effect)
+    }
+
+    /// Whether `input` is the release of a key that doesn't hold the
+    /// recording, another one or the one that began it, pressed again, and the
+    /// workflow's run ends the recording by it: it waits out its grace, as the
+    /// release of the key that holds it does, since X11 repeats a held key as
+    /// releases and presses. Its press within the grace was such a repeat's
+    /// and takes the release back.
     pub(super) fn release_waits_to_end(&mut self, input: &InputEvent, now: Instant) -> bool {
-        let is_anothers = self
+        let holds = self.session_holds() && !self.is_locked();
+        let decides_alone = self
             .recording_binding()
-            .is_some_and(|recording| recording != input.binding_id);
+            .is_some_and(|recording| recording != input.binding_id || !holds);
         // The key an instruction came as has a grace of its own.
         let instructed = self
             .instruction
             .as_ref()
             .is_some_and(|press| press.via.as_deref() == Some(input.binding_id.as_str()));
-        if !is_anothers || instructed || input.external.is_some() {
+        if !decides_alone || instructed || input.external.is_some() {
             return false;
         }
         if input.is_pressed {

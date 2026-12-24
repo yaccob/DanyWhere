@@ -519,8 +519,11 @@ impl CoordinatorState {
                 return None;
             }
         }
-        // DanyWhere: another key than the one that holds the recording, whose
-        // release ends it as drawn ([`between`]).
+        if let Some(effect) = self.first_let_go(&input, now) {
+            return Some(effect);
+        }
+        // DanyWhere: a key that doesn't hold the recording, whose release
+        // ends it as drawn ([`between`]).
         if self.release_waits_to_end(&input, now) {
             return None;
         }
@@ -1011,8 +1014,10 @@ impl CoordinatorState {
     /// or nothing. A recording is dropped and the machine is idle; while
     /// processing it stays busy until the flow ends.
     fn on_cancel(&mut self) -> Effect {
-        self.follow.rest();
+        // A key that went up right before may have held the circle the
+        // recording came from: that is left first.
         self.let_pending_release_go();
+        self.follow.rest();
         // An explicit cancel abandons any remembered start too — the user
         // asked for silence, not a deferred recording.
         self.pending_press = None;
@@ -1059,9 +1064,9 @@ impl CoordinatorState {
     /// though no key was pressed ([`EndChoice::by_no_key`]).
     fn on_finish_as(&mut self, end: Option<EndChoice>) -> Option<Effect> {
         let binding_id = self.recording_binding()?.to_string();
-        self.follow.rest();
         // A key-up still in its grace window belongs to this recording.
         self.let_pending_release_go();
+        self.follow.rest();
         let end = end
             .or_else(|| crate::start_keys::end_as_press(&binding_id))
             .unwrap_or_else(|| EndChoice::Start(binding_id.clone()))

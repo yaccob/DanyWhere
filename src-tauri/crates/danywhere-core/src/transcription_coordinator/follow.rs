@@ -1085,8 +1085,8 @@ impl super::CoordinatorState {
         let held = id == input.binding_id && !self.is_locked();
         let instruction_key = input.roles.instruction.is_some();
         if input.roles.way_out && !held && !instruction_key {
-            self.follow.rest();
             self.let_pending_release_go();
+            self.follow.rest();
             return Some(Some(self.begin_processing_with(
                 id,
                 input.hotkey_string.clone(),
