@@ -97,7 +97,7 @@ Um einen Weg aus einem Kreis hinzuzufügen, klick auf den Kreis oder in der List
 - **Ohne laufende Aufnahme**, also in der Ruhe oder in einem Zustand, zu dem eine Taste nur umschaltet, wechselt die Taste den Zustand oder startet eine Text- oder Anweisungsaufnahme. Mehr dazu steht unter [Mit einer Taste umschalten](#mit-einer-taste-umschalten).
 - **Während einer Aufnahme** tut der Ausgang nichts oder das, was ein anderer Ausgang dieses Kreises tut. Wählst du dort unter **Führt zu** **ein neuer Kreis**, braucht er auch eine Taste zurück in die Ruhe. Eine Taste, die eine Aufnahme schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht.
 
-**Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Sie steht im Feld jedes solchen Kastens und für den ganzen Workflow unter **Vorgaben …** im Reiter **Zeit**.
+**Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Sie steht im Feld jedes solchen Kastens und für den ganzen Workflow als **Halte-Schwellenwert** unter **Vorgaben …** im Reiter **Zeit**.
 
 Mit **Befehlen von außen** steuert ein anderes Programm oder ein Skript DanyWhere ohne Taste, etwa ein Tastenkürzel deines Desktops oder ein Knopf an einem anderen Gerät. Es startet DanyWhere mit `--toggle-transcription` oder `--toggle-post-process`; in der Ruhe beginnt damit eine Textaufnahme, und in jedem Kreis, in dem eine Aufnahme zu sehen ist, wird sie abgeschlossen. Das Diagramm zeichnet sie nicht. Klick auf einen Kreis und öffne am Ende seines Feldes **Befehle von außen**: Dort wählst du den Befehl und wohin er führt, entfernst ihn oder fügst mit **Befehl hinzufügen** einen hinzu. Befehle in Kreisen, die das Diagramm nicht zeigt, stehen im Feld von Kreis 0 in einer eigenen Zeile.
 
@@ -196,7 +196,7 @@ Wo die Seite weiß, dass die Tasten nicht wie gezeichnet wirken können, sagt si
 - Ist **Tastatur-Implementierung** unter **App-Einstellungen › Bedienungshilfen** auf **Keine** gestellt, meldet DanyWhere keine Tasten an. Die Tasten im Diagramm bewirken dann nichts; nur die Befehle von außen starten und beenden eine Aufnahme. Ändern kannst du trotzdem jeden Kasten und Kreis; sobald du wieder eine Implementierung wählst, wirken die Tasten so, wie das Diagramm sie zeigt.
 
 :::caution[Linux]
-Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an. Ein Ende, das du auf eine andere Taste verlegst, funktioniert dort nur auf einer Start- oder Haltetaste. Das Feld so eines Kastens sagt es auch. Für einen Ausgang, den du selbst hinzufügst, gilt das nicht: Seine Taste wirkt auch dort.
+Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an. Ein Ende funktioniert dort deshalb nur auf einer Start- oder Haltetaste; auf jeder anderen Taste ist sein Kasten grau und gestrichelt und bewirkt nichts. Anders ist es in einem Workflow mit einem Zustand, zu dem eine Taste [nur umschaltet](#mit-einer-taste-umschalten): Dort wirken auch die Tasten, die eine Aufnahme beenden.
 :::
 
 ## Weiter
