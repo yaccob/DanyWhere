@@ -17,6 +17,7 @@ import {
 } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
+import { drawnName } from "./circleNames";
 import type { Chosen } from "./followPicture";
 import { standSentence } from "./pictureSentence";
 import { boxesFrom } from "./pictureWalk";
@@ -32,6 +33,8 @@ export interface FindEntry {
   prompt?: string;
   /** Where the box lies and leads. */
   place?: string;
+  /** The name a person gave the circle, folded as `text` is. */
+  name?: string;
   /** What is searched, folded. */
   text: string;
   /** The keys that lead to it: as the workflow and as its box names them. */
@@ -113,9 +116,7 @@ export const findEntries = (
   t: T,
 ): FindEntry[] => {
   const circleName = (n: number | null) =>
-    n
-      ? t("settings.workflow.list.circleNumber", { n })
-      : t("settings.workflow.list.rest");
+    n ? drawnName(n, drawn, t) : t("settings.workflow.list.rest");
   const ofSettings = new Set(
     view.diagram.transitions.flatMap(({ exit, steps }) =>
       exit !== null &&
@@ -150,6 +151,7 @@ export const findEntries = (
       at,
       circle: state.number,
       title,
+      name: state.name && compared(state.name),
       text: searched(
         title.replace(count, ""),
         // Rest is circle 0, which its name doesn't say.
@@ -248,8 +250,8 @@ const modifierNames = (t: T): Set<string> =>
   );
 
 /** The entries what is typed leaves: each word stands somewhere in them. A
- * circle asked for by its number, with or without the word for it, goes
- * first, then its boxes. */
+ * circle asked for by its number or its name, with or without the word for
+ * it, goes first, then its boxes. */
 export const narrowed = (
   entries: FindEntry[],
   typed: string,
@@ -275,16 +277,29 @@ export const narrowed = (
   const found = entries.filter(({ text }) =>
     words.every((word) => holds(text, word, modifiers.has(word))),
   );
+  const isWord = (word: string) =>
+    !NUMBER.test(word) && named.some((name) => name.startsWith(word));
   const numbers = words.filter((word) => NUMBER.test(word));
-  const others = words.filter((word) => !NUMBER.test(word));
-  if (
-    numbers.length !== 1 ||
-    !others.every((word) => named.some((name) => name.startsWith(word)))
-  )
-    return found;
-  const number = Number(numbers[0]);
+  const own = words.filter((word) => !isWord(word));
+  const asked = new Set(
+    numbers.length === 1 && own.length === 1
+      ? [Number(numbers[0])]
+      : found
+          .filter(
+            ({ name, circle }) =>
+              name !== undefined &&
+              (own.length ? own : words).every(
+                (word) =>
+                  holds(name, word, false) ||
+                  // As the page writes both: "circle 3 · Letters".
+                  word === String(circle) ||
+                  !/[\p{L}\p{N}]/u.test(word),
+              ),
+          )
+          .map(({ circle }) => circle),
+  );
   const far = (one: FindEntry) =>
-    one.circle !== number ? 2 : one.at.kind === "circle" ? 0 : 1;
+    !asked.has(one.circle) ? 2 : one.at.kind === "circle" ? 0 : 1;
   // `sort` keeps the order of what is as far.
   return [...found].sort((a, b) => far(a) - far(b));
 };
