@@ -234,6 +234,20 @@ describe("a deleted word list", () => {
     expect(raisedNotices()).toHaveLength(1);
   });
 
+  test("that couldn't be put back can still be, for ten more seconds", async () => {
+    await start();
+    await deleteShown();
+    mockCommand("restoreWordList", async () => err("disk full"));
+    const before = Date.now();
+    await press(undoOf("Names")!);
+    expect(raisedNotices()).toHaveLength(1);
+    expect(undoOf("Names") !== null).toBe(true);
+    const { notices } = useWordListUndoStore.getState();
+    expect(notices).toHaveLength(1);
+    expect(notices[0].expiresAt).toBeGreaterThanOrEqual(before + 10_000);
+    expect(notices[0].deleted.list.words).toEqual(["Sayuri", "Jakob"]);
+  });
+
   test("is named in the interface's language", async () => {
     await start();
     await switchTestLanguage("de");

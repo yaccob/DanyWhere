@@ -32,7 +32,8 @@ export const deleteWordList = (scope: Scope, id: string): Promise<boolean> =>
     }),
   );
 
-/** Puts a deleted list back; the page of its scope shows it again. */
+/** Puts a deleted list back; the page of its scope shows it again. One that
+ * couldn't be put back is offered again: nothing else holds its words. */
 export const restoreWordList = async (
   deleted: DeletedWordList,
 ): Promise<boolean> => {
@@ -44,5 +45,6 @@ export const restoreWordList = async (
       value: deleted.list.id,
       unsaved: false,
     });
+  else useWordListUndoStore.getState().show(deleted);
   return restored;
 };
