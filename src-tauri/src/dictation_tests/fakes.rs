@@ -63,6 +63,8 @@ pub enum CancelAt {
     Recording,
     /// While it is transcribed.
     Transcribing,
+    /// While its window is waited for.
+    Window,
     /// While its word list check runs, which then never finishes.
     WordListCheck,
     /// While it is post-processed, which then never finishes.
@@ -1922,6 +1924,7 @@ impl Session for FakePorts {
     fn take_window(&self) -> FrontCapture {
         let _visit = self.0.whereabouts.enter("take_window");
         self.checkpoint("take window");
+        self.cancel_if(CancelAt::Window);
         let script = self.script();
         if script.front_excluded {
             FrontCapture::Excluded

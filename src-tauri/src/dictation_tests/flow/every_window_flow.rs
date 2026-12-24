@@ -193,3 +193,26 @@ fn the_note_of_a_dictation_that_could_not_be_transcribed_has_its_window() {
         );
     }
 }
+
+/// A dictation whose transcription failed may wait for a window that answers
+/// late. Cancelled meanwhile it leaves nothing, as one cancelled while it was
+/// transcribed: no entry, no recording, no notice of the failure.
+#[test]
+fn a_failed_dictation_cancelled_while_its_window_is_waited_for_leaves_nothing() {
+    for at in [CancelAt::Transcribing, CancelAt::Window] {
+        let ports = FakePorts::new(Script {
+            transcription: Err("the model crashed".to_string()),
+            window: Some(notes_window().into()),
+            cancel_at: Some(at),
+            ..Script::default()
+        });
+        finish(&ports, snapshot_with(never(get_default_settings())));
+        assert_eq!(ports.entries().len(), 0, "{at:?}");
+        let events = ports.take_events();
+        assert!(
+            !events.iter().any(|event| matches!(event, Event::Raise(_))),
+            "{at:?}: {events:?}"
+        );
+        assert_eq!(ports.recordings(), Vec::<String>::new(), "{at:?}");
+    }
+}

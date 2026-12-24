@@ -1182,6 +1182,19 @@ fn fail_transcription<P: DictationPorts>(
     // entry were saved where it is still on its way (`saving`): its note
     // keeps it.
     let text_kept = !failure.text.trim().is_empty();
+    // DanyWhere: without its recording only when it keeps a text: an empty
+    // entry without one couldn't be transcribed again (review of
+    // 2026-12-05, finding 24).
+    let keeps_entry = failure.wav_saved.is_ok() || text_kept;
+    // DanyWhere: its window, as every dictation keeps it. One that doesn't
+    // answer is waited for, and a cancel meanwhile leaves nothing, as one
+    // before it.
+    let captured = keeps_entry.then(|| ports.take_window());
+    if ports.cancelled() {
+        debug!("Transcription operation cancelled while its window was waited for");
+        end_cancelled_discarding(ports, &failure.file_name);
+        return;
+    }
     // DanyWhere: its model has no files here and the server didn't take
     // it: why, as the link and the sign-in say it now (`server_dictation`),
     // asked once, for the notice and for the entry, which says it after the
@@ -1191,10 +1204,7 @@ fn fail_transcription<P: DictationPorts>(
         .then(|| err.downcast_ref::<crate::server_dictation::ServerNeededForModel>())
         .flatten()
         .map(|needed| ports.why_server_needed(&needed.model));
-    // DanyWhere: without its recording only when it keeps a text: an empty
-    // entry without one couldn't be transcribed again (review of
-    // 2026-12-05, finding 24).
-    let saving = (failure.wav_saved.is_ok() || text_kept).then(|| {
+    let saving = captured.map(|captured| {
         // DanyWhere (V6): its profile and its end, and, where
         // post-processing was asked for, that it never began: nobody got a
         // request (`failed_request`).
@@ -1232,8 +1242,6 @@ fn fail_transcription<P: DictationPorts>(
             },
             chrono::Utc::now().timestamp(),
         );
-        // DanyWhere: its window, as every dictation keeps it.
-        let captured = ports.take_window();
         entry.window_context = EntryWindowContext::of_app(captured.app().cloned());
         entry.recording_not_saved = failure.wav_saved.is_err();
         entry.recording_removed = failure.wav_saved.is_err();
