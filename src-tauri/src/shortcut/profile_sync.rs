@@ -839,8 +839,8 @@ pub fn resume_in_order(app: &AppHandle) {
 /// macOS: `NSWorkspaceDidActivateApplicationNotification`, delivered on
 /// the main thread, which only wakes a worker. Windows: the foreground
 /// application, looked at every `FRONT_APP_POLL`. Linux names no other
-/// application: there the shortcuts follow DanyWhere's own windows only,
-/// told by their focus ([`own_window_changed`]).
+/// application. On every system the focus of DanyWhere's own windows wakes
+/// it too ([`own_window_changed`]): DanyWhere is in front only with one.
 pub fn start_observer(app: &AppHandle) {
     static STARTED: AtomicBool = AtomicBool::new(false);
     if STARTED.swap(true, Ordering::SeqCst) {
@@ -865,6 +865,7 @@ pub fn start_observer(app: &AppHandle) {
         log::error!("Couldn't start following the application in front: {err}");
         return;
     }
+    app.manage(OwnWindowWake(wake.clone()));
     observe(app, wake);
 }
 
@@ -921,26 +922,24 @@ fn observe(app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
     }
 }
 
-/// Wakes the observer's worker on Linux; kept in Tauri's state.
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-struct OwnWindowWake(std::sync::mpsc::Sender<()>);
-
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-fn observe(app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
-    app.manage(OwnWindowWake(wake));
+fn observe(_app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
+    drop(wake);
 }
 
-/// A window of DanyWhere's own got the focus or lost it: on Linux, whose
-/// system names no application in front, the shortcuts follow the profile
-/// DanyWhere is assigned to from here. Elsewhere [`observe`] sees it. Waits
-/// for nothing.
+/// Wakes the observer's worker for DanyWhere's own windows; kept in Tauri's
+/// state.
+struct OwnWindowWake(std::sync::mpsc::Sender<()>);
+
+/// A window of DanyWhere's own got the focus or lost it: from here the
+/// shortcuts follow the profile DanyWhere is assigned to, also where the
+/// system tells of the application before the window has the focus, or not
+/// at all (a window that opens while DanyWhere is active, Linux). Waits for
+/// nothing.
 pub fn own_window_changed(app: &AppHandle) {
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     if let Some(wake) = app.try_state::<OwnWindowWake>() {
         let _ = wake.0.send(());
     }
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
-    let _ = app;
 }
 
 #[cfg(test)]

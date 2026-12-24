@@ -7,7 +7,8 @@
 //! no application at all; the app knows its own windows everywhere, without
 //! a permission of the system. So it answers for itself through [`OwnApp`],
 //! and the platform's `window_capture` asks it wherever the system names
-//! DanyWhere, on Linux wherever a window of DanyWhere's own has the focus.
+//! DanyWhere, on Linux always: DanyWhere is in front while a window of its
+//! own has the focus, not with its process alone in front.
 
 /// DanyWhere as an application in front.
 pub trait OwnApp: Send + Sync {
