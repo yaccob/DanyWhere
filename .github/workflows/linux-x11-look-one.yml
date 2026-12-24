@@ -1,0 +1,107 @@
+name: "Linux X11 look, one session"
+
+# One session of linux-x11-look.yml, which calls it: one kind of package, one
+# window manager, looked at or updated to.
+on:
+  workflow_call:
+    inputs:
+      part:
+        required: true
+        type: string
+      kind:
+        required: true
+        type: string
+      wm:
+        required: true
+        type: string
+      packages-run:
+        required: true
+        type: string
+      arguments:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  RELEASED: "0.11.1"
+
+jobs:
+  session:
+    name: "${{ inputs.part }}, ${{ inputs.kind }}, ${{ inputs.wm }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Install the session's programs
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          if ! bash scripts/ci/apt-install.sh xvfb xfwm4 xfce4-panel openbox x11-utils xclip xsel xdotool xterm imagemagick dbus-x11 pulseaudio pulseaudio-utils mousepad gedit keepassxc python3-xlib libfuse2t64 fonts-dejavu adwaita-icon-theme > "$RUNNER_TEMP/apt.log" 2>&1; then
+            tail -40 "$RUNNER_TEMP/apt.log"
+            exit 1
+          fi
+          # An ordinary installation has no xdotool, and DanyWhere would paste with it.
+          sudo mkdir -p /opt/look
+          sudo mv /usr/bin/xdotool /opt/look/xdotool
+          firefox --version
+
+      - name: Fetch the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ inputs.kind }}
+          PACKAGES_RUN: ${{ inputs.packages-run }}
+          ARGUMENTS: ${{ inputs.arguments }}
+        run: |
+          set -euo pipefail
+          case "$KIND" in
+            deb) released="DanyWhere_${RELEASED}_amd64.deb"; files='*_amd64.deb' ;;
+            *) released="DanyWhere_${RELEASED}_amd64.AppImage"; files='*_amd64.AppImage' ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/released" "$RUNNER_TEMP/new"
+          gh release download "danywhere-v$RELEASED" --repo "$GITHUB_REPOSITORY" --pattern "$released" --dir "$RUNNER_TEMP/released"
+          if [ -n "$PACKAGES_RUN" ]; then
+            gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" --pattern "danywhere-test-*x86_64-unknown-linux-gnu" --dir "$RUNNER_TEMP/new"
+          else
+            cp "$RUNNER_TEMP/released/$released" "$RUNNER_TEMP/new/"
+          fi
+          find "$RUNNER_TEMP/new" "$RUNNER_TEMP/released" -type f -exec sha256sum {} +
+          package="$(find "$RUNNER_TEMP/new" -type f -name "$files" | sort | head -n 1)"
+          test -n "$package"
+          {
+            echo "PACKAGE=$package"
+            echo "RELEASED_PACKAGE=$RUNNER_TEMP/released/$released"
+            echo "LOOK_ARGUMENTS=$ARGUMENTS"
+          } >> "$GITHUB_ENV"
+
+      - name: Download the model and the recording
+        run: bash scripts/ci/live-host-speech-fetch.sh "$RUNNER_TEMP/speech"
+
+      - name: Use it
+        env:
+          PART: ${{ inputs.part }}
+          KIND: ${{ inputs.kind }}
+          WM: ${{ inputs.wm }}
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/look-out"
+          code=0
+          # shellcheck disable=SC2086
+          bash scripts/ci/linux-x11-look.sh "$WM" "$out" "$PART" --kind "$KIND" --package "$PACKAGE" \
+            --released "$RELEASED_PACKAGE" --speech "$RUNNER_TEMP/speech" --out "$out" $LOOK_ARGUMENTS || code=$?
+          rm -f "$out"/*.wav
+          cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$code"
+
+      - name: Keep the logs and the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-x11-look-${{ inputs.packages-run }}-${{ inputs.part }}-${{ inputs.kind }}-${{ inputs.wm }}
+          path: look-out
+          if-no-files-found: warn
+          retention-days: 30
