@@ -68,6 +68,8 @@
         let
           pkgs = import nixpkgs {
             inherit system;
+            # Nixpkgs counts FSL-1.1-MIT as unfree and would refuse to build this package.
+            config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "handy";
             overlays = [
               bun2nix.overlays.default
             ];
@@ -182,7 +184,7 @@
             meta = {
               description = "Free, open-source speech-to-text that inserts your dictation in any app; this package needs a server for speech recognition";
               homepage = "https://github.com/yaccob/DanyWhere";
-              license = lib.licenses.mit;
+              license = lib.licenses.fsl11Mit;
               # cargo-tauri.hook installs the deb's usr/ tree, whose binary is
               # tauri.conf.json's mainBinaryName.
               mainProgram = "danywhere";

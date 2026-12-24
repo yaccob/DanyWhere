@@ -1,6 +1,6 @@
 //! DanyWhere: the license notices every package ships.
 //!
-//! `resources/licenses/` holds `LICENSE`, a copy of the repository's own, and
+//! `resources/licenses/` holds `LICENSE` and `NOTICE`, copies of the repository's own, and
 //! `THIRD-PARTY-NOTICES.txt`: the copyright notices and license texts of
 //! everything the program includes. That is the Rust crates linked into it,
 //! the npm packages of the interface and of the bundled manual, native parts
@@ -264,6 +264,30 @@ mod tests {
         );
     }
 
+    /// The parts from Handy are under the MIT License, whose text and
+    /// copyright notice go with every copy: in `NOTICE` and in the notices
+    /// the About page opens.
+    #[test]
+    fn the_shipped_notice_holds_handys_license() {
+        let repository = read_or_empty(&repo().join("NOTICE"));
+        let shipped = read_or_empty(&repo().join("src-tauri/resources/licenses/NOTICE"));
+        assert!(
+            shipped == repository,
+            "src-tauri/resources/licenses/NOTICE differs from NOTICE (run `bun scripts/licenses.ts`)"
+        );
+        let notices = read_or_empty(&repo().join("src-tauri").join(NOTICES_RESOURCE));
+        for text in [&repository, &notices] {
+            let text = String::from_utf8_lossy(text);
+            for part in [
+                "Copyright (c) 2025 CJ Pais",
+                "Permission is hereby granted, free of charge, to any person obtaining a copy",
+                "The above copyright notice and this permission notice shall be included in all",
+            ] {
+                assert!(text.contains(part), "missing: {part}");
+            }
+        }
+    }
+
     #[test]
     fn the_notices_are_the_file_their_list_was_written_with() {
         let notices = read_or_empty(&repo().join("src-tauri").join(NOTICES_RESOURCE));
@@ -289,7 +313,7 @@ mod tests {
     #[test]
     fn every_package_ships_the_license_files() {
         let src_tauri = repo().join("src-tauri");
-        for file in ["LICENSE", "THIRD-PARTY-NOTICES.txt"] {
+        for file in ["LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.txt"] {
             let path = src_tauri.join("resources/licenses").join(file);
             assert!(path.is_file(), "{} is missing", path.display());
         }
