@@ -5,9 +5,10 @@
 // starting picture and diagram), with the layers named; Cancel leaves
 // everything as it was, and without such a workflow nothing is asked.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import type { PlannedChange } from "@/bindings";
 import { ProfileOverview } from "@/components/settings/profiles/ProfileOverview";
+import { ProfileScopedPage } from "@/components/settings/profiles/ProfileScopedPage";
 import { PostProcessWhen } from "@/components/settings/PostProcessMode";
 import { DecoupleBar } from "@/components/settings/profiles/scope/DecoupleBar";
 import { changeEntry } from "@/components/settings/profiles/scope/profileWriter";
@@ -198,6 +199,59 @@ describe("back to the defaults in a profile", () => {
     );
     await answer("Cancel");
     expect(callsOf("resetWholeProfile")).toEqual([]);
+  });
+
+  test("a workflow changed in the diagram is named among the own values, also as the only one, and each reset of it asks", async () => {
+    const OWN_WORKFLOW: ProfileSpec = {
+      id: WORK,
+      name: "Work",
+      own: ["workflow"],
+    };
+    const planned = [
+      { kind: "reset_values", id: WORK, fields: ["workflow"] },
+    ] as PlannedChange[];
+    await render(<ProfileOverview profileId={WORK} />, IN_WORK, OWN_WORKFLOW);
+    changedIn(WORK);
+    expect(visibleText()).toContain("Own Values (1)");
+    expect(visibleText()).toContain("Workflow Workflow of Its Own");
+    expect(rawTextIn()).toEqual([]);
+
+    // The row's reset.
+    await click("Reset Workflow of Its Own");
+    expect(asked()).toEqual([planned]);
+    await answer("Cancel");
+    expect(callsOf("resetProfileValues")).toEqual([]);
+    await click("Reset Workflow of Its Own");
+    await answer("Replace");
+    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["workflow"]]]);
+
+    // The whole profile's names it and asks after that.
+    await click("Whole Profile to Defaults");
+    expect(visibleText(screen.getByRole("dialog"))).toContain(
+      "Workflow of Its Own",
+    );
+    await press(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }),
+    );
+    await answer("Replace");
+    expect(callsOf("resetWholeProfile")).toEqual([[WORK]]);
+
+    // And the page's.
+    cleanup();
+    await render(
+      <ProfileScopedPage profileId={WORK} page="workflow">
+        <div />
+      </ProfileScopedPage>,
+      IN_WORK,
+      OWN_WORKFLOW,
+    );
+    const before = callsOf("resetProfileValues").length;
+    await click("Page to Defaults");
+    expect(noQuestion()).toBe(false);
+    await answer("Replace");
+    expect(callsOf("resetProfileValues").slice(before)).toEqual([
+      [WORK, ["workflow"]],
+    ]);
   });
 
   test("a value no workflow is made from is reset without asking the backend", async () => {

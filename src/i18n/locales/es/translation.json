@@ -2717,7 +2717,8 @@
         "customFillerWords": "Muletillas propias",
         "customWords": "Lista de palabras",
         "profileWords": "Palabras adicionales",
-        "wordLists": "Listas adicionales"
+        "wordLists": "Listas adicionales",
+        "ownWorkflow": "Flujo de trabajo propio"
       },
       "state": {
         "coupled": "Valor básico",
@@ -2851,10 +2852,11 @@
       "description": "Lo que hacen tus teclas, en un solo diagrama: cada círculo es un estado, cada recuadro una tecla que avanza, y lo que sigue. Cada cambio se guarda al instante.",
       "none": "Este perfil ya no existe.",
       "follows": "Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.",
+      "ownWorkflow": "Este perfil tiene un flujo de trabajo propio; el diagrama lo muestra.",
       "failed": "No se pudo dibujar el diagrama.",
       "viewFailed": "No se pudo calcular el flujo de trabajo.",
       "commands": "No se dibujan: los comandos externos (--toggle-transcription, --toggle-post-process), que en reposo inician una grabación del texto y completan cualquier grabación que se vea.",
-      "unregistered": "Recuadros grises y discontinuos: este equipo no registra estas teclas con los ajustes actuales, así que aquí no hacen nada.",
+      "grey": "En gris y con línea discontinua: ahora mismo ninguna tecla lleva ahí. Estos recuadros no hacen nada.",
       "unheard": {
         "no_library": "Implementación del teclado está en Ninguna: DanyWhere no registra ninguna tecla, por lo que las teclas del diagrama no hacen nada aquí; los comandos externos inician una grabación del texto y la completan.",
         "desktop": "En Wayland, el escritorio reparte los atajos: las teclas del diagrama solo funcionan cuando las asignas en los ajustes del escritorio."
@@ -3044,6 +3046,7 @@
         "notRunning": "Este flujo de trabajo cambiado no se ejecuta aquí (tiene un error o se hizo con otros ajustes); hasta entonces se ejecutan los atajos de las listas.",
         "linuxEnds": "En Linux, DanyWhere no registra durante una grabación teclas propias aparte de las de inicio y mantener: un fin movido a otra tecla solo funciona allí en una tecla de inicio o mantener.",
         "failed": "No se pudo hacer el cambio.",
+        "tooSoon": "El segundo cambio ha llegado demasiado pronto tras el primero y no se ha guardado. Hazlo otra vez.",
         "told": {
           "changed": "Guardado.",
           "unchanged": "Nada cambió.",

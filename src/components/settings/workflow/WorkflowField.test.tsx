@@ -35,6 +35,8 @@ import { withSizes } from "@/test/layout";
 import { setOsType } from "@/test/tauri-mock";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { fieldSaved } from "@/lib/fieldSaves";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { WorkflowSettings } from "./WorkflowSettings";
 import stored from "./testdata/views.json";
 
@@ -118,6 +120,9 @@ const change = (edit: Record<string, unknown>) => {
           transition.steps = (edit.steps as Record<string, unknown>[]).map(
             inView,
           );
+      break;
+    case "set_hold_ms":
+      view.hold_ms = edit.ms as number;
       break;
     case "rename_key":
       view = JSON.parse(
@@ -422,6 +427,89 @@ describe("the field at the box", () => {
     }
   });
 
+  test("one can work with it at a box of any width, in the window as it opens and at its smallest", async () => {
+    // A prompt with a long name makes its box wide, so the field has no room
+    // beside it: 158 pixels were left below one.
+    const id = "prompt_1795300000001";
+    const name =
+      "Mails to customers: friendly, short and with one clear next step";
+    for (const [area, top, width] of [
+      [640, 260, 660],
+      [560, 390, 446],
+    ])
+      for (const zoom of [0, 3]) {
+        cleanup();
+        view = structuredClone(VIEWS["factory-macos"]);
+        view.prompts = [{ id, name }];
+        for (const { steps } of view.diagram.transitions)
+          for (const step of steps)
+            if (step.action === "post_process") step.prompt_id = id;
+        const lies = () =>
+          px(frame().style.minHeight) || px(frame().style.maxHeight);
+        withSizes({
+          "[data-scrolls-page]": { clientHeight: area },
+          '[data-testid="workflow-picture"]': {
+            clientWidth: width,
+            clientHeight: lies,
+            width,
+          },
+          ".absolute:has(> [data-testid='workflow-field'])": {
+            offsetWidth: 360,
+            offsetHeight: 467,
+          },
+        });
+        await show();
+        const page = document.querySelector<HTMLElement>(
+          "[data-scrolls-page]",
+        )!;
+        page.getBoundingClientRect = () => new DOMRect(0, 0, width, area);
+        frame().getBoundingClientRect = () =>
+          new DOMRect(0, top - page.scrollTop, width, lies());
+        await act(async () => {
+          window.dispatchEvent(new Event("resize"));
+        });
+        for (let i = 0; i < zoom; i++)
+          await press(screen.getByRole("button", { name: "Larger" }));
+        const wide = boxes().find((box) =>
+          textsOf(box).some((text) => text.includes(name)),
+        )!;
+        for (const box of [wide, boxes()[0], boxes()[8]]) {
+          await click(box);
+          const { maxHeight } = field()!.parentElement!.style;
+          expect(px(maxHeight) >= 240).toBe(true);
+        }
+      }
+  });
+
+  test("where it goes on below or above what it shows, an arrow at that edge says so", async () => {
+    const arrows = () =>
+      ["above", "below"].filter(
+        (edge) => field()!.querySelector(`[data-more="${edge}"]`) !== null,
+      );
+    await show();
+    await click(tapped());
+    expect(arrows()).toEqual([]);
+    cleanup();
+    withSizes({
+      "[data-field-body]": { clientHeight: 200, scrollHeight: 427 },
+    });
+    await show();
+    await click(tapped());
+    expect(arrows()).toEqual(["below"]);
+    const body = field()!.querySelector("[data-field-body]")!;
+    const scrollTo = (top: number) =>
+      act(async () => {
+        body.scrollTop = top;
+        fireEvent.scroll(body);
+      });
+    await scrollTo(100);
+    expect(arrows()).toEqual(["above", "below"]);
+    await scrollTo(227);
+    expect(arrows()).toEqual(["above"]);
+    // At its end the wheel doesn't go on to the page behind it.
+    expect(body.className).toContain("overscroll-contain");
+  });
+
   test("a small diagram begins at the top of its frame, which reaches down to the window's bottom", async () => {
     await show();
     const page = document.querySelector<HTMLElement>("[data-scrolls-page]")!;
@@ -512,6 +600,50 @@ describe("the field at the box", () => {
     }
   });
 
+  test("Escape saves what is typed in it, as its cross does", async () => {
+    const escape = () =>
+      act(async () => {
+        fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      });
+    const cross = () =>
+      act(async () => {
+        // A press elsewhere takes the cursor out of the text.
+        (document.activeElement as HTMLElement).blur();
+        fireEvent.click(inField().getByRole("button", { name: "Close" }));
+      });
+    const type = (input: HTMLElement, value: string) =>
+      act(async () => {
+        input.focus();
+        fireEvent.change(input, { target: { value } });
+      });
+    for (const close of [escape, cross]) {
+      view = structuredClone(VIEWS["factory-macos"]);
+      await show();
+      const asked = edits().length;
+      // The text a step types.
+      await click(tapped());
+      await press(inField().getByRole("button", { name: /space$/ }));
+      const text = inField().getByRole("textbox", { name: "Text" });
+      expect((text as HTMLInputElement).value).toBe(" ");
+      await type(text, " – sent");
+      const before = drawing();
+      await close();
+      expect(isClosed()).toBe(true);
+      const steps = (edits()[asked] as { steps?: { text?: string }[] }).steps!;
+      expect(steps[steps.length - 1].text).toBe(" – sent");
+      await drawnAgain(before);
+      // The box's own hold time.
+      await click(boxOf("hold ⌃ Space"));
+      await press(inField().getByRole("button", { name: "More" }));
+      await type(inField().getByRole("spinbutton"), "700");
+      await close();
+      expect(isClosed()).toBe(true);
+      expect(edits().slice(asked + 1)).toEqual([
+        { op: "set_exit_ms", exit: "x12", ms: 700 } as never,
+      ]);
+    }
+  });
+
   test("while it records a key Escape ends only that", async () => {
     await show();
     await click(tapped());
@@ -540,6 +672,46 @@ describe("the field at the box", () => {
     // Up to 4 pixels it is a click, and nothing moves.
     await clickAt(tapped().querySelector("rect")!, { x: 8, y: 12 });
     expect(isClosed()).toBe(false);
+  });
+
+  test("a press isn't handed on to the browser, which would scroll the diagram against the drag once the pointer leaves it; the frame takes the focus", async () => {
+    await show();
+    const target = tapped().querySelector("rect")!;
+    let handedOn = true;
+    await act(async () => {
+      handedOn = fireEvent.mouseDown(target, { button: 0 });
+    });
+    expect(handedOn).toBe(false);
+    expect(document.activeElement === frame()).toBe(true);
+    // By a press it shows no ring, which is for the keys.
+    expect(frame().dataset.pressed).toBe("");
+    await act(async () => {
+      fireEvent.keyDown(frame(), { key: "ArrowDown" });
+    });
+    expect(frame().dataset.pressed).toBe(undefined);
+  });
+
+  test("the scroll bars stay the browser's: a press on one is no drag of the diagram", async () => {
+    withSizes({
+      '[data-testid="workflow-picture"]': {
+        clientWidth: FRAME.width,
+        clientHeight: FRAME.height,
+        offsetWidth: FRAME.width,
+        // A bar below, which takes room of its own.
+        offsetHeight: FRAME.height + 15,
+        width: FRAME.width,
+      },
+    });
+    await show();
+    const at = frame().scrollLeft;
+    const bar = { button: 0, clientX: 300, clientY: FRAME.height + 5 };
+    await act(async () => {
+      fireEvent.pointerDown(frame(), bar);
+      expect(fireEvent.mouseDown(frame(), bar)).toBe(true);
+      fireEvent.pointerMove(frame(), { ...bar, clientX: 200 });
+      fireEvent.pointerUp(frame(), { ...bar, clientX: 200 });
+    });
+    expect(frame().scrollLeft).toBe(at);
   });
 });
 
@@ -842,6 +1014,256 @@ describe("choosing the target in the picture", () => {
   });
 });
 
+describe("a second change while the first is still being made", () => {
+  const tooSoon =
+    "The second change came too soon after the first and isn't saved. Make it again.";
+  /** Holds the answer to each change back until the test gives it. */
+  const slowly = () => {
+    const answers: (() => void)[] = [];
+    mockCommand("editWorkflow", async (_scope, edit) => {
+      await new Promise<void>((resolve) => answers.push(resolve));
+      const before = structuredClone(view);
+      change(edit as Record<string, unknown>);
+      return ok({
+        told: { kind: "changed" as const },
+        undo: { op: "replace", workflow: before, entries: [] } as never,
+      });
+    });
+    return answers;
+  };
+  const remove = (step: string) =>
+    act(async () => {
+      fireEvent.click(
+        inField().getByRole("button", { name: `Remove “${step}”` }),
+      );
+    });
+
+  test("isn't made and says so, also once the first is saved; the page shows what is stored, and undo takes the first back", async () => {
+    await show();
+    const answers = slowly();
+    const first = drawing();
+    await click(tapped());
+    await remove("space");
+    await remove("insert");
+    expect(edits().length).toBe(1);
+    expect(message()).toBe(tooSoon);
+    expect(screen.getByTestId("workflow-message").className).toContain(
+      "text-error",
+    );
+    await act(async () => answers[0]());
+    expect(message()).toContain(`Saved. ${tooSoon}`);
+    await drawnAgain(first);
+    const after = [...TAPPED.slice(0, 5)];
+    expect(boxOf(...after) === undefined).toBe(false);
+    expect(inField().getAllByRole("button", { name: /^Remove “/ }).length).toBe(
+      2,
+    );
+    // Made again it goes in, and nothing is said of it any more.
+    await remove("insert");
+    await act(async () => answers[1]());
+    expect(message()).not.toContain(tooSoon);
+    expect(edits().length).toBe(2);
+    await waitFor(() =>
+      expect(boxOf(...after.slice(0, 4)) === undefined).toBe(false),
+    );
+    // Undo takes one back at a time.
+    for (const lines of [after, TAPPED]) {
+      await press(screen.getByRole("button", { name: "Undo" }));
+      await act(async () => answers[answers.length - 1]());
+      await waitFor(() => expect(boxOf(...lines) === undefined).toBe(false));
+    }
+    expect(drawing() === first).toBe(true);
+  });
+
+  test("below the diagram too, where it was made", async () => {
+    await show();
+    const answers = slowly();
+    await click(tapped());
+    await remove("space");
+    const hold = screen.getByLabelText("Hold time (ms)") as HTMLInputElement;
+    const stored = hold.value;
+    await act(async () => {
+      hold.focus();
+      fireEvent.change(hold, { target: { value: "900" } });
+      hold.blur();
+    });
+    expect(edits().length).toBe(1);
+    // The field shows what is stored.
+    expect(hold.value).toBe(stored);
+    const below = () =>
+      screen
+        .getAllByTestId("workflow-message")
+        .filter((said) => !field()!.contains(said))
+        .map((said) => said.textContent);
+    expect(below()).toEqual([tooSoon]);
+    await act(async () => answers[0]());
+    expect(below()).toEqual([`Saved. ${tooSoon}`]);
+  });
+
+  /** The text that the box's last step types, its field opened. */
+  const openText = async () => {
+    await click(tapped());
+    await press(inField().getByRole("button", { name: /space$/ }));
+    return inField().getByRole("textbox", { name: "Text" }) as HTMLInputElement;
+  };
+  const holdTime = () =>
+    screen.getByLabelText("Hold time (ms)") as HTMLInputElement;
+  const type = (input: HTMLInputElement, value: string) =>
+    act(async () => {
+      input.focus();
+      fireEvent.change(input, { target: { value } });
+    });
+  const leave = (input: HTMLInputElement) => act(async () => input.blur());
+  const undo = () => screen.getByRole("button", { name: "Undo" });
+  /** Lets every change that waits, and those behind it, go through. */
+  const answerAll = async (answers: (() => void)[]) => {
+    for (let given = 0; given < answers.length; given += 1)
+      await act(async () => answers[given]());
+  };
+  /** Waits until the page shows what the last change left; it says so where
+   * that takes longer than a moment. */
+  const isDrawn = async () => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+    });
+    await waitFor(() => expect(message()).not.toContain("Drawing"), {
+      timeout: 20_000,
+    });
+  };
+
+  test("undo clicked with a text still typed takes that one back, and the field shows so", async () => {
+    for (const where of ["step", "hold"] as const) {
+      view = structuredClone(VIEWS["factory-macos"]);
+      await show();
+      // One change before it, so that there is something to undo.
+      await type(holdTime(), "450");
+      await leave(holdTime());
+      await isDrawn();
+      expect(holdTime().value).toBe("450");
+      const input = where === "step" ? await openText() : holdTime();
+      const stood = input.value;
+      const answers = slowly();
+      await type(input, where === "step" ? " – sent" : "900");
+      await leave(input);
+      await press(undo());
+      await answerAll(answers);
+      expect(
+        edits()
+          .slice(-2)
+          .map((edit) => edit.op),
+      ).toEqual([
+        where === "step" ? "set_steps_of_end" : "set_hold_ms",
+        "replace",
+      ]);
+      expect(message()).toContain("Undone.");
+      await isDrawn();
+      expect(input.value).toBe(stood);
+      expect(input.isConnected).toBe(true);
+      // Left once more, it changes nothing.
+      const made = edits().length;
+      await act(async () => input.focus());
+      await leave(input);
+      expect(edits().length).toBe(made);
+    }
+  });
+
+  test("a text left by the click on another box, and not made, is still said there", async () => {
+    await show();
+    const answers = slowly();
+    const text = await openText();
+    await remove("insert");
+    await type(text, " – sent");
+    await leave(text);
+    await click(boxOf("hold ⌃ Space"));
+    expect(message()).toBe(tooSoon);
+    await act(async () => answers[0]());
+    expect(message()).toContain(`Saved. ${tooSoon}`);
+    expect(edits().length).toBe(1);
+  });
+
+  test("nor does an undo that waits or comes with that click take the word away", async () => {
+    await show();
+    await type(holdTime(), "450");
+    await leave(holdTime());
+    await isDrawn();
+    // The undo waits for the change to 500, and 900 comes behind it.
+    const answers = slowly();
+    await type(holdTime(), "500");
+    await leave(holdTime());
+    await press(undo());
+    await type(holdTime(), "900");
+    await leave(holdTime());
+    expect(message()).toBe(tooSoon);
+    await answerAll(answers);
+    expect(message()).toContain(`Undone. ${tooSoon}`);
+    await waitFor(() => expect(holdTime().value).toBe("450"));
+    expect(view.hold_ms).toBe(450);
+  });
+
+  test("Enter in a number and then a click elsewhere make one change", async () => {
+    await show();
+    const answers = slowly();
+    await type(holdTime(), "900");
+    await act(async () => {
+      fireEvent.keyDown(holdTime(), { key: "Enter" });
+    });
+    await leave(holdTime());
+    await answerAll(answers);
+    expect(edits()).toEqual([{ op: "set_hold_ms", ms: 900 } as never]);
+    expect(message()).not.toContain(tooSoon);
+    await waitFor(() => expect(holdTime().value).toBe("900"));
+  });
+
+  test("a Quit waits for a change from the moment its field is left, also while the page still asks whom it reaches", async () => {
+    await show();
+    let answerAsked = () => {};
+    mockCommand("getWorkflowsReplacedBy", async () => {
+      await new Promise<void>((resolve) => {
+        answerAsked = resolve;
+      });
+      return { layers: [], undo: [] };
+    });
+    const answers = slowly();
+    await type(holdTime(), "900");
+    let saved = false;
+    await act(async () => {
+      void fieldSaved().then(() => {
+        saved = true;
+      });
+    });
+    expect(saved).toBe(false);
+    await act(async () => answerAsked());
+    expect(edits().length).toBe(1);
+    expect(saved).toBe(false);
+    await act(async () => answers[0]());
+    await waitFor(() => expect(saved).toBe(true));
+    expect(view.hold_ms).toBe(900);
+  });
+
+  test("refused by the program, a field shows what is stored by then", async () => {
+    await show();
+    let answer = () => {};
+    mockCommand("editWorkflow", async () => {
+      await new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      return err("steps-post-process-never");
+    });
+    await type(holdTime(), "900");
+    await leave(holdTime());
+    // Another window changes it meanwhile.
+    view.hold_ms = 650;
+    await act(async () => {
+      useSettingsStore.setState({
+        settings: structuredClone(useSettingsStore.getState().settings),
+      });
+    });
+    await waitFor(() => expect(holdTime().value).toBe("650"));
+    await act(async () => answer());
+    expect(holdTime().value).toBe("650");
+  });
+});
+
 describe("the picture stays where it is", () => {
   /** Moves the diagram and makes it larger, as somebody at work would. */
   const atWork = async () => {
@@ -914,6 +1336,39 @@ describe("the picture stays where it is", () => {
     );
   });
 
+  test("the answer to a change leaves the field where it is, so that what one presses in it stays under the pointer", async () => {
+    // Too wide for a place beside its box and as high as it fits below it;
+    // a line higher with the answer in it.
+    let high = 0;
+    const answered = (field: Element) =>
+      field.querySelector('[data-testid="workflow-message"]') !== null;
+    withSizes({
+      '[data-testid="workflow-picture"]': {
+        clientWidth: FRAME.width,
+        clientHeight: FRAME.height,
+        width: FRAME.width,
+      },
+      ".absolute:has(> [data-testid='workflow-field'])": {
+        offsetWidth: 800,
+        offsetHeight: (field) => (answered(field) ? high + 31 : high),
+      },
+    });
+    await show();
+    const box = onScreen(tapped().firstElementChild!);
+    high = Math.floor(FRAME.height - box.y - box.height) - 20;
+    await click(tapped());
+    const before = fieldLies();
+    expect(before.y > box.y + box.height).toBe(true);
+    const drawn = drawing();
+    await press(inField().getByRole("button", { name: "Move “insert” down" }));
+    await drawnAgain(drawn);
+    expect(message()).toBe("Saved.");
+    expect(fieldLies()).toEqual(before);
+    // It ends in the frame all the same, or at its box where it lies above.
+    const { maxHeight } = field()!.parentElement!.style;
+    expect(before.y + px(maxHeight) <= FRAME.height).toBe(true);
+  });
+
   test("a renamed key's box is the same box, and the field stays at it", async () => {
     await atWork();
     await click(tapped());
@@ -944,9 +1399,8 @@ describe("the picture stays where it is", () => {
         undo: { op: "replace", workflow: before, entries: [] } as never,
       });
     });
-    const hint = () =>
-      screen.queryByText("Click a box or a circle to change it.");
-    expect(hint() === null).toBe(false);
+    const hint = "Click a box or a circle to change it.";
+    expect(visibleText()).toContain(hint);
     await click(boxOf("release ⌃ Space", "text recording keeps running"));
     const before = drawing();
     await press(inField().getByRole("button", { name: "Remove Exit" }));
@@ -956,7 +1410,99 @@ describe("the picture stays where it is", () => {
     expect(message()).toContain("Undo brings it back.");
     expect(said.className).toContain("truncate");
     expect(said.title).toBe(message());
-    expect(hint() === null).toBe(true);
+    expect(visibleText()).not.toContain(hint);
+    // It keeps the sentence's height, which may be two lines.
+    const place = said.parentElement!.parentElement!;
+    expect(place.textContent).toContain(hint);
+    expect(place.className).toContain("grid");
+  });
+
+  /** The page as it scrolls in the window, with what a test puts above the
+   * frame: `put(top)` says where the frame begins in the page. */
+  const scrolling = (from: number) => {
+    const page = document.querySelector<HTMLElement>("[data-scrolls-page]")!;
+    let [top, at] = [from, 0];
+    Object.defineProperty(page, "scrollTop", {
+      configurable: true,
+      get: () => at,
+      set: (to: number) => {
+        at = Math.min(500, Math.max(0, to));
+      },
+    });
+    Object.defineProperty(page, "clientHeight", {
+      configurable: true,
+      value: 900,
+    });
+    page.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 900);
+    frame().getBoundingClientRect = () =>
+      new DOMRect(0, top - at, 1000, FRAME.height);
+    return {
+      page,
+      put: async (next: number) => {
+        top = next;
+        await act(async () => {
+          window.dispatchEvent(new Event("resize"));
+        });
+      },
+      /** Where the box lies in the window. */
+      seen: () => {
+        const { x, y } = onScreen(tapped().firstElementChild!);
+        return [x, y + top - at].map(Math.round);
+      },
+    };
+  };
+
+  test("whatever comes or goes above the diagram, the box stays in the window where it was while its field is open", async () => {
+    await show();
+    // The page scrolled to its top or not, a line more or less above.
+    for (const [scrolled, by] of [
+      [0, 30],
+      [0, -30],
+      [20, -30],
+      [200, 30],
+      [200, -30],
+    ]) {
+      const { page, put, seen } = scrolling(260);
+      await put(260);
+      page.scrollTop = scrolled;
+      await click(tapped());
+      const before = seen();
+      await put(260 + by);
+      expect(seen()).toEqual(before);
+      expect(page.style.getPropertyValue("overflow-anchor")).toBe("none");
+      await put(260);
+      expect(seen()).toEqual(before);
+      await press(inField().getByRole("button", { name: "Close" }));
+      expect(seen()).toEqual(before);
+      expect(page.style.getPropertyValue("overflow-anchor")).toBe("");
+      await press(screen.getByRole("button", { name: "Fit Width" }));
+    }
+  });
+
+  test("the first own change in a profile puts a sentence as high in the place of the one above the diagram", async () => {
+    const follows = "This profile follows the workflow of the defaults";
+    const own = "This profile has a workflow of its own";
+    view.follows_defaults = true;
+    await show({ kind: "profile", id: WORK });
+    mockCommand("editWorkflow", async (_scope, edit) => {
+      change(edit as Record<string, unknown>);
+      view.follows_defaults = false;
+      return ok({ told: { kind: "changed" as const }, undo: null });
+    });
+    const place = () => screen.getByTestId("workflow-follows");
+    const both = place().textContent;
+    expect(visibleText(place())).toContain(follows);
+    expect(visibleText(place())).not.toContain(own);
+    await click(tapped());
+    const before = drawing();
+    await press(inField().getByRole("button", { name: "Remove “insert”" }));
+    await drawnAgain(before);
+    expect(visibleText(place())).toContain(own);
+    expect(visibleText(place())).not.toContain(follows);
+    // Each keeps the place as high as the higher of the two.
+    expect(place().textContent).toBe(both);
+    expect(both).toContain(own);
+    expect(both).toContain(follows);
   });
 
   test("the box gone, the field closes and the circle it left stays in place", async () => {
@@ -1064,6 +1610,37 @@ describe("undo at the diagram", () => {
       expect(undone()).toBe(count + 1);
       await act(async () => {});
     }
+  });
+
+  test("clicked twice at once it takes two changes back, one after the other", async () => {
+    await show();
+    const first = drawing();
+    await click(tapped());
+    for (const step of ["space", "insert"]) {
+      const before = drawing();
+      await press(inField().getByRole("button", { name: `Remove “${step}”` }));
+      await drawnAgain(before);
+    }
+    // Each answer takes a while.
+    const answers: (() => void)[] = [];
+    mockCommand("editWorkflow", async (_scope, edit) => {
+      await new Promise<void>((resolve) => answers.push(resolve));
+      change(edit as Record<string, unknown>);
+      return ok({ told: { kind: "changed" as const }, undo: null });
+    });
+    const undo = screen.getByRole("button", { name: "Undo" });
+    await act(async () => {
+      fireEvent.click(undo);
+      fireEvent.click(undo);
+    });
+    expect(answers.length).toBe(1);
+    const before = drawing();
+    await act(async () => answers[0]());
+    await waitFor(() => expect(answers.length).toBe(2));
+    await act(async () => answers[1]());
+    await drawnAgain(before);
+    await waitFor(() => expect(drawing() === first).toBe(true));
+    expect((undo as HTMLButtonElement).disabled).toBe(true);
   });
 
   test("in a text field it is the text's own", async () => {

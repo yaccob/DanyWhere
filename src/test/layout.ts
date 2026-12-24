@@ -4,8 +4,8 @@
 // have measured, until the test ends.
 import { afterEach } from "bun:test";
 
-/** The sizes a test may give, as the DOM names them; `width` is the one of
- * `getBoundingClientRect`. */
+/** The sizes a test may give, as the DOM names them; `top`, `width` and
+ * `height` are those of `getBoundingClientRect`. */
 export type Sizes = Partial<
   Record<
     | "clientWidth"
@@ -15,7 +15,9 @@ export type Sizes = Partial<
     | "offsetTop"
     | "offsetWidth"
     | "offsetHeight"
-    | "width",
+    | "top"
+    | "width"
+    | "height",
     number | ((element: Element) => number)
   >
 >;
@@ -54,10 +56,12 @@ const install = () => {
   }
   const measured = HTMLElement.prototype.getBoundingClientRect;
   HTMLElement.prototype.getBoundingClientRect = function () {
-    const width = sizeOf(this, "width");
-    return width === undefined
+    const [top, width, height] = (["top", "width", "height"] as const).map(
+      (name) => sizeOf(this, name),
+    );
+    return top === undefined && width === undefined && height === undefined
       ? measured.call(this)
-      : new DOMRect(0, 0, width, 0);
+      : new DOMRect(0, top ?? 0, width ?? 0, height ?? 0);
   };
   return () => {
     // The prototype has its own values again, or those it inherits.

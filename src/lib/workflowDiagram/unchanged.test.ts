@@ -49,6 +49,14 @@ const views = read(
 const print = (svg: string) =>
   `${createHash("sha256").update(svg).digest("hex")} ${svg.length}`;
 
+/** A picture without its colours and dashes: where everything lies. */
+const places = (svg: string) =>
+  svg
+    .replace(/ (fill|stroke|stroke-dasharray)="[^"]*"/g, "")
+    .replace(/<marker id="g".*?<\/marker>/g, "")
+    .replace(/url\(#g\)/g, "url(#a)");
+let greyed = 0;
+
 /** The system a view is drawn for: the one its name says, else macOS. */
 const systemOf = (name: string): OSType =>
   (["linux", "windows"] as const).find((os) => name.includes(os)) ?? "macos";
@@ -69,8 +77,14 @@ for (const [name, view] of Object.entries(views)) {
   for (const language of ["en", "de"]) {
     const t = i18next.getFixedT(language);
     for (const [look, palette] of LOOKS) {
-      const drawn = await drawView(view, systemOf(name), t, palette, true);
+      // As if a key led everywhere; grey changes colours only.
+      const led = { ...view, unreached_states: [], unreached_transitions: [] };
+      const drawn = await drawView(led, systemOf(name), t, palette, true);
       pictures[`${name} ${language} ${look}`] = print(drawn.svg);
+      if (view.unreached_transitions.length === 0) continue;
+      const grey = await drawView(view, systemOf(name), t, palette, true);
+      assert.ok(places(grey.svg) === places(drawn.svg), `${name}: the places`);
+      greyed++;
     }
   }
 }
@@ -103,6 +117,8 @@ assert.ok(Object.keys(kept).length > 20);
 assert.deepEqual(Object.keys(pictures), Object.keys(kept));
 for (const [name, shown] of Object.entries(kept))
   assert.equal(pictures[name], shown, `the picture "${name}" is another one`);
+
+assert.ok(greyed > 0, "a view with something no key leads to");
 
 console.log(`unchanged pictures: ${Object.keys(kept).length} ok`);
 // ELK's bundled worker keeps the process open.

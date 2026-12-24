@@ -58,31 +58,54 @@ fn all() -> ClearRequest {
     }
 }
 
-/// Whether somebody holds the database at `path` against a write now.
-fn locked(path: &Path) -> bool {
+/// A connection that looks at what the others do and waits for nobody. One
+/// for all looks of a test: they come at every step SQLite makes, thousands
+/// a statement, and opening one for each took a busy machine minutes.
+fn probe(path: &Path) -> Connection {
     let probe = Connection::open(path).unwrap();
     probe.busy_timeout(Duration::ZERO).unwrap();
+    probe
+}
+
+/// Whether somebody holds the database against a write now.
+fn locked(probe: &Connection) -> bool {
     probe.execute_batch("BEGIN IMMEDIATE; ROLLBACK;").is_err()
 }
 
-/// Has every connection of `history` wait [`SQLITE_WAITS`], and the first
-/// write of the thread [`CLEARING`] say that it holds the database (the
-/// receiver) and go on holding it until the sender says so.
-fn hold_the_clearing(history: &HistoryManager) -> (Receiver<()>, Sender<()>) {
+/// Whether somebody reads the database now and nobody writes: a write can
+/// begin beside it, and can't be committed.
+fn read_from(probe: &Connection) -> bool {
+    !locked(probe) && probe.execute_batch("BEGIN EXCLUSIVE; ROLLBACK;").is_err()
+}
+
+/// Whether the database is as `is_so`, a query, asks.
+fn is_so(probe: &Connection, is_so: &str) -> bool {
+    probe.query_row(is_so, [], |row| row.get(0)).unwrap()
+}
+
+/// Has every connection of `history` wait [`SQLITE_WAITS`], and the thread
+/// [`CLEARING`] stop the first time it is in the middle of a statement and
+/// `holds` says of the database that this is the moment: it says so (the
+/// receiver) and holds what it has of the database until the sender says to
+/// go on.
+fn hold_the_clearing(
+    history: &HistoryManager,
+    holds: fn(&Connection) -> bool,
+) -> (Receiver<()>, Sender<()>) {
     let (holding, held) = channel();
     let (go_on, may_go_on) = channel::<()>();
-    let hold = Arc::new(Mutex::new(Some((holding, may_go_on))));
-    let path = history.db_path().to_path_buf();
+    let probe = probe(history.db_path());
+    let hold = Arc::new(Mutex::new(Some((holding, may_go_on, probe))));
     let on_connect = move |conn: &mut Connection| {
         conn.busy_timeout(SQLITE_WAITS).unwrap();
         if std::thread::current().name() != Some(CLEARING) {
             return;
         }
-        let (hold, path) = (hold.clone(), path.clone());
+        let hold = hold.clone();
         let handler = move || {
             let mut hold = hold.lock().unwrap();
-            if hold.is_some() && locked(&path) {
-                let (holding, may_go_on) = hold.take().unwrap();
+            if hold.as_ref().is_some_and(|(_, _, probe)| holds(probe)) {
+                let (holding, may_go_on, _) = hold.take().unwrap();
                 let _ = holding.send(());
                 let _ = may_go_on.recv_timeout(LIMIT);
             }
@@ -101,7 +124,18 @@ fn write_while_held<T: Send + 'static>(
     clearing: impl FnOnce(&HistoryManager) + Send + 'static,
     write: impl FnOnce(&HistoryManager) -> Result<T> + Send + 'static,
 ) -> Result<T> {
-    let (held, go_on) = hold_the_clearing(&history);
+    write_while(history, locked, clearing, write)
+}
+
+/// [`write_while_held`], with the moment the clearing is held at
+/// ([`hold_the_clearing`]).
+fn write_while<T: Send + 'static>(
+    history: Arc<HistoryManager>,
+    holds: fn(&Connection) -> bool,
+    clearing: impl FnOnce(&HistoryManager) + Send + 'static,
+    write: impl FnOnce(&HistoryManager) -> Result<T> + Send + 'static,
+) -> Result<T> {
+    let (held, go_on) = hold_the_clearing(&history, holds);
     let clearing = {
         let history = history.clone();
         std::thread::Builder::new()
@@ -364,6 +398,7 @@ fn a_dictation_is_saved_after_a_step_beside_which_nothing_can_be_read() {
 }
 
 mod other_writes;
+mod read_back;
 
 /// Two dictations in one window, and what a third's post-processing asks
 /// History about them before its text goes in.

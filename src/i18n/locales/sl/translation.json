@@ -2717,7 +2717,8 @@
         "customFillerWords": "Lastna mašila",
         "customWords": "Seznam besed",
         "profileWords": "Dodatne besede",
-        "wordLists": "Dodatni seznami"
+        "wordLists": "Dodatni seznami",
+        "ownWorkflow": "Lasten potek dela"
       },
       "state": {
         "coupled": "Privzeto",
@@ -2851,10 +2852,11 @@
       "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Vsaka sprememba se shrani takoj.",
       "none": "Tega profila ni več.",
       "follows": "Ta profil sledi poteku dela osnovnih nastavitev; diagram prikazuje tistega.",
+      "ownWorkflow": "Ta profil ima svoj potek dela; diagram prikazuje tega.",
       "failed": "Diagrama ni bilo mogoče narisati.",
       "viewFailed": "Poteka dela ni bilo mogoče izračunati.",
       "commands": "Ni narisano: zunanji ukazi (--toggle-transcription, --toggle-post-process), ki v mirovanju začnejo snemanje besedila in dokončajo vsako snemanje, ki je vidno.",
-      "unregistered": "Sivi črtkani okvirji: ta računalnik teh tipk s trenutnimi nastavitvami ne registrira, zato tu ne naredijo ničesar.",
+      "grey": "Sivo in črtkano: trenutno tja ne vodi nobena tipka. Ti okvirji ne naredijo ničesar.",
       "unheard": {
         "no_library": "Implementacija tipkovnice je nastavljena na Brez: DanyWhere ne registrira nobenih tipk, zato tipke v diagramu tu ne naredijo ničesar; zunanji ukazi začnejo snemanje besedila in ga dokončajo.",
         "desktop": "V Waylandu bližnjice razdeli namizje: tipke v diagramu delujejo šele, ko jih določiš v nastavitvah namizja."
@@ -3044,6 +3046,7 @@
         "notRunning": "Ta spremenjeni potek dela tu ne teče (ima napako ali je nastal z drugimi nastavitvami); do takrat veljajo bližnjice s seznamov.",
         "linuxEnds": "V Linuxu DanyWhere med snemanjem ne registrira lastnih tipk razen tipk za začetek in držanje: konec, premaknjen na drugo tipko, tam deluje le na tipki za začetek ali držanje.",
         "failed": "Spremembe ni bilo mogoče narediti.",
+        "tooSoon": "Druga sprememba je prišla prehitro po prvi in ni shranjena. Naredi jo še enkrat.",
         "told": {
           "changed": "Shranjeno.",
           "unchanged": "Nič se ni spremenilo.",

@@ -15,7 +15,7 @@ import { endKeyName } from "./endKeys";
 import { holdKeyName } from "./startKeys";
 import { localModelName } from "./postProcessSetup/localModels";
 import { LOCAL_PROVIDER_ID } from "./postProcessSetup/localModel";
-import { fieldInfo } from "./profileFields";
+import { fieldInfo, OWN_WORKFLOW } from "./profileFields";
 import {
   entryLabel,
   entriesOf,
@@ -395,6 +395,8 @@ export const ownValueRow = (
       ? `${label}: ${offEntryText(ctx, value.field, value.entry)}`
       : `${label} (${offEntryText(ctx, value.field, value.entry)})`;
   }
+  // It has no value to show; the diagram is on its page.
+  if (value.field === OWN_WORKFLOW) return label;
   if (value.entry === undefined) {
     return `${label}: ${valueLabel(ctx, value.field, within[value.field], within)}`;
   }

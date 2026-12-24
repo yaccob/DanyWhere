@@ -104,7 +104,7 @@ export const ProfileApps: React.FC<ProfileAppsProps> = ({
         />
       )}
       {!listsOtherApps(applications) && (
-        <span className="inline-flex items-center gap-1">
+        <span className="inline-flex flex-wrap items-center gap-1">
           <PlaceholderRoom
             placeholder={t("settings.profiles.apps.idPlaceholder")}
             className="before:border-x before:ps-2 before:pe-2.5 before:text-sm before:font-semibold"

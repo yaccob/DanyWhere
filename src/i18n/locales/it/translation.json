@@ -2717,7 +2717,8 @@
         "customFillerWords": "Intercalari propri",
         "customWords": "Elenco di parole",
         "profileWords": "Parole aggiuntive",
-        "wordLists": "Elenchi aggiuntivi"
+        "wordLists": "Elenchi aggiuntivi",
+        "ownWorkflow": "Flusso di lavoro proprio"
       },
       "state": {
         "coupled": "Valore di base",
@@ -2851,10 +2852,11 @@
       "description": "Che cosa fanno i tuoi tasti, in un unico diagramma: ogni cerchio è uno stato, ogni riquadro un tasto che fa avanzare, e ciò che segue. Ogni modifica viene salvata subito.",
       "none": "Questo profilo non esiste più.",
       "follows": "Questo profilo segue il flusso di lavoro delle impostazioni di base; il diagramma mostra quello.",
+      "ownWorkflow": "Questo profilo ha un proprio flusso di lavoro; il diagramma mostra quello.",
       "failed": "Non è stato possibile disegnare il diagramma.",
       "viewFailed": "Non è stato possibile calcolare il flusso di lavoro.",
       "commands": "Non disegnati: i comandi dall'esterno (--toggle-transcription, --toggle-post-process), che a riposo avviano una registrazione del testo e completano qualsiasi registrazione visibile.",
-      "unregistered": "Riquadri grigi tratteggiati: questo computer non registra questi tasti con le impostazioni attuali, quindi qui non fanno nulla.",
+      "grey": "In grigio e tratteggiato: al momento nessun tasto porta lì. Questi riquadri non fanno nulla.",
       "unheard": {
         "no_library": "Implementazione tastiera è impostata su Nessuna: DanyWhere non registra alcun tasto, quindi i tasti del diagramma qui non fanno nulla; i comandi dall'esterno avviano una registrazione del testo e la completano.",
         "desktop": "Su Wayland è il desktop a distribuire le scorciatoie: i tasti del diagramma funzionano solo dopo averli assegnati nelle impostazioni del desktop."
@@ -3044,6 +3046,7 @@
         "notRunning": "Questo flusso di lavoro modificato qui non è in esecuzione (ha un errore o è stato creato con altre impostazioni); finché non lo è, valgono i tasti degli elenchi.",
         "linuxEnds": "Su Linux DanyWhere non registra tasti propri durante una registrazione oltre ai tasti di avvio e di tenuta: una fine spostata su un altro tasto funziona lì solo su un tasto di avvio o di tenuta.",
         "failed": "La modifica non è stata possibile.",
+        "tooSoon": "La seconda modifica è arrivata troppo presto dopo la prima e non è stata salvata. Rifalla.",
         "told": {
           "changed": "Salvato.",
           "unchanged": "Nessuna modifica.",

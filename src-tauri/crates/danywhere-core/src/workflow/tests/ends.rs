@@ -3,7 +3,7 @@
 //! (`ends::ends_taken`).
 
 use super::super::ends::{ends_taken, when_tapped, Said, TakenEnd};
-use super::super::from_lists;
+use super::super::{from_lists, registration};
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{KeyboardImplementation, SystemFacts};
@@ -57,7 +57,13 @@ fn the_ends_taken_are_those_a_recording_reaches_here() {
         KeyPlatform::Macos,
         KeyboardImplementation::HandyKeys,
     );
-    let ends = ends_taken(&made, KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let heard = registration::heard(
+        &values,
+        &made,
+        KeyPlatform::Macos,
+        KeyboardImplementation::HandyKeys,
+    );
+    let ends = ends_taken(&made, &heard);
     let keys = |said: Option<Said>| {
         ends.iter()
             .filter(|end| end.said == said && !end.by_command())
@@ -71,7 +77,8 @@ fn the_ends_taken_are_those_a_recording_reaches_here() {
     // Without a keyboard library only the commands are left.
     let none = KeyboardImplementation::None;
     let made = from_lists(&values, 500, KeyPlatform::Macos, none);
-    let ends = ends_taken(&made, KeyPlatform::Macos, none);
+    let heard = registration::heard(&values, &made, KeyPlatform::Macos, none);
+    let ends = ends_taken(&made, &heard);
     assert!(!ends.is_empty());
     assert!(ends.iter().all(TakenEnd::by_command));
 }
@@ -85,7 +92,8 @@ fn a_key_the_system_doesnt_register_leads_to_no_end() {
     let said = |platform: KeyPlatform| {
         let library = KeyboardImplementation::HandyKeys;
         let made = from_lists(&values, 500, platform, library);
-        ends_taken(&made, platform, library)
+        let heard = registration::heard(&values, &made, platform, library);
+        ends_taken(&made, &heard)
             .iter()
             .any(|end| end.said.is_some())
     };
@@ -121,7 +129,8 @@ fn an_instruction_from_rest_is_told_from_one_after_a_dictation() {
             platform,
             library,
         );
-        let ends = ends_taken(&kept.made, platform, library);
+        let heard = registration::heard(&kept.values, &kept.made, platform, library);
+        let ends = ends_taken(&kept.made, &heard);
         for said in [None, Some(Said::AfterDictation), Some(Said::Alone)] {
             assert!(
                 ends.iter().any(|end| end.said == said),

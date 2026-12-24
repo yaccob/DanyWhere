@@ -93,9 +93,8 @@ export const BoxSteps: React.FC<Props> = ({
   const actionName = (action: string) =>
     t(`${B}.actions.${action}`, { defaultValue: action });
 
-  const setSteps = (next: Step[]) => {
-    void onEdit({ op: "set_steps_of_end", exit: exit.id, steps: next });
-  };
+  const setSteps = (next: Step[]) =>
+    onEdit({ op: "set_steps_of_end", exit: exit.id, steps: next });
   /** Changes the order or the number of the steps; one opened stays open
    * where it goes. */
   const rearrange = (next: Step[], where: (at: number) => number | null) => {

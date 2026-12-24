@@ -2717,7 +2717,8 @@
         "customFillerWords": "Từ đệm riêng",
         "customWords": "Danh sách từ",
         "profileWords": "Từ bổ sung",
-        "wordLists": "Danh sách bổ sung"
+        "wordLists": "Danh sách bổ sung",
+        "ownWorkflow": "Quy trình riêng"
       },
       "state": {
         "coupled": "Giá trị cơ bản",
@@ -2851,10 +2852,11 @@
       "description": "Các phím của bạn làm gì, trong một sơ đồ: mỗi vòng tròn là một trạng thái, mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Mọi thay đổi được lưu ngay.",
       "none": "Hồ sơ này không còn nữa.",
       "follows": "Hồ sơ này theo quy trình của cài đặt cơ bản; sơ đồ hiển thị quy trình đó.",
+      "ownWorkflow": "Hồ sơ này có quy trình riêng; sơ đồ hiển thị quy trình đó.",
       "failed": "Không thể vẽ sơ đồ.",
       "viewFailed": "Không thể tính toán quy trình làm việc.",
       "commands": "Không vẽ: các lệnh từ bên ngoài (--toggle-transcription, --toggle-post-process), bắt đầu ghi âm văn bản khi đang nghỉ và hoàn tất mọi bản ghi âm đang hiện.",
-      "unregistered": "Ô xám nét đứt: máy tính này không đăng ký các phím này với cài đặt hiện tại, nên ở đây chúng không làm gì.",
+      "grey": "Màu xám và nét đứt: hiện không có phím nào dẫn tới đó. Các ô này không làm gì cả.",
       "unheard": {
         "no_library": "Triển khai bàn phím được đặt là Không có: DanyWhere không đăng ký phím nào, nên các phím trong sơ đồ không làm gì ở đây; các lệnh từ bên ngoài bắt đầu ghi âm văn bản và hoàn tất nó.",
         "desktop": "Trên Wayland, màn hình nền cấp phát phím tắt: các phím trong sơ đồ chỉ hoạt động khi bạn gán chúng trong cài đặt của màn hình nền."
@@ -3044,6 +3046,7 @@
         "notRunning": "Quy trình đã thay đổi này không chạy ở đây (có lỗi, hoặc được tạo với cài đặt khác); các phím trong danh sách vẫn chạy cho đến khi nó chạy được.",
         "linuxEnds": "Trên Linux, DanyWhere không đăng ký phím riêng nào trong lúc ghi âm ngoài các phím bắt đầu và giữ: một phần kết thúc chuyển sang phím khác ở đó chỉ hoạt động trên phím bắt đầu hoặc phím giữ.",
         "failed": "Không thể thực hiện thay đổi.",
+        "tooSoon": "Thay đổi thứ hai đến quá sớm sau thay đổi thứ nhất và chưa được lưu. Hãy thực hiện lại.",
         "told": {
           "changed": "Đã lưu.",
           "unchanged": "Không có gì thay đổi.",

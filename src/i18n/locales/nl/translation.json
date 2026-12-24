@@ -2717,7 +2717,8 @@
         "customFillerWords": "Eigen stopwoorden",
         "customWords": "Woordenlijst",
         "profileWords": "Extra woorden",
-        "wordLists": "Extra lijsten"
+        "wordLists": "Extra lijsten",
+        "ownWorkflow": "Eigen workflow"
       },
       "state": {
         "coupled": "Basiswaarde",
@@ -2851,10 +2852,11 @@
       "description": "Wat je toetsen doen, in één diagram: elke cirkel is een toestand, elk vak een toets die verder brengt, en wat erop volgt. Elke wijziging wordt meteen opgeslagen.",
       "none": "Dit profiel bestaat niet meer.",
       "follows": "Dit profiel volgt de workflow van de basisinstellingen; het diagram toont die.",
+      "ownWorkflow": "Dit profiel heeft een eigen workflow; het diagram toont die.",
       "failed": "Het diagram kon niet worden getekend.",
       "viewFailed": "De workflow kon niet worden bepaald.",
       "commands": "Niet getekend: de opdrachten van buitenaf (--toggle-transcription, --toggle-post-process), die in rust een tekstopname starten en elke opname afronden die te zien is.",
-      "unregistered": "Grijze, onderbroken vakken: deze computer registreert deze toetsen niet met de huidige instellingen, dus ze doen hier niets.",
+      "grey": "Grijs en onderbroken: op dit moment leidt geen toets daarheen. Deze vakken doen niets.",
       "unheard": {
         "no_library": "Toetsenbord-implementatie staat op Geen: DanyWhere registreert geen toetsen, dus de toetsen in het diagram doen hier niets; de opdrachten van buitenaf starten een tekstopname en ronden die af.",
         "desktop": "Onder Wayland deelt de desktop de sneltoetsen uit: de toetsen in het diagram werken pas als je ze in de instellingen van de desktop koppelt."
@@ -3044,6 +3046,7 @@
         "notRunning": "Deze gewijzigde workflow draait hier niet (hij bevat een fout of is met andere instellingen gemaakt); de toetsen van de lijsten werken totdat dat zo is.",
         "linuxEnds": "Op Linux registreert DanyWhere tijdens een opname geen eigen toetsen naast de start- en houdtoetsen: een eind dat naar een andere toets is verplaatst, werkt daar alleen op een start- of houdtoets.",
         "failed": "De wijziging kon niet worden doorgevoerd.",
+        "tooSoon": "De tweede wijziging kwam te snel na de eerste en is niet opgeslagen. Doe haar nog een keer.",
         "told": {
           "changed": "Opgeslagen.",
           "unchanged": "Niets gewijzigd.",

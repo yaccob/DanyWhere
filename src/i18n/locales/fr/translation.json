@@ -2717,7 +2717,8 @@
         "customFillerWords": "Mots de remplissage personnels",
         "customWords": "Liste de mots",
         "profileWords": "Mots supplémentaires",
-        "wordLists": "Listes supplémentaires"
+        "wordLists": "Listes supplémentaires",
+        "ownWorkflow": "Flux de travail propre"
       },
       "state": {
         "coupled": "Valeur de base",
@@ -2851,10 +2852,11 @@
       "description": "Ce que font vos touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Chaque modification est enregistrée aussitôt.",
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
+      "ownWorkflow": "Ce profil a son propre flux de travail ; le schéma le montre.",
       "failed": "Le schéma n'a pas pu être dessiné.",
       "viewFailed": "Le flux de travail n'a pas pu être calculé.",
       "commands": "Non dessinées : les commandes venues de l'extérieur (--toggle-transcription, --toggle-post-process), qui au repos démarrent un enregistrement du texte et achèvent tout enregistrement affiché.",
-      "unregistered": "Boîtes grises en pointillés : cet ordinateur n'enregistre pas ces touches avec les réglages actuels ; elles ne font rien ici.",
+      "grey": "En gris et en pointillés : aucune touche n'y mène pour le moment. Ces boîtes ne font rien.",
       "unheard": {
         "no_library": "Gestion du clavier est réglée sur Aucune : DanyWhere n'enregistre aucune touche, donc les touches du schéma ne font rien ici ; les commandes venues de l'extérieur démarrent un enregistrement du texte et l'achèvent.",
         "desktop": "Sous Wayland, le bureau distribue les raccourcis : les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau."
@@ -3044,6 +3046,7 @@
         "notRunning": "Ce flux de travail modifié ne fonctionne pas ici (il contient une erreur ou a été fait avec d'autres réglages) ; les raccourcis des listes fonctionnent en attendant.",
         "linuxEnds": "Sous Linux, DanyWhere n'enregistre pendant un enregistrement aucune touche propre en dehors des touches de début et de maintien : une fin déplacée sur une autre touche n'y fonctionne que sur une touche de début ou de maintien.",
         "failed": "La modification n'a pas pu être faite.",
+        "tooSoon": "La deuxième modification est arrivée trop tôt après la première et n'est pas enregistrée. Refaites-la.",
         "told": {
           "changed": "Enregistré.",
           "unchanged": "Rien n'a changé.",

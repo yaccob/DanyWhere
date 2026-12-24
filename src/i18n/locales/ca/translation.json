@@ -2717,7 +2717,8 @@
         "customFillerWords": "Paraules de farciment pròpies",
         "customWords": "Llista de paraules",
         "profileWords": "Paraules addicionals",
-        "wordLists": "Llistes addicionals"
+        "wordLists": "Llistes addicionals",
+        "ownWorkflow": "Flux de treball propi"
       },
       "state": {
         "coupled": "Valor bàsic",
@@ -2851,10 +2852,11 @@
       "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Cada canvi es desa a l'instant.",
       "none": "Aquest perfil ja no existeix.",
       "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
+      "ownWorkflow": "Aquest perfil té un flux de treball propi; el diagrama el mostra.",
       "failed": "No s'ha pogut dibuixar el diagrama.",
       "viewFailed": "No s'ha pogut calcular el flux de treball.",
       "commands": "No es dibuixen: les ordres externes (--toggle-transcription, --toggle-post-process), que en repòs inicien un enregistrament del text i completen qualsevol enregistrament que es vegi.",
-      "unregistered": "Requadres grisos i discontinus: aquest ordinador no registra aquestes tecles amb la configuració actual, així que aquí no fan res.",
+      "grey": "En gris i amb línia discontínua: ara mateix cap tecla hi porta. Aquests requadres no fan res.",
       "unheard": {
         "no_library": "Implementació del teclat està en Cap: DanyWhere no registra cap tecla, de manera que les tecles del diagrama aquí no fan res; les ordres externes inicien un enregistrament del text i el completen.",
         "desktop": "A Wayland, l'escriptori reparteix les dreceres: les tecles del diagrama només funcionen quan les assignes a la configuració de l'escriptori."
@@ -3044,6 +3046,7 @@
         "notRunning": "Aquest flux de treball canviat no s'executa aquí (té un error o es va fer amb altres paràmetres); mentrestant s'executen les tecles de les llistes.",
         "linuxEnds": "A Linux, DanyWhere no registra durant un enregistrament cap tecla pròpia a part de les d'inici i de manteniment: un final mogut a una altra tecla només hi funciona en una tecla d'inici o de manteniment.",
         "failed": "No s'ha pogut fer el canvi.",
+        "tooSoon": "El segon canvi ha arribat massa aviat després del primer i no s'ha desat. Torna'l a fer.",
         "told": {
           "changed": "Desat.",
           "unchanged": "No ha canviat res.",

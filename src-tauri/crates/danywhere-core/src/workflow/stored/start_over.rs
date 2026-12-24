@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use super::check_names;
-use super::{layer_values, lossless, made_from_nothing_here, put_layer, Making, Refused};
+use super::{layer_values, put_layer, Making, Refused};
 use super::{FIELD, LISTS};
 use crate::append_text::KeyPlatform;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
@@ -42,19 +42,8 @@ pub fn start_over(
             .map(str::to_string)
             .collect();
         // A workflow changed on the page, which the lists don't say, goes
-        // too, kept to restore: noted as made from no values here, the
-        // profile follows the defaults' and `settle` keeps it as earlier
-        // rather than bring it back from `workflows.json`.
-        let changed = settings
-            .profiles
-            .iter()
-            .find(|p| p.id == id && p.own.contains(FIELD))
-            .and_then(|p| p.values.workflow.clone())
-            .filter(|stored| !lossless(stored));
+        // too, kept to restore ([`super::couple`]).
         crate::profile_layers::reset_values(settings, id, &fields).map_err(refused)?;
-        if let Some(profile) = settings.profiles.iter_mut().find(|p| p.id == id) {
-            profile.values.workflow = changed.map(made_from_nothing_here);
-        }
     }
     let making = Making::of(settings, platform);
     let values = layer_values(settings, id)?;

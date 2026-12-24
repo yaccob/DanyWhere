@@ -56,6 +56,8 @@ const PARAMETERS = [
 ];
 
 const edits: WorkflowEdit[] = [];
+/** Whether the page makes the changes, or refuses them. */
+let makes = true;
 
 const SETTINGS = settingsWith({ defaults: { paste_method: "ctrl_v" } });
 
@@ -124,7 +126,7 @@ const Field = ({
       os={os}
       onEdit={async (edit) => {
         edits.push(edit);
-        return true;
+        return makes;
       }}
       picking={false}
       onPicking={() => {}}
@@ -146,6 +148,7 @@ const show = async (
 ) => {
   cleanup();
   edits.length = 0;
+  makes = true;
   await renderPage(<Field exit={exit} sameEnd={sameEnd} lines={lines} />, {
     settings,
   });
@@ -585,6 +588,71 @@ describe("the name of the key an end stands for", () => {
     expect(
       within(field()).queryAllByRole("textbox", { name: "Name" }).length,
     ).toBe(0);
+  });
+});
+
+describe("the hold time of the box itself", () => {
+  const HOLD: EditableExit = {
+    ...END,
+    id: "x12",
+    on: "time",
+    steps: [],
+    end: null,
+    entry: null,
+  };
+  const ownMs = () =>
+    within(field()).getByLabelText(/^Its own hold time/) as HTMLInputElement;
+  const leaveWith = (input: HTMLInputElement, value: string) =>
+    act(async () => {
+      input.focus();
+      fireEvent.change(input, { target: { value } });
+      input.blur();
+    });
+
+  test("is set, and emptied it is the workflow's again", async () => {
+    await show(HOLD);
+    await openMore();
+    expect(ownMs().value).toBe("");
+    await leaveWith(ownMs(), "700");
+    expect(edits).toEqual([{ op: "set_exit_ms", exit: "x12", ms: 700 }]);
+    await show({ ...HOLD, ms: 700 });
+    await openMore();
+    expect(ownMs().value).toBe("700");
+    // Left as it is, nothing is changed.
+    await leaveWith(ownMs(), "700");
+    expect(edits).toEqual([]);
+    await leaveWith(ownMs(), "");
+    expect(edits).toEqual([{ op: "set_exit_ms", exit: "x12", ms: null }]);
+  });
+
+  test("only a box at the hold time has it", async () => {
+    await show({ ...HOLD, on: "press" });
+    await openMore();
+    expect(
+      within(field()).queryAllByLabelText(/^Its own hold time/).length,
+    ).toBe(0);
+  });
+
+  test("refused, it shows what is stored again, as a step's text does", async () => {
+    await show({ ...HOLD, ms: 700 });
+    await openMore();
+    makes = false;
+    await leaveWith(ownMs(), "900");
+    expect(edits.length).toBe(1);
+    expect(ownMs().value).toBe("700");
+
+    await show({
+      ...END,
+      steps: [{ do: "stop_recording" }, { do: "type_text", text: "Bye" }],
+    });
+    const typed = await openStep("“Bye”");
+    makes = false;
+    const text = within(typed).getByRole("textbox", {
+      name: "Text",
+    }) as HTMLInputElement;
+    await leaveWith(text, "Bye for now");
+    expect(edits.length).toBe(1);
+    expect(text.value).toBe("Bye");
   });
 });
 
