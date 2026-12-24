@@ -433,75 +433,42 @@ describe("where no key is heard", () => {
     expect(commandsStored()[0].keys).toBe("toggle_post_process");
   });
 
-  /** As the program stores it without a keyboard library: the commands
-   * alone, under ids the picture gives to keys. */
-  const withoutKeys = async (os: "macos" | "windows" | "linux") => {
-    setOsType(os);
-    cleanup();
-    const view = viewOf(`factory-${os}`);
-    view.keys_unheard = "no_library";
-    saved = {
-      ...editingOf(view, []),
-      circles: [0, 1],
-      exits: [
-        START("x1", "toggle", 1),
-        START("x2", "toggle_post_process", 1),
-        FINISH("x3", 1, "toggle"),
-        FINISH("x4", 1, "toggle_post_process"),
-      ],
-    };
-    await showSaved(view);
-    await drawnThere();
-  };
-
   for (const os of ["macos", "windows", "linux"] as const)
-    test(`${os}, no keyboard library: only rest opens, with every command of the workflow`, async () => {
-      await withoutKeys(os);
+    test(`${os}, no keyboard library: boxes and circles open, and the field says that only the commands work`, async () => {
+      setOsType(os);
+      const view = viewOf(`factory-${os}`);
+      view.keys_unheard = "no_library";
+      const one = circleOne(view);
+      await show(view, [
+        START("c1", "toggle", one),
+        START("c2", "toggle_post_process", one),
+        FINISH("c3", one, "toggle"),
+        FINISH("c4", one, "toggle_post_process"),
+      ]);
+      await drawnThere();
+      const keys = saved.exits.filter(({ on }) => on !== "command");
       const marks = screen.getByTestId("workflow-marks");
-      expect(marks.querySelectorAll("[data-box]").length).toBe(0);
-      expect(marks.querySelectorAll("[data-state].cursor-pointer").length).toBe(
-        1,
-      );
-      expect(screen.getByTestId("workflow-click-hint").textContent).toBe(
-        "Click circle 0 (rest) to change the commands from outside.",
+      expect(marks.querySelectorAll("[data-box]").length).toBeGreaterThan(5);
+      expect(screen.getByTestId("workflow-click-hint").textContent).not.toBe(
+        "",
       );
       await clickCircle("1");
-      expectSame(screen.queryByTestId("workflow-field"), null);
-      await clickCircle("0");
       expect(screen.getByTestId("workflow-unheard").textContent).toContain(
         "Keyboard Implementation is set to None",
       );
-      // No key can be added where none is registered.
-      expectSame(screen.queryByTestId("workflow-add"), null);
+      await openRow();
+      await press(
+        row().getByRole("button", { name: "Remove --toggle-post-process" }),
+      );
+      await clickCircle("0");
       await openRow();
       expect(row().getAllByRole("button", { name: /^Remove --/ }).length).toBe(
         2,
       );
-      await press(
-        opener(/^Commands in circles the picture doesn't show \(2\)/),
-      );
-      const there = within(screen.getByTestId("workflow-commands-elsewhere"));
-      await press(
-        there.getByRole("button", { name: "Remove --toggle-post-process" }),
-      );
-      expect(saved.exits.map(({ id }) => id)).toEqual(["x1", "x2", "x3"]);
+      expect(commandsStored().length).toBe(3);
+      expect(saved.exits.filter(({ on }) => on !== "command")).toEqual(keys);
       expect(rawTextIn()).toEqual([]);
     });
-
-  test("no keyboard library: the list leads to rest's commands and to no box", async () => {
-    await withoutKeys("linux");
-    await press(screen.getByText("As a List"));
-    const list = within(screen.getByTestId("workflow-list"));
-    const buttons = list.getAllByRole("button");
-    expect(buttons.map((button) => button.textContent)).toEqual([
-      "Commands from outside",
-    ]);
-    await press(buttons[0]);
-    expect(
-      screen.getByTestId("workflow-field").contains(document.activeElement),
-    ).toBe(true);
-    expect(opener(/^Commands from outside \(2\)/)).toBeTruthy();
-  });
 });
 
 test("a picture that can't be drawn has the commands in its place", async () => {

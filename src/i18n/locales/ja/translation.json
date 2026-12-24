@@ -3058,9 +3058,7 @@
         "commandsHow": "次のいずれかのコマンドで DanyWhere を起動します：",
         "noCommandsHere": "この丸は外部からのコマンドを受け付けません。",
         "commandsElsewhere": "図にない丸のコマンド ({{n}})",
-        "addCommand": "コマンドを追加",
-        "clickRestHint": "外部からのコマンドを変更するには、丸 0（待機）をクリックしてください。",
-        "commands": "外部からのコマンド"
+        "addCommand": "コマンドを追加"
       },
       "refused": {
         "holdTime": "長押し時間は {{min}} ～ {{max}} ms の範囲で指定できます。",

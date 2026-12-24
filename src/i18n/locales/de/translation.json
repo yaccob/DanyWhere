@@ -3058,9 +3058,7 @@
         "commandsHow": "Es startet DanyWhere mit einem dieser Befehle:",
         "noCommandsHere": "Dieser Kreis nimmt keinen Befehl von außen an.",
         "commandsElsewhere": "Befehle in Kreisen, die das Diagramm nicht zeigt ({{n}})",
-        "addCommand": "Befehl hinzufügen",
-        "clickRestHint": "Klick auf Kreis 0 (Ruhe), um die Befehle von außen zu ändern.",
-        "commands": "Befehle von außen"
+        "addCommand": "Befehl hinzufügen"
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",

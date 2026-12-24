@@ -3058,9 +3058,7 @@
         "commandsHow": "يشغّل DanyWhere بأحد هذه الأوامر:",
         "noCommandsHere": "لا تقبل هذه الدائرة أي أمر من الخارج.",
         "commandsElsewhere": "أوامر في دوائر لا يعرضها المخطط ({{n}})",
-        "addCommand": "إضافة أمر",
-        "clickRestHint": "انقر على الدائرة 0 (السكون) لتغيير الأوامر من الخارج.",
-        "commands": "أوامر من الخارج"
+        "addCommand": "إضافة أمر"
       },
       "refused": {
         "holdTime": "تتراوح مدة الاستمرار بين {{min}} و{{max}} ms.",

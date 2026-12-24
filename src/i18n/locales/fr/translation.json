@@ -3058,9 +3058,7 @@
         "commandsHow": "Il lance DanyWhere avec l'une de ces commandes :",
         "noCommandsHere": "Ce cercle ne prend aucune commande venue de l'extérieur.",
         "commandsElsewhere": "Commandes dans des cercles que le schéma ne montre pas ({{n}})",
-        "addCommand": "Ajouter une commande",
-        "clickRestHint": "Cliquez sur le cercle 0 (repos) pour modifier les commandes venues de l'extérieur.",
-        "commands": "Commandes venues de l'extérieur"
+        "addCommand": "Ajouter une commande"
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",

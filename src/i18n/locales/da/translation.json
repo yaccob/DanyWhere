@@ -3058,9 +3058,7 @@
         "commandsHow": "Det starter DanyWhere med en af disse kommandoer:",
         "noCommandsHere": "Denne cirkel tager ingen kommando udefra.",
         "commandsElsewhere": "Kommandoer i cirkler, som diagrammet ikke viser ({{n}})",
-        "addCommand": "Tilføj en kommando",
-        "clickRestHint": "Klik på cirkel 0 (hvile) for at ændre kommandoerne udefra.",
-        "commands": "Kommandoer udefra"
+        "addCommand": "Tilføj en kommando"
       },
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",

@@ -3058,9 +3058,7 @@
         "commandsHow": "DanyWhere zažene z enim od teh ukazov:",
         "noCommandsHere": "Ta krog ne sprejema ukazov od zunaj.",
         "commandsElsewhere": "Ukazi v krogih, ki jih na sliki ni ({{n}})",
-        "addCommand": "Dodaj ukaz",
-        "clickRestHint": "Klikni krog 0 (mirovanje), da spremeniš ukaze od zunaj.",
-        "commands": "Ukazi od zunaj"
+        "addCommand": "Dodaj ukaz"
       },
       "refused": {
         "holdTime": "Čas držanja je od {{min}} do {{max}} ms.",

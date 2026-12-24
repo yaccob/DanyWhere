@@ -3058,9 +3058,7 @@
         "commandsHow": "Chương trình đó khởi động DanyWhere bằng một trong các lệnh sau:",
         "noCommandsHere": "Vòng tròn này không nhận lệnh từ bên ngoài.",
         "commandsElsewhere": "Lệnh trong các vòng tròn không có trong sơ đồ ({{n}})",
-        "addCommand": "Thêm lệnh",
-        "clickRestHint": "Nhấp vào vòng tròn 0 (nghỉ) để thay đổi các lệnh từ bên ngoài.",
-        "commands": "Lệnh từ bên ngoài"
+        "addCommand": "Thêm lệnh"
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",

@@ -3058,9 +3058,7 @@
         "commandsHow": "Het start DanyWhere met een van deze opdrachten:",
         "noCommandsHere": "Deze cirkel accepteert geen opdrachten van buiten.",
         "commandsElsewhere": "Opdrachten in cirkels die het diagram niet toont ({{n}})",
-        "addCommand": "Een opdracht toevoegen",
-        "clickRestHint": "Klik op cirkel 0 (rust) om de opdrachten van buiten te wijzigen.",
-        "commands": "Opdrachten van buiten"
+        "addCommand": "Een opdracht toevoegen"
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",

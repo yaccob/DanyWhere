@@ -15,9 +15,7 @@ export const WorkflowList: React.FC<{
   /** Opens the field at a box or a circle, `from` the button that takes the
    * focus again; none where nothing can be changed. */
   onChoose?: (chosen: Chosen, from: HTMLElement) => void;
-  /** Only rest's field opens (`PictureMarks`, `takes`). */
-  restOnly?: boolean;
-}> = ({ drawn, onChoose, restOnly = false }) => {
+}> = ({ drawn, onChoose }) => {
   const { t } = useTranslation();
   return (
     <details className="text-sm">
@@ -42,7 +40,7 @@ export const WorkflowList: React.FC<{
             <th scope="col" className="text-start">
               {t("settings.workflow.list.to")}
             </th>
-            {onChoose && !restOnly && (
+            {onChoose && (
               <th scope="col" className="sr-only">
                 {t("settings.workflow.edit.change")}
               </th>
@@ -56,39 +54,29 @@ export const WorkflowList: React.FC<{
                 {box.from === 0
                   ? t("settings.workflow.list.rest")
                   : t("settings.workflow.list.circleNumber", { n: box.from })}
-                {onChoose &&
-                  (!restOnly || box.from === 0) &&
-                  drawn.boxes[i - 1]?.from !== box.from && (
-                    <button
-                      type="button"
-                      className="block underline text-logo-primary"
-                      aria-label={
-                        restOnly
-                          ? t("settings.workflow.edit.commands")
-                          : t("settings.workflow.edit.addFrom", {
-                              circle: t("settings.workflow.list.circleNumber", {
-                                n: box.from,
-                              }),
-                            })
-                      }
-                      onClick={(event) => {
-                        const circle = drawn.states.find(
-                          (state) => state.number === box.from,
+                {onChoose && drawn.boxes[i - 1]?.from !== box.from && (
+                  <button
+                    type="button"
+                    className="block underline text-logo-primary"
+                    aria-label={t("settings.workflow.edit.addFrom", {
+                      circle: t("settings.workflow.list.circleNumber", {
+                        n: box.from,
+                      }),
+                    })}
+                    onClick={(event) => {
+                      const circle = drawn.states.find(
+                        (state) => state.number === box.from,
+                      );
+                      if (circle)
+                        onChoose(
+                          { kind: "circle", id: circle.id },
+                          event.currentTarget,
                         );
-                        if (circle)
-                          onChoose(
-                            { kind: "circle", id: circle.id },
-                            event.currentTarget,
-                          );
-                      }}
-                    >
-                      {t(
-                        restOnly
-                          ? "settings.workflow.edit.commands"
-                          : "settings.workflow.edit.add",
-                      )}
-                    </button>
-                  )}
+                    }}
+                  >
+                    {t("settings.workflow.edit.add")}
+                  </button>
+                )}
               </th>
               <td className="pe-3">
                 {box.event}
@@ -107,7 +95,7 @@ export const WorkflowList: React.FC<{
                   ? t("settings.workflow.list.toRest")
                   : t("settings.workflow.list.circleNumber", { n: box.to })}
               </td>
-              {onChoose && !restOnly && (
+              {onChoose && (
                 <td className="ps-2">
                   <button
                     type="button"

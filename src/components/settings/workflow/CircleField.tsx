@@ -7,17 +7,15 @@ const NOTHING = () => {};
 
 /**
  * DanyWhere: what the field at a circle holds, one `FieldSection` each: a
- * new exit from it on a key (`NewExitField`; none where the picture shows
- * another workflow than the one that is changed, `sameWorkflow.ts`), and
- * last the commands from outside (`CircleCommands`).
+ * new exit from it on a key (`NewExitField`), and last the commands from
+ * outside (`CircleCommands`).
  */
 export const CircleField: React.FC<
   Omit<React.ComponentProps<typeof NewExitField>, "by"> & {
-    takesKeys: boolean;
     commandsOpen: readonly CommandRow[];
     onCommandsOpen: (open: CommandRow[]) => void;
   }
-> = ({ takesKeys, commandsOpen, onCommandsOpen, ...props }) => {
+> = ({ commandsOpen, onCommandsOpen, ...props }) => {
   // Two forms can ask the picture for a target; the click is the one's that
   // asked.
   const [asking, setAsking] = useState<"key" | "command">("key");
@@ -31,11 +29,9 @@ export const CircleField: React.FC<
   });
   return (
     <div className="space-y-2" data-testid="workflow-circle">
-      {takesKeys && (
-        <FieldSection>
-          <NewExitField {...props} {...pickingFor("key")} by="key" />
-        </FieldSection>
-      )}
+      <FieldSection>
+        <NewExitField {...props} {...pickingFor("key")} by="key" />
+      </FieldSection>
       <CircleCommands
         {...props}
         {...pickingFor("command")}

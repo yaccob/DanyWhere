@@ -3058,9 +3058,7 @@
         "commandsHow": "DanyWhere'i şu komutlardan biriyle başlatır:",
         "noCommandsHere": "Bu daire dışarıdan komut almaz.",
         "commandsElsewhere": "Şemada görünmeyen dairelerdeki komutlar ({{n}})",
-        "addCommand": "Komut Ekle",
-        "clickRestHint": "Dışarıdan komutları değiştirmek için daire 0'a (bekleme) tıkla.",
-        "commands": "Dışarıdan komutlar"
+        "addCommand": "Komut Ekle"
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",

@@ -3058,9 +3058,7 @@
         "commandsHow": "Avvia DanyWhere con uno di questi comandi:",
         "noCommandsHere": "Questo cerchio non accetta comandi dall'esterno.",
         "commandsElsewhere": "Comandi in cerchi che il diagramma non mostra ({{n}})",
-        "addCommand": "Aggiungi un comando",
-        "clickRestHint": "Clicca il cerchio 0 (riposo) per modificare i comandi dall'esterno.",
-        "commands": "Comandi dall'esterno"
+        "addCommand": "Aggiungi un comando"
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",

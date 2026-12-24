@@ -37,9 +37,8 @@ interface Props {
   drawn: Drawn;
   scale: number;
   /** What a click takes: boxes and circles, only circles (a target is
-   * being chosen), only rest (the picture shows another workflow than the
-   * one that is changed), or nothing. */
-  takes: "all" | "circles" | "rest" | "none";
+   * being chosen), or nothing. */
+  takes: "all" | "circles" | "none";
   chosen: Chosen | null;
   /** The boxes the last change changed, by their number. */
   changed: ReadonlySet<number>;
@@ -75,7 +74,7 @@ export const PictureMarks: React.FC<Props> = React.memo(
         round: true,
         at: state.at,
         mark: { "data-state": state.id },
-        takes: takes === "rest" ? state.number === 0 : takes !== "none",
+        takes: takes !== "none",
         chosen: chosen?.kind === "circle" && chosen.id === state.id,
         changed: false,
         id: state.id,

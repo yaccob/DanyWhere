@@ -74,8 +74,8 @@ const Notes: React.FC<{ notes: string[] }> = ({ notes }) => {
 export const WorkflowMessages: React.FC<{
   states: { text: string; wrong: boolean }[];
   notes: string[];
-  /** What a click on the diagram opens a field at. */
-  clickable: "all" | "rest" | "none";
+  /** Whether a click on the diagram opens a field. */
+  clickable: boolean;
   /** What is said here, not in a field or where the change was made. */
   message: Message | null;
   drawing: boolean;
@@ -90,11 +90,10 @@ export const WorkflowMessages: React.FC<{
         </p>
       ))}
       <Notes notes={notes} />
-      {(clickable !== "none" || says) && (
+      {(clickable || says) && (
         <OneOf shown={says ? 1 : 0}>
           <p data-testid="workflow-click-hint">
-            {clickable === "all" && t("settings.workflow.edit.clickHint")}
-            {clickable === "rest" && t("settings.workflow.edit.clickRestHint")}
+            {clickable ? t("settings.workflow.edit.clickHint") : ""}
           </p>
           {says && <Said message={message} drawing={drawing} onOneLine />}
         </OneOf>

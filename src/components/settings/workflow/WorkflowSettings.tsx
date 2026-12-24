@@ -36,7 +36,6 @@ import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { commandsOf, CommandRows } from "./CommandRows";
 import { OneOf } from "./OneOf";
-import { drawsWhatIsEdited, restOf } from "./sameWorkflow";
 import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { useWorkflowChanges } from "./useWorkflowChanges";
@@ -218,22 +217,14 @@ export const WorkflowSettings: React.FC = () => {
   ];
   const openPanel = panel && panels.includes(panel) ? panel : null;
 
-  // Boxes and circles name the exits of the workflow drawn: where that is
-  // another one than the page changes, only rest is the same in both.
+  // Where no key is heard the picture is the workflow the page changes too,
+  // so its boxes and circles open there as well.
   const inPicture = shown?.scopeKey === scopeKey ? shown : null;
   const clickable = !!drawn && !!inPicture?.editing?.editable;
-  const whole = useMemo(
-    () =>
-      inPicture?.view?.keys_unheard !== "no_library" ||
-      !inPicture.editing ||
-      drawsWhatIsEdited(inPicture.view, inPicture.editing),
-    [inPicture],
-  );
-  const known = drawn && !whole ? restOf(drawn) : drawn;
   const onPick = (picked: Chosen | null) => {
     if (!drawn || !clickable) return;
     if (picking) {
-      const circle = circleOf(known, picked);
+      const circle = circleOf(drawn, picked);
       if (circle) target.current?.(circle.circles[0]);
       return;
     }
@@ -241,12 +232,12 @@ export const WorkflowSettings: React.FC = () => {
     else close();
   };
 
-  const box = clickable ? boxOf(known, chosen) : undefined;
-  const circle = clickable ? circleOf(known, chosen) : undefined;
+  const box = clickable ? boxOf(drawn, chosen) : undefined;
+  const circle = clickable ? circleOf(drawn, chosen) : undefined;
   const openAt = box || circle ? chosen : null;
   const fieldProps = (): FieldProps => ({
     editing: inPicture!.editing!,
-    drawn: known!,
+    drawn: drawn!,
     scope,
     os,
     onEdit: onFieldEdit,
@@ -273,11 +264,9 @@ export const WorkflowSettings: React.FC = () => {
               event: box.event,
               circle: circleIn(box.from),
             })
-          : whole
-            ? t("settings.workflow.edit.addFrom", {
-                circle: circleIn(circle!.number),
-              })
-            : circleIn(circle!.number)
+          : t("settings.workflow.edit.addFrom", {
+              circle: circleIn(circle!.number),
+            })
       }
       onClose={close}
       line={
@@ -316,7 +305,6 @@ export const WorkflowSettings: React.FC = () => {
           {...fieldProps()}
           circle={circle!}
           asksPicture={!byList}
-          takesKeys={whole}
           commandsOpen={opened.commands}
           onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
           onAdded={(exit) => {
@@ -415,7 +403,7 @@ export const WorkflowSettings: React.FC = () => {
             <WorkflowMessages
               states={states}
               notes={notes}
-              clickable={!clickable || !drawn ? "none" : whole ? "all" : "rest"}
+              clickable={clickable}
               message={above}
               drawing={!!drawn && !field && drawing}
             />
@@ -450,15 +438,7 @@ export const WorkflowSettings: React.FC = () => {
               of={shown!.scopeKey}
               moved={shown!.moved}
               label={t("settings.workflow.picture.label")}
-              takes={
-                !clickable
-                  ? "none"
-                  : !whole
-                    ? "rest"
-                    : picking
-                      ? "circles"
-                      : "all"
-              }
+              takes={!clickable ? "none" : picking ? "circles" : "all"}
               onPick={onPick}
               chosen={openAt}
               changed={changed}
@@ -472,7 +452,6 @@ export const WorkflowSettings: React.FC = () => {
             <WorkflowList
               drawn={drawn}
               onChoose={clickable ? open : undefined}
-              restOnly={!whole}
             />
           )}
         </div>

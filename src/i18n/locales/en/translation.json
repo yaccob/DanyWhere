@@ -3058,9 +3058,7 @@
         "commandsHow": "It starts DanyWhere with one of these commands:",
         "noCommandsHere": "This circle takes no command from outside.",
         "commandsElsewhere": "Commands in circles the picture doesn't show ({{n}})",
-        "addCommand": "Add a Command",
-        "clickRestHint": "Click circle 0 (rest) to change the commands from outside.",
-        "commands": "Commands from outside"
+        "addCommand": "Add a Command"
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",

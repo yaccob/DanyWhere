@@ -3058,9 +3058,7 @@
         "commandsHow": "Ezen parancsok egyikével indítja el a DanyWhere-t:",
         "noCommandsHere": "Ez a kör nem fogad kívülről érkező parancsot.",
         "commandsElsewhere": "Parancsok az ábrán nem látható körökben ({{n}})",
-        "addCommand": "Parancs hozzáadása",
-        "clickRestHint": "Kattints a 0. körre (nyugalom) a kívülről érkező parancsok módosításához.",
-        "commands": "Kívülről érkező parancsok"
+        "addCommand": "Parancs hozzáadása"
       },
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",

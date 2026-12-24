@@ -3058,9 +3058,7 @@
         "commandsHow": "Inicia DanyWhere amb una d'aquestes ordres:",
         "noCommandsHere": "Aquest cercle no accepta cap ordre externa.",
         "commandsElsewhere": "Ordres en cercles que el diagrama no mostra ({{n}})",
-        "addCommand": "Afegeix una ordre",
-        "clickRestHint": "Fes clic en el cercle 0 (repòs) per canviar les ordres externes.",
-        "commands": "Ordres externes"
+        "addCommand": "Afegeix una ordre"
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",

@@ -3058,9 +3058,7 @@
         "commandsHow": "다음 명령 중 하나로 DanyWhere를 실행합니다:",
         "noCommandsHere": "이 원은 외부 명령을 받지 않습니다.",
         "commandsElsewhere": "다이어그램에 없는 원의 명령 ({{n}})",
-        "addCommand": "명령 추가",
-        "clickRestHint": "외부 명령을 바꾸려면 원 0(대기)을 클릭하세요.",
-        "commands": "외부 명령"
+        "addCommand": "명령 추가"
       },
       "refused": {
         "holdTime": "길게 누르는 시간은 {{min}}~{{max}} ms입니다.",

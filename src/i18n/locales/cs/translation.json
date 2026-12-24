@@ -3058,9 +3058,7 @@
         "commandsHow": "Spustí DanyWhere s jedním z těchto příkazů:",
         "noCommandsHere": "Tento kruh nepřijímá žádný příkaz zvenčí.",
         "commandsElsewhere": "Příkazy v kruzích, které diagram neukazuje ({{n}})",
-        "addCommand": "Přidat příkaz",
-        "clickRestHint": "Klikni na kruh 0 (klid) a změň příkazy zvenčí.",
-        "commands": "Příkazy zvenčí"
+        "addCommand": "Přidat příkaz"
       },
       "refused": {
         "holdTime": "Doba držení je {{min}} až {{max}} ms.",

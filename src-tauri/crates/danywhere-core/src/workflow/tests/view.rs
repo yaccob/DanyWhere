@@ -391,10 +391,8 @@ fn where_no_key_is_heard_the_keys_stay_in_the_drawing_every_press_unregistered()
 }
 
 /// Whether each drawn exit is, by its id, that very exit of the workflow
-/// the page changes: what the window asks before it opens a box
-/// (`drawsWhatIsEdited` in `src/components/settings/workflow/sameWorkflow.ts`).
-fn draws_what_is_edited(settings: &AppSettings, wayland: bool) -> bool {
-    let platform = KeyPlatform::Linux;
+/// the page changes: a click on its box changes it by that id.
+fn draws_what_is_edited(settings: &AppSettings, platform: KeyPlatform, wayland: bool) -> bool {
     let shown = view(settings, &Scope::Defaults, platform, wayland).unwrap();
     let editing = crate::workflow::page::editing(settings, &Scope::Defaults, platform).unwrap();
     let moves = |on: WorkflowMoves| serde_json::to_value(on).unwrap();
@@ -413,16 +411,20 @@ fn draws_what_is_edited(settings: &AppSettings, wayland: bool) -> bool {
 }
 
 #[test]
-fn where_the_desktop_has_the_keys_the_boxes_are_the_exits_the_page_changes() {
+fn where_no_key_is_heard_the_boxes_are_the_exits_the_page_changes() {
     let mut settings = settings_on(KeyPlatform::Linux);
     settings.keyboard_implementation = KeyboardImplementation::Tauri;
     crate::workflow::stored::settle(&mut settings, KeyPlatform::Linux, None);
-    assert!(draws_what_is_edited(&settings, true));
-    // Without a keyboard library the stored workflow has the commands from
-    // outside alone, under ids the drawn one gives to keys.
-    settings.keyboard_implementation = KeyboardImplementation::None;
-    crate::workflow::stored::settle(&mut settings, KeyPlatform::Linux, None);
-    assert!(!draws_what_is_edited(&settings, false));
+    assert!(draws_what_is_edited(&settings, KeyPlatform::Linux, true));
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        let mut settings = settings_on(platform);
+        settings.keyboard_implementation = KeyboardImplementation::None;
+        crate::workflow::stored::settle(&mut settings, platform, None);
+        assert!(
+            draws_what_is_edited(&settings, platform, false),
+            "{platform:?}"
+        );
+    }
 }
 
 #[test]

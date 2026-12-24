@@ -3058,9 +3058,7 @@
         "commandsHow": "Inicia DanyWhere con uno de estos comandos:",
         "noCommandsHere": "Este círculo no admite comandos desde fuera.",
         "commandsElsewhere": "Comandos en círculos que el diagrama no muestra ({{n}})",
-        "addCommand": "Añadir un comando",
-        "clickRestHint": "Haz clic en el círculo 0 (reposo) para cambiar los comandos desde fuera.",
-        "commands": "Comandos desde fuera"
+        "addCommand": "Añadir un comando"
       },
       "refused": {
         "holdTime": "El tiempo de pulsación va de {{min}} a {{max}} ms.",

@@ -3058,9 +3058,7 @@
         "commandsHow": "Program itu menjalankan DanyWhere dengan salah satu perintah ini:",
         "noCommandsHere": "Lingkaran ini tidak menerima perintah dari luar.",
         "commandsElsewhere": "Perintah di lingkaran yang tidak ada di gambar ({{n}})",
-        "addCommand": "Tambah Perintah",
-        "clickRestHint": "Klik lingkaran 0 (diam) untuk mengubah perintah dari luar.",
-        "commands": "Perintah dari luar"
+        "addCommand": "Tambah Perintah"
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",

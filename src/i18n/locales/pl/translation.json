@@ -3058,9 +3058,7 @@
         "commandsHow": "Uruchamia DanyWhere z jednym z tych poleceń:",
         "noCommandsHere": "To koło nie przyjmuje poleceń z zewnątrz.",
         "commandsElsewhere": "Polecenia w kołach, których diagram nie pokazuje ({{n}})",
-        "addCommand": "Dodaj polecenie",
-        "clickRestHint": "Kliknij koło 0 (spoczynek), aby zmienić polecenia z zewnątrz.",
-        "commands": "Polecenia z zewnątrz"
+        "addCommand": "Dodaj polecenie"
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",

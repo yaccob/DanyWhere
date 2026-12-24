@@ -409,6 +409,19 @@ struct Making<J = Serde> {
     made: std::cell::RefCell<BTreeMap<String, Value>>,
 }
 
+/// The keyboard library the workflows of `settings` are stored for, and the
+/// page draws and changes them with: the one in use; with Keyboard
+/// Implementation on None, whose lists make the commands from outside
+/// alone, the system's factory one. A command changed there then changes a
+/// workflow with the person's keys, which are all there once a library is
+/// chosen again.
+pub fn library_stored_for(settings: &AppSettings, platform: KeyPlatform) -> KeyboardImplementation {
+    match settings.keyboard_implementation {
+        KeyboardImplementation::None => KeyboardImplementation::factory_on(platform),
+        library => library,
+    }
+}
+
 impl Making {
     fn of(settings: &AppSettings, platform: KeyPlatform) -> Self {
         Self::through(Serde, settings, platform)
@@ -421,7 +434,7 @@ impl<J: JsonConversion> Making<J> {
             json,
             hold_ms: settings.hold_threshold_ms,
             platform,
-            library: settings.keyboard_implementation,
+            library: library_stored_for(settings, platform),
             made: std::cell::RefCell::new(BTreeMap::new()),
         }
     }

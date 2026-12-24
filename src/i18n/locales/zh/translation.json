@@ -3058,9 +3058,7 @@
         "commandsHow": "它用以下命令之一启动 DanyWhere：",
         "noCommandsHere": "这个圆不接受来自外部的命令。",
         "commandsElsewhere": "图表中未显示的圆的命令（{{n}}）",
-        "addCommand": "添加命令",
-        "clickRestHint": "点击圆 0（空闲）即可更改来自外部的命令。",
-        "commands": "来自外部的命令"
+        "addCommand": "添加命令"
       },
       "refused": {
         "holdTime": "按住时间可设为 {{min}} 到 {{max}} 毫秒。",
