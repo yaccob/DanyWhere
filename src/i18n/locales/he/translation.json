@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "רישיונות קוד פתוח",
-        "description": "הרישיונות של DanyWhere ושל התוכנה שהוא כולל",
+        "description": "הרישיון של DanyWhere (FSL-1.1-MIT) והרישיונות של התוכנה שהוא כולל",
         "button": "הצג את הרישיונות"
       },
       "basedOn": {

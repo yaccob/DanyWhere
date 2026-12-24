@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "開放原始碼授權",
-        "description": "DanyWhere 及其包含之軟體的授權條款",
+        "description": "DanyWhere 的授權條款（FSL-1.1-MIT）及其包含之軟體的授權條款",
         "button": "檢視授權"
       },
       "basedOn": {

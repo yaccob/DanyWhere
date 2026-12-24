@@ -1,6 +1,6 @@
 # DanyWhere
 
-**Dictate anywhere.** DanyWhere turns what you say into text, right where your cursor is, in whatever app you're working in. It is free, open-source software for macOS, Windows and Linux.
+**Dictate anywhere.** DanyWhere turns what you say into text, right where your cursor is, in whatever app you're working in. It is free of charge and [source-available](#license), for macOS, Windows and Linux.
 
 Speech recognition runs on your own computer, offline, with a model you choose, or on DanyWhere's server, and you shape how much happens to each dictation before it arrives.
 

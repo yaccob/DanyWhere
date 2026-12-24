@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "Açık Kaynak Lisansları",
-        "description": "DanyWhere'in ve içerdiği yazılımların lisansları",
+        "description": "DanyWhere'in lisansı (FSL-1.1-MIT) ve içerdiği yazılımların lisansları",
         "button": "Lisansları Görüntüle"
       },
       "basedOn": {

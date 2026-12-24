@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "تراخيص المصادر المفتوحة",
-        "description": "تراخيص DanyWhere والبرامج التي يتضمنها",
+        "description": "ترخيص DanyWhere (FSL-1.1-MIT) وتراخيص البرامج التي يتضمنها",
         "button": "عرض التراخيص"
       },
       "basedOn": {

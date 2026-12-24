@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "开源许可证",
-        "description": "DanyWhere 及其包含的软件的许可证",
+        "description": "DanyWhere 的许可证（FSL-1.1-MIT）及其包含的软件的许可证",
         "button": "查看许可证"
       },
       "basedOn": {

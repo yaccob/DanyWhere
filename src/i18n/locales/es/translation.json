@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "Licencias de código abierto",
-        "description": "Las licencias de DanyWhere y del software que incluye",
+        "description": "La licencia de DanyWhere (FSL-1.1-MIT) y las licencias del software que incluye",
         "button": "Ver licencias"
       },
       "basedOn": {
