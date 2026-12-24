@@ -608,16 +608,19 @@ describe("how large the windows show their pages", () => {
     // No size of its own yet: it opens at the one chosen last.
     expect(row("History").queryAllByText("150 %").length).toBe(1);
     expect(row("Manual").queryAllByText("150 %").length).toBe(1);
+    expect(row("Editor").queryAllByText("150 %").length).toBe(1);
 
     await press(button("Settings", "Larger"));
     await press(button("History", "Smaller"));
     await press(button("Settings", "Actual Size"));
     await press(button("Manual", "Larger"));
+    await press(button("Editor", "Larger"));
     expect(callsOf("zoomWindow")).toEqual([
       ["settings", "larger"],
       ["main", "smaller"],
       ["settings", "normal"],
       ["manual", "larger"],
+      ["editor", "larger"],
     ]);
     expect(rawTextIn()).toEqual([]);
   });
@@ -640,7 +643,7 @@ describe("how large the windows show their pages", () => {
     await renderPage(<ApplicationGeneralSettings />, {
       settings: settingsWith(),
     });
-    expect(screen.queryAllByText("100 %").length).toBe(3);
+    expect(screen.queryAllByText("100 %").length).toBe(4);
     expect(button("History", "Actual Size").disabled).toBe(true);
   });
 

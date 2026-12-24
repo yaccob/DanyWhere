@@ -19,6 +19,7 @@ const NAMES: Record<AppWindow, string> = {
   main: "sidebar.history",
   settings: "sidebar.areas.settings",
   manual: "sidebar.manual",
+  editor: "editor.name",
 };
 
 /** DanyWhere: how large each window shows its page

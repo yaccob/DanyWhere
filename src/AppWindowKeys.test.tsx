@@ -282,7 +282,7 @@ for (const os of ["windows", "linux"] as const) {
         ],
       ],
     ] as [string, ZoomStep, Key[]][]) {
-      for (const label of ["main", "settings", "manual"] as const) {
+      for (const label of ["main", "settings", "manual", "editor"] as const) {
         test(`${what}, the window ${label} itself`, async () => {
           await start(label, os);
           for (const key of keys) {
@@ -598,10 +598,10 @@ for (const os of ["windows", "linux", "macos"] as const) {
 }
 
 describe("the windows beside macOS's menu bar", () => {
-  for (const label of ["main", "settings", "manual"] as const) {
+  for (const label of ["main", "settings", "manual", "editor"] as const) {
     test(`leave the keys to it, the window ${label}`, async () => {
       await start(label, "macos");
-      for (const key of [COMMA, ONE, TWO, F, Q, PLUS, ZERO]) {
+      for (const key of [COMMA, ONE, TWO, THREE, F, Q, PLUS, ZERO]) {
         expect(await type(cmd(key))).toBe(false);
         expect(await type(ctrl(key))).toBe(false);
       }
