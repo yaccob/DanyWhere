@@ -16,6 +16,8 @@ use super::*;
 use crate::profiles::ProfileValues;
 use crate::settings::KeyboardImplementation;
 
+mod states;
+
 /// Every state of `workflow` with every key that is down, whether anything
 /// waits for it or not: what [`Walk`] has to say the same as.
 fn every_state(workflow: &Workflow) -> Walk {
@@ -183,24 +185,30 @@ impl Compared {
                 circle: state.circle,
                 held: held.collect(),
             };
-            let wanted = meaning_of(from, &position);
-            let expected = if wanted.phase == Phase::Idle {
-                Some(REST)
-            } else {
-                let same = states_meaning(&wanted, workflow, &plain.states);
-                let circles: HashSet<u32> = same.iter().map(|state| state.circle).collect();
-                self.several += usize::from(circles.len() > 1);
-                same.first().map(|state| state.circle)
-            };
-            let moved = same_state(from, &position, workflow);
-            assert_eq!(
-                moved.map(|moved| moved.circle),
-                expected,
-                "{name}: from {state:?}"
-            );
-            self.moves += 1;
-            self.moved += usize::from(expected.is_some_and(|circle| circle != REST));
+            self.moves_on(name, from, &position, to);
         }
+    }
+
+    /// Where a run at `position` in `from` goes on in `to`, beside the same
+    /// read from every state.
+    fn moves_on(&mut self, name: &str, from: &Workflow, position: &Position, to: &Plain) {
+        let wanted = meaning_of(from, position);
+        let expected = if wanted.phase == Phase::Idle {
+            Some(REST)
+        } else {
+            let same = states_meaning(&wanted, &to.workflow, &to.all.states);
+            let circles: HashSet<u32> = same.iter().map(|state| state.circle).collect();
+            self.several += usize::from(circles.len() > 1);
+            same.first().map(|state| state.circle)
+        };
+        let moved = same_state(from, position, &to.workflow);
+        assert_eq!(
+            moved.map(|moved| moved.circle),
+            expected,
+            "{name}: from {position:?}"
+        );
+        self.moves += 1;
+        self.moved += usize::from(expected.is_some_and(|circle| circle != REST));
     }
 }
 
