@@ -52,6 +52,22 @@ const MIRRORS: [(&str, &str); 2] = [
 /// may still give it back.
 const ENTRY_TABLES: [&str; 2] = ["transcription_history", "history_clear_entries"];
 
+/// The one of [`ENTRY_TABLES`] entry `id`'s row is in; History where it is in
+/// neither. A request that was out when its entry was hidden is noted there,
+/// so that the entry says whom it went to when "Undo" brings it back.
+pub(crate) fn table_of(conn: &Connection, id: i64) -> Result<&'static str> {
+    let [history, hidden] = ENTRY_TABLES;
+    let holds = |table: &str| {
+        conn.query_row(
+            &format!("SELECT EXISTS(SELECT 1 FROM {table} WHERE id = ?1)"),
+            [id],
+            |row| row.get::<_, bool>(0),
+        )
+    };
+    let is_hidden = !holds(history)? && !columns(conn, hidden)?.is_empty() && holds(hidden)?;
+    Ok(if is_hidden { hidden } else { history })
+}
+
 /// The tables of a fixed form beside them: the clearings, the context
 /// pieces with their texts (whose table keeps each text once), the
 /// recordings of a clearing of recordings only, and History's own clock
@@ -663,6 +679,7 @@ impl HistoryManager {
                 delete_batch_rows(&tx, batch, Some(&done))?;
                 Ok(tx.commit()?)
             })?;
+            self.deleted_lately.add(deleted);
             finished.deleted += done.len();
         }
         Ok(finished)
@@ -1167,6 +1184,7 @@ pub fn at_start(
 pub mod clearings;
 #[cfg(any(test, feature = "test-support"))]
 pub mod held;
+pub(crate) mod lately;
 pub(crate) mod write_turn;
 
 #[cfg(test)]
