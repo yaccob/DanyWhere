@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} az utófeldolgozás mellett ellenőrzi a neveket, pedig az már megkapja a szólistákat."
       },
       "edit": {
-        "heading": "A munkafolyamat módosítása",
         "clickHint": "Kattints egy dobozra vagy körre a módosításához.",
         "more": "Továbbiak",
         "undo": "Visszavonás",
@@ -2998,7 +2997,6 @@
         "cancel": "Mégse",
         "close": "Bezárás",
         "holdMs": "Tartási idő (ms)",
-        "ownMs": "Saját tartási idő (ms; üres: a munkafolyamaté)",
         "change": "Módosítás",
         "changeBox": "„{{event}}” módosítása: {{circle}}",
         "boxIn": "„{{event}}” itt: {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Mit tesz",
         "doesNothing": "semmit",
         "command": "Parancs",
-        "commands": "Kívülről érkező parancsok",
         "noCommands": "Ez a munkafolyamat nem fogad kívülről érkező parancsot.",
         "commandLine": "{{circle}}: ide vezet: {{to}}:",
         "commandOf": "Parancs itt: {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít.",
           "broughtBack": "Az előző állapot visszatért; a „Visszavonás” ezt visszavonja."
         },
-        "newCircleWaits": "Az új kör csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki a visszavezető billentyűt."
+        "newCircleWaits": "Az új kör csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki a visszavezető billentyűt.",
+        "commandsCount": "Kívülről érkező parancsok ({{n}})",
+        "holdForAll": "mindegyikhez",
+        "holdForAllMs": "mindegyikhez ({{ms}} ms)",
+        "holdOnlyHere": "csak itt"
       },
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",
@@ -3319,7 +3320,21 @@
           "other": "Ez a verzió nem tudja úgy futtatni, ahogy volt ({{code}})."
         },
         "yes": "Visszahozás"
-      }
+      },
+      "bar": {
+        "template": "Sablon…",
+        "defaults": "Alapértelmezések…",
+        "postProcess": "Utófeldolgozás: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} megjegyzés",
+        "count_one": "{{count}} megjegyzés",
+        "count_two": "{{count}} megjegyzés",
+        "count_few": "{{count}} megjegyzés",
+        "count_many": "{{count}} megjegyzés",
+        "count_other": "{{count}} megjegyzés"
+      },
+      "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit."
     }
   },
   "footer": {

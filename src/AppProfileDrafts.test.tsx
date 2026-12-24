@@ -3,6 +3,7 @@
 // never shows it, and it is there again once its profile's page is, also
 // after another page (`useScopedDraft`). A question or a recording of keys
 // begun for a profile ends as its page turns to another one.
+import { openPanel } from "@/test/workflowPanels";
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { AppSettings, WorkflowView } from "@/bindings";
@@ -474,11 +475,7 @@ const mockWorkflow = () => {
   );
 };
 const workflowShown = () =>
-  screen.findByLabelText(
-    i18n.t("settings.workflow.edit.holdMs"),
-    {},
-    { timeout: 10_000 },
-  );
+  screen.findByTestId("workflow-commands", {}, { timeout: 10_000 });
 
 /** Opens the field of a new exit from rest, by the list. */
 const beginExit = async () => {
@@ -578,6 +575,7 @@ describe("on the page Workflow", () => {
 
     await show({ kind: "defaults", page: "workflow" });
     await workflowShown();
+    await openPanel("template");
     await press(
       screen.getByRole("button", {
         name: i18n.t("settings.workflow.templates.names.separate_keys"),
@@ -609,6 +607,7 @@ describe("on the page Workflow", () => {
     mockWorkflow();
     await show(page(WORK, "workflow"));
     await workflowShown();
+    await openPanel("template");
     await press(
       screen.getByRole("button", {
         name: i18n.t("settings.workflow.templates.names.separate_keys"),
@@ -617,6 +616,7 @@ describe("on the page Workflow", () => {
     expect(screen.queryAllByRole("alertdialog").length).toBe(1);
     await show(page(HOME, "workflow"));
     await workflowShown();
+    await openPanel("template");
     expect(screen.queryAllByRole("alertdialog").length).toBe(0);
   }, 30_000);
 });

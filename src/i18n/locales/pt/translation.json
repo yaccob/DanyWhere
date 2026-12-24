@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} verifica os nomes ao lado do pós-processamento, que já recebe as listas de palavras."
       },
       "edit": {
-        "heading": "Alterar o fluxo de trabalho",
         "clickHint": "Clique em uma caixa ou em um círculo para alterá-lo.",
         "more": "Mais",
         "undo": "Desfazer",
@@ -2998,7 +2997,6 @@
         "cancel": "Cancelar",
         "close": "Fechar",
         "holdMs": "Tempo de segurar (ms)",
-        "ownMs": "Tempo de segurar próprio (ms; vazio: o do fluxo de trabalho)",
         "change": "Alterar",
         "changeBox": "Alterar “{{event}}” em {{circle}}",
         "boxIn": "“{{event}}” em {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Faz",
         "doesNothing": "nada",
         "command": "Comando",
-        "commands": "Comandos de fora",
         "noCommands": "Este fluxo de trabalho não aceita comandos de fora.",
         "commandLine": "Em {{circle}}, leva a {{to}}:",
         "commandOf": "Comando em {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada.",
           "broughtBack": "O estado anterior voltou; “Desfazer” reverte isso."
         },
-        "newCircleWaits": "O novo círculo só é salvo junto com o seu caminho de volta ao repouso: escolha primeiro a tecla de volta."
+        "newCircleWaits": "O novo círculo só é salvo junto com o seu caminho de volta ao repouso: escolha primeiro a tecla de volta.",
+        "commandsCount": "Comandos de fora ({{n}})",
+        "holdForAll": "para todos",
+        "holdForAllMs": "para todos ({{ms}} ms)",
+        "holdOnlyHere": "só aqui"
       },
       "refused": {
         "holdTime": "O tempo de segurar vai de {{min}} a {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Esta versão não consegue executá-lo como era ({{code}})."
         },
         "yes": "Trazer de volta"
-      }
+      },
+      "bar": {
+        "template": "Modelo…",
+        "defaults": "Valores padrão…",
+        "postProcess": "Pós-processamento: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} avisos",
+        "count_one": "{{count}} aviso",
+        "count_two": "{{count}} avisos",
+        "count_few": "{{count}} avisos",
+        "count_many": "{{count}} avisos",
+        "count_other": "{{count}} avisos"
+      },
+      "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada."
     }
   },
   "footer": {

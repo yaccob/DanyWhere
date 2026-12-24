@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} kontrollerar namnen bredvid efterbearbetningen, som redan får ordlistorna."
       },
       "edit": {
-        "heading": "Ändra arbetsflödet",
         "clickHint": "Klicka på en ruta eller en cirkel för att ändra den.",
         "more": "Mer",
         "undo": "Ångra",
@@ -2998,7 +2997,6 @@
         "cancel": "Avbryt",
         "close": "Stäng",
         "holdMs": "Hålltid (ms)",
-        "ownMs": "Egen hålltid (ms; tomt: arbetsflödets)",
         "change": "Ändra",
         "changeBox": "Ändra ”{{event}}” i {{circle}}",
         "boxIn": "”{{event}}” i {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Gör",
         "doesNothing": "ingenting",
         "command": "Kommando",
-        "commands": "Kommandon utifrån",
         "noCommands": "Det här arbetsflödet tar inga kommandon utifrån.",
         "commandLine": "I {{circle}}, leder till {{to}}:",
         "commandOf": "Kommando i {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "Arbetsflödet är gjort av mallen. {{keys}} startar en talad instruktion.",
           "broughtBack": "Föregående läge är tillbaka; ”Ångra” tar tillbaka det."
         },
-        "newCircleWaits": "Den nya cirkeln sparas bara tillsammans med sin väg tillbaka till vila: välj först tangenten tillbaka."
+        "newCircleWaits": "Den nya cirkeln sparas bara tillsammans med sin väg tillbaka till vila: välj först tangenten tillbaka.",
+        "commandsCount": "Kommandon utifrån ({{n}})",
+        "holdForAll": "för alla",
+        "holdForAllMs": "för alla ({{ms}} ms)",
+        "holdOnlyHere": "bara här"
       },
       "refused": {
         "holdTime": "Hålltiden är {{min}} till {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Den här versionen kan inte köra det som det var ({{code}})."
         },
         "yes": "Hämta tillbaka"
-      }
+      },
+      "bar": {
+        "template": "Mall …",
+        "defaults": "Standardvärden …",
+        "postProcess": "Efterbearbetning: {{mode}} …"
+      },
+      "notes": {
+        "count_zero": "{{count}} anmärkningar",
+        "count_one": "{{count}} anmärkning",
+        "count_two": "{{count}} anmärkningar",
+        "count_few": "{{count}} anmärkningar",
+        "count_many": "{{count}} anmärkningar",
+        "count_other": "{{count}} anmärkningar"
+      },
+      "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting."
     }
   },
   "footer": {

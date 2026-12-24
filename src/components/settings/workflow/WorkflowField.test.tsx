@@ -6,6 +6,7 @@
 // here (`withSizes`), and where things lie is read from the styles the page
 // gives them. The program's side is a stand-in that stores what an edit
 // names and shows it in the next view.
+import { openPanel } from "@/test/workflowPanels";
 import {
   beforeEach,
   describe,
@@ -112,6 +113,23 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
 /** The program's side: the view it shows now, changed by each edit. */
 let view: WorkflowView;
 let refuses: string | null;
+/** Whether the workflow takes a command from outside too. */
+let commandsToo = false;
+const COMMAND: EditableExit = {
+  id: "c1",
+  from: 0,
+  on: "command",
+  keys: "toggle",
+  ms: null,
+  to: 1,
+  steps: [{ do: "start_recording" }],
+  pieces: null,
+  end: null,
+  phase: "idle",
+  entry: null,
+};
+const removeCommand = () =>
+  screen.getByRole("button", { name: "Remove --toggle-transcription" });
 const change = (edit: Record<string, unknown>) => {
   const all = view.diagram.transitions;
   switch (edit.op) {
@@ -146,6 +164,7 @@ const FIELD = { width: 300, height: 200 };
 beforeEach(() => {
   view = structuredClone(VIEWS["factory-macos"]);
   refuses = null;
+  commandsToo = false;
   withSizes({
     '[data-testid="workflow-picture"]': {
       clientWidth: FRAME.width,
@@ -165,10 +184,14 @@ const show = async (
 ) => {
   cleanup();
   mockCommand("getWorkflowView", async () => ok(structuredClone(view)));
-  mockCommand("getWorkflowEditing", async () => ({
-    ...editingOf(view),
-    ...editing,
-  }));
+  mockCommand("getWorkflowEditing", async () => {
+    const of = editingOf(view);
+    return {
+      ...of,
+      exits: commandsToo ? [...of.exits, COMMAND] : of.exits,
+      ...editing,
+    };
+  });
   mockCommand("editWorkflow", async (_scope, edit) => {
     if (refuses) return err(refuses);
     const before = structuredClone(view);
@@ -185,7 +208,6 @@ const show = async (
     { settings, scope },
   );
   await screen.findByTestId("workflow-picture", {}, { timeout: 20_000 });
-  await screen.findByText("Change the Workflow");
   return page;
 };
 
@@ -633,14 +655,13 @@ describe("the field at the box", () => {
       const steps = (edits()[asked] as { steps?: { text?: string }[] }).steps!;
       expect(steps[steps.length - 1].text).toBe(" – sent");
       await drawnAgain(before);
-      // The box's own hold time.
+      // The hold time.
       await click(boxOf("hold ⌃ Space"));
-      await press(inField().getByRole("button", { name: "More" }));
       await type(inField().getByRole("spinbutton"), "700");
       await close();
       expect(isClosed()).toBe(true);
       expect(edits().slice(asked + 1)).toEqual([
-        { op: "set_exit_ms", exit: "x12", ms: 700 } as never,
+        { op: "set_hold_ms", ms: 700 } as never,
       ]);
     }
   });
@@ -768,6 +789,7 @@ describe("the frames over the diagram", () => {
       return ok({});
     });
     before = drawing();
+    await openPanel("template");
     await press(
       screen.getByRole("button", { name: /^One key to tap and another/ }),
     );
@@ -1076,29 +1098,22 @@ describe("a second change while the first is still being made", () => {
     expect(drawing() === first).toBe(true);
   });
 
-  test("below the diagram too, where it was made", async () => {
+  test("in the row of the commands too, where it was made", async () => {
+    commandsToo = true;
     await show();
     const answers = slowly();
     await click(tapped());
     await remove("space");
-    const hold = screen.getByLabelText("Hold time (ms)") as HTMLInputElement;
-    const stored = hold.value;
-    await act(async () => {
-      hold.focus();
-      fireEvent.change(hold, { target: { value: "900" } });
-      hold.blur();
-    });
+    await press(removeCommand());
     expect(edits().length).toBe(1);
-    // The field shows what is stored.
-    expect(hold.value).toBe(stored);
-    const below = () =>
-      screen
+    const inRow = () =>
+      within(screen.getByTestId("workflow-commands"))
         .getAllByTestId("workflow-message")
-        .filter((said) => !field()!.contains(said))
         .map((said) => said.textContent);
-    expect(below()).toEqual([tooSoon]);
+    expect(inRow()).toEqual([tooSoon]);
+    expect(screen.getAllByTestId("workflow-message").length).toBe(1);
     await act(async () => answers[0]());
-    expect(below()).toEqual([`Saved. ${tooSoon}`]);
+    expect(inRow()).toEqual([`Saved. ${tooSoon}`]);
   });
 
   /** The text that the box's last step types, its field opened. */
@@ -1108,7 +1123,10 @@ describe("a second change while the first is still being made", () => {
     return inField().getByRole("textbox", { name: "Text" }) as HTMLInputElement;
   };
   const holdTime = () =>
-    screen.getByLabelText("Hold time (ms)") as HTMLInputElement;
+    inField().getByRole("spinbutton", {
+      name: "Hold time (ms)",
+    }) as HTMLInputElement;
+  const openHold = () => click(boxOf("hold ⌃ Space"));
   const type = (input: HTMLInputElement, value: string) =>
     act(async () => {
       input.focus();
@@ -1136,6 +1154,7 @@ describe("a second change while the first is still being made", () => {
     for (const where of ["step", "hold"] as const) {
       view = structuredClone(VIEWS["factory-macos"]);
       await show();
+      await openHold();
       // One change before it, so that there is something to undo.
       await type(holdTime(), "450");
       await leave(holdTime());
@@ -1184,6 +1203,7 @@ describe("a second change while the first is still being made", () => {
 
   test("nor does an undo that waits or comes with that click take the word away", async () => {
     await show();
+    await openHold();
     await type(holdTime(), "450");
     await leave(holdTime());
     await isDrawn();
@@ -1203,6 +1223,7 @@ describe("a second change while the first is still being made", () => {
 
   test("Enter in a number and then a click elsewhere make one change", async () => {
     await show();
+    await openHold();
     const answers = slowly();
     await type(holdTime(), "900");
     await act(async () => {
@@ -1217,6 +1238,7 @@ describe("a second change while the first is still being made", () => {
 
   test("a Quit waits for a change from the moment its field is left, also while the page still asks whom it reaches", async () => {
     await show();
+    await openHold();
     let answerAsked = () => {};
     mockCommand("getWorkflowsReplacedBy", async () => {
       await new Promise<void>((resolve) => {
@@ -1243,6 +1265,7 @@ describe("a second change while the first is still being made", () => {
 
   test("a Quit goes on without an answer to the question whether other layers' workflows go, and the change isn't made", async () => {
     await show();
+    await openHold();
     mockCommand("getWorkflowsReplacedBy", async () => ({
       layers: ["default"],
       undo: [],
@@ -1262,6 +1285,7 @@ describe("a second change while the first is still being made", () => {
 
   test("refused by the program, a field shows what is stored by then", async () => {
     await show();
+    await openHold();
     let answer = () => {};
     mockCommand("editWorkflow", async () => {
       await new Promise<void>((resolve) => {
@@ -1665,7 +1689,8 @@ describe("undo at the diagram", () => {
 
   test("in a text field it is the text's own", async () => {
     await changeOnce();
-    await undoKey(screen.getByLabelText("Hold time (ms)"), { metaKey: true });
+    await click(boxOf("hold ⌃ Space"));
+    await undoKey(screen.getByRole("spinbutton"), { metaKey: true });
     expect(undone()).toBe(0);
     await undoKey(frame(), { metaKey: true });
     expect(undone()).toBe(1);
@@ -1675,43 +1700,36 @@ describe("undo at the diagram", () => {
 describe("below the diagram, and without a mouse", () => {
   const list = () => within(screen.getByTestId("workflow-list"));
 
-  test("what holds for the whole workflow stands there, and nothing of a single box", async () => {
+  test("exactly two rows stand there, both closed, the first counting the commands", async () => {
+    commandsToo = true;
     await show();
-    await click(tapped());
-    const below = screen.getByTestId("workflow-editor");
-    expect(within(below).getByLabelText("Hold time (ms)")).toBeTruthy();
-    expect(within(below).getByTestId("workflow-commands")).toBeTruthy();
-    expect(within(below).queryAllByTestId("workflow-box").length).toBe(0);
-    expect(within(below).queryAllByTestId("workflow-add").length).toBe(0);
-    for (const kept of [
-      "workflow-defaults",
-      "workflow-list",
-      "workflow-picture",
-    ])
-      expect(screen.getAllByTestId(kept).length).toBe(1);
+    const page = frame().closest("[data-scrolls-page]")!;
+    const below = [
+      ...page.querySelectorAll("button, input, select, summary, a, [tabindex]"),
+    ].filter(
+      (one) =>
+        (frame().compareDocumentPosition(one) &
+          Node.DOCUMENT_POSITION_FOLLOWING) !==
+          0 && !frame().contains(one),
+    );
+    const shut = (one: Element) => {
+      const row = one.closest("details");
+      return row !== null && !row.open && one.tagName !== "SUMMARY";
+    };
     expect(
-      screen.getByRole("group", { name: "Start From a Template" }),
-    ).toBeTruthy();
+      below.filter((one) => !shut(one)).map((one) => one.textContent),
+    ).toEqual(["Commands from outside (1)", "As a List"]);
   });
 
-  test("what is changed there is answered there, with a field open too", async () => {
+  test("what is changed in the row of the commands is answered there, with a field open too", async () => {
+    commandsToo = true;
     await show();
     await click(tapped());
-    refuses = "hold-time-out-of-range:50-3000";
-    const hold = screen.getByLabelText("Hold time (ms)");
-    await act(async () => {
-      fireEvent.change(hold, { target: { value: "10" } });
-      fireEvent.keyDown(hold, { key: "Enter" });
-    });
-    await act(async () => {});
+    refuses = "exit-not-found:c1";
+    await press(removeCommand());
     const said = screen.getByTestId("workflow-message");
-    expect(said.textContent).toBe("The hold time takes 50 to 3000 ms.");
-    expect(field()!.contains(said)).toBe(false);
-    expect(
-      (frame().compareDocumentPosition(said) &
-        Node.DOCUMENT_POSITION_FOLLOWING) !==
-        0,
-    ).toBe(true);
+    expect(said.textContent).toContain("isn't there any more");
+    expect(screen.getByTestId("workflow-commands").contains(said)).toBe(true);
   });
 
   test("the list's “Change” opens the same field, takes the focus into it and gets it back", async () => {

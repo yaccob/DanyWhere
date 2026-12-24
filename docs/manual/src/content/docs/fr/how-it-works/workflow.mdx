@@ -36,25 +36,27 @@ Avec **Plus petit**, **Plus grand** et **Ajuster à la largeur**, au-dessus du s
 
 ## Ce que la page montre encore
 
-**Juste sous le schéma**, une ligne dit pour tout le flux de travail si les morceaux de texte et le contexte partent avec la dictée et ce qu'ils deviennent ensuite, par exemple **Emporter les morceaux de texte : oui · Morceaux de texte ensuite : désactiver**. Une boîte qui fait autrement le dit elle-même.
+**Au-dessus du schéma** se trouvent les boutons pour tout le flux de travail : **Annuler**, **Modèle…**, **Valeurs par défaut…** et **Post-traitement : Sur demande…**, qui nomme votre choix. Chacun des trois derniers ouvre une fenêtre sur la page ; fermez-la avec sa croix, avec <kbd>Échap</kbd> ou d'un clic à côté. Ce que vous y avez saisi est enregistré.
 
 **Dans le coin** du schéma figure la touche qui annule un enregistrement, s'il y en a une, par exemple **esc : annuler**. Le schéma ne dessine pas de boîte pour elle.
 
-**Les boîtes grises en pointillés** sont des touches que cet ordinateur n'enregistre pas avec les réglages actuels. Elles ne font rien ici ; la liste les marque **(ne fonctionne pas ici)**.
+**Les boîtes grises en pointillés** sont des touches que cet ordinateur n'enregistre pas avec les réglages actuels. Elles ne font rien ici. Le champ d'une telle boîte le dit, et la liste les marque **(ne fonctionne pas ici)**.
 
-**Sous le schéma**, la page nomme ce qu'elle a laissé de côté : une entrée présente deux fois dans une liste, une touche illisible et les problèmes trouvés dans le flux de travail. Elle finit toujours par **Non dessinées : les commandes venues de l'extérieur** : `--toggle-transcription` et `--toggle-post-process` sur la ligne de commande démarrent au repos un enregistrement du texte et achèvent tout enregistrement affiché. Viennent ensuite les **Raccourcis de toute l'application** : ils agissent dans chaque cercle et n'appartiennent à aucun flux de travail.
+**Entre les boutons et le schéma**, la page nomme ce qu'elle a laissé de côté : une entrée présente deux fois dans une liste, une touche illisible et les problèmes trouvés dans le flux de travail. S'il y en a plusieurs, elle dit combien, par exemple **3 remarques** ; un clic les montre. Ce que votre dernière modification a donné figure là aussi.
 
-**En liste**, à la fin, contient la même chose que le schéma, une ligne par boîte : le cercle qu'elle quitte, sa touche, ce qui se passe et où elle mène. Elle sert aussi à un lecteur d'écran, et c'est le chemin sans souris : **Modifier** ouvre le même champ à la boîte, et tout y fonctionne au clavier.
+**Sous le schéma** se trouvent deux lignes repliées. **Commandes venues de l'extérieur** montre quelles commandes chaque cercle accepte, avec leur nombre entre parenthèses. Le schéma ne les dessine pas : `--toggle-transcription` et `--toggle-post-process` sur la ligne de commande démarrent au repos un enregistrement du texte et achèvent tout enregistrement affiché.
+
+**En liste** contient la même chose que le schéma, une ligne par boîte : le cercle qu'elle quitte, sa touche, ce qui se passe et où elle mène. Elle sert aussi à un lecteur d'écran, et c'est le chemin sans souris : **Modifier** ouvre le même champ à la boîte, et tout y fonctionne au clavier.
 
 ## Le flux de travail des paramètres de base et celui d'un profil
 
 Un profil sans raccourcis propres suit le flux de travail des paramètres de base. Sa page dit alors **Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.** Une modification sur la page des paramètres de base l'atteint aussi.
 
-Dès que vous modifiez le flux de travail sur la page d'un profil, le profil a son propre flux de travail, et la page le dit à la place de cette phrase. Il en va de même s'il a des touches propres, ou son propre choix de **Post-traitement** à côté du schéma. Un flux de travail modifié dans le schéma compte parmi les **Valeurs propres** du profil, et **Page aux réglages de base** le ramène à celui des paramètres de base après une question.
+Dès que vous modifiez le flux de travail sur la page d'un profil, le profil a son propre flux de travail, et la page le dit à la place de cette phrase. Il en va de même s'il a des touches propres, ou son propre choix de **Post-traitement** au-dessus du schéma. Un flux de travail modifié dans le schéma compte parmi les **Valeurs propres** du profil, et **Page aux réglages de base** le ramène à celui des paramètres de base après une question.
 
 ## Partir d'un modèle
 
-Vous n'avez pas à construire un flux de travail boîte par boîte. Sous **Partir d'un modèle**, la page propose trois flux de travail complets, chacun avec les touches de cet ordinateur :
+Vous n'avez pas à construire un flux de travail boîte par boîte. **Modèle…**, au-dessus du schéma, propose trois flux de travail complets, chacun avec les touches de cet ordinateur :
 
 - **Une touche à toucher ou à maintenir, inséré tel que dicté ; une instruction post-traite**
 - **Une touche : touchée, elle post-traite ; maintenue, elle insère tel que dicté (réglage d'usine)**, le flux de travail d'une nouvelle installation
@@ -64,13 +66,13 @@ Chacun démarre en outre au repos une [instruction orale](../spoken-instruction/
 
 <Steps>
 
-1. Cliquez sur le modèle que vous voulez. La page demande si elle doit créer le flux de travail à partir de lui, car ses touches et les modifications faites ici sont remplacées.
+1. Cliquez sur **Modèle…** au-dessus du schéma, puis sur le modèle que vous voulez. La page demande si elle doit créer le flux de travail à partir de lui, car ses touches et les modifications faites ici sont remplacées.
 2. Cliquez sur **Utiliser le modèle**. **Post-traitement** est alors sur **Sur demande**.
 3. Ce n'est pas ce que vous vouliez ? **Annuler** vous rend le flux de travail que vous aviez.
 
 </Steps>
 
-Les **Valeurs par défaut du workflow** sous le schéma restent telles quelles.
+Les **Valeurs par défaut du workflow** restent telles quelles.
 
 ## Modifier le flux de travail
 
@@ -81,10 +83,11 @@ Une boîte ou un cercle se modifie là où il est : cliquez dessus, et un petit 
 1. Cliquez sur une boîte du schéma, ou sur **Modifier** dans sa ligne de la liste.
 2. Changez dans le champ ce que vous voulez :
    - **La touche :** cliquez sur son bouton, en haut, et appuyez sur les nouvelles touches.
+   - **La durée de maintien,** à une boîte avec **maintenir** : combien de temps la touche doit rester enfoncée. **pour toutes** la change pour chaque boîte de ce genre, **ici seulement** donne à cette boîte une durée propre.
    - **Les étapes :** elles figurent dans le champ comme dans la boîte, une par ligne. **×** retire une étape, les flèches la déplacent et **Ajouter une étape** en ajoute une. Cliquez sur une étape pour voir ce qu'elle fait et ce que vous pouvez régler pour elle.
    - **Où elle mène :** choisissez un autre cercle sous **Mène à**, ou cliquez sur **Choisir dans le schéma**, puis sur le cercle. Pendant ce choix, le champ n'est qu'une ligne, pour ne cacher aucun cercle.
    - **La boîte elle-même :** **Supprimer la sortie** la retire.
-   - Sous **Plus** se trouve ce dont vous avez moins souvent besoin : l'**Événement**, une durée de maintien propre, le nom, les étapes qui ne figurent dans aucune boîte et les morceaux.
+   - Sous **Plus** se trouve ce dont vous avez moins souvent besoin : l'**Événement**, le nom, les étapes qui ne figurent dans aucune boîte et les morceaux.
 3. Fermez le champ avec sa croix, avec <kbd>Échap</kbd> ou d'un clic à côté des boîtes. Ce que vous y avez saisi est enregistré.
 
 </Steps>
@@ -93,11 +96,11 @@ Le schéma reste où il est pendant que vous travaillez : une modification ne d�
 
 Pour ajouter un chemin depuis un cercle, cliquez sur le cercle, ou sur **Ajouter une sortie** à côté de lui dans la liste. Choisissez la touche, puis où il mène ; si vous avez cliqué sur le cercle dans le schéma, vous pouvez aussi y cliquer sur la destination. Sous **Fait**, vous choisissez s'il ne fait rien ou ce que fait une autre sortie de ce cercle, et **Ajouter** l'enregistre. Si vous choisissez **un nouveau cercle** sous **Mène à**, il faut aussi une touche de retour au repos. Une touche qui démarre, coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes ; sinon la page ne l'enregistre pas.
 
-**Durée de maintien (ms)** est le temps pendant lequel une touche doit rester enfoncée avant qu'une boîte avec **maintenir** compte. Elle va de 50 à 3000 ms. Sous **Commandes venues de l'extérieur**, vous choisissez quelle commande quitte un cercle, ou vous la supprimez.
+**Durée de maintien (ms)** est le temps pendant lequel une touche doit rester enfoncée avant qu'une boîte avec **maintenir** compte. Elle va de 50 à 3000 ms. Elle figure dans le champ de chaque boîte de ce genre et, pour tout le flux de travail, sous **Valeurs par défaut…** dans l'onglet **Durée**. Dans la ligne **Commandes venues de l'extérieur**, sous le schéma, vous choisissez quelle commande quitte un cercle, ou vous la supprimez ; vous en ajoutez une dans le champ de son cercle, avec l'événement **commande venue de l'extérieur**.
 
 Les étapes qui font de chaque fin ce qu'elle est restent grises et ne peuvent pas être retirées. La page refuse une modification après laquelle un enregistrement ne pourrait plus se terminer, ou une touche ferait deux choses dans un même cercle. Une étape **post-traiter** a un **Prompt** : **Par défaut** post-traite avec les prompts des valeurs par défaut, ou vous choisissez pour cette fin un prompt de votre bibliothèque. Une boîte qui termine un enregistrement a un **Nom** sous **Plus** ; l'historique l'affiche, et sans nom la boîte porte le nom de sa touche.
 
-**Annuler**, au-dessus du schéma, ou <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> sous Windows et Linux) reprend vos modifications une à une, tant que vous restez sur la page. **Schéma de départ** revient au début :
+**Annuler**, au-dessus du schéma, ou <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> sous Windows et Linux) reprend vos modifications une à une, tant que vous restez sur la page. **Schéma de départ**, sous **Modèle…**, revient au début :
 
 - Dans les **paramètres de base**, après une question, il rétablit le flux de travail d'usine. Les raccourcis de début, de maintien, de fin et d'instruction des paramètres de base reviennent eux aussi à ceux d'usine.
 - Dans un **profil**, il rétablit le flux de travail des paramètres de base. Si le profil a un flux de travail ou des raccourcis propres, ou s'il en a désactivé, il demande d'abord.
@@ -114,19 +117,19 @@ Un flux de travail écrit par un DanyWhere plus récent, ou illisible, ne peut p
 
 ## Les valeurs par défaut du flux de travail
 
-Sous le schéma, **Valeurs par défaut du workflow** réunit ce avec quoi chaque étape travaille quand sa boîte ne dit pas autre chose, en six onglets : **Enregistrement**, **Reconnaissance**, **Post-traitement**, **Insertion**, **Morceaux** et **Durée**. Ce qui diffère du réglage d'usine vient d'abord ; le reste s'affiche d'un clic. Ce sont les mêmes valeurs que sur les autres pages : une modification ici se voit donc aussi là-bas. Une boîte peut s'en écarter : cliquez sur l'étape dans son champ et, sous **Différer pour**, donnez-lui une valeur propre, et **Par défaut** la retire.
+**Valeurs par défaut…**, au-dessus du schéma, ouvre les **Valeurs par défaut du workflow** : ce avec quoi chaque étape travaille quand sa boîte ne dit pas autre chose, en six onglets : **Enregistrement**, **Reconnaissance**, **Post-traitement**, **Insertion**, **Morceaux** et **Durée**. Ce qui diffère du réglage d'usine vient d'abord ; le reste s'affiche d'un clic. Ce sont les mêmes valeurs que sur les autres pages : une modification ici se voit donc aussi là-bas. Une boîte peut s'en écarter : cliquez sur l'étape dans son champ et, sous **Différer pour**, donnez-lui une valeur propre, et **Par défaut** la retire.
 
-À côté du schéma, vous choisissez **Post-traitement** : si une dictée va à un modèle de langage jamais, sur demande ou toujours. Si un autre choix devait remplacer un flux de travail que vous avez modifié dans le schéma, la page demande d'abord ; **Annuler** rétablit votre flux de travail avec le choix précédent.
+**Post-traitement : Sur demande…**, au-dessus du schéma, ouvre le choix **Post-traitement** : si une dictée va à un modèle de langage jamais, sur demande ou toujours. Si un autre choix devait remplacer un flux de travail que vous avez modifié dans le schéma, la page demande d'abord ; **Annuler** rétablit votre flux de travail avec le choix précédent.
 
 ## Sous Linux, sous Wayland et sans touches
 
-Là où la page sait que les touches ne peuvent pas agir comme dessiné, elle dit pourquoi sous le schéma, et vous ne pouvez pas cliquer sur les boîtes ni sur les cercles :
+Là où la page sait que les touches ne peuvent pas agir comme dessiné, elle dit pourquoi au-dessus du schéma, et vous ne pouvez pas cliquer sur les boîtes ni sur les cercles :
 
 - **Sous Wayland**, le bureau distribue les raccourcis. Les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau. [Configurer DanyWhere sous Linux](../../troubleshooting/linux/) montre comment, et un autre chemin.
 - Avec **Gestion du clavier** réglée sur **Aucune**, sous **Paramètres de l'application › Accessibilité**, DanyWhere n'enregistre aucune touche. Les touches du schéma ne font alors rien ; seules les commandes venues de l'extérieur démarrent et achèvent un enregistrement.
 
 :::caution[Linux]
-Sous Linux, DanyWhere n'enregistre pendant un enregistrement aucune touche propre en dehors des touches de début et de maintien. Une fin que vous déplacez sur une autre touche n'y fonctionne que sur une touche de début ou de maintien. La page le dit aussi.
+Sous Linux, DanyWhere n'enregistre pendant un enregistrement aucune touche propre en dehors des touches de début et de maintien. Une fin que vous déplacez sur une autre touche n'y fonctionne que sur une touche de début ou de maintien. Le champ d'une telle boîte le dit aussi.
 :::
 
 ## Ensuite

@@ -110,6 +110,7 @@ const Field = ({
   }));
   return (
     <BoxField
+      notes={[]}
       box={box}
       editing={{
         editable: true,
@@ -646,7 +647,7 @@ describe("the name of the key an end stands for", () => {
   });
 });
 
-describe("the hold time of the box itself", () => {
+describe("the hold time at a box that waits for it", () => {
   const HOLD: EditableExit = {
     ...END,
     id: "x12",
@@ -656,7 +657,11 @@ describe("the hold time of the box itself", () => {
     entry: null,
   };
   const ownMs = () =>
-    within(field()).getByLabelText(/^Its own hold time/) as HTMLInputElement;
+    within(field()).getByRole("spinbutton", {
+      name: "Hold time (ms)",
+    }) as HTMLInputElement;
+  const only = (name: RegExp) =>
+    within(field()).getByRole("radio", { name }) as HTMLInputElement;
   const leaveWith = (input: HTMLInputElement, value: string) =>
     act(async () => {
       input.focus();
@@ -664,33 +669,90 @@ describe("the hold time of the box itself", () => {
       input.blur();
     });
 
-  test("is set, and emptied it is the workflow's again", async () => {
+  test("stands in the field straight away, for all boxes until one has its own", async () => {
     await show(HOLD);
-    await openMore();
-    expect(ownMs().value).toBe("");
+    expect(ownMs().value).toBe("400");
+    expect(only(/^for all/).checked).toBe(true);
     await leaveWith(ownMs(), "700");
-    expect(edits).toEqual([{ op: "set_exit_ms", exit: "x12", ms: 700 }]);
+    expect(edits).toEqual([{ op: "set_hold_ms", ms: 700 }]);
+
     await show({ ...HOLD, ms: 700 });
-    await openMore();
     expect(ownMs().value).toBe("700");
+    expect(only(/^only here$/).checked).toBe(true);
+    // What the others have is named beside the way back to it.
+    expect(only(/^for all \(400 ms\)$/).checked).toBe(false);
     // Left as it is, nothing is changed.
     await leaveWith(ownMs(), "700");
     expect(edits).toEqual([]);
+    await leaveWith(ownMs(), "900");
+    expect(edits).toEqual([{ op: "set_exit_ms", exit: "x12", ms: 900 }]);
+  });
+
+  test("goes from all to this box and back, and emptied it is the workflow's again", async () => {
+    await show(HOLD);
+    await press(only(/^only here$/));
+    expect(edits).toEqual([{ op: "set_exit_ms", exit: "x12", ms: 400 }]);
+    await show({ ...HOLD, ms: 700 });
+    await press(only(/^for all/));
+    expect(edits).toEqual([{ op: "set_exit_ms", exit: "x12", ms: null }]);
+    await show({ ...HOLD, ms: 700 });
     await leaveWith(ownMs(), "");
     expect(edits).toEqual([{ op: "set_exit_ms", exit: "x12", ms: null }]);
+    // Emptied where it is everybody's, it stays what it was.
+    await show(HOLD);
+    await leaveWith(ownMs(), "");
+    expect(edits).toEqual([]);
+    expect(ownMs().value).toBe("400");
+  });
+
+  test("a number typed and then given to this box or to all is one change", async () => {
+    const typeAndChoose = async (name: RegExp) => {
+      await act(async () => {
+        ownMs().focus();
+        fireEvent.change(ownMs(), { target: { value: "900" } });
+      });
+      // A press on the choice leaves the cursor in the number.
+      const kept = fireEvent.mouseDown(only(name).closest("label")!);
+      expect(kept).toBe(false);
+      await press(only(name));
+      await act(async () => ownMs().blur());
+    };
+    await show(HOLD);
+    await typeAndChoose(/^only here$/);
+    expect(edits).toEqual([{ op: "set_exit_ms", exit: "x12", ms: 900 }]);
+    await show({ ...HOLD, ms: 700 });
+    await typeAndChoose(/^for all/);
+    expect(edits).toEqual([
+      {
+        op: "several",
+        edits: [
+          { op: "set_exit_ms", exit: "x12", ms: null },
+          { op: "set_hold_ms", ms: 900 },
+        ],
+      },
+    ]);
+    // By keyboard: from the number to a choice nothing is stored yet.
+    await show(HOLD);
+    await act(async () => {
+      ownMs().focus();
+      fireEvent.change(ownMs(), { target: { value: "900" } });
+      only(/^only here$/).focus();
+    });
+    expect(edits).toEqual([]);
+    await press(only(/^only here$/));
+    expect(edits).toEqual([{ op: "set_exit_ms", exit: "x12", ms: 900 }]);
   });
 
   test("only a box at the hold time has it", async () => {
     await show({ ...HOLD, on: "press" });
     await openMore();
-    expect(
-      within(field()).queryAllByLabelText(/^Its own hold time/).length,
-    ).toBe(0);
+    expect(within(field()).queryAllByLabelText("Hold time (ms)").length).toBe(
+      0,
+    );
   });
 
   test("refused, it shows what is stored again, as a step's text does", async () => {
     await show({ ...HOLD, ms: 700 });
-    await openMore();
     makes = false;
     await leaveWith(ownMs(), "900");
     expect(edits.length).toBe(1);

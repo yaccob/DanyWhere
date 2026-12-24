@@ -14,6 +14,18 @@ const MODES: ReadonlyArray<[PostProcessMode, string]> = [
   ["always", "always"],
 ];
 
+/** The choice of the page's defaults or profile, with the key of its label;
+ * one not known counts as Never, which is what the backend treats it as. */
+export const usePostProcessMode = (): {
+  mode: PostProcessMode;
+  name: string;
+} => {
+  const { getSetting } = useSettings();
+  const stored = getSetting("post_process_mode");
+  const [mode, name] = MODES.find(([value]) => value === stored) ?? MODES[0];
+  return { mode, name };
+};
+
 /**
  * DanyWhere: when a dictation is post-processed, per profile (qa
  * 2026-11-26_1841, decision: variant b; 2026-11-26_1810, "Schnittstelle
@@ -34,18 +46,14 @@ const MODES: ReadonlyArray<[PostProcessMode, string]> = [
  */
 export const PostProcessModeSetting: React.FC = React.memo(() => {
   const { t } = useTranslation();
-  const { settings, getSetting, updateSetting, isUpdating } = useSettings();
+  const { settings, updateSetting, isUpdating } = useSettings();
   const override = useSettingRowOverride();
   // DanyWhere (user, 2026-12-08, "93: a"): while a model of a DanyWhere
   // server's own post-processes, the sentence names the server where it
   // names the provider otherwise.
   const hints = serverModelInUse(settings) === null ? "hints" : "serverHints";
-  const stored = getSetting("post_process_mode");
-  const mode: PostProcessMode = MODES.some(([value]) => value === stored)
-    ? (stored as PostProcessMode)
-    : "never";
+  const { mode, name: hintKey } = usePostProcessMode();
   const busy = isUpdating("post_process_mode");
-  const hintKey = MODES.find(([value]) => value === mode)?.[1] ?? "never";
 
   const buttons = (
     <div
@@ -96,7 +104,8 @@ export const PostProcessModeSetting: React.FC = React.memo(() => {
 });
 
 /**
- * DanyWhere: the section "When" with the mode, on the page Workflow since
+ * DanyWhere: the section "When" with the mode, in what a button above the
+ * diagram on the page Workflow opens (`WorkflowBar`), since
  * the page Post Process gave the workflow's settings up: the workflow's
  * ends read it as the lists do (an end or an instruction with
  * "post-process", every dictation, or none). Its title's info names what

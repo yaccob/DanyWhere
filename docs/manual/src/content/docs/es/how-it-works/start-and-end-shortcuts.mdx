@@ -57,19 +57,19 @@ Una combinación mantenida cuenta como soltada en cuanto sueltas su tecla princi
 Lo que sigue al final de una grabación son los pasos del recuadro que la terminó, en su orden, como **terminar, reconocer, postprocesar, con dictados anteriores, al historial, insertar, espacio**. Haz clic en un recuadro de la página **Flujo de trabajo** para verlos en el campo que se abre al lado; los pasos que tiene todo final, como **reconocer**, están allí en **Más**:
 
 - **terminar**, **reconocer** y **al historial** forman parte de todo final; quedan en gris.
-- **postprocesar:** el texto va a un modelo de lenguaje antes de entrar, como después de un atajo de instrucción, sin que digas ninguna instrucción. Después de un atajo de instrucción, el paso es **postprocesar con la instrucción**. Un dictado se posprocesa con este paso solo mientras **Post procesamiento**, junto al diagrama, esté en **A petición**; con **Nunca** no se posprocesa ninguno, y con **Siempre** todos. De fábrica, solo lo tiene el final con la combinación del atajo de inicio.
+- **postprocesar:** el texto va a un modelo de lenguaje antes de entrar, como después de un atajo de instrucción, sin que digas ninguna instrucción. Después de un atajo de instrucción, el paso es **postprocesar con la instrucción**. Un dictado se posprocesa con este paso solo mientras **Post procesamiento**, encima del diagrama, esté en **A petición**; con **Nunca** no se posprocesa ninguno, y con **Siempre** todos. De fábrica, solo lo tiene el final con la combinación del atajo de inicio.
 - **insertar** pone el texto donde está el cursor, o **al portapapeles** en su lugar.
 - **añadir un texto:** lo que va detrás del texto, como un espacio, una línea nueva o cualquier texto. Se añade llegue como llegue el dictado.
 - **pulsar una tecla:** una pulsación de tecla, como Intro, que se envía cuando el texto ya está dentro, y después otra si añades un segundo paso.
 
 **Añadir un paso** añade un paso que inserta, añade o pulsa una tecla; las flechas lo mueven y **×** lo quita. Un paso puede trabajar con un valor propio: haz clic en él y en **Diferir en** eliges, por ejemplo, otro prompt para **postprocesar**, que se suma a los prompts del perfil en lugar de una instrucción hablada, así que reglas como la de los párrafos siguen valiendo; donde las contradice, gana él. **Predeterminado** devuelve el valor. Los pasos de un final valen para todas las formas de llegar a él.
 
-Con qué trabaja un paso donde no dice otra cosa está en **Valores predeterminados del flujo de trabajo**, debajo del diagrama:
+Con qué trabaja un paso donde no dice otra cosa está en **Valores predeterminados del flujo de trabajo**, que abre **Valores predeterminados…** encima del diagrama:
 
 - **Enviar contexto**, en la pestaña **Posprocesamiento**: los dictados anteriores de la misma ventana o de la misma app se envían también, para que el modelo sepa de qué estás hablando. **Dictados anteriores de**, en **Configuración básica › Post proceso › Contexto de dictados anteriores**, dice cuál de las dos; de fábrica es **la misma ventana**. Un paso **con dictados anteriores** o **sin dictados anteriores** decide para su final. Solo cuenta cuando el dictado se posprocesa. Lo que tienes seleccionado nunca se envía con él; un texto de otra app va como pieza.
 - **Llevar piezas de contexto**, en la pestaña **Piezas**: se envían tus piezas del contexto, listadas en **Configuración básica › Post proceso › Piezas**, cuando el dictado se posprocesa. **Llevar piezas de texto** dice lo mismo de tus piezas del texto. En **Piezas en esta salida**, un recuadro puede hacerlo de otro modo.
 
-Si un dictado se posprocesa lo decide **Post procesamiento**, junto al diagrama de la página **Flujo de trabajo**, de fábrica en **A petición**: entonces un dictado se posprocesa cuando pulsas un atajo de instrucción durante la grabación o cuando los pasos de su final posprocesan. **Nunca** y **Siempre** deciden por sí solos. [La instrucción hablada](../spoken-instruction/) muestra las tres opciones.
+Si un dictado se posprocesa lo decide **Post procesamiento**, encima del diagrama de la página **Flujo de trabajo**, de fábrica en **A petición**: entonces un dictado se posprocesa cuando pulsas un atajo de instrucción durante la grabación o cuando los pasos de su final posprocesan. **Nunca** y **Siempre** deciden por sí solos. [La instrucción hablada](../spoken-instruction/) muestra las tres opciones.
 
 ## Los atajos de una instalación nueva
 
@@ -171,7 +171,7 @@ Una instalación nueva ya lo trae en su única combinación: vuelve a tocar <kbd
 ## Límites
 
 :::caution[Linux]
-En Linux, DanyWhere no puede ocupar una combinación solo mientras se graba. Por eso no ocupa la combinación propia de ningún atajo de fin, y un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener. La página **Flujo de trabajo** lo dice debajo del diagrama. Allí una grabación termina al soltar un atajo de mantener o al volver a tocar un atajo de inicio. Para la receta de arriba, da el paso **pulsar una tecla** al final con la combinación de un atajo de inicio, o a la suelta de un atajo de mantener. Para un dictado posprocesado con un solo gesto, añade **postprocesar** a la suelta de un atajo de mantener: mantenlo mientras hablas y suéltalo.
+En Linux, DanyWhere no puede ocupar una combinación solo mientras se graba. Por eso no ocupa la combinación propia de ningún atajo de fin, y un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener. En la página **Flujo de trabajo** lo dice el campo de un recuadro que termina una grabación. Allí una grabación termina al soltar un atajo de mantener o al volver a tocar un atajo de inicio. Para la receta de arriba, da el paso **pulsar una tecla** al final con la combinación de un atajo de inicio, o a la suelta de un atajo de mantener. Para un dictado posprocesado con un solo gesto, añade **postprocesar** a la suelta de un atajo de mantener: mantenlo mientras hablas y suéltalo.
 :::
 
 **En un Mac sin Accesibilidad**, DanyWhere no puede pulsar teclas, así que un paso **pulsar una tecla** no envía nada. Los atajos de una instalación nueva no pulsan ninguna tecla, así que para ellos nada cambia.

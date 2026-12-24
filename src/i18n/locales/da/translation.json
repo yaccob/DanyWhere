@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} tjekker navnene ved siden af efterbehandlingen, som allerede får ordlisterne."
       },
       "edit": {
-        "heading": "Ændr arbejdsgangen",
         "clickHint": "Klik på en boks eller en cirkel for at ændre den.",
         "more": "Mere",
         "undo": "Fortryd",
@@ -2998,7 +2997,6 @@
         "cancel": "Annullér",
         "close": "Luk",
         "holdMs": "Holdetid (ms)",
-        "ownMs": "Egen holdetid (ms; tom: arbejdsgangens)",
         "change": "Ændr",
         "changeBox": "Ændr “{{event}}” i {{circle}}",
         "boxIn": "“{{event}}” i {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Gør",
         "doesNothing": "ingenting",
         "command": "Kommando",
-        "commands": "Kommandoer udefra",
         "noCommands": "Denne arbejdsgang tager ingen kommando udefra.",
         "commandLine": "I {{circle}}, fører til {{to}}:",
         "commandOf": "Kommando i {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion.",
           "broughtBack": "Den forrige tilstand er tilbage; “Fortryd” tager det tilbage."
         },
-        "newCircleWaits": "Den nye cirkel gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten tilbage."
+        "newCircleWaits": "Den nye cirkel gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten tilbage.",
+        "commandsCount": "Kommandoer udefra ({{n}})",
+        "holdForAll": "for alle",
+        "holdForAllMs": "for alle ({{ms}} ms)",
+        "holdOnlyHere": "kun her"
       },
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Denne version kan ikke køre den, som den var ({{code}})."
         },
         "yes": "Hent tilbage"
-      }
+      },
+      "bar": {
+        "template": "Skabelon …",
+        "defaults": "Standardværdier …",
+        "postProcess": "Efterbehandling: {{mode}} …"
+      },
+      "notes": {
+        "count_zero": "{{count}} bemærkninger",
+        "count_one": "{{count}} bemærkning",
+        "count_two": "{{count}} bemærkninger",
+        "count_few": "{{count}} bemærkninger",
+        "count_many": "{{count}} bemærkninger",
+        "count_other": "{{count}} bemærkninger"
+      },
+      "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting."
     }
   },
   "footer": {

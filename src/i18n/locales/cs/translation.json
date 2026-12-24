@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} kontroluje jména vedle následného zpracování, které už seznamy slov dostává."
       },
       "edit": {
-        "heading": "Změnit pracovní postup",
         "clickHint": "Klikni na pole nebo kruh a změň ho.",
         "more": "Více",
         "undo": "Zpět",
@@ -2998,7 +2997,6 @@
         "cancel": "Zrušit",
         "close": "Zavřít",
         "holdMs": "Doba držení (ms)",
-        "ownMs": "Vlastní doba držení (ms; prázdné: doba pracovního postupu)",
         "change": "Změnit",
         "changeBox": "Změnit „{{event}}“ v {{circle}}",
         "boxIn": "„{{event}}“ v {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Provede",
         "doesNothing": "nic",
         "command": "Příkaz",
-        "commands": "Příkazy zvenčí",
         "noCommands": "Tento pracovní postup nepřijímá žádný příkaz zvenčí.",
         "commandLine": "V {{circle}}, vede do {{to}}:",
         "commandOf": "Příkaz v {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn.",
           "broughtBack": "Předchozí stav je zpátky; tlačítko „Zpět“ to zruší."
         },
-        "newCircleWaits": "Nový kruh se uloží jen spolu s cestou zpět do klidu: nejdřív zvol klávesu zpět."
+        "newCircleWaits": "Nový kruh se uloží jen spolu s cestou zpět do klidu: nejdřív zvol klávesu zpět.",
+        "commandsCount": "Příkazy zvenčí ({{n}})",
+        "holdForAll": "pro všechny",
+        "holdForAllMs": "pro všechny ({{ms}} ms)",
+        "holdOnlyHere": "jen zde"
       },
       "refused": {
         "holdTime": "Doba držení je {{min}} až {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Tato verze ho neumí spustit tak, jak byl ({{code}})."
         },
         "yes": "Vrátit"
-      }
+      },
+      "bar": {
+        "template": "Šablona…",
+        "defaults": "Výchozí hodnoty…",
+        "postProcess": "Následné zpracování: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} upozornění",
+        "count_one": "{{count}} upozornění",
+        "count_two": "{{count}} upozornění",
+        "count_few": "{{count}} upozornění",
+        "count_many": "{{count}} upozornění",
+        "count_other": "{{count}} upozornění"
+      },
+      "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá."
     }
   },
   "footer": {

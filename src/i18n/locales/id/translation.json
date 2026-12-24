@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} memeriksa nama di samping pascaproses, yang sudah menerima daftar kata."
       },
       "edit": {
-        "heading": "Ubah Alur Kerja",
         "clickHint": "Klik sebuah kotak atau lingkaran untuk mengubahnya.",
         "more": "Lainnya",
         "undo": "Urungkan",
@@ -2998,7 +2997,6 @@
         "cancel": "Batal",
         "close": "Tutup",
         "holdMs": "Waktu tahan (ms)",
-        "ownMs": "Waktu tahan sendiri (ms; kosong: milik alur kerja)",
         "change": "Ubah",
         "changeBox": "Ubah “{{event}}” di {{circle}}",
         "boxIn": "“{{event}}” di {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Melakukan",
         "doesNothing": "tidak ada",
         "command": "Perintah",
-        "commands": "Perintah dari luar",
         "noCommands": "Alur kerja ini tidak menerima perintah dari luar.",
         "commandLine": "Di {{circle}}, menuju {{to}}:",
         "commandOf": "Perintah di {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",
           "broughtBack": "Keadaan sebelumnya sudah kembali; “Urungkan” membatalkannya."
         },
-        "newCircleWaits": "Lingkaran baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol kembali."
+        "newCircleWaits": "Lingkaran baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol kembali.",
+        "commandsCount": "Perintah dari luar ({{n}})",
+        "holdForAll": "untuk semua",
+        "holdForAllMs": "untuk semua ({{ms}} ms)",
+        "holdOnlyHere": "hanya di sini"
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Versi ini tidak bisa menjalankannya seperti semula ({{code}})."
         },
         "yes": "Kembalikan"
-      }
+      },
+      "bar": {
+        "template": "Templat…",
+        "defaults": "Nilai Bawaan…",
+        "postProcess": "Pascaproses: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} catatan",
+        "count_one": "{{count}} catatan",
+        "count_two": "{{count}} catatan",
+        "count_few": "{{count}} catatan",
+        "count_many": "{{count}} catatan",
+        "count_other": "{{count}} catatan"
+      },
+      "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun."
     }
   },
   "footer": {

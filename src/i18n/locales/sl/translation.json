@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} preverja imena poleg naknadne obdelave, ki že dobi sezname besed."
       },
       "edit": {
-        "heading": "Spremeni potek dela",
         "clickHint": "Klikni okvir ali krog, da ga spremeniš.",
         "more": "Več",
         "undo": "Razveljavi",
@@ -2998,7 +2997,6 @@
         "cancel": "Prekliči",
         "close": "Zapri",
         "holdMs": "Čas držanja (ms)",
-        "ownMs": "Lasten čas držanja (ms; prazno: tisti od poteka dela)",
         "change": "Spremeni",
         "changeBox": "Spremeni »{{event}}« v {{circle}}",
         "boxIn": "»{{event}}« v {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Izvede",
         "doesNothing": "nič",
         "command": "Ukaz",
-        "commands": "Ukazi od zunaj",
         "noCommands": "Ta potek dela ne sprejema ukazov od zunaj.",
         "commandLine": "V {{circle}} vodi v {{to}}:",
         "commandOf": "Ukaz v {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo.",
           "broughtBack": "Prejšnje stanje je spet tu; »Razveljavi« to prekliče."
         },
-        "newCircleWaits": "Nov krog se shrani samo skupaj s potjo nazaj v mirovanje: najprej izberi tipko za nazaj."
+        "newCircleWaits": "Nov krog se shrani samo skupaj s potjo nazaj v mirovanje: najprej izberi tipko za nazaj.",
+        "commandsCount": "Ukazi od zunaj ({{n}})",
+        "holdForAll": "za vse",
+        "holdForAllMs": "za vse ({{ms}} ms)",
+        "holdOnlyHere": "samo tukaj"
       },
       "refused": {
         "holdTime": "Čas držanja je od {{min}} do {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Ta različica ga ne more izvajati takega, kot je bil ({{code}})."
         },
         "yes": "Povrni"
-      }
+      },
+      "bar": {
+        "template": "Predloga …",
+        "defaults": "Privzete vrednosti …",
+        "postProcess": "Naknadna obdelava: {{mode}} …"
+      },
+      "notes": {
+        "count_zero": "{{count}} opomb",
+        "count_one": "{{count}} opomba",
+        "count_two": "{{count}} opombi",
+        "count_few": "{{count}} opombe",
+        "count_many": "{{count}} opomb",
+        "count_other": "{{count}} opomb"
+      },
+      "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar."
     }
   },
   "footer": {

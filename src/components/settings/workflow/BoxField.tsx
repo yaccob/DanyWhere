@@ -1,7 +1,6 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEditing } from "@/bindings";
-import { useDraft } from "@/hooks/useDraft";
 import {
   scopeValues,
   type LayeredSettings,
@@ -18,6 +17,8 @@ import { BoxSteps } from "./BoxSteps";
 import { circleName } from "./circleNames";
 import { EntryName } from "./EntryName";
 import { ExitPieces } from "./ExitPieces";
+import { HoldTime } from "./HoldTime";
+import { FieldSection } from "./FieldSection";
 import { several, type WorkflowEdit } from "./workflowEdits";
 
 /** What the field of a box or a circle takes from the page. */
@@ -73,15 +74,17 @@ export const LeadsTo: React.FC<{
 
 /**
  * DanyWhere: what the field at a box changes, for every exit the box stands
- * for: its key first, then its steps, where it leads and its removal; below
- * "More" its event, its own hold time, the name of the shortcut it ends as,
- * the steps that stand in no box and what becomes of the pieces at it. It
- * only calls the core's operations (`edit_workflow`), which check and store
- * each change.
+ * for: its key first, what is to be said of it alone, the hold time where it
+ * waits for one, then its steps, where it leads and its removal; below
+ * "More" its event, the name of the shortcut it ends as, the steps that
+ * stand in no box and what becomes of the pieces at it. It only calls the
+ * core's operations (`edit_workflow`), which check and store each change.
  */
 export const BoxField: React.FC<
   FieldProps & {
     box: DrawnBox;
+    /** What the program says of this box alone. */
+    notes: string[];
     prompts: { id: string; name: string }[];
     valueWords?: ValueWords;
     opened: Opened;
@@ -99,6 +102,7 @@ export const BoxField: React.FC<
   onTarget,
   onCapturing,
   onClose,
+  notes,
   prompts,
   valueWords,
   opened,
@@ -108,8 +112,6 @@ export const BoxField: React.FC<
   const settings = useSettingsStore((s) => s.settings);
   const exits = editing.exits.filter((exit) => box.exits.includes(exit.id));
   const first = exits[0];
-  const ownMs = first?.ms == null ? "" : String(first.ms);
-  const own = useDraft(ownMs, editing);
 
   const lead = async (circle: number) => {
     const done = await onEdit(
@@ -175,6 +177,21 @@ export const BoxField: React.FC<
           onCapturingChange={onCapturing}
         />
       )}
+      {/* An end on another key than a start or hold key isn't registered
+          during a recording there (`workflow/registration.rs`). */}
+      {os === "linux" && first.end !== null && (
+        <p className="text-ink-2">{t("settings.workflow.edit.linuxEnds")}</p>
+      )}
+      {[...(box.muted ? [t("settings.workflow.greyBox")] : []), ...notes].map(
+        (note) => (
+          <p key={note} className="text-ink-2">
+            {note}
+          </p>
+        ),
+      )}
+      {first.on === "time" && (
+        <HoldTime editing={editing} exits={exits} onEdit={onEdit} />
+      )}
       {steps("seen")}
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.target")}
@@ -212,10 +229,7 @@ export const BoxField: React.FC<
         </Button>
       </div>
       {opened.more && (
-        <div
-          className="space-y-2 border-t border-line pt-2"
-          data-testid="workflow-more"
-        >
+        <FieldSection testId="workflow-more">
           <div className="flex flex-wrap items-center gap-2">
             <span>{t("settings.workflow.edit.event")}</span>
             <Dropdown
@@ -240,43 +254,6 @@ export const BoxField: React.FC<
               }
             />
           </div>
-          {first.on === "time" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor={`own-ms-${first.id}`}>
-                {t("settings.workflow.edit.ownMs")}
-              </label>
-              <input
-                id={`own-ms-${first.id}`}
-                type="number"
-                min={50}
-                max={3000}
-                step={10}
-                className="w-24 px-2 py-1 rounded border border-line bg-transparent"
-                value={own.draft}
-                onChange={(event) => own.type(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.currentTarget.blur();
-                }}
-                onBlur={() => {
-                  own.put(own.draft);
-                  const ms = own.draft.trim() === "" ? null : Number(own.draft);
-                  if (ms === first.ms) return;
-                  void onEdit(
-                    several(
-                      exits.map((exit) => ({
-                        op: "set_exit_ms",
-                        exit: exit.id,
-                        ms,
-                      })),
-                    ),
-                  ).then((done) => {
-                    // Not stored, the field shows what is.
-                    if (!done) own.back();
-                  });
-                }}
-              />
-            </div>
-          )}
           {first.entry && (
             <EntryName
               entry={first.entry}
@@ -291,7 +268,7 @@ export const BoxField: React.FC<
           )}
           {steps("unseen")}
           {first.end !== null && <ExitPieces exit={first} onEdit={onEdit} />}
-        </div>
+        </FieldSection>
       )}
     </div>
   );

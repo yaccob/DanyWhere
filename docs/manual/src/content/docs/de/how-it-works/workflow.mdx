@@ -36,25 +36,27 @@ Mit **Kleiner**, **Größer** und **Auf Breite** über dem Diagramm änderst du 
 
 ## Was die Seite außerdem zeigt
 
-**Direkt unter dem Diagramm** sagt eine Zeile für den ganzen Workflow, ob Textbausteine und Kontext mitgehen und was danach aus ihnen wird, etwa **Textbausteine mitnehmen: ja · Textbausteine danach: deaktivieren**. Ein Kasten, bei dem es anders ist, sagt es selbst.
+**Über dem Diagramm** stehen die Knöpfe für den ganzen Workflow: **Rückgängig**, **Vorlage …**, **Vorgaben …** und **Nachbearbeiten: Auf Wunsch …**, der deine Wahl nennt. Jeder der letzten drei öffnet ein Fenster über der Seite; du schließt es mit dem Kreuz, mit <kbd>Esc</kbd> oder mit einem Klick daneben. Was du darin getippt hast, wird gespeichert.
 
 **In der Ecke** des Diagramms steht die Taste, die eine Aufnahme abbricht, wo es eine gibt, etwa **esc: abbrechen**. Einen Kasten zeichnet das Diagramm für sie nicht.
 
-**Grau und gestrichelt** sind die Kästen, Kreise und Linien, zu denen im Moment keine Taste führt: eine Taste, die dieser Computer mit den jetzigen Einstellungen nicht anmeldet, und alles, wohin nur so eine Taste führen würde. Dasselbe gilt für das, was übrig bleibt, wenn du den Kasten einer Taste an der Ruhe entfernst. Diese Kästen bewirken nichts; die Liste kennzeichnet sie mit **(geht hier nicht)**. Wohin ein Befehl von außen führt, das ist nicht grau.
+**Grau und gestrichelt** sind die Kästen, Kreise und Linien, zu denen im Moment keine Taste führt: eine Taste, die dieser Computer mit den jetzigen Einstellungen nicht anmeldet, und alles, wohin nur so eine Taste führen würde. Dasselbe gilt für das, was übrig bleibt, wenn du den Kasten einer Taste an der Ruhe entfernst. Diese Kästen bewirken nichts. Das Feld so eines Kastens sagt es, und die Liste kennzeichnet sie mit **(geht hier nicht)**. Wohin ein Befehl von außen führt, das ist nicht grau.
 
-**Unter dem Diagramm** nennt die Seite, was sie weggelassen hat: einen Eintrag, der zweimal in einer Liste steht, eine Taste, die sich nicht lesen lässt, und Probleme, die sie im Workflow gefunden hat. Am Ende steht immer **Nicht gezeichnet: die Befehle von außen**: `--toggle-transcription` und `--toggle-post-process` auf der Kommandozeile starten in der Ruhe eine Textaufnahme und schließen jede Aufnahme ab, die zu sehen ist. Danach folgen die **Tasten für die ganze App**: Sie wirken in jedem Kreis und gehören zu keinem Workflow.
+**Zwischen den Knöpfen und dem Diagramm** nennt die Seite, was sie weggelassen hat: einen Eintrag, der zweimal in einer Liste steht, eine Taste, die sich nicht lesen lässt, und Probleme, die sie im Workflow gefunden hat. Sind es mehrere, nennt sie ihre Zahl, etwa **3 Hinweise**; ein Klick zeigt sie. Auch was aus deiner letzten Änderung wurde, steht dort.
 
-**Als Liste** am Ende enthält dasselbe wie das Diagramm, eine Zeile pro Kasten: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt. Sie ist auch für einen Screenreader da, und sie ist der Weg ohne Maus: **Ändern** öffnet dasselbe Feld am Kasten, und alles darin geht mit der Tastatur.
+**Unter dem Diagramm** stehen zwei zugeklappte Zeilen. **Befehle von außen** zeigt, welche Befehle jeder Kreis annimmt, mit ihrer Zahl in Klammern. Das Diagramm zeichnet sie nicht: `--toggle-transcription` und `--toggle-post-process` auf der Kommandozeile starten in der Ruhe eine Textaufnahme und schließen jede Aufnahme ab, die zu sehen ist.
+
+**Als Liste** enthält dasselbe wie das Diagramm, eine Zeile pro Kasten: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt. Sie ist auch für einen Screenreader da, und sie ist der Weg ohne Maus: **Ändern** öffnet dasselbe Feld am Kasten, und alles darin geht mit der Tastatur.
 
 ## Der Workflow der Grundeinstellungen und der eigene eines Profils
 
 Ein Profil ohne eigene Tasten folgt dem Workflow der Grundeinstellungen. Seine Seite sagt dann **Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.** Eine Änderung auf der Seite der Grundeinstellungen erreicht es mit.
 
-Sobald du den Workflow auf der Seite eines Profils änderst, hat das Profil einen eigenen Workflow, und statt jenes Satzes sagt die Seite das. Das gilt ebenso, wenn es eigene Tasten hat oder neben dem Diagramm eine eigene Wahl unter **Nachbearbeitung**. Ein im Diagramm geänderter Workflow zählt zu den **Eigenen Werten** des Profils, und **Seite auf Grundeinstellungen** setzt ihn nach einer Rückfrage auf den der Grundeinstellungen zurück.
+Sobald du den Workflow auf der Seite eines Profils änderst, hat das Profil einen eigenen Workflow, und statt jenes Satzes sagt die Seite das. Das gilt ebenso, wenn es eigene Tasten hat oder eine eigene Wahl unter **Nachbearbeitung** über dem Diagramm. Ein im Diagramm geänderter Workflow zählt zu den **Eigenen Werten** des Profils, und **Seite auf Grundeinstellungen** setzt ihn nach einer Rückfrage auf den der Grundeinstellungen zurück.
 
 ## Mit einer Vorlage beginnen
 
-Du musst einen Workflow nicht Kasten für Kasten bauen. Unter **Mit einer Vorlage beginnen** bietet die Seite drei ganze Workflows an, jeden mit den Tasten dieses Computers:
+Du musst einen Workflow nicht Kasten für Kasten bauen. **Vorlage …** über dem Diagramm bietet drei ganze Workflows an, jeden mit den Tasten dieses Computers:
 
 - **Eine Taste zum Antippen oder Halten, eingefügt wie gesprochen; eine Anweisung bearbeitet nach**
 - **Eine Taste: angetippt bearbeitet sie nach, gehalten fügt sie ein wie gesprochen (ab Werk)**, der Workflow einer neuen Installation
@@ -64,13 +66,13 @@ Jeder startet außerdem aus der Ruhe mit <kbd>⌃⇧I</kbd> (<kbd>Strg+Umschalt+
 
 <Steps>
 
-1. Klick auf die Vorlage, die du willst. Die Seite fragt, ob sie den Workflow daraus machen soll, denn seine Tasten und deine Änderungen hier werden ersetzt.
+1. Klick über dem Diagramm auf **Vorlage …** und dann auf die Vorlage, die du willst. Die Seite fragt, ob sie den Workflow daraus machen soll, denn seine Tasten und deine Änderungen hier werden ersetzt.
 2. Klick auf **Vorlage verwenden**. **Nachbearbeitung** steht dann auf **Auf Wunsch**.
 3. Nicht, was du wolltest? **Rückgängig** bringt den Workflow zurück, den du hattest.
 
 </Steps>
 
-Die **Vorgaben des Workflows** unter dem Diagramm bleiben, wie sie sind.
+Die **Vorgaben des Workflows** bleiben, wie sie sind.
 
 ## Den Workflow ändern
 
@@ -81,10 +83,11 @@ Einen Kasten oder Kreis änderst du dort, wo er ist: Klick ihn an, und daneben �
 1. Klick auf einen Kasten im Diagramm oder auf **Ändern** in seiner Zeile der Liste.
 2. Ändere im Feld, was du willst:
    - **Die Taste:** Klick oben auf ihre Schaltfläche und drück die neuen Tasten.
+   - **Die Haltezeit,** an einem Kasten mit **festhalten**: wie lange die Taste unten bleiben muss. **für alle** ändert sie für jeden solchen Kasten, **nur hier** gibt diesem Kasten eine eigene.
    - **Die Schritte:** Sie stehen im Feld wie im Kasten, einer pro Zeile. **×** nimmt einen Schritt weg, die Pfeile verschieben ihn, und **Einen Schritt hinzufügen** fügt einen hinzu. Klick auf einen Schritt, und du siehst, was er tut und was du für ihn einstellen kannst.
    - **Das Ziel:** Wähl unter **Führt zu** einen anderen Kreis, oder klick auf **Im Diagramm wählen** und dann auf den Kreis. Solange du wählst, ist das Feld nur eine Zeile, damit es keinen Kreis verdeckt.
    - **Den Kasten selbst:** **Ausgang entfernen** nimmt ihn weg.
-   - Unter **Mehr** steht, was du seltener brauchst: das **Ereignis**, eine eigene Haltezeit, der Name, die Schritte, die in keinem Kasten stehen, und die Bausteine.
+   - Unter **Mehr** steht, was du seltener brauchst: das **Ereignis**, der Name, die Schritte, die in keinem Kasten stehen, und die Bausteine.
 3. Schließ das Feld mit dem Kreuz, mit <kbd>Esc</kbd> oder mit einem Klick neben die Kästen. Was du darin getippt hast, wird gespeichert.
 
 </Steps>
@@ -93,11 +96,11 @@ Das Diagramm bleibt beim Ändern, wo es ist: Weder rückt der Kasten, an dem du 
 
 Um einen Weg aus einem Kreis hinzuzufügen, klick auf den Kreis oder in der Liste auf **Ausgang hinzufügen** neben ihm. Wähl die Taste und dann, wohin er führt; hast du den Kreis im Diagramm angeklickt, kannst du auch das Ziel dort anklicken. Unter **Bewirkt** wählst du, ob er nichts tut oder das, was ein anderer Ausgang dieses Kreises tut, und **Hinzufügen** speichert ihn. Wählst du unter **Führt zu** **ein neuer Kreis**, braucht er auch eine Taste zurück in die Ruhe. Eine Taste, die eine Aufnahme startet, schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht.
 
-**Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Unter **Befehle von außen** wählst du, welcher Befehl einen Kreis verlässt, oder entfernst ihn.
+**Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Sie steht im Feld jedes solchen Kastens und für den ganzen Workflow unter **Vorgaben …** im Reiter **Zeit**. In der Zeile **Befehle von außen** unter dem Diagramm wählst du, welcher Befehl einen Kreis verlässt, oder entfernst ihn; einen neuen fügst du im Feld seines Kreises hinzu, mit dem Ereignis **Befehl von außen**.
 
 Die Schritte, die jedes Ende ausmachen, bleiben grau und lassen sich nicht wegnehmen. Die Seite lehnt eine Änderung ab, nach der eine Aufnahme nicht mehr enden könnte oder eine Taste in einem Kreis zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat unter **Mehr** einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
 
-**Rückgängig** über dem Diagramm oder <kbd>⌘Z</kbd> (<kbd>Strg+Z</kbd> unter Windows und Linux) nimmt deine Änderungen eine nach der anderen zurück, solange du auf der Seite bleibst. **Ausgangsbild** geht zum Anfang zurück:
+**Rückgängig** über dem Diagramm oder <kbd>⌘Z</kbd> (<kbd>Strg+Z</kbd> unter Windows und Linux) nimmt deine Änderungen eine nach der anderen zurück, solange du auf der Seite bleibst. **Ausgangsbild**, unter **Vorlage …**, geht zum Anfang zurück:
 
 - In den **Grundeinstellungen** bringt es nach einer Rückfrage den Workflow der Werkseinstellung zurück. Auch die Start-, Halte-, End- und Anweisungstasten der Grundeinstellungen gehen auf die der Werkseinstellung zurück.
 - In einem **Profil** bringt es den Workflow der Grundeinstellungen zurück. Hat das Profil einen eigenen Workflow oder eigene Tasten oder welche ausgeschaltet, fragt es vorher.
@@ -114,19 +117,19 @@ Einen Workflow, den ein neueres DanyWhere geschrieben hat oder der sich nicht le
 
 ## Die Vorgaben des Workflows
 
-Unter dem Diagramm stehen in **Vorgaben des Workflows** die Werte, mit denen jeder Schritt arbeitet, wo sein Kasten nichts anderes sagt, in sechs Reitern: **Aufnahme**, **Erkennen**, **Bearbeiten**, **Einfügen**, **Bausteine** und **Zeit**. Was vom Werk abweicht, steht zuerst; den Rest zeigt ein Klick. Es sind dieselben Werte wie auf den anderen Seiten, eine Änderung hier zeigt sich also auch dort. Ein Kasten kann davon abweichen: Klick in seinem Feld auf den Schritt, und unter **Abweichen bei** gibst du ihm einen eigenen Wert, und **Vorgabe** nimmt ihn zurück.
+**Vorgaben …** über dem Diagramm öffnet die **Vorgaben des Workflows**: die Werte, mit denen jeder Schritt arbeitet, wo sein Kasten nichts anderes sagt, in sechs Reitern: **Aufnahme**, **Erkennen**, **Bearbeiten**, **Einfügen**, **Bausteine** und **Zeit**. Was vom Werk abweicht, steht zuerst; den Rest zeigt ein Klick. Es sind dieselben Werte wie auf den anderen Seiten, eine Änderung hier zeigt sich also auch dort. Ein Kasten kann davon abweichen: Klick in seinem Feld auf den Schritt, und unter **Abweichen bei** gibst du ihm einen eigenen Wert, und **Vorgabe** nimmt ihn zurück.
 
-Neben dem Diagramm wählst du **Nachbearbeitung**: ob ein Diktat nie, auf Wunsch oder immer zu einem Sprachmodell geht. Würde eine andere Wahl einen Workflow ersetzen, den du im Diagramm geändert hast, fragt die Seite vorher; **Rückgängig** bringt deinen Workflow samt der vorigen Wahl zurück.
+**Nachbearbeiten: Auf Wunsch …** über dem Diagramm öffnet die Wahl **Nachbearbeitung**: ob ein Diktat nie, auf Wunsch oder immer zu einem Sprachmodell geht. Würde eine andere Wahl einen Workflow ersetzen, den du im Diagramm geändert hast, fragt die Seite vorher; **Rückgängig** bringt deinen Workflow samt der vorigen Wahl zurück.
 
 ## Unter Linux, unter Wayland und ohne Tasten
 
-Wo die Seite weiß, dass die Tasten nicht wie gezeichnet wirken können, sagt sie unter dem Diagramm, warum, und die Kästen und Kreise lassen sich nicht anklicken:
+Wo die Seite weiß, dass die Tasten nicht wie gezeichnet wirken können, sagt sie über dem Diagramm, warum, und die Kästen und Kreise lassen sich nicht anklicken:
 
 - **Unter Wayland** vergibt der Desktop die Tastenkürzel. Die Tasten im Diagramm wirken erst, wenn du sie in den Einstellungen des Desktops belegst. [DanyWhere unter Linux einrichten](../../troubleshooting/linux/) zeigt, wie, und einen anderen Weg.
 - Ist **Tastatur-Implementierung** unter **App-Einstellungen › Bedienungshilfen** auf **Keine** gestellt, meldet DanyWhere keine Tasten an. Die Tasten im Diagramm bewirken dann nichts; nur die Befehle von außen starten und beenden eine Aufnahme.
 
 :::caution[Linux]
-Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an. Ein Ende, das du auf eine andere Taste verlegst, funktioniert dort nur auf einer Start- oder Haltetaste. Die Seite sagt es auch.
+Unter Linux meldet DanyWhere während einer Aufnahme außer den Start- und Haltetasten keine eigenen Tasten an. Ein Ende, das du auf eine andere Taste verlegst, funktioniert dort nur auf einer Start- oder Haltetaste. Das Feld so eines Kastens sagt es auch.
 :::
 
 ## Weiter

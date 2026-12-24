@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} kiểm tra tên bên cạnh bước xử lý sau, vốn đã nhận danh sách từ."
       },
       "edit": {
-        "heading": "Thay đổi quy trình",
         "clickHint": "Nhấp vào một ô hoặc một vòng tròn để thay đổi.",
         "more": "Thêm",
         "undo": "Hoàn tác",
@@ -2998,7 +2997,6 @@
         "cancel": "Hủy",
         "close": "Đóng",
         "holdMs": "Thời gian giữ (ms)",
-        "ownMs": "Thời gian giữ riêng (ms; để trống: theo quy trình)",
         "change": "Thay đổi",
         "changeBox": "Thay đổi “{{event}}” trong {{circle}}",
         "boxIn": "“{{event}}” trong {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Làm",
         "doesNothing": "không có gì",
         "command": "Lệnh",
-        "commands": "Lệnh từ bên ngoài",
         "noCommands": "Quy trình này không nhận lệnh từ bên ngoài.",
         "commandLine": "Trong {{circle}}, dẫn đến {{to}}:",
         "commandOf": "Lệnh trong {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói.",
           "broughtBack": "Trạng thái trước đã trở lại; “Hoàn tác” sẽ bỏ việc đó."
         },
-        "newCircleWaits": "Vòng tròn mới chỉ được lưu cùng với đường quay về nghỉ của nó: hãy chọn phím quay về trước."
+        "newCircleWaits": "Vòng tròn mới chỉ được lưu cùng với đường quay về nghỉ của nó: hãy chọn phím quay về trước.",
+        "commandsCount": "Lệnh từ bên ngoài ({{n}})",
+        "holdForAll": "cho tất cả",
+        "holdForAllMs": "cho tất cả ({{ms}} ms)",
+        "holdOnlyHere": "chỉ ở đây"
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Phiên bản này không thể chạy nó như trước ({{code}})."
         },
         "yes": "Khôi phục"
-      }
+      },
+      "bar": {
+        "template": "Mẫu…",
+        "defaults": "Giá trị mặc định…",
+        "postProcess": "Xử lý sau: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} lưu ý",
+        "count_one": "{{count}} lưu ý",
+        "count_two": "{{count}} lưu ý",
+        "count_few": "{{count}} lưu ý",
+        "count_many": "{{count}} lưu ý",
+        "count_other": "{{count}} lưu ý"
+      },
+      "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả."
     }
   },
   "footer": {

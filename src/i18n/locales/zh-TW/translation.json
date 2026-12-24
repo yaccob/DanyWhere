@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} 在後處理旁邊檢查名稱，而後處理已經會收到詞彙表。"
       },
       "edit": {
-        "heading": "更改工作流程",
         "clickHint": "點一下方框或圓即可更改。",
         "more": "更多",
         "undo": "復原",
@@ -2998,7 +2997,6 @@
         "cancel": "取消",
         "close": "關閉",
         "holdMs": "按住時間（毫秒）",
-        "ownMs": "自己的按住時間（毫秒；留空：採用工作流程的）",
         "change": "變更",
         "changeBox": "變更 {{circle}} 中的「{{event}}」",
         "boxIn": "{{circle}} 中的「{{event}}」",
@@ -3036,7 +3034,6 @@
         "does": "執行",
         "doesNothing": "無",
         "command": "指令",
-        "commands": "來自外部的指令",
         "noCommands": "這個工作流程不接受來自外部的指令。",
         "commandLine": "在 {{circle}}，通向 {{to}}：",
         "commandOf": "{{circle}} 中的指令",
@@ -3056,7 +3053,11 @@
           "templateApplied": "已用範本建立工作流程。{{keys}} 開始語音指令。",
           "broughtBack": "已還原上一個狀態；「復原」可取消此操作。"
         },
-        "newCircleWaits": "新的圓只有連同它返回閒置的路徑一起才會儲存：請先選擇返回的按鍵。"
+        "newCircleWaits": "新的圓只有連同它返回閒置的路徑一起才會儲存：請先選擇返回的按鍵。",
+        "commandsCount": "來自外部的指令（{{n}}）",
+        "holdForAll": "用於全部",
+        "holdForAllMs": "用於全部（{{ms}} 毫秒）",
+        "holdOnlyHere": "僅此處"
       },
       "refused": {
         "holdTime": "按住時間可設為 {{min}} 到 {{max}} 毫秒。",
@@ -3319,7 +3320,21 @@
           "other": "此版本無法照原樣執行它（{{code}}）。"
         },
         "yes": "還原"
-      }
+      },
+      "bar": {
+        "template": "範本…",
+        "defaults": "預設值…",
+        "postProcess": "後處理：{{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} 則提示",
+        "count_one": "{{count}} 則提示",
+        "count_two": "{{count}} 則提示",
+        "count_few": "{{count}} 則提示",
+        "count_many": "{{count}} 則提示",
+        "count_other": "{{count}} 則提示"
+      },
+      "greyBox": "目前沒有任何按鍵通往這裡。這個方框不起作用。"
     }
   },
   "footer": {

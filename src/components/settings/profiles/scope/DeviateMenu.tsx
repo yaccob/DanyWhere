@@ -5,11 +5,15 @@
 // from the default, and its line appears under the setting. At a row's end
 // it stays quiet until the row is hovered or holds the focus; a wrapper
 // without a row of its own (the speech model's) shows it with its words.
-import React, { useEffect, useId, useRef, useState } from "react";
+// Within `FloatingMenus` (a dialog, which would cut it off at its edge) the
+// menu lies over the window.
+import React, { useContext, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Layers } from "lucide-react";
 import { cancelOnEscape } from "@/lib/escapeLayers";
+import { FloatingMenus } from "@/components/ui/Dropdown";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { useFloatingMenu } from "@/components/ui/useFloatingMenu";
 
 export interface DeviateChoice {
   id: string;
@@ -31,6 +35,9 @@ interface DeviateMenuProps {
 const QUIET =
   "opacity-0 transition-opacity group-hover/scope:opacity-100 group-focus-within/scope:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100";
 
+/** The most a menu over the window takes in height; the rest scrolls. */
+const FLOAT_HEIGHT = 320;
+
 export const DeviateMenu: React.FC<DeviateMenuProps> = ({
   profiles,
   onChoose,
@@ -43,7 +50,17 @@ export const DeviateMenu: React.FC<DeviateMenuProps> = ({
   const wrapRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const floats = useContext(FloatingMenus);
+  const floating = useFloatingMenu(
+    open && floats,
+    toggleRef,
+    menuRef,
+    FLOAT_HEIGHT,
+    false,
+    profiles.length,
+  );
 
   // The first profile takes the focus; a press outside or Escape closes
   // the menu. Escape is heard on the window (`cancelOnEscape`), since WebKit
@@ -121,13 +138,16 @@ export const DeviateMenu: React.FC<DeviateMenuProps> = ({
       {look === "icon" ? <Tooltip text={label}>{trigger}</Tooltip> : trigger}
       {open && (
         <div
+          ref={menuRef}
           id={menuId}
           role="menu"
           aria-label={label}
           onKeyDown={onMenuKeyDown}
+          // Its own least width, not the small button's.
+          style={floating ? { ...floating, minWidth: undefined } : undefined}
           className={`absolute top-full z-50 mt-1 w-max min-w-44 max-w-64 rounded-lg border border-line bg-background p-1 shadow-lg ${
             look === "icon" ? "end-0" : "start-0"
-          }`}
+          } ${floating ? "overflow-y-auto" : ""}`}
         >
           <div
             aria-hidden="true"

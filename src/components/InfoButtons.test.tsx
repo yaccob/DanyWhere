@@ -15,6 +15,7 @@ import { HistorySettings } from "./settings";
 import { SettingsPage } from "./SettingsPage";
 import { settingsWith } from "@/test/fixtures";
 import { renderPage, settle } from "@/test/render";
+import { openPanel } from "@/test/workflowPanels";
 import { mockCommand } from "@/test/bindings-mock";
 
 const WORK = "profile_1795300000001";
@@ -101,6 +102,9 @@ const renderAt = async (location: NavLocation) => {
     ),
     { settings: settingsWith({ profiles: [{ id: WORK, name: "Work" }] }) },
   );
+  // The section When stands behind its button above the diagram.
+  if ("page" in location && location.page === "workflow")
+    await openPanel("postProcess");
 };
 
 describe("every info button of the settings", () => {

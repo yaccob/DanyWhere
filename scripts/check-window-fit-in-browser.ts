@@ -23,9 +23,11 @@
 // - larger text on Windows, which makes the smallest window narrower still,
 //   leaves a part of the footer outside the window;
 // - the page Workflow, Post Process, Models, Profile Settings or a profile's
-//   own lets the whole window scroll, breaks a button of the diagram's bar
+//   own lets the whole window scroll, breaks a button of the diagram's bars
 //   or of the bar over the models into two lines, or cuts off a field's
 //   placeholder or a text that pointing at it doesn't give whole;
+// - what a button above the diagram of the page Workflow opens reaches out
+//   of the window, or something in it out of that;
 // - the sidebar's row of the page shown is out of sight or under an arrow
 //   after a change of the page, a start or a change of the window's size, or
 //   the tree doesn't stay where somebody scrolled it.
@@ -43,8 +45,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit, type Page } from "playwright";
-import type { TranscriptionJobStatus } from "../src/bindings";
+import type { TranscriptionJobStatus, WorkflowView } from "../src/bindings";
 import { modelInfo, type ProfileSpec } from "../src/test/fixtures";
+import { editingOfView } from "../src/test/workflowEditing";
 import {
   answersWith,
   installBackend,
@@ -289,7 +292,7 @@ const workflowViews = JSON.parse(
     ),
     "utf8",
   ),
-) as Record<string, unknown>;
+) as Record<string, WorkflowView>;
 
 /** Two notices as the backend tells them: a server away, no microphone. */
 const NOTICES = [
@@ -589,6 +592,7 @@ const measurePage = (roomy: boolean): string[] => {
       faults.push(`${filter.textContent}: under the search`);
   }
   for (const part of [
+    ...document.querySelectorAll("[data-workflow-bar] > *"),
     ...document.querySelectorAll("[data-picture-bar] > *"),
     ...filters,
   ]) {
@@ -611,6 +615,24 @@ const measurePage = (roomy: boolean): string[] => {
     const text = (element.textContent ?? "").trim();
     const title = element.closest("[title]")?.getAttribute("title") ?? "";
     if (!title.includes(text)) faults.push(`cut without a hint: ${text}`);
+  }
+  return faults;
+};
+
+/** What a button above the diagram of the page Workflow opened: whether it
+ * lies in the window and holds nothing wider than itself. */
+const measurePanel = (): string[] => {
+  const panel = document.querySelector('[role="dialog"][aria-modal="true"]');
+  if (!panel) return ["nothing opened"];
+  const name = panel.querySelector("h2")?.textContent;
+  const { left, top, right, bottom } = panel.getBoundingClientRect();
+  const faults: string[] = [];
+  if (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight)
+    faults.push(`${name}: out of the window`);
+  for (const part of panel.querySelectorAll("*")) {
+    const lies = part.getBoundingClientRect();
+    if (lies.width > 1 && (lies.right > right + 1 || lies.left < left - 1))
+      faults.push(`${name}: ${part.textContent?.slice(0, 40)}: out of it`);
   }
   return faults;
 };
@@ -694,6 +716,9 @@ const open = async (
     get_history_apps: HISTORY_APPS,
     get_history_windows: HISTORY_WINDOWS,
     get_workflow_view: workflowViews[`factory-${test.system}`],
+    get_workflow_editing: editingOfView(
+      workflowViews[`factory-${test.system}`],
+    ),
     ...(test.model
       ? {
           get_available_models: [modelInfo("model", test.model)],
@@ -750,6 +775,15 @@ const open = async (
   await page.waitForTimeout(150);
   return page;
 };
+
+/** Two frames: what a change brought about is drawn and has scrolled. */
+const drawn = (page: Page): Promise<void> =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
 
 const pictures = args
   .find((arg) => arg.startsWith("--pictures="))
@@ -827,19 +861,22 @@ for (const [shown, size, system] of PAGES) {
       ...placeholderFaults(placeholders),
     ];
     await picture(page, `${name}-${size.width}-${language}`);
+    if (shown === "defaults/workflow") {
+      const opens = page.locator("[data-workflow-bar] [aria-haspopup]");
+      const count = await opens.count();
+      if (count !== 3) faults.push(`${count} buttons open something, not 3`);
+      for (let i = 0; i < count; i++) {
+        await opens.nth(i).click();
+        await drawn(page);
+        faults.push(...(await page.evaluate(measurePanel)));
+        await picture(page, `${name}-${size.width}-${language}-opened${i + 1}`);
+        await page.keyboard.press("Escape");
+      }
+    }
     await page.context().close();
     return { faults, found: { placeholders } };
   });
 }
-
-/** Two frames: what a change brought about is drawn and has scrolled. */
-const drawn = (page: Page): Promise<void> =>
-  page.evaluate(
-    () =>
-      new Promise<void>((done) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => done())),
-      ),
-  );
 
 for (const system of SIDEBARS) {
   const name = `the sidebar's row of the page shown, ${system}`;

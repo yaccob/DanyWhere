@@ -2985,7 +2985,6 @@
         "check-names-beside-post-process": "{{keys}} controlla i nomi accanto alla post-elaborazione, che riceve già gli elenchi di parole."
       },
       "edit": {
-        "heading": "Modifica il flusso di lavoro",
         "clickHint": "Clicca un riquadro o un cerchio per modificarlo.",
         "more": "Altro",
         "undo": "Annulla modifica",
@@ -2998,7 +2997,6 @@
         "cancel": "Annulla",
         "close": "Chiudi",
         "holdMs": "Tempo di pressione (ms)",
-        "ownMs": "Tempo di pressione proprio (ms; vuoto: quello del flusso di lavoro)",
         "change": "Modifica",
         "changeBox": "Modifica «{{event}}» in {{circle}}",
         "boxIn": "«{{event}}» in {{circle}}",
@@ -3036,7 +3034,6 @@
         "does": "Fa",
         "doesNothing": "niente",
         "command": "Comando",
-        "commands": "Comandi dall'esterno",
         "noCommands": "Questo flusso di lavoro non accetta comandi dall'esterno.",
         "commandLine": "In {{circle}}, porta a {{to}}:",
         "commandOf": "Comando in {{circle}}",
@@ -3056,7 +3053,11 @@
           "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata.",
           "broughtBack": "Lo stato precedente è tornato; «Annulla modifica» lo revoca."
         },
-        "newCircleWaits": "Il nuovo cerchio viene salvato solo insieme al suo ritorno al riposo: scegli prima il tasto di ritorno."
+        "newCircleWaits": "Il nuovo cerchio viene salvato solo insieme al suo ritorno al riposo: scegli prima il tasto di ritorno.",
+        "commandsCount": "Comandi dall'esterno ({{n}})",
+        "holdForAll": "per tutti",
+        "holdForAllMs": "per tutti ({{ms}} ms)",
+        "holdOnlyHere": "solo qui"
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",
@@ -3319,7 +3320,21 @@
           "other": "Questa versione non può eseguirlo com'era ({{code}})."
         },
         "yes": "Ripristina"
-      }
+      },
+      "bar": {
+        "template": "Modello…",
+        "defaults": "Valori predefiniti…",
+        "postProcess": "Post-elaborazione: {{mode}}…"
+      },
+      "notes": {
+        "count_zero": "{{count}} avvisi",
+        "count_one": "{{count}} avviso",
+        "count_two": "{{count}} avvisi",
+        "count_few": "{{count}} avvisi",
+        "count_many": "{{count}} avvisi",
+        "count_other": "{{count}} avvisi"
+      },
+      "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla."
     }
   },
   "footer": {
