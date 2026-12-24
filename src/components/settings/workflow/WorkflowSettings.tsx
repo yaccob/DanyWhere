@@ -11,15 +11,25 @@ import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
+import { jumpWaits } from "@/lib/settingJump";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
-import { scopeValues, type LayeredSettings } from "@/lib/profileScope";
+import {
+  scopeValues,
+  type LayeredSettings,
+  type Scope,
+} from "@/lib/profileScope";
 import { WorkflowPicture } from "./WorkflowPicture";
 import { PostProcessWhen } from "../PostProcessMode";
 import { WorkflowList } from "./WorkflowList";
 import { useDarkTheme } from "./useDarkTheme";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { WorkflowDefaults, useRowText } from "./WorkflowDefaults";
-import { DEFAULTS_ROWS, type DefaultsRow } from "./defaultsTable";
+import {
+  DEFAULTS_ROWS,
+  type DefaultsRow,
+  type DefaultsTab,
+} from "./defaultsTable";
+import { useSettingJump } from "../profiles/scope/settingJumpStore";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
@@ -69,6 +79,8 @@ export const WorkflowSettings: React.FC = () => {
   const [clicked, setClicked] = useState(false);
   /** What a button above the diagram opened. */
   const [panel, setPanel] = useState<Panel | null>(null);
+  /** The tab the defaults open at, where a jump asked for one. */
+  const [atTab, setAtTab] = useState<DefaultsTab | undefined>(undefined);
   const opener = useRef<HTMLElement | null>(null);
   const target = useRef<((circle: number) => void) | null>(null);
   useEffect(() => {
@@ -76,6 +88,29 @@ export const WorkflowSettings: React.FC = () => {
     setOpened(CLOSED);
     setPanel(null);
   }, [scopeKey]);
+
+  // A jump from the page "Profile" to a value that stands behind a button
+  // above the diagram opens what holds it. When a dictation is
+  // post-processed takes the jump there and lights up (`ScopedSetting`); the
+  // defaults have no such row and open at the value's tab.
+  const jump = useSettingJump((state) => state.jump);
+  useEffect(() => {
+    const of: Scope = JSON.parse(scopeKey);
+    if (!jump || !jumpWaits(jump, Date.now())) return;
+    if (of.kind !== "profile" || jump.profileId !== of.id) return;
+    if (jump.field === "post_process_mode") {
+      setPanel("postProcess");
+      return;
+    }
+    const row = DEFAULTS_ROWS.find(
+      ({ field, workflow }) => field === jump.field && !workflow,
+    );
+    if (!row) return;
+    const { claim } = useSettingJump.getState();
+    if (!claim(of.id, [jump.field], jump.entry)) return;
+    setAtTab(row.tab);
+    setPanel("defaults");
+  }, [jump, scopeKey]);
 
   // A step's own values in the picture, named as the field of the
   // defaults names them (W11).
@@ -354,6 +389,7 @@ export const WorkflowSettings: React.FC = () => {
             panels={panels}
             onOpen={(next) => {
               quiet();
+              setAtTab(undefined);
               setPanel(next);
             }}
           />
@@ -436,6 +472,7 @@ export const WorkflowSettings: React.FC = () => {
                 scope={scope}
                 editing={editing}
                 os={os}
+                startsAt={atTab}
                 onEdit={onPanelEdit}
               />
             ) : (

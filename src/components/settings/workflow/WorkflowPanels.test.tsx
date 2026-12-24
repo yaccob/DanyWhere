@@ -37,6 +37,7 @@ import {
   pressEscape,
 } from "@/test/workflowPanels";
 import { switchTestLanguage } from "@/test/i18n";
+import { useSettingJump } from "../profiles/scope/settingJumpStore";
 import { WorkflowSettings } from "./WorkflowSettings";
 import stored from "./testdata/views.json";
 
@@ -168,6 +169,61 @@ describe("the buttons above the diagram", () => {
     expect(screen.queryByTestId("workflow-field") === null).toBe(false);
     await pressEscape();
     expect(screen.queryByTestId("workflow-field") === null).toBe(true);
+  });
+});
+
+describe("a jump from the page Profile to a value of its own", () => {
+  const PROFILE: Scope = { kind: "profile", id: WORK };
+  const jumpTo = (field: string) =>
+    act(async () =>
+      useSettingJump.getState().request({ profileId: WORK, field }),
+    );
+  beforeEach(() => useSettingJump.setState({ jump: null }));
+
+  test("opens when a dictation is post-processed", async () => {
+    await jumpTo("post_process_mode");
+    await show(PROFILE);
+    expect(panelOpen()).toBe(true);
+    expect(inPanel().queryByRole("button", { name: "Always" }) === null).toBe(
+      false,
+    );
+  });
+
+  for (const [field, tab] of [
+    ["audio_feedback", "Recording"],
+    ["context_max_entries", "Post-Process"],
+    ["paste_method", "Insert"],
+  ])
+    test(`opens the defaults at ${tab} for ${field}`, async () => {
+      await jumpTo(field);
+      await show(PROFILE);
+      expect(panelOpen()).toBe(true);
+      expect(
+        inPanel()
+          .getByRole("tab", { selected: true })
+          .textContent?.startsWith(tab),
+      ).toBe(true);
+      // Closed, it stays so, and the button opens the first tab again.
+      await pressEscape();
+      expect(panelOpen()).toBe(false);
+      await openPanel("defaults");
+      expect(
+        inPanel()
+          .getByRole("tab", { selected: true })
+          .textContent?.startsWith("Recording"),
+      ).toBe(true);
+    });
+
+  test("opens nothing for what stands in the diagram, or in another profile", async () => {
+    await jumpTo("start_keys");
+    await show(PROFILE);
+    expect(panelOpen()).toBe(false);
+    await act(async () =>
+      useSettingJump
+        .getState()
+        .request({ profileId: "profile_other", field: "paste_method" }),
+    );
+    expect(panelOpen()).toBe(false);
   });
 });
 

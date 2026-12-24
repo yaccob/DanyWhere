@@ -66,6 +66,8 @@ interface Props {
   scope: Scope;
   editing: WorkflowEditing;
   os: OSType;
+  /** The tab it opens at; else the first. */
+  startsAt?: DefaultsTab;
   /** Makes a change of the workflow; true where it went in. */
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
 }
@@ -146,6 +148,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
   scope,
   editing,
   os,
+  startsAt = "recording",
   onEdit,
 }) => {
   const { t, i18n } = useTranslation();
@@ -156,7 +159,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
   const settings = useSettingsStore((s) => s.settings);
   const factorySettings = useSettingsStore((s) => s.defaultSettings);
   const models = useModelStore((s) => s.models);
-  const [tab, setTab] = useState<DefaultsTab>("recording");
+  const [tab, setTab] = useState<DefaultsTab>(startsAt);
   const [all, setAll] = useState(false);
   const [restShown, setRestShown] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
