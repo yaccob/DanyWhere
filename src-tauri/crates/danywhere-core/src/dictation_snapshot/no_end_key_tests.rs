@@ -561,8 +561,9 @@ fn the_command_that_names_post_processing_keeps_its_meaning() {
     assert!(ended(&changed, &named, false).post_process);
 }
 
-/// With the keyboard switched off no key ever ended a recording, the commands
-/// are the whole workflow, and what they do is theirs to say.
+/// With the keyboard switched off no key ends a recording, the commands do,
+/// and what they do is theirs to say, whatever keys the changed workflow keeps
+/// for the day a library is chosen again.
 #[test]
 fn with_no_keys_at_all_the_command_does_as_before() {
     let stored = as_held(AppSettings {
@@ -575,7 +576,8 @@ fn with_no_keys_at_all_the_command_does_as_before() {
     });
     let held = changed.default_values.as_ref().unwrap();
     let workflow = Workflow::from_json(held.workflow.as_ref().unwrap()).unwrap();
-    assert!(workflow.exits.iter().all(|exit| exit.on == On::Command));
+    assert!(workflow.exits.iter().any(|exit| exit.on == On::Command));
+    assert!(workflow.exits.iter().any(|exit| exit.on != On::Command));
     for (who, end) in ends_without_a_key(&changed) {
         let snapshot = ended(&changed, &end, false);
         assert!(snapshot.post_process, "{who}");
