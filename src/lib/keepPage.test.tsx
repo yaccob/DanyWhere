@@ -167,6 +167,39 @@ describe("the browser's keys", () => {
     expect(keyWorks("r", { ctrlKey: true, altKey: true })).toBe(true);
   });
 
+  test("are taken and nothing beside them, on each system", () => {
+    // Keys that mean something in a text, a list or a shortcut's field, with
+    // every way to hold the modifiers.
+    const keys =
+      "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Backspace Delete " +
+      "Enter Escape Tab a c f r v x z [ ] F1 F4 F5 F6";
+    const modifiers = ["ctrlKey", "altKey", "shiftKey", "metaKey"];
+    const taken = (os: string) => {
+      open(os);
+      return keys.split(" ").flatMap((key) =>
+        Array.from({ length: 16 }, (_, held) =>
+          modifiers.filter((_, bit) => held & (1 << bit)),
+        )
+          .filter(
+            (held) =>
+              !keyWorks(key, Object.fromEntries(held.map((m) => [m, true]))),
+          )
+          .map((held) => [...held.map((m) => m.slice(0, -3)), key].join("+")),
+      );
+    };
+    const loads =
+      "ctrl+r meta+r ctrl+shift+r shift+meta+r " +
+      "F5 ctrl+F5 shift+F5 meta+F5 ctrl+shift+F5 ctrl+meta+F5 shift+meta+F5 " +
+      "ctrl+shift+meta+F5";
+    const goes =
+      "alt+ArrowLeft alt+ArrowRight alt+shift+ArrowLeft alt+shift+ArrowRight";
+    const list = (...presses: string[]) => presses.join(" ").split(" ").sort();
+    // On macOS ⌥← and ⌥→ go a word on, with Shift they select it.
+    expect(taken("macos").sort()).toEqual(list(loads));
+    expect(taken("windows").sort()).toEqual(list(loads, goes));
+    expect(taken("linux").sort()).toEqual(list(loads, goes));
+  });
+
   test("still reach the page, which may record them", () => {
     const heard: string[] = [];
     doc.addEventListener("keydown", (event) => heard.push(event.key));
