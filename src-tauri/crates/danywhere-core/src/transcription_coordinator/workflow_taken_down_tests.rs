@@ -54,9 +54,9 @@ struct Down {
 /// registers them, and the keyboard before it; cloned, it goes on from
 /// where it is.
 #[derive(Clone)]
-struct Keyboard {
+pub(super) struct Keyboard {
     settings: Rc<AppSettings>,
-    kept: Arc<Kept>,
+    pub(super) kept: Arc<Kept>,
     /// The profile whose keys apply.
     layer: &'static str,
     /// Whether an end shortcut's press comes without the key it came as.
@@ -73,13 +73,13 @@ struct Keyboard {
     /// The tap-through press handy-keys holds back.
     held_back: Option<String>,
     grace_until: Option<u64>,
-    did: Vec<String>,
+    pub(super) did: Vec<String>,
     /// The keys that reached the app in front.
-    reached: Vec<String>,
+    pub(super) reached: Vec<String>,
 }
 
 /// What the app registers for `settings`, as the keyboard library takes it.
-fn registered(
+pub(super) fn registered(
     settings: &AppSettings,
     kept: &Kept,
     platform: KeyPlatform,
@@ -98,7 +98,11 @@ fn registered(
 }
 
 impl Keyboard {
-    fn new(settings: &AppSettings, platform: KeyPlatform, library: KeyboardImplementation) -> Self {
+    pub(super) fn new(
+        settings: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Self {
         let kept = KeptWorkflows::default().of(settings, platform, library);
         assert!(kept.runs, "the workflow runs");
         let on = |recording| Rc::new(registered(settings, &kept, platform, library, recording));
@@ -126,7 +130,7 @@ impl Keyboard {
         self.t0 + Duration::from_millis(self.now)
     }
 
-    fn hears(&self, combo: &str) -> Option<ShortcutBinding> {
+    pub(super) fn hears(&self, combo: &str) -> Option<ShortcutBinding> {
         let registered = if self.state.phase().records_shown() {
             &self.recording
         } else {
@@ -200,7 +204,7 @@ impl Keyboard {
 
     /// Time passes until `ms`: a held-back press turns out held, a
     /// release's grace runs out.
-    fn until(&mut self, ms: u64) {
+    pub(super) fn until(&mut self, ms: u64) {
         let held = self.held_back.clone().and_then(|combo| {
             let down = self.down.iter().find(|down| down.combo == combo)?;
             (down.since + HOLD_MS <= ms).then(|| (down.clone(), down.since + HOLD_MS))
@@ -246,7 +250,7 @@ impl Keyboard {
         }
     }
 
-    fn press(&mut self, combo: &str) {
+    pub(super) fn press(&mut self, combo: &str) {
         self.until(self.now + APART);
         self.interrupt();
         let binding = self.hears(combo);
@@ -288,7 +292,7 @@ impl Keyboard {
         self.state.settle_follow();
     }
 
-    fn release(&mut self, combo: &str) {
+    pub(super) fn release(&mut self, combo: &str) {
         self.until(self.now + LET_GO_AFTER);
         let Some(index) = self.down.iter().rposition(|down| down.combo == combo) else {
             panic!("{combo} isn't down");
@@ -327,6 +331,14 @@ impl Keyboard {
         self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
     }
 
+    /// Escape, the overlay or the tray cancels.
+    pub(super) fn cancel(&mut self) {
+        self.until(self.now + APART);
+        let effect = self.state.on_cancel();
+        self.took(Some(effect));
+        self.state.settle_follow();
+    }
+
     /// The command `name` comes from outside.
     fn command(&mut self, name: &str) {
         self.until(self.now + APART);
@@ -360,7 +372,7 @@ impl Keyboard {
     }
 
     /// Whether a recording runs, and whether it shows.
-    fn phase(&self) -> (bool, bool) {
+    pub(super) fn phase(&self) -> (bool, bool) {
         let phase = self.state.phase();
         (
             matches!(phase, DictationPhase::Recording { .. }),
@@ -411,20 +423,20 @@ fn leads_to(transition: &WorkflowTransition, before: (bool, bool)) -> (bool, boo
 
 /// What a play of the picture came to.
 #[derive(Default)]
-struct Played {
+pub(super) struct Played {
     /// The boxes pressed, and how many of them grey.
-    boxes: usize,
-    grey: usize,
+    pub(super) boxes: usize,
+    pub(super) grey: usize,
     /// The boxes no way leads to that passes no grey one.
     out_of_reach: usize,
     /// The keys [`only_after_a_command`].
-    after_a_command: BTreeSet<String>,
+    pub(super) after_a_command: BTreeSet<String>,
     /// Each difference: the picture, the keyboard.
-    wrong: Vec<String>,
+    pub(super) wrong: Vec<String>,
 }
 
 /// The key of `combo` its modifiers go with.
-fn main_key(combo: &str) -> &str {
+pub(super) fn main_key(combo: &str) -> &str {
     combo.rsplit('+').next().unwrap_or(combo)
 }
 
@@ -520,7 +532,7 @@ fn led_to_by_commands(start: &Keyboard, diagram: &WorkflowDiagram) -> BTreeMap<u
 
 /// Plays every box of the picture of `settings`, and beside them every key
 /// of `keys` the picture shows nothing for.
-fn played(
+pub(super) fn played(
     settings: &AppSettings,
     keys: &BTreeSet<String>,
     platform: KeyPlatform,
@@ -693,7 +705,7 @@ fn played(
     out
 }
 
-fn end(id: &str, shortcut: &str) -> EndKey {
+pub(super) fn end(id: &str, shortcut: &str) -> EndKey {
     EndKey {
         id: id.to_string(),
         name: String::new(),
@@ -706,7 +718,7 @@ fn end(id: &str, shortcut: &str) -> EndKey {
     }
 }
 
-fn start(id: &str, shortcut: &str) -> StartKey {
+pub(super) fn start(id: &str, shortcut: &str) -> StartKey {
     StartKey {
         id: id.to_string(),
         shortcut: shortcut.to_string(),
@@ -714,14 +726,14 @@ fn start(id: &str, shortcut: &str) -> StartKey {
 }
 
 /// The settings as stored on `platform`, each layer with its workflow.
-fn stored_on(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings {
+pub(super) fn stored_on(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings {
     let mut settings = crate::settings::get_default_settings_for(&facts(platform));
     settings.keyboard_implementation = library;
     settings.hold_threshold_ms = HOLD_MS;
     settings
 }
 
-fn settled(mut settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+pub(super) fn settled(mut settings: AppSettings, platform: KeyPlatform) -> AppSettings {
     settings.default_values = Some(ProfileValues::from_settings(&settings));
     crate::profiles::ensure_profiles(&mut settings);
     stored::settle(&mut settings, platform, None);
@@ -768,7 +780,10 @@ fn cases(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(String,
 }
 
 /// The keys of the boxes at rest, each with its exit.
-fn boxes_at_rest(settings: &AppSettings, platform: KeyPlatform) -> Vec<(String, String)> {
+pub(super) fn boxes_at_rest(
+    settings: &AppSettings,
+    platform: KeyPlatform,
+) -> Vec<(String, String)> {
     let library = settings.keyboard_implementation;
     KeptWorkflows::default()
         .of(settings, platform, library)
@@ -781,7 +796,11 @@ fn boxes_at_rest(settings: &AppSettings, platform: KeyPlatform) -> Vec<(String, 
 }
 
 /// `settings` with the box `exit` removed on the page.
-fn without_box(settings: &AppSettings, exit: &str, platform: KeyPlatform) -> AppSettings {
+pub(super) fn without_box(
+    settings: &AppSettings,
+    exit: &str,
+    platform: KeyPlatform,
+) -> AppSettings {
     let mut settings = settings.clone();
     let edit = Edit::RemoveExit {
         exit: exit.to_string(),
@@ -820,7 +839,7 @@ struct Step {
 /// checked with the rules of the system the tests run on, and Linux has one
 /// the others haven't (`instruction_keys::check_instruction_keys_on`): there
 /// only its own workflows can be changed, elsewhere those of every system.
-fn systems_changed_here() -> Vec<KeyPlatform> {
+pub(super) fn systems_changed_here() -> Vec<KeyPlatform> {
     match crate::settings::system_platform() {
         KeyPlatform::Linux => vec![KeyPlatform::Linux],
         _ => SYSTEMS.to_vec(),
@@ -895,7 +914,7 @@ fn steps_down(mut each: impl FnMut(&str, usize, &AppSettings, &BTreeSet<String>,
 }
 
 /// Counts what is wrong, says the first of it, and fails if anything is.
-fn none_wrong(what: &str, steps: usize, wrong: &[String]) {
+pub(super) fn none_wrong(what: &str, steps: usize, wrong: &[String]) {
     eprintln!("{what}: {} of {steps} steps wrong", wrong.len());
     for one in wrong.iter().take(12) {
         eprintln!("  {one}");
