@@ -41,9 +41,10 @@ use sha2::{Digest, Sha256};
 use super::runs::why_not;
 use super::template::{put_state, TemplateUndo};
 use super::{
-    bare, body, changed_form, check_names, from_lists, from_lists_of, keys_beside_layers,
-    layer_values, lists_checksum, lists_read_by, lossless, noted_origins, of_layer, same_shape,
-    settle, stored_form, with_origins, Kept, KeptLayer, Making, Refused, FIELD, FROM_LISTS, LISTS,
+    bare, body, changed_form, check_names, from_lists, from_lists_of, holds_own,
+    keys_beside_layers, layer_values, lists_checksum, lists_read_by, lossless, noted_origins,
+    of_layer, put_as_lists_say, same_shape, settle, with_origins, Kept, KeptLayer, Making, Refused,
+    FROM_LISTS, LISTS,
 };
 use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
@@ -142,15 +143,6 @@ where
     T: serde::de::DeserializeOwned,
 {
     Ok(serde_json::from_value(Value::deserialize(deserializer)?).ok())
-}
-
-/// Whether layer `id` of `settings` has a workflow of its own: the defaults
-/// always, a profile where it doesn't follow theirs.
-pub(super) fn holds_own(settings: &AppSettings, id: &str) -> bool {
-    id == DEFAULT_PROFILE_ID
-        || settings.profiles.iter().any(|profile| {
-            profile.id == id && profile.own.contains(FIELD) && profile.values.workflow.is_some()
-        })
 }
 
 /// Whether two stored workflows do the same, whatever they were made from.
@@ -568,7 +560,7 @@ fn brought_back(
         Brings::State(state, names_left) => {
             let mut next = settings.clone();
             let state = named_as_now(state, names_left, settings, platform);
-            put_state(&mut next, &state, true)?;
+            put_state(&mut next, &state, true, platform)?;
             Ok(next)
         }
         Brings::Workflow(workflow) => with_workflow(settings, id, workflow, platform),
@@ -684,9 +676,9 @@ fn named(
 /// `original` with `earlier`, a workflow the lists replaced, in place of
 /// the lists' in layer `id` (a profile then holds it as its own), noted as
 /// made from the layer's values now, and lossless only where it is what
-/// they make. Refused where the layer is gone, or where it notes no
-/// entries its exits stand for and the lists are no longer those it was
-/// made from (`previous-stands-for-nothing`).
+/// they make and its lists are its own. Refused where the layer is gone, or
+/// where it notes no entries its exits stand for and the lists are no
+/// longer those it was made from (`previous-stands-for-nothing`).
 fn with_workflow(
     original: &AppSettings,
     id: &str,
@@ -703,13 +695,15 @@ fn with_workflow(
         Ok(workflow) => workflow,
         Err(_) => return Err(Refused::new("previous-of-a-newer-version")),
     };
+    if bare(&workflow) == bare(&made.workflow) {
+        put_as_lists_say(&mut settings, id, &made, &making)?;
+        return Ok(settings);
+    }
     // Its exits stand for the entries it notes, whatever the lists'
     // numbering is now; one that notes none, by their ids, only in the
     // lists it was made from: in others the same id may be another entry's
     // exit.
-    let back = if bare(&workflow) == bare(&made.workflow) {
-        stored_form(&made.workflow, &making.checksum(&values), true)
-    } else if noted_origins(&workflow).is_none()
+    let back = if noted_origins(&workflow).is_none()
         && from_lists_of(earlier).is_none_or(|note| note.sha256 != sha256)
     {
         return Err(Refused::new("previous-stands-for-nothing"));
