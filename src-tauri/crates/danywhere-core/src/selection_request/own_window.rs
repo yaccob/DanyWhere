@@ -20,6 +20,11 @@
 //! main thread, for at most [`ANSWER_WITHIN`], and holds no lock meanwhile. A
 //! page that doesn't answer is "not given away".
 //!
+//! **The window of the press.** A press may wait for the read before it, for
+//! seconds in a slow application. It takes nothing from a window of
+//! DanyWhere's that the person went to in the meantime, and nothing from
+//! another application where it was made in DanyWhere.
+//!
 //! **Only a text field.** With the focus elsewhere in the window, or nothing
 //! selected in the field, nothing is taken from it. Linux's primary selection
 //! may then still hold what the person highlighted in another application, and
@@ -78,22 +83,34 @@ pub trait OwnWindows {
     fn title(&self, window: &str) -> Option<String>;
 }
 
+/// The label of DanyWhere's own window the person works in now, if one is in
+/// front. Not a window that has the focus without the person's having gone
+/// there ([`OwnApp::in_front`]): its text isn't the one they look at.
+pub fn worked_in(own: &dyn OwnApp, windows: &dyn OwnWindows) -> Option<String> {
+    windows.in_front().filter(|_| own.in_front())
+}
+
 /// The selection now: of DanyWhere's own window where one is in front, else
-/// what `system` reads. The parameters after `system` are
-/// [`SelectionOnRequest::read_now`]'s.
+/// what `system` reads. `pressed_in` is the one that was in front at the
+/// press, which may have waited for the read before it: where another one is
+/// now, or one is only now, the person went on. The parameters after
+/// `system` are [`SelectionOnRequest::read_now`]'s.
 pub fn read_now(
     own: &dyn OwnApp,
     windows: &dyn OwnWindows,
+    pressed_in: Option<&str>,
     system: &dyn SelectionOnRequest,
     excluded: &[String],
     accessibility_granted: bool,
     waiting: &dyn Fn(),
 ) -> SelectionAnswer {
     let no = SelectionAnswer::None;
-    // Not a window that has the focus without the person's having gone there
-    // (`OwnApp::in_front`): its text isn't the one they look at.
-    let in_front = || windows.in_front().filter(|_| own.in_front());
-    let Some(window) = in_front() else {
+    let in_front = || worked_in(own, windows);
+    let front = in_front();
+    if front.as_deref() != pressed_in {
+        return no(NoSelection::AppChanged);
+    }
+    let Some(window) = front else {
         return system.read_now(excluded, accessibility_granted, waiting);
     };
     let (id, name) = (own.id(), own.name());

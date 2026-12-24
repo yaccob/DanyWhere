@@ -427,6 +427,10 @@ struct FakeHost {
     read_began: Mutex<Option<std::sync::mpsc::Sender<()>>>,
     /// A read holds on until this hears (once), whatever it says.
     gate: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
+    /// DanyWhere's own window in front.
+    own_window: Mutex<Option<String>>,
+    /// Which one each read was told its press was made in.
+    pressed_in: Mutex<Vec<Option<String>>>,
 }
 
 impl FakeHost {
@@ -450,6 +454,8 @@ impl FakeHost {
             read_advances_ms: 0,
             read_began: Mutex::new(None),
             gate: Mutex::new(None),
+            own_window: Mutex::default(),
+            pressed_in: Mutex::default(),
         }
     }
 
@@ -513,7 +519,12 @@ impl ContextKeyHost for FakeHost {
     fn collection(&self) -> Option<Arc<ContextCollection>> {
         self.collection.clone()
     }
-    fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer {
+    fn own_window(&self) -> Option<String> {
+        self.own_window.lock().unwrap().clone()
+    }
+    fn read_selection(&self, pressed_in: Option<&str>, waiting: &dyn Fn()) -> SelectionAnswer {
+        let pressed_in = pressed_in.map(str::to_string);
+        self.pressed_in.lock().unwrap().push(pressed_in);
         self.reads.fetch_add(1, Ordering::SeqCst);
         if let Some(began) = self.read_began.lock().unwrap().as_ref() {
             let _ = began.send(());
@@ -1957,6 +1968,7 @@ fn a_text_from_the_clipboard_is_added_and_said_to_come_from_there() {
 }
 
 mod at_work;
+mod pressed_in;
 mod systems;
 mod text_keys;
 
