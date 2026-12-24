@@ -560,7 +560,7 @@ fn brought_back(
         Brings::State(state, names_left) => {
             let mut next = settings.clone();
             let state = named_as_now(state, names_left, settings, platform);
-            put_state(&mut next, &state, true)?;
+            put_state(&mut next, &state, true, platform)?;
             Ok(next)
         }
         Brings::Workflow(workflow) => with_workflow(settings, id, workflow, platform),

@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::check_names::{before_anew, set_switch, CHECK_SWITCH};
-use super::{layer_values, put_layer, Making, Refused, FIELD, LISTS};
+use super::{keep_own, layer_values, put_layer, Making, Refused, FIELD, LISTS};
 
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::OwnEntries;
@@ -226,7 +226,7 @@ pub fn apply_template(
 /// its four lists, its workflow and which of them a profile held as its
 /// own. Called under `update_settings`' lock.
 pub fn undo_template(settings: &mut AppSettings, undo: &TemplateUndo) -> Result<(), Refused> {
-    put_state(settings, undo, false)
+    put_state(settings, undo, false, crate::settings::system_platform())
 }
 
 /// [`undo_template`] of a state kept for longer ([`super::previous`]): with
@@ -237,6 +237,7 @@ pub(super) fn put_state(
     settings: &mut AppSettings,
     undo: &TemplateUndo,
     as_it_was: bool,
+    platform: KeyPlatform,
 ) -> Result<(), Refused> {
     let refused = |reason: String| Refused::new(format!("template-undo:{reason}"));
     let id = undo.layer.as_str();
@@ -306,6 +307,10 @@ pub(super) fn put_state(
         }
         // A profile that followed the defaults' lists takes them again.
         crate::profile_layers::propagate(&mut next);
+        // One that had a workflow of its own has it again, also beside
+        // defaults that have its switch or its lists by now.
+        let making = Making::of(&next, platform);
+        keep_own(&mut next, id, &making);
     }
     *settings = next;
     Ok(())
