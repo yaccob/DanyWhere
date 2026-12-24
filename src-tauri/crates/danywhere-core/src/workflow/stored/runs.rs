@@ -1,7 +1,7 @@
 //! Which workflow runs for a layer's values, the stored one or the lists',
 //! and what its ends do then.
 
-use super::{body, changed_checksum, checksum, from_lists_of, lossless, made_from};
+use super::{beside_lists_of, body, checksum, from_lists_of, lossless, made_from};
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
@@ -21,14 +21,22 @@ pub enum Source {
 }
 
 /// The workflow that runs for `values` on `platform` with `library` and
-/// hold time `hold_ms`: the stored one where it is noted as made from
-/// these very values (a changed one without the switch of the names' check,
-/// [`changed_checksum`]), with the entries of the lists its exits stand for
-/// ([`edit::origins_of`]); else what the lists make. A stored one
-/// the lists say all of runs only where it is what they make in this build
-/// (else it is stale, and [`super::settle`] makes it anew); one they can't say
-/// (a person changed it, W10) runs where no check finds an error in it and
-/// the app can carry out every exit ([`edit::nameable`]).
+/// hold time `hold_ms`: the stored one, with the entries of the lists its
+/// exits stand for ([`edit::origins_of`]), else what the lists make.
+///
+/// - One the lists say all of runs where it is noted as made from these
+///   very values, this system and this library, and is what they make in
+///   this build (else it is stale, and [`super::settle`] makes it anew).
+/// - One they can't say (a person changed it, W10) runs where it was
+///   changed beside these lists ([`beside_lists_of`]), no check finds an
+///   error in it and the app can carry out every exit
+///   ([`edit::nameable`]), with whichever library and on whichever system
+///   it is read: the fallback while another app holds the keys (macOS
+///   Secure Input) reads it with Tauri's library, a switch of the library
+///   or the settings of another computer with theirs. A key that library
+///   doesn't take isn't registered (`registration::library_takes`), and the
+///   picture draws its box grey; the lists never step in for it, since they
+///   still have the keys the person took away.
 pub fn runs(
     values: &ProfileValues,
     hold_ms: u64,
@@ -39,12 +47,12 @@ pub fn runs(
     let Some(stored) = &values.workflow else {
         return (made, Source::Lists);
     };
-    let noted = if lossless(stored) {
-        checksum(values, hold_ms, platform, library)
+    let theirs = if lossless(stored) {
+        made_from(stored, &checksum(values, hold_ms, platform, library))
     } else {
-        changed_checksum(values, hold_ms, platform, library)
+        beside_lists_of(stored, values, hold_ms)
     };
-    if !made_from(stored, &noted) {
+    if !theirs {
         return (made, Source::Lists);
     }
     let Ok(workflow) = Workflow::from_json(stored) else {
@@ -58,7 +66,7 @@ pub fn runs(
         log::info!("The stored workflow is not what the lists make in this build; the lists' runs");
         return (made, Source::Lists);
     }
-    match runs_as_stored(&workflow, &made, values, platform, library) {
+    match runs_as_stored(&workflow, values, hold_ms, platform, library) {
         Ok(own) => (own, Source::Stored),
         Err(why) => {
             log::warn!(
@@ -77,12 +85,13 @@ struct NotRun {
     log: String,
 }
 
-/// `workflow`, one a person changed, with the entries its exits stand for
-/// in `lists`, what the lists of `values` make, where it runs ([`runs`]).
+/// `workflow`, one a person changed beside the lists of `values`, with the
+/// entries its exits stand for ([`lists_read_by`]), where it runs
+/// ([`runs`]).
 fn runs_as_stored(
     workflow: &Workflow,
-    lists: &Made,
     values: &ProfileValues,
+    hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Result<Made, NotRun> {
@@ -106,19 +115,14 @@ fn runs_as_stored(
             log: format!("it has errors: {found:?}"),
         });
     }
-    if let Err(exit) = edit::keys_taken(workflow, lists, library) {
-        return Err(NotRun {
-            code: format!("key-not-taken:{exit}"),
-            log: format!("its exit {exit} has a key the keyboard library doesn't take"),
-        });
-    }
-    if let Err(code) = edit::carried_out(workflow, lists, context.never_post_processes) {
+    let lists = lists_read_by(workflow, values, hold_ms, platform, library);
+    if let Err(code) = edit::carried_out(workflow, &lists, context.never_post_processes) {
         return Err(NotRun {
             log: format!("it says what its end doesn't carry out ({code})"),
             code,
         });
     }
-    edit::nameable(workflow, lists).map_err(|unnamed| NotRun {
+    edit::nameable(workflow, &lists).map_err(|unnamed| NotRun {
         code: "previous-stands-for-nothing".to_string(),
         log: format!(
             "its exit {} stands for nothing the app can carry out",
@@ -142,10 +146,69 @@ pub fn why_not(
     let Ok(workflow) = Workflow::from_json(stored) else {
         return Some("previous-of-a-newer-version".to_string());
     };
-    let made = from_lists(values, hold_ms, platform, library);
-    match runs_as_stored(&body(&workflow), &made, values, platform, library) {
+    match runs_as_stored(&body(&workflow), values, hold_ms, platform, library) {
         Err(why) => Some(why.code),
         Ok(_) => Some("previous-comes-back-otherwise".to_string()),
+    }
+}
+
+/// The lists' workflow by which `workflow`, one a person changed beside the
+/// lists of `values`, is read: which entry an exit stands for, which steps
+/// an end can carry out, which exit differs. The one the lists make here,
+/// with the system's shortcuts where no keyboard library is; where it was
+/// changed on another system or with another library, whose lists make
+/// other circles (only handy-keys on macOS records secretly first) or name
+/// a key after the text otherwise (⌘, Win), the one they make there: what
+/// was carried out where it was changed is carried out everywhere.
+pub fn lists_read_by(
+    workflow: &Workflow,
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Made {
+    use KeyboardImplementation::{HandyKeys, Tauri};
+    let library = match library {
+        KeyboardImplementation::None => Tauri,
+        library => library,
+    };
+    let never = values.post_process_mode == crate::settings::PostProcessMode::Never;
+    let reads = |lists: &Made| {
+        edit::carried_out(workflow, lists, never).is_ok() && edit::nameable(workflow, lists).is_ok()
+    };
+    let here = from_lists(values, hold_ms, platform, library);
+    // One that notes no entries is read by its exits' ids, which other
+    // lists give to other exits.
+    if reads(&here) || noted_origins(workflow).is_none() {
+        return here;
+    }
+    [
+        (KeyPlatform::Macos, HandyKeys),
+        (KeyPlatform::Macos, Tauri),
+        (KeyPlatform::Windows, Tauri),
+        (KeyPlatform::Linux, Tauri),
+    ]
+    .into_iter()
+    .map(|(platform, library)| from_lists(values, hold_ms, platform, library))
+    .find(reads)
+    .unwrap_or(here)
+}
+
+/// [`lists_read_by`] for the workflow a layer stores: where a person changed
+/// it, else the one its lists make with `library`.
+pub fn lists_beside(
+    stored: Option<&serde_json::Value>,
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Made {
+    match stored
+        .filter(|stored| !lossless(stored))
+        .map(Workflow::from_json)
+    {
+        Some(Ok(workflow)) => lists_read_by(&body(&workflow), values, hold_ms, platform, library),
+        _ => from_lists(values, hold_ms, platform, library),
     }
 }
 
@@ -304,7 +367,7 @@ fn changed_steps(
     if let Some(steps) = super::no_exit::steps_for(made, values, choice, spoken) {
         return Some(steps);
     }
-    let lists = from_lists(values, hold_ms, platform, library);
+    let lists = lists_read_by(&made.workflow, values, hold_ms, platform, library);
     let phases = checks::phases_of(&made.workflow);
     let listed_phases = checks::phases_of(&lists.workflow);
     // The end as it reads: an instruction shortcut's end always after its

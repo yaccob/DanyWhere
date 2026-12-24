@@ -1129,3 +1129,6 @@ fn a_workflow_nobody_changed_registers_all_of_its_lists() {
         }
     }
 }
+
+#[path = "workflow_locked_tests.rs"]
+mod locked;

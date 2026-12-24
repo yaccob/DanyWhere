@@ -12,10 +12,10 @@ use std::collections::{BTreeSet, HashSet};
 use serde::Serialize;
 use specta::Type;
 
-use super::checks::{check, CheckContext, Problem};
+use super::checks::{check, CheckContext, Need, Problem};
 use super::diagram::{diagram, unreached, Unreached, WorkflowDiagram};
 use super::from_lists::Made;
-use super::model::{After, Exit, On, PieceRule, Pieces, OTHER_KEY};
+use super::model::{After, Exit, On, PieceRule, Pieces, Workflow, OTHER_KEY};
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::profiles::ProfileValues;
@@ -234,6 +234,26 @@ fn exit_of(problem: &Problem) -> Option<&str> {
     }
 }
 
+/// Whether `problem` is that an exit can't hand a key on here
+/// ([`Need::PassingKeys`]) that isn't the exit's own: another key pressed
+/// while a hold shortcut is down hands that one on too. The hold shortcut's
+/// own release says it, once.
+fn hands_on_for_another_key(workflow: &Workflow, problem: &Problem) -> bool {
+    let Problem::StepNeeds {
+        exit,
+        step,
+        need: Need::PassingKeys,
+    } = problem
+    else {
+        return false;
+    };
+    let exit = workflow.exits.iter().find(|one| one.id == *exit);
+    exit.is_some_and(|exit| {
+        let handed_on = exit.steps.get(*step).and_then(|step| step.key.as_deref());
+        exit.keys.as_deref() == Some(OTHER_KEY) || handed_on != exit.keys.as_deref()
+    })
+}
+
 /// What the page shows of `scope`'s workflow on `platform` (`wayland`: a
 /// Linux session on Wayland) with the settings' keyboard library and hold
 /// time; none for a profile that isn't there. Where no key is heard here,
@@ -320,7 +340,9 @@ pub fn view(
     // one sentence: it stands once, with the first exit that has it.
     let mut hints: Vec<WorkflowHint> = Vec::new();
     for problem in &problems {
-        if matches!(problem, Problem::NotOnThisSystem { .. }) {
+        if matches!(problem, Problem::NotOnThisSystem { .. })
+            || hands_on_for_another_key(&workflow, problem)
+        {
             continue;
         }
         let exit = exit_of(problem).map(str::to_string);

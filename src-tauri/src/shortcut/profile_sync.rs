@@ -201,7 +201,8 @@ pub fn shadows_in(
     // The run's workflow is made with the settings' library; the fallback
     // registers with Tauri's, so it takes the workflow of the keys the run
     // kept as Tauri's shortcuts make it: with nothing changed, the one it
-    // takes at rest.
+    // takes at rest. A workflow a person changed is the same one with
+    // every library (`workflow::stored::runs`).
     let followed = workflows
         .followed()
         .filter(|_| recording)
@@ -215,6 +216,26 @@ pub fn shadows_in(
         implementation,
         &kept,
     )
+}
+
+/// The shortcuts a lock of the keys is told by (`key_lock::KeyLock::of`),
+/// for `settings_now`, the keys of `layer`: those the Secure Input fallback
+/// registers during a recording ([`shadows_in`]) and the cancel shortcut,
+/// and the start and hold shortcuts the same workflow has at rest, in their
+/// order.
+pub fn locked_keys(
+    settings_now: &AppSettings,
+    layer: &str,
+    service_available: bool,
+    workflows: &KeptWorkflows,
+) -> (Registered, Vec<ShortcutBinding>) {
+    let mut wanted = shadows_in(settings_now, layer, true, service_available, workflows);
+    let cancel = settings_now.bindings.get("cancel").cloned();
+    wanted.extend(cancel.map(|cancel| (cancel.id.clone(), cancel)));
+    let (keys, kept) = keys_meant(settings_now, layer, KeyPlatform::current(), workflows);
+    let values = danywhere_core::profiles::ProfileValues::from_settings(&keys);
+    let starts = danywhere_core::workflow::registration::starts_of(&values, &kept);
+    (wanted, starts)
 }
 
 /// `followed` as `library` makes it on `platform`: the same where it was
