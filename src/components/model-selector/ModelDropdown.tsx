@@ -50,7 +50,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
               tabIndex={locked ? -1 : 0}
               role="button"
               aria-disabled={locked}
-              className={`w-full px-3 py-2 text-start transition-colors focus:outline-none ${
+              className={`w-full px-3 py-2 text-start transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-logo-primary ${
                 locked
                   ? "opacity-50 cursor-not-allowed"
                   : "hover:bg-wash cursor-pointer"
