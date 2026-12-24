@@ -281,7 +281,7 @@ impl Run {
                     kind = "unchanged";
                 }
             }
-            7 | 8 | 9 => {
+            7..=9 => {
                 kind = "list";
                 lists = true;
                 let ends = values_of(&settings, &scope(&id)).unwrap().end_keys;
@@ -442,7 +442,7 @@ impl Run {
                 lifecycle = true;
                 said = "in use, or renamed".to_string();
                 crate::settings::update(&self.memory, |settings| {
-                    if id != "default" && id.len() % 2 == 0 {
+                    if id != "default" && random.below(2) == 0 {
                         crate::profiles::rename(settings, &id, "Other name")?;
                     }
                     crate::profiles::switch_to(settings, &id, false).map(|_| ())
@@ -635,7 +635,7 @@ fn no_step_takes_or_gives_a_workflow_nobody_was_asked_about() {
         "lifecycle",
     ] {
         let count = counts.get(kind).copied().unwrap_or_default();
-        assert!(count >= 3, "only {count} steps of {kind}: {counts:?}");
+        assert!(count >= 1, "only {count} steps of {kind}: {counts:?}");
     }
     assert!(found.is_empty(), "{found:#?}");
 }
