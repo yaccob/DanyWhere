@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { act, fireEvent, screen } from "@testing-library/react";
 import type { EditorView, Sheet } from "@/bindings";
 import EditorWindow from "./EditorWindow";
+import { ownSelection } from "@/lib/ownSelection";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
@@ -29,12 +30,9 @@ afterEach(() => {
 
 const open = async (view: Partial<EditorView> = {}): Promise<void> => {
   asWindow("editor");
-  mockCommand("getEditorSheet", async () => ({
-    sheet: EMPTY,
-    cleared: null,
-    set_aside: null,
-    ...view,
-  }));
+  mockCommand("getEditorSheet", async () =>
+    ok({ sheet: EMPTY, cleared: null, set_aside: null, ...view }),
+  );
   ({ stop } = await playBackend());
   await renderPage(<EditorWindow />, { settings: settingsWith() });
   await settle();
@@ -170,6 +168,19 @@ describe("the editor window", () => {
   });
 });
 
+/** "Add to Text" and "Add to Context": the part marked in the field with the
+ * cursor, and never the rest of the sheet. */
+test("what is selected in the text or the title can become a piece", async () => {
+  await open({ sheet: MAIL });
+  text().setSelectionRange(6, 10);
+  expect(ownSelection()).toEqual({ kind: "selected", text: "Anna" });
+  text().setSelectionRange(6, 6);
+  expect(ownSelection()).toEqual({ kind: "nothing" });
+  title().focus();
+  title().setSelectionRange(0, 4);
+  expect(ownSelection()).toEqual({ kind: "selected", text: "Mail" });
+});
+
 /** WebKit puts it at the beginning where Tab comes back to the text, right
  * after the focus event. */
 test("the cursor is where it was after a word in the title", async () => {
@@ -191,6 +202,60 @@ test("the cursor is where it was after a word in the title", async () => {
   });
   await act(async () => new Promise((done) => setTimeout(done, 5)));
   expect(text().selectionStart).toBe(2);
+});
+
+/** Windows and Linux hand the click on to a window that wasn't in front: its
+ * focus comes first, the click right behind it. */
+test("a click that brings the window in front chooses its own place", async () => {
+  await open({ sheet: MAIL });
+  text().setSelectionRange(5, 5);
+  await act(async () => title().focus());
+  await act(async () => {
+    text().focus();
+    fireEvent.pointerDown(text());
+    text().setSelectionRange(2, 2);
+  });
+  await act(async () => new Promise((done) => setTimeout(done, 5)));
+  expect(text().selectionStart).toBe(2);
+});
+
+/** A dictation goes in as soon as the window is in front. */
+test("what is written right as the text gets the focus keeps the cursor behind it", async () => {
+  await open({ sheet: MAIL });
+  text().setSelectionRange(5, 5);
+  await act(async () => title().focus());
+  await act(async () => {
+    text().focus();
+    text().value = "Hello dear Anna";
+    text().setSelectionRange(10, 10);
+    fireEvent.input(text());
+  });
+  await act(async () => new Promise((done) => setTimeout(done, 5)));
+  expect(text().selectionStart).toBe(10);
+});
+
+/** Half of a character of two code units, as a program that cuts a text off
+ * by its length leaves it on the clipboard: no JSON file holds one, so the
+ * whole sheet would stay unsaved. */
+test("half a character doesn't keep the rest from being kept", async () => {
+  await open();
+  await write(text(), "photos \ud83d\ude00 \ud83d");
+  await write(title(), "\ude00 T");
+  expect(last(kept())?.[0]).toEqual({
+    title: "\ufffd T",
+    text: "photos \ud83d\ude00 \ufffd",
+  });
+});
+
+test("says where a file lies that was moved aside only now", async () => {
+  await open();
+  mockCommand("keepEditorSheet", async () =>
+    ok("/data/editor_sheet.unreadable-2.json"),
+  );
+  await write(text(), "a");
+  expect(screen.getByRole("alert").textContent).toContain(
+    "/data/editor_sheet.unreadable-2.json",
+  );
 });
 
 describe("Clear", () => {
@@ -261,6 +326,25 @@ describe("Clear", () => {
       new InputEvent("input", { inputType: "historyUndo", bubbles: true }),
     );
     await settle();
+    expect(last(kept())).toEqual([MAIL, null]);
+    expect(title().value).toBe("Mail to Anna");
+  });
+
+  /** A dictation under way as one cleared came in and ended "Undo", whose
+   * place on the page "Clear" has then, under the pointer. */
+  test("the text's own undo brings the title back past what came after", async () => {
+    await open({ sheet: MAIL });
+    await press(button("Clear") as HTMLElement);
+    await write(text(), "late words");
+    await press(button("Clear") as HTMLElement);
+    for (const value of ["late words", "", MAIL.text ?? ""]) {
+      text().value = value;
+      fireEvent(
+        text(),
+        new InputEvent("input", { inputType: "historyUndo", bubbles: true }),
+      );
+      await settle();
+    }
     expect(last(kept())).toEqual([MAIL, null]);
     expect(title().value).toBe("Mail to Anna");
   });

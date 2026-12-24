@@ -25,8 +25,11 @@ fn refused(why: &Mutex<Option<String>>) -> Result<(), String> {
 
 impl SheetFile for FakeDisk {
     fn read(&self) -> Result<Option<Vec<u8>>, String> {
-        refused(&self.0.unreadable)?;
-        Ok(held(&self.0.bytes).clone())
+        let bytes = held(&self.0.bytes).clone();
+        if bytes.is_some() {
+            refused(&self.0.unreadable)?;
+        }
+        Ok(bytes)
     }
     fn write(&self, bytes: &[u8]) -> Result<(), String> {
         refused(&self.0.full)?;
@@ -40,9 +43,12 @@ impl SheetFile for FakeDisk {
     }
     fn set_aside(&self) -> Result<String, String> {
         refused(&self.0.stuck)?;
-        let bytes = held(&self.0.bytes).take().unwrap_or_default();
+        let bytes = held(&self.0.bytes).take().ok_or("no such file")?;
         held(&self.0.aside).push(bytes);
         Ok("aside.json".to_string())
+    }
+    fn set_aside_before(&self) -> Option<String> {
+        (!held(&self.0.aside).is_empty()).then(|| "aside.json".to_string())
     }
 }
 
@@ -151,7 +157,8 @@ fn a_file_neither_read_nor_moved_is_never_written_over() {
     // Let go of, it goes aside, and the sheet is kept from then on.
     *held(&disk.0.unreadable) = None;
     *held(&disk.0.stuck) = None;
-    kept.keep(sheet("", "new"), None).unwrap();
+    let told = kept.keep(sheet("", "new"), None).unwrap();
+    assert_eq!(told.as_deref(), Some("aside.json"), "the window hears it");
     assert_eq!(kept.view().set_aside.as_deref(), Some("aside.json"));
     assert_eq!(*held(&disk.0.aside), [b"held by another program".to_vec()]);
     assert_eq!(disk.start().view().sheet.text, "new");
@@ -185,6 +192,16 @@ fn the_window_s_title_is_the_person_s_on_one_line_or_none() {
     assert_eq!(titled("  "), None);
 }
 
+/// The window is titled anew only then.
+#[test]
+fn taking_a_sheet_says_whether_its_title_is_another_one() {
+    let kept = FakeDisk::with(br#"{"title":"T","text":"x"}"#).start();
+    assert!(!kept.take(sheet("T", "xy"), None));
+    assert!(kept.take(sheet("T2", "xy"), None));
+    assert!(kept.take(Sheet::default(), Some(sheet("T2", "xy"))));
+    assert!(!kept.take(sheet("", "n"), None));
+}
+
 #[test]
 fn debug_output_and_the_log_s_reason_hold_no_word_of_the_sheet() {
     let secret = sheet("Kündigung", "geheim");
@@ -196,4 +213,81 @@ fn debug_output_and_the_log_s_reason_hold_no_word_of_the_sheet() {
     let shown = format!("{secret:?} {view:?}");
     assert!(shown.contains("text_chars: 6"), "{shown}");
     assert!(!shown.contains("Kündigung") && !shown.contains("geheim"));
+}
+
+/// The disk was full, or another program held the file for a moment, and
+/// DanyWhere ends before the window handed the sheet over again.
+#[test]
+fn what_a_write_left_behind_is_written_as_the_app_ends() {
+    let disk = FakeDisk::default();
+    let kept = disk.start();
+    kept.keep(sheet("", "one"), None).unwrap();
+    *held(&disk.0.full) = Some("no space left".into());
+    assert!(kept.keep(sheet("", "one two"), None).is_err());
+    assert!(kept.write_rest().is_err(), "still full");
+    *held(&disk.0.full) = None;
+    kept.write_rest().unwrap();
+    assert_eq!(disk.start().view().sheet.text, "one two");
+    // Taken from the window, not written yet.
+    kept.take(sheet("", "one two three"), None);
+    kept.write_rest().unwrap();
+    assert_eq!(disk.start().view().sheet.text, "one two three");
+}
+
+/// Nothing is written where the file has the sheet, nor where nobody wrote.
+#[test]
+fn the_app_s_end_writes_nothing_that_is_in_the_file() {
+    let disk = FakeDisk::with(b"{\"title\":\"T\",\"text\":\"x\"}");
+    disk.start().write_rest().unwrap();
+    assert_eq!(disk.bytes().unwrap(), b"{\"title\":\"T\",\"text\":\"x\"}");
+    let kept = disk.start();
+    kept.keep(sheet("T", "xy"), None).unwrap();
+    *held(&disk.0.full) = Some("no space left".into());
+    kept.write_rest().unwrap();
+}
+
+/// Another program (a virus scanner, a backup) holds the file as DanyWhere
+/// starts and lets go of it before the window is opened.
+#[test]
+fn a_file_held_at_the_start_is_read_once_the_window_begins() {
+    let disk = FakeDisk::with(br#"{"title":"T","text":"x","font":{"size":14}}"#);
+    *held(&disk.0.unreadable) = Some("locked".into());
+    *held(&disk.0.stuck) = Some("locked".into());
+    let kept = disk.start();
+    assert!(kept.view().sheet.is_empty(), "still held");
+    *held(&disk.0.unreadable) = None;
+    *held(&disk.0.stuck) = None;
+    assert_eq!(kept.view().sheet, sheet("T", "x"));
+    assert_eq!(kept.title().as_deref(), Some("T"));
+    kept.keep(sheet("T", "xy"), None).unwrap();
+    assert!(held(&disk.0.aside).is_empty());
+    let now: serde_json::Value = serde_json::from_slice(&disk.bytes().unwrap()).unwrap();
+    assert_eq!(now["font"]["size"], 14);
+}
+
+/// A virus scanner holds the file, then takes it away.
+#[test]
+fn a_file_held_at_the_start_and_gone_since_holds_nothing_up() {
+    let disk = FakeDisk::with(b"{}");
+    *held(&disk.0.unreadable) = Some("locked".into());
+    *held(&disk.0.stuck) = Some("locked".into());
+    let kept = disk.start();
+    *held(&disk.0.stuck) = None;
+    *held(&disk.0.bytes) = None;
+    assert_eq!(kept.keep(sheet("", "new"), None), Ok(None));
+    *held(&disk.0.unreadable) = None;
+    assert_eq!(disk.start().view().sheet.text, "new");
+}
+
+/// Nobody opened the editor in the run that set the file aside.
+#[test]
+fn a_file_set_aside_is_said_until_something_is_written() {
+    let disk = FakeDisk::with(b"cut o");
+    disk.start();
+    for _ in 0..2 {
+        let kept = disk.start();
+        assert_eq!(kept.view().set_aside.as_deref(), Some("aside.json"));
+    }
+    disk.start().keep(sheet("", "new"), None).unwrap();
+    assert_eq!(disk.start().view().set_aside, None);
 }

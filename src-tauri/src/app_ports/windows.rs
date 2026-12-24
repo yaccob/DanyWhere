@@ -426,16 +426,13 @@ pub(crate) fn editor_sheet(app: &AppHandle) -> Option<Arc<EditorSheet>> {
         .map(|sheet| sheet.inner().clone())
 }
 
-/// Titles the editor's window as its sheet is titled now.
+/// Titles the editor's window as its sheet is titled now. Waits for nothing:
+/// the title it has now is not asked for, which the main thread answers.
 pub(crate) fn retitle_editor(app: &AppHandle) {
     let Some(made) = app.get_webview_window(app_windows::EDITOR) else {
         return;
     };
-    let title = title(app, AppWindow::Editor);
-    if made.title().is_ok_and(|now| now == title) {
-        return;
-    }
-    if let Err(error) = made.set_title(&title) {
+    if let Err(error) = made.set_title(&title(app, AppWindow::Editor)) {
         warn!("The editor's window keeps its title: {error}");
     }
 }

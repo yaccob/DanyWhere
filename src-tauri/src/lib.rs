@@ -644,6 +644,7 @@ pub(crate) fn end_of_app(app: &AppHandle) {
     // DanyWhere: a dictation under way waits in History at the next start,
     // however the app ends (`dictation_flow::at_exit`).
     app_ports::at_exit::keep_dictation(app);
+    app_ports::at_exit::keep_editor_sheet(app);
     // DanyWhere: keys "Forward typed keys" holds go out before the app
     // ends (`shortcut::typed_keys`).
     if let Some(typed) = shortcut::typed_keys::of(app) {

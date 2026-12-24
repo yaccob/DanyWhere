@@ -13,7 +13,8 @@ use std::sync::Arc;
 use danywhere_core::editor_sheet::{EditorSheet, SheetFile};
 
 use crate::private_file::{
-    read_retrying, remove_durably, remove_stale_temporaries, set_aside, write_atomically,
+    read_retrying, remove_durably, remove_stale_temporaries, set_aside, set_aside_files,
+    write_atomically,
 };
 use crate::settings_disk::Clock;
 
@@ -44,6 +45,15 @@ impl SheetFile for EditorFile {
         set_aside(&self.path, (self.clock)())
             .map(|place| place.display().to_string())
             .map_err(|error| error.to_string())
+    }
+
+    /// The time in their names says which one is the newest.
+    fn set_aside_before(&self) -> Option<String> {
+        set_aside_files(&self.path)
+            .ok()?
+            .into_iter()
+            .max()
+            .map(|place| place.display().to_string())
     }
 }
 
@@ -132,5 +142,18 @@ mod tests {
         kept.keep(sheet("new"), None).unwrap();
         assert_eq!(open(dir.path()).view().sheet, sheet("new"));
         assert_eq!(names(dir.path()).len(), 2);
+    }
+
+    /// Nobody opened the editor in the run that set the file aside: the next
+    /// one says it still, the newest where there are several.
+    #[test]
+    fn a_file_set_aside_in_an_earlier_run_is_named() {
+        let dir = tempfile::TempDir::new().unwrap();
+        for stamp in ["20261224-101500", "20270103-080000", "20261231-235959"] {
+            let name = format!("editor_sheet.unreadable-{stamp}.json");
+            std::fs::write(dir.path().join(name), b"cut o").unwrap();
+        }
+        let place = open(dir.path()).view().set_aside.unwrap();
+        assert!(place.ends_with("editor_sheet.unreadable-20270103-080000.json"));
     }
 }

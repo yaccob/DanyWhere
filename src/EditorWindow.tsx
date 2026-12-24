@@ -44,11 +44,18 @@ function EditorSheet({ kept }: { kept: EditorView }) {
   const [empty, setEmpty] = useState(isEmpty(kept.sheet));
   const [cleared, setCleared] = useState(kept.cleared);
   const [isKept, setIsKept] = useState(true);
+  const [setAside, setSetAside] = useState(kept.set_aside);
+  // What "Clear" took, for the text's own undo, which goes further back than
+  // the button.
+  const taken = useRef<Sheet[]>(kept.cleared ? [kept.cleared] : []);
   // While the page itself writes into the fields, which they tell as typed.
   const writing = useRef(false);
 
   useEffect(() => {
-    const keeping = keepSheets(setIsKept);
+    const keeping = keepSheets((fine, place) => {
+      setIsKept(fine);
+      if (place) setSetAside(place);
+    });
     keeper.current = keeping;
     return () => keeping.stop();
   }, []);
@@ -83,15 +90,14 @@ function EditorSheet({ kept }: { kept: EditorView }) {
 
   const written = (event: FormEvent) => {
     if (writing.current || !title.current || !text.current) return;
-    // The menu bar's "Undo" right after "Clear" brings back the text alone.
+    // The cursor is behind what was written now.
+    cursor.current = null;
+    // The text's own undo, the menu bar's say, brings back the text alone.
     const { inputType } = event.nativeEvent as InputEvent;
-    if (
-      cleared &&
-      inputType === "historyUndo" &&
-      !title.current.value &&
-      text.current.value === cleared.text
-    )
-      title.current.value = cleared.title ?? "";
+    const back = text.current.value;
+    if (inputType === "historyUndo" && !title.current.value && back)
+      title.current.value =
+        taken.current.filter((sheet) => sheet.text === back).pop()?.title ?? "";
     keep({ title: title.current.value, text: text.current.value }, null);
   };
 
@@ -108,14 +114,15 @@ function EditorSheet({ kept }: { kept: EditorView }) {
 
   const clear = () => {
     if (!title.current || !text.current) return;
-    replaceBy(EMPTY, {
-      title: title.current.value,
-      text: text.current.value,
-    });
+    const sheet = { title: title.current.value, text: text.current.value };
+    taken.current.push(sheet);
+    replaceBy(EMPTY, sheet);
   };
 
   const undoClear = () => {
-    if (cleared) replaceBy(cleared, null);
+    if (!cleared) return;
+    taken.current.pop();
+    replaceBy(cleared, null);
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -173,10 +180,10 @@ function EditorSheet({ kept }: { kept: EditorView }) {
           </Button>
         )}
       </div>
-      {(!isKept || kept.set_aside) && (
+      {(!isKept || setAside) && (
         <p role="alert" className="shrink-0 break-words text-sm text-error">
           {isKept
-            ? t("editor.setAside", { file: kept.set_aside })
+            ? t("editor.setAside", { file: setAside })
             : t("editor.notSaved")}
         </p>
       )}
@@ -197,9 +204,14 @@ function EditorSheet({ kept }: { kept: EditorView }) {
           // A click chooses its own place.
           if (pressed.current) return;
           // WebKit puts it at the top where Tab comes back to the text, right
-          // after this event.
+          // after this event. A click that brings the window in front comes
+          // after it too.
           setTimeout(() => {
-            if (cursor.current && document.activeElement === area)
+            if (
+              cursor.current &&
+              !pressed.current &&
+              document.activeElement === area
+            )
               area.setSelectionRange(...cursor.current);
           });
         }}
@@ -223,8 +235,9 @@ export default function EditorWindow() {
   const [kept, setKept] = useState<EditorView | null>(null);
   useEffect(() => {
     let here = true;
-    void commands.getEditorSheet().then((view) => {
-      if (here) setKept(view);
+    void commands.getEditorSheet().then((answer) => {
+      // Never an empty sheet in its place: that would be kept over it.
+      if (here && answer.status === "ok") setKept(answer.data);
     });
     return () => {
       here = false;
