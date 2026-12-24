@@ -32,7 +32,7 @@ const WAY: Record<string, string[]> = {
     "hand_on_tap_through",
     "sent_by_danywhere",
   ],
-  "src-tauri/crates/danywhere-core/src/transcription_coordinator.rs": [
+  "src-tauri/crates/danywhere-core/src/transcription_coordinator/handle.rs": [
     "send_tap_through",
     "send",
   ],
