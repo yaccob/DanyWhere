@@ -267,6 +267,39 @@ fn every_profile_s_workflow_stays_kept_however_many_there_are() {
     }
 }
 
+/// Many changes one after the other, every other one met by a press before
+/// anybody worked it out: what the settings no longer hold goes, but for the
+/// few asked for last, such as the ones from before the last change.
+#[test]
+fn what_the_settings_no_longer_hold_goes() {
+    const MOST_OTHERS: usize = 16;
+    let mut settings = settings_with_full_maps(1);
+    let kept = KeptWorkflows::new();
+    let mut given = Vec::new();
+    for change in 0..20 {
+        settings.hold_threshold_ms = 300 + change;
+        if change % 2 == 0 {
+            kept.of(&settings, KeyPlatform::Macos, LIBRARIES[0]);
+        }
+        kept.work_out(&settings, KeyPlatform::Macos, &LIBRARIES);
+        for now in every_layer(&settings) {
+            for library in LIBRARIES {
+                given.push(Arc::downgrade(&kept.of(&now, KeyPlatform::Macos, library)));
+            }
+        }
+    }
+    let there: Vec<bool> = given.iter().map(|one| one.strong_count() > 0).collect();
+    let (before, now) = there.split_at(there.len() - 4);
+    assert_eq!(now, [true; 4], "of the settings now");
+    assert!(before.ends_with(&[true; 4]), "from before the last change");
+    let left = before.iter().filter(|there| **there).count();
+    assert!(
+        left <= MOST_OTHERS,
+        "{left} of {} from before are still there",
+        before.len()
+    );
+}
+
 /// Every place in `value` that holds no list or object with entries.
 fn leaves(value: &serde_json::Value, at: String, found: &mut Vec<String>) {
     match value {
