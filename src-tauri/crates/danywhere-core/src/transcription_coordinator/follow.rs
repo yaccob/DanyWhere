@@ -287,6 +287,12 @@ impl Follow {
         self.kept.as_ref().is_some_and(|kept| kept.has_states())
     }
 
+    /// Whether this workflow or another profile's has circles between
+    /// recordings: only then each key's release counts.
+    pub(super) fn knows_states(&self) -> bool {
+        self.has_states() || self.homes.any()
+    }
+
     /// The run goes back to the circle the recording came from, or to the
     /// one the keys that went up since lead on to from there.
     fn go_home(&mut self) {
@@ -296,7 +302,7 @@ impl Follow {
 
     /// What applies now, for whoever registers the keys.
     pub(super) fn standing(&self) -> Standing {
-        let held = if self.has_states() || self.homes.any() {
+        let held = if self.knows_states() {
             self.position
                 .held
                 .iter()
@@ -694,6 +700,15 @@ impl Follow {
         crate::workflow::run::note_edge(&mut self.position, keys, pressed, now);
     }
 
+    /// An end or instruction key went up that means nothing in the workflow
+    /// whose keys apply: it may have gone down in another profile's, whose
+    /// circles between recordings know the keys down in them.
+    pub(super) fn up_elsewhere(&mut self, keys: &str, at: Instant) {
+        if self.homes.any() {
+            self.edge_outside(keys, false, at);
+        }
+    }
+
     /// A command from outside: the workflow's name for it, by the end the
     /// app chose for it (`workflow::commands::remote`).
     /// The app read it in the profile in use (`signal_handle`), which
@@ -769,6 +784,9 @@ impl Follow {
         let Some(keys) = keys else {
             // No exit stands for that entry: the coordinator decides it.
             self.outside = true;
+            if !pressed {
+                self.up_elsewhere(combo, at);
+            }
             return;
         };
         if pressed {
@@ -778,6 +796,10 @@ impl Follow {
         let cuts = matches!(self.ruled_instruction(), Some(Some(_)));
         if !pressed || matches!(origin, Origin::Ends(_)) && !cuts {
             self.release(&keys, at);
+        }
+        if !pressed && !crate::key_sides::same_press(&keys, combo) {
+            // The entry has another key here than where it went down.
+            self.up_elsewhere(combo, at);
         }
     }
 
