@@ -315,7 +315,9 @@ fn whatever_boxes_are_taken_down_only_the_workflow_s_keys_are_registered() {
             }
         }
     }
-    assert!(steps > 0);
+    // On Linux only its own workflows can be changed in a test.
+    let changed_here = systems_changed_here().contains(&KeyPlatform::Macos);
+    assert_eq!(steps > 0, changed_here);
     none_wrong("registered while the keys are held", steps, &wrong);
 }
 
