@@ -2990,10 +2990,10 @@
         "more": "Daha fazla",
         "undo": "Geri Al",
         "startOver": "Başlangıç Şeması",
-        "startOverAsk": "Fabrika iş akışına dönülsün mü? Temel ayarlardaki başlatma, basılı tutma, bitirme ve talimat kısayolları fabrikanınkine döner, buradaki değişikliklerin de öyle. Geri al onları geri getiremez.",
+        "startOverAsk": "Fabrika iş akışına dönülsün mü? Temel ayarlardaki başlatma, basılı tutma, bitirme ve talimat kısayolları fabrikanınkine döner, buradaki değişikliklerin de öyle. Geri al onları geri getiremez. “{{previous}}” getirebilir.",
         "startOverYes": "Fabrikanınkine Dön",
-        "startOverProfileAsk": "Varsayılanların iş akışına dönülsün mü? Bu profilin kendine ait veya kapattığı kısayollar kalıcı olarak gider ve geri al onları geri getiremez: toplam {{n}}.",
-        "startOverProfileWorkflowAsk": "Varsayılanların iş akışına dönülsün mü? Bu profilin kendi iş akışı kalıcı olarak gider ve geri al onu geri getiremez.",
+        "startOverProfileAsk": "Varsayılanların iş akışına dönülsün mü? Bu profilin kendine ait veya kapattığı kısayollar gider ve geri al onları geri getiremez: toplam {{n}}. “{{previous}}” getirebilir.",
+        "startOverProfileWorkflowAsk": "Varsayılanların iş akışına dönülsün mü? Bu profilin kendi iş akışı gider ve geri al onu geri getiremez. “{{previous}}” getirebilir.",
         "startOverProfileYes": "Varsayılanlara dön",
         "cancel": "İptal",
         "close": "Kapat",
@@ -3053,7 +3053,8 @@
           "removedWith": "Kaydedildi. Yalnızca bu yoldan ulaşılabilen kısım da gitti; Geri Al onu geri getirir.",
           "undone": "Geri alındı.",
           "startedOver": "Başlangıç şeması geri geldi.",
-          "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır."
+          "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",
+          "broughtBack": "Önceki durum geri geldi; “Geri Al” bunu geri alır."
         },
         "newCircleWaits": "Yeni daire, beklemeye dönüş yoluyla birlikte kaydedilir: önce geri dönüş tuşunu seçin."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "Son işleme sözcük listelerini zaten alıyor.",
         "ownServer": "DanyWhere sunucusu",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Önceki Durum",
+        "ask": "İş akışı son değişiklikten önceki hâliyle geri getirilsin mi?",
+        "changedAt": "Değiştirilme: {{date}}.",
+        "changes": {
+          "follows": "Bu profil yeniden temel ayarların iş akışını izler.",
+          "keys": "Bu tuşlar yeniden o zamanki işlerini yapar: {{keys}}.",
+          "commands": "Dışarıdan komutlar yeniden o zamanki işlerini yapar.",
+          "holdMs": "Basılı tutma süresi yeniden {{ms}} ms olur.",
+          "defaults": "İş akışının parçalar ve önceki dikteler için kendi kuralları yeniden o zamankiler olur.",
+          "mode": "Son işlem yeniden “{{mode}}” olur.",
+          "names": "Şu kısayol adları geri gelir: {{names}}.",
+          "otherwise": "İş akışındaki başka bir şey yeniden o zamanki gibi olur."
+        },
+        "missing": "Artık yok ama adımlarında adı geçiyor: {{parts}}. Sonrasında bu adımlara başka bir şey ver.",
+        "parts": {
+          "prompt": "bir prompt",
+          "speech_model": "“{{name}}” konuşma modeli",
+          "provider": "bir sağlayıcı",
+          "language_model": "“{{name}}” dil modeli",
+          "word_list": "bir kelime listesi"
+        },
+        "blocked": "Son değişiklikten önceki iş akışı eksiksiz geri gelemiyor, bu yüzden hiçbir şey değişmiyor.",
+        "why": {
+          "keyOfShortcut": "Tuşlarından biri artık “{{name}}” kısayoluna ait. Önce o kısayola başka tuşlar ver.",
+          "keyOfProfileShortcut": "Bu iş akışını izleyen “{{profile}}” profilinde tuşlarından biri artık “{{name}}” kısayoluna ait. Önce o kısayola başka tuşlar ver.",
+          "keyNotTaken": "Kullanılan klavye kitaplığı, onun {{keys}} tuşunu bu bilgisayarda kaydedemiyor.",
+          "newerVersion": "DanyWhere'in başka bir sürümü yazmış ve bu sürüm okuyamıyor.",
+          "shortcutsGone": "Artık olmayan kısayollara ihtiyacı var.",
+          "other": "Bu sürüm onu eskisi gibi çalıştıramıyor ({{code}})."
+        },
+        "yes": "Geri Getir"
       }
     }
   },

@@ -305,6 +305,21 @@ pub fn update_settings(
     settings::update(&AppSettingsFile(app), change)
 }
 
+/// [`update_settings`] by a change of a workflow that makes its lists anew,
+/// takes a change back or brings an earlier state back (`settings::update_made`).
+pub fn update_settings_made(
+    app: &AppHandle,
+    made: danywhere_core::workflow::stored::MadeBy,
+    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
+) -> Result<(AppSettings, AppSettings), String> {
+    settings::update_made(&AppSettingsFile(app), made, change)
+}
+
+/// The workflows kept beside the settings (`workflows.json`).
+pub fn kept_workflows(app: &AppHandle) -> Option<danywhere_core::workflow::stored::Kept> {
+    settings::kept_workflows(&AppSettingsFile(app))
+}
+
 /// What the settings' defaults take from this system and this build: its
 /// locale and preferred languages (read from the OS), whether the recording
 /// overlay shows through the compositor's layer shell (`overlay_layer_shell`,

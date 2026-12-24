@@ -4,16 +4,21 @@
 //! start and end, and finds it here.
 //!
 //! A workflow is kept by what it is made from: the profile's values, the
-//! hold time, the system and the keyboard library. [`KeptWorkflows::work_out`]
-//! makes those of the defaults and of every profile after each stored change
-//! of the settings (and at the app's start); [`KeptWorkflows::of`] gives the
+//! hold time, the system and the keyboard library, compared as values
+//! (`==`), never by their text or a hash of it: each read of the settings
+//! builds maps of its own (`HashMap`), whose order, and so whose text,
+//! differs from the last read's. [`KeptWorkflows::work_out`] makes those of
+//! the defaults and of every profile after each stored change of the
+//! settings (and at the app's start) and keeps them all, however many there
+//! are, until the settings change again; [`KeptWorkflows::of`] gives the
 //! one asked for, and makes it then only where nobody did before (the log
-//! says so).
+//! says so, and what was new).
 //!
 //! A workflow with an error never runs ([`Kept::runs`]): whoever asks gets
 //! it all the same, with that word, and goes the way it has for that case.
 
 use std::collections::hash_map::DefaultHasher;
+use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -24,8 +29,11 @@ use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
 
-/// At most this many workflows are kept; the oldest goes first.
-const MOST: usize = 64;
+/// Beside the workflows of the settings as worked out last, at most this
+/// many others are kept (a profile's values before a change, which a held
+/// key keeps, `app_profiles::HeldKey`, or ones asked for before they were
+/// worked out); the one asked for longest ago goes first.
+const MOST_OTHERS: usize = 16;
 
 /// A workflow worked out, and whether it may run.
 #[derive(Debug)]
@@ -75,28 +83,112 @@ pub fn during_recording(followed: Option<&Followed>, layer: &str, fresh: Arc<Kep
     }
 }
 
-/// The workflows worked out so far, newest last.
+/// The workflows worked out so far, the one asked for last at the end.
 #[derive(Debug, Default)]
 pub struct KeptWorkflows {
-    kept: Mutex<Vec<(u64, Arc<Kept>)>>,
+    kept: Mutex<Vec<Entry>>,
     /// The workflow the recording that runs follows ([`Followed`]).
     followed: Mutex<Option<Followed>>,
 }
 
-/// What a workflow is made from, as one number.
-fn key_of(
-    values: &ProfileValues,
+/// A kept workflow.
+#[derive(Debug)]
+struct Entry {
+    kept: Arc<Kept>,
+    /// Of the settings as [`KeptWorkflows::work_out`] saw them last: stays.
+    current: bool,
+    parts: Parts,
+}
+
+/// The hash of each value a workflow was made from, by the value's name:
+/// only for the log's word on what was new ([`New`]), never for finding a
+/// workflow.
+type Parts = BTreeMap<String, u64>;
+
+/// What a workflow is made from.
+#[derive(Clone, Copy)]
+struct MadeFrom<'a> {
+    values: &'a ProfileValues,
     hold_ms: u64,
     platform: KeyPlatform,
     library: KeyboardImplementation,
-) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    serde_json::to_string(values)
-        .unwrap_or_default()
-        .hash(&mut hasher);
-    hold_ms.hash(&mut hasher);
-    format!("{platform:?} {library:?}").hash(&mut hasher);
-    hasher.finish()
+}
+
+impl MadeFrom<'_> {
+    /// Whether `kept` was made from exactly this.
+    fn made(&self, kept: &Kept) -> bool {
+        kept.made_with == Some((self.hold_ms, self.platform, self.library))
+            && kept.values == *self.values
+    }
+
+    fn make(&self) -> Kept {
+        make(self.values, self.hold_ms, self.platform, self.library)
+    }
+
+    fn parts(&self) -> Parts {
+        let hash = |text: String| {
+            let mut hasher = DefaultHasher::new();
+            text.hash(&mut hasher);
+            hasher.finish()
+        };
+        // A JSON value has its maps in their names' order.
+        let mut parts: Parts = match serde_json::to_value(self.values) {
+            Ok(serde_json::Value::Object(fields)) => fields
+                .into_iter()
+                .map(|(name, value)| (name, hash(value.to_string())))
+                .collect(),
+            _ => Parts::new(),
+        };
+        parts.insert("hold time".to_string(), self.hold_ms);
+        parts.insert("system".to_string(), hash(format!("{:?}", self.platform)));
+        parts.insert(
+            "keyboard library".to_string(),
+            hash(format!("{:?}", self.library)),
+        );
+        parts
+    }
+}
+
+/// Why a workflow was made when it was asked for: how many were kept, and
+/// the names of the values the nearest of them was made with others of.
+/// Names of settings only, never what they hold: no key, no name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct New {
+    kept: usize,
+    parts: Vec<String>,
+}
+
+impl New {
+    fn of(parts: &Parts, kept: &[Entry]) -> Self {
+        let nearest = kept
+            .iter()
+            .map(|entry| {
+                parts
+                    .iter()
+                    .filter(|(name, hash)| entry.parts.get(*name) != Some(hash))
+                    .map(|(name, _)| name.clone())
+                    .collect::<Vec<_>>()
+            })
+            .min_by_key(Vec::len);
+        Self {
+            kept: kept.len(),
+            parts: nearest.unwrap_or_default(),
+        }
+    }
+}
+
+impl std::fmt::Display for New {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.kept == 0 {
+            return f.write_str("none was kept yet");
+        }
+        write!(f, "new against the nearest of {} kept: ", self.kept)?;
+        if self.parts.is_empty() {
+            // It came in between, or two values that read alike differ.
+            return f.write_str("nothing");
+        }
+        f.write_str(&self.parts.join(", "))
+    }
 }
 
 /// The workflow `values` make, with whether it may run.
@@ -155,21 +247,42 @@ impl KeptWorkflows {
             .clone()
     }
 
-    fn find(&self, key: u64) -> Option<Arc<Kept>> {
-        let kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
-        kept.iter()
-            .find(|(other, _)| *other == key)
-            .map(|(_, kept)| Arc::clone(kept))
+    fn entries(&self) -> std::sync::MutexGuard<'_, Vec<Entry>> {
+        self.kept.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn keep(&self, key: u64, workflow: Arc<Kept>) {
-        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
-        kept.retain(|(other, _)| *other != key);
-        kept.push((key, workflow));
-        if kept.len() > MOST {
-            let over = kept.len() - MOST;
-            kept.drain(..over);
+    /// The one made from `from`, which is then the one asked for last, and
+    /// one of the settings now where `current`.
+    fn find(&self, from: MadeFrom, current: bool) -> Option<Arc<Kept>> {
+        let mut entries = self.entries();
+        let at = entries.iter().position(|entry| from.made(&entry.kept))?;
+        let mut entry = entries.remove(at);
+        entry.current |= current;
+        let kept = Arc::clone(&entry.kept);
+        entries.push(entry);
+        Some(kept)
+    }
+
+    /// Makes the workflow of `from` and keeps it, as one of the settings
+    /// now where `current`; gives the one kept where another thread was
+    /// quicker, and what was new.
+    fn make_and_keep(&self, from: MadeFrom, current: bool) -> (Arc<Kept>, New) {
+        // Outside the lock: a press may ask for another one meanwhile.
+        let kept = Arc::new(from.make());
+        let parts = from.parts();
+        let mut entries = self.entries();
+        let new = New::of(&parts, &entries);
+        if let Some(entry) = entries.iter_mut().find(|entry| from.made(&entry.kept)) {
+            entry.current |= current;
+            return (Arc::clone(&entry.kept), new);
         }
+        entries.push(Entry {
+            kept: Arc::clone(&kept),
+            current,
+            parts,
+        });
+        drop_oldest_others(&mut entries);
+        (kept, new)
     }
 
     /// The workflow of `settings_now` (the settings with the values of the
@@ -181,29 +294,55 @@ impl KeptWorkflows {
         platform: KeyPlatform,
         library: KeyboardImplementation,
     ) -> Arc<Kept> {
+        self.find_or_make(settings_now, platform, library).0
+    }
+
+    /// [`Self::of`], and what was new where it had to be made.
+    pub(crate) fn find_or_make(
+        &self,
+        settings_now: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> (Arc<Kept>, Option<New>) {
         let values = ProfileValues::from_settings(settings_now);
-        let key = key_of(&values, settings_now.hold_threshold_ms, platform, library);
-        if let Some(kept) = self.find(key) {
-            return kept;
-        }
-        let started = Instant::now();
-        let kept = Arc::new(make(
-            &values,
-            settings_now.hold_threshold_ms,
+        let from = MadeFrom {
+            values: &values,
+            hold_ms: settings_now.hold_threshold_ms,
             platform,
             library,
-        ));
+        };
+        if let Some(kept) = self.find(from, false) {
+            return (kept, None);
+        }
+        let started = Instant::now();
+        let (kept, new) = self.make_and_keep(from, false);
         log::debug!(
-            "The workflow of the keys wasn't worked out yet; took {:.1} ms",
+            "The workflow of the keys wasn't worked out yet ({new}); took {:.1} ms",
             started.elapsed().as_secs_f64() * 1000.0
         );
-        self.keep(key, Arc::clone(&kept));
-        kept
+        (kept, Some(new))
+    }
+
+    /// Whether the workflow [`Self::of`] would give is kept.
+    #[cfg(test)]
+    pub(crate) fn is_kept(
+        &self,
+        settings_now: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> bool {
+        let from = MadeFrom {
+            values: &ProfileValues::from_settings(settings_now),
+            hold_ms: settings_now.hold_threshold_ms,
+            platform,
+            library,
+        };
+        self.find(from, false).is_some()
     }
 
     /// Works out the workflows of `settings`' defaults and of each of its
-    /// profiles on `platform` with each of `libraries`, those not kept yet;
-    /// returns how long it took.
+    /// profiles on `platform` with each of `libraries`, those not kept yet,
+    /// and keeps them all until the next call; returns how long it took.
     pub fn work_out(
         &self,
         settings: &AppSettings,
@@ -211,19 +350,43 @@ impl KeptWorkflows {
         libraries: &[KeyboardImplementation],
     ) -> Duration {
         let started = Instant::now();
+        let mut now_kept = Vec::new();
         let layers = std::iter::once(None).chain(settings.profiles.iter().map(Some));
         for profile in layers {
             let now =
                 crate::app_profiles::with_values(settings, profile.map(|profile| &profile.values));
             let values = ProfileValues::from_settings(&now);
             for &library in libraries {
-                let key = key_of(&values, now.hold_threshold_ms, platform, library);
-                if self.find(key).is_none() {
-                    let kept = make(&values, now.hold_threshold_ms, platform, library);
-                    self.keep(key, Arc::new(kept));
-                }
+                let from = MadeFrom {
+                    values: &values,
+                    hold_ms: now.hold_threshold_ms,
+                    platform,
+                    library,
+                };
+                now_kept.push(
+                    self.find(from, true)
+                        .unwrap_or_else(|| self.make_and_keep(from, true).0),
+                );
             }
         }
+        let mut entries = self.entries();
+        for entry in entries.iter_mut() {
+            entry.current = now_kept.iter().any(|kept| Arc::ptr_eq(kept, &entry.kept));
+        }
+        drop_oldest_others(&mut entries);
+        drop(entries);
         started.elapsed()
     }
+}
+
+/// Lets go of the workflows that aren't of the settings now beyond
+/// [`MOST_OTHERS`], the one asked for longest ago first.
+fn drop_oldest_others(entries: &mut Vec<Entry>) {
+    let others = entries.iter().filter(|entry| !entry.current).count();
+    let mut over = others.saturating_sub(MOST_OTHERS);
+    entries.retain(|entry| {
+        let goes = !entry.current && over > 0;
+        over -= usize::from(goes);
+        !goes
+    });
 }

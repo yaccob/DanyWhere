@@ -1,7 +1,7 @@
 //! The page "Workflow" changing a layer's workflow (W10): what it reads of
 //! the stored workflow to offer its changes ([`editing`]), a change as the
-//! window hands it over ([`edit`]) and the starting picture
-//! ([`start_over`]). Each only reads and hands on: the operations and
+//! window hands it over ([`edit`]), the starting picture ([`start_over`])
+//! and the previous state ([`previous`]). Each only reads and hands on: the operations and
 //! their checks are [`super::edit`], storing them [`super::stored`]; a
 //! later form of the picture calls the same functions.
 
@@ -224,7 +224,8 @@ pub fn editing(
         });
     };
     let changed = !values.workflow.as_ref().is_some_and(stored::lossless);
-    let lists = super::from_lists(
+    let lists = stored::lists_beside(
+        values.workflow.as_ref(),
         &values,
         settings.hold_threshold_ms,
         platform,
@@ -355,6 +356,8 @@ pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), Str
     *settings = next;
     Ok(())
 }
+
+pub mod previous;
 
 #[cfg(test)]
 mod tests;

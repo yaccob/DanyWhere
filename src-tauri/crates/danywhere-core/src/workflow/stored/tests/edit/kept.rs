@@ -1,4 +1,4 @@
-//! What is kept to restore and for whom, the values a recording's kept
+//! What is kept of a workflow the lists replaced and for whom, the values a recording's kept
 //! workflow ends with, and a changed workflow beside a change of the hold
 //! time or the keyboard library.
 
@@ -52,19 +52,13 @@ fn two_changed_workflows_replaced_one_after_the_other_both_stay_restorable() {
         .map(|earlier| &earlier.workflow)
         .collect();
     assert_eq!(older, vec![&first], "the first one replaced stays");
-    // Restored, the newest goes back and the one before it is offered next.
+    // Brought back, it is the newest.
     let mut settings = crate::settings::load(&memory);
-    let mut kept = kept;
-    restore_earlier(&mut settings, &mut kept, WORK, platform()).unwrap();
+    bring_back(&mut settings, &kept, WORK, platform()).unwrap();
     assert_eq!(
-        body(&workflow_of(&layer(&settings, WORK))),
-        body(&Workflow::from_json(&second).unwrap())
+        bare(&workflow_of(&layer(&settings, WORK))),
+        bare(&Workflow::from_json(&second).unwrap())
     );
-    assert_eq!(
-        kept.layers[WORK].earlier.as_ref().map(|e| &e.workflow),
-        Some(&first)
-    );
-    assert!(kept.layers[WORK].older.is_empty());
 }
 
 #[test]

@@ -3,12 +3,17 @@
 //! (`start_keys`, `end_keys`, `instruction_keys`); these store it, tell the
 //! windows and register what changed.
 
-use tauri::AppHandle;
+use std::sync::Arc;
 
-use crate::settings_store::update_settings;
+use tauri::{AppHandle, State};
+
+use crate::settings_store::{update_settings, update_settings_made};
 use danywhere_core::end_keys::EndKey;
 use danywhere_core::settings::system_platform;
 use danywhere_core::start_keys::StartKey;
+use danywhere_core::workflow::page::previous;
+use danywhere_core::workflow::stored::MadeBy;
+use danywhere_transcription::model::ModelManager;
 
 /// Stores the active profile's start shortcuts (the whole list, as the
 /// editor holds it).
@@ -157,7 +162,8 @@ pub fn edit_workflow(
     edit: serde_json::Value,
 ) -> Result<danywhere_core::workflow::page::WorkflowEdited, String> {
     let mut done = None;
-    let (before, after) = update_settings(&app, |settings| {
+    let made = previous::made_by(&edit);
+    let (before, after) = update_settings_made(&app, made, |settings| {
         done = Some(danywhere_core::workflow::page::edit(
             settings,
             &scope,
@@ -180,7 +186,7 @@ pub fn start_workflow_over(
     scope: danywhere_core::profile_layers::Scope,
 ) -> Result<(), String> {
     let factory = danywhere_core::workflow::page::factory_values();
-    let (before, after) = update_settings(&app, |settings| {
+    let (before, after) = update_settings_made(&app, MadeBy::Anew, |settings| {
         danywhere_core::workflow::page::start_over(settings, &scope, &factory, system_platform())
     })?;
     workflow_changed(&app, &before, &after);
@@ -198,7 +204,7 @@ pub fn apply_workflow_template(
     template: danywhere_core::workflow::templates::Template,
 ) -> Result<serde_json::Value, String> {
     let mut undo = None;
-    let (before, after) = update_settings(&app, |settings| {
+    let (before, after) = update_settings_made(&app, MadeBy::Anew, |settings| {
         undo = Some(danywhere_core::workflow::page::apply_template(
             settings,
             &scope,
@@ -216,11 +222,76 @@ pub fn apply_workflow_template(
 #[tauri::command]
 #[specta::specta]
 pub fn undo_workflow_template(app: AppHandle, undo: serde_json::Value) -> Result<(), String> {
-    let (before, after) = update_settings(&app, |settings| {
+    let (before, after) = update_settings_made(&app, MadeBy::TakenBack, |settings| {
         danywhere_core::workflow::page::undo_template(settings, &undo)
     })?;
     workflow_changed(&app, &before, &after);
     Ok(())
+}
+
+/// DanyWhere: the state the defaults' or a profile's workflow had before
+/// its last change, kept beside the settings, with what is otherwise in it
+/// than now (`danywhere_core::workflow::page::previous`); `None` where
+/// there is none to bring back. Async and on a thread for blocking work, as
+/// [`get_workflow_view`].
+#[tauri::command]
+#[specta::specta]
+pub async fn get_previous_workflow(
+    app: AppHandle,
+    models: State<'_, Arc<ModelManager>>,
+    scope: danywhere_core::profile_layers::Scope,
+) -> Result<Option<previous::PreviousWorkflow>, String> {
+    let settings = crate::settings_store::get_settings(&app);
+    let kept = crate::settings_store::kept_workflows(&app);
+    let models = Arc::clone(&models);
+    tauri::async_runtime::spawn_blocking(move || {
+        let speech_model = |id: &str| {
+            let info = models.get_model_info(id);
+            previous::SpeechModelHere {
+                usable: info.as_ref().is_some_and(|model| model.is_downloaded)
+                    || danywhere_core::server_dictation::keeps_selection_without_files(
+                        &settings, id,
+                    ),
+                name: info.map(|model| model.name),
+            }
+        };
+        previous::previous(
+            &settings,
+            kept.as_ref(),
+            &scope,
+            system_platform(),
+            &speech_model,
+        )
+    })
+    .await
+    .map_err(|error| format!("the previous workflow wasn't worked out: {error}"))
+}
+
+/// DanyWhere: brings that state back, `state` naming the one the page
+/// showed; refused with the refusal's code, nothing stored. Gives back what
+/// takes it back (`undo_workflow_template`).
+#[tauri::command]
+#[specta::specta]
+pub fn restore_previous_workflow(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+    state: String,
+) -> Result<serde_json::Value, String> {
+    let mut undo = None;
+    let (before, after) = update_settings_made(&app, MadeBy::Restored, |settings| {
+        // Read under the settings' lock, under which alone it is written.
+        let kept = crate::settings_store::kept_workflows(&app);
+        undo = Some(previous::restore(
+            settings,
+            kept.as_ref(),
+            &scope,
+            &state,
+            system_platform(),
+        )?);
+        Ok(())
+    })?;
+    workflow_changed(&app, &before, &after);
+    undo.ok_or_else(|| "the previous state wasn't brought back".to_string())
 }
 
 /// DanyWhere: which layers' workflows, changed by the person, the changes
@@ -235,6 +306,7 @@ pub fn get_workflows_replaced_by(
 ) -> danywhere_core::workflow::stored::ReplacedWorkflows {
     danywhere_core::workflow::planned::replaced_by(
         &crate::settings_store::get_settings(&app),
+        crate::settings_store::kept_workflows(&app).as_ref(),
         &planned,
         system_platform(),
     )

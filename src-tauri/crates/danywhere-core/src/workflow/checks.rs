@@ -31,6 +31,8 @@
 //!   post-processed without it, as today ([`Problem::UnknownPrompt`]);
 //! - a key this system doesn't register: the exit stays for another
 //!   computer ([`Problem::NotOnThisSystem`]);
+//! - a key that goes on to the app in front where nothing hands one on
+//!   ([`Need::PassingKeys`]): the key stays taken, the rest runs;
 //! - the text inserted before it is post-processed
 //!   ([`Problem::InsertBeforePostProcess`]);
 //! - a rule for the pieces the workflow's defaults leave in part to the
@@ -270,7 +272,14 @@ impl Problem {
     /// Whether the workflow runs with it.
     pub fn severity(&self) -> Severity {
         match self {
-            Self::UnknownPrompt { .. }
+            // A key that can't go on to the app in front here (the system
+            // or its shortcuts take it at once) keeps nothing else from
+            // running, as a key that isn't registered here doesn't.
+            Self::StepNeeds {
+                need: Need::PassingKeys,
+                ..
+            }
+            | Self::UnknownPrompt { .. }
             | Self::NotOnThisSystem { .. }
             | Self::InsertBeforePostProcess { .. }
             | Self::PiecesInPart

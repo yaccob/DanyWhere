@@ -2990,10 +2990,10 @@
         "more": "Más",
         "undo": "Deshacer",
         "startOver": "Imagen inicial",
-        "startOverAsk": "¿Volver al flujo de trabajo de fábrica? Los atajos de inicio, mantener, fin e instrucción de los valores predeterminados vuelven a los de fábrica, y también tus cambios aquí. Deshacer no puede recuperarlos.",
+        "startOverAsk": "¿Volver al flujo de trabajo de fábrica? Los atajos de inicio, mantener, fin e instrucción de los valores predeterminados vuelven a los de fábrica, y también tus cambios aquí. Deshacer no puede recuperarlos. «{{previous}}» sí puede.",
         "startOverYes": "Volver al de fábrica",
-        "startOverProfileAsk": "¿Volver al flujo de trabajo de los valores predeterminados? Los atajos propios de este perfil o desactivados en él se pierden para siempre y deshacer no puede recuperarlos: {{n}} en total.",
-        "startOverProfileWorkflowAsk": "¿Volver al flujo de trabajo de los valores predeterminados? El flujo de trabajo propio de este perfil se pierde para siempre y deshacer no puede recuperarlo.",
+        "startOverProfileAsk": "¿Volver al flujo de trabajo de los valores predeterminados? Los atajos propios de este perfil o desactivados en él desaparecen y deshacer no puede recuperarlos: {{n}} en total. «{{previous}}» sí puede.",
+        "startOverProfileWorkflowAsk": "¿Volver al flujo de trabajo de los valores predeterminados? El flujo de trabajo propio de este perfil desaparece y deshacer no puede recuperarlo. «{{previous}}» sí puede.",
         "startOverProfileYes": "Volver a los predeterminados",
         "cancel": "Cancelar",
         "close": "Cerrar",
@@ -3053,7 +3053,8 @@
           "removedWith": "Guardado. Lo que solo se alcanzaba por ahí se fue con ello; Deshacer lo recupera.",
           "undone": "Deshecho.",
           "startedOver": "La imagen inicial ha vuelto.",
-          "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada."
+          "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada.",
+          "broughtBack": "El estado anterior ha vuelto; «Deshacer» lo revierte."
         },
         "newCircleWaits": "El círculo nuevo solo se guarda junto con su camino de vuelta al reposo: elige primero la tecla de vuelta."
       },
@@ -3285,6 +3286,39 @@
         "besidePostProcess": "El posprocesado ya recibe las listas de palabras.",
         "ownServer": "el servidor de DanyWhere",
         "through": "{{server}} → {{provider}}"
+      },
+      "previous": {
+        "button": "Estado anterior",
+        "ask": "¿Recuperar el flujo de trabajo tal como estaba antes del último cambio?",
+        "changedAt": "Cambiado el {{date}}.",
+        "changes": {
+          "follows": "Este perfil vuelve a seguir el flujo de trabajo de la configuración básica.",
+          "keys": "Estas teclas vuelven a hacer lo que hacían entonces: {{keys}}.",
+          "commands": "Los comandos desde fuera vuelven a hacer lo que hacían entonces.",
+          "holdMs": "El tiempo de pulsación vuelve a ser de {{ms}} ms.",
+          "defaults": "Las reglas propias del flujo de trabajo para las piezas y los dictados anteriores vuelven a ser las de entonces.",
+          "mode": "El posprocesamiento vuelve a estar en «{{mode}}».",
+          "names": "Vuelven estos nombres de atajos: {{names}}.",
+          "otherwise": "Otra cosa del flujo de trabajo vuelve a ser como entonces."
+        },
+        "missing": "Ya no existe, pero sus pasos lo nombran: {{parts}}. Después, asigna otra cosa a esos pasos.",
+        "parts": {
+          "prompt": "un prompt",
+          "speech_model": "el modelo de voz «{{name}}»",
+          "provider": "un proveedor",
+          "language_model": "el modelo de lenguaje «{{name}}»",
+          "word_list": "una lista de palabras"
+        },
+        "blocked": "El flujo de trabajo de antes del último cambio no se puede recuperar entero, así que no cambia nada.",
+        "why": {
+          "keyOfShortcut": "Una de sus teclas pertenece ahora al atajo «{{name}}». Asigna antes otras teclas a ese atajo.",
+          "keyOfProfileShortcut": "En el perfil «{{profile}}», que sigue este flujo de trabajo, una de sus teclas pertenece ahora al atajo «{{name}}». Asigna antes otras teclas a ese atajo.",
+          "keyNotTaken": "La biblioteca de teclado en uso no puede registrar su tecla {{keys}} en este ordenador.",
+          "newerVersion": "Lo escribió otra versión de DanyWhere y esta no puede leerlo.",
+          "shortcutsGone": "Necesita atajos que ya no existen.",
+          "other": "Esta versión no puede ejecutarlo tal como estaba ({{code}})."
+        },
+        "yes": "Recuperar"
       }
     }
   },
