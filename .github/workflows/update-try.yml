@@ -15,7 +15,7 @@ name: "Update try-out"
 # It knows no secret: the key that signs the newer package is made in the run
 # and ends with it, and the real update file, the release `stable` and every
 # release stay untouched. Of the releases it reads only the public packages of
-# 0.11.0 and 0.10.1 (scripts/ci/update-try-released.sh, checked against their
+# 0.11.1 and 0.10.1 (scripts/ci/update-try-released.sh, checked against their
 # SHA-256), to show the way from their updater. Its token only reads.
 #
 # It starts where a push brings a change to it or to what it runs (the paths
@@ -41,7 +41,7 @@ env:
   OLD_VERSION: "0.98.0"
   NEW_VERSION: "0.99.0"
   # The public releases each kind's way is shown from (cell from_released).
-  RELEASED: "0.11.0"
+  RELEASED: "0.11.1"
   RELEASED_TOO: "0.10.1"
 
 jobs:
