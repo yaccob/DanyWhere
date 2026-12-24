@@ -44,7 +44,7 @@ Use **Smaller**, **Larger** and **Fit Width** above the diagram to change its si
 
 **Between the buttons and the diagram** the page names what it left out: an entry that is in a list twice, a key that can't be read, and problems it found in the workflow. If there are several, it says how many, such as **3 notices**; a click shows them. What came of your last change stands there too.
 
-**Below the diagram** is one closed row, **As a List**. It holds the same as the diagram, one row per box: the circle it leaves, its key, what happens and where it leads. It is there for a screen reader too, and it is the way without a mouse: **Change** opens the same field at the box, and everything in it works with the keyboard.
+**Below the diagram** is one closed row, **As a List**. It holds the same as the diagram, one row per box: the circle it leaves, its key, what happens and where it leads. It is there for a screen reader too: **Change** opens the same field at the box.
 
 ## The Defaults' workflow and a profile's own
 
@@ -114,6 +114,28 @@ A state comes back whole or not at all. If one of its keys belongs to another sh
 :::note
 A workflow written by a newer DanyWhere, or one that can't be read, can't be changed here; the page says so. If a changed workflow doesn't run here, because it has an error or was made with other settings, the page says so in red, and the shortcuts of the lists run until it does.
 :::
+
+## Use the diagram with the keyboard
+
+Everything in the diagram works without a mouse. Press <kbd>Tab</kbd> until the diagram has a frame; it is one stop, and <kbd>Tab</kbd> leads on from it. In it you stand on one box or circle at a time, which has a thick frame. The sentence above the diagram says where you are, such as **Release Control+Space: text recording keeps running. Leads to circle 4. Box 3 of 3 in circle 1.** A screen reader reads the same sentence.
+
+| Key | What it does |
+| --- | --- |
+| <kbd>→</kbd> | goes along the line: from a circle to its first box, from a box to the circle it leads to |
+| <kbd>←</kbd> | goes back the way you came |
+| <kbd>↑</kbd> <kbd>↓</kbd> | go to the next box of the same circle, or from circle to circle by their numbers |
+| <kbd>Home</kbd> (<kbd>fn ←</kbd> on a Mac) | goes to circle 0, rest |
+| <kbd>Enter</kbd> | opens the field at the box; at a circle, the field for a new box |
+| <kbd>N</kbd> | opens the field for a new box from the same circle |
+| <kbd>⌫</kbd> or <kbd>Delete</kbd> | takes the box away, without a question |
+| <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> on Windows and Linux) | takes the last change back |
+| <kbd>Esc</kbd> | closes the field and leads back to the box |
+| <kbd>Shift</kbd> and an arrow | moves the diagram |
+| <kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> | make it larger, smaller, and fit its width |
+
+In the field, <kbd>Tab</kbd> goes from one control to the next, <kbd>Enter</kbd> presses a button or opens a list, and the arrows choose in a list. After **Choose in the Picture** the arrows go over the circles only: <kbd>Enter</kbd> takes the one you stand on, <kbd>Esc</kbd> leaves the target as it was.
+
+While a recording runs on macOS or Windows, <kbd>Esc</kbd> cancels it and <kbd>Tab</kbd>, with the shortcuts of a new installation, starts a spoken instruction, also while this page is in front. If you hold <kbd>Return</kbd> or <kbd>Space</kbd> alone to dictate on a Mac, a short press still works in the diagram; a long one dictates.
 
 ## The defaults of the workflow
 

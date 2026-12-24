@@ -2956,6 +2956,35 @@
         "nothing": "không có gì",
         "notHere": "(không hoạt động ở đây)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Ô {{n}} trên {{all}} trong {{circle}}.",
+        "leadsTo": "Dẫn đến {{circle}}",
+        "leadsToRest": "Trở về nghỉ",
+        "held": "đang giữ: {{keys}}",
+        "phase": {
+          "ahead": "ghi âm văn bản chạy trước, chưa hiển thị",
+          "text": "đang ghi âm văn bản",
+          "instruction": "đang ghi âm chỉ dẫn"
+        },
+        "boxes_zero": "{{count}} ô",
+        "boxes_one": "{{count}} ô",
+        "boxes_two": "{{count}} ô",
+        "boxes_few": "{{count}} ô",
+        "boxes_many": "{{count}} ô",
+        "boxes_other": "{{count}} ô",
+        "keys": {
+          "along": "Phím mũi tên: dọc theo các đường",
+          "over": "Phím mũi tên: từ vòng tròn này sang vòng tròn khác",
+          "change": "{{key}}: thay đổi",
+          "add": "{{key}}: ô mới",
+          "remove": "{{key}}: xóa",
+          "rest": "{{key}}: về nghỉ",
+          "take": "{{key}}: chọn vòng tròn này",
+          "pan": "{{key}} và phím mũi tên: di chuyển sơ đồ"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} xuất hiện hai lần; chỉ cái đầu tiên được tính.",
         "unreadable": "{{list}} “{{keys}}” không đọc được và bị bỏ qua.",

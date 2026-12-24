@@ -232,6 +232,8 @@ interface Box extends DrawTransition {
   exits?: string[];
   id?: number;
   event?: string;
+  /** The combination the event names. */
+  names?: string;
   caps?: Cap[];
   clock?: boolean;
   k?: number;
@@ -270,15 +272,20 @@ function physical(names: KeyNames, held: string[]): Set<string> {
   return k;
 }
 
-function nameKeys(names: KeyNames, moved: Set<string>, whole: string): string {
+/** The keys of `whole` a name of `moved` lists. */
+function namedKeys(
+  names: KeyNames,
+  moved: Set<string>,
+  whole: string,
+): ReturnType<KeyNames["parts"]> {
   const { mods, main } = names.parts(whole);
   const all = new Set([...mods, main]);
   if (moved.size === all.size && [...moved].every((x) => all.has(x)))
-    return names.name(mods, main);
-  return names.name(
-    names.modOrder.filter((c) => moved.has(c)),
-    moved.has(main) ? main : "",
-  );
+    return { mods, main };
+  return {
+    mods: names.modOrder.filter((c) => moved.has(c)),
+    main: moved.has(main) ? main : "",
+  };
 }
 
 export function moving(
@@ -315,14 +322,23 @@ function eventOf(
   held: string[],
   whole = false,
 ): string {
-  const { mods, main } = names.parts(b.key);
-  if (b.on === "time") return words.hold(names.name(mods, main));
+  const { mods, main } = keysNamed(names, b, held, whole);
+  const name = names.name(mods, main);
+  if (b.on === "time") return words.hold(name);
   if (b.other) return words.otherKey;
-  const name = whole
-    ? names.name(mods, main)
-    : nameKeys(names, moving(names, b.on, b.key, held), b.key);
   return b.on === "press" ? words.press(name) : words.release(name);
 }
+
+/** The keys a box's event names. */
+const keysNamed = (
+  names: KeyNames,
+  b: DrawTransition,
+  held: string[],
+  whole: boolean,
+) =>
+  whole || b.on === "time" || b.other
+    ? names.parts(b.key)
+    : namedKeys(names, moving(names, b.on, b.key, held), b.key);
 
 /** Each box's event; where two different events of one circle would read
  * alike, those name their whole keys. */
@@ -332,7 +348,13 @@ function nameEvents(
   boxes: Box[],
   held: Map<number, string[]>,
 ) {
-  for (const b of boxes) b.event = eventOf(names, words, b, held.get(b.from)!);
+  const name = (b: Box, whole: boolean) => {
+    const down = held.get(b.from)!;
+    const { mods, main } = keysNamed(names, b, down, whole);
+    b.event = eventOf(names, words, b, down, whole);
+    b.names = [...mods, main].filter((x) => x).join("+");
+  };
+  for (const b of boxes) name(b, false);
   const alike = new Map<string, Box[]>();
   for (const b of boxes) {
     const at = key([b.from, b.event!]);
@@ -341,8 +363,7 @@ function nameEvents(
   for (const group of alike.values()) {
     const events = new Set(group.map((b) => key([b.on, b.key, b.other])));
     if (events.size < 2) continue;
-    for (const b of group)
-      b.event = eventOf(names, words, b, held.get(b.from)!, true);
+    for (const b of group) name(b, true);
   }
 }
 
@@ -843,6 +864,10 @@ export interface DrawnBox {
   /** The key that moves and how, as the workflow names them. */
   on: Moves;
   key: string;
+  /** The combination its event names, of its key only what moves; and
+   * whether it stands for any other key. */
+  names: string;
+  other: boolean;
   /** Where its frame lies, without the ball of a way back to rest. */
   at: DrawnAt;
 }
@@ -1243,6 +1268,8 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
         exits: b.exits ?? [],
         on: b.on,
         key: b.key,
+        names: b.names!,
+        other: b.other,
         at: place(`b${b.k}`, b.bw, b.bh),
       }))
       .sort((a, b) => a.from - b.from),

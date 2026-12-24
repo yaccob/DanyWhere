@@ -2956,6 +2956,35 @@
         "nothing": "нічого",
         "notHere": "(тут не працює)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Блок {{n}} з {{all}}, {{circle}}.",
+        "leadsTo": "Веде сюди: {{circle}}",
+        "leadsToRest": "Веде назад у спокій",
+        "held": "утримується: {{keys}}",
+        "phase": {
+          "ahead": "запис тексту йде заздалегідь, його ще не видно",
+          "text": "іде запис тексту",
+          "instruction": "іде запис інструкції"
+        },
+        "boxes_zero": "{{count}} блоків",
+        "boxes_one": "{{count}} блок",
+        "boxes_two": "{{count}} блоки",
+        "boxes_few": "{{count}} блоки",
+        "boxes_many": "{{count}} блоків",
+        "boxes_other": "{{count}} блоку",
+        "keys": {
+          "along": "Стрілки: уздовж ліній",
+          "over": "Стрілки: від кола до кола",
+          "change": "{{key}}: змінити",
+          "add": "{{key}}: новий блок",
+          "remove": "{{key}}: видалити",
+          "rest": "{{key}}: у спокій",
+          "take": "{{key}}: вибрати це коло",
+          "pan": "{{key}} і стрілки: зсунути схему"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} є двічі; враховується лише перша.",
         "unreadable": "{{list}} «{{keys}}» не читається і пропускається.",

@@ -2956,6 +2956,35 @@
         "nothing": "无",
         "notHere": "（在这里不起作用）"
       },
+      "stand": {
+        "rest": "{{rest}}，{{boxes}}。",
+        "circle": "{{circle}}：{{state}}。",
+        "box": "{{event}}：{{does}}。{{leads}}。{{circle}} 中的第 {{n}} 个方框，共 {{all}} 个。",
+        "leadsTo": "通向{{circle}}",
+        "leadsToRest": "回到空闲",
+        "held": "按住：{{keys}}",
+        "phase": {
+          "ahead": "文本录音已提前进行，尚未显示",
+          "text": "文本录音进行中",
+          "instruction": "指令录音进行中"
+        },
+        "boxes_zero": "{{count}} 个方框",
+        "boxes_one": "{{count}} 个方框",
+        "boxes_two": "{{count}} 个方框",
+        "boxes_few": "{{count}} 个方框",
+        "boxes_many": "{{count}} 个方框",
+        "boxes_other": "{{count}} 个方框",
+        "keys": {
+          "along": "方向键：沿线移动",
+          "over": "方向键：在圆之间移动",
+          "change": "{{key}}：更改",
+          "add": "{{key}}：新方框",
+          "remove": "{{key}}：删除",
+          "rest": "{{key}}：回到空闲",
+          "take": "{{key}}：选择此圆",
+          "pan": "{{key}} 加方向键：移动图表"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} 出现了两次；只有第一个有效。",
         "unreadable": "{{list}}“{{keys}}”无法读取，已被忽略。",

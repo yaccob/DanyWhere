@@ -2956,6 +2956,35 @@
         "nothing": "כלום",
         "notHere": "(לא פועל כאן)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. תיבה {{n}} מתוך {{all}} ב{{circle}}.",
+        "leadsTo": "מוביל אל {{circle}}",
+        "leadsToRest": "מוביל חזרה למנוחה",
+        "held": "מוחזק: {{keys}}",
+        "phase": {
+          "ahead": "הקלטת הטקסט פועלת מראש ועדיין אינה מוצגת",
+          "text": "הקלטת הטקסט פועלת",
+          "instruction": "הקלטת ההוראה פועלת"
+        },
+        "boxes_zero": "אין תיבות",
+        "boxes_one": "תיבה אחת",
+        "boxes_two": "שתי תיבות",
+        "boxes_few": "{{count}} תיבות",
+        "boxes_many": "{{count}} תיבות",
+        "boxes_other": "{{count}} תיבות",
+        "keys": {
+          "along": "מקשי החיצים: לאורך הקווים",
+          "over": "מקשי החיצים: מעיגול לעיגול",
+          "change": "{{key}}: שינוי",
+          "add": "{{key}}: תיבה חדשה",
+          "remove": "{{key}}: מחיקה",
+          "rest": "{{key}}: למנוחה",
+          "take": "{{key}}: בחירת העיגול הזה",
+          "pan": "{{key}} ומקשי החיצים: הזזת התרשים"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} מופיע פעמיים; רק הראשון נחשב.",
         "unreadable": "{{list}} “{{keys}}” אינו קריא ומושמט.",

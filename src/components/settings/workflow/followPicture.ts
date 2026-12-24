@@ -85,6 +85,9 @@ const sameKeys = (a: string[], b: string[]) =>
 export interface Followed {
   boxes: Map<number, DrawnBox>;
   circles: Map<number, DrawnCircle>;
+  /** Of the circles that aren't there: the one the keys lead to now that led
+   * to it. Two circles that do the same are drawn as one. */
+  merged: Map<number, DrawnCircle>;
 }
 
 export const followPicture = (
@@ -140,7 +143,26 @@ export const followPicture = (
   // An exit whose event changed leaves another circle, or the same one on
   // another event: it is still the exit with that key.
   pairBoxes((a, b) => share(a.exits, b.exits) && now(a.key) === b.key);
-  return { boxes, circles };
+
+  const merged = new Map<number, DrawnCircle>();
+  const pairs: [was: number, is: number][] = [[0, 0]];
+  for (const [was, is] of pairs) {
+    const a = byNumber.get(was);
+    const b = after.states.find((state) => state.number === is);
+    if (a && b && !circles.has(a.id) && !merged.has(a.id)) merged.set(a.id, b);
+    for (const box of before.boxes) {
+      if (box.from !== was) continue;
+      const same = after.boxes.find(
+        (one) =>
+          one.from === is && one.on === box.on && one.key === now(box.key),
+      );
+      if (!same) continue;
+      const to = [box.to ?? 0, same.to ?? 0] as const;
+      if (!pairs.some(([a, b]) => a === to[0] && b === to[1]))
+        pairs.push([...to]);
+    }
+  }
+  return { boxes, circles, merged };
 };
 
 /** The chosen box or circle as the picture followed to has it. */

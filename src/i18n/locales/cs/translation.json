@@ -2956,6 +2956,35 @@
         "nothing": "nic",
         "notHere": "(tady nefunguje)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}}, {{circle}}.",
+        "leadsTo": "Vede do: {{circle}}",
+        "leadsToRest": "Vede zpět do klidu",
+        "held": "drženo: {{keys}}",
+        "phase": {
+          "ahead": "nahrávání textu běží předem, zatím není vidět",
+          "text": "nahrávání textu běží",
+          "instruction": "nahrávání pokynu běží"
+        },
+        "boxes_zero": "{{count}} polí",
+        "boxes_one": "{{count}} pole",
+        "boxes_two": "{{count}} pole",
+        "boxes_few": "{{count}} pole",
+        "boxes_many": "{{count}} pole",
+        "boxes_other": "{{count}} polí",
+        "keys": {
+          "along": "Šipky: po čarách",
+          "over": "Šipky: od kruhu ke kruhu",
+          "change": "{{key}}: změnit",
+          "add": "{{key}}: nové pole",
+          "remove": "{{key}}: smazat",
+          "rest": "{{key}}: do klidu",
+          "take": "{{key}}: vybrat tento kruh",
+          "pan": "{{key}} a šipky: posunout diagram"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} je tu dvakrát; počítá se jen první.",
         "unreadable": "{{list}} „{{keys}}“ nelze přečíst a vynechává se.",

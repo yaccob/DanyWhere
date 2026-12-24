@@ -2956,6 +2956,35 @@
         "nothing": "ничего",
         "notHere": "(здесь не работает)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Блок {{n}} из {{all}}, {{circle}}.",
+        "leadsTo": "Ведёт сюда: {{circle}}",
+        "leadsToRest": "Ведёт назад в покой",
+        "held": "удерживается: {{keys}}",
+        "phase": {
+          "ahead": "запись текста идёт заранее, её ещё не видно",
+          "text": "идёт запись текста",
+          "instruction": "идёт запись инструкции"
+        },
+        "boxes_zero": "{{count}} блоков",
+        "boxes_one": "{{count}} блок",
+        "boxes_two": "{{count}} блока",
+        "boxes_few": "{{count}} блока",
+        "boxes_many": "{{count}} блоков",
+        "boxes_other": "{{count}} блока",
+        "keys": {
+          "along": "Стрелки: вдоль линий",
+          "over": "Стрелки: от круга к кругу",
+          "change": "{{key}}: изменить",
+          "add": "{{key}}: новый блок",
+          "remove": "{{key}}: удалить",
+          "rest": "{{key}}: в покой",
+          "take": "{{key}}: выбрать этот круг",
+          "pan": "{{key}} и стрелки: сдвинуть схему"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} встречается дважды; считается только первая.",
         "unreadable": "{{list}} «{{keys}}» не читается и пропускается.",

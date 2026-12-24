@@ -2956,6 +2956,35 @@
         "nothing": "tidak ada",
         "notHere": "(tidak berfungsi di sini)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Kotak {{n}} dari {{all}} di {{circle}}.",
+        "leadsTo": "Menuju {{circle}}",
+        "leadsToRest": "Kembali ke diam",
+        "held": "ditahan: {{keys}}",
+        "phase": {
+          "ahead": "rekaman teks berjalan lebih dulu, belum terlihat",
+          "text": "rekaman teks berjalan",
+          "instruction": "rekaman instruksi berjalan"
+        },
+        "boxes_zero": "{{count}} kotak",
+        "boxes_one": "{{count}} kotak",
+        "boxes_two": "{{count}} kotak",
+        "boxes_few": "{{count}} kotak",
+        "boxes_many": "{{count}} kotak",
+        "boxes_other": "{{count}} kotak",
+        "keys": {
+          "along": "Tombol panah: mengikuti garis",
+          "over": "Tombol panah: dari lingkaran ke lingkaran",
+          "change": "{{key}}: ubah",
+          "add": "{{key}}: kotak baru",
+          "remove": "{{key}}: hapus",
+          "rest": "{{key}}: ke diam",
+          "take": "{{key}}: pilih lingkaran ini",
+          "pan": "{{key}} dan tombol panah: geser diagram"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} muncul dua kali; hanya yang pertama dihitung.",
         "unreadable": "{{list}} “{{keys}}” tidak dapat dibaca dan dilewati.",

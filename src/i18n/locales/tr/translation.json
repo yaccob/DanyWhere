@@ -2956,6 +2956,35 @@
         "nothing": "hiçbir şey",
         "notHere": "(burada çalışmaz)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. {{circle}} içinde kutu {{n}}/{{all}}.",
+        "leadsTo": "Çıktığı yer: {{circle}}",
+        "leadsToRest": "Beklemeye döner",
+        "held": "basılı: {{keys}}",
+        "phase": {
+          "ahead": "metin kaydı önceden sürüyor, henüz görünmüyor",
+          "text": "metin kaydı sürüyor",
+          "instruction": "talimat kaydı sürüyor"
+        },
+        "boxes_zero": "{{count}} kutu",
+        "boxes_one": "{{count}} kutu",
+        "boxes_two": "{{count}} kutu",
+        "boxes_few": "{{count}} kutu",
+        "boxes_many": "{{count}} kutu",
+        "boxes_other": "{{count}} kutu",
+        "keys": {
+          "along": "Ok tuşları: çizgiler boyunca",
+          "over": "Ok tuşları: daireden daireye",
+          "change": "{{key}}: değiştir",
+          "add": "{{key}}: yeni kutu",
+          "remove": "{{key}}: sil",
+          "rest": "{{key}}: beklemeye",
+          "take": "{{key}}: bu daireyi seç",
+          "pan": "{{key}} ve ok tuşları: şemayı kaydır"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} iki kez var; yalnızca ilki sayılır.",
         "unreadable": "{{list}} “{{keys}}” okunamıyor ve dışarıda bırakıldı.",

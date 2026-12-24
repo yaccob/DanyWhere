@@ -2956,6 +2956,35 @@
         "nothing": "nic",
         "notHere": "(tu nie działa)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}}, {{circle}}.",
+        "leadsTo": "Prowadzi do: {{circle}}",
+        "leadsToRest": "Prowadzi z powrotem do spoczynku",
+        "held": "przytrzymane: {{keys}}",
+        "phase": {
+          "ahead": "nagrywanie tekstu trwa z wyprzedzeniem, jeszcze niewidoczne",
+          "text": "nagrywanie tekstu trwa",
+          "instruction": "nagrywanie instrukcji trwa"
+        },
+        "boxes_zero": "{{count}} pól",
+        "boxes_one": "{{count}} pole",
+        "boxes_two": "{{count}} pola",
+        "boxes_few": "{{count}} pola",
+        "boxes_many": "{{count}} pól",
+        "boxes_other": "{{count}} pola",
+        "keys": {
+          "along": "Strzałki: wzdłuż linii",
+          "over": "Strzałki: od koła do koła",
+          "change": "{{key}}: zmień",
+          "add": "{{key}}: nowe pole",
+          "remove": "{{key}}: usuń",
+          "rest": "{{key}}: do spoczynku",
+          "take": "{{key}}: wybierz to koło",
+          "pan": "{{key}} i strzałki: przesuń diagram"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} występuje dwa razy; liczy się tylko pierwszy.",
         "unreadable": "{{list}} „{{keys}}” jest nieczytelny i zostaje pominięty.",

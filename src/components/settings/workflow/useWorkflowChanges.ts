@@ -96,7 +96,7 @@ interface Asked {
   /** Where the picture is told of a change (`useDrawnWorkflow`). */
   picture: Pick<
     ReturnType<typeof useDrawnWorkflow>,
-    "behind" | "begin" | "refuse" | "unmark" | "readAgain"
+    "behind" | "begin" | "refuse" | "unmark" | "readAgain" | "toRest"
   >;
   /** Closes the field: another workflow took this one's place. */
   close: () => void;
@@ -105,7 +105,7 @@ interface Asked {
 export const useWorkflowChanges = ({
   scopeKey,
   os,
-  picture: { behind, begin, refuse, unmark, readAgain },
+  picture: { behind, begin, refuse, unmark, readAgain, toRest },
   close,
 }: Asked) => {
   const { t } = useTranslation();
@@ -191,7 +191,7 @@ export const useWorkflowChanges = ({
           edit,
         });
         if (beside === null) return false;
-        begin(renamed);
+        begin(renamed, from === "undo");
         const answer = await commands.editWorkflow(JSON.parse(scopeKey), edit);
         if (answer.status === "error") {
           refuse();
@@ -335,6 +335,7 @@ export const useWorkflowChanges = ({
       const undone = beside.layers.length > 0 ? beside.undo : answer.data;
       setUndos((before) => [...before, { replaced: undone }]);
       close();
+      toRest();
       say(done, false);
       return true;
     } catch {
@@ -400,6 +401,7 @@ export const useWorkflowChanges = ({
       close();
       say(t("settings.workflow.edit.told.startedOver"), false);
       replaced();
+      toRest();
       return true;
     } catch {
       say(t("settings.workflow.edit.failed"), true);

@@ -2956,6 +2956,35 @@
         "nothing": "لا شيء",
         "notHere": "(لا يعمل هنا)"
       },
+      "stand": {
+        "rest": "{{rest}}، {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. المربع {{n}} من {{all}} في {{circle}}.",
+        "leadsTo": "يقود إلى {{circle}}",
+        "leadsToRest": "يعود إلى السكون",
+        "held": "مضغوط: {{keys}}",
+        "phase": {
+          "ahead": "تسجيل النص يعمل مسبقًا ولا يظهر بعد",
+          "text": "تسجيل النص يعمل",
+          "instruction": "تسجيل التعليمات يعمل"
+        },
+        "boxes_zero": "لا مربعات",
+        "boxes_one": "مربع واحد",
+        "boxes_two": "مربعان",
+        "boxes_few": "{{count}} مربعات",
+        "boxes_many": "{{count}} مربعًا",
+        "boxes_other": "{{count}} مربع",
+        "keys": {
+          "along": "مفاتيح الأسهم: على طول الخطوط",
+          "over": "مفاتيح الأسهم: من دائرة إلى دائرة",
+          "change": "{{key}}: تغيير",
+          "add": "{{key}}: مربع جديد",
+          "remove": "{{key}}: حذف",
+          "rest": "{{key}}: إلى السكون",
+          "take": "{{key}}: اختيار هذه الدائرة",
+          "pan": "{{key}} مع مفاتيح الأسهم: تحريك المخطط"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} موجود مرتين؛ الأول فقط يُحتسب.",
         "unreadable": "{{list}} «{{keys}}» غير مقروء وسيُهمل.",

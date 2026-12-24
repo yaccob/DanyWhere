@@ -2956,6 +2956,35 @@
         "nothing": "केही होइन",
         "notHere": "(यहाँ काम गर्दैन)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}।",
+        "circle": "{{circle}}: {{state}}।",
+        "box": "{{event}}: {{does}}। {{leads}}। {{circle}} मा {{all}} मध्ये बाकस {{n}}।",
+        "leadsTo": "{{circle}} मा पुर्‍याउँछ",
+        "leadsToRest": "विश्राममा फर्काउँछ",
+        "held": "थिचिएको: {{keys}}",
+        "phase": {
+          "ahead": "पाठ रेकर्डिङ पहिल्यै चलिरहेको छ, अझै देखिँदैन",
+          "text": "पाठ रेकर्डिङ चलिरहेको छ",
+          "instruction": "निर्देशन रेकर्डिङ चलिरहेको छ"
+        },
+        "boxes_zero": "{{count}} बाकस",
+        "boxes_one": "{{count}} बाकस",
+        "boxes_two": "{{count}} बाकस",
+        "boxes_few": "{{count}} बाकस",
+        "boxes_many": "{{count}} बाकस",
+        "boxes_other": "{{count}} बाकस",
+        "keys": {
+          "along": "तीर कुञ्जीहरू: रेखासँगै",
+          "over": "तीर कुञ्जीहरू: एउटा गोलोबाट अर्कोमा",
+          "change": "{{key}}: परिवर्तन",
+          "add": "{{key}}: नयाँ बाकस",
+          "remove": "{{key}}: मेटाउने",
+          "rest": "{{key}}: विश्राममा",
+          "take": "{{key}}: यो गोलो छान्ने",
+          "pan": "{{key}} र तीर कुञ्जीहरू: रेखाचित्र सार्ने"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} दुई पटक छ; पहिलोले मात्र गनिन्छ।",
         "unreadable": "{{list}} “{{keys}}” पढ्न सकिँदैन र छोडिन्छ।",

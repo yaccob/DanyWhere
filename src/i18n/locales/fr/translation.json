@@ -2956,6 +2956,35 @@
         "nothing": "rien",
         "notHere": "(ne fonctionne pas ici)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}} : {{state}}.",
+        "box": "{{event}} : {{does}}. {{leads}}. Boîte {{n}} sur {{all}} dans {{circle}}.",
+        "leadsTo": "Mène à {{circle}}",
+        "leadsToRest": "Ramène au repos",
+        "held": "maintenu : {{keys}}",
+        "phase": {
+          "ahead": "l'enregistrement du texte tourne par avance, pas encore affiché",
+          "text": "l'enregistrement du texte tourne",
+          "instruction": "l'enregistrement de l'instruction tourne"
+        },
+        "boxes_zero": "{{count}} boîtes",
+        "boxes_one": "{{count}} boîte",
+        "boxes_two": "{{count}} boîtes",
+        "boxes_few": "{{count}} boîtes",
+        "boxes_many": "{{count}} boîtes",
+        "boxes_other": "{{count}} boîtes",
+        "keys": {
+          "along": "Flèches : le long des lignes",
+          "over": "Flèches : de cercle en cercle",
+          "change": "{{key}} : modifier",
+          "add": "{{key}} : nouvelle boîte",
+          "remove": "{{key}} : supprimer",
+          "rest": "{{key}} : au repos",
+          "take": "{{key}} : choisir ce cercle",
+          "pan": "{{key}} et flèches : déplacer le schéma"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} apparaît deux fois ; seule la première compte.",
         "unreadable": "{{list}} « {{keys}} » est illisible et ignoré.",

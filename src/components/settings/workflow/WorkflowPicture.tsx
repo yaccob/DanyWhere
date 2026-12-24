@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,16 +10,19 @@ import React, {
 import { useTranslation } from "react-i18next";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
+import { OneOf } from "./OneOf";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
   dimmedAt,
   linesOf,
+  meantNow,
   partAt,
   samePart,
   type Meant,
 } from "./belongingLines";
 import { StrongLines } from "./StrongLines";
+import { usePointedPart } from "./usePointedPart";
 import {
   EDGE,
   LEAST,
@@ -52,6 +56,8 @@ const LEAST_SEEN = LEAST + 2 * EDGE;
 /** How much higher the answer to a change makes the field at most: four
  * lines. */
 const ANSWER = 100;
+/** The room kept around the part the keyboard stands on, for its frame. */
+const AROUND = 10;
 /** From how many pixels on a press that moves is a drag, not a click. */
 const DRAG = 4;
 
@@ -123,9 +129,25 @@ interface Props {
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
-  /** The part of the picture the keyboard is at: its lines stand out while
-   * the pointer is on none, or has only rested since the keyboard came. */
+  /** The part of the picture the keyboard is at in the list below: its lines
+   * stand out while the pointer is on none. */
   focused?: Meant | null;
+  /** Where the keyboard stands in the picture. While the frame has the
+   * focus it is marked, its lines stand out as under the pointer, and it is
+   * wholly in sight. */
+  stand?: Chosen | null;
+  /** What the page does with a key pressed in the picture, before the
+   * picture moves or changes its size with it; true where it took it.
+   * `marked`: one sees where the keyboard stands. */
+  onKey?: (event: React.KeyboardEvent, marked: boolean) => boolean;
+  /** Says where the keyboard stands, above the picture to read and for a
+   * screen reader. */
+  sentence?: string;
+  /** The keys that do something there, shown in the place of the pointer's
+   * help while the keyboard is in the picture. */
+  keys?: string;
+  /** The frame, for a page that puts the focus there. */
+  frameRef?: React.RefObject<HTMLDivElement>;
   /** What of the picture before is where in this one: `first` stays at its
    * place on the screen, else, without it, the pair nearest the middle of
    * what one sees. */
@@ -164,8 +186,8 @@ const AT_REST = { left: 0, top: 0, right: 0, bottom: 0 };
  * It fits the width at first, and again as the frame's width changes until
  * the person zooms or changes the workflow; it is made larger and smaller
  * with its buttons, with Ctrl (⌘ on macOS) and the wheel, a pinch on the
- * trackpad or + and −, and moved by dragging, the wheel, the trackpad or the
- * arrow keys; 0 fits it again. It stays an SVG, so it stays sharp at every
+ * trackpad or + and −, and moved by dragging, the wheel, the trackpad or
+ * Shift and the arrow keys; 0 fits it again. It stays an SVG, so it stays sharp at every
  * size, and it is never touched: what one can click, what is chosen and
  * what changed lies over it (`PictureMarks`).
  *
@@ -173,6 +195,12 @@ const AT_REST = { left: 0, top: 0, right: 0, bottom: 0 };
  * (`placeField.ts`) and goes along as the picture moves. The same workflow
  * drawn again keeps its size and its place: the changed box stays where it
  * is on the screen.
+ *
+ * It is one stop of the Tab key. In it the keyboard stands on one box or
+ * circle at a time (`stand`), which the page moves (`onKey`); it is no
+ * element of its own, so no picture drawn anew can take the focus away, and
+ * a screen reader hears of it by the sentence above, which speaks up as it
+ * changes.
  */
 export const WorkflowPicture: React.FC<Props> = ({
   drawn,
@@ -183,6 +211,11 @@ export const WorkflowPicture: React.FC<Props> = ({
   chosen = null,
   changed = NONE,
   focused = null,
+  stand = null,
+  onKey,
+  sentence = "",
+  keys = "",
+  frameRef,
   moved,
   field,
   opened = "",
@@ -191,7 +224,15 @@ export const WorkflowPicture: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const { svg, width, height } = drawn;
-  const frame = useRef<HTMLDivElement>(null);
+  const ownFrame = useRef<HTMLDivElement>(null);
+  const frame = frameRef ?? ownFrame;
+  const saysId = useId();
+  /** The keyboard is in the picture: it has the focus, and no press of the
+   * mouse gave it. */
+  const [keyed, setKeyed] = useState(false);
+  /** The sentence above, which stays in sight while the page scrolls under
+   * it as long as the keyboard is in the picture. */
+  const says = useRef<HTMLParagraphElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({
     scale: 1,
@@ -226,15 +267,8 @@ export const WorkflowPicture: React.FC<Props> = ({
     moved: boolean;
   } | null>(null);
   const gestureStart = useRef(1);
-  /** Where the pointer is in the window while over the picture, whether it
-   * only `rests` there while the keyboard goes on, and the part of the
-   * picture under it. */
-  const pointer = useRef<{
-    clientX: number;
-    clientY: number;
-    rests?: boolean;
-  } | null>(null);
-  const [pointed, setPointed] = useState<Meant | null>(null);
+  /** How often 0 fitted the picture, which then begins at its top. */
+  const [fits, setFits] = useState(0);
   const open = field != null && chosen !== null;
   /** What puts the field in its place, as of the last drawing. */
   const placing = useRef<{
@@ -321,56 +355,42 @@ export const WorkflowPicture: React.FC<Props> = ({
     });
   }, [fitScale, height, show]);
 
-  /** Finds the part under the pointer again: the pointer moved, or the
-   * picture did under it. A picture being dragged goes along with it. */
-  const point = () => {
-    if (drag.current) return;
+  /** What lies there, of the picture as it is shown now. */
+  const partThere = (on: { clientX: number; clientY: number }) => {
     const el = frame.current;
-    const on = pointer.current;
-    let next: Meant | null = null;
-    if (el && on && !on.rests && !onScrollBar(el, on)) {
-      const lies = el.getBoundingClientRect();
-      const { scale, x, y } = now.current;
-      next = partAt(
-        drawn,
-        (on.clientX - lies.left - el.clientLeft - x) / scale,
-        (on.clientY - lies.top - el.clientTop - y) / scale,
-        scale,
-      );
-    }
-    setPointed((was) => (samePart(was, next) ? was : next));
+    if (!el || onScrollBar(el, on)) return null;
+    const lies = el.getBoundingClientRect();
+    const { scale, x, y } = now.current;
+    return partAt(
+      drawn,
+      (on.clientX - lies.left - el.clientLeft - x) / scale,
+      (on.clientY - lies.top - el.clientTop - y) / scale,
+      scale,
+    );
   };
-  useLayoutEffect(() => {
-    if (focused && pointer.current) pointer.current.rests = true;
-  }, [focused]);
-  // A new picture, this one at another size or place, or the keyboard's turn.
-  useLayoutEffect(point, [drawn, view, focused]);
-  /** The pointer moved over the picture, or a part of it came under one
-   * that rests: a page that scrolled moves it too. */
-  const pointAt = (event: React.PointerEvent) => {
-    // A finger isn't over anything before it presses.
-    if (event.pointerType === "touch") return;
-    const { clientX, clientY } = event;
-    const was = pointer.current;
-    if (was?.clientX !== clientX || was.clientY !== clientY)
-      pointer.current = { clientX, clientY };
-    point();
-  };
-  // A window that is closed is only hidden, and no pointer leaves it then.
-  useEffect(() => {
-    const forget = () => {
-      pointer.current = null;
-      setPointed(null);
-    };
-    window.addEventListener("blur", forget);
-    return () => window.removeEventListener("blur", forget);
-  }, []);
+  const {
+    pointed,
+    byKeys,
+    point,
+    pointAt,
+    pointerPresses,
+    pointerLeaves,
+    keysTakeOver,
+  } = usePointedPart({
+    partThere,
+    dragging: () => drag.current !== null,
+    focused,
+    drawn,
+    view,
+  });
   // What the pointer was on in the picture before may be numbered otherwise
   // in this one, for the one render until it is found again.
-  const strong = useMemo(
-    () => linesOf(drawn, pointed ?? focused),
-    [drawn, pointed, focused],
-  );
+  const meant = meantNow({
+    pointed,
+    stand: keyed ? stand : null,
+    listed: focused,
+  });
+  const strong = useMemo(() => linesOf(drawn, meant), [drawn, meant]);
 
   /** Where `at` of the picture lies in the frame now. */
   const inFrame = (at: DrawnAt): Rect => {
@@ -383,12 +403,22 @@ export const WorkflowPicture: React.FC<Props> = ({
     };
   };
 
+  /** Where the area that scrolls the page has room for the picture from: its
+   * top, or the end of the sentence that stays there. */
+  const roomFrom = (area: DOMRect): number =>
+    keyed && says.current
+      ? area.top + says.current.getBoundingClientRect().height
+      : area.top;
+
   /** The part of the frame in sight, by the frame's own pixels: the page may
    * have scrolled some of it away. */
   const inSight = (el: HTMLElement): { top: number; height: number } => {
     const area = scrollingArea(el)?.getBoundingClientRect();
     const lies = el.getBoundingClientRect();
-    const top = Math.max(0, area ? area.top - lies.top - el.clientTop : 0);
+    const top = Math.max(
+      0,
+      area ? roomFrom(area) - lies.top - el.clientTop : 0,
+    );
     const bottom = Math.min(
       el.clientHeight,
       area && area.height > 0
@@ -396,6 +426,44 @@ export const WorkflowPicture: React.FC<Props> = ({
         : el.clientHeight,
     );
     return { top, height: bottom - top };
+  };
+
+  /** Brings the part the keyboard stands on wholly in sight, moving no more
+   * than it takes: the page, where the frame lies partly out of it, and the
+   * picture in the frame. Of one larger than the frame its beginning. */
+  const standInSight = () => {
+    const el = frame.current;
+    const at = atOf(drawn, stand);
+    if (!el || !at || el.clientHeight === 0) return;
+    const needs = () => {
+      const lies = inFrame(at);
+      const part = inSight(el);
+      const by = (from: number, long: number, low: number, seen: number) => {
+        const before = from - AROUND - low;
+        const after = from + long + AROUND - low - seen;
+        return before < 0 || long + 2 * AROUND > seen
+          ? before
+          : Math.max(0, after);
+      };
+      return {
+        x: by(lies.x, lies.width, 0, el.clientWidth),
+        y: by(lies.y, lies.height, part.top, part.height),
+        hidden: part.height < el.clientHeight,
+      };
+    };
+    const area = scrollingArea(el);
+    if (area && needs().y && needs().hidden) {
+      const seen = area.getBoundingClientRect();
+      const was = el.getBoundingClientRect();
+      const from = was.top - roomFrom(seen);
+      area.scrollTop +=
+        from < 0 ? from : Math.min(from, was.bottom - seen.bottom);
+    }
+    const { x, y } = needs();
+    if (!x && !y) return;
+    el.scrollLeft += x;
+    el.scrollTop += y;
+    onScroll();
   };
 
   /** The field's box, and the field's and the frame's size: that of its part
@@ -624,6 +692,16 @@ export const WorkflowPicture: React.FC<Props> = ({
     placing.current.place("whole", bring && was?.at !== at);
   }, [open, at, drawn, opened, narrow, bring]);
 
+  // The part the keyboard stands on is in sight as it moves on, as the
+  // picture is drawn anew, and in a frame or a picture of another size; the
+  // person may still move the picture elsewhere.
+  const standsAt = stand
+    ? `${stand.kind} ${stand.kind === "box" ? stand.k : stand.id}`
+    : "";
+  useLayoutEffect(() => {
+    if (keyed) standInSight();
+  }, [keyed, standsAt, drawn, view.scale, maxHeight, fits]);
+
   // What stands above the frame changes its height or comes and goes (the
   // app's own notices do; the page's sentences keep theirs, `OneOf`): the
   // page scrolls by that, and what it can't scroll the picture moves in its
@@ -728,30 +806,65 @@ export const WorkflowPicture: React.FC<Props> = ({
     };
   }, [zoomTo]);
 
+  /** Scales by `factor` around the part the keyboard stands on, else around
+   * the middle. */
+  const zoomBy = (factor: number) => {
+    const el = frame.current;
+    const at = keyed && atOf(drawn, stand);
+    if (!el || !at) return zoomTo(now.current.scale * factor);
+    const lies = inFrame(at);
+    const within = (x: number, long: number) => Math.max(0, Math.min(x, long));
+    zoomTo(
+      now.current.scale * factor,
+      within(lies.x + lies.width / 2, el.clientWidth),
+      within(lies.y + lies.height / 2, el.clientHeight),
+    );
+  };
+
+  /** A key was pressed for the picture: from now on it is the keyboard's,
+   * and the pointer lying over it means nothing until it moves. */
+  const takenByKeys = () => {
+    delete frame.current?.dataset.pressed;
+    setKeyed(true);
+    keysTakeOver();
+  };
+
   const onKeyDown = (event: React.KeyboardEvent) => {
     const el = frame.current;
     if (!el || event.metaKey || event.ctrlKey || event.altKey) return;
-    delete el.dataset.pressed;
+    // After a press beside every part, and while the pointer lights another
+    // one, the part one stands on has no mark.
+    const marked =
+      (keyed && !pointed) ||
+      samePart(pointed, stand) ||
+      samePart(chosen, stand);
+    if (onKey?.(event, marked)) {
+      takenByKeys();
+      event.preventDefault();
+      return;
+    }
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-MOVE, 0],
       ArrowRight: [MOVE, 0],
       ArrowUp: [0, -MOVE],
       ArrowDown: [0, MOVE],
     };
-    if (event.key in moves) {
+    if (event.key in moves && (event.shiftKey || !onKey)) {
       const [dx, dy] = moves[event.key];
       el.scrollLeft += dx;
       el.scrollTop += dy;
     } else if (event.key === "+" || event.key === "=") {
-      zoomTo(now.current.scale * STEP);
+      zoomBy(STEP);
     } else if (event.key === "-" || event.key === "_") {
-      zoomTo(now.current.scale / STEP);
+      zoomBy(1 / STEP);
     } else if (event.key === "0") {
       fit();
+      setFits((n) => n + 1);
       placing.current.place("least");
     } else {
       return;
     }
+    takenByKeys();
     event.preventDefault();
   };
 
@@ -821,18 +934,44 @@ export const WorkflowPicture: React.FC<Props> = ({
         >
           {t("settings.workflow.picture.fit")}
         </button>
-        <span
+        <div
           data-help=""
           className="min-w-0 flex-1 basis-64 text-xs text-ink-3"
         >
-          {t("settings.workflow.picture.help")}
-        </span>
+          {/* One place for both, so that the picture stays where it is. */}
+          <OneOf shown={keyed && keys ? 1 : 0}>
+            <span>{t("settings.workflow.picture.help")}</span>
+            <span id={`${saysId}keys`} data-testid="workflow-keys">
+              {keys}
+            </span>
+          </OneOf>
+        </div>
       </div>
+      {sentence && (
+        // Two lines at least, which nearly every sentence fits into, so that
+        // the picture stays where it is as one goes on.
+        <p
+          ref={says}
+          id={`${saysId}stand`}
+          aria-live="polite"
+          aria-atomic="true"
+          data-testid="workflow-stand"
+          className={`min-h-[2lh] px-1 text-sm break-words text-ink ${keyed ? "sticky top-0 z-30 bg-background" : ""}`}
+        >
+          {sentence}
+        </p>
+      )}
       <div className="relative">
         <div
           ref={frame}
           tabIndex={0}
-          role="img"
+          // Its own keys work in it, the arrows above all: a screen reader
+          // that would read on with them hands them over.
+          role="application"
+          aria-describedby={
+            sentence ? `${saysId}stand ${saysId}keys` : undefined
+          }
+          data-by-keys={byKeys ? "" : undefined}
           // The diagram reads from left to right in every language.
           dir="ltr"
           aria-label={label}
@@ -842,7 +981,13 @@ export const WorkflowPicture: React.FC<Props> = ({
           }
           className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none not-data-pressed:focus-visible:ring-2 focus-visible:ring-logo-primary"
           onKeyDown={onKeyDown}
-          onBlur={(event) => delete event.currentTarget.dataset.pressed}
+          onFocus={(event) =>
+            setKeyed(event.currentTarget.dataset.pressed === undefined)
+          }
+          onBlur={(event) => {
+            delete event.currentTarget.dataset.pressed;
+            setKeyed(false);
+          }}
           onScroll={onScroll}
           // A press the browser handles itself has WebKit scroll the frame
           // towards the pointer once that leaves it, against the drag. So the
@@ -854,6 +999,7 @@ export const WorkflowPicture: React.FC<Props> = ({
             event.preventDefault();
             el.focus({ preventScroll: true });
             el.dataset.pressed = "";
+            setKeyed(false);
           }}
           onPointerDown={(event) => {
             const el = frame.current;
@@ -866,7 +1012,7 @@ export const WorkflowPicture: React.FC<Props> = ({
               target: event.target,
               moved: false,
             };
-            if (pointer.current) pointer.current.rests = false;
+            pointerPresses();
             el.setPointerCapture?.(event.pointerId);
           }}
           onPointerMove={(event) => {
@@ -884,10 +1030,7 @@ export const WorkflowPicture: React.FC<Props> = ({
             pointAt(event);
           }}
           onPointerOver={pointAt}
-          onPointerLeave={() => {
-            pointer.current = null;
-            point();
-          }}
+          onPointerLeave={pointerLeaves}
           onPointerUp={(event) => {
             const from = drag.current;
             drag.current = null;
@@ -938,6 +1081,7 @@ export const WorkflowPicture: React.FC<Props> = ({
                 takes={takes}
                 chosen={chosen}
                 changed={changed}
+                stand={keyed && !pointed ? stand : null}
               />
             </div>
           </div>

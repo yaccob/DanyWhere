@@ -57,7 +57,7 @@ type Press = Pick<
  * another script there, lies where `latin` does on an English keyboard.
  * Hebrew has no letter but "/" on the key of Q, where no layout with Latin
  * letters has it. */
-const says = (press: Press, latin: string, code: string): boolean =>
+export const says = (press: Press, latin: string, code: string): boolean =>
   press.key.toLowerCase() === latin ||
   (press.code === code &&
     (/^[^\p{ASCII}]$/u.test(press.key) ||

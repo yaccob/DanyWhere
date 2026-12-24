@@ -44,7 +44,7 @@ Con **Más pequeño**, **Más grande** y **Ajustar al ancho**, sobre el diagrama
 
 **Entre los botones y el diagrama**, la página nombra lo que dejó fuera: una entrada que está dos veces en una lista, una tecla que no se puede leer y los problemas que encontró en el flujo de trabajo. Si hay varios, dice cuántos, por ejemplo **3 avisos**; un clic los muestra. También está ahí qué fue de tu último cambio.
 
-**Bajo el diagrama** hay una fila plegada, **Como lista**. Contiene lo mismo que el diagrama, una fila por recuadro: el círculo del que sale, su tecla, qué ocurre y adónde lleva. También está para un lector de pantalla, y es el camino sin ratón: **Cambiar** abre el mismo campo en el recuadro, y todo en él funciona con el teclado.
+**Bajo el diagrama** hay una fila plegada, **Como lista**. Contiene lo mismo que el diagrama, una fila por recuadro: el círculo del que sale, su tecla, qué ocurre y adónde lleva. También está para un lector de pantalla: **Cambiar** abre el mismo campo en el recuadro.
 
 ## El flujo de trabajo de la configuración básica y el propio de un perfil
 
@@ -114,6 +114,28 @@ Un estado vuelve entero o no vuelve. Si, por ejemplo, una de sus teclas pertenec
 :::note
 Un flujo de trabajo que escribió un DanyWhere más nuevo, o que no se puede leer, no se puede cambiar aquí; la página lo dice. Si un flujo de trabajo cambiado no se ejecuta aquí, porque tiene un error o se hizo con otros ajustes, la página lo dice en rojo, y hasta entonces se ejecutan los atajos de las listas.
 :::
+
+## Usar el diagrama con el teclado
+
+En el diagrama todo funciona también sin ratón. Pulsa <kbd>Tab</kbd> hasta que el diagrama tenga un marco; es una sola parada, y <kbd>Tab</kbd> sigue después de él. Dentro estás siempre en un recuadro o un círculo, que tiene un marco grueso. La frase encima del diagrama dice dónde estás: la tecla, lo que ocurre, adónde lleva y qué recuadro de qué círculo es. Un lector de pantalla lee la misma frase.
+
+| Tecla | Qué hace |
+| --- | --- |
+| <kbd>→</kbd> | sigue la línea: del círculo a su primer recuadro, del recuadro al círculo al que lleva |
+| <kbd>←</kbd> | vuelve por donde viniste |
+| <kbd>↑</kbd> <kbd>↓</kbd> | van al recuadro siguiente del mismo círculo, o de círculo en círculo por su número |
+| <kbd>Inicio</kbd> (<kbd>fn ←</kbd> en un Mac) | va al círculo 0, el reposo |
+| <kbd>Intro</kbd> | abre el campo del recuadro; en un círculo, el campo para un recuadro nuevo |
+| <kbd>N</kbd> | abre el campo para un recuadro nuevo del mismo círculo |
+| <kbd>⌫</kbd> o <kbd>Supr</kbd> | quita el recuadro, sin preguntar |
+| <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> en Windows y Linux) | deshace el último cambio |
+| <kbd>Esc</kbd> | cierra el campo y vuelve al recuadro |
+| <kbd>Mayús</kbd> y una flecha | mueve el diagrama |
+| <kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> | lo agrandan, lo reducen y lo ajustan al ancho |
+
+En el campo, <kbd>Tab</kbd> va de un control al siguiente, <kbd>Intro</kbd> pulsa un botón o abre una lista, y las flechas eligen en una lista. Después de **Elegir en el diagrama** las flechas van solo por los círculos: <kbd>Intro</kbd> toma aquel en el que estás, <kbd>Esc</kbd> deja el destino como estaba.
+
+Mientras se graba en macOS o Windows, <kbd>Esc</kbd> cancela la grabación y <kbd>Tab</kbd>, con los atajos de una instalación nueva, inicia una instrucción hablada, también con esta página delante. Si en un Mac mantienes pulsada solo <kbd>Intro</kbd> o la <kbd>barra espaciadora</kbd> para dictar, una pulsación corta sigue funcionando en el diagrama; una larga dicta.
 
 ## Los valores predeterminados del flujo de trabajo
 

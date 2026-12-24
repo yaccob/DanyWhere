@@ -31,7 +31,7 @@ export const EntryName: React.FC<{
     : [];
   const held = list.find((item) => item.id === entry.id);
   const stored = held?.name ?? "";
-  const { draft: name, type, put } = useDraft(stored);
+  const { draft: name, type, put, isTyped } = useDraft(stored);
   if (!held) return null;
   const format = (keys: string) => formatKeyCombination(keys, os, t);
   const followed =
@@ -41,6 +41,7 @@ export const EntryName: React.FC<{
         )
       : format(held.shortcut);
   const store = () => {
+    if (!isTyped()) return;
     const next = nameToStore(name, followed);
     put(next);
     if (next !== stored)

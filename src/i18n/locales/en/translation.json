@@ -2956,6 +2956,35 @@
         "nothing": "nothing",
         "notHere": "(doesn't work here)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Box {{n}} of {{all}} in {{circle}}.",
+        "leadsTo": "Leads to {{circle}}",
+        "leadsToRest": "Leads back to rest",
+        "held": "held: {{keys}}",
+        "phase": {
+          "ahead": "text recording runs ahead, not shown yet",
+          "text": "text recording runs",
+          "instruction": "instruction recording runs"
+        },
+        "boxes_zero": "{{count}} boxes",
+        "boxes_one": "{{count}} box",
+        "boxes_two": "{{count}} boxes",
+        "boxes_few": "{{count}} boxes",
+        "boxes_many": "{{count}} boxes",
+        "boxes_other": "{{count}} boxes",
+        "keys": {
+          "along": "Arrow keys: along the lines",
+          "over": "Arrow keys: from circle to circle",
+          "change": "{{key}}: change",
+          "add": "{{key}}: new box",
+          "remove": "{{key}}: delete",
+          "rest": "{{key}}: to rest",
+          "take": "{{key}}: take this circle",
+          "pan": "{{key}} and arrow keys: move the diagram"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} is there twice; only the first counts.",
         "unreadable": "{{list}} “{{keys}}” can't be read and is left out.",
