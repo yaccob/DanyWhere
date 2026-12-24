@@ -8,7 +8,7 @@ import { ownRunIn } from "@/lib/bidi";
 import { notify } from "@/stores/noticeStore";
 import { useHistoryPlaceStore } from "@/stores/historyPlaceStore";
 import { windowLabel } from "../dictation-context/dictationContext";
-import { UndoNotice } from "./UndoNotice";
+import { HiddenNotice, UndoNotice } from "./UndoNotice";
 
 const KEYS = "settings.history.place";
 
@@ -18,6 +18,9 @@ export const HistoryPlaceNotice: React.FC = () => {
   const hide = useHistoryPlaceStore((state) => state.hide);
 
   if (!notice) return null;
+  if (notice.away) {
+    return <HiddenNotice expiresAt={notice.expiresAt} onOver={hide} />;
+  }
 
   const undo = async () => {
     const { id, before } = notice;

@@ -2046,6 +2046,8 @@
       },
       "delete": "刪除條目",
       "deleteError": "刪除條目失敗，請重試",
+      "deleted": "已刪除條目「{{text}}」。",
+      "deletedUndoError": "無法還原已刪除的條目。請再試一次。",
       "retranscribe": "重新轉錄",
       "retranscribeShift": "重新轉錄（按住 Shift：並進行後處理）",
       "postProcessOff": "設定中已關閉後處理",

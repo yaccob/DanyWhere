@@ -2046,6 +2046,8 @@
       },
       "delete": "Xóa mục",
       "deleteError": "Không thể xóa mục. Vui lòng thử lại.",
+      "deleted": "Đã xóa mục “{{text}}”.",
+      "deletedUndoError": "Không thể khôi phục mục đã xóa. Vui lòng thử lại.",
       "retranscribe": "Phiên âm lại",
       "retranscribeShift": "Phiên âm lại (giữ Shift: và xử lý sau)",
       "postProcessOff": "Xử lý sau đang tắt trong cài đặt",

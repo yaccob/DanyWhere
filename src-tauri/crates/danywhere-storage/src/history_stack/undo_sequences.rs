@@ -1,12 +1,13 @@
 //! Long random sequences of what a person does with the versions of an entry
 //! (delete, "Undo" in any order, the ten seconds over, the wand, a
-//! correction, another place, transcribed again, a clearing taken back), held
-//! after every step to a plain model: a list that keeps a deleted version at
+//! correction, another place, transcribed again, a clearing taken back, the
+//! entry deleted and back), held after every step to a plain model: a list that keeps a deleted version at
 //! its place, only marked as gone.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use danywhere_core::events::testing::RecordingSink;
 use danywhere_core::history_clear::{ClearRequest, ClearScope};
@@ -20,6 +21,7 @@ use danywhere_core::settings::{RecordingStorageLimit, LOCAL_MODEL_PROVIDER_ID as
 
 use super::undo_tests::{entry, through_the_window, whole};
 use crate::history::HistoryManager;
+use crate::history_clear::clearings::Clearings;
 
 /// xorshift64*: the same numbers on every system and every run.
 struct Dice(u64);
@@ -217,6 +219,15 @@ struct Notice {
     deleted: DeletedVersion,
 }
 
+/// While its entry is hidden no version comes back.
+fn away(history: &HistoryManager, id: i64, notices: &[Notice]) {
+    assert!(entry(history, id).is_none());
+    for notice in notices {
+        let back = history.restore_version(id, &notice.deleted).unwrap();
+        assert!(back.is_none());
+    }
+}
+
 #[test]
 fn any_sequence_leaves_what_a_plain_list_says() {
     (1..=16).for_each(run);
@@ -231,12 +242,20 @@ fn many_more_sequences_do_too() {
 fn run(seed: u64) {
     let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
     let dir = tempfile::tempdir().unwrap();
-    let history = HistoryManager::open_without_flushes(
-        dir.path(),
-        Arc::new(RecordingSink::default()),
-        Arc::new(|| RecordingStorageLimit::Unlimited),
-    )
-    .expect("open history");
+    let history = Arc::new(
+        HistoryManager::open_without_flushes(
+            dir.path(),
+            Arc::new(RecordingSink::default()),
+            Arc::new(|| RecordingStorageLimit::Unlimited),
+        )
+        .expect("open history"),
+    );
+    let bin = Clearings::with_undo_for(
+        history.clone(),
+        Duration::from_secs(600),
+        Arc::new(|| true),
+        Arc::new(|_: &[i64]| {}),
+    );
     let mut words = 0;
     let mut word = || {
         words += 1;
@@ -271,7 +290,7 @@ fn run(seed: u64) {
     for step in 2..34 {
         let there = model.texts();
         let mut other = true;
-        match dice.below(12) {
+        match dice.below(13) {
             0..=3 if there.len() > 1 => {
                 let index = dice.below(there.len());
                 log.push(format!("delete {index}"));
@@ -392,13 +411,20 @@ fn run(seed: u64) {
                     })
                     .unwrap()
                     .expect("hidden");
-                for notice in notices.drain(..) {
-                    assert!(history
-                        .restore_version(id, &notice.deleted)
-                        .unwrap()
-                        .is_none());
-                }
+                away(&history, id, &notices);
                 history.undo_clearing(cleared.batch).unwrap();
+                other = false;
+            }
+            // The entry's own trash can: what was deleted in it before can
+            // still come back in it, for the time it has left.
+            12 => {
+                let deleted = bin.delete_entry(id).unwrap().expect("deleted");
+                away(&history, id, &notices);
+                let over = dice.below(notices.len() + 1).min(2);
+                log.push(format!("entry deleted and back, {over} over"));
+                notices.drain(..over);
+                assert_eq!(bin.undo(deleted.batch).unwrap(), 1);
+                other = over > 0;
             }
             _ => continue,
         }

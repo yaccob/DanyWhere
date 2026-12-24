@@ -2046,6 +2046,8 @@
       },
       "delete": "Smazat záznam",
       "deleteError": "Nepodařilo se smazat záznam. Zkuste to prosím znovu.",
+      "deleted": "Záznam „{{text}}“ smazán.",
+      "deletedUndoError": "Smazaný záznam se nepodařilo obnovit. Zkuste to znovu.",
       "retranscribe": "Přepsat znovu",
       "retranscribeShift": "Přepsat znovu (s Shiftem: a následně zpracovat)",
       "postProcessOff": "Následné zpracování je v nastavení vypnuté",

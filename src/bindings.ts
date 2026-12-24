@@ -2636,7 +2636,12 @@ async toggleHistoryEntrySaved(id: number) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-async deleteHistoryEntry(id: number) : Promise<Result<null, string>> {
+/**
+ * DanyWhere: deletes entry `id`, as a clearing of it alone: hidden at once
+ * everywhere, back with [`undo_history_clear`] for ten seconds, deleted for
+ * good after them, at the quit or at the next start. `None`: it was gone.
+ */
+async deleteHistoryEntry(id: number) : Promise<Result<ClearBatch | null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("delete_history_entry", { id }) };
 } catch (e) {

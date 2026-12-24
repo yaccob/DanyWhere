@@ -2046,6 +2046,8 @@
       },
       "delete": "Bejegyzés törlése",
       "deleteError": "Nem sikerült törölni a bejegyzést. Próbálja újra.",
+      "deleted": "A bejegyzés törölve: „{{text}}”.",
+      "deletedUndoError": "A törölt bejegyzést nem sikerült visszaállítani. Próbálja újra.",
       "retranscribe": "Újraátírás",
       "retranscribeShift": "Újraátírás (Shift billentyűvel: utófeldolgozással is)",
       "postProcessOff": "Az utófeldolgozás ki van kapcsolva a beállításokban",
