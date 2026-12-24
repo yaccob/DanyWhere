@@ -21,7 +21,7 @@ import { putBack } from "@/test/putBack";
 import { expectSame } from "@/test/same";
 import { press, renderPage, settle } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
-import { ipcCalls } from "@/test/tauri-mock";
+import { ipcCalls, setOsType } from "@/test/tauri-mock";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { askedOfTheOther, asWindow, playBackend } from "@/test/windows";
 import {
@@ -273,6 +273,39 @@ describe("what every window does", () => {
     await settle();
     expect(callsOf("answerUnsavedInput")).toEqual([[7, false]]);
   });
+
+  // Left to itself the key would bring History forward, over the manual.
+  for (const [os, held] of [
+    ["macos", "metaKey"],
+    ["windows", "ctrlKey"],
+    ["linux", "ctrlKey"],
+  ] as const) {
+    test(`the search asked for before the manual is there opens with it on ${os}`, async () => {
+      setOsType(os);
+      serveManualPages({
+        "/manual/": manualPage(
+          "<site-search><button data-open-modal>Search</button>" +
+            "<dialog open><input></dialog></site-search>",
+        ),
+      });
+      let left = true;
+      const Early = () => {
+        useEffect(() => {
+          left = fireEvent.keyDown(document.body, {
+            key: "f",
+            code: "KeyF",
+            [held]: true,
+          });
+        }, []);
+        return null;
+      };
+      await renderWindow(undefined, undefined, <Early />);
+      const inside = (await loadedFrame()).contentDocument as Document;
+      expect(left).toBe(false);
+      expect(callsOf("openPage")).toEqual([]);
+      expectSame(inside.activeElement, inside.querySelector("input"));
+    });
+  }
 
   test("a message of its own that waits to be read has its chip", async () => {
     await renderWindow();

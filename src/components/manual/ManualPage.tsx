@@ -177,8 +177,15 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
     }
   }, [place, sent, candidates, i18n.language]);
 
+  // The search was asked for before the page with it was there.
+  const searchDue = useRef(false);
   useImperativeHandle(api, () => ({
-    search: () => openSearch(frame.current?.contentWindow),
+    search: () => {
+      if (openSearch(frame.current?.contentWindow)) return true;
+      searchDue.current =
+        came.current !== sent.place && sent.index < candidates.length;
+      return searchDue.current;
+    },
   }));
 
   useEffect(() => {
@@ -222,6 +229,10 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
     });
     // The arrow keys and Space scroll at once.
     if (document.activeElement === document.body) view.focus();
+    if (searchDue.current) {
+      searchDue.current = false;
+      openSearch(view);
+    }
   };
 
   if (sent.index >= candidates.length) {
