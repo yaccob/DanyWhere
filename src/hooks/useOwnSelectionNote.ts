@@ -4,7 +4,10 @@
 // knows a selection made here as DanyWhere's own (`note_own_selection`).
 // While the window is in front it is asked itself (`lib/ownSelection.ts`).
 // Only a selection that isn't empty is told, since the system's selection
-// stays when the window's is gone; a password field's never.
+// stays when the window's is gone; a password field's never. Each one is
+// told, the same text again too: the backend forgets it once the system's
+// selection is another, or once another window of ours tells its own, and a
+// shown key selected here again would count as another application's then.
 import { useEffect } from "react";
 import { type } from "@tauri-apps/plugin-os";
 import { commands } from "@/bindings";
@@ -30,20 +33,11 @@ export function useOwnSelectionNote(): void {
   useEffect(() => {
     if (type() !== "linux") return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let told = "";
     const changed = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         const text = selectedHere();
-        // Gone here: the next selection is told, the same text too, since
-        // the backend forgets it once the system's selection is another.
-        if (text.trim() === "") {
-          told = "";
-          return;
-        }
-        if (text === told) return;
-        told = text;
-        void commands.noteOwnSelection(text);
+        if (text.trim() !== "") void commands.noteOwnSelection(text);
       }, SETTLE_MS);
     };
     document.addEventListener("selectionchange", changed);

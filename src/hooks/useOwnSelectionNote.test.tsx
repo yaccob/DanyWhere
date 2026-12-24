@@ -77,6 +77,20 @@ describe("useOwnSelectionNote", () => {
     expect(callsOf("noteOwnSelection")).toEqual([["Absatz"], ["Absatz"]]);
   });
 
+  // The backend may have forgotten it since, or another window of DanyWhere's
+  // told of its own: a key selected here again must not count as another
+  // application's.
+  test("the same text selected again without a pause is told again", async () => {
+    setOsType("linux");
+    render(<Window />);
+    selectIn("field", 0, 4);
+    await settle();
+    selectIn("field", 0, 0);
+    selectIn("field", 0, 4);
+    await settle();
+    expect(callsOf("noteOwnSelection")).toEqual([["Feld"], ["Feld"]]);
+  });
+
   test("an empty selection tells nothing", async () => {
     setOsType("linux");
     render(<Window />);
