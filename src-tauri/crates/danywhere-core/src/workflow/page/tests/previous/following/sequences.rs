@@ -214,7 +214,13 @@ impl Model {
         started_over(&self.memory, &scope_of(id));
         self.undos.remove(id);
         counts.started_over += 1;
-        let factory = Some(seen(&crate::settings::load(&fresh()), "default"));
+        // The same from wherever it is asked for. It lists its exits in the
+        // system's own order, which a fresh install's needn't be.
+        let factory = {
+            let memory = fresh();
+            started_over(&memory, &scope_of("default"));
+            Some(seen(&crate::settings::load(&memory), "default"))
+        };
         self.expected
             .insert(id, if id == "default" { factory } else { None });
         format!("the starting picture of {id}")
