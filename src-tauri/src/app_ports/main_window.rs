@@ -142,6 +142,8 @@ pub(crate) fn make(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let bar = 0.0;
     app.manage(TitleBar(bar));
+    #[cfg(target_os = "macos")]
+    super::window_space::watch(app);
     finish(app, &window, AppWindow::Main, bar);
     if bar > 0.0 {
         let _ = window.center();
@@ -180,6 +182,7 @@ pub(crate) fn show(app: &AppHandle, window: AppWindow) -> bool {
     // hidden or minimized is fitted into a screen's free part first,
     // after `unminimize` gave back its real place and state.
     let looked_at = on_screen(app, window);
+    super::window_space::come(app, &shown);
     if let Err(e) = shown.unminimize() {
         log::error!("Failed to unminimize webview window: {}", e);
     }
@@ -207,6 +210,8 @@ pub(crate) fn show(app: &AppHandle, window: AppWindow) -> bool {
     if let Err(e) = shown.set_focus() {
         log::error!("Failed to focus webview window: {}", e);
     }
+    #[cfg(target_os = "macos")]
+    super::window_space::arrived(app, &shown);
     super::window_close::show_in_dock(app, true);
     super::windows::shown(app, window);
     true
