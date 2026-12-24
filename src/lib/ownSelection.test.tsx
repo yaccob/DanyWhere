@@ -76,6 +76,22 @@ describe("ownSelection", () => {
     expect(ownSelection()).toEqual(selected(FREE));
   });
 
+  test("a field that is edited in place counts only what is selected in it", () => {
+    render(<Fields />);
+    const editor = document.getElementById("editor")!;
+    editor.tabIndex = 0;
+    editor.focus();
+    // On the page beside it, and from the page into it.
+    selectAll(document.getElementById("page")!);
+    expect(ownSelection()).toEqual({ kind: "nothing" });
+    const across = document.createRange();
+    across.setStart(document.getElementById("page")!, 0);
+    across.setEnd(editor, 1);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(across);
+    expect(ownSelection()).toEqual({ kind: "nothing" });
+  });
+
   test("nothing selected in the field, also with words selected on the page", () => {
     render(<Fields />);
     selectAll(document.getElementById("page")!);

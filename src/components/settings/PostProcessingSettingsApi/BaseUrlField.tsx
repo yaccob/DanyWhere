@@ -1,5 +1,6 @@
 import React from "react";
 import { useDraft } from "@/hooks/useDraft";
+import { addressIsSecret } from "@/lib/ownSelection";
 import { Input } from "../../ui/Input";
 
 interface BaseUrlFieldProps {
@@ -21,6 +22,7 @@ export const BaseUrlField: React.FC<BaseUrlFieldProps> = React.memo(
     return (
       <Input
         data-saves-on-blur
+        data-secret={addressIsSecret(draft) || undefined}
         type="text"
         value={draft}
         onChange={(event) => type(event.target.value)}

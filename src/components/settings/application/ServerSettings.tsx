@@ -22,6 +22,7 @@ import { MANUAL_PAGES } from "@/lib/manual";
 import { reasonSentence } from "@/lib/serverNeeded";
 import { useDictationPlace } from "@/hooks/useDictationPlace";
 import { repoIdOf } from "@/lib/models/retired";
+import { addressIsSecret } from "@/lib/ownSelection";
 import { isOpenToTheNetwork } from "@/lib/serverAddress";
 import { enteredKey, isStoredMark } from "@/lib/storedSecret";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
@@ -380,7 +381,7 @@ const ServerField: React.FC<ServerFieldProps> = ({
       </label>
       <Input
         data-saves-on-blur
-        data-secret={secret || undefined}
+        data-secret={secret || addressIsSecret(draft) || undefined}
         id={id}
         type={secret && !shown ? "password" : "text"}
         variant="compact"

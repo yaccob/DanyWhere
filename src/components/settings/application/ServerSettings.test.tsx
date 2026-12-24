@@ -347,6 +347,17 @@ describe("the page Server", () => {
     addressField().focus();
     addressField().select();
     expect(ownSelection()).toEqual({ kind: "selected", text: ADDRESS });
+    // One that carries a password or a key is none either.
+    for (const address of [
+      "wss://anna:made-up@server.example",
+      "anna:made-up@server.example:8765",
+      "https://server.example/v1?key=made-up",
+    ]) {
+      fireEvent.change(addressField(), { target: { value: address } });
+      addressField().select();
+      expect(ownSelection()).toEqual({ kind: "secret" });
+    }
+    fireEvent.change(addressField(), { target: { value: ADDRESS } });
 
     await press(screen.getByRole("button", { name: "Hide Access Key" }));
     expect(keyField().type).toBe("password");

@@ -21,6 +21,7 @@ import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { ipcCalls } from "@/test/tauri-mock";
+import { ownSelection } from "@/lib/ownSelection";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { expectSame } from "@/test/same";
 import { OLD_TABS, OLD_TABS_DE } from "@/test/postProcessSetupFixtures";
@@ -372,6 +373,18 @@ describe("signing in to a Sharplight server, on the page Server", () => {
     expect(visibleText()).not.toContain("sl_7c41d0e9a2b84f16");
     // The link asks again with it at once.
     expect(asked()).toBeGreaterThan(before);
+  });
+
+  test('a pasted key is no text for "Add to Context", its eye open or not', async () => {
+    signIn();
+    await renderServer();
+    await type(keyField(), "sl_made_up");
+    for (const eye of ["Show Access Key", "Hide Access Key"]) {
+      await press(screen.getByRole("button", { name: eye }));
+      keyField().focus();
+      keyField().select();
+      expect(ownSelection()).toEqual({ kind: "secret" });
+    }
   });
 
   test("a stored key: an empty field with a placeholder, leaving it empty stores nothing, and Remove takes the key away", async () => {
