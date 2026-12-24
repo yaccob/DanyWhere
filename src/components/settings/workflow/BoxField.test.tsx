@@ -90,7 +90,11 @@ const Field = ({
   parameters?: typeof PARAMETERS;
   os?: OSType;
 }) => {
-  const [opened, setOpened] = useState<Opened>({ steps: [], more: false });
+  const [opened, setOpened] = useState<Opened>({
+    steps: [],
+    more: false,
+    commands: [],
+  });
   const box: DrawnBox = {
     from: 4,
     event: "press ⌃ Space",

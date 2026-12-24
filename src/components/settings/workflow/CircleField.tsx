@@ -1,17 +1,43 @@
-import React from "react";
+import React, { useState } from "react";
+import { CircleCommands, type CommandRow } from "./CircleCommands";
 import { FieldSection } from "./FieldSection";
 import { NewExitField } from "./NewExitField";
 
+const NOTHING = () => {};
+
 /**
- * DanyWhere: what the field at a circle holds, one `FieldSection` each: so
- * far a new exit from it (`NewExitField`).
+ * DanyWhere: what the field at a circle holds, one `FieldSection` each: a
+ * new exit from it on a key (`NewExitField`), and last the commands from
+ * outside (`CircleCommands`).
  */
 export const CircleField: React.FC<
-  React.ComponentProps<typeof NewExitField>
-> = (props) => (
-  <div className="space-y-2" data-testid="workflow-circle">
-    <FieldSection>
-      <NewExitField {...props} />
-    </FieldSection>
-  </div>
-);
+  Omit<React.ComponentProps<typeof NewExitField>, "by"> & {
+    commandsOpen: readonly CommandRow[];
+    onCommandsOpen: (open: CommandRow[]) => void;
+  }
+> = ({ commandsOpen, onCommandsOpen, ...props }) => {
+  // Two forms can ask the picture for a target; the click is the one's that
+  // asked.
+  const [asking, setAsking] = useState<"key" | "command">("key");
+  const pickingFor = (by: "key" | "command") => ({
+    picking: props.picking && asking === by,
+    onPicking: (picking: boolean) => {
+      setAsking(by);
+      props.onPicking(picking);
+    },
+    onTarget: asking === by ? props.onTarget : NOTHING,
+  });
+  return (
+    <div className="space-y-2" data-testid="workflow-circle">
+      <FieldSection>
+        <NewExitField {...props} {...pickingFor("key")} by="key" />
+      </FieldSection>
+      <CircleCommands
+        {...props}
+        {...pickingFor("command")}
+        open={commandsOpen}
+        onOpen={onCommandsOpen}
+      />
+    </div>
+  );
+};

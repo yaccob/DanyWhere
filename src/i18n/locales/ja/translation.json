@@ -2855,7 +2855,6 @@
       "ownWorkflow": "このプロファイルには独自のワークフローがあります。図にはそれを表示しています。",
       "failed": "図を描画できませんでした。",
       "viewFailed": "ワークフローを算出できませんでした。",
-      "commands": "描画していないもの: 外部からのコマンド（--toggle-transcription、--toggle-post-process）。待機中ならテキスト録音を開始し、表示中の録音を完了します。",
       "grey": "グレーの破線: 今はどのキーを押してもそこには進みません。これらの四角は何もしません。",
       "unheard": {
         "no_library": "キーボード実装が「なし」に設定されています。DanyWhere はキーを登録しないため、図のキーはここでは何もしません。外部からのコマンドでテキスト録音を開始・完了できます。",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "押す",
           "release": "離す",
-          "time": "長押し時間だけ押し続ける",
-          "command": "外部からのコマンド"
+          "time": "長押し時間だけ押し続ける"
         },
         "target": "行き先",
         "newTarget": "新しい出口の行き先",
@@ -3034,8 +3032,6 @@
         "does": "動作",
         "doesNothing": "なし",
         "command": "コマンド",
-        "noCommands": "このワークフローは外部からのコマンドを受け付けません。",
-        "commandLine": "{{circle}}から{{to}}へ:",
         "commandOf": "{{circle}}のコマンド",
         "commandIn": "{{circle}}の{{command}}",
         "removeCommand": "{{command}}を削除",
@@ -3057,7 +3053,12 @@
         "commandsCount": "外部からのコマンド ({{n}})",
         "holdForAll": "すべてに適用",
         "holdForAllMs": "すべてに適用 ({{ms}} ms)",
-        "holdOnlyHere": "ここだけ"
+        "holdOnlyHere": "ここだけ",
+        "commandsWhy": "ここでは、別のプログラムやスクリプトからも、キーを使わずに DanyWhere を操作できます。",
+        "commandsHow": "次のいずれかのコマンドで DanyWhere を起動します：",
+        "noCommandsHere": "この丸は外部からのコマンドを受け付けません。",
+        "commandsElsewhere": "図にない丸のコマンド ({{n}})",
+        "addCommand": "コマンドを追加"
       },
       "refused": {
         "holdTime": "長押し時間は {{min}} ～ {{max}} ms の範囲で指定できます。",

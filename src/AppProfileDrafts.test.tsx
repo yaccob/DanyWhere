@@ -475,7 +475,7 @@ const mockWorkflow = () => {
   );
 };
 const workflowShown = () =>
-  screen.findByTestId("workflow-commands", {}, { timeout: 10_000 });
+  screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
 
 /** Opens the field of a new exit from rest, by the list. */
 const beginExit = async () => {

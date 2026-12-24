@@ -2855,7 +2855,6 @@
       "ownWorkflow": "This profile has a workflow of its own; the diagram shows it.",
       "failed": "The diagram couldn't be drawn.",
       "viewFailed": "The workflow couldn't be worked out.",
-      "commands": "Not drawn: the commands from outside (--toggle-transcription, --toggle-post-process), which start a text recording at rest and finish any recording that shows.",
       "grey": "Grey and dashed: no key leads there at the moment. These boxes do nothing.",
       "unheard": {
         "no_library": "Keyboard Implementation is set to None: DanyWhere registers no keys, so the keys in the diagram do nothing here; the commands from outside start a text recording and finish it.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "press",
           "release": "release",
-          "time": "hold for the hold time",
-          "command": "command from outside"
+          "time": "hold for the hold time"
         },
         "target": "Leads to",
         "newTarget": "Where the new exit leads",
@@ -3034,8 +3032,6 @@
         "does": "Does",
         "doesNothing": "nothing",
         "command": "Command",
-        "noCommands": "This workflow takes no command from outside.",
-        "commandLine": "In {{circle}}, leads to {{to}}:",
         "commandOf": "Command in {{circle}}",
         "commandIn": "{{command}} in {{circle}}",
         "removeCommand": "Remove {{command}}",
@@ -3057,7 +3053,12 @@
         "commandsCount": "Commands from outside ({{n}})",
         "holdForAll": "for all",
         "holdForAllMs": "for all ({{ms}} ms)",
-        "holdOnlyHere": "only here"
+        "holdOnlyHere": "only here",
+        "commandsWhy": "Another program or a script can control DanyWhere here too, without a key.",
+        "commandsHow": "It starts DanyWhere with one of these commands:",
+        "noCommandsHere": "This circle takes no command from outside.",
+        "commandsElsewhere": "Commands in circles the picture doesn't show ({{n}})",
+        "addCommand": "Add a Command"
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",

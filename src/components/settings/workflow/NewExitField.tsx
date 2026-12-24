@@ -54,16 +54,18 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({
 );
 
 /**
- * DanyWhere: the field at a circle: a new exit from it, on a key, at the
- * hold time or by a command from outside, to a circle or a new one with its
- * way back, doing nothing or what an exit of that circle does. Opened with
- * the mouse, a click on a circle in the picture says where it leads once its
- * key is chosen. What is
- * chosen and not added stays with the profile it was chosen in.
+ * DanyWhere: in the field at a circle, a new exit from it: by a key (its
+ * press, its release, the hold time), or by a command from outside in the
+ * row of those (`CircleCommands`), to a circle or a new one with its way
+ * back, doing nothing or what an exit of that circle does. Opened with the
+ * mouse, a click on a circle in the picture says where it leads once its key
+ * is chosen. What is chosen and not added stays with the profile it was
+ * chosen in.
  */
 export const NewExitField: React.FC<
   FieldProps & {
     circle: DrawnCircle;
+    by: "key" | "command";
     /** Whether the picture is asked for the target once the key is chosen:
      * where the field was opened with the mouse. */
     asksPicture: boolean;
@@ -71,6 +73,7 @@ export const NewExitField: React.FC<
   }
 > = ({
   circle,
+  by,
   asksPicture,
   editing,
   drawn,
@@ -85,18 +88,29 @@ export const NewExitField: React.FC<
 }) => {
   const { t } = useTranslation();
   const circles = circle.circles;
+  // A command does and leads where the circle's other one does, else what an
+  // end out of the circle does: anything else is chosen, not the rule.
+  const there = editing.exits.filter((exit) => exit.from === (circles[0] ?? 0));
+  const commands = there.filter((exit) => exit.on === "command");
+  const model =
+    by === "command"
+      ? (commands[0] ??
+        there.find((exit) => exit.end !== null && exit.to === 0))
+      : undefined;
   const fresh: NewExit = {
     from: String(circles[0] ?? 0),
-    on: "press",
+    on: by === "command" ? "command" : "press",
     keys: "",
-    command: COMMANDS[0],
-    to: "0",
-    like: "",
+    command:
+      COMMANDS.find((name) => !commands.some((exit) => exit.keys === name)) ??
+      COMMANDS[0],
+    to: String(model?.to ?? 0),
+    like: model?.id ?? "",
     backKeys: "",
     backLike: "",
   };
   const [form, setForm] = useScopedDraft<NewExit>(
-    `${NEW_EXIT_DRAFTS}${circles.join(",")}`,
+    `${NEW_EXIT_DRAFTS}${circles.join(",")}${by === "command" ? "/command" : ""}`,
     fresh,
   );
   const { from, on, keys, command, to, like, backKeys, backLike } = form;
@@ -173,7 +187,10 @@ export const NewExitField: React.FC<
   };
 
   return (
-    <div className="space-y-2" data-testid="workflow-add">
+    <div
+      className="space-y-2"
+      data-testid={by === "command" ? "workflow-add-command" : "workflow-add"}
+    >
       {on === "command" ? (
         <Row label={t("settings.workflow.edit.command")}>
           <Dropdown
@@ -210,21 +227,23 @@ export const NewExitField: React.FC<
           />
         </Row>
       )}
-      {os === "linux" && circle.number !== 0 && on !== "command" && (
+      {os === "linux" && circle.number !== 0 && by === "key" && (
         <p className="text-ink-2">{t("settings.workflow.edit.linuxEnds")}</p>
       )}
-      <Row label={t("settings.workflow.edit.event")}>
-        <Dropdown
-          ariaLabel={t("settings.workflow.edit.newEvent")}
-          compact
-          options={["press", "release", "time", "command"].map((value) => ({
-            value,
-            label: t(`settings.workflow.edit.events.${value}`),
-          }))}
-          selectedValue={on}
-          onSelect={(value) => put({ on: value })}
-        />
-      </Row>
+      {by === "key" && (
+        <Row label={t("settings.workflow.edit.event")}>
+          <Dropdown
+            ariaLabel={t("settings.workflow.edit.newEvent")}
+            compact
+            options={["press", "release", "time"].map((value) => ({
+              value,
+              label: t(`settings.workflow.edit.events.${value}`),
+            }))}
+            selectedValue={on}
+            onSelect={(value) => put({ on: value })}
+          />
+        </Row>
+      )}
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.newTarget")}
         options={circleOptions(true)}

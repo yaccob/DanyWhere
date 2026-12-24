@@ -44,9 +44,7 @@ Use **Smaller**, **Larger** and **Fit Width** above the diagram to change its si
 
 **Between the buttons and the diagram** the page names what it left out: an entry that is in a list twice, a key that can't be read, and problems it found in the workflow. If there are several, it says how many, such as **3 notices**; a click shows them. What came of your last change stands there too.
 
-**Below the diagram** are two closed rows. **Commands from outside** shows which commands each circle takes, with their number in brackets. The diagram doesn't draw them: `--toggle-transcription` and `--toggle-post-process` on the command line start a text recording at rest and finish any recording that shows.
-
-**As a List** holds the same as the diagram, one row per box: the circle it leaves, its key, what happens and where it leads. It is there for a screen reader too, and it is the way without a mouse: **Change** opens the same field at the box, and everything in it works with the keyboard.
+**Below the diagram** is one closed row, **As a List**. It holds the same as the diagram, one row per box: the circle it leaves, its key, what happens and where it leads. It is there for a screen reader too, and it is the way without a mouse: **Change** opens the same field at the box, and everything in it works with the keyboard.
 
 ## The Defaults' workflow and a profile's own
 
@@ -96,7 +94,9 @@ The diagram stays where it is while you work: a change neither moves the box you
 
 To add a way out of a circle, click the circle, or **Add an Exit** beside it in the list. Choose the key, then where it leads; after a click on the circle you can click the target in the diagram too. Under **Does** you choose whether the exit does nothing or what another exit of that circle does, and **Add** saves it. If you choose **a new circle** under **Leads to**, it needs a key back to rest too. A key that starts, cuts or ends a recording has to do what one of the existing keys does; the page won't save it otherwise.
 
-**Hold time (ms)** is how long a key has to stay down before a box with **hold** counts. It takes 50 to 3000 ms. It stands in the field of every such box, and for the whole workflow under **Defaults …** in the tab **Time**. In the row **Commands from outside** below the diagram you choose which command leaves a circle, or remove it; you add one in the field of its circle, with the event **command from outside**.
+**Hold time (ms)** is how long a key has to stay down before a box with **hold** counts. It takes 50 to 3000 ms. It stands in the field of every such box, and for the whole workflow under **Defaults …** in the tab **Time**.
+
+**Commands from outside** let another program or a script control DanyWhere without a key, such as a shortcut of your desktop or a button of another device. It starts DanyWhere with `--toggle-transcription` or `--toggle-post-process`; at rest that starts a text recording, and in any circle that shows a recording it finishes it. The diagram doesn't draw them. Click a circle, and at the end of its field open **Commands from outside**: there you choose the command and where it leads, remove it, or add one with **Add a Command**. Commands in circles the diagram doesn't show stand in the field of circle 0, in a row of their own.
 
 The steps that make every end what it is stay grey and can't be taken away. The page refuses a change that would leave a recording without a way to end, or have a key do two things in one circle. A **post-process** step has a **Prompt**: **Default** post-processes with the prompts of the defaults, or you choose one prompt of your library for this end. A box that ends a recording has a **Name** under **More**; History shows it, and without one the box is named by its key.
 
@@ -123,10 +123,10 @@ A workflow written by a newer DanyWhere, or one that can't be read, can't be cha
 
 ## On Linux, on Wayland, and without keys
 
-Where the page knows that the keys can't work as drawn, it says why above the diagram, and you can't click the boxes or circles:
+Where the page knows that the keys can't work as drawn, it says why above the diagram and in the field you open:
 
-- **On Wayland** the desktop hands out the shortcuts. The keys in the diagram work only once you bind them in the desktop's settings. [Linux](../../troubleshooting/linux/) shows how, and another way.
-- With **Keyboard Implementation** set to **None**, under **App Settings › Accessibility**, DanyWhere registers no keys. The keys in the diagram do nothing then; only the commands from outside start and finish a recording.
+- **On Wayland** the desktop hands out the shortcuts. The keys in the diagram work only once you bind them in the desktop's settings. You can still change every box and circle. [Linux](../../troubleshooting/linux/) shows how, and another way.
+- With **Keyboard Implementation** set to **None**, under **App Settings › Accessibility**, DanyWhere registers no keys. The keys in the diagram do nothing then; only the commands from outside start and finish a recording. You can still change every box and circle; once you choose an implementation again, the keys work as the diagram shows them.
 
 :::caution[Linux]
 On Linux, DanyWhere registers no keys of its own during a recording beyond the start and hold keys. An end you move to another key works there only on a start or hold key. The field of such a box says so too.

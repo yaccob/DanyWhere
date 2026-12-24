@@ -322,9 +322,9 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     count: 1,
     tested: "components/settings/workflow/WorkflowDefaults.test.tsx",
   },
-  "components/settings/workflow/WorkflowCommands.tsx": {
-    count: 1,
-    tested: "components/settings/workflow/WorkflowEditor.test.tsx",
+  "components/settings/workflow/CommandRows.tsx": {
+    count: 2,
+    tested: "components/settings/workflow/CircleCommands.test.tsx",
   },
   "components/settings/profiles/ProfileSelector.tsx": {
     count: 1,

@@ -229,7 +229,7 @@ pub fn editing(
         &values,
         settings.hold_threshold_ms,
         platform,
-        settings.keyboard_implementation,
+        stored::library_stored_for(settings, platform),
     );
     let groups = super::edit::of_end::end_groups(&workflow, &lists);
     let origins = super::edit::origins_of(&workflow, &lists);

@@ -306,8 +306,8 @@ pub fn keys_lost(
 /// What the page shows of `scope`'s workflow on `platform` (`wayland`: a
 /// Linux session on Wayland) with the settings' keyboard library and hold
 /// time; none for a profile that isn't there. Where no key is heard here,
-/// the workflow is the one the system's shortcuts would make, every press
-/// of it not registered, so the picture still shows the person's keys.
+/// the workflow is the one the page changes ([`super::stored::library_stored_for`]),
+/// every press of it not registered, so the picture still shows the person's keys.
 pub fn view(
     settings: &AppSettings,
     scope: &Scope,
@@ -323,10 +323,7 @@ pub fn view(
     } else {
         None
     };
-    let drawn_with = match keys_unheard {
-        Some(_) => KeyboardImplementation::Tauri,
-        None => library,
-    };
+    let drawn_with = super::stored::library_stored_for(settings, platform);
     // What runs: the stored workflow, a changed one too, where it runs
     // here; else the lists'.
     let followed = |values: ProfileValues| super::stored::followed(settings, values);

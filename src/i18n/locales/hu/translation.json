@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Ennek a profilnak saját munkafolyamata van; az ábra azt mutatja.",
       "failed": "Az ábrát nem sikerült megrajzolni.",
       "viewFailed": "A munkafolyamatot nem sikerült kiszámítani.",
-      "commands": "Nincs berajzolva: a kívülről érkező parancsok (--toggle-transcription, --toggle-post-process), amelyek nyugalmi állapotban szövegfelvételt indítanak, és lezárnak minden látható felvételt.",
       "grey": "Szürke és szaggatott: jelenleg egyetlen billentyű sem vezet oda. Ezek a dobozok nem csinálnak semmit.",
       "unheard": {
         "no_library": "A Billentyűzetkezelés értéke Nincs: a DanyWhere nem regisztrál billentyűket, ezért az ábra billentyűi itt nem csinálnak semmit; a kívülről érkező parancsok szövegfelvételt indítanak és lezárják.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "lenyomás",
           "release": "felengedés",
-          "time": "nyomva tartás a tartási ideig",
-          "command": "kívülről érkező parancs"
+          "time": "nyomva tartás a tartási ideig"
         },
         "target": "Ide vezet",
         "newTarget": "Hová vezet az új kimenet",
@@ -3034,8 +3032,6 @@
         "does": "Mit tesz",
         "doesNothing": "semmit",
         "command": "Parancs",
-        "noCommands": "Ez a munkafolyamat nem fogad kívülről érkező parancsot.",
-        "commandLine": "{{circle}}: ide vezet: {{to}}:",
         "commandOf": "Parancs itt: {{circle}}",
         "commandIn": "{{command}} itt: {{circle}}",
         "removeCommand": "{{command}} eltávolítása",
@@ -3057,7 +3053,12 @@
         "commandsCount": "Kívülről érkező parancsok ({{n}})",
         "holdForAll": "mindegyikhez",
         "holdForAllMs": "mindegyikhez ({{ms}} ms)",
-        "holdOnlyHere": "csak itt"
+        "holdOnlyHere": "csak itt",
+        "commandsWhy": "Itt egy másik program vagy egy szkript is vezérelheti a DanyWhere-t, billentyű nélkül.",
+        "commandsHow": "Ezen parancsok egyikével indítja el a DanyWhere-t:",
+        "noCommandsHere": "Ez a kör nem fogad kívülről érkező parancsot.",
+        "commandsElsewhere": "Parancsok az ábrán nem látható körökben ({{n}})",
+        "addCommand": "Parancs hozzáadása"
       },
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",

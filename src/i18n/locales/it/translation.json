@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Questo profilo ha un proprio flusso di lavoro; il diagramma mostra quello.",
       "failed": "Non è stato possibile disegnare il diagramma.",
       "viewFailed": "Non è stato possibile calcolare il flusso di lavoro.",
-      "commands": "Non disegnati: i comandi dall'esterno (--toggle-transcription, --toggle-post-process), che a riposo avviano una registrazione del testo e completano qualsiasi registrazione visibile.",
       "grey": "In grigio e tratteggiato: al momento nessun tasto porta lì. Questi riquadri non fanno nulla.",
       "unheard": {
         "no_library": "Implementazione tastiera è impostata su Nessuna: DanyWhere non registra alcun tasto, quindi i tasti del diagramma qui non fanno nulla; i comandi dall'esterno avviano una registrazione del testo e la completano.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "pressione",
           "release": "rilascio",
-          "time": "tenere premuto per il tempo di pressione",
-          "command": "comando dall'esterno"
+          "time": "tenere premuto per il tempo di pressione"
         },
         "target": "Porta a",
         "newTarget": "Dove porta la nuova uscita",
@@ -3034,8 +3032,6 @@
         "does": "Fa",
         "doesNothing": "niente",
         "command": "Comando",
-        "noCommands": "Questo flusso di lavoro non accetta comandi dall'esterno.",
-        "commandLine": "In {{circle}}, porta a {{to}}:",
         "commandOf": "Comando in {{circle}}",
         "commandIn": "{{command}} in {{circle}}",
         "removeCommand": "Rimuovi {{command}}",
@@ -3057,7 +3053,12 @@
         "commandsCount": "Comandi dall'esterno ({{n}})",
         "holdForAll": "per tutti",
         "holdForAllMs": "per tutti ({{ms}} ms)",
-        "holdOnlyHere": "solo qui"
+        "holdOnlyHere": "solo qui",
+        "commandsWhy": "Anche un altro programma o uno script può controllare DanyWhere qui, senza un tasto.",
+        "commandsHow": "Avvia DanyWhere con uno di questi comandi:",
+        "noCommandsHere": "Questo cerchio non accetta comandi dall'esterno.",
+        "commandsElsewhere": "Comandi in cerchi che il diagramma non mostra ({{n}})",
+        "addCommand": "Aggiungi un comando"
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",

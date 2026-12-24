@@ -77,13 +77,13 @@ const renamedBy = (edit: WorkflowEdit): Renamed | null =>
   edit.op === "rename_key" ? { from: edit.from, to: edit.to } : null;
 
 /** Where on the page a change is made: in the field at a box or circle, in
- * what a button above the diagram opened, or in the row of the commands
- * from outside. */
+ * what a button above the diagram opened, or at the commands from outside
+ * in the place of a picture that can't be drawn. */
 type Place = "field" | "panel" | "commands";
 
-/** What came of the last change; `inCommands` where it was made in the row
- * of the commands from outside, far below what else says it, and is
- * answered there. */
+/** What came of the last change; `inCommands` where it was made at the
+ * commands from outside in the picture's place, below what else says it,
+ * and is answered there. */
 export interface Message {
   text: string;
   refused: boolean;

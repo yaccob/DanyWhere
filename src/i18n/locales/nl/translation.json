@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Dit profiel heeft een eigen workflow; het diagram toont die.",
       "failed": "Het diagram kon niet worden getekend.",
       "viewFailed": "De workflow kon niet worden bepaald.",
-      "commands": "Niet getekend: de opdrachten van buitenaf (--toggle-transcription, --toggle-post-process), die in rust een tekstopname starten en elke opname afronden die te zien is.",
       "grey": "Grijs en onderbroken: op dit moment leidt geen toets daarheen. Deze vakken doen niets.",
       "unheard": {
         "no_library": "Toetsenbord-implementatie staat op Geen: DanyWhere registreert geen toetsen, dus de toetsen in het diagram doen hier niets; de opdrachten van buitenaf starten een tekstopname en ronden die af.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "indrukken",
           "release": "loslaten",
-          "time": "ingedrukt houden tot de houdtijd",
-          "command": "opdracht van buiten"
+          "time": "ingedrukt houden tot de houdtijd"
         },
         "target": "Leidt naar",
         "newTarget": "Waar de nieuwe uitgang heen leidt",
@@ -3034,8 +3032,6 @@
         "does": "Doet",
         "doesNothing": "niets",
         "command": "Opdracht",
-        "noCommands": "Deze workflow accepteert geen opdrachten van buiten.",
-        "commandLine": "In {{circle}}, leidt naar {{to}}:",
         "commandOf": "Opdracht in {{circle}}",
         "commandIn": "{{command}} in {{circle}}",
         "removeCommand": "{{command}} verwijderen",
@@ -3057,7 +3053,12 @@
         "commandsCount": "Opdrachten van buiten ({{n}})",
         "holdForAll": "voor alle",
         "holdForAllMs": "voor alle ({{ms}} ms)",
-        "holdOnlyHere": "alleen hier"
+        "holdOnlyHere": "alleen hier",
+        "commandsWhy": "Een ander programma of een script kan DanyWhere hier ook zonder toets bedienen.",
+        "commandsHow": "Het start DanyWhere met een van deze opdrachten:",
+        "noCommandsHere": "Deze cirkel accepteert geen opdrachten van buiten.",
+        "commandsElsewhere": "Opdrachten in cirkels die het diagram niet toont ({{n}})",
+        "addCommand": "Een opdracht toevoegen"
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",

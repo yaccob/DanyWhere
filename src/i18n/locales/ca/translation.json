@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Aquest perfil té un flux de treball propi; el diagrama el mostra.",
       "failed": "No s'ha pogut dibuixar el diagrama.",
       "viewFailed": "No s'ha pogut calcular el flux de treball.",
-      "commands": "No es dibuixen: les ordres externes (--toggle-transcription, --toggle-post-process), que en repòs inicien un enregistrament del text i completen qualsevol enregistrament que es vegi.",
       "grey": "En gris i amb línia discontínua: ara mateix cap tecla hi porta. Aquests requadres no fan res.",
       "unheard": {
         "no_library": "Implementació del teclat està en Cap: DanyWhere no registra cap tecla, de manera que les tecles del diagrama aquí no fan res; les ordres externes inicien un enregistrament del text i el completen.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "premut",
           "release": "deixar anar",
-          "time": "mantenir durant el temps de manteniment",
-          "command": "ordre externa"
+          "time": "mantenir durant el temps de manteniment"
         },
         "target": "Porta a",
         "newTarget": "On porta la nova sortida",
@@ -3034,8 +3032,6 @@
         "does": "Fa",
         "doesNothing": "res",
         "command": "Ordre",
-        "noCommands": "Aquest flux de treball no accepta cap ordre externa.",
-        "commandLine": "A {{circle}}, porta a {{to}}:",
         "commandOf": "Ordre a {{circle}}",
         "commandIn": "{{command}} a {{circle}}",
         "removeCommand": "Elimina {{command}}",
@@ -3057,7 +3053,12 @@
         "commandsCount": "Ordres externes ({{n}})",
         "holdForAll": "per a tots",
         "holdForAllMs": "per a tots ({{ms}} ms)",
-        "holdOnlyHere": "només aquí"
+        "holdOnlyHere": "només aquí",
+        "commandsWhy": "Un altre programa o un script també pot controlar DanyWhere aquí, sense cap tecla.",
+        "commandsHow": "Inicia DanyWhere amb una d'aquestes ordres:",
+        "noCommandsHere": "Aquest cercle no accepta cap ordre externa.",
+        "commandsElsewhere": "Ordres en cercles que el diagrama no mostra ({{n}})",
+        "addCommand": "Afegeix una ordre"
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",

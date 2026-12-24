@@ -2855,7 +2855,6 @@
       "ownWorkflow": "Ce profil a son propre flux de travail ; le schéma le montre.",
       "failed": "Le schéma n'a pas pu être dessiné.",
       "viewFailed": "Le flux de travail n'a pas pu être calculé.",
-      "commands": "Non dessinées : les commandes venues de l'extérieur (--toggle-transcription, --toggle-post-process), qui au repos démarrent un enregistrement du texte et achèvent tout enregistrement affiché.",
       "grey": "En gris et en pointillés : aucune touche n'y mène pour le moment. Ces boîtes ne font rien.",
       "unheard": {
         "no_library": "Gestion du clavier est réglée sur Aucune : DanyWhere n'enregistre aucune touche, donc les touches du schéma ne font rien ici ; les commandes venues de l'extérieur démarrent un enregistrement du texte et l'achèvent.",
@@ -3016,8 +3015,7 @@
         "events": {
           "press": "appui",
           "release": "relâchement",
-          "time": "maintien pendant la durée de maintien",
-          "command": "commande venue de l'extérieur"
+          "time": "maintien pendant la durée de maintien"
         },
         "target": "Mène à",
         "newTarget": "Où mène la nouvelle sortie",
@@ -3034,8 +3032,6 @@
         "does": "Fait",
         "doesNothing": "rien",
         "command": "Commande",
-        "noCommands": "Ce flux de travail ne prend aucune commande venue de l'extérieur.",
-        "commandLine": "Dans {{circle}}, mène à {{to}} :",
         "commandOf": "Commande dans {{circle}}",
         "commandIn": "{{command}} dans {{circle}}",
         "removeCommand": "Supprimer {{command}}",
@@ -3057,7 +3053,12 @@
         "commandsCount": "Commandes venues de l'extérieur ({{n}})",
         "holdForAll": "pour toutes",
         "holdForAllMs": "pour toutes ({{ms}} ms)",
-        "holdOnlyHere": "ici seulement"
+        "holdOnlyHere": "ici seulement",
+        "commandsWhy": "Un autre programme ou un script peut aussi commander DanyWhere ici, sans touche.",
+        "commandsHow": "Il lance DanyWhere avec l'une de ces commandes :",
+        "noCommandsHere": "Ce cercle ne prend aucune commande venue de l'extérieur.",
+        "commandsElsewhere": "Commandes dans des cercles que le schéma ne montre pas ({{n}})",
+        "addCommand": "Ajouter une commande"
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",

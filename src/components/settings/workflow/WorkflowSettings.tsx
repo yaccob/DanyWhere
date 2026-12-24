@@ -34,19 +34,19 @@ import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
+import { commandsOf, CommandRows } from "./CommandRows";
 import { OneOf } from "./OneOf";
 import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { useWorkflowChanges } from "./useWorkflowChanges";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
-import { WorkflowCommands } from "./WorkflowCommands";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowPanel } from "./WorkflowPanel";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
 
-const CLOSED: Opened = { steps: [], more: false };
+const CLOSED: Opened = { steps: [], more: false, commands: [] };
 
 /**
  * DanyWhere: the page "Workflow", for the defaults and each profile: what
@@ -54,8 +54,8 @@ const CLOSED: Opened = { steps: [], more: false };
  * program from the settings as they are (`get_workflow_view`). A click on
  * a box or a circle, or a row of the list, opens the field at it, in which
  * it is changed; what holds for the whole workflow opens with the buttons
- * above the diagram (`WorkflowBar`), and below it stand only two closed
- * rows, the commands from outside and the diagram as a list.
+ * above the diagram (`WorkflowBar`), and below it stands only one closed
+ * row, the diagram as a list.
  * Every valid change is stored at once (`edit_workflow`), undo lives as long
  * as the page, and the starting picture is the defaults' in a profile, the
  * factory's in the defaults. The state before the last change comes back
@@ -219,11 +219,10 @@ export const WorkflowSettings: React.FC = () => {
   ];
   const openPanel = panel && panels.includes(panel) ? panel : null;
 
-  // Boxes and circles name the exits of the workflow drawn: only where it
-  // is the one the keys run with (not where no key is heard here).
+  // Where no key is heard the picture is the workflow the page changes too,
+  // so its boxes and circles open there as well.
   const inPicture = shown?.scopeKey === scopeKey ? shown : null;
-  const clickable =
-    !!drawn && !!inPicture?.editing?.editable && !inPicture.view?.keys_unheard;
+  const clickable = !!drawn && !!inPicture?.editing?.editable;
   const onPick = (picked: Chosen | null) => {
     if (!drawn || !clickable) return;
     if (picking) {
@@ -286,6 +285,11 @@ export const WorkflowSettings: React.FC = () => {
       message={message?.inCommands || openPanel ? null : message}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >
+      {inPicture!.view!.keys_unheard && (
+        <p className="text-ink-2" data-testid="workflow-unheard">
+          {t(`settings.workflow.unheard.${inPicture!.view!.keys_unheard}`)}
+        </p>
+      )}
       {box ? (
         <BoxField
           {...fieldProps()}
@@ -303,6 +307,8 @@ export const WorkflowSettings: React.FC = () => {
           {...fieldProps()}
           circle={circle!}
           asksPicture={!byList}
+          commandsOpen={opened.commands}
+          onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
           onAdded={(exit) => {
             setClicked(false);
             added(exit);
@@ -339,7 +345,8 @@ export const WorkflowSettings: React.FC = () => {
     : [];
 
   // An answer is said once: over the page while something is open there,
-  // else in the row of the commands, the field, or above the diagram.
+  // else in the field, at the commands in the picture's place, or above the
+  // diagram.
   const above = !openPanel && !field && !message?.inCommands ? message : null;
   return (
     <div className="w-full space-y-6">
@@ -404,6 +411,30 @@ export const WorkflowSettings: React.FC = () => {
               drawing={!!drawn && !field && drawing}
             />
           )}
+          {/* Without a picture no circle opens a field, so the commands, which
+              may be the only way to dictate, stand in its place. */}
+          {view && failed && !drawn && editing?.editable && (
+            <div className="space-y-2 text-sm" data-testid="workflow-commands">
+              <p className="font-semibold">
+                {t("settings.workflow.edit.commandsCount", {
+                  n: String(commandsOf(editing).length),
+                })}
+              </p>
+              <p className="text-ink-2">
+                {t("settings.workflow.edit.commandsWhy")}
+              </p>
+              <CommandRows
+                editing={editing}
+                drawn={null}
+                onEdit={onCommandEdit}
+                exits={commandsOf(editing)}
+                named
+              />
+              {!openPanel && message?.inCommands && (
+                <Said message={message} drawing={drawing} />
+              )}
+            </div>
+          )}
           {view && drawn && (
             <WorkflowPicture
               drawn={drawn}
@@ -416,21 +447,10 @@ export const WorkflowSettings: React.FC = () => {
               changed={changed}
               focused={focused}
               field={field}
-              opened={`${openings} ${opened.steps.join(",")} ${opened.more}`}
+              opened={`${openings} ${opened.steps.join(",")} ${opened.more} ${opened.commands.join(",")}`}
               narrow={picking}
               bring={!clicked}
             />
-          )}
-          {view && editing?.editable && (
-            <WorkflowCommands
-              editing={editing}
-              drawn={drawn}
-              onEdit={onCommandEdit}
-            >
-              {!openPanel && message?.inCommands && (
-                <Said message={message} drawing={drawing} />
-              )}
-            </WorkflowCommands>
           )}
           {drawn && (
             <WorkflowList
