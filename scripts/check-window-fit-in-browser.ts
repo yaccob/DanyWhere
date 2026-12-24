@@ -893,7 +893,7 @@ for (const [shown, size, system] of PAGES) {
     if (shown === "defaults/workflow") {
       const opens = page.locator("[data-workflow-bar] [aria-haspopup]");
       const count = await opens.count();
-      if (count !== 3) faults.push(`${count} buttons open something, not 3`);
+      if (count !== 4) faults.push(`${count} buttons open something, not 4`);
       for (let i = 0; i < count; i++) {
         await opens.nth(i).click();
         await drawn(page);

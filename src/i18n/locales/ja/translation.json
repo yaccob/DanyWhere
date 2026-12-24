@@ -2972,7 +2972,8 @@
           "remove": "{{key}}：削除",
           "rest": "{{key}}：待機へ",
           "take": "{{key}}：この丸を選ぶ",
-          "pan": "{{key}} と矢印キー：図を動かす"
+          "pan": "{{key}} と矢印キー：図を動かす",
+          "find": "{{key}}：検索"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "テンプレート…",
         "defaults": "既定値…",
-        "postProcess": "後処理: {{mode}}…"
+        "postProcess": "後処理: {{mode}}…",
+        "find": "検索"
+      },
+      "find": {
+        "search": "キー、手順、プロンプト、丸",
+        "press": "キーを押して探す",
+        "boxesOf": "{{keys}} の四角",
+        "noBox": "{{keys}} の四角はありません。",
+        "all": "すべて表示",
+        "appKey": "{{keys}} は「{{name}}」で、アプリ全体のショートカットです。",
+        "cancelKey": "{{keys}} はどの丸でも録音をキャンセルします。"
       },
       "notes": {
         "count_zero": "お知らせ {{count}} 件",

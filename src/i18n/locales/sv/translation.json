@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: ta bort",
           "rest": "{{key}}: till vila",
           "take": "{{key}}: välj den här cirkeln",
-          "pan": "{{key}} och piltangenter: flytta diagrammet"
+          "pan": "{{key}} och piltangenter: flytta diagrammet",
+          "find": "{{key}}: sök"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Mall …",
         "defaults": "Standardvärden …",
-        "postProcess": "Efterbearbetning: {{mode}} …"
+        "postProcess": "Efterbearbetning: {{mode}} …",
+        "find": "Sök"
+      },
+      "find": {
+        "search": "Tangent, steg, prompt eller cirkel",
+        "press": "Tryck på en tangent",
+        "boxesOf": "Rutor med {{keys}}",
+        "noBox": "Ingen ruta har {{keys}}.",
+        "all": "Visa alla",
+        "appKey": "{{keys}} är ”{{name}}”, ett kortkommando för hela appen.",
+        "cancelKey": "{{keys}} avbryter inspelningen, i varje cirkel."
       },
       "notes": {
         "count_zero": "{{count}} anmärkningar",

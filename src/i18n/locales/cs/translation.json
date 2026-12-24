@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: smazat",
           "rest": "{{key}}: do klidu",
           "take": "{{key}}: vybrat tento kruh",
-          "pan": "{{key}} a šipky: posunout diagram"
+          "pan": "{{key}} a šipky: posunout diagram",
+          "find": "{{key}}: najít"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Šablona…",
         "defaults": "Výchozí hodnoty…",
-        "postProcess": "Následné zpracování: {{mode}}…"
+        "postProcess": "Následné zpracování: {{mode}}…",
+        "find": "Najít"
+      },
+      "find": {
+        "search": "Klávesa, krok, prompt nebo kruh",
+        "press": "Stisknout klávesu",
+        "boxesOf": "Pole s {{keys}}",
+        "noBox": "Žádné pole nemá {{keys}}.",
+        "all": "Zobrazit vše",
+        "appKey": "{{keys}} je „{{name}}“, zkratka pro celou aplikaci.",
+        "cancelKey": "{{keys}} zruší nahrávání, v každém kruhu."
       },
       "notes": {
         "count_zero": "{{count}} upozornění",

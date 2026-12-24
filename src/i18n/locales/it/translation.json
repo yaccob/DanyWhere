@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: elimina",
           "rest": "{{key}}: a riposo",
           "take": "{{key}}: scegli questo cerchio",
-          "pan": "{{key}} e tasti freccia: sposta il diagramma"
+          "pan": "{{key}} e tasti freccia: sposta il diagramma",
+          "find": "{{key}}: trova"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Modello…",
         "defaults": "Valori predefiniti…",
-        "postProcess": "Post-elaborazione: {{mode}}…"
+        "postProcess": "Post-elaborazione: {{mode}}…",
+        "find": "Trova"
+      },
+      "find": {
+        "search": "Tasto, passo, prompt o cerchio",
+        "press": "Premi un tasto",
+        "boxesOf": "Riquadri con {{keys}}",
+        "noBox": "Nessun riquadro ha {{keys}}.",
+        "all": "Mostra tutto",
+        "appKey": "{{keys}} è «{{name}}», una scorciatoia di tutta l'app.",
+        "cancelKey": "{{keys}} annulla la registrazione, in ogni cerchio."
       },
       "notes": {
         "count_zero": "{{count}} avvisi",

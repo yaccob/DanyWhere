@@ -2972,7 +2972,8 @@
           "remove": "{{key}}：刪除",
           "rest": "{{key}}：回到閒置",
           "take": "{{key}}：選擇此圓",
-          "pan": "{{key}} 加方向鍵：移動圖表"
+          "pan": "{{key}} 加方向鍵：移動圖表",
+          "find": "{{key}}：尋找"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "範本…",
         "defaults": "預設值…",
-        "postProcess": "後處理：{{mode}}…"
+        "postProcess": "後處理：{{mode}}…",
+        "find": "尋找"
+      },
+      "find": {
+        "search": "按鍵、步驟、提示詞或圓",
+        "press": "按下按鍵尋找",
+        "boxesOf": "帶有 {{keys}} 的方框",
+        "noBox": "沒有帶有 {{keys}} 的方框。",
+        "all": "全部顯示",
+        "appKey": "{{keys}} 是「{{name}}」，整個應用程式的快捷鍵。",
+        "cancelKey": "{{keys}} 在每個圓中都會取消錄音。"
       },
       "notes": {
         "count_zero": "{{count}} 則提示",

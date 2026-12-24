@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: suprimeix",
           "rest": "{{key}}: al repòs",
           "take": "{{key}}: tria aquest cercle",
-          "pan": "{{key}} i fletxes: mou el diagrama"
+          "pan": "{{key}} i fletxes: mou el diagrama",
+          "find": "{{key}}: cerca"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Plantilla…",
         "defaults": "Valors per defecte…",
-        "postProcess": "Postprocessament: {{mode}}…"
+        "postProcess": "Postprocessament: {{mode}}…",
+        "find": "Cerca"
+      },
+      "find": {
+        "search": "Tecla, pas, indicació o cercle",
+        "press": "Prem una tecla",
+        "boxesOf": "Requadres amb {{keys}}",
+        "noBox": "Cap requadre té {{keys}}.",
+        "all": "Mostra-ho tot",
+        "appKey": "{{keys}} és «{{name}}», una drecera de tota l'aplicació.",
+        "cancelKey": "{{keys}} cancel·la l'enregistrament, a cada cercle."
       },
       "notes": {
         "count_zero": "{{count}} avisos",

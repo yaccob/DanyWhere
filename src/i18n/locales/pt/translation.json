@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: excluir",
           "rest": "{{key}}: ao repouso",
           "take": "{{key}}: escolher este círculo",
-          "pan": "{{key}} e setas: mover o diagrama"
+          "pan": "{{key}} e setas: mover o diagrama",
+          "find": "{{key}}: buscar"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Modelo…",
         "defaults": "Valores padrão…",
-        "postProcess": "Pós-processamento: {{mode}}…"
+        "postProcess": "Pós-processamento: {{mode}}…",
+        "find": "Buscar"
+      },
+      "find": {
+        "search": "Tecla, etapa, prompt ou círculo",
+        "press": "Pressionar uma tecla",
+        "boxesOf": "Caixas com {{keys}}",
+        "noBox": "Nenhuma caixa tem {{keys}}.",
+        "all": "Mostrar tudo",
+        "appKey": "{{keys}} é “{{name}}”, um atalho de todo o app.",
+        "cancelKey": "{{keys}} cancela a gravação, em todos os círculos."
       },
       "notes": {
         "count_zero": "{{count}} avisos",

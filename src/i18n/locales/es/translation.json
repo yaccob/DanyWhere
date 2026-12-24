@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: eliminar",
           "rest": "{{key}}: al reposo",
           "take": "{{key}}: elegir este círculo",
-          "pan": "{{key}} y flechas: mover el diagrama"
+          "pan": "{{key}} y flechas: mover el diagrama",
+          "find": "{{key}}: buscar"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Plantilla…",
         "defaults": "Valores predeterminados…",
-        "postProcess": "Posprocesar: {{mode}}…"
+        "postProcess": "Posprocesar: {{mode}}…",
+        "find": "Buscar"
+      },
+      "find": {
+        "search": "Tecla, paso, prompt o círculo",
+        "press": "Pulsar una tecla",
+        "boxesOf": "Recuadros con {{keys}}",
+        "noBox": "Ningún recuadro tiene {{keys}}.",
+        "all": "Mostrar todo",
+        "appKey": "{{keys}} es «{{name}}», un atajo de toda la aplicación.",
+        "cancelKey": "{{keys}} cancela la grabación, en todos los círculos."
       },
       "notes": {
         "count_zero": "{{count}} avisos",

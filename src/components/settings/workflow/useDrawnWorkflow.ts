@@ -170,6 +170,17 @@ export const useDrawnWorkflow = (
     if (chosen) setStand({ at: chosen, came: [] });
   }, []);
 
+  /** The person went to `at` themselves: a change still on its way shows
+   * there, and no longer takes the keyboard where it changed something. */
+  const goTo = useCallback((at: Chosen) => {
+    if (pending.current) {
+      pending.current.undoes = false;
+      pending.current.added = undefined;
+      pending.current.chosen = at;
+    }
+    setStand({ at, came: [] });
+  }, []);
+
   useEffect(() => {
     setChosen(null);
     setStand(null);
@@ -348,6 +359,7 @@ export const useDrawnWorkflow = (
     changed,
     stand,
     setStand,
+    goTo,
     toRest,
     standAtChosen,
     behind,

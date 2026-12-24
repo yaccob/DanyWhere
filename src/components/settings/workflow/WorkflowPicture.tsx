@@ -136,6 +136,9 @@ interface Props {
    * focus it is marked, its lines stand out as under the pointer, and it is
    * wholly in sight. */
   stand?: Chosen | null;
+  /** Counts how often "Find" led to the part the keyboard stands on: its
+   * frame stays while the pointer, which lay on the list, moves on. */
+  found?: number;
   /** What the page does with a key pressed in the picture, before the
    * picture moves or changes its size with it; true where it took it.
    * `marked`: one sees where the keyboard stands. */
@@ -212,6 +215,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   changed = NONE,
   focused = null,
   stand = null,
+  found = 0,
   onKey,
   sentence = "",
   keys = "",
@@ -267,6 +271,8 @@ export const WorkflowPicture: React.FC<Props> = ({
     moved: boolean;
   } | null>(null);
   const gestureStart = useRef(1);
+  /** The part "Find" led to is still the one to see. */
+  const [seeks, setSeeks] = useState(false);
   /** How often 0 fitted the picture, which then begins at its top. */
   const [fits, setFits] = useState(0);
   const open = field != null && chosen !== null;
@@ -383,6 +389,12 @@ export const WorkflowPicture: React.FC<Props> = ({
     drawn,
     view,
   });
+  // The pointer lay on the list, and is over the picture as that closes.
+  useLayoutEffect(() => {
+    if (!found) return;
+    keysTakeOver();
+    setSeeks(true);
+  }, [found]);
   // What the pointer was on in the picture before may be numbered otherwise
   // in this one, for the one render until it is found again.
   const meant = meantNow({
@@ -826,6 +838,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   const takenByKeys = () => {
     delete frame.current?.dataset.pressed;
     setKeyed(true);
+    setSeeks(false);
     keysTakeOver();
   };
 
@@ -987,6 +1000,7 @@ export const WorkflowPicture: React.FC<Props> = ({
           onBlur={(event) => {
             delete event.currentTarget.dataset.pressed;
             setKeyed(false);
+            setSeeks(false);
           }}
           onScroll={onScroll}
           // A press the browser handles itself has WebKit scroll the frame
@@ -1000,6 +1014,7 @@ export const WorkflowPicture: React.FC<Props> = ({
             el.focus({ preventScroll: true });
             el.dataset.pressed = "";
             setKeyed(false);
+            setSeeks(false);
           }}
           onPointerDown={(event) => {
             const el = frame.current;
@@ -1081,7 +1096,7 @@ export const WorkflowPicture: React.FC<Props> = ({
                 takes={takes}
                 chosen={chosen}
                 changed={changed}
-                stand={keyed && !pointed ? stand : null}
+                stand={keyed && (seeks || !pointed) ? stand : null}
               />
             </div>
           </div>

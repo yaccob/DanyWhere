@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: xóa",
           "rest": "{{key}}: về nghỉ",
           "take": "{{key}}: chọn vòng tròn này",
-          "pan": "{{key}} và phím mũi tên: di chuyển sơ đồ"
+          "pan": "{{key}} và phím mũi tên: di chuyển sơ đồ",
+          "find": "{{key}}: tìm"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Mẫu…",
         "defaults": "Giá trị mặc định…",
-        "postProcess": "Xử lý sau: {{mode}}…"
+        "postProcess": "Xử lý sau: {{mode}}…",
+        "find": "Tìm"
+      },
+      "find": {
+        "search": "Phím, bước, câu lệnh hoặc vòng tròn",
+        "press": "Nhấn một phím",
+        "boxesOf": "Các ô có {{keys}}",
+        "noBox": "Không ô nào có {{keys}}.",
+        "all": "Hiện tất cả",
+        "appKey": "{{keys}} là “{{name}}”, phím tắt cho toàn bộ ứng dụng.",
+        "cancelKey": "{{keys}} hủy bản ghi âm, ở mọi vòng tròn."
       },
       "notes": {
         "count_zero": "{{count}} lưu ý",

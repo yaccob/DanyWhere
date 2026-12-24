@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: delete",
           "rest": "{{key}}: to rest",
           "take": "{{key}}: take this circle",
-          "pan": "{{key}} and arrow keys: move the diagram"
+          "pan": "{{key}} and arrow keys: move the diagram",
+          "find": "{{key}}: find"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Template …",
         "defaults": "Defaults …",
-        "postProcess": "Post-Process: {{mode}} …"
+        "postProcess": "Post-Process: {{mode}} …",
+        "find": "Find"
+      },
+      "find": {
+        "search": "Key, step, prompt or circle",
+        "press": "Press a Key",
+        "boxesOf": "Boxes with {{keys}}",
+        "noBox": "No box has {{keys}}.",
+        "all": "Show All",
+        "appKey": "{{keys}} is “{{name}}”, a shortcut for the whole app.",
+        "cancelKey": "{{keys}} cancels the recording, in every circle."
       },
       "notes": {
         "count_zero": "{{count}} notices",

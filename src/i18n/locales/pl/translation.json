@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: usuń",
           "rest": "{{key}}: do spoczynku",
           "take": "{{key}}: wybierz to koło",
-          "pan": "{{key}} i strzałki: przesuń diagram"
+          "pan": "{{key}} i strzałki: przesuń diagram",
+          "find": "{{key}}: znajdź"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Szablon…",
         "defaults": "Wartości domyślne…",
-        "postProcess": "Przetwarzanie końcowe: {{mode}}…"
+        "postProcess": "Przetwarzanie końcowe: {{mode}}…",
+        "find": "Znajdź"
+      },
+      "find": {
+        "search": "Klawisz, krok, prompt lub koło",
+        "press": "Naciśnij klawisz",
+        "boxesOf": "Pola z {{keys}}",
+        "noBox": "Żadne pole nie ma {{keys}}.",
+        "all": "Pokaż wszystkie",
+        "appKey": "{{keys}} to „{{name}}”, skrót całej aplikacji.",
+        "cancelKey": "{{keys}} anuluje nagranie, w każdym kole."
       },
       "notes": {
         "count_zero": "{{count}} uwagi",

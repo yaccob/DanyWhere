@@ -6,13 +6,13 @@ import { Button } from "../../ui/Button";
 import { usePostProcessMode } from "../PostProcessMode";
 
 /** What a button above the diagram opens (`WorkflowPanel`). */
-export type Panel = "template" | "defaults" | "postProcess";
+export type Panel = "template" | "defaults" | "postProcess" | "find";
 
 /**
  * DanyWhere: the row of buttons above the diagram, for the whole workflow:
  * Undo, then what opens its templates, its defaults and when a dictation is
  * post-processed, which the button names, since it decides whether text
- * goes out; then `children`. It stands there whether the diagram can be
+ * goes out, and what finds a box in the diagram; then `children`. It stands there whether the diagram can be
  * drawn or not; the diagram's size has a row of its own at the diagram
  * (`WorkflowPicture`).
  */

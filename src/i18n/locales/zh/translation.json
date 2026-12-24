@@ -2972,7 +2972,8 @@
           "remove": "{{key}}：删除",
           "rest": "{{key}}：回到空闲",
           "take": "{{key}}：选择此圆",
-          "pan": "{{key}} 加方向键：移动图表"
+          "pan": "{{key}} 加方向键：移动图表",
+          "find": "{{key}}：查找"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "模板…",
         "defaults": "默认值…",
-        "postProcess": "后处理：{{mode}}…"
+        "postProcess": "后处理：{{mode}}…",
+        "find": "查找"
+      },
+      "find": {
+        "search": "按键、步骤、提示词或圆",
+        "press": "按下按键查找",
+        "boxesOf": "带有 {{keys}} 的方框",
+        "noBox": "没有带有 {{keys}} 的方框。",
+        "all": "全部显示",
+        "appKey": "{{keys}} 是“{{name}}”，整个应用的快捷键。",
+        "cancelKey": "{{keys}} 在每个圆中都会取消录音。"
       },
       "notes": {
         "count_zero": "{{count}} 条提示",

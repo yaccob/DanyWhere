@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: löschen",
           "rest": "{{key}}: zur Ruhe",
           "take": "{{key}}: diesen Kreis nehmen",
-          "pan": "{{key}} und Pfeiltasten: Diagramm verschieben"
+          "pan": "{{key}} und Pfeiltasten: Diagramm verschieben",
+          "find": "{{key}}: finden"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Vorlage …",
         "defaults": "Vorgaben …",
-        "postProcess": "Nachbearbeiten: {{mode}} …"
+        "postProcess": "Nachbearbeiten: {{mode}} …",
+        "find": "Finden"
+      },
+      "find": {
+        "search": "Taste, Schritt, Prompt oder Kreis",
+        "press": "Taste drücken",
+        "boxesOf": "Kästen mit {{keys}}",
+        "noBox": "Kein Kasten hat {{keys}}.",
+        "all": "Alle zeigen",
+        "appKey": "{{keys}} ist „{{name}}“, eine Taste für die ganze App.",
+        "cancelKey": "{{keys}} bricht die Aufnahme ab, in jedem Kreis."
       },
       "notes": {
         "count_zero": "{{count}} Hinweise",

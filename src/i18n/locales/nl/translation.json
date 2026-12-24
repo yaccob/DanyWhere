@@ -2972,7 +2972,8 @@
           "remove": "{{key}}: verwijderen",
           "rest": "{{key}}: naar rust",
           "take": "{{key}}: deze cirkel nemen",
-          "pan": "{{key}} en pijltoetsen: diagram verplaatsen"
+          "pan": "{{key}} en pijltoetsen: diagram verplaatsen",
+          "find": "{{key}}: zoeken"
         }
       },
       "leftOut": {
@@ -3354,7 +3355,17 @@
       "bar": {
         "template": "Sjabloon…",
         "defaults": "Standaardwaarden…",
-        "postProcess": "Naverwerken: {{mode}}…"
+        "postProcess": "Naverwerken: {{mode}}…",
+        "find": "Zoeken"
+      },
+      "find": {
+        "search": "Toets, stap, prompt of cirkel",
+        "press": "Toets indrukken",
+        "boxesOf": "Vakken met {{keys}}",
+        "noBox": "Geen vak heeft {{keys}}.",
+        "all": "Alles tonen",
+        "appKey": "{{keys}} is “{{name}}”, een sneltoets voor de hele app.",
+        "cancelKey": "{{keys}} annuleert de opname, in elke cirkel."
       },
       "notes": {
         "count_zero": "{{count}} opmerkingen",
