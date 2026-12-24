@@ -300,6 +300,19 @@ pub struct EntryWindowContext {
 }
 
 impl EntryWindowContext {
+    /// The window alone, as captured, of a dictation into `app`.
+    pub fn of_app(app: Option<CapturedApp>) -> Self {
+        let Some(app) = app else {
+            return Self::default();
+        };
+        Self {
+            window_app_id: Some(app.app_id),
+            window_app_name: Some(app.app_name),
+            window_title: app.title,
+            ..Self::default()
+        }
+    }
+
     /// The window as captured, if the entry has one.
     pub fn window(&self) -> Option<CapturedWindow> {
         Some(CapturedWindow {

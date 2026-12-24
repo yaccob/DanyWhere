@@ -122,3 +122,28 @@ fn a_dictation_into_danywheres_own_window_is_found_by_app_and_window() {
         assert_eq!(found, 1, "{query:?}");
     }
 }
+
+/// A dictation whose recording could not be transcribed keeps its app and
+/// its window too: its entry waits for "Transcribe Again", and History finds
+/// it by them. An application the person excluded stays out of it.
+#[test]
+fn a_dictation_that_could_not_be_transcribed_keeps_its_window() {
+    let failed = || Script {
+        transcription: Err("the model crashed".to_string()),
+        window: Some(notes_window().into()),
+        ..Script::default()
+    };
+    let ports = FakePorts::new(failed());
+    finish(&ports, snapshot_with(never(get_default_settings())));
+    ports.set_script(Script {
+        front_excluded: true,
+        ..failed()
+    });
+    finish(&ports, snapshot_with(never(get_default_settings())));
+
+    let entries = ports.entries();
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].transcription_text, "");
+    assert_eq!(entries[0].window_context.window(), Some(notes_window()));
+    assert_eq!(entries[1].window_context.app(), None);
+}
