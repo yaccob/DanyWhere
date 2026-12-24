@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
-  BookOpen,
   Info,
   Layers,
   MonitorCog,
@@ -23,8 +22,7 @@ import { isFieldHiddenOn } from "./settings/workflow/defaultsTable";
 import VariantBadge from "./VariantBadge";
 // DanyWhere: the settings' own messages that wait to be read.
 import NoticeChip from "./footer/NoticeChip";
-// DanyWhere: the tree of the settings' three areas (P3, P6, P11), the manual
-// and About.
+// DanyWhere: the tree of the settings' three areas (P3, P6, P11) and About.
 import {
   locationKey,
   navContext,
@@ -38,8 +36,6 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   defaults: SlidersHorizontal,
   profiles: Layers,
   application: MonitorCog,
-  // DanyWhere: the user manual's page.
-  manual: BookOpen,
   about: Info,
 };
 
@@ -55,14 +51,13 @@ interface NavRowProps {
 
 const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
   const Icon = item.icon ? ICONS[item.icon] : null;
-  // The three areas head what is under them; Manual and About are single
-  // pages.
+  // The three areas head what is under them; About is a single page.
   const heading =
     item.icon === "defaults" ||
     item.icon === "profiles" ||
     item.icon === "application";
-  // Manual and About stand apart from the settings above them.
-  const apart = item.icon === "manual";
+  // About stands apart from the settings above it.
+  const apart = item.icon === "about";
   // A profile's name may be as long as somebody likes; ours take a second
   // line where they need it.
   const ownName = "profileId" in item.label;
@@ -119,7 +114,7 @@ interface SidebarProps {
 /** DanyWhere: the settings window's sidebar. On top the profile in use ("In
  * Use"), below it the tree: Defaults, Profile settings (the overview, then
  * each profile, the chosen one open with its pages) and Application settings,
- * then Manual and About. A message of this window's own that waits to be read
+ * then About. A message of this window's own that waits to be read
  * has its chip at the bottom.
  *
  * A new installation's tree is whole in sight in the window as it opens, in

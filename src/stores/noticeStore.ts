@@ -73,8 +73,8 @@ interface NoticeStore {
 }
 
 /** DanyWhere: those of the backend's notices the open list shows: all of
- * them in the main window, whose footer counts them, none in the settings
- * window, which lists its own messages alone. */
+ * them in the main window, whose footer counts them, none in the settings'
+ * and the manual's, which list their own messages alone. */
 export const listed = (notices: Notice[]): Notice[] =>
   thisWindow() === "main" ? notices : [];
 

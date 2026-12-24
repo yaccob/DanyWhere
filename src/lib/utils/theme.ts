@@ -19,8 +19,8 @@ import { commands, type Theme } from "@/bindings";
 export const THEME_STORAGE_KEY = "handy.theme";
 
 /**
- * DanyWhere: where the user manual (Astro Starlight, in a frame on its page
- * of the settings window, `ManualPage`) reads its theme on every page it
+ * DanyWhere: where the user manual (Astro Starlight, in a frame of the
+ * manual window, `ManualPage`) reads its theme on every page it
  * loads: "light", "dark", or empty for the system's appearance. The manual
  * is served from the app's own origin, so it shares this window's
  * localStorage; writing it here, at start and on every change, makes the

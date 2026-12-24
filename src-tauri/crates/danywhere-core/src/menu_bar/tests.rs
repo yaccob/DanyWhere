@@ -266,12 +266,13 @@ fn an_entry_of_a_page_shows_its_window_with_it() {
     for own in [Own::Settings, Own::ViewSettings] {
         assert_eq!(asked(own), ["front settings"], "{own:?}: as it was left");
     }
+    for own in [Own::ViewManual, Own::HelpManual] {
+        assert_eq!(asked(own), ["front manual"], "{own:?}: where one read last");
+    }
     for (own, window, page) in [
         (Own::About, "settings", "About"),
         (Own::ViewHistory, "main", "History"),
         (Own::SearchHistory, "main", "HistorySearch"),
-        (Own::ViewManual, "settings", "Manual"),
-        (Own::HelpManual, "settings", "Manual"),
         (Own::ReportProblem, "settings", "ReportProblem"),
     ] {
         assert_eq!(

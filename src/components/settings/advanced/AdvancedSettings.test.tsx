@@ -1,6 +1,6 @@
 // DanyWhere: the "?" next to the title of the group Word Lists on the page
 // Advanced opens the manual's chapter on speech models and word lists at
-// its part on word lists, on the manual's page of the settings window
+// its part on word lists, in the manual's window
 // (`OpenManualProvider`), as the "?" of the page Server does.
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";

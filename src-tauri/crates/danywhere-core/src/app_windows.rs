@@ -15,30 +15,36 @@ pub const MAIN: &str = "main";
 /// The settings window's label.
 pub const SETTINGS: &str = "settings";
 
+/// The manual window's label.
+pub const MANUAL: &str = "manual";
+
 /// The recording overlay's label.
 pub const OVERLAY: &str = "recording_overlay";
 
 /// A window of the app's own that a person opens: the main window shows
-/// History, the settings window everything else (`crate::places`).
+/// History, the manual window the user manual, the settings window everything
+/// else (`crate::places`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AppWindow {
     Main,
     Settings,
+    Manual,
 }
 
 impl AppWindow {
+    pub const ALL: [AppWindow; 3] = [AppWindow::Main, AppWindow::Settings, AppWindow::Manual];
+
     pub fn label(self) -> &'static str {
         match self {
             AppWindow::Main => MAIN,
             AppWindow::Settings => SETTINGS,
+            AppWindow::Manual => MANUAL,
         }
     }
 
     /// The window `label` names, if it is one a person opens.
     pub fn of(label: &str) -> Option<Self> {
-        [AppWindow::Main, AppWindow::Settings]
-            .into_iter()
-            .find(|window| window.label() == label)
+        Self::ALL.into_iter().find(|window| window.label() == label)
     }
 }
 
@@ -176,20 +182,18 @@ impl WindowInFront {
 
     /// The label of the one window that says what every window hears of and
     /// the person is to read once: the one in front, else the main window,
-    /// or another one that is open while the main window is closed.
+    /// or, while that is closed, the settings before the manual.
     pub fn telling(&self) -> String {
         let front = self.front();
         if let Some(now) = &front.now {
             return now.clone();
         }
-        if front.open.contains(MAIN) {
-            return MAIN.to_string();
-        }
-        front
-            .open
-            .first()
-            .cloned()
-            .unwrap_or_else(|| MAIN.to_string())
+        AppWindow::ALL
+            .into_iter()
+            .map(AppWindow::label)
+            .find(|label| front.open.contains(*label))
+            .unwrap_or(MAIN)
+            .to_string()
     }
 
     /// The label of the window that was in front last, in front or not.
@@ -340,7 +344,37 @@ mod tests {
         assert_eq!(kept.telling(), MAIN);
     }
 
-    use AppWindow::{Main, Settings};
+    #[test]
+    fn with_the_main_window_closed_the_settings_tell_before_the_manual() {
+        let kept = WindowInFront::default();
+        kept.shown(MANUAL);
+        assert_eq!(kept.telling(), MANUAL, "the only one open");
+        kept.shown(SETTINGS);
+        assert_eq!(kept.telling(), SETTINGS);
+        kept.focused(MANUAL, true);
+        assert_eq!(kept.telling(), MANUAL, "in front");
+    }
+
+    use AppWindow::{Main, Manual, Settings};
+
+    #[test]
+    fn the_manual_open_alone_is_an_open_window_and_comes_back() {
+        let windows = [
+            window(MAIN, false, false, false),
+            window(SETTINGS, false, false, false),
+            behind(MANUAL),
+        ];
+        assert!(any_open(&windows));
+        assert!(any_open_beside(&windows, MAIN));
+        assert!(!any_open_beside(&windows, MANUAL));
+        assert_eq!(brought_back(&windows, MAIN), [Manual]);
+        let all = [behind(MAIN), behind(SETTINGS), behind(MANUAL)];
+        assert_eq!(brought_back(&all, SETTINGS), [Main, Manual, Settings]);
+        for window in AppWindow::ALL {
+            assert_eq!(AppWindow::of(window.label()), Some(window));
+        }
+        assert_eq!(AppWindow::of(OVERLAY), None);
+    }
 
     #[test]
     fn with_every_window_closed_the_main_window_comes_back_whichever_closed_last() {

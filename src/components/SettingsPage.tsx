@@ -18,8 +18,6 @@ import {
   UpdatesSettings,
 } from "./settings/application";
 import { ProfilesPage } from "./settings/profiles/ProfilesPage";
-// DanyWhere: the user manual, as a page of its own.
-import { ManualPage } from "./settings/manual/ManualPage";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
 // DanyWhere (strand E2): the profile view and the settings view.
 import { ProfileOverview } from "./settings/profiles/ProfileOverview";
@@ -31,7 +29,7 @@ import {
 } from "./settings/profiles/scope/SettingsScope";
 import { useSettingJump } from "./settings/profiles/scope/settingJumpStore";
 import type { JumpTarget } from "@/lib/settingJump";
-import { openLocation } from "@/stores/navigationRequestStore";
+import { openLocation, showManual } from "@/stores/navigationRequestStore";
 import { useProfiles } from "@/hooks/useProfiles";
 import {
   HISTORY_LOCATION,
@@ -198,9 +196,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           break;
       }
       break;
-    case "manual":
-      page = <ManualPage page={location.page} />;
-      break;
     case "about":
       page = <AboutSettings asked={location} />;
       break;
@@ -221,16 +216,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       page: known ? (target as ProfilePage) : "profile",
     });
   };
-  // DanyWhere: a "?" on a page shows the manual's chapter on its page.
-  const openManual = (manualPage?: string) =>
-    onNavigate({ kind: "manual", page: manualPage });
-
   // A setting may point to another page of its scope (the word lists to
   // Post Process).
   return (
     <OpenLocationProvider value={onNavigate}>
       <OpenProfilePageProvider value={openProfilePage}>
-        <OpenManualProvider value={openManual}>
+        {/* DanyWhere: a "?" on a page shows its chapter in the manual's
+            window, and the page stays in sight. */}
+        <OpenManualProvider value={showManual}>
           <PagePath location={location} />
           {page}
         </OpenManualProvider>
