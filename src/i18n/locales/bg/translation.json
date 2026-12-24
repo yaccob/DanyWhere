@@ -2946,6 +2946,35 @@
         "nothing": "нищо",
         "notHere": "(тук не работи)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Кутия {{n}} от {{all}} в {{circle}}.",
+        "leadsTo": "Води до {{circle}}",
+        "leadsToRest": "Води обратно в покой",
+        "held": "задържани: {{keys}}",
+        "phase": {
+          "ahead": "записът на текст тече предварително, още не се вижда",
+          "text": "записът на текст тече",
+          "instruction": "записът на инструкция тече"
+        },
+        "boxes_zero": "{{count}} кутии",
+        "boxes_one": "{{count}} кутия",
+        "boxes_two": "{{count}} кутии",
+        "boxes_few": "{{count}} кутии",
+        "boxes_many": "{{count}} кутии",
+        "boxes_other": "{{count}} кутии",
+        "keys": {
+          "along": "Стрелки: по линиите",
+          "over": "Стрелки: от кръг на кръг",
+          "change": "{{key}}: промяна",
+          "add": "{{key}}: нова кутия",
+          "remove": "{{key}}: изтриване",
+          "rest": "{{key}}: към покой",
+          "take": "{{key}}: избор на този кръг",
+          "pan": "{{key}} и стрелки: местене на схемата"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} има два пъти; брои се само първият.",
         "unreadable": "{{list}} „{{keys}}“ не може да се прочете и се пропуска.",

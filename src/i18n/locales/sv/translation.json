@@ -2946,6 +2946,35 @@
         "nothing": "ingenting",
         "notHere": "(fungerar inte här)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Ruta {{n}} av {{all}} i {{circle}}.",
+        "leadsTo": "Leder till {{circle}}",
+        "leadsToRest": "Leder tillbaka till vila",
+        "held": "nedhållen: {{keys}}",
+        "phase": {
+          "ahead": "textinspelningen pågår i förväg, syns inte än",
+          "text": "textinspelningen pågår",
+          "instruction": "instruktionsinspelningen pågår"
+        },
+        "boxes_zero": "{{count}} rutor",
+        "boxes_one": "{{count}} ruta",
+        "boxes_two": "{{count}} rutor",
+        "boxes_few": "{{count}} rutor",
+        "boxes_many": "{{count}} rutor",
+        "boxes_other": "{{count}} rutor",
+        "keys": {
+          "along": "Piltangenter: längs linjerna",
+          "over": "Piltangenter: från cirkel till cirkel",
+          "change": "{{key}}: ändra",
+          "add": "{{key}}: ny ruta",
+          "remove": "{{key}}: ta bort",
+          "rest": "{{key}}: till vila",
+          "take": "{{key}}: välj den här cirkeln",
+          "pan": "{{key}} och piltangenter: flytta diagrammet"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} finns två gånger; bara den första räknas.",
         "unreadable": "{{list}} ”{{keys}}” kan inte läsas och utelämnas.",

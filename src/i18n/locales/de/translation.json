@@ -2946,6 +2946,35 @@
         "nothing": "nichts",
         "notHere": "(geht hier nicht)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Kasten {{n}} von {{all}} in {{circle}}.",
+        "leadsTo": "Führt zu {{circle}}",
+        "leadsToRest": "Führt zurück in die Ruhe",
+        "held": "gehalten: {{keys}}",
+        "phase": {
+          "ahead": "Textaufnahme läuft vorab, noch nicht zu sehen",
+          "text": "Textaufnahme läuft",
+          "instruction": "Anweisungsaufnahme läuft"
+        },
+        "boxes_zero": "{{count}} Kästen",
+        "boxes_one": "{{count}} Kasten",
+        "boxes_two": "{{count}} Kästen",
+        "boxes_few": "{{count}} Kästen",
+        "boxes_many": "{{count}} Kästen",
+        "boxes_other": "{{count}} Kästen",
+        "keys": {
+          "along": "Pfeiltasten: den Linien nach",
+          "over": "Pfeiltasten: von Kreis zu Kreis",
+          "change": "{{key}}: ändern",
+          "add": "{{key}}: neuer Kasten",
+          "remove": "{{key}}: löschen",
+          "rest": "{{key}}: zur Ruhe",
+          "take": "{{key}}: diesen Kreis nehmen",
+          "pan": "{{key}} und Pfeiltasten: Diagramm verschieben"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} steht zweimal da; nur das erste zählt.",
         "unreadable": "{{list}} „{{keys}}“ lässt sich nicht lesen und bleibt weg.",

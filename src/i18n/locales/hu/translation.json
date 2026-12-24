@@ -2946,6 +2946,35 @@
         "nothing": "semmi",
         "notHere": "(itt nem működik)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. {{n}}. doboz a(z) {{all}} közül itt: {{circle}}.",
+        "leadsTo": "Ide vezet: {{circle}}",
+        "leadsToRest": "Visszavezet a nyugalomba",
+        "held": "nyomva: {{keys}}",
+        "phase": {
+          "ahead": "a szövegfelvétel előre fut, még nem látszik",
+          "text": "a szövegfelvétel fut",
+          "instruction": "az utasításfelvétel fut"
+        },
+        "boxes_zero": "{{count}} doboz",
+        "boxes_one": "{{count}} doboz",
+        "boxes_two": "{{count}} doboz",
+        "boxes_few": "{{count}} doboz",
+        "boxes_many": "{{count}} doboz",
+        "boxes_other": "{{count}} doboz",
+        "keys": {
+          "along": "Nyílbillentyűk: a vonalak mentén",
+          "over": "Nyílbillentyűk: körről körre",
+          "change": "{{key}}: módosítás",
+          "add": "{{key}}: új doboz",
+          "remove": "{{key}}: törlés",
+          "rest": "{{key}}: a nyugalomba",
+          "take": "{{key}}: ennek a körnek a kiválasztása",
+          "pan": "{{key}} és nyílbillentyűk: az ábra mozgatása"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} kétszer szerepel; csak az első számít.",
         "unreadable": "{{list}} „{{keys}}” nem olvasható, kimarad.",

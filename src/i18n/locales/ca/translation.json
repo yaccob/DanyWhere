@@ -2946,6 +2946,35 @@
         "nothing": "res",
         "notHere": "(aquí no funciona)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Requadre {{n}} de {{all}} a {{circle}}.",
+        "leadsTo": "Porta a {{circle}}",
+        "leadsToRest": "Torna al repòs",
+        "held": "premut: {{keys}}",
+        "phase": {
+          "ahead": "l'enregistrament del text corre per endavant, encara no es veu",
+          "text": "l'enregistrament del text està en marxa",
+          "instruction": "l'enregistrament de la instrucció està en marxa"
+        },
+        "boxes_zero": "{{count}} requadres",
+        "boxes_one": "{{count}} requadre",
+        "boxes_two": "{{count}} requadres",
+        "boxes_few": "{{count}} requadres",
+        "boxes_many": "{{count}} requadres",
+        "boxes_other": "{{count}} requadres",
+        "keys": {
+          "along": "Fletxes: seguint les línies",
+          "over": "Fletxes: de cercle en cercle",
+          "change": "{{key}}: canvia",
+          "add": "{{key}}: requadre nou",
+          "remove": "{{key}}: suprimeix",
+          "rest": "{{key}}: al repòs",
+          "take": "{{key}}: tria aquest cercle",
+          "pan": "{{key}} i fletxes: mou el diagrama"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} hi és dues vegades; només compta la primera.",
         "unreadable": "{{list}} «{{keys}}» no es pot llegir i s'omet.",

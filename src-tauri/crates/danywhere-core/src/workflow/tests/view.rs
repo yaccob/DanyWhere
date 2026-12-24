@@ -21,7 +21,7 @@ fn profile(id: &str, settings: &AppSettings) -> Profile {
     Profile::new(id, id, values)
 }
 
-fn settings_on(platform: KeyPlatform) -> AppSettings {
+pub(super) fn settings_on(platform: KeyPlatform) -> AppSettings {
     let facts = SystemFacts {
         platform: Some(platform),
         ..SystemFacts::default()

@@ -2946,6 +2946,35 @@
         "nothing": "なし",
         "notHere": "（ここでは動作しません）"
       },
+      "stand": {
+        "rest": "{{rest}}、{{boxes}}。",
+        "circle": "{{circle}}：{{state}}。",
+        "box": "{{event}}：{{does}}。{{leads}}。{{circle}}の四角 {{all}} 個中 {{n}} 個目。",
+        "leadsTo": "{{circle}}に進む",
+        "leadsToRest": "待機に戻る",
+        "held": "押しているキー：{{keys}}",
+        "phase": {
+          "ahead": "テキスト録音を前もって実行中（まだ表示なし）",
+          "text": "テキスト録音中",
+          "instruction": "指示録音中"
+        },
+        "boxes_zero": "四角 {{count}} 個",
+        "boxes_one": "四角 {{count}} 個",
+        "boxes_two": "四角 {{count}} 個",
+        "boxes_few": "四角 {{count}} 個",
+        "boxes_many": "四角 {{count}} 個",
+        "boxes_other": "四角 {{count}} 個",
+        "keys": {
+          "along": "矢印キー：線に沿って移動",
+          "over": "矢印キー：丸から丸へ移動",
+          "change": "{{key}}：変更",
+          "add": "{{key}}：新しい四角",
+          "remove": "{{key}}：削除",
+          "rest": "{{key}}：待機へ",
+          "take": "{{key}}：この丸を選ぶ",
+          "pan": "{{key}} と矢印キー：図を動かす"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} が2回あります。最初のものだけが有効です。",
         "unreadable": "{{list}}「{{keys}}」は読み取れないため除外されます。",

@@ -2946,6 +2946,35 @@
         "nothing": "없음",
         "notHere": "(여기서는 작동하지 않음)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. {{circle}}의 상자 {{all}}개 중 {{n}}번째.",
+        "leadsTo": "{{circle}}(으)로 이어짐",
+        "leadsToRest": "대기로 돌아감",
+        "held": "누르고 있는 키: {{keys}}",
+        "phase": {
+          "ahead": "텍스트 녹음이 미리 진행 중, 아직 표시되지 않음",
+          "text": "텍스트 녹음 중",
+          "instruction": "지시 녹음 중"
+        },
+        "boxes_zero": "상자 {{count}}개",
+        "boxes_one": "상자 {{count}}개",
+        "boxes_two": "상자 {{count}}개",
+        "boxes_few": "상자 {{count}}개",
+        "boxes_many": "상자 {{count}}개",
+        "boxes_other": "상자 {{count}}개",
+        "keys": {
+          "along": "화살표 키: 선을 따라 이동",
+          "over": "화살표 키: 원에서 원으로 이동",
+          "change": "{{key}}: 변경",
+          "add": "{{key}}: 새 상자",
+          "remove": "{{key}}: 삭제",
+          "rest": "{{key}}: 대기로",
+          "take": "{{key}}: 이 원 선택",
+          "pan": "{{key}}와 화살표 키: 다이어그램 이동"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}}이(가) 두 번 있습니다. 첫 번째만 적용됩니다.",
         "unreadable": "{{list}} “{{keys}}”을(를) 읽을 수 없어 제외됩니다.",

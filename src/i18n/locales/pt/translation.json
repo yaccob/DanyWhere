@@ -2946,6 +2946,35 @@
         "nothing": "nada",
         "notHere": "(não funciona aqui)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Caixa {{n}} de {{all}} em {{circle}}.",
+        "leadsTo": "Leva a {{circle}}",
+        "leadsToRest": "Leva de volta ao repouso",
+        "held": "pressionado: {{keys}}",
+        "phase": {
+          "ahead": "a gravação do texto corre antecipadamente, ainda não visível",
+          "text": "a gravação do texto está em curso",
+          "instruction": "a gravação da instrução está em curso"
+        },
+        "boxes_zero": "{{count}} caixas",
+        "boxes_one": "{{count}} caixa",
+        "boxes_two": "{{count}} caixas",
+        "boxes_few": "{{count}} caixas",
+        "boxes_many": "{{count}} caixas",
+        "boxes_other": "{{count}} caixas",
+        "keys": {
+          "along": "Setas: ao longo das linhas",
+          "over": "Setas: de círculo em círculo",
+          "change": "{{key}}: alterar",
+          "add": "{{key}}: nova caixa",
+          "remove": "{{key}}: excluir",
+          "rest": "{{key}}: ao repouso",
+          "take": "{{key}}: escolher este círculo",
+          "pan": "{{key}} e setas: mover o diagrama"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} aparece duas vezes; só a primeira conta.",
         "unreadable": "{{list}} “{{keys}}” não pode ser lido e fica de fora.",

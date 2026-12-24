@@ -2946,6 +2946,35 @@
         "nothing": "nada",
         "notHere": "(aquí no funciona)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Recuadro {{n}} de {{all}} en {{circle}}.",
+        "leadsTo": "Lleva a {{circle}}",
+        "leadsToRest": "Vuelve al reposo",
+        "held": "pulsado: {{keys}}",
+        "phase": {
+          "ahead": "la grabación del texto corre por adelantado, aún no se ve",
+          "text": "la grabación del texto está en marcha",
+          "instruction": "la grabación de la instrucción está en marcha"
+        },
+        "boxes_zero": "{{count}} recuadros",
+        "boxes_one": "{{count}} recuadro",
+        "boxes_two": "{{count}} recuadros",
+        "boxes_few": "{{count}} recuadros",
+        "boxes_many": "{{count}} recuadros",
+        "boxes_other": "{{count}} recuadros",
+        "keys": {
+          "along": "Flechas: siguiendo las líneas",
+          "over": "Flechas: de círculo en círculo",
+          "change": "{{key}}: cambiar",
+          "add": "{{key}}: recuadro nuevo",
+          "remove": "{{key}}: eliminar",
+          "rest": "{{key}}: al reposo",
+          "take": "{{key}}: elegir este círculo",
+          "pan": "{{key}} y flechas: mover el diagrama"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} aparece dos veces; solo cuenta la primera.",
         "unreadable": "{{list}} «{{keys}}» no se puede leer y se omite.",

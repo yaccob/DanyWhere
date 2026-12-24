@@ -2946,6 +2946,35 @@
         "nothing": "ingenting",
         "notHere": "(virker ikke her)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Boks {{n}} af {{all}} i {{circle}}.",
+        "leadsTo": "Fører til {{circle}}",
+        "leadsToRest": "Fører tilbage til hvile",
+        "held": "holdt nede: {{keys}}",
+        "phase": {
+          "ahead": "tekstoptagelsen kører på forhånd, vises ikke endnu",
+          "text": "tekstoptagelsen kører",
+          "instruction": "instruktionsoptagelsen kører"
+        },
+        "boxes_zero": "{{count}} bokse",
+        "boxes_one": "{{count}} boks",
+        "boxes_two": "{{count}} bokse",
+        "boxes_few": "{{count}} bokse",
+        "boxes_many": "{{count}} bokse",
+        "boxes_other": "{{count}} bokse",
+        "keys": {
+          "along": "Piletaster: langs linjerne",
+          "over": "Piletaster: fra cirkel til cirkel",
+          "change": "{{key}}: ændr",
+          "add": "{{key}}: ny boks",
+          "remove": "{{key}}: slet",
+          "rest": "{{key}}: til hvile",
+          "take": "{{key}}: vælg denne cirkel",
+          "pan": "{{key}} og piletaster: flyt diagrammet"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} er der to gange; kun den første tæller.",
         "unreadable": "{{list}} »{{keys}}« kan ikke læses og udelades.",

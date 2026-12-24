@@ -2946,6 +2946,35 @@
         "nothing": "nič",
         "notHere": "(tu ne deluje)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Okvir {{n}} od {{all}}, {{circle}}.",
+        "leadsTo": "Vodi v: {{circle}}",
+        "leadsToRest": "Vodi nazaj v mirovanje",
+        "held": "pridržano: {{keys}}",
+        "phase": {
+          "ahead": "snemanje besedila teče vnaprej, še ni vidno",
+          "text": "snemanje besedila teče",
+          "instruction": "snemanje navodila teče"
+        },
+        "boxes_zero": "{{count}} okvirov",
+        "boxes_one": "{{count}} okvir",
+        "boxes_two": "{{count}} okvira",
+        "boxes_few": "{{count}} okviri",
+        "boxes_many": "{{count}} okvirov",
+        "boxes_other": "{{count}} okvirov",
+        "keys": {
+          "along": "Puščice: vzdolž črt",
+          "over": "Puščice: od kroga do kroga",
+          "change": "{{key}}: spremeni",
+          "add": "{{key}}: nov okvir",
+          "remove": "{{key}}: izbriši",
+          "rest": "{{key}}: v mirovanje",
+          "take": "{{key}}: izberi ta krog",
+          "pan": "{{key}} in puščice: premakni diagram"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} je dvakrat; šteje samo prva.",
         "unreadable": "{{list}} „{{keys}}“ ni berljiva in je izpuščena.",

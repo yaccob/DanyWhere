@@ -53,6 +53,10 @@ export type WorkflowEdit =
 export const several = (edits: WorkflowEdit[]): WorkflowEdit =>
   edits.length === 1 ? edits[0] : { op: "several", edits };
 
+/** A box goes: each exit it stands for, by their ids. */
+export const removal = (exits: string[]): WorkflowEdit =>
+  several(exits.map((exit) => ({ op: "remove_exit", exit })));
+
 /** The commands from outside an exit can stand for (`model.rs`). */
 export const COMMANDS = ["toggle", "toggle_post_process"];
 

@@ -44,7 +44,7 @@ Avec **Plus petit**, **Plus grand** et **Ajuster à la largeur**, au-dessus du s
 
 **Entre les boutons et le schéma**, la page nomme ce qu'elle a laissé de côté : une entrée présente deux fois dans une liste, une touche illisible et les problèmes trouvés dans le flux de travail. S'il y en a plusieurs, elle dit combien, par exemple **3 remarques** ; un clic les montre. Ce que votre dernière modification a donné figure là aussi.
 
-**Sous le schéma** se trouve une ligne repliée, **En liste**. Elle contient la même chose que le schéma, une ligne par boîte : le cercle qu'elle quitte, sa touche, ce qui se passe et où elle mène. Elle sert aussi à un lecteur d'écran, et c'est le chemin sans souris : **Modifier** ouvre le même champ à la boîte, et tout y fonctionne au clavier.
+**Sous le schéma** se trouve une ligne repliée, **En liste**. Elle contient la même chose que le schéma, une ligne par boîte : le cercle qu'elle quitte, sa touche, ce qui se passe et où elle mène. Elle sert aussi à un lecteur d'écran : **Modifier** ouvre le même champ à la boîte.
 
 ## Le flux de travail des paramètres de base et celui d'un profil
 
@@ -114,6 +114,28 @@ Un état revient en entier ou pas du tout. Si, par exemple, une de ses touches a
 :::note
 Un flux de travail écrit par un DanyWhere plus récent, ou illisible, ne peut pas être modifié ici ; la page le dit. Si un flux de travail modifié ne fonctionne pas ici, parce qu'il contient une erreur ou a été fait avec d'autres réglages, la page le dit en rouge, et les raccourcis des listes fonctionnent en attendant.
 :::
+
+## Utiliser le schéma au clavier
+
+Dans le schéma, tout se fait aussi sans souris. Appuyez sur <kbd>Tab</kbd> jusqu'à ce que le schéma ait un cadre ; il ne compte que pour un seul arrêt, et <kbd>Tab</kbd> mène ensuite plus loin. À l'intérieur, vous êtes toujours sur une boîte ou un cercle, qui a un cadre épais. La phrase au-dessus du schéma dit où vous êtes : la touche, ce qui se passe, où cela mène et quelle boîte de quel cercle c'est. Un lecteur d'écran lit la même phrase.
+
+| Touche | Ce qu'elle fait |
+| --- | --- |
+| <kbd>→</kbd> | suit la ligne : du cercle à sa première boîte, de la boîte au cercle où elle mène |
+| <kbd>←</kbd> | revient par où vous êtes venu |
+| <kbd>↑</kbd> <kbd>↓</kbd> | vont à la boîte suivante du même cercle, ou de cercle en cercle selon leur numéro |
+| <kbd>Début</kbd> (<kbd>fn ←</kbd> sur un Mac) | va au cercle 0, le repos |
+| <kbd>Entrée</kbd> | ouvre le champ de la boîte ; sur un cercle, le champ pour une nouvelle boîte |
+| <kbd>N</kbd> | ouvre le champ pour une nouvelle boîte du même cercle |
+| <kbd>⌫</kbd> ou <kbd>Suppr</kbd> | supprime la boîte, sans demander |
+| <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> sous Windows et Linux) | annule la dernière modification |
+| <kbd>Échap</kbd> | ferme le champ et ramène à la boîte |
+| <kbd>Maj</kbd> et une flèche | déplace le schéma |
+| <kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> | l'agrandissent, le réduisent et l'ajustent à la largeur |
+
+Dans le champ, <kbd>Tab</kbd> va d'un élément au suivant, <kbd>Entrée</kbd> appuie sur un bouton ou ouvre une liste, et les flèches choisissent dans une liste. Après **Choisir dans le schéma**, les flèches ne vont que d'un cercle à l'autre : <kbd>Entrée</kbd> prend celui où vous êtes, <kbd>Échap</kbd> laisse la destination telle quelle.
+
+Pendant un enregistrement sous macOS ou Windows, <kbd>Échap</kbd> l'annule et <kbd>Tab</kbd>, avec les raccourcis d'une nouvelle installation, démarre une instruction vocale, même quand cette page est au premier plan. Si vous maintenez <kbd>Entrée</kbd> ou la <kbd>barre d'espace</kbd> seule pour dicter sur un Mac, une pression courte agit toujours dans le schéma ; une longue dicte.
 
 ## Les valeurs par défaut du flux de travail
 

@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -36,8 +37,10 @@ import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { commandsOf, CommandRows } from "./CommandRows";
 import { OneOf } from "./OneOf";
+import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
+import { usePictureKeys } from "./usePictureKeys";
 import { useWorkflowChanges } from "./useWorkflowChanges";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
 import { WorkflowField } from "./WorkflowField";
@@ -45,6 +48,7 @@ import { WorkflowPanel } from "./WorkflowPanel";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
+import { stepByTab } from "./tabOrder";
 
 const CLOSED: Opened = { steps: [], more: false, commands: [] };
 
@@ -70,7 +74,8 @@ export const WorkflowSettings: React.FC = () => {
   const [picking, setPicking] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [opened, setOpened] = useState<Opened>(CLOSED);
-  /** Whether the field was opened by keyboard, from the list, and how often
+  /** Whether the field was opened by keyboard, in the picture or from the
+   * list, and how often
    * one was opened: each opening is a field of its own. */
   const [byList, setByList] = useState(false);
   const [openings, setOpenings] = useState(0);
@@ -157,6 +162,10 @@ export const WorkflowSettings: React.FC = () => {
     chosen,
     setChosen,
     changed,
+    stand,
+    setStand,
+    toRest,
+    standAtChosen,
     behind,
     begin,
     refuse,
@@ -170,15 +179,28 @@ export const WorkflowSettings: React.FC = () => {
   /** The box or circle whose button in the list has the focus. */
   const [focused, setFocused] = useState<Chosen | null>(null);
 
-  /** Closes the field; the focus goes back to the list's button it was
-   * opened with. */
+  /** The picture, for the keyboard's way back to it. */
+  const picture = useRef<HTMLDivElement>(null);
+  const toPicture = useCallback(
+    () => picture.current?.focus({ preventScroll: true }),
+    [],
+  );
+  /** Whether the field is open, and by keyboard, as of the last drawing. */
+  const openNow = useRef(false);
+  const listNow = useRef(false);
+  listNow.current = byList;
+  /** Closes the field; the focus goes back to the picture or the list's
+   * button it was opened with. */
   const close = useCallback(() => {
     setChosen(null);
     setPicking(false);
     setOpened(CLOSED);
-    const from = opener.current;
+    // The box an exit added got opened by itself: no button stands for it.
+    const from =
+      opener.current ??
+      (openNow.current && listNow.current ? picture.current : null);
     opener.current = null;
-    if (from) from.focus();
+    from?.focus({ preventScroll: from === picture.current });
   }, [setChosen]);
   const {
     message,
@@ -194,7 +216,18 @@ export const WorkflowSettings: React.FC = () => {
   } = useWorkflowChanges({
     scopeKey,
     os,
-    picture: { behind, begin, refuse, unmark, readAgain },
+    picture: {
+      behind,
+      begin,
+      refuse,
+      unmark,
+      readAgain,
+      // The one who chose another workflow goes on in it.
+      toRest: () => {
+        toRest();
+        toPicture();
+      },
+    },
     close,
   });
   const open = (next: Chosen, from: HTMLElement | null) => {
@@ -223,6 +256,11 @@ export const WorkflowSettings: React.FC = () => {
   // so its boxes and circles open there as well.
   const inPicture = shown?.scopeKey === scopeKey ? shown : null;
   const clickable = !!drawn && !!inPicture?.editing?.editable;
+  /** No target is chosen any more: the keyboard is at the box again. */
+  const stopPicking = () => {
+    setPicking(false);
+    standAtChosen();
+  };
   const onPick = (picked: Chosen | null) => {
     if (!drawn || !clickable) return;
     if (picking) {
@@ -230,13 +268,31 @@ export const WorkflowSettings: React.FC = () => {
       if (circle) target.current?.(circle.circles[0]);
       return;
     }
-    if (picked) open(picked, null);
-    else close();
+    if (picked) {
+      setStand({ at: picked, came: [] });
+      open(picked, null);
+    } else close();
   };
 
   const box = clickable ? boxOf(drawn, chosen) : undefined;
   const circle = clickable ? circleOf(drawn, chosen) : undefined;
   const openAt = box || circle ? chosen : null;
+  const takes = !clickable ? "none" : picking ? "circles" : "all";
+  const pictureKeys = usePictureKeys({
+    drawn,
+    view: inPicture?.view,
+    editing: inPicture?.editing,
+    os,
+    takes,
+    stand,
+    setStand,
+    onOpen: (at) => open(at, picture.current),
+    onLeave: () => {
+      if (openAt) close();
+    },
+    onEdit: onFieldEdit,
+    onTake: (at) => onPick(at),
+  });
   const fieldProps = (): FieldProps => ({
     editing: inPicture!.editing!,
     drawn: drawn!,
@@ -246,8 +302,17 @@ export const WorkflowSettings: React.FC = () => {
     picking,
     onPicking: (on) => {
       // What was said of the change before is no word on the target.
-      if (on) quiet();
-      setPicking(on);
+      if (on) {
+        quiet();
+        // The keyboard chooses too, from the circle it leads to now.
+        const now = box
+          ? circleNumbered(drawn!, box.to)
+          : circleOf(drawn, chosen);
+        if (now) setStand({ at: { kind: "circle", id: now.id }, came: [] });
+        toPicture();
+      }
+      if (on) setPicking(true);
+      else stopPicking();
     },
     onTarget: (take) => {
       target.current = take;
@@ -255,6 +320,18 @@ export const WorkflowSettings: React.FC = () => {
     onCapturing: setCapturing,
     onClose: close,
   });
+  openNow.current = openAt !== null;
+  // A box taken back took its field along: the keyboard stays with the
+  // picture.
+  const fieldOpen = openAt !== null;
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    const closed = wasOpen.current && !fieldOpen;
+    wasOpen.current = fieldOpen;
+    if (!closed || !listNow.current) return;
+    const on = document.activeElement;
+    if (on === null || on === document.body) toPicture();
+  }, [fieldOpen, toPicture]);
   const circleIn = (number: number) =>
     t("settings.workflow.list.circleNumber", { n: number });
   const field = (box || circle) && (
@@ -275,7 +352,7 @@ export const WorkflowSettings: React.FC = () => {
         picking
           ? {
               text: t("settings.workflow.edit.picking"),
-              onStop: () => setPicking(false),
+              onStop: stopPicking,
             }
           : null
       }
@@ -349,7 +426,10 @@ export const WorkflowSettings: React.FC = () => {
   // diagram.
   const above = !openPanel && !field && !message?.inCommands ? message : null;
   return (
-    <div className="w-full space-y-6">
+    <div
+      className="w-full space-y-6"
+      onKeyDown={os === "macos" ? stepByTab : undefined}
+    >
       <SettingsGroup
         title={t("settings.workflow.title")}
         description={t("settings.workflow.description")}
@@ -441,11 +521,14 @@ export const WorkflowSettings: React.FC = () => {
               of={shown!.scopeKey}
               moved={shown!.moved}
               label={t("settings.workflow.picture.label")}
-              takes={!clickable ? "none" : picking ? "circles" : "all"}
+              takes={takes}
               onPick={onPick}
               chosen={openAt}
               changed={changed}
               focused={focused}
+              stand={stand?.at ?? null}
+              frameRef={picture}
+              {...pictureKeys}
               field={field}
               opened={`${openings} ${opened.steps.join(",")} ${opened.more} ${opened.commands.join(",")}`}
               narrow={picking}

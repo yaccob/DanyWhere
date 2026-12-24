@@ -461,6 +461,44 @@ export const keyCombinationLabels = (
   ];
 };
 
+/** What the symbols on a Mac's keys are called: Apple's names, which it
+ * keeps in every language, or a text of `keyNames.*`. */
+const MAC_SPOKEN: Record<string, string | { text: string }> = {
+  "⌃": "Control",
+  "⌥": "Option",
+  "⌘": "Command",
+  "⇧": { text: "shift" },
+  "⇥": "Tab",
+  "↩": { text: "enter" },
+  "⌫": { text: "backspace" },
+  "⌦": { text: "delete" },
+  "↖": { text: "home" },
+  "↘": { text: "end" },
+  "⇞": { text: "pageUp" },
+  "⇟": { text: "pageDown" },
+  "⇪": { text: "capsLock" },
+};
+
+/** DanyWhere: a combination in words, "Control+Space" where
+ * `formatKeyCombination` writes "⌃ Space": in a sentence a screen reader
+ * says, which has no name for some of a Mac's symbols. */
+export const spokenKeyCombination = (
+  combination: string,
+  osType: OSType,
+  t: KeyNameT = englishT,
+): string =>
+  keyCombinationLabels(combination, osType, t)
+    .map((label) => (osType === "macos" ? spokenSymbols(label, t) : label))
+    .join("+");
+
+/** `text` with a Mac's symbols in words, each joined to the key after it. */
+export const spokenSymbols = (text: string, t: KeyNameT = englishT): string =>
+  text.replace(/([⌃⌥⌘⇧⇥↩⌫⌦↖↘⇞⇟⇪])( ?)(?=(.?))/gu, (_, sign, gap, next) => {
+    const name = MAC_SPOKEN[sign];
+    const said = typeof name === "string" ? name : t(`keyNames.${name.text}`);
+    return gap || !next ? `${said}${gap}` : `${said}+`;
+  });
+
 /** The keys "Clipboard (…)" pastes with. */
 export const clipboardPasteKeys = (osType: OSType): string =>
   osType === "macos" ? "command+v" : "ctrl+v";

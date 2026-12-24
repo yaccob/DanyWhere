@@ -95,6 +95,18 @@ export const samePart = (a: Meant | null, b: Meant | null): boolean => {
   return b.kind === "line" && a.k === b.k && a.into === b.into;
 };
 
+/**
+ * DanyWhere: the one part whose lines stand out. The pointer's goes first,
+ * as the last thing the person moved: a key pressed in the picture takes the
+ * pointer off it until it moves again (`WorkflowPicture`). Then where the
+ * keyboard stands in the picture, then its place in the list below.
+ */
+export const meantNow = (by: {
+  pointed: Meant | null;
+  stand: Meant | null;
+  listed: Meant | null;
+}): Meant | null => by.pointed ?? by.stand ?? by.listed;
+
 /** How far `x`, `y` lies from the piece of a line from `a` to `b`, which
  * runs level or upright. */
 const farFrom = (

@@ -20,7 +20,7 @@ import { EntryName } from "./EntryName";
 import { ExitPieces } from "./ExitPieces";
 import { HoldTime } from "./HoldTime";
 import { FieldSection } from "./FieldSection";
-import { several, type WorkflowEdit } from "./workflowEdits";
+import { removal, several, type WorkflowEdit } from "./workflowEdits";
 
 /** What the field of a box or a circle takes from the page. */
 export interface FieldProps {
@@ -210,11 +210,7 @@ export const BoxField: React.FC<
           variant="secondary"
           size="sm"
           onClick={() =>
-            void onEdit(
-              several(
-                exits.map((exit) => ({ op: "remove_exit", exit: exit.id })),
-              ),
-            ).then((done) => {
+            void onEdit(removal(exits.map((exit) => exit.id))).then((done) => {
               if (done) onClose();
             })
           }

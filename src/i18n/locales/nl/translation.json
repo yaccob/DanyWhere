@@ -2946,6 +2946,35 @@
         "nothing": "niets",
         "notHere": "(werkt hier niet)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Vak {{n}} van {{all}} in {{circle}}.",
+        "leadsTo": "Leidt naar {{circle}}",
+        "leadsToRest": "Leidt terug naar rust",
+        "held": "ingedrukt: {{keys}}",
+        "phase": {
+          "ahead": "tekstopname loopt vooraf, nog niet zichtbaar",
+          "text": "tekstopname loopt",
+          "instruction": "instructieopname loopt"
+        },
+        "boxes_zero": "{{count}} vakken",
+        "boxes_one": "{{count}} vak",
+        "boxes_two": "{{count}} vakken",
+        "boxes_few": "{{count}} vakken",
+        "boxes_many": "{{count}} vakken",
+        "boxes_other": "{{count}} vakken",
+        "keys": {
+          "along": "Pijltoetsen: langs de lijnen",
+          "over": "Pijltoetsen: van cirkel naar cirkel",
+          "change": "{{key}}: wijzigen",
+          "add": "{{key}}: nieuw vak",
+          "remove": "{{key}}: verwijderen",
+          "rest": "{{key}}: naar rust",
+          "take": "{{key}}: deze cirkel nemen",
+          "pan": "{{key}} en pijltoetsen: diagram verplaatsen"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} staat er twee keer in; alleen de eerste telt.",
         "unreadable": "{{list}} “{{keys}}” is onleesbaar en wordt weggelaten.",

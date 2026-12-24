@@ -2946,6 +2946,35 @@
         "nothing": "niente",
         "notHere": "(qui non funziona)"
       },
+      "stand": {
+        "rest": "{{rest}}, {{boxes}}.",
+        "circle": "{{circle}}: {{state}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Riquadro {{n}} di {{all}} in {{circle}}.",
+        "leadsTo": "Porta a {{circle}}",
+        "leadsToRest": "Riporta a riposo",
+        "held": "tenuto premuto: {{keys}}",
+        "phase": {
+          "ahead": "la registrazione del testo è in corso in anticipo, non ancora visibile",
+          "text": "la registrazione del testo è in corso",
+          "instruction": "la registrazione dell'istruzione è in corso"
+        },
+        "boxes_zero": "{{count}} riquadri",
+        "boxes_one": "{{count}} riquadro",
+        "boxes_two": "{{count}} riquadri",
+        "boxes_few": "{{count}} riquadri",
+        "boxes_many": "{{count}} riquadri",
+        "boxes_other": "{{count}} riquadri",
+        "keys": {
+          "along": "Tasti freccia: lungo le linee",
+          "over": "Tasti freccia: da cerchio a cerchio",
+          "change": "{{key}}: modifica",
+          "add": "{{key}}: nuovo riquadro",
+          "remove": "{{key}}: elimina",
+          "rest": "{{key}}: a riposo",
+          "take": "{{key}}: scegli questo cerchio",
+          "pan": "{{key}} e tasti freccia: sposta il diagramma"
+        }
+      },
       "leftOut": {
         "twice": "{{list}} {{keys}} compare due volte; conta solo la prima.",
         "unreadable": "{{list}} «{{keys}}» non è leggibile e viene ignorata.",
