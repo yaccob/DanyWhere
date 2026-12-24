@@ -594,6 +594,7 @@ fn a_box_taken_away_lets_go_of_its_key_and_undoing_brings_it_back() {
                     .expect("stored")
                     .clone(),
                 entries: Vec::new(),
+                follows: false,
             };
             let undone = edited(&without, DEFAULT_PROFILE_ID, &back_to(&drawn), platform)
                 .expect("the page undoes it");
