@@ -2497,6 +2497,14 @@ async noteOwnSelection(text: string) : Promise<void> {
     await TAURI_INVOKE("note_own_selection", { text });
 },
 /**
+ * The window's answer to `OwnSelectionAsked`: what is selected in the text
+ * field with the focus (`danywhere_core::selection_request::own_window`).
+ * Never logged.
+ */
+async answerOwnSelection(asked: number, selection: WindowSelection) : Promise<void> {
+    await TAURI_INVOKE("answer_own_selection", { asked, selection });
+},
+/**
  * Both collections, each in its order, with their tallies and why the
  * file couldn't be used, if it couldn't.
  */
@@ -3203,6 +3211,7 @@ overlayGivenBack: OverlayGivenBack,
 overlayNotice: OverlayNotice,
 overlayProfile: ProfileSwitchShown,
 overlayReady: OverlayReady,
+ownSelectionAsked: OwnSelectionAsked,
 placeAsked: PlaceAsked,
 postProcessSignInFinished: PostProcessSignInFinished,
 quitAsked: QuitAsked,
@@ -3257,6 +3266,7 @@ overlayGivenBack: "overlay-given-back",
 overlayNotice: "overlay-notice",
 overlayProfile: "overlay-profile",
 overlayReady: "overlay-ready",
+ownSelectionAsked: "own-selection-asked",
 placeAsked: "place-asked",
 postProcessSignInFinished: "post-process-sign-in-finished",
 quitAsked: "quit-asked",
@@ -6716,6 +6726,13 @@ own?: string[];
  * Entries of the defaults the profile switched off, by id.
  */
 off?: string[] }
+/**
+ * DanyWhere: "Add to Text" or "Add to Context" was pressed with the window
+ * labelled `window` in front, which answers with `answer_own_selection` and
+ * the number `asked` (`danywhere_core::selection_request::own_window`,
+ * `src/lib/ownSelection.ts`).
+ */
+export type OwnSelectionAsked = { asked: number; window: string }
 export type PaginatedHistory = { entries: HistoryEntry[]; has_more: boolean }
 /**
  * One of the 43 values a step may hold its own of, with the actions whose
@@ -9489,6 +9506,26 @@ export type WindowFault =
  * The dialog to choose a file to transcribe broke off.
  */
 "FileNotPicked"
+/**
+ * What a window of DanyWhere's own says of its selection.
+ */
+export type WindowSelection = 
+/**
+ * The text selected in the text field with the focus, whole.
+ */
+{ kind: "selected"; text: string } | 
+/**
+ * A text field has the focus, and nothing is selected in it.
+ */
+{ kind: "nothing" } | 
+/**
+ * A field for a key or a password has the focus.
+ */
+{ kind: "secret" } | 
+/**
+ * No text field has the focus.
+ */
+{ kind: "no_field" }
 /**
  * What the settings show about window titles on this computer.
  */

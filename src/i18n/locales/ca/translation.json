@@ -3646,7 +3646,7 @@
       "notGivenAway": "No s'ha afegit res: l'aplicació no comparteix la selecció",
       "excludedApp": "No s'ha afegit res: aplicació exclosa del context",
       "secretField": "No s'ha afegit res: el focus és en un camp de contrasenya",
-      "ownApp": "No s'ha afegit res: no de DanyWhere mateix",
+      "ownApp": "No s'ha afegit res: a DanyWhere, només des d'un camp de text",
       "noAccessibility": "No s'ha afegit res: permeteu DanyWhere a Accessibilitat",
       "unavailable": "Afegir peces encara no és disponible aquí",
       "reading": "S'està llegint la selecció …",

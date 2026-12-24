@@ -380,6 +380,7 @@ const ServerField: React.FC<ServerFieldProps> = ({
       </label>
       <Input
         data-saves-on-blur
+        data-secret={secret || undefined}
         id={id}
         type={secret && !shown ? "password" : "text"}
         variant="compact"

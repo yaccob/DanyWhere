@@ -3646,7 +3646,7 @@
       "notGivenAway": "Nothing added: the app doesn't share its selection",
       "excludedApp": "Nothing added: the app is excluded from context",
       "secretField": "Nothing added: a password field has the focus",
-      "ownApp": "Nothing added: not from DanyWhere itself",
+      "ownApp": "Nothing added: in DanyWhere, only from a text field",
       "noAccessibility": "Nothing added: allow DanyWhere under Accessibility",
       "unavailable": "Adding pieces isn't available here yet",
       "reading": "Reading the selection …",

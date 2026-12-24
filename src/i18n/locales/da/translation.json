@@ -3646,7 +3646,7 @@
       "notGivenAway": "Intet tilføjet: appen deler ikke sin markering",
       "excludedApp": "Intet tilføjet: appen er udelukket fra kontekst",
       "secretField": "Intet tilføjet: et adgangskodefelt har fokus",
-      "ownApp": "Intet tilføjet: ikke fra DanyWhere selv",
+      "ownApp": "Intet tilføjet: i DanyWhere kun fra et tekstfelt",
       "noAccessibility": "Intet tilføjet: tillad DanyWhere under Tilgængelighed",
       "unavailable": "Tilføjelse af brikker er ikke tilgængelig her endnu",
       "reading": "Læser markeringen …",

@@ -3646,7 +3646,7 @@
       "notGivenAway": "Kein Baustein: die App gibt nichts heraus",
       "excludedApp": "Kein Baustein: die App ist ausgenommen",
       "secretField": "Kein Baustein: ein Passwortfeld ist aktiv",
-      "ownApp": "Kein Baustein: nicht aus DanyWhere selbst",
+      "ownApp": "Kein Baustein: in DanyWhere nur aus einem Textfeld",
       "noAccessibility": "Kein Baustein: Bedienungshilfen erlauben",
       "unavailable": "Bausteine hinzufügen geht hier noch nicht",
       "reading": "Markierung wird gelesen …",

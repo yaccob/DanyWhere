@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use danywhere_core::context_collection::listing::{self, CollectedContext};
 use danywhere_core::context_collection::{ContextCollection, Role};
+use danywhere_core::selection_request::own_window::{AskedSelections, WindowSelection};
 use tauri::{AppHandle, Manager};
 
 use crate::app_ports::AppSide;
@@ -51,6 +52,17 @@ pub fn note_own_selection(app: AppHandle, text: String) {
         app.try_state::<Arc<danywhere_platform::selected_text::RequestedSelection>>()
     {
         reader.note_own_window_selection(&text);
+    }
+}
+
+/// The window's answer to `OwnSelectionAsked`: what is selected in the text
+/// field with the focus (`danywhere_core::selection_request::own_window`).
+/// Never logged.
+#[tauri::command]
+#[specta::specta]
+pub fn answer_own_selection(app: AppHandle, asked: u32, selection: WindowSelection) {
+    if let Some(selections) = app.try_state::<AskedSelections>() {
+        selections.answer(asked, selection);
     }
 }
 

@@ -3643,7 +3643,7 @@
       "notGivenAway": "Nic nepřidáno: aplikace nesdílí výběr",
       "excludedApp": "Nic nepřidáno: aplikace je z kontextu vyloučena",
       "secretField": "Nic nepřidáno: aktivní je pole pro heslo",
-      "ownApp": "Nic nepřidáno: ne z DanyWhere samotného",
+      "ownApp": "Nic nepřidáno: v DanyWhere jen z textového pole",
       "noAccessibility": "Nic nepřidáno: povolte DanyWhere v Usnadnění",
       "unavailable": "Přidávání kousků zde zatím není k dispozici",
       "reading": "Čtení výběru …",
