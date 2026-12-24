@@ -170,14 +170,27 @@ describe("the editor window", () => {
   });
 });
 
-/** WebKitGTK puts it at the beginning where Tab comes back to the text. */
+/** WebKit puts it at the beginning where Tab comes back to the text, right
+ * after the focus event. */
 test("the cursor is where it was after a word in the title", async () => {
   await open({ sheet: MAIL });
   text().setSelectionRange(5, 7);
   await act(async () => title().focus());
-  text().setSelectionRange(0, 0);
-  await act(async () => text().focus());
+  await act(async () => {
+    text().focus();
+    text().setSelectionRange(0, 0);
+  });
+  await act(async () => new Promise((done) => setTimeout(done, 5)));
   expect([text().selectionStart, text().selectionEnd]).toEqual([5, 7]);
+  // A click chooses its own place.
+  await act(async () => title().focus());
+  await act(async () => {
+    fireEvent.pointerDown(text());
+    text().focus();
+    text().setSelectionRange(2, 2);
+  });
+  await act(async () => new Promise((done) => setTimeout(done, 5)));
+  expect(text().selectionStart).toBe(2);
 });
 
 describe("Clear", () => {

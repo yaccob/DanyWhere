@@ -138,7 +138,7 @@
     "clear": "Limpar",
     "undo": "Desfazer",
     "notSaved": "Não salvo no momento. O DanyWhere continua tentando; copie o texto antes de sair.",
-    "setAside": "O DanyWhere não conseguiu ler o texto guardado aqui e começou com uma folha vazia. O arquivo ilegível está aqui: {{file}}"
+    "setAside": "O DanyWhere não conseguiu ler o texto salvo aqui e começou com uma folha vazia. O arquivo ilegível está aqui: {{file}}"
   },
   "onboarding": {
     "customModelDescription": "Não suportado oficialmente",

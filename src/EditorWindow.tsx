@@ -40,6 +40,7 @@ function EditorSheet({ kept }: { kept: EditorView }) {
   const keeper = useRef<SheetKeeper | null>(null);
   // Where the cursor was as the text was left.
   const cursor = useRef<[number, number] | null>(null);
+  const pressed = useRef(false);
   const [empty, setEmpty] = useState(isEmpty(kept.sheet));
   const [cleared, setCleared] = useState(kept.cleared);
   const [isKept, setIsKept] = useState(true);
@@ -97,6 +98,8 @@ function EditorSheet({ kept }: { kept: EditorView }) {
   const replaceBy = (sheet: Sheet, undo: Sheet | null) => {
     if (!title.current || !text.current) return;
     writing.current = true;
+    // Its place was one of the text that goes.
+    cursor.current = null;
     title.current.value = sheet.title ?? "";
     writeOver(text.current, sheet.text ?? "");
     writing.current = false;
@@ -185,11 +188,20 @@ function EditorSheet({ kept }: { kept: EditorView }) {
         onInput={written}
         onBlur={({ currentTarget: area }) => {
           cursor.current = [area.selectionStart, area.selectionEnd];
+          pressed.current = false;
+        }}
+        onPointerDown={() => {
+          pressed.current = true;
         }}
         onFocus={({ currentTarget: area }) => {
-          // WebKitGTK begins at the top where Tab comes back to the text. A
-          // click sets its own place after this.
-          if (cursor.current) area.setSelectionRange(...cursor.current);
+          // A click chooses its own place.
+          if (pressed.current) return;
+          // WebKit puts it at the top where Tab comes back to the text, right
+          // after this event.
+          setTimeout(() => {
+            if (cursor.current && document.activeElement === area)
+              area.setSelectionRange(...cursor.current);
+          });
         }}
         className="min-h-0 flex-1 resize-none select-text rounded-md border border-line-strong bg-wash px-3 py-2 text-base text-text focus:border-logo-primary focus:outline-none"
       />
