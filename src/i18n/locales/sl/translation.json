@@ -3646,7 +3646,7 @@
       "notGivenAway": "Nič dodano: aplikacija ne deli izbora",
       "excludedApp": "Nič dodano: aplikacija je izključena",
       "secretField": "Nič dodano: fokus je v polju za geslo",
-      "ownApp": "Nič dodano: ne iz samega DanyWhere",
+      "ownApp": "Nič dodano: v DanyWhere samo iz besedilnega polja",
       "noAccessibility": "Nič dodano: dovolite DanyWhere v Dostopnosti",
       "unavailable": "Dodajanje koščkov tu še ni na voljo",
       "reading": "Branje izbora …",

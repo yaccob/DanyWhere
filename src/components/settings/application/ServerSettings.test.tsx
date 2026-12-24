@@ -45,6 +45,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { STORED_SECRET } from "@/lib/storedSecret";
+import { ownSelection } from "@/lib/ownSelection";
 import { expectSame, expectSameList } from "@/test/same";
 
 const TITLE = "DanyWhere Server";
@@ -338,6 +339,25 @@ describe("the page Server", () => {
     expect(keyField().value).toBe(KEY);
     // Showing it stores nothing.
     expect(keyWrites()).toEqual([]);
+    // Shown and selected, it is still no text for "Add to Context"; the
+    // address is.
+    keyField().focus();
+    keyField().select();
+    expect(ownSelection()).toEqual({ kind: "secret" });
+    addressField().focus();
+    addressField().select();
+    expect(ownSelection()).toEqual({ kind: "selected", text: ADDRESS });
+    // One that carries a password or a key is none either.
+    for (const address of [
+      "wss://anna:made-up@server.example",
+      "anna:made-up@server.example:8765",
+      "https://server.example/v1?key=made-up",
+    ]) {
+      fireEvent.change(addressField(), { target: { value: address } });
+      addressField().select();
+      expect(ownSelection()).toEqual({ kind: "secret" });
+    }
+    fireEvent.change(addressField(), { target: { value: ADDRESS } });
 
     await press(screen.getByRole("button", { name: "Hide Access Key" }));
     expect(keyField().type).toBe("password");

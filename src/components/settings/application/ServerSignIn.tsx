@@ -245,6 +245,7 @@ export const SharplightAccess: React.FC<{
       </label>
       <Input
         data-saves-on-blur
+        data-secret
         id={keyId}
         type={shown ? "text" : "password"}
         variant="compact"

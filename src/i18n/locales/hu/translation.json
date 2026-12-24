@@ -3646,7 +3646,7 @@
       "notGivenAway": "Nem lett hozzáadva semmi: az app nem adja át a kijelölést",
       "excludedApp": "Nem lett hozzáadva semmi: az app ki van zárva",
       "secretField": "Nem lett hozzáadva semmi: jelszómező a fókuszban",
-      "ownApp": "Nem lett hozzáadva semmi: nem magából a DanyWhere-ből",
+      "ownApp": "Nem lett hozzáadva semmi: a DanyWhere-ben csak szövegmezőből",
       "noAccessibility": "Nem lett hozzáadva semmi: engedélyezd a DanyWhere-t a Kisegítő lehetőségeknél",
       "unavailable": "Darabok hozzáadása itt még nem érhető el",
       "reading": "A kijelölés olvasása …",

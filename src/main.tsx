@@ -12,6 +12,7 @@ import {
 } from "./lib/utils/theme";
 import { followStoredAppearance } from "./lib/followAppearance";
 import { loadUserTheme } from "./lib/loadUserTheme";
+import { answerSelectionAsks } from "./lib/ownSelection";
 
 // Initialize i18n
 import "./i18n";
@@ -52,6 +53,9 @@ const startApp = () => {
   // DanyWhere: the places the backend asks this window to show, for the
   // tray's menu, macOS's menu bar and the other windows' buttons.
   const places = listenForPlaces();
+  // DanyWhere: what is selected in this window, for "Add to Text" and "Add to
+  // Context" while it is in front.
+  void answerSelectionAsks();
   // DanyWhere: once notices listen, warn about prompts that still have old
   // parts, so the warning also pops up (src-tauri/src/prompt_frame.rs); once
   // per start, which is the main window's.

@@ -3646,7 +3646,7 @@
       "notGivenAway": "追加なし: アプリが選択を共有しません",
       "excludedApp": "追加なし: アプリはコンテキスト対象外",
       "secretField": "追加なし: パスワード欄にフォーカス中",
-      "ownApp": "追加なし: DanyWhere 自身からは不可",
+      "ownApp": "追加なし: DanyWhere ではテキスト欄からのみ",
       "noAccessibility": "追加なし: アクセシビリティで DanyWhere を許可",
       "unavailable": "ピースの追加はここではまだ使えません",
       "reading": "選択を読み取り中 …",

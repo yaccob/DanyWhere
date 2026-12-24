@@ -3646,7 +3646,7 @@
       "notGivenAway": "Nic nie dodano: aplikacja nie udostępnia zaznaczenia",
       "excludedApp": "Nic nie dodano: aplikacja wyłączona z kontekstu",
       "secretField": "Nic nie dodano: fokus jest w polu hasła",
-      "ownApp": "Nic nie dodano: nie z samego DanyWhere",
+      "ownApp": "Nic nie dodano: w DanyWhere tylko z pola tekstowego",
       "noAccessibility": "Nic nie dodano: zezwól DanyWhere w Dostępności",
       "unavailable": "Dodawanie kawałków nie jest tu jeszcze dostępne",
       "reading": "Odczytywanie zaznaczenia …",

@@ -3646,7 +3646,7 @@
       "notGivenAway": "Inget tillagt: appen delar inte sin markering",
       "excludedApp": "Inget tillagt: appen är undantagen",
       "secretField": "Inget tillagt: ett lösenordsfält har fokus",
-      "ownApp": "Inget tillagt: inte från DanyWhere själv",
+      "ownApp": "Inget tillagt: i DanyWhere bara från ett textfält",
       "noAccessibility": "Inget tillagt: tillåt DanyWhere under Hjälpmedel",
       "unavailable": "Att lägga till bitar finns inte här än",
       "reading": "Läser markeringen …",

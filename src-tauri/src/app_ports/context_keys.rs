@@ -14,9 +14,13 @@ use std::time::Duration;
 use danywhere_core::context_collection::ContextCollection;
 use danywhere_core::context_keys::{CollectedNotice, ContextKey, ContextKeyHost, ContextKeys};
 use danywhere_core::events::EventSink;
+use danywhere_core::selection_request::own_window::{
+    self, AskedSelections, OwnWindows, WindowSelection,
+};
 use danywhere_core::selection_request::{SelectionAnswer, SelectionOnRequest};
 use danywhere_platform::selected_text::{RequestedSelection, SWITCHED_ON_FILE};
 use tauri::{AppHandle, Manager};
+use tauri_specta::Event as _;
 
 use crate::actions::ShortcutAction;
 use crate::app_ports::AppSide;
@@ -41,7 +45,15 @@ impl ContextKeyHost for AppSide {
                 danywhere_core::selection_request::NoSelection::NotGivenAway,
             );
         };
-        reader.read_now(&settings.dictation_context.excluded_apps, granted, waiting)
+        // DanyWhere's own window in front answers for itself.
+        own_window::read_now(
+            self,
+            self,
+            reader.inner().as_ref(),
+            &settings.dictation_context.excluded_apps,
+            granted,
+            waiting,
+        )
     }
 
     fn keeps_old_selections(&self) -> bool {
@@ -70,6 +82,60 @@ impl ContextKeyHost for AppSide {
     }
 }
 
+/// How long a window's title may take: the main thread tells it, and a piece
+/// goes without one where it is busy.
+const TITLE_WITHIN: Duration = Duration::from_millis(500);
+
+/// Every wait here has a limit, and none is on the main thread: a press runs
+/// on the thread of its own.
+impl OwnWindows for AppSide {
+    /// None while the system says that another application is in front: a
+    /// window's lost focus is told on the main thread, which may be late, and
+    /// that window's text must not stand in for the application's.
+    fn in_front(&self) -> Option<String> {
+        if danywhere_platform::window_capture::other_frontmost_app().is_some() {
+            return None;
+        }
+        crate::app_ports::windows::now(&self.0)
+    }
+
+    fn selection(&self, window: &str) -> Option<WindowSelection> {
+        let selection = self.0.try_state::<AskedSelections>()?.ask(
+            |asked| {
+                crate::app_events::OwnSelectionAsked {
+                    asked,
+                    window: window.to_string(),
+                }
+                .emit(&self.0)
+                .map_err(|error| error.to_string())
+            },
+            own_window::ANSWER_WITHIN,
+        );
+        if selection.is_none() {
+            log::warn!("Collected context: the window {window} doesn't say what it has selected");
+        }
+        selection
+    }
+
+    fn title(&self, window: &str) -> Option<String> {
+        let window = self.0.get_webview_window(window)?;
+        let (told, title) = std::sync::mpsc::channel();
+        let asked = window.clone();
+        window
+            .run_on_main_thread(move || {
+                let _ = told.send(asked.title().ok());
+            })
+            .ok()?;
+        match title.recv_timeout(TITLE_WITHIN) {
+            Ok(title) => title,
+            Err(_) => {
+                log::warn!("Collected context: a window's title didn't come in time");
+                None
+            }
+        }
+    }
+}
+
 /// Starts the thread the presses run on and keeps it, and the selection's
 /// reader, in the app's state; a browser flag a crashed run left on is
 /// switched off on a thread of its own, since it waits for the browser.
@@ -89,6 +155,7 @@ pub fn start(app: &AppHandle) {
         .name("selection-put-back".into())
         .spawn(move || at_start.put_back(false));
     app.manage(reader);
+    app.manage(AskedSelections::default());
     app.manage(ContextKeys::start(Arc::new(AppSide::of(app))));
 }
 

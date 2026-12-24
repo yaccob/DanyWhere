@@ -3646,7 +3646,7 @@
       "notGivenAway": "未添加：该应用不共享所选内容",
       "excludedApp": "未添加：该应用已被排除在上下文之外",
       "secretField": "未添加：焦点在密码框",
-      "ownApp": "未添加：不能来自 DanyWhere 自身",
+      "ownApp": "未添加：在 DanyWhere 中只能来自文本框",
       "noAccessibility": "未添加：请在辅助功能中允许 DanyWhere",
       "unavailable": "此处暂不支持添加片段",
       "reading": "正在读取所选内容 …",

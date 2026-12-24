@@ -3646,7 +3646,7 @@
       "notGivenAway": "Nulla aggiunto: l'app non condivide la selezione",
       "excludedApp": "Nulla aggiunto: app esclusa dal contesto",
       "secretField": "Nulla aggiunto: il focus è su un campo password",
-      "ownApp": "Nulla aggiunto: non da DanyWhere stesso",
+      "ownApp": "Nulla aggiunto: in DanyWhere solo da un campo di testo",
       "noAccessibility": "Nulla aggiunto: consenti DanyWhere in Accessibilità",
       "unavailable": "Aggiungere pezzi qui non è ancora disponibile",
       "reading": "Lettura della selezione …",

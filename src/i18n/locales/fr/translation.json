@@ -3646,7 +3646,7 @@
       "notGivenAway": "Rien d'ajouté : l'appli ne partage pas sa sélection",
       "excludedApp": "Rien d'ajouté : appli exclue du contexte",
       "secretField": "Rien d'ajouté : un champ de mot de passe a le focus",
-      "ownApp": "Rien d'ajouté : pas depuis DanyWhere lui-même",
+      "ownApp": "Rien d'ajouté : dans DanyWhere, seulement depuis un champ de texte",
       "noAccessibility": "Rien d'ajouté : autorisez DanyWhere dans Accessibilité",
       "unavailable": "L'ajout de morceaux n'est pas encore disponible ici",
       "reading": "Lecture de la sélection …",
