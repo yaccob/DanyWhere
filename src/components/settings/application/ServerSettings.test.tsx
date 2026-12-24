@@ -1511,9 +1511,8 @@ describe("Last Dictation, on the page Server", () => {
 });
 
 // DanyWhere (user, 2026-12-08, "126: a"): the "?" next to the page's title
-// opens the manual's chapter on a DanyWhere server, on the manual's page of
-// the settings window (`OpenManualProvider`), as the "?" of End Shortcuts
-// opens its own.
+// opens the manual's chapter on a DanyWhere server, in the manual's window
+// (`OpenManualProvider`), as the "?" of End Shortcuts opens its own.
 describe("the manual's chapter from the page Server", () => {
   const CHAPTER = "how-it-works/danywhere-server/";
   /** The manual's chapters the page asked the settings window to show. */

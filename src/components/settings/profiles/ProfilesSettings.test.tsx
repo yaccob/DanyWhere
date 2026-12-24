@@ -1,7 +1,6 @@
 // DanyWhere: the "?" next to the title of the page "Profile Settings" opens
-// the manual's chapter on the defaults and profiles, on the manual's page of
-// the settings window (`OpenManualProvider`; what that page shows:
-// ManualPage.test.tsx).
+// the manual's chapter on the defaults and profiles, in the manual's window
+// (`OpenManualProvider`; what that page shows: ManualPage.test.tsx).
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import { ProfilesSettings } from "./ProfilesSettings";

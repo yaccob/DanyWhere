@@ -201,8 +201,8 @@ describe("the Models page in the package for another processor", () => {
 });
 
 // DanyWhere: the "?" next to the title Models opens the manual's chapter on
-// speech models and word lists, at its top, on the manual's page of the
-// settings window (`OpenManualProvider`), as the "?" of the page Server does.
+// speech models and word lists, at its top, in the manual's window
+// (`OpenManualProvider`), as the "?" of the page Server does.
 describe("the manual's chapter from Models", () => {
   const NAME = "Open the manual: Speech Models and Word Lists";
   const CHAPTER = "how-it-works/speech-models-and-word-lists/";

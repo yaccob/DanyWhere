@@ -2288,7 +2288,7 @@ describe("the search says how many entries it found", () => {
 // ---- the manual's chapter -----------------------------------------------------
 
 // DanyWhere: the "?" next to the title History opens the manual's chapter
-// on History, on the manual's page of the settings window
+// on History, in the manual's window
 // (`OpenManualProvider`), as the "?" of the page Server does.
 describe("the manual's chapter from History", () => {
   const NAME = "Open the manual: History";

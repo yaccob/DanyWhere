@@ -775,7 +775,7 @@ describe("every layer of every kept settings file", () => {
 });
 
 // DanyWhere: the "?" next to the title Workflow opens the manual's chapter
-// on the page, on the manual's page of the settings window
+// on the page, in the manual's window
 // (`OpenManualProvider`), as the "?" of the page History does.
 describe("the manual's chapter from Workflow", () => {
   const NAME = "Open the manual: Workflow";

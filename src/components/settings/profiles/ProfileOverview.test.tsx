@@ -219,7 +219,7 @@ describe("the page Profile", () => {
 });
 
 // DanyWhere: the "?" next to the page's title opens the manual's chapter on
-// the defaults and profiles, on the manual's page of the settings window
+// the defaults and profiles, in the manual's window
 // (`OpenManualProvider`; what that page shows: ManualPage.test.tsx).
 describe("the manual's chapter from the page Profile", () => {
   const CHAPTER = "how-it-works/defaults-and-profiles/";

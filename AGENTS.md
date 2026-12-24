@@ -19,7 +19,7 @@ Before you change code in an area, read its file; where two fit, read both. For 
 - `docs/architecture/history.md` - History: database (`danywhere-storage`), search, clearing, recordings, what was sent to whom, the page
 - `docs/architecture/settings.md` - a new or changed setting, migrations, the settings file, profiles, "Reset All Settings"
 - `docs/architecture/notices.md` - a new or changed error or warning for the user
-- `docs/architecture/windows.md` - the main and the settings window, ways between pages, closing, Quit, the tray's menu, macOS's menu bar
+- `docs/architecture/windows.md` - the main, the settings and the manual window, ways between pages, closing, Quit, the tray's menu, macOS's menu bar
 - `docs/architecture/updates.md` - updates, release notes in the app, a package replaced while DanyWhere runs, restarts
 - `docs/architecture/platform.md` - `danywhere-platform`: clipboard, pasting and typing, input method, Accessibility, what the system says
 - `docs/architecture/app.md` - start and wiring, command line, headless runs, signals, log, "Report a Problem", and the notes on macOS, Windows, Linux, Nix and the test builds
@@ -138,7 +138,7 @@ The file of `docs/architecture/` named behind each explains it.
 - **The clipboard:** every access to a macOS pasteboard takes its turn (`pasteboard_turn::in_turn`), and a copy made for the person goes through `Copies`, in a window through `copyText` of `src/lib/clipboard.ts` (`platform.md`).
 - **A new part of a request to a language model** also belongs into `src-tauri/crates/danywhere-core/src/prompt_along.rs` and its two tests, which name what goes along (`language-model.md`); a value a DanyWhere server must not leave out is named under the job's `requires` (`servers.md`); a request to OpenRouter gets its fields from `openrouter_way.rs` alone (`language-model.md`).
 - **Showing a page:** the backend asks with `places::open`, a window with `openLocation` (`src/stores/navigationRequestStore.ts`) or, inside the settings, `goTo` (`src/SettingsWindow.tsx`), so that the field being left is stored first; a new command such a field saves with is wrapped in `saving` (`src/lib/fieldSaves.ts`; `windows.md`).
-- **Two windows:** every event reaches both, so a window shows what the backend holds. One that opens later listens first and then asks what is under way; what is to be read once is said by the window the backend names (`windows.md`).
+- **Three windows:** every event reaches each of them, so a window shows what the backend holds. One that opens later listens first and then asks what is under way; what is to be read once is said by the window the backend names (`windows.md`).
 - **Text a person typed and hasn't saved** belongs to the profile it was typed for and holds up a restart: `useDraft` for a field stored when it is left, `useScopedDraft` for what waits for an Enter or a button, never a plain `useState` (`frontend.md`); `data-saves-on-blur`, `data-not-a-draft` and `data-saved-text` mark the other fields (`updates.md`).
 - **The four lists of keys and `post_process_mode`:** a command that changes them goes through `guardWorkflows` (`src/stores/workflowGuardStore.ts`), since it may replace a workflow the person changed (`workflow.md`).
 - **A picture of a workflow,** for a proposal too, is drawn only with `bun scripts/workflow-draw.ts <model.json>`, never by hand or by a drawer of its own (`workflow.md`).
