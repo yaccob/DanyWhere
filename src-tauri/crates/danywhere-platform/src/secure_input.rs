@@ -13,8 +13,9 @@
 //! - while secure input is sustained, shadow-registers vulnerable *keyed*
 //!   bindings through the Carbon-backed Tauri global-shortcut path, which is
 //!   not affected by secure input (modifier-only bindings need no fallback)
-//! - DanyWhere: registers no key that types a character without ⌃, ⌥ or ⌘,
-//!   which macOS reports to nobody meanwhile, and counts it as uncovered
+//! - DanyWhere: registers no key that types a character without ⌃ or ⌘ (⌥
+//!   isn't enough), which macOS reports to nobody meanwhile, and counts it as
+//!   uncovered
 //! - dynamically shadows the Cancel binding while recording, so Escape and
 //!   other keyed cancellation shortcuts remain available under secure input
 //! - DanyWhere: shadows the end and instruction shortcuts while recording too
@@ -1139,13 +1140,17 @@ mod fallback_tests {
         }
     }
 
-    /// Carbon never reports a letter alone while Secure Input is on: it types
-    /// into the password field. So it isn't asked for, and it is told.
+    /// Carbon never reports a letter without Control or Command while Secure
+    /// Input is on: it types into the password field, "†" with Option. So it
+    /// isn't asked for, and it is told.
     #[test]
     fn a_key_that_types_a_character_is_not_registered_and_counts_as_uncovered() {
         let (state, calls) = held_with(vec![
             binding("workflow_state:letter", "t"),
             binding("workflow_state:shifted", "shift+t"),
+            binding("start_key:option", "option+t"),
+            binding("start_key:right_option", "option_right+shift+1"),
+            binding("start_key:option_space", "option+space"),
             binding("workflow_state:combined", "ctrl+option+j"),
             binding("workflow_state:function", "f9"),
             binding("end_key:return", "return"),
@@ -1154,6 +1159,7 @@ mod fallback_tests {
         assert_eq!(
             taken(&calls),
             [
+                "+start_key:option_space option+space",
                 "+workflow_state:combined ctrl+option+j",
                 "+workflow_state:function f9",
                 "+end_key:return return",
@@ -1161,7 +1167,12 @@ mod fallback_tests {
         );
         assert_eq!(
             imp::status(&state).uncovered_bindings,
-            ["workflow_state:letter", "workflow_state:shifted"]
+            [
+                "workflow_state:letter",
+                "workflow_state:shifted",
+                "start_key:option",
+                "start_key:right_option",
+            ]
         );
         assert!(state.warning_active());
     }

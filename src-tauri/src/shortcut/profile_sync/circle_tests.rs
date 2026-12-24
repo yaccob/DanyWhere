@@ -234,7 +234,7 @@ fn a_letter_that_ends_another_circles_dictation_is_not_told() {
 fn only_the_letters_that_mean_something_now_are_told() {
     /// A combination, and whether it types a character.
     type Key = (&'static str, bool);
-    const KEYS: [Key; 16] = [
+    const KEYS: [Key; 21] = [
         ("t", true),
         ("shift+z", true),
         ("shift_left+e", true),
@@ -248,7 +248,12 @@ fn only_the_letters_that_mean_something_now_are_told() {
         ("shift+f7", false),
         ("left", false),
         ("keypadenter", false),
-        ("option+t", false),
+        ("option+t", true),
+        ("option_right+shift+e", true),
+        ("option+keypad1", true),
+        ("option+tab", false),
+        ("option+f7", false),
+        ("ctrl+t", false),
         ("ctrl+option+j", false),
         ("cmd+shift+7", false),
     ];
