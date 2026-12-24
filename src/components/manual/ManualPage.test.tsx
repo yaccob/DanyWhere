@@ -7,10 +7,11 @@
 // Theme. A page the build lacks gives way to its language's home page; a
 // build without the manual says so.
 import { afterEach, describe, expect, test } from "bun:test";
+import { useEffect, useState } from "react";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import ManualWindow from "@/ManualWindow";
 import { ThemeSelector } from "@/components/settings/ThemeSelector";
-import { lastRead } from "@/lib/lastRead";
+import { keepLastRead, lastRead } from "@/lib/lastRead";
 import type { ManualLocation } from "@/lib/navigation";
 import { useNavigationRequest } from "@/stores/navigationRequestStore";
 import { useNoticeStore } from "@/stores/noticeStore";
@@ -181,6 +182,33 @@ describe("the manual window", () => {
     await settle();
     expect(manualRequests().length).toBe(3);
   });
+
+  // The window begins in English until the settings said the language.
+  for (const [asked, kept, shown] of [
+    ["the chapter asked for", CHAPTER, CHAPTER],
+    ["the page one read last", undefined, HISTORY],
+  ] as const) {
+    test(`a language that comes before the first page did keeps ${asked}`, async () => {
+      keepLastRead({ page: HISTORY, top: 1234 });
+      const Late = () => {
+        // Once the frame is drawn, which it is with the first effect.
+        const [drawn, setDrawn] = useState(false);
+        useEffect(() => {
+          if (drawn) void switchTestLanguage("de");
+          else setDrawn(true);
+        }, [drawn]);
+        return null;
+      };
+      await renderWindow({ kind: "manual", page: kept }, undefined, <Late />);
+      await waitFor(() =>
+        expect(frame()?.getAttribute("src")).toStartWith("/manual/de/"),
+      );
+      const view = (await loadedFrame()).contentWindow as Window;
+      expect(frame()?.getAttribute("src")).toBe(`/manual/de/${shown}`);
+      expect(view.scrollY).toBe(kept ? 0 : 1234);
+      expect(lastRead().page).toBe(shown);
+    });
+  }
 });
 
 describe("where one read last", () => {

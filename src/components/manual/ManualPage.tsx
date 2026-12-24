@@ -144,6 +144,9 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
     frame: 0,
   });
   const candidates = manualCandidates(sent.language, sent.place.page);
+  // The place whose page came, and was scrolled to its spot: only its first
+  // page begins there.
+  const came = useRef<ManualPlace | null>(null);
   useEffect(() => {
     if (sent.asked !== place) {
       // The frame's address already, but whoever read on is elsewhere by
@@ -158,10 +161,15 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
         frame: sent.frame + (again ? 1 : 0),
       });
     } else if (manualUrl(sent.language) !== manualUrl(i18n.language)) {
-      // The interface's language changed: the page read, in the new one.
+      // The interface's language changed: the page read, in the new one, or
+      // the one still on its way; the window begins in English until the
+      // settings said the language.
       setSent({
         asked: place,
-        place: { page: lastRead().page, top: 0 },
+        place:
+          came.current === sent.place
+            ? { page: lastRead().page, top: 0 }
+            : sent.place,
         language: i18n.language,
         index: 0,
         frame: sent.frame,
@@ -178,8 +186,6 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
     if (doc && isManualPage(doc)) applyManualTheme(doc, theme);
   }, [theme]);
 
-  // The place whose spot was scrolled to: only its first page begins there.
-  const scrolled = useRef<ManualPlace | null>(null);
   const onLoad = () => {
     const view = frame.current?.contentWindow;
     const doc = frame.current?.contentDocument;
@@ -200,8 +206,8 @@ export const ManualPage: React.FC<ManualPageProps> = ({ place, api }) => {
     noteUseOf(doc);
     linkSettings(doc, i18n.getFixedT(doc.documentElement.lang || "en"));
 
-    if (scrolled.current !== sent.place) {
-      scrolled.current = sent.place;
+    if (came.current !== sent.place) {
+      came.current = sent.place;
       if (sent.place.top > 0) view.scrollTo(0, sent.place.top);
     }
     const keep = () => {
