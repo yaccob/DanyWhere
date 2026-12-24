@@ -1611,3 +1611,159 @@ fn during_a_recording_nobody_changed_the_secure_input_fallback_registers_what_it
         None
     );
 }
+
+/// The settings on macOS with handy-keys: ⌃Space and ⌥D start, ⌃X holds,
+/// ⌃Space and ⌃↩ end, in the defaults and in the profile "Work" that
+/// follows them; and `layer`'s workflow changed on the page: ⌥D's box at
+/// rest taken away, the end on ⌃↩ moved to ⌃F10, and a start box added at
+/// rest on ⌃F11.
+fn a_changed_workflow_in(layer: &str) -> AppSettings {
+    use danywhere_core::workflow::edit::{Edit, Target};
+    use danywhere_core::workflow::{stored, Action, On, Step, REST};
+    let platform = KeyPlatform::Macos;
+    let mut s = with_start_key(get_default_settings(), "ctrl+space");
+    s.keyboard_implementation = KeyboardImplementation::HandyKeys;
+    let mut second = s.start_keys[0].clone();
+    (second.id, second.shortcut) = ("gone".to_string(), "alt+d".to_string());
+    s.start_keys.push(second);
+    let entry = |id: &str, shortcut: &str| EndKey {
+        id: id.to_string(),
+        shortcut: shortcut.to_string(),
+        ..s.end_keys[0].clone()
+    };
+    let (hold, ends) = (
+        entry("x", "ctrl+x"),
+        vec![entry("press", "ctrl+space"), entry("enter", "ctrl+return")],
+    );
+    (s.hold_keys, s.end_keys) = (vec![hold], ends);
+    s.default_values = Some(danywhere_core::profiles::ProfileValues::from_settings(&s));
+    ensure_profiles(&mut s);
+    let mut work = danywhere_core::profiles::profile_for_test(&s, "work", "Work", |_| {});
+    work.apps = vec!["com.microsoft.VSCode".to_string()];
+    s.profiles.push(work);
+    stored::settle(&mut s, platform, None);
+
+    let front = (layer == "work").then_some("com.microsoft.VSCode");
+    let now = danywhere_core::app_profiles::settings_now(&s, front);
+    let kept = KeptWorkflows::default().of(&now, platform, s.keyboard_implementation);
+    let on = |keys: &str| {
+        let exits = kept.made.workflow.exits.iter();
+        exits
+            .filter(|exit| exit.on == On::Press && exit.keys.as_deref() == Some(keys))
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let gone = on("alt+d").into_iter().find(|exit| exit.from == REST);
+    let ends = on("ctrl+return");
+    let end = ends.iter().find(|exit| exit.to == REST).unwrap().clone();
+    let mut edits = vec![Edit::RemoveExit {
+        exit: gone.unwrap().id,
+    }];
+    edits.extend(ends.iter().map(|exit| Edit::SetEvent {
+        exit: exit.id.clone(),
+        on: On::Press,
+        keys: Some("ctrl+f10".to_string()),
+    }));
+    let add = |from: Target, to: Target, steps: Vec<Step>, like: Option<String>| Edit::AddExit {
+        from,
+        on: On::Press,
+        keys: Some("ctrl+f11".to_string()),
+        ms: None,
+        to,
+        steps,
+        like,
+    };
+    let start = vec![Step::of(Action::StartRecording)];
+    edits.push(add(Target::Circle(REST), Target::New(1), start, None));
+    edits.push(add(
+        Target::New(1),
+        Target::Circle(REST),
+        end.steps.clone(),
+        Some(end.id.clone()),
+    ));
+    stored::edit_layer(&mut s, layer, &Edit::Several { edits }, platform).unwrap();
+    stored::settle(&mut s, platform, None);
+    s
+}
+
+/// DanyWhere: while another app holds the keys (Secure Input), the
+/// fallback registers what the changed workflow registers otherwise, at
+/// rest and during a recording, one it follows too; a box taken away stays
+/// away.
+#[test]
+fn under_secure_input_a_changed_workflow_registers_its_own_keys() {
+    use danywhere_core::workflow::Followed;
+    let service = true;
+    for (layer, front) in [
+        ("default", None),
+        ("work", Some("com.microsoft.VSCode")),
+        // The defaults' changed workflow in the profile that follows it.
+        ("default", Some("com.microsoft.VSCode")),
+    ] {
+        let s = a_changed_workflow_in(layer);
+        let now = danywhere_core::app_profiles::settings_now(&s, front);
+        let workflows = KeptWorkflows::new();
+        let kept = workflows.of(&now, KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+        let otherwise = |recording| {
+            desired_with(
+                &now,
+                recording,
+                service,
+                KeyPlatform::Macos,
+                KeyboardImplementation::HandyKeys,
+                &kept,
+            )
+        };
+        for (recording, follows) in [(false, false), (true, false), (true, true)] {
+            workflows.follow(follows.then(|| Followed {
+                layer: "default".to_string(),
+                kept: kept.clone(),
+            }));
+            let what = format!("{layer}, {front:?}, recording {recording}, follows {follows}");
+            let fallback = shadows_in(&now, "default", recording, service, &workflows);
+            assert_eq!(fallback, otherwise(recording), "{what}");
+            let combinations: Vec<String> = fallback.values().map(keys_of).collect();
+            let has = |keys: &str| combinations.iter().any(|other| other == keys);
+            assert!(!has("alt+d"), "{what}: the box taken away");
+            assert!(!has("ctrl+return"), "{what}: the end's old key");
+            assert!(has("ctrl+f11"), "{what}: the box added");
+            assert_eq!(has("ctrl+f10"), recording, "{what}: the end's new key");
+        }
+    }
+}
+
+/// DanyWhere: what the app says of the lock comes from the same workflow:
+/// with an end that doesn't get through, the way out is a start shortcut
+/// the workflow still has at rest, never one taken away, and the end is
+/// named by the key the workflow gives it.
+#[test]
+fn the_lock_is_told_by_the_changed_workflow_s_keys() {
+    use danywhere_core::key_lock::KeyLock;
+    use danywhere_core::workflow::edit::Edit;
+    use danywhere_core::workflow::{stored, On, REST};
+    let mut s = a_changed_workflow_in("default");
+    let lock = |s: &AppSettings, stopped: &[&str]| {
+        let now = danywhere_core::app_profiles::settings_now(s, None);
+        let (wanted, starts, ending) = locked_keys(&now, "default", true, &KeptWorkflows::new());
+        let stopped: Vec<String> = stopped.iter().map(|id| id.to_string()).collect();
+        KeyLock::of(&wanted, &starts, &ending, &stopped, None)
+    };
+    let first = lock(&s, &["end_key:enter", "cancel"]);
+    assert_eq!(first.ends, ["ctrl+f10"]);
+    assert_eq!(first.others, [s.bindings["cancel"].current_binding.clone()]);
+    assert_eq!(first.end_with.as_deref(), Some("ctrl+space"));
+    // The first start's box goes too: the one added is left, not ⌥D.
+    let workflow = s.default_values.as_ref().unwrap().workflow.clone();
+    let workflow = danywhere_core::workflow::Workflow::from_json(&workflow.unwrap()).unwrap();
+    let exit = workflow
+        .exits_from(REST)
+        .find(|exit| exit.on == On::Press && exit.keys.as_deref() == Some("ctrl+space"))
+        .unwrap()
+        .id
+        .clone();
+    let platform = KeyPlatform::Macos;
+    stored::edit_layer(&mut s, "default", &Edit::RemoveExit { exit }, platform).unwrap();
+    stored::settle(&mut s, platform, None);
+    let next = lock(&s, &["end_key:enter"]);
+    assert_eq!(next.end_with.as_deref(), Some("ctrl+f11"));
+}

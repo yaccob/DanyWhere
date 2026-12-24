@@ -572,6 +572,19 @@ pub fn at_rest_of(
     starting
 }
 
+/// The start and hold shortcuts `kept`, the workflow of the keys of
+/// `values`, has at rest, in the order of the lists, the starts a person
+/// added after them, whether the system registers them or not: the lists'
+/// where the workflow doesn't run.
+pub fn starts_of(values: &ProfileValues, kept: &Kept) -> Vec<ShortcutBinding> {
+    let starting = crate::start_keys::bindings_to_register(&values.start_keys, &values.hold_keys);
+    if kept.runs {
+        at_rest_of(starting, values, &kept.made)
+    } else {
+        starting
+    }
+}
+
 /// The start and hold shortcuts of `values` the system registers all along
 /// for the workflow `made` that runs ([`at_rest_of`]), as
 /// `key_combo::registration` says for each.

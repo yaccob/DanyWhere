@@ -247,7 +247,8 @@ pub(crate) fn start_bindings(
 /// app's shortcuts only where those keys are free in every layer, else to
 /// none, `app_keys::factory_where_free`); a start or hold
 /// shortcut to the factory one with its id, where there is one the backend
-/// takes (`start_keys::reset_to_factory`). Returns the ids reset.
+/// takes (`start_keys::reset_to_factory`, which leaves the lists beside a
+/// workflow the person changed alone). Returns the ids reset.
 pub(crate) fn reset_invalid(
     backend: &dyn ShortcutBackend,
     bindings: &mut [ShortcutBinding],

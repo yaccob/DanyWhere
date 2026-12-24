@@ -1897,28 +1897,31 @@ fn start_moved_to(
 }
 
 #[test]
-fn a_changed_workflow_with_a_key_its_library_doesnt_take_doesnt_run_and_its_lists_do() {
-    // The backends register the lists' start shortcuts at their start,
-    // each checked and reset where they can't take it
-    // (`shortcut::backend::reset_invalid`); the first pass after it moves
-    // a start to the key its workflow gives it. A key the library can't
-    // take would leave the start without any key: such a workflow doesn't
-    // run, and the lists' keys, which the start checked, stay.
+fn a_changed_workflow_with_a_key_its_library_doesnt_take_runs_without_that_key() {
+    // The page never brings such a key (`edit::keys_taken`), but a switch
+    // of the library, the settings of another computer and the fallback
+    // while another app holds the keys do. The lists never step in: they
+    // still have the keys the person took away.
     use crate::settings::KeyboardImplementation;
+    use crate::workflow::registration::library_takes;
     let settings = three_profiles();
     let hold = settings.hold_threshold_ms;
-    for (keys, library, runs_it) in [
+    for (keys, library, taken) in [
         ("f10", KeyboardImplementation::Tauri, true),
         ("fn+f10", KeyboardImplementation::Tauri, false),
         ("fn+f10", KeyboardImplementation::HandyKeys, true),
     ] {
         let values = start_moved_to(&settings, DEFAULT_PROFILE_ID, keys, library);
         let (made, source) = runs(&values, hold, platform(), library);
-        assert_eq!(source == Source::Stored, runs_it, "{keys} with {library:?}");
-        if !runs_it {
-            assert_eq!(
-                made.workflow,
-                from_lists(&values, hold, platform(), library).workflow
+        assert_eq!(source, Source::Stored, "{keys} with {library:?}");
+        assert_eq!(library_takes(keys, library), taken);
+        let at_rest = made.workflow.exits_from(REST);
+        let moved = at_rest.filter(|exit| exit.keys.as_deref() == Some(keys));
+        for exit in moved {
+            let heard = crate::workflow::registration::heard(&values, &made, platform(), library);
+            assert!(
+                !heard.contains(&exit.id) || taken,
+                "{keys} with {library:?}"
             );
         }
     }

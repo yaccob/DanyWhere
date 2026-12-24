@@ -550,6 +550,9 @@ pub struct ImplementationChangeResult {
     pub success: bool,
     /// List of binding IDs that were reset to defaults due to incompatibility
     pub reset_bindings: Vec<String>,
+    /// The keys of workflows the person changed that the new implementation
+    /// can't register: they stay in the workflow and do nothing now
+    pub keys_lost: Vec<String>,
 }
 
 // ============================================================================

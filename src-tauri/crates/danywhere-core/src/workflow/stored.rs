@@ -22,9 +22,11 @@
 //!   lists were changed, here or by an older app, the keyboard library or
 //!   the system is another) is made anew from the lists ([`settle`]), as is
 //!   a value that can't be read, and one a person changed is kept to
-//!   restore. A change of the lists that leaves what they do keeps it
-//!   ([`keep_changed`]), and the window asks before one that doesn't
-//!   ([`replaced_by`]).
+//!   restore. Where only the hold time, the library or the system is
+//!   another, one a person changed stays, noted anew ([`beside_lists_of`]):
+//!   back there it is byte for byte what it was. A change of the lists
+//!   that leaves what they do keeps it ([`keep_changed`]), and the window
+//!   asks before one that doesn't ([`replaced_by`]).
 //! - A change ([`edit_layer`], [`super::edit`]) is checked, then stored at
 //!   once ([`store_edited`]): where the lists, changed as the workflow was
 //!   (a key renamed, an end or instruction shortcut removed), say all of
@@ -140,12 +142,36 @@ pub fn changed_form(workflow: &Workflow, sha256: &str, values: &ProfileValues) -
     stored
 }
 
-/// `stored`, a workflow a person changed whose lists are those of
-/// `values`, noted as made from values of `sha256`, where the hold time,
-/// the system or the keyboard library changed; `None` otherwise.
-fn renoted(stored: &Value, values: &ProfileValues, sha256: &str) -> Option<Value> {
-    let note = from_lists_of(stored)?;
-    if note.lossless || note.lists.is_empty() || note.lists != lists_checksum(values) {
+/// Whether `stored`, a workflow a person changed, was changed beside the
+/// lists and the mode of `values`, whatever the hold time, the system and
+/// the keyboard library are now. One that notes no lists (a build before
+/// [`FromLists::lists`] stored it) is known by its checksum, tried with
+/// every system and library, at the hold time `hold_ms` only.
+fn beside_lists_of(stored: &Value, values: &ProfileValues, hold_ms: u64) -> bool {
+    let Some(note) = from_lists_of(stored).filter(|note| !note.lossless) else {
+        return false;
+    };
+    if !note.lists.is_empty() && note.lists == lists_checksum(values) {
+        return true;
+    }
+    let systems = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
+    let libraries = [
+        KeyboardImplementation::HandyKeys,
+        KeyboardImplementation::Tauri,
+        KeyboardImplementation::None,
+    ];
+    systems.into_iter().any(|system| {
+        libraries
+            .into_iter()
+            .any(|library| note.sha256 == changed_checksum(values, hold_ms, system, library))
+    })
+}
+
+/// `stored`, a workflow a person changed beside the lists of `values`
+/// ([`beside_lists_of`]), noted as made from values of `sha256`, where the
+/// hold time, the system or the keyboard library changed; `None` otherwise.
+fn renoted(stored: &Value, values: &ProfileValues, hold_ms: u64, sha256: &str) -> Option<Value> {
+    if !beside_lists_of(stored, values, hold_ms) {
         return None;
     }
     if !matches!(Stored::read(stored), Stored::Known(_)) {
@@ -488,7 +514,12 @@ fn current_noted(
         {
             Some(stored.clone())
         }
-        Some(stored) => renoted(stored, values, &making.changed_checksum(values)),
+        Some(stored) => renoted(
+            stored,
+            values,
+            making.hold_ms,
+            &making.changed_checksum(values),
+        ),
         None => kept
             .filter(|kept| made_from(&kept.workflow, &kept.sha256) && is_theirs(&kept.workflow))
             .map(|kept| {
@@ -950,7 +981,13 @@ pub fn edit_layer(
         _ => return Err(Refused::new("not-editable")),
     };
     let making = Making::of(&next, platform);
-    let lists = from_lists(&values, making.hold_ms, platform, making.library);
+    let lists = lists_beside(
+        values.workflow.as_ref(),
+        &values,
+        making.hold_ms,
+        platform,
+        making.library,
+    );
     let mut checks = CheckContext::new(platform, making.library);
     checks.never_post_processes =
         values.post_process_mode == crate::settings::PostProcessMode::Never;
@@ -1724,14 +1761,14 @@ mod previous;
 mod runs;
 mod start_over;
 mod template;
-pub use beside_lists::{keep_changed, replaced_by, ReplacedWorkflows};
+pub use beside_lists::{keep_changed, leaves_changed, replaced_by, ReplacedWorkflows};
 pub use previous::{
     note_changes, previous, restore, same_workflow, with_previous, MadeBy, Previous, StateBefore,
     STATES_KEPT,
 };
 pub use runs::{
-    changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_out_of, runs,
-    Source,
+    changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_out_of,
+    lists_beside, lists_read_by, runs, Source,
 };
 pub use start_over::start_over;
 pub use template::{apply_template, undo_template, TemplateUndo};

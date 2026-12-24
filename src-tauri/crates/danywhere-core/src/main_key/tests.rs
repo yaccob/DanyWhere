@@ -512,6 +512,59 @@ fn a_shortcut_let_go_of_no_longer_holds_its_main_key() {
 }
 
 #[test]
+fn a_held_shortcut_that_goes_with_the_lock_ends_when_its_main_key_goes_up() {
+    let keys = Arc::new(FakeKeys::default());
+    let gate = gate(&keys);
+    let (tx, rx) = mpsc::channel();
+    let t0 = Instant::now();
+    keys.press(Key::Space);
+    assert!(gate.pressed("ctrl+space", t0, telling(&tx, "ctrl+space")));
+    gate.ends_with_its_key("ctrl+space");
+    gate.let_go("ctrl+space");
+    gate.look(t0 + ms(900));
+    assert_eq!(arrived(&rx), Vec::new(), "Space is still down");
+    keys.lift(Key::Space);
+    gate.look(t0 + ms(1000));
+    let released = vec![("ctrl+space".to_string(), t0 + ms(1000))];
+    assert_eq!(arrived(&rx), released);
+    gate.look(t0 + ms(1100));
+    assert_eq!(arrived(&rx), Vec::new(), "once");
+    // The next press is one again.
+    assert!(gate.pressed("ctrl+space", t0 + ms(1200), telling(&tx, "next")));
+}
+
+#[test]
+fn a_shortcut_that_goes_with_the_lock_ends_nothing_it_didn_t_press() {
+    let keys = Arc::new(FakeKeys::default());
+    let gate = gate(&keys);
+    let (tx, rx) = mpsc::channel();
+    let t0 = Instant::now();
+    // Space belongs to the other combination.
+    keys.press(Key::Space);
+    assert!(gate.pressed("ctrl+space", t0, telling(&tx, "ctrl+space")));
+    gate.ends_with_its_key("alt+space");
+    gate.ends_with_its_key("ctrl+return");
+    keys.lift(Key::Space);
+    gate.look(t0 + ms(500));
+    assert_eq!(arrived(&rx), Vec::new());
+    gate.released("ctrl+space", t0 + ms(600), telling(&tx, "its own"));
+    let own = vec![("its own".to_string(), t0 + ms(600))];
+    assert_eq!(arrived(&rx), own);
+}
+
+#[test]
+fn a_shortcut_that_goes_with_the_lock_and_can_t_be_read_is_let_go_of_as_before() {
+    let gate = MainKeyReleases::by_hand(None);
+    let (tx, rx) = mpsc::channel();
+    let t0 = Instant::now();
+    assert!(gate.pressed("ctrl+space", t0, telling(&tx, "ctrl+space")));
+    gate.ends_with_its_key("ctrl+space");
+    gate.let_go("ctrl+space");
+    gate.look(t0 + ms(500));
+    assert_eq!(arrived(&rx), Vec::new());
+}
+
+#[test]
 fn a_shortcut_let_go_of_still_hands_on_the_release_it_held_back() {
     let keys = Arc::new(FakeKeys::default());
     let gate = gate(&keys);

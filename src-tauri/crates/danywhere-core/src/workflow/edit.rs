@@ -437,7 +437,10 @@ pub fn nameable(workflow: &Workflow, lists: &Made) -> Result<Made, Unnamed> {
 /// app), and a pass after it moves a start or an end to the key its
 /// workflow gives it (`registration::at_rest_of`,
 /// `registration::recording_bindings_of`), which nothing checks then. A
-/// key the library refuses would leave that start or end without any key.
+/// key the library refuses would leave that start or end without any key,
+/// so a change on the page never brings one. A stored workflow that has
+/// one runs all the same, its key not registered: it was changed with
+/// another library or on another computer (`stored::runs`).
 /// Else the first exit with such a key.
 pub fn keys_taken(
     workflow: &Workflow,
