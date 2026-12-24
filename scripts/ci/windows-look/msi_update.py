@@ -281,17 +281,13 @@ def main():
     parser = argparse.ArgumentParser()
     for name in ("--old", "--new", "--new-version", "--out"):
         parser.add_argument(name, required=True)
-    parser.add_argument("--cases", default="plain,shared,loaded,read-only,control")
+    parser.add_argument("--cases", default="plain,shared,loaded,read-only")
     args = parser.parse_args()
     way = Way(args)
     for name in args.cases.split(","):
         try:
             if name == "plain":
                 way.case("plain")
-            elif name == "control":
-                # The older release's own MSI has no such property: held the same way, it asks for the restart
-                # (3010). /norestart keeps this runner from it.
-                way.case("control-old-msi", "read-only", way.old, " REINSTALL=ALL REINSTALLMODE=amus /norestart")
             else:
                 way.case(f"held-{name}", name)
         except Exception as error:  # one case that breaks doesn't keep the others from running

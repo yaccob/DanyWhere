@@ -298,6 +298,28 @@ class Look:
                   piece=piece, log=got["log"], pictures=got["pictures"])
         self.around("10", "WebView2 stand-in, Alt+Shift+X", got, "webview", before)
 
+    def step_2r(self):
+        """The real Teams and Outlook, where the runner has them: without an account they show their sign-in page."""
+        for name, program, app in (("Teams", "ms-teams.exe", "MSTeams_8wekyb3d8bbwe!MSTeams"),
+                                   ("Outlook", "olk.exe", "Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows")):
+            subprocess.run(["explorer.exe", "shell:AppsFolder\\" + app], check=False)
+            window = self.desk.of_program(program, wait=60)
+            time.sleep(20)
+            self.picture(f"{name}_open")
+            seen = [f"{dcw.base_name(w['path'])}: {w['title']} ({w['class']})" for w in self.desk.windows() if dcw.shown(w) and w["title"]]
+            if not window:
+                self.note("2", f"the real {name}", "its window", {"no window of": program, "windows": seen}, None)
+                continue
+            self.desk.to_front(window["handle"])
+            time.sleep(1)
+            self.desk.press("ctrl+a")
+            time.sleep(0.5)
+            got = self.press(f"{name}-text", TEXT)
+            piece = got["new"][-1] if got["new"] else {}
+            self.note("2", f"the real {name} on its sign-in page, Ctrl+A, Alt+Shift+X", f"a piece from {program}",
+                      self.short(got), None, piece=piece, windows=seen, front=self.desk.front(), log=got["log"],
+                      pictures=got["pictures"])
+
     def settings_app(self):
         """Windows' own Settings, a UWP app, with a word typed into its search field and selected."""
         self.close("SystemSettings.exe")
@@ -742,7 +764,7 @@ class Look:
             bindings = json.load(source)["settings"].get("bindings", {})
         self.note("0", "the shortcuts out of the box", "Alt+Shift+C and Alt+Shift+X",
                   {k: v.get("current_binding") for k, v in bindings.items()}, None)
-        for number in ("1", "2", "4", "5", "6", "7", "8", "9", "11", "12", "13", "14", "3", "10"):
+        for number in ("1", "2", "2r", "4", "5", "6", "7", "8", "9", "11", "12", "13", "14", "3", "10"):
             if self.only and number not in self.only:
                 continue
             print(f"--- step {number}", flush=True)
