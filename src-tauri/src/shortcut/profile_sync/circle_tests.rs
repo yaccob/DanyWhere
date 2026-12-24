@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::shortcut::backend::fake::{CallLog, RecordingBackend};
+use danywhere_core::settings::{get_default_settings_for, SystemFacts};
 use danywhere_core::workflow::edit::{Edit, Target as To};
 use danywhere_core::workflow::{stored, Action, On, Step, REST};
 
@@ -23,7 +24,10 @@ fn with_a_circle_ended_by(platform: KeyPlatform, keys: &str, ends: &str) -> (App
 /// `dictations` starts a dictation, which its second one ends. And those
 /// circles.
 fn with_circles(platform: KeyPlatform, dictations: &[(&str, &str)]) -> (AppSettings, Vec<u32>) {
-    let mut s = danywhere_core::settings::get_default_settings();
+    let mut s = get_default_settings_for(&SystemFacts {
+        platform: Some(platform),
+        ..SystemFacts::default()
+    });
     s.keyboard_implementation = KeyboardImplementation::HandyKeys;
     s.default_values = Some(danywhere_core::profiles::ProfileValues::from_settings(&s));
     danywhere_core::profiles::ensure_profiles(&mut s);
