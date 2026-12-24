@@ -789,16 +789,14 @@
       "way": "linux-handy",
       "layouts": ["US (PC)"],
       "labels": {
-        "§": "\\",
-        "intlbackslash": "\\"
+        "intlbackslash": "§"
       }
     },
     {
       "way": "linux-handy",
       "layouts": ["Russian (PC)", "US (PC)"],
       "labels": {
-        "§": "\\",
-        "intlbackslash": "\\"
+        "intlbackslash": "§"
       }
     },
     {
@@ -851,8 +849,7 @@
       "way": "windows-handy",
       "layouts": ["US (PC)"],
       "labels": {
-        "§": "\\",
-        "intlbackslash": "\\"
+        "intlbackslash": "§"
       }
     },
     {

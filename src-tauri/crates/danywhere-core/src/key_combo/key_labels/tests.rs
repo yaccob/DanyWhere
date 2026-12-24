@@ -114,14 +114,147 @@ fn a_label_is_one_character_of_the_key_itself() {
 fn a_key_that_says_nothing_keeps_its_name() {
     let table = table();
     let mut german = layout(&table, "German (Mac)");
-    german.0.remove("KeyY");
+    german.0.remove("Minus");
+    let labels = shown_on(german);
+    assert_eq!(labels.get("-"), None);
+    assert_eq!(labels["y"], "Z");
+    // It says "-", which the key without a sign is called by now.
+    assert_eq!(labels.get("/"), None);
+}
+
+/// The labels of a Mac's keyboard.
+fn shown_on(layout: Layout) -> BTreeMap<String, String> {
     let keyboard = Keyboard {
-        layouts: vec![german],
+        layouts: vec![layout],
         keymap: None,
     };
-    let labels = labels(KeyPlatform::Macos, HANDY_KEYS, Some(&keyboard));
-    assert_eq!(labels.get("y"), None);
-    assert_eq!(labels["z"], "Y");
+    labels(KeyPlatform::Macos, HANDY_KEYS, Some(&keyboard))
+}
+
+/// Of two keys that say the same, one is shown by its name, so that no
+/// combination reads like another.
+#[test]
+fn two_keys_that_say_the_same_have_two_labels() {
+    let table = table();
+    for (changed, expected) in [
+        // Vietnamese: 5 is a grave accent, as the key it is called by.
+        (&[("Digit5", '`')][..], &[][..]),
+        // Latin American: neither is called by what both say.
+        (
+            &[("Backquote", '|'), ("IntlBackslash", '|')][..],
+            &[("`", "|")][..],
+        ),
+        // B gives way to P, and C to B then.
+        (&[("KeyB", 'p'), ("KeyC", 'b')][..], &[][..]),
+        (
+            &[("KeyB", 'p'), ("KeyP", 'b')][..],
+            &[("b", "P"), ("p", "B")][..],
+        ),
+    ] {
+        let mut layout = layout(&table, "US (Mac)");
+        for (place, plain) in changed {
+            let capital = plain.is_lowercase().then(|| plain.to_ascii_uppercase());
+            let sign = layout.0.get_mut(place).expect("a key");
+            (sign.plain, sign.shifted) = (*plain, capital);
+        }
+        let mut labels = shown_on(layout);
+        assert_eq!(labels.remove("intlbackslash").as_deref(), Some("§"));
+        let expected = expected.iter().map(|(a, b)| (a.to_string(), b.to_string()));
+        assert_eq!(labels, expected.collect(), "{changed:?}");
+    }
+}
+
+/// Keyboards made up from the table's, their keys exchanged, doubled and taken
+/// away: no two keys are shown alike, and a key is shown by its name only
+/// where it says nothing or another one is shown by what it says.
+#[test]
+fn no_two_keys_are_shown_alike_whatever_the_keyboard() {
+    let table = table();
+    let names_of_layouts: Vec<&String> =
+        table["layouts"].as_object().expect("them").keys().collect();
+    let all: Vec<&'static str> = places().map(|(place, _)| place).collect();
+    let mut state = 689_u64;
+    let mut below = |end: usize| {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (state >> 33) as usize % end
+    };
+    let mut gave_way = 0;
+    for _ in 0..1_000 {
+        let mut layout = layout(&table, names_of_layouts[below(names_of_layouts.len())]);
+        for _ in 0..below(12) {
+            let (one, other) = (all[below(all.len())], all[below(all.len())]);
+            let signs = (layout.0.remove(one), layout.0.get(other).copied());
+            match (below(4), signs) {
+                (0, _) => {}
+                (1, (Some(sign), Some(double))) => {
+                    let virtual_key = sign.virtual_key;
+                    layout.0.insert(
+                        one,
+                        KeySign {
+                            virtual_key,
+                            ..double
+                        },
+                    );
+                }
+                (_, (Some(sign), Some(others))) if one != other => {
+                    layout.0.insert(one, others);
+                    layout.0.insert(other, sign);
+                }
+                (_, (sign, _)) => layout.0.extend(sign.map(|sign| (one, sign))),
+            }
+        }
+        if !layout.has_latin_letters() {
+            continue;
+        }
+        let mut symbols = vec![0; 2 * 248];
+        for (place, sign) in &layout.0 {
+            let key =
+                usize::from(crate::key_combo::pressed_keys::x_key_code(place).expect("a key"));
+            symbols[2 * (key - 8)] = u32::from(sign.plain);
+            symbols[2 * (key - 8) + 1] = sign.shifted.map_or(0, u32::from);
+        }
+        let keyboard = Keyboard {
+            layouts: vec![layout.clone()],
+            keymap: Some(Keymap {
+                first_code: 8,
+                per_code: 2,
+                symbols,
+            }),
+        };
+        for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+            for way in [HANDY_KEYS, SYSTEM] {
+                let labels = labels(platform, way, Some(&keyboard));
+                let keymap = keyboard.keymap.as_ref();
+                let mut shown = Vec::new();
+                for (place, name) in names() {
+                    let label = labels.get(&name).cloned();
+                    match key_of(&name, place, platform, way, &layout, keymap) {
+                        Some(place) => {
+                            let text = label.unwrap_or_else(|| name.to_uppercase());
+                            shown.push((name, place, text));
+                        }
+                        None => assert_eq!(label, None, "{name} has no key"),
+                    }
+                }
+                let key_shown_as = |text: &str| shown.iter().find(|(_, _, one)| one == text);
+                for (name, place, text) in &shown {
+                    let told = || format!("{name} at {place} on {platform:?}, {way:?}: {shown:?}");
+                    let (_, first, _) = key_shown_as(text).expect("itself");
+                    assert_eq!(first, place, "two keys called {text}: {}", told());
+                    let says = layout.0.get(place).and_then(printed).map(String::from);
+                    if says.as_ref() != Some(text) {
+                        assert_eq!(*text, own_text(name), "{}", told());
+                        let taken = says.map(|says| key_shown_as(&says).is_some());
+                        assert_ne!(taken, Some(false), "no key has its label: {}", told());
+                        gave_way += usize::from(taken.is_some());
+                    }
+                }
+            }
+        }
+    }
+    assert!(gave_way > 1_000, "too few: {gave_way}");
 }
 
 #[test]

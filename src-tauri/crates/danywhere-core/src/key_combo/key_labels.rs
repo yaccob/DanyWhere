@@ -66,8 +66,11 @@ impl Layout {
         letters.count() >= LATIN_LETTERS
     }
 
-    fn with_virtual_key(&self, key: u16) -> Option<&KeySign> {
-        self.0.values().find(|sign| sign.virtual_key == key)
+    /// The place of the key with a virtual key of Windows'.
+    fn with_virtual_key(&self, key: u16) -> Option<&'static str> {
+        let mut keys = self.0.iter();
+        let (place, _) = keys.find(|(_, sign)| sign.virtual_key == key)?;
+        Some(*place)
     }
 }
 
@@ -116,26 +119,28 @@ fn is_letter_or_digit(virtual_key: u16) -> bool {
     matches!(virtual_key, 0x30..=0x39 | 0x41..=0x5A)
 }
 
-/// The key that `name`, the name of `place`, means where `implementation`
-/// registers it on `platform`.
-fn key_of<'a>(
+/// The place of the key that `name`, the name of `place`, means where
+/// `implementation` registers it on `platform`; `None` where this keyboard has
+/// no key for it.
+fn key_of(
     name: &str,
-    place: &str,
+    place: &'static str,
     platform: KeyPlatform,
     implementation: KeyboardImplementation,
-    layout: &'a Layout,
+    layout: &Layout,
     keymap: Option<&Keymap>,
-) -> Option<&'a KeySign> {
+) -> Option<&'static str> {
     let handy_keys = implementation == KeyboardImplementation::HandyKeys;
     match platform {
         KeyPlatform::Windows if handy_keys => {
             let by_name = virtual_key(name).filter(|key| is_letter_or_digit(*key));
             match by_name {
                 Some(key) => layout.with_virtual_key(key),
-                None => layout
-                    .0
-                    .get(place)
-                    .filter(|sign| !is_letter_or_digit(sign.virtual_key)),
+                None => {
+                    let sign = layout.0.get(place);
+                    let named_by_it = sign.is_some_and(|s| is_letter_or_digit(s.virtual_key));
+                    (!named_by_it).then_some(place)
+                }
             }
         }
         KeyPlatform::Windows => layout.with_virtual_key(virtual_key(name)?),
@@ -144,9 +149,9 @@ fn key_of<'a>(
             let (Some(sign), None) = (chars.next(), chars.next()) else {
                 return None;
             };
-            layout.0.get(keymap?.registered(sign)?)
+            keymap?.registered(sign)
         }
-        _ => layout.0.get(place),
+        _ => Some(place),
     }
 }
 
@@ -164,8 +169,50 @@ fn printed(sign: &KeySign) -> Option<char> {
     })
 }
 
+/// A key of this keyboard by one of its stored names.
+struct Named {
+    name: String,
+    place: &'static str,
+    /// What the key says, or its [`own_text`].
+    shown: String,
+}
+
+/// What a name is shown as where it says nothing about its key that one could
+/// read there. "intlbackslash" is the window's word for handy-keys' "§".
+fn own_text(name: &str) -> String {
+    match name {
+        "intlbackslash" => "§".to_string(),
+        name => name.to_uppercase(),
+    }
+}
+
+/// Leaves a text that two keys would show to one of them: to the one called
+/// by it, which has no other, else to the first. The other is shown by its
+/// name again, which may in turn be what a third one says.
+fn one_key_each(keys: &mut [Named]) {
+    loop {
+        let (by_name, by_sign): (Vec<&Named>, Vec<&Named>) = keys
+            .iter()
+            .partition(|key| key.shown == own_text(&key.name));
+        let mut shows = BTreeMap::new();
+        for key in by_name.into_iter().chain(by_sign) {
+            shows.entry(key.shown.clone()).or_insert(key.place);
+        }
+        let mut gave_way = false;
+        for key in keys.iter_mut() {
+            if shows[&key.shown] != key.place {
+                key.shown = own_text(&key.name);
+                gave_way = true;
+            }
+        }
+        if !gave_way {
+            return;
+        }
+    }
+}
+
 /// The label of each key name whose key says something else than the name, on
-/// this keyboard. Empty where the names are what the keys say, as on an
+/// this keyboard; two keys never have the same one. Empty where the names are what the keys say, as on an
 /// English keyboard, and where no layout could be read.
 pub fn labels(
     platform: KeyPlatform,
@@ -178,19 +225,19 @@ pub fn labels(
     }) else {
         return BTreeMap::new();
     };
-    names()
+    let keymap = keyboard.keymap.as_ref();
+    let mut keys: Vec<Named> = names()
         .filter_map(|(place, name)| {
-            let sign = key_of(
-                &name,
-                place,
-                platform,
-                implementation,
-                layout,
-                keyboard.keymap.as_ref(),
-            )?;
-            let label = printed(sign)?.to_string();
-            (label != name.to_uppercase()).then_some((name, label))
+            let place = key_of(&name, place, platform, implementation, layout, keymap)?;
+            let says = layout.0.get(place).and_then(printed);
+            let shown = says.map_or_else(|| own_text(&name), String::from);
+            Some(Named { name, place, shown })
         })
+        .collect();
+    one_key_each(&mut keys);
+    keys.into_iter()
+        .filter(|key| key.shown != key.name.to_uppercase())
+        .map(|key| (key.name, key.shown))
         .collect()
 }
 
