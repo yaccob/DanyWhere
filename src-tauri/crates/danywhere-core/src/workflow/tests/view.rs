@@ -49,7 +49,10 @@ fn a_profile_with_the_defaults_keys_follows_their_workflow_and_one_with_its_own_
         shortcut: "f7".to_string(),
         ..EndKey::default()
     });
+    let defaults = settings.default_values.clone().unwrap();
+    crate::profile_layers::couple_equal(&mut own, &defaults);
     settings.profiles.push(own);
+    crate::workflow::stored::settle(&mut settings, KeyPlatform::Macos, None);
     assert!(!of(&settings, &Scope::Defaults).follows_defaults);
     assert!(of(&settings, &profile_scope("same")).follows_defaults);
     assert!(!of(&settings, &profile_scope("own")).follows_defaults);
@@ -469,8 +472,8 @@ fn a_command_s_hint_names_the_command_never_a_key_and_each_hint_stands_once() {
 }
 
 /// The views the window's tests draw: the user's keys, the factory's keys
-/// of each system, a hold key Windows doesn't register, one single start
-/// key, and every layer of every settings file. `DANYWHERE_WRITE_WORKFLOW_VIEWS=1` writes the file anew.
+/// of each system, a profile that follows the defaults, a hold key Windows
+/// doesn't register, one single start key, and every layer of every settings file. `DANYWHERE_WRITE_WORKFLOW_VIEWS=1` writes the file anew.
 #[test]
 fn the_views_the_window_draws_are_the_programs() {
     // A view equal to one before it but for whether it follows the
@@ -512,6 +515,14 @@ fn the_views_the_window_draws_are_the_programs() {
             view(&settings, &Scope::Defaults, platform, false).unwrap(),
         );
     }
+    // A profile that follows the defaults.
+    let mut settings = settings_on(KeyPlatform::Macos);
+    settings.profiles.push(profile("follows", &settings));
+    crate::workflow::stored::settle(&mut settings, KeyPlatform::Macos, None);
+    add(
+        "following-profile".to_string(),
+        of(&settings, &profile_scope("follows")),
+    );
     // F8 alone holds on Windows with handy-keys, which doesn't register it.
     let mut settings = settings_on(KeyPlatform::Windows);
     settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
