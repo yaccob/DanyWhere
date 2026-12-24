@@ -557,7 +557,9 @@ describe("the field at the box", () => {
 
   test("it goes along as the diagram moves, on the same side", async () => {
     await show();
-    await press(screen.getByRole("button", { name: "Larger" }));
+    // So large that the field has room on either side of its box.
+    for (let i = 0; i < 3; i++)
+      await press(screen.getByRole("button", { name: "Larger" }));
     await click(tapped());
     const box = () => onScreen(tapped().firstElementChild!);
     const before = { box: box(), field: fieldLies() };
