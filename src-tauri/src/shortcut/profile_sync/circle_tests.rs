@@ -9,6 +9,11 @@ use danywhere_core::workflow::{stored, Action, On, Step, REST};
 /// The factory's settings on `platform` with ⌃F9 at rest leading to a circle
 /// where `keys` starts a dictation and ⌃F9 leads back; and that circle.
 fn with_a_circle(platform: KeyPlatform, keys: &str) -> (AppSettings, u32) {
+    with_a_circle_ended_by(platform, keys, keys)
+}
+
+/// [`with_a_circle`], where `ends` ends the dictation `keys` started.
+fn with_a_circle_ended_by(platform: KeyPlatform, keys: &str, ends: &str) -> (AppSettings, u32) {
     let mut s = danywhere_core::settings::get_default_settings();
     s.keyboard_implementation = KeyboardImplementation::HandyKeys;
     s.default_values = Some(danywhere_core::profiles::ProfileValues::from_settings(&s));
@@ -39,7 +44,7 @@ fn with_a_circle(platform: KeyPlatform, keys: &str) -> (AppSettings, u32) {
         add(To::Circle(REST), "ctrl+f9", To::New(1), Vec::new(), None),
         add(To::New(1), "ctrl+f9", To::Circle(REST), Vec::new(), None),
         add(To::New(1), keys, To::New(2), begin, None),
-        add(To::New(2), keys, To::New(1), end.steps, Some(end.id)),
+        add(To::New(2), ends, To::New(1), end.steps, Some(end.id)),
     ];
     stored::edit_layer(&mut s, "default", &Edit::Several { edits }, platform).unwrap();
     stored::settle(&mut s, platform, None);
@@ -122,4 +127,31 @@ fn a_switch_registers_the_keys_of_the_circle() {
             .count();
         assert_eq!(switches, 1, "{platform:?}: never taken off");
     }
+}
+
+/// A letter alone that starts a dictation in a circle doesn't get through
+/// while a password field holds the keys: the lock names it while nothing
+/// records too, though no recording registers it.
+#[test]
+fn the_lock_names_a_letter_that_starts_in_a_circle() {
+    use danywhere_core::key_lock::KeyLock;
+    let (s, circle) = with_a_circle_ended_by(KeyPlatform::Macos, "t", "ctrl+f10");
+    let workflows = KeptWorkflows::new();
+    let kept = workflows.of(&s, KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let named = |circle: u32| {
+        workflows.stand(Standing::in_circle(kept.clone(), circle, &[]));
+        // What the fallback was asked for with nothing recording.
+        let asked = shadows_in(&s, "default", false, true, &workflows);
+        let stopped: Vec<String> = asked
+            .into_values()
+            .filter(|one| one.current_binding == "t")
+            .map(|one| one.id)
+            .collect();
+        let (wanted, starts, ending) = locked_keys(&s, "default", true, &workflows);
+        let lock = KeyLock::of(&wanted, &starts, &ending, &stopped, None);
+        assert_eq!(lock.ends, Vec::<String>::new());
+        lock.others
+    };
+    assert_eq!(named(circle), ["t"]);
+    assert_eq!(named(REST), Vec::<String>::new(), "no such key at rest");
 }

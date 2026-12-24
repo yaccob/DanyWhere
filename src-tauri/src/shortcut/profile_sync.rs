@@ -265,8 +265,9 @@ pub fn shadows_beside(
 /// The shortcuts a lock of the keys is told by (`key_lock::KeyLock::of`),
 /// for `settings_now`, the keys of `layer`: those the Secure Input fallback
 /// registers during a recording ([`shadows_in`]) and the cancel shortcut,
-/// the start and hold shortcuts the same workflow has at rest, in their
-/// order, and those of them whose key ends a recording too
+/// those it registers only while nothing records (the keys of the circle
+/// that applies), the start and hold shortcuts the same workflow has at
+/// rest, in their order, and those of them whose key ends a recording too
 /// (`key_lock::starts_that_end`).
 pub fn locked_keys(
     settings_now: &AppSettings,
@@ -281,6 +282,11 @@ pub fn locked_keys(
     let values = danywhere_core::profiles::ProfileValues::from_settings(&keys);
     let starts = danywhere_core::workflow::registration::starts_of(&values, &kept);
     let ending = danywhere_core::key_lock::starts_that_end(&wanted, &kept);
+    // Named too, but no end: none of them is registered while one could end.
+    let idle = shadows_in(settings_now, layer, false, service_available, workflows);
+    for (id, binding) in idle {
+        wanted.entry(id).or_insert(binding);
+    }
     (wanted, starts, ending)
 }
 

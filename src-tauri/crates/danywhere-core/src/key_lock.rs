@@ -6,10 +6,12 @@
 //! macOS Secure Input silences handy-keys. Its fallback registers the
 //! shortcuts through the system's (`secure_input`), which leaves out what
 //! Carbon can't have: a hold shortcut without Ctrl, Alt or Cmd, one with fn,
-//! one another app took. An end shortcut left out would leave only a cancel,
-//! so a press of a start shortcut then ends the recording, inserting only
-//! ([`way_out`], `end_keys::EndChoice::InsertOnly`). Which shortcuts there
-//! are, and on which keys, says the workflow that runs, as the fallback
+//! one another app took, and a letter alone, which macOS keeps to the
+//! password field (`key_combo::rules::heard_under_secure_input`). An end
+//! shortcut left out would leave only a cancel, so a press of a start
+//! shortcut then ends the recording, inserting only ([`way_out`],
+//! `end_keys::EndChoice::InsertOnly`). Which shortcuts there are, and on
+//! which keys, says the workflow that runs, as the fallback
 //! registers it ([`KeyLock::of`]): one a person took away on the page
 //! "Workflow" is never named, nor offered as the way out.
 //!
@@ -133,8 +135,8 @@ pub fn remedy_for(holder: Option<&str>) -> KeyLockRemedy {
 
 impl KeyLock {
     /// The lock as the shortcuts feel it: `wanted` are those the fallback
-    /// registers during a recording, by their ids, `starts` the start and
-    /// hold shortcuts at rest in their order
+    /// registers, during a recording and while none runs, by their ids,
+    /// `starts` the start and hold shortcuts at rest in their order
     /// (`workflow::registration::starts_of`), `ending` those of them whose
     /// key ends a recording too ([`starts_that_end`]), and `stopped` the ids
     /// that don't get through.
