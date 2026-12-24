@@ -146,7 +146,15 @@
     "clear": "Bersihkan",
     "undo": "Urungkan",
     "notSaved": "Saat ini belum tersimpan. DanyWhere terus mencoba; salin teksnya sebelum keluar.",
-    "setAside": "DanyWhere tidak dapat membaca teks yang disimpan di sini dan memulai dengan lembar kosong. Berkas yang tidak terbaca ada di sini: {{file}}"
+    "setAside": "DanyWhere tidak dapat membaca teks yang disimpan di sini dan memulai dengan lembar kosong. Berkas yang tidak terbaca ada di sini: {{file}}",
+    "find": {
+      "field": "Cari dalam teks",
+      "next": "Kecocokan berikutnya",
+      "previous": "Kecocokan sebelumnya",
+      "at": "{{at}} dari {{all}}",
+      "all": "Kecocokan: {{all}}",
+      "none": "Tidak ada kecocokan"
+    }
   },
   "onboarding": {
     "customModelDescription": "Tidak didukung secara resmi",

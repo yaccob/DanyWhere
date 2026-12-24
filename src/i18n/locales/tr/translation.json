@@ -146,7 +146,15 @@
     "clear": "Temizle",
     "undo": "Geri al",
     "notSaved": "Şu anda kaydedilmedi. DanyWhere denemeyi sürdürüyor; çıkmadan önce metni kopyalayın.",
-    "setAside": "DanyWhere burada saklanan metni okuyamadı ve boş bir sayfayla başladı. Okunamayan dosya burada: {{file}}"
+    "setAside": "DanyWhere burada saklanan metni okuyamadı ve boş bir sayfayla başladı. Okunamayan dosya burada: {{file}}",
+    "find": {
+      "field": "Metinde ara",
+      "next": "Sonraki eşleşme",
+      "previous": "Önceki eşleşme",
+      "at": "{{at}} / {{all}}",
+      "all": "Eşleşmeler: {{all}}",
+      "none": "Eşleşme yok"
+    }
   },
   "onboarding": {
     "customModelDescription": "Resmi olarak desteklenmiyor",

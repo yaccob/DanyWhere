@@ -146,7 +146,15 @@
     "clear": "Vymazat",
     "undo": "Vrátit zpět",
     "notSaved": "Teď není uloženo. DanyWhere to zkouší dál; před ukončením si text zkopíruj.",
-    "setAside": "DanyWhere nemohl přečíst zde uložený text a začal s prázdným listem. Nečitelný soubor je zde: {{file}}"
+    "setAside": "DanyWhere nemohl přečíst zde uložený text a začal s prázdným listem. Nečitelný soubor je zde: {{file}}",
+    "find": {
+      "field": "Hledat v textu",
+      "next": "Další výskyt",
+      "previous": "Předchozí výskyt",
+      "at": "{{at}} z {{all}}",
+      "all": "Výskyty: {{all}}",
+      "none": "Žádný výskyt"
+    }
   },
   "onboarding": {
     "customModelDescription": "Oficiálně nepodporováno",

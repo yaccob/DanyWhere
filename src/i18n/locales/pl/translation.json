@@ -146,7 +146,15 @@
     "clear": "Wyczyść",
     "undo": "Cofnij",
     "notSaved": "Teraz niezapisane. DanyWhere próbuje dalej; skopiuj tekst przed zakończeniem.",
-    "setAside": "DanyWhere nie mógł odczytać zachowanego tu tekstu i zaczął od pustej kartki. Nieczytelny plik jest tutaj: {{file}}"
+    "setAside": "DanyWhere nie mógł odczytać zachowanego tu tekstu i zaczął od pustej kartki. Nieczytelny plik jest tutaj: {{file}}",
+    "find": {
+      "field": "Szukaj w tekście",
+      "next": "Następne trafienie",
+      "previous": "Poprzednie trafienie",
+      "at": "{{at}} z {{all}}",
+      "all": "Trafienia: {{all}}",
+      "none": "Brak trafień"
+    }
   },
   "onboarding": {
     "customModelDescription": "Nieoficjalnie wspierane",

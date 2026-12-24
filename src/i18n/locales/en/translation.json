@@ -146,7 +146,15 @@
     "clear": "Clear",
     "undo": "Undo",
     "notSaved": "Not saved at the moment. DanyWhere keeps trying; copy the text before you quit.",
-    "setAside": "DanyWhere couldn't read the text kept here and began with an empty sheet. The unreadable file is here: {{file}}"
+    "setAside": "DanyWhere couldn't read the text kept here and began with an empty sheet. The unreadable file is here: {{file}}",
+    "find": {
+      "field": "Search the text",
+      "next": "Next match",
+      "previous": "Previous match",
+      "at": "{{at}} of {{all}}",
+      "all": "Matches: {{all}}",
+      "none": "No matches"
+    }
   },
   "onboarding": {
     "customModelDescription": "Not officially supported",

@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import { commands, type EditorView, type Sheet } from "@/bindings";
+import { FindBar } from "./components/editor/FindBar";
+import { FoundMarks } from "./components/editor/FoundMarks";
+import { useEditorFind } from "./components/editor/useEditorFind";
 import NoticeChip from "./components/footer/NoticeChip";
 import { NoticePanel } from "./components/notices/NoticePanel";
 import { Button } from "./components/ui/Button";
@@ -48,7 +51,14 @@ const keepCursor = (event: React.MouseEvent): void => {
 
 /** The sheet itself, from what the backend kept. The fields hold what is
  * written, not React; undo and redo are the window's own (`editorUndo`). */
-function EditorSheet({ kept }: { kept: EditorView }) {
+function EditorSheet({
+  kept,
+  onFind,
+}: {
+  kept: EditorView;
+  /** What the window's ⌘F does. */
+  onFind: React.MutableRefObject<(() => void) | null>;
+}) {
   const { t } = useTranslation();
   const os = useOsType();
   const title = useRef<HTMLInputElement>(null);
@@ -119,11 +129,46 @@ function EditorSheet({ kept }: { kept: EditorView }) {
     };
   }, []);
 
-  const keep = useCallback((sheet: Written, cleared: Written | null) => {
-    setEmpty(isEmpty(sheet));
-    setCleared(cleared);
-    keeper.current?.keep({ sheet, cleared });
+  /** The next one to come back to a field finds `place` marked there. */
+  const leave = useCallback((place: Place) => {
+    lastField.current = place.field === "title" ? title.current : text.current;
+    if (place.field === "text") cursor.current = [place.from, place.to];
   }, []);
+  const select = useCallback(
+    (place: Place) => {
+      leave(place);
+      const field = place.field === "title" ? title.current : text.current;
+      field?.focus({ preventScroll: true });
+      field?.setSelectionRange(place.from, place.to);
+    },
+    [leave],
+  );
+  const find = useEditorFind(title, text, whole(kept.sheet), select, leave);
+  const { ask, isIn, isOpen, undo: undoSought, written: sheetWritten } = find;
+  useEffect(() => {
+    onFind.current = ask;
+    return () => {
+      onFind.current = null;
+    };
+  }, [ask, onFind]);
+  const inTitle = useMemo(
+    () => find.places.filter(({ field }) => field === "title"),
+    [find.places],
+  );
+  const inText = useMemo(
+    () => find.places.filter(({ field }) => field === "text"),
+    [find.places],
+  );
+
+  const keep = useCallback(
+    (sheet: Written, cleared: Written | null) => {
+      setEmpty(isEmpty(sheet));
+      setCleared(cleared);
+      sheetWritten();
+      keeper.current?.keep({ sheet, cleared });
+    },
+    [sheetWritten],
+  );
 
   /** Both fields as they stood then, the cursor where it was. */
   const show = useCallback(
@@ -152,6 +197,26 @@ function EditorSheet({ kept }: { kept: EditorView }) {
     [show, undo],
   );
 
+  /** The system's own step, by the menu bar: it takes back what was sought
+   * while the cursor is in the search's field. */
+  const systemStep = useCallback(
+    (does: "undo" | "redo", at: number): boolean => {
+      const isNew = at - lastOfSystem.current > ONE_UNDO_MS;
+      lastOfSystem.current = at;
+      return isNew && (isIn() ? undoSought(does) : step(does));
+    },
+    [isIn, step, undoSought],
+  );
+  const onSystemStep = useCallback(
+    (event: Event) => {
+      const does = historyOf((event as InputEvent).inputType);
+      if (!does) return;
+      event.preventDefault();
+      systemStep(does, event.timeStamp);
+    },
+    [systemStep],
+  );
+
   // What is written, and the menu bar's "Undo" and "Redo", which reach the
   // fields as the system's own: those play its list back onto what stands
   // there now, so the window's step comes in their place.
@@ -166,19 +231,9 @@ function EditorSheet({ kept }: { kept: EditorView }) {
         to: at.selectionEnd ?? 0,
       };
     };
-    const systemStep = (does: "undo" | "redo", at: number): boolean => {
-      const isNew = at - lastOfSystem.current > ONE_UNDO_MS;
-      lastOfSystem.current = at;
-      return isNew && step(does);
-    };
     const before = (event: InputEvent) => {
       if (writing.current) return;
-      const does = historyOf(event.inputType);
-      if (does) {
-        event.preventDefault();
-        systemStep(does, event.timeStamp);
-        return;
-      }
+      if (historyOf(event.inputType)) return onSystemStep(event);
       // What an input method is still about has its cursor inside.
       if (!event.isComposing || !composing.current)
         undo.writingAt(placeIn(event.target));
@@ -190,7 +245,13 @@ function EditorSheet({ kept }: { kept: EditorView }) {
       const does = historyOf(inputType);
       if (does) {
         // One that couldn't be stopped.
-        if (!systemStep(does, event.timeStamp)) show(undo.now());
+        const sought = isIn();
+        const done = systemStep(does, event.timeStamp);
+        if (sought) {
+          const { sheet } = undo.now();
+          name.value = sheet.title;
+          body.value = sheet.text;
+        } else if (!done) show(undo.now());
         return;
       }
       // The cursor is behind what was written now.
@@ -209,7 +270,7 @@ function EditorSheet({ kept }: { kept: EditorView }) {
         field.removeEventListener("input", written);
       }
     };
-  }, [keep, show, step, undo]);
+  }, [isIn, keep, onSystemStep, show, systemStep, undo]);
 
   const clear = () => {
     const area = text.current;
@@ -227,7 +288,8 @@ function EditorSheet({ kept }: { kept: EditorView }) {
     const does = textUndoOf(event.nativeEvent, os);
     if (!does) return;
     event.preventDefault();
-    step(does);
+    if (isIn()) undoSought(does);
+    else step(does);
   };
 
   return (
@@ -240,7 +302,7 @@ function EditorSheet({ kept }: { kept: EditorView }) {
         if (at === title.current || at === text.current)
           lastField.current = event.target;
       }}
-      className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
+      className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 ${isOpen ? "[@media(height<240px)]:gap-1.5 [@media(height<240px)]:p-2" : ""}`}
     >
       <div className="flex shrink-0 items-center gap-3">
         <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
@@ -249,15 +311,27 @@ function EditorSheet({ kept }: { kept: EditorView }) {
           <span className="shrink-0 text-ink-2 max-[240px]:sr-only">
             {t("editor.title")}
           </span>
-          <Input
-            ref={title}
-            type="text"
-            dir="auto"
-            defaultValue={kept.sheet.title}
-            placeholder={t("editor.name")}
-            className="min-w-0 max-w-md flex-1 select-text"
-            variant="compact"
-          />
+          <span className="relative flex min-w-0 max-w-md flex-1">
+            {isOpen && (
+              <FoundMarks
+                field={title}
+                text={find.sheet.title}
+                found={inTitle}
+                at={find.at < inTitle.length ? find.at : -1}
+                shows={find.shows}
+                className="whitespace-pre px-2 py-1 text-sm font-semibold"
+              />
+            )}
+            <Input
+              ref={title}
+              type="text"
+              dir="auto"
+              defaultValue={kept.sheet.title}
+              placeholder={t("editor.name")}
+              className="relative w-full min-w-0 select-text"
+              variant="compact"
+            />
+          </span>
         </label>
         {cleared ? (
           <Button
@@ -287,35 +361,50 @@ function EditorSheet({ kept }: { kept: EditorView }) {
             : t("editor.notSaved")}
         </p>
       )}
-      <textarea
-        ref={text}
-        dir="auto"
-        aria-label={t("editor.text")}
-        defaultValue={kept.sheet.text}
-        onBlur={({ currentTarget: area }) => {
-          cursor.current = [area.selectionStart, area.selectionEnd];
-          pressed.current = false;
-        }}
-        onPointerDown={() => {
-          pressed.current = true;
-        }}
-        onFocus={({ currentTarget: area }) => {
-          // A click chooses its own place.
-          if (pressed.current) return;
-          // WebKit puts it at the top where Tab comes back to the text, right
-          // after this event. A click that brings the window in front comes
-          // after it too.
-          setTimeout(() => {
-            if (
-              cursor.current &&
-              !pressed.current &&
-              document.activeElement === area
-            )
-              area.setSelectionRange(...cursor.current);
-          });
-        }}
-        className="min-h-16 flex-1 resize-none select-text rounded-md border border-line-strong bg-wash px-3 py-2 text-base text-text focus:border-logo-primary focus:outline-none"
-      />
+      {isOpen && <FindBar find={find} onSystemStep={onSystemStep} />}
+      <div
+        className={`relative flex min-h-16 flex-1 flex-col ${isOpen ? "[@media(height<240px)]:min-h-14" : ""}`}
+      >
+        {isOpen && (
+          <FoundMarks
+            field={text}
+            text={find.sheet.text}
+            found={inText}
+            at={find.at - inTitle.length}
+            shows={find.shows}
+            className="wrap-break-word whitespace-pre-wrap px-3 py-2 text-base"
+          />
+        )}
+        <textarea
+          ref={text}
+          dir="auto"
+          aria-label={t("editor.text")}
+          defaultValue={kept.sheet.text}
+          onBlur={({ currentTarget: area }) => {
+            cursor.current = [area.selectionStart, area.selectionEnd];
+            pressed.current = false;
+          }}
+          onPointerDown={() => {
+            pressed.current = true;
+          }}
+          onFocus={({ currentTarget: area }) => {
+            // A click chooses its own place.
+            if (pressed.current) return;
+            // WebKit puts it at the top where Tab comes back to the text, right
+            // after this event. A click that brings the window in front comes
+            // after it too.
+            setTimeout(() => {
+              if (
+                cursor.current &&
+                !pressed.current &&
+                document.activeElement === area
+              )
+                area.setSelectionRange(...cursor.current);
+            });
+          }}
+          className="relative min-h-0 w-full flex-1 resize-none select-text rounded-md border border-line-strong bg-wash px-3 py-2 text-base text-text focus:border-logo-primary focus:outline-none"
+        />
+      </div>
     </div>
   );
 }
@@ -329,7 +418,13 @@ export default function EditorWindow() {
   useWindowUseNote();
   useUnsavedInputNote();
   useOwnSelectionNote();
-  useWindowKeys(true);
+  const find = useRef<(() => void) | null>(null);
+  // ⌘F never leaves this window; behind a dialog it does nothing.
+  const search = useCallback(() => {
+    if (openModalDialogs().length === 0) find.current?.();
+    return true;
+  }, []);
+  useWindowKeys(true, search);
   const direction = useLanguageDirection();
   const [kept, setKept] = useState<EditorView | null>(null);
   useEffect(() => {
@@ -350,7 +445,7 @@ export default function EditorWindow() {
         onMouseDown={keepCursor}
         className="flex h-screen select-none flex-col overflow-hidden"
       >
-        {kept && <EditorSheet kept={kept} />}
+        {kept && <EditorSheet kept={kept} onFind={find} />}
         <div className="flex shrink-0 border-t border-line px-4 py-2 text-xs empty:hidden">
           <NoticeChip />
         </div>

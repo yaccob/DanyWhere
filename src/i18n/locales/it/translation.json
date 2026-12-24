@@ -146,7 +146,15 @@
     "clear": "Svuota",
     "undo": "Annulla",
     "notSaved": "Al momento non salvato. DanyWhere continua a provare; copia il testo prima di uscire.",
-    "setAside": "DanyWhere non è riuscito a leggere il testo conservato qui e ha iniziato con un foglio vuoto. Il file illeggibile si trova qui: {{file}}"
+    "setAside": "DanyWhere non è riuscito a leggere il testo conservato qui e ha iniziato con un foglio vuoto. Il file illeggibile si trova qui: {{file}}",
+    "find": {
+      "field": "Cerca nel testo",
+      "next": "Risultato successivo",
+      "previous": "Risultato precedente",
+      "at": "{{at}} di {{all}}",
+      "all": "Risultati: {{all}}",
+      "none": "Nessun risultato"
+    }
   },
   "onboarding": {
     "customModelDescription": "Non ufficialmente supportato",

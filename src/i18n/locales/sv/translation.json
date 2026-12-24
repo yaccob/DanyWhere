@@ -146,7 +146,15 @@
     "clear": "Rensa",
     "undo": "Ångra",
     "notSaved": "Inte sparat just nu. DanyWhere fortsätter försöka; kopiera texten innan du avslutar.",
-    "setAside": "DanyWhere kunde inte läsa texten som sparats här och började med ett tomt blad. Den oläsliga filen finns här: {{file}}"
+    "setAside": "DanyWhere kunde inte läsa texten som sparats här och började med ett tomt blad. Den oläsliga filen finns här: {{file}}",
+    "find": {
+      "field": "Sök i texten",
+      "next": "Nästa träff",
+      "previous": "Föregående träff",
+      "at": "{{at}} av {{all}}",
+      "all": "Träffar: {{all}}",
+      "none": "Inga träffar"
+    }
   },
   "onboarding": {
     "customModelDescription": "Stöds inte officiellt",

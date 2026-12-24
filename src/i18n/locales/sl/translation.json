@@ -146,7 +146,15 @@
     "clear": "Počisti",
     "undo": "Razveljavi",
     "notSaved": "Trenutno ni shranjeno. DanyWhere poskuša naprej; pred izhodom kopiraj besedilo.",
-    "setAside": "DanyWhere ni mogel prebrati tukaj shranjenega besedila in je začel s praznim listom. Neberljiva datoteka je tukaj: {{file}}"
+    "setAside": "DanyWhere ni mogel prebrati tukaj shranjenega besedila in je začel s praznim listom. Neberljiva datoteka je tukaj: {{file}}",
+    "find": {
+      "field": "Iskanje v besedilu",
+      "next": "Naslednji zadetek",
+      "previous": "Prejšnji zadetek",
+      "at": "{{at}} od {{all}}",
+      "all": "Zadetki: {{all}}",
+      "none": "Ni zadetkov"
+    }
   },
   "onboarding": {
     "customModelDescription": "Ni uradno podprt",

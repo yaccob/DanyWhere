@@ -146,7 +146,15 @@
     "clear": "Limpiar",
     "undo": "Deshacer",
     "notSaved": "Sin guardar en este momento. DanyWhere lo sigue intentando; copia el texto antes de salir.",
-    "setAside": "DanyWhere no pudo leer el texto guardado aquí y empezó con una hoja vacía. El archivo ilegible está aquí: {{file}}"
+    "setAside": "DanyWhere no pudo leer el texto guardado aquí y empezó con una hoja vacía. El archivo ilegible está aquí: {{file}}",
+    "find": {
+      "field": "Buscar en el texto",
+      "next": "Coincidencia siguiente",
+      "previous": "Coincidencia anterior",
+      "at": "{{at}} de {{all}}",
+      "all": "Coincidencias: {{all}}",
+      "none": "Sin coincidencias"
+    }
   },
   "onboarding": {
     "customModelDescription": "Sin soporte oficial",

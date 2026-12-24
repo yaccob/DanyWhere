@@ -602,7 +602,9 @@ describe("the windows beside macOS's menu bar", () => {
     test(`leave the keys to it, the window ${label}`, async () => {
       await start(label, "macos");
       for (const key of [COMMA, ONE, TWO, THREE, F, Q, PLUS, ZERO]) {
-        expect(await type(cmd(key))).toBe(false);
+        // The editor searches its own text, not History.
+        const own = label === "editor" && key === F;
+        expect([key.code, await type(cmd(key))]).toEqual([key.code, own]);
         expect(await type(ctrl(key))).toBe(false);
       }
       expect(backend.forward).toEqual([]);

@@ -108,7 +108,11 @@ type Shown = (
   | { window: "settings"; page: string }
   | { window: "main"; setup?: string }
   | { window: "manual" }
-  | { window: "editor" }
+  | {
+      window: "editor";
+      /** What its search finds, with the bar open. */
+      find?: string;
+    }
 ) & {
   /** What the backend answers for this case alone. */
   answers?: Record<string, unknown>;
@@ -179,6 +183,23 @@ const CASES: [string, Shown][] = [
           },
           cleared: null,
           set_aside: "/Users/somebody/Library/DanyWhere/sheet-unreadable.json",
+        },
+      },
+    },
+  ],
+  [
+    "the editor with its search",
+    {
+      window: "editor",
+      find: "line",
+      answers: {
+        get_editor_sheet: {
+          sheet: {
+            title: "A title that goes on for longer than the window is wide",
+            text: "One line of a letter that somebody dictates. ".repeat(60),
+          },
+          cleared: null,
+          set_aside: null,
         },
       },
     },
@@ -623,6 +644,11 @@ const open = async (
     await page.frameLocator("iframe").locator("h1").first().waitFor();
   if (shown.window === "settings" && shown.page.endsWith("workflow"))
     await page.waitForSelector('[data-testid="workflow-picture"] svg');
+  if (shown.window === "editor" && shown.find) {
+    await page.keyboard.press(system === "macos" ? "Meta+f" : "Control+f");
+    await page.keyboard.type(shown.find);
+    await page.waitForSelector("mark[data-current]");
+  }
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForTimeout(setup ? 900 : 200);
   return page;
@@ -724,13 +750,23 @@ const work = async () => {
               return over > 1 ? [`the manual scrolls sideways by ${over}`] : [];
             })),
           );
-        // Two lines of the text one writes, whatever is said above it.
+        // Two lines of the text one writes, whatever is said above it, and
+        // in sight beside the open search.
         if (shown.window === "editor")
           faults.push(
             ...(await page.evaluate(() => {
               const high =
                 document.querySelector("textarea")?.clientHeight ?? 0;
-              return high < 48 ? [`the text has ${high} pixels of height`] : [];
+              const bar = document.querySelector('[role="search"]');
+              const area = document.querySelector("textarea");
+              const seen =
+                innerHeight - (area?.getBoundingClientRect().top ?? 0);
+              return [
+                ...(high < 48 ? [`the text has ${high} pixels of height`] : []),
+                ...(bar && seen < 48
+                  ? [`${seen} pixels of the text show below the search`]
+                  : []),
+              ];
             })),
           );
         await page.context().close();

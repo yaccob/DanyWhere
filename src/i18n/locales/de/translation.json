@@ -146,7 +146,15 @@
     "clear": "Leeren",
     "undo": "Rückgängig",
     "notSaved": "Gerade nicht gespeichert. DanyWhere versucht es weiter; kopiere den Text, bevor du beendest.",
-    "setAside": "DanyWhere konnte den hier gespeicherten Text nicht lesen und hat mit einem leeren Blatt begonnen. Die unlesbare Datei liegt hier: {{file}}"
+    "setAside": "DanyWhere konnte den hier gespeicherten Text nicht lesen und hat mit einem leeren Blatt begonnen. Die unlesbare Datei liegt hier: {{file}}",
+    "find": {
+      "field": "Im Text suchen",
+      "next": "Nächster Treffer",
+      "previous": "Voriger Treffer",
+      "at": "{{at}} von {{all}}",
+      "all": "Treffer: {{all}}",
+      "none": "Keine Treffer"
+    }
   },
   "onboarding": {
     "customModelDescription": "Nicht offiziell unterstützt",
