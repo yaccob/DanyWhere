@@ -26,7 +26,7 @@ const MARK = /^[\p{M}\u1160-\u11ff]$/u;
 /** `text` in the one case it is compared in, also where a letter's two have
  * a different number of characters ("ß" and "SS", "İ") or a form for a
  * word's end ("ς"). */
-const fold = (text: string): string =>
+export const fold = (text: string): string =>
   ASCII.test(text)
     ? text.toLowerCase()
     : text.normalize("NFC").toUpperCase().toLowerCase().replace(/ς/g, "σ");
@@ -93,7 +93,7 @@ const findWord = (text: string, word: string, from = 0): number => {
   return at;
 };
 
-const wordsOf = (typed: string): string[] =>
+export const wordsOf = (typed: string): string[] =>
   typed
     .split(/\s+/u)
     .filter((word) => word !== "")

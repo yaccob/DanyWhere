@@ -2989,7 +2989,8 @@
           "remove": "{{key}}: törlés",
           "rest": "{{key}}: a nyugalomba",
           "take": "{{key}}: ennek a körnek a kiválasztása",
-          "pan": "{{key}} és nyílbillentyűk: az ábra mozgatása"
+          "pan": "{{key}} és nyílbillentyűk: az ábra mozgatása",
+          "find": "{{key}}: keresés"
         }
       },
       "leftOut": {
@@ -3371,7 +3372,17 @@
       "bar": {
         "template": "Sablon…",
         "defaults": "Alapértelmezések…",
-        "postProcess": "Utófeldolgozás: {{mode}}…"
+        "postProcess": "Utófeldolgozás: {{mode}}…",
+        "find": "Keresés"
+      },
+      "find": {
+        "search": "Billentyű, lépés, prompt vagy kör",
+        "press": "Billentyű lenyomása",
+        "boxesOf": "Dobozok ezzel: {{keys}}",
+        "noBox": "Egyik dobozban sincs {{keys}}.",
+        "all": "Összes megjelenítése",
+        "appKey": "{{keys}}: „{{name}}”, az egész alkalmazás billentyűparancsa.",
+        "cancelKey": "{{keys}}: megszakítja a felvételt, minden körben."
       },
       "notes": {
         "count_zero": "{{count}} megjegyzés",

@@ -2989,7 +2989,8 @@
           "remove": "{{key}}: izbriši",
           "rest": "{{key}}: v mirovanje",
           "take": "{{key}}: izberi ta krog",
-          "pan": "{{key}} in puščice: premakni diagram"
+          "pan": "{{key}} in puščice: premakni diagram",
+          "find": "{{key}}: najdi"
         }
       },
       "leftOut": {
@@ -3371,7 +3372,17 @@
       "bar": {
         "template": "Predloga …",
         "defaults": "Privzete vrednosti …",
-        "postProcess": "Naknadna obdelava: {{mode}} …"
+        "postProcess": "Naknadna obdelava: {{mode}} …",
+        "find": "Najdi"
+      },
+      "find": {
+        "search": "Tipka, korak, poziv ali krog",
+        "press": "Pritisni tipko",
+        "boxesOf": "Okviri z {{keys}}",
+        "noBox": "Noben okvir nima {{keys}}.",
+        "all": "Pokaži vse",
+        "appKey": "{{keys}} je „{{name}}“, bližnjica za vso aplikacijo.",
+        "cancelKey": "{{keys}} prekliče snemanje, v vsakem krogu."
       },
       "notes": {
         "count_zero": "{{count}} opomb",

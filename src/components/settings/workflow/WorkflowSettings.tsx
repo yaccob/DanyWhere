@@ -10,9 +10,11 @@ import { useTranslation } from "react-i18next";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { MANUAL_PAGES } from "@/lib/manual";
+import { runningPromptNames } from "@/lib/promptLibrary";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { jumpWaits } from "@/lib/settingJump";
+import type { PromptOrderEntry } from "@/bindings";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import {
   scopeValues,
@@ -35,6 +37,7 @@ import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
+import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
 import { OneOf } from "./OneOf";
 import { circleNumbered } from "./pictureWalk";
@@ -164,6 +167,7 @@ export const WorkflowSettings: React.FC = () => {
     changed,
     stand,
     setStand,
+    goTo,
     toRest,
     standAtChosen,
     behind,
@@ -181,6 +185,9 @@ export const WorkflowSettings: React.FC = () => {
 
   /** The picture, for the keyboard's way back to it. */
   const picture = useRef<HTMLDivElement>(null);
+  /** How often "Find" led to a part of it, and its field. */
+  const [found, setFound] = useState(0);
+  const findField = useRef<HTMLInputElement>(null);
   const toPicture = useCallback(
     () => picture.current?.focus({ preventScroll: true }),
     [],
@@ -271,6 +278,9 @@ export const WorkflowSettings: React.FC = () => {
     ...(view && canStart ? (["template"] as const) : []),
     ...(view ? (["defaults"] as const) : []),
     "postProcess",
+    ...(view && drawn && shown?.scopeKey === scopeKey
+      ? (["find"] as const)
+      : []),
   ];
   const openPanel = panel && panels.includes(panel) ? panel : null;
 
@@ -300,6 +310,30 @@ export const WorkflowSettings: React.FC = () => {
   const circle = clickable ? circleOf(drawn, chosen) : undefined;
   const openAt = box || circle ? chosen : null;
   const takes = !clickable ? "none" : picking ? "circles" : "all";
+  /** The prompts a step takes that names none, as the layer has them. */
+  const promptsOf = (): string => {
+    const values =
+      storedSettings &&
+      scopeValues(storedSettings as unknown as LayeredSettings, scope);
+    return runningPromptNames(
+      storedSettings?.post_process_prompts ?? [],
+      (values?.post_process_prompt_order ?? []) as PromptOrderEntry[],
+    ).join(t("settings.workflow.steps.separator"));
+  };
+  const showPanel = (next: Panel) => {
+    quiet();
+    setPanel(next);
+  };
+  const onFound = (at: Chosen) => {
+    if (openAt) close();
+    goTo(at);
+    setFound((n) => n + 1);
+    setPanel(null);
+  };
+  // Once "Find" is closed and gave the focus back to where it was before.
+  useEffect(() => {
+    if (found) toPicture();
+  }, [found, toPicture]);
   const pictureKeys = usePictureKeys({
     drawn,
     view: inPicture?.view,
@@ -314,6 +348,7 @@ export const WorkflowSettings: React.FC = () => {
     },
     onEdit: onFieldEdit,
     onTake: (at) => onPick(at),
+    onFind: () => showPanel("find"),
   });
   const fieldProps = (): FieldProps => ({
     editing: inPicture!.editing!,
@@ -506,9 +541,8 @@ export const WorkflowSettings: React.FC = () => {
             }}
             panels={panels}
             onOpen={(next) => {
-              quiet();
               setAtTab(undefined);
-              setPanel(next);
+              showPanel(next);
             }}
           />
           {view && (
@@ -556,6 +590,7 @@ export const WorkflowSettings: React.FC = () => {
               changed={changed}
               focused={focused}
               stand={stand?.at ?? null}
+              found={found}
               frameRef={picture}
               {...pictureKeys}
               field={field}
@@ -581,9 +616,13 @@ export const WorkflowSettings: React.FC = () => {
               ? t("settings.workflow.templates.heading")
               : openPanel === "defaults"
                 ? t("settings.workflow.defaults.title")
-                : t("settings.postProcessing.mode.title")
+                : openPanel === "find"
+                  ? t("settings.workflow.bar.find")
+                  : t("settings.postProcessing.mode.title")
           }
           large={openPanel === "defaults" && !!editing?.editable}
+          list={openPanel === "find"}
+          initialFocusRef={openPanel === "find" ? findField : undefined}
           onClose={() => setPanel(null)}
           message={message}
           drawing={drawing}
@@ -625,6 +664,16 @@ export const WorkflowSettings: React.FC = () => {
               the workflow's ends read it as the lists do, and the page Post
               Process no longer has it. */}
           {openPanel === "postProcess" && <PostProcessWhen />}
+          {openPanel === "find" && inPicture?.view && drawn && (
+            <FindPart
+              drawn={drawn}
+              view={inPicture.view}
+              prompts={promptsOf()}
+              os={os}
+              fieldRef={findField}
+              onChoose={onFound}
+            />
+          )}
         </WorkflowPanel>
       )}
     </div>

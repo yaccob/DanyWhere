@@ -2989,7 +2989,8 @@
           "remove": "{{key}}: hapus",
           "rest": "{{key}}: ke diam",
           "take": "{{key}}: pilih lingkaran ini",
-          "pan": "{{key}} dan tombol panah: geser diagram"
+          "pan": "{{key}} dan tombol panah: geser diagram",
+          "find": "{{key}}: cari"
         }
       },
       "leftOut": {
@@ -3371,7 +3372,17 @@
       "bar": {
         "template": "Templat…",
         "defaults": "Nilai Bawaan…",
-        "postProcess": "Pascaproses: {{mode}}…"
+        "postProcess": "Pascaproses: {{mode}}…",
+        "find": "Cari"
+      },
+      "find": {
+        "search": "Tombol, langkah, prompt, atau lingkaran",
+        "press": "Tekan Tombol",
+        "boxesOf": "Kotak dengan {{keys}}",
+        "noBox": "Tidak ada kotak dengan {{keys}}.",
+        "all": "Tampilkan Semua",
+        "appKey": "{{keys}} adalah “{{name}}”, pintasan untuk seluruh aplikasi.",
+        "cancelKey": "{{keys}} membatalkan rekaman, di setiap lingkaran."
       },
       "notes": {
         "count_zero": "{{count}} catatan",

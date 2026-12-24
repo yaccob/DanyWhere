@@ -3,6 +3,7 @@
  * 2026-12-23: "dass alles ohne Maus über Tasten zu bedienen ist"): the
  * arrows and Home go from part to part (`pictureWalk.ts`), Enter opens the
  * field there, N the one for a new box, ⌫ or Delete takes the box away.
+ * F opens "Find" (`FindPart`), which with ⌘ or Ctrl stays History's.
  * While a target is chosen the arrows go over the circles and Enter takes
  * one. Moving and sizing the picture stays the picture's
  * (`WorkflowPicture`), Escape the open field's (`WorkflowField`) and undo
@@ -53,6 +54,8 @@ interface Asked {
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
   /** Takes the circle one stands on as the target. */
   onTake: (at: Chosen) => void;
+  /** Opens "Find". */
+  onFind: () => void;
 }
 
 export const usePictureKeys = ({
@@ -67,6 +70,7 @@ export const usePictureKeys = ({
   onLeave,
   onEdit,
   onTake,
+  onFind,
 }: Asked) => {
   const { t } = useTranslation();
   const picking = takes === "circles";
@@ -80,6 +84,11 @@ export const usePictureKeys = ({
       const next = (picking ? walkCircles : walk)(drawn, stand, step);
       if (!picking) onLeave();
       if (next !== stand) setStand(next);
+      return true;
+    }
+    // Where nothing can be changed one still finds a box.
+    if (!picking && says(event.nativeEvent, "f", "KeyF")) {
+      if (!event.repeat) onFind();
       return true;
     }
     if (takes === "none") return false;
@@ -132,6 +141,7 @@ export const usePictureKeys = ({
                 ),
               ]
             : [say("add", `${key("enter")}, N`), say("rest", key("home"))]),
+        say("find", "F"),
         say("pan", key("shift")),
       ];
 

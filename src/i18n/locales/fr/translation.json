@@ -2989,7 +2989,8 @@
           "remove": "{{key}} : supprimer",
           "rest": "{{key}} : au repos",
           "take": "{{key}} : choisir ce cercle",
-          "pan": "{{key}} et flèches : déplacer le schéma"
+          "pan": "{{key}} et flèches : déplacer le schéma",
+          "find": "{{key}} : rechercher"
         }
       },
       "leftOut": {
@@ -3371,7 +3372,17 @@
       "bar": {
         "template": "Modèle…",
         "defaults": "Valeurs par défaut…",
-        "postProcess": "Post-traitement : {{mode}}…"
+        "postProcess": "Post-traitement : {{mode}}…",
+        "find": "Rechercher"
+      },
+      "find": {
+        "search": "Touche, étape, prompt ou cercle",
+        "press": "Appuyer sur une touche",
+        "boxesOf": "Boîtes avec {{keys}}",
+        "noBox": "Aucune boîte n'a {{keys}}.",
+        "all": "Tout afficher",
+        "appKey": "{{keys}} est « {{name}} », un raccourci de toute l'application.",
+        "cancelKey": "{{keys}} annule l'enregistrement, dans chaque cercle."
       },
       "notes": {
         "count_zero": "{{count}} remarques",

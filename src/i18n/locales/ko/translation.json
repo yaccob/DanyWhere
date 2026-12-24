@@ -2989,7 +2989,8 @@
           "remove": "{{key}}: 삭제",
           "rest": "{{key}}: 대기로",
           "take": "{{key}}: 이 원 선택",
-          "pan": "{{key}}와 화살표 키: 다이어그램 이동"
+          "pan": "{{key}}와 화살표 키: 다이어그램 이동",
+          "find": "{{key}}: 찾기"
         }
       },
       "leftOut": {
@@ -3371,7 +3372,17 @@
       "bar": {
         "template": "템플릿…",
         "defaults": "기본값…",
-        "postProcess": "후처리: {{mode}}…"
+        "postProcess": "후처리: {{mode}}…",
+        "find": "찾기"
+      },
+      "find": {
+        "search": "키, 단계, 프롬프트 또는 원",
+        "press": "키 눌러 찾기",
+        "boxesOf": "{{keys}} 상자",
+        "noBox": "{{keys}} 상자가 없습니다.",
+        "all": "모두 표시",
+        "appKey": "{{keys}}: “{{name}}”, 앱 전체 단축키입니다.",
+        "cancelKey": "{{keys}}: 모든 원에서 녹음을 취소합니다."
       },
       "notes": {
         "count_zero": "알림 {{count}}개",

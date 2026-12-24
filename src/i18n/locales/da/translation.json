@@ -2989,7 +2989,8 @@
           "remove": "{{key}}: slet",
           "rest": "{{key}}: til hvile",
           "take": "{{key}}: vælg denne cirkel",
-          "pan": "{{key}} og piletaster: flyt diagrammet"
+          "pan": "{{key}} og piletaster: flyt diagrammet",
+          "find": "{{key}}: find"
         }
       },
       "leftOut": {
@@ -3371,7 +3372,17 @@
       "bar": {
         "template": "Skabelon …",
         "defaults": "Standardværdier …",
-        "postProcess": "Efterbehandling: {{mode}} …"
+        "postProcess": "Efterbehandling: {{mode}} …",
+        "find": "Find"
+      },
+      "find": {
+        "search": "Tast, trin, prompt eller cirkel",
+        "press": "Tryk på en tast",
+        "boxesOf": "Bokse med {{keys}}",
+        "noBox": "Ingen boks har {{keys}}.",
+        "all": "Vis alle",
+        "appKey": "{{keys}} er »{{name}}«, en genvej for hele appen.",
+        "cancelKey": "{{keys}} annullerer optagelsen, i alle cirkler."
       },
       "notes": {
         "count_zero": "{{count}} bemærkninger",

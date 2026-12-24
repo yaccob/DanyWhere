@@ -9,7 +9,11 @@ import { MANUAL_PAGES } from "@/lib/manual";
 import { leftForOwnWindow } from "@/lib/thisWindow";
 import { RefusalShown } from "@/components/settings/profiles/scope/profileWriter";
 import { keyChoiceText } from "@/lib/keyChoice";
-import { beginKeyCapture } from "@/lib/keyCapture";
+import {
+  beginKeyCapture,
+  captureInstead,
+  inCaptureTurn,
+} from "@/lib/keyCapture";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import {
   storeKeyRefLabel,
@@ -54,6 +58,9 @@ const endsCapture = (
       !e.metaKey &&
       !e.shiftKey));
 
+/** Keys that end in a press of one of a mouse's three main buttons. */
+const CLICK = /(^|\+)mouse(left|right|middle)$/;
+
 /**
  * Records a new binding via handy-keys events, or this window's key events
  * with all bindings suspended. `inert` records without saving;
@@ -67,6 +74,11 @@ const endsCapture = (
  * program has) are neither stored nor handed on: the capture goes on, and
  * `refusal` says why until other keys are pressed. One check for every
  * field, in the setup and in the settings.
+ *
+ * DanyWhere: `lookUp` records keys only to find what is on them, through
+ * `onCapture`: they are kept nowhere, so keys that can't work here do as
+ * well, and any window that comes to the front ends it, with the keys
+ * pressed so far if there are any, since those may be what brought it there.
  */
 export const useShortcutCapture = (
   bindingId: string,
@@ -76,11 +88,13 @@ export const useShortcutCapture = (
     inert = false,
     escapeCancels = false,
     onCapture,
+    lookUp = false,
   }: {
     onDone?: () => void;
     inert?: boolean;
     escapeCancels?: boolean | "alone";
     onCapture?: (binding: string) => Promise<void> | void;
+    lookUp?: boolean;
   } = {},
 ) => {
   const { t } = useTranslation();
@@ -99,16 +113,31 @@ export const useShortcutCapture = (
 
   // What the capture holds in the backend, released on end or unmount.
   const held = useRef<"handyKeys" | "bindings" | null>(null);
-  const release = useCallback(async () => {
+  const giveBack = useCallback(async () => {
     const was = held.current;
     held.current = null;
-    if (was === "handyKeys")
-      await commands.stopHandyKeysRecording().catch(console.error);
-    else if (was === "bindings")
-      await commands.resumeAllBindings().catch(console.error);
+    if (was === "handyKeys") {
+      const stopped = await commands
+        .stopHandyKeysRecording()
+        .catch((error) => ({ status: "error" as const, error }));
+      if (stopped?.status !== "error") return;
+      // It refuses where the keyboard library was switched meanwhile; the
+      // shortcuts come back whatever came of the recording.
+      console.error("Couldn't stop recording keys:", stopped.error);
+    }
+    if (was) await commands.resumeAllBindings().catch(console.error);
   }, []);
+  const release = useCallback(
+    async () => (held.current ? inCaptureTurn(giveBack) : undefined),
+    [giveBack],
+  );
+  /** A capture asked for whose answer isn't here yet, whether nobody waits
+   * for it any more (what it then got is given back at once), and whether
+   * the window lost the focus meanwhile. */
+  const asking = useRef<{ over: boolean; blurred: boolean } | null>(null);
   useEffect(
     () => () => {
+      if (asking.current) asking.current.over = true;
       release();
     },
     [release],
@@ -134,8 +163,17 @@ export const useShortcutCapture = (
     t,
     updateBinding,
     osType,
+    lookUp,
   });
-  latest.current = { bindingId, inert, onCapture, t, updateBinding, osType };
+  latest.current = {
+    bindingId,
+    inert,
+    onCapture,
+    t,
+    updateBinding,
+    osType,
+    lookUp,
+  };
 
   // DanyWhere: the profile whose page is around: keys pressed for one are
   // stored in no other, so the page's turn to another one ends a capture.
@@ -147,7 +185,7 @@ export const useShortcutCapture = (
     async (binding: string) => {
       const now = latest.current;
       const pressedFor = placeNow.current;
-      if (!now.inert) {
+      if (!now.inert && !now.lookUp) {
         const problem = await commands
           .checkKeyChoice(now.bindingId, binding)
           .catch((error) => {
@@ -182,65 +220,90 @@ export const useShortcutCapture = (
 
   /** Resolves to whether capture began. */
   const start = useCallback(async () => {
-    if (held.current) return false;
+    if (held.current || asking.current) return false;
+    const asked = { over: false, blurred: false };
+    asking.current = asked;
     const askedFor = placeNow.current;
-    if (handyKeys) {
-      // Refused while macOS Secure Input is on (no key events would arrive);
-      // the backend also shows the warning banner the notice points at.
-      const result = await commands
-        .startHandyKeysRecording(bindingId)
-        .catch((error) => ({
-          status: "error" as const,
-          error: brokeOff(error),
-        }));
-      if (result.status === "error") {
-        if (result.error.kind === "secure_input") {
-          notify({
-            cause: "person",
-            title: t("secureInput.recorderBlocked"),
-            action: {
-              label: t("secureInput.learnMore"),
-              onClick: () => showManualPage(MANUAL_PAGES.secureInput),
-            },
+    const over = () => asked.over || placeNow.current !== askedFor;
+    /** Has the shortcuts off, or says why not. */
+    const ask = async (): Promise<boolean> => {
+      // Nobody waits any more for what waited for its turn.
+      if (over()) return false;
+      if (handyKeys) {
+        // Refused while macOS Secure Input is on (no key events would
+        // arrive); the backend also shows the warning banner the notice
+        // points at.
+        const result = await commands
+          .startHandyKeysRecording(bindingId)
+          .catch((error) => {
+            // It broke off somewhere: what it got is given back.
+            held.current = "handyKeys";
+            return { status: "error" as const, error: brokeOff(error) };
           });
-        } else {
+        if (result.status === "error") {
+          await giveBack();
+          if (result.error.kind === "secure_input") {
+            notify({
+              cause: "person",
+              title: t("secureInput.recorderBlocked"),
+              action: {
+                label: t("secureInput.learnMore"),
+                onClick: () => showManualPage(MANUAL_PAGES.secureInput),
+              },
+            });
+          } else {
+            notify({
+              cause: causeOf(result.error),
+              title: t("settings.general.shortcut.errors.set", {
+                error: result.error.message,
+              }),
+            });
+          }
+          return false;
+        }
+        held.current = "handyKeys";
+      } else if (!inert) {
+        // The backend asked for the shortcuts back where they didn't go off
+        // in time: a field that listened then could start a dictation.
+        const suspended = await commands.suspendAllBindings().catch((error) => {
+          held.current = "bindings";
+          return { status: "error" as const, error: brokeOff(error) };
+        });
+        if (suspended.status === "error") {
+          await giveBack();
           notify({
-            cause: causeOf(result.error),
+            cause: causeOf(suspended.error),
             title: t("settings.general.shortcut.errors.set", {
-              error: result.error.message,
+              error: suspended.error.message,
             }),
           });
+          return false;
         }
-        return false;
+        held.current = "bindings";
       }
-      held.current = "handyKeys";
-    } else if (!inert) {
-      // The backend asked for the shortcuts back where they didn't go off
-      // in time: a field that listened then could start a dictation.
-      const suspended = await commands.suspendAllBindings().catch((error) => ({
-        status: "error" as const,
-        error: brokeOff(error),
-      }));
-      if (suspended.status === "error") {
-        notify({
-          cause: causeOf(suspended.error),
-          title: t("settings.general.shortcut.errors.set", {
-            error: suspended.error.message,
-          }),
-        });
-        return false;
-      }
-      held.current = "bindings";
-    }
-    if (placeNow.current !== askedFor) {
-      await release();
+      // Left for another window of DanyWhere before it listened, the field
+      // hears of no blur any more that would end it.
+      const left =
+        asked.blurred && (await leftForOwnWindow().catch(() => false));
+      if (!left && !over()) return true;
+      await giveBack();
       return false;
-    }
+    };
+    // Two fields listening at once would share one key, and the end of the
+    // one give the shortcuts back to the other.
+    if (!inert)
+      captureInstead(() => {
+        asked.over = true;
+        if (held.current && asking.current !== asked) void finish();
+      });
+    const began = await (inert ? ask() : inCaptureTurn(ask));
+    asking.current = null;
+    if (!began) return false;
     setPartial("");
     setRefusal(null);
     setCapturing(true);
     return true;
-  }, [bindingId, handyKeys, inert, release, showManualPage, t]);
+  }, [bindingId, finish, giveBack, handyKeys, inert, showManualPage, t]);
 
   const cancel = useCallback(() => {
     if (capturing) finish();
@@ -271,6 +334,7 @@ export const useShortcutCapture = (
   // since the keys pressed may be what brought it there.
   useEffect(() => {
     if (!capturing) return;
+    if (lookUp) return;
     let over = false;
     const onBlur = () =>
       leftForOwnWindow()
@@ -285,7 +349,23 @@ export const useShortcutCapture = (
       over = true;
       window.removeEventListener("blur", onBlur);
     };
-  }, [capturing, finish]);
+  }, [capturing, finish, lookUp]);
+  const pressedSoFar = useRef(partial);
+  pressedSoFar.current = partial;
+  useEffect(() => {
+    const onBlur = () => {
+      if (asking.current) {
+        asking.current.blurred = true;
+        if (lookUp) asking.current.over = true;
+      }
+      if (!lookUp || !held.current) return;
+      const keys = pressedSoFar.current;
+      // The click that brought the other window is no key looked for.
+      void (keys && !CLICK.test(keys) ? commit(keys) : finish());
+    };
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [lookUp, commit, finish]);
 
   // DanyWhere: every key is the field's while it records: the window's own
   // keys rest, and what a key does by itself doesn't happen. On macOS the
@@ -365,6 +445,8 @@ export const useShortcutCapture = (
       if (endsCapture(escapeCancels, e)) return;
       e.preventDefault();
       const key = normalizeKey(getKeyName(e, osType));
+      // The Enter that began the capture, still held down.
+      if (e.repeat && !pressed.has(key)) return;
       pressed.add(key);
       if (!recorded.includes(key)) recorded.push(key);
       setPartial(recorded.join("+"));

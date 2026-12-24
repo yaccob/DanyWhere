@@ -2989,7 +2989,8 @@
           "remove": "{{key}}: sil",
           "rest": "{{key}}: beklemeye",
           "take": "{{key}}: bu daireyi seç",
-          "pan": "{{key}} ve ok tuşları: şemayı kaydır"
+          "pan": "{{key}} ve ok tuşları: şemayı kaydır",
+          "find": "{{key}}: bul"
         }
       },
       "leftOut": {
@@ -3371,7 +3372,17 @@
       "bar": {
         "template": "Şablon…",
         "defaults": "Varsayılan Değerler…",
-        "postProcess": "Son İşleme: {{mode}}…"
+        "postProcess": "Son İşleme: {{mode}}…",
+        "find": "Bul"
+      },
+      "find": {
+        "search": "Tuş, adım, prompt veya daire",
+        "press": "Bir Tuşa Bas",
+        "boxesOf": "{{keys}} olan kutular",
+        "noBox": "Hiçbir kutuda {{keys}} yok.",
+        "all": "Tümünü Göster",
+        "appKey": "{{keys}}: “{{name}}”, tüm uygulamanın kısayolu.",
+        "cancelKey": "{{keys}} kaydı iptal eder, her dairede."
       },
       "notes": {
         "count_zero": "{{count}} not",

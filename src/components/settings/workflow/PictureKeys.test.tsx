@@ -713,7 +713,7 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
     "Fit Width",
     "Larger",
     "Smaller",
-    "Post-Process: On Request …",
+    "Find",
   ]);
   // A window over the page keeps the step in itself.
   await press(screen.getByRole("button", { name: "Template …" }));
@@ -1150,3 +1150,33 @@ for (const [os, seed] of ORDERS)
       ]);
     }
   });
+
+test("a part found while an undo is still on its way is where one stays once it is drawn", async () => {
+  await show();
+  await enter();
+  await keys("ArrowRight", "ArrowRight", "ArrowRight");
+  const there = picture();
+  await key("Backspace");
+  await drawnAgain(there);
+  const gone = picture();
+  // The program takes its time to say what is there again.
+  let says = () => {};
+  mockCommand("getWorkflowView", async () => {
+    await new Promise<void>((resolve) => (says = resolve));
+    return ok(structuredClone(view));
+  });
+  await key("z", { code: "KeyZ", metaKey: true });
+  await openPanel("find");
+  const field = screen.getByRole("combobox");
+  await act(async () => {
+    field.focus();
+    fireEvent.change(field, { target: { value: "rest" } });
+  });
+  await key("Enter");
+  expect(sentence()).toStartWith("Rest (0)");
+  await act(async () => says());
+  await drawnAgain(gone);
+  expect(picture()).toBe(there);
+  expect(sentence()).toStartWith("Rest (0)");
+  expect([inPicture(), stands().length]).toEqual([true, 1]);
+});

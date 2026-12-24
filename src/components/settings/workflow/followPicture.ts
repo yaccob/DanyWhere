@@ -179,6 +179,12 @@ export const chosenThere = (
   return circle ? { kind: "circle", id: circle.id } : null;
 };
 
+/** Whether two choices in one picture are the same part of it. */
+export const isSame = (a: Chosen | null, b: Chosen | null): boolean =>
+  a?.kind === "box"
+    ? b?.kind === "box" && a.k === b.k
+    : a?.kind === b?.kind && a?.id === (b as typeof a)?.id;
+
 /** The boxes of `after` that say something else than in `before`, or
  * weren't there: another key, other steps or another circle they lead to. */
 export const changedBoxes = (
