@@ -4,7 +4,7 @@ version = "0.11.1"
 description = "DanyWhere"
 authors = ["yaccob"]
 edition = "2021"
-license = "MIT"
+license = "FSL-1.1-MIT"
 default-run = "danywhere"
 
 # DanyWhere's backend in layers: this package is the app (commands, windows,

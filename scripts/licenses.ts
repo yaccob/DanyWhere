@@ -12,7 +12,8 @@
  * model or font, or the repository's LICENSE.
  *
  * What the notices cover:
- * - DanyWhere's own LICENSE, copied to resources/licenses/LICENSE.
+ * - DanyWhere's own LICENSE and NOTICE (Handy's license), copied to
+ *   resources/licenses/.
  * - Rust crates linked into the app or into the program `danywhere-server`
  *   on any platform DanyWhere ships for (`cargo tree --edges
  *   normal,no-proc-macro`, once for each of the two; no build tools, no
@@ -65,6 +66,7 @@ const APPIMAGE = join(ROOT, "licenses/appimage-libraries.json");
 const APPIMAGE_TEXTS = join(ROOT, "licenses/appimage");
 const SHIPPED = join(SRC_TAURI, "resources/licenses");
 const SHIPPED_LICENSE = join(SHIPPED, "LICENSE");
+const SHIPPED_NOTICE = join(SHIPPED, "NOTICE");
 const NOTICES = join(SHIPPED, "THIRD-PARTY-NOTICES.txt");
 const MANUAL = join(ROOT, "docs/manual");
 
@@ -809,7 +811,7 @@ interface Section {
   entries: Entry[];
 }
 
-function render(license: string, sections: Section[]): string {
+function render(license: string, notice: string, sections: Section[]): string {
   // Each distinct license text once, numbered in order of first use.
   const texts = new Map<string, Text>();
   const refs = new Map<Entry, string[]>();
@@ -831,14 +833,14 @@ function render(license: string, sections: Section[]): string {
 
   const out: string[] = [];
   out.push(
-    "OPEN-SOURCE LICENSES OF DANYWHERE",
+    "LICENSES OF DANYWHERE",
     DOUBLE,
     "",
-    "DanyWhere is open-source software under the MIT License. It grew out of",
-    "Handy by CJ Pais and contributors. Its license, with the copyright notices",
-    "of Handy and of DanyWhere, comes first. After it come the parts of other",
-    "people's software that DanyWhere includes, with their copyright notices and",
-    "license texts:",
+    "DanyWhere is source-available software under the Functional Source License",
+    "(FSL-1.1-MIT). It grew out of Handy by CJ Pais and contributors, whose parts",
+    "are under the MIT License. DanyWhere's license and its notice with Handy's",
+    "license come first. After them come the parts of other people's software that",
+    "DanyWhere includes, with their copyright notices and license texts:",
     "",
   );
   sections.forEach((s, i) =>
@@ -865,6 +867,8 @@ function render(license: string, sections: Section[]): string {
     DOUBLE,
     "",
     normalize(license),
+    "",
+    normalize(notice),
     "",
   );
 
@@ -933,6 +937,7 @@ function prettier(paths: string[]): void {
 async function write(): Promise<void> {
   const cfg = config();
   const license = readFileSync(join(ROOT, "LICENSE"), "utf8");
+  const notice = readFileSync(join(ROOT, "NOTICE"), "utf8");
 
   console.log("[licenses] Rust crates (cargo tree, cargo-about)");
   const crates = crateEntries(cfg, linkedCrates(cfg.cargoTargets));
@@ -959,7 +964,7 @@ async function write(): Promise<void> {
   if (appProblems.length > 0) throw new Error(appProblems.join("\n"));
   const appimage = appImageEntries(appData);
 
-  const notices = render(license, [
+  const notices = render(license, notice, [
     { title: "Rust crates linked into the program", entries: crates },
     { title: "JavaScript packages in the interface", entries: app },
     { title: "JavaScript packages in the bundled manual", entries: manual },
@@ -972,6 +977,7 @@ async function write(): Promise<void> {
   ]);
   mkdirSync(SHIPPED, { recursive: true });
   writeFileSync(SHIPPED_LICENSE, license);
+  writeFileSync(SHIPPED_NOTICE, notice);
   writeFileSync(NOTICES, notices);
   const manifest: Manifest = {
     $comment:
@@ -1037,6 +1043,13 @@ async function check(): Promise<string[]> {
     !readFileSync(SHIPPED_LICENSE).equals(license)
   ) {
     problems.push(`${relative(ROOT, SHIPPED_LICENSE)} differs from LICENSE`);
+  }
+  const notice = readFileSync(join(ROOT, "NOTICE"));
+  if (
+    !existsSync(SHIPPED_NOTICE) ||
+    !readFileSync(SHIPPED_NOTICE).equals(notice)
+  ) {
+    problems.push(`${relative(ROOT, SHIPPED_NOTICE)} differs from NOTICE`);
   }
   if (!existsSync(NOTICES)) {
     problems.push(`${relative(ROOT, NOTICES)} is missing`);
