@@ -3035,6 +3035,7 @@
         "unknown-piece-rule": "A rule for the pieces this version doesn't know.",
         "unknown-prompt": "{{keys}} names a prompt that's no longer there; the dictation post-processes without it.",
         "not-on-this-system": "{{keys}} isn't registered on this computer.",
+        "end-not-on-linux": "On Linux {{keys}} never ends the recording here: during a recording DanyWhere hears only keys there that also start one. Use the same key to start and to end.",
         "insert-before-post-process": "{{keys}} inserts the text before it is post-processed.",
         "instruction-as-dictation": "{{keys}} starts a spoken instruction, but this profile never post-processes: it records an ordinary dictation.",
         "pieces-in-part": "The rules for the pieces are only partly set; the factory's fill the rest.",
@@ -3095,7 +3096,6 @@
         "removeCommand": "Remove {{command}}",
         "notEditable": "This workflow was written by a newer DanyWhere or can't be read, so it can't be changed here.",
         "notRunning": "This changed workflow doesn't run here (it has an error, or was made with other settings); the shortcuts of the lists run until it does.",
-        "linuxEnds": "On Linux DanyWhere registers no keys of its own during a recording beyond the start and hold keys: an end moved to another key works there only on a start or hold key.",
         "failed": "The change couldn't be made.",
         "tooSoon": "The second change came too soon after the first and isn't saved. Make it again.",
         "told": {
@@ -3149,6 +3149,7 @@
         },
         "unnamed": "Not saved: a key that starts, cuts or ends a recording has to do what one of the existing keys does (choose it under “Does”).",
         "keyNotTaken": "Not saved: the keyboard library in use can't register that key on this computer.",
+        "endNotOnLinux": "Not saved: on Linux {{keys}} would never end the recording, since DanyWhere hears only keys there during a recording that also start one. Use the same key to start and to end.",
         "keyOfShortcut": "Not saved: that key belongs to the shortcut “{{name}}”; one press would set off both.",
         "keyOfProfileShortcut": "Not saved: in the profile “{{profile}}”, which follows this workflow, that key belongs to the shortcut “{{name}}”; one press would set off both.",
         "stepsNotCarriedOut": "This end can't carry out these steps. Stopping, recognizing and History stay as they are, and inserting, typing and keys come after them.",

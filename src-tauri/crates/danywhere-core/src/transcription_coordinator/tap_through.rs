@@ -121,7 +121,7 @@ impl CoordinatorState {
                     Stage::Recording(id) if own(id) && self.is_secret() => {
                         self.stage = Stage::Idle;
                         self.hold = None;
-                        self.pending_release = None;
+                        self.let_pending_release_go();
                         return Some(Effect::DiscardSecret {
                             binding_id: input.binding_id,
                         });

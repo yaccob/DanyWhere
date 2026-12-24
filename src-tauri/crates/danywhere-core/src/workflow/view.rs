@@ -111,6 +111,11 @@ pub enum WorkflowLeftOut {
     Other { reason: String },
 }
 
+/// The hint's code of an end whose key could never end a recording on Linux
+/// (`registration::ends_never_heard`); the refusal of one is named alike
+/// (`page::edit`).
+pub const END_NOT_ON_LINUX: &str = "end-not-on-linux";
+
 /// A hint of the checks, with the exit and its key where it names one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 pub struct WorkflowHint {
@@ -304,6 +309,20 @@ pub fn keys_lost(
     lost
 }
 
+/// `scope`'s workflow that runs on `platform`, with its layer's values: the
+/// stored one, a changed one too, where it runs here; else the lists'. None
+/// for a profile that isn't there.
+pub(super) fn that_runs(
+    settings: &AppSettings,
+    scope: &Scope,
+    platform: KeyPlatform,
+) -> Option<(ProfileValues, Made)> {
+    let library = super::stored::library_stored_for(settings, platform);
+    let values = super::stored::followed(settings, values_of(settings, scope)?);
+    let made = super::stored::runs(&values, settings.hold_threshold_ms, platform, library).0;
+    Some((values, made))
+}
+
 /// What the page shows of `scope`'s workflow on `platform` (`wayland`: a
 /// Linux session on Wayland) with the settings' keyboard library and hold
 /// time; none for a profile that isn't there. Where no key is heard here,
@@ -325,13 +344,18 @@ pub fn view(
         None
     };
     let drawn_with = super::stored::library_stored_for(settings, platform);
-    // What runs: the stored workflow, a changed one too, where it runs
-    // here; else the lists'.
-    let values = super::stored::followed(settings, values_of(settings, scope)?);
-    let made = super::stored::runs(&values, settings.hold_threshold_ms, platform, drawn_with).0;
+    let (values, made) = that_runs(settings, scope, platform)?;
     let heard = match keys_unheard {
         Some(_) => HashSet::new(),
         None => super::registration::heard(&values, &made, platform, drawn_with),
+    };
+    let ends_never_heard: Vec<(String, String)> = match keys_unheard {
+        // No key is heard: that is said of all of them.
+        Some(_) => Vec::new(),
+        None => super::registration::ends_never_heard(&made, platform, drawn_with)
+            .into_iter()
+            .map(|(exit, keys)| (exit.to_string(), keys.to_string()))
+            .collect(),
     };
     let Made {
         workflow, left_out, ..
@@ -404,6 +428,18 @@ pub fn view(
             hints.push(hint);
         }
     }
+    // Each box says it, also where several circles end by the same key.
+    hints.extend(
+        ends_never_heard
+            .into_iter()
+            .map(|(exit, keys)| WorkflowHint {
+                code: END_NOT_ON_LINUX.to_string(),
+                error: false,
+                exit: Some(exit),
+                keys: Some(keys),
+                command: None,
+            }),
+    );
     let defaults = workflow.default_pieces();
     let exit_pieces = workflow
         .exits

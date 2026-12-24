@@ -198,7 +198,7 @@ Donde la página sabe que las teclas no pueden funcionar como están dibujadas, 
 - Con **Implementación del teclado** en **Ninguna**, en **Configuración de la aplicación › Accesibilidad**, DanyWhere no registra ninguna tecla. Las teclas del diagrama no hacen nada entonces; solo los comandos desde fuera inician y completan una grabación. Aun así puedes cambiar cada recuadro y cada círculo; en cuanto vuelvas a elegir una implementación, las teclas funcionan como las muestra el diagrama.
 
 :::caution[Linux]
-En Linux, DanyWhere no registra durante una grabación teclas propias aparte de las de inicio y mantener. Un fin que mueves a otra tecla solo funciona allí en una tecla de inicio o mantener. El campo de un recuadro así también lo dice. Una salida que añades tú es distinta: su tecla funciona también allí.
+En Linux, DanyWhere solo oye durante una grabación las teclas que también inician una, al tocarlas o mantenerlas. Por eso la página no acepta allí un fin en otra tecla y dice por qué: usa la misma tecla para iniciar y terminar. Un flujo de trabajo que ya tiene un fin así, traído de otro ordenador por ejemplo, se queda como está; el campo del recuadro dice que su tecla no hace nada allí. En un flujo de trabajo con un estado al que [cambia una tecla](#cambiar-de-estado-con-una-tecla), un fin funciona también en Linux en una tecla propia.
 :::
 
 ## Siguiente

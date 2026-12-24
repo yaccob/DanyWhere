@@ -3035,6 +3035,7 @@
         "unknown-piece-rule": "Een regel voor de stukjes die deze versie niet kent.",
         "unknown-prompt": "{{keys}} noemt een prompt die er niet meer is; het dictaat wordt zonder naverwerkt.",
         "not-on-this-system": "{{keys}} is op deze computer niet geregistreerd.",
+        "end-not-on-linux": "Op Linux beëindigt {{keys}} de opname hier nooit: tijdens een opname hoort DanyWhere daar alleen toetsen die er ook een starten. Gebruik dezelfde toets om te starten en te beëindigen.",
         "insert-before-post-process": "{{keys}} voegt de tekst in voordat die is naverwerkt.",
         "instruction-as-dictation": "{{keys}} start een gesproken instructie, maar dit profiel doet nooit nabewerking: het neemt een gewoon dictaat op.",
         "pieces-in-part": "De regels voor de stukjes zijn maar gedeeltelijk ingesteld; die van de fabriek vullen de rest aan.",
@@ -3095,7 +3096,6 @@
         "removeCommand": "{{command}} verwijderen",
         "notEditable": "Deze workflow is geschreven door een nieuwere DanyWhere of kan niet worden gelezen, dus hij kan hier niet worden gewijzigd.",
         "notRunning": "Deze gewijzigde workflow draait hier niet (hij bevat een fout of is met andere instellingen gemaakt); de toetsen van de lijsten werken totdat dat zo is.",
-        "linuxEnds": "Op Linux registreert DanyWhere tijdens een opname geen eigen toetsen naast de start- en houdtoetsen: een eind dat naar een andere toets is verplaatst, werkt daar alleen op een start- of houdtoets.",
         "failed": "De wijziging kon niet worden doorgevoerd.",
         "tooSoon": "De tweede wijziging kwam te snel na de eerste en is niet opgeslagen. Doe haar nog een keer.",
         "told": {
@@ -3149,6 +3149,7 @@
         },
         "unnamed": "Niet opgeslagen: een toets die een opname start, onderbreekt of beëindigt, moet doen wat een van de bestaande toetsen doet (kies dat onder “Doet”).",
         "keyNotTaken": "Niet opgeslagen: de gebruikte toetsenbordbibliotheek kan die toets op deze computer niet registreren.",
+        "endNotOnLinux": "Niet opgeslagen: op Linux zou {{keys}} de opname nooit beëindigen, want tijdens een opname hoort DanyWhere daar alleen toetsen die er ook een starten. Gebruik dezelfde toets om te starten en te beëindigen.",
         "keyOfShortcut": "Niet opgeslagen: die toets hoort bij de sneltoets ‘{{name}}’; één druk zou beide activeren.",
         "keyOfProfileShortcut": "Niet opgeslagen: in het profiel ‘{{profile}}’, dat deze workflow volgt, hoort die toets bij de sneltoets ‘{{name}}’; één druk zou beide activeren.",
         "stepsNotCarriedOut": "Dit einde kan deze stappen niet uitvoeren. Stoppen, herkennen en geschiedenis blijven zoals ze zijn, en invoegen, typen en toetsen komen erna.",

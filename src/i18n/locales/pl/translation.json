@@ -3035,6 +3035,7 @@
         "unknown-piece-rule": "Reguła dla kawałków, której ta wersja nie zna.",
         "unknown-prompt": "{{keys}} wskazuje prompt, którego już nie ma; dyktando jest przetwarzane końcowo bez niego.",
         "not-on-this-system": "{{keys}} nie jest zarejestrowany na tym komputerze.",
+        "end-not-on-linux": "W Linuksie {{keys}} nigdy nie kończy tu nagrania: podczas nagrywania DanyWhere słyszy tam tylko klawisze, które także je rozpoczynają. Użyj tego samego klawisza do rozpoczęcia i zakończenia.",
         "insert-before-post-process": "{{keys}} wstawia tekst przed przetworzeniem końcowym.",
         "instruction-as-dictation": "{{keys}} rozpoczyna polecenie głosowe, ale ten profil nigdy nie wykonuje przetwarzania końcowego: nagrywa zwykłe dyktowanie.",
         "pieces-in-part": "Reguły dla kawałków są ustawione tylko częściowo; resztę uzupełniają fabryczne.",
@@ -3095,7 +3096,6 @@
         "removeCommand": "Usuń {{command}}",
         "notEditable": "Ten przepływ pracy napisała nowsza wersja DanyWhere albo nie da się go odczytać, więc nie można go tu zmienić.",
         "notRunning": "Ten zmieniony przepływ pracy tu nie działa (ma błąd albo powstał przy innych ustawieniach); do tego czasu działają klawisze z list.",
-        "linuxEnds": "W Linuksie DanyWhere nie rejestruje podczas nagrywania własnych klawiszy poza klawiszami startu i przytrzymania: koniec przeniesiony na inny klawisz działa tam tylko na klawiszu startu lub przytrzymania.",
         "failed": "Nie udało się wprowadzić zmiany.",
         "tooSoon": "Druga zmiana nastąpiła zbyt szybko po pierwszej i nie została zapisana. Zrób ją jeszcze raz.",
         "told": {
@@ -3149,6 +3149,7 @@
         },
         "unnamed": "Nie zapisano: klawisz, który rozpoczyna, przerywa lub kończy nagranie, musi robić to, co jeden z istniejących klawiszy (wybierz go w polu „Robi”).",
         "keyNotTaken": "Nie zapisano: używana biblioteka klawiatury nie może zarejestrować tego klawisza na tym komputerze.",
+        "endNotOnLinux": "Nie zapisano: w Linuksie {{keys}} nigdy nie zakończy nagrania, bo podczas nagrywania DanyWhere słyszy tam tylko klawisze, które także je rozpoczynają. Użyj tego samego klawisza do rozpoczęcia i zakończenia.",
         "keyOfShortcut": "Nie zapisano: ten klawisz należy do skrótu „{{name}}”; jedno naciśnięcie uruchomiłoby oba.",
         "keyOfProfileShortcut": "Nie zapisano: w profilu „{{profile}}”, który podąża za tym przepływem pracy, ten klawisz należy do skrótu „{{name}}”; jedno naciśnięcie uruchomiłoby oba.",
         "stepsNotCarriedOut": "To zakończenie nie może wykonać tych kroków. Zatrzymanie, rozpoznawanie i historia pozostają bez zmian, a wstawianie, pisanie i klawisze następują po nich.",

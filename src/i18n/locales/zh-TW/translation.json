@@ -3035,6 +3035,7 @@
         "unknown-piece-rule": "此版本不認識的片段規則。",
         "unknown-prompt": "{{keys}} 指向一個已不存在的提示詞；聽寫將不使用它進行後處理。",
         "not-on-this-system": "{{keys}} 未在這台電腦上註冊。",
+        "end-not-on-linux": "在 Linux 上，{{keys}} 在這裡永遠不會結束錄音：錄音期間，DanyWhere 只會回應同時用來開始錄音的按鍵。請用同一個按鍵開始和結束。",
         "insert-before-post-process": "{{keys}} 會在後處理之前插入文字。",
         "instruction-as-dictation": "{{keys}} 會開始一則口述指令，但此設定檔從不進行後處理：它會錄製一段一般的聽寫。",
         "pieces-in-part": "片段規則只設定了一部分；其餘由出廠規則補全。",
@@ -3095,7 +3096,6 @@
         "removeCommand": "移除 {{command}}",
         "notEditable": "這個工作流程由較新的 DanyWhere 寫成或無法讀取，因此無法在這裡更改。",
         "notRunning": "這個已更改的工作流程在這裡不會執行（它有錯誤，或是以其他設定建立的）；在它能執行之前，清單中的按鍵仍會運作。",
-        "linuxEnds": "在 Linux 上，錄音期間 DanyWhere 除了開始與按住按鍵外不註冊自己的按鍵：移到其他按鍵的結束，在那裡只有在開始或按住按鍵上才會運作。",
         "failed": "無法進行這項更改。",
         "tooSoon": "第二個變更緊接在第一個之後，太快了，沒有儲存。請再做一次。",
         "told": {
@@ -3149,6 +3149,7 @@
         },
         "unnamed": "未儲存：開始、切開或結束錄音的按鍵必須執行現有某個按鍵所做的事（請在「執行」下選擇）。",
         "keyNotTaken": "未儲存：目前使用的鍵盤函式庫無法在這台電腦上註冊該按鍵。",
+        "endNotOnLinux": "未儲存：在 Linux 上，{{keys}} 永遠不會結束錄音，因為錄音期間 DanyWhere 只會回應同時用來開始錄音的按鍵。請用同一個按鍵開始和結束。",
         "keyOfShortcut": "未儲存：該按鍵屬於快速鍵「{{name}}」，按一下會同時觸發兩者。",
         "keyOfProfileShortcut": "未儲存：在遵循此工作流程的設定檔「{{profile}}」中，該按鍵屬於快速鍵「{{name}}」；按一次會同時觸發兩者。",
         "stepsNotCarriedOut": "此結束無法執行這些步驟。停止、辨識和歷史記錄保持不變，插入、輸入和按鍵在它們之後。",

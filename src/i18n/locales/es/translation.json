@@ -3035,6 +3035,7 @@
         "unknown-piece-rule": "Una regla de las piezas que esta versión no conoce.",
         "unknown-prompt": "{{keys}} nombra un prompt que ya no existe; el dictado se postprocesa sin él.",
         "not-on-this-system": "{{keys}} no está registrada en este equipo.",
+        "end-not-on-linux": "En Linux, {{keys}} nunca termina la grabación aquí: durante una grabación, DanyWhere solo oye allí las teclas que también inician una. Usa la misma tecla para iniciar y terminar.",
         "insert-before-post-process": "{{keys}} inserta el texto antes de postprocesarlo.",
         "instruction-as-dictation": "{{keys}} inicia una instrucción hablada, pero este perfil nunca hace posprocesamiento: graba un dictado normal.",
         "pieces-in-part": "Las reglas de las piezas solo están definidas en parte; las de fábrica completan el resto.",
@@ -3095,7 +3096,6 @@
         "removeCommand": "Quitar {{command}}",
         "notEditable": "Este flujo de trabajo lo escribió un DanyWhere más nuevo o no se puede leer, así que no se puede cambiar aquí.",
         "notRunning": "Este flujo de trabajo cambiado no se ejecuta aquí (tiene un error o se hizo con otros ajustes); hasta entonces se ejecutan los atajos de las listas.",
-        "linuxEnds": "En Linux, DanyWhere no registra durante una grabación teclas propias aparte de las de inicio y mantener: un fin movido a otra tecla solo funciona allí en una tecla de inicio o mantener.",
         "failed": "No se pudo hacer el cambio.",
         "tooSoon": "El segundo cambio ha llegado demasiado pronto tras el primero y no se ha guardado. Hazlo otra vez.",
         "told": {
@@ -3149,6 +3149,7 @@
         },
         "unnamed": "No guardado: una tecla que inicia, corta o termina una grabación debe hacer lo que hace una de las teclas existentes (elígela en «Hace»).",
         "keyNotTaken": "No guardado: la biblioteca de teclado en uso no puede registrar esa tecla en este ordenador.",
+        "endNotOnLinux": "No guardado: en Linux, {{keys}} nunca terminaría la grabación, porque DanyWhere solo oye allí durante una grabación las teclas que también inician una. Usa la misma tecla para iniciar y terminar.",
         "keyOfShortcut": "No se ha guardado: esa tecla pertenece al atajo «{{name}}»; una sola pulsación activaría los dos.",
         "keyOfProfileShortcut": "No se ha guardado: en el perfil «{{profile}}», que sigue este flujo de trabajo, esa tecla pertenece al atajo «{{name}}»; una pulsación activaría ambos.",
         "stepsNotCarriedOut": "Este final no puede ejecutar estos pasos. Detener, reconocer y el historial se quedan como están, y insertar, escribir y las teclas van después.",

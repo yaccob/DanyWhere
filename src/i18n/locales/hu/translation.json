@@ -3035,6 +3035,7 @@
         "unknown-piece-rule": "Egy szabály a darabokhoz, amelyet ez a verzió nem ismer.",
         "unknown-prompt": "{{keys}} olyan promptot nevez meg, amely már nincs meg; a diktálást enélkül dolgozza fel utólag.",
         "not-on-this-system": "{{keys}} nincs regisztrálva ezen a számítógépen.",
+        "end-not-on-linux": "Linuxon a(z) {{keys}} itt sosem fejezi be a felvételt: felvétel közben a DanyWhere ott csak azokat a billentyűket hallja, amelyek indítanak is egyet. Használd ugyanazt a billentyűt az indításhoz és a befejezéshez.",
         "insert-before-post-process": "{{keys}} beszúrja a szöveget az utófeldolgozása előtt.",
         "instruction-as-dictation": "{{keys}} kimondott utasítást indít, de ez a profil soha nem végez utófeldolgozást: szokásos diktálást rögzít.",
         "pieces-in-part": "A darabok szabályai csak részben vannak beállítva; a többit a gyári szabályok töltik ki.",
@@ -3095,7 +3096,6 @@
         "removeCommand": "{{command}} eltávolítása",
         "notEditable": "Ezt a munkafolyamatot a DanyWhere egy újabb verziója írta, vagy nem olvasható, ezért itt nem módosítható.",
         "notRunning": "Ez a módosított munkafolyamat itt nem fut (hibás, vagy más beállításokkal készült); addig a listák gyorsbillentyűi futnak.",
-        "linuxEnds": "Linuxon a DanyWhere felvétel közben az indító és tartó billentyűkön túl nem regisztrál saját billentyűket: egy másik billentyűre áttett befejezés ott csak indító vagy tartó billentyűn működik.",
         "failed": "A módosítás nem sikerült.",
         "tooSoon": "A második módosítás túl hamar jött az első után, és nincs elmentve. Csináld meg újra.",
         "told": {
@@ -3149,6 +3149,7 @@
         },
         "unnamed": "Nincs mentve: a felvételt indító, vágó vagy befejező billentyűnek azt kell tennie, amit egy meglévő billentyű (válaszd ki a „Mit tesz” alatt).",
         "keyNotTaken": "Nincs mentve: a használt billentyűzetkönyvtár nem tudja regisztrálni azt a billentyűt ezen a számítógépen.",
+        "endNotOnLinux": "Nincs mentve: Linuxon a(z) {{keys}} sosem fejezné be a felvételt, mert felvétel közben a DanyWhere ott csak azokat a billentyűket hallja, amelyek indítanak is egyet. Használd ugyanazt a billentyűt az indításhoz és a befejezéshez.",
         "keyOfShortcut": "Nincs mentve: ez a billentyű a(z) „{{name}}” billentyűparancsé; egy lenyomás mindkettőt elindítaná.",
         "keyOfProfileShortcut": "Nincs mentve: a(z) „{{profile}}” profilban, amely ezt a munkafolyamatot követi, ez a billentyű a(z) „{{name}}” billentyűparancsé; egy lenyomás mindkettőt elindítaná.",
         "stepsNotCarriedOut": "Ez a befejezés nem tudja végrehajtani ezeket a lépéseket. A leállítás, a felismerés és az előzmények maradnak, a beillesztés, a gépelés és a billentyűk utánuk jönnek.",

@@ -3035,6 +3035,7 @@
         "unknown-piece-rule": "En regel for brikkerne, som denne version ikke kender.",
         "unknown-prompt": "{{keys}} nævner en prompt, som ikke findes mere; dikteringen efterbehandles uden den.",
         "not-on-this-system": "{{keys}} er ikke registreret på denne computer.",
+        "end-not-on-linux": "På Linux afslutter {{keys}} aldrig optagelsen her: Under en optagelse hører DanyWhere der kun taster, der også starter en. Brug den samme tast til at starte og afslutte.",
         "insert-before-post-process": "{{keys}} indsætter teksten, før den er efterbehandlet.",
         "instruction-as-dictation": "{{keys}} starter en talt instruktion, men denne profil efterbehandler aldrig: den optager en almindelig diktering.",
         "pieces-in-part": "Reglerne for brikkerne er kun delvist sat; fabrikkens udfylder resten.",
@@ -3095,7 +3096,6 @@
         "removeCommand": "Fjern {{command}}",
         "notEditable": "Denne arbejdsgang er skrevet af en nyere DanyWhere eller kan ikke læses, så den kan ikke ændres her.",
         "notRunning": "Denne ændrede arbejdsgang kører ikke her (den har en fejl eller blev lavet med andre indstillinger); indtil da kører genvejene fra listerne.",
-        "linuxEnds": "På Linux registrerer DanyWhere under en optagelse ingen egne taster ud over start- og holdetasterne: En afslutning flyttet til en anden tast virker der kun på en start- eller holdetast.",
         "failed": "Ændringen kunne ikke gennemføres.",
         "tooSoon": "Den anden ændring kom for hurtigt efter den første og er ikke gemt. Lav den igen.",
         "told": {
@@ -3149,6 +3149,7 @@
         },
         "unnamed": "Ikke gemt: En tast, der starter, skærer eller afslutter en optagelse, skal gøre, hvad en af de eksisterende taster gør (vælg det under “Gør”).",
         "keyNotTaken": "Ikke gemt: Den brugte tastaturimplementering kan ikke registrere den tast på denne computer.",
+        "endNotOnLinux": "Ikke gemt: På Linux ville {{keys}} aldrig afslutte optagelsen, for under en optagelse hører DanyWhere der kun taster, der også starter en. Brug den samme tast til at starte og afslutte.",
         "keyOfShortcut": "Ikke gemt: den tast hører til genvejen “{{name}}”; ét tryk ville udløse begge.",
         "keyOfProfileShortcut": "Ikke gemt: I profilen “{{profile}}”, som følger denne arbejdsgang, hører denne tast til genvejen “{{name}}”; ét tryk ville udløse begge.",
         "stepsNotCarriedOut": "Denne afslutning kan ikke udføre disse trin. Stop, genkendelse og historik forbliver som de er, og indsæt, skrivning og taster kommer efter dem.",

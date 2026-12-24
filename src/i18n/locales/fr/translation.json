@@ -3035,6 +3035,7 @@
         "unknown-piece-rule": "Une règle sur les morceaux inconnue de cette version.",
         "unknown-prompt": "{{keys}} nomme un prompt qui n'existe plus ; la dictée est post-traitée sans lui.",
         "not-on-this-system": "{{keys}} n'est pas enregistrée sur cet ordinateur.",
+        "end-not-on-linux": "Sous Linux, {{keys}} ne termine jamais l'enregistrement ici : pendant un enregistrement, DanyWhere n'y entend que les touches qui en démarrent aussi un. Utilisez la même touche pour démarrer et terminer.",
         "insert-before-post-process": "{{keys}} insère le texte avant son post-traitement.",
         "instruction-as-dictation": "{{keys}} lance une instruction parlée, mais ce profil ne fait jamais de post-traitement : il enregistre une dictée ordinaire.",
         "pieces-in-part": "Les règles sur les morceaux ne sont définies qu'en partie ; celles d'usine complètent le reste.",
@@ -3095,7 +3096,6 @@
         "removeCommand": "Supprimer {{command}}",
         "notEditable": "Ce flux de travail a été écrit par un DanyWhere plus récent ou est illisible ; il ne peut pas être modifié ici.",
         "notRunning": "Ce flux de travail modifié ne fonctionne pas ici (il contient une erreur ou a été fait avec d'autres réglages) ; les raccourcis des listes fonctionnent en attendant.",
-        "linuxEnds": "Sous Linux, DanyWhere n'enregistre pendant un enregistrement aucune touche propre en dehors des touches de début et de maintien : une fin déplacée sur une autre touche n'y fonctionne que sur une touche de début ou de maintien.",
         "failed": "La modification n'a pas pu être faite.",
         "tooSoon": "La deuxième modification est arrivée trop tôt après la première et n'est pas enregistrée. Refaites-la.",
         "told": {
@@ -3149,6 +3149,7 @@
         },
         "unnamed": "Non enregistré : une touche qui démarre, coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes (choisissez-la sous « Fait »).",
         "keyNotTaken": "Non enregistré : la gestion du clavier utilisée ne peut pas enregistrer cette touche sur cet ordinateur.",
+        "endNotOnLinux": "Non enregistré : sous Linux, {{keys}} ne terminerait jamais l'enregistrement, car DanyWhere n'y entend pendant un enregistrement que les touches qui en démarrent aussi un. Utilisez la même touche pour démarrer et terminer.",
         "keyOfShortcut": "Non enregistré : cette touche appartient au raccourci « {{name}} » ; une pression déclencherait les deux.",
         "keyOfProfileShortcut": "Non enregistré : dans le profil « {{profile}} », qui suit ce flux de travail, cette touche appartient au raccourci « {{name}} » ; une pression déclencherait les deux.",
         "stepsNotCarriedOut": "Cette fin ne peut pas exécuter ces étapes. L'arrêt, la reconnaissance et l'historique restent tels quels, et l'insertion, la saisie et les touches viennent après.",
