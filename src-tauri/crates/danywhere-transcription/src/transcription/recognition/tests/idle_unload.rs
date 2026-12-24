@@ -157,7 +157,7 @@ fn a_dictation_start_does_not_wait_for_the_previews_end() {
         move || test.manager.unload_if_idle(now)
     });
     let waited = std::time::Instant::now();
-    while preview.unloading() == 0 && waited.elapsed() < Duration::from_secs(2) {
+    while preview.unloading() == 0 && waited.elapsed() < WAIT {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(preview.unloading(), 1, "the preview's end has begun");
@@ -170,7 +170,9 @@ fn a_dictation_start_does_not_wait_for_the_previews_end() {
             let _ = started.send(loads);
         }
     });
-    let loads = start.recv_timeout(Duration::from_millis(500));
+    // The preview's end lasts until the test lets it go: a start that
+    // waited for it would never answer.
+    let loads = start.recv_timeout(WAIT);
     preview.let_go();
     watcher.join().unwrap();
     assert_eq!(loads, Ok(true), "the start went on and loads the model");
@@ -197,14 +199,14 @@ impl EventSink for TrayLooks {
     }
 }
 
-/// Whether `work` ends within five seconds, on a thread of its own.
+/// Whether `work` ends within [`WAIT`], on a thread of its own.
 fn ends(work: impl FnOnce() + Send + 'static) -> bool {
     let (done, end) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         work();
         let _ = done.send(());
     });
-    end.recv_timeout(Duration::from_secs(5)).is_ok()
+    end.recv_timeout(WAIT).is_ok()
 }
 
 /// `unload` while the tray looks at the model: it ends, the model is told

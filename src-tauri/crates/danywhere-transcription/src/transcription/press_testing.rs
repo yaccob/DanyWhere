@@ -36,6 +36,9 @@ pub(crate) const FRAME_TIME: Duration = Duration::from_millis(32);
 pub(crate) const HOLD_TIME: Duration = Duration::from_millis(300);
 /// Released just before the hold time.
 pub(crate) const TOO_SHORT: Duration = Duration::from_millis(290);
+/// How long whatever these tests wait for may take, however busy the
+/// machine: only a failing test waits that long.
+pub(crate) const SOON: Duration = Duration::from_secs(30);
 /// The coordinator's grace after a release (`RELEASE_GRACE`).
 pub(crate) const GRACE: Duration = Duration::from_millis(50);
 /// The hold shortcut, alone on its combination.
@@ -86,10 +89,10 @@ pub(crate) struct Previewed {
 }
 
 impl Previewed {
-    /// Waits until the overlay shows words of the preview, `limit` at
+    /// Waits until the overlay shows words of the preview, [`SOON`] at
     /// most; when it first did.
-    pub(crate) fn first_words(&self, limit: Duration) -> Option<Instant> {
-        let ends = Instant::now() + limit;
+    pub(crate) fn first_words(&self) -> Option<Instant> {
+        let ends = Instant::now() + SOON;
         while Instant::now() < ends {
             let shown = self.events.take().into_iter().any(|event| {
                 matches!(event, CoreEvent::StreamText { committed, tentative, .. }
@@ -334,10 +337,38 @@ impl Coordinated {
             .send_input(HOLD_KEY, "ctrl+alt+space", false, HOLD_TIME, at);
     }
 
-    /// Waits until `done` holds of what the runner did, ten seconds at
-    /// most.
+    /// The hold shortcut, down since `pressed`, stays down until the hold
+    /// time let the audio go, and goes up 1000 ms after the press or, on a
+    /// machine that let it go later, right then.
+    pub(crate) fn release_once_let_go(&self, pressed: Instant) {
+        self.until("the audio let go while the key is down", |did| {
+            did.let_go_at.is_some()
+        });
+        self.release(pressed, Duration::from_millis(1000));
+    }
+
+    /// Looks at the server while the key is down since `pressed` and the
+    /// hold time isn't over: `handed` says whether the server was handed
+    /// anything, which it never may be. Each look counts only where the
+    /// clock still reads before the hold time after it.
+    pub(crate) fn hands_nothing_before_the_hold_time(
+        &self,
+        pressed: Instant,
+        mut handed: impl FnMut() -> bool,
+    ) {
+        loop {
+            let something = handed() || self.did.lock().unwrap().let_go_at.is_some();
+            if pressed.elapsed() >= HOLD_TIME {
+                return;
+            }
+            assert!(!something, "handed to the server before the hold time");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Waits until `done` holds of what the runner did, [`SOON`] at most.
     pub(crate) fn until(&self, what: &str, done: impl Fn(&Did) -> bool) {
-        let limit = Instant::now() + Duration::from_secs(10);
+        let limit = Instant::now() + SOON;
         while !done(&self.did.lock().unwrap()) {
             assert!(Instant::now() < limit, "waited in vain for: {what}");
             std::thread::sleep(Duration::from_millis(5));

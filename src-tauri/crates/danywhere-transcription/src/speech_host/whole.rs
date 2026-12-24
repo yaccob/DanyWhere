@@ -406,7 +406,7 @@ mod tests {
         use std::path::PathBuf;
         use std::time::Duration;
 
-        const LIMIT: Duration = Duration::from_secs(5);
+        const LIMIT: Duration = Duration::from_secs(30);
 
         /// An engine without its program, and a load for it.
         fn nothing_to_start() -> (HostEngine, LoadRequest) {
@@ -488,7 +488,7 @@ mod tests {
         use tempfile::TempDir;
 
         /// Long enough for every answer of a script.
-        const LIMIT: Duration = Duration::from_secs(5);
+        const LIMIT: Duration = Duration::from_secs(30);
         /// A limit a test lets pass.
         const SHORT: Duration = Duration::from_millis(300);
         /// What a load is given whose model a later run has to load again:
@@ -1009,21 +1009,21 @@ mod tests {
             let script = format!(
                 "{COUNT_STARTS}\n{HELLO}\n\
                  if [ \"$n\" = 1 ]; then\n{LOADED}\n\
-                 else\nsleep 1.5\n{LOADED}\n{}\n{}\nfi\n\
+                 else\nsleep 4\n{LOADED}\n{}\n{}\nfi\n\
                  {SWALLOW}",
                 read(load_bytes() + run_bytes(1)),
                 transcript(1, "nach dem Neuladen"),
             );
             let (_folder, engine) = engine_with(&script);
             engine
-                .load(&request(), LOAD_GIVEN)
+                .load(&request(), LIMIT)
                 .expect("the first helper loads");
             let engine = Arc::new(engine);
             cancel_a_waiting_run(&engine);
 
-            // One second for the run itself: the model's second load takes
+            // Three seconds for the run itself: the model's second load takes
             // more, and takes none of it.
-            let outcome = a_run_given(&engine, Duration::from_secs(1));
+            let outcome = a_run_given(&engine, Duration::from_secs(3));
             assert_eq!(outcome, Some(text("nach dem Neuladen")));
             assert_eq!((started(&engine), failures(&engine)), (2, 0));
         }

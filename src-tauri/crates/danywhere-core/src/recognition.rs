@@ -637,14 +637,16 @@ pub mod testing {
         /// From now on a run answers after `run`, and a run whose audio came
         /// while it was spoken after `ahead` from its finish; one whose
         /// limit is shorter gives up at its limit, as a server that didn't
-        /// answer in time.
+        /// answer in time. Runs under way follow it too, so a test can let
+        /// an answer come once something else happened.
         pub fn answer_after(&self, run: Duration, ahead: Duration) {
             let mut seen = self.seen();
             seen.run_takes = run;
             seen.ahead_takes = ahead;
         }
 
-        /// Each load from now on takes `takes` before its answer.
+        /// Each load from now on, and one under way, takes `takes` before
+        /// its answer.
         pub fn load_after(&self, takes: Duration) {
             self.seen().load_takes = takes;
         }
@@ -656,27 +658,29 @@ pub mod testing {
         }
     }
 
-    /// Waits `takes`, `limit` at most, and no longer than the engine's next
-    /// cancel: `Err` where the limit or the cancel came first.
+    /// Waits what `takes` says at each moment, `limit` at most, and no
+    /// longer than the engine's next cancel: `Err` where the limit or the
+    /// cancel came first.
     fn answer_takes(
         runs: &RecordingRuns,
-        takes: Duration,
+        takes: fn(&Seen) -> Duration,
         limit: Duration,
     ) -> Result<(), RunError> {
-        if takes.is_zero() {
-            return Ok(());
-        }
         let started = std::time::Instant::now();
-        let cancels = runs.seen().cancels;
-        while started.elapsed() < takes.min(limit) {
+        let (cancels, mut wanted) = {
+            let seen = runs.seen();
+            (seen.cancels, takes(&seen))
+        };
+        while started.elapsed() < wanted.min(limit) {
             std::thread::sleep(Duration::from_millis(2));
             let mut seen = runs.seen();
             if seen.cancels != cancels {
                 seen.cut_short += 1;
                 return Err(RunError::Cancelled);
             }
+            wanted = takes(&seen);
         }
-        if takes > limit {
+        if wanted > limit {
             return Err(RunError::Unreachable {
                 reason: format!("the server didn't answer within {} ms", limit.as_millis()),
                 sent: true,
@@ -699,12 +703,8 @@ pub mod testing {
             request: &RunRequest,
             limit: Duration,
         ) -> Result<RunText, RunError> {
-            let takes = {
-                let mut seen = self.0.seen();
-                seen.ahead[self.1].end = AheadEnd::Finished(request.clone());
-                seen.ahead_takes
-            };
-            answer_takes(&self.0, takes, limit)?;
+            self.0.seen().ahead[self.1].end = AheadEnd::Finished(request.clone());
+            answer_takes(&self.0, |seen| seen.ahead_takes, limit)?;
             let mut seen = self.0.seen();
             seen.ahead_answers.pop_front().unwrap_or_else(|| {
                 Ok(RunText {
@@ -726,9 +726,9 @@ pub mod testing {
 
     impl RunEngine for RecordingRuns {
         fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, LoadError> {
-            let takes = self.seen().load_takes;
-            if !takes.is_zero() {
-                std::thread::sleep(takes);
+            let started = std::time::Instant::now();
+            while started.elapsed() < self.seen().load_takes {
+                std::thread::sleep(Duration::from_millis(2));
             }
             let mut seen = self.seen();
             seen.loads.push(request.clone());
@@ -749,12 +749,8 @@ pub mod testing {
             request: &RunRequest,
             limit: Duration,
         ) -> Result<RunText, RunError> {
-            let takes = {
-                let mut seen = self.seen();
-                seen.runs.push((pcm.len(), request.clone()));
-                seen.run_takes
-            };
-            answer_takes(self, takes, limit)?;
+            self.seen().runs.push((pcm.len(), request.clone()));
+            answer_takes(self, |seen| seen.run_takes, limit)?;
             let mut seen = self.seen();
             seen.run_answers.pop_front().unwrap_or_else(|| {
                 Ok(RunText {
