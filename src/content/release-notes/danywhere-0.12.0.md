@@ -42,6 +42,7 @@
 - **The start sound and the noise of a room no longer turn into words** when you start with an instruction or say nothing.
 - **Names:** if a surname fits two people in your context, or you say only the surname, DanyWhere no longer adds a first name that may be wrong.
 - **On Linux with Wayland, dictations now arrive in apps made with GTK 3 too.** Until now, History said “inserted”, and nothing was there.
+- **Keys are named the way your keyboard shows them.** On a German keyboard, Z is now shown as Z and Ö as Ö, instead of Y and “;”. The keys themselves do what they did before.
 - **On Windows and Linux, the shortcut fields take the key you press on a German or French keyboard.** Ctrl+Z was recorded as Ctrl+Y there. Backspace and Delete are two different keys on every system.
 - **On a Mac, DanyWhere says which of your shortcuts don't work while a password field holds the keyboard.** Shortcuts with ⌃ or ⌘ keep working.
 - **When you switch to a window on another screen, the overlay moves along,** on a Mac and on Windows.

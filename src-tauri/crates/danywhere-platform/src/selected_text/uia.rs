@@ -394,6 +394,12 @@ impl AutomationPort for UiaPort<'_> {
         edit_selection(&element.element)
     }
 
+    fn class_name(&self, element: &Element) -> Option<String> {
+        // SAFETY: a getter on a live object.
+        let class = asked(|| unsafe { element.element.CurrentClassName() }).ok()?;
+        Some(class.to_string())
+    }
+
     fn clipboard_since_last_piece(&self) -> Clipboard {
         (self.clipboard)()
     }

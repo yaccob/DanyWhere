@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Élő előnézet",
       "previewTitle": "Beszéd közben megjeleníti a szavait az Élő felvételjelzőben, majd amikor abbahagyja, beírja őket",
-      "previewTitleNoOverlay": "Beszéd közben megjeleníti a szavait az Élő felvételjelzőben, majd amikor abbahagyja, beírja őket. A felvételjelző itt nem „Élő” értékre van állítva: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Beszéd közben megjeleníti a szavait az Élő felvételjelzőben, majd amikor abbahagyja, beírja őket. A felvételjelző itt nem „Élő” értékre van állítva: {{path}}.",
       "translate": "Fordít",
       "translateTitle": "Angol szöveggé tudja alakítani, amit mond. A beállításokban kapcsolhatja be",
       "wordLists": "Szólisták",

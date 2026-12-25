@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Live-Vorschau",
       "previewTitle": "Zeigt deine Worte im Live-Overlay, während du sprichst, und tippt sie, sobald du aufhörst",
-      "previewTitleNoOverlay": "Zeigt deine Worte im Live-Overlay, während du sprichst, und tippt sie, sobald du aufhörst. Das Overlay steht hier nicht auf Live: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Zeigt deine Worte im Live-Overlay, während du sprichst, und tippt sie, sobald du aufhörst. Das Overlay steht hier nicht auf Live: {{path}}.",
       "translate": "Übersetzt",
       "translateTitle": "Kann das Gesagte in englischen Text umwandeln. In den Einstellungen aktivieren",
       "wordLists": "Wortlisten",

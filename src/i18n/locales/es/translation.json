@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Vista previa en vivo",
       "previewTitle": "Muestra tus palabras en la superposición En vivo mientras hablas y las escribe cuando terminas",
-      "previewTitleNoOverlay": "Muestra tus palabras en la superposición En vivo mientras hablas y las escribe cuando terminas. Aquí la superposición no está en «En vivo»: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Muestra tus palabras en la superposición En vivo mientras hablas y las escribe cuando terminas. Aquí la superposición no está en «En vivo»: {{path}}.",
       "translate": "Traduce",
       "translateTitle": "Puede convertir lo que dices en texto en inglés. Actívalo en la configuración",
       "wordLists": "Listas de palabras",

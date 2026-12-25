@@ -492,7 +492,7 @@
     "tags": {
       "preview": "实时预览",
       "previewTitle": "说话时在“实时”悬浮窗中显示您的文字，停止后再输入",
-      "previewTitleNoOverlay": "说话时在“实时”悬浮窗中显示您的文字，停止后再输入。此处悬浮窗未设为“实时”：{{page}} › {{group}} › {{setting}}。",
+      "previewTitleNoOverlay": "说话时在“实时”悬浮窗中显示您的文字，停止后再输入。此处悬浮窗未设为“实时”：{{path}}。",
       "translate": "可翻译",
       "translateTitle": "可以把您说的话转成英文文本，需在设置中开启",
       "wordLists": "词汇列表",

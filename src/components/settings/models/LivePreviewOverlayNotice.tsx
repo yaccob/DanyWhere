@@ -4,6 +4,7 @@ import { useOsType } from "@/hooks/useOsType";
 import { useSettings } from "@/hooks/useSettings";
 import { previewLacksOverlay } from "@/lib/models/livePreviewOverlay";
 import { scopePage } from "@/lib/navigation";
+import { pageOfValue } from "@/lib/profileFields";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
 import { Button } from "../../ui/Button";
@@ -33,14 +34,12 @@ export const LivePreviewOverlayNotice: React.FC = () => {
 
   const open = () => {
     if (!scope || !openLocation) return;
-    // Only a profile's page lights a setting up after a jump
-    // (`ScopedSetting`); the defaults' Advanced page starts with the overlay.
-    if (scope.kind === "profile") {
-      useSettingJump
-        .getState()
-        .request({ profileId: scope.id, field: "overlay_style" });
-    }
-    openLocation(scopePage(scope, "advanced"));
+    // The page opens what the setting stands in (`WorkflowSettings`).
+    useSettingJump.getState().request({
+      profileId: scope.kind === "profile" ? scope.id : null,
+      field: "overlay_style",
+    });
+    openLocation(scopePage(scope, pageOfValue("overlay_style")));
   };
 
   return (

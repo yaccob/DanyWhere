@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Live preview",
       "previewTitle": "Shows your words in the Live overlay while you talk, then types them when you stop",
-      "previewTitleNoOverlay": "Shows your words in the Live overlay while you talk, then types them when you stop. The overlay isn't set to Live here: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Shows your words in the Live overlay while you talk, then types them when you stop. The overlay isn't set to Live here: {{path}}.",
       "translate": "Translates",
       "translateTitle": "Can turn what you say into English text. Turn it on in settings",
       "wordLists": "Word lists",

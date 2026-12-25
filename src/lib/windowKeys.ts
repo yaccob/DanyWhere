@@ -33,7 +33,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { commands, type AskedPage, type ZoomStep } from "@/bindings";
 import { keyCaptureRuns } from "./keyCapture";
-import { formatKeyCombination, type OSType } from "./utils/keyboard";
+import { formatWindowKeys, type OSType } from "./utils/keyboard";
 
 export type WindowKey =
   | "settings"
@@ -44,7 +44,7 @@ export type WindowKey =
   | "help"
   | "quit";
 
-/** The settings' key, for `formatKeyCombination`. */
+/** The settings' key, for `formatWindowKeys`. */
 export const settingsKeys = (os: OSType): string =>
   os === "macos" ? "command+," : "ctrl+,";
 
@@ -144,8 +144,8 @@ export const wantsUndo = (
 /** Those keys, as the system writes them. */
 export const undoKeys = (
   os: OSType,
-  t: Parameters<typeof formatKeyCombination>[2],
-): string => formatKeyCombination(os === "macos" ? "cmd+z" : "ctrl+z", os, t);
+  t: Parameters<typeof formatWindowKeys>[2],
+): string => formatWindowKeys(os === "macos" ? "cmd+z" : "ctrl+z", os, t);
 
 /** The page each key asks for. The backend opens it, at the one place that
  * opens it for the tray's menu and macOS's menu bar too. */

@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Živý náhled",
       "previewTitle": "Zobrazuje vaše slova v překryvu Živě, zatímco mluvíte, a po skončení je napíše",
-      "previewTitleNoOverlay": "Zobrazuje vaše slova v překryvu Živě, zatímco mluvíte, a po skončení je napíše. Překryv zde není nastaven na „Živě“: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Zobrazuje vaše slova v překryvu Živě, zatímco mluvíte, a po skončení je napíše. Překryv zde není nastaven na „Živě“: {{path}}.",
       "translate": "Překládá",
       "translateTitle": "Umí změnit to, co řeknete, na anglický text. Zapnete to v nastavení",
       "wordLists": "Seznamy slov",

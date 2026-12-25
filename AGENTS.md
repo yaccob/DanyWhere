@@ -147,6 +147,7 @@ The file of `docs/architecture/` named behind each explains it.
 - **A rule that stands in Rust and in the window** is held to one table of cases both sides' tests read, such as `src-tauri/crates/danywhere-core/src/key_sides_cases.json` (`keys.md`).
 - **What a window may load** is the Content-Security-Policy: a new source needs its reason in `scripts/webview-policy.ts`, then `bun run build` and `bun scripts/check-csp-in-browser.ts` (`frontend.md`).
 - **What leaves the Windows package** goes onto the list in `src-tauri/nsis/old-files.nsh`, or an update leaves it in the program's folder (`app.md`).
+- **A key shown to the person** is written by `formatKeyCombination`, which calls it what this keyboard has printed on it, or, where it goes by the letter (a window's own keys, the paste's), by `formatWindowKeys`; the stored name is never shown by itself (`keys.md`).
 - **The names of the pieces:** what the code calls collected context is "Pieces" in every text for the user, "Bausteine" in German (`collected-context.md`; `check:translations`).
 
 ### Application Flow
