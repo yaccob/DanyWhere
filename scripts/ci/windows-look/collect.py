@@ -36,6 +36,7 @@ class Look:
         self.shots = os.path.join(self.out, "shots")
         self.tools = os.path.abspath(args.tools)
         self.only = set(args.only.split(",")) if args.only else None
+        self.commit = args.commit
         os.makedirs(self.shots, exist_ok=True)
         install(self.desk, os.path.abspath(args.package), self.out)
         self.app = App(self.desk, self.out)
@@ -632,12 +633,74 @@ class Look:
             look(f"{what}: a word selected with the mouse", "the word")
         self.close("Code.exe")
 
-    def step_6(self):
+    def step_r(self):
+        """The finished installer of a release, short: which commit it is, and what VS Code gives (`--commit`)."""
+        said = [l for l in self.app.said_since(0).splitlines() if "(commit " in l]
+        commit = said[-1].split("(commit ", 1)[1].split(")")[0] if said else "not in the log"
+        self.note("r", "the app's commit", self.commit or "to be noted", commit, commit == self.commit if self.commit else None)
+
+        def look(what, name, expected, good, keys=ADD, **more):
+            got = self.press(name, keys)
+            piece = got["new"][-1] if got["new"] else {}
+            self.note("r", what, expected, self.short(got), bool(good(got, piece)), piece=piece or None, log=got["log"],
+                      pictures=got["pictures"], **more)
+
+        def copy_first(got, piece):
+            return "CopyFirst" in got["said"] and not piece
+
+        def whole(got, piece):
+            return "from the clipboard" in got["said"] and piece.get("text", "").replace("\r\n", "\n") == CODE
+
+        def nothing_selected(got, piece):
+            return "NothingSelected" in got["said"] and not piece
+
+        for what, settings in (("VS Code", {}), ("VS Code with editor.editContext off", {"editor.editContext": False})):
+            if not self.code(settings=settings, anew=True):
+                self.note("r", what, "-", "no window", None)
+                continue
+            tag = "code" if not settings else "code-old"
+            look(f"{what}, all selected, Alt+Shift+C", f"{tag}-c", "CopyFirst, no piece", copy_first)
+            look(f"{what}, all selected, Alt+Shift+X", f"{tag}-x", "CopyFirst, no piece", copy_first, TEXT)
+            for keys, letter in ((ADD, "c"), (TEXT, "x")):
+                self.desk.press("ctrl+c")
+                time.sleep(0.6)
+                copied = self.desk.clipboard()
+                look(f"{what}, Ctrl+C, then Alt+Shift+{letter.upper()}", f"{tag}-copied-{letter}", "the whole text, from the clipboard",
+                     lambda got, piece: whole(got, piece) and ("ext" in str(piece["role"])) == (letter == "x"), keys, clipboard=copied)
+            look(f"{what}, the same copy again", f"{tag}-again", "CopyFirst, no piece", copy_first)
+            if not settings:
+                self.desk.press("ctrl+f")
+                time.sleep(1)
+                self.desk.type("probe")
+                time.sleep(0.4)
+                self.desk.press("ctrl+a")
+                time.sleep(0.3)
+                look("VS Code, its find field, the word selected", "code-find", "the word itself",
+                     lambda got, piece: piece.get("text") == "probe" and "clipboard" not in got["said"])
+                self.desk.press("escape")
+        if self.notepad():
+            look("control: Notepad, its line selected", "notepad-line", "the line itself", lambda got, piece: piece.get("text", "").strip() == NOTE)
+            self.desk.press("ctrl+home")
+            time.sleep(0.3)
+            look("control: Notepad, nothing selected", "notepad-none", "NothingSelected, no piece", nothing_selected)
+        if self.browser("chrome", "chrome") and self.select("chrome"):
+            look("control: Chrome, a paragraph selected", "chrome", "the paragraph itself, from chrome",
+                 lambda got, piece: piece.get("text", "").strip() == PARAGRAPH and piece["app_id"] == "chrome.exe")
+        window = self.keepass()
+        if window:
+            held, was = self.keepass_copy(window)
+            if held["text"] == SECRET:
+                self.code()
+                look("a password copied in KeePass, pressed in VS Code", "keepass-in-code", "not taken, no piece",
+                     lambda got, piece: "nothing taken" in got["said"] and not piece, clipboard=was)
+            else:
+                self.note("r", "KeePass", "not taken", f"no password was copied: {was}", None)
+
+    def keepass(self):
+        """KeePass with the look's database open, or None."""
         exe, base = os.path.join(self.tools, "keepass", "KeePass.exe"), os.path.join(self.tools, "probe.kdbx")
         if not (os.path.isfile(exe) and os.path.isfile(base)):
             return self.note("6", "KeePass", "the password is not taken", "KeePass or its database is not there", None)
-        self.code()
-        self.ready()
         self.run([exe, base, "-pw:look"])
         window = self.desk.of_program("KeePass.exe", wait=60, title="probe")
         self.picture("keepass_open")
@@ -645,19 +708,31 @@ class Look:
             return self.note("6", "KeePass", "the password is not taken", "KeePass showed no database", None,
                              windows=[f"{dcw.base_name(w['path'])}: {w['title']}" for w in self.desk.windows() if dcw.shown(w)])
         self.desk.place(window["handle"], 0, 0, 900, 500)
+        return window
+
+    def keepass_copy(self, window):
+        """The entry's password copied with Ctrl+C: the clipboard, and what of it may be written down."""
+        self.desk.to_front(window["handle"])
+        time.sleep(0.8)
+        for x, y in ((420, 150), (450, 165), (400, 175), (420, 190), (420, 135), (420, 120), (420, 205)):
+            self.desk.click(x, y)
+            time.sleep(0.3)
+            self.desk.press("ctrl+c")
+            time.sleep(0.8)
+            held = self.desk.clipboard()
+            if held["text"] == SECRET:
+                break
+        return held, {"owner": held["owner"], "formats": held["formats"], "it is the password": held["text"] == SECRET}
+
+    def step_6(self):
+        self.code()
+        self.ready()
+        window = self.keepass()
+        if not window:
+            return
 
         def copy():
-            self.desk.to_front(window["handle"])
-            time.sleep(0.8)
-            for x, y in ((420, 150), (450, 165), (400, 175), (420, 190), (420, 135), (420, 120), (420, 205)):
-                self.desk.click(x, y)
-                time.sleep(0.3)
-                self.desk.press("ctrl+c")
-                time.sleep(0.8)
-                held = self.desk.clipboard()
-                if held["text"] == SECRET:
-                    break
-            return held, {"owner": held["owner"], "formats": held["formats"], "it is the password": held["text"] == SECRET}
+            return self.keepass_copy(window)
 
         # KeePass empties the clipboard after 12 s: the press comes right after the copy.
         for listed in (True, False):
@@ -993,7 +1068,7 @@ class Look:
             bindings = json.load(source)["settings"].get("bindings", {})
         self.note("0", "the shortcuts (paste and copy_last_transcript set for the look)", "Alt+Shift+C and Alt+Shift+X",
                   {k: v.get("current_binding") for k, v in bindings.items()}, None)
-        for number in ("w", "v", "u", "1", "2", "4", "5", "6", "7", "8", "3", "11", "12", "9", "13", "14", "10", "2r"):
+        for number in ("r", "w", "v", "u", "1", "2", "4", "5", "6", "7", "8", "3", "11", "12", "9", "13", "14", "10", "2r"):
             if self.only and number not in self.only:
                 continue
             print(f"--- step {number}", flush=True)
@@ -1018,4 +1093,12 @@ if __name__ == "__main__":
     for name in ("--package", "--tools", "--out"):
         parser.add_argument(name, required=True)
     parser.add_argument("--only", default="")
-    Look(parser.parse_args()).go()
+    parser.add_argument("--commit", default="", help="the commit the app must say it is")
+    parser.add_argument("--strict", action="store_true", help="exit 1 where a step came out otherwise or was not looked at")
+    arguments = parser.parse_args()
+    look = Look(arguments)
+    look.go()
+    otherwise = [s for s in look.steps if s["result"] == "NOT AS EXPECTED" or s["step"] != "0" and s["result"] == "noted"]
+    print(f"\nRESULT {len(look.steps)} lines, {len(otherwise)} not as expected or not looked at", flush=True)
+    if arguments.strict and otherwise:
+        sys.exit(1)

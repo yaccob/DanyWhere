@@ -16,14 +16,77 @@ concurrency:
   group: windows-look-${{ github.sha }}
 
 env:
+  # The finished installer in the draft of this release, and the commit it must be built from.
+  RELEASE_TAG: danywhere-v0.12.0
+  RELEASE_COMMIT: f94cce25c64a712e81122cf97733202cec8b71c4
+  INSTALLER: DanyWhere_0.12.0_x64-setup.exe
   PACKAGES_RUN: "51581060892"
   NEW_VERSION: "0.12.0"
   # Which programs are fetched beside the app; empty for all.
   TOOLS: ""
 
 jobs:
+  # A draft shows itself only to a token that may write. This job alone has one; it runs none of the repository's code
+  # and only reads: two GET requests.
+  fetch:
+    name: "The installer out of the draft"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Read the draft and download its installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --method GET "repos/$GITHUB_REPOSITORY/releases?per_page=20" > releases.json
+          jq -r --arg tag "$RELEASE_TAG" --arg name "$INSTALLER" '
+            [.[] | select(.tag_name == $tag)] | first | . as $release | .assets[] | select(.name == $name)
+            | "\($release.id) draft=\($release.draft) target=\($release.target_commitish)\n\(.id) \(.digest) \(.updated_at)"' releases.json | tee asset.txt
+          rm releases.json
+          mkdir installer
+          gh api --method GET -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$(sed -n 2p asset.txt | cut -d' ' -f1)" > "installer/$INSTALLER"
+          (cd installer && sha256sum "$INSTALLER") | tee sha256.txt
+          test "sha256:$(cut -d' ' -f1 sha256.txt)" = "$(sed -n 2p asset.txt | cut -d' ' -f2)"
+          cp asset.txt sha256.txt installer/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: installer
+          path: installer
+          retention-days: 3
+
+  release:
+    name: "VS Code with the finished installer"
+    needs: fetch
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Fetch the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name installer --dir packages
+          (cd packages && cat asset.txt && sha256sum -c sha256.txt)
+          mkdir -p look && cp packages/asset.txt packages/sha256.txt look/
+      - name: Fetch and build the programs beside it
+        run: python scripts/ci/windows-look/tools.py tools keepass,vscode
+      - name: Look
+        run: python scripts/ci/windows-look/collect.py --package "packages/$INSTALLER" --tools tools --out look/collect --only r --commit "$RELEASE_COMMIT" --strict
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: look-release
+          path: look
+          retention-days: 30
+
   collect:
     name: "Pieces (${{ matrix.arch }}, ${{ matrix.part }})"
+    if: false
     strategy:
       fail-fast: false
       matrix:
