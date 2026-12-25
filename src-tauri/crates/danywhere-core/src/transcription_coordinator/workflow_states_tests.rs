@@ -1945,5 +1945,7 @@ mod commands;
 mod drawn;
 #[path = "workflow_states_held_tests.rs"]
 mod held;
+#[path = "workflow_states_remembered_kept_tests.rs"]
+mod kept;
 #[path = "workflow_states_remembered_tests.rs"]
 mod remembered;
