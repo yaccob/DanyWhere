@@ -13,14 +13,15 @@ permissions:
   actions: read
 
 concurrency:
-  group: windows-look-2
-  cancel-in-progress: true
+  group: windows-look-${{ github.sha }}
 
 env:
-  PACKAGES_RUN: "50811928127"
-  NEW_VERSION: "0.11.1"
+  PACKAGES_RUN: "51581060892"
+  NEW_VERSION: "0.12.0"
   # Which jobs and steps this push runs; "all" for every step.
-  STEPS: "all"
+  STEPS: "5"
+  # Which programs are fetched beside the app; empty for all.
+  TOOLS: "vscode"
 
 jobs:
   collect:
@@ -32,7 +33,7 @@ jobs:
           - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc }
           # - { arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     defaults:
       run:
         shell: bash
@@ -47,7 +48,7 @@ jobs:
           gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" --name "danywhere-test-${{ matrix.target }}" --dir packages
           find packages -type f -exec ls -l {} +
       - name: Fetch and build the programs beside it
-        run: python scripts/ci/windows-look/tools.py tools
+        run: python scripts/ci/windows-look/tools.py tools "$TOOLS"
       - name: Look
         run: |
           package="$(find packages -name '*-setup.exe' | head -1)"

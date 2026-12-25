@@ -1,5 +1,5 @@
-"""Fetches and builds what the look needs beside the app: tools.py <folder>. Each part that fails is left out and
-said so; collect.py then notes its steps as not looked at."""
+"""Fetches and builds what the look needs beside the app: tools.py <folder> [clip,webprobe,keepass,vscode]. Each part
+that fails is left out and said so; collect.py then notes its steps as not looked at."""
 
 import glob
 import json
@@ -90,7 +90,10 @@ def main():
     folder = os.path.abspath(sys.argv[1])
     os.makedirs(folder, exist_ok=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "websocket-client"], check=True)
+    only = sys.argv[2].split(",") if len(sys.argv) > 2 and sys.argv[2] else None
     for part in (clip, webprobe, keepass, vscode):
+        if only and part.__name__ not in only:
+            continue
         try:
             part(folder)
             print(f"TOOL {part.__name__}: there", flush=True)

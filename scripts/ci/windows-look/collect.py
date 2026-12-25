@@ -224,6 +224,16 @@ class Look:
         window = self.desk.of_program(name, title="Clip done", wait=20)
         return window and self.desk.clipboard()
 
+    def automation(self):
+        """What UI Automation itself says of the focused element (uia.ps1); only after the app's own presses."""
+        done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                               os.path.join(os.path.dirname(os.path.abspath(__file__)), "uia.ps1")],
+                              capture_output=True, text=True, check=False, timeout=60)
+        try:
+            return json.loads(done.stdout)
+        except ValueError:
+            return (done.stdout + done.stderr)[:600]
+
     def excluded(self, change):
         """The list under "Excluded apps", changed through the app's own commands."""
         got = self.app.command("get_app_settings")
@@ -435,6 +445,7 @@ class Look:
         got = self.press("code-same-copy")
         self.note("5", "VS Code, the same copy a second time", "CopyFirst: the copy was taken already",
                   self.short(got), "CopyFirst" in got["said"], pictures=got["pictures"])
+        self.note("5", "VS Code, what UI Automation says of the focused element and its parents", "-", self.automation(), None)
 
     def step_6(self):
         exe, base = os.path.join(self.tools, "keepass", "KeePass.exe"), os.path.join(self.tools, "probe.kdbx")
