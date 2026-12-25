@@ -16,9 +16,9 @@ use danywhere_core::history_places::assign::{ChosenPlace, EntryPlace, PlaceChang
 use danywhere_core::history_places::{ChosenApp, KnownApp, KnownWindow};
 use danywhere_core::history_search::{HistorySearchQuery, KnownProfile};
 use danywhere_core::history_versions::deleted::{DeletedVersion, VersionDeleted, VersionRestored};
+use danywhere_core::history_versions::named::VersionName;
 use danywhere_core::history_versions::SaveVersionMode;
 use danywhere_storage::history::{HistoryManager, PaginatedHistory};
-use danywhere_transcription::transcription_jobs::TranscriptionJobManager;
 
 /// Sets the height a History text box of `kind` may grow to, in pixels;
 /// `None` puts the kind back to its default.
@@ -51,16 +51,18 @@ pub(super) async fn change_entry<T: Send + 'static>(
         .map_err(|e| e.to_string())
 }
 
-/// Saves the user's `text`, an edit of version `base` of the entry:
-/// `replace` changes the top version (only the top), `new` puts a new
-/// version on top. Errors: `blank`, `not_top` (replacing a version below
-/// the top), `no_such_version`, or the database's message.
+/// Saves the user's `text`, an edit of version `base` of the entry as the
+/// window showed it (`history_versions::named`): `replace` changes the top
+/// version (only the top), `new` puts a new version on top, also where
+/// `base` is gone. Errors: `blank`, `not_top` (replacing a version below
+/// the top), `no_such_version` (replacing one that is gone), or the
+/// database's message.
 #[tauri::command]
 #[specta::specta]
 pub async fn save_history_version(
     history: State<'_, Arc<HistoryManager>>,
     id: i64,
-    base: u32,
+    base: VersionName,
     text: String,
     mode: SaveVersionMode,
 ) -> std::result::Result<HistoryEntry, String> {
@@ -70,57 +72,55 @@ pub async fn save_history_version(
     .await
 }
 
-/// Deletes version `index` of the entry, without asking: any version, the
-/// transcription too. What the answer calls `deleted` is all
+/// Deletes `version` of the entry as the window showed it, without asking:
+/// any version, the transcription too. What the answer calls `deleted` is all
 /// [`restore_history_version`] needs to take it back; `earlier` is that of
 /// the version of this entry deleted last before it that can still come
-/// back. Errors: `last_version` (the only one), `no_such_version`, or the
-/// database's message.
+/// back. Errors: `last_version` (the only one), `no_such_version` (it is
+/// gone), or the database's message.
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_history_version(
     history: State<'_, Arc<HistoryManager>>,
     id: i64,
-    index: u32,
+    version: VersionName,
     earlier: Option<DeletedVersion>,
 ) -> std::result::Result<VersionDeleted, String> {
     change_entry(&history, move |history| {
-        history.delete_version(id, index, earlier.as_ref())
+        history.delete_version(id, version, earlier.as_ref())
     })
     .await
 }
 
 /// Takes the deletion of a version back: it is where it was, with all it
-/// had, and what came since stays. The answer names its place; `None`: the
-/// entry is gone. Errors: the database's message.
+/// had, and what came since stays. `latest`: the version of this entry
+/// deleted last that can still come back, this one included. The answer
+/// names its place; `None`: the entry is gone. Errors: the database's
+/// message.
 #[tauri::command]
 #[specta::specta]
 pub async fn restore_history_version(
     history: State<'_, Arc<HistoryManager>>,
-    jobs: State<'_, Arc<TranscriptionJobManager>>,
     id: i64,
     deleted: DeletedVersion,
+    latest: Option<DeletedVersion>,
 ) -> std::result::Result<Option<VersionRestored>, String> {
-    let restored = change_entry(&history, move |history| {
-        history.restore_version(id, &deleted)
+    change_entry(&history, move |history| {
+        history.restore_version(id, &deleted, latest.as_ref())
     })
-    .await?;
-    if let Some(restored) = &restored {
-        jobs.version_is_back(id, restored.place);
-    }
-    Ok(restored)
+    .await
 }
 
-/// Moves version `from` of the entry to place `to` (counted from the
-/// bottom, as it is afterwards); the top one is the entry's result. Errors:
-/// `no_such_version`, or the database's message.
+/// Moves version `from` of the entry to the place version `to` has, both as
+/// the window showed them; the top one is the entry's result. Errors:
+/// `no_such_version` (either is gone), or the database's message.
 #[tauri::command]
 #[specta::specta]
 pub async fn move_history_version(
     history: State<'_, Arc<HistoryManager>>,
     id: i64,
-    from: u32,
-    to: u32,
+    from: VersionName,
+    to: VersionName,
 ) -> std::result::Result<HistoryEntry, String> {
     change_entry(&history, move |history| history.move_version(id, from, to)).await
 }
@@ -338,6 +338,11 @@ mod tests {
             .expect("the mock app");
         app.manage(Arc::clone(&history));
         let state = || app.state::<Arc<HistoryManager>>();
+        // Version `index` as the window shows it by then.
+        let shown = async |index: usize| {
+            let entry = history.get_entry_by_id(id).await.expect("read");
+            VersionName::of(&entry.expect("the entry").versions, index)
+        };
 
         type Change<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + 'a>>;
         let changes: [(&str, Change); 6] = [
@@ -345,19 +350,24 @@ mod tests {
                 "saved",
                 Box::pin(async {
                     let text = "Words.".into();
-                    save_history_version(state(), id, 0, text, SaveVersionMode::New)
+                    save_history_version(state(), id, shown(0).await, text, SaveVersionMode::New)
                         .await
                         .map(|_| ())
                 }),
             ),
             (
                 "moved",
-                Box::pin(async { move_history_version(state(), id, 0, 1).await.map(|_| ()) }),
+                Box::pin(async {
+                    let (from, to) = (shown(0).await, shown(1).await);
+                    move_history_version(state(), id, from, to)
+                        .await
+                        .map(|_| ())
+                }),
             ),
             (
                 "deleted",
                 Box::pin(async {
-                    delete_history_version(state(), id, 0, None)
+                    delete_history_version(state(), id, shown(0).await, None)
                         .await
                         .map(|_| ())
                 }),

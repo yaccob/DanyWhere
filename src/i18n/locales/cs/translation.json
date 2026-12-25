@@ -2229,6 +2229,7 @@
         "changeError": "Přesunutí nebo smazání se nezdařilo. Zkuste to znovu.",
         "deleted": "Verze „{{text}}“ smazána.",
         "undoError": "Verzi se nepodařilo obnovit. Zkuste to znovu.",
+        "gone": "Zvolený text byl mezitím smazán nebo změněn. Nic se neprovedlo a AI se nic neodeslalo.",
         "unchanged": "AI vrátila stejný text jako výsledek záznamu, proto se nepřidala žádná nová verze."
       },
       "madeWith": {

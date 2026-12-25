@@ -2229,6 +2229,7 @@
         "changeError": "No se pudo mover ni eliminar. Inténtalo de nuevo.",
         "deleted": "Se eliminó la versión «{{text}}».",
         "undoError": "No se pudo recuperar la versión. Inténtalo de nuevo.",
+        "gone": "Entretanto, el texto elegido se eliminó o se modificó. No se hizo nada y no se envió nada a la IA.",
         "unchanged": "La IA devolvió el mismo texto que el resultado de la entrada, así que no se añadió ninguna versión nueva."
       },
       "madeWith": {

@@ -91,7 +91,7 @@ fn a_version_that_waits_for_a_deletion_brings_nothing_of_it_back() {
     let (history, old, newer) = with_context(dir.path());
     let gone = improvement_deleted(&history, newer);
     let back = while_deleted(&history, old, move |history| {
-        history.restore_version(newer, &gone)
+        history.restore_version(newer, &gone, Some(&gone))
     });
     assert_eq!(back.unwrap().place, 1);
     let stored = stored(&history, newer);
@@ -108,7 +108,7 @@ fn a_version_of_an_entry_back_from_the_bin_that_waits_brings_nothing_back() {
     let bin = hidden(&history, newer);
     assert_eq!(history.undo_clearing(bin).unwrap(), [newer]);
     let back = while_deleted(&history, old, move |history| {
-        history.restore_version(newer, &gone)
+        history.restore_version(newer, &gone, Some(&gone))
     });
     assert_eq!(back.unwrap().place, 1);
     let stored = stored(&history, newer);

@@ -2229,6 +2229,7 @@
         "changeError": "Verschieben oder Löschen hat nicht geklappt. Bitte versuche es noch einmal.",
         "deleted": "Fassung „{{text}}“ gelöscht.",
         "undoError": "Die gelöschte Fassung ließ sich nicht wiederherstellen. Bitte versuche es noch einmal.",
+        "gone": "Der gewählte Text wurde inzwischen gelöscht oder geändert. Es ist nichts geschehen, und nichts ging an die KI.",
         "unchanged": "Die KI lieferte denselben Text wie das Ergebnis des Eintrags, darum kam keine neue Fassung dazu."
       },
       "madeWith": {

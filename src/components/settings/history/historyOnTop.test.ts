@@ -62,21 +62,21 @@ check("✨ post-processes the version shown; its menu with one prompt", () => {
   const settings = source("HistoryEntryItem.tsx");
   has(
     settings,
-    /reprocess\(entry\.id, "post_process", shown, null, true\)/u,
+    /reprocess\(entry\.id, "post_process", shownName\(\), null, true\)/u,
     "HistoryEntryItem.tsx",
   );
   // DanyWhere (strand Z1): with the entry's spoken instruction, as the
   // dictation was made; its menu also without it.
   has(
     settings,
-    /reprocess\(entry\.id, "post_process", shown, null, false\)/u,
+    /reprocess\(entry\.id, "post_process", shownName\(\), null, false\)/u,
     "HistoryEntryItem.tsx",
   );
   // H6 (strand E2): the menu lists every prompt by name; one chosen runs
   // alone on the version shown, its result on top.
   has(
     settings,
-    /reprocess\(entry\.id, "post_process", shown, \[promptId\], true\)/u,
+    /reprocess\(entry\.id, "post_process", shownName\(\), \[promptId\], true\)/u,
     "HistoryEntryItem.tsx",
   );
   const button = source("PostProcessButton.tsx");

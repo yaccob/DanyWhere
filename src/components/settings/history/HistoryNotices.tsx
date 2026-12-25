@@ -59,7 +59,8 @@ export const HistoryNotices: React.FC<{
     });
   }
   for (const notice of versions) {
-    if (notice.away) continue;
+    // Its time neither ends nor shows while "Undo" is under way.
+    if (notice.away || notice.undoing) continue;
     all.push({
       key: `version-${notice.key}`,
       expiresAt: notice.expiresAt,
@@ -151,7 +152,7 @@ export const HistoryNotices: React.FC<{
         <HiddenNotice expiresAt={place.expiresAt} onOver={hidePlace} />
       )}
       {versions
-        .filter((notice) => notice.away)
+        .filter((notice) => notice.away && !notice.undoing)
         .map((notice) => (
           <HiddenNotice
             key={notice.key}

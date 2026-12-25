@@ -2229,6 +2229,7 @@
         "changeError": "Verplaatsen of verwijderen is mislukt. Probeer het opnieuw.",
         "deleted": "Versie „{{text}}” verwijderd.",
         "undoError": "De versie kon niet worden teruggezet. Probeer het opnieuw.",
+        "gone": "De gekozen tekst is intussen verwijderd of gewijzigd. Er is niets gedaan en er is niets naar de AI gestuurd.",
         "unchanged": "De AI gaf dezelfde tekst terug als het resultaat van het item, dus er is geen nieuwe versie bijgekomen."
       },
       "madeWith": {
