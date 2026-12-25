@@ -11,6 +11,7 @@
     "quit": "Sair",
     "cancel": "Cancelar",
     "secureInputWarning": "⚠ Atalhos bloqueados pelo Secure Input",
+    "secureInputWarningKeys": "⚠ Atalhos bloqueados pelo Secure Input: {{keys}}",
     "language": "Idioma",
     "autoLanguage": "Automático",
     "otherLanguages": "Outros idiomas",

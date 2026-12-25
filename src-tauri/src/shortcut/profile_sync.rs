@@ -44,6 +44,7 @@ use tauri::{AppHandle, Manager};
 use super::backend::{register_all, unregister_all, ShortcutBackend, Unregistered};
 use super::work::{app_work, ShortcutWork, WAIT_LIMIT};
 use danywhere_core::append_text::KeyPlatform;
+use danywhere_core::key_lock::Does;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 use danywhere_core::transcription_coordinator::Standing;
 use danywhere_core::workflow::{Kept, KeptWorkflows};
@@ -271,9 +272,18 @@ pub fn shadows_beside(
         |run: &danywhere_core::workflow::Followed| std::sync::Arc::ptr_eq(&run.kept, &kept);
     if recording && followed.as_ref().is_none_or(runs_here) {
         let circle = standing.circle_of(&kept);
-        wanted.retain(|_, one| {
-            danywhere_core::key_combo::rules::heard_under_secure_input(&one.current_binding)
-                || !danywhere_core::key_lock::only_in_another_recording(&kept, circle, one)
+        let kept_to_itself = |one: &ShortcutBinding| {
+            !danywhere_core::key_combo::rules::heard_under_secure_input(&one.current_binding)
+        };
+        let means_nothing: Vec<String> = wanted
+            .values()
+            .filter(|one| danywhere_core::key_lock::only_in_another_recording(&kept, circle, one))
+            .map(|one| one.id.clone())
+            .collect();
+        // An instruction shortcut goes with its hold shortcuts' modifiers.
+        wanted.retain(|id, one| {
+            let own = danywhere_core::instruction_keys::held_along_with(id).unwrap_or(id);
+            !(kept_to_itself(one) && means_nothing.iter().any(|gone| gone == own))
         });
     }
     wanted
@@ -284,47 +294,87 @@ pub fn shadows_beside(
 /// registers during a recording ([`shadows_in`]) and the cancel shortcut,
 /// those it registers only while nothing records (the keys of the circle
 /// that applies), the start and hold shortcuts the same workflow has at
-/// rest, in their order, and those of them whose key ends a recording too
-/// (`key_lock::starts_that_end`).
+/// rest, in their order, and what the keys do in the recording that runs
+/// (`key_lock::Does`).
 pub fn locked_keys(
     settings_now: &AppSettings,
     layer: &str,
     service_available: bool,
     workflows: &KeptWorkflows,
-) -> (Registered, Vec<ShortcutBinding>, Vec<String>) {
+) -> LockedKeys {
     let mut wanted = shadows_in(settings_now, layer, true, service_available, workflows);
     let cancel = settings_now.bindings.get("cancel").cloned();
     wanted.extend(cancel.map(|cancel| (cancel.id.clone(), cancel)));
     let (keys, kept) = keys_meant(settings_now, layer, KeyPlatform::current(), workflows);
     let values = danywhere_core::profiles::ProfileValues::from_settings(&keys);
     let starts = danywhere_core::workflow::registration::starts_of(&values, &kept);
-    let ending = danywhere_core::key_lock::starts_that_end(&wanted, &kept);
+    let does = Does::of(&wanted, &kept, recorded_in(&kept, workflows));
     // Named too, but no end: none of them is registered while one could end.
     let idle = shadows_in(settings_now, layer, false, service_available, workflows);
     for (id, binding) in idle {
         wanted.entry(id).or_insert(binding);
     }
-    (wanted, starts, ending)
+    LockedKeys {
+        wanted,
+        starts,
+        does,
+    }
 }
 
-/// The start shortcuts whose key ends a recording too while the Secure
-/// Input fallback registers the keys of `keys` and the workflow `kept` they
-/// run ([`keys_meant`]), for the way out of a recording whose end is stopped
+/// What a lock of the keys is told by ([`locked_keys`]).
+pub struct LockedKeys {
+    wanted: Registered,
+    starts: Vec<ShortcutBinding>,
+    does: Does,
+}
+
+impl LockedKeys {
+    /// The lock, `stopped` being the binding ids that don't get through and
+    /// `holder` who probably holds the keys.
+    pub fn lock(
+        &self,
+        stopped: &[String],
+        holder: Option<&str>,
+    ) -> danywhere_core::key_lock::KeyLock {
+        danywhere_core::key_lock::KeyLock::of(
+            &self.wanted,
+            &self.starts,
+            &self.does,
+            stopped,
+            holder,
+        )
+    }
+}
+
+/// The circle the recording that runs began in, where it is one of the
+/// workflow `kept`; the one that applies while none runs.
+fn recorded_in(kept: &Kept, workflows: &KeptWorkflows) -> Option<u32> {
+    let followed = workflows.followed();
+    followed
+        .is_none_or(|run| run.kept.made.workflow == kept.made.workflow)
+        .then(|| workflows.standing().circle_of(kept))
+}
+
+/// What the keys do in the recording that runs while the Secure Input
+/// fallback registers those of `keys` and the workflow `kept` they run
+/// ([`keys_meant`]), for the way out of a recording whose end is stopped
 /// (`key_lock::way_out`): asked only while `uncovered` has any.
-pub fn starts_that_end(
+pub fn done_in_recording(
     uncovered: &[String],
     keys: &AppSettings,
     kept: &Kept,
     service_available: bool,
-) -> Vec<String> {
+    workflows: &KeptWorkflows,
+) -> Does {
     if uncovered.is_empty() {
-        return Vec::new();
+        return Does::default();
     }
     let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
-    // During a recording the circle it came from doesn't matter.
+    // Which keys are registered during a recording doesn't depend on the
+    // circle it came from, only what they do.
     let rest = danywhere_core::workflow::REST;
     let wanted = desired_at(keys, true, service_available, platform, library, kept, rest);
-    danywhere_core::key_lock::starts_that_end(&wanted, kept)
+    Does::of(&wanted, kept, recorded_in(kept, workflows))
 }
 
 /// `followed` as `library` makes it on `platform`: the same where it was
@@ -1089,5 +1139,7 @@ pub fn own_window_changed(app: &AppHandle) {
 
 #[cfg(test)]
 mod circle_tests;
+#[cfg(test)]
+mod password_field_tests;
 #[cfg(test)]
 mod tests;

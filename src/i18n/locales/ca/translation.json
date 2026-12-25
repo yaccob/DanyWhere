@@ -11,6 +11,7 @@
     "quit": "Surt",
     "cancel": "Cancel·la",
     "secureInputWarning": "⚠ Dreceres blocades per l'entrada segura",
+    "secureInputWarningKeys": "⚠ Dreceres blocades per l'entrada segura: {{keys}}",
     "language": "Llengua",
     "autoLanguage": "Automàtica",
     "otherLanguages": "Altres llengües",

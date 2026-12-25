@@ -1982,15 +1982,20 @@ async stopHandyKeysRecording() : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-async getSecureInputStatus() : Promise<SecureInputStatus> {
-    return await TAURI_INVOKE("get_secure_input_status");
+/**
+ * DanyWhere: what the bar over the window's pages says while another app
+ * holds the keys: which shortcuts it stops and what helps; none while there
+ * is nothing to say, or while the person closed it.
+ */
+async getKeyLockBar() : Promise<KeyLockBar | null> {
+    return await TAURI_INVOKE("get_key_lock_bar");
 },
 /**
- * DanyWhere: which shortcuts the app that holds the keys stops, and what
- * helps.
+ * DanyWhere: closes that bar in every window, until it has something else to
+ * say.
  */
-async getKeyLock() : Promise<KeyLock> {
-    return await TAURI_INVOKE("get_key_lock");
+async closeKeyLockBar() : Promise<void> {
+    await TAURI_INVOKE("close_key_lock_bar");
 },
 async runKeyboardDiagnostic(durationSecs: number | null) : Promise<Result<KeyboardDiagnosticReport, string>> {
     try {
@@ -5985,7 +5990,11 @@ ends: string[];
  */
 holds: string[]; 
 /**
- * Those of every other shortcut, which the settings window names.
+ * Those of the instruction shortcuts.
+ */
+instructions: string[]; 
+/**
+ * Those of every other shortcut, which the windows and the tray name.
  */
 others: string[]; 
 /**
@@ -5993,17 +6002,33 @@ others: string[];
  */
 end_with: string | null }
 /**
+ * What the bar says.
+ */
+export type KeyLockBar = { 
+/**
+ * The process macOS names as the holder, also one that can't be asked
+ * to let go, unlike [`KeyLock::holder`].
+ */
+culprit: string | null; 
+/**
+ * The keys that don't get through and the step that helps; without any
+ * key, only that no shortcut can be recorded.
+ */
+lock: KeyLock }
+/**
  * What the overlay says now.
  */
 export type KeyLockHint = 
 /**
- * End shortcuts don't get through: shown as long as that is so.
+ * End shortcuts don't get through: shown as long as that is so, with
+ * the instruction shortcuts that don't either.
  */
 ({ kind: "ends" } & KeyLock) | 
 /**
- * Only hold shortcuts don't: shown for a moment, once per lock.
+ * Only hold or instruction shortcuts don't: shown for a moment, once
+ * per lock and key.
  */
-({ kind: "holds" } & KeyLock) | 
+({ kind: "for_a_moment" } & KeyLock) | 
 /**
  * The window in front runs as administrator and takes every key
  * (Windows): shown as long as that is so.

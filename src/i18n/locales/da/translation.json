@@ -11,6 +11,7 @@
     "quit": "Afslut",
     "cancel": "Annuller",
     "secureInputWarning": "⚠ Genveje blokeret af Secure Input",
+    "secureInputWarningKeys": "⚠ Genveje blokeret af Secure Input: {{keys}}",
     "language": "Sprog",
     "autoLanguage": "Automatisk",
     "otherLanguages": "Andre sprog",

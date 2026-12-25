@@ -72,8 +72,8 @@ struct MenuInputs {
     /// A background transcription holds the model, so it can't be switched
     /// or unloaded.
     models_locked: bool,
-    /// macOS Secure Input is blocking keyboard shortcuts.
-    secure_input: bool,
+    /// macOS Secure Input is blocking keyboard shortcuts: these, as stored.
+    secure_input: Option<BlockedKeys>,
     /// The notice to show as a menu line.
     notice: Option<NoticeCode>,
     model_loaded: bool,
@@ -106,6 +106,14 @@ struct MenuInputs {
     /// beside the icon or in the tooltip, and the menu's two lines
     /// (`danywhere_core::circle_sign`).
     circle: Option<TrayCircle>,
+}
+
+/// DanyWhere: the shortcuts the Secure Input warning names, as stored, and
+/// what is printed on the keys (`danywhere_core::key_combo::key_labels`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct BlockedKeys {
+    keys: Vec<String>,
+    labels: std::collections::BTreeMap<String, String>,
 }
 
 /// What the profile submenu shows: each profile by its shown name, the
@@ -507,12 +515,16 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
 fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     let settings = crate::settings_store::get_settings(app);
     let theme = get_current_theme(app);
-    let secure_input = crate::app_ports::secure_input::tray_warning_active(app);
+    let secure_input =
+        crate::app_ports::secure_input::tray_warning_active(app).then(|| BlockedKeys {
+            keys: crate::app_ports::key_lock::stopped_keys(app),
+            labels: crate::app_ports::key_labels::labels(app),
+        });
     // DanyWhere: a new version is the dot and the menu's top line, not
     // the warning's mark and a notice's line (`update`).
     let notice = notices::tray_headline(&app.state::<notices::NoticeStore>())
         .filter(|notice| notice.source != notices::NoticeSource::Update);
-    let badge = secure_input || notice.is_some();
+    let badge = secure_input.is_some() || notice.is_some();
     let update = crate::app_ports::update_announce::shown(app, &settings);
     let tm = app.state::<Arc<TranscriptionManager>>();
     let model_loaded = tm.is_model_loaded();
@@ -1277,7 +1289,7 @@ mod tests {
         MenuInputs {
             busy,
             models_locked: false,
-            secure_input: false,
+            secure_input: None,
             notice: None,
             model_loaded: true,
             selected_model: "small".to_string(),

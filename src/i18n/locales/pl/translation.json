@@ -11,6 +11,7 @@
     "quit": "Zamknij",
     "cancel": "Anuluj",
     "secureInputWarning": "⚠ Skróty zablokowane przez Secure Input",
+    "secureInputWarningKeys": "⚠ Skróty zablokowane przez Secure Input: {{keys}}",
     "language": "Język",
     "autoLanguage": "Automatycznie",
     "otherLanguages": "Inne języki",

@@ -148,7 +148,7 @@ pub fn has_typing_guard(combination: &str) -> bool {
 
 /// Whether `combination` has a keyboard key (not modifiers alone, not a
 /// mouse button): only such a key can be handed back to the app.
-fn has_keyboard_key(combination: &str) -> bool {
+pub(super) fn has_keyboard_key(combination: &str) -> bool {
     match combination.parse::<Hotkey>() {
         Ok(hotkey) => !matches!(
             hotkey.key,

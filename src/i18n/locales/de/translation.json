@@ -11,6 +11,7 @@
     "quit": "Beenden",
     "cancel": "Abbrechen",
     "secureInputWarning": "⚠ Tastenkürzel durch Secure Input blockiert",
+    "secureInputWarningKeys": "⚠ Tastenkürzel durch Secure Input blockiert: {{keys}}",
     "language": "Sprache",
     "autoLanguage": "Automatisch",
     "otherLanguages": "Weitere Sprachen",

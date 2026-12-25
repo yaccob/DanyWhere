@@ -11,6 +11,7 @@
     "quit": "終了",
     "cancel": "キャンセル",
     "secureInputWarning": "⚠ Secure Input でショートカットがブロック中",
+    "secureInputWarningKeys": "⚠ Secure Input でショートカットがブロック中: {{keys}}",
     "language": "言語",
     "autoLanguage": "自動",
     "otherLanguages": "その他の言語",

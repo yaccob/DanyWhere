@@ -11,6 +11,7 @@
     "quit": "Изход",
     "cancel": "Отказ",
     "secureInputWarning": "⚠ Бързите клавиши са блокирани от Secure Input",
+    "secureInputWarningKeys": "⚠ Бързите клавиши са блокирани от Secure Input: {{keys}}",
     "language": "Език",
     "autoLanguage": "Автоматично",
     "otherLanguages": "Други езици",

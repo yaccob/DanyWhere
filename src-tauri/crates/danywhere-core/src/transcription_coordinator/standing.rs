@@ -66,8 +66,14 @@ impl Standing {
     /// `held` down.
     #[cfg(any(test, feature = "test-support"))]
     pub fn in_circle(kept: Arc<Kept>, circle: u32, held: &[&str]) -> Self {
+        Self::in_circles(vec![(kept, circle)], held)
+    }
+
+    /// [`Self::in_circle`] for several workflows.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn in_circles(circles: Vec<(Arc<Kept>, u32)>, held: &[&str]) -> Self {
         Self {
-            circles: vec![(kept, circle)],
+            circles,
             held: held.iter().map(|keys| keys.to_string()).collect(),
             why: None,
         }

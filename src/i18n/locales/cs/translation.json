@@ -11,6 +11,7 @@
     "quit": "Ukončit",
     "cancel": "Zrušit",
     "secureInputWarning": "⚠ Zkratky blokuje Secure Input",
+    "secureInputWarningKeys": "⚠ Zkratky blokuje Secure Input: {{keys}}",
     "language": "Jazyk",
     "autoLanguage": "Automaticky",
     "otherLanguages": "Další jazyky",

@@ -11,6 +11,7 @@
     "quit": "Keluar",
     "cancel": "Batal",
     "secureInputWarning": "⚠ Pintasan diblokir oleh Secure Input",
+    "secureInputWarningKeys": "⚠ Pintasan diblokir oleh Secure Input: {{keys}}",
     "language": "Bahasa",
     "autoLanguage": "Otomatis",
     "otherLanguages": "Bahasa Lain",

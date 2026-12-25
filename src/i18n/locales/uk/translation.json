@@ -11,6 +11,7 @@
     "quit": "Вийти",
     "cancel": "Скасувати",
     "secureInputWarning": "⚠ Комбінації клавіш заблоковано Secure Input",
+    "secureInputWarningKeys": "⚠ Комбінації клавіш заблоковано Secure Input: {{keys}}",
     "language": "Мова",
     "autoLanguage": "Авто",
     "otherLanguages": "Інші мови",

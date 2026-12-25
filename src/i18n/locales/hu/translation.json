@@ -11,6 +11,7 @@
     "quit": "Kilépés",
     "cancel": "Mégsem",
     "secureInputWarning": "⚠ A Secure Input blokkolja a billentyűparancsokat",
+    "secureInputWarningKeys": "⚠ A Secure Input blokkolja a billentyűparancsokat: {{keys}}",
     "language": "Nyelv",
     "autoLanguage": "Automatikus",
     "otherLanguages": "További nyelvek",

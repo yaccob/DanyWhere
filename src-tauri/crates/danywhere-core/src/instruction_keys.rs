@@ -125,6 +125,16 @@ pub fn is_while_holding(binding_id: &str) -> bool {
     binding_id.starts_with(BINDING_PREFIX) && binding_id.contains(HELD_MARKER)
 }
 
+/// The binding id of the shortcut a binding with a hold shortcut's modifiers
+/// goes along with; `None` for any other binding ([`is_while_holding`]).
+pub fn held_along_with(binding_id: &str) -> Option<&str> {
+    binding_id
+        .starts_with(BINDING_PREFIX)
+        .then(|| binding_id.split_once(HELD_MARKER))
+        .flatten()
+        .map(|(own, _)| own)
+}
+
 /// Whether the instruction shortcuts of `settings_now` (the settings with
 /// the values of the profile that applies now) are taken during a
 /// recording: the profile may post-process (not "never"). Also on Linux

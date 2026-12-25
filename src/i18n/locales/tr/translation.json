@@ -11,6 +11,7 @@
     "quit": "Çıkış",
     "cancel": "İptal",
     "secureInputWarning": "⚠ Kısayollar Secure Input tarafından engelleniyor",
+    "secureInputWarningKeys": "⚠ Kısayollar Secure Input tarafından engelleniyor: {{keys}}",
     "language": "Dil",
     "autoLanguage": "Otomatik",
     "otherLanguages": "Diğer Diller",
