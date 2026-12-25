@@ -6,21 +6,20 @@ import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
 import { ownRunIn } from "@/lib/bidi";
 import { notify } from "@/stores/noticeStore";
-import { useHistoryPlaceStore } from "@/stores/historyPlaceStore";
+import {
+  useHistoryPlaceStore,
+  type PlaceNotice,
+} from "@/stores/historyPlaceStore";
 import { windowLabel } from "../dictation-context/dictationContext";
-import { HiddenNotice, UndoNotice } from "./UndoNotice";
+import { UndoNotice } from "./UndoNotice";
 
 const KEYS = "settings.history.place";
 
-export const HistoryPlaceNotice: React.FC = () => {
+export const HistoryPlaceNotice: React.FC<{ notice: PlaceNotice }> = ({
+  notice,
+}) => {
   const { t } = useTranslation();
-  const notice = useHistoryPlaceStore((state) => state.notice);
   const hide = useHistoryPlaceStore((state) => state.hide);
-
-  if (!notice) return null;
-  if (notice.away) {
-    return <HiddenNotice expiresAt={notice.expiresAt} onOver={hide} />;
-  }
 
   const undo = async () => {
     const { id, before } = notice;
@@ -50,6 +49,7 @@ export const HistoryPlaceNotice: React.FC = () => {
 
   return (
     <UndoNotice
+      oneSize
       text={t(`${KEYS}.moved`, {
         place: ownRunIn(t(`${KEYS}.moved`), place),
       })}

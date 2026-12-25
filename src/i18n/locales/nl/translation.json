@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} tekens",
           "length_other": "{{count}} tekens",
           "saveFailed": "Prompt niet opgeslagen",
-          "deleteFailed": "Prompt niet verwijderd"
+          "deleteFailed": "Prompt niet verwijderd",
+          "undo": {
+            "deleted": "Prompt „{{name}}” verwijderd.",
+            "updated": "Prompt „{{name}}” bijgewerkt.",
+            "discarded": "Niet-opgeslagen wijzigingen in prompt „{{name}}” verworpen.",
+            "discardedNew": "Concept van de nieuwe prompt verworpen."
+          }
         }
       },
       "context": {

@@ -10,7 +10,7 @@ import SecureInputWarning from "./components/SecureInputWarning";
 import { SettingsPage } from "./components/SettingsPage";
 import { Sidebar } from "./components/Sidebar";
 import { NoticePanel } from "./components/notices/NoticePanel";
-import { WordListUndoNotices } from "./components/settings/WordListUndoNotices";
+import { SettingsUndoNotices } from "./components/settings/SettingsUndoNotices";
 import { WorkflowGuard } from "./components/shared/WorkflowGuard";
 import { useDebugShortcut } from "./hooks/useDebugShortcut";
 import { useLanguageDirection } from "./hooks/useLanguageDirection";
@@ -155,7 +155,7 @@ export default function SettingsWindow() {
                 <SecureInputWarning />
               </OpenManualProvider>
               <SettingsPage location={shown} onNavigate={goTo} />
-              <WordListUndoNotices />
+              <SettingsUndoNotices />
             </div>
           </div>
         </div>

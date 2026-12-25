@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
+import { promptOrdersReplaced } from "@/stores/promptOrderCoupling";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -39,8 +40,10 @@ export const ResetAllSettings: React.FC = () => {
     if (result.status === "error") {
       setWorking(false);
       setFailed(result.error);
+      return;
     }
-    // Else DanyWhere starts again, into its first setup.
+    // DanyWhere starts again, into its first setup.
+    promptOrdersReplaced();
   };
   const deleteBackup = async () => {
     setFailed(null);

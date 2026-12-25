@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} 个字符",
           "length_other": "{{count}} 个字符",
           "saveFailed": "提示词未保存",
-          "deleteFailed": "提示词未删除"
+          "deleteFailed": "提示词未删除",
+          "undo": {
+            "deleted": "已删除提示词“{{name}}”。",
+            "updated": "已更新提示词“{{name}}”。",
+            "discarded": "已放弃对提示词“{{name}}”的未保存更改。",
+            "discardedNew": "已放弃新提示词的草稿。"
+          }
         }
       },
       "context": {

@@ -16,11 +16,23 @@ import { useTranslation } from "react-i18next";
 import { GripVertical, Pencil } from "lucide-react";
 import type { LLMPrompt, PromptOrderEntry } from "@/bindings";
 import { Textarea } from "@/components/ui";
+import { useScopedDraft } from "@/hooks/useScopedDraft";
+import { NO_PLACE } from "@/stores/scopedDraftStore";
+import type { PromptDraft } from "@/stores/promptUndoStore";
 import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
 import { Tooltip } from "../../ui/Tooltip";
 import { PromptAlong } from "./PromptAlong";
+import {
+  discardPromptDraft,
+  draftName,
+  NEW_PROMPT,
+  OPEN_PROMPT,
+  promptDraftIs,
+  setPromptDraft,
+  storedDraft,
+} from "./promptUndo";
 import { followPointer } from "@/lib/dragCancel";
 import { titleWhenCut } from "@/lib/cutText";
 import { cancelOnEscape } from "@/lib/escapeLayers";
@@ -97,9 +109,6 @@ const PlaceField = React.forwardRef<
 });
 PlaceField.displayName = "PlaceField";
 
-/** The prompt being edited: one of the list, or a new one. */
-type Editing = { id: string } | { id: null } | null;
-
 interface Drag {
   from: number;
   to: number;
@@ -118,9 +127,22 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
   onDelete,
 }) => {
   const { t } = useTranslation();
-  const [editing, setEditing] = useState<Editing>(null);
-  const [draftName, setDraftName] = useState("");
-  const [draftText, setDraftText] = useState("");
+  // Which editor is open, and what is begun in it, are the library's as the
+  // prompts are: every profile's page shows them, and they stay while
+  // another prompt's editor or another page does.
+  const [open, setOpen] = useScopedDraft<string | null>(OPEN_PROMPT, null, {
+    place: NO_PLACE,
+  });
+  const editedPrompt = prompts.find((prompt) => prompt.id === open) ?? null;
+  const [begun] = useScopedDraft<PromptDraft | null>(
+    draftName(editedPrompt?.id ?? null),
+    null,
+    { place: NO_PLACE },
+  );
+  const draft = begun ?? storedDraft(editedPrompt);
+  const editing = editedPrompt !== null || open === NEW_PROMPT;
+  const change = (part: Partial<PromptDraft>) =>
+    setPromptDraft(editedPrompt, { ...draft, ...part });
   const [busy, setBusy] = useState(false);
   const [drag, setDragState] = useState<Drag | null>(null);
   // The window's listeners read the drag here, so a move and a release in
@@ -196,39 +218,38 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
   const draggedId = drag ? fullOrder[drag.from]?.id : null;
   const anyActive = rows.some((row) => row.active);
 
-  const startEdit = (prompt: LLMPrompt | null) => {
-    setEditing(prompt ? { id: prompt.id } : { id: null });
-    setDraftName(prompt?.name ?? "");
-    setDraftText(prompt?.prompt ?? "");
-  };
-  const stopEdit = () => setEditing(null);
-
-  const editedPrompt =
-    editing?.id != null
-      ? (prompts.find((prompt) => prompt.id === editing.id) ?? null)
-      : null;
-  const nameTaken = isNameTaken(prompts, draftName, editing?.id ?? undefined);
+  const nameTaken = isNameTaken(prompts, draft.name, editedPrompt?.id);
   const canSave =
     !busy &&
-    draftName.trim() !== "" &&
-    draftText.trim() !== "" &&
+    draft.name.trim() !== "" &&
+    draft.text.trim() !== "" &&
     !nameTaken &&
     (editedPrompt === null ||
-      draftName.trim() !== editedPrompt.name ||
-      draftText.trim() !== editedPrompt.prompt.trim());
+      draft.name.trim() !== editedPrompt.name ||
+      draft.text.trim() !== editedPrompt.prompt.trim());
 
   const save = async () => {
     if (!canSave || !editing) return;
     setBusy(true);
     try {
       const saved =
-        editing.id === null
-          ? await onCreate(draftName.trim(), draftText.trim())
-          : await onSave(editing.id, draftName.trim(), draftText.trim());
-      if (saved) stopEdit();
+        editedPrompt === null
+          ? await onCreate(draft.name.trim(), draft.text.trim())
+          : await onSave(editedPrompt.id, draft.name.trim(), draft.text.trim());
+      // What was typed on while it was being stored stays begun.
+      if (saved && promptDraftIs(editedPrompt, draft)) {
+        setPromptDraft(editedPrompt, null);
+        setOpen((now) => (now === open ? null : now));
+      }
     } finally {
       setBusy(false);
     }
+  };
+
+  /** "Cancel": what was begun can be had back for ten seconds. */
+  const cancel = () => {
+    discardPromptDraft(editedPrompt);
+    setOpen(null);
   };
 
   const remove = async (prompt: LLMPrompt) => {
@@ -295,8 +316,8 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
         </label>
         <Input
           type="text"
-          value={draftName}
-          onChange={(e) => setDraftName(e.target.value)}
+          value={draft.name}
+          onChange={(e) => change({ name: e.target.value })}
           placeholder={t(
             "settings.postProcessing.prompts.promptLabelPlaceholder",
           )}
@@ -305,7 +326,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
         {nameTaken && (
           <Alert variant="warning">
             {t("settings.postProcessing.prompts.library.nameTaken", {
-              name: draftName.trim(),
+              name: draft.name.trim(),
             })}
           </Alert>
         )}
@@ -315,11 +336,11 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
           {t("settings.postProcessing.prompts.promptInstructions")}
         </label>
         <Textarea
-          value={draftText}
-          onChange={(e) => setDraftText(e.target.value)}
+          value={draft.text}
+          onChange={(e) => change({ text: e.target.value })}
           placeholder={t("settings.postProcessing.prompts.frame.placeholder")}
         />
-        <PromptAlong prompt={draftText} />
+        <PromptAlong prompt={draft.text} />
       </div>
       <div className="flex gap-2 pt-1">
         <Button onClick={save} variant="primary" size="md" disabled={!canSave}>
@@ -327,7 +348,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
             ? t("settings.postProcessing.prompts.updatePrompt")
             : t("settings.postProcessing.prompts.createPrompt")}
         </Button>
-        <Button onClick={stopEdit} variant="secondary" size="md">
+        <Button onClick={cancel} variant="secondary" size="md">
           {t("settings.postProcessing.prompts.cancel")}
         </Button>
         {prompt && (
@@ -363,7 +384,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
       <ul className="space-y-2">
         {rows.map((row, index) => {
           const { prompt } = row;
-          const isEditing = editing?.id === prompt.id;
+          const isEditing = editedPrompt?.id === prompt.id;
           return (
             <li
               key={prompt.id}
@@ -462,7 +483,8 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => (isEditing ? stopEdit() : startEdit(prompt))}
+                  data-edits-prompt={prompt.id}
+                  onClick={() => setOpen(isEditing ? null : prompt.id)}
                   disabled={busy}
                   aria-expanded={isEditing}
                   aria-label={t(
@@ -486,11 +508,11 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
           );
         })}
       </ul>
-      {editing?.id === null ? (
+      {open === NEW_PROMPT ? (
         <div className="rounded-md border border-line p-2">{editor(null)}</div>
       ) : (
         <Button
-          onClick={() => startEdit(null)}
+          onClick={() => setOpen(NEW_PROMPT)}
           variant="primary"
           size="md"
           disabled={busy}

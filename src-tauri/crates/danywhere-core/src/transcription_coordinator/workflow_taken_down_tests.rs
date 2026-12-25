@@ -381,12 +381,14 @@ impl Keyboard {
     /// The command `name` comes from outside.
     fn command(&mut self, name: &str) {
         self.until(self.now + APART);
-        let toggle = crate::workflow::commands::toggle(&self.kept.made, name)
-            .expect("the command starts and ends");
+        let post_process = name == crate::workflow::TOGGLE_POST_PROCESS;
+        let name = crate::workflow::commands::name_of(post_process);
+        let command = crate::workflow::commands::read(&self.kept.made, name);
+        let binding_id = command.binding_id.clone().expect("the command starts");
         self.edge();
         let at = self.at();
-        let mut input = self.input(&toggle.binding_id, name, true);
-        input.external = Some(toggle.end);
+        let mut input = self.input(&binding_id, name, true);
+        input.external = Some(External::Command(command));
         input.roles = Roles::default();
         let effect = self.state.on_input(input, at);
         self.took(effect);

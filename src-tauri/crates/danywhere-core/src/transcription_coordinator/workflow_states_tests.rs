@@ -308,6 +308,8 @@ pub(super) struct Desk {
     pub busy: bool,
     /// The keys that reached the app in front.
     pub reached: Vec<String>,
+    /// A key down may be taken off: its release isn't reported then.
+    pub may_be_taken_off: bool,
 }
 
 impl Desk {
@@ -345,6 +347,7 @@ impl Desk {
             held_back: None,
             busy: false,
             reached: Vec::new(),
+            may_be_taken_off: false,
         }
     }
 
@@ -525,7 +528,8 @@ impl Desk {
             // An end shortcut's press takes it off with the recording, as
             // ever where no key means anything between recordings.
             let ended = !has_states && !self.records();
-            assert!(there || ended, "{combo} was taken off while down");
+            let fine = there || ended || self.may_be_taken_off;
+            assert!(fine, "{combo} was taken off while down");
             if !there {
                 self.down.remove(at);
                 self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
@@ -561,23 +565,6 @@ impl Desk {
         } else {
             self.reached.push("escape".to_string());
         }
-    }
-
-    /// The command `name` from outside, as `signal_handle` sends it.
-    pub(super) fn commanded(&mut self, name: &str) {
-        self.until(self.now + 40);
-        let kept = self.shared.app().kept();
-        let toggle = crate::workflow::commands::toggle(&kept.made, name).expect("a toggle");
-        let input = InputEvent {
-            binding_id: toggle.binding_id,
-            hotkey_string: name.to_string(),
-            is_pressed: true,
-            hold_threshold: Duration::ZERO,
-            external: Some(toggle.end),
-            received_at: self.at(),
-            roles: Roles::default(),
-        };
-        self.command(Command::Input(input));
     }
 
     pub(super) fn profile(&mut self, layer: Option<&str>) {
@@ -1193,8 +1180,8 @@ fn a_start_remembered_at_rest_ends_where_its_box_leads() {
 }
 
 /// A command from outside does in the circle what is drawn there: nothing
-/// where no box waits for it, and it ends every recording, back in the
-/// circle that one came from.
+/// where no box waits for it, in a recording as between them, and where one
+/// ends the recording, back in the circle that one came from.
 #[test]
 fn a_command_from_outside_does_what_is_drawn_in_the_circle() {
     everywhere(|platform, library, name| {
@@ -1210,12 +1197,26 @@ fn a_command_from_outside_does_what_is_drawn_in_the_circle() {
         assert_eq!(desk.did(), Vec::<String>::new(), "{name}: not drawn there");
         assert_eq!(desk.circle(), two, "{name}");
         desk.tap("ctrl+f8");
+        assert_eq!(desk.did().len(), 1, "{name}");
         desk.commanded(toggle);
-        assert!(!desk.records(), "{name}: it ends");
-        assert_eq!(desk.did().len(), 2, "{name}");
+        assert!(desk.records(), "{name}: not drawn in its recording");
+        assert_eq!(desk.did(), Vec::<String>::new(), "{name}");
+        desk.tap(&known.key);
+        assert!(!desk.records(), "{name}: its key ends it");
+        assert_eq!(desk.did().len(), 1, "{name}");
         assert_eq!(desk.circle(), two, "{name}");
-        // Drawn there it starts, and at rest it does as ever.
+        // Drawn there it starts, drawn in its recording it ends that, and at
+        // rest it does as ever.
         let mut edits = edits;
+        edits.push(Edit::AddExit {
+            from: THREE,
+            on: On::Command,
+            keys: Some(toggle.to_string()),
+            ms: None,
+            to: TWO,
+            steps: known.end.steps.clone(),
+            like: Some(known.end.id.clone()),
+        });
         edits.push(Edit::AddExit {
             from: TWO,
             on: On::Command,
@@ -1988,6 +1989,9 @@ fn any_order_of_the_keys(rounds: usize) {
         }
     });
 }
+
+#[path = "workflow_commands_tests.rs"]
+mod commands;
 
 #[path = "workflow_states_drawn_tests.rs"]
 mod drawn;

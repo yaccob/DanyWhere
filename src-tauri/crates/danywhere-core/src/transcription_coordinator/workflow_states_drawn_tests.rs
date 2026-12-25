@@ -271,14 +271,6 @@ impl Drawn {
             .cloned();
         if let Some(exit) = exit {
             self.take(&exit);
-        } else if self.recording.is_some() {
-            // A toggle from outside ends a recording it isn't drawn for too,
-            // as it did before there were circles between recordings: whoever
-            // sent it counts on it, and no recording runs on unnoticed.
-            let toggle = crate::workflow::commands::toggle(&self.graph().kept.made, name);
-            let end = toggle.expect("a toggle").end;
-            self.did.push(format!("stop_recording as {end:?}"));
-            self.recording = None;
         }
     }
 

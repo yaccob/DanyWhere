@@ -1,5 +1,5 @@
 // DanyWhere: deleting a named word list, and taking it back for ten seconds
-// (`src/stores/wordListUndoStore.ts`, shown by `WordListUndoNotices.tsx`).
+// (`src/stores/wordListUndoStore.ts`, shown by `SettingsUndoNotices.tsx`).
 import { commands, type DeletedWordList } from "@/bindings";
 import { saving } from "@/lib/fieldSaves";
 import { placeOfScope, type Scope } from "@/lib/profileScope";

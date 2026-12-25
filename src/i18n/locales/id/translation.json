@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} karakter",
           "length_other": "{{count}} karakter",
           "saveFailed": "Prompt Tidak Tersimpan",
-          "deleteFailed": "Prompt Tidak Terhapus"
+          "deleteFailed": "Prompt Tidak Terhapus",
+          "undo": {
+            "deleted": "Prompt “{{name}}” dihapus.",
+            "updated": "Prompt “{{name}}” diperbarui.",
+            "discarded": "Perubahan prompt “{{name}}” yang belum disimpan dibuang.",
+            "discardedNew": "Draf prompt baru dibuang."
+          }
         }
       },
       "context": {

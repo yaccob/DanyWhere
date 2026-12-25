@@ -23,6 +23,7 @@ pub mod audio_stream;
 // DanyWhere: launch at login, the entry brought in line with the setting
 // and logged only when it changed or failed (2026-12-16).
 pub mod autostart;
+pub mod back_in_place;
 pub mod cancellation;
 pub mod catalog;
 pub mod chinese_script;

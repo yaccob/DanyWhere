@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} حرفًا",
           "length_other": "{{count}} حرف",
           "saveFailed": "لم تُحفظ المطالبة",
-          "deleteFailed": "لم تُحذف المطالبة"
+          "deleteFailed": "لم تُحذف المطالبة",
+          "undo": {
+            "deleted": "تم حذف المطالبة «{{name}}».",
+            "updated": "تم تحديث المطالبة «{{name}}».",
+            "discarded": "تم تجاهل التغييرات غير المحفوظة في المطالبة «{{name}}».",
+            "discardedNew": "تم تجاهل مسودة المطالبة الجديدة."
+          }
         }
       },
       "context": {

@@ -4,15 +4,17 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
-import { useHistoryClearStore } from "@/stores/historyClearStore";
+import {
+  useHistoryClearStore,
+  type ClearNotice,
+} from "@/stores/historyClearStore";
 import { UndoNotice } from "./UndoNotice";
 
-export const HistoryClearNotice: React.FC = () => {
+export const HistoryClearNotice: React.FC<{ notice: ClearNotice }> = ({
+  notice,
+}) => {
   const { t } = useTranslation();
-  const notice = useHistoryClearStore((state) => state.notice);
   const hide = useHistoryClearStore((state) => state.hide);
-
-  if (!notice) return null;
 
   const undo = async () => {
     const batch = notice.batch;
@@ -43,6 +45,7 @@ export const HistoryClearNotice: React.FC = () => {
 
   return (
     <UndoNotice
+      oneSize
       text={
         notice.recordingsOnly
           ? t("settings.history.clear.doneRecordings", { entries })

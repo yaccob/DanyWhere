@@ -780,7 +780,7 @@ impl Today {
             hotkey_string: name.to_string(),
             is_pressed: true,
             hold_threshold: Duration::ZERO,
-            external: Some(end),
+            external: Some(end.into()),
             received_at: at,
             roles: Roles::default(),
         };

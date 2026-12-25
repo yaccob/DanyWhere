@@ -15,6 +15,7 @@ use serde_json::Value;
 use specta::Type;
 
 use super::WordList;
+use crate::back_in_place::{place, with_earlier};
 use crate::profile_layers::{self, Scope};
 use crate::profiles::{self, Profile, ProfileValues};
 use crate::settings::AppSettings;
@@ -115,38 +116,20 @@ pub fn delete_list(
     Ok(deleted)
 }
 
-/// Where the list `id` belongs among the lists `there`: after the one that
-/// came before it in `order`, else before the one that came after it, as far
-/// as they are there; else before all, since those there were made later.
-fn place(there: &[String], order: &[String], id: &str) -> usize {
-    let at = |other: &String| there.iter().position(|one| one == other);
-    let mut sides = order.split(|other| other == id);
-    let before = sides.next().unwrap_or_default();
-    let after = sides.next().unwrap_or_default();
-    let behind = before.iter().rev().find_map(at).map(|index| index + 1);
-    behind
-        .or_else(|| after.iter().find_map(at))
-        .unwrap_or_default()
-}
-
 /// The ids of `lists` in their order, with those of `earlier` that are gone
 /// at their places among them.
 fn order_with(lists: &[WordList], earlier: &[String]) -> Vec<String> {
-    let mut order: Vec<String> = lists.iter().map(|list| list.id.clone()).collect();
-    for id in earlier {
-        if !order.contains(id) {
-            order.insert(place(&order, earlier, id), id.clone());
-        }
-    }
-    order
+    let order = lists.iter().map(|list| list.id.clone()).collect();
+    with_earlier(order, earlier, String::as_str)
 }
 
 /// Sets the lists of `scope` to its own with the deleted one among them.
 fn store_back(settings: &mut AppSettings, deleted: &DeletedWordList) -> Result<(), String> {
     let mut lists = values_of(settings, &deleted.scope)?.word_lists;
     lists.retain(|list| list.id != deleted.list.id);
-    let there: Vec<String> = lists.iter().map(|list| list.id.clone()).collect();
-    let at = place(&there, &deleted.order, &deleted.list.id);
+    let there: Vec<&str> = lists.iter().map(|list| list.id.as_str()).collect();
+    let order: Vec<&str> = deleted.order.iter().map(String::as_str).collect();
+    let at = place(&there, &order, &deleted.list.id);
     lists.insert(at, deleted.list.clone());
     let lists = serde_json::to_value(lists).map_err(|e| e.to_string())?;
     profile_layers::set_value(settings, &deleted.scope, LISTS, lists)

@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} karakter",
           "length_other": "{{count}} karakter",
           "saveFailed": "Prompt Kaydedilmedi",
-          "deleteFailed": "Prompt Silinmedi"
+          "deleteFailed": "Prompt Silinmedi",
+          "undo": {
+            "deleted": "“{{name}}” promptu silindi.",
+            "updated": "“{{name}}” promptu güncellendi.",
+            "discarded": "“{{name}}” promptundaki kaydedilmemiş değişiklikler atıldı.",
+            "discardedNew": "Yeni promptun taslağı atıldı."
+          }
         }
       },
       "context": {

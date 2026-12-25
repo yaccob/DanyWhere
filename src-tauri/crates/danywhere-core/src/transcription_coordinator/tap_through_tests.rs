@@ -341,7 +341,7 @@ fn the_key_that_holds_the_recording_is_told_by_its_press_whatever_side_it_is_wri
         );
     }
     let mut command = there("ctrl+space");
-    command.external = Some(EndChoice::Start(HOLD.to_string()));
+    command.external = Some(EndChoice::Start(HOLD.to_string()).into());
     assert_eq!(state.held_key_binding(&command), None);
 
     // Let go of past its hold time as `control_left+space`: the hold ends.

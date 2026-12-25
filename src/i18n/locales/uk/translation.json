@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} символів",
           "length_other": "{{count}} символу",
           "saveFailed": "Промпт не збережено",
-          "deleteFailed": "Промпт не видалено"
+          "deleteFailed": "Промпт не видалено",
+          "undo": {
+            "deleted": "Промпт «{{name}}» видалено.",
+            "updated": "Промпт «{{name}}» оновлено.",
+            "discarded": "Незбережені зміни промпту «{{name}}» відхилено.",
+            "discardedNew": "Чернетку нового промпту відхилено."
+          }
         }
       },
       "context": {

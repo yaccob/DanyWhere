@@ -67,7 +67,7 @@ fn remote_input(binding_id: &str) -> InputEvent {
         hotkey_string: binding_id.to_string(),
         is_pressed: true,
         hold_threshold: Duration::ZERO,
-        external: Some(EndChoice::Start(binding_id.to_string())),
+        external: Some(EndChoice::Start(binding_id.to_string()).into()),
         received_at: Instant::now(),
         roles: crate::start_keys::Roles::default(),
     }
@@ -1495,7 +1495,7 @@ fn release(binding_id: &str) -> InputEvent {
 fn remote(binding_id: &str, end: EndChoice) -> InputEvent {
     InputEvent {
         hold_threshold: Duration::ZERO,
-        external: Some(end),
+        external: Some(end.into()),
         ..press(binding_id, Roles::default())
     }
 }
