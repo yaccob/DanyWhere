@@ -15,12 +15,15 @@ use tauri_plugin_notification::NotificationExt;
 
 use crate::app_ports::AppSide;
 
-/// The tray icon is switched on, by `settings` and by the command line.
+/// The tray icon is switched on, by `settings` and by the command line, and
+/// the system didn't refuse it at the start (`tray::at_start`).
 pub(crate) fn tray_icon_on(app: &AppHandle, settings: &AppSettings) -> bool {
     let no_tray = app
         .try_state::<crate::cli::CliArgs>()
         .is_some_and(|args| args.no_tray);
-    settings.show_tray_icon && !no_tray
+    settings.show_tray_icon
+        && !no_tray
+        && app.try_state::<crate::tray::at_start::NoTray>().is_none()
 }
 
 /// The person closed the window `label`, whichever way: the red button, ⌘W,

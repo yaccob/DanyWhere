@@ -66,7 +66,6 @@ use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tauri::image::Image;
 
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager};
@@ -451,20 +450,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // by the time `setup` runs the app has already launched as a Regular
     // (Dock) app, and demoting it at runtime is unreliable (#1787).
 
-    // Get the current theme to set the appropriate initial icon
-    let initial_theme = tray::get_current_theme(app_handle);
-
-    // Choose the appropriate initial icon based on theme
-    let initial_icon_path = tray::get_icon_path(
-        initial_theme,
-        danywhere_core::tray_state::TrayIconState::Idle,
-        false,
-        false,
-    );
-
     let mut tray_builder = TrayIconBuilder::new()
-        .icon(Image::from_path(paths.resource(initial_icon_path).unwrap()).unwrap())
-        .tooltip(tray::tray_tooltip())
+        .icon(tray::at_start::first_icon(
+            &paths,
+            tray::get_current_theme(app_handle),
+        ))
         .icon_as_template(true);
 
     // Windows notification-area convention: left click opens the app, right click
@@ -499,7 +489,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         tray_builder = tray_builder.show_menu_on_left_click(true);
     }
 
-    let tray = tray_builder
+    let tray_builder = tray_builder
+        .tooltip(tray::tray_tooltip())
         .on_menu_event(|app, event| match event.id.as_ref() {
             // DanyWhere: the lines that open the window: "Open History",
             // "Settings…" and the line about where a dictation goes at
@@ -602,10 +593,13 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 tray::rebuild_tray_menu(app);
             }
             _ => {}
-        })
-        .build(app_handle)
-        .unwrap();
-    app_handle.manage(tray);
+        });
+    // DanyWhere: without a tray the app starts all the same, with its window
+    // open (`app_ports::window_close::tray_icon_on`).
+    match tray::at_start::built(|| tray_builder.build(app_handle)) {
+        Some(tray) => app_handle.manage(tray),
+        None => app_handle.manage(tray::at_start::NoTray),
+    };
 
     // DanyWhere: macOS's menu bar, in place of Tauri's own.
     menu_bar::start(app_handle);
