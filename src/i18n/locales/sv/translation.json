@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Liveförhandsvisning",
       "previewTitle": "Visar dina ord i Live-överlägget medan du talar och skriver dem när du slutar",
-      "previewTitleNoOverlay": "Visar dina ord i Live-överlägget medan du talar och skriver dem när du slutar. Överlägget står inte på ”Live” här: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Visar dina ord i Live-överlägget medan du talar och skriver dem när du slutar. Överlägget står inte på ”Live” här: {{path}}.",
       "translate": "Översätter",
       "translateTitle": "Kan göra om det du säger till engelsk text. Slå på det i inställningarna",
       "wordLists": "Ordlistor",

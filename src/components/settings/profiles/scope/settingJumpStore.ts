@@ -16,7 +16,7 @@ interface SettingJumpState {
    * `profileId`: true once, for the first such wrapper; false when there is
    * none, it went elsewhere, it is over or another wrapper took it. */
   claim: (
-    profileId: string,
+    profileId: string | null,
     fields: readonly string[],
     entry?: string,
   ) => boolean;

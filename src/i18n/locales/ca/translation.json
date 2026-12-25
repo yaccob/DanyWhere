@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Vista prèvia en directe",
       "previewTitle": "Mostra les paraules a la finestra superposada En directe mentre parleu i les escriu quan acabeu",
-      "previewTitleNoOverlay": "Mostra les paraules a la finestra superposada En directe mentre parleu i les escriu quan acabeu. Aquí la finestra superposada no està a «En directe»: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Mostra les paraules a la finestra superposada En directe mentre parleu i les escriu quan acabeu. Aquí la finestra superposada no està a «En directe»: {{path}}.",
       "translate": "Tradueix",
       "translateTitle": "Pot convertir el que digueu en text en anglès. Activeu-ho a la configuració",
       "wordLists": "Llistes de paraules",
