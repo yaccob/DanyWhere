@@ -5,7 +5,11 @@
 // defaults take, would have given up or passed on the deleted one's too; so
 // "Undo" makes a prompt active only where it would be active without the
 // deleting, and nothing goes to a language model that wouldn't have.
-import type { DeletedPrompt, PlannedChange, PromptOrderEntry } from "@/bindings";
+import type {
+  DeletedPrompt,
+  PlannedChange,
+  PromptOrderEntry,
+} from "@/bindings";
 import { usePromptUndoStore } from "./promptUndoStore";
 import { useSettingsStore } from "./settingsStore";
 

@@ -156,8 +156,7 @@ describe("a deleted prompt that comes back", () => {
     for (let round = 0; round < 200; round++) {
       // `uses` goes on as if the prompt were there all the time.
       const uses: Uses = { defaults: below(2) === 0, own: {} };
-      for (const id of NAMES)
-        if (below(2) === 0) uses.own[id] = below(2) === 0;
+      for (const id of NAMES) if (below(2) === 0) uses.own[id] = below(2) === 0;
       usePromptUndoStore.setState({ notices: [] });
       deleting(uses);
       const steps: string[] = [JSON.stringify(uses)];
