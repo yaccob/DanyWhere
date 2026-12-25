@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Aperçu en direct",
       "previewTitle": "Affiche vos mots dans l'overlay Live pendant que vous parlez, puis les saisit quand vous vous arrêtez",
-      "previewTitleNoOverlay": "Affiche vos mots dans l'overlay Live pendant que vous parlez, puis les saisit quand vous vous arrêtez. Ici, l'overlay n'est pas réglé sur « Live » : {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Affiche vos mots dans l'overlay Live pendant que vous parlez, puis les saisit quand vous vous arrêtez. Ici, l'overlay n'est pas réglé sur « Live » : {{path}}.",
       "translate": "Traduit",
       "translateTitle": "Peut transformer ce que vous dites en texte anglais. À activer dans les paramètres",
       "wordLists": "Listes de mots",
