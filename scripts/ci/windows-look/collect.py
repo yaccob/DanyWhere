@@ -688,6 +688,17 @@ class Look:
                 look("VS Code, its find field, the word selected", "code-find", "the word itself",
                      lambda got, piece: piece.get("text") == "probe" and "clipboard" not in got["said"])
                 self.desk.press("escape")
+        # The terminal inside VS Code: only written down, it doesn't decide the run.
+        if self.terminal():
+            self.desk.press("ctrl+alt+a")
+            time.sleep(0.5)
+            got = self.press("terminal-selected")
+            self.note("r0", "VS Code's terminal, all of it selected", "to be noted", self.short(got), None, pictures=got["pictures"])
+            self.desk.press("ctrl+c")
+            time.sleep(0.6)
+            got = self.press("terminal-copied")
+            self.note("r0", "VS Code's terminal, after Ctrl+C", "to be noted", self.short(got), None, piece=got["new"][-1] if got["new"] else None,
+                      pictures=got["pictures"])
         if self.notepad():
             look("control: Notepad, its line selected", "notepad-line", "the line itself", lambda got, piece: piece.get("text", "").strip() == NOTE)
             self.desk.press("ctrl+home")
@@ -706,17 +717,22 @@ class Look:
             else:
                 self.note("r", "KeePass", "not taken", f"no password was copied: {was}", None)
 
+    def terminal(self):
+        """VS Code started anew with its terminal open, a line in it, and Ctrl+Alt+A to select all of it."""
+        all_of_it = {"key": "ctrl+alt+a", "command": "workbench.action.terminal.selectAll", "when": "terminalFocus"}
+        window = self.code(settings={"terminal.integrated.defaultProfile.windows": "Command Prompt"}, anew=True, keys=[all_of_it])
+        if window:
+            self.desk.press("ctrl+`")
+            time.sleep(6)
+            self.desk.type("echo terminal probe line\n")
+            time.sleep(1.5)
+            self.picture("terminal_typed")
+        return window
+
     def step_t(self):
         """VS Code's own terminal: what the app says there with a text selected, and what a copy changes."""
-        all_of_it = {"key": "ctrl+alt+a", "command": "workbench.action.terminal.selectAll", "when": "terminalFocus"}
-        if not self.code(settings={"terminal.integrated.defaultProfile.windows": "Command Prompt",
-                                   "terminal.integrated.enableMultiLinePasteWarning": "never"}, anew=True, keys=[all_of_it]):
+        if not self.terminal():
             return self.note("t", "VS Code's terminal", "-", "no window", None)
-        self.desk.press("ctrl+`")
-        time.sleep(6)
-        self.desk.type("echo terminal probe line\n")
-        time.sleep(1.5)
-        self.picture("terminal_typed")
 
         def look(what):
             got = self.press("terminal-" + "".join(c if c.isalnum() else "-" for c in what)[:40])
@@ -1143,7 +1159,7 @@ if __name__ == "__main__":
     arguments = parser.parse_args()
     look = Look(arguments)
     look.go()
-    otherwise = [s for s in look.steps if s["result"] == "NOT AS EXPECTED" or s["step"] != "0" and s["result"] == "noted"]
+    otherwise = [s for s in look.steps if s["result"] == "NOT AS EXPECTED" or s["step"] not in ("0", "r0") and s["result"] == "noted"]
     print(f"\nRESULT {len(look.steps)} lines, {len(otherwise)} not as expected or not looked at", flush=True)
     if arguments.strict and otherwise:
         sys.exit(1)
