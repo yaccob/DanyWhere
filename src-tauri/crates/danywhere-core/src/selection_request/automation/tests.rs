@@ -846,19 +846,29 @@ fn an_ordinary_field_that_says_nothing_is_selected_is_believed_however_empty() {
 }
 
 #[test]
-fn an_editors_stand_in_ends_a_wait() {
-    // A tree that comes with the editor in it, and one whose classes come
-    // a few looks later.
-    let late = in_a_document(Node::answering(TextRead::Empty));
-    for looks in [
-        vec![Look::none(), Look::one(Node::silent()), editor()],
-        vec![late.clone(), late, editor()],
-    ] {
-        let app = App::new(looks).with_clipboard(ClipboardSince::Others("copied".into()));
-        let (answer, _) = read(&app);
-        assert_eq!(text_of(&answer), Some(("copied", true)));
-        assert_eq!(app.pauses.get(), 2);
-    }
+fn an_editor_never_asked_before_is_answered_as_soon_as_its_field_is_there() {
+    // VS Code just started: the first look finds only a pane that answers
+    // nothing, the next one the editor's field.
+    let started = || vec![Look::one(Node::silent().a("View", "", "")), editor()];
+    let app = App::new(started());
+    let (answer, said) = read(&app);
+    assert_eq!(reason(&answer), Some(NoSelection::CopyFirst));
+    assert_eq!(app.pauses.get(), 1, "no longer than until the field is there");
+    assert!(said, "its tree was waited for");
+
+    let app = App::new(started()).with_clipboard(ClipboardSince::Others("copied".into()));
+    assert_eq!(text_of(&read(&app).0), Some(("copied", true)));
+    assert_eq!(app.pauses.get(), 1);
+}
+
+#[test]
+fn an_editors_stand_in_that_shows_late_ends_the_wait_for_a_selection() {
+    // The same field without its classes on the first looks.
+    let bare = in_a_document(Node::answering(TextRead::Empty));
+    let app = App::new(vec![bare.clone(), bare, editor()])
+        .with_clipboard(ClipboardSince::Others("copied".into()));
+    assert_eq!(text_of(&read(&app).0), Some(("copied", true)));
+    assert_eq!(app.pauses.get(), 2);
 }
 
 #[test]
