@@ -1,6 +1,6 @@
 // DanyWhere: what the notices that offer "Undo" for a while share, those
 // above History's list and those after a deleted word list
-// (`../WordListUndoNotices.tsx`): a status the screen reader reads once, the button, and the
+// (`../SettingsUndoNotices.tsx`): a status the screen reader reads once, the button, and the
 // countdown, one bar that shrinks by a CSS animation (no text changes every
 // second, so nothing flickers or is read again); the notice ends by one
 // timer (`onOver`).

@@ -1,5 +1,5 @@
 // DanyWhere: a deleted named word list comes back with "Undo", for ten
-// seconds, on every page of the settings window (`WordListUndoNotices.tsx`).
+// seconds, on every page of the settings window (`SettingsUndoNotices.tsx`).
 // What comes back is the backend's (`word_lists/deleted.rs`, tested there);
 // here: what the window asks it for, and where and how long it offers it.
 import { describe, expect, test } from "bun:test";

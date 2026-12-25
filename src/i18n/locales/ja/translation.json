@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} 文字",
           "length_other": "{{count}} 文字",
           "saveFailed": "プロンプトを保存できませんでした",
-          "deleteFailed": "プロンプトを削除できませんでした"
+          "deleteFailed": "プロンプトを削除できませんでした",
+          "undo": {
+            "deleted": "プロンプト「{{name}}」を削除しました。",
+            "updated": "プロンプト「{{name}}」を更新しました。",
+            "discarded": "プロンプト「{{name}}」の保存していない変更を破棄しました。",
+            "discardedNew": "新しいプロンプトの下書きを破棄しました。"
+          }
         }
       },
       "context": {

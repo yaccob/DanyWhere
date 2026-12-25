@@ -14,9 +14,10 @@ import {
 } from "@/lib/profileScope";
 import { useSettingsStore } from "@/stores/settingsStore";
 
-/** An entry of a list among a place's values. */
+/** An entry of a list among a place's values, or of the library of prompts
+ * all places share. */
 export interface DraftEntry {
-  field: "word_lists";
+  field: "word_lists" | "post_process_prompts";
   id: string;
 }
 
@@ -34,7 +35,8 @@ interface ScopedDrafts {
   drafts: Record<string, Record<string, Kept>>;
 }
 
-/** The place of a page outside the defaults and the profiles. */
+/** The place of a page outside the defaults and the profiles, and of what
+ * they all share (the library of prompts). */
 export const NO_PLACE = "";
 
 export const useScopedDrafts = create<ScopedDrafts>()(() => ({ drafts: {} }));
@@ -112,7 +114,8 @@ const isThere = (values: Record<string, unknown>, { field, id }: DraftEntry) =>
 
 // A deleted profile's page never comes back, nor does a deleted list's
 // field, and their ids are given to no other: what was begun there would
-// only hold a restart up.
+// only hold a restart up. "Undo" of a deleted prompt brings its own back
+// (`promptUndo.ts`).
 useSettingsStore.subscribe(
   (state) => state.settings,
   (settings) => {
@@ -122,8 +125,13 @@ useSettingsStore.subscribe(
     const left: ScopedDrafts["drafts"] = {};
     for (const [place, names] of Object.entries(drafts)) {
       const values = valuesOf(settings as unknown as LayeredSettings, place);
+      // Every place shows the same library.
+      const held = values && {
+        ...values,
+        post_process_prompts: settings.post_process_prompts,
+      };
       const kept = Object.entries(names).filter(
-        ([, { entry }]) => values && (!entry || isThere(values, entry)),
+        ([, { entry }]) => held && (!entry || isThere(held, entry)),
       );
       if (values) left[place] = Object.fromEntries(kept);
       if (!values || kept.length < Object.keys(names).length) gone = true;

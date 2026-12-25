@@ -1685,7 +1685,13 @@
           "length_many": "{{count}}자",
           "length_other": "{{count}}자",
           "saveFailed": "프롬프트를 저장하지 못했습니다",
-          "deleteFailed": "프롬프트를 삭제하지 못했습니다"
+          "deleteFailed": "프롬프트를 삭제하지 못했습니다",
+          "undo": {
+            "deleted": "프롬프트 ‘{{name}}’을(를) 삭제했습니다.",
+            "updated": "프롬프트 ‘{{name}}’을(를) 업데이트했습니다.",
+            "discarded": "프롬프트 ‘{{name}}’의 저장하지 않은 변경 사항을 버렸습니다.",
+            "discardedNew": "새 프롬프트의 초안을 버렸습니다."
+          }
         }
       },
       "context": {

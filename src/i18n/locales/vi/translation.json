@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} ký tự",
           "length_other": "{{count}} ký tự",
           "saveFailed": "Chưa lưu được câu lệnh",
-          "deleteFailed": "Chưa xóa được câu lệnh"
+          "deleteFailed": "Chưa xóa được câu lệnh",
+          "undo": {
+            "deleted": "Đã xóa câu lệnh “{{name}}”.",
+            "updated": "Đã cập nhật câu lệnh “{{name}}”.",
+            "discarded": "Đã bỏ các thay đổi chưa lưu của câu lệnh “{{name}}”.",
+            "discardedNew": "Đã bỏ bản nháp của câu lệnh mới."
+          }
         }
       },
       "context": {

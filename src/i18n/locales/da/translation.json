@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} tegn",
           "length_other": "{{count}} tegn",
           "saveFailed": "Prompten blev ikke gemt",
-          "deleteFailed": "Prompten blev ikke slettet"
+          "deleteFailed": "Prompten blev ikke slettet",
+          "undo": {
+            "deleted": "Prompten »{{name}}« er slettet.",
+            "updated": "Prompten »{{name}}« er opdateret.",
+            "discarded": "Ændringer i prompten »{{name}}«, der ikke var gemt, er kasseret.",
+            "discardedNew": "Kladden til den nye prompt er kasseret."
+          }
         }
       },
       "context": {

@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} characters",
           "length_other": "{{count}} characters",
           "saveFailed": "Prompt Not Saved",
-          "deleteFailed": "Prompt Not Deleted"
+          "deleteFailed": "Prompt Not Deleted",
+          "undo": {
+            "deleted": "Prompt “{{name}}” deleted.",
+            "updated": "Prompt “{{name}}” updated.",
+            "discarded": "Unsaved changes to prompt “{{name}}” discarded.",
+            "discardedNew": "Draft of the new prompt discarded."
+          }
         }
       },
       "context": {

@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} caràcters",
           "length_other": "{{count}} caràcters",
           "saveFailed": "No s'ha desat la indicació",
-          "deleteFailed": "No s'ha suprimit la indicació"
+          "deleteFailed": "No s'ha suprimit la indicació",
+          "undo": {
+            "deleted": "S'ha suprimit la indicació «{{name}}».",
+            "updated": "S'ha actualitzat la indicació «{{name}}».",
+            "discarded": "S'han descartat els canvis sense desar de la indicació «{{name}}».",
+            "discardedNew": "S'ha descartat l'esborrany de la indicació nova."
+          }
         }
       },
       "context": {

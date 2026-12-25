@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} karakter",
           "length_other": "{{count}} karakter",
           "saveFailed": "A prompt mentése nem sikerült",
-          "deleteFailed": "A prompt törlése nem sikerült"
+          "deleteFailed": "A prompt törlése nem sikerült",
+          "undo": {
+            "deleted": "A prompt törölve: „{{name}}”.",
+            "updated": "A prompt frissítve: „{{name}}”.",
+            "discarded": "A prompt nem mentett módosításai elvetve: „{{name}}”.",
+            "discardedNew": "Az új prompt piszkozata elvetve."
+          }
         }
       },
       "context": {

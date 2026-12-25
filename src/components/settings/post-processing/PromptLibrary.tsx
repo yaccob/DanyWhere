@@ -10,6 +10,7 @@ import { commands, type LLMPrompt } from "@/bindings";
 import { useSettings } from "../../../hooks/useSettings";
 import { notify } from "@/stores/noticeStore";
 import { PromptLibraryList } from "./PromptLibraryList";
+import { deletePrompt, savePrompt } from "./promptUndo";
 
 /** The backend's code for a name another prompt has (`prompt_library`). */
 const NAME_TAKEN = "prompt_name_taken";
@@ -35,7 +36,7 @@ export const PromptLibrary: React.FC = () => {
   };
 
   const onSave = async (id: string, name: string, text: string) => {
-    const result = await commands.updatePostProcessPrompt(id, name, text);
+    const result = await savePrompt(id, name, text);
     if (result.status === "error") return refused(result.error, name);
     await refreshSettings();
     return true;
@@ -72,7 +73,7 @@ export const PromptLibrary: React.FC = () => {
       }
       if (!confirmed) return;
     }
-    const result = await commands.deletePostProcessPrompt(prompt.id);
+    const result = await deletePrompt(prompt.id);
     if (result.status === "error") {
       notify({
         cause: { app: "SettingsNotChanged" },

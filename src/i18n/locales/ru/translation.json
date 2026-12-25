@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} символов",
           "length_other": "{{count}} символа",
           "saveFailed": "Запрос не сохранён",
-          "deleteFailed": "Запрос не удалён"
+          "deleteFailed": "Запрос не удалён",
+          "undo": {
+            "deleted": "Запрос «{{name}}» удалён.",
+            "updated": "Запрос «{{name}}» обновлён.",
+            "discarded": "Несохранённые изменения запроса «{{name}}» отменены.",
+            "discardedNew": "Черновик нового запроса удалён."
+          }
         }
       },
       "context": {

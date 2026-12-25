@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} caracteres",
           "length_other": "{{count}} caracteres",
           "saveFailed": "Prompt no guardado",
-          "deleteFailed": "Prompt no eliminado"
+          "deleteFailed": "Prompt no eliminado",
+          "undo": {
+            "deleted": "Se eliminó el prompt «{{name}}».",
+            "updated": "Se actualizó el prompt «{{name}}».",
+            "discarded": "Se descartaron los cambios sin guardar del prompt «{{name}}».",
+            "discardedNew": "Se descartó el borrador del nuevo prompt."
+          }
         }
       },
       "context": {

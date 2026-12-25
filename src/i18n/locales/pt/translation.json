@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} caracteres",
           "length_other": "{{count}} caracteres",
           "saveFailed": "Prompt Não Salvo",
-          "deleteFailed": "Prompt Não Excluído"
+          "deleteFailed": "Prompt Não Excluído",
+          "undo": {
+            "deleted": "Prompt “{{name}}” excluído.",
+            "updated": "Prompt “{{name}}” atualizado.",
+            "discarded": "Alterações não salvas no prompt “{{name}}” descartadas.",
+            "discardedNew": "Rascunho do novo prompt descartado."
+          }
         }
       },
       "context": {

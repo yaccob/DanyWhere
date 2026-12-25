@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} Zeichen",
           "length_other": "{{count}} Zeichen",
           "saveFailed": "Prompt nicht gespeichert",
-          "deleteFailed": "Prompt nicht gelöscht"
+          "deleteFailed": "Prompt nicht gelöscht",
+          "undo": {
+            "deleted": "Prompt „{{name}}“ gelöscht.",
+            "updated": "Prompt „{{name}}“ aktualisiert.",
+            "discarded": "Ungespeicherte Änderungen am Prompt „{{name}}“ verworfen.",
+            "discardedNew": "Entwurf des neuen Prompts verworfen."
+          }
         }
       },
       "context": {
