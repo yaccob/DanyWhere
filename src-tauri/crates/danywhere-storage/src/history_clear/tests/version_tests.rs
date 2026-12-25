@@ -45,10 +45,13 @@ fn hide(history: &HistoryManager, ids: &[i64]) -> i64 {
     history.hide_for_clearing(&request).unwrap().unwrap().batch
 }
 
+/// What it is called, and how it deletes the entry with this id for good.
+type Way = (&'static str, fn(&HistoryManager, i64));
+
 /// Every way an entry goes for good while the window may still bring back a
 /// version of another one. After a crash or a quit there is no window that
 /// could, since only it keeps what "Undo" needs.
-const WAYS: [(&str, fn(&HistoryManager, i64)); 4] = [
+const WAYS: [Way; 4] = [
     ("its trash can", |history, id| {
         pollster_block(history.delete_entry(id)).unwrap();
     }),
