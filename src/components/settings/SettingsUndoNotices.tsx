@@ -41,7 +41,7 @@ export const SettingsUndoNotices: React.FC = () => {
           {shown.map(({ key, ...line }) => (
             // The notice's own ground lets the page under it through.
             <div key={key} className="rounded-lg bg-background shadow-md">
-              <UndoNotice className="" {...line} />
+              <UndoNotice {...line} />
             </div>
           ))}
         </div>

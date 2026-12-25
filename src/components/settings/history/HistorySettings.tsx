@@ -100,6 +100,7 @@ import {
   rowAfterKey,
   setOpenIn,
 } from "./historySelection";
+import { useStillList } from "./useStillList";
 import { useWidePage } from "./useWidePage";
 import { useEntryWorks } from "./useEntryWorks";
 import { useSteady } from "@/hooks/useSteady";
@@ -107,15 +108,11 @@ import { computePlace, transcriptStep } from "./computePlace";
 import { contextUsersOf } from "./sent";
 // DanyWhere: clearing History and its limit by age.
 import { ClearHistoryDialog } from "./ClearHistoryDialog";
-import { HistoryClearNotice } from "./HistoryClearNotice";
-import { HistoryPlaceNotice } from "./HistoryPlaceNotice";
+import { HistoryNotices } from "./HistoryNotices";
 // DanyWhere: a deleted version comes back for ten seconds.
-import { HistoryVersionNotices } from "./HistoryVersionNotices";
-import { deleteVersion } from "./versionDeletion";
+import { deleteVersion as deleteOneVersion } from "./versionDeletion";
 // DanyWhere: and so does an entry deleted with its trash can.
-import { HistoryEntryNotices } from "./HistoryEntryNotices";
 import { deleteEntry } from "./entryDeletion";
-import { HistoryKeepLine } from "./HistoryKeepLine";
 
 const PAGE_SIZE = 30;
 
@@ -275,6 +272,9 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   // one from below comes with its page.
   const hasMoreRef = useRef(false);
   const loadedDownTo = useRef(Infinity);
+  // DanyWhere: the entries deleted here. A page asked for while the backend
+  // was still deleting one has it yet, and it would be in the list again.
+  const deletedIds = useRef(new Set<number>());
   // DanyWhere: the History of one window (the criterion context is chosen
   // by), and an entry to scroll to once it shows.
   const [windowFilter, setWindowFilter] = useState<WindowFilter | null>(null);
@@ -501,10 +501,11 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         );
         if (generation !== searchGeneration.current) return;
         if (result.status === "ok") {
-          const { entries: found, has_more } = result.data;
+          const { entries: page, has_more } = result.data;
+          const found = page.filter(({ id }) => !deletedIds.current.has(id));
           searchLoadedDownTo.current = lowestId(
             isFirstPage ? Infinity : searchLoadedDownTo.current,
-            found,
+            page,
           );
           setSearchInvalid(null);
           setSearchEntries((prev) => {
@@ -608,10 +609,11 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         PAGE_SIZE,
       );
       if (result.status === "ok") {
-        const { entries: newEntries, has_more } = result.data;
+        const { entries: page, has_more } = result.data;
+        const newEntries = page.filter(({ id }) => !deletedIds.current.has(id));
         loadedDownTo.current = lowestId(
           isFirstPage ? Infinity : loadedDownTo.current,
-          newEntries,
+          page,
         );
         hasMoreRef.current = has_more;
         setEntries((prev) => {
@@ -692,6 +694,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         // DanyWhere: a new one goes first; one "Undo" brings back goes to
         // its old place.
         const { entry } = payload;
+        deletedIds.current.delete(entry.id);
         useHistoryPlaceStore.getState().entryBack(entry.id);
         useHistoryVersionStore.getState().entryBack(entry.id);
         setEntries((prev) =>
@@ -829,6 +832,8 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     }
     dictation.release(id);
     const deleted = shownEntries.find((e) => e.id === id);
+    still.hold();
+    deletedIds.current.add(id);
     // Optimistically remove
     updateEntries((prev) => prev.filter((e) => e.id !== id));
     try {
@@ -836,6 +841,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       await deleteEntry(id, deleted, works);
     } catch (error) {
       console.error("Failed to delete entry:", error);
+      deletedIds.current.delete(id);
       loadPage();
       // DanyWhere: the search's results too.
       if (queryRef.current) void loadSearchPage(queryRef.current);
@@ -847,10 +853,17 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   // once a change of it finds it gone.
   const dropGone = useSteady((id: number) => {
     dictation.release(id);
+    still.hold();
     updateEntries((prev) => prev.filter((e) => e.id !== id));
     works.forget(id);
     useHistoryPlaceStore.getState().entryGone(id);
     useHistoryVersionStore.getState().entryGone(id);
+  });
+
+  // DanyWhere: without a version its entry may be lower.
+  const deleteVersion = useSteady((id: number, index: number) => {
+    still.hold();
+    return deleteOneVersion(id, index);
   });
 
   const transcribeFile = async () => {
@@ -912,6 +925,8 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     : windowFilter
       ? windowEntries
       : entries;
+  // DanyWhere: deleting one at its end doesn't scroll the list back.
+  const still = useStillList(query ?? windowFilter, wide ? "beside" : view);
   // DanyWhere: some entry shown has the sign of where it was computed
   // (`computePlace`); the rows without one then keep its place, so that
   // their app names and texts begin where the others' do. A History without
@@ -1119,14 +1134,16 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       <>
         {/* DanyWhere: how many entries the search found in the whole
             history, where "No entries match" stands without any; nothing
-            while the number isn't known. */}
+            while the number isn't known, but the room for it, so that the
+            entries stay where they are as it is counted anew. */}
         {query && (
           <p
             id="history-search-count"
             role="status"
             className={`px-4 text-xs text-ink-2 ${
-              searchTotal !== null && searchTotal > 0 && !searchInvalid
-                ? "py-2 border-b border-line"
+              (shownEntries.length > 0 || (searchTotal ?? 0) > 0) &&
+              !searchInvalid
+                ? "box-content min-h-4 py-2 border-b border-line"
                 : ""
             }`}
           >
@@ -1246,17 +1263,18 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
             onClear={clearProfile}
           />
         )}
-        <HistoryClearNotice />
-        <HistoryEntryNotices works={works} onBack={entryBack} />
-        <HistoryPlaceNotice />
-        <HistoryVersionNotices works={works} matcher={matcher} />
-        <HistoryKeepLine />
+        <HistoryNotices
+          works={works}
+          matcher={matcher}
+          onEntryBack={entryBack}
+        />
         {/* DanyWhere: the entry beside the list lies over its frame, though
             it is its row's child: the box that scrolls has no position of
             its own, so it doesn't hold the entry. */}
         <div className="relative flex min-h-48 flex-1 flex-col">
           {beside && <div aria-hidden="true" className={PLACE_BESIDE} />}
           <div
+            ref={still.list}
             data-history-list=""
             onKeyDown={moveAlongRows}
             className={`min-h-0 flex-1 overflow-y-auto scroll-pt-9 ${
@@ -1264,6 +1282,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
             }`}
           >
             <div
+              ref={still.content}
               className={`bg-background border border-line rounded-lg overflow-visible ${
                 beside ? "min-h-full" : ""
               }`}

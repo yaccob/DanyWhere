@@ -1,6 +1,6 @@
 // DanyWhere: deleting a version of an entry, and taking it back for ten
 // seconds (`src/stores/historyVersionStore.ts`, shown by
-// `HistoryVersionNotices.tsx`).
+// `HistoryVersionNotice.tsx`).
 import { commands, type HistoryEntry, type Result } from "@/bindings";
 import i18n from "@/i18n";
 import { saving } from "@/lib/fieldSaves";
