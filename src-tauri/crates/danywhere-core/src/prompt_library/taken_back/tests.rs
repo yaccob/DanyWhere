@@ -324,3 +324,64 @@ fn a_prompt_that_got_its_id_meanwhile_does_not_cost_the_text() {
     take_back_update(&mut s, &updated).unwrap();
     assert_eq!(library(&s)[1], ("b", "Absätze", "Add paragraphs."));
 }
+
+/// A profile took the defaults' prompts and then its own again, or the
+/// defaults took a profile's: the window keeps `before` up with that
+/// (`src/stores/promptOrderCoupling.ts`), so the prompt is active only where
+/// it would be without the deleting.
+#[test]
+fn it_is_active_only_where_it_would_be_without_the_deleting() {
+    let work = profile("work");
+    let mut s = stored();
+    let (b, c) = (entry("b", true), entry("c", false));
+    choose(
+        &mut s,
+        &Scope::Defaults,
+        &[entry("a", false), b.clone(), c.clone()],
+    );
+    choose(&mut s, &work, &[entry("a", true), b.clone(), c.clone()]);
+    let fields = [ORDER.to_string()];
+
+    let mut never = s.clone();
+    profile_layers::reset_values(&mut never, "work", &fields).unwrap();
+    choose(&mut never, &work, &[entry("a", false), entry("b", false), c.clone()]);
+    let mut there = s.clone();
+    let mut deleted = delete(&mut there, "a", None).unwrap();
+    profile_layers::reset_values(&mut there, "work", &fields).unwrap();
+    let defaults = deleted.before.defaults.clone();
+    deleted.before.profiles.insert("work".to_string(), defaults);
+    choose(&mut there, &work, &[entry("b", false), c]);
+    restore(&mut there, &deleted);
+    assert_eq!(order(&there, &work), order(&never, &work));
+
+    let mut never = s.clone();
+    profile_layers::adopt_as_default(&mut never, "work", ORDER).unwrap();
+    let mut deleted = delete(&mut s, "a", None).unwrap();
+    profile_layers::adopt_as_default(&mut s, "work", ORDER).unwrap();
+    deleted.before.defaults = deleted.before.profiles["work"].clone();
+    restore(&mut s, &deleted);
+    for scope in [Scope::Defaults, work, profile("home")] {
+        assert_eq!(order(&s, &scope), order(&never, &scope));
+    }
+}
+
+/// After "Reset All Settings" nobody uses the prompt that comes back, so its
+/// text goes to no language model.
+#[test]
+fn after_a_reset_of_every_setting_it_comes_back_unused() {
+    let mut s = stored();
+    let mut deleted = delete(&mut s, "a", None).unwrap();
+    s.profiles.clear();
+    choose(
+        &mut s,
+        &Scope::Defaults,
+        &[entry("b", false), entry("c", true)],
+    );
+    for entry in &mut deleted.before.defaults {
+        entry.active = false;
+    }
+    deleted.before.profiles.clear();
+    restore(&mut s, &deleted);
+    assert_eq!(order(&s, &Scope::Defaults), "-a -b +c");
+    assert!(library(&s).iter().any(|(id, _, _)| *id == "a"));
+}

@@ -13,6 +13,7 @@ import {
 } from "@/bindings";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { notify } from "@/stores/noticeStore";
+import { promptOrdersCoupled } from "@/stores/promptOrderCoupling";
 import { guardWorkflows, makesWorkflow } from "@/stores/workflowGuardStore";
 import { saving } from "@/lib/fieldSaves";
 import { inTurn } from "@/lib/inTurn";
@@ -257,8 +258,8 @@ export const runCoupling = (
   planned: PlannedChange[] = [],
 ): Promise<boolean> =>
   planned.some(couples)
-    ? guardWorkflows(planned, () => coupling(command))
-    : coupling(command);
+    ? guardWorkflows(planned, () => coupling(command, planned))
+    : coupling(command, planned);
 
 /** The planned reset of `fields`, or of the entry `entry` of the first one,
  * in profile `id`. */
@@ -278,7 +279,10 @@ const couples = (planned: PlannedChange): boolean => {
   return true;
 };
 
-const coupling = async (command: () => Promise<Outcome>): Promise<boolean> => {
+const coupling = async (
+  command: () => Promise<Outcome>,
+  planned: readonly PlannedChange[],
+): Promise<boolean> => {
   try {
     const result = await command();
     if (result.status === "error") {
@@ -290,6 +294,7 @@ const coupling = async (command: () => Promise<Outcome>): Promise<boolean> => {
       });
       return false;
     }
+    promptOrdersCoupled(planned);
     return true;
   } catch (error) {
     notify({
