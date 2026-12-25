@@ -427,24 +427,27 @@ fn random_lists(
 /// still runs.
 #[test]
 fn whatever_boxes_are_gone_every_start_starts_and_every_recording_ends() {
-    as_drawn_on_every_machine(12, 25);
+    as_drawn_on_every_machine(12, 25, random_lists);
 }
 
 /// The same for many more workflows and orders.
 #[test]
 #[ignore = "long: run on purpose, with --ignored"]
 fn whatever_boxes_are_gone_at_length() {
-    as_drawn_on_every_machine(150, 60);
+    as_drawn_on_every_machine(150, 60, random_lists);
 }
 
-fn as_drawn_on_every_machine(rounds: usize, orders: usize) {
+/// What makes a round's lists.
+type Lists = fn(&mut Numbers, KeyPlatform, KeyboardImplementation) -> AppSettings;
+
+fn as_drawn_on_every_machine(rounds: usize, orders: usize, lists: Lists) {
     let sums: Vec<[usize; 5]> = std::thread::scope(|scope| {
         let machines = SYSTEMS
             .into_iter()
             .flat_map(|system| LIBRARIES.map(|library| (system, library)));
         let running: Vec<_> = machines
             .map(|(platform, library)| {
-                scope.spawn(move || random_orders(platform, library, rounds, orders))
+                scope.spawn(move || random_orders(platform, library, rounds, orders, lists))
             })
             .collect();
         running
@@ -466,11 +469,12 @@ fn random_orders(
     library: KeyboardImplementation,
     rounds: usize,
     orders: usize,
+    lists: Lists,
 ) -> [usize; 5] {
     let mut numbers = Numbers(0x654_2026_1224);
     let [mut changed, mut refused, mut pressed, mut starts, mut ended] = [0; 5];
     for round in 0..rounds {
-        let mut settings = random_lists(&mut numbers, platform, library);
+        let mut settings = lists(&mut numbers, platform, library);
         let mut gone = Vec::new();
         for _ in 0..1 + numbers.below(3) {
             let exits = exits_of(&settings, platform);
@@ -598,3 +602,6 @@ fn random_orders(
     }
     [changed, refused, pressed, starts, ended]
 }
+
+#[path = "workflow_release_gone_cases_tests.rs"]
+mod cases;

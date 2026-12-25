@@ -234,6 +234,23 @@ pub fn next_due(workflow: &Workflow, position: &Position) -> Option<u64> {
     earliest_due(workflow, position).map(|(_, due)| due)
 }
 
+/// Lets the hold times that passed already, and that the circle `position` is
+/// in waits for, pass anew with the next event; whether there is one.
+pub fn wait_again(workflow: &Workflow, position: &mut Position) -> bool {
+    let mut again = false;
+    for held in position.held.iter_mut().filter(|held| held.passed) {
+        let mut exits = workflow.exits_from(position.circle);
+        if exits.any(|exit| {
+            let named = exit.keys.as_deref();
+            exit.on == On::Time && named.is_some_and(|keys| same_key(keys, &held.named))
+        }) {
+            held.passed = false;
+            again = true;
+        }
+    }
+    again
+}
+
 /// Whether an exit of `workflow` names a combination on the main key of
 /// `keys`: whether the system reports that key to its run at all.
 pub fn names_key(workflow: &Workflow, keys: &str) -> bool {
