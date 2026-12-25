@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Élő előnézet",
       "previewTitle": "Beszéd közben megjeleníti a szavait az Élő felvételjelzőben, majd amikor abbahagyja, beírja őket",
-      "previewTitleNoOverlay": "Beszéd közben megjeleníti a szavait az Élő felvételjelzőben, majd amikor abbahagyja, beírja őket. A felvételjelző itt nem „Élő” értékre van állítva: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Beszéd közben megjeleníti a szavait az Élő felvételjelzőben, majd amikor abbahagyja, beírja őket. A felvételjelző itt nem „Élő” értékre van állítva: {{path}}.",
       "translate": "Fordít",
       "translateTitle": "Angol szöveggé tudja alakítani, amit mond. A beállításokban kapcsolhatja be",
       "wordLists": "Szólisták",
@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Nyílt forráskódú licencek",
-        "description": "A DanyWhere és a benne található szoftverek licencei",
+        "description": "A DanyWhere licence (FSL-1.1-MIT) és a benne található szoftverek licencei",
         "button": "Licencek megtekintése"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Lecseréled a módosított munkafolyamatot?",
         "ask": "Ez a változtatás lecserél egy munkafolyamatot, amelyet te magad módosítottál, és a módosításaid elvesznek. Érintett:",
         "yes": "Csere"
+      },
+      "followsNow": {
+        "title": "Kövesse az alapbeállítások munkafolyamatát?",
+        "ask": "Ez a változtatás elveszi a(z) „{{profile}}” profiltól az utolsó dolgot, ami miatt saját munkafolyamata volt. Ezután az alapbeállítások munkafolyamatát követi, és onnan jön:",
+        "changes": {
+          "holdMs": "A tartási idő: {{ms}} ms, eddig {{was}} ms.",
+          "keys": "Amit ezek a billentyűk tesznek: {{keys}}.",
+          "commands": "Amit a kívülről érkező parancsok tesznek.",
+          "defaults": "A darabokra és a korábbi diktálásokra vonatkozó szabályok.",
+          "otherwise": "Valami más a munkafolyamatban, például hogy hová vezet egy doboz."
+        },
+        "yes": "Az alapbeállítások követése"
       },
       "checkNames": {
         "goesTo": "Nevek ellenőrzése – a szöveg ide kerül: {{who}}",

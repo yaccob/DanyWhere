@@ -16,6 +16,7 @@ use serde::Serialize;
 use serde_json::Value;
 use specta::Type;
 
+use super::let_go::{follows_now, FollowsNow};
 use super::template::TemplateUndo;
 use super::{
     body, canonical, check_names, from_lists, from_lists_of, holds_own, keep_own, lists_checksum,
@@ -301,20 +302,33 @@ fn with_renames(
     (next, pairs)
 }
 
-/// The changed workflows a change replaces.
+/// The changed workflows a change replaces, and the profiles it leaves
+/// without a workflow of their own.
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
 pub struct ReplacedWorkflows {
     /// Their layers: `default` for the defaults, else the profile's id;
     /// none where the change replaces nothing.
     pub layers: Vec<String>,
+    /// The profiles that follow the defaults' workflow from then on, where
+    /// that changes more in them than the change itself, among them those of
+    /// `layers` that do.
+    pub follows: Vec<FollowsNow>,
     /// What brings them back with the lists and the mode they stood beside,
     /// and those of the layers changed, as `undo_workflow_template` takes
     /// it.
     pub undo: Value,
 }
 
+impl ReplacedWorkflows {
+    /// Whether nothing goes that the person has to be asked about.
+    pub fn is_empty(&self) -> bool {
+        self.layers.is_empty() && self.follows.is_empty()
+    }
+}
+
 /// The layers whose changed workflow `change` replaces in `settings`,
-/// whether by the lists' or by the defaults'; nothing where `change` is
+/// whether by the lists' or by the defaults', and the profiles it makes
+/// follow the defaults' ([`follows_now`]); nothing where `change` is
 /// refused, which its own command says. `changes` are the layers it
 /// changes.
 pub fn replaced_by(
@@ -323,25 +337,50 @@ pub fn replaced_by(
     changes: &[&str],
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> ReplacedWorkflows {
-    let mut next = settings.clone();
-    let layers = match change(&mut next) {
-        Ok(()) => {
-            let _ = crate::profile_layers::route_flat(&mut next);
-            keep_changed(settings, &mut next, platform);
-            let _ = settle_after_change(&mut next, platform, None);
-            replaced(settings, &next)
+    replaced_by_steps(settings, platform, changes, std::iter::once(change))
+}
+
+/// [`replaced_by`] of several changes, each stored before the next one is
+/// made, as their commands do it: what one leaves decides what the next one
+/// replaces, and those before a refused one are stored all the same.
+pub fn replaced_by_steps<C>(
+    settings: &AppSettings,
+    platform: KeyPlatform,
+    changes: &[&str],
+    steps: impl IntoIterator<Item = C>,
+) -> ReplacedWorkflows
+where
+    C: FnOnce(&mut AppSettings) -> Result<(), String>,
+{
+    let mut after = settings.clone();
+    for change in steps {
+        let mut next = after.clone();
+        if change(&mut next).is_err() {
+            break;
         }
-        Err(_) => Vec::new(),
+        let _ = crate::profile_layers::route_flat(&mut next);
+        keep_changed(&after, &mut next, platform);
+        let _ = settle_after_change(&mut next, platform, None);
+        after = next;
+    }
+    let layers = replaced(settings, &after);
+    let follows = follows_now(settings, &after, platform);
+    let goes = |id: &str| {
+        layers.iter().any(|layer| layer == id) || follows.iter().any(|one| one.profile == id)
     };
     // The defaults first: a profile's lists may follow them.
     let undo = std::iter::once(DEFAULT_PROFILE_ID)
         .chain(settings.profiles.iter().map(|profile| profile.id.as_str()))
-        .filter(|_| !layers.is_empty())
-        .filter(|id| changes.contains(id) || layers.iter().any(|layer| layer == id))
+        .filter(|_| !(layers.is_empty() && follows.is_empty()))
+        .filter(|id| changes.contains(id) || goes(id))
         .filter_map(|id| TemplateUndo::of(settings, id).ok())
         .filter_map(|undo| serde_json::to_value(undo).ok())
         .collect();
-    ReplacedWorkflows { layers, undo }
+    ReplacedWorkflows {
+        layers,
+        follows,
+        undo,
+    }
 }
 
 /// Whether every workflow a person changed in `before` is as it was, but for

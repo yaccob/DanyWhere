@@ -55,6 +55,12 @@ impl SettingsFile for Lent<'_> {
     fn changed(&self) {
         self.0.changed();
     }
+    fn kept_workflows(&self) -> Option<serde_json::Value> {
+        self.0.kept_workflows()
+    }
+    fn keep_workflows(&self, value: serde_json::Value) {
+        self.0.keep_workflows(value);
+    }
 }
 
 impl SettingsAccess for FakeApp {

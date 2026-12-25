@@ -401,7 +401,7 @@ pub fn make_usable(settings: &mut AppSettings) -> Result<(), String> {
 pub fn make_usable_unasked(settings: &mut AppSettings) -> Result<(), String> {
     let platform = settings::system_platform();
     let replaced = crate::workflow::stored::replaced_by(settings, platform, &[], make_usable);
-    if replaced.layers.is_empty() {
+    if replaced.is_empty() {
         make_usable(settings)
     } else {
         activate_a_prompt(settings)

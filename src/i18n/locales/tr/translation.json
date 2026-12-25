@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Canlı önizleme",
       "previewTitle": "Siz konuşurken sözcüklerinizi Canlı ekran katmanında gösterir, durduğunuzda yazar",
-      "previewTitleNoOverlay": "Siz konuşurken sözcüklerinizi Canlı ekran katmanında gösterir, durduğunuzda yazar. Burada ekran katmanı 'Canlı' olarak ayarlı değil: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Siz konuşurken sözcüklerinizi Canlı ekran katmanında gösterir, durduğunuzda yazar. Burada ekran katmanı 'Canlı' olarak ayarlı değil: {{path}}.",
       "translate": "Çeviri yapar",
       "translateTitle": "Söylediklerinizi İngilizce metne çevirebilir. Ayarlardan açın",
       "wordLists": "Kelime listeleri",
@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "Açık Kaynak Lisansları",
-        "description": "DanyWhere'in ve içerdiği yazılımların lisansları",
+        "description": "DanyWhere'in lisansı (FSL-1.1-MIT) ve içerdiği yazılımların lisansları",
         "button": "Lisansları Görüntüle"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Değiştirilen iş akışının yerine yenisi konsun mu?",
         "ask": "Bu değişiklik, kendiniz değiştirdiğiniz bir iş akışının yerine yenisini koyar ve ondaki değişiklikleriniz kaybolur. Etkilenen:",
         "yes": "Yenisini koy"
+      },
+      "followsNow": {
+        "title": "Temel ayarların iş akışı izlensin mi?",
+        "ask": "Bu değişiklik, “{{profile}}” profiline kendi iş akışını veren son şeyi kaldırır. Bundan sonra profil temel ayarların iş akışını izler ve şunlar oradan gelir:",
+        "changes": {
+          "holdMs": "Basılı tutma süresi: {{was}} ms yerine {{ms}} ms.",
+          "keys": "Bu tuşların yaptıkları: {{keys}}.",
+          "commands": "Dışarıdan komutların yaptıkları.",
+          "defaults": "Parçalar ve önceki dikteler için kurallar.",
+          "otherwise": "İş akışındaki başka bir şey, örneğin bir kutunun nereye götürdüğü."
+        },
+        "yes": "Temel Ayarları İzle"
       },
       "checkNames": {
         "goesTo": "Adları denetle – metin şuraya gider: {{who}}",

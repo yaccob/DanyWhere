@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Live voorvertoning",
       "previewTitle": "Toont je woorden in de Live-overlay terwijl je praat en typt ze zodra je stopt",
-      "previewTitleNoOverlay": "Toont je woorden in de Live-overlay terwijl je praat en typt ze zodra je stopt. De overlay staat hier niet op 'Live': {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Toont je woorden in de Live-overlay terwijl je praat en typt ze zodra je stopt. De overlay staat hier niet op 'Live': {{path}}.",
       "translate": "Vertaalt",
       "translateTitle": "Kan wat je zegt omzetten in Engelse tekst. Zet dit aan in de instellingen",
       "wordLists": "Woordenlijsten",
@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Opensourcelicenties",
-        "description": "De licenties van DanyWhere en van de software die het bevat",
+        "description": "De licentie van DanyWhere (FSL-1.1-MIT) en de licenties van de software die het bevat",
         "button": "Bekijk de licenties"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "De gewijzigde workflow vervangen?",
         "ask": "Deze wijziging vervangt een workflow die je zelf hebt gewijzigd, en je wijzigingen daarin gaan verloren. Het gaat om:",
         "yes": "Vervangen"
+      },
+      "followsNow": {
+        "title": "De workflow van de basisinstellingen volgen?",
+        "ask": "Deze wijziging haalt bij het profiel ‘{{profile}}’ het laatste weg waardoor het een eigen workflow heeft. Daarna volgt het de workflow van de basisinstellingen, en daar komt dan vandaan:",
+        "changes": {
+          "holdMs": "De houdtijd: {{ms}} ms in plaats van {{was}} ms.",
+          "keys": "Wat deze toetsen doen: {{keys}}.",
+          "commands": "Wat de opdrachten van buiten doen.",
+          "defaults": "De regels voor stukjes en eerdere dictaten.",
+          "otherwise": "Iets anders in de workflow, bijvoorbeeld waar een vak naartoe leidt."
+        },
+        "yes": "De basisinstellingen volgen"
       },
       "checkNames": {
         "goesTo": "Namen controleren – de tekst gaat naar {{who}}",

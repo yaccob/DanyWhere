@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Live preview",
       "previewTitle": "Shows your words in the Live overlay while you talk, then types them when you stop",
-      "previewTitleNoOverlay": "Shows your words in the Live overlay while you talk, then types them when you stop. The overlay isn't set to Live here: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Shows your words in the Live overlay while you talk, then types them when you stop. The overlay isn't set to Live here: {{path}}.",
       "translate": "Translates",
       "translateTitle": "Can turn what you say into English text. Turn it on in settings",
       "wordLists": "Word lists",
@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Open-Source Licenses",
-        "description": "The licenses of DanyWhere and of the software it includes",
+        "description": "The license of DanyWhere (FSL-1.1-MIT) and the licenses of the software it includes",
         "button": "View Licenses"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Replace the changed workflow?",
         "ask": "This change replaces a workflow you changed yourself, and your changes to it are lost. Affected:",
         "yes": "Replace"
+      },
+      "followsNow": {
+        "title": "Follow the workflow of the defaults?",
+        "ask": "This change takes away the last thing that gave the profile “{{profile}}” a workflow of its own. From then on it follows the workflow of the defaults, and these come from there:",
+        "changes": {
+          "holdMs": "The hold time: {{ms}} ms instead of {{was}} ms.",
+          "keys": "What these keys do: {{keys}}.",
+          "commands": "What the commands from outside do.",
+          "defaults": "The rules for pieces and earlier dictations.",
+          "otherwise": "Something else in the workflow, such as where a box leads."
+        },
+        "yes": "Follow the Defaults"
       },
       "checkNames": {
         "goesTo": "Check names – the text goes to {{who}}",

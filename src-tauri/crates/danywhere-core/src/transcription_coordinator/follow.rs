@@ -222,7 +222,8 @@ impl Follow {
         if let (Some(at), true) = (at, self.in_a_recording()) {
             self.run(Event::Tick, at);
         }
-        if self.in_a_recording() {
+        let recording = self.in_a_recording();
+        if recording {
             self.switched = true;
             if let (None, Some(old)) = (&self.before_switch, &self.kept) {
                 self.before_switch = Some((old.clone(), self.position.clone()));
@@ -261,6 +262,23 @@ impl Follow {
                 .retain(|held| crate::workflow::run::names_key(workflow, &held.keys));
         }
         self.kept = kept;
+        if let (Some(at), true) = (at, recording && !self.lost) {
+            self.pass_what_passed(at);
+        }
+    }
+
+    /// The hold times that passed before the workflow changed pass in the
+    /// circle it is in now, where that one still waits for them: one without
+    /// a box for letting go of a key held past its hold time has no circle
+    /// that means the same, and there the release would be a tap's, which
+    /// drops the dictation.
+    fn pass_what_passed(&mut self, at: Instant) {
+        let Some(kept) = &self.kept else { return };
+        let workflow = &kept.made.workflow;
+        let again = crate::workflow::run::wait_again(workflow, &mut self.position);
+        if again {
+            self.run(Event::Tick, at);
+        }
     }
 
     /// The workflow a recording that runs follows, with its layer: `None`

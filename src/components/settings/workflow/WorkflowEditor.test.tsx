@@ -755,6 +755,7 @@ describe("a changed workflow that is replaced", () => {
   const replaces = (...layers: string[]) =>
     mockCommand("getWorkflowsReplacedBy", async () => ({
       layers,
+      follows: [],
       undo: BACK,
     }));
   const showGuarded = async (scope?: { kind: "profile"; id: string }) => {

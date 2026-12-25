@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { BIND_I18N } from "@/i18n/keyLabelsChange";
 import { LANGUAGE_METADATA } from "@/i18n/languages";
 
 export { getLanguageDirection, isRTLLanguage } from "@/lib/utils/rtl";
@@ -32,7 +33,7 @@ void i18n.use(initReactI18next).init({
   lng: TEST_LANGUAGE,
   fallbackLng: "en",
   interpolation: { escapeValue: false },
-  react: { useSuspense: false },
+  react: { useSuspense: false, bindI18n: BIND_I18N },
   initAsync: false,
 });
 

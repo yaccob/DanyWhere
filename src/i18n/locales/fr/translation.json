@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Aperçu en direct",
       "previewTitle": "Affiche vos mots dans l'overlay Live pendant que vous parlez, puis les saisit quand vous vous arrêtez",
-      "previewTitleNoOverlay": "Affiche vos mots dans l'overlay Live pendant que vous parlez, puis les saisit quand vous vous arrêtez. Ici, l'overlay n'est pas réglé sur « Live » : {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Affiche vos mots dans l'overlay Live pendant que vous parlez, puis les saisit quand vous vous arrêtez. Ici, l'overlay n'est pas réglé sur « Live » : {{path}}.",
       "translate": "Traduit",
       "translateTitle": "Peut transformer ce que vous dites en texte anglais. À activer dans les paramètres",
       "wordLists": "Listes de mots",
@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "Licences open source",
-        "description": "Les licences de DanyWhere et des logiciels qu'il contient",
+        "description": "La licence de DanyWhere (FSL-1.1-MIT) et les licences des logiciels qu'il contient",
         "button": "Voir les licences"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Remplacer le flux de travail modifié ?",
         "ask": "Ce changement remplace un flux de travail que vous avez modifié vous-même, et vos modifications sont perdues. Concerné :",
         "yes": "Remplacer"
+      },
+      "followsNow": {
+        "title": "Suivre le flux de travail des paramètres de base ?",
+        "ask": "Ce changement retire au profil « {{profile}} » la dernière chose qui lui donnait son propre flux de travail. Il suit ensuite celui des paramètres de base, d'où viennent alors :",
+        "changes": {
+          "holdMs": "La durée de maintien : {{ms}} ms au lieu de {{was}} ms.",
+          "keys": "Ce que font ces touches : {{keys}}.",
+          "commands": "Ce que font les commandes venues de l'extérieur.",
+          "defaults": "Les règles pour les morceaux et les dictées précédentes.",
+          "otherwise": "Autre chose dans le flux de travail, par exemple où mène une boîte."
+        },
+        "yes": "Suivre les paramètres de base"
       },
       "checkNames": {
         "goesTo": "Vérifier les noms – le texte part vers {{who}}",

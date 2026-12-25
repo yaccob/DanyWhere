@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Liveförhandsvisning",
       "previewTitle": "Visar dina ord i Live-överlägget medan du talar och skriver dem när du slutar",
-      "previewTitleNoOverlay": "Visar dina ord i Live-överlägget medan du talar och skriver dem när du slutar. Överlägget står inte på ”Live” här: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Visar dina ord i Live-överlägget medan du talar och skriver dem när du slutar. Överlägget står inte på ”Live” här: {{path}}.",
       "translate": "Översätter",
       "translateTitle": "Kan göra om det du säger till engelsk text. Slå på det i inställningarna",
       "wordLists": "Ordlistor",
@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "Licenser för öppen källkod",
-        "description": "Licenserna för DanyWhere och den programvara som ingår",
+        "description": "Licensen för DanyWhere (FSL-1.1-MIT) och licenserna för den programvara som ingår",
         "button": "Visa licenser"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Ersätta det ändrade arbetsflödet?",
         "ask": "Den här ändringen ersätter ett arbetsflöde som du själv har ändrat, och dina ändringar i det går förlorade. Det gäller:",
         "yes": "Ersätt"
+      },
+      "followsNow": {
+        "title": "Följa grundinställningarnas arbetsflöde?",
+        "ask": "Den här ändringen tar bort det sista som gav profilen ”{{profile}}” ett eget arbetsflöde. Därefter följer den grundinställningarnas arbetsflöde, och därifrån kommer då:",
+        "changes": {
+          "holdMs": "Hålltiden: {{ms}} ms i stället för {{was}} ms.",
+          "keys": "Vad de här tangenterna gör: {{keys}}.",
+          "commands": "Vad kommandona utifrån gör.",
+          "defaults": "Reglerna för bitar och tidigare dikteringar.",
+          "otherwise": "Något annat i arbetsflödet, till exempel vart en ruta leder."
+        },
+        "yes": "Följ grundinställningarna"
       },
       "checkNames": {
         "goesTo": "Kontrollera namn – texten går till {{who}}",

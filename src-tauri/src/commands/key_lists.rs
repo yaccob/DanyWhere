@@ -107,6 +107,16 @@ pub async fn get_pressed_key_names() -> std::collections::BTreeMap<String, Vec<S
     .unwrap_or_default()
 }
 
+/// DanyWhere: what is printed on the keys whose stored name says something
+/// else on this keyboard, by that name ("y" → "Z" on a German one), for every
+/// place that shows a combination (`danywhere_core::key_combo::key_labels`).
+/// Asked again after `KeyLabelsChanged` and after the settings changed.
+#[tauri::command]
+#[specta::specta]
+pub fn get_key_labels(app: AppHandle) -> std::collections::BTreeMap<String, String> {
+    crate::app_ports::key_labels::labels(&app)
+}
+
 /// DanyWhere: why a press of `combination`, practised as `binding_id` in
 /// the first setup's "Try it out!", doesn't reach DanyWhere on this
 /// computer (`danywhere_core::key_test`); `None` where nothing known keeps
@@ -351,7 +361,8 @@ pub fn restore_previous_workflow(
 }
 
 /// DanyWhere: which layers' workflows, changed by the person, the changes
-/// `planned` would replace, so that the window asks before it makes them
+/// `planned` would replace, and which profiles would follow the defaults'
+/// workflow then, so that the window asks before it makes them
 /// (`danywhere_core::workflow::planned::replaced_by`); with what brings
 /// them back (`undo_workflow_template`).
 #[tauri::command]

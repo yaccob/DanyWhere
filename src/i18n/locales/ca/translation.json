@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Vista prèvia en directe",
       "previewTitle": "Mostra les paraules a la finestra superposada En directe mentre parleu i les escriu quan acabeu",
-      "previewTitleNoOverlay": "Mostra les paraules a la finestra superposada En directe mentre parleu i les escriu quan acabeu. Aquí la finestra superposada no està a «En directe»: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Mostra les paraules a la finestra superposada En directe mentre parleu i les escriu quan acabeu. Aquí la finestra superposada no està a «En directe»: {{path}}.",
       "translate": "Tradueix",
       "translateTitle": "Pot convertir el que digueu en text en anglès. Activeu-ho a la configuració",
       "wordLists": "Llistes de paraules",
@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Llicències de codi obert",
-        "description": "Les llicències del DanyWhere i del programari que inclou",
+        "description": "La llicència del DanyWhere (FSL-1.1-MIT) i les llicències del programari que inclou",
         "button": "Mostra les llicències"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Voleu substituir el flux de treball modificat?",
         "ask": "Aquest canvi substitueix un flux de treball que heu modificat vós mateix, i se'n perden les modificacions. Afecta:",
         "yes": "Substitueix"
+      },
+      "followsNow": {
+        "title": "Voleu seguir el flux de treball de la configuració bàsica?",
+        "ask": "Aquest canvi treu al perfil «{{profile}}» l'última cosa que li donava un flux de treball propi. Després segueix el de la configuració bàsica, i d'allà venen llavors:",
+        "changes": {
+          "holdMs": "El temps de manteniment: {{ms}} ms en lloc de {{was}} ms.",
+          "keys": "El que fan aquestes tecles: {{keys}}.",
+          "commands": "El que fan les ordres externes.",
+          "defaults": "Les regles per a les peces i els dictats anteriors.",
+          "otherwise": "Una altra cosa del flux de treball, per exemple, on porta un requadre."
+        },
+        "yes": "Segueix la configuració bàsica"
       },
       "checkNames": {
         "goesTo": "Comprova els noms – el text va a {{who}}",

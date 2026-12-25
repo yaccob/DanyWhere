@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Pratinjau langsung",
       "previewTitle": "Menampilkan kata-kata Anda di overlay Langsung saat Anda berbicara, lalu mengetiknya setelah Anda berhenti",
-      "previewTitleNoOverlay": "Menampilkan kata-kata Anda di overlay Langsung saat Anda berbicara, lalu mengetiknya setelah Anda berhenti. Di sini overlay tidak diatur ke 'Waktu Nyata': {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Menampilkan kata-kata Anda di overlay Langsung saat Anda berbicara, lalu mengetiknya setelah Anda berhenti. Di sini overlay tidak diatur ke 'Waktu Nyata': {{path}}.",
       "translate": "Menerjemahkan",
       "translateTitle": "Bisa mengubah ucapan Anda menjadi teks bahasa Inggris. Aktifkan di pengaturan",
       "wordLists": "Daftar kata",
@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Lisensi Sumber Terbuka",
-        "description": "Lisensi DanyWhere dan perangkat lunak yang disertakannya",
+        "description": "Lisensi DanyWhere (FSL-1.1-MIT) dan lisensi perangkat lunak yang disertakannya",
         "button": "Lihat Lisensi"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Ganti alur kerja yang sudah diubah?",
         "ask": "Perubahan ini menggantikan alur kerja yang Anda ubah sendiri, dan perubahan Anda di dalamnya hilang. Yang terdampak:",
         "yes": "Ganti"
+      },
+      "followsNow": {
+        "title": "Ikuti alur kerja pengaturan dasar?",
+        "ask": "Perubahan ini mengambil hal terakhir yang memberi profil “{{profile}}” alur kerjanya sendiri. Setelah itu profil mengikuti alur kerja pengaturan dasar, dan hal-hal ini berasal dari sana:",
+        "changes": {
+          "holdMs": "Waktu tahan: {{ms}} ms, bukan {{was}} ms.",
+          "keys": "Yang dilakukan tombol-tombol ini: {{keys}}.",
+          "commands": "Yang dilakukan perintah dari luar.",
+          "defaults": "Aturan untuk potongan dan dikte sebelumnya.",
+          "otherwise": "Hal lain dalam alur kerja, misalnya ke mana sebuah kotak mengarah."
+        },
+        "yes": "Ikuti Pengaturan Dasar"
       },
       "checkNames": {
         "goesTo": "Periksa nama – teks dikirim ke {{who}}",

@@ -1,7 +1,7 @@
 {
   # Speech recognition runs in the helper danywhere-live-host (src-live-host/), which this flake doesn't build: the
   # package recognizes no speech on its computer and dictates through a server.
-  description = "DanyWhere - free, open-source speech-to-text that inserts your dictation in any app; this package needs a server for speech recognition";
+  description = "DanyWhere - source-available speech-to-text, free of charge, that inserts your dictation in any app; this package needs a server for speech recognition";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -68,6 +68,8 @@
         let
           pkgs = import nixpkgs {
             inherit system;
+            # Nixpkgs counts FSL-1.1-MIT as unfree and would refuse to build this package.
+            config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "handy";
             overlays = [
               bun2nix.overlays.default
             ];
@@ -180,9 +182,9 @@
             '';
 
             meta = {
-              description = "Free, open-source speech-to-text that inserts your dictation in any app; this package needs a server for speech recognition";
+              description = "Source-available speech-to-text, free of charge, that inserts your dictation in any app; this package needs a server for speech recognition";
               homepage = "https://github.com/yaccob/DanyWhere";
-              license = lib.licenses.mit;
+              license = lib.licenses.fsl11Mit;
               # cargo-tauri.hook installs the deb's usr/ tree, whose binary is
               # tauri.conf.json's mainBinaryName.
               mainProgram = "danywhere";

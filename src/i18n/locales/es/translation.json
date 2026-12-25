@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Vista previa en vivo",
       "previewTitle": "Muestra tus palabras en la superposición En vivo mientras hablas y las escribe cuando terminas",
-      "previewTitleNoOverlay": "Muestra tus palabras en la superposición En vivo mientras hablas y las escribe cuando terminas. Aquí la superposición no está en «En vivo»: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Muestra tus palabras en la superposición En vivo mientras hablas y las escribe cuando terminas. Aquí la superposición no está en «En vivo»: {{path}}.",
       "translate": "Traduce",
       "translateTitle": "Puede convertir lo que dices en texto en inglés. Actívalo en la configuración",
       "wordLists": "Listas de palabras",
@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "Licencias de código abierto",
-        "description": "Las licencias de DanyWhere y del software que incluye",
+        "description": "La licencia de DanyWhere (FSL-1.1-MIT) y las licencias del software que incluye",
         "button": "Ver licencias"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "¿Reemplazar el flujo de trabajo modificado?",
         "ask": "Este cambio reemplaza un flujo de trabajo que has modificado tú, y tus modificaciones se pierden. Afecta a:",
         "yes": "Reemplazar"
+      },
+      "followsNow": {
+        "title": "¿Seguir el flujo de trabajo de la configuración básica?",
+        "ask": "Este cambio quita al perfil «{{profile}}» lo último que le daba un flujo de trabajo propio. Después sigue el de la configuración básica, y de ahí vienen entonces:",
+        "changes": {
+          "holdMs": "El tiempo de pulsación: {{ms}} ms en lugar de {{was}} ms.",
+          "keys": "Lo que hacen estas teclas: {{keys}}.",
+          "commands": "Lo que hacen los comandos desde fuera.",
+          "defaults": "Las reglas para las piezas y los dictados anteriores.",
+          "otherwise": "Otra cosa del flujo de trabajo, por ejemplo, adónde lleva un recuadro."
+        },
+        "yes": "Seguir la configuración básica"
       },
       "checkNames": {
         "goesTo": "Comprobar nombres – el texto va a {{who}}",

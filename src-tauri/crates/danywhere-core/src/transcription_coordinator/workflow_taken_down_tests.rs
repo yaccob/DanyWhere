@@ -1253,3 +1253,6 @@ mod locked;
 
 #[path = "workflow_own_end_key_tests.rs"]
 mod own_end_key;
+
+#[path = "workflow_kept_on_switch_tests.rs"]
+mod kept_on_switch;

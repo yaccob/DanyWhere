@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Podgląd na żywo",
       "previewTitle": "Pokazuje Twoje słowa w nakładce Na żywo podczas mówienia, a po zakończeniu wpisuje je",
-      "previewTitleNoOverlay": "Pokazuje Twoje słowa w nakładce Na żywo podczas mówienia, a po zakończeniu wpisuje je. Nakładka nie jest tu ustawiona na „Na żywo”: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Pokazuje Twoje słowa w nakładce Na żywo podczas mówienia, a po zakończeniu wpisuje je. Nakładka nie jest tu ustawiona na „Na żywo”: {{path}}.",
       "translate": "Tłumaczy",
       "translateTitle": "Potrafi zamienić to, co mówisz, na tekst angielski. Włącz to w ustawieniach",
       "wordLists": "Listy słów",
@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "Licencje open source",
-        "description": "Licencje DanyWhere i oprogramowania, które zawiera",
+        "description": "Licencja DanyWhere (FSL-1.1-MIT) i licencje oprogramowania, które zawiera",
         "button": "Zobacz licencje"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Zastąpić zmieniony przepływ pracy?",
         "ask": "Ta zmiana zastępuje przepływ pracy zmieniony przez Ciebie, a Twoje zmiany w nim przepadną. Dotyczy:",
         "yes": "Zastąp"
+      },
+      "followsNow": {
+        "title": "Korzystać z przepływu pracy ustawień podstawowych?",
+        "ask": "Ta zmiana odbiera profilowi „{{profile}}” ostatnią rzecz, która dawała mu własny przepływ pracy. Potem profil korzysta z przepływu pracy ustawień podstawowych i stamtąd pochodzą:",
+        "changes": {
+          "holdMs": "Czas przytrzymania: {{ms}} ms zamiast {{was}} ms.",
+          "keys": "To, co robią te klawisze: {{keys}}.",
+          "commands": "To, co robią polecenia z zewnątrz.",
+          "defaults": "Reguły dla kawałków i wcześniejszych dyktowań.",
+          "otherwise": "Coś innego w przepływie pracy, na przykład dokąd prowadzi pole."
+        },
+        "yes": "Korzystaj z ustawień podstawowych"
       },
       "checkNames": {
         "goesTo": "Sprawdź nazwy – tekst trafia do {{who}}",

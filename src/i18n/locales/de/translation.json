@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Live-Vorschau",
       "previewTitle": "Zeigt deine Worte im Live-Overlay, während du sprichst, und tippt sie, sobald du aufhörst",
-      "previewTitleNoOverlay": "Zeigt deine Worte im Live-Overlay, während du sprichst, und tippt sie, sobald du aufhörst. Das Overlay steht hier nicht auf Live: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Zeigt deine Worte im Live-Overlay, während du sprichst, und tippt sie, sobald du aufhörst. Das Overlay steht hier nicht auf Live: {{path}}.",
       "translate": "Übersetzt",
       "translateTitle": "Kann das Gesagte in englischen Text umwandeln. In den Einstellungen aktivieren",
       "wordLists": "Wortlisten",
@@ -2705,7 +2705,7 @@
       },
       "licenses": {
         "title": "Open-Source-Lizenzen",
-        "description": "Die Lizenzen von DanyWhere und der Software, die es enthält",
+        "description": "Die Lizenz von DanyWhere (FSL-1.1-MIT) und die Lizenzen der Software, die es enthält",
         "button": "Lizenzen anzeigen"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Geänderten Workflow ersetzen?",
         "ask": "Diese Änderung ersetzt einen Workflow, den du selbst geändert hast, und deine Änderungen daran gehen verloren. Betroffen:",
         "yes": "Ersetzen"
+      },
+      "followsNow": {
+        "title": "Dem Workflow der Grundeinstellungen folgen?",
+        "ask": "Diese Änderung nimmt dem Profil „{{profile}}“ das Letzte, wodurch es einen eigenen Workflow hat. Danach folgt es dem Workflow der Grundeinstellungen, und von dort kommt dann:",
+        "changes": {
+          "holdMs": "Die Haltezeit: {{ms}} ms statt {{was}} ms.",
+          "keys": "Was diese Tasten tun: {{keys}}.",
+          "commands": "Was die Befehle von außen tun.",
+          "defaults": "Die Regeln für Bausteine und frühere Diktate.",
+          "otherwise": "Etwas anderes im Workflow, zum Beispiel wohin ein Kasten führt."
+        },
+        "yes": "Den Grundeinstellungen folgen"
       },
       "checkNames": {
         "goesTo": "Namen prüfen – der Text geht an {{who}}",

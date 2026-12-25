@@ -225,7 +225,7 @@
       "notAdded": "Ikke tilføjet endnu",
       "added": "Tilføjet. Dine dikteringer kommer nu direkte ind i tekstfeltet.",
       "later": "Senere",
-      "laterHint": "Du kan tilføje den senere under Programindstillinger › Tilgængelighed."
+      "laterHint": "Du kan tilføje den senere under Programindstillinger › Hjælpemidler."
     },
     "shell": {
       "back": "Tilbage",
@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Live-forhåndsvisning",
       "previewTitle": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper",
-      "previewTitleNoOverlay": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper. Overlayet står ikke på »Live« her: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper. Overlayet står ikke på »Live« her: {{path}}.",
       "translate": "Oversætter",
       "translateTitle": "Kan omdanne det, du siger, til engelsk tekst. Slå det til i indstillingerne",
       "wordLists": "Ordlister",
@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Open source-licenser",
-        "description": "Licenserne for DanyWhere og den software, det indeholder",
+        "description": "Licensen for DanyWhere (FSL-1.1-MIT) og licenserne for den software, det indeholder",
         "button": "Vis licenser"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Erstat den ændrede arbejdsgang?",
         "ask": "Denne ændring erstatter en arbejdsgang, du selv har ændret, og dine ændringer i den går tabt. Det gælder:",
         "yes": "Erstat"
+      },
+      "followsNow": {
+        "title": "Følge grundindstillingernes arbejdsgang?",
+        "ask": "Denne ændring fjerner det sidste, der gav profilen “{{profile}}” sin egen arbejdsgang. Derefter følger den grundindstillingernes arbejdsgang, og derfra kommer så:",
+        "changes": {
+          "holdMs": "Holdetiden: {{ms}} ms i stedet for {{was}} ms.",
+          "keys": "Hvad disse taster gør: {{keys}}.",
+          "commands": "Hvad kommandoerne udefra gør.",
+          "defaults": "Reglerne for brikker og tidligere diktater.",
+          "otherwise": "Noget andet i arbejdsgangen, for eksempel hvor en boks fører hen."
+        },
+        "yes": "Følg grundindstillingerne"
       },
       "checkNames": {
         "goesTo": "Tjek navne – teksten går til {{who}}",

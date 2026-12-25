@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Predogled v živo",
       "previewTitle": "Med govorjenjem prikazuje vaše besede v prekrivnem prikazu »V živo«, ko nehate govoriti, pa jih natipka",
-      "previewTitleNoOverlay": "Med govorjenjem prikazuje vaše besede v prekrivnem prikazu »V živo«, ko nehate govoriti, pa jih natipka. Prekrivni prikaz tukaj ni nastavljen na »V živo«: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Med govorjenjem prikazuje vaše besede v prekrivnem prikazu »V živo«, ko nehate govoriti, pa jih natipka. Prekrivni prikaz tukaj ni nastavljen na »V živo«: {{path}}.",
       "translate": "Prevaja",
       "translateTitle": "Izgovorjeno lahko pretvori v angleško besedilo. Vklopite v nastavitvah",
       "wordLists": "Seznami besed",
@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Odprtokodne licence",
-        "description": "Licence aplikacije DanyWhere in programske opreme, ki jo vsebuje",
+        "description": "Licenca aplikacije DanyWhere (FSL-1.1-MIT) in licence programske opreme, ki jo vsebuje",
         "button": "Prikaži licence"
       },
       "basedOn": {
@@ -3351,6 +3351,18 @@
         "title": "Zamenjati spremenjeni potek dela?",
         "ask": "Ta sprememba zamenja potek dela, ki ste ga spremenili sami, in vaše spremembe v njem se izgubijo. Zadeva:",
         "yes": "Zamenjaj"
+      },
+      "followsNow": {
+        "title": "Slediti poteku dela osnovnih nastavitev?",
+        "ask": "Ta sprememba profilu »{{profile}}« odvzame zadnje, zaradi česar je imel svoj potek dela. Nato sledi poteku dela osnovnih nastavitev in od tam pridejo:",
+        "changes": {
+          "holdMs": "Čas držanja: {{ms}} ms namesto {{was}} ms.",
+          "keys": "Kaj delajo te tipke: {{keys}}.",
+          "commands": "Kaj delajo ukazi od zunaj.",
+          "defaults": "Pravila za koščke in prejšnja narekovanja.",
+          "otherwise": "Nekaj drugega v poteku dela, na primer kam vodi okvir."
+        },
+        "yes": "Sledi osnovnim nastavitvam"
       },
       "checkNames": {
         "goesTo": "Preveri imena – besedilo gre k {{who}}",
