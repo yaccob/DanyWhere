@@ -2833,7 +2833,9 @@
         "newDialogDescription": "Den nya profilen följer grundinställningarna i allt tills du ger den egna värden."
       },
       "errors": {
-        "save": "Ändringen kunde inte sparas"
+        "save": "Ändringen kunde inte sparas",
+        "resetRefused": "Inget återställdes: ”{{value}}” kan inte följa grundinställningarna",
+        "resetRefusedHelp": "Ändra kortkommandona i den här profilen eller i grundinställningarna och återställ igen. Orsak: {{reason}}"
       }
     },
     "collectedContext": {

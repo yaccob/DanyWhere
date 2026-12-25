@@ -2833,7 +2833,9 @@
         "newDialogDescription": "Das neue Profil folgt in allem den Grundeinstellungen, bis du ihm eigene Werte gibst."
       },
       "errors": {
-        "save": "Änderung nicht gespeichert"
+        "save": "Änderung nicht gespeichert",
+        "resetRefused": "Nichts zurückgesetzt: „{{value}}“ kann den Grundeinstellungen nicht folgen",
+        "resetRefusedHelp": "Ändere die Tasten in diesem Profil oder in den Grundeinstellungen und setze dann noch einmal zurück. Grund: {{reason}}"
       }
     },
     "collectedContext": {

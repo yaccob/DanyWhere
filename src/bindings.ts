@@ -914,9 +914,9 @@ async holdProfileValue(id: string, field: string) : Promise<Result<null, string>
 },
 /**
  * Couples values of profile `id` to the defaults again: one, or the values
- * of a page (P8).
+ * of a page (P8), all of them or, refused, none.
  */
-async resetProfileValues(id: string, fields: string[]) : Promise<Result<null, string>> {
+async resetProfileValues(id: string, fields: string[]) : Promise<Result<null, ResetRefused>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("reset_profile_values", { id, fields }) };
 } catch (e) {
@@ -925,10 +925,10 @@ async resetProfileValues(id: string, fields: string[]) : Promise<Result<null, st
 }
 },
 /**
- * Couples every value of profile `id` to the defaults again (P8); name and
- * applications stay.
+ * Couples every value of profile `id` to the defaults again (P8), all of
+ * them or, refused, none; name and applications stay.
  */
-async resetWholeProfile(id: string) : Promise<Result<null, string>> {
+async resetWholeProfile(id: string) : Promise<Result<null, ResetRefused>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("reset_whole_profile", { id }) };
 } catch (e) {
@@ -8091,6 +8091,23 @@ export type RequestKind =
  * came of it.
  */
 "word_check"
+/**
+ * A refused reset, of which nothing was made.
+ */
+export type ResetRefused = { 
+/**
+ * Why, as the check that refused it says it (`end-key-last`,
+ * `conflict:workflow:<exit>@<layer>`, …).
+ */
+reason: string; 
+/**
+ * The value that can't follow the defaults, where one is to blame.
+ */
+value: ResetValue | null }
+/**
+ * One own value of a profile: a field, or an entry of a list.
+ */
+export type ResetValue = { field: string; entry: string | null }
 /**
  * What the notice "New version installed" offers with its button
  * "Restart Now", and what came of a press ([`Replaced::restart_now`]): told

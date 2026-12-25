@@ -2833,7 +2833,9 @@
         "newDialogDescription": "El perfil nuevo sigue los ajustes básicos en todo hasta que le des valores propios."
       },
       "errors": {
-        "save": "No se pudo guardar el cambio"
+        "save": "No se pudo guardar el cambio",
+        "resetRefused": "No se restableció nada: «{{value}}» no puede seguir los ajustes básicos",
+        "resetRefusedHelp": "Cambia los atajos en este perfil o en los ajustes básicos y vuelve a restablecer. Motivo: {{reason}}"
       }
     },
     "collectedContext": {

@@ -2833,7 +2833,9 @@
         "newDialogDescription": "O novo perfil segue as configurações básicas em tudo até você lhe dar valores próprios."
       },
       "errors": {
-        "save": "Não foi possível salvar a alteração"
+        "save": "Não foi possível salvar a alteração",
+        "resetRefused": "Nada foi redefinido: “{{value}}” não pode seguir as configurações básicas",
+        "resetRefusedHelp": "Altere os atalhos neste perfil ou nas configurações básicas e redefina de novo. Motivo: {{reason}}"
       }
     },
     "collectedContext": {

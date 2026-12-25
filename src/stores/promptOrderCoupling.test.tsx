@@ -132,7 +132,10 @@ describe("a deleted prompt that comes back", () => {
     const uses = { defaults: false, own: { work: true } };
     deleting(uses);
     await couple({ kind: "reset_values", id: "work", fields: ["app_theme"] });
-    mockCommand("resetProfileValues", async () => err("no"));
+    mockCommand("resetProfileValues", async () => ({
+      status: "error" as const,
+      error: { reason: "no", value: null },
+    }));
     expect(await couple(reset("work"))).toBe(false);
     expect(back(uses)).toEqual(uses);
   });

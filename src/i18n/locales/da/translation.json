@@ -2833,7 +2833,9 @@
         "newDialogDescription": "Den nye profil følger grundindstillingerne i alt, indtil du giver den sine egne værdier."
       },
       "errors": {
-        "save": "Ændringen kunne ikke gemmes"
+        "save": "Ændringen kunne ikke gemmes",
+        "resetRefused": "Intet blev nulstillet: »{{value}}« kan ikke følge grundindstillingerne",
+        "resetRefusedHelp": "Ret genvejene i denne profil eller i grundindstillingerne, og nulstil igen. Årsag: {{reason}}"
       }
     },
     "collectedContext": {

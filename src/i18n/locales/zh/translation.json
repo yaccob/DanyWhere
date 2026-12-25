@@ -2833,7 +2833,9 @@
         "newDialogDescription": "新配置文件在所有方面都跟随基本设置，直到你为它设置自有值。"
       },
       "errors": {
-        "save": "无法保存更改"
+        "save": "无法保存更改",
+        "resetRefused": "未重置任何内容：“{{value}}”无法跟随基本设置",
+        "resetRefusedHelp": "请在此配置文件或基本设置中更改快捷键，然后再次重置。原因：{{reason}}"
       }
     },
     "collectedContext": {

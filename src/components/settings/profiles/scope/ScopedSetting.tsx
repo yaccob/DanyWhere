@@ -478,7 +478,7 @@ const UnderDefaults: React.FC<UnderDefaultsProps> = ({
     summary !== undefined ||
     textOnly ||
     (fields.length === 1 && entry === undefined && fieldInfo(fields[0])?.large);
-  const page = pageOfValue(fields[0], entry);
+  const page = pageOfValue(fields[0]);
 
   const summaryOf = (profile: LayeredProfile): string => {
     if (summary) return summary(profile.values);

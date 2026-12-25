@@ -488,7 +488,7 @@ describe("the last thing of its own given back in a profile", () => {
     const before = useWorkflowGuard.getState().replaced;
     mockCommand("resetProfileValues", async () => ({
       status: "error" as const,
-      error: "disk full",
+      error: { reason: "disk full", value: null },
     }));
     await click("Reset");
     await answer("Follow the Defaults");

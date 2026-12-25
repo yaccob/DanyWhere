@@ -2833,7 +2833,9 @@
         "newDialogDescription": "Profil baru mengikuti pengaturan dasar dalam segala hal sampai Anda memberinya nilai sendiri."
       },
       "errors": {
-        "save": "Perubahan tidak dapat disimpan"
+        "save": "Perubahan tidak dapat disimpan",
+        "resetRefused": "Tidak ada yang diatur ulang: “{{value}}” tidak dapat mengikuti pengaturan dasar",
+        "resetRefusedHelp": "Ubah pintasan di profil ini atau di pengaturan dasar, lalu atur ulang lagi. Alasan: {{reason}}"
       }
     },
     "collectedContext": {
