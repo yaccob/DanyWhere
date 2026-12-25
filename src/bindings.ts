@@ -7677,7 +7677,8 @@ export type PromptOrders = {
  */
 library: string[]; defaults: PromptOrderEntry[]; 
 /**
- * Each profile's by its id, also of one that follows the defaults.
+ * Each profile's by its id, also of one that follows the defaults; one
+ * imported since has none of the deleted prompt (`follows_without`).
  */
 profiles: Partial<{ [key in string]: PromptOrderEntry[] }> }
 /**

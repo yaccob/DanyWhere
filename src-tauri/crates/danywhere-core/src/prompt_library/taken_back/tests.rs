@@ -344,7 +344,11 @@ fn it_is_active_only_where_it_would_be_without_the_deleting() {
 
     let mut never = s.clone();
     profile_layers::reset_values(&mut never, "work", &fields).unwrap();
-    choose(&mut never, &work, &[entry("a", false), entry("b", false), c.clone()]);
+    choose(
+        &mut never,
+        &work,
+        &[entry("a", false), entry("b", false), c.clone()],
+    );
     let mut there = s.clone();
     let mut deleted = delete(&mut there, "a", None).unwrap();
     profile_layers::reset_values(&mut there, "work", &fields).unwrap();
@@ -363,6 +367,75 @@ fn it_is_active_only_where_it_would_be_without_the_deleting() {
     for scope in [Scope::Defaults, work, profile("home")] {
         assert_eq!(order(&s, &scope), order(&never, &scope));
     }
+}
+
+/// A profile imported while the prompt was gone may equal the defaults only
+/// because of that, and follows them then. Its file didn't bring the prompt,
+/// so the prompt is active there exactly where it would be had it been there
+/// at the import. The window says which profile that is
+/// (`src/stores/promptOrderCoupling.ts`).
+#[test]
+fn a_profile_imported_meanwhile_does_not_get_it_with_the_defaults() {
+    use crate::profile_transfer::{apply_import, ExportedProfile, KeyConflictChoice};
+    let import = |s: &mut AppSettings, file: &[PromptOrderEntry]| {
+        let prompts = stored().post_process_prompts.into_iter();
+        let file = ExportedProfile {
+            profile: profiles::profile_for_test(&stored(), "file", "Office", |values| {
+                values.post_process_prompt_order = file.to_vec();
+            }),
+            prompts: prompts
+                .filter(|p| file.iter().any(|e| e.id == p.id))
+                .collect(),
+        };
+        let result = apply_import(s, file, None, KeyConflictChoice::Ask, "Default", 1000);
+        result.profile.unwrap().id
+    };
+    let active = |s: &AppSettings, id: &str| {
+        let order = &profiles::values_of(s, id)
+            .unwrap()
+            .post_process_prompt_order;
+        let ids = order.iter().filter(|e| e.active).map(|e| e.id.clone());
+        ids.collect::<Vec<_>>()
+    };
+    let mut wrong = Vec::new();
+    for id in ["a", "b", "c"] {
+        let others: Vec<&str> = ["a", "b", "c"].into_iter().filter(|o| *o != id).collect();
+        for case in 0..8 {
+            let mut file = vec![
+                entry(others[0], case & 1 > 0),
+                entry(others[1], case & 2 > 0),
+            ];
+            if case & 4 > 0 {
+                file.reverse();
+            }
+            for used in [None, Some("imported"), Some("work")] {
+                let mut never = stored();
+                let there = import(&mut never, &file);
+                let mut s = stored();
+                let mut deleted = delete(&mut s, id, None).unwrap();
+                let made = import(&mut s, &file);
+                deleted.before.profiles.insert(made.clone(), Vec::new());
+                for (s, made) in [(&mut never, &there), (&mut s, &made)] {
+                    let id = used.map(|id| if id == "imported" { made } else { id });
+                    if let Some(id) = id {
+                        profiles::switch_to(s, id, false).unwrap();
+                    }
+                }
+                restore(&mut s, &deleted);
+                let now = (active(&s, &made), active(&s, DEFAULT_PROFILE_ID));
+                let should = (active(&never, &there), active(&never, DEFAULT_PROFILE_ID));
+                if now != should || active_flat(&s) != active_flat(&never) {
+                    wrong.push(format!("{id} {} {used:?}: {now:?}", shown(&file)));
+                }
+            }
+        }
+    }
+    assert_eq!(wrong, [""; 0], "{} wrong", wrong.len());
+}
+
+fn active_flat(s: &AppSettings) -> Vec<&str> {
+    let order = s.post_process_prompt_order.iter();
+    order.filter(|e| e.active).map(|e| e.id.as_str()).collect()
 }
 
 /// After "Reset All Settings" nobody uses the prompt that comes back, so its
