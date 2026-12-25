@@ -260,7 +260,12 @@ fn a_change_of_several_steps_is_asked_about_as_it_is_stored() {
     let settings = crate::settings::load(&memory);
     let mut entry = serde_json::to_value(&settings.instruction_keys[0]).unwrap();
     entry["id"] = json!("ins_own");
-    entry["shortcut"] = json!("f8");
+    // On Linux an instruction shortcut needs a start or hold shortcut's
+    // combination, and the hold shortcut's has the factory's instruction.
+    entry["shortcut"] = match platform() {
+        KeyPlatform::Linux => json!(settings.start_keys[0].shortcut),
+        KeyPlatform::Macos | KeyPlatform::Windows => json!("f8"),
+    };
     crate::settings::update(&memory, |settings| {
         let scope = profile_scope();
         crate::profile_layers::set_entry(settings, &scope, "instruction_keys", "ins_own", entry)
