@@ -112,6 +112,9 @@ fn an_entry_that_comes_back_brings_no_text_of_one_deleted_for_good_meanwhile() {
             let before = read(&h.history, newer).versions;
             let gone =
                 version_deleted.then(|| h.history.delete_version(newer, 1, None).unwrap().deleted);
+            // History's own clock begins with its newest entry: noted by now,
+            // as the app does at its start, before that one is in the bin.
+            h.history.count_beyond(HistoryKeepFor::Days7).unwrap();
             let bin = hide(&h.history, &[newer]);
             delete_for_good(&h.history, old);
             assert!(h.ids().is_empty(), "{way}");
