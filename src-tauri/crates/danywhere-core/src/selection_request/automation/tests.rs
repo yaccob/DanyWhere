@@ -8,14 +8,17 @@ use std::time::Duration;
 /// Words that may stand in no `Debug` output.
 const MARKER: &str = "wombatmarker";
 
-/// One element: its parent, whether it is a password field, and what its
-/// text pattern and edit value answer.
+/// One element: its parent, whether it is a password field, what its text
+/// pattern and edit value answer, and its classes, name and own text.
 #[derive(Clone)]
 struct Node {
     parent: Option<usize>,
     password: bool,
     text: TextRead,
     edit: TextRead,
+    class: Option<&'static str>,
+    name: Option<&'static str>,
+    holds: Option<&'static str>,
 }
 
 impl Node {
@@ -25,6 +28,9 @@ impl Node {
             password: false,
             text,
             edit: TextRead::NoAnswer,
+            class: None,
+            name: None,
+            holds: None,
         }
     }
 
@@ -34,6 +40,14 @@ impl Node {
 
     fn under(mut self, parent: usize) -> Self {
         self.parent = Some(parent);
+        self
+    }
+
+    /// With the classes `class`, the name `name` and the text `holds`.
+    fn a(mut self, class: &'static str, name: &'static str, holds: &'static str) -> Self {
+        self.class = Some(class);
+        self.name = Some(name);
+        self.holds = Some(holds);
         self
     }
 }
@@ -181,6 +195,19 @@ impl AutomationPort for App {
 
     fn edit_selection(&self, element: &Element) -> TextRead {
         self.look().nodes[element.0].edit.clone()
+    }
+
+    fn class_name(&self, element: &Element) -> Option<String> {
+        self.look().nodes[element.0].class.map(str::to_string)
+    }
+
+    fn name(&self, element: &Element) -> Option<String> {
+        self.look().nodes[element.0].name.map(str::to_string)
+    }
+
+    fn own_text(&self, element: &Element, most: usize) -> Option<String> {
+        let holds = self.look().nodes[element.0].holds?;
+        Some(holds.chars().take(most).collect())
     }
 
     fn clipboard_since_last_piece(&self) -> Clipboard {
@@ -716,6 +743,163 @@ fn looks_that_take_their_time_count_and_the_clipboard_still_comes_in_time() {
         "{:?}",
         app.clock.get()
     );
+}
+
+// --- An editor's stand-in ------------------------------------------------------
+
+/// VS Code's field with the focus, by its two ways of taking the keys.
+const EDIT_CONTEXT: &str = "native-edit-context";
+const TEXT_AREA: &str = "inputarea monaco-mouse-cursor-text";
+/// Its name while its accessibility support is off, in the language VS Code
+/// is shown in.
+const HINT: &str = "Auf den Editor kann derzeit nicht zugegriffen werden.";
+
+/// `field` with the focus in a document that says that nothing is selected.
+fn in_a_document(field: Node) -> Look {
+    Look {
+        nodes: vec![Node::answering(TextRead::Empty), field.under(0)],
+        focused: Some(1),
+    }
+}
+
+/// VS Code with a text selected in its editor.
+fn editor() -> Look {
+    in_a_document(Node::answering(TextRead::Empty).a(EDIT_CONTEXT, HINT, ""))
+}
+
+#[test]
+fn an_editors_stand_in_asks_to_copy_first_at_once_and_then_takes_the_copy() {
+    for class in [
+        EDIT_CONTEXT,
+        TEXT_AREA,
+        "inputarea monaco-mouse-cursor-text ime-input",
+    ] {
+        // The field answers empty, or not at all below a document that does.
+        for answers in [TextRead::Empty, TextRead::NoAnswer, selected("\n")] {
+            // It holds nothing, or no more than its hint.
+            for holds in ["", "\n", "\u{fffc}", HINT] {
+                let field = Node::answering(answers.clone()).a(class, HINT, holds);
+                let case = format!("{class}, {answers:?}, {holds:?}");
+                let app = App::showing(in_a_document(field.clone()));
+                let (answer, said) = read(&app);
+                assert_eq!(reason(&answer), Some(NoSelection::CopyFirst), "{case}");
+                assert_eq!(app.pauses.get(), 0, "{case}: no wait");
+                assert!(!said, "{case}");
+
+                let copied = App::showing(in_a_document(field))
+                    .with_clipboard(ClipboardSince::Others("copied text".into()));
+                assert_eq!(
+                    text_of(&read(&copied).0),
+                    Some(("copied text", true)),
+                    "{case}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn an_editor_whose_accessibility_support_is_on_is_believed() {
+    for class in [EDIT_CONTEXT, TEXT_AREA] {
+        let field = |answers| Node::answering(answers).a(class, "main.rs", "fn main() {}\n");
+        let app = App::showing(in_a_document(field(selected("main"))))
+            .with_clipboard(ClipboardSince::Others("copied".into()));
+        assert_eq!(text_of(&read(&app).0), Some(("main", false)), "{class}");
+
+        let app = App::showing(in_a_document(field(TextRead::Empty)))
+            .with_clipboard(ClipboardSince::Others("copied".into()));
+        assert_eq!(
+            reason(&read(&app).0),
+            Some(NoSelection::NothingSelected),
+            "{class}"
+        );
+        assert_eq!(app.clipboard_asked.get(), 0, "{class}");
+    }
+}
+
+#[test]
+fn an_ordinary_field_that_says_nothing_is_selected_is_believed_however_empty() {
+    let bare = Node::answering(TextRead::Empty);
+    let fields = [
+        bare.clone(),
+        bare.clone().a("", "", ""),
+        bare.clone().a("form-control", "Search", ""),
+        bare.clone().a("form-control", "Search", "Search"),
+        // Part of a mark, or a class that only begins like one.
+        bare.clone().a("inputarea", "Message", ""),
+        bare.clone().a("monaco-mouse-cursor-text", "Message", ""),
+        bare.clone().a("native-edit-contexts", "Message", ""),
+        Node::silent().a("form-control", "Search", ""),
+    ];
+    for field in fields {
+        let case = format!("{:?}", field.class);
+        let app = App::showing(in_a_document(field))
+            .with_clipboard(ClipboardSince::Others("copied".into()));
+        let (answer, _) = read(&app);
+        assert_eq!(
+            reason(&answer),
+            Some(NoSelection::NothingSelected),
+            "{case}"
+        );
+        assert_eq!(app.clipboard_asked.get(), 0, "{case}");
+    }
+}
+
+#[test]
+fn an_editors_stand_in_ends_a_wait() {
+    // A tree that comes with the editor in it, and one whose classes come
+    // a few looks later.
+    let late = in_a_document(Node::answering(TextRead::Empty));
+    for looks in [
+        vec![Look::none(), Look::one(Node::silent()), editor()],
+        vec![late.clone(), late, editor()],
+    ] {
+        let app = App::new(looks).with_clipboard(ClipboardSince::Others("copied".into()));
+        let (answer, _) = read(&app);
+        assert_eq!(text_of(&answer), Some(("copied", true)));
+        assert_eq!(app.pauses.get(), 2);
+    }
+}
+
+#[test]
+fn an_editors_stand_in_changes_nothing_about_what_is_never_taken() {
+    let copied =
+        |look: Look| App::showing(look).with_clipboard(ClipboardSince::Others("copied".into()));
+    let program = |app_id: &str, own| ClipboardOwner::Program {
+        app_id: app_id.into(),
+        app_name: app_id.into(),
+        own,
+        frame: None,
+    };
+    let excluded = ["keepass.exe".to_string()];
+    let excluding = |app: &App| read_with(app, &excluded, &Mutex::new(AskedApps::new())).0;
+
+    let mut secret = Node::answering(TextRead::Empty).a(EDIT_CONTEXT, HINT, "");
+    secret.password = true;
+    let app = copied(in_a_document(secret));
+    assert_eq!(reason(&read(&app).0), Some(NoSelection::SecretField));
+    assert_eq!(app.clipboard_asked.get(), 0);
+
+    let app = copied(editor());
+    let (answer, _) = read_with(
+        &app,
+        &["winword".to_string()],
+        &Mutex::new(AskedApps::new()),
+    );
+    assert_eq!(reason(&answer), Some(NoSelection::ExcludedApp));
+    assert_eq!(app.clipboard_asked.get(), 0);
+
+    let app = copied(editor()).with_owner(program("danywhere.exe", true));
+    assert_eq!(reason(&read(&app).0), Some(NoSelection::CopyFirst));
+    let app = copied(editor()).with_owner(program("keepass.exe", false));
+    assert_eq!(reason(&excluding(&app)), Some(NoSelection::ExcludedApp));
+    let app = copied(editor()).with_owner(ClipboardOwner::Unknown);
+    assert_eq!(reason(&excluding(&app)), Some(NoSelection::CopyFirst));
+
+    let mut app = copied(editor());
+    app.changes_at_look = Some((1, other_window()));
+    assert_eq!(reason(&read(&app).0), Some(NoSelection::AppChanged));
+    assert_eq!(app.clipboard_asked.get(), 0);
 }
 
 // --- What is said of it -------------------------------------------------------
