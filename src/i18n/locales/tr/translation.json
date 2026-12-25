@@ -3137,6 +3137,7 @@
         "holdForAllMs": "tümü için ({{ms}} ms)",
         "holdOnlyHere": "yalnızca burada",
         "commandsWhy": "Başka bir program veya bir betik de DanyWhere'i burada tuşsuz kontrol edebilir.",
+        "commandsDontEnd": "Dışarıdan gelen bir komut kaydı burada bitirmez.",
         "commandsHow": "DanyWhere'i şu komutlardan biriyle başlatır:",
         "noCommandsHere": "Bu daire dışarıdan komut almaz.",
         "commandsElsewhere": "Şemada görünmeyen dairelerdeki komutlar ({{n}})",

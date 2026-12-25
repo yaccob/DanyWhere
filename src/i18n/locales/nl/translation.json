@@ -3137,6 +3137,7 @@
         "holdForAllMs": "voor alle ({{ms}} ms)",
         "holdOnlyHere": "alleen hier",
         "commandsWhy": "Een ander programma of een script kan DanyWhere hier ook zonder toets bedienen.",
+        "commandsDontEnd": "Een opdracht van buiten beëindigt de opname hier niet.",
         "commandsHow": "Het start DanyWhere met een van deze opdrachten:",
         "noCommandsHere": "Deze cirkel accepteert geen opdrachten van buiten.",
         "commandsElsewhere": "Opdrachten in cirkels die het diagram niet toont ({{n}})",

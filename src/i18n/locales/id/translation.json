@@ -3137,6 +3137,7 @@
         "holdForAllMs": "untuk semua ({{ms}} ms)",
         "holdOnlyHere": "hanya di sini",
         "commandsWhy": "Program lain atau skrip juga dapat mengendalikan DanyWhere di sini, tanpa tombol.",
+        "commandsDontEnd": "Perintah dari luar tidak mengakhiri rekaman di sini.",
         "commandsHow": "Program itu menjalankan DanyWhere dengan salah satu perintah ini:",
         "noCommandsHere": "Lingkaran ini tidak menerima perintah dari luar.",
         "commandsElsewhere": "Perintah di lingkaran yang tidak ada di gambar ({{n}})",

@@ -3137,6 +3137,7 @@
         "holdForAllMs": "للجميع ({{ms}} ms)",
         "holdOnlyHere": "هنا فقط",
         "commandsWhy": "يمكن لبرنامج آخر أو نص برمجي التحكم في DanyWhere هنا أيضًا، بدون مفتاح.",
+        "commandsDontEnd": "لا ينهي أي أمر من الخارج التسجيل هنا.",
         "commandsHow": "يشغّل DanyWhere بأحد هذه الأوامر:",
         "noCommandsHere": "لا تقبل هذه الدائرة أي أمر من الخارج.",
         "commandsElsewhere": "أوامر في دوائر لا يعرضها المخطط ({{n}})",

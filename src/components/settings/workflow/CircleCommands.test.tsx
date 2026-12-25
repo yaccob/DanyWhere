@@ -140,6 +140,8 @@ const store = (edit: WorkflowEdit): void => {
             [],
           ),
           steps: edit.steps as never,
+          // It stands for what the exit it is like stands for.
+          end: saved.exits.find((one) => one.id === edit.like)?.end ?? null,
         },
       ];
       return;
@@ -158,8 +160,14 @@ const showSaved = async (view: WorkflowView) => {
   mockCommand("getWorkflowEditing", async () => structuredClone(saved));
   mockCommand("editWorkflow", async (_scope, edit) => {
     if (refuses) return err(refuses);
-    store(edit as WorkflowEdit);
-    return ok({ told: { kind: "changed" as const }, undo: null });
+    const before = saved.exits;
+    const back = edit as unknown as { exits_before?: EditableExit[] };
+    if (back.exits_before) saved.exits = back.exits_before;
+    else store(edit as WorkflowEdit);
+    return ok({
+      told: { kind: "changed" as const },
+      undo: { exits_before: before } as never,
+    });
   });
   await renderPage(<WorkflowSettings />, {
     settings: settingsWith({}),
@@ -380,6 +388,173 @@ describe("the row in a circle's field", () => {
     );
     await clickCircle("1");
     expect(target("workflow-add")).toContain("circle 1");
+  });
+});
+
+const CONTROLS =
+  "Another program or a script can control DanyWhere here too, without a key.";
+const ENDS_NOTHING = "A command from outside doesn't end the recording here.";
+
+/** The sentence under the closed row, as it stands there and as the row is
+ * described to a screen reader: one sentence, in one place, the row last in
+ * the field. */
+const said = (): string => {
+  const commands = screen.getByTestId("workflow-commands");
+  const button = within(commands).getByRole("button", {
+    name: /^Commands from outside \(/,
+  });
+  const describing = document.getElementById(
+    button.getAttribute("aria-describedby")!,
+  )!;
+  expect(describing.previousElementSibling === button).toBe(true);
+  expect(
+    screen.getByTestId("workflow-circle").lastElementChild === commands,
+  ).toBe(true);
+  return describing.textContent!;
+};
+const closed = () =>
+  expect(
+    opener(/^Commands from outside \(/).getAttribute("aria-expanded"),
+  ).toBe("false");
+
+describe("the sentence under the closed row", () => {
+  const view = viewOf("factory-macos");
+  const one = circleOne(view);
+  /** A command that only goes on, to the spoken instruction. */
+  const GOES_ON = (id: string, keys: string) =>
+    exit(id, one, "command", keys, 4, ["start_instruction"]);
+
+  const inCircleOne: [string, EditableExit[], string][] = [
+    ["no command", [START("c1", "toggle", one)], ENDS_NOTHING],
+    [
+      "a command that only leads to another recording",
+      [GOES_ON("c1", "toggle")],
+      ENDS_NOTHING,
+    ],
+    [
+      "both commands, neither ending it",
+      [GOES_ON("c1", "toggle"), GOES_ON("c2", "toggle_post_process")],
+      ENDS_NOTHING,
+    ],
+    [
+      "a command that ends another circle's recording",
+      [FINISH("c1", 99, "toggle")],
+      ENDS_NOTHING,
+    ],
+    ["the first command ends it", [FINISH("c1", one, "toggle")], CONTROLS],
+    [
+      "the second command ends it",
+      [FINISH("c1", one, "toggle_post_process")],
+      CONTROLS,
+    ],
+    [
+      "one command ends it, the other only goes on",
+      [GOES_ON("c1", "toggle"), FINISH("c2", one, "toggle_post_process")],
+      CONTROLS,
+    ],
+  ];
+  for (const os of ["macos", "windows", "linux"] as const)
+    for (const [what, commands, sentence] of inCircleOne)
+      test(`${os}, in a recording, ${what}`, async () => {
+        setOsType(os);
+        await show(view, commands);
+        await drawnThere();
+        await clickCircle("1");
+        closed();
+        expect(said()).toBe(sentence);
+        expect(rawTextIn()).toEqual([]);
+      });
+
+  test("at rest and in another circle without a recording it stays, with a command and without", async () => {
+    for (const commands of [[], [START("c1", "toggle")]]) {
+      await show(view, commands);
+      saved.exits = saved.exits.map((one_) =>
+        one_.from === one ? { ...one_, phase: "idle", end: null } : one_,
+      );
+      cleanup();
+      await showSaved(view);
+      await drawnThere();
+      for (const circle of ["0", "1"]) {
+        await clickCircle(circle);
+        closed();
+        expect(said()).toBe(CONTROLS);
+      }
+    }
+  });
+
+  test("a circle of the picture that stands for several says it only where it holds for all of them", async () => {
+    const two = viewOf("factory-macos");
+    // Circle 1 twice, the same to look at: the picture draws it once.
+    const twin = two.diagram.states.length;
+    const like = two.diagram.states[1];
+    two.diagram.states.push({ ...like, circle: 98 });
+    for (const [nr, leads] of [...two.diagram.transitions.entries()])
+      if (leads.from === 1)
+        two.diagram.transitions.push({
+          ...leads,
+          from: twin,
+          exit: `twin-${nr}`,
+        });
+    // Another key at rest leads into the twin.
+    const into = two.diagram.transitions.find(
+      ({ to, from }) => to === 1 && from === 0,
+    )!;
+    two.diagram.transitions.push({
+      ...into,
+      keys: "f9",
+      main_key: "f9",
+      modifiers: [],
+      to: twin,
+      exit: "into-the-twin",
+    });
+    for (const [ending, sentence] of [
+      [[], ENDS_NOTHING],
+      [[98], CONTROLS],
+      [[one], CONTROLS],
+      [[one, 98], CONTROLS],
+    ] as [number[], string][]) {
+      await show(
+        two,
+        ending.map((circle) => FINISH(`c${circle}`, circle, "toggle")),
+      );
+      await drawnThere();
+      await clickCircle("1");
+      closed();
+      expect(said()).toBe(sentence);
+      // It does stand for both.
+      expect(opener(/^Commands from outside \(/).textContent).toContain(
+        `(${ending.length})`,
+      );
+    }
+  });
+
+  test("it changes at once with a command added, removed and brought back", async () => {
+    await show(view, [FINISH("c1", one, "toggle")]);
+    await drawnThere();
+    await clickCircle("1");
+    expect(said()).toBe(CONTROLS);
+    await openRow();
+    await press(row().getByRole("button", { name: /^Remove --/ }));
+    expect(said()).toBe(ENDS_NOTHING);
+    const undo = () => press(screen.getByRole("button", { name: "Undo" }));
+    await undo();
+    expect(commandsStored().length).toBe(1);
+    expect(said()).toBe(CONTROLS);
+    // Added as the form proposes it, it does what an end of the circle does.
+    await clickCircle("3");
+    expect(said()).toBe(ENDS_NOTHING);
+    await openRow();
+    await press(row().getByRole("button", { name: "Add a Command" }));
+    await press(row().getByRole("button", { name: "Add" }));
+    expect(commandsStored().length).toBe(2);
+    expect(said()).toBe(CONTROLS);
+    await undo();
+    expect(commandsStored().length).toBe(1);
+    expect(said()).toBe(ENDS_NOTHING);
+    // Closed again, it says the same.
+    await openRow();
+    closed();
+    expect(said()).toBe(ENDS_NOTHING);
   });
 });
 

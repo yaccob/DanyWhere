@@ -3137,6 +3137,7 @@
         "holdForAllMs": "za vse ({{ms}} ms)",
         "holdOnlyHere": "samo tukaj",
         "commandsWhy": "Tudi drug program ali skript lahko tukaj upravlja DanyWhere, brez tipke.",
+        "commandsDontEnd": "Ukaz od zunaj tukaj ne konča snemanja.",
         "commandsHow": "DanyWhere zažene z enim od teh ukazov:",
         "noCommandsHere": "Ta krog ne sprejema ukazov od zunaj.",
         "commandsElsewhere": "Ukazi v krogih, ki jih na sliki ni ({{n}})",

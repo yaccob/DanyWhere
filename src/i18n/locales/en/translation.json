@@ -3137,6 +3137,7 @@
         "holdForAllMs": "for all ({{ms}} ms)",
         "holdOnlyHere": "only here",
         "commandsWhy": "Another program or a script can control DanyWhere here too, without a key.",
+        "commandsDontEnd": "A command from outside doesn't end the recording here.",
         "commandsHow": "It starts DanyWhere with one of these commands:",
         "noCommandsHere": "This circle takes no command from outside.",
         "commandsElsewhere": "Commands in circles the picture doesn't show ({{n}})",

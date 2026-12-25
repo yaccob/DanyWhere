@@ -3137,6 +3137,7 @@
         "holdForAllMs": "לכולם ({{ms}} ms)",
         "holdOnlyHere": "רק כאן",
         "commandsWhy": "גם תוכנה אחרת או סקריפט יכולים לשלוט כאן ב-DanyWhere, בלי מקש.",
+        "commandsDontEnd": "פקודה מבחוץ לא מסיימת את ההקלטה כאן.",
         "commandsHow": "הם מפעילים את DanyWhere עם אחת מהפקודות האלה:",
         "noCommandsHere": "עיגול זה אינו מקבל פקודות מבחוץ.",
         "commandsElsewhere": "פקודות בעיגולים שהתרשים אינו מציג ({{n}})",

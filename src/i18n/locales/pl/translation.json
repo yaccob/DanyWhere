@@ -3137,6 +3137,7 @@
         "holdForAllMs": "dla wszystkich ({{ms}} ms)",
         "holdOnlyHere": "tylko tutaj",
         "commandsWhy": "Inny program lub skrypt też może tu sterować DanyWhere, bez klawisza.",
+        "commandsDontEnd": "Polecenie z zewnątrz nie kończy tu nagrania.",
         "commandsHow": "Uruchamia DanyWhere z jednym z tych poleceń:",
         "noCommandsHere": "To koło nie przyjmuje poleceń z zewnątrz.",
         "commandsElsewhere": "Polecenia w kołach, których diagram nie pokazuje ({{n}})",

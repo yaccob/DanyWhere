@@ -3137,6 +3137,7 @@
         "holdForAllMs": "per a tots ({{ms}} ms)",
         "holdOnlyHere": "només aquí",
         "commandsWhy": "Un altre programa o un script també pot controlar DanyWhere aquí, sense cap tecla.",
+        "commandsDontEnd": "Una ordre externa no acaba l'enregistrament aquí.",
         "commandsHow": "Inicia DanyWhere amb una d'aquestes ordres:",
         "noCommandsHere": "Aquest cercle no accepta cap ordre externa.",
         "commandsElsewhere": "Ordres en cercles que el diagrama no mostra ({{n}})",

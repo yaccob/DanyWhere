@@ -3137,6 +3137,7 @@
         "holdForAllMs": "cho tất cả ({{ms}} ms)",
         "holdOnlyHere": "chỉ ở đây",
         "commandsWhy": "Một chương trình khác hoặc một tập lệnh cũng có thể điều khiển DanyWhere tại đây mà không cần phím.",
+        "commandsDontEnd": "Lệnh từ bên ngoài không kết thúc bản ghi ở đây.",
         "commandsHow": "Chương trình đó khởi động DanyWhere bằng một trong các lệnh sau:",
         "noCommandsHere": "Vòng tròn này không nhận lệnh từ bên ngoài.",
         "commandsElsewhere": "Lệnh trong các vòng tròn không có trong sơ đồ ({{n}})",

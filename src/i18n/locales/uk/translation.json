@@ -3137,6 +3137,7 @@
         "holdForAllMs": "для всіх ({{ms}} мс)",
         "holdOnlyHere": "лише тут",
         "commandsWhy": "Інша програма або скрипт теж може керувати DanyWhere тут, без клавіші.",
+        "commandsDontEnd": "Команда ззовні не завершує тут запис.",
         "commandsHow": "Вона запускає DanyWhere з однією з цих команд:",
         "noCommandsHere": "Це коло не приймає команд ззовні.",
         "commandsElsewhere": "Команди в колах, яких немає на схемі ({{n}})",
