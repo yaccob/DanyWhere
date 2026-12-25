@@ -12,6 +12,7 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -179,10 +180,12 @@ class Look:
         time.sleep(0.4)
         return window
 
-    def code(self, text=CODE):
+    def code(self, text=CODE, settings=None, anew=False):
         exe = os.path.join(self.tools, "vscode", "Code.exe")
         if not os.path.isfile(exe):
             return None
+        if anew:
+            self.close("Code.exe")
         window = self.desk.of_program("Code.exe", wait=0.5, title="probe.py")
         if not window:
             folder = tempfile.mkdtemp(prefix="look-code-")
@@ -191,7 +194,8 @@ class Look:
                 json.dump({"workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "update.mode": "none",
                            "security.workspace.trust.enabled": False, "extensions.autoUpdate": False,
                            "workbench.secondarySideBar.defaultVisibility": "hidden", "editor.minimap.enabled": False,
-                           "chat.disableAIFeatures": True, "extensions.ignoreRecommendations": True}, target)
+                           "chat.disableAIFeatures": True, "extensions.ignoreRecommendations": True}
+                          | (settings or {}), target)
             probe = os.path.join(folder, "probe.py")
             with open(probe, "w", encoding="utf-8", newline="\n") as target:
                 target.write(text)
@@ -225,9 +229,8 @@ class Look:
         return window and self.desk.clipboard()
 
     def automation(self):
-        """What UI Automation itself says of the focused element (uia.ps1); only after the app's own presses."""
-        done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                               os.path.join(os.path.dirname(os.path.abspath(__file__)), "uia.ps1")],
+        """What UI Automation itself says of the focused element (uia.py); only after the app's own presses."""
+        done = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "uia.py")],
                               capture_output=True, text=True, check=False, timeout=60)
         try:
             return json.loads(done.stdout)
@@ -446,6 +449,49 @@ class Look:
         self.note("5", "VS Code, the same copy a second time", "CopyFirst: the copy was taken already",
                   self.short(got), "CopyFirst" in got["said"], pictures=got["pictures"])
         self.note("5", "VS Code, what UI Automation says of the focused element and its parents", "-", self.automation(), None)
+
+    def step_u(self):
+        """What marks a field that doesn't give its text away, beside fields that do: the app's press, then UI Automation."""
+        def look(what):
+            got = self.press("uia-" + "".join(c if c.isalnum() else "-" for c in what)[:40])
+            self.note("u", what, "-", self.short(got), None, automation=self.automation(), pictures=got["pictures"])
+
+        for what, settings in (("VS Code", {}), ("VS Code, editor.accessibilitySupport on", {"editor.accessibilitySupport": "on"}),
+                               ("VS Code, editor.editContext off", {"editor.editContext": False})):
+            if not self.code(settings=settings, anew=True):
+                self.note("u", what, "-", "no window", None)
+                continue
+            look(what + ", all selected")
+            self.desk.press("ctrl+home")
+            time.sleep(0.4)
+            look(what + ", nothing selected")
+            if not settings:
+                self.desk.press("shift+end")
+                time.sleep(0.4)
+                look(what + ", one line selected")
+                self.desk.press("ctrl+f")
+                time.sleep(1)
+                self.desk.type("probe")
+                time.sleep(0.4)
+                self.desk.press("ctrl+a")
+                time.sleep(0.3)
+                look(what + ", its find field, the word selected")
+                self.desk.press("escape")
+        self.close("Code.exe")
+        window = self.browser("edge", "edge-area")
+        if window:
+            self.desk.click(*self.page.now("edge-area")["ta"])
+            time.sleep(0.3)
+            self.desk.type("A line in a text area.")
+            time.sleep(0.4)
+            look("Edge, a text area, nothing selected")
+            self.desk.press("ctrl+a")
+            time.sleep(0.4)
+            look("Edge, a text area, all selected")
+        if self.notepad():
+            self.desk.press("ctrl+home")
+            time.sleep(0.3)
+            look("Notepad, nothing selected")
 
     def step_6(self):
         exe, base = os.path.join(self.tools, "keepass", "KeePass.exe"), os.path.join(self.tools, "probe.kdbx")
@@ -778,7 +824,7 @@ class Look:
             bindings = json.load(source)["settings"].get("bindings", {})
         self.note("0", "the shortcuts out of the box", "Alt+Shift+C and Alt+Shift+X",
                   {k: v.get("current_binding") for k, v in bindings.items()}, None)
-        for number in ("1", "2", "2r", "4", "5", "6", "7", "8", "9", "11", "12", "13", "14", "3", "10"):
+        for number in ("u", "1", "2", "2r", "4", "5", "6", "7", "8", "9", "11", "12", "13", "14", "3", "10"):
             if self.only and number not in self.only:
                 continue
             print(f"--- step {number}", flush=True)

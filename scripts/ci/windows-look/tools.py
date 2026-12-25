@@ -89,7 +89,7 @@ def webprobe(folder):
 def main():
     folder = os.path.abspath(sys.argv[1])
     os.makedirs(folder, exist_ok=True)
-    subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "websocket-client"], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "websocket-client", "comtypes"], check=True)
     only = sys.argv[2].split(",") if len(sys.argv) > 2 and sys.argv[2] else None
     for part in (clip, webprobe, keepass, vscode):
         if only and part.__name__ not in only:
