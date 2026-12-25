@@ -51,11 +51,12 @@
 //! **An editor's stand-in.** Monaco, the editor of VS Code and of the
 //! editors built like it, draws its text itself and keeps the focus in a
 //! field that answers "nothing selected" whatever is selected, now and then
-//! with its accessibility support switched on too. The field is told by the
-//! classes its page gives it ([`STAND_INS`]), never by the empty selection
-//! alone. A selected text it gives is taken; without one it counts as an
-//! application that gives nothing, whatever the document around it answers,
-//! and ends every wait at once, since it is no tree still being built.
+//! with its accessibility support switched on too; so does xterm.js, the
+//! terminal inside VS Code. The field is told by the classes its page gives
+//! it ([`STAND_INS`]), never by the empty selection alone. A selected text
+//! it gives is taken; without one it counts as an application that gives
+//! nothing, whatever the document around it answers, and ends every wait at
+//! once, since it is no tree still being built.
 //!
 //! Nothing here logs a text or a window's title.
 
@@ -75,10 +76,12 @@ pub const PARENTS: usize = 8;
 
 /// The fields that stand in for an editor's text, each by the classes it
 /// carries all of, whatever others it has besides: Monaco's `EditContext`
-/// and its text area, of which its setting `editor.editContext` chooses one.
+/// and its text area, of which its setting `editor.editContext` chooses one,
+/// and the text area of xterm.js, the terminal inside VS Code.
 const STAND_INS: &[&[&str]] = &[
     &["native-edit-context"],
     &["inputarea", "monaco-mouse-cursor-text"],
+    &["xterm-helper-textarea"],
 ];
 
 /// The window in front, as the platform found it.

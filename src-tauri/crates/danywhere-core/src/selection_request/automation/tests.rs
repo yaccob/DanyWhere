@@ -734,6 +734,8 @@ fn looks_that_take_their_time_count_and_the_clipboard_still_comes_in_time() {
 /// VS Code's field with the focus, by its two ways of taking the keys.
 const EDIT_CONTEXT: &str = "native-edit-context";
 const TEXT_AREA: &str = "inputarea monaco-mouse-cursor-text";
+/// The same of its terminal.
+const TERMINAL: &str = "xterm-helper-textarea";
 
 /// `field` with the focus in a document that says that nothing is selected.
 fn in_a_document(field: Node) -> Look {
@@ -754,6 +756,7 @@ fn an_editors_stand_in_asks_to_copy_first_at_once_and_then_takes_the_copy() {
         EDIT_CONTEXT,
         TEXT_AREA,
         "inputarea monaco-mouse-cursor-text ime-input",
+        TERMINAL,
     ] {
         // The field answers empty, or not at all below a document that does.
         for answers in [TextRead::Empty, TextRead::NoAnswer, selected("\n")] {
