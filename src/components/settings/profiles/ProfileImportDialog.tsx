@@ -1,6 +1,13 @@
 import React, { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ImportConsent, ImportPreview } from "@/bindings";
+import type {
+  FileKey,
+  ImportConsent,
+  ImportPreview,
+  StepConsent,
+} from "@/bindings";
+import { useOsType } from "@/hooks/useOsType";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { Input } from "../../ui/Input";
@@ -11,11 +18,16 @@ interface ProfileImportDialogProps {
   preview: ImportPreview | null;
   /** The shown names of the applications the profile would be used for. */
   appNames: string[];
+  /** Which of the file's applications stay with other profiles here; empty
+   * for none. */
+  droppedApps: string;
   /** The shown provider and model its dictations would be post-processed
    * by; `null` while it never post-processes. */
   postProcessTarget: string | null;
   /** The shown name of the provider the file's key belongs to. */
   keyProviderName: string;
+  /** The shown provider and model a step of its workflow sends text to. */
+  targetOf: (providerId: string, model: string) => string;
   /** A message under the password field, e.g. a wrong password. */
   error?: string | null;
   /** While the key is decrypted (about a second) and the profile stored. */
@@ -29,15 +41,18 @@ interface ProfileImportDialogProps {
 /**
  * Shows what a profile file brings along before anything is imported, and
  * asks for what an import takes only with the user's consent: a program the
- * profile runs to insert text, another address for the custom provider, and
- * the password of the file's API key.
+ * profile runs to insert text, another address for the custom provider, what
+ * the steps of its workflow do beyond that, and the password of the file's
+ * API key. It names the workflow the file brings and its keys.
  */
 export const ProfileImportDialog: React.FC<ProfileImportDialogProps> = ({
   open,
   preview,
   appNames,
+  droppedApps,
   postProcessTarget,
   keyProviderName,
+  targetOf,
   error,
   busy = false,
   onImport,
@@ -47,6 +62,8 @@ export const ProfileImportDialog: React.FC<ProfileImportDialogProps> = ({
   const [password, setPassword] = useState("");
   const [allowScript, setAllowScript] = useState(false);
   const [allowAddress, setAllowAddress] = useState(false);
+  const [allowedSteps, setAllowedSteps] = useState<StepConsent[]>([]);
+  const osType = useOsType();
   const [problem, setProblem] = useState<string | null>(null);
   const formId = useId();
 
@@ -56,6 +73,7 @@ export const ProfileImportDialog: React.FC<ProfileImportDialogProps> = ({
       setPassword("");
       setAllowScript(false);
       setAllowAddress(false);
+      setAllowedSteps([]);
       setProblem(null);
     }
   }, [open]);
@@ -69,7 +87,81 @@ export const ProfileImportDialog: React.FC<ProfileImportDialogProps> = ({
   const consent = (): ImportConsent => ({
     external_script_path: allowScript ? scriptPath : null,
     custom_base_url: allowAddress ? address : null,
+    steps: allowedSteps,
   });
+
+  const formatKeys = (keys: string) => formatKeyCombination(keys, osType, t);
+  const shortcutName = (binding: string) =>
+    t(`settings.general.shortcut.bindings.${binding}.name`, {
+      defaultValue: binding,
+    });
+  const keys = preview?.keys ?? [];
+  const usedHere = keys.filter(
+    (key) => key.taken_by !== null || key.used_by.length > 0,
+  );
+  const usersOf = (key: FileKey) =>
+    [
+      ...(key.taken_by ? [shortcutName(key.taken_by)] : []),
+      ...key.used_by,
+    ].join(", ");
+  const notHere = keys.filter((key) => !key.works_here);
+  const notTaken = preview?.workflow_not_taken ?? null;
+
+  const workflowSentence = () => {
+    if (preview?.own_workflow) {
+      return t("settings.profileTransfer.importOwnWorkflow");
+    }
+    if (!notTaken) return null;
+    const why =
+      notTaken.kind === "key_taken"
+        ? t("settings.profileTransfer.importWorkflowKeyTaken", {
+            keys: formatKeys(notTaken.keys),
+            app: shortcutName(notTaken.binding),
+          })
+        : notTaken.kind === "unreadable"
+          ? t("settings.profileTransfer.importWorkflowUnreadable")
+          : t("settings.profileTransfer.importWorkflowDoesNotRun");
+    const instead = t("settings.profileTransfer.importWorkflowFromShortcuts");
+    return `${why} ${instead}`;
+  };
+  const aboutWorkflow = workflowSentence();
+
+  /** What a step asks for, a line break and a tab in its text as signs. */
+  const stepLabel = (step: StepConsent): string => {
+    const own = (name: string, value: string) =>
+      t("settings.workflow.steps.ownValue", { name, value });
+    switch (step.kind) {
+      case "program":
+        return t("settings.profileTransfer.importAllowScript", {
+          path: step.path,
+        });
+      case "speech_model":
+        return t("settings.workflow.previous.parts.speech_model", {
+          name: step.model,
+        });
+      case "sends_to":
+        return t("settings.profileTransfer.importPostProcess", {
+          target: targetOf(step.provider_id, step.model),
+        });
+      case "earlier_dictations":
+        return t("settings.workflow.steps.withEarlier");
+      case "type_text":
+        return own(
+          t("settings.workflow.box.actions.type_text"),
+          step.text.replace(/\n/g, "⏎").replace(/\t/g, "⇥"),
+        );
+      case "send_key":
+        return own(
+          t("settings.workflow.box.actions.send_key"),
+          formatKeys(step.key),
+        );
+      case "remove_text":
+        return t("settings.workflow.steps.textAfter.removed");
+      case "remove_context":
+        return t("settings.workflow.steps.contextAfter.removed");
+    }
+  };
+  const steps = preview?.needs_consent.steps ?? [];
 
   const submit = (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -136,11 +228,87 @@ export const ProfileImportDialog: React.FC<ProfileImportDialogProps> = ({
             })}
           </p>
         )}
+        {droppedApps && <p className="text-sm break-words">{droppedApps}</p>}
         {postProcessTarget && (
           <p className="text-sm break-words">
             {t("settings.profileTransfer.importPostProcess", {
               target: postProcessTarget,
             })}
+          </p>
+        )}
+        {preview?.speech_model && (
+          <p className="text-sm break-words">
+            {t("settings.workflow.steps.ownValue", {
+              name: t("settings.workflow.box.actions.recognize"),
+              value: preview.speech_model,
+            })}
+          </p>
+        )}
+        {(preview?.prompts ?? []).length > 0 && (
+          <p className="text-sm break-words">
+            {t("settings.workflow.steps.ownValue", {
+              name: t("settings.postProcessing.prompts.library.title"),
+              value: preview?.prompts.join(", "),
+            })}
+          </p>
+        )}
+        {aboutWorkflow && (
+          <p className="text-sm break-words">{aboutWorkflow}</p>
+        )}
+        {keys.length > 0 && (
+          <p className="text-sm break-words">
+            {t("settings.profileTransfer.importKeys", {
+              keys: keys.map((key) => formatKeys(key.keys)).join(", "),
+            })}
+          </p>
+        )}
+        {usedHere.length > 0 && (
+          <p className="text-sm break-words">
+            {t("settings.profileTransfer.importKeysTaken", {
+              keys: usedHere
+                .map((key) => `${formatKeys(key.keys)} (${usersOf(key)})`)
+                .join(", "),
+            })}
+          </p>
+        )}
+        {notHere.length > 0 && (
+          <p className="text-sm break-words">
+            {t("settings.profileTransfer.importKeysNotHere", {
+              keys: notHere.map((key) => formatKeys(key.keys)).join(", "),
+            })}
+          </p>
+        )}
+        {steps.length > 0 && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm">
+              {t("settings.profileTransfer.importSteps")}
+            </legend>
+            {steps.map((step) => (
+              <label
+                key={JSON.stringify(step)}
+                className="flex items-start gap-2 text-sm cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  checked={allowedSteps.includes(step)}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setAllowedSteps((allowed) =>
+                      event.target.checked
+                        ? [...allowed, step]
+                        : allowed.filter((other) => other !== step),
+                    )
+                  }
+                  className="mt-0.5 accent-logo-primary"
+                />
+                <span className="break-all">{stepLabel(step)}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {(preview?.hidden_steps ?? 0) > 0 && (
+          <p className="text-sm break-words">
+            {t("settings.profileTransfer.importHiddenSteps")}
           </p>
         )}
         {scriptPath && (

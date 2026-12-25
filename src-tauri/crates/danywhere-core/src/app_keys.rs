@@ -293,6 +293,22 @@ pub struct LeftOutKey {
     pub app_binding: String,
 }
 
+/// The whole app's shortcut of `settings` that one press of `shortcut` would
+/// fire too (`key_sides::same_press`).
+pub fn app_binding_on(shortcut: &str, settings: &AppSettings) -> Option<String> {
+    let shortcut = shortcut.trim();
+    if shortcut.is_empty() {
+        return None;
+    }
+    let holds = |id: &&&str| {
+        settings.bindings.get(**id).is_some_and(|binding| {
+            let keys = binding.current_binding.trim();
+            !keys.is_empty() && crate::key_sides::same_press(keys, shortcut)
+        })
+    };
+    APP_BINDINGS.iter().find(holds).map(|id| id.to_string())
+}
+
 /// An imported profile's start, hold, end and instruction shortcuts and
 /// its cancel shortcut that one press would fire together with one of the
 /// whole app's shortcuts of `settings` (`key_sides::same_press`) are left
@@ -316,25 +332,7 @@ pub struct LeftOutKey {
 /// defaults' cancel, else none.
 pub fn left_out_for_import(values: &mut ProfileValues, settings: &AppSettings) -> Vec<LeftOutKey> {
     use crate::start_keys::KeyList;
-    let app: Vec<(&str, &str)> = APP_BINDINGS
-        .iter()
-        .filter_map(|id| {
-            settings
-                .bindings
-                .get(*id)
-                .map(|binding| (*id, binding.current_binding.trim()))
-        })
-        .filter(|(_, keys)| !keys.is_empty())
-        .collect();
-    let holder = |shortcut: &str| -> Option<String> {
-        let shortcut = shortcut.trim();
-        if shortcut.is_empty() {
-            return None;
-        }
-        app.iter()
-            .find(|(_, keys)| crate::key_sides::same_press(keys, shortcut))
-            .map(|(id, _)| id.to_string())
-    };
+    let holder = |shortcut: &str| app_binding_on(shortcut, settings);
     let mut left_out = Vec::new();
     let mut note = |list: &str, shortcut: &str, name: &str, app_binding: String| {
         log::info!(

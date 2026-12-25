@@ -100,7 +100,7 @@ fn whatever_takes_a_name_or_an_id_meanwhile() {
                         prompt: text.clone(),
                     }];
                     said.push(format!("import {id} as {other}, {text}"));
-                    import_prompts(&mut s, &file, &[entry(id, true)], "Office");
+                    import_prompts(&mut s, &file, &[entry(id, true)], &[], "Office");
                     came.push(text);
                 }
                 _ if !pending.is_empty() => said.push(undo(&mut s, &mut pending, &mut numbers)),

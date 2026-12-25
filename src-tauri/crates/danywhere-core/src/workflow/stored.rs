@@ -1916,6 +1916,7 @@ pub(crate) fn couple(profile: &mut Profile) {
 
 mod beside_lists;
 pub mod check_names;
+pub mod from_file;
 mod let_go;
 mod no_exit;
 mod previous;

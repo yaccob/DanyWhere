@@ -170,6 +170,7 @@ pub mod post_processing;
 pub mod problem_report;
 pub mod profile_effects;
 pub mod profile_export;
+pub mod profile_import_steps;
 pub mod profile_import_trust;
 pub mod profile_layers;
 pub mod profile_redo;

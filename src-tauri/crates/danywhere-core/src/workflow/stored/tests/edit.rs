@@ -549,53 +549,8 @@ fn an_origin_of_an_exit_of_the_lists_is_kept_by_its_id() {
     let _ = Target::New(0);
 }
 
-#[test]
-fn an_imported_workflow_the_lists_dont_say_is_made_anew_from_them() {
-    // Review of W9: a changed workflow runs now, so a file's
-    // doesn't come along unasked.
-    let mut settings = three_profiles();
-    let end = press_end(&settings, WORK);
-    edit_layer(
-        &mut settings,
-        WORK,
-        &Edit::SetEvent {
-            exit: end.id,
-            on: On::Press,
-            keys: Some("f5".to_string()),
-        },
-        platform(),
-    )
-    .unwrap();
-    assert!(!note(&settings, WORK).lossless);
-    let text = crate::profile_transfer::build_export(&settings, WORK, "Defaults", None).unwrap();
-    let (mut profile, key) = crate::profile_transfer::read_import(&text, None).unwrap();
-    crate::profile_transfer::prepare_import_values(&text, &mut profile.values, &settings);
-    // As the import stores it (`profile_transfer::import`).
-    crate::profile_import_trust::settle(
-        &mut profile.values,
-        &crate::profiles::default_values(&settings),
-        &Default::default(),
-    );
-    let result = crate::profile_transfer::apply_import(
-        &mut settings,
-        profile,
-        key,
-        crate::profile_transfer::KeyConflictChoice::Keep,
-        "Defaults",
-        1_795_400_000_000,
-    );
-    let id = result.profile.unwrap().id;
-    let _ = settle(&mut settings, platform(), None);
-    let imported = layer(&settings, &id);
-    assert!(note(&settings, &id).lossless);
-    assert_eq!(
-        body(&workflow_of(&imported)),
-        made(&settings, &imported, platform())
-    );
-}
-
 /// Imports profile `WORK` of `settings`, exported, into the settings
-/// `memory` holds, as `profile_transfer::import` does, through
+/// `memory` holds, as `profile_transfer::import_stored` does, through
 /// `settings::update`; the new profile's id. `change` changes the file's
 /// values before.
 fn imported_through_update(
@@ -607,11 +562,10 @@ fn imported_through_update(
     let (mut profile, key) = crate::profile_transfer::read_import(&text, None).unwrap();
     crate::profile_transfer::prepare_import_values(&text, &mut profile.values, &settings);
     change(&mut profile.values, &settings);
-    crate::profile_import_trust::settle(
-        &mut profile.values,
-        &crate::profiles::default_values(&settings),
-        &Default::default(),
-    );
+    let here = crate::profiles::default_values(&settings);
+    // All the dialog asks for is allowed.
+    let consent = crate::profile_import_trust::needs_consent(&profile.values, &here);
+    crate::profile_import_trust::settle(&mut profile.values, &here, &consent);
     let mut id = String::new();
     crate::settings::update(memory, |settings| {
         let result = crate::profile_transfer::apply_import(
@@ -623,6 +577,7 @@ fn imported_through_update(
             1_795_400_000_000,
         );
         id = result.profile.unwrap().id;
+        super::super::from_file::take(settings, &id, None, platform());
         Ok(())
     })
     .unwrap();
@@ -630,18 +585,18 @@ fn imported_through_update(
 }
 
 #[test]
-fn an_imported_changed_workflow_is_made_from_its_lists_and_not_kept() {
-    let (memory, _) = work_changed();
+fn an_imported_changed_workflow_runs_as_the_file_has_it() {
+    let (memory, own) = work_changed();
     let id = imported_through_update(&memory, |_, _| {});
     let settings = crate::settings::load(&memory);
-    // What runs is what its lists make here …
-    assert!(note(&settings, &id).lossless);
-    let imported = layer(&settings, &id);
+    assert!(!note(&settings, &id).lossless);
+    let (made, source) = what_runs(&settings, &id);
+    assert_eq!(source, Source::Stored);
     assert_eq!(
-        body(&workflow_of(&imported)),
-        made(&settings, &imported, platform())
+        bare(&made.workflow),
+        bare(&Workflow::from_json(&own).unwrap())
     );
-    // … and the file's isn't kept: there is nothing to bring back.
+    // Nothing else of the file is kept: there is nothing to bring back.
     let kept = kept_of(&memory);
     assert!(!replaced_in(&kept).contains(&id.as_str()));
     assert!(previous(&settings, Some(&kept), &id, platform()).is_none());

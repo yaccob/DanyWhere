@@ -301,7 +301,7 @@ fn a_prompt_that_got_its_id_meanwhile_does_not_cost_the_text() {
         name: "Listen".to_string(),
         prompt: "From the file.".to_string(),
     }];
-    let came = import_prompts(&mut s, &file, &[entry("b", true)], "Office");
+    let (came, _) = import_prompts(&mut s, &file, &[entry("b", true)], &[], "Office");
     assert_eq!(came[0], entry("b", true));
     choose(&mut s, &profile("home"), &came);
 
@@ -380,6 +380,7 @@ fn a_profile_imported_meanwhile_does_not_get_it_with_the_defaults() {
     let import = |s: &mut AppSettings, file: &[PromptOrderEntry]| {
         let prompts = stored().post_process_prompts.into_iter();
         let file = ExportedProfile {
+            own_workflow: None,
             profile: profiles::profile_for_test(&stored(), "file", "Office", |values| {
                 values.post_process_prompt_order = file.to_vec();
             }),
@@ -431,6 +432,96 @@ fn a_profile_imported_meanwhile_does_not_get_it_with_the_defaults() {
         }
     }
     assert_eq!(wrong, [""; 0], "{} wrong", wrong.len());
+}
+
+/// The texts of the prompts profile `id`'s steps and shortcuts name, "gone"
+/// for one the library doesn't have.
+fn named_texts(s: &AppSettings, id: &str) -> Vec<String> {
+    let values = profiles::values_of(s, id).unwrap();
+    let text = |id: &String| {
+        let mut library = s.post_process_prompts.iter();
+        let prompt = library.find(|prompt| &prompt.id == id);
+        prompt.map_or("gone".to_string(), |prompt| prompt.prompt.clone())
+    };
+    let mut lists = values.clone();
+    lists.workflow = None;
+    let of_lists = crate::prompt_library::named_in(&lists);
+    lists.workflow = values.workflow;
+    lists.end_keys.clear();
+    let of_steps = crate::prompt_library::named_in(&lists);
+    of_lists.iter().chain(&of_steps).map(text).collect()
+}
+
+/// A file whose shortcut and whose changed workflow name the prompt "b",
+/// which it brings with another text or not at all, imported while the "b"
+/// here is deleted: when that comes back, the profile goes on using what its
+/// file brought, as it would without the deleting.
+#[test]
+fn an_imported_profile_names_what_its_file_brought_after_another_comes_back() {
+    use crate::profile_transfer::{apply_import, ExportedProfile, KeyConflictChoice};
+    let platform = crate::settings::system_platform();
+    let mut here = stored();
+    here.default_values.as_mut().unwrap().end_keys[0].prompt_id = "b".to_string();
+    here.end_keys[0].prompt_id = "b".to_string();
+    for shortcut_of_its_own in [false, true] {
+        let mut wrong = Vec::new();
+        for brings in [true, false] {
+            let mut theirs = here.clone();
+            let _ = crate::workflow::stored::settle(&mut theirs, platform, None);
+            let mut workflow = crate::workflow::stored::of_layer(&theirs, DEFAULT_PROFILE_ID)
+                .unwrap()
+                .clone();
+            workflow["hold_ms"] = serde_json::json!(451);
+            // Changed in the diagram, so not the lists' any more.
+            workflow.as_object_mut().unwrap().remove("from_lists");
+            let from_file = profiles::profile_for_test(&theirs, "file", "Office", |values| {
+                if shortcut_of_its_own {
+                    values.end_keys[0].append_text = "\n".to_string();
+                }
+                values.post_process_prompt_order = Vec::new();
+                values.workflow = Some(workflow);
+            });
+            let brought = LLMPrompt {
+                id: "b".to_string(),
+                name: "Absätze".to_string(),
+                prompt: "From the file.".to_string(),
+            };
+            let file = ExportedProfile {
+                own_workflow: None,
+                profile: from_file,
+                prompts: brings.then_some(brought).into_iter().collect(),
+            };
+            let import = |s: &mut AppSettings| {
+                let ask = KeyConflictChoice::Ask;
+                let result = apply_import(s, file.clone(), None, ask, "Default", 1000);
+                result.profile.unwrap().id
+            };
+            let mut s = here.clone();
+            let mut deleted = delete(&mut s, "b", None).unwrap();
+            let id = import(&mut s);
+            deleted.before.profiles.insert(id.clone(), Vec::new());
+            let before = named_texts(&s, &id);
+            restore(&mut s, &deleted);
+            let after = named_texts(&s, &id);
+            let should = match brings {
+                true => vec!["From the file."; 2],
+                false => Vec::new(),
+            };
+            if before != should || after != should {
+                wrong.push(format!("brings {brings}: {before:?}, then {after:?}"));
+            }
+            assert_eq!(named_texts(&s, DEFAULT_PROFILE_ID)[0], "Add paragraphs.");
+
+            // One the library has at the import is meant where the file
+            // brings none.
+            if !brings {
+                let mut s = here.clone();
+                let id = import(&mut s);
+                assert_eq!(named_texts(&s, &id), ["Add paragraphs."; 2]);
+            }
+        }
+        assert_eq!(wrong, [""; 0], "of its own: {shortcut_of_its_own}");
+    }
 }
 
 fn active_flat(s: &AppSettings) -> Vec<&str> {
