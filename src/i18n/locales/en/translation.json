@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Live preview",
       "previewTitle": "Shows your words in the Live overlay while you talk, then types them when you stop",
-      "previewTitleNoOverlay": "Shows your words in the Live overlay while you talk, then types them when you stop. The overlay isn't set to Live here: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Shows your words in the Live overlay while you talk, then types them when you stop. The overlay isn't set to Live here: {{path}}.",
       "translate": "Translates",
       "translateTitle": "Can turn what you say into English text. Turn it on in settings",
       "wordLists": "Word lists",
@@ -2711,7 +2711,7 @@
       },
       "licenses": {
         "title": "Open-Source Licenses",
-        "description": "The licenses of DanyWhere and of the software it includes",
+        "description": "The license of DanyWhere (FSL-1.1-MIT) and the licenses of the software it includes",
         "button": "View Licenses"
       },
       "basedOn": {

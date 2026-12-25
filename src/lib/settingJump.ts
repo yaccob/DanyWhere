@@ -10,9 +10,10 @@
  */
 import type { OwnValue } from "./profileScope";
 
-/** The setting a jump goes to: a field of a profile, or an entry of it. */
+/** The setting a jump goes to: a field of a profile, or an entry of it. Of
+ * the defaults (`null`), only the page "Workflow" takes a jump. */
 export interface JumpTarget {
-  profileId: string;
+  profileId: string | null;
   field: string;
   entry?: string;
 }
@@ -58,14 +59,14 @@ export const openInTarget = (
 
 /**
  * Whether the wrapper of `fields` (or of their entry `entry`) in profile
- * `profileId` is where `target` goes. A wrapper of one entry (a shortcut,
+ * `profileId` (`null`: the defaults) is where `target` goes. A wrapper of one entry (a shortcut,
  * the shown provider's model) is the target of that entry only; a wrapper
  * of a whole list (the end shortcuts, the word lists) of each of its
  * entries; a wrapper of several fields of each of them.
  */
 export const isJumpTarget = (
   target: JumpTarget,
-  profileId: string,
+  profileId: string | null,
   fields: readonly string[],
   entry?: string,
 ): boolean =>
@@ -85,7 +86,7 @@ export const jumpWaits = (jump: PendingJump, now: number): boolean => {
 export const takesJump = (
   jump: PendingJump | null,
   now: number,
-  profileId: string,
+  profileId: string | null,
   fields: readonly string[],
   entry?: string,
 ): boolean =>

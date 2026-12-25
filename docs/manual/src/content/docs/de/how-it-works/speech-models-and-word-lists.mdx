@@ -23,16 +23,16 @@ Die Spracherkennung läuft auf deinem eigenen Computer. Die Aufnahme verlässt i
 
 Auf der Seite **Modelle** markieren Symbole neben dem Namen eines Modells **Live-Vorschau**, **Übersetzt** und **Wortlisten**. Für jede deiner Sprachen sagt ein Buchstabe von A bis F, wie viele Wörter das Modell in Testaufnahmen falsch hatte, und Balken zeigen sein Tempo, gemessen auf einem Test-Laptop. **So werden Modelle bewertet** erklärt beides.
 
-Willst du deine Worte schon beim Sprechen sehen, stell **Overlay** auf **Live** und nimm ein Modell mit **Live-Vorschau**: **Parakeet Unified English 0.6B** für Englisch, **Nemotron Streaming 3.5** für seine 28 Sprachen. Mit jedem anderen Modell zeigt **Live** dasselbe kleine Overlay wie **Minimal**, außer du schaltest die Live-Vorschau ein, die weiter unten beschrieben ist. Die Einrichtung schlägt Nemotron Streaming 3.5 nie von sich aus vor: In Deutsch und Englisch zum Beispiel hat es etwa doppelt so viele Wörter falsch wie Parakeet Ultra. Sieh dir seine Buchstaben für deine Sprachen an, bevor du dich darauf verlässt.
+Willst du deine Worte schon beim Sprechen sehen, stell **Overlay** auf **Live** (unter **Grundeinstellungen › Workflow**, hinter **Vorgaben …**, im Reiter **Aufnahme**) und nimm ein Modell mit **Live-Vorschau**: **Parakeet Unified English 0.6B** für Englisch, **Nemotron Streaming 3.5** für seine 28 Sprachen. Mit jedem anderen Modell zeigt **Live** dasselbe kleine Overlay wie **Minimal**, außer du schaltest die Live-Vorschau ein, die weiter unten beschrieben ist. Die Einrichtung schlägt Nemotron Streaming 3.5 nie von sich aus vor: In Deutsch und Englisch zum Beispiel hat es etwa doppelt so viele Wörter falsch wie Parakeet Ultra. Sieh dir seine Buchstaben für deine Sprachen an, bevor du dich darauf verlässt.
 
 ### Live-Vorschau mit jedem Sprachmodell
 
 Du kannst bei dem Sprachmodell bleiben, dem du vertraust, und deine Worte trotzdem schon beim Sprechen sehen. Ist **Live-Vorschau mit jedem Sprachmodell** eingeschaltet, hört Nemotron Streaming 3.5 als zweites Modell mit und füllt das Overlay **Live**, während du sprichst. Der eingefügte Text kommt weiter von dem Sprachmodell, das du gewählt hast; ein Wort der Vorschau kann also anders lauten als das, was ankommt. Wörter, die sich noch ändern können, sind blasser als die schon bestätigten.
 
-Der Schalter ist ab Werk an. Du findest ihn unter **Grundeinstellungen › Erweitert › Ausgabe**, direkt unter **Overlay-Position**, solange **Overlay** auf **Live** steht; ein Profil kann seinen eigenen Wert haben. Er braucht **Nemotron Streaming 3.5** auf deinem Computer. Solange das Modell fehlt, sagt die Zeile das und zeigt den Knopf **Herunterladen (716 MB)**. Der Knopf lädt das Modell herunter und lässt dein eigenes Sprachmodell gewählt. Die Einrichtung lädt es von selbst, nach deinem Sprachmodell, überall dort, wo die Vorschau laufen kann. Beim Diktieren braucht das zweite Modell etwa 1 GB Arbeitsspeicher. Beim ersten Mal und nach manchen Updates muss DanyWhere die Vorschau für deinen Computer vorbereiten; bis dahin kommen die Worte spät oder gar nicht.
+Der Schalter ist ab Werk an. Du findest ihn im selben Reiter unter **Overlay-Position**; er wirkt nur, solange **Overlay** auf **Live** steht, und ein Profil kann seinen eigenen Wert haben. Er braucht **Nemotron Streaming 3.5** (716 MB) auf deinem Computer. Die Einrichtung lädt es von selbst, nach deinem Sprachmodell, überall dort, wo die Vorschau laufen kann. Fehlt es, lädst du es unter **Grundeinstellungen › Modelle** herunter. DanyWhere diktiert danach mit ihm, klick also anschließend wieder auf dein eigenes Sprachmodell. Beim Diktieren braucht das zweite Modell etwa 1 GB Arbeitsspeicher. Beim ersten Mal und nach manchen Updates muss DanyWhere die Vorschau für deinen Computer vorbereiten; bis dahin kommen die Worte spät oder gar nicht.
 
 :::caution[Die Sprachen von Nemotron und die Computer, auf denen es läuft]
-Die Vorschau zeigt Worte für Diktate in allen 28 Sprachen, die Nemotron Streaming 3.5 kennt. Steht **Sprache** auf **Automatisch**, findet sie die Sprache selbst heraus, und sie läuft, sobald unter **Bevorzugte Sprachen** eine davon steht. Für jede andere Sprache sagt die Zeile **Nicht für die hier gewählte Sprache: Nemotron Streaming 3.5 kennt sie nicht.** Steht **Sprache** auf **Automatisch** und unter **Bevorzugte Sprachen** keine davon, sagt sie **Nemotron Streaming 3.5 kennt keine der Sprachen, die du sprichst.** In beiden Fällen zeigt das Overlay keine Worte; das Diktat selbst läuft wie immer. Die Vorschau läuft auf Macs mit Apple Silicon, unter Windows und unter Linux, aber nicht auf einem Intel-Mac und nicht auf einem Prozessor ohne AVX2: Dort sagt die Zeile **Auf diesem Computer nicht möglich.**
+Die Vorschau zeigt Worte für Diktate in allen 28 Sprachen, die Nemotron Streaming 3.5 kennt. Steht **Sprache** auf **Automatisch**, findet sie die Sprache selbst heraus, und sie läuft, sobald unter **Bevorzugte Sprachen** eine davon steht. Bei jeder anderen Sprache, und bei **Automatisch**, wenn unter **Bevorzugte Sprachen** keine davon steht, zeigt das Overlay keine Worte; das Diktat selbst läuft wie immer. Die Vorschau läuft auf Macs mit Apple Silicon, unter Windows und unter Linux, aber nicht auf einem Intel-Mac und nicht auf einem Prozessor ohne AVX2.
 :::
 
 ## Das erste Modell, gewählt bei der Einrichtung
@@ -43,7 +43,7 @@ Der Download läuft, während du die Berechtigungen erteilst. Dann prüft DanyWh
 
 ## Modelle hinzufügen, wechseln und löschen
 
-Später findest du alle Modelle unter **Grundeinstellungen › Modelle**: die heruntergeladenen unter **Auf diesem Computer**, das verwendete zuerst und markiert; die anderen unter **Für deine Sprachen** oder unter **Eine Sprache fehlt**, wenn sie nicht alle deine Sprachen verstehen.
+Später findest du alle Modelle unter **Grundeinstellungen › Modelle**: die heruntergeladenen unter **Auf diesem Computer**, das verwendete zuerst und markiert; die anderen unter **Zum Herunterladen für deine Sprachen** oder unter **Eine Sprache fehlt**, wenn sie nicht alle deine Sprachen verstehen.
 
 - Zum Wechseln klickst du auf ein heruntergeladenes Modell. Die Zeile zeigt **Wird geladen…**, bis es bereit ist.
 - Zum Hinzufügen klickst du auf ein Modell, das du noch nicht hast (**Herunterladen und verwenden**). Es lädt herunter und übernimmt dann.
@@ -58,17 +58,17 @@ Ein Profil kann sein eigenes Modell haben: Wähl zum Beispiel **Parakeet Unified
 
 Die Sprachen, die du bei der Einrichtung gewählt hast, stehen unter **Grundeinstellungen › Allgemein › Sprachen › Bevorzugte Sprachen**; **Sprachen ändern** auf der Seite **Modelle** bringt dich dorthin. Nach ihnen werden Modelle empfohlen und bewertet.
 
-Darunter steht eine Gruppe, die nach deinem Modell heißt, etwa **Parakeet Ultra-Einstellungen**, mit **Sprache**. Auf **Automatisch**, der Werkseinstellung, findet DanyWhere bei jedem Diktat heraus, welche Sprache du sprichst. **Parakeet Ultra**, **Nemotron Streaming 3.5** und die Whisper-Modelle unterscheiden Sprachen selbst. Die Canary-Modelle können das nicht; für sie lädt DanyWhere einen kleinen Spracherkenner mit herunter, der zwischen deinen Sprachen wählt. Sprichst du immer dieselbe Sprache, kann es die Genauigkeit verbessern, sie statt **Automatisch** zu wählen. Dieselbe Wahl bietet das Tray-Menü unter **Sprache**.
+In welcher Sprache du diktierst, stellst du mit **Sprache** ein, unter **Grundeinstellungen › Workflow**, hinter **Vorgaben …**, im Reiter **Erkennen**. Auf **Automatisch**, der Werkseinstellung, findet DanyWhere bei jedem Diktat heraus, welche Sprache du sprichst. **Parakeet Ultra**, **Nemotron Streaming 3.5** und die Whisper-Modelle unterscheiden Sprachen selbst. Die Canary-Modelle können das nicht; für sie lädt DanyWhere einen kleinen Spracherkenner mit herunter, der zwischen deinen Sprachen wählt. Sprichst du immer dieselbe Sprache, kann es die Genauigkeit verbessern, sie statt **Automatisch** zu wählen. Dieselbe Wahl bietet das Tray-Menü unter **Sprache**.
 
-Kann das Modell übersetzen, hat dieselbe Gruppe **Ins Englische übersetzen**, ab Werk aus. Von den sieben können das **Canary 1B v2**, **Canary 180M Flash** und **Whisper Small**: Du sprichst Deutsch und bekommst englischen Text, übersetzt auf deinem Computer.
+Im selben Reiter steht **Ins Englische übersetzen**, ab Werk aus, für Sprachmodelle, die übersetzen können. Von den sieben können das **Canary 1B v2**, **Canary 180M Flash** und **Whisper Small**: Du sprichst Deutsch und bekommst englischen Text, übersetzt auf deinem Computer.
 
 :::tip[In andere Sprachen]
 Für jede andere Sprache tippst du eine Anweisungstaste an und sagst „übersetze das ins Polnische“. Wie das geht, zeigt [Die gesprochene Anweisung](../spoken-instruction/).
 :::
 
-**Füllwörter entfernen** unter **Grundeinstellungen › Erweitert › Transkription** ist ab Werk eingeschaltet und nimmt Verzögerungslaute wie „äh“, „ähm“ und „hmm“ aus dem Text.
+**Füllwörter entfernen**, auch im Reiter **Erkennen**, ist ab Werk eingeschaltet und nimmt Verzögerungslaute wie „äh“, „ähm“ und „hmm“ aus dem Text.
 
-Sprichst du Mandarin oder Kantonesisch, erscheint unter **Sprachen** die Einstellung **Chinesische Schrift**: **Wie transkribiert**, **Vereinfacht**, **Traditionell (Taiwan)** oder **Traditionell (Hongkong)**. Die Einrichtung fragt, welche Schriftzeichen du willst, sobald du Chinesisch wählst.
+Sprichst du Mandarin oder Kantonesisch, legt **Chinesische Schrift** im selben Reiter fest, welche Schriftzeichen DanyWhere schreibt: **Wie transkribiert**, **Vereinfacht**, **Traditionell (Taiwan)** oder **Traditionell (Hongkong)**. Die Einrichtung fragt, welche Schriftzeichen du willst, sobald du Chinesisch wählst.
 
 <span id="wordlists"></span>
 
@@ -80,7 +80,7 @@ Bei Namen und Fachbegriffen liegen Sprachmodelle am häufigsten daneben: Aus „
 - **Zusätzliche Wörter**, nur in einem Profil, enthält Wörter, die nur dieses Profil hinzufügt, etwa die Befehle, die du ins Terminal diktierst.
 - **Zusätzliche Listen** sind benannte Listen, von denen du jeweils eine einschaltest, zum Beispiel eine je Projekt. Klick auf **Neue Liste**, gib ihr einen Namen, klick auf **Liste anlegen** und trag ihre Wörter ein.
 
-Sobald du eine Liste hast, sagt **Aktive zusätzliche Liste**, welche eingeschaltet ist; **Keine** schaltet sie alle aus. Dasselbe bietet das Tray-Menü unter **Wortlisten**.
+Sobald du eine Liste hast, sagt **Aktive zusätzliche Liste**, unter **Grundeinstellungen › Workflow**, hinter **Vorgaben …**, im Reiter **Erkennen**, welche eingeschaltet ist; **Keine** schaltet sie alle aus. Dasselbe bietet das Tray-Menü unter **Wortlisten**.
 
 **Liste löschen** löscht die angezeigte Liste sofort. Danach bietet ein Hinweis zehn Sekunden lang **Rückgängig** an, auch auf den anderen Seiten der Einstellungen: Das holt die Liste mit ihren Wörtern zurück, und jedes Profil benutzt sie wie zuvor. Beendest du DanyWhere in diesen zehn Sekunden, bleibt sie gelöscht.
 

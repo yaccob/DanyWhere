@@ -11,6 +11,7 @@ import { fold, wordsOf } from "@/lib/listFilter";
 import { digitOf } from "@/lib/promptLibrary";
 import {
   keyCombinationLabels,
+  printedOn,
   MODIFIERS,
   spokenSymbols,
   type OSType,
@@ -85,8 +86,16 @@ const spellings = (keys: string, os: OSType, t: T): string => {
   const main = parts.filter((part) => !modifies(part)).join("+");
   const [label = ""] = main ? keyCombinationLabels(main, os, t) : [];
   // handy-keys calls Backspace "delete", which on Windows is another key.
+  // Nor is a writing key the one it is stored as where another is printed on
+  // it: "y" is stored for the key that says Z on a German keyboard.
+  const elsewhere = printedOn(main) !== undefined;
   const stored = os === "windows" && main === "delete" ? "backspace" : main;
-  const mains = [label, spokenSymbols(label, t), stored, ALSO[main] ?? ""];
+  const mains = [
+    label,
+    spokenSymbols(label, t),
+    elsewhere ? "" : stored,
+    ALSO[main] ?? "",
+  ];
   if (main !== "delete")
     mains.push(...keyCombinationLabels(main, "macos", t).slice(0, 1));
   const all = modifiers.length

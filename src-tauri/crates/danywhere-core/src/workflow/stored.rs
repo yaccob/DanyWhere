@@ -324,10 +324,10 @@ fn made_from(stored: &Value, sha256: &str) -> bool {
     from_lists_of(stored).is_some_and(|note| note.sha256 == sha256)
 }
 
-/// `stored` noted as made from no layer's values here and not lossless:
-/// a workflow from elsewhere (a profile's file), which [`settle`] replaces
-/// with the lists' and keeps to restore.
-pub fn made_from_nothing_here(mut stored: Value) -> Value {
+/// `stored` noted as made from no layer's values here and not lossless,
+/// so that [`settle`] replaces it with the lists' and keeps it to restore
+/// ([`couple`]).
+fn made_from_nothing_here(mut stored: Value) -> Value {
     let names_check = from_lists_of(&stored).and_then(|note| note.names_check);
     if let Some(map) = stored.as_object_mut() {
         let note = FromLists {

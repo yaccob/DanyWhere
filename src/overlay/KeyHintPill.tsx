@@ -18,9 +18,10 @@ export const keyHintText = (hint: KeyHint, t: TFunction): string =>
 
 /**
  * DanyWhere: the compact pill with the dot and the sentence of a press
- * that came to nothing (`danywhere_core::key_hints`), or of the window
- * closed while DanyWhere keeps running (`window_close`), like `LabelPill`, but
- * on two lines where one doesn't hold it (`keyHintPill`), in the window
+ * that came to nothing (`danywhere_core::key_hints`), of the window closed
+ * while DanyWhere keeps running (`window_close`), or of a shortcut of the
+ * collected context (`collectedNotice.ts`), like `LabelPill`, but on two
+ * lines where one doesn't hold it (`keyHintPill`), in the window
  * `overlay.rs` makes taller for it (`OVERLAY_KEY_HINT_HEIGHT`).
  */
 export const KeyHintPill: React.FC<{ label: string }> = ({ label }) => {

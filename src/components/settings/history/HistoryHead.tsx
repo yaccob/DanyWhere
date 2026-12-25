@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { commands } from "@/bindings";
 import { useOsType } from "@/hooks/useOsType";
-import { formatKeyCombination } from "@/lib/utils/keyboard";
+import { formatWindowKeys } from "@/lib/utils/keyboard";
 import { editorKeys, settingsKeys } from "@/lib/windowKeys";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { Button } from "../../ui/Button";
@@ -162,7 +162,7 @@ export const HistoryHead: React.FC<{
           name="editor"
           onClick={() => void commands.openPage("editor")}
           label={t("editor.name")}
-          keys={formatKeyCombination(editorKeys(osType), osType, t)}
+          keys={formatWindowKeys(editorKeys(osType), osType, t)}
           icon={PencilLine}
           showsText={shown.editor}
         />
@@ -171,7 +171,7 @@ export const HistoryHead: React.FC<{
           // As its key does (`lib/windowKeys.ts`).
           onClick={() => void commands.openPage("settings")}
           label={t("sidebar.areas.settings")}
-          keys={formatKeyCombination(settingsKeys(osType), osType, t)}
+          keys={formatWindowKeys(settingsKeys(osType), osType, t)}
           icon={Settings}
           showsText={shown.settings}
         />

@@ -21,7 +21,7 @@ const REASON_KEYS: Record<NotTaken, string> = {
   copy_first: "overlay.collected.copyFirst",
 };
 
-/** The notice's one line in `t`'s language; `language` writes the
+/** The notice's one sentence in `t`'s language; `language` writes the
  * numbers. */
 export function collectedNoticeText(
   notice: CollectedNotice,

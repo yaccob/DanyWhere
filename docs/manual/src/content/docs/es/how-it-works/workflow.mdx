@@ -86,7 +86,7 @@ Un recuadro o un círculo se cambia allí donde está: haz clic en él y al lado
    - **El tiempo de pulsación,** en un recuadro con **mantener pulsado**: cuánto tiene que estar pulsada la tecla. **para todos** lo cambia en todos esos recuadros, **solo aquí** le da a este recuadro un tiempo propio.
    - **Los pasos:** están en el campo como en el recuadro, uno por línea. **×** quita un paso, las flechas lo mueven y **Añadir un paso** añade uno. Haz clic en un paso para ver qué hace y qué puedes ajustar en él.
    - **Adónde lleva:** elige otro círculo en **Lleva a**, o haz clic en **Elegir en el diagrama** y luego en el círculo. Mientras eliges, el campo es una sola línea, para no tapar ningún círculo.
-   - **El recuadro mismo:** **Quitar salida** lo quita.
+   - **El recuadro mismo:** **Quitar salida** lo quita. No quites el recuadro **soltar** de una tecla que mantienes pulsada: sin él, esa tecla ya no inicia nada. Si ha ocurrido, vuelve a añadir el recuadro o recupera el flujo de trabajo con **Estado anterior**.
    - En **Más** está lo que necesitas menos a menudo: el **Evento**, el nombre, los pasos que no están en ningún recuadro y las piezas.
 3. Cierra el campo con su cruz, con <kbd>Esc</kbd> o con un clic junto a los recuadros. Lo que hayas escrito en él se guarda.
 
@@ -99,7 +99,7 @@ Para añadir un camino desde un círculo, haz clic en el círculo, o en **Añadi
 - **Mientras no se graba nada**, en reposo o en un estado al que una tecla solo cambia, la tecla cambia a otro estado o inicia una grabación de texto o de instrucción. Más en [Cambiar de estado con una tecla](#cambiar-de-estado-con-una-tecla).
 - **Durante una grabación** la salida no hace nada o hace lo que hace otra salida de ese círculo. Si allí eliges **un círculo nuevo** en **Lleva a**, necesita también una tecla de vuelta al reposo. Una tecla que corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda.
 
-**Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. Está en el campo de cada uno de esos recuadros y, para todo el flujo de trabajo, en **Valores predeterminados…**, en la pestaña **Tiempo**.
+**Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. Está en el campo de cada uno de esos recuadros y, para todo el flujo de trabajo, como **Umbral de pulsación** en **Valores predeterminados…**, en la pestaña **Tiempo**.
 
 Con los **comandos desde fuera**, otro programa o un script controla DanyWhere sin ninguna tecla, por ejemplo un atajo de tu escritorio o un botón de otro dispositivo. Inicia DanyWhere con `--toggle-transcription` o `--toggle-post-process`; en reposo eso inicia una grabación del texto, y en cualquier círculo donde se vea una grabación, la completa. El diagrama no los dibuja. Haz clic en un círculo y abre **Comandos desde fuera** al final de su campo: allí eliges el comando y adónde lleva, lo quitas o añades otro con **Añadir un comando**. Los comandos en círculos que el diagrama no muestra están en el campo del círculo 0, en una fila propia.
 

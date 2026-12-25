@@ -13,6 +13,7 @@ import {
 } from "./lib/utils/theme";
 import { keepPage } from "./lib/keepPage";
 import { followStoredAppearance } from "./lib/followAppearance";
+import { followKeyLabels } from "./lib/followKeyLabels";
 import { loadUserTheme } from "./lib/loadUserTheme";
 import { answerSelectionAsks } from "./lib/ownSelection";
 
@@ -54,6 +55,8 @@ const startApp = () => {
   // DanyWhere: from here on the window's language and palette follow the
   // settings, also where another window changed them.
   followStoredAppearance();
+  // DanyWhere: and the keys are called what is printed on them.
+  followKeyLabels();
   // DanyWhere: the user's theme file, after the built-in styles.
   loadUserTheme();
 

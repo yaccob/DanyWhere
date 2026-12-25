@@ -14,6 +14,7 @@ import { useShowManualPage } from "@/hooks/useOpenManual";
 import { copyTextTellingFailure } from "@/lib/clipboard";
 import { keyChoiceText } from "@/lib/keyChoice";
 import { MANUAL_PAGES } from "@/lib/manual";
+import { settingPathInDefaults } from "@/lib/settingPath";
 import type { OSType } from "@/lib/utils/keyboard";
 import { Button } from "../../ui/Button";
 import { TextLink } from "../../ui/TextLink";
@@ -166,13 +167,7 @@ export const HeardLine: React.FC<{
       {overlayOff && (
         <span className="try-key-overlay">
           {t("onboarding.keyTest.overlayOff", {
-            // The names the settings show on the way to the overlay.
-            path: [
-              t("sidebar.areas.defaults"),
-              t("sidebar.advanced"),
-              t("settings.advanced.groups.output"),
-              t("settings.advanced.overlay.style.title"),
-            ].join(" › "),
+            path: settingPathInDefaults("overlay_style", t),
           })}
         </span>
       )}

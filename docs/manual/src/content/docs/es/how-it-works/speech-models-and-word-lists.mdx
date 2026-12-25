@@ -23,16 +23,16 @@ El reconocimiento de voz se hace en tu propio ordenador. La grabación no sale d
 
 En la página **Modelos**, unos iconos junto al nombre de cada modelo marcan **Vista previa en vivo**, **Traduce** y **Listas de palabras**. Para cada uno de tus idiomas, una letra de la A a la F indica cuántas palabras erró el modelo en grabaciones de prueba, y unas barras muestran su velocidad, medida en un portátil de prueba. **Cómo se califican los modelos** explica ambas cosas.
 
-Para ver aparecer tus palabras mientras hablas, pon **Superposición** en **En vivo** y usa un modelo marcado con **Vista previa en vivo**: **Parakeet Unified English 0.6B** para inglés, **Nemotron Streaming 3.5** para sus 28 idiomas. Con cualquier otro modelo, **En vivo** muestra la misma superposición pequeña que **Minimalista**, salvo que actives la vista previa en vivo que se describe más abajo. La configuración inicial nunca propone Nemotron Streaming 3.5 por sí sola: en alemán e inglés, por ejemplo, falla más o menos el doble de palabras que Parakeet Ultra. Mira sus letras para tus idiomas antes de fiarte de él.
+Para ver aparecer tus palabras mientras hablas, pon **Superposición** en **En vivo** (en **Configuración básica › Flujo de trabajo**, detrás de **Valores predeterminados…**, en la pestaña **Grabación**) y usa un modelo marcado con **Vista previa en vivo**: **Parakeet Unified English 0.6B** para inglés, **Nemotron Streaming 3.5** para sus 28 idiomas. Con cualquier otro modelo, **En vivo** muestra la misma superposición pequeña que **Minimalista**, salvo que actives la vista previa en vivo que se describe más abajo. La configuración inicial nunca propone Nemotron Streaming 3.5 por sí sola: en alemán e inglés, por ejemplo, falla más o menos el doble de palabras que Parakeet Ultra. Mira sus letras para tus idiomas antes de fiarte de él.
 
 ### Vista previa en vivo con cualquier modelo de voz
 
 Puedes quedarte con el modelo de voz en el que confías y, aun así, ver aparecer tus palabras. Con **Vista previa en vivo con cualquier modelo de voz** activada, Nemotron Streaming 3.5 escucha como segundo modelo y llena el overlay **En vivo** mientras hablas. El texto insertado sigue viniendo del modelo de voz que elegiste, así que una palabra de la vista previa puede ser distinta de la que llega. Las palabras que aún pueden cambiar se ven más pálidas que las ya confirmadas.
 
-El interruptor viene activado de fábrica. Lo encuentras en **Configuración básica › Avanzado › Salida**, debajo de **Posición de superposición**, mientras **Superposición** esté en **En vivo**; un perfil puede tener su propio valor. Necesita **Nemotron Streaming 3.5** en tu equipo. Mientras falte el modelo, la fila lo dice y muestra el botón **Descargar (716 MB)**. El botón descarga el modelo y deja elegido tu propio modelo de voz. La configuración inicial lo descarga por sí sola, después de tu modelo de voz, allí donde la vista previa puede funcionar. Mientras dictas, el segundo modelo usa alrededor de 1 GB de memoria. La primera vez, y después de algunas actualizaciones, DanyWhere tiene que preparar la vista previa para tu equipo; hasta entonces, las palabras llegan tarde o no aparecen.
+El interruptor viene activado de fábrica. Lo encuentras en la misma pestaña, debajo de **Posición de superposición**; solo tiene efecto mientras **Superposición** esté en **En vivo**, y un perfil puede tener su propio valor. Necesita **Nemotron Streaming 3.5** (716 MB) en tu equipo. La configuración inicial lo descarga por sí sola, después de tu modelo de voz, allí donde la vista previa puede funcionar. Si falta, descárgalo en **Configuración básica › Modelos**. DanyWhere dicta entonces con él, así que vuelve a hacer clic después en tu propio modelo de voz. Mientras dictas, el segundo modelo usa alrededor de 1 GB de memoria. La primera vez, y después de algunas actualizaciones, DanyWhere tiene que preparar la vista previa para tu equipo; hasta entonces, las palabras llegan tarde o no aparecen.
 
 :::caution[Los idiomas de Nemotron y los equipos en los que funciona]
-La vista previa muestra palabras en dictados en cualquiera de los 28 idiomas que conoce Nemotron Streaming 3.5. Con **Idioma** en **Automático**, averigua el idioma por sí sola, y funciona en cuanto en **Idiomas preferidos** hay uno de ellos. Para cualquier otro idioma, la fila dice **No para el idioma elegido aquí: Nemotron Streaming 3.5 no lo conoce.** Con **Automático**, si en **Idiomas preferidos** no hay ninguno de ellos, la fila dice **Nemotron Streaming 3.5 no conoce ninguno de los idiomas que hablas.** En ambos casos, el overlay no muestra palabras; el dictado en sí sigue como siempre. La vista previa funciona en un Mac con Apple silicon, en Windows y en Linux, pero no en un Mac con Intel ni en un procesador sin AVX2: allí la fila dice **No es posible en este equipo.**
+La vista previa muestra palabras en dictados en cualquiera de los 28 idiomas que conoce Nemotron Streaming 3.5. Con **Idioma** en **Automático**, averigua el idioma por sí sola, y funciona en cuanto en **Idiomas preferidos** hay uno de ellos. Con cualquier otro idioma, y con **Automático** si en **Idiomas preferidos** no hay ninguno de ellos, el overlay no muestra palabras; el dictado en sí sigue como siempre. La vista previa funciona en un Mac con Apple silicon, en Windows y en Linux, pero no en un Mac con Intel ni en un procesador sin AVX2.
 :::
 
 ## El primer modelo, elegido durante la configuración inicial
@@ -43,7 +43,7 @@ El modelo se descarga mientras concedes los permisos. Luego DanyWhere comprueba 
 
 ## Añadir, cambiar y eliminar modelos
 
-Más adelante encuentras todos los modelos en **Configuración básica › Modelos**: los que has descargado, en **En este equipo**, con el que está en uso primero y marcado; los demás, en **Para tus idiomas**, o en **Falta un idioma** si no entienden todos los tuyos.
+Más adelante encuentras todos los modelos en **Configuración básica › Modelos**: los que has descargado, en **En este equipo**, con el que está en uso primero y marcado; los demás, en **Para descargar para tus idiomas**, o en **Falta un idioma** si no entienden todos los tuyos.
 
 - Para cambiar, haz clic en un modelo descargado. La fila muestra **Cargando…** hasta que está listo.
 - Para añadir uno, haz clic en un modelo que aún no tienes (**Descargar y usar**). Se descarga y luego pasa a usarse.
@@ -58,17 +58,17 @@ Un perfil puede tener su propio modelo: elige, por ejemplo, **Parakeet Unified E
 
 Los idiomas que elegiste en la configuración inicial están en **Configuración básica › General › Idiomas › Idiomas preferidos**; **Cambiar idiomas**, en la página **Modelos**, te lleva allí. Según ellos se recomiendan y califican los modelos.
 
-Debajo hay un grupo con el nombre de tu modelo, por ejemplo **Configuración de Parakeet Ultra**, con **Idioma**. En **Automático**, la configuración de fábrica, DanyWhere averigua en cada dictado qué idioma hablas. **Parakeet Ultra**, **Nemotron Streaming 3.5** y los modelos Whisper distinguen los idiomas por sí solos. Los modelos Canary no pueden; para ellos, DanyWhere descarga junto con el modelo un pequeño detector de idioma que elige entre tus idiomas. Si siempre hablas el mismo idioma, elegirlo en lugar de **Automático** puede mejorar la precisión. El menú de la bandeja ofrece la misma elección en **Idioma**.
+En qué idioma dictas lo eliges con **Idioma**, en **Configuración básica › Flujo de trabajo**, detrás de **Valores predeterminados…**, en la pestaña **Reconocimiento**. En **Automático**, la configuración de fábrica, DanyWhere averigua en cada dictado qué idioma hablas. **Parakeet Ultra**, **Nemotron Streaming 3.5** y los modelos Whisper distinguen los idiomas por sí solos. Los modelos Canary no pueden; para ellos, DanyWhere descarga junto con el modelo un pequeño detector de idioma que elige entre tus idiomas. Si siempre hablas el mismo idioma, elegirlo en lugar de **Automático** puede mejorar la precisión. El menú de la bandeja ofrece la misma elección en **Idioma**.
 
-Si el modelo puede traducir, el mismo grupo tiene **Traducir al inglés**, desactivado de fábrica. De los siete, pueden hacerlo **Canary 1B v2**, **Canary 180M Flash** y **Whisper Small**: hablas en español y recibes texto en inglés, traducido en tu ordenador.
+En la misma pestaña está **Traducir al inglés**, desactivado de fábrica, para los modelos de voz que pueden traducir. De los siete, pueden hacerlo **Canary 1B v2**, **Canary 180M Flash** y **Whisper Small**: hablas en español y recibes texto en inglés, traducido en tu ordenador.
 
 :::tip[A otros idiomas]
 Para cualquier otro idioma, toca un atajo de instrucción y di «tradúcelo al polaco». [La instrucción hablada](../spoken-instruction/) muestra cómo.
 :::
 
-**Eliminar muletillas**, en **Configuración básica › Avanzado › Transcripción**, está activado de fábrica y quita del texto titubeos como «ehm» y «hmm».
+**Eliminar muletillas**, también en la pestaña **Reconocimiento**, está activado de fábrica y quita del texto titubeos como «ehm» y «hmm».
 
-Si hablas mandarín o cantonés, aparece en **Idiomas** el ajuste **Escritura china**: **Tal como se transcribió**, **Simplificado**, **Tradicional (Taiwán)** o **Tradicional (Hong Kong)**. La configuración inicial te pregunta qué caracteres quieres en cuanto eliges chino.
+Si hablas mandarín o cantonés, **Escritura china**, en la misma pestaña, dice qué caracteres escribe DanyWhere: **Tal como se transcribió**, **Simplificado**, **Tradicional (Taiwán)** o **Tradicional (Hong Kong)**. La configuración inicial te pregunta qué caracteres quieres en cuanto eliges chino.
 
 <span id="wordlists"></span>
 
@@ -80,7 +80,7 @@ En los nombres y los términos técnicos es donde más se equivocan los modelos 
 - **Palabras adicionales**, solo dentro de un perfil, contiene las palabras que añade únicamente ese perfil, como los comandos que dictas en la terminal.
 - **Listas adicionales** son listas con nombre que activas de una en una, por ejemplo una por proyecto. Haz clic en **Nueva lista**, ponle un nombre, haz clic en **Crear lista** y añade sus palabras.
 
-En cuanto tienes una lista, **Lista adicional activa** indica cuál está activada; **Ninguna** las desactiva todas. El menú de la bandeja ofrece lo mismo en **Listas de palabras**.
+En cuanto tienes una lista, **Lista adicional activa**, en **Configuración básica › Flujo de trabajo**, detrás de **Valores predeterminados…**, en la pestaña **Reconocimiento**, indica cuál está activada; **Ninguna** las desactiva todas. El menú de la bandeja ofrece lo mismo en **Listas de palabras**.
 
 **Eliminar lista** elimina al momento la lista que se muestra. Después, un aviso ofrece **Deshacer** durante diez segundos, también en las demás páginas de los ajustes: eso devuelve la lista con sus palabras, y cada perfil la usa como antes. Si cierras DanyWhere en esos diez segundos, se queda eliminada.
 

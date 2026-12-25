@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { BookA, Languages, Radio as LiveIcon } from "lucide-react";
+import { settingPath } from "@/lib/settingPath";
 
 /**
  * What a model can do besides transcribe: its icon, and its flag on a table
@@ -26,8 +27,6 @@ export const capabilityLine = (
 ): string =>
   key === "preview" && lacksOverlay
     ? t("modelTable.tags.previewTitleNoOverlay", {
-        page: t("sidebar.advanced"),
-        group: t("settings.advanced.groups.output"),
-        setting: t("settings.advanced.overlay.style.title"),
+        path: settingPath("overlay_style", t),
       })
     : t(`modelTable.tags.${key}Title`);

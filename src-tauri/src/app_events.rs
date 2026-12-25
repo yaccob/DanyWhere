@@ -154,6 +154,7 @@ pub fn deliver(event: CoreEvent, bus: &impl Bus) {
             text: tallies.text,
             context: tallies.context,
         }),
+        CoreEvent::KeyLabelsChanged => bus.put(KeyLabelsChanged),
     }
 }
 
@@ -266,6 +267,12 @@ pub struct WorkflowCircleChanged {
     pub now: WorkflowCircleNow,
     pub why: CircleChange,
 }
+
+/// DanyWhere: the keyboard's layout changed, and with it what is printed on
+/// the keys: every window asks `get_key_labels` anew
+/// (`src/lib/followKeyLabels.ts`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct KeyLabelsChanged;
 
 /// The app's theme setting changed; the recording overlay applies it
 /// (`src/overlay/main.tsx`), since it can't see the settings window's
@@ -906,6 +913,14 @@ mod tests {
                     "context": { "pieces": 3, "chars": 80 }
                 })
             )
+        );
+    }
+
+    #[test]
+    fn another_layout_of_the_keyboard_is_told_by_name_alone() {
+        assert_eq!(
+            wire(CoreEvent::KeyLabelsChanged),
+            ("key-labels-changed", json!(null))
         );
     }
 

@@ -89,6 +89,10 @@ pub enum CoreEvent {
     /// many pieces each collection, text and context, holds now, with how
     /// many characters, and never a text (`context_collection::listing`).
     CollectedContextChanged(crate::context_collection::listing::CollectionTallies),
+    /// The keyboard's layout changed (`key-labels-changed`), and with it
+    /// what is printed on the keys (`key_combo::key_labels`); the windows ask
+    /// for the labels anew.
+    KeyLabelsChanged,
 }
 
 /// A change of the speech model's state.

@@ -23,6 +23,14 @@ Shortcuts with the fn (Globe) key work only on Apple keyboards, the Mac's built-
 
 Windows doesn't let an app send keys to an app that runs as administrator. DanyWhere then can't paste there: it shows a notice, and the transcript stays in History. With the keyboard implementation **Read the keyboard directly** (up to 0.6.2: **Handy Keys**), DanyWhere's shortcuts also don't react while such an app is in front. To dictate into it, run DanyWhere as administrator too.
 
+### Workflow changes of an imported profile
+
+If you changed a profile's workflow in the diagram, such as a hold time, the steps of a key or a circle of your own, that change is missing after you export the profile and import it. Its start, hold, end and instruction shortcuts, its prompts and its other settings do come along. Make the change again on the page **Workflow** after the import. The profile you exported stays as it is.
+
+### A hold shortcut without its release box
+
+If you remove the box **release** of a hold shortcut on the page **Workflow**, that key starts nothing any more. Add the box again, or bring the workflow back with **Previous State**.
+
 ## The previous clipboard content is pasted instead of the transcript
 
 If History has the right text but the app received what you had copied before, the app read the clipboard only after DanyWhere had put your old content back. On macOS and Windows DanyWhere puts it back a second after the paste keys at the earliest, in the background, so the next dictation doesn't wait for it; on Linux after **Paste Delay (After)**. If it still happens, press <kbd>⌘⇧D</kbd> on a Mac or <kbd>Ctrl+Shift+D</kbd> on Windows and Linux in the settings window to show **App Settings → Debug**, then:

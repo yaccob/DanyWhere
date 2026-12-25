@@ -630,8 +630,8 @@ fn imported_through_update(
 }
 
 #[test]
-fn an_imported_changed_workflow_is_kept_to_restore_and_offered_never_run() {
-    let (memory, own) = work_changed();
+fn an_imported_changed_workflow_is_made_from_its_lists_and_not_kept() {
+    let (memory, _) = work_changed();
     let id = imported_through_update(&memory, |_, _| {});
     let settings = crate::settings::load(&memory);
     // What runs is what its lists make here …
@@ -641,14 +641,10 @@ fn an_imported_changed_workflow_is_kept_to_restore_and_offered_never_run() {
         body(&workflow_of(&imported)),
         made(&settings, &imported, platform())
     );
-    // … and the file's is kept to restore, which the core offers.
+    // … and the file's isn't kept: there is nothing to bring back.
     let kept = kept_of(&memory);
-    let earlier = kept.layers[&id].earlier.as_ref().expect("kept to restore");
-    assert_eq!(
-        bare(&Workflow::from_json(&earlier.workflow).unwrap()),
-        bare(&Workflow::from_json(&own).unwrap())
-    );
-    assert!(replaced_in(&kept).contains(&id.as_str()));
+    assert!(!replaced_in(&kept).contains(&id.as_str()));
+    assert!(previous(&settings, Some(&kept), &id, platform()).is_none());
 }
 
 #[test]

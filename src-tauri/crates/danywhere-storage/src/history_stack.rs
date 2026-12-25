@@ -343,12 +343,16 @@ impl HistoryManager {
         deleted: &DeletedVersion,
     ) -> Result<Option<VersionRestored>> {
         // An entry gone for good since then doesn't come back with a request.
-        let deleted = DeletedVersion {
+        // Looked for before this waits for its turn, which may take longer than
+        // the texts are kept, and once it has it: the step it waited for may
+        // have been the entry's end.
+        let without = |deleted: &DeletedVersion| DeletedVersion {
             stack: self.deleted_lately.taken_out_of(&deleted.stack),
             order: self.deleted_lately.taken_out_of(&deleted.order),
             ..deleted.clone()
         };
-        let done = self.write(|conn| restore_version_with_conn(conn, id, &deleted))?;
+        let deleted = without(deleted);
+        let done = self.write(|conn| restore_version_with_conn(conn, id, &without(&deleted)))?;
         if let Some(done) = &done {
             self.emit_entry(&done.entry);
         }

@@ -75,7 +75,7 @@ describe("About: the open-source licenses", () => {
     });
     await settle();
     expect(readableTexts().join(" ")).toContain(
-      "The licenses of DanyWhere and of the software it includes",
+      "The license of DanyWhere (FSL-1.1-MIT) and the licenses of the software it includes",
     );
     expect(rawTextIn()).toEqual([]);
   });

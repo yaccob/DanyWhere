@@ -68,6 +68,8 @@ interface Props {
   os: OSType;
   /** The tab it opens at; else the first. */
   startsAt?: DefaultsTab;
+  /** The value it was opened for, which shows also where it doesn't differ. */
+  startsAtField?: string;
   /** Makes a change of the workflow; true where it went in. */
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
 }
@@ -149,6 +151,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
   editing,
   os,
   startsAt = "recording",
+  startsAtField,
   onEdit,
 }) => {
   const { t, i18n } = useTranslation();
@@ -161,7 +164,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
   const models = useModelStore((s) => s.models);
   const [tab, setTab] = useState<DefaultsTab>(startsAt);
   const [all, setAll] = useState(false);
-  const [restShown, setRestShown] = useState(false);
+  const [restShown, setRestShown] = useState(startsAtField !== undefined);
   const [open, setOpen] = useState<string | null>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -207,11 +210,26 @@ export const WorkflowDefaults: React.FC<Props> = ({
   const rowsOf = (of: DefaultsTab) => rows.filter((row) => row.tab === of);
   const differing = (of: DefaultsTab) => rowsOf(of).filter(differs);
 
-  // Leaving a tab closes what was open in it.
-  useEffect(() => {
+  /** Leaving a tab closes what was open in it. */
+  const showTab = (next: DefaultsTab) => {
+    if (next === tab) return;
+    setTab(next);
     setRestShown(false);
     setOpen(null);
-  }, [tab]);
+  };
+
+  // The value it was opened for scrolls into view once the window is laid
+  // out.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (startsAtField === undefined) return;
+    const frame = requestAnimationFrame(() =>
+      panelRef.current
+        ?.querySelector(`[data-field="${startsAtField}"]`)
+        ?.scrollIntoView({ block: "center" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [startsAtField]);
 
   const label = (row: DefaultsRow) =>
     row.ownLabel
@@ -273,7 +291,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
     if (to === null) return;
     event.preventDefault();
     const next = DEFAULTS_TABS[to];
-    setTab(next);
+    showTab(next);
     tabRefs.current[next]?.focus();
   };
 
@@ -368,7 +386,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
                   ? "border-brand font-semibold"
                   : "border-transparent"
               }`}
-              onClick={() => setTab(name)}
+              onClick={() => showTab(name)}
               onKeyDown={onTabKey}
             >
               {n ? t(`${K}.tabCount`, { tab: tabLabel, count: n }) : tabLabel}
@@ -377,6 +395,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
         })}
       </div>
       <div
+        ref={panelRef}
         id={`${id}-panel`}
         role="tabpanel"
         aria-labelledby={`${id}-tab-${tab}`}
@@ -528,6 +547,7 @@ const ValueRow: React.FC<{
     <li
       className={`rounded border border-line p-2 space-y-1 ${grey ? "opacity-60" : ""}`}
       aria-disabled={grey ? true : undefined}
+      data-field={row.field}
       data-testid={`defaults-row-${row.field}`}
     >
       <div className="flex flex-wrap items-center gap-2">

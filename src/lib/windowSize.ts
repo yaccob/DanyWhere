@@ -6,7 +6,7 @@
  * them.
  */
 import type { WindowZoom } from "@/bindings";
-import { formatKeyCombination, type OSType } from "./utils/keyboard";
+import { formatWindowKeys, type OSType } from "./utils/keyboard";
 
 /** The sizes there are, in percent; a test of `window_zoom.rs` holds them to
  * its own. */
@@ -24,9 +24,9 @@ export const sidebarIn = (wide: number): number =>
 /** The keys, as the system writes them. */
 export const sizeKeys = (
   os: OSType,
-  t: Parameters<typeof formatKeyCombination>[2],
+  t: Parameters<typeof formatWindowKeys>[2],
 ): { larger: string; smaller: string; normal: string } => {
-  const normal = formatKeyCombination(
+  const normal = formatWindowKeys(
     os === "macos" ? "command+0" : "ctrl+0",
     os,
     t,
