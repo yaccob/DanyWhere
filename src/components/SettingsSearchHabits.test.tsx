@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { act, fireEvent, screen } from "@testing-library/react";
 import SettingsWindow from "@/SettingsWindow";
+import { useKeyLabelsStore } from "@/stores/keyLabelsStore";
 import { settingsWith } from "@/test/fixtures";
 import { renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -50,6 +51,18 @@ describe("the search in the settings, used further", () => {
     expect(chosen()).toEqual(["profile:work"]);
     await key({ key: "Enter" });
     expect(chosen()).toEqual(["profile:work"]);
+  });
+
+  test("its key goes by the letter, whatever another key is called here", async () => {
+    useKeyLabelsStore.setState({ labels: { f: "U" } });
+    try {
+      await start();
+      expect(document.querySelectorAll('[title="Search (Ctrl+F)"]').length).toBe(
+        1,
+      );
+    } finally {
+      useKeyLabelsStore.setState({ labels: {} });
+    }
   });
 
   test("Escape that ends an input method's word leaves what is typed", async () => {

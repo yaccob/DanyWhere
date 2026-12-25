@@ -13,7 +13,7 @@ import {
   locationOfKey,
   type NavLocation,
 } from "@/lib/navigation";
-import { SETTINGS_INDEX, rowsOf } from "@/lib/settingsIndex";
+import { SETTINGS_INDEX, entryOfValue, rowsOf } from "@/lib/settingsIndex";
 import { useModelStore } from "@/stores/modelStore";
 import { useNavigationRequest } from "@/stores/navigationRequestStore";
 import { useSettingHunt } from "@/stores/settingHuntStore";
@@ -24,6 +24,7 @@ import { renderPage, settle } from "@/test/render";
 import { expectSame } from "@/test/same";
 import { setOsType, type TestOsType } from "@/test/tauri-mock";
 import { asWindow, playBackend, type Backend } from "@/test/windows";
+import { useSettingJump } from "./settings/profiles/scope/settingJumpStore";
 import states from "./settings/workflow/testdata/states.json";
 
 let backend: Backend;
@@ -220,6 +221,29 @@ describe("a setting chosen in the search", () => {
     expect(enter(true)).toBe(false);
     fireEvent.keyUp(window, { key: "Enter" });
     expect(enter(true)).toBe(true);
+  });
+
+  test("a jump to a value of the workflow's defaults goes the same way, also where they are open", async () => {
+    await start("linux");
+    await goTo({ kind: "defaults", page: "workflow" });
+    // The second one takes the control away that has the focus.
+    for (const [value, tab] of [
+      ["overlay_style", "Recording"],
+      ["clipboard_handling", "Insert"],
+    ]) {
+      await act(async () =>
+        useSettingJump.getState().request({ profileId: null, field: value }),
+      );
+      await untilLit(2500);
+      const row = lit();
+      expect([
+        screen.getByRole("tab", { selected: true }).textContent?.split(" (")[0],
+        row?.dataset.settingRow,
+        row?.contains(document.activeElement),
+      ]).toEqual([tab, i18n.t(entryOfValue(value)?.name ?? ""), true]);
+      delete row?.dataset.lit;
+    }
+    expect(callsOf("setProfileValue")).toEqual([]);
   });
 
   test("closing what opened for it goes back to the hits", async () => {

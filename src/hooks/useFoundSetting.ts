@@ -132,8 +132,13 @@ export const useFoundSetting = (shownKey: string | null): void => {
         waited > NEXT_BEST_AFTER_MS ? titles : titles.slice(0, 1),
       );
       // A frame later, once the page is laid out; and once a dialog that opened
-      // for it took the focus, which it would else take from the row.
-      if (row && row === seen && dialogIsReady(row)) {
+      // for it took the focus, which it would else take from the row. One that
+      // was open already may have lost it with what it showed before.
+      if (
+        row &&
+        row === seen &&
+        (dialogIsReady(row) || waited > NEXT_BEST_AFTER_MS)
+      ) {
         done();
         show(row);
         return;

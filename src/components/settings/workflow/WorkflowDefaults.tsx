@@ -62,14 +62,20 @@ import type { WorkflowEdit } from "./workflowEdits";
 
 export type Values = Record<string, unknown>;
 
+/** A value of the defaults one looks for: each time an object of its own. */
+export interface LookedFor {
+  tab: DefaultsTab;
+  field?: string;
+}
+
 interface Props {
   scope: Scope;
   editing: WorkflowEditing;
   os: OSType;
-  /** The tab it opens at; else the first. */
-  startsAt?: DefaultsTab;
-  /** The value it was opened for, which shows also where it doesn't differ. */
-  startsAtField?: string;
+  /** Where one looks for a value, which then shows also where it doesn't
+   * differ; else it opens at the first tab. A new one while it is open leads
+   * to that value. */
+  lookedFor?: LookedFor;
   /** Makes a change of the workflow; true where it went in. */
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
 }
@@ -150,8 +156,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
   scope,
   editing,
   os,
-  startsAt = "recording",
-  startsAtField,
+  lookedFor,
   onEdit,
 }) => {
   const { t, i18n } = useTranslation();
@@ -162,9 +167,9 @@ export const WorkflowDefaults: React.FC<Props> = ({
   const settings = useSettingsStore((s) => s.settings);
   const factorySettings = useSettingsStore((s) => s.defaultSettings);
   const models = useModelStore((s) => s.models);
-  const [tab, setTab] = useState<DefaultsTab>(startsAt);
+  const [tab, setTab] = useState<DefaultsTab>(lookedFor?.tab ?? "recording");
   const [all, setAll] = useState(false);
-  const [restShown, setRestShown] = useState(startsAtField !== undefined);
+  const [restShown, setRestShown] = useState(lookedFor !== undefined);
   const [open, setOpen] = useState<string | null>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -209,6 +214,16 @@ export const WorkflowDefaults: React.FC<Props> = ({
     !sameRowValue(row.field, values[row.field], factory[row.field]);
   const rowsOf = (of: DefaultsTab) => rows.filter((row) => row.tab === of);
   const differing = (of: DefaultsTab) => rowsOf(of).filter(differs);
+
+  const [shownFor, setShownFor] = useState(lookedFor);
+  if (shownFor !== lookedFor) {
+    setShownFor(lookedFor);
+    if (lookedFor) {
+      setTab(lookedFor.tab);
+      setRestShown(true);
+      setOpen(null);
+    }
+  }
 
   /** Leaving a tab closes what was open in it. */
   const showTab = (next: DefaultsTab) => {

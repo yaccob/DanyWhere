@@ -215,6 +215,37 @@ describe("a jump from the page Profile to a value of its own", () => {
       ).toBe(true);
     });
 
+  test("goes to the value where the defaults are open already", async () => {
+    await show(PROFILE);
+    await openPanel("defaults");
+    const tab = () =>
+      inPanel().getByRole("tab", { selected: true }).textContent ?? "";
+    const shows = (field: string) =>
+      screen.queryByTestId(`defaults-row-${field}`) !== null;
+    // Folded away on the tab that shows, as it is as from the factory.
+    expect([tab().startsWith("Recording"), shows("vad_enabled")]).toEqual([
+      true,
+      false,
+    ]);
+    await jumpTo("vad_enabled");
+    expect([tab().startsWith("Recording"), shows("vad_enabled")]).toEqual([
+      true,
+      true,
+    ]);
+    await jumpTo("paste_method");
+    expect([tab().startsWith("Insert"), shows("paste_method")]).toEqual([
+      true,
+      true,
+    ]);
+    // Asked for again after one went elsewhere, it comes back.
+    await openRow("Recording", "audio_feedback");
+    await jumpTo("paste_method");
+    expect([tab().startsWith("Insert"), shows("paste_method")]).toEqual([
+      true,
+      true,
+    ]);
+  });
+
   test("opens nothing for what stands in the diagram, or in another profile", async () => {
     await jumpTo("start_keys");
     await show(PROFILE);

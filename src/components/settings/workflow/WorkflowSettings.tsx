@@ -29,7 +29,11 @@ import { useSettings } from "@/hooks/useSettings";
 import { thisWindow } from "@/lib/thisWindow";
 import { sizeOf } from "@/lib/windowSize";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { WorkflowDefaults, useRowText } from "./WorkflowDefaults";
+import {
+  WorkflowDefaults,
+  useRowText,
+  type LookedFor,
+} from "./WorkflowDefaults";
 import {
   DEFAULTS_ROWS,
   type DefaultsRow,
@@ -103,10 +107,8 @@ export const WorkflowSettings: React.FC = () => {
   const [clicked, setClicked] = useState(false);
   /** What a button above the diagram opened. */
   const [panel, setPanel] = useState<Panel | null>(null);
-  /** The tab the defaults open at, where one looks for a value in them. */
-  const [atTab, setAtTab] = useState<DefaultsTab | undefined>(undefined);
-  /** That value. */
-  const [atField, setAtField] = useState<string | undefined>(undefined);
+  /** The value one looks for in the defaults. */
+  const [lookedFor, setLookedFor] = useState<LookedFor | undefined>(undefined);
   const opener = useRef<HTMLElement | null>(null);
   const target = useRef<((circle: number) => void) | null>(null);
   useEffect(() => {
@@ -137,8 +139,7 @@ export const WorkflowSettings: React.FC = () => {
   useEffect(() => {
     if (!hunt || hunt.page !== pageOfScope(scopeKey)) return;
     if (!standsBehindButton(hunt)) return;
-    setAtTab(hunt.tab);
-    setAtField(hunt.field);
+    setLookedFor(hunt.tab && { tab: hunt.tab, field: hunt.field });
     setPanel(hunt.tab ? "defaults" : "postProcess");
   }, [hunt, scopeKey]);
 
@@ -564,8 +565,7 @@ export const WorkflowSettings: React.FC = () => {
             }}
             panels={panels}
             onOpen={(next) => {
-              setAtTab(undefined);
-              setAtField(undefined);
+              setLookedFor(undefined);
               showPanel(next);
             }}
           />
@@ -672,8 +672,7 @@ export const WorkflowSettings: React.FC = () => {
                 scope={scope}
                 editing={editing}
                 os={os}
-                startsAt={atTab}
-                startsAtField={atField}
+                lookedFor={lookedFor}
                 onEdit={onPanelEdit}
               />
             ) : (
