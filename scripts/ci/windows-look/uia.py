@@ -1,7 +1,13 @@
 """What UI Automation says of the element with the focus and of its parents up to the window, through the same COM
-interfaces as DanyWhere asks: a JSON list, the focused element first. Needs comtypes."""
+interfaces as DanyWhere asks: a JSON list, the focused element first. Needs comtypes.
+
+    uia.py               everything, once
+    uia.py class         of the focused element its control type, class and name only, over ten seconds
+    uia.py text          the same with the text pattern, as DanyWhere reads it"""
 
 import json
+import sys
+import time
 
 import comtypes.client
 
@@ -55,9 +61,36 @@ def one(element, up):
     return now
 
 
+def over_time(client, text_too):
+    """The focused element, asked for anew at each of these moments after the first question."""
+    begun, found = time.monotonic(), []
+    for at in (0, 0.1, 0.2, 0.5, 1, 2, 4, 7, 10):
+        time.sleep(max(0, begun + at - time.monotonic()))
+        now = {"at": round(time.monotonic() - begun, 2)}
+        element = said(client.GetFocusedElement)
+        if isinstance(element, str):
+            found.append(now | {"element": element})
+            continue
+        kind = said(lambda: element.CurrentControlType)
+        now |= {"ControlType": TYPES.get(kind, kind), "ClassName": said(lambda: element.CurrentClassName),
+                "Name": said(lambda: element.CurrentName)}
+        if text_too:
+            text = pattern(element, TEXT, U.IUIAutomationTextPattern)
+            now["TextPattern"] = bool(text)
+            if text:
+                now["text"] = (said(lambda: text.DocumentRange.GetText(-1)) or "")[:140]
+                now["GetSelection lengths"] = said(lambda: [len(r.GetText(-1) or "") for r in (
+                    lambda all_: [all_.GetElement(i) for i in range(all_.Length)])(text.GetSelection())])
+        now["took"] = round(time.monotonic() - begun - now["at"], 3)
+        found.append(now)
+    print(json.dumps(found))
+
+
 def main():
     client = comtypes.client.CreateObject("{e22ad333-b25f-460c-83d0-0581107395c9}", interface=U.IUIAutomation)
     walker, root = client.ControlViewWalker, client.GetRootElement()
+    if len(sys.argv) > 1:
+        return over_time(client, sys.argv[1] == "text")
     element, found = client.GetFocusedElement(), []
     while element and len(found) < 32 and not client.CompareElements(element, root):
         found.append(one(element, len(found)))

@@ -1,4 +1,5 @@
-// A program that copies like another one: Clip.exe <plain|conceal|ole> <text>. It keeps its window, and so stays the
+// A program that copies like another one: Clip.exe <plain|conceal|ole> <text>. "quiet" copies nothing: a window that
+// draws its text itself and gives UI Automation none of it. It keeps its window, and so stays the
 // clipboard's owner. "conceal" marks the copy as password managers do; "ole" hands out a data object whose text is
 // made only when somebody reads it, as Word and Excel do. Renamed, it stands in for the program of that name.
 using System;
@@ -21,6 +22,7 @@ class Clip : Form
         ShowInTaskbar = true;
         Shown += (s, e) =>
         {
+            if (way == "quiet") { Text = "Quiet window"; Paint += (o, p) => p.Graphics.DrawString(text, Font, System.Drawing.Brushes.Black, 20, 20); Invalidate(); return; }
             if (way == "plain") { Clipboard.SetText(text, TextDataFormat.UnicodeText); }
             else if (way == "ole") { Clipboard.SetDataObject(new Late(text), false); }
             else

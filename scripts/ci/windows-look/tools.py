@@ -14,8 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ARM = platform.machine().lower() in ("arm64", "aarch64") or os.environ.get("RUNNER_ARCH") == "ARM64"
 
 
-def fetch(url, target):
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+def fetch(url, target, agent="Mozilla/5.0"):
+    request = urllib.request.Request(url, headers={"User-Agent": agent})
     with urllib.request.urlopen(request, timeout=300) as answer, open(target, "wb") as written:
         while True:
             part = answer.read(1 << 20)
@@ -41,8 +41,14 @@ def vscode(folder):
 
 def keepass(folder):
     package = os.path.join(folder, "keepass.zip")
-    fetch("https://downloads.sourceforge.net/project/keepass/KeePass%202.x/2.58/KeePass-2.58.zip", package)
+    fetch("https://downloads.sourceforge.net/project/keepass/KeePass%202.x/2.58/KeePass-2.58.zip", package,
+          agent="curl/8.7.1")  # SourceForge answers a browser's name with 403
     unpack(package, os.path.join(folder, "keepass"))
+    # Its first start asks whether it may look for updates.
+    with open(os.path.join(folder, "keepass", "KeePass.config.xml"), "w", encoding="utf-8") as config:
+        config.write("<?xml version=\"1.0\" encoding=\"utf-8\"?><Configuration><Application><Start><CheckForUpdate>false"
+                     "</CheckForUpdate><CheckForUpdateConfigured>true</CheckForUpdateConfigured></Start></Application>"
+                     "</Configuration>")
     subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "pykeepass"], check=True)
     made = os.path.join(folder, "probe.kdbx")
     subprocess.run([sys.executable, "-c", (
@@ -60,7 +66,7 @@ def compiler():
 
 def clip(folder):
     target = os.path.join(folder, "Clip.exe")
-    subprocess.run([compiler(), "/nologo", "/target:winexe", f"/out:{target}", "/r:System.Windows.Forms.dll",
+    subprocess.run([compiler(), "/nologo", "/target:winexe", f"/out:{target}", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll",
                     os.path.join(HERE, "Clip.cs")], check=True)
 
 

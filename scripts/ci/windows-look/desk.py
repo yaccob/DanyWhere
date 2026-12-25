@@ -50,7 +50,7 @@ class GUITHREADINFO(ctypes.Structure):
 
 
 KEYS = {"ctrl": 0xA2, "shift": 0xA0, "alt": 0xA4, "space": 0x20, "escape": 0x1B, "tab": 0x09, "enter": 0x0D,
-        "backspace": 0x08, "home": 0x24, "end": 0x23, "down": 0x28, "f4": 0x73, "f10": 0x79, "win": 0x5B}
+        "backspace": 0x08, "home": 0x24, "end": 0x23, "down": 0x28, "f1": 0x70, "f4": 0x73, "f10": 0x79, "win": 0x5B}
 KEYS.update({chr(c): ord(chr(c).upper()) for c in range(ord("a"), ord("z") + 1)})
 KEYS.update({str(d): 0x30 + d for d in range(10)})
 EXTENDED = {"home", "end", "down", "win"}
@@ -369,6 +369,20 @@ class App:
         stored["settings"]["log_level"] = "debug"
         with open(self.settings, "w", encoding="utf-8", newline="\n") as target:
             json.dump(stored, target)
+
+    def change(self, edit):
+        """Ends the app, changes its settings file with `edit` and starts it again: its shortcuts registered, True."""
+        self.end()
+        with open(self.settings, encoding="utf-8") as source:
+            stored = json.load(source)
+        edit(stored["settings"])
+        with open(self.settings, "w", encoding="utf-8", newline="\n") as target:
+            json.dump(stored, target)
+        place = self.log_place()
+        self.start("--start-hidden", port=None)
+        line, _ = self.until_log(place, "Shortcuts initialized successfully", 30)
+        time.sleep(3)
+        return bool(line)
 
     def said_since(self, place):
         path = self.log()

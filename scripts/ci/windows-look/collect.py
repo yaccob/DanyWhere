@@ -26,6 +26,7 @@ OTHER = "Pack my box with five dozen liquor jugs before noon."
 NOTE = "Notepad holds a line of its own that nobody asked for."
 CODE = "def probe():\n    return 'text of the editor'\n"
 SECRET = "not-a-real-password-1"
+PASTE, KEEP = "ctrl+alt+p", "ctrl+alt+o"  # "Paste Last Transcript" and "End Without Inserting", as set for the look
 
 
 class Look:
@@ -42,7 +43,7 @@ class Look:
         self.steps = []
         self.started = []
         self.count = 0
-        self.keys_of_app = {}
+        self.quiet_pressed = False
 
     # --- what is written down ---
     def note(self, step, what, expected, seen, good, **more):
@@ -228,9 +229,9 @@ class Look:
         window = self.desk.of_program(name, title="Clip done", wait=20)
         return window and self.desk.clipboard()
 
-    def automation(self):
+    def automation(self, *way):
         """What UI Automation itself says of the focused element (uia.py); only after the app's own presses."""
-        done = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "uia.py")],
+        done = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "uia.py"), *way],
                               capture_output=True, text=True, check=False, timeout=60)
         try:
             return json.loads(done.stdout)
@@ -238,18 +239,39 @@ class Look:
             return (done.stdout + done.stderr)[:600]
 
     def excluded(self, change):
-        """The list under "Excluded apps", changed through the app's own commands."""
-        got = self.app.command("get_app_settings")
-        held = (got.get("value") or {}).get("ok")
-        if isinstance(held, dict) and "settings" in held and "dictation_context" not in held:
-            held = held["settings"]
-        if not held:
-            return f"settings not read: {json.dumps(got)[:200]}"
-        value = held["dictation_context"]
-        value["excluded_apps"] = change(list(value["excluded_apps"]))
-        answer = self.app.command("set_dictation_context_settings", value=value)
-        time.sleep(0.5)
-        return answer.get("value") or answer
+        """The list under "Excluded apps", changed in the settings file while the app is ended; then it runs again."""
+        def edit(settings):
+            context = settings["dictation_context"]
+            context["excluded_apps"] = change(list(context["excluded_apps"]))
+        started = self.app.change(edit)
+        self.quiet_pressed = False
+        return "changed, the app runs again" if started else "the app did not come back"
+
+    def quiet(self):
+        """A program that gives UI Automation nothing, in front: there a copy counts. It has been pressed in once, with
+        nothing copied since, so that the next press waits for a second instead of five."""
+        source, target = os.path.join(self.tools, "Clip.exe"), os.path.join(self.tools, "Quiet.exe")
+        if not os.path.isfile(source):
+            return None
+        window = self.desk.of_program("Quiet.exe", wait=0.3)
+        if not window:
+            shutil.copyfile(source, target)
+            self.run([target, "quiet", "A text that nobody can read out."])
+            window = self.desk.of_program("Quiet.exe", title="Quiet", wait=20)
+        if window:
+            self.desk.to_front(window["handle"])
+            time.sleep(0.3)
+        return window
+
+    def ready(self):
+        """The first press in the quiet program, before anything is copied."""
+        if not self.quiet() or self.quiet_pressed:
+            return
+        got = self.press("quiet-first")
+        self.quiet_pressed = True
+        self.note("5", "a program that gives nothing (stand-in), first press, nothing copied since", "CopyFirst within "
+                  "about 6 s", self.short(got), "CopyFirst" in got["said"] and got["seconds"] <= 6.5 and not got["new"],
+                  log=got["log"], pictures=got["pictures"])
 
     # --- the steps ---
     def step_1(self):
@@ -280,6 +302,18 @@ class Look:
                   piece.get("text", "").strip() == PARAGRAPH and "ext" in str(piece.get("role")), piece=piece,
                   log=got["log"], pictures=got["pictures"])
         self.around("10", "Chrome, Alt+Shift+X", got, "chrome", before)
+        self.desk.click(*self.page.now("chrome")["ta"])
+        time.sleep(0.3)
+        self.desk.type("A line in a text area.")
+        for keys, wanted in ((None, "nothing taken: NothingSelected"), ("ctrl+a", "a piece")):
+            if keys:
+                self.desk.press(keys)
+            time.sleep(0.4)
+            got = self.press(f"chrome-area-{'selected' if keys else 'empty'}")
+            piece = got["new"][-1] if got["new"] else {}
+            self.note("1", f"Chrome, a text area with text, {'all' if keys else 'nothing'} selected", wanted, self.short(got),
+                      piece.get("text", "").strip() == "A line in a text area." if keys else "NothingSelected" in got["said"],
+                      pictures=got["pictures"])
         # What the page itself heard of a press, and other ways to let the keys go.
         for order in ("alt+shift+c", "shift+alt+c", "c+alt+shift"):
             before, since = self.select("chrome", "p"), time.monotonic()
@@ -313,6 +347,8 @@ class Look:
 
     def step_2r(self):
         """The real Teams and Outlook, where the runner has them: without an account they show their sign-in page."""
+        if os.environ.get("RUNNER_ARCH") != "ARM64":
+            return
         for name, program, app in (("Teams", "ms-teams.exe", "MSTeams_8wekyb3d8bbwe!MSTeams"),
                                    ("Outlook", "olk.exe", "Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows")):
             subprocess.run(["explorer.exe", "shell:AppsFolder\\" + app], check=False)
@@ -333,6 +369,13 @@ class Look:
                       self.short(got), None, piece=piece, windows=seen, front=self.desk.front(), log=got["log"],
                       pictures=got["pictures"])
 
+    @staticmethod
+    def focus_field():
+        """The focus put into the first edit field of the window in front (focus.py); its name."""
+        done = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "focus.py")],
+                              capture_output=True, text=True, check=False, timeout=90)
+        return (done.stdout.strip() or done.stderr[-300:])
+
     def settings_app(self):
         """Windows' own Settings, a UWP app, with a word typed into its search field and selected."""
         self.close("SystemSettings.exe")
@@ -345,7 +388,7 @@ class Look:
         self.desk.place(window["handle"], 0, 0, 1000, 700)
         self.desk.to_front(window["handle"])
         time.sleep(1)
-        self.desk.press("ctrl+e")
+        print("UWP field:", self.focus_field(), flush=True)
         time.sleep(0.6)
         self.desk.type("display")
         time.sleep(1.5)
@@ -376,16 +419,17 @@ class Look:
             got = self.press(f"uwp-excluded-{name.replace('.', '-')}")
             self.note("3", f"{what}, excluded as {name}", "nothing taken: ExcludedApp", self.short(got),
                       "ExcludedApp" in got["said"], setting=answer, pictures=got["pictures"])
-        # A copy made in it, pressed for in VS Code, while the frame is excluded.
+        # A copy made in it, pressed for in the quiet program, while the frame is excluded.
+        self.ready()
         self.desk.to_front(window["handle"])
         time.sleep(0.4)
         self.desk.press("ctrl+a")
         self.desk.press("ctrl+c")
         time.sleep(0.6)
         copied = self.desk.clipboard()
-        if self.code():
-            got = self.press("uwp-copy-excluded-in-code")
-            self.note("3", "a copy from the UWP app, its frame excluded, pressed in VS Code", "ExcludedApp",
+        if self.quiet():
+            got = self.press("uwp-copy-excluded")
+            self.note("3", "a copy from the UWP app, its frame excluded, pressed in the quiet program", "ExcludedApp",
                       self.short(got), "ExcludedApp" in got["said"], clipboard=copied, log=got["log"],
                       pictures=got["pictures"])
         self.excluded(lambda apps: [a for a in apps if "ystemSett" not in a and "FrameHost" not in a])
@@ -448,7 +492,33 @@ class Look:
         got = self.press("code-same-copy")
         self.note("5", "VS Code, the same copy a second time", "CopyFirst: the copy was taken already",
                   self.short(got), "CopyFirst" in got["said"], pictures=got["pictures"])
-        self.note("5", "VS Code, what UI Automation says of the focused element and its parents", "-", self.automation(), None)
+        # Another way VS Code itself offers: its screen reader mode, on for good with Shift+Alt+F1.
+        self.desk.press("shift+alt+f1")
+        time.sleep(3)
+        self.code()
+        got = self.press("code-screen-reader")
+        self.note("5", "VS Code after Shift+Alt+F1 (its screen reader mode), code selected", "to be noted", self.short(got), None,
+                  pieces=got["new"], log=got["log"], pictures=got["pictures"])
+        self.desk.press("shift+alt+f1")
+        time.sleep(1)
+        # The rule itself, in a program that gives nothing.
+        self.ready()
+        got = self.press("quiet-second")
+        self.note("5", "a program that gives nothing (stand-in), second press without a copy", "CopyFirst, sooner",
+                  self.short(got), "CopyFirst" in got["said"] and got["seconds"] <= 2.5, log=got["log"], pictures=got["pictures"])
+        self.code()
+        self.desk.press("ctrl+c")
+        time.sleep(0.6)
+        copied = self.desk.clipboard()
+        self.quiet()
+        got = self.press("quiet-copied")
+        piece = got["new"][-1] if got["new"] else {}
+        self.note("5", "copied in VS Code, pressed in a program that gives nothing", "a piece from the clipboard", self.short(got),
+                  "from the clipboard" in got["said"] and piece.get("text", "").replace("\r\n", "\n").strip() == CODE.strip(),
+                  clipboard=copied, log=got["log"], pictures=got["pictures"])
+        got = self.press("quiet-same-copy")
+        self.note("5", "the same copy a second time there", "CopyFirst: the copy was taken already", self.short(got),
+                  "CopyFirst" in got["said"] and not got["new"], pictures=got["pictures"])
 
     def step_u(self):
         """What marks a field that doesn't give its text away, beside fields that do: the app's press, then UI Automation."""
@@ -493,52 +563,89 @@ class Look:
             time.sleep(0.3)
             look("Notepad, nothing selected")
 
+    def step_v(self):
+        """The first questions ever put to a VS Code started anew, over ten seconds: nobody has asked it before, neither
+        the app nor this script. Then the app's own press, and whether VS Code changed into its screen reader mode."""
+        for name, what, way, settings in (
+            ("class", "only control type, class and name are read", "class", {}),
+            ("text", "the text pattern is read too, as the app does", "text", {}),
+            ("app", "the app's own press first, then control type, class and name", None, {}),
+            ("old", "editor.editContext off, only control type, class and name", "class", {"editor.editContext": False}),
+        ):
+            if not self.code(settings=settings, anew=True):
+                self.note("v", what, "-", "no window", None)
+                continue
+            shots = [self.picture(f"v-{name}_before")]
+            first = self.short(self.press(f"v-{name}-first")) if way is None else None
+            seen = self.automation(way or "class")
+            shots.append(self.picture(f"v-{name}_after-reading"))
+            got = self.press(f"v-{name}-press")
+            time.sleep(3)
+            shots.append(self.picture(f"v-{name}_end"))
+            self.note("v", f"VS Code started anew, all selected: {what}", "-", {"the press before": first,
+                      "the press after": self.short(got)}, None, over_time=seen, whole=self.automation(), pictures=shots)
+
     def step_6(self):
         exe, base = os.path.join(self.tools, "keepass", "KeePass.exe"), os.path.join(self.tools, "probe.kdbx")
         if not (os.path.isfile(exe) and os.path.isfile(base)):
             return self.note("6", "KeePass", "the password is not taken", "KeePass or its database is not there", None)
+        self.code()
+        self.ready()
         self.run([exe, base, "-pw:look"])
-        window = self.desk.of_program("KeePass.exe", wait=40, title="probe")
+        window = self.desk.of_program("KeePass.exe", wait=60, title="probe")
         self.picture("keepass_open")
         if not window:
-            return self.note("6", "KeePass", "the password is not taken", "KeePass showed no database", None)
+            return self.note("6", "KeePass", "the password is not taken", "KeePass showed no database", None,
+                             windows=[f"{dcw.base_name(w['path'])}: {w['title']}" for w in self.desk.windows() if dcw.shown(w)])
         self.desk.place(window["handle"], 0, 0, 900, 500)
-        self.desk.to_front(window["handle"])
-        time.sleep(1)
-        for x, y in ((420, 150), (450, 165), (400, 175), (420, 190), (420, 135)):
-            self.desk.click(x, y)
-            time.sleep(0.3)
-            self.desk.press("ctrl+c")
-            time.sleep(0.8)
-            copied = self.desk.clipboard()
-            if copied["text"] == SECRET:
-                break
-        self.picture("keepass_copied")
-        was = {"owner": copied["owner"], "formats": copied["formats"], "it is the password": copied["text"] == SECRET}
-        if copied["text"] != SECRET:
-            return self.note("6", "KeePass", "the password is not taken", f"no password was copied: {was}", None)
-        self.code()
-        got = self.press("keepass-in-code", wait=9)
-        self.note("6", "a password copied in KeePass, pressed in VS Code", "not taken: ExcludedApp or CopyFirst",
-                  self.short(got), not got["new"] and ("ExcludedApp" in got["said"] or "CopyFirst" in got["said"]),
-                  clipboard=was, log=got["log"], pictures=got["pictures"])
-        # The same with KeePass off the list: its mark alone has to hold.
-        answer = self.excluded(lambda apps: [a for a in apps if a != "KeePass"])
-        window = self.desk.of_program("KeePass.exe", wait=5)
-        if window:
+
+        def copy():
             self.desk.to_front(window["handle"])
-            time.sleep(0.4)
-            self.desk.press("ctrl+c")
             time.sleep(0.8)
-        copied = self.desk.clipboard()
-        self.code()
-        got = self.press("keepass-not-excluded-in-code", wait=9)
-        self.note("6", "the same with KeePass taken off the excluded apps", "not taken: the copy is marked",
-                  self.short(got), not got["new"], setting=answer, pictures=got["pictures"],
-                  clipboard={"owner": copied["owner"], "formats": copied["formats"],
-                             "it is the password": copied["text"] == SECRET})
-        self.excluded(lambda apps: apps + ["KeePass"])
+            for x, y in ((420, 150), (450, 165), (400, 175), (420, 190), (420, 135), (420, 120), (420, 205)):
+                self.desk.click(x, y)
+                time.sleep(0.3)
+                self.desk.press("ctrl+c")
+                time.sleep(0.8)
+                held = self.desk.clipboard()
+                if held["text"] == SECRET:
+                    break
+            return held, {"owner": held["owner"], "formats": held["formats"], "it is the password": held["text"] == SECRET}
+
+        # KeePass empties the clipboard after 12 s: the press comes right after the copy.
+        for listed in (True, False):
+            if not listed:
+                answer = self.excluded(lambda apps: [a for a in apps if a != "KeePass"])
+                self.ready()
+            else:
+                answer = "as it comes out of the box"
+            held, was = copy()
+            self.picture(f"keepass_copied-{listed}")
+            if held["text"] != SECRET:
+                self.note("6", "KeePass", "the password is not taken", f"no password was copied: {was}", None, setting=answer)
+                continue
+            self.quiet()
+            got = self.press(f"keepass-{'listed' if listed else 'free'}", wait=9)
+            still = self.desk.clipboard()["text"] == SECRET
+            self.note("6", "a password copied in KeePass, pressed in a program that gives nothing, KeePass "
+                      + ("in the list of excluded apps" if listed else "taken off that list: only the copy's own mark holds"),
+                      "not taken: " + ("ExcludedApp or CopyFirst" if listed else "CopyFirst"), self.short(got),
+                      not got["new"] and still and ("CopyFirst" in got["said"] or listed and "ExcludedApp" in got["said"]),
+                      setting=answer, clipboard=was | {"still there after the press": still}, log=got["log"], pictures=got["pictures"])
+            if listed:
+                held, was = copy()
+                self.code()
+                got = self.press("keepass-in-code", wait=9)
+                self.note("6", "a password copied in KeePass, pressed in VS Code", "not taken", self.short(got), not got["new"],
+                          clipboard=was, pictures=got["pictures"])
+        # The control: the same way with a copy that may be taken.
+        copied = self.clip("plain", "A line that may be taken.")
+        self.quiet()
+        got = self.press("keepass-control", wait=9)
+        self.note("6", "control: an ordinary copy of another program, pressed there", "from the clipboard", self.short(got),
+                  "from the clipboard" in got["said"], clipboard=copied, pictures=got["pictures"])
         self.close("KeePass.exe")
+        self.excluded(lambda apps: apps + ["KeePass"])
 
     def step_7(self):
         for what, way, name, expected in (
@@ -546,30 +653,20 @@ class Look:
             ("a program copies with the marks of a password manager", "conceal", "Clip.exe", "CopyFirst"),
             ("control: the same program copies without a mark", "plain", "Clip.exe", "from the clipboard"),
         ):
+            self.ready()
             copied = self.clip(way, "not-a-real-password-2", name)
             if not copied:
                 self.note("7", what, expected, "the stand-in is not there", None)
                 continue
-            self.code()
+            self.quiet()
             got = self.press(f"standin-{way}-{name[:-4]}", wait=9)
-            self.note("7", what + ", pressed in VS Code", expected, self.short(got), expected in got["said"],
+            self.note("7", what + ", pressed in a program that gives nothing", expected, self.short(got),
+                      expected in got["said"] and bool(got["new"]) == (expected == "from the clipboard"),
                       clipboard={"owner": copied["owner"], "formats": copied["formats"]}, pictures=got["pictures"])
             self.close(name)
 
-    def own_keys(self):
-        """The combinations of "Paste Last Transcript" and "End Without Inserting", given where there is none."""
-        got = self.app.command("get_app_settings")
-        held = (got.get("value") or {}).get("ok") or {}
-        held = held.get("settings", held) if "bindings" not in held else held
-        now = {k: v.get("current_binding") for k, v in held.get("bindings", {}).items()}
-        for binding, keys in (("paste_last_transcript", "ctrl+alt+p"), ("copy_last_transcript", "ctrl+alt+o")):
-            now[f"{binding} set"] = self.app.command("change_binding", id=binding, binding=keys).get("value")
-        self.keys_of_app = now
-        return now
-
     def step_8(self):
-        keys = self.own_keys()
-        self.note("8", "the shortcuts, as they came and as set for the step", "-", keys, None)
+        self.ready()
         expected = "the copy from VS Code, from the clipboard"
         if not self.code():
             return self.note("8", "a paste of DanyWhere's between copy and press", expected, "VS Code is not there", None)
@@ -577,56 +674,63 @@ class Look:
         time.sleep(0.5)
         window = self.notepad("")
         place = self.app.log_place()
-        self.desk.press("ctrl+alt+p")
+        self.desk.press(PASTE)
         time.sleep(3)
         self.picture("notepad_pasted")
-        self.desk.press("ctrl+a")
         after = self.desk.clipboard()
         pasted = [l for l in self.app.said_since(place).splitlines() if "aste" in l or "lipboard" in l][:8]
-        self.code()
+        self.quiet()
         got = self.press("after-own-paste", wait=9)
         piece = got["new"][-1] if got["new"] else {}
-        self.note("8", "copied in VS Code, then DanyWhere pasted its last dictation into Notepad, then pressed in VS Code",
-                  expected, self.short(got), "from the clipboard" in got["said"]
+        self.note("8", "copied in VS Code, then DanyWhere pasted its last dictation into Notepad, then pressed in a "
+                  "program that gives nothing", expected, self.short(got), "from the clipboard" in got["said"]
                   and piece.get("text", "").replace("\r\n", "\n").strip() == CODE.strip(),
                   clipboard={"after the paste": after["text"], "owner": after["owner"]}, pasted=pasted,
                   pictures=got["pictures"])
         place = self.app.log_place()
-        self.desk.press("ctrl+alt+o")
+        self.desk.press(KEEP)
         time.sleep(1.5)
         after = self.desk.clipboard()
         copied = [l for l in self.app.said_since(place).splitlines() if "opi" in l or "lipboard" in l][:8]
         got = self.press("after-own-copy", wait=9)
         self.note("8", "the last dictation put on the clipboard by DanyWhere (its shortcut without inserting), pressed in "
-                  "VS Code", "not taken: CopyFirst", self.short(got), "CopyFirst" in got["said"] and not got["new"],
+                  "that program", "not taken: CopyFirst", self.short(got), "CopyFirst" in got["said"] and not got["new"],
                   clipboard={"text": after["text"], "owner": after["owner"]}, copied=copied, pictures=got["pictures"])
 
     def step_9(self):
         note = self.notepad()
-        for delay in (0.0, 0.15, 0.4):
-            name = f"chrome-switch-{int(delay * 1000)}"
-            window = self.browser("chrome", name)
-            if not window or not note:
-                return self.note("9", "switched away while it reads", "AppChanged", "Chrome or Notepad is not there", None)
-            # Notepad is the window Alt+Tab goes to.
+        if not note:
+            return self.note("9", "switched away while it reads", "AppChanged", "Notepad did not start", None)
+
+        def switched(what, name, window, delay, prepare=None):
+            # Notepad, its line selected, is the window Alt+Tab goes to.
             self.desk.to_front(note["handle"])
             time.sleep(0.4)
             self.desk.to_front(window["handle"])
             time.sleep(0.6)
-            if not self.select(name):
-                self.note("9", "switched away while it reads", "AppChanged", "nothing could be selected", None)
-                continue
+            if prepare and not prepare():
+                return self.note("9", what, "AppChanged", "nothing could be selected", None)
 
             def switch():
                 time.sleep(delay)
                 self.desk.press("alt+tab", gap=0.03, hold=0.03)
 
             got = self.press(name, meanwhile=switch)
-            texts = [p["text"] for p in got["new"]]
-            self.note("9", f"Chrome started anew, pressed, Alt+Tab to Notepad {int(delay * 1000)} ms later",
+            self.note("9", f"{what}, pressed, Alt+Tab to Notepad {int(delay * 1000)} ms later",
                       "AppChanged, nothing added, nothing of Notepad", self.short(got),
-                      "AppChanged" in got["said"] and not texts and got["after"]["program"].lower() == "notepad.exe",
-                      nothing_of_notepad=not any(NOTE in t for t in texts), log=got["log"], pictures=got["pictures"])
+                      "AppChanged" in got["said"] and not got["new"] and got["after"]["program"].lower() == "notepad.exe",
+                      nothing_of_notepad=not any(NOTE in p["text"] for p in got["new"]), log=got["log"], pictures=got["pictures"])
+
+        window = self.code(anew=True)
+        if window:
+            switched("VS Code started anew", "switch-code", window, 0.25)
+        window = self.quiet()
+        if window:
+            switched("a program that gives nothing (stand-in), first press", "switch-quiet-1500", window, 1.5)
+            switched("the same, a later press", "switch-quiet-300", window, 0.3)
+        window = self.browser("chrome", "chrome-switch")
+        if window:
+            switched("Chrome started anew", "switch-chrome", window, 0.0, lambda: self.select("chrome-switch"))
 
     def step_10(self):
         note = self.notepad()
@@ -669,6 +773,9 @@ class Look:
         opened = self.desk.state()["menu"]
         self.desk.press("escape")
         self.note("10", "control: Alt alone in Notepad", "Windows opens the menu bar", {"menu": opened}, None)
+        subprocess.run(["powershell", "-NoProfile", "-Command", "Set-WinUserLanguageList -LanguageList en-US -Force"],
+                       capture_output=True, check=False)
+        time.sleep(1)
 
     def step_11(self):
         exe = os.path.join(self.tools, "webprobe", "WebProbe.exe")
@@ -676,6 +783,7 @@ class Look:
         if os.path.isfile(exe):
             for listed in (True, False):
                 answer = self.excluded(lambda apps: [a for a in apps if a != "WebProbe"] + (["WebProbe"] if listed else []))
+                self.ready()
                 window = self.desk.of_program("WebProbe.exe", wait=1)
                 if not window:
                     self.run([exe, self.page.url("webview")])
@@ -687,10 +795,10 @@ class Look:
                 self.desk.press("ctrl+c")
                 time.sleep(0.6)
                 copied = self.desk.clipboard()
-                self.code()
+                self.quiet()
                 got = self.press(f"webprobe-copy-{'excluded' if listed else 'free'}", wait=9)
                 expected = "ExcludedApp" if listed else "from the clipboard"
-                self.note("11", f"{what}, {'excluded' if listed else 'no longer excluded'}, pressed in VS Code", expected,
+                self.note("11", f"{what}, {'excluded' if listed else 'no longer excluded'}, pressed in a program that gives nothing", expected,
                           self.short(got), expected in got["said"] and bool(got["new"]) != listed, setting=answer,
                           clipboard={"text": copied["text"], "owner": copied["owner"]}, pictures=got["pictures"])
             self.close("WebProbe.exe")
@@ -700,23 +808,34 @@ class Look:
         window = self.own_window()
         if not window:
             return self.note("11", "a copy from DanyWhere's own window", "CopyFirst", "its window did not come", None)
+        self.ready()
         self.desk.to_front(window["handle"])
         time.sleep(1)
+        field = self.focus_field()
+        time.sleep(0.4)
         had = self.desk.clipboard()["count"]
-        # Its own page answers Ctrl+C as a browser does: everything on it selected first.
-        self.app.evaluate("(() => { const r = document.createRange(); r.selectNodeContents(document.body); "
-                          "const s = getSelection(); s.removeAllRanges(); s.addRange(r); return s.toString().length })()")
+        self.desk.type("A line in a field of its own")
+        time.sleep(0.4)
+        self.desk.press("ctrl+a")
+        time.sleep(0.2)
         self.desk.press("ctrl+c")
         time.sleep(0.6)
         copied = self.desk.clipboard()
         self.picture("own-window-copied")
         if copied["count"] == had:
-            return self.note("11", "a copy from DanyWhere's own window", "CopyFirst", "Ctrl+C copied nothing there", None)
-        self.code()
+            return self.note("11", "a copy from DanyWhere's own window", "CopyFirst", f"Ctrl+C copied nothing there (field: {field})", None)
+        self.quiet()
         got = self.press("own-copy", wait=9)
-        self.note("11", "text copied in DanyWhere's own window, pressed in VS Code", "CopyFirst, no piece",
+        self.note("11", "text copied in DanyWhere's own window, pressed in a program that gives nothing", "CopyFirst, no piece",
                   self.short(got), "CopyFirst" in got["said"] and not got["new"],
-                  clipboard={"characters": len(copied["text"] or ""), "owner": copied["owner"]}, pictures=got["pictures"])
+                  clipboard={"characters": len(copied["text"] or ""), "owner": copied["owner"]}, field=field, pictures=got["pictures"])
+        self.desk.to_front(window["handle"])
+        time.sleep(0.6)
+        self.desk.press("ctrl+a")
+        time.sleep(0.4)
+        got = self.press("own-selection")
+        self.note("11", "text selected in a field of DanyWhere's own window, pressed there", "to be noted: a piece of it",
+                  self.short(got), None, piece=got["new"][-1] if got["new"] else None, log=got["log"], pictures=got["pictures"])
 
     def own_window(self):
         # A second start brings the running app's window to the front.
@@ -729,16 +848,17 @@ class Look:
             return self.note("12", "a stand-in for Word and Excel", "a piece from the clipboard", "it is not there", None)
         # The look at the clipboard above has made the text once; so copy again and don't look.
         self.close("Clip.exe")
+        self.ready()
         self.run([os.path.join(self.tools, "Clip.exe"), "ole", "A line copied like Word copies, made only when read."])
         self.desk.of_program("Clip.exe", title="Clip done", wait=20)
         time.sleep(0.5)
         first = self.desk.user32.GetClipboardSequenceNumber()
-        self.code()
+        self.quiet()
         between = self.desk.user32.GetClipboardSequenceNumber()
         got = self.press("ole-copy", wait=9)
         last = self.desk.user32.GetClipboardSequenceNumber()
         self.note("12", "a copy whose text is made only when it is read (OLE, as Word and Excel copy; stand-in), pressed "
-                  "in VS Code", "to be noted: taken or CopyFirst", self.short(got), None,
+                  "in a program that gives nothing", "to be noted: taken or CopyFirst", self.short(got), None,
                   counts={"after the copy": first, "before the press": between, "after the press": last},
                   log=got["log"], pictures=got["pictures"])
         got = self.press("ole-copy-again", wait=9)
@@ -746,8 +866,7 @@ class Look:
         self.close("Clip.exe")
 
     def step_13(self):
-        if not self.keys_of_app:
-            self.own_keys()
+        self.ready()
         for delay in (0.02, 0.1, 0.25, 0.5):
             self.clip("plain", "What was on the clipboard before.")
             self.close("Clip.exe")
@@ -755,25 +874,26 @@ class Look:
                 return self.note("13", "a copy during a paste", "to be noted", "VS Code is not there", None)
             self.desk.press("end")
             place = self.app.log_place()
-            self.desk.press("ctrl+alt+p", gap=0.01, hold=0.02)
+            self.desk.press(PASTE, gap=0.01, hold=0.02)
             time.sleep(delay)
             self.desk.press("ctrl+c", gap=0.01, hold=0.02)
             at_copy = self.desk.user32.GetClipboardSequenceNumber()
             time.sleep(2.5)
             after = self.desk.clipboard()
             lines = [l for l in self.app.said_since(place).splitlines() if "lipboard" in l or "aste" in l][:8]
+            self.quiet()
             got = self.press(f"copy-during-paste-{int(delay * 1000)}", wait=9)
             self.note("13", f"DanyWhere pastes its last dictation into VS Code, Ctrl+C there {int(delay * 1000)} ms after "
                       "the keys, then pressed", "to be noted: whose text becomes the piece", self.short(got), None,
                       piece=got["new"][-1] if got["new"] else None,
                       clipboard={"text": after["text"], "owner": after["owner"], "count at the copy": at_copy,
                                  "count after": after["count"]}, log=lines, pictures=got["pictures"])
+            self.code()
             self.desk.press("ctrl+z")
             time.sleep(0.3)
 
     def step_14(self):
-        if not self.keys_of_app:
-            self.own_keys()
+        self.ready()
         for pause in (0.15, 0.5, 0.9):
             if not self.code():
                 return self.note("14", "two pastes within a second", "the copy from VS Code", "VS Code is not there", None)
@@ -782,18 +902,18 @@ class Look:
             copied = self.desk.clipboard()["text"]
             self.notepad("")
             place = self.app.log_place()
-            self.desk.press("ctrl+alt+p", gap=0.01, hold=0.02)
+            self.desk.press(PASTE, gap=0.01, hold=0.02)
             time.sleep(pause)
-            self.desk.press("ctrl+alt+p", gap=0.01, hold=0.02)
+            self.desk.press(PASTE, gap=0.01, hold=0.02)
             time.sleep(3)
             self.picture(f"notepad_two-pastes-{int(pause * 1000)}")
             after = self.desk.clipboard()
             lines = [l for l in self.app.said_since(place).splitlines() if "lipboard" in l or "aste" in l][:8]
-            self.code()
+            self.quiet()
             got = self.press(f"two-pastes-{int(pause * 1000)}", wait=9)
             piece = got["new"][-1] if got["new"] else {}
             self.note("14", f"copied in VS Code, two pastes of DanyWhere's into Notepad {int(pause * 1000)} ms apart, "
-                      "pressed in VS Code", "the copy, from the clipboard", self.short(got),
+                      "pressed in a program that gives nothing", "the copy, from the clipboard", self.short(got),
                       "from the clipboard" in got["said"] and piece.get("text") == copied,
                       clipboard={"text": after["text"], "owner": after["owner"]}, log=lines, pictures=got["pictures"])
 
@@ -816,15 +936,17 @@ class Look:
         self.picture("desktop-cleared")
         self.app.first_run()
         print("history:", self.seed_history(), flush=True)
-        self.app.start("--start-hidden")
-        line, _ = self.app.until_log(0, "add_context", 5)
-        time.sleep(12)
+        def keys(settings):
+            for binding, combination in (("paste_last_transcript", PASTE), ("copy_last_transcript", KEEP)):
+                settings["bindings"][binding]["current_binding"] = combination
+
+        print("runs with its shortcuts:", self.app.change(keys), flush=True)
         self.picture("app-started")
         with open(self.app.settings, encoding="utf-8") as source:
             bindings = json.load(source)["settings"].get("bindings", {})
-        self.note("0", "the shortcuts out of the box", "Alt+Shift+C and Alt+Shift+X",
+        self.note("0", "the shortcuts (paste and copy_last_transcript set for the look)", "Alt+Shift+C and Alt+Shift+X",
                   {k: v.get("current_binding") for k, v in bindings.items()}, None)
-        for number in ("u", "1", "2", "2r", "4", "5", "6", "7", "8", "9", "11", "12", "13", "14", "3", "10"):
+        for number in ("v", "u", "1", "2", "4", "5", "6", "7", "8", "3", "11", "12", "9", "13", "14", "10", "2r"):
             if self.only and number not in self.only:
                 continue
             print(f"--- step {number}", flush=True)
