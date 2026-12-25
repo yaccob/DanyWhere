@@ -26,6 +26,7 @@ env:
 jobs:
   collect:
     name: "Pieces (${{ matrix.arch }})"
+    if: false
     strategy:
       fail-fast: false
       matrix:
@@ -66,14 +67,18 @@ jobs:
 
   msi:
     name: "MSI update (${{ matrix.arch }}, ${{ matrix.cases }})"
-    if: false
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc, cases: "plain,shared", name: x64-plain }
-          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc, cases: "loaded,read-only", name: x64-held }
-          - { arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, cases: "plain,loaded,read-only", name: arm64 }
+          # One runner for each case: a restart would take the others' results along.
+          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc, cases: plain, name: x64-plain }
+          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc, cases: shared, name: x64-shared }
+          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc, cases: loaded, name: x64-loaded }
+          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc, cases: read-only, name: x64-read-only }
+          - { arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, cases: plain, name: arm64-plain }
+          - { arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, cases: loaded, name: arm64-loaded }
+          - { arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, cases: read-only, name: arm64-read-only }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     defaults:
