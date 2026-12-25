@@ -78,6 +78,8 @@ pub(super) struct Keyboard {
     pub(super) did: Vec<String>,
     /// The keys that reached the app in front.
     pub(super) reached: Vec<String>,
+    /// A stopped recording is worked on until told otherwise.
+    works_on: bool,
 }
 
 /// What the app registers for `settings`, as the keyboard library takes it.
@@ -161,6 +163,7 @@ impl Keyboard {
             grace_until: None,
             did: Vec::new(),
             reached: Vec::new(),
+            works_on: false,
         }
     }
 
@@ -235,6 +238,9 @@ impl Keyboard {
             Effect::TellStartHeld { .. } => unreachable!("no start is held off here"),
             Effect::Stop { end, .. } => {
                 did(&format!("stop_recording as {end:?}"));
+                if self.works_on {
+                    return;
+                }
                 let next = self.state.on_processing_finished();
                 self.took(next);
             }
@@ -1251,3 +1257,6 @@ mod locked;
 
 #[path = "workflow_own_end_key_tests.rs"]
 mod own_end_key;
+
+#[path = "workflow_release_gone_tests.rs"]
+mod release_gone;

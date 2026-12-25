@@ -559,12 +559,6 @@ const takeDown = async (way: Way) => {
   }
 };
 
-bothWays("factory: every box goes and comes back", async (way) => {
-  const changes = await takeDown(way);
-  expect(changes > 5).toBe(true);
-  for (let i = 0; i < changes; i++) await changing(() => way.undo());
-});
-
 /** Adds a box at the circle `from` that leads to `to`: its key, and what
  * else the field is told. */
 const addAt = async (
@@ -597,6 +591,23 @@ const changeAt = async (
 const undoAll = async (way: Way, n: number) => {
   for (let i = 0; i < n; i++) await changing(() => way.undo());
 };
+
+// The program keeps every box a recording needs to end, so the last ones go
+// with the box that starts it. First the end of the held key loses a step no
+// list of keys can say: the lists stay as they are while the boxes go, since
+// they would come back by the rules of the system the program is tested on.
+bothWays("factory: every box goes and comes back", async (way) => {
+  const held = rows().find(
+    ({ event, does }) =>
+      event === "release ⌃ Space" && /text recording.*, space$/.test(does),
+  )!;
+  await changeAt(way, { from: held.from, event: held.event }, () =>
+    way.button("Remove “space”"),
+  );
+  const changes = await takeDown(way);
+  expect(changes > 5).toBe(true);
+  await undoAll(way, changes + 1);
+});
 
 const STARTING = /^(press .*: )?start text recording$/;
 const ENDS =

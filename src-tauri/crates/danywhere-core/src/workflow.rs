@@ -140,6 +140,7 @@ pub mod stored;
 pub mod templates;
 pub mod view;
 mod walk;
+mod without_end;
 
 #[cfg(test)]
 pub(crate) use checks::phases_of;

@@ -731,22 +731,45 @@ fn own_a_held_state_is_over_with_its_key_however_the_dictation_ends() {
     });
 }
 
-/// Every key's box out of a recording may go while a command from outside
-/// is left to end it: what a start key then starts is over with Escape, and
-/// with the command.
+/// Whatever boxes out of a recording go, the page keeps one of a key that
+/// ends it.
+#[test]
+fn own_the_last_key_that_ends_a_recording_stays() {
+    with_a_keyboard(|platform, library, name| {
+        let mut page = Page::new(platform, library, Scope::Defaults);
+        let mut refused = Vec::new();
+        for exit in page.reads().exits {
+            if exit.phase != "idle" && exit.on != "command" {
+                let remove = serde_json::json!({ "op": "remove_exit", "exit": exit.id });
+                match edit(&mut page.settings.clone(), &page.scope, &remove, platform) {
+                    Ok(_) => {
+                        page.make(&remove);
+                    }
+                    Err(refusal) => refused.push(refusal),
+                }
+            }
+        }
+        assert!(!nobody_is_caught(&page.reads(), name), "{name}");
+        let left_running = "breaks:recording-left-running";
+        assert!(
+            refused.iter().any(|code| code == left_running),
+            "{name}: {refused:?}"
+        );
+    });
+}
+
+/// Lists may have no end at all: what a start key then starts is over with
+/// Escape, and with the command from outside.
 #[test]
 fn own_a_recording_no_key_ends_is_over_with_escape_and_with_the_command() {
     with_a_keyboard(|platform, library, name| {
         let mut page = Page::new(platform, library, Scope::Defaults);
-        for exit in page.reads().exits {
-            if exit.phase != "idle" && exit.on != "command" {
-                let remove = serde_json::json!({ "op": "remove_exit", "exit": exit.id });
-                let tried = edit(&mut page.settings.clone(), &page.scope, &remove, platform);
-                if tried.is_ok() {
-                    page.make(&remove);
-                }
-            }
-        }
+        page.settings.hold_keys = Vec::new();
+        page.settings.end_keys = Vec::new();
+        page.settings.default_values = Some(crate::profiles::ProfileValues::from_settings(
+            &page.settings,
+        ));
+        stored::settle(&mut page.settings, platform, None);
         assert!(
             nobody_is_caught(&page.reads(), name),
             "{name}: a key ends all"

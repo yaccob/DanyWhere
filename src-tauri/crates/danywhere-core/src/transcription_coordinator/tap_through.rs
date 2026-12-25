@@ -94,6 +94,10 @@ impl CoordinatorState {
                 match &self.stage {
                     Stage::Recording(id) if own(id) && self.is_secret() => {
                         self.follow.held(now);
+                        // Whether its hold time shows it is the run's.
+                        if !self.follow.reveals() {
+                            return None;
+                        }
                         if let Some(hold) = self.hold.as_mut() {
                             hold.secret = false;
                         }
@@ -148,6 +152,11 @@ impl CoordinatorState {
                 // for repeats that a held-back key doesn't have.
                 Stage::Recording(id) if own(id) && self.session_holds() && !self.is_locked() => {
                     self.follow.release(&input.hotkey_string, now);
+                    if let Some(effect) =
+                        self.release_as_ruled(&input.binding_id, &input.hotkey_string)
+                    {
+                        return effect;
+                    }
                     let instruction_key_down = self.instruction_key_down();
                     self.finish_hold(
                         input.binding_id,

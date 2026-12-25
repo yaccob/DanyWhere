@@ -1,0 +1,162 @@
+{
+  "cancel_keys": "escape",
+  "diagram": {
+    "states": [
+      { "circle": 0, "held": [], "main_keys": [] },
+      { "circle": 2, "held": ["ctrl+space"], "main_keys": ["space"] },
+      {
+        "circle": 4,
+        "held": ["ctrl+space", "tab"],
+        "main_keys": ["space", "tab"]
+      },
+      { "circle": 1, "held": [], "main_keys": [] },
+      { "circle": 5, "held": ["ctrl+space"], "main_keys": ["space"] },
+      { "circle": 4, "held": ["tab"], "main_keys": ["tab"] },
+      { "circle": 4, "held": ["ctrl+space"], "main_keys": ["space"] },
+      { "circle": 5, "held": [], "main_keys": [] },
+      { "circle": 4, "held": [], "main_keys": [] }
+    ],
+    "transitions": [
+      {
+        "exit": "x3",
+        "from": 0,
+        "keys": "ctrl+space",
+        "main_key": "space",
+        "modifiers": ["ctrl"],
+        "on": "press",
+        "steps": [
+          {
+            "action": "start_recording",
+            "earlier_dictations": null,
+            "key": null,
+            "prompt_id": null,
+            "text": null,
+            "values": []
+          }
+        ],
+        "to": 1
+      },
+      {
+        "exit": "x10",
+        "from": 1,
+        "keys": "tab",
+        "main_key": "tab",
+        "modifiers": [],
+        "on": "press",
+        "steps": [
+          {
+            "action": "stop_recording",
+            "earlier_dictations": null,
+            "key": null,
+            "prompt_id": null,
+            "text": null,
+            "values": []
+          },
+          {
+            "action": "recognize",
+            "earlier_dictations": null,
+            "key": null,
+            "prompt_id": null,
+            "text": null,
+            "values": []
+          },
+          {
+            "action": "start_instruction",
+            "earlier_dictations": null,
+            "key": null,
+            "prompt_id": null,
+            "text": null,
+            "values": []
+          }
+        ],
+        "to": 2
+      },
+      {
+        "exit": "x11",
+        "from": 1,
+        "keys": "ctrl+space",
+        "main_key": "space",
+        "modifiers": [],
+        "on": "release",
+        "steps": [],
+        "to": 3
+      },
+      {
+        "exit": "x12",
+        "from": 1,
+        "keys": "ctrl+space",
+        "main_key": "space",
+        "modifiers": [],
+        "on": "time",
+        "steps": [],
+        "to": 4
+      },
+      {
+        "exit": null,
+        "from": 2,
+        "keys": "ctrl+space",
+        "main_key": "space",
+        "modifiers": [],
+        "on": "release",
+        "steps": [],
+        "to": 5
+      },
+      {
+        "exit": null,
+        "from": 2,
+        "keys": "tab",
+        "main_key": "tab",
+        "modifiers": [],
+        "on": "release",
+        "steps": [],
+        "to": 6
+      },
+      {
+        "exit": null,
+        "from": 4,
+        "keys": "ctrl+space",
+        "main_key": "space",
+        "modifiers": [],
+        "on": "release",
+        "steps": [],
+        "to": 7
+      },
+      {
+        "exit": null,
+        "from": 5,
+        "keys": "tab",
+        "main_key": "tab",
+        "modifiers": [],
+        "on": "release",
+        "steps": [],
+        "to": 8
+      },
+      {
+        "exit": null,
+        "from": 6,
+        "keys": "ctrl+space",
+        "main_key": "space",
+        "modifiers": [],
+        "on": "release",
+        "steps": [],
+        "to": 8
+      }
+    ]
+  },
+  "exit_pieces": [],
+  "follows_defaults": false,
+  "hints": [],
+  "hold_ms": 300,
+  "keys_unheard": null,
+  "left_out": [],
+  "pieces": {
+    "context": { "after": "kept", "along": true },
+    "text": { "after": "disabled", "along": true }
+  },
+  "prompts": [
+    { "id": "default_improve_transcriptions", "name": "Improve Transcriptions" }
+  ],
+  "unreached_states": [],
+  "unreached_transitions": [],
+  "unregistered": []
+}

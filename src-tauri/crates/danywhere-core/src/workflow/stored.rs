@@ -70,7 +70,7 @@
 //! The starting picture ([`start_over`]) is the defaults' in a profile and
 //! the factory's in the defaults.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -1017,6 +1017,21 @@ fn layer_values(settings: &AppSettings, id: &str) -> Result<ProfileValues, Refus
     Ok(values)
 }
 
+/// Whether `edit` takes an exit out of a recording away, one of a circle of
+/// `workflow` that isn't among the `idle` ones.
+fn takes_out_of_a_recording(edit: &Edit, workflow: &Workflow, idle: &HashSet<u32>) -> bool {
+    match edit {
+        Edit::RemoveExit { exit } => {
+            let mut exits = workflow.exits.iter();
+            exits.any(|other| other.id == *exit && !idle.contains(&other.from))
+        }
+        Edit::Several { edits } => edits
+            .iter()
+            .any(|edit| takes_out_of_a_recording(edit, workflow, idle)),
+        _ => false,
+    }
+}
+
 /// What a change of a layer's workflow did ([`edit_layer`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Done {
@@ -1028,7 +1043,8 @@ pub struct Done {
 
 /// Changes layer `id`'s workflow by `edit` (W10), checked
 /// ([`super::edit::apply`]), and stores it ([`store_edited`]); nothing
-/// changes where it is refused. Called under `update_settings`' lock, so
+/// changes where it is refused, also where it leaves a recording that no key
+/// ends any more ([`super::without_end`]). Called under `update_settings`' lock, so
 /// every valid change is stored at once; `settings::update` then settles
 /// every layer ([`settle`]) with the workflows kept beside the settings.
 ///
@@ -1107,6 +1123,33 @@ pub fn edit_layer(
         Some(profile) if theirs.is_some() => couple(profile),
         _ => {
             store_edited(&mut next, id, &edited.workflow, platform)?;
+        }
+    }
+    // An undo puts back what was there.
+    if !matches!(edit, Edit::Replace { .. }) {
+        let idle = super::without_recording(&workflow);
+        let takes_out = takes_out_of_a_recording(edit, &workflow, &idle);
+        let without_end = |settings: &AppSettings| -> Result<_, Refused> {
+            let values = layer_values(settings, id)?;
+            let (hold_ms, library) = (making.hold_ms, making.library);
+            let (made, _) = runs(&values, hold_ms, platform, library);
+            // An end taken away has to leave one that is heard here. Of any
+            // other change the page says which end isn't
+            // (`registration::ends_never_heard`).
+            let heard = if takes_out {
+                super::registration::heard(&values, &made, platform, library)
+            } else {
+                made.workflow
+                    .exits
+                    .iter()
+                    .map(|exit| exit.id.clone())
+                    .collect()
+            };
+            Ok(super::without_end::circles_without_end(&made, &heard))
+        };
+        let after = without_end(&next)?;
+        if !after.is_empty() && !after.is_subset(&without_end(settings)?) {
+            return Err(Refused::new("breaks:recording-left-running"));
         }
     }
     let follows = !holds_own(settings, id);

@@ -288,8 +288,13 @@ const says = (
 
 // A circle's sentence says what records in it, in every workflow of the tests:
 // nothing where it shows two circles that do the same and one of them records a
-// text, the other an instruction.
+// text, the other an instruction. That takes a workflow whose keys end no
+// recording, as an earlier version stored it once every end was taken away
+// (`testdata/noEndLeft.json`); the page doesn't make one any more.
 {
+  const noEndLeft = JSON.parse(
+    readFileSync(join(import.meta.dir, "testdata/noEndLeft.json"), "utf8"),
+  ) as WorkflowView;
   const byHand = JSON.parse(
     readFileSync(join(import.meta.dir, "testdata/byHand.json"), "utf8"),
   ) as { states: Record<string, { view: WorkflowView }> };
@@ -298,6 +303,7 @@ const says = (
   for (const view of [
     ...["factory-macos", "factory-windows"].map((name) => VIEWS[name]),
     ...Object.values(byHand.states).map((state) => state.view),
+    noEndLeft,
   ]) {
     const drawn = await drawnOf(view);
     const each = phasesOf(view);
