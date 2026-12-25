@@ -18,7 +18,9 @@
 //! (`workflow::registration::registered_now`), with the keys down: one that
 //! is down stays registered until it goes up, or its release would never
 //! come (`workflow::registration::keep_held`). That holds for the keys of
-//! every workflow that is known here, whichever profile's keys apply.
+//! every workflow that is known here, whichever profile's keys apply, and for
+//! one pressed while a dictation is at work in every workflow, with such
+//! circles or without.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -31,8 +33,8 @@ use crate::workflow::{CircleChange, Kept, REST};
 pub struct Standing {
     /// The workflows in another circle without a recording than rest.
     circles: Vec<(Arc<Kept>, u32)>,
-    /// The keys down of a workflow that has such circles, as they were
-    /// reported.
+    /// The keys down of a workflow that has such circles, and those pressed
+    /// while a dictation was at work in any, as they were reported.
     pub held: Vec<String>,
     /// Why the circle changed last.
     pub why: Option<CircleChange>,
@@ -72,7 +74,7 @@ impl Standing {
     }
 }
 
-fn same_workflow(a: &Arc<Kept>, b: &Arc<Kept>) -> bool {
+pub(super) fn same_workflow(a: &Arc<Kept>, b: &Arc<Kept>) -> bool {
     Arc::ptr_eq(a, b) || a.made.workflow == b.made.workflow
 }
 
@@ -157,7 +159,7 @@ impl Homes {
     }
 
     /// Where `kept`'s workflow is while no recording of it runs.
-    fn of(&self, kept: &Arc<Kept>) -> Position {
+    pub(super) fn of(&self, kept: &Arc<Kept>) -> Position {
         self.home(kept).map(Home::position).unwrap_or_default()
     }
 
@@ -201,10 +203,12 @@ impl Homes {
             stood: position.clone(),
             gone: Vec::new(),
         };
-        if let Some(noted) = self.home(kept).filter(|_| remembers) {
-            // Without the key of the press remembered.
-            home.stood.held = noted.stood.held.clone();
-            home.gone = noted.gone.clone();
+        if remembers {
+            // Without the key of the press remembered; no key is one of
+            // this circle's where its workflow applies for the first time.
+            let noted = self.home(kept);
+            home.stood.held = noted.map_or_else(Vec::new, |noted| noted.stood.held.clone());
+            home.gone = noted.map_or_else(Vec::new, |noted| noted.gone.clone());
         }
         self.homes.retain(|home| !same_workflow(&home.kept, kept));
         if home.circle() != before {

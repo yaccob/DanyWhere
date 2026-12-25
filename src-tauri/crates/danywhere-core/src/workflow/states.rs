@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use super::checks::{phases_of, Phase};
 use super::decide::{of_exit_in, Decision};
 use super::from_lists::Made;
-use super::model::{On, Workflow, REST};
+use super::model::{Exit, On, Workflow, REST};
 use super::run::{step, Event, Held, Position};
 use crate::start_keys::Roles;
 
@@ -68,31 +68,33 @@ pub(super) fn starts(
         if exit.from == REST && roles.get(binding_id).is_some_and(known) {
             continue;
         }
-        let keys = exit.keys.as_deref().unwrap_or_default();
-        let runs_on = |passed: bool, now: u64| {
-            let down = Position {
-                circle: exit.to,
-                held: vec![Held {
-                    passed,
-                    ..Held::new(keys, 0)
-                }],
-            };
-            !is_idle(
-                step(workflow, &down, Event::Release(keys), now)
-                    .position
-                    .circle,
-            )
-        };
-        let drives = match exit.on {
-            On::Press => match (runs_on(false, 0), runs_on(false, LONG_AFTER)) {
-                (true, true) => Drives::Tapped,
-                (false, _) => Drives::Held,
-                (true, false) => Drives::Either,
-            },
-            On::Time if !runs_on(true, LONG_AFTER) => Drives::Either,
-            _ => Drives::Tapped,
-        };
-        found.insert(binding_id.clone(), drives);
+        found.insert(binding_id.clone(), drives(workflow, idle, exit));
     }
     found
+}
+
+/// How the key of `exit`, which starts a recording out of one of the
+/// circles `idle`, drives it.
+pub fn drives(workflow: &Workflow, idle: &HashSet<u32>, exit: &Exit) -> Drives {
+    let keys = exit.keys.as_deref().unwrap_or_default();
+    let runs_on = |passed: bool, now: u64| {
+        let down = Position {
+            circle: exit.to,
+            held: vec![Held {
+                passed,
+                ..Held::new(keys, 0)
+            }],
+        };
+        let after = step(workflow, &down, Event::Release(keys), now).position;
+        !idle.contains(&after.circle)
+    };
+    match exit.on {
+        On::Press => match (runs_on(false, 0), runs_on(false, LONG_AFTER)) {
+            (true, true) => Drives::Tapped,
+            (false, _) => Drives::Held,
+            (true, false) => Drives::Either,
+        },
+        On::Time if !runs_on(true, LONG_AFTER) => Drives::Either,
+        _ => Drives::Tapped,
+    }
 }

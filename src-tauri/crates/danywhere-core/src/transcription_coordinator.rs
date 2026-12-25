@@ -127,8 +127,9 @@ struct PendingPress {
     /// DanyWhere: the library reported the hold ([`TapThroughPhase::Held`]):
     /// the recording it starts shows at once.
     held: bool,
-    /// DanyWhere: from how long a hold it is one, for the audio its
-    /// recording holds back ([`CoordinatorState::held_back`]).
+    /// DanyWhere: from how long a hold it is one, as the workflow has it
+    /// for the key ([`follow::Follow::hold_time_of`]), also for the audio
+    /// its recording holds back ([`CoordinatorState::held_back`]).
     hold_threshold: Duration,
     /// DanyWhere: the command from outside it was, no key.
     command: Option<&'static str>,
@@ -174,6 +175,10 @@ struct Hold {
     /// DanyWhere: a tap-through press, whose release the keyboard library
     /// reports ([`TapThroughPhase::Released`]).
     tap_through: bool,
+    /// DanyWhere: from how long a hold a remembered press is one, where the
+    /// recording it began runs outside the workflow
+    /// ([`PendingPress::hold_threshold`]).
+    own_threshold: Option<Duration>,
 }
 
 /// Pipeline lifecycle.
@@ -344,6 +349,9 @@ enum Command {
     },
     /// DanyWhere: back to rest from another circle without a recording.
     ToRest,
+    /// DanyWhere: another workflow applies: the profile whose keys apply
+    /// changed, or its workflow, though no key moved.
+    WorkflowChanged,
     /// DanyWhere: an instruction key's edge (`instruction_keys`), stamped
     /// when it was observed, as a key's edge is.
     InstructionKey {
@@ -503,9 +511,34 @@ impl CoordinatorState {
         mode.is_some_and(|mode| mode != PressMode::Tap)
     }
 
+    /// Whether `input` is of the press remembered while a dictation is at
+    /// work: of the same key, whichever binding it comes under, since the
+    /// profile may have changed to one that has the key under another id, or
+    /// another key under this one; a command by its name or its binding.
+    fn is_remembered(&self, input: &InputEvent) -> bool {
+        let Some(pending) = &self.pending_press else {
+            return false;
+        };
+        let same_binding = pending.binding_id == input.binding_id;
+        let (key, before) = (&input.hotkey_string, &pending.hotkey_string);
+        match (&input.external, pending.command) {
+            (None, None) if pending.press.by_key && !key.is_empty() && !before.is_empty() => {
+                crate::key_sides::same_press(key, before)
+            }
+            (Some(from), Some(name)) => {
+                same_binding || self.follow.name_of(&input.binding_id, from) == Some(name)
+            }
+            _ => same_binding,
+        }
+    }
+
     fn on_input(&mut self, mut input: InputEvent, now: Instant) -> Option<Effect> {
         if let Some(binding_id) = self.held_key_binding(&input) {
             input.binding_id = binding_id;
+        }
+        let is_remembered = self.is_remembered(&input);
+        if let Some(pending) = self.pending_press.as_ref().filter(|_| is_remembered) {
+            input.binding_id = pending.binding_id.clone();
         }
         // DanyWhere: a press of the start or hold shortcut binding the
         // instruction key came as, while its release waits out the grace:
@@ -533,7 +566,11 @@ impl CoordinatorState {
             .map(|pending| pending.binding_id.as_str());
         let held_binding = match &self.stage {
             Stage::Recording(id) | Stage::Instruction(id) => Some(id.as_str()),
-            Stage::Processing => self.pending_press.as_ref().map(|p| p.binding_id.as_str()),
+            Stage::Processing => self
+                .pending_press
+                .as_ref()
+                .filter(|_| is_remembered)
+                .map(|p| p.binding_id.as_str()),
             Stage::Idle => None,
         };
         let hold_to_talk = self.session_holds() && !self.is_locked();
@@ -586,6 +623,8 @@ impl CoordinatorState {
         // What it means while a dictation is at work says the circle the
         // workflow is in, where it has others than rest ([`standing`]).
         let press = match (self.follow.press_at_work(), &self.pending_press) {
+            // A command holds nothing, whatever a key of that start does.
+            (Some(meant), _) if input.external.is_some() => meant.map(|_| Press::tap()),
             (Some(meant), _) => meant,
             (None, Some(pending)) if self.follow.has_states() => Some(pending.press.clone()),
             (None, _) => press,
@@ -595,12 +634,12 @@ impl CoordinatorState {
         // input against any already-remembered press instead of dropping it
         // silently.
         if let Stage::Processing = self.stage {
-            // Only one press can be remembered. Once a binding has claimed it,
-            // inputs for a different binding are ignored — the same rule as a
+            // Only one press can be remembered. Once a key has claimed it,
+            // inputs for a different one are ignored — the same rule as a
             // different binding pressed while recording — rather than silently
             // replacing the remembered press and breaking its parity.
             if let Some(pending) = &self.pending_press {
-                if pending.binding_id != input.binding_id {
+                if !is_remembered {
                     debug!(
                         "Ignoring input for '{}': '{}' is already pending",
                         input.binding_id, pending.binding_id
@@ -629,11 +668,18 @@ impl CoordinatorState {
                 classify_busy_input(input.is_pressed, mode, remembered),
                 press,
             ) {
-                (BusyAction::Remember, Some(press)) => {
+                (BusyAction::Remember, Some(mut press)) => {
+                    if let Some(mode) = self.follow.drives_instruction(&input.hotkey_string) {
+                        press.mode = mode;
+                    }
                     debug!(
                         "Remembering press for '{}': pipeline busy",
                         input.binding_id
                     );
+                    let hold_threshold = self
+                        .follow
+                        .hold_time_of(&input.hotkey_string)
+                        .unwrap_or(input.hold_threshold);
                     let command = input
                         .external
                         .as_ref()
@@ -647,7 +693,7 @@ impl CoordinatorState {
                         press,
                         tap_through: false,
                         held: false,
-                        hold_threshold: input.hold_threshold,
+                        hold_threshold,
                         command,
                     });
                 }
@@ -953,7 +999,13 @@ impl CoordinatorState {
         let held = release
             .released_at
             .saturating_duration_since(pending.pressed_at);
-        if pending.press.mode == PressMode::Auto && held < release.hold_threshold {
+        // The keyboard library decided a tap-through press itself.
+        let threshold = if pending.tap_through {
+            release.hold_threshold
+        } else {
+            pending.hold_threshold
+        };
+        if pending.press.mode == PressMode::Auto && held < threshold {
             debug!(
                 "Tap ({held:?}) for '{}' while busy: will start locked on when the pipeline drains",
                 release.binding_id
@@ -1002,6 +1054,7 @@ impl CoordinatorState {
             return Some(self.begin_processing_with(binding_id, hotkey_string, end));
         };
         let held = released_at.saturating_duration_since(hold.pressed_at);
+        let threshold = hold.own_threshold.unwrap_or(threshold);
         if held >= threshold {
             let end = own_end.unwrap_or_else(|| hold.press.held_end(&binding_id));
             return Some(self.begin_processing_with(binding_id, hotkey_string, end));
@@ -1135,6 +1188,17 @@ impl CoordinatorState {
         self.cancelled = false;
         self.step = FlowStep::Transcribing;
         let pending = self.pending_press.take()?;
+        self.follow.back_where_remembered();
+        let own_threshold = (!pending.tap_through).then_some(pending.hold_threshold);
+        let start = self.start_pending(pending)?;
+        if let Some(hold) = &mut self.hold {
+            hold.own_threshold = own_threshold;
+        }
+        Some(start)
+    }
+
+    /// The start of `pending`, the press remembered until now.
+    fn start_pending(&mut self, pending: PendingPress) -> Option<Effect> {
         // A command goes through the run in every workflow: no key says how
         // its recording ends, only the circle it leads to does.
         if self.follow.has_states()
@@ -1189,6 +1253,8 @@ impl CoordinatorState {
             self.instruction = None;
             self.hold = None;
             self.held_back = None;
+            // Its key may have gone up right before: nothing else says so.
+            self.let_pending_release_go();
             self.follow.rest();
         }
     }
@@ -1220,6 +1286,7 @@ impl CoordinatorState {
             secret: false,
             keys: hotkey_string.clone(),
             tap_through: false,
+            own_threshold: None,
         });
         Effect::Start {
             binding_id,
@@ -1451,8 +1518,16 @@ fn handle_step(
             return;
         }
     }
+    // Between recordings a hold time may be running in the circle of the
+    // workflow that applies again; during one the next key's edge tells.
+    if matches!(&step, Step::Command(Command::WorkflowChanged))
+        && (state.recording_binding().is_some() || !state.follow.knows_states())
+    {
+        return;
+    }
     // DanyWhere: the run beside the coordinator follows the workflow of
-    // the profile whose keys apply now, asked at a key's edge only.
+    // the profile whose keys apply now, asked at a key's edge and
+    // where another one applies between recordings.
     let edge_at = match &step {
         Step::Command(Command::Input(input) | Command::TapThrough { input, .. }) => {
             Some(input.received_at)
@@ -1460,7 +1535,7 @@ fn handle_step(
         Step::Command(
             Command::InstructionKey { received_at, .. } | Command::EndKey { received_at, .. },
         ) => Some(*received_at),
-        Step::Command(Command::ToRest) => Some(Instant::now()),
+        Step::Command(Command::ToRest | Command::WorkflowChanged) => Some(Instant::now()),
         _ => None,
     };
     if let Some(at) = edge_at {
@@ -1498,6 +1573,8 @@ fn handle_step(
         }
     };
     let was_locked = state.is_recording_locked();
+    let may_come_to_rest =
+        state.recording_binding().is_some() || matches!(&cmd, Command::ProcessingFinished);
     let instruction_key_held = state.instruction_key_holding().is_some();
     let mut tapped = false;
     match cmd {
@@ -1539,6 +1616,9 @@ fn handle_step(
             run_effect(runner, state, reported, effect);
         }
         Command::ProcessingFinished => {
+            if state.pending_press.is_some() {
+                state.follow.dictates_in(runner.workflow());
+            }
             if let Some(effect) = state.on_processing_finished() {
                 run_effect(runner, state, reported, effect);
             }
@@ -1572,6 +1652,8 @@ fn handle_step(
             }
         }
         Command::ToRest => state.on_to_rest(),
+        // The run follows it already, as every edge.
+        Command::WorkflowChanged => {}
         Command::InstructionKey {
             instruction_id,
             key,
@@ -1599,6 +1681,17 @@ fn handle_step(
     }
     let_held_back_go(runner, state, None);
     state.settle_follow();
+    // A recording over by no key of the workflow that applies now, one a
+    // press remembered in another profile began or couldn't, leaves the run
+    // in the workflow it was in: it goes to the one that applies, in whose
+    // circle a hold time may be running.
+    let records = state.recording_binding().is_some();
+    if may_come_to_rest && !records && state.follow.knows_states() {
+        let workflow = runner.workflow();
+        let layer = runner.workflow_layer();
+        state.follow.offer_in(workflow, layer, Some(Instant::now()));
+        state.settle_follow();
+    }
     publish_phase(runner, state, reported);
     if tapped {
         crate::tapped_key_log::forget();
@@ -1705,6 +1798,7 @@ fn run_effect(
             hotkey_string,
             end,
         } => {
+            let end = state.follow.in_the_dictations_ids(end);
             runner.stop(&binding_id, &hotkey_string, &end);
             runner.phase(RecordingPhase::Stopped);
         }
