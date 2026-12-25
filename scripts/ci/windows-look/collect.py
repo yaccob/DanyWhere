@@ -585,6 +585,49 @@ class Look:
             self.note("v", f"VS Code started anew, all selected: {what}", "-", {"the press before": first,
                       "the press after": self.short(got)}, None, over_time=seen, whole=self.automation(), pictures=shots)
 
+    def step_w(self):
+        """VS Code's screen reader mode, on with Shift+Alt+F1 and by its setting: which selections come out, and whole?"""
+        def look(what, wanted):
+            got = self.press("w-" + "".join(c if c.isalnum() else "-" for c in what)[-44:])
+            piece = got["new"][-1]["text"] if got["new"] else None
+            self.desk.press("ctrl+c")
+            time.sleep(0.5)
+            copied = (self.desk.clipboard()["text"] or "").replace("\r\n", "\n")
+            tree = self.automation()
+            self.note("w", what, wanted, self.short(got), None, automation=tree[:1] if isinstance(tree, list) else tree,
+                      lengths={"the piece": piece and len(piece), "what Ctrl+C copies": len(copied)},
+                      whole=piece is not None and piece.replace("\r\n", "\n").strip() == copied.strip(), pictures=got["pictures"])
+
+        long = "".join(f"line {n:03d} of a long file\n" for n in range(1, 301))
+        for what, text, settings, toggle in (
+            ("switched on with Shift+Alt+F1", CODE, {}, True),
+            ("on by its setting", CODE, {"editor.accessibilitySupport": "on"}, False),
+            ("on by its setting, a file of 300 lines", long, {"editor.accessibilitySupport": "on"}, False),
+        ):
+            if not self.code(text=text, settings=settings, anew=True):
+                self.note("w", what, "-", "no window", None)
+                continue
+            if toggle:
+                self.press("w-before-toggle")
+                self.desk.press("shift+alt+f1")
+                time.sleep(4)
+            self.desk.press("ctrl+a")
+            time.sleep(0.5)
+            look(f"{what}: all selected", "the text")
+            time.sleep(1)
+            look(f"{what}: all selected, a second later", "the text")
+            self.desk.press("ctrl+home")
+            time.sleep(0.4)
+            look(f"{what}: nothing selected", "NothingSelected")
+            self.desk.press("shift+end")
+            time.sleep(0.4)
+            look(f"{what}: one line selected with the keys", "the line")
+            self.desk.press("ctrl+home")
+            self.desk.click(200, 118, times=2)
+            time.sleep(0.5)
+            look(f"{what}: a word selected with the mouse", "the word")
+        self.close("Code.exe")
+
     def step_6(self):
         exe, base = os.path.join(self.tools, "keepass", "KeePass.exe"), os.path.join(self.tools, "probe.kdbx")
         if not (os.path.isfile(exe) and os.path.isfile(base)):
@@ -946,7 +989,7 @@ class Look:
             bindings = json.load(source)["settings"].get("bindings", {})
         self.note("0", "the shortcuts (paste and copy_last_transcript set for the look)", "Alt+Shift+C and Alt+Shift+X",
                   {k: v.get("current_binding") for k, v in bindings.items()}, None)
-        for number in ("v", "u", "1", "2", "4", "5", "6", "7", "8", "3", "11", "12", "9", "13", "14", "10", "2r"):
+        for number in ("w", "v", "u", "1", "2", "4", "5", "6", "7", "8", "3", "11", "12", "9", "13", "14", "10", "2r"):
             if self.only and number not in self.only:
                 continue
             print(f"--- step {number}", flush=True)
