@@ -38,7 +38,7 @@
 //! [`TakenAtEnd::disabled`]: super::TakenAtEnd::disabled
 
 use super::{
-    refuse_if_blocked, tallies_of, CollectedPiece, CollectionError, ContextCollection,
+    refuse_if_blocked, tallies_of, undo, CollectedPiece, CollectionError, ContextCollection,
     PieceSummary, Role, Tallies,
 };
 
@@ -176,6 +176,9 @@ impl ContextCollection {
             .map(CollectedPiece::summary)
             .collect();
         let before = state.pieces.clone();
+        if matches!(after, After::Disabled | After::Removed) {
+            undo::used(&mut state, hit);
+        }
         match after {
             After::Kept | After::Unknown(_) => {
                 return Ok(MarkedDisabled::Nothing {
@@ -300,18 +303,25 @@ fn mark(
     };
     // New text collected since the pieces were taken started a new
     // collection: they go rather than stay disabled beside it. A piece
-    // collected before them and switched on meanwhile is no new text.
+    // collected before them and switched on meanwhile is no new text, nor is
+    // one that was removed and came back, which that dictation left out.
     let taken_last = state
         .pieces
         .iter()
         .filter(|piece| hit(piece))
         .map(|piece| piece.taken_at_ms)
         .max();
-    let newer = state.pieces.iter().any(|piece| {
-        piece.role == Role::Text
-            && !piece.disabled
-            && !ids.contains(&piece.id)
-            && taken_last.is_some_and(|last| piece.taken_at_ms > last)
+    let newest_other = state
+        .pieces
+        .iter()
+        .filter(|piece| piece.role == Role::Text && !piece.disabled && !ids.contains(&piece.id))
+        .filter(|piece| !state.lately.came_back(&piece.id))
+        .map(|piece| piece.taken_at_ms)
+        .max();
+    let newer = taken_last.is_some_and(|last| newest_other.is_some_and(|newest| newest > last));
+    undo::used(state, |piece| {
+        hit(piece)
+            && (rule.changes || newest_other.is_some_and(|newest| newest > piece.taken_at_ms))
     });
     if !rule.changes && !newer {
         return Ok(MarkedDisabled::Nothing {

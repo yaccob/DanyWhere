@@ -89,6 +89,9 @@ const KEY_HINT_STATE: &str = "key_hint";
 /// Live panel (`src/overlay/KeyHintPill.tsx`, `keyHintPill`); what a
 /// shortcut of the collected context says shows in the same pill.
 const OVERLAY_KEY_HINT_HEIGHT: f64 = 66.0;
+/// DanyWhere: what a removal of pieces took, with "Undo"
+/// (`src/overlay/UndoPill.tsx`), on up to three lines.
+const COLLECTED_UNDO_STATE: &str = "collected_undo";
 /// DanyWhere: the state the workflow is in now (`circle_sign`).
 const CIRCLE_STATE: &str = "circle";
 const LIVE_NOTICE_STATE: &str = "live_notice";
@@ -133,7 +136,10 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         "clipboard" | "ready" | "not_ready" | "one_profile" | "profile" | CIRCLE_STATE
     ) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
-    } else if matches!(state, KEY_HINT_STATE | "collected") {
+    } else if matches!(
+        state,
+        KEY_HINT_STATE | "collected" | COLLECTED_UNDO_STATE
+    ) {
         (OVERLAY_STREAM_WIDTH, OVERLAY_KEY_HINT_HEIGHT)
     } else {
         (OVERLAY_WIDTH, OVERLAY_HEIGHT)
@@ -1060,20 +1066,29 @@ pub fn show_one_profile_notice(app_handle: &AppHandle, duration: std::time::Dura
 /// DanyWhere: what a shortcut of the collected context did
 /// (`danywhere_core::context_keys`), for `duration`, like the profile
 /// notice; the caller skips it while a dictation runs. The notice names an
-/// application and lengths, never a text or a window's title.
+/// application and lengths, never a text or a window's title. With
+/// `removal`, "Undo" beside it brings back what that removal took; a click
+/// on it takes no keys from the application in front, as on every button of
+/// the overlay.
 pub fn show_collected_notice(
     app_handle: &AppHandle,
     notice: &danywhere_core::context_keys::CollectedNotice,
+    removal: Option<u32>,
     duration: std::time::Duration,
 ) {
     // Sent before the state, so the overlay has the notice when it renders.
     let event = crate::app_events::CollectedContextNotice {
         notice: notice.clone(),
+        removal,
     };
     if let Err(error) = tauri_specta::Event::emit(&event, app_handle) {
         log::warn!("Failed to send the collected context's notice: {error}");
     }
-    show_timed_state(app_handle, "collected", duration);
+    let state = match removal {
+        Some(_) => COLLECTED_UNDO_STATE,
+        None => "collected",
+    };
+    show_timed_state(app_handle, state, duration);
 }
 
 /// DanyWhere: whether the overlay shows now: the dictation's style while
@@ -1365,19 +1380,48 @@ pub fn set_dictation_instruction(
 /// Shows `state` for `duration`, then hides the overlay unless something else
 /// has shown it in the meantime.
 fn show_timed_state(app_handle: &AppHandle, state: &'static str, duration: std::time::Duration) {
-    let before = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
-    let handle = app_handle.clone();
-    let _ = app_handle.run_on_main_thread(move || {
-        show_overlay_state_on_main(&handle, state);
-    });
-    let handle = app_handle.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(duration);
-        // Our own show bumped the generation by exactly one.
-        if OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst) == before + 1 {
-            hide_recording_overlay(&handle);
-        }
-    });
+    let (main, show, hide) = (app_handle.clone(), app_handle.clone(), app_handle.clone());
+    show_for(
+        move |work| {
+            let _ = main.run_on_main_thread(work);
+        },
+        &OVERLAY_SHOW_GENERATION,
+        duration,
+        move || {
+            show_overlay_state_on_main(&show, state);
+        },
+        move || hide_recording_overlay(&hide),
+    );
+}
+
+/// Work for the main thread.
+type OnMain = Box<dyn FnOnce() + Send>;
+
+/// Runs `show` through `on_main`, and `hide`, too, once `duration` is over
+/// unless something else has shown since, which `shows` counts. Counted on
+/// the main thread, where every show runs: one that waited there behind
+/// another still finds its own number, and none comes between the question
+/// and the hide.
+fn show_for(
+    on_main: impl Fn(OnMain) + Clone + Send + 'static,
+    shows: &'static AtomicU64,
+    duration: Duration,
+    show: impl FnOnce() + Send + 'static,
+    hide: impl FnOnce() + Send + 'static,
+) {
+    let then = on_main.clone();
+    on_main(Box::new(move || {
+        show();
+        let shown = shows.load(Ordering::SeqCst);
+        std::thread::spawn(move || {
+            std::thread::sleep(duration);
+            then(Box::new(move || {
+                if shows.load(Ordering::SeqCst) == shown {
+                    hide();
+                }
+            }));
+        });
+    }));
 }
 
 /// Set while the overlay shows a recording or transcribing session.
@@ -1586,6 +1630,7 @@ mod tests {
             "one_profile",
             "profile",
             "collected",
+            COLLECTED_UNDO_STATE,
             CIRCLE_STATE,
         ] {
             assert_eq!(look_of(other, 7), OverlayLook::Other, "{other}");
@@ -1854,5 +1899,35 @@ mod tests {
         );
         // Top offset rides the DPI scale alone, so the top edge doesn't move.
         assert_eq!(top_y, -195);
+    }
+
+    /// Two notices while the main thread is busy, as after two quick presses
+    /// of "Remove Last Piece", each of which draws the tray again: the
+    /// second one goes, too, once its time is over.
+    #[test]
+    fn a_notice_shown_late_by_a_busy_main_thread_still_goes() {
+        use std::sync::{mpsc, Arc, Mutex};
+        static SHOWS: AtomicU64 = AtomicU64::new(0);
+        let (queue, main) = mpsc::channel::<OnMain>();
+        let hidden = Arc::new(Mutex::new(Vec::new()));
+        for notice in ["first", "second"] {
+            let (queue, hidden) = (queue.clone(), hidden.clone());
+            show_for(
+                move |work| queue.send(work).expect("the main thread"),
+                &SHOWS,
+                Duration::from_millis(200),
+                || {
+                    SHOWS.fetch_add(1, Ordering::SeqCst);
+                },
+                move || hidden.lock().unwrap().push(notice),
+            );
+        }
+        drop(queue);
+        // The main thread, free again, until nothing can come any more.
+        for work in main {
+            work();
+        }
+        std::thread::sleep(Duration::from_millis(400));
+        assert_eq!(*hidden.lock().unwrap(), ["second"]);
     }
 }

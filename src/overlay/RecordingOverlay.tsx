@@ -50,6 +50,7 @@ import { KeyHintPill, keyHintText } from "./KeyHintPill";
 import { collectedNoticeText } from "./collectedNotice";
 import { InsertButton, KeyLockLines } from "./KeyLockLines";
 import { ReadyNotice } from "./ReadyNotice";
+import { UndoPill } from "./UndoPill";
 import { ServerSignGlyph } from "./ServerSign";
 import {
   alongSentence,
@@ -80,6 +81,7 @@ type OverlayState =
   | "one_profile"
   | "profile"
   | "collected"
+  | "collected_undo"
   | "key_hint"
   | "circle";
 
@@ -153,6 +155,8 @@ const RecordingOverlay: React.FC = () => {
   const [notice, setNotice] = useState<Notice | null>(null);
   // DanyWhere: what a shortcut of the collected context did.
   const [collected, setCollected] = useState<CollectedNotice | null>(null);
+  // The removal its "Undo" brings back; null: it has none.
+  const [removal, setRemoval] = useState<number | null>(null);
   // DanyWhere: why a press of a shortcut came to nothing (`key_hints`).
   const [keyHint, setKeyHint] = useState<KeyHint | null>(null);
   // DanyWhere: the state the workflow is in now (`circle_sign`).
@@ -240,7 +244,10 @@ const RecordingOverlay: React.FC = () => {
       });
 
       const unlistenCollected = await events.collectedContextNotice.listen(
-        (event) => setCollected(event.payload.notice),
+        (event) => {
+          setCollected(event.payload.notice);
+          setRemoval(event.payload.removal);
+        },
       );
 
       const unlistenKeyHint = await events.keyHintShown.listen((event) =>
@@ -1254,6 +1261,31 @@ const RecordingOverlay: React.FC = () => {
         <KeyHintPill
           label={
             collected ? collectedNoticeText(collected, t, i18n.language) : ""
+          }
+        />
+      </div>
+    );
+  }
+
+  // ---- DanyWhere: the same with "Undo", for as long as it works.
+  if (state === "collected_undo") {
+    return (
+      <div
+        dir={direction}
+        className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
+      >
+        <UndoPill
+          label={
+            collected ? collectedNoticeText(collected, t, i18n.language) : ""
+          }
+          onUndo={
+            removal === null
+              ? null
+              : () => {
+                  // Once; the overlay says next what came of it.
+                  setRemoval(null);
+                  void commands.bringBackFromOverlay(removal);
+                }
           }
         />
       </div>

@@ -232,6 +232,7 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all_on_the_disk() {
                 pieces: 2,
                 chars: 34 + 22,
             }),
+            removal: 1,
         }
     );
     expected.pop();
@@ -255,6 +256,7 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all_on_the_disk() {
                 pieces: 1,
                 chars: 22,
             }),
+            removal: 2,
         }
     );
     expected.remove(0);
@@ -271,6 +273,7 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all_on_the_disk() {
                 role: Role::Context,
             }],
             left: Tallies::default(),
+            removal: 3,
         }
     );
     assert_eq!(collection.pieces(), Vec::new());
