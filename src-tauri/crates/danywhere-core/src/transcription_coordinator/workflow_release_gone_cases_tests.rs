@@ -161,13 +161,8 @@ fn a_recording_ends_with_its_text_whatever_its_workflow_becomes_meanwhile() {
             "ctrl+x",
             Action::StopRecording,
         );
-        stored::edit_layer(
-            &mut settings,
-            WORK,
-            &Edit::RemoveExit { exit },
-            platform,
-        )
-        .expect("the page takes it");
+        stored::edit_layer(&mut settings, WORK, &Edit::RemoveExit { exit }, platform)
+            .expect("the page takes it");
         stored::settle(&mut settings, platform, None);
         let [whole, gone] = [DEFAULT_PROFILE_ID, WORK]
             .map(|id| Keyboard::new(&applied(&settings, id), platform, library));
@@ -213,11 +208,7 @@ fn a_workflow_without_the_box_starts_on_every_other_machine_too() {
     on_every_machine(|platform, library, name| {
         for both in [false, true] {
             let whole = lists(platform, library, both);
-            let exit = release_that(
-                &exits_of(&whole, platform),
-                "ctrl+x",
-                Action::StopRecording,
-            );
+            let exit = release_that(&exits_of(&whole, platform), "ctrl+x", Action::StopRecording);
             let made = without(&whole, &[exit], platform).expect("the page takes it");
             on_every_machine(|there, with, other| {
                 let name = format!("{name} to {other}, starts too: {both}");
