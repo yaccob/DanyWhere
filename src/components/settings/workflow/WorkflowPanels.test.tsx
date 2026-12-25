@@ -192,6 +192,8 @@ describe("a jump from the page Profile to a value of its own", () => {
 
   for (const [field, tab] of [
     ["audio_feedback", "Recording"],
+    // These two have their own page elsewhere, and one another name here.
+    ["custom_words", "Recognize"],
     ["context_max_entries", "Post-Process"],
     ["paste_method", "Insert"],
   ])

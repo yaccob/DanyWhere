@@ -10,6 +10,7 @@
  */
 import {
   DEFAULTS_ROWS,
+  defaultsRowOf,
   isFieldHiddenOn,
   type DefaultsTab,
 } from "@/components/settings/workflow/defaultsTable";
@@ -141,8 +142,6 @@ const LAYER: Partial<Record<ProfileFieldName, Partial<SettingEntry>>> = {
 };
 
 const layerEntries = (): SettingEntry[] => {
-  const tabOf = (field: string) =>
-    DEFAULTS_ROWS.find((row) => row.field === field && !row.workflow)?.tab;
   const values = Object.entries(PROFILE_FIELDS).map(
     ([field, { page, label }]): SettingEntry => {
       const own = LAYER[field as ProfileFieldName] ?? {};
@@ -152,7 +151,7 @@ const layerEntries = (): SettingEntry[] => {
         at: { area: "layer", page },
         name: label,
         description: describedBy(label),
-        ...(page === "workflow" ? { tab: tabOf(field) } : {}),
+        ...(page === "workflow" ? { tab: defaultsRowOf(field)?.tab } : {}),
         ...own,
         shown: (facts) =>
           !isFieldHiddenOn(field, facts.os, facts.laptop) &&
@@ -349,6 +348,21 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
 /** The setting of a profile's value. */
 export const entryOfValue = (field: string): SettingEntry | undefined =>
   SETTINGS_INDEX.find(({ id }) => id === field);
+
+/** The setting of a profile's value as the page "Workflow" has it: its
+ * defaults show values too whose own page is another one, such as how many
+ * dictations go along as context, and some under another name. */
+export const entryInWorkflow = (field: string): SettingEntry | undefined => {
+  const entry = entryOfValue(field);
+  const row = defaultsRowOf(field);
+  if (!entry || !row) return entry;
+  return {
+    ...entry,
+    at: { area: "layer", page: "workflow" },
+    tab: row.tab,
+    rows: [row.ownLabel ? `${DEFAULTS}.labels.${row.ownLabel}` : entry.name],
+  };
+};
 
 /** The keys of the titles a row of `entry` may have. */
 export const rowsOf = (entry: SettingEntry): readonly string[] =>

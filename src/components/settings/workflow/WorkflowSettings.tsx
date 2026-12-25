@@ -41,7 +41,7 @@ import {
 } from "./defaultsTable";
 import { useSettingJump } from "../profiles/scope/settingJumpStore";
 import { useSettingHunt } from "@/stores/settingHuntStore";
-import { entryOfValue } from "@/lib/settingsIndex";
+import { entryInWorkflow } from "@/lib/settingsIndex";
 import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
@@ -124,7 +124,7 @@ export const WorkflowSettings: React.FC = () => {
   useEffect(() => {
     const of: Scope = JSON.parse(scopeKey);
     if (!jump || !jumpWaits(jump, Date.now())) return;
-    const entry = entryOfValue(jump.field);
+    const entry = entryInWorkflow(jump.field);
     if (!entry || !standsBehindButton(entry)) return;
     const profileId = of.kind === "profile" ? of.id : null;
     const { claim } = useSettingJump.getState();

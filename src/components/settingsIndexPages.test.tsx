@@ -227,9 +227,12 @@ describe("a setting chosen in the search", () => {
     await start("linux");
     await goTo({ kind: "defaults", page: "workflow" });
     // The second one takes the control away that has the focus.
-    for (const [value, tab] of [
+    // The last two have their own page elsewhere, and one another name here.
+    for (const [value, tab, title] of [
       ["overlay_style", "Recording"],
       ["clipboard_handling", "Insert"],
+      ["context_max_entries", "Post-Process"],
+      ["custom_words", "Recognize", "Word Lists"],
     ]) {
       await act(async () =>
         useSettingJump.getState().request({ profileId: null, field: value }),
@@ -240,7 +243,7 @@ describe("a setting chosen in the search", () => {
         screen.getByRole("tab", { selected: true }).textContent?.split(" (")[0],
         row?.dataset.settingRow,
         row?.contains(document.activeElement),
-      ]).toEqual([tab, i18n.t(entryOfValue(value)?.name ?? ""), true]);
+      ]).toEqual([tab, title ?? i18n.t(entryOfValue(value)?.name ?? ""), true]);
       delete row?.dataset.lit;
     }
     expect(callsOf("setProfileValue")).toEqual([]);
