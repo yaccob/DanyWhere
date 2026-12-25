@@ -25,7 +25,7 @@ pub async fn dictate_into_field(app: AppHandle) -> Result<(), String> {
     danywhere_core::runtime::spawn_blocking(move || {
         crate::app_ports::dictation_state(&app).field().start(
             || app.dictation_in_progress(),
-            || crate::signal_handle::send_transcription_input(&app, false, "instruction field"),
+            || crate::signal_handle::toggle_for_field(&app),
         )
     })
     .await
@@ -47,6 +47,6 @@ pub fn stop_field_dictation(app: AppHandle) {
     crate::app_ports::dictation_state(&app)
         .field()
         .stop(app.dictation_in_progress(), || {
-            crate::signal_handle::send_transcription_input(&app, false, "instruction field")
+            crate::signal_handle::toggle_for_field(&app)
         });
 }

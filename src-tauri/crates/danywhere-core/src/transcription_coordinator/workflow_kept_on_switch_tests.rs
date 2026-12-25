@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::profiles::Profile;
-use crate::workflow::{Action, Exit};
+use crate::workflow::{Action, Exit, TOGGLE};
 
 const WORK: &str = "work";
 
@@ -34,6 +34,17 @@ fn defaults_and_work(
     library: KeyboardImplementation,
     gone: fn(&Exit) -> bool,
 ) -> [Keyboard; 2] {
+    defaults_and_work_without(platform, library, |exits| {
+        vec![exits.iter().find(|exit| gone(exit)).expect("the box")]
+    })
+}
+
+/// [`defaults_and_work`], where the profile lacks the boxes `gone` chooses.
+fn defaults_and_work_without(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    gone: impl Fn(&[Exit]) -> Vec<&Exit>,
+) -> [Keyboard; 2] {
     let mut settings = stored_on(platform, library);
     settings.start_keys = vec![start("start", "ctrl+space")];
     settings.hold_keys = vec![end("x", "ctrl+x")];
@@ -44,11 +55,12 @@ fn defaults_and_work(
     settings.profiles.push(Profile::new(WORK, "Work", values));
     stored::settle(&mut settings, platform, None);
     let defaults = Keyboard::new(&settings, platform, library);
-    let exits = &defaults.kept.made.workflow.exits;
-    let exit = exits.iter().find(|exit| gone(exit)).expect("the box");
-    let edit = Edit::RemoveExit {
+    let removed = |exit: &Exit| Edit::RemoveExit {
         exit: exit.id.clone(),
     };
+    let gone = gone(&defaults.kept.made.workflow.exits);
+    let edits = gone.into_iter().map(removed).collect();
+    let edit = Edit::Several { edits };
     stored::edit_layer(&mut settings, WORK, &edit, platform).expect("the page takes it");
     stored::settle(&mut settings, platform, None);
     let profile = settings.profiles.iter().find(|profile| profile.id == WORK);
@@ -67,6 +79,13 @@ fn defaults_and_work(
 /// ⌃X goes down while the keys of `from` apply and is held past its hold
 /// time; those of `to` take over, and it is let go of.
 fn held_through(from: &Keyboard, to: &Keyboard) -> Keyboard {
+    let mut keyboard = held_into(from, to);
+    keyboard.release("ctrl+x");
+    keyboard
+}
+
+/// [`held_through`], with ⌃X still down.
+fn held_into(from: &Keyboard, to: &Keyboard) -> Keyboard {
     let mut keyboard = from.clone();
     keyboard.press("ctrl+x");
     keyboard.until(keyboard.now + HOLD_MS + 100);
@@ -77,7 +96,6 @@ fn held_through(from: &Keyboard, to: &Keyboard) -> Keyboard {
     keyboard.recording = to.recording.clone();
     keyboard.states = to.states.clone();
     keyboard.layer = to.layer;
-    keyboard.release("ctrl+x");
     keyboard
 }
 
@@ -152,6 +170,65 @@ fn a_dictation_held_into_a_profile_with_the_release_box_ends_with_its_text() {
             return vec![format!("the next one: {:?}", keyboard.did)];
         }
         Vec::new()
+    });
+    assert!(wrong.is_empty(), "{} wrong: {wrong:#?}", wrong.len());
+}
+
+/// A command from outside meets the dictation in the profile that took over,
+/// before or after the key is let go of: it ends it with its text where that
+/// profile's circle has the command, and where a person took it away there,
+/// the recording runs on until an end key.
+#[test]
+fn a_command_ends_a_dictation_held_into_another_profile_only_where_it_is_drawn_there() {
+    let wrong = wrong_on(|platform, library| {
+        let mut wrong = Vec::new();
+        for (drawn, let_go) in [(true, true), (true, false), (false, true), (false, false)] {
+            let [defaults, work] = defaults_and_work_without(platform, library, |exits| {
+                let release = exits.iter().find(|exit| lets_go_of_x(exit));
+                let commands = exits.iter().filter(|exit| {
+                    let is = exit.on == On::Command && exit.keys.as_deref() == Some(TOGGLE);
+                    is && exit.from != REST && !drawn
+                });
+                commands.chain(release).collect()
+            });
+            // Its release ends the recording there, before the command.
+            let held_back =
+                (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+            if held_back && let_go {
+                continue;
+            }
+            let mut keyboard = held_into(&defaults, &work);
+            if let_go {
+                keyboard.release("ctrl+x");
+            }
+            keyboard.command(TOGGLE);
+            let after = (keyboard.phase(), ended_and_dropped(&keyboard));
+            let meant = if drawn {
+                ((false, false), (1, 0))
+            } else {
+                ((true, true), (0, 0))
+            };
+            if !let_go {
+                keyboard.release("ctrl+x");
+            }
+            if !drawn && !held_back {
+                keyboard.press("ctrl+space");
+                keyboard.release("ctrl+space");
+            }
+            let ended = (keyboard.phase(), ended_and_dropped(&keyboard));
+            if after != meant || ended != ((false, false), (1, 0)) {
+                wrong.push(format!(
+                    "drawn {drawn}, let go first {let_go}: {after:?}, then {ended:?}, {:?}",
+                    keyboard.did
+                ));
+            } else if !the_next_one_works(&mut keyboard) {
+                wrong.push(format!(
+                    "drawn {drawn}, let go first {let_go}, the next one: {:?}",
+                    keyboard.did
+                ));
+            }
+        }
+        wrong
     });
     assert!(wrong.is_empty(), "{} wrong: {wrong:#?}", wrong.len());
 }

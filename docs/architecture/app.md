@@ -65,7 +65,7 @@ The result of `--transcribe-file` names the engine that held the model in the en
 
 - CLI flags are runtime-only overrides — they do NOT modify persisted settings
 - Remote control flags work via `tauri_plugin_single_instance`: second instance sends args, then exits
-- `send_transcription_input()` in `src-tauri/src/signal_handle.rs` is shared between signal handlers and CLI
+- `send_transcription_input()` in `src-tauri/src/signal_handle.rs` is shared between signal handlers and CLI; the command does what the workflow has for it in the circle the dictation is in, and nothing where that circle has no box for it
 
 ## Debug Mode
 

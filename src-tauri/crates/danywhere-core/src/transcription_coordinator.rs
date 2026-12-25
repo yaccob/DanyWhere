@@ -203,7 +203,7 @@ struct InputEvent {
     /// with how their toggle during a recording ends it (DanyWhere). They
     /// fire on every edge by design and must never be debounced — dropping
     /// one desyncs toggle parity and wedges recording on.
-    external: Option<EndChoice>,
+    external: Option<External>,
     /// When the key moved, as the sender knows it, not when the coordinator
     /// thread dequeues it. The coordinator executes `Effect::Start` inline, and the
     /// first activation after startup spends hundreds of milliseconds
@@ -608,6 +608,10 @@ impl CoordinatorState {
                     return None;
                 }
             }
+            if self.command_does_nothing_at_work(&input) {
+                debug!("The command '{}' does nothing here", input.hotkey_string);
+                return None;
+            }
             let mode = match (&press, input.is_pressed) {
                 (Some(press), _) => press.mode,
                 (None, true) => {
@@ -633,7 +637,7 @@ impl CoordinatorState {
                     let command = input
                         .external
                         .as_ref()
-                        .and_then(|end| self.follow.command_of(&input.binding_id, end));
+                        .and_then(|from| self.follow.name_of(&input.binding_id, from));
                     self.pending_press = Some(PendingPress {
                         // A tap never ends on a release: locked from the start.
                         locked: press.mode == PressMode::Tap,
@@ -691,6 +695,12 @@ impl CoordinatorState {
                         );
                         return None;
                     };
+                    if self.follow.ruling().is_none()
+                        && input.external.as_ref().is_some_and(External::has_no_start)
+                    {
+                        debug!("The command '{}' starts nothing", input.hotkey_string);
+                        return None;
+                    }
                     // DanyWhere: whether it starts, and under which
                     // binding, is the workflow's run's ([`follow`]).
                     let Some(binding_id) = self.follow.starts(false, &input.binding_id) else {
@@ -723,8 +733,8 @@ impl CoordinatorState {
                 // press during a recording, its own second press or another
                 // one's, held or locked, is a press of the end shortcut with
                 // its combination, if any; the recording stays owned by the
-                // binding that started it. Remote control always ends, so
-                // its toggles stay paired.
+                // binding that started it. Remote control ends it where the
+                // circle the recording is in has the command.
                 // DanyWhere: an instruction key with exactly this
                 // combination (`start_keys::Roles::instruction`) goes on to
                 // the instruction; the key's release can send it then.
@@ -754,9 +764,13 @@ impl CoordinatorState {
                 }
                 Stage::Recording(id) | Stage::Instruction(id) => {
                     let end = match (input.roles.end, input.external) {
-                        // The app read a command's end in the profile in use
-                        // now: said in the ids of the one it began in.
-                        (_, Some(end)) => self.follow.end_as_begun(end),
+                        (_, Some(from)) => match self.end_from_outside(from) {
+                            Some(end) => end,
+                            None => {
+                                debug!("'{}' ends nothing here", input.hotkey_string);
+                                return None;
+                            }
+                        },
                         (Some(end_id), None) => EndChoice::Key(end_id),
                         // DanyWhere: while another app holds the keys and
                         // an end shortcut doesn't get through, a start
@@ -1121,7 +1135,11 @@ impl CoordinatorState {
         self.cancelled = false;
         self.step = FlowStep::Transcribing;
         let pending = self.pending_press.take()?;
-        if self.follow.has_states() {
+        // A command goes through the run in every workflow: no key says how
+        // its recording ends, only the circle it leads to does.
+        if self.follow.has_states()
+            || (pending.command.is_some() && self.follow.workflow().is_some())
+        {
             return self.start_remembered(pending);
         }
         // A press remembered while the dictation was at work starts
@@ -1764,6 +1782,8 @@ pub use cancel::{clean_up_audio, Cancelling, CleanUp, CleanUpAudio};
 mod classify;
 use classify::{classify_busy_input, classify_ptt_event, BusyAction, PttAction};
 mod end_key;
+mod external;
+use external::External;
 mod follow;
 mod from_rest;
 mod handle;

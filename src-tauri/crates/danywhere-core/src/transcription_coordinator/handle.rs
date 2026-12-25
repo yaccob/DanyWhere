@@ -115,17 +115,33 @@ impl TranscriptionCoordinator {
         }
     }
 
-    /// Send an external trigger (SIGUSR2, CLI flag) as `binding_id`. Always a
-    /// toggle press, always exempt from debounce — see
-    /// [`InputEvent::external`]; during a recording it ends it with `end`
-    /// (`start_keys::remote_toggle`).
+    /// Send a toggle of DanyWhere's own (the button of a field that
+    /// dictates into itself) as `binding_id`. Always a toggle press, always
+    /// exempt from debounce — see [`InputEvent::external`]; a recording it
+    /// ends with `end`, whatever circle it is in
+    /// (`workflow::commands::remote`).
     pub fn send_external_input(&self, binding_id: &str, source: &str, end: EndChoice) {
+        self.send_from_outside(binding_id, source, External::Own(end));
+    }
+
+    /// Send a command from outside (SIGUSR2, CLI flag), as
+    /// [`Self::send_external_input`], but it does only what the circle the
+    /// dictation is in has for it (`workflow::commands::command`).
+    pub fn send_command(&self, command: crate::workflow::commands::Command, source: &str) {
+        // One that starts nothing at rest has no binding: its name stands
+        // in, and no recording runs under it.
+        let binding_id = command.binding_id.clone();
+        let binding_id = binding_id.unwrap_or_else(|| command.name.to_string());
+        self.send_from_outside(&binding_id, source, External::Command(command));
+    }
+
+    fn send_from_outside(&self, binding_id: &str, source: &str, from: External) {
         self.send(InputEvent {
             binding_id: binding_id.to_string(),
             hotkey_string: source.to_string(),
             is_pressed: true,
             hold_threshold: Duration::ZERO,
-            external: Some(end),
+            external: Some(from),
             received_at: Instant::now(),
             roles: Roles::default(),
         });
