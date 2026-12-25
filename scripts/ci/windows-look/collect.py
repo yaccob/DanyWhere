@@ -104,7 +104,7 @@ class Look:
                 f"{len(piece['text'])} characters" if piece else "; no piece"
         kept = got["stayed"]
         moved = [k for k in ("program", "handle", "focus", "layout") if not kept[k]] + (["menu open"] if kept["menu"] else [])
-        return f"{got['said']}, after {got['seconds']} s{about}; changed: {', '.join(moved) or 'nothing'}"
+        return f"in {got['before']['program']}: {got['said']}, after {got['seconds']} s{about}; changed: {', '.join(moved) or 'nothing'}"
 
     def around(self, step, what, got, page=None, before=None):
         """Nothing moved: the front window, the focus, the layout, no menu; in a page its selection too."""
@@ -465,6 +465,7 @@ class Look:
 
     def step_5(self):
         self.close("Clip.exe")
+        self.ready()
         window = self.code()
         if not window:
             return self.note("5", "VS Code", "CopyFirst within about 6 s", "VS Code is not there", None)
@@ -502,7 +503,10 @@ class Look:
         self.desk.press("shift+alt+f1")
         time.sleep(1)
         # The rule itself, in a program that gives nothing.
-        self.ready()
+        self.quiet()
+        got = self.press("quiet-left-copy")
+        self.note("5", "the copy from VS Code that no press there took, pressed in a program that gives nothing", "a piece "
+                  "from the clipboard", self.short(got), "from the clipboard" in got["said"], pictures=got["pictures"])
         got = self.press("quiet-second")
         self.note("5", "a program that gives nothing (stand-in), second press without a copy", "CopyFirst, sooner",
                   self.short(got), "CopyFirst" in got["said"] and got["seconds"] <= 2.5, log=got["log"], pictures=got["pictures"])
@@ -769,8 +773,8 @@ class Look:
             switched("VS Code started anew", "switch-code", window, 0.25)
         window = self.quiet()
         if window:
-            switched("a program that gives nothing (stand-in), first press", "switch-quiet-1500", window, 1.5)
-            switched("the same, a later press", "switch-quiet-300", window, 0.3)
+            switched("a program that gives nothing (stand-in)", "switch-quiet-500", window, 0.5)
+            switched("the same", "switch-quiet-100", window, 0.1)
         window = self.browser("chrome", "chrome-switch")
         if window:
             switched("Chrome started anew", "switch-chrome", window, 0.0, lambda: self.select("chrome-switch"))

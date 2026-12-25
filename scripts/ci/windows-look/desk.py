@@ -175,23 +175,26 @@ class Desk(dcw.WindowsDesktop):
 
     def clear_first_run(self):
         """Windows 11 on GitHub's ARM64 runner still shows the first sign-in's privacy page over the whole screen: its
-        program is ended. Returns what was on the screen and what was ended."""
-        subprocess.run(["reg", "add", r"HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE", "/v", "DisablePrivacyExperience",
-                        "/t", "REG_DWORD", "/d", "1", "/f"], capture_output=True, check=False)
+        button is clicked through to the end, as a person does; what is left of its program is ended and kept from coming
+        back. Returns what was on the screen and what was done."""
+        def runs():
+            return "wwahost.exe" in subprocess.run(["tasklist", "/FI", "IMAGENAME eq WWAHost.exe"], capture_output=True,
+                                                   text=True, check=False).stdout.lower()
+
         width, height = self.user32.GetSystemMetrics(0), self.user32.GetSystemMetrics(1)
-        seen, ended = [], []
-        for window in self.windows():
-            if not dcw.shown(window):
-                continue
-            name = dcw.base_name(window["path"])
-            seen.append(f"{name} | {window['title']} | {window['class']}")
-            whole = window["right"] - window["left"] >= width and window["bottom"] - window["top"] >= height
-            if whole and name.lower() in ("wwahost.exe", "useroobebroker.exe", "applicationframehost.exe", "cloudexperiencehost.exe", "msoobe.exe"):
-                ended.append(name)
-        for name in {*ended, *(["WWAHost.exe", "UserOOBEBroker.exe"] if ended else [])}:
-            subprocess.run(["taskkill", "/IM", name, "/T", "/F"], capture_output=True, check=False)
-        time.sleep(2 if ended else 0)
-        return {"windows": seen, "ended": ended}
+        seen = [f"{dcw.base_name(w['path'])} | {w['title']} | {w['class']}" for w in self.windows() if dcw.shown(w)]
+        clicks, ended = 0, False
+        while runs() and clicks < 8:
+            self.click(width * 0.847, height * 0.856)
+            clicks += 1
+            time.sleep(3)
+        if clicks and runs():
+            ended = True
+            subprocess.run(["reg", "add", r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\WWAHost.exe",
+                            "/v", "Debugger", "/t", "REG_SZ", "/d", "systray.exe", "/f"], capture_output=True, check=False)
+            subprocess.run(["taskkill", "/IM", "WWAHost.exe", "/T", "/F"], capture_output=True, check=False)
+            time.sleep(3)
+        return {"windows": seen, "clicks": clicks, "ended by force": ended, "still there": runs(), "front": self.front()["program"]}
 
     def place(self, handle, left=0, top=0, width=1000, height=700):
         self.user32.ShowWindow(handle, 1)
