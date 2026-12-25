@@ -136,10 +136,7 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         "clipboard" | "ready" | "not_ready" | "one_profile" | "profile" | CIRCLE_STATE
     ) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
-    } else if matches!(
-        state,
-        KEY_HINT_STATE | "collected" | COLLECTED_UNDO_STATE
-    ) {
+    } else if matches!(state, KEY_HINT_STATE | "collected" | COLLECTED_UNDO_STATE) {
         (OVERLAY_STREAM_WIDTH, OVERLAY_KEY_HINT_HEIGHT)
     } else {
         (OVERLAY_WIDTH, OVERLAY_HEIGHT)
