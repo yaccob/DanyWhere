@@ -62,6 +62,7 @@
     "pieceToText": "Mover para o Texto",
     "pieceUp": "Mover para Cima",
     "pieceRemove": "Remover",
+    "bringBackPiece": "Restaurar: {{piece}}",
     "clearText": "Limpar Texto",
     "clearContext": "Limpar Contexto",
     "pieceInText": "Texto: {{piece}}",
@@ -90,7 +91,7 @@
     "paste": "Colar",
     "selectAll": "Selecionar Tudo",
     "view": "Visualizar",
-    "searchHistory": "Pesquisar no Histórico",
+    "search": "Buscar",
     "actualSize": "Tamanho Real",
     "larger": "Ampliar",
     "smaller": "Reduzir",
@@ -123,7 +124,13 @@
     "updates": "Atualizações",
     "storage": "Armazenamento",
     "profile": "Perfil",
-    "workflow": "Fluxo de trabalho"
+    "workflow": "Fluxo de trabalho",
+    "search": {
+      "label": "Buscar",
+      "results": "Resultados: {{n}}",
+      "none": "Nenhuma configuração com “{{typed}}”.",
+      "inManual": "Buscar no manual"
+    }
   },
   "manual": {
     "openChapter": "Abrir o manual: {{chapter}}",
@@ -146,7 +153,15 @@
     "clear": "Limpar",
     "undo": "Desfazer",
     "notSaved": "Não salvo no momento. O DanyWhere continua tentando; copie o texto antes de sair.",
-    "setAside": "O DanyWhere não conseguiu ler o texto salvo aqui e começou com uma folha vazia. O arquivo ilegível está aqui: {{file}}"
+    "setAside": "O DanyWhere não conseguiu ler o texto salvo aqui e começou com uma folha vazia. O arquivo ilegível está aqui: {{file}}",
+    "find": {
+      "field": "Buscar no texto",
+      "next": "Próxima ocorrência",
+      "previous": "Ocorrência anterior",
+      "at": "{{at}} de {{all}}",
+      "all": "Ocorrências: {{all}}",
+      "none": "Nenhuma ocorrência"
+    }
   },
   "onboarding": {
     "customModelDescription": "Não suportado oficialmente",
@@ -2858,6 +2873,9 @@
       "unknownApp": "Aplicativo desconhecido",
       "wholeText": "O texto inteiro de {{app}}",
       "removeFailed": "Peças não removidas",
+      "removedPiece": "Peça “{{text}}” removida.",
+      "removedPieces": "Removido: {{pieces}}.",
+      "undoFailed": "Peças não restauradas",
       "textTitle": "Texto",
       "textHint": "Uma peça de texto entra com o próximo ditado e depois fica desativada: uma instrução falada sem ditado ainda trabalha nela, Ativar faz com que vá de novo com o próximo ditado, e o próximo texto que você adicionar a substitui.",
       "disabled": "Desativada",
@@ -3744,6 +3762,9 @@
       "empty": "Ainda não há peças",
       "notAdded": "Nada adicionado: não foi possível salvar",
       "notRemoved": "Nada removido: não foi possível salvar",
+      "broughtBack": "Restaurado: {{pieces}}",
+      "tooLate": "Tarde demais: essas peças não existem mais",
+      "notBroughtBack": "Nada restaurado: não foi possível salvar",
       "nothingSelected": "Nada adicionado: selecione texto antes",
       "notGivenAway": "Nada adicionado: o app não compartilha a seleção",
       "excludedApp": "Nada adicionado: app excluído do contexto",

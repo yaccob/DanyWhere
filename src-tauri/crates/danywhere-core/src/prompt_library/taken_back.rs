@@ -33,7 +33,8 @@ pub struct PromptOrders {
     /// The ids of the library's prompts.
     pub library: Vec<String>,
     pub defaults: Vec<PromptOrderEntry>,
-    /// Each profile's by its id, also of one that follows the defaults.
+    /// Each profile's by its id, also of one that follows the defaults; one
+    /// imported since has none of the deleted prompt (`follows_without`).
     pub profiles: BTreeMap<String, Vec<PromptOrderEntry>>,
 }
 
@@ -86,6 +87,17 @@ impl PromptOrders {
         (entry_of(&self.defaults, id), &self.defaults)
     }
 
+    /// Whether `profile` follows the defaults only because the prompt `id`,
+    /// active there, was gone as the profile was imported: the window names
+    /// it with an order without the prompt (`src/stores/promptOrderCoupling.ts`),
+    /// while that of a profile there was at the deleting always has it.
+    fn follows_without(&self, id: &str, profile: &Profile) -> bool {
+        let here = self.profiles.get(&profile.id);
+        !profile.own.contains(ORDER)
+            && entry_of(&self.defaults, id).active
+            && here.is_some_and(|order| order.iter().all(|entry| entry.id != id))
+    }
+
     /// `id`'s entry in `profile` and the order it stood in: the defaults'
     /// where the profile follows them now. One made since never used the
     /// prompt.
@@ -94,8 +106,8 @@ impl PromptOrders {
             return self.in_defaults(id);
         }
         match self.profiles.get(&profile.id) {
-            Some(order) => (entry_of(order, id), order),
-            None => (PromptOrderEntry::new(id, false), &self.defaults),
+            Some(order) if order.iter().any(|entry| entry.id == id) => (entry_of(order, id), order),
+            _ => (PromptOrderEntry::new(id, false), &self.defaults),
         }
     }
 }
@@ -176,6 +188,14 @@ pub fn restore(settings: &mut AppSettings, deleted: &DeletedPrompt) {
     let prompt = with_free_name(library, prompt.clone());
     let id = prompt.id.clone();
     settings.post_process_prompts.insert(at, prompt);
+
+    // The prompts of an imported profile that differ from the defaults' again
+    // are its own, as they would have been from the import on.
+    for profile in &mut settings.profiles {
+        if before.follows_without(&id, profile) {
+            profile.own.insert(ORDER.to_string());
+        }
+    }
 
     // The flat order is a copy of the one in use.
     let in_use = settings

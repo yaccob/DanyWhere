@@ -9,8 +9,8 @@
 //! do; a change that can't be written leaves everything as it was.
 
 use super::{
-    nothing, refuse_if_blocked, tallies_of, CollectedPiece, CollectionError, ContextCollection,
-    PieceSummary, Removed, Role, State, Tallies,
+    nothing, refuse_if_blocked, tallies_of, undo, CollectedPiece, CollectionError,
+    ContextCollection, PieceSummary, Removed, Role, State, Tallies,
 };
 
 /// What a move did.
@@ -107,6 +107,7 @@ impl ContextCollection {
             return Ok(nothing(&state));
         }
         refuse_if_blocked(&state)?;
+        let order = undo::order_now(&state);
         let before = std::mem::take(&mut state.pieces);
         let (removed, kept): (Vec<_>, Vec<_>) =
             before.iter().cloned().partition(|piece| piece.role == role);
@@ -118,6 +119,7 @@ impl ContextCollection {
         Ok(Removed::Pieces {
             removed: removed.iter().map(|piece| piece.summary()).collect(),
             left: tallies_of(&state.pieces),
+            removal: self.hold(&mut state, removed, order),
         })
     }
 

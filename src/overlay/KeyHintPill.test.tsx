@@ -88,13 +88,13 @@ describe("the pill's room", () => {
     expect(keyHintPill(2000).width).toBe(OVERLAY_WINDOW.live - 2);
   });
 
-  test("the window is overlay.rs's for the key hint and the pieces' notice", () => {
+  test("the window is overlay.rs's for the key hint, the pieces' notice and its Undo", () => {
     const source = readFileSync(
       new URL("../../src-tauri/src/overlay.rs", import.meta.url),
       "utf8",
     );
     expect(source).toMatch(
-      /matches!\(state, KEY_HINT_STATE \| "collected"\) \{\s*\(OVERLAY_STREAM_WIDTH, OVERLAY_KEY_HINT_HEIGHT\)/,
+      /matches!\(\s*state,\s*KEY_HINT_STATE \| "collected" \| COLLECTED_UNDO_STATE\s*\) \{\s*\(OVERLAY_STREAM_WIDTH, OVERLAY_KEY_HINT_HEIGHT\)/,
     );
   });
 });

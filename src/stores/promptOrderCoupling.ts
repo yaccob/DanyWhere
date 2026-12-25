@@ -62,6 +62,16 @@ export const promptOrdersCoupled = (
     );
 };
 
+/** The profile `id` was imported. Where it takes the defaults' prompts, it
+ * may do so only because the deleted one is missing there; its file didn't
+ * bring that one, which an order without it says (`follows_without` in
+ * `taken_back.rs`). */
+export const promptOrderImported = (id: string): void =>
+  usePromptUndoStore.getState().changeOrders((orders) => ({
+    ...orders,
+    profiles: { ...orders.profiles, [id]: [] },
+  }));
+
 /** Every setting was replaced, by "Reset All Settings" or its backup: the
  * prompt can still come back, but nobody uses it. */
 export const promptOrdersReplaced = (): void =>

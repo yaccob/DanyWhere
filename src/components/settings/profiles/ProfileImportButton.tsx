@@ -21,6 +21,7 @@ import { transferErrorKey } from "@/lib/profileTransfer";
 import { appLabel, droppedByOwner } from "@/lib/utils/profileApps";
 import { profileDisplayName } from "@/lib/utils/profiles";
 import { notify } from "@/stores/noticeStore";
+import { promptOrderImported } from "@/stores/promptOrderCoupling";
 import { useTransientStatus } from "./useTransientStatus";
 
 interface PendingImport {
@@ -162,6 +163,7 @@ export const ProfileImportButton: React.FC = () => {
       // DanyWhere: no question about replacing a stored API key any more:
       // the keys are profile values, so an import never replaces one
       // (strand A2); only the new profile gets the file's key.
+      if (result.data.profile) promptOrderImported(result.data.profile.id);
       finish(result.data);
     } catch (error) {
       setPending(null);

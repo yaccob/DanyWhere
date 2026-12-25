@@ -29,13 +29,20 @@ import { useSettings } from "@/hooks/useSettings";
 import { thisWindow } from "@/lib/thisWindow";
 import { sizeOf } from "@/lib/windowSize";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { WorkflowDefaults, useRowText } from "./WorkflowDefaults";
+import {
+  WorkflowDefaults,
+  useRowText,
+  type LookedFor,
+} from "./WorkflowDefaults";
 import {
   DEFAULTS_ROWS,
   type DefaultsRow,
   type DefaultsTab,
 } from "./defaultsTable";
 import { useSettingJump } from "../profiles/scope/settingJumpStore";
+import { useSettingHunt } from "@/stores/settingHuntStore";
+import { entryInWorkflow } from "@/lib/settingsIndex";
+import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
@@ -56,6 +63,15 @@ import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
 import { stepByTab } from "./tabOrder";
+
+/** The page "Workflow" of the scope `scopeKey` is, as the windows name it. */
+const pageOfScope = (scopeKey: string): string =>
+  locationKey(scopePage(JSON.parse(scopeKey) as Scope, "workflow"));
+
+/** Whether a value has its place in the window of a button above the diagram:
+ * the defaults have it on a tab, "Post-Process" its choice. */
+const standsBehindButton = (of: { tab?: DefaultsTab; field?: string }) =>
+  of.tab !== undefined || of.field === "post_process_mode";
 
 const CLOSED: Opened = { steps: [], more: false, commands: [] };
 
@@ -91,10 +107,8 @@ export const WorkflowSettings: React.FC = () => {
   const [clicked, setClicked] = useState(false);
   /** What a button above the diagram opened. */
   const [panel, setPanel] = useState<Panel | null>(null);
-  /** The tab the defaults open at, where a jump asked for one. */
-  const [atTab, setAtTab] = useState<DefaultsTab | undefined>(undefined);
-  /** The value they open at, where a jump asked for one. */
-  const [atField, setAtField] = useState<string | undefined>(undefined);
+  /** The value one looks for in the defaults. */
+  const [lookedFor, setLookedFor] = useState<LookedFor | undefined>(undefined);
   const opener = useRef<HTMLElement | null>(null);
   const target = useRef<((circle: number) => void) | null>(null);
   useEffect(() => {
@@ -104,29 +118,30 @@ export const WorkflowSettings: React.FC = () => {
   }, [scopeKey]);
 
   // A jump, from the page "Profile" or a button that leads to a setting, to a
-  // value that stands behind a button above the diagram opens what holds it. When a dictation is
-  // post-processed takes the jump there and lights up (`ScopedSetting`); the
-  // defaults have no such row and open at the value's tab.
+  // value that stands behind a button above the diagram goes the way of the
+  // search in the settings, which finds the value under the defaults too.
   const jump = useSettingJump((state) => state.jump);
   useEffect(() => {
     const of: Scope = JSON.parse(scopeKey);
     if (!jump || !jumpWaits(jump, Date.now())) return;
+    const entry = entryInWorkflow(jump.field);
+    if (!entry || !standsBehindButton(entry)) return;
     const profileId = of.kind === "profile" ? of.id : null;
-    if (jump.profileId !== profileId) return;
-    if (jump.field === "post_process_mode") {
-      setPanel("postProcess");
-      return;
-    }
-    const row = DEFAULTS_ROWS.find(
-      ({ field, workflow }) => field === jump.field && !workflow,
-    );
-    if (!row) return;
     const { claim } = useSettingJump.getState();
     if (!claim(profileId, [jump.field], jump.entry)) return;
-    setAtTab(row.tab);
-    setAtField(jump.field);
-    setPanel("defaults");
+    useSettingHunt
+      .getState()
+      .begin({ entry, location: scopePage(of, "workflow") });
   }, [jump, scopeKey]);
+  // What is looked for opens what holds it; its row shows itself
+  // (`hooks/useFoundSetting.ts`).
+  const hunt = useSettingHunt((state) => state.hunt);
+  useEffect(() => {
+    if (!hunt || hunt.page !== pageOfScope(scopeKey)) return;
+    if (!standsBehindButton(hunt)) return;
+    setLookedFor(hunt.tab && { tab: hunt.tab, field: hunt.field });
+    setPanel(hunt.tab ? "defaults" : "postProcess");
+  }, [hunt, scopeKey]);
 
   // A step's own values in the picture, named as the field of the
   // defaults names them (W11).
@@ -550,8 +565,7 @@ export const WorkflowSettings: React.FC = () => {
             }}
             panels={panels}
             onOpen={(next) => {
-              setAtTab(undefined);
-              setAtField(undefined);
+              setLookedFor(undefined);
               showPanel(next);
             }}
           />
@@ -658,8 +672,7 @@ export const WorkflowSettings: React.FC = () => {
                 scope={scope}
                 editing={editing}
                 os={os}
-                startsAt={atTab}
-                startsAtField={atField}
+                lookedFor={lookedFor}
                 onEdit={onPanelEdit}
               />
             ) : (

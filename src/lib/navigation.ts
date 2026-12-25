@@ -60,8 +60,8 @@ export type HistoryLocation = { kind: "history"; search?: true };
 
 /** What the manual window shows: the user manual at `page` (a page's slug,
  * `MANUAL_PAGES`), or where one read last; every page of it is the same
- * place. */
-export type ManualLocation = { kind: "manual"; page?: string };
+ * place. `search`: with its search open and this typed in it, if anything. */
+export type ManualLocation = { kind: "manual"; page?: string; search?: string };
 
 /** What the editor window shows: its sheet, as it was left. */
 export type EditorLocation = { kind: "editor" };

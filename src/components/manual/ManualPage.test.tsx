@@ -13,7 +13,10 @@ import ManualWindow from "@/ManualWindow";
 import { ThemeSelector } from "@/components/settings/ThemeSelector";
 import { keepLastRead, lastRead } from "@/lib/lastRead";
 import type { ManualLocation } from "@/lib/navigation";
-import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import {
+  searchManual,
+  useNavigationRequest,
+} from "@/stores/navigationRequestStore";
 import { useNoticeStore } from "@/stores/noticeStore";
 import { callsOf, emitEvent } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -306,6 +309,36 @@ describe("what every window does", () => {
       expectSame(inside.activeElement, inside.querySelector("input"));
     });
   }
+
+  test("a word looked for from the settings stands in the manual's search", async () => {
+    // Its field comes once the page has nothing else to do.
+    serveManualPages({
+      "/manual/": manualPage(
+        "<site-search><button data-open-modal>Search</button>" +
+          "<dialog><div></div></dialog></site-search>",
+      ),
+    });
+    await renderWindow();
+    const inside = (await loadedFrame()).contentDocument as Document;
+    const opened: string[] = [];
+    inside
+      .querySelector("button[data-open-modal]")
+      ?.addEventListener("click", () => opened.push("search"));
+    await act(async () => {
+      searchManual("printer");
+    });
+    await settle();
+    expect(opened).toEqual(["search"]);
+    const heard: string[] = [];
+    const input = inside.createElement("input");
+    input.addEventListener("input", () => heard.push(input.value));
+    inside.querySelector("dialog > div")?.append(input);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 80)));
+    expect(heard).toEqual(["printer"]);
+    expectSame(inside.activeElement, input);
+    // The page read stays under it.
+    expect(manualRequests()).toEqual(["/manual/"]);
+  });
 
   test("a message of its own that waits to be read has its chip", async () => {
     await renderWindow();

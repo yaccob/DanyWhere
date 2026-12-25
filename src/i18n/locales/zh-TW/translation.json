@@ -62,6 +62,7 @@
     "pieceToText": "移到文字",
     "pieceUp": "上移",
     "pieceRemove": "移除",
+    "bringBackPiece": "還原：{{piece}}",
     "clearText": "清空文字",
     "clearContext": "清空上下文",
     "pieceInText": "文字：{{piece}}",
@@ -90,7 +91,7 @@
     "paste": "貼上",
     "selectAll": "全選",
     "view": "顯示方式",
-    "searchHistory": "在歷史紀錄中搜尋",
+    "search": "搜尋",
     "actualSize": "實際大小",
     "larger": "放大",
     "smaller": "縮小",
@@ -123,7 +124,13 @@
     "updates": "更新",
     "storage": "儲存空間",
     "profile": "設定檔",
-    "workflow": "工作流程"
+    "workflow": "工作流程",
+    "search": {
+      "label": "搜尋",
+      "results": "結果：{{n}}",
+      "none": "沒有包含「{{typed}}」的設定。",
+      "inManual": "在使用手冊中搜尋"
+    }
   },
   "manual": {
     "openChapter": "開啟使用手冊：{{chapter}}",
@@ -146,7 +153,15 @@
     "clear": "清除",
     "undo": "復原",
     "notSaved": "目前尚未儲存。DanyWhere 會繼續嘗試；結束前請先複製文字。",
-    "setAside": "DanyWhere 無法讀取此處儲存的文字，因此從空白頁開始。無法讀取的檔案在這裡：{{file}}"
+    "setAside": "DanyWhere 無法讀取此處儲存的文字，因此從空白頁開始。無法讀取的檔案在這裡：{{file}}",
+    "find": {
+      "field": "在文字中尋找",
+      "next": "下一個相符項目",
+      "previous": "上一個相符項目",
+      "at": "第 {{at}} 項，共 {{all}} 項",
+      "all": "相符項目：{{all}}",
+      "none": "沒有相符項目"
+    }
   },
   "onboarding": {
     "customModelDescription": "官方不支援",
@@ -2858,6 +2873,9 @@
       "unknownApp": "未知的 App",
       "wholeText": "來自 {{app}} 的完整文字",
       "removeFailed": "未能移除片段",
+      "removedPiece": "已移除片段「{{text}}」。",
+      "removedPieces": "已移除 {{pieces}}。",
+      "undoFailed": "未能還原片段",
       "textTitle": "文字",
       "textHint": "文字片段隨下一次聽寫插入，之後即停用：不帶聽寫的口述指令仍會處理它，「啟用」讓它隨下一次聽寫再次傳送，而你加入的下一段文字會取代它。",
       "disabled": "已停用",
@@ -3744,6 +3762,9 @@
       "empty": "還沒有片段",
       "notAdded": "未加入：無法儲存片段",
       "notRemoved": "未移除：無法儲存片段",
+      "broughtBack": "已還原 {{pieces}}",
+      "tooLate": "太晚了：這些片段已經不在了",
+      "notBroughtBack": "未還原：無法儲存片段",
       "nothingSelected": "未加入：請先選取文字",
       "notGivenAway": "未加入：該應用程式不分享所選內容",
       "excludedApp": "未加入：該應用程式已排除在上下文之外",

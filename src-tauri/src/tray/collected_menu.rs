@@ -3,7 +3,8 @@
 //! collection (text, then context) that opens the settings window, below it
 //! each of its pieces with a submenu ("Look at It …", the move to the other
 //! collection, "Move Up", "Remove"), the line for the pieces it leaves out,
-//! and "Clear Text", "Clear Context" and "Remove Last Piece".
+//! what brings back the pieces removed a moment ago, and "Clear Text",
+//! "Clear Context" and "Remove Last Piece".
 //!
 //! What a click does ([`clicked`]) runs on a thread of its own, since it
 //! writes the collection's file and the tray is redrawn on the change it
@@ -36,6 +37,8 @@ const LOOK: &str = "piece_look:";
 const MOVE: &str = "piece_move:";
 const UP: &str = "piece_up:";
 const REMOVE: &str = "piece_remove:";
+/// What brings a removal back: `<prefix><its number>`.
+const BRING_BACK: &str = "pieces_bring_back:";
 
 /// One item of the part, as the menu takes it.
 pub enum Item {
@@ -65,6 +68,10 @@ pub fn items(
     let line = |id: &str, label: &str, enabled: bool| {
         MenuItem::with_id(app, id, label, enabled, None::<&str>).map(Item::Line)
     };
+    for undo in &count.undos {
+        let id = format!("{BRING_BACK}{}", undo.removal);
+        items.push(line(&id, &menu_text(&undo.label), true)?);
+    }
     items.push(line(CLEAR_TEXT, &strings.clear_text, count.text.can_clear)?);
     items.push(line(
         CLEAR_CONTEXT,
@@ -148,6 +155,8 @@ pub enum Click {
     MoveToOther(String),
     MoveUp(String),
     Remove(String),
+    /// Bring back what the removal of this number took.
+    BringBack(u32),
 }
 
 /// The click on the menu item `id`, if it is one of this part's.
@@ -162,7 +171,11 @@ pub fn click_of(id: &str) -> Option<Click> {
             .map(|id| Click::Show(Some(id)))
             .or_else(|| piece(MOVE).map(Click::MoveToOther))
             .or_else(|| piece(UP).map(Click::MoveUp))
-            .or_else(|| piece(REMOVE).map(Click::Remove)),
+            .or_else(|| piece(REMOVE).map(Click::Remove))
+            .or_else(|| {
+                let number = id.strip_prefix(BRING_BACK)?.parse().ok()?;
+                Some(Click::BringBack(number))
+            }),
     }
 }
 
@@ -177,6 +190,7 @@ pub fn clicked(app: &AppHandle, id: &str) -> bool {
             crate::app_ports::windows::open_place(app, Place::Piece(piece.unwrap_or_default()));
         }
         Click::Key(key) => super::press_collected(app, key),
+        Click::BringBack(removal) => crate::app_ports::context_keys::bring_back(app, removal),
         Click::MoveToOther(id) => change(app, move |collection, side| {
             let role = collection
                 .pieces()
@@ -253,6 +267,8 @@ mod tests {
             click_of("piece_remove:c-17"),
             Some(Click::Remove("c-17".to_string()))
         );
+        assert_eq!(click_of("pieces_bring_back:3"), Some(Click::BringBack(3)));
+        assert_eq!(click_of("pieces_bring_back:"), None);
         assert_eq!(
             click_of(CLEAR_TEXT),
             Some(Click::Key(ContextKey::ClearText))

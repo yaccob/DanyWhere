@@ -267,6 +267,7 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all() {
                 pieces: 2,
                 chars: 76
             }),
+            removal: 1,
         })
     );
     assert_eq!(stored(&collection), json!(all[..2]));
@@ -285,6 +286,7 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all() {
                 pieces: 1,
                 chars: 35
             }),
+            removal: 2,
         })
     );
     assert_eq!(stored(&collection), json!([all[1]]));
@@ -315,6 +317,7 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all() {
                 },
             ],
             left: Tallies::default(),
+            removal: 3,
         })
     );
     assert_eq!(stored(&collection), json!([]));
@@ -865,6 +868,7 @@ fn clearing_removes_every_piece_with_the_file() {
                 },
             ],
             files: 0,
+            removal: Some(1),
         }
     );
     assert!(cleared.changed());
@@ -907,7 +911,8 @@ fn clearing_after_a_file_was_set_aside_removes_it_too() {
         cleared,
         Cleared {
             pieces: Vec::new(),
-            files: 1
+            files: 1,
+            removal: None,
         }
     );
     assert!(cleared.changed());
@@ -929,7 +934,8 @@ fn clearing_a_file_that_couldnt_be_opened_removes_it_and_ends_the_block() {
         cleared,
         Cleared {
             pieces: Vec::new(),
-            files: 1
+            files: 1,
+            removal: None,
         }
     );
     assert_eq!(file.bytes(), None, "the file that couldn't be opened went");
@@ -984,7 +990,8 @@ fn a_file_an_earlier_run_set_aside_shows_after_the_next_start_until_cleared() {
         cleared,
         Cleared {
             pieces: Vec::new(),
-            files: 1
+            files: 1,
+            removal: None,
         }
     );
     assert!(file.state().set_aside.is_empty());

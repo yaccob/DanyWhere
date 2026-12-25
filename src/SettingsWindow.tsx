@@ -13,6 +13,7 @@ import { NoticePanel } from "./components/notices/NoticePanel";
 import { SettingsUndoNotices } from "./components/settings/SettingsUndoNotices";
 import { WorkflowGuard } from "./components/shared/WorkflowGuard";
 import { useDebugShortcut } from "./hooks/useDebugShortcut";
+import { useFoundSetting } from "./hooks/useFoundSetting";
 import { useLanguageDirection } from "./hooks/useLanguageDirection";
 import { OpenManualProvider } from "./hooks/useOpenManual";
 import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
@@ -34,6 +35,7 @@ import {
 } from "@/lib/navigation";
 import { keepPageOfThisWindow, pageOfThisWindow } from "@/lib/shownPage";
 import {
+  searchThisWindow,
   showManual,
   useNavigationRequest,
 } from "@/stores/navigationRequestStore";
@@ -43,6 +45,13 @@ import {
 const firstPage = (settings: AppSettings): SettingsLocation => {
   const before = pageOfThisWindow();
   return before ? placeStillThere(before, settings) : startLocation(settings);
+};
+
+/** Ctrl+F (⌘F) is this window's on every page, also where a dialog keeps the
+ * cursor: never History's. */
+const searchHere = (): boolean => {
+  searchThisWindow();
+  return true;
 };
 
 /** DanyWhere: the settings window: the sidebar's tree and the page it leads
@@ -59,7 +68,7 @@ export default function SettingsWindow() {
   // whichever window it is in.
   useUnsavedInputNote();
   useDebugShortcut();
-  useWindowKeys(true);
+  useWindowKeys(true, searchHere);
   const direction = useLanguageDirection();
 
   // Where the navigation is (`lib/navigation.ts`); nowhere yet until a page
@@ -80,6 +89,7 @@ export default function SettingsWindow() {
     if (moved) setLocation((now) => (now === asked ? shown : now));
   }, [moved, asked, shown]);
   const shownKey = shown && locationKey(shown);
+  useFoundSetting(shownKey);
 
   // The one way to another page. A field that saves as it is left is left
   // first (`lib/fieldSaves.ts`): nothing tells it once its page is gone, and

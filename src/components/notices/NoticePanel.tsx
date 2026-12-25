@@ -102,7 +102,10 @@ const NoticeCard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useEffect(() => {
     if (!panelOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") hide();
+      if (event.key !== "Escape") return;
+      // What the page itself closes with it stays open until the next one.
+      event.preventDefault();
+      hide();
     };
     const handleClickOutside = (event: MouseEvent) => {
       if (!(event.target as Element).closest("[data-notices]")) hide();

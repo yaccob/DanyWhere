@@ -28,6 +28,14 @@ pub fn is_ordinary_window(platform: KeyPlatform, layer_shell: bool) -> bool {
     platform == KeyPlatform::Linux && !layer_shell
 }
 
+/// Whether the overlay takes the keyboard from the application in front while
+/// it shows: an ordinary window ([`is_ordinary_window`]) in a Wayland session
+/// (`wayland`), whose compositor doesn't ask a window whether it wants the
+/// focus. Under X11 the window says that it doesn't.
+pub fn takes_the_keyboard(platform: KeyPlatform, wayland: bool, layer_shell: bool) -> bool {
+    wayland && is_ordinary_window(platform, layer_shell)
+}
+
 /// Where the overlay sits and how it shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OverlayLook {
@@ -123,6 +131,21 @@ mod tests {
                 assert!(
                     !is_ordinary_window(platform, layer_shell),
                     "{platform:?}, layer shell {layer_shell}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_overlay_takes_the_keyboard_only_as_an_ordinary_window_under_wayland() {
+        for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+            for (wayland, layer_shell) in
+                [(false, false), (false, true), (true, false), (true, true)]
+            {
+                assert_eq!(
+                    takes_the_keyboard(platform, wayland, layer_shell),
+                    platform == KeyPlatform::Linux && wayland && !layer_shell,
+                    "{platform:?}, Wayland {wayland}, layer shell {layer_shell}"
                 );
             }
         }

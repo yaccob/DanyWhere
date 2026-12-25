@@ -565,6 +565,7 @@ fn build_from(
         text_left,
     } = collected_at_end(
         inputs.collected,
+        inputs.recording_began_ms,
         &values,
         taken.collected_context,
         taken.pieces.text.along,
@@ -620,16 +621,18 @@ struct AtEnd {
 /// were, for the pill, and the text pieces, which go in whatever the end
 /// and the profile say where the exit's text rule takes them along
 /// (`text_along`) and which the dictation reserves; all of it read
-/// under one lock (`ContextCollection::take_at_end_by`). A collection that
+/// under one lock (`ContextCollection::take_at_end_since` the recording's
+/// beginning, `began_ms`). A collection that
 /// can't be read gives nothing, and the log says why, without a text.
 fn collected_at_end(
     collection: &dyn CollectedPieces,
+    began_ms: i64,
     values: &ProfileValues,
     along: bool,
     text_along: bool,
 ) -> AtEnd {
     let with_context = along && values.post_process_mode.allows();
-    match collection.take_at_end_by(with_context, text_along) {
+    match collection.take_at_end_since(began_ms, with_context, text_along) {
         Ok(taken) => {
             let tally = if with_context {
                 crate::collected_pill::tally_of(&taken.context)
@@ -1445,6 +1448,29 @@ mod tests {
         assert_eq!(only_text.collected, none.collected);
         assert_eq!(only_text.collected_tally, none.collected_tally);
         assert_eq!(only_text.pieces_go(), none.pieces_go());
+    }
+
+    #[test]
+    fn removed_pieces_go_nowhere_and_come_back_from_the_next_recording_on() {
+        use crate::context_collection::{BroughtBack, Role};
+        let [first, second] = two_pieces().try_into().unwrap();
+        let end = || EndChoice::Key("send".to_string()).with_instruction_key();
+        // These recordings began at 0; the pieces come back so many
+        // milliseconds later.
+        for (after_ms, goes) in [(1, false), (0, true)] {
+            let collection = collection_of(&[(&first, Role::Context), (&second, Role::Text)]);
+            let removal = collection.clear().unwrap().removal.unwrap();
+            let gone = ended_in_mail(true, true, end(), &collection);
+            assert!(gone.pieces_to_send().is_empty() && gone.text_pieces.is_empty());
+            assert!(gone.disabled_text_pieces.is_empty());
+            assert!(matches!(
+                collection.bring_back(removal, after_ms),
+                Ok(BroughtBack::Pieces { pieces: 2, .. })
+            ));
+            let back = ended_in_mail(true, true, end(), &collection);
+            assert_eq!(!back.pieces_to_send().is_empty(), goes);
+            assert_eq!(!back.text_pieces.is_empty(), goes);
+        }
     }
 
     #[test]

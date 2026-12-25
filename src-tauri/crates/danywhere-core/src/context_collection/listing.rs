@@ -5,7 +5,8 @@
 //! ([`Role::Text`]) and the context, each in its order (the first goes
 //! first), every piece with its whole text, which goes to the window only
 //! then. Every change made through this module (adding, removing one, the
-//! newest, one collection or all, placing a piece elsewhere in either
+//! newest, one collection or all, bringing back what was removed, placing a
+//! piece elsewhere in either
 //! collection) tells the window through the port [`EventSink`] that the
 //! collection changed ([`CoreEvent::CollectedContextChanged`]), with the
 //! number of pieces and characters of each collection only, and a call that
@@ -17,8 +18,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::{
-    chars_of, Added, CollectedPiece, CollectionError, ContextCollection, MarkedDisabled, Moved,
-    NewPiece, Removed, Role, Tallies, Tally, Unreadable,
+    chars_of, Added, BroughtBack, Cleared, CollectedPiece, CollectionError, ContextCollection,
+    MarkedDisabled, Moved, NewPiece, Removed, Role, Tallies, Tally, Unreadable,
 };
 use crate::events::{CoreEvent, EventSink};
 
@@ -363,12 +364,36 @@ pub fn remove_all(
     collection: &ContextCollection,
     events: &dyn EventSink,
 ) -> Result<CollectedContext, CollectionError> {
+    clear(collection, events)?;
+    Ok(listing(Some(collection)))
+}
+
+/// [`remove_all`] for the shortcut: says what went.
+pub fn clear(
+    collection: &ContextCollection,
+    events: &dyn EventSink,
+) -> Result<Cleared, CollectionError> {
     let cleared = collection.clear()?;
-    let shown = listing(Some(collection));
     if cleared.changed() {
-        events.send(CoreEvent::CollectedContextChanged(shown.tallies));
+        tell(events, collection.tallies());
     }
-    Ok(shown)
+    Ok(cleared)
+}
+
+/// Brings back what the removal `removal` took
+/// ([`ContextCollection::bring_back`]), at `now_ms`, and tells the window
+/// when it came.
+pub fn bring_back(
+    collection: &ContextCollection,
+    removal: u32,
+    now_ms: i64,
+    events: &dyn EventSink,
+) -> Result<BroughtBack, CollectionError> {
+    let back = collection.bring_back(removal, now_ms)?;
+    if let BroughtBack::Pieces { left, .. } = &back {
+        tell(events, *left);
+    }
+    Ok(back)
 }
 
 /// Removes every piece of `role` ([`ContextCollection::remove_role`]),

@@ -130,7 +130,7 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 
 The file of `docs/architecture/` named behind each explains it.
 
-- **Settings:** a new setting is sorted into what "Reset All Settings" does with it (`src-tauri/crates/danywhere-core/src/settings/reset.rs`), and a change of the settings model needs the settings file of the version it ships in (`src-tauri/crates/danywhere-storage/settings-files/README.md`); a test fails for either (`settings.md`).
+- **Settings:** a new setting is sorted into what "Reset All Settings" does with it (`src-tauri/crates/danywhere-core/src/settings/reset.rs`), and a change of the settings model needs the settings file of the version it ships in (`src-tauri/crates/danywhere-storage/settings-files/README.md`); a test fails for either (`settings.md`). Its row is found by the search in the settings: a setting of the app needs its entry in `src/lib/settingsIndex.ts`, or a test names it (`windows.md`).
 - **Older versions** still open the database: a new table or column of History comes without raising `user_version` (`history.md`, `collected-context.md`).
 - **Stored keys** never reach a window: a command or event that carries settings or a profile hands them through `settings_store::settings_for_window` or `profile_for_window` (`settings.md`; `scripts/window-secrets.test.ts`).
 - **`SettingsChanged`** is sent from one place, after each stored change; nobody else sends it (`settings.md`).

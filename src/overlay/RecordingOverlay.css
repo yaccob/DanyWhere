@@ -862,3 +862,33 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
+
+/* DanyWhere: what a removal of pieces took, with "Undo" (UndoPill.tsx): as
+   wide as both, at most the window, the sentence on up to three lines
+   then. */
+.scard.compact.sundo {
+  width: max-content;
+  box-sizing: border-box;
+  max-width: 100%;
+  border-radius: 18px;
+}
+.sundo .sbase {
+  display: flex;
+  height: auto;
+  min-height: var(--ov-base-h);
+  padding-block: 6px;
+  padding-inline: 14px 10px;
+  gap: 6px;
+}
+.sundo .swork-label {
+  white-space: normal;
+  line-height: 16px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.sundo .sinsert {
+  flex: none;
+  white-space: nowrap;
+}

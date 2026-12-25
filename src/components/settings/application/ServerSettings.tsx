@@ -381,6 +381,7 @@ const ServerField: React.FC<ServerFieldProps> = ({
       </label>
       <Input
         data-saves-on-blur
+        data-setting-row={label}
         data-secret={secret || addressIsSecret(draft) || undefined}
         id={id}
         type={secret && !shown ? "password" : "text"}
@@ -712,7 +713,12 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
           <span id={kindId} className="text-xs text-ink-3">
             {t(`${TEXTS}.kind.label`)}
           </span>
-          <div role="group" aria-labelledby={kindId} className="min-w-0">
+          <div
+            data-setting-row={t(`${TEXTS}.kind.label`)}
+            role="group"
+            aria-labelledby={kindId}
+            className="min-w-0"
+          >
             <Dropdown
               ariaLabelledBy={kindId}
               options={kindOptions}

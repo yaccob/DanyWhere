@@ -11,6 +11,7 @@ import type {
   Profile,
 } from "@/bindings";
 import { ProfileImportButton } from "./ProfileImportButton";
+import { usePromptUndoStore } from "@/stores/promptUndoStore";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { mockIpc } from "@/test/tauri-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -152,6 +153,39 @@ describe("importing a profile file", () => {
       { external_script_path: null, custom_base_url: ADDRESS },
     ]);
     expect(rawTextIn()).toEqual([]);
+  });
+
+  // It may equal the defaults only because the prompt is gone, and follows
+  // them then (`prompt_library/taken_back.rs`).
+  test("a prompt deleted a moment ago isn't the new profile's when it comes back", async () => {
+    usePromptUndoStore.getState().show({
+      kind: "deleted",
+      deleted: {
+        prompt: { id: "p", name: "Mail", prompt: "Write a mail." },
+        before: {
+          library: ["p"],
+          defaults: [{ id: "p", active: true }],
+          profiles: { work: [{ id: "p", active: true }] },
+        },
+      },
+      draft: null,
+    });
+    const imported = { id: "new", name: "Coding" } as unknown as Profile;
+    await pickFile(preview(), {
+      profile: imported,
+      key: "none",
+      conflict_provider_id: null,
+      dropped_apps: [],
+      left_out_keys: [],
+    });
+    await press(importButton());
+    const { undo } = usePromptUndoStore.getState().notices[0];
+    usePromptUndoStore.setState({ notices: [] });
+    if (undo.kind !== "deleted") throw new Error("no deleted prompt");
+    expect(undo.deleted.before.profiles).toEqual({
+      work: [{ id: "p", active: true }],
+      new: [],
+    });
   });
 
   test("a file with a key asks for its password in the same dialog", async () => {

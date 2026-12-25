@@ -11,7 +11,11 @@
 //! "Remove All Pieces" both. Each notice names the collection it speaks of
 //! and counts that one. Each press ends with one notice
 //! ([`CollectedNotice`]): in the overlay for a short while, unless a
-//! dictation's session has it, which a press never disturbs. The window and
+//! dictation's session has it, which a press never disturbs. One that
+//! removed something says so with "Undo", for as long as that can be taken
+//! back (`context_collection::undo`), or shortly where the overlay takes the
+//! keyboard ([`ContextKeyHost::overlay_takes_the_keyboard`]); "Undo" there and in the tray runs on
+//! the presses' thread, behind them ([`ContextKeys::bring_back`]). The window and
 //! the menu bar hear of a change through `CollectedContextChanged`
 //! (`context_collection::listing`).
 //!
@@ -35,7 +39,10 @@ use specta::Type;
 
 use super::ContextKey;
 use crate::context_collection::listing;
-use crate::context_collection::{Added, ContextCollection, Removed, Role};
+use crate::context_collection::undo::UNDO_FOR;
+use crate::context_collection::{
+    Added, BroughtBack, CollectionError, ContextCollection, Removed, Role,
+};
 use crate::events::EventSink;
 use crate::selection_request::{NoSelection, SelectionAnswer};
 
@@ -130,6 +137,12 @@ pub enum CollectedNotice {
     NotAdded,
     /// The collection couldn't be written: nothing was removed.
     NotRemoved,
+    /// What was removed is back, `pieces` of them.
+    BroughtBack { pieces: u32 },
+    /// It can't come back any more: its time is over.
+    TooLate,
+    /// The collection couldn't be written: nothing came back.
+    NotBroughtBack,
     /// The selection is being read: the application in front is building
     /// what it gives away (`selection_request::patience`). The press's own
     /// notice follows.
@@ -158,6 +171,11 @@ pub trait ContextKeyHost: Send + Sync {
     fn keeps_old_selections(&self) -> bool {
         false
     }
+    /// Whether the overlay takes the keyboard from the application in front
+    /// while it shows (`overlay_look::takes_the_keyboard`).
+    fn overlay_takes_the_keyboard(&self) -> bool {
+        false
+    }
     /// Now, in milliseconds since the Unix epoch.
     fn now_ms(&self) -> i64;
     /// Where the window and the menu bar hear of a change.
@@ -166,6 +184,36 @@ pub trait ContextKeyHost: Send + Sync {
     fn overlay_busy(&self) -> bool;
     /// Shows `notice` in the overlay for `duration`.
     fn show_collected_notice(&self, notice: &CollectedNotice, duration: Duration);
+    /// The same with "Undo", which brings back what the removal `removal`
+    /// took ([`ContextKeys::bring_back`]).
+    fn show_removal(&self, notice: &CollectedNotice, removal: u32, duration: Duration) {
+        let _ = removal;
+        self.show_collected_notice(notice, duration);
+    }
+}
+
+/// What a press came to, and the removal "Undo" beside it takes back.
+struct Came {
+    notice: CollectedNotice,
+    removal: Option<u32>,
+}
+
+impl From<CollectedNotice> for Came {
+    fn from(notice: CollectedNotice) -> Self {
+        Self {
+            notice,
+            removal: None,
+        }
+    }
+}
+
+impl CollectedNotice {
+    fn with_undo(self, removal: u32) -> Came {
+        Came {
+            notice: self,
+            removal: Some(removal),
+        }
+    }
 }
 
 /// Runs one press of `key` with `host` and returns its notice, which it
@@ -203,15 +251,69 @@ fn press_noting_wait(
     pressed: &Pressed,
 ) -> CollectedNotice {
     let key = pressed.key;
-    let notice = match host.collection() {
+    let came = match host.collection() {
         Some(collection) => change(&collection, host, waited, pressed),
-        None => failed(key),
+        None => failed(key).into(),
     };
-    log::info!("Collected context: {key:?} {}", summary(&notice));
-    if !host.overlay_busy() {
-        host.show_collected_notice(&notice, NOTICE_TIME);
+    log::info!("Collected context: {key:?} {}", summary(&came.notice));
+    show(host, &came, UNDO_FOR);
+    came.notice
+}
+
+/// Shows what `came` says unless a dictation's session has the overlay:
+/// with "Undo" for as long as that can still be taken back (`undo_for`), but
+/// no longer than any notice where the overlay takes the keyboard; the window
+/// and the tray offer it for all of its time.
+fn show(host: &dyn ContextKeyHost, came: &Came, undo_for: Duration) {
+    if host.overlay_busy() {
+        return;
     }
-    notice
+    match came.removal {
+        Some(removal) => {
+            let time = if host.overlay_takes_the_keyboard() {
+                undo_for.min(NOTICE_TIME)
+            } else {
+                undo_for
+            };
+            host.show_removal(&came.notice, removal, time);
+        }
+        None => host.show_collected_notice(&came.notice, NOTICE_TIME),
+    }
+}
+
+/// Brings back what the removal `removal` took, as the overlay's "Undo" and
+/// the tray do it, and says so. One that couldn't be written is offered
+/// again for the time it has left.
+fn bring_back(removal: u32, host: &dyn ContextKeyHost) {
+    let Some(collection) = host.collection() else {
+        return;
+    };
+    let mut undo_for = UNDO_FOR;
+    let came = match listing::bring_back(&collection, removal, host.now_ms(), host.events()) {
+        Ok(BroughtBack::Pieces { pieces, .. } | BroughtBack::Already { pieces }) => {
+            CollectedNotice::BroughtBack {
+                pieces: count(pieces),
+            }
+            .into()
+        }
+        Ok(BroughtBack::TooLate) => CollectedNotice::TooLate.into(),
+        Err(error) => {
+            log::warn!("Collected context: nothing brought back: {error}");
+            let left = collection
+                .removed_lately()
+                .into_iter()
+                .find(|held| held.removal == removal);
+            match left {
+                Some(held) => {
+                    undo_for = Duration::from_millis(held.left_ms.into());
+                    CollectedNotice::NotBroughtBack.with_undo(removal)
+                }
+                None => CollectedNotice::NotBroughtBack.into(),
+            }
+        }
+    };
+    log::info!("Collected context: undo, {}", summary(&came.notice));
+    show(host, &came, undo_for);
 }
 
 /// What the press does to `collection`.
@@ -220,98 +322,103 @@ fn change(
     host: &dyn ContextKeyHost,
     waited: &Cell<Option<Instant>>,
     pressed: &Pressed,
-) -> CollectedNotice {
+) -> Came {
     let key = pressed.key;
     match key {
-        ContextKey::Add | ContextKey::AddToText => {
-            let role = match key {
-                ContextKey::AddToText => Role::Text,
-                _ => Role::Context,
-            };
-            let reading = || {
-                if waited.get().is_none() {
-                    waited.set(Some(Instant::now()));
-                }
-                if !host.overlay_busy() {
-                    let limit = Duration::from_millis(crate::selection_request::ANSWER_LIMIT_MS);
-                    host.show_collected_notice(&CollectedNotice::Reading, limit);
-                }
-            };
-            let (piece, from_clipboard) =
-                match host.read_selection(pressed.window.as_deref(), &reading) {
-                    SelectionAnswer::Text(piece) => (piece, false),
-                    SelectionAnswer::FromClipboard(piece) => (piece, true),
-                    SelectionAnswer::None(reason) => {
-                        return CollectedNotice::NotTaken {
-                            reason: reason.into(),
-                        }
-                    }
-                };
-            // Within the collection the key fills: the same text pressed
-            // into the other one by mistake isn't there yet.
-            if host.keeps_old_selections() && collection.newest_is_in(&piece.text, role) {
-                return CollectedNotice::NotTaken {
-                    reason: NotTaken::AlreadyAdded,
-                };
-            }
-            match listing::add_as(collection, piece, role, pressed.at_ms, host.events()) {
-                Ok(Added::Piece { piece, left }) if from_clipboard => {
-                    CollectedNotice::AddedFromClipboard {
-                        chars: count(piece.chars),
-                        pieces: count(left.of(role).pieces),
-                        role,
-                    }
-                }
-                Ok(Added::Piece { piece, left }) => CollectedNotice::Added {
-                    app: piece.app_name,
-                    chars: count(piece.chars),
-                    pieces: count(left.of(role).pieces),
-                    role,
-                },
-                Ok(Added::Blank { .. }) => CollectedNotice::NotTaken {
-                    reason: NotTaken::NothingSelected,
-                },
-                Err(error) => {
-                    log::warn!("Collected context: nothing added: {error}");
-                    CollectedNotice::NotAdded
-                }
-            }
-        }
+        ContextKey::Add | ContextKey::AddToText => add(collection, host, waited, pressed).into(),
         ContextKey::RemoveNewest => match listing::remove_newest(collection, host.events()) {
-            Ok(Removed::Pieces { removed, .. }) => match removed.into_iter().next() {
+            Ok(Removed::Pieces {
+                removed, removal, ..
+            }) => match removed.into_iter().next() {
                 // What is left of its role, the disabled text pieces too.
                 Some(piece) => CollectedNotice::Removed {
                     app: piece.app_name,
                     chars: count(piece.chars),
                     pieces: count(collection.count_of(piece.role)),
                     role: piece.role,
-                },
-                None => CollectedNotice::Empty,
+                }
+                .with_undo(removal),
+                None => CollectedNotice::Empty.into(),
             },
-            Ok(Removed::Nothing { .. }) => CollectedNotice::Empty,
-            Err(error) => {
-                log::warn!("Collected context: nothing removed: {error}");
-                CollectedNotice::NotRemoved
-            }
+            Ok(Removed::Nothing { .. }) => CollectedNotice::Empty.into(),
+            Err(error) => not_removed(&error),
         },
         ContextKey::RemoveAll => {
             // Every piece, the disabled text pieces too.
-            let pieces = collection.count_of(Role::Text) + collection.count_of(Role::Context);
-            if pieces == 0 {
-                return CollectedNotice::Empty;
+            if collection.count_of(Role::Text) + collection.count_of(Role::Context) == 0 {
+                return CollectedNotice::Empty.into();
             }
-            match listing::remove_all(collection, host.events()) {
-                Ok(_) => CollectedNotice::RemovedAll {
-                    pieces: count(pieces),
+            match listing::clear(collection, host.events()) {
+                Ok(cleared) => Came {
+                    notice: CollectedNotice::RemovedAll {
+                        pieces: count(cleared.pieces.len()),
+                    },
+                    removal: cleared.removal,
                 },
-                Err(error) => {
-                    log::warn!("Collected context: nothing removed: {error}");
-                    CollectedNotice::NotRemoved
-                }
+                Err(error) => not_removed(&error),
             }
         }
         ContextKey::ClearText => clear(Role::Text, collection, host),
         ContextKey::ClearContext => clear(Role::Context, collection, host),
+    }
+}
+
+/// "Add to Context" or "Add to Text": the selection becomes a piece.
+fn add(
+    collection: &ContextCollection,
+    host: &dyn ContextKeyHost,
+    waited: &Cell<Option<Instant>>,
+    pressed: &Pressed,
+) -> CollectedNotice {
+    let key = pressed.key;
+    let role = match key {
+        ContextKey::AddToText => Role::Text,
+        _ => Role::Context,
+    };
+    let reading = || {
+        if waited.get().is_none() {
+            waited.set(Some(Instant::now()));
+        }
+        if !host.overlay_busy() {
+            let limit = Duration::from_millis(crate::selection_request::ANSWER_LIMIT_MS);
+            host.show_collected_notice(&CollectedNotice::Reading, limit);
+        }
+    };
+    let (piece, from_clipboard) = match host.read_selection(pressed.window.as_deref(), &reading) {
+        SelectionAnswer::Text(piece) => (piece, false),
+        SelectionAnswer::FromClipboard(piece) => (piece, true),
+        SelectionAnswer::None(reason) => {
+            return CollectedNotice::NotTaken {
+                reason: reason.into(),
+            }
+        }
+    };
+    // Within the collection the key fills: the same text pressed
+    // into the other one by mistake isn't there yet.
+    if host.keeps_old_selections() && collection.newest_is_in(&piece.text, role) {
+        return CollectedNotice::NotTaken {
+            reason: NotTaken::AlreadyAdded,
+        };
+    }
+    match listing::add_as(collection, piece, role, pressed.at_ms, host.events()) {
+        Ok(Added::Piece { piece, left }) if from_clipboard => CollectedNotice::AddedFromClipboard {
+            chars: count(piece.chars),
+            pieces: count(left.of(role).pieces),
+            role,
+        },
+        Ok(Added::Piece { piece, left }) => CollectedNotice::Added {
+            app: piece.app_name,
+            chars: count(piece.chars),
+            pieces: count(left.of(role).pieces),
+            role,
+        },
+        Ok(Added::Blank { .. }) => CollectedNotice::NotTaken {
+            reason: NotTaken::NothingSelected,
+        },
+        Err(error) => {
+            log::warn!("Collected context: nothing added: {error}");
+            CollectedNotice::NotAdded
+        }
     }
 }
 
@@ -327,18 +434,23 @@ fn failed(key: ContextKey) -> CollectedNotice {
 }
 
 /// "Clear Text" or "Clear Context": every piece of `role` goes.
-fn clear(role: Role, collection: &ContextCollection, host: &dyn ContextKeyHost) -> CollectedNotice {
+fn clear(role: Role, collection: &ContextCollection, host: &dyn ContextKeyHost) -> Came {
     match listing::remove_role(collection, role, host.events()) {
-        Ok(Removed::Pieces { removed, .. }) => CollectedNotice::Cleared {
+        Ok(Removed::Pieces {
+            removed, removal, ..
+        }) => CollectedNotice::Cleared {
             role,
             pieces: count(removed.len()),
-        },
-        Ok(Removed::Nothing { .. }) => CollectedNotice::RoleEmpty { role },
-        Err(error) => {
-            log::warn!("Collected context: nothing removed: {error}");
-            CollectedNotice::NotRemoved
         }
+        .with_undo(removal),
+        Ok(Removed::Nothing { .. }) => CollectedNotice::RoleEmpty { role }.into(),
+        Err(error) => not_removed(&error),
     }
+}
+
+fn not_removed(error: &CollectionError) -> Came {
+    log::warn!("Collected context: nothing removed: {error}");
+    CollectedNotice::NotRemoved.into()
 }
 
 /// The notice for the log: its kind and numbers, never an application's
@@ -377,6 +489,9 @@ fn summary(notice: &CollectedNotice) -> String {
         CollectedNotice::NotTaken { reason } => format!("nothing taken: {reason:?}"),
         CollectedNotice::NotAdded => "nothing added: not written".to_string(),
         CollectedNotice::NotRemoved => "nothing removed: not written".to_string(),
+        CollectedNotice::BroughtBack { pieces } => format!("brought {pieces} pieces back"),
+        CollectedNotice::TooLate => "too late to bring them back".to_string(),
+        CollectedNotice::NotBroughtBack => "nothing brought back: not written".to_string(),
         CollectedNotice::Reading => "reading".to_string(),
     }
 }
@@ -388,6 +503,8 @@ fn count(n: usize) -> u32 {
 enum Job {
     /// A press, and when it was made.
     Press(Pressed, Instant),
+    /// "Undo" for the removal of this number.
+    BringBack(u32),
     Flush(mpsc::Sender<()>),
 }
 
@@ -437,6 +554,10 @@ impl ContextKeys {
                             }
                             done_with.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                         }
+                        Job::BringBack(removal) => {
+                            bring_back(removal, host.as_ref());
+                            done_with.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+                        }
                         Job::Flush(done) => {
                             let _ = done.send(());
                         }
@@ -465,6 +586,18 @@ impl ContextKeys {
             self.pending
                 .fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
             log::warn!("Collected context: the shortcuts' thread is gone; {key:?} not run");
+        }
+    }
+
+    /// Queues "Undo" for what the removal `removal` took, behind the presses
+    /// made before it; returns at once.
+    pub fn bring_back(&self, removal: u32) {
+        self.pending
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if self.jobs.send(Job::BringBack(removal)).is_err() {
+            self.pending
+                .fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+            log::warn!("Collected context: the shortcuts' thread is gone; nothing brought back");
         }
     }
 

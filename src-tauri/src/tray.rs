@@ -38,7 +38,7 @@ use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::circle_sign::{beside_icon, tray_circle, TrayCircle};
 use danywhere_core::context_collection::ContextCollection;
-use danywhere_core::context_keys::tray::{tray_count, TrayCount};
+use danywhere_core::context_keys::tray::{tray_count, tray_undos, TrayCount};
 use danywhere_core::context_keys::{ContextKey, ContextKeys};
 use danywhere_core::dictation_place::DictationPlace;
 use danywhere_core::model_spec::ModelInfo;
@@ -575,14 +575,19 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     // DanyWhere: read at every look, so the numbers are right from the
     // tray's first look after a start on.
     let strings = get_tray_translations(Some(settings.app_language.clone()));
-    let collected = tray_count(
+    let collection = app.try_state::<Arc<ContextCollection>>();
+    let mut collected = tray_count(
         // DanyWhere: the pieces of both collections, text and context.
-        &app.try_state::<Arc<ContextCollection>>()
+        &collection
+            .as_ref()
             .map(|collection| collection.pieces())
             .unwrap_or_default(),
         KeyPlatform::current(),
         &strings,
     );
+    if let Some(collection) = &collection {
+        collected.undos = tray_undos(&collection.removed_lately(), &strings);
+    }
     let circle = tray_circle(
         &crate::app_ports::workflow_circle::sign_told(app),
         icon_state == TrayIconState::Recording,

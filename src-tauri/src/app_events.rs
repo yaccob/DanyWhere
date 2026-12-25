@@ -84,14 +84,24 @@ impl EventSink for AppSide {
             // (`collected_pill`).
             // The text pieces a running dictation took are that one's,
             // so the pill counts the free ones (`free_tallies`).
-            let free = self
+            // A piece brought back while it records is the next one's
+            // (`free_tallies_since`).
+            let state = crate::app_ports::dictation_state(&self.0);
+            let collection = self
                 .0
-                .try_state::<Arc<danywhere_core::context_collection::ContextCollection>>()
-                .map(|collection| collection.free_tallies())
+                .try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
+            let free = collection
+                .as_ref()
+                .map(|collection| collection.free_tallies_since(state.sessions().began_at_ms()))
                 .unwrap_or_else(|| tally.into());
-            crate::app_ports::dictation_state(&self.0)
-                .collected_pill()
-                .changed(self, free);
+            // What was removed can be brought back for a while only.
+            if let Some(collection) = &collection {
+                danywhere_core::context_collection::undo::forget_in_time(
+                    collection.inner(),
+                    sink(&self.0),
+                );
+            }
+            state.collected_pill().changed(self, free);
         }
     }
 }
@@ -538,6 +548,9 @@ pub struct DictationPiecesChanged {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct CollectedContextNotice {
     pub notice: danywhere_core::context_keys::CollectedNotice,
+    /// What "Undo" beside it brings back (`bring_back_from_overlay`);
+    /// `None`: no such button.
+    pub removal: Option<u32>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]

@@ -23,13 +23,24 @@ const ASCII = /^[\x00-\x7f]*$/;
  * vowel and last consonant, written apart as a Mac writes a file's name. */
 const MARK = /^[\p{M}\u1160-\u11ff]$/u;
 
-/** `text` in the one case it is compared in, also where a letter's two have
- * a different number of characters ("ß" and "SS", "İ") or a form for a
- * word's end ("ς"). */
+/** Accents, and the vowel signs Arabic mostly leaves out: "acceleration" is to
+ * find "Accélération", and "iptal" "İptal". Another script's own signs, such
+ * as Hindi's vowels, stay. */
+const ACCENTS = /[\u0300-\u036f\u064b-\u0652]/g;
+
+/** `text` in the one case and without the accents it is compared in, also
+ * where a letter's two cases have a different number of characters ("ß" and
+ * "SS") or a form for a word's end ("ς"). */
 export const fold = (text: string): string =>
   ASCII.test(text)
     ? text.toLowerCase()
-    : text.normalize("NFC").toUpperCase().toLowerCase().replace(/ς/g, "σ");
+    : text
+        .normalize("NFD")
+        .replace(ACCENTS, "")
+        .normalize("NFC")
+        .toUpperCase()
+        .toLowerCase()
+        .replace(/ς/g, "σ");
 
 /** `label` folded letter by letter (the text `fold` gives), a letter with the marks after it as one:
  * a file's name from a Mac writes "ü" as "u" and its dots. */
@@ -87,7 +98,7 @@ const beginsWord = (text: string, at: number): boolean => {
 
 /** Where `word` stands at the beginning of a word of `text`, from `from` on;
  * -1 where it doesn't. */
-const findWord = (text: string, word: string, from = 0): number => {
+export const findWord = (text: string, word: string, from = 0): number => {
   let at = text.indexOf(word, from);
   while (at >= 0 && !beginsWord(text, at)) at = text.indexOf(word, at + 1);
   return at;
@@ -96,8 +107,9 @@ const findWord = (text: string, word: string, from = 0): number => {
 export const wordsOf = (typed: string): string[] =>
   typed
     .split(/\s+/u)
-    .filter((word) => word !== "")
-    .map(fold);
+    .map(fold)
+    // Also what is an accent alone.
+    .filter((word) => word !== "");
 
 export type ListFilter<T> = {
   /** Folds the labels ahead, so the first key typed waits for none of it. */
@@ -108,6 +120,36 @@ export type ListFilter<T> = {
   /** Where what is typed matches in a label: offsets, start and end, in
    * order and without overlaps. */
   ranges: (label: string, typed: string) => [number, number][];
+};
+
+/** Where `typed` matches in `label`, each word where `find` finds it: offsets,
+ * start and end, in order and without overlaps. */
+export const rangesIn = (
+  label: string,
+  typed: string,
+  find: (text: string, word: string, from?: number) => number,
+): [number, number][] => {
+  const { text, from } = foldLabel(label);
+  const found: [number, number][] = [];
+  for (const word of wordsOf(typed)) {
+    let at = find(text, word);
+    while (at >= 0) {
+      let end = at + word.length;
+      const start = from ? from[at] : at;
+      // A letter that folds to two is highlighted whole.
+      while (from && end < text.length && from[end] === from[end - 1]) end++;
+      found.push([start, from ? from[end] : end]);
+      at = find(text, word, end);
+    }
+  }
+  found.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const joined: [number, number][] = [];
+  for (const [start, end] of found) {
+    const last = joined[joined.length - 1];
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else joined.push([start, end]);
+  }
+  return joined;
 };
 
 export const listFilter = <T>(
@@ -133,29 +175,6 @@ export const listFilter = <T>(
       });
       return [...first, ...others];
     },
-    ranges: (label, typed) => {
-      const { text, from } = foldLabel(label);
-      const found: [number, number][] = [];
-      for (const word of wordsOf(typed)) {
-        let at = findWord(text, word);
-        while (at >= 0) {
-          let end = at + word.length;
-          const start = from ? from[at] : at;
-          // A letter that folds to two is highlighted whole.
-          while (from && end < text.length && from[end] === from[end - 1])
-            end++;
-          found.push([start, from ? from[end] : end]);
-          at = findWord(text, word, end);
-        }
-      }
-      found.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      const joined: [number, number][] = [];
-      for (const [start, end] of found) {
-        const last = joined[joined.length - 1];
-        if (last && start <= last[1]) last[1] = Math.max(last[1], end);
-        else joined.push([start, end]);
-      }
-      return joined;
-    },
+    ranges: (label, typed) => rangesIn(label, typed, findWord),
   };
 };

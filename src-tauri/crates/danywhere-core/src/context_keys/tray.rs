@@ -10,7 +10,8 @@
 //! its application and the beginning of its text ([`TrayPiece`]), whose
 //! submenu looks at it, moves it to the other collection, moves it up and
 //! removes it, and "Clear Text", "Clear Context" and "Remove Last Piece",
-//! greyed out where there is nothing to remove.
+//! greyed out where there is nothing to remove. What was removed a moment ago
+//! has a line there that brings it back ([`tray_undos`]).
 //!
 //! Disabled text (`crate::context_collection::disabled`) stays in the menu,
 //! its line and each of its pieces saying so in words, which a screen
@@ -22,7 +23,7 @@
 //! collection here; it goes to the menu and never to the log.
 
 use crate::append_text::KeyPlatform;
-use crate::context_collection::{CollectedPiece, Role, Tally};
+use crate::context_collection::{CollectedPiece, RemovedPieces, Role, Tally};
 use crate::tray_i18n::TrayStrings;
 
 /// How many pieces of one collection the menu lists; the rest are on the
@@ -77,6 +78,52 @@ pub struct TrayCount {
     pub context: TrayRole,
     /// Whether "Remove Last Piece" can be chosen.
     pub can_remove: bool,
+    /// What was removed a moment ago and can be brought back, the newest
+    /// first ([`tray_undos`]).
+    pub undos: Vec<TrayUndo>,
+}
+
+/// One removal the menu can take back.
+#[derive(Clone, PartialEq, Eq)]
+pub struct TrayUndo {
+    /// `context_collection::RemovedPieces::removal`.
+    pub removal: u32,
+    /// "Bring Back: Mail · Dear Ingrid, … (+2)".
+    pub label: String,
+}
+
+/// Without the label, which holds the beginning of a text.
+impl std::fmt::Debug for TrayUndo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TrayUndo")
+            .field("removal", &self.removal)
+            .field("label_chars", &self.label.chars().count())
+            .finish()
+    }
+}
+
+/// How many removals the menu offers to take back.
+pub const MENU_UNDOS: usize = 3;
+
+/// The menu's lines that bring back what was removed (`removed`, the newest
+/// last), the newest first: the first piece of each and how many more came
+/// with it.
+pub fn tray_undos(removed: &[RemovedPieces], strings: &TrayStrings) -> Vec<TrayUndo> {
+    removed
+        .iter()
+        .rev()
+        .take(MENU_UNDOS)
+        .map(|held| {
+            let mut piece = named(held.app_name.as_deref(), &held.text, strings);
+            if held.pieces > 1 {
+                piece = format!("{piece} (+{})", held.pieces - 1);
+            }
+            TrayUndo {
+                removal: held.removal,
+                label: strings.bring_back_piece.replace("{{piece}}", &piece),
+            }
+        })
+        .collect()
 }
 
 /// The tray's count for `pieces` (both collections, each in its order) on
@@ -114,6 +161,7 @@ pub fn tray_count(
         text,
         context,
         can_remove: any,
+        undos: Vec::new(),
     }
 }
 
@@ -190,17 +238,23 @@ fn role(pieces: &[CollectedPiece], role: Role, strings: &TrayStrings) -> TrayRol
 /// collection comes first, so a screen reader that reads the line alone
 /// says where the piece is.
 pub fn label(piece: &CollectedPiece, role: Role, strings: &TrayStrings) -> String {
-    let app = piece
-        .app_name
-        .as_deref()
-        .filter(|name| !name.trim().is_empty())
-        .unwrap_or(&strings.piece_unknown_app);
     let in_role = match role {
         Role::Text if piece.disabled => &strings.piece_in_text_disabled,
         Role::Text => &strings.piece_in_text,
         Role::Context => &strings.piece_in_context,
     };
-    in_role.replace("{{piece}}", &format!("{app} · {}", beginning(&piece.text)))
+    in_role.replace(
+        "{{piece}}",
+        &named(piece.app_name.as_deref(), &piece.text, strings),
+    )
+}
+
+/// The application `app` and the beginning of `text`.
+fn named(app: Option<&str>, text: &str, strings: &TrayStrings) -> String {
+    let app = app
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or(&strings.piece_unknown_app);
+    format!("{app} · {}", beginning(text))
 }
 
 /// The first [`BEGINNING_CHARS`] characters of `text` on one line, with

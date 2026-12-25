@@ -71,7 +71,10 @@ export const KeyboardDiagnostic: React.FC = () => {
   };
 
   return (
-    <div className="p-4 space-y-2">
+    <div
+      data-setting-row={t("settings.debug.keyboardDiagnostic.title")}
+      className="p-4 space-y-2"
+    >
       <div className="flex justify-between items-center gap-2 narrow:flex-wrap">
         <div>
           <p className="text-sm font-medium">

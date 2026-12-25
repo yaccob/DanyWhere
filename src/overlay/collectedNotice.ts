@@ -106,6 +106,14 @@ export function collectedNoticeText(
       return t("overlay.collected.notAdded");
     case "not_removed":
       return t("overlay.collected.notRemoved");
+    case "brought_back":
+      return t("overlay.collected.broughtBack", {
+        pieces: pieces(notice.pieces),
+      });
+    case "too_late":
+      return t("overlay.collected.tooLate");
+    case "not_brought_back":
+      return t("overlay.collected.notBroughtBack");
     case "reading":
       return t("overlay.collected.reading");
   }

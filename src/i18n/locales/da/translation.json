@@ -62,6 +62,7 @@
     "pieceToText": "Flyt til tekst",
     "pieceUp": "Flyt op",
     "pieceRemove": "Fjern",
+    "bringBackPiece": "Gendan: {{piece}}",
     "clearText": "Ryd tekst",
     "clearContext": "Ryd kontekst",
     "pieceInText": "Tekst: {{piece}}",
@@ -90,7 +91,7 @@
     "paste": "Sæt ind",
     "selectAll": "Vælg alt",
     "view": "Oversigt",
-    "searchHistory": "Søg i historikken",
+    "search": "Søg",
     "actualSize": "Faktisk størrelse",
     "larger": "Zoom ind",
     "smaller": "Zoom ud",
@@ -123,7 +124,13 @@
     "updates": "Opdateringer",
     "storage": "Lagring",
     "profile": "Profil",
-    "workflow": "Arbejdsgang"
+    "workflow": "Arbejdsgang",
+    "search": {
+      "label": "Søg",
+      "results": "Resultater: {{n}}",
+      "none": "Ingen indstilling med »{{typed}}«.",
+      "inManual": "Søg i brugervejledningen"
+    }
   },
   "manual": {
     "openChapter": "Åbn brugervejledningen: {{chapter}}",
@@ -146,7 +153,15 @@
     "clear": "Ryd",
     "undo": "Fortryd",
     "notSaved": "Ikke gemt lige nu. DanyWhere bliver ved med at prøve; kopiér teksten, før du afslutter.",
-    "setAside": "DanyWhere kunne ikke læse teksten, der var gemt her, og begyndte med et tomt ark. Den ulæselige fil ligger her: {{file}}"
+    "setAside": "DanyWhere kunne ikke læse teksten, der var gemt her, og begyndte med et tomt ark. Den ulæselige fil ligger her: {{file}}",
+    "find": {
+      "field": "Søg i teksten",
+      "next": "Næste forekomst",
+      "previous": "Forrige forekomst",
+      "at": "{{at}} af {{all}}",
+      "all": "Forekomster: {{all}}",
+      "none": "Ingen forekomster"
+    }
   },
   "onboarding": {
     "customModelDescription": "Ikke officielt understøttet",
@@ -2858,6 +2873,9 @@
       "unknownApp": "Ukendt app",
       "wholeText": "Hele teksten fra {{app}}",
       "removeFailed": "Brikker ikke fjernet",
+      "removedPiece": "Brikken »{{text}}« er fjernet.",
+      "removedPieces": "Fjernet: {{pieces}}.",
+      "undoFailed": "Brikker ikke gendannet",
       "textTitle": "Tekst",
       "textHint": "En tekstbrik indsættes med den næste diktering og er derefter deaktiveret: en talt instruktion uden diktering arbejder stadig med den, Aktivér lader den gå med den næste diktering igen, og den næste tekst, du tilføjer, erstatter den.",
       "disabled": "Deaktiveret",
@@ -3744,6 +3762,9 @@
       "empty": "Ingen brikker endnu",
       "notAdded": "Intet tilføjet: brikkerne kan ikke gemmes",
       "notRemoved": "Intet fjernet: brikkerne kan ikke gemmes",
+      "broughtBack": "Gendannet: {{pieces}}",
+      "tooLate": "For sent: disse brikker er væk",
+      "notBroughtBack": "Intet gendannet: brikkerne kan ikke gemmes",
       "nothingSelected": "Intet tilføjet: markér tekst først",
       "notGivenAway": "Intet tilføjet: appen deler ikke sin markering",
       "excludedApp": "Intet tilføjet: appen er udelukket fra kontekst",

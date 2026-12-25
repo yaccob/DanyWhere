@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCcw } from "lucide-react";
 import type { PostProcessApiFormat, PromptOrderEntry } from "@/bindings";
@@ -32,6 +32,7 @@ import { PromptLibrary } from "./PromptLibrary";
 // that deviate from it. The provider's settings are shown as text under the
 // defaults: their controls take the values of the page's scope as props.
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
+import { useIsHunted } from "@/stores/settingHuntStore";
 import { useSettingsScope } from "../profiles/scope/SettingsScope";
 // DanyWhere: setting it up with questions anyone can answer (sidecar qa
 // 2026-11-26_2250, 4.5).
@@ -419,6 +420,11 @@ export const PostProcessingSettings: React.FC = () => {
   const scope = useSettingsScope();
   const inDefaults = scope?.kind === "defaults";
   const [providersOpen, setProvidersOpen] = useState(false);
+  // The search in the settings leads to one of them.
+  const hunted = useIsHunted(PROVIDER_FIELDS);
+  useEffect(() => {
+    if (hunted) setProvidersOpen(true);
+  }, [hunted]);
 
   // DanyWhere (sidecar qa 2026-12-02_2350, V4): the page in the order
   // With What, Prompts, Context. With "Never", which the page Workflow
