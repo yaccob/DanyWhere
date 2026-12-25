@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} caractères",
           "length_other": "{{count}} caractères",
           "saveFailed": "Prompt non enregistré",
-          "deleteFailed": "Prompt non supprimé"
+          "deleteFailed": "Prompt non supprimé",
+          "undo": {
+            "deleted": "Prompt « {{name}} » supprimé.",
+            "updated": "Prompt « {{name}} » mis à jour.",
+            "discarded": "Modifications non enregistrées du prompt « {{name}} » abandonnées.",
+            "discardedNew": "Brouillon du nouveau prompt abandonné."
+          }
         }
       },
       "context": {

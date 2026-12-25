@@ -626,7 +626,12 @@ async addPostProcessPrompt(name: string, prompt: string) : Promise<Result<LLMPro
     else return { status: "error", error: e  as any };
 }
 },
-async updatePostProcessPrompt(id: string, name: string, prompt: string) : Promise<Result<null, string>> {
+/**
+ * DanyWhere: changes a prompt in every profile; a name another prompt has
+ * is refused. The answer is what [`take_back_prompt_update`] needs for
+ * "Undo".
+ */
+async updatePostProcessPrompt(id: string, name: string, prompt: string) : Promise<Result<UpdatedPrompt, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("update_post_process_prompt", { id, name, prompt }) };
 } catch (e) {
@@ -634,9 +639,38 @@ async updatePostProcessPrompt(id: string, name: string, prompt: string) : Promis
     else return { status: "error", error: e  as any };
 }
 },
-async deletePostProcessPrompt(id: string) : Promise<Result<null, string>> {
+/**
+ * DanyWhere: takes an [`update_post_process_prompt`] back.
+ */
+async takeBackPromptUpdate(updated: UpdatedPrompt) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_post_process_prompt", { id }) };
+    return { status: "ok", data: await TAURI_INVOKE("take_back_prompt_update", { updated }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: deletes a prompt out of the library and every profile's
+ * order, at once; never the last one. The window names the profiles that
+ * have it active before it asks for this. The answer is what
+ * [`restore_post_process_prompt`] needs for "Undo"; `earlier`: the `before`
+ * of the last deleted prompt that can still come back.
+ */
+async deletePostProcessPrompt(id: string, earlier: PromptOrders | null) : Promise<Result<DeletedPrompt, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_post_process_prompt", { id, earlier }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: takes a [`delete_post_process_prompt`] back.
+ */
+async restorePostProcessPrompt(deleted: DeletedPrompt) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_post_process_prompt", { deleted }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -4539,6 +4573,10 @@ export type ContextScope =
 export type ContextTally = { pieces: number; chars: number }
 export type CustomSounds = { start: boolean; stop: boolean }
 /**
+ * A deleted prompt, with what [`restore`] needs to put it back.
+ */
+export type DeletedPrompt = { prompt: LLMPrompt; before: PromptOrders }
+/**
  * A deleted version, with what "Undo" needs to put it back.
  */
 export type DeletedVersion = { 
@@ -7586,6 +7624,19 @@ id: string;
  */
 active: boolean }
 /**
+ * The library's order and everyone's before a deleting, with the prompts
+ * deleted before it that may still come back.
+ */
+export type PromptOrders = { 
+/**
+ * The ids of the library's prompts.
+ */
+library: string[]; defaults: PromptOrderEntry[]; 
+/**
+ * Each profile's by its id, also of one that follows the defaults.
+ */
+profiles: Partial<{ [key in string]: PromptOrderEntry[] }> }
+/**
  * The provider that was to post-process: what reached it.
  */
 export type ProviderReached = { 
@@ -9587,6 +9638,10 @@ export type UpdateWay =
  * switched off from outside. Nothing to press but "Got It".
  */
 "by_package_manager"
+/**
+ * A changed prompt, before and after, for [`take_back_update`].
+ */
+export type UpdatedPrompt = { before: LLMPrompt; after: LLMPrompt }
 /**
  * The theme file's CSS after it was saved or deleted (`theme_file`),
  * `None` for the built-in styles alone; every window applies it

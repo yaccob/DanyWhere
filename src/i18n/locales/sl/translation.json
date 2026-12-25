@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} znakov",
           "length_other": "{{count}} znakov",
           "saveFailed": "Poziv ni bil shranjen",
-          "deleteFailed": "Poziv ni bil izbrisan"
+          "deleteFailed": "Poziv ni bil izbrisan",
+          "undo": {
+            "deleted": "Poziv »{{name}}« je izbrisan.",
+            "updated": "Poziv »{{name}}« je posodobljen.",
+            "discarded": "Neshranjene spremembe poziva »{{name}}« so zavržene.",
+            "discardedNew": "Osnutek novega poziva je zavržen."
+          }
         }
       },
       "context": {

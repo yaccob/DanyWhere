@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
+import { promptOrdersReplaced } from "@/stores/promptOrderCoupling";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { backupDate, failureKey, limitNames } from "@/hooks/useSettingsBackup";
@@ -35,8 +36,10 @@ export const RestoreSettingsButton: React.FC<RestoreSettingsButtonProps> = ({
       setWorking(false);
       setFailed(result.error);
       setAsking(false);
+      return;
     }
-    // Else DanyWhere starts again.
+    // DanyWhere starts again.
+    promptOrdersReplaced();
   };
   const close = () => {
     if (!working) setAsking(false);

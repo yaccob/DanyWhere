@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} अक्षर",
           "length_other": "{{count}} अक्षर",
           "saveFailed": "प्रम्प्ट सुरक्षित भएन",
-          "deleteFailed": "प्रम्प्ट मेटिएन"
+          "deleteFailed": "प्रम्प्ट मेटिएन",
+          "undo": {
+            "deleted": "प्रम्प्ट “{{name}}” मेटियो।",
+            "updated": "प्रम्प्ट “{{name}}” अपडेट भयो।",
+            "discarded": "प्रम्प्ट “{{name}}” का सुरक्षित नगरिएका परिवर्तनहरू हटाइए।",
+            "discardedNew": "नयाँ प्रम्प्टको मस्यौदा हटाइयो।"
+          }
         }
       },
       "context": {

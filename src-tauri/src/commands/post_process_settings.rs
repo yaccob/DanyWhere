@@ -8,6 +8,7 @@ use tauri::AppHandle;
 
 use danywhere_core::post_process_providers;
 use danywhere_core::post_process_providers::ModelList;
+use danywhere_core::prompt_library::{self, DeletedPrompt, PromptOrders, UpdatedPrompt};
 use danywhere_core::settings;
 use danywhere_core::settings::LLMPrompt;
 
@@ -220,6 +221,24 @@ pub fn add_post_process_prompt(
     Ok(new_prompt)
 }
 
+/// DanyWhere: changes the library's prompts by `change` (`prompt_library`)
+/// and looks again whether one has old parts, which has a warning.
+fn change_prompts<T>(
+    app: &AppHandle,
+    change: impl FnOnce(&mut settings::AppSettings) -> Result<T, String>,
+) -> Result<T, String> {
+    let mut answer = None;
+    crate::settings_store::update_settings(app, |settings| {
+        answer = Some(change(settings)?);
+        Ok(())
+    })?;
+    danywhere_core::prompt_frame::prompts_changed(&AppSide::of(app));
+    Ok(answer.expect("a stored change has its answer"))
+}
+
+/// DanyWhere: changes a prompt in every profile; a name another prompt has
+/// is refused. The answer is what [`take_back_prompt_update`] needs for
+/// "Undo".
 #[tauri::command]
 #[specta::specta]
 pub fn update_post_process_prompt(
@@ -227,31 +246,46 @@ pub fn update_post_process_prompt(
     id: String,
     name: String,
     prompt: String,
-) -> Result<(), String> {
-    crate::settings_store::update_settings(&app, |settings| {
-        // DanyWhere: in every profile (`prompt_library`); a name another prompt
-        // has is refused.
-        danywhere_core::prompt_library::update(settings, &id, &name, &prompt)?;
-        Ok(())
-    })?;
-    // DanyWhere: the warning about prompts with old parts.
-    danywhere_core::prompt_frame::prompts_changed(&AppSide::of(&app));
-    Ok(())
+) -> Result<UpdatedPrompt, String> {
+    change_prompts(&app, |settings| {
+        prompt_library::update(settings, &id, &name, &prompt)
+    })
 }
 
+/// DanyWhere: takes an [`update_post_process_prompt`] back.
 #[tauri::command]
 #[specta::specta]
-pub fn delete_post_process_prompt(app: AppHandle, id: String) -> Result<(), String> {
-    crate::settings_store::update_settings(&app, |settings| {
-        // DanyWhere: out of the library and every profile's order
-        // (`prompt_library`); never the last prompt. The window names the
-        // profiles that have it active before it asks for this.
-        danywhere_core::prompt_library::delete(settings, &id)?;
+pub fn take_back_prompt_update(app: AppHandle, updated: UpdatedPrompt) -> Result<(), String> {
+    change_prompts(&app, |settings| {
+        prompt_library::take_back_update(settings, &updated)
+    })
+}
+
+/// DanyWhere: deletes a prompt out of the library and every profile's
+/// order, at once; never the last one. The window names the profiles that
+/// have it active before it asks for this. The answer is what
+/// [`restore_post_process_prompt`] needs for "Undo"; `earlier`: the `before`
+/// of the last deleted prompt that can still come back.
+#[tauri::command]
+#[specta::specta]
+pub fn delete_post_process_prompt(
+    app: AppHandle,
+    id: String,
+    earlier: Option<PromptOrders>,
+) -> Result<DeletedPrompt, String> {
+    change_prompts(&app, |settings| {
+        prompt_library::delete(settings, &id, earlier.as_ref())
+    })
+}
+
+/// DanyWhere: takes a [`delete_post_process_prompt`] back.
+#[tauri::command]
+#[specta::specta]
+pub fn restore_post_process_prompt(app: AppHandle, deleted: DeletedPrompt) -> Result<(), String> {
+    change_prompts(&app, |settings| {
+        prompt_library::restore(settings, &deleted);
         Ok(())
-    })?;
-    // DanyWhere: the warning about prompts with old parts.
-    danywhere_core::prompt_frame::prompts_changed(&AppSide::of(&app));
-    Ok(())
+    })
 }
 
 #[tauri::command]

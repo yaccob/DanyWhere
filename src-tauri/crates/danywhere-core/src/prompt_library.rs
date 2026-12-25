@@ -20,6 +20,8 @@
 //! - **Cutting the list into several requests later** (E4 "C") needs one
 //!   more field on [`PromptOrderEntry`] (e.g. `new_request: bool` with a
 //!   serde default), nothing else stored changes.
+//! - **"Undo"** of a deleting or a change ([`taken_back`]): for the ten
+//!   seconds the window offers it.
 //! - **Migration** ([`migrate`]): the copies each profile had become one
 //!   library, once, on the first read of settings from before it.
 //! - **Export and import**: an exported profile carries the texts of its
@@ -35,6 +37,9 @@ use crate::profile_transfer::unique_name;
 use crate::profiles::{self, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::prompt_frame;
 use crate::settings::{self, AppSettings, LLMPrompt};
+
+mod taken_back;
+pub use taken_back::{restore, take_back_update, DeletedPrompt, PromptOrders, UpdatedPrompt};
 
 /// One prompt of the library in a profile's list.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
@@ -100,29 +105,26 @@ pub fn default_order(library: &[LLMPrompt]) -> Vec<PromptOrderEntry> {
 /// Makes the flat order, the defaults' and every profile's cover the
 /// library. Returns whether one changed.
 pub fn normalize_orders(settings: &mut AppSettings) -> bool {
-    let library = &settings.post_process_prompts;
+    let library = std::mem::take(&mut settings.post_process_prompts);
     let mut changed = false;
-    let orders = std::iter::once(&mut settings.post_process_prompt_order)
-        .chain(
-            settings
-                .default_values
-                .iter_mut()
-                .map(|values| &mut values.post_process_prompt_order),
-        )
-        .chain(
-            settings
-                .profiles
-                .iter_mut()
-                .map(|profile| &mut profile.values.post_process_prompt_order),
-        );
-    for order in orders {
-        let whole = normalized(order, library);
+    for order in every_order(settings) {
+        let whole = normalized(order, &library);
         if *order != whole {
             *order = whole;
             changed = true;
         }
     }
+    settings.post_process_prompts = library;
     changed
+}
+
+/// The flat order, the defaults' and every profile's.
+fn every_order(settings: &mut AppSettings) -> impl Iterator<Item = &mut Vec<PromptOrderEntry>> {
+    let defaults = settings.default_values.iter_mut();
+    let profiles = settings.profiles.iter_mut();
+    std::iter::once(&mut settings.post_process_prompt_order)
+        .chain(defaults.map(|values| &mut values.post_process_prompt_order))
+        .chain(profiles.map(|profile| &mut profile.values.post_process_prompt_order))
 }
 
 // ---------------------------------------------------------------------------
@@ -307,29 +309,47 @@ pub fn add(
     Ok(prompt)
 }
 
-/// Changes a prompt's name and text, in every profile.
-pub fn update(settings: &mut AppSettings, id: &str, name: &str, text: &str) -> Result<(), String> {
+/// Changes a prompt's name and text, in every profile. The answer is what
+/// [`take_back_update`] needs.
+pub fn update(
+    settings: &mut AppSettings,
+    id: &str,
+    name: &str,
+    text: &str,
+) -> Result<UpdatedPrompt, String> {
     let (name, text) = cleaned(name, text)?;
     let index = index_of(&settings.post_process_prompts, id)?;
     if name_taken(&settings.post_process_prompts, &name, Some(id)) {
         return Err(ERROR_NAME_TAKEN.to_string());
     }
     let prompt = &mut settings.post_process_prompts[index];
+    let before = prompt.clone();
     prompt.name = name;
     prompt.prompt = text;
-    Ok(())
+    Ok(UpdatedPrompt {
+        before,
+        after: prompt.clone(),
+    })
 }
 
 /// Deletes a prompt from the library and from every profile's order. The
-/// last prompt stays, as in Handy.
-pub fn delete(settings: &mut AppSettings, id: &str) -> Result<(), String> {
+/// last prompt stays, as in Handy. The answer is what [`restore`] needs;
+/// `earlier` is what the deleting before this one answered, while that one
+/// can still be taken back, so that both find their places in whichever
+/// order they come back.
+pub fn delete(
+    settings: &mut AppSettings,
+    id: &str,
+    earlier: Option<&PromptOrders>,
+) -> Result<DeletedPrompt, String> {
     let index = index_of(&settings.post_process_prompts, id)?;
     if settings.post_process_prompts.len() <= 1 {
         return Err(ERROR_LAST_PROMPT.to_string());
     }
-    settings.post_process_prompts.remove(index);
+    let before = PromptOrders::of(settings, earlier);
+    let prompt = settings.post_process_prompts.remove(index);
     normalize_orders(settings);
-    Ok(())
+    Ok(DeletedPrompt { prompt, before })
 }
 
 /// Sets the active profile's order (the flat one), made whole.
@@ -941,7 +961,7 @@ mod tests {
             Err(ERROR_NAME_TAKEN.to_string())
         );
         // Its own name is no conflict.
-        assert_eq!(update(&mut s, "c", "Mail", "Write a mail."), Ok(()));
+        assert!(update(&mut s, "c", "Mail", "Write a mail.").is_ok());
         assert_eq!(s.post_process_prompts[2].prompt, "Write a mail.");
         assert!(name_taken(&s.post_process_prompts, "Diktat", None));
         assert!(!name_taken(&s.post_process_prompts, "Diktat", Some("a")));
@@ -972,7 +992,7 @@ mod tests {
     #[test]
     fn deleting_a_prompt_takes_it_out_of_every_order() {
         let mut s = two_profiles();
-        delete(&mut s, "a").expect("deleted");
+        delete(&mut s, "a", None).expect("deleted");
         assert_eq!(
             library_names(&s.post_process_prompts),
             vec!["Absätze", "Mail"]
@@ -984,9 +1004,15 @@ mod tests {
         ] {
             assert!(!ids(order).contains(&"a".to_string()), "{order:?}");
         }
-        assert_eq!(delete(&mut s, "gone"), Err(ERROR_NOT_FOUND.to_string()));
-        delete(&mut s, "b").expect("deleted");
-        assert_eq!(delete(&mut s, "c"), Err(ERROR_LAST_PROMPT.to_string()));
+        assert_eq!(
+            delete(&mut s, "gone", None),
+            Err(ERROR_NOT_FOUND.to_string())
+        );
+        delete(&mut s, "b", None).expect("deleted");
+        assert_eq!(
+            delete(&mut s, "c", None),
+            Err(ERROR_LAST_PROMPT.to_string())
+        );
         assert_eq!(s.post_process_prompts.len(), 1);
     }
 

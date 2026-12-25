@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} znaku",
           "length_other": "{{count}} znaků",
           "saveFailed": "Prompt nebyl uložen",
-          "deleteFailed": "Prompt nebyl smazán"
+          "deleteFailed": "Prompt nebyl smazán",
+          "undo": {
+            "deleted": "Prompt „{{name}}“ smazán.",
+            "updated": "Prompt „{{name}}“ aktualizován.",
+            "discarded": "Neuložené změny promptu „{{name}}“ zahozeny.",
+            "discardedNew": "Koncept nového promptu zahozen."
+          }
         }
       },
       "context": {

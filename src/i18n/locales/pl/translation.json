@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} znaków",
           "length_other": "{{count}} znaku",
           "saveFailed": "Nie zapisano promptu",
-          "deleteFailed": "Nie usunięto promptu"
+          "deleteFailed": "Nie usunięto promptu",
+          "undo": {
+            "deleted": "Usunięto prompt „{{name}}”.",
+            "updated": "Zaktualizowano prompt „{{name}}”.",
+            "discarded": "Odrzucono niezapisane zmiany w prompcie „{{name}}”.",
+            "discardedNew": "Odrzucono szkic nowego promptu."
+          }
         }
       },
       "context": {

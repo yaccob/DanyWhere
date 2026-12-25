@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} tecken",
           "length_other": "{{count}} tecken",
           "saveFailed": "Prompten sparades inte",
-          "deleteFailed": "Prompten togs inte bort"
+          "deleteFailed": "Prompten togs inte bort",
+          "undo": {
+            "deleted": "Prompten ”{{name}}” har tagits bort.",
+            "updated": "Prompten ”{{name}}” har uppdaterats.",
+            "discarded": "Osparade ändringar i prompten ”{{name}}” har kastats.",
+            "discardedNew": "Utkastet till den nya prompten har kastats."
+          }
         }
       },
       "context": {

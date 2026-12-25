@@ -1685,7 +1685,13 @@
           "length_many": "{{count}} תווים",
           "length_other": "{{count}} תווים",
           "saveFailed": "הפרומפט לא נשמר",
-          "deleteFailed": "הפרומפט לא נמחק"
+          "deleteFailed": "הפרומפט לא נמחק",
+          "undo": {
+            "deleted": "הפרומפט „{{name}}” נמחק.",
+            "updated": "הפרומפט „{{name}}” עודכן.",
+            "discarded": "השינויים שלא נשמרו בפרומפט „{{name}}” בוטלו.",
+            "discardedNew": "הטיוטה של הפרומפט החדש בוטלה."
+          }
         }
       },
       "context": {
