@@ -257,20 +257,21 @@ fn a_change_of_several_steps_is_asked_about_as_it_is_stored() {
         json!("never"),
     );
     set(&memory, &profile_scope(), SWITCH, json!(!check));
+    // The defaults hold a key of their own, on whose combination the profile
+    // puts its instruction shortcut: Linux takes one only on a start or hold
+    // shortcut's combination.
     let settings = crate::settings::load(&memory);
     let mut entry = serde_json::to_value(&settings.instruction_keys[0]).unwrap();
-    entry["id"] = json!("ins_own");
-    // On Linux an instruction shortcut needs a start or hold shortcut's
-    // combination, and the hold shortcut's has the factory's instruction.
-    entry["shortcut"] = match platform() {
-        KeyPlatform::Linux => json!(settings.start_keys[0].shortcut),
-        KeyPlatform::Macos | KeyPlatform::Windows => json!("f8"),
+    entry["shortcut"] = json!("f8");
+    let mut put = |scope: Scope, list: &str, id: &str| {
+        entry["id"] = json!(id);
+        crate::settings::update(&memory, |settings| {
+            crate::profile_layers::set_entry(settings, &scope, list, id, entry.clone())
+        })
+        .unwrap();
     };
-    crate::settings::update(&memory, |settings| {
-        let scope = profile_scope();
-        crate::profile_layers::set_entry(settings, &scope, "instruction_keys", "ins_own", entry)
-    })
-    .unwrap();
+    put(Scope::Defaults, "hold_keys", "hold_f8");
+    put(profile_scope(), "instruction_keys", "ins_own");
     hold_ms(&memory, &profile_scope(), 400);
     let entry_reset = PlannedChange::ResetEntry {
         id: PROFILE.to_string(),
