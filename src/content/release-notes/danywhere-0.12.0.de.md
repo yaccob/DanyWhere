@@ -42,6 +42,7 @@
 - **Der Startton und das Geräusch eines Raums werden nicht mehr zu Wörtern,** wenn du mit einer Anweisung beginnst oder nichts sagst.
 - **Namen:** Passt ein Nachname auf zwei Personen in deinem Kontext oder sagst du nur den Nachnamen, ergänzt DanyWhere keinen Vornamen mehr, der falsch sein kann.
 - **Unter Linux mit Wayland kommen Diktate auch in Programmen an, die mit GTK 3 gebaut sind.** Bisher sagte der Verlauf „eingefügt“, und nichts war da.
+- **Tasten heißen so, wie sie auf deiner Tastatur beschriftet sind.** Auf einer deutschen Tastatur steht jetzt Z statt Y und Ö statt „;“. Was die Tasten tun, bleibt gleich.
 - **Unter Windows und Linux nehmen die Tastenfelder die Taste auf, die du auf einer deutschen oder französischen Tastatur drückst.** Strg+Z wurde dort zu Strg+Y. Rücktaste und Entf sind auf jedem System zwei verschiedene Tasten.
 - **Auf einem Mac sagt DanyWhere, welche deiner Tasten nicht wirken, solange ein Passwortfeld die Tastatur hält.** Tastenkombinationen mit ⌃ oder ⌘ gehen weiter.
 - **Wechselst du zu einem Fenster auf einem anderen Bildschirm, wandert das Overlay mit,** auf einem Mac und unter Windows.
