@@ -740,15 +740,29 @@ mod tests {
         }
     }
 
+    /// The same file without a workflow: what its lists alone make here,
+    /// which differs by system.
+    fn imported_without_its_workflow(yaml: &str) -> (FakeApp, String) {
+        let plain = with_raw_values(yaml, serde_json::json!({ "workflow": null }));
+        imported_here(&plain, &ImportConsent::default())
+    }
+
     #[test]
     fn an_imported_profile_post_processes_as_its_values_say() {
         let yaml = file_with_a_changed_workflow(|_| {});
+        let (lists, lists_id) = imported_without_its_workflow(&yaml);
+        let by_lists: Vec<_> = exits_run_with(&lists.settings(), &lists_id)
+            .iter()
+            .map(|exit| exit.earlier_dictations)
+            .collect();
         let (app, id) = imported_here(&yaml, &ImportConsent::default());
         for settings in also_brought_back(&app, &id) {
-            for exit in exits_run_with(&settings, &id) {
+            let exits = exits_run_with(&settings, &id);
+            for exit in &exits {
                 assert_eq!(exit.values.post_process_provider_id, "openai");
-                assert!(!exit.earlier_dictations);
             }
+            let along: Vec<_> = exits.iter().map(|exit| exit.earlier_dictations).collect();
+            assert_eq!(along, by_lists);
         }
     }
 
@@ -757,14 +771,17 @@ mod tests {
         use crate::workflow::Action;
         let yaml = file_with_a_changed_workflow(|_| {});
         let (app, id) = imported_here(&yaml, &ImportConsent::default());
-        for settings in also_brought_back(&app, &id) {
-            let sent: Vec<_> = runs_now(&settings, &id)
+        let (lists, lists_id) = imported_without_its_workflow(&yaml);
+        let sent = |settings: &AppSettings, id: &str| -> Vec<_> {
+            runs_now(settings, id)
                 .exits
                 .into_iter()
                 .flat_map(|exit| exit.steps)
                 .filter(|step| matches!(step.action, Action::TypeText | Action::SendKey))
-                .collect();
-            assert_eq!(sent, vec![]);
+                .collect()
+        };
+        for settings in also_brought_back(&app, &id) {
+            assert_eq!(sent(&settings, &id), sent(&lists.settings(), &lists_id));
         }
     }
 
