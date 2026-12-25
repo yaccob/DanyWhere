@@ -246,6 +246,45 @@
   color-scheme: dark;
 }
 
+/* The setting the search led to (hooks/useFoundSetting.ts), for a moment. An
+   outline, since the rows of a group paint over its shadow. */
+[data-lit] {
+  outline: 2px solid
+    color-mix(in srgb, var(--color-logo-primary), transparent 40%);
+  outline-offset: -2px;
+}
+[data-setting-row][data-lit] {
+  background-color: color-mix(
+    in srgb,
+    var(--color-logo-primary),
+    transparent 85%
+  );
+}
+[data-setting-group][data-lit] {
+  border-radius: 0.5rem;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* In at its beginning, out at its end (HIGHLIGHT_MS). */
+  [data-lit] {
+    animation:
+      setting-lights-up 300ms,
+      setting-goes-dark 300ms 1200ms forwards;
+  }
+}
+@keyframes setting-lights-up {
+  from {
+    outline-color: transparent;
+    background-color: transparent;
+  }
+}
+@keyframes setting-goes-dark {
+  to {
+    outline-color: transparent;
+    background-color: transparent;
+  }
+}
+
 .container {
   margin: 0;
   padding-top: 10vh;

@@ -91,7 +91,7 @@
     "paste": "Yapıştır",
     "selectAll": "Tümünü Seç",
     "view": "Görüntü",
-    "searchHistory": "Geçmişte Ara",
+    "search": "Ara",
     "actualSize": "Gerçek Boyut",
     "larger": "Büyüt",
     "smaller": "Küçült",
@@ -124,7 +124,13 @@
     "updates": "Güncellemeler",
     "storage": "Depolama",
     "profile": "Profil",
-    "workflow": "İş Akışı"
+    "workflow": "İş Akışı",
+    "search": {
+      "label": "Ara",
+      "results": "Sonuçlar: {{n}}",
+      "none": "“{{typed}}” içeren ayar yok.",
+      "inManual": "Kılavuzda Ara"
+    }
   },
   "manual": {
     "openChapter": "Kılavuzu aç: {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "Temizle",
     "undo": "Geri al",
     "notSaved": "Şu anda kaydedilmedi. DanyWhere denemeyi sürdürüyor; çıkmadan önce metni kopyalayın.",
-    "setAside": "DanyWhere burada saklanan metni okuyamadı ve boş bir sayfayla başladı. Okunamayan dosya burada: {{file}}"
+    "setAside": "DanyWhere burada saklanan metni okuyamadı ve boş bir sayfayla başladı. Okunamayan dosya burada: {{file}}",
+    "find": {
+      "field": "Metinde ara",
+      "next": "Sonraki eşleşme",
+      "previous": "Önceki eşleşme",
+      "at": "{{at}} / {{all}}",
+      "all": "Eşleşmeler: {{all}}",
+      "none": "Eşleşme yok"
+    }
   },
   "onboarding": {
     "customModelDescription": "Resmi olarak desteklenmiyor",

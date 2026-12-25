@@ -91,7 +91,7 @@
     "paste": "הדבק",
     "selectAll": "בחר הכל",
     "view": "תצוגה",
-    "searchHistory": "חיפוש בהיסטוריה",
+    "search": "חיפוש",
     "actualSize": "גודל ממשי",
     "larger": "הגדלה",
     "smaller": "הקטנה",
@@ -124,7 +124,13 @@
     "updates": "עדכונים",
     "storage": "אחסון",
     "profile": "פרופיל",
-    "workflow": "תהליך עבודה"
+    "workflow": "תהליך עבודה",
+    "search": {
+      "label": "חיפוש",
+      "results": "תוצאות: {{n}}",
+      "none": "אין הגדרה עם „{{typed}}”.",
+      "inManual": "חיפוש במדריך"
+    }
   },
   "manual": {
     "openChapter": "פתיחת המדריך: {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "נקה",
     "undo": "בטל",
     "notSaved": "לא נשמר כרגע. DanyWhere ממשיך לנסות; כדאי להעתיק את הטקסט לפני היציאה.",
-    "setAside": "DanyWhere לא הצליח לקרוא את הטקסט שנשמר כאן והתחיל בדף ריק. הקובץ שאינו קריא נמצא כאן: {{file}}"
+    "setAside": "DanyWhere לא הצליח לקרוא את הטקסט שנשמר כאן והתחיל בדף ריק. הקובץ שאינו קריא נמצא כאן: {{file}}",
+    "find": {
+      "field": "חיפוש בטקסט",
+      "next": "ההתאמה הבאה",
+      "previous": "ההתאמה הקודמת",
+      "at": "{{at}} מתוך {{all}}",
+      "all": "התאמות: {{all}}",
+      "none": "אין התאמות"
+    }
   },
   "onboarding": {
     "customModelDescription": "לא נתמך באופן רשמי",

@@ -91,7 +91,7 @@
     "paste": "Plak",
     "selectAll": "Selecteer alles",
     "view": "Weergave",
-    "searchHistory": "Zoek in geschiedenis",
+    "search": "Zoeken",
     "actualSize": "Ware grootte",
     "larger": "Zoom in",
     "smaller": "Zoom uit",
@@ -124,7 +124,13 @@
     "updates": "Updates",
     "storage": "Opslag",
     "profile": "Profiel",
-    "workflow": "Workflow"
+    "workflow": "Workflow",
+    "search": {
+      "label": "Zoeken",
+      "results": "Resultaten: {{n}}",
+      "none": "Geen instelling met „{{typed}}”.",
+      "inManual": "Zoeken in de handleiding"
+    }
   },
   "manual": {
     "openChapter": "Handleiding openen: {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "Wissen",
     "undo": "Ongedaan maken",
     "notSaved": "Op dit moment niet opgeslagen. DanyWhere blijft het proberen; kopieer de tekst voordat je stopt.",
-    "setAside": "DanyWhere kon de hier bewaarde tekst niet lezen en is met een leeg blad begonnen. Het onleesbare bestand staat hier: {{file}}"
+    "setAside": "DanyWhere kon de hier bewaarde tekst niet lezen en is met een leeg blad begonnen. Het onleesbare bestand staat hier: {{file}}",
+    "find": {
+      "field": "Zoeken in de tekst",
+      "next": "Volgend resultaat",
+      "previous": "Vorig resultaat",
+      "at": "{{at}} van {{all}}",
+      "all": "Resultaten: {{all}}",
+      "none": "Geen resultaten"
+    }
   },
   "onboarding": {
     "customModelDescription": "Niet officieel ondersteund",

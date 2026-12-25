@@ -13,7 +13,7 @@ import { useSettingJump } from "./settingJumpStore";
 
 /** The height of the area that scrolls `element`: its nearest scrolling
  * ancestor (the settings window's content), else the window. */
-const viewportHeight = (element: HTMLElement): number => {
+export const viewportHeight = (element: HTMLElement): number => {
   for (let node = element.parentElement; node; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
     if (overflowY === "auto" || overflowY === "scroll") {

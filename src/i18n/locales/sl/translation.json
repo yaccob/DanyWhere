@@ -91,7 +91,7 @@
     "paste": "Prilepi",
     "selectAll": "Izberi vse",
     "view": "Prikaz",
-    "searchHistory": "Išči v zgodovini",
+    "search": "Išči",
     "actualSize": "Dejanska velikost",
     "larger": "Povečaj",
     "smaller": "Pomanjšaj",
@@ -124,7 +124,13 @@
     "updates": "Posodobitve",
     "storage": "Shramba",
     "profile": "Profil",
-    "workflow": "Potek dela"
+    "workflow": "Potek dela",
+    "search": {
+      "label": "Išči",
+      "results": "Zadetki: {{n}}",
+      "none": "Ni nastavitve z »{{typed}}«.",
+      "inManual": "Išči v priročniku"
+    }
   },
   "manual": {
     "openChapter": "Odpri priročnik: {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "Počisti",
     "undo": "Razveljavi",
     "notSaved": "Trenutno ni shranjeno. DanyWhere poskuša naprej; pred izhodom kopiraj besedilo.",
-    "setAside": "DanyWhere ni mogel prebrati tukaj shranjenega besedila in je začel s praznim listom. Neberljiva datoteka je tukaj: {{file}}"
+    "setAside": "DanyWhere ni mogel prebrati tukaj shranjenega besedila in je začel s praznim listom. Neberljiva datoteka je tukaj: {{file}}",
+    "find": {
+      "field": "Iskanje v besedilu",
+      "next": "Naslednji zadetek",
+      "previous": "Prejšnji zadetek",
+      "at": "{{at}} od {{all}}",
+      "all": "Zadetki: {{all}}",
+      "none": "Ni zadetkov"
+    }
   },
   "onboarding": {
     "customModelDescription": "Ni uradno podprt",

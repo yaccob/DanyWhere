@@ -11,6 +11,7 @@ import { ownValues, type LayeredSettings } from "@/lib/profileScope";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useSettingsScope } from "../profiles/scope/SettingsScope";
 import { useSettingJump } from "../profiles/scope/settingJumpStore";
+import { useIsHunted } from "@/stores/settingHuntStore";
 
 /** The chevron of a folded part: pointing to the text while folded,
  * down while open. */
@@ -36,7 +37,8 @@ const Summary: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 /** Whether the page's profile holds one of `fields` (or an entry of one) as
- * its own, or a jump waits to go to one there. Under the defaults: no. */
+ * its own, or a jump waits to go to one there; under the defaults, and in a
+ * profile too, whether the search looks for one. */
 export const useOwnHere = (fields: readonly string[]): boolean => {
   const scope = useSettingsScope();
   const profileId = scope?.kind === "profile" ? scope.id : null;
@@ -48,6 +50,8 @@ export const useOwnHere = (fields: readonly string[]): boolean => {
         ),
   );
   const jump = useSettingJump((s) => s.jump);
+  const hunted = useIsHunted(fields);
+  if (hunted) return true;
   if (profileId === null) return false;
   const own =
     profile !== undefined &&

@@ -40,6 +40,7 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
       <button
         id={id}
         type="button"
+        data-explains=""
         aria-label={label ?? t("common.moreInformation")}
         aria-labelledby={!label && aboutId ? `${id} ${aboutId}` : undefined}
         className="grid cursor-help text-ink-3 transition-colors duration-200 hover:text-logo-primary"

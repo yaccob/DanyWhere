@@ -91,7 +91,7 @@
     "paste": "Colar",
     "selectAll": "Selecionar Tudo",
     "view": "Visualizar",
-    "searchHistory": "Pesquisar no Histórico",
+    "search": "Buscar",
     "actualSize": "Tamanho Real",
     "larger": "Ampliar",
     "smaller": "Reduzir",
@@ -124,7 +124,13 @@
     "updates": "Atualizações",
     "storage": "Armazenamento",
     "profile": "Perfil",
-    "workflow": "Fluxo de trabalho"
+    "workflow": "Fluxo de trabalho",
+    "search": {
+      "label": "Buscar",
+      "results": "Resultados: {{n}}",
+      "none": "Nenhuma configuração com “{{typed}}”.",
+      "inManual": "Buscar no manual"
+    }
   },
   "manual": {
     "openChapter": "Abrir o manual: {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "Limpar",
     "undo": "Desfazer",
     "notSaved": "Não salvo no momento. O DanyWhere continua tentando; copie o texto antes de sair.",
-    "setAside": "O DanyWhere não conseguiu ler o texto salvo aqui e começou com uma folha vazia. O arquivo ilegível está aqui: {{file}}"
+    "setAside": "O DanyWhere não conseguiu ler o texto salvo aqui e começou com uma folha vazia. O arquivo ilegível está aqui: {{file}}",
+    "find": {
+      "field": "Buscar no texto",
+      "next": "Próxima ocorrência",
+      "previous": "Ocorrência anterior",
+      "at": "{{at}} de {{all}}",
+      "all": "Ocorrências: {{all}}",
+      "none": "Nenhuma ocorrência"
+    }
   },
   "onboarding": {
     "customModelDescription": "Não suportado oficialmente",

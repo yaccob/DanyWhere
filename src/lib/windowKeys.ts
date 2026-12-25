@@ -1,13 +1,14 @@
 /**
  * DanyWhere: the windows' own keys, the same in each. On Windows and Linux
  * Ctrl+, opens the settings, Ctrl+1 History, Ctrl+2 the manual, Ctrl+3
- * the editor, Ctrl+F History's search, each in its window, and Ctrl+Q ends DanyWhere as the
- * tray's Quit does. On macOS the menu bar has them with ⌘
+ * the editor, each in its window, Ctrl+F searches, and Ctrl+Q ends DanyWhere
+ * as the tray's Quit does. On macOS the menu bar has them with ⌘
  * (`danywhere_core::menu_bar`); it gets a key only after the window's page
  * left it, so the window keeps from it what a press may not do now.
  *
- * In the manual window Ctrl+F (⌘F) searches the manual, which that window
- * runs itself on every system.
+ * Ctrl+F (⌘F) searches in the window it is pressed in: History, the settings,
+ * whatever page they show, the manual, the editor's sheet. All but History's
+ * window run it themselves on every system.
  *
  * ⌘? opens the manual too, and that one the window runs itself: macOS has it
  * for its own Help menu (System Settings › Keyboard, "Show Help menu") and
@@ -33,6 +34,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { commands, type AskedPage, type ZoomStep } from "@/bindings";
 import { keyCaptureRuns } from "./keyCapture";
+import type { FindWay } from "./textFind";
 import { formatWindowKeys, type OSType } from "./utils/keyboard";
 
 export type WindowKey =
@@ -55,6 +57,10 @@ export const manualKeys = (os: OSType): string =>
 /** The editor's. */
 export const editorKeys = (os: OSType): string =>
   os === "macos" ? "command+3" : "ctrl+3";
+
+/** The search's in whichever window, for `formatWindowKeys`. */
+export const searchKeys = (os: OSType): string =>
+  os === "macos" ? "command+f" : "ctrl+f";
 
 type Press = Pick<
   KeyboardEvent,
@@ -121,6 +127,42 @@ export const textUndoOf = (
   if (says(press, "z", "KeyZ")) return press.shiftKey ? "redo" : "undo";
   if (!mac && !press.shiftKey && says(press, "y", "KeyY")) return "redo";
   return null;
+};
+
+/** Which way `press` goes to another place the search in a text found: on
+ * macOS ⌘G, elsewhere F3 and Ctrl+G, the other way with Shift. */
+export const findStepOf = (press: Press, os: OSType): FindWay | null => {
+  const { ctrlKey, metaKey, altKey, shiftKey } = press;
+  if (altKey) return null;
+  const g = says(press, "g", "KeyG");
+  const asked =
+    os === "macos"
+      ? g && metaKey && !ctrlKey
+      : !metaKey && (ctrlKey ? g : press.key === "F3");
+  if (!asked) return null;
+  return shiftKey ? "previous" : "next";
+};
+
+/** Its keys, for `formatWindowKeys`. */
+export const findKeys = (way: FindWay, os: OSType): string =>
+  (os === "macos" ? "command+" : "") +
+  (way === "previous" ? "shift+" : "") +
+  (os === "macos" ? "g" : "f3");
+
+/** Whether `press` writes something where the cursor is: a character, or the
+ * paste keys, with which a dictation comes too. A space presses a button. One
+ * that is typed for the person comes on macOS as one key with several letters
+ * and on Windows as a key without a name. */
+export const writesText = (press: Press): boolean => {
+  const { key, code, ctrlKey, metaKey, altKey, shiftKey } = press;
+  if (key === "Insert") return shiftKey;
+  if (says(press, "v", "KeyV") && ctrlKey !== metaKey && !altKey) return true;
+  const isWritten =
+    [...key].length === 1
+      ? key !== " "
+      : key === "Unidentified" || /^(Key|Digit)/.test(code);
+  // AltGr is Ctrl+Alt on Windows.
+  return isWritten && !metaKey && ctrlKey <= altKey;
 };
 
 /** Whether `press` takes the last change of a page back (⌘Z, Ctrl+Z), which

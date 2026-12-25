@@ -345,6 +345,10 @@ export const rowShown = (
 export const rowsOn = (os: OSType, laptop = false): DefaultsRow[] =>
   DEFAULTS_ROWS.filter((row) => rowShown(row, os, laptop));
 
+/** The row of a layer's value `field`, where the defaults have one. */
+export const defaultsRowOf = (field: string): DefaultsRow | undefined =>
+  DEFAULTS_ROWS.find((row) => row.field === field && !row.workflow);
+
 /** Whether a layer's `field` is hidden on `os` / `laptop` because its row
  * in `DEFAULTS_ROWS` has no effect on this computer. */
 export const isFieldHiddenOn = (
@@ -352,7 +356,7 @@ export const isFieldHiddenOn = (
   os: OSType,
   laptop = false,
 ): boolean => {
-  const row = DEFAULTS_ROWS.find((r) => r.field === field && !r.workflow);
+  const row = defaultsRowOf(field);
   return row !== undefined && !rowShown(row, os, laptop);
 };
 

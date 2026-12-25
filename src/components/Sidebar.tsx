@@ -24,6 +24,14 @@ import { isFieldHiddenOn } from "./settings/workflow/defaultsTable";
 import VariantBadge from "./VariantBadge";
 // DanyWhere: the settings' own messages that wait to be read.
 import NoticeChip from "./footer/NoticeChip";
+import {
+  SettingsSearchField,
+  SettingsSearchHits,
+  useSettingsSearch,
+} from "./SettingsSearch";
+import type { SearchHit } from "@/lib/settingsSearch";
+import { useSettingHunt } from "@/stores/settingHuntStore";
+import { useWindowSearchAsk } from "@/stores/windowSearchStore";
 // DanyWhere: the tree of the settings' three areas (P3, P6, P11) and About.
 import {
   locationKey,
@@ -119,6 +127,10 @@ interface SidebarProps {
  * then About. A message of this window's own that waits to be read
  * has its chip at the bottom.
  *
+ * Between the two a field searches the settings (`SettingsSearch.tsx`): while
+ * something is typed the hits stand in the tree's place, and the page stays as
+ * it is until one is chosen.
+ *
  * A new installation's tree is whole in sight in the window as it opens, in
  * every language (`scripts/check-window-fit-in-browser.ts`): the rows move
  * together first, and the sidebar is wider in a window that has the room, so
@@ -145,20 +157,66 @@ export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
   // Whether it lies over the page; in a wider window it always shows.
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
+  const search = useSettingsSearch(location);
+  const { searching, field, type } = search;
+  const hunt = useSettingHunt((state) => state.begin);
+  const searchingNow = useRef(searching);
+  searchingNow.current = searching;
+  /** What had the focus as the search opened it, which gets it back. */
+  const before = useRef<HTMLElement | null>(null);
   const close = () => {
     setOpen(false);
-    opener.current?.focus();
+    const back = before.current?.isConnected ? before.current : opener.current;
+    before.current = null;
+    back?.focus();
   };
   useEffect(() => {
     if (!open) return;
-    tree.current
-      ?.querySelector<HTMLElement>('[aria-current="page"]')
-      ?.focus({ preventScroll: true });
+    const first =
+      searchingNow.current || before.current
+        ? field.current
+        : tree.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    first?.focus({ preventScroll: true });
+    if (first === field.current) field.current?.select();
     return cancelOnEscape(window, close);
-  }, [open, tree]);
+  }, [open, tree, field]);
+  // The search asked for by its key or the menu bar. Where the sidebar isn't
+  // on the page it opens over it.
+  const asked = useWindowSearchAsk((state) => state.asked);
+  useEffect(() => {
+    if (!asked) return;
+    useWindowSearchAsk.getState().done();
+    const input = field.current;
+    if (!input) return;
+    if (input.getClientRects().length === 0) {
+      const at = document.activeElement;
+      before.current =
+        at instanceof HTMLElement && at !== document.body ? at : opener.current;
+      setOpen(true);
+      return;
+    }
+    input.focus();
+    // What is typed is marked, so that typing begins anew.
+    input.select();
+  }, [asked, field]);
+  // Escape empties the search before it closes the sidebar over the page.
+  useEffect(() => {
+    if (!open || !searching) return;
+    return cancelOnEscape(window, () => type(""));
+  }, [open, searching, type]);
   // Asked for from elsewhere (a key, the tray) a page closes it too.
   const shown = locationKey(location);
   useEffect(() => setOpen(false), [shown]);
+
+  const choose = (hit: SearchHit) => {
+    const typing = !open && document.activeElement === field.current;
+    if (open) close();
+    onNavigate(hit.location);
+    // Another page takes the cursor out of every field; this one keeps it, for
+    // the next hit and for a dialog that gives it back as it closes.
+    if (typing) field.current?.focus();
+    hunt(hit);
+  };
 
   const label = (item: NavItem): string => {
     if ("key" in item.label) return t(item.label.key);
@@ -203,7 +261,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ location, onNavigate }) => {
           <VariantBadge className="mb-2 text-xs" />
         </div>
         <ProfileSelector />
-        <div className="relative flex-1 min-h-0">
+        <SettingsSearchField search={search} onChoose={choose} />
+        {searching && <SettingsSearchHits search={search} onChoose={choose} />}
+        {/* Kept while one searches, so that it comes back as it was. */}
+        <div className={`relative flex-1 min-h-0 ${searching ? "hidden" : ""}`}>
           {/* A row the keys lead to comes to a stop clear of the arrows. */}
           <nav
             ref={tree}

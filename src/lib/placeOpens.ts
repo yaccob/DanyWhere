@@ -68,6 +68,7 @@ export const runOpens = (opens: Opens): void => {
       useSetupScreens.setState({ asked: opens });
       return;
     case "manual_chapter":
+    case "manual_search":
     // The place itself names it.
   }
 };

@@ -91,7 +91,7 @@
     "paste": "Sæt ind",
     "selectAll": "Vælg alt",
     "view": "Oversigt",
-    "searchHistory": "Søg i historikken",
+    "search": "Søg",
     "actualSize": "Faktisk størrelse",
     "larger": "Zoom ind",
     "smaller": "Zoom ud",
@@ -124,7 +124,13 @@
     "updates": "Opdateringer",
     "storage": "Lagring",
     "profile": "Profil",
-    "workflow": "Arbejdsgang"
+    "workflow": "Arbejdsgang",
+    "search": {
+      "label": "Søg",
+      "results": "Resultater: {{n}}",
+      "none": "Ingen indstilling med »{{typed}}«.",
+      "inManual": "Søg i brugervejledningen"
+    }
   },
   "manual": {
     "openChapter": "Åbn brugervejledningen: {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "Ryd",
     "undo": "Fortryd",
     "notSaved": "Ikke gemt lige nu. DanyWhere bliver ved med at prøve; kopiér teksten, før du afslutter.",
-    "setAside": "DanyWhere kunne ikke læse teksten, der var gemt her, og begyndte med et tomt ark. Den ulæselige fil ligger her: {{file}}"
+    "setAside": "DanyWhere kunne ikke læse teksten, der var gemt her, og begyndte med et tomt ark. Den ulæselige fil ligger her: {{file}}",
+    "find": {
+      "field": "Søg i teksten",
+      "next": "Næste forekomst",
+      "previous": "Forrige forekomst",
+      "at": "{{at}} af {{all}}",
+      "all": "Forekomster: {{all}}",
+      "none": "Ingen forekomster"
+    }
   },
   "onboarding": {
     "customModelDescription": "Ikke officielt understøttet",

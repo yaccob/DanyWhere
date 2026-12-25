@@ -91,7 +91,7 @@
     "paste": "貼上",
     "selectAll": "全選",
     "view": "顯示方式",
-    "searchHistory": "在歷史紀錄中搜尋",
+    "search": "搜尋",
     "actualSize": "實際大小",
     "larger": "放大",
     "smaller": "縮小",
@@ -124,7 +124,13 @@
     "updates": "更新",
     "storage": "儲存空間",
     "profile": "設定檔",
-    "workflow": "工作流程"
+    "workflow": "工作流程",
+    "search": {
+      "label": "搜尋",
+      "results": "結果：{{n}}",
+      "none": "沒有包含「{{typed}}」的設定。",
+      "inManual": "在使用手冊中搜尋"
+    }
   },
   "manual": {
     "openChapter": "開啟使用手冊：{{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "清除",
     "undo": "復原",
     "notSaved": "目前尚未儲存。DanyWhere 會繼續嘗試；結束前請先複製文字。",
-    "setAside": "DanyWhere 無法讀取此處儲存的文字，因此從空白頁開始。無法讀取的檔案在這裡：{{file}}"
+    "setAside": "DanyWhere 無法讀取此處儲存的文字，因此從空白頁開始。無法讀取的檔案在這裡：{{file}}",
+    "find": {
+      "field": "在文字中尋找",
+      "next": "下一個相符項目",
+      "previous": "上一個相符項目",
+      "at": "第 {{at}} 項，共 {{all}} 項",
+      "all": "相符項目：{{all}}",
+      "none": "沒有相符項目"
+    }
   },
   "onboarding": {
     "customModelDescription": "官方不支援",

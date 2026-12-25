@@ -54,7 +54,7 @@ fn the_view_has_the_search_the_size_and_the_full_screen() {
     assert_eq!(
         read(Menu::View, "de"),
         [
-            "Im Verlauf suchen [Cmd+F]",
+            "Suchen [Cmd+F]",
             "-",
             "Originalgröße [Cmd+0]",
             "Vergrößern [Cmd+NumpadAdd]",
@@ -228,6 +228,7 @@ struct Asked {
     windows: Windows,
     updates: Cell<bool>,
     zoomed: Cell<Option<ZoomStep>>,
+    in_front: Option<AppWindow>,
 }
 
 impl Asked {
@@ -274,11 +275,22 @@ impl App for Asked {
     fn zoom(&self, step: ZoomStep) {
         self.zoomed.set(Some(step));
     }
+    fn in_front(&self) -> Option<AppWindow> {
+        self.in_front
+    }
 }
 
 /// What a click on `own`, no Quit, comes to.
 fn asked(own: Own) -> Vec<String> {
-    let app = Asked::default();
+    asked_in(None, own)
+}
+
+/// What it comes to while `in_front` is the window in front.
+fn asked_in(in_front: Option<AppWindow>, own: Own) -> Vec<String> {
+    let app = Asked {
+        in_front,
+        ..Asked::default()
+    };
     let quits = Fake::with(vec![main(true, false, true)]);
     assert!(clicked(&app, &quits, own.id()));
     assert!(quits.did().is_empty(), "{own:?} quits nothing");
@@ -330,7 +342,6 @@ fn an_entry_of_a_page_shows_its_window_with_it() {
     for (own, window, page) in [
         (Own::About, "settings", "About"),
         (Own::ViewHistory, "main", "History"),
-        (Own::SearchHistory, "main", "HistorySearch"),
         (Own::ReportProblem, "settings", "ReportProblem"),
     ] {
         assert_eq!(
@@ -342,6 +353,34 @@ fn an_entry_of_a_page_shows_its_window_with_it() {
             ],
             "{own:?}"
         );
+    }
+}
+
+/// Where one is, and in History where no window is open.
+#[test]
+fn search_looks_in_the_window_in_front() {
+    for (in_front, window, page) in [
+        (None, "main", "HistorySearch"),
+        (Some(AppWindow::Main), "main", "HistorySearch"),
+        (Some(AppWindow::Settings), "settings", "SettingsSearch"),
+        (Some(AppWindow::Manual), "manual", "ManualSearch"),
+        (Some(AppWindow::Editor), "editor", "EditorSearch"),
+    ] {
+        assert_eq!(
+            asked_in(in_front, Own::Search),
+            [
+                format!("tell {window}"),
+                format!("front {window}"),
+                format!("{window} shows Page({page})"),
+            ],
+            "{in_front:?}"
+        );
+    }
+    // Every other entry is the same wherever one is.
+    for own in Own::ALL {
+        if !matches!(own, Own::Search | Own::Quit) {
+            assert_eq!(asked_in(Some(AppWindow::Settings), own), asked(own));
+        }
     }
 }
 

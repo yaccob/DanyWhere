@@ -91,7 +91,7 @@
     "paste": "Dán",
     "selectAll": "Chọn tất cả",
     "view": "Xem",
-    "searchHistory": "Tìm trong Lịch sử",
+    "search": "Tìm kiếm",
     "actualSize": "Kích cỡ thực",
     "larger": "Phóng to",
     "smaller": "Thu nhỏ",
@@ -124,7 +124,13 @@
     "updates": "Cập nhật",
     "storage": "Lưu trữ",
     "profile": "Hồ sơ",
-    "workflow": "Quy trình"
+    "workflow": "Quy trình",
+    "search": {
+      "label": "Tìm kiếm",
+      "results": "Kết quả: {{n}}",
+      "none": "Không có cài đặt nào có “{{typed}}”.",
+      "inManual": "Tìm trong hướng dẫn sử dụng"
+    }
   },
   "manual": {
     "openChapter": "Mở hướng dẫn sử dụng: {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "Xóa",
     "undo": "Hoàn tác",
     "notSaved": "Hiện chưa được lưu. DanyWhere vẫn đang thử lại; hãy sao chép văn bản trước khi thoát.",
-    "setAside": "DanyWhere không đọc được văn bản đã lưu ở đây và đã bắt đầu với một trang trống. Tệp không đọc được nằm ở đây: {{file}}"
+    "setAside": "DanyWhere không đọc được văn bản đã lưu ở đây và đã bắt đầu với một trang trống. Tệp không đọc được nằm ở đây: {{file}}",
+    "find": {
+      "field": "Tìm trong văn bản",
+      "next": "Kết quả tiếp theo",
+      "previous": "Kết quả trước đó",
+      "at": "{{at}} trên {{all}}",
+      "all": "Kết quả: {{all}}",
+      "none": "Không có kết quả"
+    }
   },
   "onboarding": {
     "customModelDescription": "Không được hỗ trợ chính thức",

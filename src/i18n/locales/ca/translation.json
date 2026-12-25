@@ -91,7 +91,7 @@
     "paste": "Enganxa",
     "selectAll": "Selecciona-ho tot",
     "view": "Visualització",
-    "searchHistory": "Cerca a l'historial",
+    "search": "Cerca",
     "actualSize": "Mida real",
     "larger": "Amplia",
     "smaller": "Redueix",
@@ -124,7 +124,13 @@
     "updates": "Actualitzacions",
     "storage": "Emmagatzematge",
     "profile": "Perfil",
-    "workflow": "Flux de treball"
+    "workflow": "Flux de treball",
+    "search": {
+      "label": "Cerca",
+      "results": "Resultats: {{n}}",
+      "none": "Cap paràmetre amb «{{typed}}».",
+      "inManual": "Cerca al manual"
+    }
   },
   "manual": {
     "openChapter": "Obre el manual: {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "Neteja",
     "undo": "Desfés",
     "notSaved": "Ara mateix no s'ha desat. DanyWhere ho continua intentant; copia el text abans de sortir.",
-    "setAside": "DanyWhere no ha pogut llegir el text desat aquí i ha començat amb un full buit. El fitxer il·legible és aquí: {{file}}"
+    "setAside": "DanyWhere no ha pogut llegir el text desat aquí i ha començat amb un full buit. El fitxer il·legible és aquí: {{file}}",
+    "find": {
+      "field": "Cerca al text",
+      "next": "Coincidència següent",
+      "previous": "Coincidència anterior",
+      "at": "{{at}} de {{all}}",
+      "all": "Coincidències: {{all}}",
+      "none": "Cap coincidència"
+    }
   },
   "onboarding": {
     "customModelDescription": "Sense suport oficial",

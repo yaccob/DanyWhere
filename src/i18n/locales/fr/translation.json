@@ -91,7 +91,7 @@
     "paste": "Coller",
     "selectAll": "Tout sélectionner",
     "view": "Présentation",
-    "searchHistory": "Rechercher dans l'historique",
+    "search": "Rechercher",
     "actualSize": "Taille réelle",
     "larger": "Zoom avant",
     "smaller": "Zoom arrière",
@@ -124,7 +124,13 @@
     "updates": "Mises à jour",
     "storage": "Stockage",
     "profile": "Profil",
-    "workflow": "Flux de travail"
+    "workflow": "Flux de travail",
+    "search": {
+      "label": "Rechercher",
+      "results": "Résultats : {{n}}",
+      "none": "Aucun réglage avec « {{typed}} ».",
+      "inManual": "Rechercher dans le manuel"
+    }
   },
   "manual": {
     "openChapter": "Ouvrir le manuel : {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "Effacer",
     "undo": "Annuler",
     "notSaved": "Non enregistré pour le moment. DanyWhere continue d'essayer ; copiez le texte avant de quitter.",
-    "setAside": "DanyWhere n'a pas pu lire le texte conservé ici et a commencé avec une feuille vide. Le fichier illisible se trouve ici : {{file}}"
+    "setAside": "DanyWhere n'a pas pu lire le texte conservé ici et a commencé avec une feuille vide. Le fichier illisible se trouve ici : {{file}}",
+    "find": {
+      "field": "Rechercher dans le texte",
+      "next": "Résultat suivant",
+      "previous": "Résultat précédent",
+      "at": "{{at}} sur {{all}}",
+      "all": "Résultats : {{all}}",
+      "none": "Aucun résultat"
+    }
   },
   "onboarding": {
     "customModelDescription": "Non officiellement pris en charge",

@@ -10,6 +10,8 @@ import {
 } from "@/components/settings/profiles/scope/SettingsScope";
 
 interface SettingContainerProps {
+  /** Its name; the search in the settings finds the row by it
+   * (`hooks/useFoundSetting.ts`). */
   title: string;
   description: string;
   children: React.ReactNode;
@@ -62,7 +64,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   if (layout === "stacked") {
     if (descriptionMode === "tooltip") {
       return (
-        <div className={containerClasses}>
+        <div data-setting-row={title} className={containerClasses}>
           {note || action ? (
             <div
               data-setting-title
@@ -101,7 +103,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
     }
 
     return (
-      <div className={containerClasses}>
+      <div data-setting-row={title} className={containerClasses}>
         <div
           data-setting-title
           className={action ? "mb-2 flex items-start gap-2" : "mb-2"}
@@ -151,7 +153,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
 
   if (descriptionMode === "tooltip") {
     return (
-      <div className={horizontalContainerClasses}>
+      <div data-setting-row={title} className={horizontalContainerClasses}>
         <div className={titleClasses}>
           <div className="flex items-center gap-2">
             <h3
@@ -170,7 +172,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   }
 
   return (
-    <div className={horizontalContainerClasses}>
+    <div data-setting-row={title} className={horizontalContainerClasses}>
       <div className={titleClasses}>
         <h3 className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}>
           {title}

@@ -91,7 +91,7 @@
     "paste": "Paste",
     "selectAll": "Select All",
     "view": "View",
-    "searchHistory": "Search in History",
+    "search": "Search",
     "actualSize": "Actual Size",
     "larger": "Zoom In",
     "smaller": "Zoom Out",
@@ -124,7 +124,13 @@
     "updates": "Updates",
     "storage": "Storage",
     "profile": "Profile",
-    "workflow": "Workflow"
+    "workflow": "Workflow",
+    "search": {
+      "label": "Search",
+      "results": "Results: {{n}}",
+      "none": "No setting with “{{typed}}”.",
+      "inManual": "Search in the Manual"
+    }
   },
   "manual": {
     "openChapter": "Open the manual: {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "Clear",
     "undo": "Undo",
     "notSaved": "Not saved at the moment. DanyWhere keeps trying; copy the text before you quit.",
-    "setAside": "DanyWhere couldn't read the text kept here and began with an empty sheet. The unreadable file is here: {{file}}"
+    "setAside": "DanyWhere couldn't read the text kept here and began with an empty sheet. The unreadable file is here: {{file}}",
+    "find": {
+      "field": "Search the text",
+      "next": "Next match",
+      "previous": "Previous match",
+      "at": "{{at}} of {{all}}",
+      "all": "Matches: {{all}}",
+      "none": "No matches"
+    }
   },
   "onboarding": {
     "customModelDescription": "Not officially supported",

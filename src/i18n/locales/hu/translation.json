@@ -91,7 +91,7 @@
     "paste": "Beillesztés",
     "selectAll": "Összes kijelölése",
     "view": "Nézet",
-    "searchHistory": "Keresés az előzményekben",
+    "search": "Keresés",
     "actualSize": "Tényleges méret",
     "larger": "Nagyítás",
     "smaller": "Kicsinyítés",
@@ -124,7 +124,13 @@
     "updates": "Frissítések",
     "storage": "Tárhely",
     "profile": "Profil",
-    "workflow": "Munkafolyamat"
+    "workflow": "Munkafolyamat",
+    "search": {
+      "label": "Keresés",
+      "results": "Találatok: {{n}}",
+      "none": "Nincs beállítás ezzel: „{{typed}}”.",
+      "inManual": "Keresés a kézikönyvben"
+    }
   },
   "manual": {
     "openChapter": "Kézikönyv megnyitása: {{chapter}}",
@@ -147,7 +153,15 @@
     "clear": "Kiürítés",
     "undo": "Visszavonás",
     "notSaved": "Jelenleg nincs mentve. A DanyWhere tovább próbálkozik; kilépés előtt másold ki a szöveget.",
-    "setAside": "A DanyWhere nem tudta elolvasni az itt tárolt szöveget, és üres lappal kezdett. Az olvashatatlan fájl itt van: {{file}}"
+    "setAside": "A DanyWhere nem tudta elolvasni az itt tárolt szöveget, és üres lappal kezdett. Az olvashatatlan fájl itt van: {{file}}",
+    "find": {
+      "field": "Keresés a szövegben",
+      "next": "Következő találat",
+      "previous": "Előző találat",
+      "at": "{{at}} / {{all}}",
+      "all": "Találatok: {{all}}",
+      "none": "Nincs találat"
+    }
   },
   "onboarding": {
     "customModelDescription": "Nem hivatalosan támogatott",

@@ -10,6 +10,7 @@
 //! are never registered with the system; a field that records a combination
 //! keeps its keys from the menu bar (`src/lib/keyCapture.ts`).
 
+use crate::app_windows::AppWindow;
 use crate::places::AskedPage;
 use crate::quit::{self, Quits};
 use crate::tray_i18n::TrayStrings;
@@ -62,7 +63,8 @@ pub enum Own {
     ViewSettings,
     ViewManual,
     ViewEditor,
-    SearchHistory,
+    /// Searches in the window in front, and in History where none is.
+    Search,
     /// The size of the window in front (`window_zoom`), on the keys macOS's
     /// own apps have for it.
     ActualSize,
@@ -122,7 +124,7 @@ pub fn menus(check_updates: bool) -> Vec<(Menu, Vec<Entry>)> {
         (
             Menu::View,
             vec![
-                O(Own::SearchHistory),
+                O(Own::Search),
                 Separator,
                 O(Own::ActualSize),
                 O(Own::Larger),
@@ -197,7 +199,7 @@ impl Own {
         Own::ViewSettings,
         Own::ViewManual,
         Own::ViewEditor,
-        Own::SearchHistory,
+        Own::Search,
         Own::ActualSize,
         Own::Larger,
         Own::LargerOnEquals,
@@ -218,7 +220,7 @@ impl Own {
             Own::ViewSettings => "menu_bar:view_settings",
             Own::ViewManual => "menu_bar:view_manual",
             Own::ViewEditor => "menu_bar:view_editor",
-            Own::SearchHistory => "menu_bar:search_history",
+            Own::Search => "menu_bar:search",
             Own::ActualSize => "menu_bar:actual_size",
             Own::Larger => "menu_bar:larger",
             Own::LargerOnEquals => "menu_bar:larger_on_equals",
@@ -238,7 +240,7 @@ impl Own {
             Own::ViewSettings => &strings.menu_bar_settings,
             Own::ViewManual => &strings.menu_bar_manual,
             Own::ViewEditor => &strings.menu_bar_editor,
-            Own::SearchHistory => &strings.menu_bar_search_history,
+            Own::Search => &strings.menu_bar_search,
             Own::ActualSize => &strings.menu_bar_actual_size,
             Own::Larger | Own::LargerOnEquals => &strings.menu_bar_larger,
             Own::Smaller => &strings.menu_bar_smaller,
@@ -258,7 +260,7 @@ impl Own {
             Own::ViewHistory => Some("Cmd+1"),
             Own::ViewManual => Some("Cmd+2"),
             Own::ViewEditor => Some("Cmd+3"),
-            Own::SearchHistory => Some("Cmd+F"),
+            Own::Search => Some("Cmd+F"),
             // By what a key types: AppKit finds it on every keyboard, "="
             // on German's Shift+0 too, and on the number pad, and keeps ⌘0
             // and ⌘= apart there (`danywhere-platform`'s
@@ -288,15 +290,23 @@ impl Own {
         }
     }
 
-    /// The page it asks for, if it asks for one.
-    fn page(self) -> Option<AskedPage> {
+    /// The page it asks for, if it asks for one, while `in_front` is the
+    /// window in front.
+    fn page(self, in_front: Option<AppWindow>) -> Option<AskedPage> {
         match self {
             Own::About => Some(AskedPage::About),
             Own::Settings | Own::ViewSettings => Some(AskedPage::Settings),
             Own::ViewHistory => Some(AskedPage::History),
             Own::ViewManual | Own::HelpManual => Some(AskedPage::Manual),
             Own::ViewEditor => Some(AskedPage::Editor),
-            Own::SearchHistory => Some(AskedPage::HistorySearch),
+            // The window in front hears ⌘F itself, before the menu bar; this
+            // is the click, and the key without a window.
+            Own::Search => Some(match in_front {
+                Some(AppWindow::Settings) => AskedPage::SettingsSearch,
+                Some(AppWindow::Manual) => AskedPage::ManualSearch,
+                Some(AppWindow::Editor) => AskedPage::EditorSearch,
+                Some(AppWindow::Main) | None => AskedPage::HistorySearch,
+            }),
             Own::ReportProblem => Some(AskedPage::ReportProblem),
             Own::CheckUpdates
             | Own::Quit
@@ -314,6 +324,8 @@ pub trait App: AppWindows {
     fn look_for_updates(&self);
     /// Changes the size of the window in front; nothing without one.
     fn zoom(&self, step: ZoomStep);
+    /// The window of the app's own that is in front, if one is.
+    fn in_front(&self) -> Option<AppWindow>;
 }
 
 /// Does what the menu item `id` is for; whether it was the menu bar's.
@@ -327,7 +339,7 @@ pub fn clicked(app: &impl App, quits: &impl Quits, id: &str) -> bool {
         _ => {
             if let Some(step) = own.zoom() {
                 app.zoom(step);
-            } else if let Some(page) = own.page() {
+            } else if let Some(page) = own.page(app.in_front()) {
                 tray_menu::open(app, Opens::At(page));
             }
         }

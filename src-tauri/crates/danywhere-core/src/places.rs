@@ -52,6 +52,12 @@ pub enum AskedPage {
     Server,
     /// History with the cursor in its search field.
     HistorySearch,
+    /// The settings as they were left, with the cursor in their search field.
+    SettingsSearch,
+    /// The user manual's search, over the page one read last.
+    ManualSearch,
+    /// The editor as it was left, with its search open.
+    EditorSearch,
     /// The user manual, where one read last.
     Manual,
     /// The editor, as it was left.
@@ -69,6 +75,8 @@ pub enum PlaceOpens {
     /// The user manual at this chapter (`MANUAL_PAGES` in
     /// `src/lib/manual.ts`).
     ManualChapter(String),
+    /// The manual's search with this typed in it.
+    ManualSearch(String),
     /// The questions of the setup of post-processing.
     PostProcessQuestions,
     /// A new sign-in with this provider.
@@ -104,9 +112,9 @@ impl Place {
         match self {
             Place::Page(AskedPage::History | AskedPage::HistorySearch) => AppWindow::Main,
             Place::Named { page, .. } if page == HISTORY_KEY => AppWindow::Main,
-            Place::Page(AskedPage::Manual) => AppWindow::Manual,
+            Place::Page(AskedPage::Manual | AskedPage::ManualSearch) => AppWindow::Manual,
             Place::Named { page, .. } if page == MANUAL_KEY => AppWindow::Manual,
-            Place::Page(AskedPage::Editor) => AppWindow::Editor,
+            Place::Page(AskedPage::Editor | AskedPage::EditorSearch) => AppWindow::Editor,
             Place::Named { page, .. } if page == EDITOR_KEY => AppWindow::Editor,
             Place::Page(_) | Place::Piece(_) | Place::Named { .. } => AppWindow::Settings,
         }
@@ -299,6 +307,7 @@ pub(crate) mod tests {
         }
         for page in [
             AskedPage::Settings,
+            AskedPage::SettingsSearch,
             AskedPage::Server,
             AskedPage::About,
             AskedPage::ReportProblem,
@@ -308,7 +317,15 @@ pub(crate) mod tests {
         assert_eq!(Place::Piece("piece_1".into()).window(), AppWindow::Settings);
         assert_eq!(named("history").window(), AppWindow::Main);
         assert_eq!(Place::Page(AskedPage::Manual).window(), AppWindow::Manual);
+        assert_eq!(
+            Place::Page(AskedPage::ManualSearch).window(),
+            AppWindow::Manual
+        );
         assert_eq!(named("manual").window(), AppWindow::Manual);
+        assert_eq!(
+            Place::Page(AskedPage::EditorSearch).window(),
+            AppWindow::Editor
+        );
         assert_eq!(chapter("features/").window(), AppWindow::Manual);
         for page in [
             "defaults/general",
@@ -361,6 +378,17 @@ pub(crate) mod tests {
         assert_eq!(taken.place, named("application/server"));
         let taken = app.places().take(AppWindow::Manual).unwrap();
         assert_eq!(taken.place, chapter("features/"));
+    }
+
+    /// Its page stays as it was left, but the word is to be looked for.
+    #[test]
+    fn a_word_looked_for_in_the_manual_waits_for_its_window() {
+        let place = Place::Named {
+            page: "manual".into(),
+            opens: Some(PlaceOpens::ManualSearch("printer".into())),
+        };
+        assert_eq!(place.window(), AppWindow::Manual);
+        assert_eq!(opened(place)[..2], ["tell manual", "front manual"]);
     }
 
     /// With its text and the cursor where they were, whether it is open
