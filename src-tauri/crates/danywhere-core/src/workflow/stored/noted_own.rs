@@ -1,0 +1,208 @@
+//! What a change of the defaults notes as a profile's own, so that undoing
+//! the change takes exactly that back.
+//!
+//! A profile with a workflow of its own keeps what it has when the defaults
+//! change: its switch of the names' check becomes its own where theirs goes
+//! another way ([`check_names::set_switch`]), and its workflow is stored as
+//! one a person changed where nothing beside it is its own any more
+//! ([`super::keep_own`]). Once the defaults are back, both would go on
+//! saying that the person had set something there: the switch would no
+//! longer follow the defaults', and the window would ask before it replaces
+//! a workflow nobody changed. So what undoes a change of the defaults
+//! ([`super::TemplateUndo`], `Edit::Replace`) says what each such profile
+//! held before the change and what the change left ([`NotedOwn::by`]), a
+//! workflow its lists make among it where the defaults' switch went another
+//! way than its own in a profile that followed them, and
+//! [`NotedOwn::take_back`] gives back what is still as the change left it.
+//! What the person set in the profile since stays.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use super::beside_lists::settled_after;
+use super::{
+    check_names, couple, from_lists, holds_own, lists_own, lossless, same_workflow, stored_form,
+    switch_own, Making, FIELD,
+};
+use crate::append_text::KeyPlatform;
+use crate::profiles::Profile;
+use crate::settings::AppSettings;
+
+/// A profile's switch of the names' check.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+struct Switch {
+    value: bool,
+    own: bool,
+}
+
+/// Where a profile's workflow came from before a change that made it its
+/// own, or one a person changed.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+enum CameFrom {
+    /// It followed the defaults'.
+    Defaults,
+    /// Its lists, or its switch, made it its own.
+    Lists,
+}
+
+/// One value before a change and as the change left it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+struct Change<Was, Left = Was> {
+    was: Was,
+    left: Left,
+}
+
+/// What a change of the defaults noted as own in one profile.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+pub struct NotedOwn {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    switch: Option<Change<Switch>>,
+    /// Beside `switch`: a person had taken the names' check from an end of
+    /// the profile's workflow.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    end_unchecked: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    workflow: Option<Change<CameFrom, Value>>,
+}
+
+/// [`NotedOwn`] of each profile the change noted something in, by its id.
+pub type NotedInProfiles = BTreeMap<String, NotedOwn>;
+
+fn switch_of(profile: &Profile) -> Switch {
+    Switch {
+        value: profile.values.word_list_llm_check,
+        own: profile.own.contains(check_names::CHECK_SWITCH),
+    }
+}
+
+/// The workflow `profile` holds as its own.
+fn own_of(profile: &Profile) -> Option<&Value> {
+    let own = profile.values.workflow.as_ref();
+    own.filter(|_| profile.own.contains(FIELD))
+}
+
+/// The workflow a person changed that `profile` holds as its own.
+fn changed_of(profile: &Profile) -> Option<&Value> {
+    own_of(profile).filter(|stored| !lossless(stored))
+}
+
+impl NotedOwn {
+    /// What the change of the defaults from `before` to `after`, both
+    /// settled, noted in the profiles. One that follows the defaults'
+    /// workflow in both has nothing noted: it goes along by itself.
+    pub(super) fn by(before: &AppSettings, after: &AppSettings) -> NotedInProfiles {
+        let of = |was: &Profile| {
+            let is = after.profiles.iter().find(|is| is.id == was.id)?;
+            if !holds_own(before, &was.id) && !holds_own(after, &is.id) {
+                return None;
+            }
+            let (switch, left) = (switch_of(was), switch_of(is));
+            let (came_from, now) = match holds_own(before, &was.id) {
+                true => (CameFrom::Lists, changed_of(is)),
+                false => (CameFrom::Defaults, own_of(is)),
+            };
+            let end_unchecked = |stored| !check_names::switch_after(stored, true);
+            let noted = Self {
+                switch: (switch != left).then_some(Change { was: switch, left }),
+                end_unchecked: switch != left && changed_of(was).is_some_and(end_unchecked),
+                workflow: now
+                    .filter(|_| changed_of(was).is_none())
+                    .map(|left| Change {
+                        was: came_from,
+                        left: left.clone(),
+                    }),
+            };
+            (noted != Self::default()).then(|| (was.id.clone(), noted))
+        };
+        before.profiles.iter().filter_map(of).collect()
+    }
+
+    /// [`by`](Self::by) of a change that isn't stored yet: `next` is
+    /// `before` as the change leaves it.
+    pub(super) fn by_unsettled(
+        before: &AppSettings,
+        next: &AppSettings,
+        platform: KeyPlatform,
+    ) -> NotedInProfiles {
+        if before.profiles.is_empty() {
+            return NotedInProfiles::new();
+        }
+        Self::by(before, &settled_after(before, next.clone(), platform))
+    }
+
+    /// Takes back in `next`, whose defaults are as they were before the
+    /// change again, what it noted in the profiles, wherever that is still
+    /// so in `now`, the settings before the undo.
+    pub(super) fn take_back(
+        noted: &NotedInProfiles,
+        now: &AppSettings,
+        next: &mut AppSettings,
+        platform: KeyPlatform,
+    ) {
+        let Some(defaults) = next.default_values.as_ref() else {
+            return;
+        };
+        let theirs = defaults.word_list_llm_check;
+        let (making_now, making) = (Making::of(now, platform), Making::of(next, platform));
+        for profile in &mut next.profiles {
+            let Some(noted) = noted.get(&profile.id) else {
+                continue;
+            };
+            let Some(is) = now.profiles.iter().find(|is| is.id == profile.id) else {
+                continue;
+            };
+            if let Some(Change { was, left }) = noted.switch {
+                // An end a person took the check from doesn't get it back
+                // by the lists that made the workflow anew since.
+                let asks_again = noted.end_unchecked
+                    && (was.value && !left.value)
+                    && own_of(is).is_some_and(lossless);
+                // One that isn't its own is the defaults'.
+                let can_be = was.own || was.value == theirs;
+                if switch_of(is) == left && can_be && !asks_again {
+                    profile.values.word_list_llm_check = was.value;
+                    match was.own {
+                        true => profile.own.insert(check_names::CHECK_SWITCH.to_string()),
+                        false => profile.own.remove(check_names::CHECK_SWITCH),
+                    };
+                }
+            }
+            let Some(Change { was, left }) = &noted.workflow else {
+                continue;
+            };
+            // Also one its lists make by now, a key renamed in both since:
+            // it goes on doing what it does. One that would follow the
+            // defaults' again may say otherwise, so there only the very one
+            // the change left counts: the person may have set it to what
+            // the lists say.
+            let as_left = |stored: &Value| {
+                let sha256 = making_now.checksum(&is.values);
+                lossless(stored) == lossless(left)
+                    && (same_workflow(stored, left)
+                        || *was == CameFrom::Lists
+                            && same_workflow(stored, &making_now.made(&is.values, &sha256)))
+            };
+            if !own_of(is).is_some_and(as_left) {
+                continue;
+            }
+            let own = lists_own(profile) || switch_own(profile, theirs);
+            match was {
+                CameFrom::Lists if own => {
+                    let (values, hold_ms) = (&profile.values, making.hold_ms);
+                    let made = from_lists(values, hold_ms, platform, making.library);
+                    let stored = stored_form(&made.workflow, &making.checksum(values), true);
+                    profile.values.workflow = Some(stored);
+                    profile.own.insert(FIELD.to_string());
+                }
+                CameFrom::Defaults if !own => couple(profile),
+                _ => {}
+            }
+        }
+        if let Some(in_use) = check_names::in_use(next) {
+            next.word_list_llm_check = in_use;
+        }
+    }
+}

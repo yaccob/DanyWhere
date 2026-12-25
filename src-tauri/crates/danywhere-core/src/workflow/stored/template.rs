@@ -15,7 +15,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::check_names::{before_anew, set_switch, CHECK_SWITCH};
-use super::{keep_own, layer_values, put_layer, Making, Refused, FIELD, LISTS};
+use super::noted_own::{NotedInProfiles, NotedOwn};
+use super::{holds_own, keep_own, layer_values, put_layer, Making, Refused, FIELD, LISTS};
 
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::OwnEntries;
@@ -55,12 +56,19 @@ pub struct TemplateUndo {
     /// an entry the change takes from the defaults is no longer noted there,
     /// and would come to the profile when the undo brings it back.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub switched_off: BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
+    pub switched_off: SwitchedOff,
+    /// For the defaults, what the change noted as own in the profiles
+    /// ([`NotedOwn`]), which the undo takes back there.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub noted: NotedInProfiles,
 }
+
+/// Entries of the defaults' lists that are switched off, by profile and list.
+type SwitchedOff = BTreeMap<String, BTreeMap<String, BTreeSet<String>>>;
 
 /// What each profile has switched off of the defaults' lists, by profile
 /// and list.
-fn switched_off(settings: &AppSettings) -> BTreeMap<String, BTreeMap<String, BTreeSet<String>>> {
+fn switched_off(settings: &AppSettings) -> SwitchedOff {
     let of = |profile: &crate::profiles::Profile| -> BTreeMap<String, BTreeSet<String>> {
         LISTS
             .iter()
@@ -77,11 +85,11 @@ fn switched_off(settings: &AppSettings) -> BTreeMap<String, BTreeMap<String, BTr
         .collect()
 }
 
-/// Notes in the profiles of `settings` what `undo` says they had switched
-/// off, before the defaults get those entries back.
-fn switch_off_again(settings: &mut AppSettings, undo: &TemplateUndo) {
+/// Notes in the profiles of `settings` what they had switched off, `then`,
+/// before the defaults get those entries back.
+fn switch_off_again(settings: &mut AppSettings, then: &SwitchedOff) {
     for profile in &mut settings.profiles {
-        for (list, off) in undo.switched_off.get(&profile.id).into_iter().flatten() {
+        for (list, off) in then.get(&profile.id).into_iter().flatten() {
             let held = profile.own_entries.entry(list.clone()).or_default();
             for id in off {
                 if !held.own.contains(id) {
@@ -93,6 +101,7 @@ fn switch_off_again(settings: &mut AppSettings, undo: &TemplateUndo) {
 }
 
 impl TemplateUndo {
+    /// Layer `id` as it stands in `settings`.
     pub(super) fn of(settings: &AppSettings, id: &str) -> Result<Self, Refused> {
         let values = layer_values(settings, id)?;
         let fields = serde_json::to_value(&values).map_err(|e| Refused::new(e.to_string()))?;
@@ -143,7 +152,70 @@ impl TemplateUndo {
             } else {
                 BTreeMap::new()
             },
+            noted: NotedInProfiles::new(),
         })
+    }
+
+    /// The same with what the change from `before` to `after`, both settled,
+    /// noted in the profiles: only one of the defaults notes anything there.
+    pub(super) fn noting(mut self, before: &AppSettings, after: &AppSettings) -> Self {
+        if self.layer == DEFAULT_PROFILE_ID {
+            self.noted = NotedOwn::by(before, after);
+        }
+        self
+    }
+
+    /// [`noting`](Self::noting) of a change that isn't stored yet.
+    pub(super) fn noting_unsettled(
+        mut self,
+        before: &AppSettings,
+        next: &AppSettings,
+        platform: KeyPlatform,
+    ) -> Self {
+        if self.layer == DEFAULT_PROFILE_ID {
+            self.noted = NotedOwn::by_unsettled(before, next, platform);
+        }
+        self
+    }
+
+    /// As it is kept for longer ([`super::previous`]): of what the profiles
+    /// had switched off only what the change to `now` took from there. Any
+    /// other entry they may have taken back since.
+    pub(super) fn kept_for_longer(mut self, now: &AppSettings) -> Self {
+        let still = switched_off(now);
+        for (id, lists) in &mut self.switched_off {
+            let still = still.get(id);
+            for (list, off) in lists.iter_mut() {
+                if let Some(still) = still.and_then(|still| still.get(list)) {
+                    off.retain(|entry| !still.contains(entry));
+                }
+            }
+            lists.retain(|_, off| !off.is_empty());
+        }
+        self.switched_off.retain(|_, lists| !lists.is_empty());
+        self
+    }
+
+    /// What of `switched_off` a state kept for longer switches off again in
+    /// `now`: entries the defaults don't have now, in profiles that still
+    /// have a workflow of their own. One that follows the defaults by now
+    /// goes on following them.
+    fn still_to_switch_off(&self, now: &AppSettings) -> SwitchedOff {
+        let defaults = crate::profiles::default_values(now);
+        let defaults = serde_json::to_value(defaults).unwrap_or(Value::Null);
+        let has = |list: &str, id: &String| {
+            let entries = defaults[list].as_array();
+            entries.is_some_and(|entries| entries.iter().any(|entry| entry["id"] == **id))
+        };
+        let mut off = self.switched_off.clone();
+        off.retain(|profile, _| holds_own(now, profile));
+        for (list, ids) in off.values_mut().flatten() {
+            ids.retain(|id| !has(list, id));
+        }
+        for lists in off.values_mut() {
+            lists.retain(|_, ids| !ids.is_empty());
+        }
+        off
     }
 }
 
@@ -218,6 +290,7 @@ pub fn apply_template(
     if !edits.is_empty() {
         super::edit_layer(&mut next, id, &Edit::Several { edits }, platform)?;
     }
+    let undo = undo.noting_unsettled(settings, &next, platform);
     *settings = next;
     Ok(undo)
 }
@@ -255,13 +328,16 @@ pub(super) fn put_state(
                 )
             })
             .collect();
-        if !as_it_was {
-            switch_off_again(&mut next, undo);
+        if as_it_was {
+            switch_off_again(&mut next, &undo.still_to_switch_off(settings));
+        } else {
+            switch_off_again(&mut next, &undo.switched_off);
         }
         crate::profile_layers::set_default_values(&mut next, &changes).map_err(refused)?;
         if let Some(defaults) = next.default_values.as_mut() {
             defaults.workflow = undo.workflow.clone();
         }
+        NotedOwn::take_back(&undo.noted, settings, &mut next, platform);
     } else {
         let profile = next
             .profiles
