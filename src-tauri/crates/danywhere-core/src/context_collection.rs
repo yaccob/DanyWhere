@@ -15,7 +15,10 @@
 //! the context with [`ContextCollection::context_pieces`], in order, as the
 //! [`ContextPiece`]s that go out.
 //!
-//! The collection holds no file, process or clock: the time of a piece is
+//! What a removal took can be brought back for ten seconds ([`undo`]), out
+//! of the memory of this run alone.
+//!
+//! The collection holds no file and no process: the time of a piece is
 //! handed in, and the file is the port [`CollectionFile`] (the adapter is
 //! `danywhere-storage`'s `context_file`). A change returns only once the
 //! port wrote it; when that fails, the collection stays as it was, in
@@ -46,6 +49,7 @@
 //! can't be read then leaves that dictation without pieces.
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -249,6 +253,8 @@ pub enum Removed {
     Pieces {
         removed: Vec<PieceSummary>,
         left: Tallies,
+        /// What brings them back ([`ContextCollection::bring_back`]).
+        removal: u32,
     },
     /// There was nothing to remove (no piece, or none with that id):
     /// nothing changed.
@@ -338,8 +344,11 @@ pub struct Cleared {
     /// The pieces that went, oldest first.
     pub pieces: Vec<PieceSummary>,
     /// The other files that went: those set aside, and a file that
-    /// couldn't be opened.
+    /// couldn't be opened. They don't come back.
     pub files: usize,
+    /// What brings the pieces back ([`ContextCollection::bring_back`]);
+    /// `None`: none went.
+    pub removal: Option<u32>,
 }
 
 impl Cleared {
@@ -363,12 +372,18 @@ struct State {
     /// until that one is over ([`ContextCollection::dictation_over`]). Only
     /// in memory: after a quit the file holds them as free pieces.
     reserved: std::collections::HashSet<String>,
+    /// What was removed a moment ago and can still come back.
+    lately: undo::Lately,
 }
 
 /// The collection of one app, with its file.
 pub struct ContextCollection {
     file: Box<dyn CollectionFile>,
     state: Mutex<State>,
+    /// The clock that says when a removal can't be taken back any more.
+    clock: Box<dyn Fn() -> Instant + Send + Sync>,
+    /// How long it can.
+    undo_for: Duration,
 }
 
 impl ContextCollection {
@@ -380,6 +395,7 @@ impl ContextCollection {
             blocked: None,
             set_aside: false,
             reserved: std::collections::HashSet::new(),
+            lately: undo::Lately::default(),
         };
         let opened = match file.read() {
             Err(reason) => {
@@ -425,6 +441,8 @@ impl ContextCollection {
             Self {
                 file,
                 state: Mutex::new(state),
+                clock: Box::new(Instant::now),
+                undo_for: undo::UNDO_FOR,
             },
             opened,
         )
@@ -452,7 +470,7 @@ impl ContextCollection {
         }
         refuse_if_blocked(&state)?;
         let piece = CollectedPiece {
-            id: fresh_id(&state.pieces),
+            id: fresh_id(&state.pieces, &state.lately),
             text: new.text,
             app_name: new.app_name,
             app_id: new.app_id,
@@ -466,8 +484,12 @@ impl ContextCollection {
         // New text starts a new collection: the disabled text goes
         // (`disabled`); a dictation under way keeps what it took.
         let before = (role == Role::Text).then(|| state.pieces.clone());
+        let order = undo::order_now(&state);
+        let mut replaced = Vec::new();
         if before.is_some() {
-            state.pieces.retain(|piece| !piece.is_disabled_text());
+            (replaced, state.pieces) = std::mem::take(&mut state.pieces)
+                .into_iter()
+                .partition(CollectedPiece::is_disabled_text);
         }
         state.pieces.push(piece);
         if let Err(error) = self.store(&state) {
@@ -478,6 +500,9 @@ impl ContextCollection {
                 }
             }
             return Err(error);
+        }
+        if !replaced.is_empty() {
+            self.hold(&mut state, replaced, order);
         }
         Ok(Added::Piece {
             piece: summary,
@@ -518,14 +543,11 @@ impl ContextCollection {
             return Ok(nothing(&state));
         }
         refuse_if_blocked(&state)?;
-        let removed = std::mem::take(&mut state.pieces);
-        if let Err(error) = self.store(&state) {
-            state.pieces = removed;
-            return Err(error);
-        }
+        let (removed, removal) = self.take_all(&mut state)?;
         Ok(Removed::Pieces {
-            removed: removed.iter().map(CollectedPiece::summary).collect(),
+            removed,
             left: Tallies::default(),
+            removal,
         })
     }
 
@@ -553,19 +575,29 @@ impl ContextCollection {
         state.set_aside = false;
         if state.pieces.is_empty() {
             return Ok(Cleared {
-                pieces: Vec::new(),
                 files,
+                ..Cleared::default()
             });
         }
+        let (pieces, removal) = self.take_all(&mut state)?;
+        Ok(Cleared {
+            pieces,
+            files,
+            removal: Some(removal),
+        })
+    }
+
+    /// Removes every piece there is, and says which and what brings them
+    /// back.
+    fn take_all(&self, state: &mut State) -> Result<(Vec<PieceSummary>, u32), CollectionError> {
+        let order = undo::order_now(state);
         let removed = std::mem::take(&mut state.pieces);
-        if let Err(error) = self.store(&state) {
+        if let Err(error) = self.store(state) {
             state.pieces = removed;
             return Err(error);
         }
-        Ok(Cleared {
-            pieces: removed.iter().map(CollectedPiece::summary).collect(),
-            files,
-        })
+        let summaries = removed.iter().map(CollectedPiece::summary).collect();
+        Ok((summaries, self.hold(state, removed, order)))
     }
 
     /// Why the file couldn't be used: it blocks every change, or a file was
@@ -651,18 +683,24 @@ impl ContextCollection {
     /// ([`Self::take_at_end`]): what a dictation that starts now can still
     /// take, as its pill counts it.
     pub fn free_tallies(&self) -> Tallies {
+        self.free_tallies_since(i64::MAX)
+    }
+
+    /// The same for a dictation whose recording began at `began_ms`
+    /// (milliseconds since the Unix epoch): without the pieces that came
+    /// back since, too ([`undo`]).
+    pub fn free_tallies_since(&self, began_ms: i64) -> Tallies {
         let state = self.lock();
-        let mut tallies = tallies_of(&state.pieces);
         let free: Vec<CollectedPiece> = state
             .pieces
             .iter()
             .filter(|piece| {
-                piece.role == Role::Text && !piece.disabled && !state.reserved.contains(&piece.id)
+                (piece.role != Role::Text || !state.reserved.contains(&piece.id))
+                    && !state.lately.waits_for_next(&piece.id, began_ms)
             })
             .cloned()
             .collect();
-        tallies.text = tallies_of(&free).text;
-        tallies
+        tallies_of(&free)
     }
 
     /// What a dictation takes when its recording ends, read under one lock
@@ -683,16 +721,32 @@ impl ContextCollection {
     /// ([`TakenAtEnd::text_left`]). The disabled context goes along with
     /// no dictation.
     pub fn take_at_end_by(&self, with_context: bool, with_text: bool) -> TakenAtEnd {
+        self.take_at_end_since(i64::MAX, with_context, with_text)
+    }
+
+    /// [`Self::take_at_end_by`] for a recording that began at `began_ms`
+    /// (milliseconds since the Unix epoch): a piece that was removed and
+    /// came back since goes along with the next dictation, not with this
+    /// one ([`undo`]).
+    pub fn take_at_end_since(
+        &self,
+        began_ms: i64,
+        with_context: bool,
+        with_text: bool,
+    ) -> TakenAtEnd {
         let mut state = self.lock();
+        let here = |piece: &&CollectedPiece| !state.lately.waits_for_next(&piece.id, began_ms);
         let context: Vec<CollectedPiece> = state
             .pieces
             .iter()
+            .filter(here)
             .filter(|piece| piece.role == Role::Context && !piece.disabled)
             .cloned()
             .collect();
         let text: Vec<CollectedPiece> = state
             .pieces
             .iter()
+            .filter(here)
             .filter(|piece| {
                 piece.role == Role::Text && !piece.disabled && !state.reserved.contains(&piece.id)
             })
@@ -715,17 +769,18 @@ impl ContextCollection {
                 ..TakenAtEnd::default()
             };
         }
-        state
-            .reserved
-            .extend(text.iter().map(|piece| piece.id.clone()));
         // The disabled text, for a spoken instruction alone, which
         // works on it again (`disabled`); not reserved: it stays as it is.
         let disabled: Vec<CollectedPiece> = state
             .pieces
             .iter()
+            .filter(here)
             .filter(|piece| piece.is_disabled_text())
             .cloned()
             .collect();
+        state
+            .reserved
+            .extend(text.iter().map(|piece| piece.id.clone()));
         TakenAtEnd {
             tally: tallies_of(&context).context,
             context_ids: if with_context {
@@ -750,6 +805,7 @@ impl ContextCollection {
 
     fn remove_at(&self, state: &mut State, index: usize) -> Result<Removed, CollectionError> {
         refuse_if_blocked(state)?;
+        let order = undo::order_now(state);
         let piece = state.pieces.remove(index);
         if let Err(error) = self.store(state) {
             state.pieces.insert(index, piece);
@@ -758,6 +814,7 @@ impl ContextCollection {
         Ok(Removed::Pieces {
             removed: vec![piece.summary()],
             left: tallies_of(&state.pieces),
+            removal: self.hold(state, vec![piece], order),
         })
     }
 
@@ -824,6 +881,18 @@ pub trait CollectedPieces: Send + Sync {
             ..taken
         })
     }
+    /// [`Self::take_at_end_by`] for a recording that began at `began_ms`
+    /// ([`ContextCollection::take_at_end_since`]); by default as if nothing
+    /// had come back since.
+    fn take_at_end_since(
+        &self,
+        began_ms: i64,
+        with_context: bool,
+        with_text: bool,
+    ) -> Result<TakenAtEnd, String> {
+        let _ = began_ms;
+        self.take_at_end_by(with_context, with_text)
+    }
 }
 
 /// What a dictation took when its recording ended.
@@ -860,6 +929,20 @@ impl CollectedPieces for ContextCollection {
     fn take_at_end_by(&self, with_context: bool, with_text: bool) -> Result<TakenAtEnd, String> {
         Ok(ContextCollection::take_at_end_by(
             self,
+            with_context,
+            with_text,
+        ))
+    }
+
+    fn take_at_end_since(
+        &self,
+        began_ms: i64,
+        with_context: bool,
+        with_text: bool,
+    ) -> Result<TakenAtEnd, String> {
+        Ok(ContextCollection::take_at_end_since(
+            self,
+            began_ms,
             with_context,
             with_text,
         ))
@@ -949,8 +1032,9 @@ fn new_file_fields() -> Map<String, Value> {
     other
 }
 
-/// An id none of `pieces` has: 16 random hexadecimal digits.
-fn fresh_id(pieces: &[CollectedPiece]) -> String {
+/// An id none of `pieces` has, nor one that can still come back: 16 random
+/// hexadecimal digits.
+fn fresh_id(pieces: &[CollectedPiece], lately: &undo::Lately) -> String {
     let mut counter = pieces.len() as u64;
     loop {
         let mut bytes = [0u8; 8];
@@ -964,7 +1048,7 @@ fn fresh_id(pieces: &[CollectedPiece]) -> String {
             }
         };
         let id = format!("{number:016x}");
-        if pieces.iter().all(|piece| piece.id != id) {
+        if pieces.iter().all(|piece| piece.id != id) && !lately.holds(&id) {
             return id;
         }
     }
@@ -1006,7 +1090,7 @@ fn parse(bytes: &[u8]) -> Result<Parsed, String> {
             continue;
         };
         if pieces.iter().any(|earlier| earlier.id == piece.id) {
-            piece.id = fresh_id(&pieces);
+            piece.id = fresh_id(&pieces, &undo::Lately::default());
         }
         pieces.push(piece);
     }
@@ -1043,6 +1127,7 @@ pub mod disabled;
 pub mod listing;
 pub mod roles;
 pub mod text;
+pub mod undo;
 
 pub use disabled::{AfterUse, MarkedDisabled, AFTER_USE};
 pub use roles::Moved;
@@ -1050,6 +1135,7 @@ pub use text::{
     as_last_text, dictation_parts, dictation_text, join_as, join_parts, spoken_text, Outcome,
     PartKind, SpokenPart, TextPart, TextPieces, BETWEEN_PARTS,
 };
+pub use undo::{BroughtBack, RemovedPieces};
 
 #[cfg(test)]
 mod tests;

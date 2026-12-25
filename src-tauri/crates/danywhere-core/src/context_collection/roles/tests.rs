@@ -389,7 +389,7 @@ fn removing_one_role_leaves_the_other() {
     let file = FakeFile::default();
     let (collection, _) = five(&file);
     match collection.remove_role(Role::Text).unwrap() {
-        Removed::Pieces { removed, left } => {
+        Removed::Pieces { removed, left, .. } => {
             let texts: Vec<_> = removed.iter().map(|p| (p.chars, p.role)).collect();
             assert_eq!(texts, [(2, Role::Text); 3]);
             assert_eq!(
@@ -425,7 +425,7 @@ fn the_newest_of_all_goes_whichever_role_it_has_and_wherever_it_was_moved() {
     // t3, the newest, moved up: it is still the newest.
     collection.move_up(&ids[4]).unwrap();
     match collection.remove_newest().unwrap() {
-        Removed::Pieces { removed, left } => {
+        Removed::Pieces { removed, left, .. } => {
             assert_eq!(removed[0].id, ids[4]);
             assert_eq!(removed[0].role, Role::Text);
             assert_eq!(left.text.pieces, 2);
@@ -455,7 +455,7 @@ fn removing_all_takes_both_roles() {
     let file = FakeFile::default();
     let (collection, _) = five(&file);
     match collection.remove_all().unwrap() {
-        Removed::Pieces { removed, left } => {
+        Removed::Pieces { removed, left, .. } => {
             assert_eq!(removed.len(), 5);
             assert_eq!(left, Tallies::default());
         }

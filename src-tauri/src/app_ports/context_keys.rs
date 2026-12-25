@@ -26,6 +26,7 @@ use crate::actions::ShortcutAction;
 use crate::app_ports::AppSide;
 use crate::app_surface::SurfaceExt;
 use danywhere_core::app_paths::AppPaths;
+use danywhere_core::append_text::KeyPlatform;
 
 impl ContextKeyHost for AppSide {
     fn collection(&self) -> Option<Arc<ContextCollection>> {
@@ -67,6 +68,18 @@ impl ContextKeyHost for AppSide {
             .is_some_and(|reader| reader.keeps_old_selections())
     }
 
+    fn overlay_takes_the_keyboard(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        let wayland = danywhere_platform::utils::is_wayland();
+        #[cfg(not(target_os = "linux"))]
+        let wayland = false;
+        danywhere_core::overlay_look::takes_the_keyboard(
+            KeyPlatform::current(),
+            wayland,
+            crate::overlay::layer_shell_active(),
+        )
+    }
+
     fn now_ms(&self) -> i64 {
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -83,7 +96,11 @@ impl ContextKeyHost for AppSide {
     }
 
     fn show_collected_notice(&self, notice: &CollectedNotice, duration: Duration) {
-        crate::overlay::show_collected_notice(&self.0, notice, duration);
+        crate::overlay::show_collected_notice(&self.0, notice, None, duration);
+    }
+
+    fn show_removal(&self, notice: &CollectedNotice, removal: u32, duration: Duration) {
+        crate::overlay::show_collected_notice(&self.0, notice, Some(removal), duration);
     }
 }
 
@@ -142,6 +159,15 @@ impl OwnWindows for AppSide {
                 None
             }
         }
+    }
+}
+
+/// "Undo" of the overlay and the tray for the removal `removal` of the
+/// collected pieces, on the presses' thread.
+pub fn bring_back(app: &AppHandle, removal: u32) {
+    match app.try_state::<ContextKeys>() {
+        Some(keys) => keys.bring_back(removal),
+        None => log::warn!("Collected context: the shortcuts aren't started; nothing brought back"),
     }
 }
 

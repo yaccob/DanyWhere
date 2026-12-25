@@ -1,9 +1,10 @@
 // DanyWhere: the notices after a named word list or a prompt was deleted, a
-// prompt was changed or its draft discarded, History's own
-// (`history/UndoNotice.tsx`), at the window's lower edge on every page of the
+// prompt was changed or its draft discarded, or collected pieces were
+// removed, History's own (`history/UndoNotice.tsx`), at the window's lower edge on every page of the
 // settings: whoever goes to another page or profile meanwhile still reaches
 // "Undo". The oldest stands on top, whatever it is about.
 import React, { useLayoutEffect, useRef } from "react";
+import { usePieceUndoLines } from "./collected-context/usePieceUndoLines";
 import { UndoNotice } from "./history/UndoNotice";
 import { usePromptUndoLines } from "./post-processing/usePromptUndoLines";
 import type { UndoLine } from "./undoLine";
@@ -15,7 +16,8 @@ const ROOM = "--undo-notices-room";
 export const SettingsUndoNotices: React.FC = () => {
   const lists = useWordListUndoLines();
   const { lines: prompts, waiting } = usePromptUndoLines();
-  const shown: UndoLine[] = [...lists, ...prompts].sort(
+  const pieces = usePieceUndoLines();
+  const shown: UndoLine[] = [...lists, ...prompts, ...pieces].sort(
     (a, b) => a.expiresAt - b.expiresAt,
   );
 

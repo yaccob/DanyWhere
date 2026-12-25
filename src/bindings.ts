@@ -2672,6 +2672,33 @@ async clearCollectedRole(role: Role) : Promise<Result<CollectedContext, string>>
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * What was removed a moment ago and can still be brought back, the newest
+ * last, for the window's notices with "Undo", whoever removed it.
+ */
+async getRemovedPieces() : Promise<RemovedPieces[]> {
+    return await TAURI_INVOKE("get_removed_pieces");
+},
+/**
+ * Brings back what the removal `removal` took, for the window's "Undo";
+ * false: its time is over (true also where they are back already). The page
+ * lists the pieces again on `CollectedContextChanged`.
+ */
+async bringBackPieces(removal: number) : Promise<Result<boolean, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("bring_back_pieces", { removal }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The overlay's "Undo" for the removal `removal`: returns at once, and the
+ * overlay says what came of it.
+ */
+async bringBackFromOverlay(removal: number) : Promise<void> {
+    await TAURI_INVOKE("bring_back_from_overlay", { removal });
+},
 async toggleHistoryEntrySaved(id: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("toggle_history_entry_saved", { id }) };
@@ -4489,7 +4516,12 @@ export type CollectedContextChanged = { text: ContextTally; context: ContextTall
  * (`src/overlay/collectedNotice.ts`): an application and lengths, never
  * a text or a window's title.
  */
-export type CollectedContextNotice = { notice: CollectedNotice }
+export type CollectedContextNotice = { notice: CollectedNotice; 
+/**
+ * What "Undo" beside it brings back (`bring_back_from_overlay`);
+ * `None`: no such button.
+ */
+removal: number | null }
 /**
  * What a press came to, as the overlay says it: the application and the
  * length of a piece, never its text or its window's title.
@@ -4541,6 +4573,18 @@ export type CollectedNotice =
  * The collection couldn't be written: nothing was removed.
  */
 { kind: "not_removed" } | 
+/**
+ * What was removed is back, `pieces` of them.
+ */
+{ kind: "brought_back"; pieces: number } | 
+/**
+ * It can't come back any more: its time is over.
+ */
+{ kind: "too_late" } | 
+/**
+ * The collection couldn't be written: nothing came back.
+ */
+{ kind: "not_brought_back" } | 
 /**
  * The selection is being read: the application in front is building
  * what it gives away (`selection_request::patience`). The press's own
@@ -7925,6 +7969,23 @@ folded: boolean;
  * window says so.
  */
 newest_has_note: boolean }
+/**
+ * One removal that can still be taken back, as the window and the tray
+ * name it.
+ */
+export type RemovedPieces = { 
+/**
+ * What "Undo" names.
+ */
+removal: number; pieces: number; 
+/**
+ * The beginning of the first one's text.
+ */
+text: string; app_name: string | null; 
+/**
+ * How much of its time is left, in milliseconds.
+ */
+left_ms: number }
 /**
  * The changed workflows a change replaces, and the profiles it leaves
  * without a workflow of their own.

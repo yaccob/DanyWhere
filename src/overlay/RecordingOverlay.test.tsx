@@ -447,7 +447,7 @@ describe("the collected context's notice", () => {
     render(<RecordingOverlay />);
     await settle();
     await act(async () => {
-      emitEvent("collectedContextNotice", { notice });
+      emitEvent("collectedContextNotice", { notice, removal: null });
     });
     await send("showOverlay", "collected");
   };

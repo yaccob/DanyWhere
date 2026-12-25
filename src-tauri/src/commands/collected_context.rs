@@ -7,7 +7,8 @@
 use std::sync::Arc;
 
 use danywhere_core::context_collection::listing::{self, CollectedContext};
-use danywhere_core::context_collection::{ContextCollection, Role};
+use danywhere_core::context_collection::{BroughtBack, ContextCollection, RemovedPieces, Role};
+use danywhere_core::context_keys::ContextKeyHost;
 use danywhere_core::selection_request::own_window::{AskedSelections, WindowSelection};
 use tauri::{AppHandle, Manager};
 
@@ -99,6 +100,37 @@ pub fn enable_collected_piece(app: AppHandle, id: String) -> Result<CollectedCon
 pub fn remove_all_collected_context(app: AppHandle) -> Result<CollectedContext, String> {
     let collection = collection(&app).ok_or(NONE_IN_THIS_RUN)?;
     listing::remove_all(&collection, &AppSide::of(&app)).map_err(|error| error.to_string())
+}
+
+/// What was removed a moment ago and can still be brought back, the newest
+/// last, for the window's notices with "Undo", whoever removed it.
+#[tauri::command]
+#[specta::specta]
+pub fn get_removed_pieces(app: AppHandle) -> Vec<RemovedPieces> {
+    collection(&app)
+        .map(|collection| collection.removed_lately())
+        .unwrap_or_default()
+}
+
+/// Brings back what the removal `removal` took, for the window's "Undo";
+/// false: its time is over (true also where they are back already). The page
+/// lists the pieces again on `CollectedContextChanged`.
+#[tauri::command]
+#[specta::specta]
+pub fn bring_back_pieces(app: AppHandle, removal: u32) -> Result<bool, String> {
+    let collection = collection(&app).ok_or(NONE_IN_THIS_RUN)?;
+    let side = AppSide::of(&app);
+    listing::bring_back(&collection, removal, side.now_ms(), &side)
+        .map(|back| back != BroughtBack::TooLate)
+        .map_err(|error| error.to_string())
+}
+
+/// The overlay's "Undo" for the removal `removal`: returns at once, and the
+/// overlay says what came of it.
+#[tauri::command]
+#[specta::specta]
+pub fn bring_back_from_overlay(app: AppHandle, removal: u32) {
+    crate::app_ports::context_keys::bring_back(&app, removal);
 }
 
 /// Puts the piece with the id `id` into `role` at `index` among that
