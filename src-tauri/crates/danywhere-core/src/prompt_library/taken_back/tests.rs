@@ -344,7 +344,11 @@ fn it_is_active_only_where_it_would_be_without_the_deleting() {
 
     let mut never = s.clone();
     profile_layers::reset_values(&mut never, "work", &fields).unwrap();
-    choose(&mut never, &work, &[entry("a", false), entry("b", false), c.clone()]);
+    choose(
+        &mut never,
+        &work,
+        &[entry("a", false), entry("b", false), c.clone()],
+    );
     let mut there = s.clone();
     let mut deleted = delete(&mut there, "a", None).unwrap();
     profile_layers::reset_values(&mut there, "work", &fields).unwrap();
