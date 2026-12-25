@@ -57,9 +57,9 @@ describe("the search in the settings, used further", () => {
     useKeyLabelsStore.setState({ labels: { f: "U" } });
     try {
       await start();
-      expect(document.querySelectorAll('[title="Search (Ctrl+F)"]').length).toBe(
-        1,
-      );
+      expect(
+        document.querySelectorAll('[title="Search (Ctrl+F)"]').length,
+      ).toBe(1);
     } finally {
       useKeyLabelsStore.setState({ labels: {} });
     }
