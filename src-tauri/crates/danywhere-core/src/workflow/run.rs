@@ -19,8 +19,11 @@
 //! time go by the main key ([`super::keys::same_key`]): the combination
 //! whose main key goes up ends, whatever modifiers went up before (519 a).
 
-use super::keys::{can_press, release_of, same_key, Up};
+use std::collections::HashMap;
+
+use super::keys::{can_press, release_of, same_key, Keys, Up};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::registration::BesideHeld;
 
 /// What happened.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -97,13 +100,25 @@ pub struct Ran<'w> {
 
 /// What `event` at `now_ms` does in `workflow` at `position`.
 pub fn step<'w>(workflow: &'w Workflow, position: &Position, event: Event, now_ms: u64) -> Ran<'w> {
+    step_with(&mut Exits::of(workflow), position, event, now_ms)
+}
+
+/// [`step`] for a caller that asks about the same workflow many times
+/// ([`Exits`]).
+pub(super) fn step_with<'w>(
+    exits: &mut Exits<'w>,
+    position: &Position,
+    event: Event,
+    now_ms: u64,
+) -> Ran<'w> {
+    let workflow = exits.workflow;
     let mut ran = Ran {
         taken: Vec::new(),
         refused: None,
         position: position.clone(),
     };
     // The hold times that passed by now, the earliest first.
-    while let Some((exit, due)) = earliest_due(workflow, &ran.position) {
+    while let Some((exit, due)) = earliest_due(exits, &ran.position) {
         if due > now_ms {
             break;
         }
@@ -129,7 +144,7 @@ pub fn step<'w>(workflow: &'w Workflow, position: &Position, event: Event, now_m
                 // The system's repeat of a key that is down.
                 return ran;
             }
-            let exit = press_exit(workflow, ran.position.circle, keys);
+            let exit = exits.pressed(ran.position.circle, keys);
             let named = exit
                 .and_then(|exit| exit.keys.as_deref())
                 .filter(|named| *named != OTHER_KEY)
@@ -148,15 +163,15 @@ pub fn step<'w>(workflow: &'w Workflow, position: &Position, event: Event, now_m
                 Up::Modifiers => keys.trim().to_string(),
                 Up::Nothing => return ran,
             };
-            let exit = workflow.exits_from(ran.position.circle).find(|exit| {
-                exit.on == On::Release
-                    && exit
-                        .keys
-                        .as_deref()
-                        .is_some_and(|keys| same_key(keys, &named))
-            });
-            if let Some(exit) = exit {
-                ran.take(exit);
+            let Some(named) = Keys::of(&named) else {
+                return ran;
+            };
+            let leaving = exits
+                .from(ran.position.circle)
+                .iter()
+                .find(|leaving| leaving.waits_for(On::Release, &named));
+            if let Some(leaving) = leaving {
+                ran.take(leaving.exit);
             }
         }
         Event::Command(name) => {
@@ -189,41 +204,117 @@ impl<'w> Ran<'w> {
     }
 }
 
-/// The exit of `circle` a press of `keys` takes.
-fn press_exit<'w>(workflow: &'w Workflow, circle: u32, keys: &str) -> Option<&'w Exit> {
-    let presses = || {
-        workflow
-            .exits_from(circle)
-            .filter(|exit| exit.on == On::Press)
-    };
-    let named = |exit: &&Exit| {
-        exit.keys
-            .as_deref()
-            .is_some_and(|named| named != OTHER_KEY && crate::key_sides::same_press(named, keys))
-    };
-    presses()
-        .find(named)
-        .or_else(|| {
-            (circle != REST)
-                .then(|| super::registration::with_held_modifiers(workflow, circle, keys))
-                .flatten()
+/// An exit that leaves a circle, with its keys read; none where it names no
+/// combination.
+struct Leaving<'w> {
+    exit: &'w Exit,
+    keys: Option<Keys>,
+}
+
+impl Leaving<'_> {
+    /// Whether it waits for `on` of the key `named` is.
+    fn waits_for(&self, on: On, named: &Keys) -> bool {
+        self.exit.on == on && self.keys.as_ref().is_some_and(|keys| keys.same_key(named))
+    }
+}
+
+/// The exits of one workflow by what is asked of them, each read once: those
+/// of a circle, and the one a press takes, which depends on the circle and
+/// the combination alone, and is read out of the whole workflow where no
+/// exit names the combination.
+pub(super) struct Exits<'w> {
+    workflow: &'w Workflow,
+    from: HashMap<u32, Vec<Leaving<'w>>>,
+    beside_held: Option<BesideHeld<'w>>,
+    known: HashMap<(u32, String), Option<&'w Exit>>,
+}
+
+impl<'w> Exits<'w> {
+    pub(super) fn of(workflow: &'w Workflow) -> Self {
+        Self {
+            workflow,
+            from: HashMap::new(),
+            beside_held: None,
+            known: HashMap::new(),
+        }
+    }
+
+    /// The exits that leave `circle`, in the workflow's order.
+    fn from(&mut self, circle: u32) -> &[Leaving<'w>] {
+        let workflow = self.workflow;
+        self.from.entry(circle).or_insert_with(|| {
+            workflow
+                .exits_from(circle)
+                .map(|exit| Leaving {
+                    exit,
+                    keys: exit.keys.as_deref().and_then(Keys::of),
+                })
+                .collect()
         })
-        .or_else(|| presses().find(|exit| exit.keys.as_deref() == Some(OTHER_KEY)))
+    }
+
+    pub(super) fn beside_held(&mut self) -> &BesideHeld<'w> {
+        let workflow = self.workflow;
+        self.beside_held
+            .get_or_insert_with(|| BesideHeld::of(workflow))
+    }
+
+    /// The exit of `circle` a press of `keys` takes.
+    pub(super) fn pressed(&mut self, circle: u32, keys: &str) -> Option<&'w Exit> {
+        let asked = (circle, keys.to_string());
+        if let Some(exit) = self.known.get(&asked) {
+            return *exit;
+        }
+        let exit = self.work_out(circle, keys);
+        self.known.insert(asked, exit);
+        exit
+    }
+
+    fn work_out(&mut self, circle: u32, keys: &str) -> Option<&'w Exit> {
+        let workflow = self.workflow;
+        let presses = || {
+            workflow
+                .exits_from(circle)
+                .filter(|exit| exit.on == On::Press)
+        };
+        let named = |exit: &&Exit| {
+            exit.keys.as_deref().is_some_and(|named| {
+                named != OTHER_KEY && crate::key_sides::same_press(named, keys)
+            })
+        };
+        if let Some(exit) = presses().find(named) {
+            return Some(exit);
+        }
+        if circle != REST {
+            if let Some(exit) = self.beside_held().exit(workflow, circle, keys) {
+                return Some(exit);
+            }
+        }
+        presses().find(|exit| exit.keys.as_deref() == Some(OTHER_KEY))
+    }
 }
 
 /// The exit for the time in `position`'s circle whose key is down, and
 /// when its hold time passes; the earliest if there are several.
-fn earliest_due<'w>(workflow: &'w Workflow, position: &Position) -> Option<(&'w Exit, u64)> {
-    workflow
-        .exits_from(position.circle)
-        .filter(|exit| exit.on == On::Time)
-        .filter_map(|exit| {
-            let keys = exit.keys.as_deref()?;
-            let held = position
-                .held
+fn earliest_due<'w>(exits: &mut Exits<'w>, position: &Position) -> Option<(&'w Exit, u64)> {
+    let workflow = exits.workflow;
+    let leaving = exits.from(position.circle);
+    if !leaving.iter().any(|leaving| leaving.exit.on == On::Time) {
+        return None;
+    }
+    let running: Vec<(Keys, u64)> = position
+        .held
+        .iter()
+        .filter(|held| !held.passed)
+        .filter_map(|held| Some((Keys::of(&held.keys)?, held.since_ms)))
+        .collect();
+    leaving
+        .iter()
+        .filter_map(|leaving| {
+            let (_, since_ms) = running
                 .iter()
-                .find(|held| !held.passed && same_key(&held.keys, keys))?;
-            Some((exit, held.since_ms + workflow.hold_ms_of(exit)))
+                .find(|(keys, _)| leaving.waits_for(On::Time, keys))?;
+            Some((leaving.exit, since_ms + workflow.hold_ms_of(leaving.exit)))
         })
         .min_by_key(|(_, due)| *due)
 }
@@ -231,7 +322,12 @@ fn earliest_due<'w>(workflow: &'w Workflow, position: &Position) -> Option<(&'w 
 /// When the next hold time in `position` passes, if one runs: ask again
 /// with [`Event::Tick`] then.
 pub fn next_due(workflow: &Workflow, position: &Position) -> Option<u64> {
-    earliest_due(workflow, position).map(|(_, due)| due)
+    next_due_with(&mut Exits::of(workflow), position)
+}
+
+/// [`next_due`] for a caller that asks about the same workflow many times.
+pub(super) fn next_due_with(exits: &mut Exits, position: &Position) -> Option<u64> {
+    earliest_due(exits, position).map(|(_, due)| due)
 }
 
 /// Lets the hold times that passed already, and that the circle `position` is
