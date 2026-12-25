@@ -50,7 +50,7 @@ class GUITHREADINFO(ctypes.Structure):
 
 
 KEYS = {"ctrl": 0xA2, "shift": 0xA0, "alt": 0xA4, "space": 0x20, "escape": 0x1B, "tab": 0x09, "enter": 0x0D,
-        "backspace": 0x08, "home": 0x24, "end": 0x23, "down": 0x28, "f1": 0x70, "f4": 0x73, "f10": 0x79, "win": 0x5B}
+        "backspace": 0x08, "home": 0x24, "end": 0x23, "down": 0x28, "f1": 0x70, "f4": 0x73, "f10": 0x79, "win": 0x5B, "`": 0xC0}
 KEYS.update({chr(c): ord(chr(c).upper()) for c in range(ord("a"), ord("z") + 1)})
 KEYS.update({str(d): 0x30 + d for d in range(10)})
 EXTENDED = {"home", "end", "down", "win"}

@@ -182,7 +182,7 @@ class Look:
         time.sleep(0.4)
         return window
 
-    def code(self, text=CODE, settings=None, anew=False):
+    def code(self, text=CODE, settings=None, anew=False, keys=None):
         exe = os.path.join(self.tools, "vscode", "Code.exe")
         if not os.path.isfile(exe):
             return None
@@ -198,6 +198,9 @@ class Look:
                            "workbench.secondarySideBar.defaultVisibility": "hidden", "editor.minimap.enabled": False,
                            "chat.disableAIFeatures": True, "extensions.ignoreRecommendations": True}
                           | (settings or {}), target)
+            if keys:
+                with open(os.path.join(folder, "User", "keybindings.json"), "w", encoding="utf-8") as target:
+                    json.dump(keys, target)
             probe = os.path.join(folder, "probe.py")
             with open(probe, "w", encoding="utf-8", newline="\n") as target:
                 target.write(text)
@@ -660,6 +663,13 @@ class Look:
                 continue
             tag = "code" if not settings else "code-old"
             look(f"{what}, all selected, Alt+Shift+C", f"{tag}-c", "CopyFirst, no piece", copy_first)
+            if not settings:
+                # To be looked at by a person: the whole sentence, on two lines. It decides nothing here.
+                shots = [self.picture("message-a")]
+                time.sleep(0.5)
+                shots.append(self.picture("message-b"))
+                self.note("0", "pictures of the message", "No selection could be read here. Copy the text first, then press "
+                          "again., whole", shots, None)
             look(f"{what}, all selected, Alt+Shift+X", f"{tag}-x", "CopyFirst, no piece", copy_first, TEXT)
             for keys, letter in ((ADD, "c"), (TEXT, "x")):
                 self.desk.press("ctrl+c")
@@ -691,10 +701,45 @@ class Look:
             held, was = self.keepass_copy(window)
             if held["text"] == SECRET:
                 self.code()
-                look("a password copied in KeePass, pressed in VS Code", "keepass-in-code", "not taken, no piece",
+                look("a password copied in KeePass, pressed in VS Code", "keepass-in-code", "nothing taken, no piece (the reason: CopyFirst)",
                      lambda got, piece: "nothing taken" in got["said"] and not piece, clipboard=was)
             else:
                 self.note("r", "KeePass", "not taken", f"no password was copied: {was}", None)
+
+    def step_t(self):
+        """VS Code's own terminal: what the app says there with a text selected, and what a copy changes."""
+        all_of_it = {"key": "ctrl+alt+a", "command": "workbench.action.terminal.selectAll", "when": "terminalFocus"}
+        if not self.code(settings={"terminal.integrated.defaultProfile.windows": "Command Prompt",
+                                   "terminal.integrated.enableMultiLinePasteWarning": "never"}, anew=True, keys=[all_of_it]):
+            return self.note("t", "VS Code's terminal", "-", "no window", None)
+        self.desk.press("ctrl+`")
+        time.sleep(6)
+        self.desk.type("echo terminal probe line\n")
+        time.sleep(1.5)
+        self.picture("terminal_typed")
+
+        def look(what):
+            got = self.press("terminal-" + "".join(c if c.isalnum() else "-" for c in what)[:40])
+            tree = self.automation()
+            held = self.desk.clipboard()
+            self.note("t", f"VS Code's terminal, {what}", "-", self.short(got), None, piece=got["new"][-1] if got["new"] else None,
+                      automation=tree[:3] if isinstance(tree, list) else tree, pictures=got["pictures"],
+                      clipboard={"characters": len(held["text"] or ""), "begins": (held["text"] or "")[:60], "owner": held["owner"]})
+
+        look("nothing selected")
+        self.desk.press("ctrl+alt+a")
+        time.sleep(0.5)
+        look("all of it selected")
+        for keys, name in (("ctrl+c", "Ctrl+C"), ("ctrl+shift+c", "Ctrl+Shift+C")):
+            self.desk.press("ctrl+alt+a")
+            time.sleep(0.5)
+            self.desk.press(keys)
+            time.sleep(0.8)
+            look(f"all of it copied with {name}")
+        # A word as a person selects it, with two clicks into the terminal's first lines.
+        self.desk.click(120, 520, times=2)
+        time.sleep(0.5)
+        look("two clicks into it")
 
     def keepass(self):
         """KeePass with the look's database open, or None."""
@@ -1068,7 +1113,7 @@ class Look:
             bindings = json.load(source)["settings"].get("bindings", {})
         self.note("0", "the shortcuts (paste and copy_last_transcript set for the look)", "Alt+Shift+C and Alt+Shift+X",
                   {k: v.get("current_binding") for k, v in bindings.items()}, None)
-        for number in ("r", "w", "v", "u", "1", "2", "4", "5", "6", "7", "8", "3", "11", "12", "9", "13", "14", "10", "2r"):
+        for number in ("r", "t", "w", "v", "u", "1", "2", "4", "5", "6", "7", "8", "3", "11", "12", "9", "13", "14", "10", "2r"):
             if self.only and number not in self.only:
                 continue
             print(f"--- step {number}", flush=True)

@@ -23,13 +23,15 @@ env:
   PACKAGES_RUN: "51581060892"
   NEW_VERSION: "0.12.0"
   # Which programs are fetched beside the app; empty for all.
-  TOOLS: ""
+  TOOLS: "vscode"
 
+# Which jobs a push runs stands in its message: [release], [collect] or [msi].
 jobs:
   # A draft shows itself only to a token that may write. This job alone has one; it runs none of the repository's code
   # and only reads: two GET requests.
   fetch:
     name: "The installer out of the draft"
+    if: contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -86,14 +88,12 @@ jobs:
 
   collect:
     name: "Pieces (${{ matrix.arch }}, ${{ matrix.part }})"
-    if: false
+    if: contains(github.event.head_commit.message, '[collect]')
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, part: a, steps: "1,2,4,5,9,2r" }
-          - { arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, part: b, steps: "6,7,8,11" }
-          - { arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc, part: c, steps: "14,10" }
+          - { arch: x64, runner: windows-latest, target: x86_64-pc-windows-msvc, part: t, steps: "t" }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     defaults:
@@ -127,7 +127,7 @@ jobs:
 
   msi:
     name: "MSI update (${{ matrix.arch }}, ${{ matrix.cases }})"
-    if: false
+    if: contains(github.event.head_commit.message, '[msi]')
     strategy:
       fail-fast: false
       matrix:
