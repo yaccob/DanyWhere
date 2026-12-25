@@ -97,6 +97,42 @@ fn a_version_that_comes_back_brings_no_text_of_an_entry_deleted_for_good_meanwhi
     assert_eq!(brought, Vec::<&str>::new());
 }
 
+/// The same for a whole entry that was in the bin while the other one went
+/// for good, and for its version deleted before that. The quit isn't among
+/// the ways: it deletes what is in the bin too.
+#[test]
+fn an_entry_that_comes_back_brings_no_text_of_one_deleted_for_good_meanwhile() {
+    let mut brought = Vec::new();
+    for (way, delete_for_good) in &WAYS[..3] {
+        for version_deleted in [false, true] {
+            let h = open();
+            let _keep = with_age_limit(&h, HistoryKeepFor::Days7);
+            let old = h.entry(9 * DAY, &secret(7), false);
+            let newer = improved_with(&h, old, &secret(7));
+            let before = read(&h.history, newer).versions;
+            let gone =
+                version_deleted.then(|| h.history.delete_version(newer, 1, None).unwrap().deleted);
+            let bin = hide(&h.history, &[newer]);
+            delete_for_good(&h.history, old);
+            assert!(h.ids().is_empty(), "{way}");
+            let there = h.files_holding(&secret(7));
+            assert!(there.is_empty(), "{way}: {there:?} before \"Undo\"");
+            assert_eq!(h.history.undo_clearing(bin).unwrap(), [newer], "{way}");
+            if let Some(gone) = gone {
+                let back = h.history.restore_version(newer, &gone).unwrap();
+                assert_eq!(back.unwrap().place, 1, "{way}");
+            }
+            if !h.files_holding(&secret(7)).is_empty() {
+                brought.push((*way, version_deleted));
+            } else {
+                let after = read(&h.history, newer).versions;
+                assert!(after == without(&before, &secret(7)), "{way}");
+            }
+        }
+    }
+    assert_eq!(brought, Vec::<(&str, bool)>::new());
+}
+
 /// Nothing is taken out for an entry that may still come back itself, nor
 /// for one no request names.
 #[test]
