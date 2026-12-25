@@ -25,9 +25,11 @@ export const UndoNotice: React.FC<{
   expiresAt: number;
   onUndo: () => void;
   onOver: () => void;
-  /** The room around it. */
-  className?: string;
-}> = ({ text, expiresAt, onUndo, onOver, className = "mx-4" }) => {
+  /** Among those above History's list (`HistoryNotices.tsx`), which all have
+   * the height of the place that is kept for them: a text too long for it
+   * ends in "…" and says the rest when pointed at. */
+  oneSize?: boolean;
+}> = ({ text, expiresAt, onUndo, onOver, oneSize = false }) => {
   const { t } = useTranslation();
 
   useNoticeEnd(expiresAt, onOver);
@@ -37,10 +39,17 @@ export const UndoNotice: React.FC<{
   return (
     <div
       role="status"
-      className={`relative overflow-hidden rounded-lg border border-line bg-wash px-3 py-2 text-sm text-text ${className}`}
+      className={`relative overflow-hidden rounded-lg border border-line bg-wash px-3 text-sm text-text ${
+        oneSize ? "flex h-11 flex-col justify-center narrow:h-14" : "py-2"
+      }`}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0 break-words">{text}</span>
+        <span
+          className={`min-w-0 break-words ${oneSize ? "line-clamp-1 narrow:line-clamp-2" : ""}`}
+          title={oneSize ? text : undefined}
+        >
+          {text}
+        </span>
         <Button
           variant="secondary"
           size="sm"

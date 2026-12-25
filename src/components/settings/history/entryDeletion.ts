@@ -1,6 +1,6 @@
 // DanyWhere: deleting an entry with its trash can, and taking it back for
 // ten seconds (`src/stores/historyEntryStore.ts`, shown by
-// `HistoryEntryNotices.tsx`). The backend holds the entry itself, the window
+// `HistoryEntryNotice.tsx`). The backend holds the entry itself, the window
 // what the user had under way in it; the notices of its versions and its app
 // wait hidden for as long as it is gone.
 import { commands, type HistoryEntry } from "@/bindings";

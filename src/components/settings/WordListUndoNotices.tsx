@@ -49,7 +49,6 @@ export const WordListUndoNotices: React.FC = () => {
         // The notice's own ground lets the page under it through.
         <div key={id} className="rounded-lg bg-background shadow-md">
           <UndoNotice
-            className=""
             text={t(TEXT, { name: ownRunIn(t(TEXT), deleted.list.name) })}
             expiresAt={expiresAt}
             onUndo={() => {
