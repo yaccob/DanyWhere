@@ -400,21 +400,6 @@ impl AutomationPort for UiaPort<'_> {
         Some(class.to_string())
     }
 
-    fn name(&self, element: &Element) -> Option<String> {
-        // SAFETY: a getter on a live object.
-        let name = asked(|| unsafe { element.element.CurrentName() }).ok()?;
-        Some(name.to_string())
-    }
-
-    fn own_text(&self, element: &Element, most: usize) -> Option<String> {
-        let pattern = text_pattern(&element.element)?;
-        let most = i32::try_from(most).unwrap_or(i32::MAX);
-        // SAFETY: calls on live objects of this thread.
-        let whole = asked(|| unsafe { pattern.DocumentRange() }).ok()?;
-        let text = asked(|| unsafe { whole.GetText(most) }).ok()?;
-        Some(String::from_utf16_lossy(&text))
-    }
-
     fn clipboard_since_last_piece(&self) -> Clipboard {
         (self.clipboard)()
     }

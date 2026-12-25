@@ -252,16 +252,13 @@ fn an_edit_fields_selection_is_read_through_its_text_pattern_and_its_value() {
 }
 
 #[test]
-fn a_fields_class_and_the_text_it_holds_are_read() {
+fn a_fields_class_is_read() {
     let windows = open();
     let port = UiaPort::new(&no_clipboard).expect("UI Automation");
     let edit = port
         .element_of(hwnd(windows.edit))
         .unwrap_or_else(|why| panic!("the edit field: {why}"));
     assert_eq!(port.class_name(&edit).as_deref(), Some("Edit"));
-    assert!(port.name(&edit).is_some(), "a name, or an empty one");
-    assert_eq!(port.own_text(&edit, 1000).as_deref(), Some(TEXT));
-    assert_eq!(port.own_text(&edit, 9).as_deref(), Some("The quick"));
 }
 
 #[test]
@@ -340,14 +337,6 @@ impl AutomationPort for Pinned<'_> {
 
     fn class_name(&self, element: &Element) -> Option<String> {
         self.port.class_name(element)
-    }
-
-    fn name(&self, element: &Element) -> Option<String> {
-        self.port.name(element)
-    }
-
-    fn own_text(&self, element: &Element, most: usize) -> Option<String> {
-        self.port.own_text(element, most)
     }
 
     fn clipboard_since_last_piece(&self) -> Clipboard {

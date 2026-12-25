@@ -49,15 +49,13 @@
 //! answer is an editor's stand-in's.
 //!
 //! **An editor's stand-in.** Monaco, the editor of VS Code and of the
-//! editors built like it, draws its text itself and keeps the focus in an
-//! empty field, which answers "nothing selected" whatever is selected; only
-//! with its accessibility support switched on does it fill the field with
-//! the lines around the cursor and their selection. The field is told by
-//! the classes its page gives it ([`STAND_INS`]) and by holding no text of
-//! its own ([`stands_in`]), never by the empty selection alone, and counts
-//! as an application that gives nothing, whatever the document around it
-//! answers. It ends every wait at once, since it is no tree still being
-//! built. One that holds text is read and believed as any other field.
+//! editors built like it, draws its text itself and keeps the focus in a
+//! field that answers "nothing selected" whatever is selected, now and then
+//! with its accessibility support switched on too. The field is told by the
+//! classes its page gives it ([`STAND_INS`]), never by the empty selection
+//! alone. A selected text it gives is taken; without one it counts as an
+//! application that gives nothing, whatever the document around it answers,
+//! and ends every wait at once, since it is no tree still being built.
 //!
 //! Nothing here logs a text or a window's title.
 
@@ -82,10 +80,6 @@ const STAND_INS: &[&[&str]] = &[
     &["native-edit-context"],
     &["inputarea", "monaco-mouse-cursor-text"],
 ];
-
-/// How much of a field's own text is read to tell whether it holds any:
-/// more than a name is long.
-const OWN_TEXT_CHARS: usize = 1000;
 
 /// The window in front, as the platform found it.
 #[derive(Clone, Default, PartialEq, Eq)]
@@ -224,11 +218,6 @@ pub trait AutomationPort {
     /// The classes the element's page or toolkit gave it, separated by
     /// blanks (UI Automation's `ClassName`; Chromium passes the HTML ones on).
     fn class_name(&self, element: &Self::Element) -> Option<String>;
-    /// The element's name, as a screen reader says it.
-    fn name(&self, element: &Self::Element) -> Option<String>;
-    /// The text the element itself holds, selected or not, at most its
-    /// first `most` characters; none where it can't be read.
-    fn own_text(&self, element: &Self::Element, most: usize) -> Option<String>;
     /// The clipboard, as far as it is certain who put it there since the
     /// last piece, with the program that holds it.
     fn clipboard_since_last_piece(&self) -> Clipboard;
@@ -382,29 +371,16 @@ fn from_clipboard_or<P: AutomationPort>(
     }
 }
 
-/// Whether `element`, whose text has no selection, only stands in for an
-/// editor's text: it has the classes of one ([`STAND_INS`]) and gives no
-/// text of its own, or no more than its name: Chromium answers with the
-/// name for the text of an empty field, and there the editor says, in the
-/// language it is shown in, that its text can't be reached.
+/// Whether `element` stands in for an editor's text, by its classes
+/// ([`STAND_INS`]).
 fn stands_in<P: AutomationPort>(port: &P, element: &P::Element) -> bool {
-    let marked = port.class_name(element).is_some_and(|classes| {
+    port.class_name(element).is_some_and(|classes| {
         STAND_INS.iter().any(|marks| {
             marks
                 .iter()
                 .all(|mark| classes.split_whitespace().any(|class| class == *mark))
         })
-    });
-    if !marked {
-        return false;
-    }
-    // An embedded object's place (U+FFFC) is no text.
-    let plain = |text: String| text.replace('\u{fffc}', "").trim().to_string();
-    let own = port
-        .own_text(element, OWN_TEXT_CHARS)
-        .map(plain)
-        .unwrap_or_default();
-    own.is_empty() || port.name(element).map(plain) == Some(own)
+    })
 }
 
 /// Whether `text` holds anything but white space.
@@ -420,8 +396,7 @@ enum Looked {
     Secret,
     /// An element answered: nothing selected (or white space only).
     Empty,
-    /// The focus is in an editor's stand-in, which knows nothing of the
-    /// editor's selection.
+    /// The focus is in an editor's stand-in, which gave no selected text.
     StandIn,
     /// No focused element, or none of it and its parents answered.
     Nothing,
