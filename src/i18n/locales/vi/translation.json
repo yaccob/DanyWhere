@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Xem trước trực tiếp",
       "previewTitle": "Hiển thị lời bạn nói trong lớp phủ Trực tiếp khi bạn nói, rồi gõ ra khi bạn dừng",
-      "previewTitleNoOverlay": "Hiển thị lời bạn nói trong lớp phủ Trực tiếp khi bạn nói, rồi gõ ra khi bạn dừng. Ở đây lớp phủ không được đặt là 'Trực tiếp': {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Hiển thị lời bạn nói trong lớp phủ Trực tiếp khi bạn nói, rồi gõ ra khi bạn dừng. Ở đây lớp phủ không được đặt là 'Trực tiếp': {{path}}.",
       "translate": "Dịch",
       "translateTitle": "Có thể chuyển lời bạn nói thành văn bản tiếng Anh. Bật trong cài đặt",
       "wordLists": "Danh sách từ",
@@ -2707,7 +2707,7 @@
       },
       "licenses": {
         "title": "Giấy phép nguồn mở",
-        "description": "Giấy phép của DanyWhere và phần mềm đi kèm",
+        "description": "Giấy phép của DanyWhere (FSL-1.1-MIT) và giấy phép của phần mềm đi kèm",
         "button": "Xem giấy phép"
       },
       "basedOn": {

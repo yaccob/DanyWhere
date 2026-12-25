@@ -1,0 +1,56 @@
+## Your workflow as a picture
+
+- **The page Workflow shows what your keys do:** the circles are the states DanyWhere can be in, the boxes say which key leads from one to the next and what happens on the way. Click a box or a circle to change it, add a key or remove one. Every change counts at once.
+- **Give each key an end of its own.** One key can insert what you said as it is, another can post-process it with a prompt you choose, a third can press Return afterwards to send the message.
+- **Keys can also switch without recording.** Press one, and your other keys mean something else until you switch back or let go of it. The overlay and the menu bar's menu show the state by its name.
+- **Nothing gets lost while you try things out:** **Undo** takes back your last change, **Previous State** brings back the workflow from before it, even after a restart, and **Start From a Template** begins anew. **Find** leads you to a box by a word or by pressing its key. The whole picture works with the keyboard too.
+
+## Windows for what you do
+
+- **DanyWhere opens with History.** In a wide window, the entry you choose stands beside the list with all its versions. The settings and the manual have windows of their own.
+- **The editor (⌘3, or Ctrl+3 on Windows and Linux) is a window to type and dictate in.** Your text stays there until you clear it, even after a restart.
+- **⌘+, ⌘− and ⌘0 (Ctrl on Windows and Linux) make any window larger, smaller and normal again.** On a Mac, DanyWhere has a menu bar of its own.
+- **On a Mac, the windows open where you are,** also over another app in full screen.
+
+## Collect texts on Windows and Linux too
+
+- **Select a text in any app and press Alt+Shift+X: your next dictation puts it in together with what you say.** With **Alt+Shift+C**, you collect a text that only helps the language model understand you, such as the email you're answering.
+- **On Windows, an app may not give its selection away.** DanyWhere then says so; copy the text first and press the shortcut again. Passwords and apps you have excluded are never taken.
+- **On Linux, this works with X11 and with Wayland desktops that share the selection** (KDE Plasma, Sway, Hyprland, COSMIC and others). GNOME on Wayland doesn't let apps read it.
+
+## Updates
+
+- **DanyWhere tells you when there is a new version and shows what is new since yours** before you install it. You decide whether it goes in now or the next time DanyWhere starts.
+- **A download that stops moving fails after a minute, and you can start it again.** Until now, it could wait forever.
+- **If you update with Homebrew, apt or dnf, one button restarts DanyWhere into the new version.** It waits until your dictation is done.
+- **On Windows, updating with the MSI never restarts your computer by itself.**
+
+## What changes when you update
+
+- **Your shortcuts are on the page Workflow now, and they do what they did before.** The pages for shortcuts, for when to post-process and for the values of a profile are gone; everything in them is in the workflow, for the defaults and for each profile.
+- **What you type during a dictation arrives after its text,** in the order you typed it, instead of in the middle. The update switches this on once, on a Mac with the Accessibility permission and on Linux where DanyWhere may read the keyboard. You can switch it off with **Forward Typed Keys**. It isn't available on Windows yet.
+- **A shortcut such as ⌃Space ends when you let go of Space,** not when you let go of ⌃. If you hold it to dictate, you can let go of ⌃ early.
+- **On Windows and Linux, Alt+Shift+C no longer copies your last transcript; it collects context now.** On Linux with GNOME on Wayland, it still copies. If you had chosen a shortcut of your own for it, you keep it.
+- **On Windows and Linux, a dictation no longer reads the text you have selected.** Only the texts you collect go along.
+- **Copy Last Transcript is no longer in the menu bar's menu.** **Open History** is there instead, and each entry can be copied from it.
+
+## Also new
+
+- **History:** choose the app, the window or the profile whose dictations you want to see. **Clear…** deletes all entries, old ones or only the recordings, and you have ten seconds to undo it; a deleted version comes back the same way. If a dictation is filed under the wrong app or window, you can move it to the right one. If DanyWhere ends in the middle of a recording, the recording is in History at the next start.
+- **Below each prompt, one sentence says what DanyWhere sends along with it.** Click a part to read the exact words.
+- **The text comes faster when a server fails.** If the connection breaks off during a dictation or the server is too busy, speech recognition on your computer takes over after about four seconds; until now, it could take a minute.
+- **The start sound and the noise of a room no longer turn into words** when you start with an instruction or say nothing.
+- **Names:** if a surname fits two people in your context, or you say only the surname, DanyWhere no longer adds a first name that may be wrong.
+- **On Linux with Wayland, dictations now arrive in apps made with GTK 3 too.** Until now, History said “inserted”, and nothing was there.
+- **Keys are named the way your keyboard shows them.** On a German keyboard, Z is now shown as Z and Ö as Ö, instead of Y and “;”. The keys themselves do what they did before.
+- **On Windows and Linux, the shortcut fields take the key you press on a German or French keyboard.** Ctrl+Z was recorded as Ctrl+Y there. Backspace and Delete are two different keys on every system.
+- **On a Mac, DanyWhere says which of your shortcuts don't work while a password field holds the keyboard.** Shortcuts with ⌃ or ⌘ keep working.
+- **When you switch to a window on another screen, the overlay moves along,** on a Mac and on Windows.
+- **Gemma 4 26B runs on your own computer too,** if its graphics have enough memory. The setup starts with DanyWhere's server when speech recognition and post-processing don't both fit on your computer.
+- **App Settings › Storage › Reset All Settings…** puts everything back to how DanyWhere came, and keeps a backup first. **Report a Problem…** under **About** fills in the version and the system for you; you see it all before anything is sent.
+- **On a Mac, Show in Dock can keep DanyWhere's icon in the Dock for good.** Closing the window doesn't quit DanyWhere.
+
+## License
+
+- **From this version on, DanyWhere is under the [Functional Source License (FSL-1.1-MIT)](https://github.com/yaccob/DanyWhere/blob/danywhere-v0.12.0/LICENSE).** You can use it free of charge, at work too, and read and change its source code; only a competing product or service may not be made from it. Two years after a version comes out, that version is under the MIT License.
+- **Versions up to 0.11.1 stay under the MIT License,** and so does what comes from Handy.

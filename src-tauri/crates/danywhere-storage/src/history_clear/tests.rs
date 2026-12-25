@@ -1103,3 +1103,5 @@ fn a_save_that_waits_goes_before_the_clearing_s_next_step() {
 fn pollster_block<F: std::future::Future>(future: F) -> F::Output {
     danywhere_core::runtime::block_on(future)
 }
+
+mod version_tests;

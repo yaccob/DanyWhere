@@ -39,7 +39,7 @@ const OPEN = "Open Overlay Setting";
 const PREVIEW_TIP =
   "Shows your words in the Live overlay while you talk, then types them when you stop";
 const PREVIEW_TIP_WITHOUT_OVERLAY =
-  "Shows your words in the Live overlay while you talk, then types them when you stop. The overlay isn't set to Live here: Advanced › Output › Overlay.";
+  "Shows your words in the Live overlay while you talk, then types them when you stop. The overlay isn't set to Live here: Workflow › Defaults … › Recording › Overlay.";
 
 /** The places the notice asked the settings window to show. */
 const opened: NavLocation[] = [];
@@ -126,15 +126,17 @@ describe("a speech model with a live preview while the overlay isn't Live, on Li
     }
   });
 
-  test("opens the defaults' Advanced page, where the overlay is the first setting", async () => {
+  test("opens the defaults' page of the overlay and jumps to it", async () => {
     await renderNotice();
     await press(openButton()!);
-    expect(opened).toEqual([{ kind: "defaults", page: "advanced" }]);
-    // Only a profile's page lights a setting up.
-    expect(useSettingJump.getState().jump).toBeNull();
+    expect(opened).toEqual([{ kind: "defaults", page: "workflow" }]);
+    expect(useSettingJump.getState().jump).toMatchObject({
+      profileId: null,
+      field: "overlay_style",
+    });
   });
 
-  test("opens a profile's Advanced page and jumps to its overlay", async () => {
+  test("opens a profile's page of the overlay and jumps to its overlay", async () => {
     await renderNotice({
       spec: { profiles: [{ id: WORK, name: "Work" }] },
       scope: { kind: "profile", id: WORK },
@@ -142,7 +144,7 @@ describe("a speech model with a live preview while the overlay isn't Live, on Li
     expect(visibleText()).toContain(notice("None"));
     await press(openButton()!);
     expect(opened).toEqual([
-      { kind: "profile", profileId: WORK, page: "advanced" },
+      { kind: "profile", profileId: WORK, page: "workflow" },
     ]);
     expect(useSettingJump.getState().jump).toMatchObject({
       profileId: WORK,

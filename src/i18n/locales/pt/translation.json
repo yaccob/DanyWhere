@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Prévia ao vivo",
       "previewTitle": "Mostra suas palavras na sobreposição Ao vivo enquanto você fala e as digita quando você para",
-      "previewTitleNoOverlay": "Mostra suas palavras na sobreposição Ao vivo enquanto você fala e as digita quando você para. Aqui a sobreposição não está em 'Ao vivo': {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Mostra suas palavras na sobreposição Ao vivo enquanto você fala e as digita quando você para. Aqui a sobreposição não está em 'Ao vivo': {{path}}.",
       "translate": "Traduz",
       "translateTitle": "Pode transformar o que você diz em texto em inglês. Ative nos ajustes",
       "wordLists": "Listas de palavras",
@@ -2707,7 +2707,7 @@
       },
       "licenses": {
         "title": "Licenças de Código Aberto",
-        "description": "As licenças do DanyWhere e dos softwares que ele inclui",
+        "description": "A licença do DanyWhere (FSL-1.1-MIT) e as licenças dos softwares que ele inclui",
         "button": "Ver licenças"
       },
       "basedOn": {

@@ -492,7 +492,7 @@
     "tags": {
       "preview": "ライブプレビュー",
       "previewTitle": "話している間、言葉をライブオーバーレイに表示し、話し終えると入力します",
-      "previewTitleNoOverlay": "話している間、言葉をライブオーバーレイに表示し、話し終えると入力します。ここではオーバーレイが「ライブ」になっていません：{{page}} › {{group}} › {{setting}}。",
+      "previewTitleNoOverlay": "話している間、言葉をライブオーバーレイに表示し、話し終えると入力します。ここではオーバーレイが「ライブ」になっていません：{{path}}。",
       "translate": "翻訳対応",
       "translateTitle": "話した内容を英語のテキストに変換できます。設定でオンにします",
       "wordLists": "単語リスト",
@@ -2707,7 +2707,7 @@
       },
       "licenses": {
         "title": "オープンソースライセンス",
-        "description": "DanyWhere と同梱のソフトウェアのライセンス",
+        "description": "DanyWhere のライセンス（FSL-1.1-MIT）と同梱のソフトウェアのライセンス",
         "button": "ライセンスを見る"
       },
       "basedOn": {

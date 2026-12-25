@@ -45,7 +45,18 @@
 //! while any application is excluded, one whose program can't be told
 //! ([`ClipboardOwner`]). Else the answer asks to
 //! copy first ([`NoSelection::CopyFirst`]), or names the administrator.
-//! An application that answered "nothing selected" is believed.
+//! An application that answered "nothing selected" is believed, unless the
+//! answer is an editor's stand-in's.
+//!
+//! **An editor's stand-in.** Monaco, the editor of VS Code and of the
+//! editors built like it, draws its text itself and keeps the focus in a
+//! field that answers "nothing selected" whatever is selected, now and then
+//! with its accessibility support switched on too; so does xterm.js, the
+//! terminal inside VS Code. The field is told by the classes its page gives
+//! it ([`STAND_INS`]), never by the empty selection alone. A selected text
+//! it gives is taken; without one it counts as an application that gives
+//! nothing, whatever the document around it answers, and ends every wait at
+//! once, since it is no tree still being built.
 //!
 //! Nothing here logs a text or a window's title.
 
@@ -62,6 +73,16 @@ use crate::dictation_context;
 /// How many parents of the focused element are asked for their text
 /// pattern.
 pub const PARENTS: usize = 8;
+
+/// The fields that stand in for an editor's text, each by the classes it
+/// carries all of, whatever others it has besides: Monaco's `EditContext`
+/// and its text area, of which its setting `editor.editContext` chooses one,
+/// and the text area of xterm.js, the terminal inside VS Code.
+const STAND_INS: &[&[&str]] = &[
+    &["native-edit-context"],
+    &["inputarea", "monaco-mouse-cursor-text"],
+    &["xterm-helper-textarea"],
+];
 
 /// The window in front, as the platform found it.
 #[derive(Clone, Default, PartialEq, Eq)]
@@ -197,6 +218,9 @@ pub trait AutomationPort {
     fn text_selection(&self, element: &Self::Element) -> TextRead;
     /// A simple edit field's value cut to its selected range.
     fn edit_selection(&self, element: &Self::Element) -> TextRead;
+    /// The classes the element's page or toolkit gave it, separated by
+    /// blanks (UI Automation's `ClassName`; Chromium passes the HTML ones on).
+    fn class_name(&self, element: &Self::Element) -> Option<String>;
     /// The clipboard, as far as it is certain who put it there since the
     /// last piece, with the program that holds it.
     fn clipboard_since_last_piece(&self) -> Clipboard;
@@ -272,7 +296,7 @@ pub fn answer<P: AutomationPort>(
     // yet.
     if matches!(last, Looked::Empty) {
         match read.wait(patience::empty_again(known()), &mut last, |looked| {
-            matches!(looked, Looked::Text(_) | Looked::Secret)
+            matches!(looked, Looked::Text(_) | Looked::Secret | Looked::StandIn)
         }) {
             Waited::AppChanged => return no(AppChanged),
             Waited::Over | Waited::Got => {}
@@ -280,7 +304,7 @@ pub fn answer<P: AutomationPort>(
     }
     // What was read is the checked window's only while it is still in
     // front: a switch during the last look may have read another one.
-    if matches!(last, Looked::Text(_)) && !read.still_in_front() {
+    if matches!(last, Looked::Text(_) | Looked::StandIn) && !read.still_in_front() {
         return no(AppChanged);
     }
     match last {
@@ -303,8 +327,8 @@ pub fn answer<P: AutomationPort>(
             note(Known::Read);
             no(NothingSelected)
         }
-        // A tree that came and went again.
-        Looked::Nothing => from_clipboard_or(port, excluded, CopyFirst),
+        // An editor that gives nothing, or a tree that came and went again.
+        Looked::StandIn | Looked::Nothing => from_clipboard_or(port, excluded, CopyFirst),
     }
 }
 
@@ -350,6 +374,18 @@ fn from_clipboard_or<P: AutomationPort>(
     }
 }
 
+/// Whether `element` stands in for an editor's text, by its classes
+/// ([`STAND_INS`]).
+fn stands_in<P: AutomationPort>(port: &P, element: &P::Element) -> bool {
+    port.class_name(element).is_some_and(|classes| {
+        STAND_INS.iter().any(|marks| {
+            marks
+                .iter()
+                .all(|mark| classes.split_whitespace().any(|class| class == *mark))
+        })
+    })
+}
+
 /// Whether `text` holds anything but white space.
 fn has_words(text: &str) -> bool {
     !text.trim().is_empty()
@@ -363,6 +399,8 @@ enum Looked {
     Secret,
     /// An element answered: nothing selected (or white space only).
     Empty,
+    /// The focus is in an editor's stand-in, which gave no selected text.
+    StandIn,
     /// No focused element, or none of it and its parents answered.
     Nothing,
 }
@@ -399,9 +437,12 @@ impl<P: AutomationPort> Read<'_, P> {
             TextRead::Selected(_) | TextRead::Empty => Some(Looked::Empty),
             TextRead::NoAnswer => None,
         };
-        if let Some(looked) = found(self.port.text_selection(&focused))
-            .or_else(|| found(self.port.edit_selection(&focused)))
-        {
+        let own = found(self.port.text_selection(&focused))
+            .or_else(|| found(self.port.edit_selection(&focused)));
+        if !matches!(own, Some(Looked::Text(_))) && stands_in(self.port, &focused) {
+            return Looked::StandIn;
+        }
+        if let Some(looked) = own {
             return looked;
         }
         let mut element = focused;

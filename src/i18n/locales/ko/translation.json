@@ -492,7 +492,7 @@
     "tags": {
       "preview": "실시간 미리보기",
       "previewTitle": "말하는 동안 실시간 오버레이에 단어를 보여 주고, 말을 멈추면 입력합니다",
-      "previewTitleNoOverlay": "말하는 동안 실시간 오버레이에 단어를 보여 주고, 말을 멈추면 입력합니다. 여기서는 오버레이가 '실시간'으로 설정되어 있지 않습니다: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "말하는 동안 실시간 오버레이에 단어를 보여 주고, 말을 멈추면 입력합니다. 여기서는 오버레이가 '실시간'으로 설정되어 있지 않습니다: {{path}}.",
       "translate": "번역 지원",
       "translateTitle": "말한 내용을 영어 텍스트로 바꿀 수 있습니다. 설정에서 켜세요",
       "wordLists": "단어 목록",
@@ -2707,7 +2707,7 @@
       },
       "licenses": {
         "title": "오픈 소스 라이선스",
-        "description": "DanyWhere 및 포함된 소프트웨어의 라이선스",
+        "description": "DanyWhere의 라이선스(FSL-1.1-MIT) 및 포함된 소프트웨어의 라이선스",
         "button": "라이선스 보기"
       },
       "basedOn": {

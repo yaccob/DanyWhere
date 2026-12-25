@@ -844,6 +844,7 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::change_practice_keys_setting,
             commands::key_lists::check_key_choice,
             commands::key_lists::get_pressed_key_names,
+            commands::key_lists::get_key_labels,
             commands::key_lists::get_key_test_reason,
             commands::key_lists::get_workflow_view,
             commands::key_lists::get_workflow_editing,
@@ -1097,6 +1098,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,
             app_events::KeyHintShown,
+            app_events::KeyLabelsChanged,
             app_events::CircleShown,
             app_events::CollectedContextChanged,
             app_events::CollectedContextNotice,
@@ -1335,6 +1337,9 @@ pub fn run(cli_args: CliArgs) {
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())
         .manage(app_ports::key_lock::KeyLockNotices::default())
         .manage(app_ports::key_hints::KeyHints::default())
+        // DanyWhere: what is printed on the keyboard's keys, for every
+        // combination shown (`key_combo::key_labels`).
+        .manage(danywhere_core::key_combo::key_labels::KeyboardNow::default())
         // DanyWhere: the workflows of the keys, worked out at a change of
         // the settings (`shortcut::profile_sync::work_out_workflows`).
         .manage(Arc::new(danywhere_core::workflow::KeptWorkflows::new()))
@@ -1557,6 +1562,10 @@ pub fn run(cli_args: CliArgs) {
             // the Carbon fallback. See secure_input.rs and issue #1578.
             app_ports::secure_input::init(&app_handle);
 
+            // DanyWhere: the layout of the keyboard, for the names of the keys
+            // in the windows, now and at each switch.
+            app_ports::key_labels::follow(&app_handle);
+
             // DanyWhere: "Insert Last Dictation", a macOS service that inserts
             // the last dictation without Accessibility (insert_service.rs).
             danywhere_platform::insert_service::register(app_ports::platform::host(&app_handle));
@@ -1658,6 +1667,9 @@ pub fn run(cli_args: CliArgs) {
                 if danywhere_core::app_windows::is_own(window.label()) =>
             {
                 app_ports::windows::focused(window.app_handle(), window.label(), *focused);
+                if *focused {
+                    app_ports::key_labels::look_again(window.app_handle());
+                }
                 app_ports::package_replaced::window_heard(
                     window.app_handle(),
                     danywhere_core::updates::replaced::WindowSignal::Focused,

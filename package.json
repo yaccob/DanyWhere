@@ -2,7 +2,7 @@
   "name": "handy-app",
   "private": true,
   "license": "FSL-1.1-MIT",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "type": "module",
   "packageManager": "bun@1.4.5",
   "scripts": {

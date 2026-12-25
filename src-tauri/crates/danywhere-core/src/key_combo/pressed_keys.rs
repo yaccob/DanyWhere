@@ -91,8 +91,12 @@ const PLACES: [(&str, u8, Option<char>); 50] = [
     ("IntlYen", 132, None),
 ];
 
-/// The X key code of the key at `place`, for the tests against an X server.
-#[cfg(any(test, feature = "test-support"))]
+/// The writing keys' places, each with the name DanyWhere has for it.
+pub(super) fn places() -> impl Iterator<Item = (&'static str, Option<char>)> {
+    PLACES.iter().map(|(place, _, own)| (*place, *own))
+}
+
+/// The X key code of the key at `place`.
 pub fn x_key_code(place: &str) -> Option<u8> {
     let (_, code, _) = PLACES.iter().find(|(name, _, _)| *name == place)?;
     Some(*code)
@@ -103,6 +107,43 @@ pub fn x_key_code(place: &str) -> Option<u8> {
 /// another key (`accelerator::cannot_take`).
 fn symbol(name: char) -> u32 {
     u32::from(name.to_ascii_uppercase())
+}
+
+impl Keymap {
+    /// The symbols of each key, the first of [`Keymap::first_code`].
+    fn keys(&self) -> impl Iterator<Item = &[u32]> {
+        self.symbols.chunks(self.per_code.max(1))
+    }
+
+    /// The key that `name` registers, counted from the first, and the column
+    /// its symbol is in there.
+    fn end(&self, name: char) -> Option<(usize, usize)> {
+        self.keys().enumerate().find_map(|(key, symbols)| {
+            let column = symbols.iter().position(|s| *s == symbol(name))?;
+            Some((key, column))
+        })
+    }
+
+    /// The place of the key that `name` registers; `None` where it is none
+    /// of the writing keys, or where nothing is registered by that name.
+    pub(super) fn registered(&self, name: char) -> Option<&'static str> {
+        PLACES.iter().find(|(_, _, own)| *own == Some(name))?;
+        let (key, _) = self.end(name)?;
+        PLACES
+            .iter()
+            .find(|(_, code, _)| self.index(*code) == Some(key))
+            .map(|(place, _, _)| *place)
+    }
+
+    /// Which key of the list has the X key code `code`.
+    fn index(&self, code: u8) -> Option<usize> {
+        code.checked_sub(self.first_code).map(usize::from)
+    }
+
+    /// The symbols of the key with the X key code `code`.
+    pub fn of(&self, code: u8) -> Option<&[u32]> {
+        self.keys().nth(self.index(code)?)
+    }
 }
 
 /// The names each writing key can be registered by, by the name of its
@@ -120,22 +161,16 @@ pub fn names(platform: KeyPlatform, system: &dyn SystemKeymap) -> BTreeMap<Strin
     if keymap.per_code == 0 {
         return BTreeMap::new();
     }
-    let keys: Vec<&[u32]> = keymap.symbols.chunks(keymap.per_code).collect();
     // Where each name ends, with the column its symbol is in there.
     let ends: Vec<(char, usize, usize)> = PLACES
         .iter()
         .filter_map(|(_, _, name)| *name)
-        .filter_map(|name| {
-            keys.iter().enumerate().find_map(|(key, symbols)| {
-                let column = symbols.iter().position(|s| *s == symbol(name))?;
-                Some((name, key, column))
-            })
-        })
+        .filter_map(|name| keymap.end(name).map(|(key, column)| (name, key, column)))
         .collect();
     PLACES
         .iter()
         .map(|(place, code, own)| {
-            let key = code.checked_sub(keymap.first_code).map(usize::from);
+            let key = keymap.index(*code);
             let mut here: Vec<(bool, usize, char)> = ends
                 .iter()
                 .filter(|(_, end, _)| Some(*end) == key)

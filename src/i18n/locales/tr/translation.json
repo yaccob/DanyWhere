@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Canlı önizleme",
       "previewTitle": "Siz konuşurken sözcüklerinizi Canlı ekran katmanında gösterir, durduğunuzda yazar",
-      "previewTitleNoOverlay": "Siz konuşurken sözcüklerinizi Canlı ekran katmanında gösterir, durduğunuzda yazar. Burada ekran katmanı 'Canlı' olarak ayarlı değil: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Siz konuşurken sözcüklerinizi Canlı ekran katmanında gösterir, durduğunuzda yazar. Burada ekran katmanı 'Canlı' olarak ayarlı değil: {{path}}.",
       "translate": "Çeviri yapar",
       "translateTitle": "Söylediklerinizi İngilizce metne çevirebilir. Ayarlardan açın",
       "wordLists": "Kelime listeleri",
@@ -2707,7 +2707,7 @@
       },
       "licenses": {
         "title": "Açık Kaynak Lisansları",
-        "description": "DanyWhere'in ve içerdiği yazılımların lisansları",
+        "description": "DanyWhere'in lisansı (FSL-1.1-MIT) ve içerdiği yazılımların lisansları",
         "button": "Lisansları Görüntüle"
       },
       "basedOn": {
