@@ -16,6 +16,7 @@ import { postProcessFailureReason } from "@/lib/postProcessFailure";
 import {
   clipboardPasteKeys,
   formatKeyCombination,
+  formatWindowKeys,
   type OSType,
 } from "@/lib/utils/keyboard";
 
@@ -70,7 +71,7 @@ const pasteMethodLabel = (
       return t(`${options}.none`);
     default:
       return t(`${options}.clipboard`, {
-        keys: formatKeyCombination(clipboardPasteKeys(osType), osType, t),
+        keys: formatWindowKeys(clipboardPasteKeys(osType), osType, t),
       });
   }
 };

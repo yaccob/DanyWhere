@@ -506,7 +506,7 @@
     "tags": {
       "preview": "Live voorvertoning",
       "previewTitle": "Toont je woorden in de Live-overlay terwijl je praat en typt ze zodra je stopt",
-      "previewTitleNoOverlay": "Toont je woorden in de Live-overlay terwijl je praat en typt ze zodra je stopt. De overlay staat hier niet op 'Live': {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Toont je woorden in de Live-overlay terwijl je praat en typt ze zodra je stopt. De overlay staat hier niet op 'Live': {{path}}.",
       "translate": "Vertaalt",
       "translateTitle": "Kan wat je zegt omzetten in Engelse tekst. Zet dit aan in de instellingen",
       "wordLists": "Woordenlijsten",
@@ -2725,7 +2725,7 @@
       },
       "licenses": {
         "title": "Opensourcelicenties",
-        "description": "De licenties van DanyWhere en van de software die het bevat",
+        "description": "De licentie van DanyWhere (FSL-1.1-MIT) en de licenties van de software die het bevat",
         "button": "Bekijk de licenties"
       },
       "basedOn": {

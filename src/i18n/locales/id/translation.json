@@ -506,7 +506,7 @@
     "tags": {
       "preview": "Pratinjau langsung",
       "previewTitle": "Menampilkan kata-kata Anda di overlay Langsung saat Anda berbicara, lalu mengetiknya setelah Anda berhenti",
-      "previewTitleNoOverlay": "Menampilkan kata-kata Anda di overlay Langsung saat Anda berbicara, lalu mengetiknya setelah Anda berhenti. Di sini overlay tidak diatur ke 'Waktu Nyata': {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Menampilkan kata-kata Anda di overlay Langsung saat Anda berbicara, lalu mengetiknya setelah Anda berhenti. Di sini overlay tidak diatur ke 'Waktu Nyata': {{path}}.",
       "translate": "Menerjemahkan",
       "translateTitle": "Bisa mengubah ucapan Anda menjadi teks bahasa Inggris. Aktifkan di pengaturan",
       "wordLists": "Daftar kata",
@@ -2725,7 +2725,7 @@
       },
       "licenses": {
         "title": "Lisensi Sumber Terbuka",
-        "description": "Lisensi DanyWhere dan perangkat lunak yang disertakannya",
+        "description": "Lisensi DanyWhere (FSL-1.1-MIT) dan lisensi perangkat lunak yang disertakannya",
         "button": "Lihat Lisensi"
       },
       "basedOn": {

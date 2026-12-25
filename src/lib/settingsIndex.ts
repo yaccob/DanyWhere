@@ -346,6 +346,10 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   ...ABOUT_ENTRIES,
 ];
 
+/** The setting of a profile's value. */
+export const entryOfValue = (field: string): SettingEntry | undefined =>
+  SETTINGS_INDEX.find(({ id }) => id === field);
+
 /** The keys of the titles a row of `entry` may have. */
 export const rowsOf = (entry: SettingEntry): readonly string[] =>
   entry.rows ?? [entry.name];

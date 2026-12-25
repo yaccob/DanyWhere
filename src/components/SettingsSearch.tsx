@@ -22,10 +22,7 @@ import {
   type HitGroup,
   type SearchHit,
 } from "@/lib/settingsSearch";
-import {
-  formatKeyCombination,
-  isComposingKeyEvent,
-} from "@/lib/utils/keyboard";
+import { formatWindowKeys, isComposingKeyEvent } from "@/lib/utils/keyboard";
 import { searchKeys } from "@/lib/windowKeys";
 import { searchManual } from "@/stores/navigationRequestStore";
 import { Button } from "./ui/Button";
@@ -140,7 +137,7 @@ export const SettingsSearchField: React.FC<{
 }> = ({ search, onChoose }) => {
   const { t } = useTranslation();
   const os = useOsType();
-  const keys = formatKeyCombination(searchKeys(os), os, t);
+  const keys = formatWindowKeys(searchKeys(os), os, t);
   const { hits, active, typed } = search;
   /** What had the focus before the field got it. */
   const before = useRef<HTMLElement | null>(null);

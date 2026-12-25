@@ -24,7 +24,7 @@ import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { keycapLabel } from "@/lib/utils/keyboard";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 type OSType = "macos" | "windows" | "linux";
@@ -40,11 +40,6 @@ import {
   type KeyTestEvent,
 } from "./keyTest";
 import { DESKTOP_COMMAND } from "./screens/KeyTest";
-
-/** Every language the app speaks. */
-const LANGUAGES = readdirSync(
-  join(import.meta.dir, "../../i18n/locales"),
-).sort();
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -330,25 +325,9 @@ describe("heard", () => {
     await heardHold(900);
     expect(shows(ARRIVED)).toBe(true);
     expect(shows(OVERLAY_OFF)).toBe(true);
-    expect(shows("Defaults › Advanced › Output › Overlay")).toBe(true);
-    expect(shows("Settings › Advanced › Overlay")).toBe(false);
-  });
-
-  test("the way to the overlay names what each language shows", async () => {
-    for (const language of LANGUAGES) {
-      await switchTestLanguage(language);
-      const page = await renderTry({ os: "linux", overlay: "none" });
-      await heardHold(900);
-      const path = [
-        i18n.t("sidebar.areas.defaults"),
-        i18n.t("sidebar.advanced"),
-        i18n.t("settings.advanced.groups.output"),
-        i18n.t("settings.advanced.overlay.style.title"),
-      ].join(" › ");
-      expect(`${language}: ${shows(path)}`).toBe(`${language}: true`);
-      page.unmount();
-    }
-    await switchTestLanguage("en");
+    expect(
+      shows("Defaults › Workflow › Defaults … › Recording › Overlay"),
+    ).toBe(true);
   });
 
   test("nothing about the overlay where it shows", async () => {

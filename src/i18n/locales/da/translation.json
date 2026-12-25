@@ -239,7 +239,7 @@
       "notAdded": "Ikke tilføjet endnu",
       "added": "Tilføjet. Dine dikteringer kommer nu direkte ind i tekstfeltet.",
       "later": "Senere",
-      "laterHint": "Du kan tilføje den senere under Programindstillinger › Tilgængelighed."
+      "laterHint": "Du kan tilføje den senere under Programindstillinger › Hjælpemidler."
     },
     "shell": {
       "back": "Tilbage",
@@ -506,7 +506,7 @@
     "tags": {
       "preview": "Live-forhåndsvisning",
       "previewTitle": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper",
-      "previewTitleNoOverlay": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper. Overlayet står ikke på »Live« her: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper. Overlayet står ikke på »Live« her: {{path}}.",
       "translate": "Oversætter",
       "translateTitle": "Kan omdanne det, du siger, til engelsk tekst. Slå det til i indstillingerne",
       "wordLists": "Ordlister",
@@ -2725,7 +2725,7 @@
       },
       "licenses": {
         "title": "Open source-licenser",
-        "description": "Licenserne for DanyWhere og den software, det indeholder",
+        "description": "Licensen for DanyWhere (FSL-1.1-MIT) og licenserne for den software, det indeholder",
         "button": "Vis licenser"
       },
       "basedOn": {

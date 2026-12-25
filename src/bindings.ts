@@ -1090,6 +1090,15 @@ async getPressedKeyNames() : Promise<Partial<{ [key in string]: string[] }>> {
     return await TAURI_INVOKE("get_pressed_key_names");
 },
 /**
+ * DanyWhere: what is printed on the keys whose stored name says something
+ * else on this keyboard, by that name ("y" → "Z" on a German one), for every
+ * place that shows a combination (`danywhere_core::key_combo::key_labels`).
+ * Asked again after `KeyLabelsChanged` and after the settings changed.
+ */
+async getKeyLabels() : Promise<Partial<{ [key in string]: string }>> {
+    return await TAURI_INVOKE("get_key_labels");
+},
+/**
  * DanyWhere: why a press of `combination`, practised as `binding_id` in
  * the first setup's "Try it out!", doesn't reach DanyWhere on this
  * computer (`danywhere_core::key_test`); `None` where nothing known keeps
@@ -3308,6 +3317,7 @@ handyKeysEvent: HandyKeysEvent,
 hideOverlay: HideOverlay,
 historyUpdatePayload: HistoryUpdatePayload,
 keyHintShown: KeyHintShown,
+keyLabelsChanged: KeyLabelsChanged,
 keyLockHintChanged: KeyLockHintChanged,
 localModelActivityChanged: LocalModelActivityChanged,
 micLevel: MicLevel,
@@ -3365,6 +3375,7 @@ handyKeysEvent: "handy-keys-event",
 hideOverlay: "hide-overlay",
 historyUpdatePayload: "history-update-payload",
 keyHintShown: "key-hint-shown",
+keyLabelsChanged: "key-labels-changed",
 keyLockHintChanged: "key-lock-hint-changed",
 localModelActivityChanged: "local-model-activity-changed",
 micLevel: "mic-level",
@@ -5868,6 +5879,12 @@ export type KeyHint =
  * nothing (`danywhere_core::key_hints`), sent before it shows.
  */
 export type KeyHintShown = { hint: KeyHint }
+/**
+ * DanyWhere: the keyboard's layout changed, and with it what is printed on
+ * the keys: every window asks `get_key_labels` anew
+ * (`src/lib/followKeyLabels.ts`).
+ */
+export type KeyLabelsChanged = null
 /**
  * The keys that don't reach DanyWhere now, and what helps.
  */

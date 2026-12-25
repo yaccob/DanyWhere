@@ -506,7 +506,7 @@
     "tags": {
       "preview": "Podgląd na żywo",
       "previewTitle": "Pokazuje Twoje słowa w nakładce Na żywo podczas mówienia, a po zakończeniu wpisuje je",
-      "previewTitleNoOverlay": "Pokazuje Twoje słowa w nakładce Na żywo podczas mówienia, a po zakończeniu wpisuje je. Nakładka nie jest tu ustawiona na „Na żywo”: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Pokazuje Twoje słowa w nakładce Na żywo podczas mówienia, a po zakończeniu wpisuje je. Nakładka nie jest tu ustawiona na „Na żywo”: {{path}}.",
       "translate": "Tłumaczy",
       "translateTitle": "Potrafi zamienić to, co mówisz, na tekst angielski. Włącz to w ustawieniach",
       "wordLists": "Listy słów",
@@ -2721,7 +2721,7 @@
       },
       "licenses": {
         "title": "Licencje open source",
-        "description": "Licencje DanyWhere i oprogramowania, które zawiera",
+        "description": "Licencja DanyWhere (FSL-1.1-MIT) i licencje oprogramowania, które zawiera",
         "button": "Zobacz licencje"
       },
       "basedOn": {

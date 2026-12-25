@@ -5,10 +5,7 @@ import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { useOsType } from "@/hooks/useOsType";
-import {
-  formatKeyCombination,
-  isComposingKeyEvent,
-} from "@/lib/utils/keyboard";
+import { formatWindowKeys, isComposingKeyEvent } from "@/lib/utils/keyboard";
 import { findKeys } from "@/lib/windowKeys";
 import type { EditorFind } from "./useEditorFind";
 
@@ -102,21 +99,21 @@ export const FindBar: React.FC<{
       )}
       <BarButton
         label={t("editor.find.previous")}
-        keys={formatKeyCombination(findKeys("previous", os), os, t)}
+        keys={formatWindowKeys(findKeys("previous", os), os, t)}
         icon={ChevronUp}
         onClick={() => find.step("previous")}
         disabled={all === 0}
       />
       <BarButton
         label={t("editor.find.next")}
-        keys={formatKeyCombination(findKeys("next", os), os, t)}
+        keys={formatWindowKeys(findKeys("next", os), os, t)}
         icon={ChevronDown}
         onClick={() => find.step("next")}
         disabled={all === 0}
       />
       <BarButton
         label={t("common.close")}
-        keys={formatKeyCombination("escape", os, t)}
+        keys={formatWindowKeys("escape", os, t)}
         icon={X}
         onClick={find.close}
       />

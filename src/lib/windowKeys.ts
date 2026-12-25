@@ -35,7 +35,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { commands, type AskedPage, type ZoomStep } from "@/bindings";
 import { keyCaptureRuns } from "./keyCapture";
 import type { FindWay } from "./textFind";
-import { formatKeyCombination, type OSType } from "./utils/keyboard";
+import { formatWindowKeys, type OSType } from "./utils/keyboard";
 
 export type WindowKey =
   | "settings"
@@ -46,7 +46,7 @@ export type WindowKey =
   | "help"
   | "quit";
 
-/** The settings' key, for `formatKeyCombination`. */
+/** The settings' key, for `formatWindowKeys`. */
 export const settingsKeys = (os: OSType): string =>
   os === "macos" ? "command+," : "ctrl+,";
 
@@ -58,7 +58,7 @@ export const manualKeys = (os: OSType): string =>
 export const editorKeys = (os: OSType): string =>
   os === "macos" ? "command+3" : "ctrl+3";
 
-/** The search's, in whichever window. */
+/** The search's in whichever window, for `formatWindowKeys`. */
 export const searchKeys = (os: OSType): string =>
   os === "macos" ? "command+f" : "ctrl+f";
 
@@ -143,7 +143,7 @@ export const findStepOf = (press: Press, os: OSType): FindWay | null => {
   return shiftKey ? "previous" : "next";
 };
 
-/** Its keys, for `formatKeyCombination`. */
+/** Its keys, for `formatWindowKeys`. */
 export const findKeys = (way: FindWay, os: OSType): string =>
   (os === "macos" ? "command+" : "") +
   (way === "previous" ? "shift+" : "") +
@@ -186,8 +186,8 @@ export const wantsUndo = (
 /** Those keys, as the system writes them. */
 export const undoKeys = (
   os: OSType,
-  t: Parameters<typeof formatKeyCombination>[2],
-): string => formatKeyCombination(os === "macos" ? "cmd+z" : "ctrl+z", os, t);
+  t: Parameters<typeof formatWindowKeys>[2],
+): string => formatWindowKeys(os === "macos" ? "cmd+z" : "ctrl+z", os, t);
 
 /** The page each key asks for. The backend opens it, at the one place that
  * opens it for the tray's menu and macOS's menu bar too. */

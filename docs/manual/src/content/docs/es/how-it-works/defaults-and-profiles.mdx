@@ -54,7 +54,7 @@ También puedes trabajar al revés, ajuste por ajuste. En las páginas de **Conf
 
 <Screenshot
   name="defaults-with-profiles"
-  alt="La elección Post procesamiento en la página Flujo de trabajo de la configuración básica: de los tres botones Nunca, A petición y Siempre, está elegido A petición, y debajo: Un dictado va al proveedor cuando pulsas en él un atajo de instrucción o lo terminas con un atajo cuyos pasos posprocesan. Más abajo, el perfil Terminal con una cadena rota y sus propios tres botones, con Nunca elegido, y una flecha circular para restablecerlo."
+  alt="La elección Post procesamiento en la página Flujo de trabajo de la configuración básica: de los tres botones Nunca, A petición y Siempre, está elegido A petición, y debajo: Un dictado va al proveedor cuando pulsas en él un atajo de instrucción o cuando su final en el flujo de trabajo tiene el paso «postprocesar». Más abajo, el perfil Terminal con una cadena rota y sus propios tres botones, con Nunca elegido, y una flecha circular para restablecerlo."
   caption="En la configuración básica, cada ajuste muestra los perfiles que difieren."
 />
 
@@ -132,6 +132,7 @@ Algunos ajustes tienen que ver con DanyWhere y no con un dictado concreto. Está
 - **Eliminar** borra los ajustes de un perfil y sus listas de palabras propias; los prompts se quedan. Si es el perfil en uso, antes se pone en uso la configuración básica. Puedes eliminar todos los perfiles; la configuración básica siempre se queda.
 - **Exportar** guarda un perfil en un archivo: cada valor con el que dicta, sus prompts activos, sus listas de palabras y sus apps. La fila de la configuración básica también tiene **Exportar**; al importarlo, su archivo se convierte en un perfil.
 - **Importar perfil** convierte ese archivo en un perfil nuevo, que sigue tu configuración básica allí donde sus valores coinciden con ella. No se pone en uso, y si su nombre ya está ocupado, recibe un número, por ejemplo Chat (2). Sus prompts se suman a los tuyos: uno con el mismo nombre y el mismo texto que uno de los tuyos se reutiliza, cualquier otro se añade, y ninguno de los tuyos se sobrescribe. Una app que ya tiene otro perfil se queda donde está.
+- **Lo que has cambiado en el flujo de trabajo de un perfil no va incluido.** Si lo has cambiado en el diagrama, por ejemplo un tiempo de pulsación, los pasos de una tecla o un círculo propio, el perfil importado no tiene ese cambio. Sus atajos de inicio, de mantener, de fin y de instrucción, sus prompts y sus demás ajustes sí van incluidos. Vuelve a hacer el cambio en la página **Flujo de trabajo** después de importar.
 
 Si el perfil puede posprocesar, es decir, si **Post procesamiento** no está en **Nunca**, y su proveedor tiene una clave API, la exportación pide una **Contraseña** y cifra la clave con ella. Para importar la clave hace falta la misma contraseña. Sin ella, **Importar sin la clave** trae todo lo demás, y el perfil usa la clave que ya esté guardada en ese equipo, si la hay.
 

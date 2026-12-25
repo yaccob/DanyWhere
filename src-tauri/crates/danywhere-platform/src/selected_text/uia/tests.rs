@@ -252,6 +252,16 @@ fn an_edit_fields_selection_is_read_through_its_text_pattern_and_its_value() {
 }
 
 #[test]
+fn a_fields_class_is_read() {
+    let windows = open();
+    let port = UiaPort::new(&no_clipboard).expect("UI Automation");
+    let edit = port
+        .element_of(hwnd(windows.edit))
+        .unwrap_or_else(|why| panic!("the edit field: {why}"));
+    assert_eq!(port.class_name(&edit).as_deref(), Some("Edit"));
+}
+
+#[test]
 fn a_rich_edit_fields_selection_is_read_through_its_text_pattern() {
     let windows = open();
     let port = UiaPort::new(&no_clipboard).expect("UI Automation");
@@ -323,6 +333,10 @@ impl AutomationPort for Pinned<'_> {
 
     fn edit_selection(&self, element: &Element) -> TextRead {
         self.port.edit_selection(element)
+    }
+
+    fn class_name(&self, element: &Element) -> Option<String> {
+        self.port.class_name(element)
     }
 
     fn clipboard_since_last_piece(&self) -> Clipboard {

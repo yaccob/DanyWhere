@@ -357,7 +357,9 @@
       "selected_model": "",
       "selected_output_device": null,
       "sound_theme": "marimba",
-      "spoken_languages": [],
+      "spoken_languages": [
+        "en"
+      ],
       "start_keys": [
         {
           "id": "start",
@@ -1093,8 +1095,8 @@
     "keyboard_implementation": "tauri",
     "language_detection": "when_needed",
     "language_detection_window_secs": 5,
-    "last_shown_manual": false,
     "last_shown_editor": false,
+    "last_shown_manual": false,
     "last_shown_page": null,
     "lazy_stream_close": false,
     "live_preview_beside_model": true,
@@ -1266,7 +1268,7 @@
         "supports_structured_output": false
       }
     ],
-    "post_process_request_id": "8y6i7i",
+    "post_process_request_id": "bmijow",
     "post_process_selected_prompt_id": null,
     "post_process_setup": {
       "answers": null,
@@ -1308,7 +1310,9 @@
     "show_whats_new_on_update": true,
     "sound_theme": "marimba",
     "speech_models_chosen_by_person": {},
-    "spoken_languages": [],
+    "spoken_languages": [
+      "en"
+    ],
     "start_hidden": false,
     "start_keys": [
       {
@@ -1333,7 +1337,7 @@
       "version": ""
     },
     "vad_enabled": true,
-    "whats_new_last_seen_version": "0.11.1",
+    "whats_new_last_seen_version": "0.12.0",
     "window_zoom": {
       "last": 100,
       "windows": {}

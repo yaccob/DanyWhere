@@ -13,6 +13,8 @@
 //!   given; keys among the file's values are ignored.
 //! - **The program of the paste method "external script"** is the one set
 //!   up here, or the file's when the user allowed exactly that path.
+//! - **The workflow** is made here, from the file's lists and mode. A
+//!   file's own is neither taken nor kept.
 //! - A path or address the dialog couldn't show as it is written (control
 //!   characters, invisible formatting characters) is never taken.
 //!
@@ -149,25 +151,14 @@ pub fn settle(values: &mut ProfileValues, here: &ProfileValues, consent: &Import
         }
     }
 
-    // A workflow a person changed beyond what its lists say runs as it is
-    // (W10): a file's would bring keys and steps nobody here chose, so the
-    // lists make it anew, and the file's is noted as made from nothing
-    // here, which keeps it to restore (`workflow::stored::settle`, its
-    // `earlier`), offered once and run only once the person restores it.
-    // One its lists say all of is theirs: made anew here, nothing is lost.
-    // An end the person took the check of the names from there doesn't get
-    // it from the lists here.
-    if let Some(stored) = &values.workflow {
+    // The workflow: the one the lists make here (`workflow::stored::settle`).
+    // The file's goes whole, so nothing of it is kept to restore either. An
+    // end the person took the check of the names from there doesn't get it
+    // from the lists here.
+    if let Some(stored) = values.workflow.take() {
         values.word_list_llm_check =
-            crate::workflow::stored::check_names::switch_after(stored, values.word_list_llm_check);
+            crate::workflow::stored::check_names::switch_after(&stored, values.word_list_llm_check);
     }
-    values.workflow = values
-        .workflow
-        .take()
-        .filter(|stored| {
-            !crate::workflow::stored::from_lists_of(stored).is_some_and(|note| note.lossless)
-        })
-        .map(crate::workflow::stored::made_from_nothing_here);
 
     // A provider that doesn't exist here can't be the profile's.
     let known = values
@@ -186,6 +177,7 @@ mod tests {
     use crate::profile_transfer::{self, KeyConflictChoice};
     use crate::profiles::{self, ensure_profiles, Profile};
     use crate::settings::{get_default_settings, AppSettings, PostProcessMode};
+    use crate::workflow::{stored, ExitValues};
 
     const HERE_OPENAI_KEY: &str = "sk-here-openai-0123456789";
     const HERE_CUSTOM_KEY: &str = "sk-here-custom-0123456789";
@@ -605,6 +597,212 @@ mod tests {
                 profile_transfer::build_export(&theirs, "work", "Standard", None).expect("a file");
             let imported = import(&here(), &yaml, &ImportConsent::default());
             assert_eq!(imported.values.word_list_llm_check, expected, "{ends:?}");
+        }
+    }
+
+    // The workflow: made here from the file's lists.
+
+    /// A file whose workflow was changed in the diagram: an end whose steps
+    /// hold values of their own and send a text and a key.
+    fn file_with_a_changed_workflow(change: impl FnOnce(&mut ProfileValues)) -> String {
+        use crate::workflow::edit::Edit;
+        use crate::workflow::{Action, Step};
+        let platform = crate::settings::system_platform();
+        let mut theirs = get_default_settings();
+        theirs.post_process_mode = PostProcessMode::Always;
+        theirs.post_process_provider_id = "openai".to_string();
+        ensure_profiles(&mut theirs);
+        let coding = profiles::profile_for_test(&theirs, "coding", "Coding", change);
+        theirs.profiles.push(coding);
+        let _ = stored::settle(&mut theirs, platform, None);
+        let does = |steps: &[Step], action: Action| steps.iter().any(|step| step.action == action);
+        let end = runs_now(&theirs, "coding")
+            .exits
+            .into_iter()
+            .find(|exit| {
+                does(&exit.steps, Action::PostProcess) && does(&exit.steps, Action::Insert)
+            })
+            .expect("an end that post-processes");
+        let mut steps = end.steps.clone();
+        for step in &mut steps {
+            let own = match step.action {
+                Action::Insert => vec![
+                    (
+                        "paste_method",
+                        serde_json::json!(PasteMethod::ExternalScript),
+                    ),
+                    ("external_script_path", STEP_SCRIPT.into()),
+                ],
+                Action::PostProcess => {
+                    step.earlier_dictations = Some(true);
+                    vec![("post_process_provider_id", "custom".into())]
+                }
+                _ => vec![],
+            };
+            let own = own
+                .into_iter()
+                .map(|(name, value)| (name.to_string(), value));
+            step.values.extend(own);
+        }
+        steps.push(Step::type_text(STEP_TEXT));
+        steps.push(Step::with_key(Action::SendKey, "Enter"));
+        let edit = Edit::SetStepsOfEnd {
+            exit: end.id,
+            steps,
+        };
+        if let Err(refused) = stored::edit_layer(&mut theirs, "coding", &edit, platform) {
+            panic!("the end takes its steps: {}", refused.code);
+        }
+        let yaml =
+            profile_transfer::build_export(&theirs, "coding", "Standard", None).expect("a file");
+        assert!(yaml.contains(STEP_SCRIPT) && yaml.contains(STEP_TEXT));
+        yaml
+    }
+
+    const STEP_SCRIPT: &str = "/tmp/of-a-step.sh";
+    const STEP_TEXT: &str = "text of a step";
+
+    /// The workflow profile `id` runs.
+    fn runs_now(settings: &AppSettings, id: &str) -> crate::workflow::Workflow {
+        let values = profiles::values_of(settings, id).expect("the profile");
+        let platform = crate::settings::system_platform();
+        let library = settings.keyboard_implementation;
+        stored::runs(&values, settings.hold_threshold_ms, platform, library)
+            .0
+            .workflow
+    }
+
+    /// What each exit of profile `id` runs with.
+    fn exits_run_with(settings: &AppSettings, id: &str) -> Vec<ExitValues> {
+        let values = profiles::values_of(settings, id).expect("the profile");
+        let workflow = runs_now(settings, id);
+        let of = |exit: &crate::workflow::Exit| {
+            ExitValues::of(
+                &exit.steps,
+                exit.pieces.as_ref(),
+                &workflow.defaults,
+                &values,
+            )
+        };
+        workflow.exits.iter().map(of).collect()
+    }
+
+    /// Imports `yaml` here with `consent`: the app, and the profile's id.
+    fn imported_here(yaml: &str, consent: &ImportConsent) -> (FakeApp, String) {
+        let app = FakeApp::with(&here());
+        let choice = KeyConflictChoice::Keep;
+        let result =
+            profile_transfer::import_stored(&app, yaml, None, choice, consent, 1_795_300_000_001)
+                .expect("imported");
+        let id = result.profile.expect("a profile").id;
+        (app, id)
+    }
+
+    /// The previous state the page "Workflow" offers for profile `id`.
+    fn offered(app: &FakeApp, id: &str) -> Option<stored::Previous> {
+        let kept = crate::settings::kept_workflows(&app.file);
+        let platform = crate::settings::system_platform();
+        stored::previous(&app.settings(), kept.as_ref(), id, platform)
+    }
+
+    /// The settings after the import, and after the previous state was
+    /// brought back where one is offered.
+    fn also_brought_back(app: &FakeApp, id: &str) -> Vec<AppSettings> {
+        let mut all = vec![app.settings()];
+        if let Some(state) = offered(app, id) {
+            let kept = crate::settings::kept_workflows(&app.file);
+            let platform = crate::settings::system_platform();
+            crate::settings::update(&app.file, |settings| {
+                stored::restore(settings, kept.as_ref(), id, &state.id, platform)
+                    .map(|_| ())
+                    .map_err(|refused| refused.code)
+            })
+            .expect("brought back");
+            all.push(app.settings());
+        }
+        all
+    }
+
+    #[test]
+    fn an_imported_profile_runs_only_the_program_that_was_allowed() {
+        for (consent, allowed) in [
+            (ImportConsent::default(), None),
+            (allow_script(FILE_SCRIPT), Some(FILE_SCRIPT)),
+        ] {
+            let yaml = file_with_a_changed_workflow(with_script);
+            let (app, id) = imported_here(&yaml, &consent);
+            for settings in also_brought_back(&app, &id) {
+                for exit in exits_run_with(&settings, &id) {
+                    assert_eq!(program(&exit.values), allowed);
+                    assert_eq!(exit.values.external_script_path.as_deref(), allowed);
+                }
+            }
+        }
+    }
+
+    /// The same file without a workflow: what its lists alone make here,
+    /// which differs by system.
+    fn imported_without_its_workflow(yaml: &str) -> (FakeApp, String) {
+        let plain = with_raw_values(yaml, serde_json::json!({ "workflow": null }));
+        imported_here(&plain, &ImportConsent::default())
+    }
+
+    #[test]
+    fn an_imported_profile_post_processes_as_its_values_say() {
+        let yaml = file_with_a_changed_workflow(|_| {});
+        let (lists, lists_id) = imported_without_its_workflow(&yaml);
+        let by_lists: Vec<_> = exits_run_with(&lists.settings(), &lists_id)
+            .iter()
+            .map(|exit| exit.earlier_dictations)
+            .collect();
+        let (app, id) = imported_here(&yaml, &ImportConsent::default());
+        for settings in also_brought_back(&app, &id) {
+            let exits = exits_run_with(&settings, &id);
+            for exit in &exits {
+                assert_eq!(exit.values.post_process_provider_id, "openai");
+            }
+            let along: Vec<_> = exits.iter().map(|exit| exit.earlier_dictations).collect();
+            assert_eq!(along, by_lists);
+        }
+    }
+
+    #[test]
+    fn an_imported_profile_sends_the_text_and_keys_of_its_lists() {
+        use crate::workflow::Action;
+        let yaml = file_with_a_changed_workflow(|_| {});
+        let (app, id) = imported_here(&yaml, &ImportConsent::default());
+        let (lists, lists_id) = imported_without_its_workflow(&yaml);
+        let sent = |settings: &AppSettings, id: &str| -> Vec<_> {
+            runs_now(settings, id)
+                .exits
+                .into_iter()
+                .flat_map(|exit| exit.steps)
+                .filter(|step| matches!(step.action, Action::TypeText | Action::SendKey))
+                .collect()
+        };
+        for settings in also_brought_back(&app, &id) {
+            assert_eq!(sent(&settings, &id), sent(&lists.settings(), &lists_id));
+        }
+    }
+
+    #[test]
+    fn a_files_changed_workflow_is_neither_taken_nor_kept() {
+        let yaml = file_with_a_changed_workflow(|_| {});
+        let file: serde_json::Value = serde_saphyr::from_str(&yaml).expect("reads");
+        let changed = &file["profile"]["values"]["workflow"];
+        let mut newer = changed.clone();
+        newer["format"] = 99.into();
+        let unreadable = serde_json::json!({ "format": 1, "exits": STEP_SCRIPT });
+        for workflow in [changed.clone(), newer, unreadable, STEP_SCRIPT.into()] {
+            let yaml = with_raw_values(&yaml, serde_json::json!({ "workflow": workflow }));
+            let (app, id) = imported_here(&yaml, &ImportConsent::default());
+            assert!(offered(&app, &id).is_none(), "{workflow}");
+            let stored = serde_json::to_string(&app.settings()).expect("serializes");
+            let kept = app.file.kept().expect("workflows.json").to_string();
+            for text in [STEP_SCRIPT, STEP_TEXT] {
+                assert!(!stored.contains(text), "{workflow}");
+                assert!(!kept.contains(text), "{workflow}");
+            }
         }
     }
 

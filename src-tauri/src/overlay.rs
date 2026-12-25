@@ -86,7 +86,8 @@ const NOTICE_STATE: &str = "notice";
 /// DanyWhere: what a press that came to nothing says (`key_hints`).
 const KEY_HINT_STATE: &str = "key_hint";
 /// Room for its sentence on up to two lines of a pill as wide as the open
-/// Live panel (`src/overlay/KeyHintPill.tsx`, `keyHintPill`).
+/// Live panel (`src/overlay/KeyHintPill.tsx`, `keyHintPill`); what a
+/// shortcut of the collected context says shows in the same pill.
 const OVERLAY_KEY_HINT_HEIGHT: f64 = 66.0;
 /// DanyWhere: the state the workflow is in now (`circle_sign`).
 const CIRCLE_STATE: &str = "circle";
@@ -129,16 +130,10 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         (OVERLAY_STREAM_WIDTH, OVERLAY_STREAM_HEIGHT)
     } else if matches!(
         state,
-        "clipboard"
-            | "ready"
-            | "not_ready"
-            | "one_profile"
-            | "profile"
-            | "collected"
-            | CIRCLE_STATE
+        "clipboard" | "ready" | "not_ready" | "one_profile" | "profile" | CIRCLE_STATE
     ) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
-    } else if state == KEY_HINT_STATE {
+    } else if matches!(state, KEY_HINT_STATE | "collected") {
         (OVERLAY_STREAM_WIDTH, OVERLAY_KEY_HINT_HEIGHT)
     } else {
         (OVERLAY_WIDTH, OVERLAY_HEIGHT)
@@ -1714,6 +1709,23 @@ mod tests {
                 overlay_dimensions(session)
             );
             assert_eq!(is_live_state(session), live);
+        }
+    }
+
+    /// DanyWhere: what a shortcut of the collected context says is as long
+    /// as a key hint's sentence, so it has the same room; the other short
+    /// messages keep theirs.
+    #[test]
+    fn the_collected_notice_has_the_room_of_a_key_hint() {
+        let two_lines = (OVERLAY_STREAM_WIDTH, OVERLAY_KEY_HINT_HEIGHT);
+        assert_eq!(overlay_dimensions(KEY_HINT_STATE), two_lines);
+        assert_eq!(overlay_dimensions("collected"), two_lines);
+        for state in ["clipboard", "ready", "not_ready", "one_profile", "profile"] {
+            assert_eq!(
+                overlay_dimensions(state),
+                (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT),
+                "{state}"
+            );
         }
     }
 

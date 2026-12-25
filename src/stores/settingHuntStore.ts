@@ -1,5 +1,6 @@
-// DanyWhere: the setting the search in the settings leads to, until its page
-// shows it (`hooks/useFoundSetting.ts`). What is folded or stands in a window
+// DanyWhere: the setting the search in the settings leads to, or a jump to a
+// value of the workflow's defaults (`WorkflowSettings`), until its page shows
+// it (`hooks/useFoundSetting.ts`). What is folded or stands in a window
 // of its own opens by it: the providers and the exceptions on the page Post
 // Process, the workflow's defaults at their tab.
 import { create } from "zustand";
@@ -22,7 +23,7 @@ export interface SettingHunt {
 interface SettingHuntState {
   hunt: SettingHunt | null;
   /** Looks for the setting of `hit`; it replaces one still looked for. */
-  begin: (hit: SearchHit) => void;
+  begin: (hit: Pick<SearchHit, "entry" | "location">) => void;
   done: () => void;
 }
 

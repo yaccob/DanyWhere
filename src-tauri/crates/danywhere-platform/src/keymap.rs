@@ -25,10 +25,17 @@ impl SystemKeymap for XKeymap {
 
 #[cfg(target_os = "linux")]
 fn read() -> Result<Keymap, Box<dyn std::error::Error>> {
-    use x11rb::connection::Connection as _;
+    let (conn, _) = x11rb::connect(None)?;
+    read_from(&conn)
+}
+
+/// The list as the server at the other end of `conn` has it.
+#[cfg(target_os = "linux")]
+pub(crate) fn read_from(
+    conn: &impl x11rb::connection::Connection,
+) -> Result<Keymap, Box<dyn std::error::Error>> {
     use x11rb::protocol::xproto::ConnectionExt as _;
 
-    let (conn, _) = x11rb::connect(None)?;
     let (first, last) = (conn.setup().min_keycode, conn.setup().max_keycode);
     let mapping = conn
         .get_keyboard_mapping(first, last - first + 1)?
