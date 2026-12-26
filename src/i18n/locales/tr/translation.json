@@ -3683,10 +3683,10 @@
     "instructionTranscriptionFailed": "Sesli talimat transkribe edilemedi, bu yüzden hiçbir şey eklenmedi. Ondan önceki metin hazır: Son transkripti yapıştır onu ekler, tepsi menüsündeki Geçmişi Aç ile de onu kopyalayabilirsiniz.",
     "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm",
     "packageReplacedTitle": "Yeni sürüm yüklendi",
-    "packageReplaced": "DanyWhere {{version}}, DanyWhere çalışmaya devam ederken yüklendi. Pencerelerinde kimse çalışmadığında (kapalı, simge durumunda ya da on dakikadır bırakılmış), içlerinde kaydedilmemiş yazılı bir şey kalmadığında ve hiçbir dikte veya indirme sürmediğinde kendiliğinden yeni sürümle yeniden başlar. DanyWhere'den kendiniz çıkıp yeniden de açabilirsiniz.",
+    "packageReplaced": "DanyWhere {{version}}, DanyWhere çalışmaya devam ederken yüklendi. Pencerelerinde kimse çalışmadığında (kapalı, simge durumunda ya da on dakikadır bırakılmış), içlerinde yazılmış veya başlanmış ama kaydedilmemiş bir şey kalmadığında ve hiçbir dikte veya indirme sürmediğinde kendiliğinden yeni sürümle yeniden başlar. DanyWhere'den kendiniz çıkıp yeniden de açabilirsiniz.",
     "restartNow": {
       "button": "Şimdi Yeniden Başlat",
-      "unsavedText": "DanyWhere'in pencerelerinde yazılıp kaydedilmeyen metin kaybolacak.",
+      "unsavedText": "DanyWhere'in pencerelerinde yazılan veya başlanan ve kaydedilmeyen her şey kaybolacak.",
       "waiting": "Şu biter bitmez yeniden başlar: {{what}}.",
       "restarting": "Yeniden başlatılıyor…",
       "waitsFor": {

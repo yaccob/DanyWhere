@@ -6,7 +6,8 @@ import { Button } from "../../ui/Button";
 import { noCommandEnds } from "./circleFacts";
 import { commandsOf, CommandRows } from "./CommandRows";
 import { NewExitField } from "./NewExitField";
-import { COMMANDS, NEW_EXIT_DRAFTS } from "./workflowEdits";
+import { newExitDraft } from "./newExitDrafts";
+import { COMMANDS } from "./workflowEdits";
 
 /** A closed row of the field that opens what stands below it. */
 const Row: React.FC<{
@@ -79,7 +80,7 @@ export const CircleCommands: React.FC<
   const { circle, drawn, editing, onEdit } = props;
   // Begun and not added, the form is there again with the field.
   const [adding, setAdding] = useScopedDraft(
-    `${NEW_EXIT_DRAFTS}${circle.circles.join(",")}/command/open`,
+    `${newExitDraft(circle.circles, "command")}/open`,
     false,
   );
   const all = commandsOf(editing);

@@ -3683,10 +3683,10 @@
     "instructionTranscriptionFailed": "无法转录语音指令，因此没有插入任何内容。指令之前的文本已就绪：“粘贴最近的转录”可将其插入，也可以通过托盘菜单中的“打开历史记录”复制。",
     "wrongPackageTitle": "适用于其他处理器的版本",
     "packageReplacedTitle": "已安装新版本",
-    "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 运行期间安装。一旦没有人在它的窗口中操作（已关闭、已最小化或已离开十分钟）、窗口中没有已输入但未保存的内容、也没有正在进行的听写或下载，它会自动以新版本重新启动。你也可以自行退出 DanyWhere 后再打开。",
+    "packageReplaced": "DanyWhere {{version}} 已在 DanyWhere 运行期间安装。一旦没有人在它的窗口中操作（已关闭、已最小化或已离开十分钟）、窗口中没有已输入或已开始但未保存的内容、也没有正在进行的听写或下载，它会自动以新版本重新启动。你也可以自行退出 DanyWhere 后再打开。",
     "restartNow": {
       "button": "立即重启",
-      "unsavedText": "在 DanyWhere 的窗口中输入但未保存的文本将会丢失。",
+      "unsavedText": "在 DanyWhere 的窗口中输入或开始但未保存的内容将会丢失。",
       "waiting": "以下完成后立即重启：{{what}}。",
       "restarting": "正在重启…",
       "waitsFor": {

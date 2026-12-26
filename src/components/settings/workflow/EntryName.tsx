@@ -61,6 +61,7 @@ export const EntryName: React.FC<{
       <Input
         id={fieldId}
         variant="compact"
+        data-saves-on-blur
         value={name}
         placeholder={followed}
         onChange={(event) => type(event.target.value)}

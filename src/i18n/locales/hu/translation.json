@@ -3683,10 +3683,10 @@
     "instructionTranscriptionFailed": "A szóbeli utasítást nem sikerült átírni, ezért semmi sem lett beszúrva. Az előtte mondott szöveg készen áll: az „Utolsó átirat beillesztése” beszúrja, a rendszertálca menüjének „Előzmények megnyitása” pontján át pedig kimásolhatja.",
     "wrongPackageTitle": "Másik processzorhoz készült verzió",
     "packageReplacedTitle": "Új verzió telepítve",
-    "packageReplaced": "A DanyWhere {{version}} telepítve lett, miközben a DanyWhere tovább futott. Magától újraindul az új verzióval, amint senki sem dolgozik az ablakaiban (bezárva, kis méretre állítva vagy tíz perce elhagyva), nincs bennük mentetlen begépelt szöveg, és nem fut diktálás vagy letöltés. A DanyWhere-t magad is bezárhatod és újra megnyithatod.",
+    "packageReplaced": "A DanyWhere {{version}} telepítve lett, miközben a DanyWhere tovább futott. Magától újraindul az új verzióval, amint senki sem dolgozik az ablakaiban (bezárva, kis méretre állítva vagy tíz perce elhagyva), nincs bennük semmi begépelt vagy elkezdett, ami nincs mentve, és nem fut diktálás vagy letöltés. A DanyWhere-t magad is bezárhatod és újra megnyithatod.",
     "restartNow": {
       "button": "Újraindítás most",
-      "unsavedText": "A DanyWhere ablakaiban begépelt, nem mentett szöveg elvész.",
+      "unsavedText": "Ami a DanyWhere ablakaiban be van gépelve vagy el van kezdve, de nincs mentve, elvész.",
       "waiting": "Újraindul, amint ez véget ér: {{what}}.",
       "restarting": "Újraindítás…",
       "waitsFor": {

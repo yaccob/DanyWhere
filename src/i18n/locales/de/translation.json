@@ -3683,10 +3683,10 @@
     "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, und über „Verlauf öffnen“ im Tray-Menü kannst du ihn kopieren.",
     "wrongPackageTitle": "Version für einen anderen Prozessor",
     "packageReplacedTitle": "Neue Version installiert",
-    "packageReplaced": "DanyWhere {{version}} wurde installiert, während DanyWhere weiterlief. Es startet von selbst als neue Version neu, sobald niemand in seinen Fenstern arbeitet (geschlossen, minimiert oder seit zehn Minuten verlassen), dort nichts Getipptes ungespeichert ist und kein Diktat und kein Download läuft. Du kannst DanyWhere auch selbst beenden und wieder öffnen.",
+    "packageReplaced": "DanyWhere {{version}} wurde installiert, während DanyWhere weiterlief. Es startet von selbst als neue Version neu, sobald niemand in seinen Fenstern arbeitet (geschlossen, minimiert oder seit zehn Minuten verlassen), dort nichts Getipptes oder Begonnenes ungespeichert ist und kein Diktat und kein Download läuft. Du kannst DanyWhere auch selbst beenden und wieder öffnen.",
     "restartNow": {
       "button": "Jetzt neu starten",
-      "unsavedText": "In den Fenstern von DanyWhere Getipptes, das nicht gespeichert ist, geht verloren.",
+      "unsavedText": "In den Fenstern von DanyWhere Getipptes oder Begonnenes, das nicht gespeichert ist, geht verloren.",
       "waiting": "Startet neu, sobald das vorbei ist: {{what}}.",
       "restarting": "Startet neu …",
       "waitsFor": {

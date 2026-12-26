@@ -19,7 +19,8 @@
 // at its ends aside, differs from that. A field nobody marked holds the restart up longer than it would
 // have to, never shorter. Text a page keeps for a field that isn't there
 // now (a profile's, while another profile shows; an entry's in History,
-// while another entry shows) counts too (`lib/heldDrafts.ts`).
+// while another entry shows) counts too, and so does what is begun by a
+// choice, without a text (a new exit of the workflow: `lib/heldDrafts.ts`).
 //
 // The restart, once it took the window off the screen, asks it
 // (`UnsavedInputAsked`), and the window answers with what it holds now

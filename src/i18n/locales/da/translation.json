@@ -3683,10 +3683,10 @@
     "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, og via Åbn Historik i menuen i statuslinjen kan du kopiere den.",
     "wrongPackageTitle": "Version til en anden processor",
     "packageReplacedTitle": "Ny version installeret",
-    "packageReplaced": "DanyWhere {{version}} blev installeret, mens DanyWhere fortsat kørte. Det genstarter af sig selv som den nye version, så snart ingen arbejder i dets vinduer (lukket, minimeret eller forladt i ti minutter), der ikke er skrevet tekst i dem, som ikke er gemt, og ingen diktering eller download er i gang. Du kan også selv afslutte DanyWhere og åbne det igen.",
+    "packageReplaced": "DanyWhere {{version}} blev installeret, mens DanyWhere fortsat kørte. Det genstarter af sig selv som den nye version, så snart ingen arbejder i dets vinduer (lukket, minimeret eller forladt i ti minutter), der ikke er skrevet eller påbegyndt noget i dem, som ikke er gemt, og ingen diktering eller download er i gang. Du kan også selv afslutte DanyWhere og åbne det igen.",
     "restartNow": {
       "button": "Genstart nu",
-      "unsavedText": "Tekst, der er skrevet i DanyWheres vinduer og ikke gemt, går tabt.",
+      "unsavedText": "Det, der er skrevet eller påbegyndt i DanyWheres vinduer og ikke gemt, går tabt.",
       "waiting": "Genstarter, så snart dette er overstået: {{what}}.",
       "restarting": "Genstarter…",
       "waitsFor": {

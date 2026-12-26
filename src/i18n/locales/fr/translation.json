@@ -3683,10 +3683,10 @@
     "instructionTranscriptionFailed": "L'instruction orale n'a pas pu être transcrite, donc rien n'a été inséré. Le texte qui la précède est prêt : « Coller la dernière transcription » l'insère, et « Ouvrir l'historique » dans le menu de la barre d'état vous permet de le copier.",
     "wrongPackageTitle": "Version pour un autre processeur",
     "packageReplacedTitle": "Nouvelle version installée",
-    "packageReplaced": "DanyWhere {{version}} a été installé pendant que DanyWhere continuait de tourner. Il redémarre de lui-même avec la nouvelle version dès que personne ne travaille dans ses fenêtres (fermées, réduites ou laissées depuis dix minutes), que rien de ce qui y a été saisi n’attend d’être enregistré et qu’aucune dictée ni aucun téléchargement n’est en cours. Vous pouvez aussi quitter DanyWhere et le rouvrir vous-même.",
+    "packageReplaced": "DanyWhere {{version}} a été installé pendant que DanyWhere continuait de tourner. Il redémarre de lui-même avec la nouvelle version dès que personne ne travaille dans ses fenêtres (fermées, réduites ou laissées depuis dix minutes), que rien de ce qui y a été saisi ou commencé n’attend d’être enregistré et qu’aucune dictée ni aucun téléchargement n’est en cours. Vous pouvez aussi quitter DanyWhere et le rouvrir vous-même.",
     "restartNow": {
       "button": "Redémarrer maintenant",
-      "unsavedText": "Le texte saisi dans les fenêtres de DanyWhere et non enregistré sera perdu.",
+      "unsavedText": "Tout ce qui a été saisi ou commencé dans les fenêtres de DanyWhere et n’est pas enregistré sera perdu.",
       "waiting": "Redémarrage dès que ceci est terminé : {{what}}.",
       "restarting": "Redémarrage…",
       "waitsFor": {

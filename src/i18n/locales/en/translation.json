@@ -3683,10 +3683,10 @@
     "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, and with Open History in the tray menu you can copy it.",
     "wrongPackageTitle": "Version for Another Processor",
     "packageReplacedTitle": "New Version Installed",
-    "packageReplaced": "DanyWhere {{version}} was installed while DanyWhere kept running. It starts again as the new version by itself once nobody works in its windows (closed, minimized or left for ten minutes), nothing typed there is unsaved and no dictation or download is at work. You can also quit DanyWhere and open it again yourself.",
+    "packageReplaced": "DanyWhere {{version}} was installed while DanyWhere kept running. It starts again as the new version by itself once nobody works in its windows (closed, minimized or left for ten minutes), nothing typed or begun there is unsaved and no dictation or download is at work. You can also quit DanyWhere and open it again yourself.",
     "restartNow": {
       "button": "Restart Now",
-      "unsavedText": "Text typed in DanyWhere's windows and not saved will be lost.",
+      "unsavedText": "Anything typed or begun in DanyWhere's windows and not saved will be lost.",
       "waiting": "Restarts as soon as this is over: {{what}}.",
       "restarting": "Restarting…",
       "waitsFor": {

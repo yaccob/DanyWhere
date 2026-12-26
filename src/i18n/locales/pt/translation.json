@@ -3683,10 +3683,10 @@
     "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, e com “Abrir Histórico” no menu da bandeja você pode copiá-lo.",
     "wrongPackageTitle": "Versão para outro processador",
     "packageReplacedTitle": "Nova versão instalada",
-    "packageReplaced": "O DanyWhere {{version}} foi instalado enquanto o DanyWhere continuava em execução. Ele reinicia sozinho na nova versão assim que ninguém estiver trabalhando nas janelas dele (fechadas, minimizadas ou sem uso há dez minutos), nada digitado nelas estiver sem salvar e nenhum ditado ou download estiver em andamento. Você também pode sair do DanyWhere e abri-lo de novo.",
+    "packageReplaced": "O DanyWhere {{version}} foi instalado enquanto o DanyWhere continuava em execução. Ele reinicia sozinho na nova versão assim que ninguém estiver trabalhando nas janelas dele (fechadas, minimizadas ou sem uso há dez minutos), nada digitado ou começado nelas estiver sem salvar e nenhum ditado ou download estiver em andamento. Você também pode sair do DanyWhere e abri-lo de novo.",
     "restartNow": {
       "button": "Reiniciar agora",
-      "unsavedText": "O texto digitado nas janelas do DanyWhere e não salvo será perdido.",
+      "unsavedText": "Tudo o que foi digitado ou começado nas janelas do DanyWhere e não salvo será perdido.",
       "waiting": "Reinicia assim que isto terminar: {{what}}.",
       "restarting": "Reiniciando…",
       "waitsFor": {

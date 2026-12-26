@@ -3683,10 +3683,10 @@
     "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, dan lewat Buka Riwayat di menu baki Anda dapat menyalinnya.",
     "wrongPackageTitle": "Versi untuk Prosesor Lain",
     "packageReplacedTitle": "Versi baru terpasang",
-    "packageReplaced": "DanyWhere {{version}} dipasang saat DanyWhere tetap berjalan. DanyWhere akan memulai ulang sendiri sebagai versi baru begitu tidak ada yang bekerja di jendela-jendelanya (ditutup, diminimalkan, atau ditinggalkan selama sepuluh menit), tidak ada ketikan di dalamnya yang belum disimpan, dan tidak ada dikte atau unduhan yang berjalan. Anda juga bisa keluar dari DanyWhere dan membukanya lagi sendiri.",
+    "packageReplaced": "DanyWhere {{version}} dipasang saat DanyWhere tetap berjalan. DanyWhere akan memulai ulang sendiri sebagai versi baru begitu tidak ada yang bekerja di jendela-jendelanya (ditutup, diminimalkan, atau ditinggalkan selama sepuluh menit), tidak ada yang diketik atau dimulai di dalamnya yang belum disimpan, dan tidak ada dikte atau unduhan yang berjalan. Anda juga bisa keluar dari DanyWhere dan membukanya lagi sendiri.",
     "restartNow": {
       "button": "Mulai Ulang Sekarang",
-      "unsavedText": "Teks yang diketik di jendela DanyWhere dan belum disimpan akan hilang.",
+      "unsavedText": "Apa pun yang diketik atau dimulai di jendela DanyWhere dan belum disimpan akan hilang.",
       "waiting": "Mulai ulang segera setelah ini selesai: {{what}}.",
       "restarting": "Memulai ulang…",
       "waitsFor": {

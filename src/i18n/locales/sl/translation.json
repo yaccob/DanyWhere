@@ -3683,10 +3683,10 @@
     "instructionTranscriptionFailed": "Izgovorjenega navodila ni bilo mogoče prepisati, zato ni bilo nič vstavljeno. Besedilo pred njim je pripravljeno: »Prilepi zadnji prepis« ga vstavi, prek »Odpri zgodovino« v meniju v sistemski vrstici pa ga lahko kopirate.",
     "wrongPackageTitle": "Različica za drug procesor",
     "packageReplacedTitle": "Nameščena nova različica",
-    "packageReplaced": "DanyWhere {{version}} je bil nameščen, medtem ko je DanyWhere še tekel. Sam se bo znova zagnal v novi različici, ko v njegovih oknih nihče ne bo delal (zaprta, pomanjšana ali zapuščena deset minut), v njih ne bo neshranjenega vnesenega besedila in ne bo potekalo nobeno narekovanje ali prenos. DanyWhere lahko tudi sami zaprete in znova odprete.",
+    "packageReplaced": "DanyWhere {{version}} je bil nameščen, medtem ko je DanyWhere še tekel. Sam se bo znova zagnal v novi različici, ko v njegovih oknih nihče ne bo delal (zaprta, pomanjšana ali zapuščena deset minut), v njih ne bo nič natipkanega ali začetega, kar ni shranjeno, in ne bo potekalo nobeno narekovanje ali prenos. DanyWhere lahko tudi sami zaprete in znova odprete.",
     "restartNow": {
       "button": "Znova zaženi zdaj",
-      "unsavedText": "Besedilo, natipkano v oknih DanyWhere in neshranjeno, bo izgubljeno.",
+      "unsavedText": "Vse, kar je v oknih DanyWhere natipkano ali začeto in ni shranjeno, bo izgubljeno.",
       "waiting": "Znova se zažene, takoj ko se to konča: {{what}}.",
       "restarting": "Ponovni zagon …",
       "waitsFor": {

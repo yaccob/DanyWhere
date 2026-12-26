@@ -1,12 +1,14 @@
-// DanyWhere: text the person typed that no field on the page shows right
-// now and nothing saved yet: a page keeps it until its field comes back
-// (a profile's, while another profile shows; an entry's in History, while
-// another entry shows). A restart would lose it like the text in a field,
-// so `useUnsavedInputNote` counts both.
+// DanyWhere: what the person typed or began that no text field on the page
+// shows right now and nothing saved yet: a page keeps it until its field
+// comes back (a profile's, while another profile shows; an entry's in
+// History, while another entry shows), or it is chosen, not typed (a new
+// exit of the workflow, a change whose question isn't answered). A restart
+// would lose it like the text in a field, so `useUnsavedInputNote` counts
+// both.
 
-/** A page that keeps such text. */
+/** A page that keeps such work. */
 export interface DraftHolder {
-  /** Whether it keeps text typed and not saved now. */
+  /** Whether it keeps something typed or begun and not saved now. */
   holdsDraft(): boolean;
 }
 
@@ -28,7 +30,7 @@ export const holdDrafts = (holder: DraftHolder): (() => void) => {
   };
 };
 
-/** Whether any page keeps text typed and not saved. */
+/** Whether any page keeps something typed or begun and not saved. */
 export const anyDraftHeld = (): boolean =>
   [...holders].some((holder) => holder.holdsDraft());
 
