@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "Aquests valors propis tornaran a seguir la configuració bàsica:"
       },
+      "undo": {
+        "value": "«{{setting}}» torna a seguir el valor bàsic a «{{profile}}».",
+        "default": "Valor bàsic de «{{setting}}» canviat."
+      },
       "bar": {
         "onlyFor": "«{{setting}}» ara només s'aplica a «{{name}}».",
         "changeDefault": "Canvia el valor bàsic en lloc d'això",

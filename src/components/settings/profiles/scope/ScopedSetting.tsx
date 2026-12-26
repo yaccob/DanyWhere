@@ -44,7 +44,9 @@ import {
 } from "@/lib/profileScope";
 import { fieldInfo, pageOfValue } from "@/lib/profileFields";
 import { kindOf, useFieldKinds } from "./fieldKinds";
-import { plannedReset, runCoupling } from "./profileWriter";
+import { runCoupling } from "./profileWriter";
+import { settingOf } from "./settingOf";
+import { resetValue } from "./valueUndo";
 import {
   ScopedRowSlotsProvider,
   SettingRowOverrideProvider,
@@ -88,20 +90,6 @@ const useLayered = (): LayeredSettings | null =>
 
 const stateOfEntry = (state: EntryState): ValueState =>
   state === "coupled" ? "coupled" : state === "own_equal" ? "own_equal" : "own";
-
-/** Couples the setting of `profileId` again: its fields, or its entry. */
-const resetIn = (
-  profileId: string,
-  fields: readonly string[],
-  entry: string | undefined,
-) =>
-  runCoupling(
-    () =>
-      entry !== undefined
-        ? commands.resetProfileEntry(profileId, fields[0], entry)
-        : commands.resetProfileValues(profileId, [...fields]),
-    [plannedReset(profileId, fields, entry)],
-  );
 
 /** Holds the setting of `profileId` as its own without changing it (P4). */
 const holdIn = (
@@ -196,7 +184,7 @@ const InProfile: React.FC<InProfileProps> = ({
   const lit = useJumpHighlight(wrapper, profile.id, fields, entry, shows);
   const toggle = () =>
     own
-      ? void resetIn(profile.id, fields, entry)
+      ? void resetValue(profile.id, fields, entry)
       : void holdIn(profile, fields, entry);
   const note =
     own && !standsAlone ? (
@@ -212,6 +200,7 @@ const InProfile: React.FC<InProfileProps> = ({
   return (
     <div
       ref={wrapper}
+      data-setting-of={settingOf(profile.id, fields, entry)}
       className={`group/scope relative border-s-2 ${own ? "border-logo-primary" : "border-transparent"} ${
         shows ? "" : "hidden"
       } ${JUMP_FADE} ${lit ? JUMP_LIT : ""}`}
@@ -289,7 +278,7 @@ const StateNote: React.FC<StateNoteProps> = ({
           {t("settings.profileView.state.own")}
           <button
             type="button"
-            onClick={() => void resetIn(profile.id, fields, entry)}
+            onClick={() => void resetValue(profile.id, fields, entry)}
             title={t("settings.profileView.resetTooltip")}
             aria-label={t("settings.profileView.reset")}
             className="rounded-full p-0.5 text-logo-primary/70 hover:bg-logo-primary/20 hover:text-logo-primary cursor-pointer"
@@ -336,7 +325,7 @@ const StateNote: React.FC<StateNoteProps> = ({
             <button
               type="button"
               onClick={() =>
-                void resetIn(profile.id, [value.field], value.entry)
+                void resetValue(profile.id, [value.field], value.entry)
               }
               title={t("settings.profileView.resetTooltip")}
               aria-label={t("settings.profileView.resetEntry", { name })}
@@ -573,7 +562,7 @@ const UnderDefaults: React.FC<UnderDefaultsProps> = ({
             const reset = (
               <button
                 type="button"
-                onClick={() => void resetIn(profile.id, fields, entry)}
+                onClick={() => void resetValue(profile.id, fields, entry)}
                 title={t("settings.profileView.deviations.resetFor", {
                   name: displayName(profile),
                 })}

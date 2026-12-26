@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "Bu kendi değerleri yeniden temel ayarları izleyecek:"
       },
+      "undo": {
+        "value": "“{{setting}}”, “{{profile}}” profilinde yeniden temel değeri izliyor.",
+        "default": "“{{setting}}” için temel değer değiştirildi."
+      },
       "bar": {
         "onlyFor": "“{{setting}}” artık yalnızca “{{name}}” için geçerli.",
         "changeDefault": "Bunun yerine temel değeri değiştir",

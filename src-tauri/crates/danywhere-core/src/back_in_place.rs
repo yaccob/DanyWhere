@@ -31,3 +31,18 @@ pub fn with_earlier<T: Clone>(mut now: Vec<T>, earlier: &[T], id: impl Fn(&T) ->
     }
     now
 }
+
+/// `now` with the entries `order` knows in its order, at the places they have
+/// among the others: an entry the defaults got for a while stood before a
+/// profile's own ones.
+pub fn in_order<T: Clone>(now: Vec<T>, order: &[String], id: impl Fn(&T) -> &str) -> Vec<T> {
+    let rank = |entry: &T| order.iter().position(|other| other == id(entry));
+    let mut sorted: Vec<T> = now.iter().filter(|e| rank(e).is_some()).cloned().collect();
+    sorted.sort_by_key(rank);
+    let mut sorted = sorted.into_iter();
+    let mut next = |entry: T| match rank(&entry) {
+        Some(_) => sorted.next().unwrap_or(entry),
+        None => entry,
+    };
+    now.into_iter().map(&mut next).collect()
+}

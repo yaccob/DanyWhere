@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "以下自有值將重新跟隨基本設定："
       },
+      "undo": {
+        "value": "「{{setting}}」在「{{profile}}」中重新跟隨基本值。",
+        "default": "已變更「{{setting}}」的基本值。"
+      },
       "bar": {
         "onlyFor": "「{{setting}}」現在只適用於「{{name}}」。",
         "changeDefault": "改為變更基本值",

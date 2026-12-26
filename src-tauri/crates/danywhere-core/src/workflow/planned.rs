@@ -12,6 +12,7 @@ use super::stored::{self, Kept, ReplacedWorkflows};
 use super::templates::Template;
 use crate::append_text::KeyPlatform;
 use crate::post_process_setup::SetupChoice;
+use crate::profile_layers::taken_back::{self, TakenValues};
 use crate::profile_layers::{self, Scope};
 use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::AppSettings;
@@ -51,6 +52,8 @@ pub enum PlannedChange {
     ResetProfile { id: String },
     /// `use_profile_value_as_default`.
     UseAsDefault { id: String, field: String },
+    /// `take_back_profile_values`.
+    TakeBackValues { taken: Vec<TakenValues> },
     /// Finishing a setup of post-processing (`make_usable`).
     SetUpPostProcessing,
     /// `apply_post_process_choice`, also the one that takes a key away.
@@ -99,6 +102,9 @@ impl PlannedChange {
             Self::UseAsDefault { id, field } => {
                 profile_layers::adopt_as_default(settings, id, field)
             }
+            Self::TakeBackValues { taken } => {
+                taken_back::take_all_back(settings, taken, &[], platform)
+            }
             Self::SetUpPostProcessing => crate::post_process_setup::make_usable(settings),
             Self::ApplyPostProcessChoice { choice } => {
                 crate::post_process_setup::apply_setup_choice(settings, choice)
@@ -135,6 +141,7 @@ impl PlannedChange {
             | Self::ResetEntry { id, .. }
             | Self::ResetProfile { id } => vec![id],
             Self::UseAsDefault { id, .. } => vec![DEFAULT_PROFILE_ID, id],
+            Self::TakeBackValues { taken } => taken.iter().flat_map(TakenValues::layers).collect(),
             Self::SetUpPostProcessing | Self::ApplyPostProcessChoice { .. } => {
                 vec![DEFAULT_PROFILE_ID]
             }

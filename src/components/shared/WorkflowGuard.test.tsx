@@ -208,7 +208,7 @@ describe("back to the defaults in a profile", () => {
     await click("Reset");
     await answer("Replace");
     expect(callsOf("resetProfileValues")).toEqual([
-      [WORK, ["post_process_mode"]],
+      [WORK, ["post_process_mode"], []],
     ]);
   });
 
@@ -253,7 +253,7 @@ describe("back to the defaults in a profile", () => {
     expect(callsOf("resetProfileValues")).toEqual([]);
     await click("Reset Workflow of Its Own");
     await answer("Replace");
-    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["workflow"]]]);
+    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["workflow"], []]]);
 
     // The whole profile's names it and asks after that.
     await click("Whole Profile to Defaults");
@@ -264,7 +264,7 @@ describe("back to the defaults in a profile", () => {
       within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }),
     );
     await answer("Replace");
-    expect(callsOf("resetWholeProfile")).toEqual([[WORK]]);
+    expect(callsOf("resetWholeProfile")).toEqual([[WORK, []]]);
 
     // And the page's.
     cleanup();
@@ -280,7 +280,7 @@ describe("back to the defaults in a profile", () => {
     expect(noQuestion()).toBe(false);
     await answer("Replace");
     expect(callsOf("resetProfileValues").slice(before)).toEqual([
-      [WORK, ["workflow"]],
+      [WORK, ["workflow"], []],
     ]);
   });
 
@@ -296,7 +296,7 @@ describe("back to the defaults in a profile", () => {
     await press(screen.getAllByRole("button", { name: /^Reset/ })[0]);
     expect(asked()).toEqual([]);
     expect(noQuestion()).toBe(true);
-    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
+    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"], []]]);
   });
 });
 
@@ -344,7 +344,7 @@ describe("the last thing of its own given back in a profile", () => {
     await click("Reset");
     await answer("Follow the Defaults");
     expect(callsOf("resetProfileValues")).toEqual([
-      [WORK, ["post_process_mode"]],
+      [WORK, ["post_process_mode"], []],
     ]);
   });
 
@@ -404,7 +404,7 @@ describe("the last thing of its own given back in a profile", () => {
 
     const planned = plannedReset(WORK, ["word_list_llm_check"], undefined);
     made = runCoupling(
-      () => commands.resetProfileValues(WORK, ["word_list_llm_check"]),
+      () => commands.resetProfileValues(WORK, ["word_list_llm_check"], []),
       [planned],
     );
     await settle();

@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "Disse egne værdier følger grundindstillingerne igen:"
       },
+      "undo": {
+        "value": "»{{setting}}« følger grundværdien igen i »{{profile}}«.",
+        "default": "Grundværdien for »{{setting}}« er ændret."
+      },
       "bar": {
         "onlyFor": "»{{setting}}« gælder nu kun for »{{name}}«.",
         "changeDefault": "Skift grundværdien i stedet",

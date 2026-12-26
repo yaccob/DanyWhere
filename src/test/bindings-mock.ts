@@ -67,6 +67,8 @@ const defaultData = (type: string): unknown => {
       return 0;
     case "void":
       return undefined;
+    case "TakenValues":
+      return { items: [], orders: [], workflows: [] };
     default:
       return null;
   }

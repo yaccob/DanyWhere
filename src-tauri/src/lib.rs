@@ -827,6 +827,8 @@ pub fn run(cli_args: CliArgs) {
             commands::profile_values::set_profile_entry,
             commands::profile_values::remove_profile_entry,
             commands::profile_values::reset_profile_entry,
+            commands::profile_values::take_back_profile_values,
+            commands::profile_values::can_take_back_profile_values,
             commands::profiles::profile_export_needs_password,
             commands::profiles::export_profile,
             commands::profiles::inspect_profile_import,

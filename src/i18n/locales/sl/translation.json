@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "Te lastne vrednosti bodo znova sledile osnovnim nastavitvam:"
       },
+      "undo": {
+        "value": "»{{setting}}« v profilu »{{profile}}« znova sledi privzeti vrednosti.",
+        "default": "Privzeta vrednost za »{{setting}}« je spremenjena."
+      },
       "bar": {
         "onlyFor": "»{{setting}}« zdaj velja samo za »{{name}}«.",
         "changeDefault": "Raje spremeni privzeto vrednost",

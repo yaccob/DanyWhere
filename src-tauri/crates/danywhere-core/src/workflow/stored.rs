@@ -1938,6 +1938,7 @@ mod previous;
 mod runs;
 mod start_over;
 mod template;
+pub(crate) use beside_lists::{brought_beside, same_lists};
 pub use beside_lists::{
     keep_changed, leaves_changed, replaced_by, replaced_by_steps, ReplacedWorkflows,
 };

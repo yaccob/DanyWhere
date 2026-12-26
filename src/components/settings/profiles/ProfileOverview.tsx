@@ -13,6 +13,7 @@ import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useScopedState } from "@/hooks/useScopedDraft";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { ordersKept } from "@/stores/valueUndoStore";
 import { pageLabelKey } from "@/lib/navigation";
 import { pageOfValue } from "@/lib/profileFields";
 import { jumpTarget } from "@/lib/settingJump";
@@ -33,6 +34,8 @@ import { ProfileExportButton } from "./ProfileExportButton";
 import { ProfileNameDialog } from "./ProfileNameDialog";
 import { plannedReset, runCoupling } from "./scope/profileWriter";
 import { ResetDialog } from "./scope/ResetDialog";
+import { settingOf } from "./scope/settingOf";
+import { resetValue } from "./scope/valueUndo";
 import { useOpenProfilePage } from "./scope/SettingsScope";
 import { useValueLabels } from "./scope/useValueLabels";
 
@@ -89,13 +92,7 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
     ownValueLabel(value, stored.values);
 
   const resetOne = (value: OwnValue) =>
-    void runCoupling(
-      () =>
-        value.entry === undefined
-          ? commands.resetProfileValues(profileId, [value.field])
-          : commands.resetProfileEntry(profileId, value.field, value.entry),
-      [plannedReset(profileId, [value.field], value.entry)],
-    );
+    void resetValue(profileId, [value.field], value.entry);
 
   const resetWhole = async () => {
     // A value of another computer isn't among those the question names: it
@@ -106,8 +103,8 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
     await runCoupling(
       () =>
         whole
-          ? commands.resetWholeProfile(profileId)
-          : commands.resetProfileValues(profileId, fields),
+          ? commands.resetWholeProfile(profileId, ordersKept())
+          : commands.resetProfileValues(profileId, fields, ordersKept()),
       [
         whole
           ? { kind: "reset_profile", id: profileId }
@@ -175,6 +172,7 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
           return (
             <div
               key={`${value.field}/${value.entry ?? ""}/${value.off ? "off" : "own"}`}
+              data-setting-of={settingOf(profileId, [value.field], value.entry)}
               className="flex items-center gap-2 px-4 py-1.5"
             >
               <button

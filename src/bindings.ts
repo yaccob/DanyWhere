@@ -916,9 +916,9 @@ async holdProfileValue(id: string, field: string) : Promise<Result<null, string>
  * Couples values of profile `id` to the defaults again: one, or the values
  * of a page (P8), all of them or, refused, none.
  */
-async resetProfileValues(id: string, fields: string[]) : Promise<Result<null, ResetRefused>> {
+async resetProfileValues(id: string, fields: string[], earlier: ListOrder[]) : Promise<Result<TakenValues, ResetRefused>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("reset_profile_values", { id, fields }) };
+    return { status: "ok", data: await TAURI_INVOKE("reset_profile_values", { id, fields, earlier }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -928,20 +928,21 @@ async resetProfileValues(id: string, fields: string[]) : Promise<Result<null, Re
  * Couples every value of profile `id` to the defaults again (P8), all of
  * them or, refused, none; name and applications stay.
  */
-async resetWholeProfile(id: string) : Promise<Result<null, ResetRefused>> {
+async resetWholeProfile(id: string, earlier: ListOrder[]) : Promise<Result<TakenValues, ResetRefused>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("reset_whole_profile", { id }) };
+    return { status: "ok", data: await TAURI_INVOKE("reset_whole_profile", { id, earlier }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
 /**
- * "Change the default instead" (P7.3).
+ * "Change the default instead" (P7.3): the defaults take the profile's
+ * value, or its `entry` of a list, and the profile follows them in it again.
  */
-async useProfileValueAsDefault(id: string, field: string) : Promise<Result<null, string>> {
+async useProfileValueAsDefault(id: string, field: string, entry: string | null, earlier: ListOrder[]) : Promise<Result<TakenValues, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("use_profile_value_as_default", { id, field }) };
+    return { status: "ok", data: await TAURI_INVOKE("use_profile_value_as_default", { id, field, entry, earlier }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -973,13 +974,33 @@ async removeProfileEntry(scope: Scope, field: string, entryId: string) : Promise
 /**
  * Couples an entry of a list in profile `id` to the defaults again (P10).
  */
-async resetProfileEntry(id: string, field: string, entryId: string) : Promise<Result<null, string>> {
+async resetProfileEntry(id: string, field: string, entryId: string, earlier: ListOrder[]) : Promise<Result<TakenValues, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("reset_profile_entry", { id, field, entryId }) };
+    return { status: "ok", data: await TAURI_INVOKE("reset_profile_entry", { id, field, entryId, earlier }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * Takes back what the commands above answered with, one or several shown as
+ * one, in the order they were made: all of it or, refused, nothing. `owed`:
+ * the workflows of those taken back while these stood.
+ */
+async takeBackProfileValues(taken: TakenValues[], owed: TakenWorkflow[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("take_back_profile_values", { taken, owed }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Whether [`take_back_profile_values`] would bring anything back now, for
+ * each of `notices`: a value set anew since stays.
+ */
+async canTakeBackProfileValues(notices: TakenValues[][]) : Promise<boolean[]> {
+    return await TAURI_INVOKE("can_take_back_profile_values", { notices });
 },
 /**
  * Whether exporting profile `id` asks for a password, i.e. whether it
@@ -5461,6 +5482,23 @@ is_key_down: boolean;
  */
 hotkey_string: string }
 /**
+ * What a layer holds of a value or of an entry of a list.
+ */
+export type Held = 
+/**
+ * Nothing of its own: a profile follows the defaults, the defaults don't
+ * have the entry.
+ */
+{ kind: "nothing" } | 
+/**
+ * The defaults' value, or a profile's own.
+ */
+{ kind: "value"; value: JsonValue } | 
+/**
+ * A profile switched the defaults' entry off.
+ */
+{ kind: "off" }
+/**
  * The overlay is to fade out; the window hides a moment later.
  */
 export type HideOverlay = null
@@ -6245,6 +6283,11 @@ export type LineRecipient =
  * Request", [`TextGoes::post_processing_on_request`]).
  */
 { kind: "on_request"; to: LineRecipient }
+/**
+ * The ids of a list in a layer before a change, in their order, with those
+ * taken before it that may still come back.
+ */
+export type ListOrder = { scope: Scope; field: string; ids: string[] }
 /**
  * One piece as the settings list it.
  */
@@ -7341,6 +7384,10 @@ export type PlannedChange =
  * `use_profile_value_as_default`.
  */
 { kind: "use_as_default"; id: string; field: string } | 
+/**
+ * `take_back_profile_values`.
+ */
+{ kind: "take_back_values"; taken: TakenValues[] } | 
 /**
  * Finishing a setup of post-processing (`make_usable`).
  */
@@ -9314,6 +9361,31 @@ export type StreamWorkKind = "transcribing" | "polishing"
  * Question 2: the subscription the user already has.
  */
 export type Subscription = "chatgpt" | "claude" | "google" | "huggingface" | "ollama" | "none"
+/**
+ * A value, or an entry of a list, a change left another way.
+ */
+export type TakenItem = { scope: Scope; field: string; entry: string | null; before: Held; after: Held; 
+/**
+ * `before` passed the checks of its field then, and has to again; one
+ * that didn't comes back all the same.
+ */
+checked: boolean }
+/**
+ * What a change took, for [`take_back`].
+ */
+export type TakenValues = { items: TakenItem[]; orders: ListOrder[]; workflows: TakenWorkflow[] }
+/**
+ * A workflow of its own a layer lost by a change, or has another way since.
+ */
+export type TakenWorkflow = { scope: Scope; before: JsonValue; 
+/**
+ * What the change left where that says more than the lists.
+ */
+after: JsonValue | null; 
+/**
+ * The values the workflow stood beside.
+ */
+beside: JsonValue }
 /**
  * One template, named after what it does.
  */

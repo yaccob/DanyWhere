@@ -282,6 +282,11 @@ export const plannedReset = (
 
 /** Whether `planned` touches a value a workflow is made from. */
 const couples = (planned: PlannedChange): boolean => {
+  if (planned.kind === "take_back_values")
+    return planned.taken.some(
+      ({ items, workflows }) =>
+        workflows.length > 0 || items.some(({ field }) => makesWorkflow(field)),
+    );
   if ("fields" in planned) return planned.fields.some(makesWorkflow);
   if ("field" in planned) return makesWorkflow(planned.field);
   return true;

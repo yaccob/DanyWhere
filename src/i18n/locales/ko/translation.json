@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "다음 고유 값이 다시 기본 설정을 따릅니다:"
       },
+      "undo": {
+        "value": "‘{{profile}}’에서 ‘{{setting}}’이(가) 다시 기본값을 따릅니다.",
+        "default": "‘{{setting}}’의 기본값을 변경했습니다."
+      },
       "bar": {
         "onlyFor": "‘{{setting}}’은(는) 이제 ‘{{name}}’에만 적용됩니다.",
         "changeDefault": "대신 기본값 변경",

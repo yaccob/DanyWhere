@@ -105,11 +105,9 @@ describe("the bar after decoupling", () => {
       screen.getByRole("button", { name: "Change the Default Instead" }),
     );
 
-    expect(callsOf("setProfileEntry")).toEqual([
-      [{ kind: "defaults" }, "end_keys", PENDE.id, PENDE],
-    ]);
-    expect(callsOf("resetProfileEntry")).toEqual([
-      [NEUTEST, "end_keys", PENDE.id],
+    // One change, so that "Undo" takes back all of it.
+    expect(callsOf("useProfileValueAsDefault")).toEqual([
+      [NEUTEST, "end_keys", PENDE.id, []],
     ]);
     expectSame(screen.queryByRole("status"), null);
   });
@@ -160,7 +158,7 @@ describe("a change of a coupled value on a profile's page", () => {
     await press(screen.getByRole("checkbox", { name: "Sound When Done" }));
     await press(screen.getByRole("button", { name: "Undo" }));
 
-    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
+    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"], []]]);
     expectSame(screen.queryByRole("status"), null);
   });
 
@@ -171,6 +169,8 @@ describe("a change of a coupled value on a profile's page", () => {
       screen.getByRole("button", { name: "Change the Default Instead" }),
     );
 
-    expect(callsOf("useProfileValueAsDefault")).toEqual([[WORK, "done_sound"]]);
+    expect(callsOf("useProfileValueAsDefault")).toEqual([
+      [WORK, "done_sound", null, []],
+    ]);
   });
 });

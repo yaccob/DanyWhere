@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "Diese eigenen Werte werden wieder an die Grundeinstellungen gekoppelt:"
       },
+      "undo": {
+        "value": "„{{setting}}“ folgt in „{{profile}}“ wieder dem Grundwert.",
+        "default": "Grundwert von „{{setting}}“ geändert."
+      },
       "bar": {
         "onlyFor": "„{{setting}}“ gilt jetzt nur für „{{name}}“.",
         "changeDefault": "Stattdessen Grundwert ändern",

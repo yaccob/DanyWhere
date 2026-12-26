@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "These own values follow the defaults again:"
       },
+      "undo": {
+        "value": "“{{setting}}” follows the default again in “{{profile}}”.",
+        "default": "Default of “{{setting}}” changed."
+      },
       "bar": {
         "onlyFor": "“{{setting}}” now applies only to “{{name}}”.",
         "changeDefault": "Change the Default Instead",

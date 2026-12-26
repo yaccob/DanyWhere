@@ -45,7 +45,10 @@ interface PromptUndoState {
   /** Changes what the deleted prompts remember of who used them
    * (`promptOrderCoupling.ts`). */
   changeOrders: (
-    change: (orders: DeletedPrompt["before"]) => DeletedPrompt["before"],
+    change: (
+      orders: DeletedPrompt["before"],
+      id: number,
+    ) => DeletedPrompt["before"],
   ) => void;
 }
 
@@ -75,7 +78,7 @@ export const usePromptUndoStore = create<PromptUndoState>((set) => ({
       notices: notices.map((notice) => {
         const { undo } = notice;
         if (undo.kind !== "deleted") return notice;
-        const before = change(undo.deleted.before);
+        const before = change(undo.deleted.before, notice.id);
         const deleted = { ...undo.deleted, before };
         return { ...notice, undo: { ...undo, deleted } };
       }),

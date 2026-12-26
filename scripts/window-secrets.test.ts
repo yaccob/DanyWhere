@@ -29,7 +29,7 @@ const read = (path: string) =>
 const BINDINGS = read("../src/bindings.ts");
 
 /** The types that hold keys. */
-const HOLDERS = ["AppSettings", "Profile", "ProfileValues"];
+const HOLDERS = ["AppSettings", "Profile", "ProfileValues", "TakenValues"];
 
 /** The bindings without their comments, whose words aren't types. */
 const CODE = BINDINGS.replace(/\/\*[\s\S]*?\*\//g, "").replace(
@@ -78,6 +78,11 @@ const HIDDEN: Record<string, string> = {
   createProfile: "src-tauri/src/commands/profiles.rs",
   duplicateProfile: "src-tauri/src/commands/profiles.rs",
   importProfile: "src-tauri/src/commands/profiles.rs",
+  // What a reset took, for its "Undo".
+  resetProfileValues: "src-tauri/src/commands/profile_values.rs",
+  resetProfileEntry: "src-tauri/src/commands/profile_values.rs",
+  resetWholeProfile: "src-tauri/src/commands/profile_values.rs",
+  useProfileValueAsDefault: "src-tauri/src/commands/profile_values.rs",
   // The factory settings: every key empty (the core's test
   // `the_factory_settings_hold_no_secret`).
   getDefaultSettings: "factory",
@@ -100,9 +105,14 @@ test("every command that answers with settings or a profile hides their keys", (
   for (const [name, file] of Object.entries(HIDDEN)) {
     if (file === "factory") continue;
     const source = read(`../${file}`);
-    const start = source.indexOf(`fn ${snake(name)}(`);
-    assert.ok(start > -1, `fn ${snake(name)} in ${file}`);
-    const body = source.slice(start, source.indexOf("\n}\n", start));
+    const bodyOf = (fn: string) => {
+      const start = source.indexOf(`fn ${fn}(`);
+      assert.ok(start > -1, `fn ${fn} in ${file}`);
+      return source.slice(start, source.indexOf("\n}\n", start));
+    };
+    let body = bodyOf(snake(name));
+    // The way every reset goes hides what it answers with.
+    if (/\bchange_taking\(/.test(body)) body = bodyOf("change_taking");
     // Hidden here, or by another of these commands it hands over to.
     const others = Object.keys(HIDDEN).filter((other) => other !== name);
     const through = others.some((other) => body.includes(`${snake(other)}(`));

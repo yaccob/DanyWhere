@@ -13,6 +13,7 @@ import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useScopedState } from "@/hooks/useScopedDraft";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { ordersKept } from "@/stores/valueUndoStore";
 import { pageLabelKey, type DefaultsPage } from "@/lib/navigation";
 import { pageOfValue, resetPlan } from "@/lib/profileFields";
 import { ownValues, type LayeredProfile } from "@/lib/profileScope";
@@ -87,7 +88,8 @@ export const ProfileScopedPage: React.FC<ProfileScopedPageProps> = ({
       // One command for all of them: it couples every value or, refused,
       // none, and the question before counts with the same change.
       await runCoupling(
-        () => commands.resetProfileValues(profileId, plan.fields),
+        () =>
+          commands.resetProfileValues(profileId, plan.fields, ordersKept()),
         [plannedReset(profileId, plan.fields, undefined)],
       );
     } finally {

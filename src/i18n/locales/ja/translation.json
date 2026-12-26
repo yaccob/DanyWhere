@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "次の独自の値が再び基本設定に従います:"
       },
+      "undo": {
+        "value": "「{{setting}}」は「{{profile}}」で再び基本値に従います。",
+        "default": "「{{setting}}」の基本値を変更しました。"
+      },
       "bar": {
         "onlyFor": "「{{setting}}」は今後「{{name}}」にだけ適用されます。",
         "changeDefault": "代わりに基本値を変更",

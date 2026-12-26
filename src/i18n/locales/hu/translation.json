@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "Ezek a saját értékek újra az alapbeállításokat követik:"
       },
+      "undo": {
+        "value": "Újra az alapértéket követi a(z) „{{profile}}” profilban: „{{setting}}”.",
+        "default": "Az alapérték módosult: „{{setting}}”."
+      },
       "bar": {
         "onlyFor": "Mostantól csak a(z) „{{name}}” profilra érvényes: „{{setting}}”.",
         "changeDefault": "Inkább az alapérték módosítása",

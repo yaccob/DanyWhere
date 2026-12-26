@@ -168,9 +168,9 @@ describe("the page Profile", () => {
     );
 
     expect(callsOf("resetProfileEntry")).toEqual([
-      [WORK, "end_keys", PENDE.id],
-      [WORK, "hold_keys", POLIEREN.id],
-      [WORK, "start_keys", OWN_START.id],
+      [WORK, "end_keys", PENDE.id, []],
+      [WORK, "hold_keys", POLIEREN.id, []],
+      [WORK, "start_keys", OWN_START.id, []],
     ]);
     expect(callsOf("resetProfileValues")).toEqual([]);
   });
@@ -200,7 +200,7 @@ describe("the page Profile", () => {
     expect(callsOf("resetWholeProfile")).toEqual([]);
 
     await press(within(dialog).getByRole("button", { name: "Reset" }));
-    expect(callsOf("resetWholeProfile")).toEqual([[WORK]]);
+    expect(callsOf("resetWholeProfile")).toEqual([[WORK, []]]);
   });
 
   test("a profile that follows the defaults says so", async () => {
@@ -400,7 +400,9 @@ describe("clamshell microphone in a profile overview", () => {
     expect(visibleText(dialog)).not.toContain("Clamshell Microphone");
     await press(within(dialog).getByRole("button", { name: "Reset" }));
     expect(callsOf("resetWholeProfile")).toEqual([]);
-    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["paste_method"]]]);
+    expect(callsOf("resetProfileValues")).toEqual([
+      [WORK, ["paste_method"], []],
+    ]);
 
     // On a laptop Mac it is listed and counted normally.
     cleanup();

@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "Tyto vlastní hodnoty se budou znovu řídit základním nastavením:"
       },
+      "undo": {
+        "value": "„{{setting}}“ se v „{{profile}}“ znovu řídí základní hodnotou.",
+        "default": "Základní hodnota „{{setting}}“ změněna."
+      },
       "bar": {
         "onlyFor": "„{{setting}}“ teď platí jen pro „{{name}}“.",
         "changeDefault": "Místo toho změnit základní hodnotu",

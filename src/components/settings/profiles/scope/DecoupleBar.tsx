@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Info } from "lucide-react";
 import { commands, type JsonValue } from "@/bindings";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { ordersKept } from "@/stores/valueUndoStore";
 import { useProfiles } from "@/hooks/useProfiles";
 import { entriesOf } from "@/lib/profileScope";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +15,7 @@ import { DECOUPLE_BAR_MS, useDecoupleBar } from "./decoupleBarStore";
 import { kindOf } from "./fieldKinds";
 import { plannedReset, runCoupling } from "./profileWriter";
 import { useValueLabels } from "./useValueLabels";
+import { changeDefaultInstead } from "./valueUndo";
 
 export const DecoupleBar: React.FC<{ profileId: string }> = ({ profileId }) => {
   const { t } = useTranslation();
@@ -72,39 +74,25 @@ export const DecoupleBar: React.FC<{ profileId: string }> = ({ profileId }) => {
   /** The default takes the profile's value, the profile follows it again. */
   const changeDefault = () => {
     hide();
-    if (bar.entry === undefined) {
-      void runCoupling(
-        () => commands.useProfileValueAsDefault(profileId, bar.field),
-        [{ kind: "use_as_default", id: profileId, field: bar.field }],
-      );
+    const { field, entry } = bar;
+    if (entry === undefined) {
+      void changeDefaultInstead(profileId, field, undefined, [
+        { kind: "use_as_default", id: profileId, field },
+      ]);
       return;
     }
-    const entry = bar.entry;
-    const layered = useSettingsStore.getState().settings?.profiles ?? [];
-    const values = layered.find((p) => p.id === profileId)?.values as
-      | Record<string, unknown>
-      | undefined;
-    const value = entriesOf(kindOf(bar.field), values?.[bar.field]).find(
+    const value = entriesOf(kindOf(field), profileValues?.[field]).find(
       ([id]) => id === entry,
     )?.[1];
-    void runCoupling(async () => {
-      const set = await commands.setProfileEntry(
-        { kind: "defaults" },
-        bar.field,
-        entry,
-        (value ?? null) as JsonValue,
-      );
-      if (set.status === "error") return set;
-      return commands.resetProfileEntry(profileId, bar.field, entry);
-    }, [
+    void changeDefaultInstead(profileId, field, entry, [
       {
         kind: "set_entry",
         scope: { kind: "defaults" },
-        field: bar.field,
+        field,
         entry_id: entry,
         entry: (value ?? null) as JsonValue,
       },
-      plannedReset(profileId, [bar.field], entry),
+      plannedReset(profileId, [field], entry),
     ]);
   };
 
@@ -115,8 +103,13 @@ export const DecoupleBar: React.FC<{ profileId: string }> = ({ profileId }) => {
     void runCoupling(
       () =>
         entry === undefined
-          ? commands.resetProfileValues(profileId, [bar.field])
-          : commands.resetProfileEntry(profileId, bar.field, entry),
+          ? commands.resetProfileValues(profileId, [bar.field], ordersKept())
+          : commands.resetProfileEntry(
+              profileId,
+              bar.field,
+              entry,
+              ordersKept(),
+            ),
       [plannedReset(profileId, [bar.field], entry)],
     );
   };

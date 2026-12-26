@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "Nilai sendiri ini akan kembali mengikuti pengaturan dasar:"
       },
+      "undo": {
+        "value": "“{{setting}}” kembali mengikuti nilai dasar di “{{profile}}”.",
+        "default": "Nilai dasar “{{setting}}” diubah."
+      },
       "bar": {
         "onlyFor": "“{{setting}}” sekarang hanya berlaku untuk “{{name}}”.",
         "changeDefault": "Ubah nilai dasar saja",

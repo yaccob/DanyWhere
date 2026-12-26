@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "Các giá trị riêng này sẽ theo lại cài đặt cơ bản:"
       },
+      "undo": {
+        "value": "“{{setting}}” theo lại giá trị cơ bản trong “{{profile}}”.",
+        "default": "Đã đổi giá trị cơ bản của “{{setting}}”."
+      },
       "bar": {
         "onlyFor": "“{{setting}}” giờ chỉ áp dụng cho “{{name}}”.",
         "changeDefault": "Đổi giá trị cơ bản thay vào đó",

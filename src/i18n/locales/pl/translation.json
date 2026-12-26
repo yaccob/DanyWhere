@@ -2809,6 +2809,10 @@
       "dialog": {
         "values": "Te własne wartości znów będą podążać za ustawieniami podstawowymi:"
       },
+      "undo": {
+        "value": "„{{setting}}” w „{{profile}}” znów podąża za wartością podstawową.",
+        "default": "Zmieniono wartość podstawową „{{setting}}”."
+      },
       "bar": {
         "onlyFor": "„{{setting}}” dotyczy teraz tylko „{{name}}”.",
         "changeDefault": "Zamiast tego zmień wartość podstawową",
