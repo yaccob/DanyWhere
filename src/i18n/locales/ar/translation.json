@@ -11,6 +11,7 @@
     "quit": "إنهاء",
     "cancel": "إلغاء",
     "secureInputWarning": "⚠ الاختصارات محجوبة بواسطة Secure Input",
+    "secureInputWarningKeys": "⚠ الاختصارات محجوبة بواسطة Secure Input: {{keys}}",
     "language": "اللغة",
     "autoLanguage": "تلقائي",
     "otherLanguages": "لغات أخرى",

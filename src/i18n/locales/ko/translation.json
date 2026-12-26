@@ -11,6 +11,7 @@
     "quit": "종료",
     "cancel": "취소",
     "secureInputWarning": "⚠ Secure Input으로 단축키가 차단됨",
+    "secureInputWarningKeys": "⚠ Secure Input으로 단축키가 차단됨: {{keys}}",
     "language": "언어",
     "autoLanguage": "자동",
     "otherLanguages": "기타 언어",

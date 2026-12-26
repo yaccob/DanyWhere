@@ -91,7 +91,7 @@ impl CoordinatorState {
             effect = self.on_grace_expired();
         }
         match effect {
-            Some(Effect::Stop { end, .. }) => Some(end),
+            Some(Effect::Stop { end, .. }) => Some(self.follow.in_the_dictations_ids(end)),
             _ => None,
         }
     }

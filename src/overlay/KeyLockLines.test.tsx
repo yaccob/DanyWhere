@@ -19,6 +19,7 @@ const CHROME: KeyLock = {
   remedy: "text_field",
   ends: ["return", "shift+return"],
   holds: [],
+  instructions: [],
   others: [],
   end_with: "ctrl+space",
 };
@@ -82,7 +83,7 @@ describe("the overlay while another app holds the keys", () => {
   test("says which hold shortcuts don't work, without the button", async () => {
     await recording();
     await hint({
-      kind: "holds",
+      kind: "for_a_moment",
       ...CHROME,
       ends: [],
       holds: ["space", "shift+space"],
@@ -92,6 +93,30 @@ describe("the overlay while another app holds the keys", () => {
       "Probably blocked by Google Chrome: click a text field there.",
     ]);
     expectSame(insert(), null);
+  });
+
+  test("names the instruction shortcuts, alone, with holds and with ends", async () => {
+    await recording();
+    const said = async (next: KeyLockHint) => {
+      await hint(next);
+      expect(rawTextIn()).toEqual([]);
+      return lines()[0];
+    };
+    const stopped = { ...CHROME, instructions: ["j", "fn+tab"] };
+    expect(await said({ kind: "for_a_moment", ...stopped, ends: [] })).toBe(
+      "Blocked: J, fn ⇥.",
+    );
+    expect(
+      await said({
+        kind: "for_a_moment",
+        ...stopped,
+        ends: [],
+        holds: ["space"],
+      }),
+    ).toBe("Blocked: J, fn ⇥. Holding doesn't work right now with: Space");
+    expect(await said({ kind: "ends", ...stopped })).toBe(
+      "Blocked: ↩, ⇧↩, J, fn ⇥. End with ⌃ Space.",
+    );
   });
 
   test("names the step that helps with each app", async () => {

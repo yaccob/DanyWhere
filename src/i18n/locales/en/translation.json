@@ -11,6 +11,7 @@
     "quit": "Quit",
     "cancel": "Cancel",
     "secureInputWarning": "⚠ Shortcuts blocked by Secure Input",
+    "secureInputWarningKeys": "⚠ Shortcuts blocked by Secure Input: {{keys}}",
     "language": "Language",
     "autoLanguage": "Auto",
     "otherLanguages": "Other Languages",

@@ -11,6 +11,7 @@
     "quit": "Выход",
     "cancel": "Отмена",
     "secureInputWarning": "⚠ Сочетания клавиш заблокированы Secure Input",
+    "secureInputWarningKeys": "⚠ Сочетания клавиш заблокированы Secure Input: {{keys}}",
     "language": "Язык",
     "autoLanguage": "Авто",
     "otherLanguages": "Другие языки",

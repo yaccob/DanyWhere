@@ -11,6 +11,7 @@
     "quit": "बाहर निकलें",
     "cancel": "रद्द करें",
     "secureInputWarning": "⚠ Secure Input ने शॉर्टकट ब्लॉक किए हैं",
+    "secureInputWarningKeys": "⚠ Secure Input ने शॉर्टकट ब्लॉक किए हैं: {{keys}}",
     "language": "भाषा",
     "autoLanguage": "ऑटो",
     "otherLanguages": "अन्य भाषाएँ",

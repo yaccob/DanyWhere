@@ -291,6 +291,9 @@ struct Down {
     combo: String,
     since: u64,
     binding: Option<ShortcutBinding>,
+    /// The profile it was pressed in, where its workflow has no circles
+    /// between recordings: its release means nothing in another one.
+    only_in: Option<String>,
 }
 
 /// The keyboard, the coordinator's thread and the app, on a clock of their
@@ -480,6 +483,10 @@ impl Desk {
         if let Some(back) = self.held_back.take() {
             self.tap_through(&back, TapThroughPhase::Tapped);
         }
+        let only_in = {
+            let mut app = self.shared.app();
+            (!app.kept().has_states()).then(|| app.layer_name())
+        };
         let binding = {
             let app = self.shared.app();
             let comes_as = app.comes_as(combo);
@@ -493,6 +500,7 @@ impl Desk {
             combo: combo.to_string(),
             since: self.now,
             binding: binding.clone(),
+            only_in,
         });
         let Some(binding) = binding else {
             self.reached.push(combo.to_string());
@@ -518,6 +526,8 @@ impl Desk {
         let binding = self.binding_of(combo);
         if let Some(binding) = binding {
             // The library reports a release only of what is still registered.
+            let only_in = self.down[at].only_in.clone();
+            let elsewhere = only_in.is_some_and(|layer| layer != self.shared.app().layer_name());
             let (there, has_states) = {
                 let mut app = self.shared.app();
                 let has_states = app.kept().has_states();
@@ -527,7 +537,7 @@ impl Desk {
             };
             // An end shortcut's press takes it off with the recording, as
             // ever where no key means anything between recordings.
-            let ended = !has_states && !self.records();
+            let ended = elsewhere || !has_states && !self.records();
             let fine = there || ended || self.may_be_taken_off;
             assert!(fine, "{combo} was taken off while down");
             if !there {
@@ -568,9 +578,13 @@ impl Desk {
     }
 
     pub(super) fn profile(&mut self, layer: Option<&str>) {
-        let mut app = self.shared.app();
-        app.layer = layer.map(str::to_string);
-        app.sync();
+        {
+            let mut app = self.shared.app();
+            app.layer = layer.map(str::to_string);
+            app.sync();
+        }
+        self.command(Command::WorkflowChanged);
+        self.until(self.now);
     }
 
     /// The settings are changed and stored.
@@ -580,6 +594,9 @@ impl Desk {
         app.fresh.clear();
         app.through_system.clear();
         app.sync();
+        drop(app);
+        self.command(Command::WorkflowChanged);
+        self.until(self.now);
     }
 
     /// What happened since asked last.
@@ -1107,75 +1124,6 @@ fn each_workflow_keeps_its_circle_while_another_profile_applies() {
         assert_eq!(desk.circle(), REST, "{name}");
         desk.profile(Some(WORK));
         assert_ne!(desk.circle(), REST, "{name}");
-    });
-}
-
-/// While a dictation is worked on: the switch works at once, a start is
-/// remembered and means what it means in the circle it was pressed in, and
-/// nothing else is taken until then.
-#[test]
-fn keys_while_a_dictation_is_worked_on() {
-    everywhere(|platform, library, name| {
-        let settings = factory(platform, library);
-        let known = known(&settings, platform);
-        let edits = staying(&known, "ctrl+f8", &known.key);
-        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
-        let mut desk = Desk::new(&settings, platform, library);
-        desk.busy = true;
-        desk.tap(&known.key);
-        desk.tap(&known.key);
-        let stop = stopped(&known, &settings, platform);
-        assert_eq!(desk.did(), [STARTS.to_string(), stop.clone()], "{name}");
-        desk.tap(SWITCH);
-        let two = desk.circle();
-        assert_ne!(two, REST, "{name}: at once");
-        desk.tap(SWITCH);
-        assert_eq!(desk.circle(), REST, "{name}");
-        desk.tap(SWITCH);
-        desk.tap("ctrl+f8");
-        desk.tap(SWITCH);
-        assert_eq!(desk.circle(), two, "{name}: one is remembered");
-        assert_eq!(desk.did(), Vec::<String>::new(), "{name}");
-        desk.finish();
-        assert_eq!(desk.did(), [STARTS], "{name}");
-        assert!(desk.records(), "{name}");
-        desk.tap(&known.key);
-        assert_eq!(desk.did(), [stop], "{name}");
-        assert_eq!(desk.circle(), two, "{name}: back where it began");
-        desk.finish();
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
-    });
-}
-
-/// A key remembered at rest goes through the workflow too, so its end leads
-/// where it is drawn.
-#[test]
-fn a_start_remembered_at_rest_ends_where_its_box_leads() {
-    everywhere(|platform, library, name| {
-        let settings = factory(platform, library);
-        let known = known(&settings, platform);
-        let edits = vec![
-            Edit::SetTarget {
-                exit: known.end.id.clone(),
-                to: TWO,
-            },
-            exit(TWO, On::Press, SWITCH, REST_),
-        ];
-        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
-        let mut desk = Desk::new(&settings, platform, library);
-        desk.busy = true;
-        desk.tap(&known.key);
-        desk.tap(&known.key);
-        desk.tap(SWITCH);
-        assert_eq!(desk.circle(), REST, "{name}");
-        desk.tap(&known.key);
-        desk.did();
-        desk.finish();
-        assert_eq!(desk.did(), [STARTS], "{name}");
-        desk.tap(&known.key);
-        assert_eq!(desk.did(), [stopped(&known, &settings, platform)], "{name}");
-        assert_ne!(desk.circle(), REST, "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
     });
 }
 
@@ -1997,3 +1945,7 @@ mod commands;
 mod drawn;
 #[path = "workflow_states_held_tests.rs"]
 mod held;
+#[path = "workflow_states_remembered_kept_tests.rs"]
+mod kept;
+#[path = "workflow_states_remembered_tests.rs"]
+mod remembered;

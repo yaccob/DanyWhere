@@ -11,6 +11,7 @@
     "quit": "Esci",
     "cancel": "Annulla",
     "secureInputWarning": "⚠ Scorciatoie bloccate da Secure Input",
+    "secureInputWarningKeys": "⚠ Scorciatoie bloccate da Secure Input: {{keys}}",
     "language": "Lingua",
     "autoLanguage": "Automatico",
     "otherLanguages": "Altre lingue",

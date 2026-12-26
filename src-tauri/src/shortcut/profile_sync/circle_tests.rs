@@ -19,11 +19,21 @@ fn with_a_circle_ended_by(platform: KeyPlatform, keys: &str, ends: &str) -> (App
     (s, circles[0])
 }
 
+/// [`with_dictations`] none of which a key cuts.
+fn with_circles(platform: KeyPlatform, dictations: &[(&str, &str)]) -> (AppSettings, Vec<u32>) {
+    let dictations: Vec<_> = dictations.iter().map(|(a, b)| (*a, *b, None)).collect();
+    with_dictations(platform, &dictations)
+}
+
 /// The factory's settings on `platform` with ⌃F9, ⌃F10 and so on at rest
 /// leading to a circle each, and back; there the first key of each of
-/// `dictations` starts a dictation, which its second one ends. And those
-/// circles.
-fn with_circles(platform: KeyPlatform, dictations: &[(&str, &str)]) -> (AppSettings, Vec<u32>) {
+/// `dictations` starts a dictation, which its second one ends, also after
+/// its third one, where it has one, went on to a spoken instruction. And
+/// those circles.
+pub(super) fn with_dictations(
+    platform: KeyPlatform,
+    dictations: &[(&str, &str, Option<&str>)],
+) -> (AppSettings, Vec<u32>) {
     let mut s = get_default_settings_for(&SystemFacts {
         platform: Some(platform),
         ..SystemFacts::default()
@@ -36,13 +46,17 @@ fn with_circles(platform: KeyPlatform, dictations: &[(&str, &str)]) -> (AppSetti
         let kept = KeptWorkflows::default().of(s, platform, s.keyboard_implementation);
         kept.made.workflow.exits.clone()
     };
-    let end = exits(&s)
-        .into_iter()
-        .find(|exit| {
-            let stops = |step: &Step| step.action == Action::StopRecording;
-            exit.on == On::Press && exit.to == REST && exit.steps.iter().any(stops)
-        })
-        .expect("an end");
+    let made = exits(&s);
+    let press = |to_rest: bool, action: Action| {
+        let does = |step: &Step| step.action == action;
+        let mut found = made.iter().filter(|exit| exit.on == On::Press);
+        found
+            .find(|exit| (exit.to == REST) == to_rest && exit.steps.iter().any(does))
+            .expect("a key that does it")
+    };
+    let end = press(true, Action::StopRecording);
+    let cut = press(false, Action::StartInstruction);
+    let after = press(true, Action::PostProcessWithInstruction);
     let add = |from, keys: &str, to, steps, like| Edit::AddExit {
         from,
         on: On::Press,
@@ -55,8 +69,8 @@ fn with_circles(platform: KeyPlatform, dictations: &[(&str, &str)]) -> (AppSetti
     let begin = vec![Step::of(Action::StartRecording)];
     let switch = |at: usize| format!("ctrl+f{}", 9 + at);
     let mut edits = Vec::new();
-    for (at, (keys, ends)) in dictations.iter().enumerate() {
-        let number = u32::try_from(2 * at).unwrap();
+    for (at, (keys, ends, cuts)) in dictations.iter().enumerate() {
+        let number = u32::try_from(3 * at).unwrap();
         let (idle, recording) = (To::New(number + 1), To::New(number + 2));
         let like = Some(end.id.clone());
         edits.extend([
@@ -65,6 +79,12 @@ fn with_circles(platform: KeyPlatform, dictations: &[(&str, &str)]) -> (AppSetti
             add(idle, keys, recording, begin.clone(), None),
             add(recording, ends, idle, end.steps.clone(), like),
         ]);
+        if let Some(cuts) = cuts {
+            let (instruction, like) = (To::New(number + 3), Some(cut.id.clone()));
+            edits.push(add(recording, cuts, instruction, cut.steps.clone(), like));
+            let (steps, like) = (after.steps.clone(), Some(after.id.clone()));
+            edits.push(add(instruction, ends, idle, steps, like));
+        }
     }
     stored::edit_layer(&mut s, "default", &Edit::Several { edits }, platform).unwrap();
     stored::settle(&mut s, platform, None);
@@ -157,7 +177,6 @@ fn a_switch_registers_the_keys_of_the_circle() {
 /// records too, though no recording registers it.
 #[test]
 fn the_lock_names_a_letter_that_starts_in_a_circle() {
-    use danywhere_core::key_lock::KeyLock;
     let (s, circle) = with_a_circle_ended_by(KeyPlatform::Macos, "t", "ctrl+f10");
     let workflows = KeptWorkflows::new();
     let kept = workflows.of(&s, KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
@@ -170,8 +189,7 @@ fn the_lock_names_a_letter_that_starts_in_a_circle() {
             .filter(|one| one.current_binding == "t")
             .map(|one| one.id)
             .collect();
-        let (wanted, starts, ending) = locked_keys(&s, "default", true, &workflows);
-        let lock = KeyLock::of(&wanted, &starts, &ending, &stopped, None);
+        let lock = locked_keys(&s, "default", true, &workflows).lock(&stopped, None);
         assert_eq!(lock.ends, Vec::<String>::new());
         lock.others
     };
@@ -189,7 +207,6 @@ fn kept_by_a_password_field(
     recording: bool,
 ) -> [Vec<String>; 3] {
     use danywhere_core::key_combo::rules::heard_under_secure_input;
-    use danywhere_core::key_lock::KeyLock;
     let kept = workflows.of(s, KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
     assert!(kept.runs);
     workflows.stand(Standing::in_circle(kept.clone(), circle, &[]));
@@ -202,8 +219,7 @@ fn kept_by_a_password_field(
     // The factory's hold shortcut without a modifier, on every path.
     asked.retain(|id, _| !id.starts_with("hold_key:"));
     let stopped: Vec<String> = asked.keys().cloned().collect();
-    let (wanted, starts, ending) = locked_keys(s, "default", true, workflows);
-    let lock = KeyLock::of(&wanted, &starts, &ending, &stopped, None);
+    let lock = locked_keys(s, "default", true, workflows).lock(&stopped, None);
     assert!(lock
         .end_with
         .is_some_and(|keys| heard_under_secure_input(&keys)));
@@ -229,6 +245,43 @@ fn a_letter_that_ends_another_circles_dictation_is_not_told() {
         [vec!["t".to_string()], vec!["t".to_string()], none()]
     );
     assert_eq!(told(REST), [none(), none(), none()]);
+}
+
+/// J ends the dictation of one circle and cuts that of the other, so it is
+/// registered once: in each it is told as what it does there, and only
+/// where it is a stopped end does a start shortcut end the dictation.
+#[test]
+fn a_key_is_told_as_what_it_does_in_the_dictation_that_runs() {
+    use danywhere_core::key_lock::way_out;
+    let ends_first = [("f7", "j", None), ("f8", "ctrl+f1", Some("j"))];
+    let cuts_first = [("f8", "ctrl+f1", Some("j")), ("f7", "j", None)];
+    let mut found = Vec::new();
+    for dictations in [ends_first, cuts_first] {
+        let (s, circles) = with_dictations(KeyPlatform::Macos, &dictations);
+        let workflows = KeptWorkflows::new();
+        let kept = workflows.of(&s, KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+        for (circle, (_, ends, _)) in circles.iter().zip(&dictations) {
+            workflows.stand(Standing::in_circle(kept.clone(), *circle, &[]));
+            workflows.follow(Some(danywhere_core::workflow::Followed {
+                layer: "default".to_string(),
+                kept: kept.clone(),
+            }));
+            let asked = shadows_in(&s, "default", true, true, &workflows);
+            let on_j = asked.into_values().filter(|one| one.current_binding == "j");
+            let stopped: Vec<String> = on_j.map(|one| one.id).collect();
+            let lock = locked_keys(&s, "default", true, &workflows).lock(&stopped, None);
+            let told = (lock.ends.len(), lock.instructions.len());
+            let does = done_in_recording(&stopped, &s, &kept, true, &workflows);
+            let is_way_out = way_out(&stopped, &does, "start_key:any");
+            let expected = if *ends == "j" { (1, 0) } else { (0, 1) };
+            if told != expected || is_way_out != (*ends == "j") {
+                found.push(format!(
+                    "{dictations:?}, ends {ends}: {told:?}, {is_way_out}"
+                ));
+            }
+        }
+    }
+    assert_eq!(found, Vec::<String>::new());
 }
 
 /// Workflows with up to three circles at random, and random ways through

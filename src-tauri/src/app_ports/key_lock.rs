@@ -1,25 +1,32 @@
 //! DanyWhere: the app's side of the keys another app holds
 //! (`danywhere_core::key_lock`): what the Secure Input monitor and, on
 //! Windows, a look at the window in front report goes to the core's
-//! [`Teller`], and what that says goes to the overlay.
+//! [`Teller`], and what that says goes to the overlay; the bar over the
+//! windows' pages is the core's [`Bar`].
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use danywhere_core::events::SecureInputStatus;
-use danywhere_core::key_lock::{KeyLock, KeyLockHint, Teller, HOLDS_SHOWN_FOR};
+use danywhere_core::events::{CoreEvent, SecureInputStatus};
+use danywhere_core::key_lock::bar::{Bar, KeyLockBar};
+use danywhere_core::key_lock::{KeyLock, KeyLockHint, Teller, SHOWN_FOR};
 use danywhere_core::transcription_coordinator::RecordingPhase;
 use danywhere_platform::utils::{elevated_windows_take_keys, foreground_window_takes_keys};
 use tauri::{AppHandle, Manager};
 
+use crate::app_events::EventSinkExt;
+
 /// How often a recording looks whether the window in front takes the keys.
 const LOOK_EVERY: Duration = Duration::from_millis(500);
 
-/// What the overlay says of it, in the app's state from the start.
+/// What the overlay and the windows' bar say of it, in the app's state from
+/// the start.
 #[derive(Default)]
 pub struct KeyLockNotices {
     teller: Mutex<Teller>,
+    /// The one bar of both windows, closed or not.
+    bar: Mutex<Bar>,
     /// Counts the recordings' begins and ends, so that a look at the window
     /// in front ends with its recording.
     recordings: AtomicU64,
@@ -31,27 +38,65 @@ pub struct KeyLockNotices {
 fn lock_now(app: &AppHandle, stopped: &[String], holder: Option<&str>) -> KeyLock {
     let settings = crate::settings_store::get_settings(app);
     let (now, layer, _) = super::held_key::keys_and_layer(app, &settings);
-    let (wanted, starts, ending) = crate::shortcut::profile_sync::locked_keys(
+    let locked = crate::shortcut::profile_sync::locked_keys(
         &now,
         &layer,
         danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
         &crate::shortcut::profile_sync::kept_workflows(app),
     );
-    KeyLock::of(&wanted, &starts, &ending, stopped, holder)
+    locked.lock(stopped, holder)
 }
 
-/// The lock for the settings window: with the shortcuts that still work but
-/// react to both sides.
-pub fn lock(app: &AppHandle) -> KeyLock {
-    let status = super::secure_input::status(app);
-    let mut stopped = status.uncovered_bindings;
-    stopped.extend(status.degraded_bindings);
+/// The lock at `status` for the windows and the tray: with the shortcuts
+/// that still work but react to both sides.
+fn lock_at(app: &AppHandle, status: &SecureInputStatus) -> KeyLock {
+    let stopped = [
+        status.uncovered_bindings.as_slice(),
+        status.degraded_bindings.as_slice(),
+    ]
+    .concat();
     lock_now(app, &stopped, status.culprit_name.as_deref())
+}
+
+/// The combinations the tray's line names, as stored.
+pub fn stopped_keys(app: &AppHandle) -> Vec<String> {
+    lock_at(app, &super::secure_input::status(app)).keys()
+}
+
+/// What the bar over a window's pages says now, asked by the window that
+/// shows it.
+pub fn bar(app: &AppHandle) -> Option<KeyLockBar> {
+    let status = super::secure_input::status(app);
+    let lock = lock_at(app, &status);
+    with_bar(app, |bar| bar.now(&status, lock)).flatten()
+}
+
+/// The person closed the bar in one window; every window asks again.
+pub fn close_bar(app: &AppHandle) {
+    with_bar(app, Bar::close);
+    ask_again(app);
+}
+
+/// A shortcut couldn't be recorded, which the bar says; every window asks.
+pub fn recorder_refused(app: &AppHandle) {
+    with_bar(app, Bar::refused);
+    ask_again(app);
+}
+
+fn ask_again(app: &AppHandle) {
+    app.send(CoreEvent::SecureInput(super::secure_input::status(app)));
+}
+
+fn with_bar<T>(app: &AppHandle, ask: impl FnOnce(&mut Bar) -> T) -> Option<T> {
+    let notices = app.try_state::<KeyLockNotices>()?;
+    let mut bar = notices.bar.lock().unwrap_or_else(PoisonError::into_inner);
+    Some(ask(&mut bar))
 }
 
 /// The Secure Input monitor's `status` changed, with a recording running or
 /// not.
 pub fn keys_changed(app: &AppHandle, status: &SecureInputStatus, recording: bool) {
+    with_bar(app, |bar| bar.follow(status));
     let lock = lock_now(
         app,
         &status.uncovered_bindings,
@@ -112,7 +157,7 @@ fn tell(
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
     if let Some(hint) = ask(&mut teller, Instant::now()) {
-        let for_a_moment = matches!(hint, Some(KeyLockHint::Holds(_)));
+        let for_a_moment = matches!(hint, Some(KeyLockHint::ForAMoment(_)));
         crate::overlay::set_key_lock_hint(app, hint);
         if for_a_moment {
             ask_again_later(app.clone());
@@ -124,7 +169,7 @@ fn tell(
 /// Takes a hint that shows for a moment away once its time is over.
 fn ask_again_later(app: AppHandle) {
     std::thread::spawn(move || {
-        std::thread::sleep(HOLDS_SHOWN_FOR);
+        std::thread::sleep(SHOWN_FOR);
         tell(&app, |teller, now| teller.again(now));
     });
 }

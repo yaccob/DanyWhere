@@ -11,6 +11,7 @@
     "quit": "יציאה",
     "cancel": "ביטול",
     "secureInputWarning": "⚠ קיצורי המקשים חסומים על ידי Secure Input",
+    "secureInputWarningKeys": "⚠ קיצורי המקשים חסומים על ידי Secure Input: {{keys}}",
     "language": "שפה",
     "autoLanguage": "אוטומטי",
     "otherLanguages": "שפות אחרות",

@@ -11,6 +11,7 @@
     "quit": "Afsluiten",
     "cancel": "Annuleren",
     "secureInputWarning": "⚠ Sneltoetsen geblokkeerd door Secure Input",
+    "secureInputWarningKeys": "⚠ Sneltoetsen geblokkeerd door Secure Input: {{keys}}",
     "language": "Taal",
     "autoLanguage": "Automatisch",
     "otherLanguages": "Andere talen",

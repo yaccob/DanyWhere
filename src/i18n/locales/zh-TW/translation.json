@@ -11,6 +11,7 @@
     "quit": "結束",
     "cancel": "取消",
     "secureInputWarning": "⚠ 快捷鍵被 Secure Input 阻擋",
+    "secureInputWarningKeys": "⚠ 快捷鍵被 Secure Input 阻擋：{{keys}}",
     "language": "語言",
     "autoLanguage": "自動",
     "otherLanguages": "其他語言",

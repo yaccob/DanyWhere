@@ -1,12 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpen, TriangleAlert, X } from "lucide-react";
-import {
-  commands,
-  events,
-  type KeyLock,
-  type SecureInputStatus,
-} from "@/bindings";
+import { commands, events, type KeyLockBar } from "@/bindings";
 import { useShowManualPage } from "@/hooks/useOpenManual";
 import { useOsType } from "@/hooks/useOsType";
 import { combinationNamer, keyLockStep } from "@/lib/keyLock";
@@ -17,85 +12,62 @@ import { MANUAL_PAGES } from "@/lib/manual";
  *
  * Secure Input (password fields, Terminal's "Secure Keyboard Entry", a stuck
  * loginwindow) blocks key events from reaching Handy's keyboard listener, so
- * keyed shortcuts silently stop firing (issue #1578). The backend monitor
- * emits `secure-input-changed` on state transitions; `sustained` filters out
- * the normal momentary activation from focusing a password field.
- * DanyWhere: the remedies are a chapter of its own manual
- * (`MANUAL_PAGES.secureInput`), which "How to fix" shows; under the message
- * stand the affected shortcuts and the step that most likely helps
- * (`danywhere_core::key_lock`).
+ * keyed shortcuts silently stop firing (issue #1578).
+ * DanyWhere: whether there is anything to say, which shortcuts, and whether
+ * the person closed the bar decides the backend for both windows
+ * (`danywhere_core::key_lock::bar`), asked again at each
+ * `secure-input-changed`; the bar counts what it names. The remedies are a
+ * chapter of its own manual (`MANUAL_PAGES.secureInput`), which "How to fix"
+ * shows.
  */
 const SecureInputWarning: React.FC = () => {
   const { t, i18n } = useTranslation();
   const osType = useOsType();
-  const [status, setStatus] = useState<SecureInputStatus | null>(null);
-  const [lock, setLock] = useState<KeyLock | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  const [bar, setBar] = useState<KeyLockBar | null>(null);
+  const asked = useRef(0);
   const showManualPage = useShowManualPage();
 
   const refresh = useCallback(async () => {
+    const ask = ++asked.current;
     try {
-      setStatus(await commands.getSecureInputStatus());
+      const next = await commands.getKeyLockBar();
+      if (ask === asked.current) setBar(next);
     } catch (e) {
-      console.warn("Failed to fetch secure input status:", e);
+      console.warn("Failed to fetch the affected keys:", e);
     }
   }, []);
 
   useEffect(() => {
     refresh();
-    const unlisten = events.secureInputChanged.listen((event) =>
-      setStatus(event.payload),
-    );
+    const unlisten = events.secureInputChanged.listen(() => refresh());
     return () => {
+      asked.current++;
       unlisten.then((fn) => fn());
     };
   }, [refresh]);
 
-  // Only warn when the user is actually impacted: a binding is degraded
-  // (side-specific matching widened) or dead (e.g. fn+key), or they ran into
-  // the blocked shortcut recorder. When the fallback covers everything
-  // transparently — and nothing else surfaced — stay silent; the backend
-  // still logs.
-  const impacted =
-    status !== null &&
-    ((status.sustained &&
-      (status.degraded_bindings.length > 0 ||
-        status.uncovered_bindings.length > 0)) ||
-      status.recorder_blocked);
-
-  // A dismissal lasts for the current episode only: once the condition
-  // clears, the next occurrence warns again. The tray badge is the
-  // persistent indicator and is not dismissible.
-  useEffect(() => {
-    if (!impacted) {
-      setDismissed(false);
+  const close = async () => {
+    asked.current++;
+    setBar(null);
+    try {
+      await commands.closeKeyLockBar();
+    } catch (e) {
+      console.warn("Failed to close the bar:", e);
     }
-  }, [impacted]);
+  };
 
-  // Every status can come with other shortcuts or another app.
-  useEffect(() => {
-    if (!impacted) return;
-    let current = true;
-    commands
-      .getKeyLock()
-      .then((next) => current && setLock(next))
-      .catch((e) => console.warn("Failed to fetch the affected keys:", e));
-    return () => {
-      current = false;
-    };
-  }, [impacted, status]);
-
-  if (!impacted || dismissed) {
+  if (!bar) {
     return null;
   }
 
+  const { culprit, lock } = bar;
   const nameOf = combinationNamer(osType, t, i18n.language);
-  const affected = lock && [
+  const affected = [
     ...lock.holds.map((keys) => t("secureInput.hold", { keys: nameOf(keys) })),
-    ...[...lock.ends, ...lock.others].map(nameOf),
+    ...[...lock.ends, ...lock.instructions, ...lock.others].map(nameOf),
   ];
-  const details = lock && [
-    ...(affected && affected.length > 0
+  const details = [
+    ...(affected.length > 0
       ? [t("secureInput.affected", { keys: affected.join(", ") })]
       : []),
     lock.remedy === "text_field"
@@ -103,25 +75,18 @@ const SecureInputWarning: React.FC = () => {
       : keyLockStep(lock, t),
   ];
 
-  const affectedCount = new Set([
-    ...status.uncovered_bindings,
-    ...status.degraded_bindings,
-  ]).size;
-  const countSuffix = affectedCount === 1 ? "one" : "other";
+  const count = affected.length;
+  const countSuffix = count === 1 ? "one" : "other";
   const message =
-    affectedCount > 0
-      ? status.culprit_name !== null
+    count > 0
+      ? culprit !== null
         ? t(`secureInput.blockedWithCulprit_${countSuffix}`, {
-            name: status.culprit_name,
-            count: affectedCount,
+            name: culprit,
+            count,
           })
-        : t(`secureInput.blockedNoCulprit_${countSuffix}`, {
-            count: affectedCount,
-          })
-      : status.culprit_name !== null
-        ? t("secureInput.recorderBlockedWithCulprit", {
-            name: status.culprit_name,
-          })
+        : t(`secureInput.blockedNoCulprit_${countSuffix}`, { count })
+      : culprit !== null
+        ? t("secureInput.recorderBlockedWithCulprit", { name: culprit })
         : t("secureInput.recorderBlockedNoCulprit");
 
   return (
@@ -130,7 +95,7 @@ const SecureInputWarning: React.FC = () => {
         <TriangleAlert className="h-5 w-5 shrink-0 text-warning" />
         <div className="min-w-0 flex-1 text-sm leading-5">
           <p className="font-medium">{message}</p>
-          {details?.map((line) => (
+          {details.map((line) => (
             <p key={line} data-key-lock className="text-ink-2">
               {line}
             </p>
@@ -147,7 +112,7 @@ const SecureInputWarning: React.FC = () => {
             </span>
           </button>
           <button
-            onClick={() => setDismissed(true)}
+            onClick={close}
             aria-label={t("secureInput.dismiss")}
             className="cursor-pointer rounded p-1.5 text-ink-3 hover:bg-warning-wash hover:text-warning focus:outline-none focus:ring-1 focus:ring-warning"
           >

@@ -11,6 +11,7 @@
     "quit": "Končaj",
     "cancel": "Prekliči",
     "secureInputWarning": "⚠ Secure Input blokira bližnjice",
+    "secureInputWarningKeys": "⚠ Secure Input blokira bližnjice: {{keys}}",
     "language": "Jezik",
     "autoLanguage": "Samodejno",
     "otherLanguages": "Drugi jeziki",

@@ -1,0 +1,390 @@
+{
+  "about": "Combinations as macOS names them, read by key_combo/mac_names.rs and by src/lib/utils/keyNames.test.ts.",
+  "cases": [
+    {
+      "keys": "t",
+      "en": "T",
+      "de": "T"
+    },
+    {
+      "keys": "shift+z",
+      "en": "⇧Z",
+      "de": "⇧Z"
+    },
+    {
+      "keys": "shift_left+e",
+      "en": "Left ⇧ E",
+      "de": "⇧ links E"
+    },
+    {
+      "keys": "7",
+      "en": "7",
+      "de": "7"
+    },
+    {
+      "keys": "-",
+      "en": "-",
+      "de": "-"
+    },
+    {
+      "keys": "keypad1",
+      "en": "Keypad 1",
+      "de": "Ziffernblock 1"
+    },
+    {
+      "keys": "keypadplus",
+      "en": "Keypad +",
+      "de": "Ziffernblock +"
+    },
+    {
+      "keys": "keypadminus",
+      "en": "Keypad -",
+      "de": "Ziffernblock -"
+    },
+    {
+      "keys": "keypadmultiply",
+      "en": "Keypad *",
+      "de": "Ziffernblock *"
+    },
+    {
+      "keys": "keypaddivide",
+      "en": "Keypad /",
+      "de": "Ziffernblock /"
+    },
+    {
+      "keys": "keypaddecimal",
+      "en": "Keypad .",
+      "de": "Ziffernblock ."
+    },
+    {
+      "keys": "keypadequals",
+      "en": "Keypad =",
+      "de": "Ziffernblock ="
+    },
+    {
+      "keys": "keypadcomma",
+      "en": "Keypad ,",
+      "de": "Ziffernblock ,"
+    },
+    {
+      "keys": "keypadclear",
+      "en": "Keypad ⌧",
+      "de": "Ziffernblock ⌧"
+    },
+    {
+      "keys": "keypadenter",
+      "en": "⌤",
+      "de": "⌤"
+    },
+    {
+      "keys": "shift+keypad1",
+      "en": "⇧ Keypad 1",
+      "de": "⇧ Ziffernblock 1"
+    },
+    {
+      "keys": "fn+v",
+      "en": "fn V",
+      "de": "fn V"
+    },
+    {
+      "keys": "fn+space",
+      "en": "fn Space",
+      "de": "fn Leertaste"
+    },
+    {
+      "keys": "fn+tab",
+      "en": "fn ⇥",
+      "de": "fn ⇥"
+    },
+    {
+      "keys": "fn",
+      "en": "fn",
+      "de": "fn"
+    },
+    {
+      "keys": "f7",
+      "en": "F7",
+      "de": "F7"
+    },
+    {
+      "keys": "shift+f12",
+      "en": "⇧F12",
+      "de": "⇧F12"
+    },
+    {
+      "keys": "space",
+      "en": "Space",
+      "de": "Leertaste"
+    },
+    {
+      "keys": "ctrl+space",
+      "en": "⌃ Space",
+      "de": "⌃ Leertaste"
+    },
+    {
+      "keys": "ctrl+shift+space",
+      "en": "⌃⇧ Space",
+      "de": "⌃⇧ Leertaste"
+    },
+    {
+      "keys": "shift+space",
+      "en": "⇧ Space",
+      "de": "⇧ Leertaste"
+    },
+    {
+      "keys": "option_left+space",
+      "en": "Left ⌥ Space",
+      "de": "⌥ links Leertaste"
+    },
+    {
+      "keys": "option_right",
+      "en": "Right ⌥",
+      "de": "⌥ rechts"
+    },
+    {
+      "keys": "ctrl_left+option_left",
+      "en": "Left ⌥ Left ⌃",
+      "de": "⌥ links ⌃ links"
+    },
+    {
+      "keys": "ctrl_right+return",
+      "en": "Right ⌃ ↩",
+      "de": "⌃ rechts ↩"
+    },
+    {
+      "keys": "cmd+shift+7",
+      "en": "⇧⌘7",
+      "de": "⇧⌘7"
+    },
+    {
+      "keys": "command_left+k",
+      "en": "Left ⌘ K",
+      "de": "⌘ links K"
+    },
+    {
+      "keys": "super+option+ctrl+shift+fn+x",
+      "en": "fn ⌥⌃⇧⌘X",
+      "de": "fn ⌥⌃⇧⌘X"
+    },
+    {
+      "keys": "alt+q",
+      "en": "⌥Q",
+      "de": "⌥Q"
+    },
+    {
+      "keys": "ctrl+option+d",
+      "en": "⌥⌃D",
+      "de": "⌥⌃D"
+    },
+    {
+      "keys": "return",
+      "en": "↩",
+      "de": "↩"
+    },
+    {
+      "keys": "enter",
+      "en": "↩",
+      "de": "↩"
+    },
+    {
+      "keys": "tab",
+      "en": "⇥",
+      "de": "⇥"
+    },
+    {
+      "keys": "delete",
+      "en": "⌫",
+      "de": "⌫"
+    },
+    {
+      "keys": "backspace",
+      "en": "⌫",
+      "de": "⌫"
+    },
+    {
+      "keys": "forwarddelete",
+      "en": "⌦",
+      "de": "⌦"
+    },
+    {
+      "keys": "escape",
+      "en": "esc",
+      "de": "esc"
+    },
+    {
+      "keys": "esc",
+      "en": "esc",
+      "de": "esc"
+    },
+    {
+      "keys": "home",
+      "en": "↖",
+      "de": "↖"
+    },
+    {
+      "keys": "end",
+      "en": "↘",
+      "de": "↘"
+    },
+    {
+      "keys": "pageup",
+      "en": "⇞",
+      "de": "⇞"
+    },
+    {
+      "keys": "pagedown",
+      "en": "⇟",
+      "de": "⇟"
+    },
+    {
+      "keys": "capslock",
+      "en": "⇪",
+      "de": "⇪"
+    },
+    {
+      "keys": "up",
+      "en": "↑",
+      "de": "↑"
+    },
+    {
+      "keys": "down",
+      "en": "↓",
+      "de": "↓"
+    },
+    {
+      "keys": "left",
+      "en": "←",
+      "de": "←"
+    },
+    {
+      "keys": "right",
+      "en": "→",
+      "de": "→"
+    },
+    {
+      "keys": "insert",
+      "en": "Insert",
+      "de": "Einfg"
+    },
+    {
+      "keys": "numlock",
+      "en": "Num Lock",
+      "de": "Num"
+    },
+    {
+      "keys": "scrolllock",
+      "en": "Scroll Lock",
+      "de": "Rollen"
+    },
+    {
+      "keys": "printscreen",
+      "en": "Print Screen",
+      "de": "Druck"
+    },
+    {
+      "keys": "pause",
+      "en": "Pause",
+      "de": "Pause"
+    },
+    {
+      "keys": "menu",
+      "en": "Menu",
+      "de": "Menü"
+    },
+    {
+      "keys": "contextmenu",
+      "en": "Menu",
+      "de": "Menü"
+    },
+    {
+      "keys": "playpause",
+      "en": "Play/Pause",
+      "de": "Wiedergabe/Pause"
+    },
+    {
+      "keys": "stop",
+      "en": "Stop",
+      "de": "Stopp"
+    },
+    {
+      "keys": "prevtrack",
+      "en": "Previous Track",
+      "de": "Vorheriger Titel"
+    },
+    {
+      "keys": "nexttrack",
+      "en": "Next Track",
+      "de": "Nächster Titel"
+    },
+    {
+      "keys": "mouseleft",
+      "en": "Left Mouse Button",
+      "de": "Linke Maustaste"
+    },
+    {
+      "keys": "mouseright",
+      "en": "Right Mouse Button",
+      "de": "Rechte Maustaste"
+    },
+    {
+      "keys": "mousemiddle",
+      "en": "Middle Mouse Button",
+      "de": "Mittlere Maustaste"
+    },
+    {
+      "keys": "mousex1",
+      "en": "Mouse Button 4",
+      "de": "Maustaste 4"
+    },
+    {
+      "keys": "mousex2",
+      "en": "Mouse Button 5",
+      "de": "Maustaste 5"
+    },
+    {
+      "keys": "dictation",
+      "en": "Dictation",
+      "de": "Diktieren"
+    },
+    {
+      "keys": "jiseisu",
+      "en": "英数",
+      "de": "英数"
+    },
+    {
+      "keys": "jiskana",
+      "en": "かな",
+      "de": "かな"
+    },
+    {
+      "keys": "jisunderscore",
+      "en": "_",
+      "de": "_"
+    },
+    {
+      "keys": "section",
+      "en": "Section",
+      "de": "Section"
+    },
+    {
+      "keys": "ö",
+      "en": "Ö",
+      "de": "Ö"
+    },
+    {
+      "keys": "[",
+      "en": "[",
+      "de": "["
+    },
+    {
+      "keys": "fn+shift+mousex1",
+      "en": "fn ⇧ Mouse Button 4",
+      "de": "fn ⇧ Maustaste 4"
+    },
+    {
+      "keys": "option+numlock",
+      "en": "⌥ Num Lock",
+      "de": "⌥ Num"
+    }
+  ]
+}

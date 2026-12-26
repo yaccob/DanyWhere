@@ -33,9 +33,11 @@ pub fn uncovered(app: &AppHandle) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// [`danywhere_platform::secure_input::note_recorder_blocked`] of the app's monitor.
+/// [`danywhere_platform::secure_input::note_recorder_blocked`] of the app's
+/// monitor, which tells the first refusal alone; the bar shows at each.
 pub fn note_recorder_blocked(app: &AppHandle) {
     danywhere_platform::secure_input::note_recorder_blocked(&app.state::<SecureInput>());
+    super::key_lock::recorder_refused(app);
 }
 
 /// [`danywhere_platform::secure_input::register_cancel_fallback`] of the app's monitor.

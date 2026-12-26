@@ -86,6 +86,25 @@ struct KeyDown {
     heard: bool,
 }
 
+/// A key a circle that applies no more waits for.
+#[derive(Clone)]
+struct Awaited {
+    key: String,
+    since: u64,
+    /// Its hold time passed there.
+    passed: bool,
+}
+
+/// A start pressed while a dictation is at work: it waits for the end of
+/// that, and means what is drawn where it was pressed.
+struct Waiting {
+    key: String,
+    layer: usize,
+    exit: Exit,
+    /// Its key went up again, and the recording runs on without it.
+    up: bool,
+}
+
 /// What the drawing says, one key after the other.
 struct Drawn {
     /// The defaults' workflow and the other profile's.
@@ -96,17 +115,19 @@ struct Drawn {
     home: [u32; 2],
     /// The circle of the recording that runs, and whether it shows.
     recording: Option<(u32, bool)>,
+    /// Nothing else is taken while a start waits.
+    waiting: Option<Waiting>,
     down: Vec<KeyDown>,
     /// The keys down in the circle of each, when it applied last: only their
     /// release leads on from it while a recording or another profile's keys
     /// apply. The key that started a recording isn't one: Escape leads back
     /// to where the recording came from.
-    waits: [Vec<String>; 2],
+    waits: [Vec<Awaited>; 2],
     /// The circle each was in when it applied last, and which of those keys
     /// went up since: a box that ends the recording leads into a circle that
     /// is over already where it lasts until one of them goes up.
     stood: [u32; 2],
-    gone: [Vec<String>; 2],
+    gone: [Vec<(Awaited, u64)>; 2],
     opens: bool,
     did: Vec<String>,
     /// The keys the app in front gets, while no recording runs.
@@ -177,7 +198,7 @@ impl Drawn {
 
     /// The hold times that pass until `now`.
     fn time(&mut self, now: u64) {
-        loop {
+        while self.waiting.is_none() {
             let circle = self.circle();
             let due = self
                 .down
@@ -201,12 +222,13 @@ impl Drawn {
 
     /// `key` goes down at `now`; `came` where a key no box here has came to
     /// DanyWhere all the same.
-    fn press(&mut self, key: &str, now: u64, came: bool) {
+    fn press(&mut self, key: &str, now: u64, came: bool, at_work: bool) {
         self.time(now);
+        self.settle();
         let circle = self.circle();
         let exit = self.graph().exit(circle, On::Press, key).cloned();
         let exit = exit.filter(|exit| self.graph().heard.contains(&exit.id));
-        if exit.is_none() && self.recording.is_none() {
+        if exit.is_none() && !came && self.recording.is_none() {
             self.reached.push(key.to_string());
         }
         self.down.push(KeyDown {
@@ -215,15 +237,74 @@ impl Drawn {
             passed: false,
             heard: exit.is_some() || came,
         });
-        let again = |gone: &String| gone == key && (exit.is_some() || came);
-        if self.recording.is_some() && self.gone[self.layer].iter().any(again) {
-            self.gone[self.layer].retain(|gone| gone != key);
-            self.waits[self.layer].push(key.to_string());
+        let again = |(gone, _): &(Awaited, u64)| gone.key == key && (exit.is_some() || came);
+        let away = self.recording.is_some() || self.waiting.is_some();
+        if away && self.gone[self.layer].iter().any(again) {
+            self.gone[self.layer].retain(|(gone, _)| gone.key != key);
+            self.waits[self.layer].push(Awaited {
+                key: key.to_string(),
+                since: now,
+                passed: false,
+            });
             self.home[self.layer] = self.without_the_gone(self.stood[self.layer]);
         }
-        if let Some(exit) = exit {
-            self.take(&exit);
+        if let Some(waiting) = &self.waiting {
+            // The same key again takes it back.
+            if waiting.key == key && (exit.is_some() || came) {
+                self.waiting = None;
+            }
+        } else if let Some(exit) = exit {
+            if at_work && starts(&exit) {
+                self.waiting = Some(Waiting {
+                    key: key.to_string(),
+                    layer: self.layer,
+                    exit,
+                    up: false,
+                });
+            } else {
+                self.take(&exit);
+            }
         }
+    }
+
+    /// Whether letting go of `waiting`'s key at `now` leaves nothing to
+    /// record: the recording it starts would be over with it.
+    fn over_at_release(&self, waiting: &Waiting, now: u64) -> bool {
+        let graph = &self.graphs[waiting.layer];
+        let since = |down: &&KeyDown| down.key == waiting.key;
+        let since = self.down.iter().find(since).expect("down").since;
+        let mut circle = waiting.exit.to;
+        if let Some(exit) = graph.exit(circle, On::Time, &waiting.key) {
+            if since + graph.kept.made.workflow.hold_ms_of(exit) <= now {
+                circle = exit.to;
+            }
+        }
+        graph
+            .exit(circle, On::Release, &waiting.key)
+            .is_some_and(|exit| {
+                does(exit, &Action::StopRecording) || does(exit, &Action::DiscardRecording)
+            })
+    }
+
+    /// The dictation at work is done: a start that waited is taken where it
+    /// was pressed, in its own profile's workflow. That start, where its
+    /// recording runs and that profile's keys don't apply any more.
+    fn finished(&mut self, now: u64) -> Option<Waiting> {
+        let waiting = self.waiting.take()?;
+        let applies = std::mem::replace(&mut self.layer, waiting.layer);
+        self.take(&waiting.exit);
+        if waiting.up && self.recording.is_some() {
+            let exit = self.graph().exit(self.circle(), On::Release, &waiting.key);
+            if let Some(exit) = exit.cloned() {
+                self.take(&exit);
+            }
+        }
+        self.time(now);
+        // Where the microphone didn't open, its circle applied for a moment.
+        self.settle();
+        let elsewhere = applies != self.layer;
+        self.layer = applies;
+        (elsewhere && self.recording.is_some()).then_some(waiting)
     }
 
     /// Letting go of `key` leads on every circle that waits for it: the one
@@ -231,21 +312,34 @@ impl Drawn {
     /// profile's.
     fn release(&mut self, key: &str, now: u64) {
         self.time(now);
+        // The release of a start that waited is that start's, also where it
+        // is over with it.
+        let waits = self.waiting.is_some();
+        if let Some(mut waiting) = self.waiting.take() {
+            let its = waiting.key == key && !waiting.up;
+            if !its || !self.over_at_release(&waiting, now) {
+                waiting.up |= its;
+                self.waiting = Some(waiting);
+            }
+        }
         let at = self.down.iter().position(|down| down.key == key).unwrap();
         if !self.down.remove(at).heard {
             return;
         }
         for layer in 0..2 {
-            let there = self.waits[layer].iter().any(|down| down == key);
-            if layer == self.layer && self.recording.is_none() || !there {
+            let there = self.waits[layer].iter().find(|down| down.key == key);
+            let there = there.cloned();
+            let Some(there) =
+                there.filter(|_| layer != self.layer || self.recording.is_some() || waits)
+            else {
                 continue;
-            }
-            self.waits[layer].retain(|down| down != key);
-            self.gone[layer].push(key.to_string());
-            let exit = self.graphs[layer].exit(self.home[layer], On::Release, key);
-            if let Some(exit) = exit.filter(|exit| exit.steps.is_empty()) {
-                self.home[layer] = exit.to;
-            }
+            };
+            self.waits[layer].retain(|down| down.key != key);
+            self.home[layer] = self.led_on(layer, self.home[layer], &there, now);
+            self.gone[layer].push((there, now));
+        }
+        if waits {
+            return;
         }
         if let Some(exit) = self.graph().exit(self.circle(), On::Release, key).cloned() {
             self.take(&exit);
@@ -263,6 +357,7 @@ impl Drawn {
     }
 
     fn command(&mut self, name: &str) {
+        self.settle();
         let circle = self.circle();
         let exits = self.graph().kept.made.workflow.exits.iter();
         let exit = exits
@@ -274,22 +369,60 @@ impl Drawn {
         }
     }
 
+    /// Where `key`, up at `now`, leads from `circle` of the workflow of
+    /// `layer`: its hold time counts from its press, whichever keys apply
+    /// when it passes.
+    fn led_on(&self, layer: usize, circle: u32, key: &Awaited, now: u64) -> u32 {
+        let graph = &self.graphs[layer];
+        let mut at = circle;
+        for on in [On::Time, On::Release] {
+            let Some(exit) = graph.exit(at, on.clone(), &key.key) else {
+                continue;
+            };
+            let due = key.since + graph.kept.made.workflow.hold_ms_of(exit);
+            if on == On::Time && (key.passed || now < due) {
+                continue;
+            }
+            if !exit.steps.is_empty() {
+                return circle;
+            }
+            at = exit.to;
+        }
+        at
+    }
+
     /// Where the keys that went up meanwhile lead from `circle`.
     fn without_the_gone(&self, circle: u32) -> u32 {
-        self.gone[self.layer].iter().fold(circle, |circle, key| {
-            let exit = self.graph().exit(circle, On::Release, key);
-            exit.filter(|exit| exit.steps.is_empty())
-                .map_or(circle, |exit| exit.to)
+        let gone = self.gone[self.layer].iter();
+        gone.fold(circle, |circle, (key, at)| {
+            self.led_on(self.layer, circle, key, *at)
         })
+    }
+
+    /// The keys of the workflow of `layer` apply from now on, in the circle
+    /// it is in: what went up before led there and leads nowhere any more,
+    /// but for the start that waits there.
+    fn applies(&mut self, layer: usize) {
+        self.layer = layer;
+        let waits_elsewhere = |waiting: &Waiting| waiting.layer != layer;
+        if self.waiting.as_ref().is_some_and(waits_elsewhere) {
+            self.stood[layer] = self.home[layer];
+            self.gone[layer].clear();
+        }
     }
 
     /// Notes the keys down where a circle without a recording applies.
     fn settle(&mut self) {
-        if self.recording.is_none() {
+        if self.recording.is_none() && self.waiting.is_none() {
             self.stood[self.layer] = self.home[self.layer];
             self.gone[self.layer].clear();
             let heard = self.down.iter().filter(|down| down.heard);
-            self.waits[self.layer] = heard.map(|down| down.key.clone()).collect();
+            let awaited = heard.map(|down| Awaited {
+                key: down.key.clone(),
+                since: down.since,
+                passed: down.passed,
+            });
+            self.waits[self.layer] = awaited.collect();
         }
     }
 }
@@ -412,14 +545,46 @@ fn random_boxes(numbers: &mut Numbers, known: &Factory, spoken: &Exit) -> Vec<Ed
     edits
 }
 
+/// The boxes drawn in the other profile get names no box of the defaults
+/// has: two of one name are registered under one, so while the key of one is
+/// down the other isn't there, which no drawing says.
+fn names_of_its_own(base: &AppSettings, drawn: &mut AppSettings) {
+    let work = |settings: &AppSettings| {
+        let work = settings.profiles.iter().find(|one| one.id == WORK).unwrap();
+        work.values.workflow.clone().expect("a workflow of its own")
+    };
+    let ids = |workflow: &serde_json::Value| -> BTreeSet<String> {
+        let exits = workflow["exits"].as_array().expect("boxes").iter();
+        exits
+            .map(|exit| exit["id"].as_str().expect("a name").to_string())
+            .collect()
+    };
+    let (before, mut now) = (ids(&work(base)), work(drawn).to_string());
+    for id in ids(&work(drawn)).difference(&before) {
+        now = now.replace(&format!("\"{id}\""), &format!("\"other_{id}\""));
+    }
+    let work = drawn.profiles.iter_mut().find(|one| one.id == WORK);
+    work.unwrap().values.workflow = Some(serde_json::from_str(&now).unwrap());
+}
+
 /// `base` with `edits` made on the page, stored and read again: `None`
 /// where the page doesn't take them, or no other circle without a
-/// recording is there.
-fn drawn_on(base: &AppSettings, edits: &[Edit], platform: KeyPlatform) -> Option<AppSettings> {
+/// recording is there. `others` are the boxes drawn in the other profile.
+fn drawn_on(
+    base: &AppSettings,
+    edits: &[Edit],
+    others: &[Edit],
+    platform: KeyPlatform,
+) -> Option<AppSettings> {
     let mut drawn = base.clone();
-    let edits = edits.to_vec();
-    let edit = Edit::Several { edits };
-    stored::edit_layer(&mut drawn, DEFAULT_PROFILE_ID, &edit, platform).ok()?;
+    for (layer, edits) in [(WORK, others), (DEFAULT_PROFILE_ID, edits)] {
+        let edits = edits.to_vec();
+        let edit = Edit::Several { edits };
+        stored::edit_layer(&mut drawn, layer, &edit, platform).ok()?;
+        if layer == WORK && !others.is_empty() {
+            names_of_its_own(base, &mut drawn);
+        }
+    }
     stored::settle(&mut drawn, platform, None);
     let file = serde_json::to_string(&drawn).unwrap();
     let mut read: AppSettings = serde_json::from_str(&file).unwrap();
@@ -431,6 +596,28 @@ fn drawn_on(base: &AppSettings, edits: &[Edit], platform: KeyPlatform) -> Option
 /// The keys registered on `desk`.
 fn registered(desk: &Desk) -> BTreeSet<String> {
     desk.keys().into_iter().collect()
+}
+
+/// The keys of the profile that applies that aren't there while one of the
+/// other profile's is down that came under the same name: two boxes that end
+/// a recording the same way have one name in both.
+fn in_the_way(desk: &Desk) -> BTreeSet<String> {
+    if desk.down.is_empty() {
+        return BTreeSet::new();
+    }
+    let app = desk.shared.app();
+    let mut anew = app.clone();
+    anew.standing.held.clear();
+    anew.registered.clear();
+    anew.sync();
+    let elsewhere = |id: &String, key: &str| {
+        let now = app.registered.get(id);
+        now.is_some_and(|now| !identical_press(&now.current_binding, key))
+    };
+    let anew = anew.registered.into_iter();
+    anew.filter(|(id, one)| elsewhere(id, &one.current_binding))
+        .map(|(_, one)| one.current_binding)
+        .collect()
 }
 
 /// What of `desk` isn't as `drawn` says after a step.
@@ -457,9 +644,11 @@ fn differs(desk: &mut Desk, drawn: &mut Drawn, busy: bool) -> Option<String> {
         }
         let is = registered(desk);
         let keys = drawn.graph().keys(circle);
+        let in_the_way = in_the_way(desk);
         let missing: Vec<_> = keys
             .iter()
             .filter(|key| !is.iter().any(|other| identical_press(other, key)))
+            .filter(|key| !in_the_way.iter().any(|other| identical_press(other, key)))
             .collect();
         let beside: Vec<_> = is
             .iter()
@@ -479,9 +668,11 @@ fn differs(desk: &mut Desk, drawn: &mut Drawn, busy: bool) -> Option<String> {
     } else if drawn.recording.is_some_and(|(_, shows)| shows) {
         let is = registered(desk);
         let keys = drawn.graph().keys(circle);
+        let in_the_way = in_the_way(desk);
         let missing: Vec<_> = keys
             .iter()
             .filter(|key| !is.iter().any(|other| identical_press(other, key)))
+            .filter(|key| !in_the_way.iter().any(|other| identical_press(other, key)))
             .collect();
         if !missing.is_empty() {
             return Some(format!(
@@ -561,6 +752,8 @@ struct Case<'a> {
     /// The key that starts a dictation there.
     start: &'a str,
     edits: Vec<Edit>,
+    /// The boxes drawn in the other profile.
+    others: Vec<Edit>,
     does: Vec<Does>,
 }
 
@@ -569,7 +762,7 @@ impl Case<'_> {
     /// drawing, with what was done until then. `None` where the page
     /// doesn't take the workflow.
     fn play(&self) -> Option<Result<usize, String>> {
-        let settings = drawn_on(self.base, &self.edits, self.platform)?;
+        let settings = drawn_on(self.base, &self.edits, &self.others, self.platform)?;
         Some(self.play_on(&settings))
     }
 
@@ -581,6 +774,12 @@ impl Case<'_> {
         } else {
             Desk::new(settings, platform, library)
         };
+        if !self.others.is_empty() {
+            // The defaults' circles are known before the other profile's
+            // keys apply: until then a key that ended a recording there is
+            // taken off with it, as in workflows without such circles.
+            desk.command(Command::ToRest);
+        }
         let through = desk.shared.app().machine().1;
         let kept = |layer: Option<&str>| {
             let desk = Desk::new(settings, platform, library);
@@ -594,6 +793,7 @@ impl Case<'_> {
             layer: 0,
             home: [REST; 2],
             recording: None,
+            waiting: None,
             down: Vec::new(),
             waits: Default::default(),
             stood: [REST; 2],
@@ -635,7 +835,7 @@ impl Case<'_> {
             left > 0 && case.differs()
         };
         loop {
-            let size = self.does.len() + self.edits.len();
+            let size = self.does.len() + self.edits.len() + self.others.len();
             let mut many = self.does.len();
             while many > 0 {
                 let mut from = 0;
@@ -660,7 +860,17 @@ impl Case<'_> {
                     at += 1;
                 }
             }
-            if self.does.len() + self.edits.len() == size {
+            let mut at = 0;
+            while at < self.others.len() {
+                let mut less = self.clone();
+                less.others.remove(at);
+                if differs(&less) {
+                    self = less;
+                } else {
+                    at += 1;
+                }
+            }
+            if self.does.len() + self.edits.len() + self.others.len() == size {
                 return self;
             }
         }
@@ -670,9 +880,11 @@ impl Case<'_> {
     fn told(&self) -> String {
         let what = self.play().and_then(Result::err).unwrap_or_default();
         let on = |on: &On| format!("{on:?}").to_lowercase();
+        let mine = self.edits.len();
         let boxes: Vec<String> = self
             .edits
             .iter()
+            .chain(&self.others)
             .map(|edit| match edit {
                 Edit::AddExit {
                     from,
@@ -694,9 +906,53 @@ impl Case<'_> {
             "{} with {}{locked}: {what}\n    in {}",
             system_name(self.platform),
             library_name(self.library),
-            boxes.join("\n       ")
+            [
+                &boxes[..mine],
+                &["and in the other profile".to_string()],
+                &boxes[mine..]
+            ]
+            .concat()
+            .join("\n       ")
         )
     }
+}
+
+/// A start that waited began its recording in the workflow of a profile
+/// whose keys don't apply any more: it began as drawn, its key, still down,
+/// ends it where it is drawn to, and Escape ends any. What differs.
+fn begun_elsewhere(desk: &mut Desk, drawn: &mut Drawn, waiting: Waiting) -> Option<String> {
+    let (did, says) = (desk.did(), std::mem::take(&mut drawn.did));
+    if did != says || !desk.records() {
+        return Some(format!("did {did:?}, drawn elsewhere is {says:?}"));
+    }
+    // A circle no box of the profile whose keys apply is in: its releases
+    // only lead on where keys are waited for.
+    drawn.recording = Some((u32::MAX, true));
+    let down: Vec<String> = drawn.down.iter().map(|down| down.key.clone()).collect();
+    for key in down {
+        let ends = key == waiting.key && drawn.over_at_release(&waiting, desk.now + 5);
+        let recorded = desk.records();
+        desk.release(&key);
+        drawn.release(&key, desk.now);
+        if ends && recorded && desk.records() {
+            return Some(format!("begun elsewhere, {key} up doesn't end it"));
+        }
+    }
+    if desk.records() {
+        desk.escape();
+    }
+    if desk.records() {
+        return Some("begun elsewhere, nothing ends it".to_string());
+    }
+    drawn.recording = None;
+    // Where an end leads in the other profile's workflow says that one.
+    drawn.home[drawn.layer] = desk.circle();
+    desk.did();
+    if desk.state.stage == Stage::Processing {
+        desk.finish();
+    }
+    drawn.settle();
+    None
 }
 
 /// `does` in the app and in the drawing: what differs after it.
@@ -714,16 +970,14 @@ fn one_step(
     match does {
         Does::Press(key) if !is_down(drawn, keys[key]) => {
             let key = keys[key];
-            // A start pressed while a dictation is at work is remembered,
-            // which the tests after this one look at.
-            let started = drawn.graph().exit(drawn.circle(), On::Press, key);
-            if at_work && started.is_some_and(starts) {
+            let is_it = |other: &String| identical_press(other, &desk.shared.app().comes_as(key));
+            if in_the_way(desk).iter().any(is_it) {
                 return None;
             }
             said.push(format!("{key} down"));
             desk.press(key);
             let came = desk.binding_of(key).is_some();
-            drawn.press(key, now + 40, came);
+            drawn.press(key, now + 40, came, at_work);
         }
         Does::Release(key) if is_down(drawn, keys[key]) => {
             let key = keys[key];
@@ -737,7 +991,7 @@ fn one_step(
         }
         Does::Profile if drawn.recording.is_none() => {
             drawn.time(now);
-            drawn.layer = 1 - drawn.layer;
+            drawn.applies(1 - drawn.layer);
             let to = (drawn.layer == 1).then_some(WORK);
             said.push(format!("profile {to:?}"));
             desk.profile(to);
@@ -756,6 +1010,9 @@ fn one_step(
         Does::Finished if at_work => {
             said.push("finished".into());
             desk.finish();
+            if let Some(waiting) = drawn.finished(now) {
+                return begun_elsewhere(desk, drawn, waiting);
+            }
         }
         Does::Busy if !at_work => {
             desk.busy = !desk.busy;
@@ -797,9 +1054,15 @@ fn at_random(
         let (mut found, mut tried) = (0, 0);
         while found < workflows {
             tried += 1;
-            assert!(tried < 400 * workflows, "{name}: the page took {found}");
+            assert!(tried < 2000 * workflows, "{name}: the page took {found}");
             let edits = random_boxes(&mut numbers, &known, &spoken);
-            let Some(settings) = drawn_on(&base, &edits, platform) else {
+            // The other profile is drawn at random too in every second one.
+            let others = if found % 2 == 0 {
+                random_boxes(&mut numbers, &known, &spoken)
+            } else {
+                Vec::new()
+            };
+            let Some(settings) = drawn_on(&base, &edits, &others, platform) else {
                 continue;
             };
             let mut case = Case {
@@ -811,6 +1074,7 @@ fn at_random(
                 base: &base,
                 start: &known.key,
                 edits,
+                others,
                 does: Vec::new(),
             };
             for _ in 0..orders {

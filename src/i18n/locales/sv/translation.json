@@ -11,6 +11,7 @@
     "quit": "Avsluta",
     "cancel": "Avbryt",
     "secureInputWarning": "⚠ Kortkommandon blockeras av Secure Input",
+    "secureInputWarningKeys": "⚠ Kortkommandon blockeras av Secure Input: {{keys}}",
     "language": "Språk",
     "autoLanguage": "Automatiskt",
     "otherLanguages": "Andra språk",
