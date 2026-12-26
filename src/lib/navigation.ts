@@ -210,7 +210,7 @@ export const navContext = (
         }).filter((value) => !hiddenField?.(value.field));
         const pageCounts: Partial<Record<DefaultsPage, number>> = {};
         for (const value of own) {
-          const page = pageOfValue(value.field, value.entry);
+          const page = pageOfValue(value.field);
           pageCounts[page] = (pageCounts[page] ?? 0) + 1;
         }
         return {

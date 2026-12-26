@@ -2835,7 +2835,9 @@
         "newDialogDescription": "Hồ sơ mới theo cài đặt cơ bản trong mọi thứ cho đến khi bạn đặt giá trị riêng cho nó."
       },
       "errors": {
-        "save": "Không thể lưu thay đổi"
+        "save": "Không thể lưu thay đổi",
+        "resetRefused": "Không có gì được đặt lại: “{{value}}” không thể theo cài đặt cơ bản",
+        "resetRefusedHelp": "Hãy đổi phím tắt trong hồ sơ này hoặc trong cài đặt cơ bản rồi đặt lại. Lý do: {{reason}}"
       }
     },
     "collectedContext": {

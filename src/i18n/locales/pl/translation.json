@@ -2835,7 +2835,9 @@
         "newDialogDescription": "Nowy profil we wszystkim podąża za ustawieniami podstawowymi, dopóki nie nadasz mu własnych wartości."
       },
       "errors": {
-        "save": "Nie udało się zapisać zmiany"
+        "save": "Nie udało się zapisać zmiany",
+        "resetRefused": "Niczego nie zresetowano: „{{value}}” nie może podążać za ustawieniami podstawowymi",
+        "resetRefusedHelp": "Zmień skróty w tym profilu lub w ustawieniach podstawowych i spróbuj ponownie. Powód: {{reason}}"
       }
     },
     "collectedContext": {

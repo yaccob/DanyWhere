@@ -2835,7 +2835,9 @@
         "newDialogDescription": "Az új profil mindenben az alapbeállításokat követi, amíg saját értékeket nem ad neki."
       },
       "errors": {
-        "save": "Nem sikerült menteni a módosítást"
+        "save": "Nem sikerült menteni a módosítást",
+        "resetRefused": "Semmi sem állt vissza, mert ez nem követheti az alapbeállításokat: „{{value}}”",
+        "resetRefusedHelp": "Módosítsa a billentyűparancsokat ebben a profilban vagy az alapbeállításokban, majd próbálja újra. Ok: {{reason}}"
       }
     },
     "collectedContext": {

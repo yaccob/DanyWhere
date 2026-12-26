@@ -2835,7 +2835,9 @@
         "newDialogDescription": "Yeni profil, siz ona kendi değerlerini verene kadar her şeyde temel ayarları izler."
       },
       "errors": {
-        "save": "Değişiklik kaydedilemedi"
+        "save": "Değişiklik kaydedilemedi",
+        "resetRefused": "Hiçbir şey sıfırlanmadı: “{{value}}” temel ayarları izleyemiyor",
+        "resetRefusedHelp": "Kısayolları bu profilde veya temel ayarlarda değiştirip yeniden sıfırlayın. Neden: {{reason}}"
       }
     },
     "collectedContext": {

@@ -2835,7 +2835,9 @@
         "newDialogDescription": "El perfil nou segueix la configuració bàsica en tot fins que li doneu valors propis."
       },
       "errors": {
-        "save": "No s'ha pogut desar el canvi"
+        "save": "No s'ha pogut desar el canvi",
+        "resetRefused": "No s'ha restablert res: «{{value}}» no pot seguir la configuració bàsica",
+        "resetRefusedHelp": "Canvia les dreceres en aquest perfil o a la configuració bàsica i torna-ho a provar. Motiu: {{reason}}"
       }
     },
     "collectedContext": {

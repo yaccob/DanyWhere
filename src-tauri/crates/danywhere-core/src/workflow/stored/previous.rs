@@ -225,11 +225,7 @@ fn state_left(
     if nothing_left {
         return None;
     }
-    // Only an undo right after the change needs the profiles' part.
-    Some(TemplateUndo {
-        switched_off: BTreeMap::new(),
-        ..left
-    })
+    Some(left.noting(before, now).kept_for_longer(now))
 }
 
 /// The name of `entry` of a list, by its id.
@@ -734,6 +730,8 @@ pub fn restore(
         .ok_or_else(|| Refused::new("previous-gone"))?;
     let undo = TemplateUndo::of(settings, id)?;
     with_previous(settings, &previous, id, platform)?;
-    *settings = brought_back(settings, &previous, id, platform)?;
+    let next = brought_back(settings, &previous, id, platform)?;
+    let undo = undo.noting_unsettled(settings, &next, platform);
+    *settings = next;
     Ok(undo)
 }

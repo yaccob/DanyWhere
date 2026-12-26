@@ -6,6 +6,8 @@
 
 use super::*;
 
+mod reset_refused;
+
 const PROFILE: &str = "profile_1795300000001";
 
 fn profile_scope() -> Scope {

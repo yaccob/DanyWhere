@@ -2835,7 +2835,9 @@
         "newDialogDescription": "Het nieuwe profiel volgt in alles de basisinstellingen tot je het eigen waarden geeft."
       },
       "errors": {
-        "save": "Wijziging kon niet worden opgeslagen"
+        "save": "Wijziging kon niet worden opgeslagen",
+        "resetRefused": "Niets hersteld: „{{value}}” kan de basisinstellingen niet volgen",
+        "resetRefusedHelp": "Wijzig de sneltoetsen in dit profiel of in de basisinstellingen en herstel opnieuw. Reden: {{reason}}"
       }
     },
     "collectedContext": {

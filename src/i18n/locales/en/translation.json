@@ -2835,7 +2835,9 @@
         "newDialogDescription": "The new profile follows the defaults in everything until you give it values of its own."
       },
       "errors": {
-        "save": "Couldn't save the change"
+        "save": "Couldn't save the change",
+        "resetRefused": "Nothing was reset: “{{value}}” can't follow the defaults",
+        "resetRefusedHelp": "Change the shortcuts in this profile or in the defaults, then reset again. Reason: {{reason}}"
       }
     },
     "collectedContext": {

@@ -2835,7 +2835,9 @@
         "newDialogDescription": "Le nouveau profil suit les réglages de base en tout jusqu'à ce que vous lui donniez des valeurs propres."
       },
       "errors": {
-        "save": "Impossible d'enregistrer la modification"
+        "save": "Impossible d'enregistrer la modification",
+        "resetRefused": "Rien n'a été réinitialisé : « {{value}} » ne peut pas suivre les réglages de base",
+        "resetRefusedHelp": "Modifiez les raccourcis dans ce profil ou dans les réglages de base, puis réessayez. Raison : {{reason}}"
       }
     },
     "collectedContext": {

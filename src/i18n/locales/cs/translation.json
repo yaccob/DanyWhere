@@ -2835,7 +2835,9 @@
         "newDialogDescription": "Nový profil se ve všem řídí základním nastavením, dokud mu nedáte vlastní hodnoty."
       },
       "errors": {
-        "save": "Změnu se nepodařilo uložit"
+        "save": "Změnu se nepodařilo uložit",
+        "resetRefused": "Nic se neobnovilo: „{{value}}“ se nemůže řídit základním nastavením",
+        "resetRefusedHelp": "Změňte zkratky v tomto profilu nebo v základním nastavení a zkuste to znovu. Důvod: {{reason}}"
       }
     },
     "collectedContext": {

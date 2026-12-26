@@ -2835,7 +2835,9 @@
         "newDialogDescription": "Novi profil v vsem sledi osnovnim nastavitvam, dokler mu ne nastavite lastnih vrednosti."
       },
       "errors": {
-        "save": "Spremembe ni bilo mogoče shraniti"
+        "save": "Spremembe ni bilo mogoče shraniti",
+        "resetRefused": "Nič ni bilo ponastavljeno: »{{value}}« ne more slediti osnovnim nastavitvam",
+        "resetRefusedHelp": "Spremenite bližnjice v tem profilu ali v osnovnih nastavitvah in poskusite znova. Razlog: {{reason}}"
       }
     },
     "collectedContext": {

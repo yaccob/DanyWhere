@@ -2835,7 +2835,9 @@
         "newDialogDescription": "Il nuovo profilo segue le impostazioni di base in tutto finché non gli dai valori propri."
       },
       "errors": {
-        "save": "Impossibile salvare la modifica"
+        "save": "Impossibile salvare la modifica",
+        "resetRefused": "Non è stato ripristinato nulla: «{{value}}» non può seguire le impostazioni di base",
+        "resetRefusedHelp": "Cambia le scorciatoie in questo profilo o nelle impostazioni di base, poi riprova. Motivo: {{reason}}"
       }
     },
     "collectedContext": {

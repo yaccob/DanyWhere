@@ -215,6 +215,7 @@ impl Change {
             workflow: next.to_json(),
             entries: Vec::new(),
             follows: false,
+            noted: Default::default(),
         };
         apply(&body(workflow), &edit, &EditContext { checks, lists })
             .ok()
@@ -326,6 +327,18 @@ impl ReplacedWorkflows {
     }
 }
 
+/// `next`, `before` with a change made, as storing it leaves it.
+pub(super) fn settled_after(
+    before: &AppSettings,
+    mut next: AppSettings,
+    platform: KeyPlatform,
+) -> AppSettings {
+    let _ = crate::profile_layers::route_flat(&mut next);
+    keep_changed(before, &mut next, platform);
+    let _ = settle_after_change(&mut next, platform, None);
+    next
+}
+
 /// The layers whose changed workflow `change` replaces in `settings`,
 /// whether by the lists' or by the defaults', and the profiles it makes
 /// follow the defaults' ([`follows_now`]); nothing where `change` is
@@ -358,10 +371,7 @@ where
         if change(&mut next).is_err() {
             break;
         }
-        let _ = crate::profile_layers::route_flat(&mut next);
-        keep_changed(&after, &mut next, platform);
-        let _ = settle_after_change(&mut next, platform, None);
-        after = next;
+        after = settled_after(&after, next, platform);
     }
     let layers = replaced(settings, &after);
     let follows = follows_now(settings, &after, platform);
@@ -374,6 +384,7 @@ where
         .filter(|_| !(layers.is_empty() && follows.is_empty()))
         .filter(|id| changes.contains(id) || goes(id))
         .filter_map(|id| TemplateUndo::of(settings, id).ok())
+        .map(|undo| undo.noting(settings, &after))
         .filter_map(|undo| serde_json::to_value(undo).ok())
         .collect();
     ReplacedWorkflows {
@@ -397,10 +408,7 @@ pub fn leaves_changed(before: &AppSettings, after: &AppSettings, platform: KeyPl
     if !ids().any(|id| changed(&id)) {
         return true;
     }
-    let mut next = after.clone();
-    let _ = crate::profile_layers::route_flat(&mut next);
-    keep_changed(before, &mut next, platform);
-    let _ = settle_after_change(&mut next, platform, None);
+    let next = settled_after(before, after.clone(), platform);
     let without_note = |settings: &AppSettings, id: &str| {
         let mut stored = of_layer(settings, id).cloned()?;
         stored.as_object_mut()?.remove(FROM_LISTS);
