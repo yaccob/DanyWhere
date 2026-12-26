@@ -28,7 +28,7 @@ impl Dice {
     }
 }
 
-const EARLIER: &str = "earlier dictations";
+pub(super) const EARLIER: &str = "earlier dictations";
 
 fn sends(provider: &str, model: Option<&String>) -> String {
     format!("sends {provider} {}", model.map_or("", String::as_str))
@@ -80,7 +80,7 @@ fn done_by(steps: &[Step], values: &ProfileValues, earlier: bool, does: &mut BTr
 
 /// What profile `id` does at any of its exits, and what its lists say
 /// where they make its workflow.
-fn does(settings: &AppSettings, id: &str) -> BTreeSet<String> {
+pub(super) fn does(settings: &AppSettings, id: &str) -> BTreeSet<String> {
     let values = crate::profiles::values_of(settings, id).unwrap();
     let platform = crate::settings::system_platform();
     let mut does = BTreeSet::new();

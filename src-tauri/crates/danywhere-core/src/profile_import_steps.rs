@@ -38,7 +38,7 @@ use specta::Type;
 
 use crate::end_keys::EndKey;
 use crate::profile_import_trust::shows_as_written;
-use crate::profiles::ProfileValues;
+use crate::profiles::{Profile, ProfileValues};
 use crate::settings::PasteMethod;
 use crate::workflow::{Action, After, PiecesOverride, Step, Stored};
 
@@ -144,6 +144,35 @@ fn settle_steps(
     }
     values.workflow = Some(workflow.to_json());
     hidden
+}
+
+/// Makes what the import took out of the file's `values` the imported
+/// `profile`'s own, also where the defaults here say the same today: the
+/// names' check, and the earlier dictations of a shortcut. Following the
+/// defaults, the profile would get it back by their next change, or by one
+/// undone, and send it to its own provider though nobody allowed that.
+pub fn keep_out(profile: &mut Profile, values: &ProfileValues) {
+    let now = &profile.values;
+    if values.word_list_llm_check && !now.word_list_llm_check {
+        profile.own.insert("word_list_llm_check".to_string());
+    }
+    for (list, were, are) in [
+        ("end_keys", &values.end_keys, &now.end_keys),
+        ("hold_keys", &values.hold_keys, &now.hold_keys),
+        (
+            "instruction_keys",
+            &values.instruction_keys,
+            &now.instruction_keys,
+        ),
+    ] {
+        let sent = |id: &String| were.iter().any(|end| end.id == *id && end.send_context);
+        let kept_back = are.iter().filter(|end| !end.send_context);
+        let ids: Vec<String> = kept_back.map(|end| end.id.clone()).filter(sent).collect();
+        if !ids.is_empty() {
+            let entries = profile.own_entries.entry(list.to_string());
+            entries.or_default().own.extend(ids);
+        }
+    }
 }
 
 /// The same for the shortcuts' lists and the switch of the names' check.

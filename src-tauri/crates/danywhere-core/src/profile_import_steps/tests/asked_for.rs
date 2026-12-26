@@ -6,7 +6,7 @@ use super::*;
 
 /// A file whose workflow is the lists' own, with `change` made to its
 /// values.
-fn plain(mode: PostProcessMode, change: impl Fn(&mut Value)) -> String {
+pub(super) fn plain(mode: PostProcessMode, change: impl Fn(&mut Value)) -> String {
     let mut from = fresh();
     from.post_process_mode = mode;
     from.default_values.as_mut().unwrap().post_process_mode = mode;
@@ -29,7 +29,7 @@ fn values_with(yaml: &str, here: &AppSettings, consent: &ImportConsent) -> Profi
 
 const LISTS: [&str; 3] = ["end_keys", "hold_keys", "instruction_keys"];
 
-fn in_every_list(values: &mut Value, field: &str, value: Value) {
+pub(super) fn in_every_list(values: &mut Value, field: &str, value: Value) {
     let mut set = 0;
     for list in LISTS {
         for end in values[list].as_array_mut().unwrap() {

@@ -181,6 +181,12 @@ fn known_fields(workflow: &mut Workflow) {
     }
 }
 
+/// Whether `stored`, a file's workflow, is the one the defaults here run.
+pub fn is_the_defaults(settings: &AppSettings, stored: &Value) -> bool {
+    let defaults = crate::profiles::default_values(settings).workflow;
+    defaults.is_some_and(|theirs| super::same_workflow(&theirs, stored))
+}
+
 /// The switch of the names' check of a profile that doesn't get its file's
 /// workflow `stored`: an end the person took the check from there doesn't
 /// get it from the lists here.
@@ -191,15 +197,14 @@ pub fn switch_without(stored: &Value, switch: bool) -> bool {
 /// Lets go of `stored`, which profile `id` doesn't get: the lists make its
 /// workflow, and there is nothing to restore.
 fn let_go(settings: &mut AppSettings, id: &str, stored: &Value) {
-    let switch = crate::profiles::default_values(settings).word_list_llm_check;
     let Some(profile) = settings.profiles.iter_mut().find(|p| p.id == id) else {
         return;
     };
-    let values = &mut profile.values;
-    values.word_list_llm_check = switch_without(stored, values.word_list_llm_check);
-    if values.word_list_llm_check == switch {
-        profile.own.remove(check_names::CHECK_SWITCH);
-    } else {
+    let switch = switch_without(stored, profile.values.word_list_llm_check);
+    if switch != profile.values.word_list_llm_check {
+        // Its own also where the defaults here say the same today
+        // (`profile_import_steps::keep_out`).
+        profile.values.word_list_llm_check = switch;
         profile.own.insert(check_names::CHECK_SWITCH.to_string());
     }
 }

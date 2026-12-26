@@ -31,7 +31,7 @@ use crate::profile_import_trust::{self, ImportConsent};
 use crate::profiles::{self, Profile, ProfileValues};
 use crate::settings::{AppSettings, LLMPrompt};
 use crate::settings_access::{self, SettingsAccess};
-use crate::workflow::stored::from_file::{Taken, WorkflowNotTaken};
+use crate::workflow::stored::from_file::{self, Taken, WorkflowNotTaken};
 use crate::workflow::OTHER_KEY;
 
 /// Profile values a file never holds: the API keys, in plain text in the
@@ -821,9 +821,17 @@ fn bring_in(
     profile.values.workflow = workflow;
     let here = profiles::default_values(settings);
     let own = profile.own_workflow;
+    let in_file = profile.values.clone();
     if own == Some(false) {
-        // It follows the defaults here, whose workflow isn't the file's.
-        without_workflow(&mut profile.values);
+        // It follows the defaults here. Where they run the very workflow it
+        // followed there, an end without the names' check is theirs, and the
+        // switch stays as it is.
+        let stored = profile.values.workflow.as_ref();
+        if stored.is_some_and(|stored| from_file::is_the_defaults(settings, stored)) {
+            profile.values.workflow = None;
+        } else {
+            without_workflow(&mut profile.values);
+        }
     }
     let mut from_file = profile.values.clone();
     profile_import_trust::settle(&mut profile.values, &here, consent);
@@ -832,6 +840,9 @@ fn bring_in(
     let mut result = apply_import(settings, profile, key, choice, &default_name, now_millis);
     let id = result.profile.as_ref().map(|profile| profile.id.clone());
     let id = id.ok_or("no profile imported")?;
+    if let Some(imported) = settings.profiles.iter_mut().find(|p| p.id == id) {
+        crate::profile_import_steps::keep_out(imported, &in_file);
+    }
     let workflow = crate::workflow::stored::from_file::take(settings, &id, own, platform);
     if matches!(workflow, Taken::Not(_)) {
         // What only its steps would do isn't asked for.
