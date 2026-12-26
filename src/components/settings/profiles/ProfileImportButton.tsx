@@ -65,21 +65,27 @@ export const ProfileImportButton: React.FC = () => {
 
   // DanyWhere: the file's applications another profile here already has
   // stay with that profile (`app_profiles`); say which, per profile.
+  const droppedSentence = (
+    dropped: string[],
+    applications: ApplicationInfo[],
+  ) =>
+    droppedByOwner(dropped, settings?.profiles ?? [])
+      .map(({ profile, apps }) =>
+        t("settings.profileTransfer.droppedApps", {
+          name: profileDisplayName(profile, t("tray.defaultSettings")),
+          apps: apps.map((app) => appLabel(app, applications)).join(", "),
+        }),
+      )
+      .join(" ");
   const reportDroppedApps = async (dropped: string[]) => {
-    const groups = droppedByOwner(dropped, settings?.profiles ?? []);
-    if (groups.length === 0) return;
+    if (dropped.length === 0) return;
     const applications = await commands.listApplications().catch(() => []);
+    const detail = droppedSentence(dropped, applications);
+    if (detail === "") return;
     notify({
       cause: "person",
       title: t("settings.profileTransfer.droppedAppsTitle"),
-      detail: groups
-        .map(({ profile, apps }) =>
-          t("settings.profileTransfer.droppedApps", {
-            name: profileDisplayName(profile, t("tray.defaultSettings")),
-            apps: apps.map((app) => appLabel(app, applications)).join(", "),
-          }),
-        )
-        .join(" "),
+      detail,
     });
   };
 
@@ -191,7 +197,7 @@ export const ProfileImportButton: React.FC = () => {
       return;
     }
     const applications =
-      preview.data.apps.length > 0
+      preview.data.apps.length + preview.data.dropped_apps.length > 0
         ? await commands.listApplications().catch(() => [])
         : [];
     setPasswordError(null);
@@ -200,10 +206,10 @@ export const ProfileImportButton: React.FC = () => {
 
   // The provider and model the profile's dictations would go to.
   const postProcess = pending?.preview.post_process ?? null;
+  const targetOf = (providerId: string, model: string) =>
+    [providerName(providerId), model].filter((part) => part !== "").join(", ");
   const postProcessTarget = postProcess
-    ? [providerName(postProcess.provider_id), postProcess.model]
-        .filter((part) => part !== "")
-        .join(", ")
+    ? targetOf(postProcess.provider_id, postProcess.model)
     : null;
 
   return (
@@ -220,8 +226,13 @@ export const ProfileImportButton: React.FC = () => {
         appNames={(pending?.preview.apps ?? []).map((app) =>
           appLabel(app, pending?.applications ?? []),
         )}
+        droppedApps={droppedSentence(
+          pending?.preview.dropped_apps ?? [],
+          pending?.applications ?? [],
+        )}
         postProcessTarget={postProcessTarget}
         keyProviderName={providerName(pending?.preview.provider_id)}
+        targetOf={targetOf}
         error={passwordError}
         busy={busy}
         onImport={(password, consent) =>

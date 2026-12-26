@@ -5422,6 +5422,23 @@ export type FieldKind =
  */
 { kind: "map" }
 /**
+ * A key combination a profile's file uses.
+ */
+export type FileKey = { keys: string; 
+/**
+ * The whole app's shortcut that has these keys here (its binding id).
+ */
+taken_by: string | null; 
+/**
+ * The shown names of the defaults and the profiles here that have a
+ * shortcut on these keys.
+ */
+used_by: string[]; 
+/**
+ * Whether the keyboard library in use here takes them.
+ */
+works_here: boolean }
+/**
  * A profile a change leaves without a workflow of its own, and what comes
  * from the defaults' with it.
  */
@@ -5700,7 +5717,11 @@ external_script_path: string | null;
 /**
  * The address of the profile's custom provider.
  */
-custom_base_url: string | null }
+custom_base_url: string | null; 
+/**
+ * What the steps of its workflow do beyond what the profile does.
+ */
+steps?: StepConsent[] }
 /**
  * What the import dialog needs to know about a file before anything is
  * imported.
@@ -5724,6 +5745,11 @@ provider_id: string | null;
  */
 apps: string[]; 
 /**
+ * The file's applications another profile here already has, which it
+ * doesn't get.
+ */
+dropped_apps: string[]; 
+/**
  * Where its dictations would be post-processed; `None` while it never
  * post-processes.
  */
@@ -5732,7 +5758,33 @@ post_process: PreviewPostProcess | null;
  * What the import takes from the file only when the user allows it
  * ([`profile_import_trust`]), each as the dialog shows it.
  */
-needs_consent: ImportConsent }
+needs_consent: ImportConsent; 
+/**
+ * How much of its workflow's steps can't be shown as it is written and
+ * is left out whatever the user allows (`profile_import_steps`).
+ */
+hidden_steps: number; 
+/**
+ * Whether it brings a workflow a person changed in the diagram, which
+ * applies after the import.
+ */
+own_workflow: boolean; 
+/**
+ * Why the workflow it brings isn't taken.
+ */
+workflow_not_taken: WorkflowNotTaken | null; 
+/**
+ * The key combinations it uses, each once.
+ */
+keys: FileKey[]; 
+/**
+ * The names of the prompts the file brings.
+ */
+prompts: string[]; 
+/**
+ * Its speech model, where that isn't the one of the defaults here.
+ */
+speech_model: string | null }
 /**
  * The result of an import.
  */
@@ -9216,6 +9268,43 @@ export type StartPage =
  */
 "last_shown"
 /**
+ * Something a step does that an import takes only with the person's
+ * consent, as the value the dialog showed.
+ */
+export type StepConsent = 
+/**
+ * Runs this program to insert the text.
+ */
+{ kind: "program"; path: string } | 
+/**
+ * Recognizes speech with this model.
+ */
+{ kind: "speech_model"; model: string } | 
+/**
+ * Sends the text to this provider, to this model of it.
+ */
+{ kind: "sends_to"; provider_id: string; model: string } | 
+/**
+ * Sends earlier dictations along.
+ */
+{ kind: "earlier_dictations" } | 
+/**
+ * Appends this text.
+ */
+{ kind: "type_text"; text: string } | 
+/**
+ * Presses this key.
+ */
+{ kind: "send_key"; key: string } | 
+/**
+ * Deletes the text pieces that went along.
+ */
+{ kind: "remove_text" } | 
+/**
+ * Deletes the context that went along.
+ */
+{ kind: "remove_context" }
+/**
  * One step of a [`VersionName`].
  */
 export type StepName = { by: VersionAuthor; 
@@ -10309,6 +10398,23 @@ export type WorkflowMoves =
  * `keys` have been down for the hold time.
  */
 "time"
+/**
+ * Why a file's workflow isn't the imported profile's.
+ */
+export type WorkflowNotTaken = 
+/**
+ * A newer DanyWhere wrote it, or it can't be read.
+ */
+{ kind: "unreadable" } | 
+/**
+ * One of its keys is that of a whole app's shortcut here or of the
+ * profile's own cancel: the keys and that shortcut's binding id.
+ */
+{ kind: "key_taken"; keys: string; binding: string } | 
+/**
+ * It doesn't run here ([`runs::why_not`]); the code is for the log.
+ */
+{ kind: "does_not_run"; code: string }
 /**
  * A prompt by its id.
  */

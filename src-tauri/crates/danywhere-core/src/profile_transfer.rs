@@ -22,6 +22,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::append_text::KeyPlatform;
 use crate::notices::NoticeStoreHost;
 use crate::profile_export::{
     self, EncryptedSecret, ExportError, ExportedApiKey, ProfileExportFile,
@@ -30,6 +31,8 @@ use crate::profile_import_trust::{self, ImportConsent};
 use crate::profiles::{self, Profile, ProfileValues};
 use crate::settings::{AppSettings, LLMPrompt};
 use crate::settings_access::{self, SettingsAccess};
+use crate::workflow::stored::from_file::{Taken, WorkflowNotTaken};
+use crate::workflow::OTHER_KEY;
 
 /// Profile values a file never holds: the API keys, in plain text in the
 /// settings. The provider's key travels encrypted ([`key_to_export`]).
@@ -110,12 +113,42 @@ pub struct ImportPreview {
     /// The applications the profile would be used for by itself: the
     /// file's, without those another profile here already has.
     pub apps: Vec<String>,
+    /// The file's applications another profile here already has, which it
+    /// doesn't get.
+    pub dropped_apps: Vec<String>,
     /// Where its dictations would be post-processed; `None` while it never
     /// post-processes.
     pub post_process: Option<PreviewPostProcess>,
     /// What the import takes from the file only when the user allows it
     /// ([`profile_import_trust`]), each as the dialog shows it.
     pub needs_consent: ImportConsent,
+    /// How much of its workflow's steps can't be shown as it is written and
+    /// is left out whatever the user allows (`profile_import_steps`).
+    pub hidden_steps: u32,
+    /// Whether it brings a workflow a person changed in the diagram, which
+    /// applies after the import.
+    pub own_workflow: bool,
+    /// Why the workflow it brings isn't taken.
+    pub workflow_not_taken: Option<WorkflowNotTaken>,
+    /// The key combinations it uses, each once.
+    pub keys: Vec<FileKey>,
+    /// The names of the prompts the file brings.
+    pub prompts: Vec<String>,
+    /// Its speech model, where that isn't the one of the defaults here.
+    pub speech_model: Option<String>,
+}
+
+/// A key combination a profile's file uses.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
+pub struct FileKey {
+    pub keys: String,
+    /// The whole app's shortcut that has these keys here (its binding id).
+    pub taken_by: Option<String>,
+    /// The shown names of the defaults and the profiles here that have a
+    /// shortcut on these keys.
+    pub used_by: Vec<String>,
+    /// Whether the keyboard library in use here takes them.
+    pub works_here: bool,
 }
 
 /// The provider and model an imported profile would post-process with.
@@ -175,7 +208,8 @@ pub struct ImportResult {
 }
 
 /// A profile as an export file holds it: the profile itself and the texts
-/// of its active prompts, in order (`prompt_library`), next to its fields.
+/// of its active prompts, in order (`prompt_library`), and of those a
+/// shortcut or a step of its workflow names, next to its fields.
 /// A file from before the library has its prompts in the profile's values
 /// instead (`prompt_library::prepare_import`).
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -184,6 +218,10 @@ pub struct ExportedProfile {
     pub profile: Profile,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub prompts: Vec<LLMPrompt>,
+    /// Whether its workflow is its own rather than the defaults', which it
+    /// followed; `None` in a file from before this was noted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_workflow: Option<bool>,
 }
 
 impl From<Profile> for ExportedProfile {
@@ -191,6 +229,7 @@ impl From<Profile> for ExportedProfile {
         Self {
             profile,
             prompts: Vec::new(),
+            own_workflow: None,
         }
     }
 }
@@ -301,15 +340,37 @@ where
         }
         None => None,
     };
-    // DanyWhere: the texts of its active prompts (`prompt_library`).
-    let prompts = crate::prompt_library::export_prompts(
+    // DanyWhere: the texts of its active prompts (`prompt_library`), and of
+    // those a shortcut or a step names, which needn't be active.
+    let mut prompts = crate::prompt_library::export_prompts(
         &settings.post_process_prompts,
         &profile.values.post_process_prompt_order,
     );
+    for id in crate::prompt_library::named_in(&profile.values) {
+        let mut library = settings.post_process_prompts.iter();
+        if let Some(prompt) = library.find(|prompt| prompt.id == id) {
+            if !prompts.contains(prompt) {
+                prompts.push(prompt.clone());
+            }
+        }
+    }
     Ok(profile_export::to_yaml(&ProfileExportFile::new(
-        without_secrets(&ExportedProfile { profile, prompts })?,
+        without_secrets(&ExportedProfile {
+            own_workflow: Some(brings_own_workflow(settings, id)),
+            profile,
+            prompts,
+        })?,
         api_key,
     ))?)
+}
+
+/// Whether layer `id` has a workflow of its own: a profile where it doesn't
+/// follow the defaults', the defaults where a person changed theirs.
+fn brings_own_workflow(settings: &AppSettings, id: &str) -> bool {
+    use crate::workflow::stored::{holds_own, lossless, of_layer};
+    holds_own(settings, id)
+        && (id != profiles::DEFAULT_PROFILE_ID
+            || of_layer(settings, id).is_some_and(|stored| !lossless(stored)))
 }
 
 /// `profile` as JSON without the values in [`NOT_EXPORTED`].
@@ -349,33 +410,151 @@ pub fn preview(text: &str, settings: &AppSettings) -> Result<ImportPreview, Tran
         // An unknown algorithm is reported before anyone types a password.
         api_key.secret.check_supported()?;
     }
-    // The profile as an import without the key would make it.
-    let (mut imported, _) = read_import(text, None)?;
-    let here = profiles::default_values(settings);
-    prepare_import_values(text, &mut imported.values, settings);
-    let needs_consent = profile_import_trust::needs_consent(&imported.values, &here);
-    profile_import_trust::settle(&mut imported.values, &here, &ImportConsent::default());
-    let values = &imported.values;
+    // The profile as an import without the key, and without consent, would
+    // make it, in settings nobody stores.
+    let (imported, _) = read_import(text, None)?;
+    let (apps, dropped_apps) = split_apps(settings, imported.profile.apps.clone());
+    let from_file = imported.profile.values.clone();
+    let mut stored = from_file.workflow.iter();
+    let changed = stored.any(|stored| !crate::workflow::stored::lossless(stored));
+    let named = imported.prompts.iter().map(|prompt| &prompt.name);
+    let prompts = named
+        .map(|name| profile_import_trust::for_display(name))
+        .collect();
+    let model = Some(&from_file.selected_model)
+        .filter(|model| !model.is_empty() && **model != settings_model(settings));
+    let speech_model = model.map(|model| profile_import_trust::for_display(model));
+    let platform = crate::settings::system_platform();
+    let mut trial = settings.clone();
+    let brought = bring_in(
+        &mut trial,
+        text,
+        imported,
+        None,
+        &ImportConsent::default(),
+        0,
+        platform,
+    )
+    .map_err(|code| TransferError::with_detail(TransferErrorCode::WorkflowKey, code))?;
+    let values = &brought
+        .result
+        .profile
+        .as_ref()
+        .map(|profile| &profile.values);
     let post_process = values
-        .post_process_mode
-        .allows()
-        .then(|| PreviewPostProcess {
+        .filter(|values| values.post_process_mode.allows())
+        .map(|values| PreviewPostProcess {
             provider_id: values.post_process_provider_id.clone(),
             model: values
                 .post_process_models
                 .get(&values.post_process_provider_id)
-                .cloned()
+                .map(|model| profile_import_trust::for_display(model))
                 .unwrap_or_default(),
         });
-    let (apps, _) = split_apps(settings, imported.profile.apps);
     Ok(ImportPreview {
-        name: file.profile.name,
+        name: profile_import_trust::for_display(&file.profile.name),
         has_api_key: file.api_key.is_some(),
         provider_id: file.api_key.map(|key| key.provider_id),
         apps,
+        dropped_apps,
         post_process,
-        needs_consent,
+        needs_consent: brought.needs_consent,
+        hidden_steps: brought.hidden_steps,
+        own_workflow: brought.workflow == Taken::Own && changed,
+        prompts,
+        speech_model,
+        keys: keys_of(&from_file, &brought.workflow, settings, platform),
+        workflow_not_taken: match brought.workflow {
+            Taken::Not(why) => Some(why),
+            _ => None,
+        },
     })
+}
+
+/// The key combinations a file's `values` use, each once: those of its
+/// workflow where that is `taken` as its own, else those of its lists, and
+/// its cancel shortcut's.
+fn keys_of(
+    values: &ProfileValues,
+    taken: &Taken,
+    settings: &AppSettings,
+    platform: KeyPlatform,
+) -> Vec<FileKey> {
+    let used = layers_keys(settings);
+    let all = keys_in(values, *taken != Taken::AsHere);
+    let library = crate::workflow::stored::library_stored_for(settings, platform);
+    let mut keys: Vec<FileKey> = Vec::new();
+    for combination in all {
+        let combination = combination.trim();
+        let shown = profile_import_trust::for_display(combination);
+        let known = |other: &FileKey| other.keys == shown;
+        if combination.is_empty() || keys.iter().any(known) {
+            continue;
+        }
+        let same = |keys: &String| crate::key_sides::same_press(keys, combination);
+        let users = used.iter().filter(|(_, keys)| keys.iter().any(same));
+        keys.push(FileKey {
+            taken_by: crate::app_keys::app_binding_on(combination, settings),
+            used_by: users.map(|(name, _)| name.clone()).collect(),
+            works_here: crate::workflow::registration::library_takes(combination, library),
+            keys: shown,
+        });
+    }
+    keys
+}
+
+/// The speech model of the defaults of `settings`.
+fn settings_model(settings: &AppSettings) -> String {
+    profiles::default_values(settings).selected_model
+}
+
+/// The shown name of the defaults and of every profile of `settings`, each
+/// with the key combinations it uses.
+fn layers_keys(settings: &AppSettings) -> Vec<(String, Vec<String>)> {
+    let default_name = profiles::default_profile_name(settings);
+    let defaults = keys_in(&profiles::default_values(settings), true);
+    let others = settings.profiles.iter().filter_map(|profile| {
+        let values = profiles::values_of(settings, &profile.id)?;
+        let name = profiles::display_name(profile, &default_name);
+        Some((name, keys_in(&values, true)))
+    });
+    let mut layers = vec![(default_name.clone(), defaults)];
+    layers.extend(others.filter(|(name, _)| *name != default_name));
+    layers
+}
+
+/// The key combinations of `values`: those of the workflow a person
+/// changed, where `changed` says it counts, else those of the lists, and
+/// the cancel shortcut's.
+fn keys_in(values: &ProfileValues, changed: bool) -> Vec<String> {
+    let workflow = values
+        .workflow
+        .as_ref()
+        .filter(|stored| changed && !crate::workflow::stored::lossless(stored))
+        .and_then(|stored| crate::workflow::Workflow::from_json(stored).ok());
+    let mut all: Vec<String> = match workflow {
+        Some(workflow) => workflow
+            .exits
+            .into_iter()
+            .filter(|exit| exit.on != crate::workflow::On::Command)
+            .filter_map(|exit| exit.keys)
+            .filter(|keys| keys != OTHER_KEY)
+            .collect(),
+        None => {
+            let starts = values.start_keys.iter().map(|key| key.shortcut.clone());
+            let others = [
+                &values.hold_keys,
+                &values.end_keys,
+                &values.instruction_keys,
+            ];
+            starts
+                .chain(others.into_iter().flatten().map(|key| key.shortcut.clone()))
+                .collect()
+        }
+    };
+    let cancel = values.bindings.get("cancel");
+    all.extend(cancel.map(|cancel| cancel.current_binding.clone()));
+    all
 }
 
 /// `apps` (an imported profile's) as the ones it keeps and the ones another
@@ -419,6 +598,7 @@ pub fn read_import(
     let ExportedProfile {
         profile: inner,
         prompts,
+        ..
     } = &mut profile;
     crate::prompt_library::prepare_import(
         text,
@@ -499,6 +679,7 @@ pub fn apply_import(
     let ExportedProfile {
         mut profile,
         prompts,
+        ..
     } = profile.into();
     // The same as the key the profile has from here, or added.
     let imported_key = match &key {
@@ -546,12 +727,15 @@ pub fn apply_import(
     // are left out (`app_keys`).
     let left_out_keys = crate::app_keys::left_out_for_import(&mut profile.values, settings);
     // DanyWhere: its prompts, reused or added, never overwritten.
-    let order = crate::prompt_library::import_prompts(
+    let named = crate::prompt_library::named_in(&profile.values);
+    let (order, ids) = crate::prompt_library::import_prompts(
         settings,
         &prompts,
         &profile.values.post_process_prompt_order,
+        &named,
         &profile.name,
     );
+    crate::prompt_library::rename_in(&mut profile.values, &ids);
     // Covering the library as every stored order does, so that an order
     // like the defaults' couples.
     profile.values.post_process_prompt_order =
@@ -598,6 +782,76 @@ pub fn export_text(
     build_export(settings, id, &default_name, password)
 }
 
+/// Takes the workflow a person changed out of a file's `values`, which the
+/// profile doesn't get.
+fn without_workflow(values: &mut ProfileValues) {
+    let changed = |stored: &mut serde_json::Value| !crate::workflow::stored::lossless(stored);
+    if let Some(stored) = values.workflow.take_if(changed) {
+        let switch = values.word_list_llm_check;
+        values.word_list_llm_check =
+            crate::workflow::stored::from_file::switch_without(&stored, switch);
+    }
+}
+
+/// What [`bring_in`] made of a file.
+struct BroughtIn {
+    result: ImportResult,
+    needs_consent: ImportConsent,
+    hidden_steps: u32,
+    workflow: Taken,
+}
+
+/// Adds the profile read from `text` to `settings` (rules: [`apply_import`]),
+/// on the system `platform`: with what the file lacks from here, only what
+/// `consent` allows, and with its own workflow. The code of the refusal
+/// where one of its shortcuts lies on a key of the workflow it would follow.
+fn bring_in(
+    settings: &mut AppSettings,
+    text: &str,
+    mut profile: ExportedProfile,
+    key: Option<ProviderKey>,
+    consent: &ImportConsent,
+    now_millis: i64,
+    platform: KeyPlatform,
+) -> Result<BroughtIn, String> {
+    let before = settings.clone();
+    // Its workflow is the file's or none, never the defaults' here.
+    let workflow = profile.values.workflow.take();
+    prepare_import_values(text, &mut profile.values, settings);
+    profile.values.workflow = workflow;
+    let here = profiles::default_values(settings);
+    let own = profile.own_workflow;
+    if own == Some(false) {
+        // It follows the defaults here, whose workflow isn't the file's.
+        without_workflow(&mut profile.values);
+    }
+    let mut from_file = profile.values.clone();
+    profile_import_trust::settle(&mut profile.values, &here, consent);
+    let default_name = profiles::default_profile_name(settings);
+    let choice = KeyConflictChoice::Keep;
+    let mut result = apply_import(settings, profile, key, choice, &default_name, now_millis);
+    let id = result.profile.as_ref().map(|profile| profile.id.clone());
+    let id = id.ok_or("no profile imported")?;
+    let workflow = crate::workflow::stored::from_file::take(settings, &id, own, platform);
+    if matches!(workflow, Taken::Not(_)) {
+        // What only its steps would do isn't asked for.
+        without_workflow(&mut from_file);
+    }
+    let needs_consent = profile_import_trust::needs_consent(&from_file, &here);
+    let path = needs_consent.external_script_path.as_deref();
+    let (_, hidden_steps) = crate::profile_import_steps::needed(&from_file, &here, path);
+    result.profile = settings.profiles.iter().find(|p| p.id == id).cloned();
+    // Its own shortcuts beside the changed workflow it comes to run, as
+    // every change of the layers checks them (`profile_layers::commit`).
+    crate::workflow::stored::bindings_beside_workflows(&before, settings)?;
+    Ok(BroughtIn {
+        result,
+        needs_consent,
+        hidden_steps,
+        workflow,
+    })
+}
+
 /// Imports the profile in `text` (a profile file's content) as a new
 /// profile of the stored settings, without switching to it, and tells the
 /// window, the tray and the prompts' warning (its prompts, now in the
@@ -610,42 +864,21 @@ pub fn import_stored<A: SettingsAccess + NoticeStoreHost>(
     app: &A,
     text: &str,
     password: Option<&str>,
-    key_conflict: KeyConflictChoice,
+    _key_conflict: KeyConflictChoice,
     consent: &ImportConsent,
     now_millis: i64,
 ) -> Result<ImportResult, TransferError> {
     // The slow part first, so the settings are read and written in one go.
-    let (mut profile, key) = read_import(text, password)?;
+    let (profile, key) = read_import(text, password)?;
     let mut result = None;
     let mut workflow_refused = None;
     // Nothing is written when no profile came in.
     let _ = settings_access::update(app, |settings| {
-        let before = settings.clone();
-        prepare_import_values(text, &mut profile.values, settings);
-        profile_import_trust::settle(
-            &mut profile.values,
-            &profiles::default_values(settings),
-            consent,
-        );
-        let default_name = profiles::default_profile_name(settings);
-        let imported = apply_import(
-            settings,
-            profile,
-            key,
-            key_conflict,
-            &default_name,
-            now_millis,
-        );
-        let landed = imported.profile.is_some();
-        result = Some(imported);
-        if !landed {
-            return Err("no profile imported".to_string());
-        }
-        // Its own shortcuts beside the changed workflow it comes to run, as
-        // every change of the layers checks them (`profile_layers::commit`).
-        crate::workflow::stored::bindings_beside_workflows(&before, settings).inspect_err(|code| {
-            workflow_refused = Some(code.clone());
-        })
+        let platform = crate::settings::system_platform();
+        let brought = bring_in(settings, text, profile, key, consent, now_millis, platform)
+            .inspect_err(|code| workflow_refused = Some(code.clone()))?;
+        result = Some(brought.result);
+        Ok(())
     });
     if let Some(code) = workflow_refused {
         return Err(TransferError::with_detail(
@@ -663,6 +896,9 @@ pub fn import_stored<A: SettingsAccess + NoticeStoreHost>(
     }
     Ok(result)
 }
+
+#[cfg(test)]
+mod round_trip;
 
 #[cfg(test)]
 mod tests {
@@ -1157,6 +1393,7 @@ mod tests {
         let file = ExportedProfile {
             profile: file,
             prompts: s.post_process_prompts.clone(),
+            own_workflow: None,
         };
         let result = apply_import(
             &mut s,
