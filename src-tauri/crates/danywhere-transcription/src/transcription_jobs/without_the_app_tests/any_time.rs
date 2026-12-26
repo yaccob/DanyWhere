@@ -328,9 +328,14 @@ fn a_version_beneath_that_comes_and_goes_is_never_sent() {
         move || {
             let mut times = 0;
             while !over.load(Ordering::Acquire) {
+                let began = Instant::now();
                 let deleted = history.delete_version(id, &raw, None).unwrap().deleted;
                 history.restore_version(id, &deleted, None).unwrap();
                 times += 1;
+                // The database is free as long as it was taken: writing
+                // without a pause kept the job waiting for more than 10 s on
+                // a slow disk (Windows at GitHub).
+                thread::sleep(began.elapsed());
             }
             times
         }
