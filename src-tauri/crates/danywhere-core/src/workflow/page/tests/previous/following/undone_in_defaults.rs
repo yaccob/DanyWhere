@@ -472,6 +472,67 @@ fn a_profile_that_follows_the_defaults_by_now_gets_nothing_of_its_own_back() {
 }
 
 #[test]
+fn a_profile_reset_to_the_defaults_meanwhile_goes_on_following_them() {
+    let switched = || set(Scope::Defaults, SWITCH, json!(false));
+    let mut found = Vec::new();
+    for start in [beside_one_end_unchecked, second_end_off] {
+        for change in [template(), without_second_end(), switched()] {
+            for previous in [false, true] {
+                let memory = start();
+                let undo = made(&memory, change.clone()).unwrap();
+                assert!(!says_it_follows(&memory), "{change:?}");
+                crate::settings::update(&memory, |settings| {
+                    crate::profile_layers::reset_profile(settings, PROFILE)
+                })
+                .unwrap();
+                match undo {
+                    _ if previous => {
+                        brought_back(&memory, &Scope::Defaults).unwrap();
+                    }
+                    Some(undo) => undone(&memory, &Scope::Defaults, &undo).unwrap(),
+                    None => continue,
+                }
+                let is = &held(&memory)[PROFILE];
+                let nothing = is.rest["own"] == json!([]) && is.rest["own_entries"] == json!({});
+                if !(nothing && says_it_follows(&memory)) {
+                    found.push(format!(
+                        "{change:?}, previous {previous}: {}, {}",
+                        is.rest["own"], is.rest["own_entries"]
+                    ));
+                }
+            }
+        }
+    }
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+#[test]
+fn a_workflow_changed_in_a_profile_since_is_there_or_can_be_brought_back() {
+    let mut found = Vec::new();
+    for start in [beside_one_end_unchecked, second_end_off] {
+        for change in [template(), without_second_end()] {
+            let memory = start();
+            // A change the window doesn't ask about has no undo.
+            let Some(undo) = made(&memory, change.clone()).unwrap() else {
+                continue;
+            };
+            hold_ms(&memory, &profile_scope(), 900);
+            undone(&memory, &Scope::Defaults, &undo).unwrap();
+            let hold = |memory: &MemoryFile| page_of(memory, &profile_scope()).hold_ms;
+            if hold(&memory) == 900 {
+                continue;
+            }
+            let memory = restarted(&memory);
+            let back = brought_back(&memory, &profile_scope());
+            if hold(&memory) != 900 {
+                found.push(format!("{change:?}: {back:?}, {}", hold(&memory)));
+            }
+        }
+    }
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+#[test]
 fn an_end_the_person_took_the_check_from_never_gets_it_back_by_the_defaults_state() {
     // Nothing goes to a language model at that end, also once the profile's
     // lists have made its workflow anew.

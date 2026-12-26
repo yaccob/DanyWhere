@@ -120,6 +120,11 @@ impl NotedOwn {
         before.profiles.iter().filter_map(of).collect()
     }
 
+    /// Whether the change left the profile a workflow noted as its own.
+    pub(super) fn left_a_workflow(&self) -> bool {
+        self.workflow.is_some()
+    }
+
     /// [`by`](Self::by) of a change that isn't stored yet: `next` is
     /// `before` as the change leaves it.
     pub(super) fn by_unsettled(

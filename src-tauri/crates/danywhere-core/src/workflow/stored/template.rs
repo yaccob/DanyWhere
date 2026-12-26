@@ -196,6 +196,18 @@ impl TemplateUndo {
         self
     }
 
+    /// What of `switched_off` the undo right after the change switches off
+    /// again in `now`: nothing in a profile the change left a workflow of
+    /// its own that follows the defaults by now, since a person reset it.
+    fn switched_off_unless_reset(&self, now: &AppSettings) -> SwitchedOff {
+        let mut off = self.switched_off.clone();
+        off.retain(|profile, _| {
+            let noted = self.noted.get(profile);
+            holds_own(now, profile) || !noted.is_some_and(NotedOwn::left_a_workflow)
+        });
+        off
+    }
+
     /// What of `switched_off` a state kept for longer switches off again in
     /// `now`: entries the defaults don't have now, in profiles that still
     /// have a workflow of their own. One that follows the defaults by now
@@ -331,7 +343,7 @@ pub(super) fn put_state(
         if as_it_was {
             switch_off_again(&mut next, &undo.still_to_switch_off(settings));
         } else {
-            switch_off_again(&mut next, &undo.switched_off);
+            switch_off_again(&mut next, &undo.switched_off_unless_reset(settings));
         }
         crate::profile_layers::set_default_values(&mut next, &changes).map_err(refused)?;
         if let Some(defaults) = next.default_values.as_mut() {
