@@ -1,7 +1,8 @@
 // DanyWhere: the notices after a profile, a named word list or a prompt was
-// deleted, a prompt was changed or its draft discarded, a profile's own values
-// were reset or a default replaced by one, or collected pieces were removed,
-// History's own (`history/UndoNotice.tsx`), at the window's lower edge
+// deleted, words were removed from a list, a prompt was changed or its draft
+// discarded, a profile's own values were reset or a default replaced by one,
+// or collected pieces were removed, History's own (`history/UndoNotice.tsx`),
+// at the window's lower edge
 // on every page of the settings: whoever goes to another page or profile
 // meanwhile still reaches "Undo". The oldest stands on top, whatever it is
 // about.
@@ -12,6 +13,7 @@ import { usePromptUndoLines } from "./post-processing/usePromptUndoLines";
 import { useProfileUndoLines } from "./profiles/useProfileUndoLines";
 import { useValueUndoLines } from "./profiles/useValueUndoLines";
 import type { UndoLine } from "./undoLine";
+import { useRemovedWordLines } from "./useRemovedWordLines";
 import { useWordListUndoLines } from "./useWordListUndoLines";
 
 /** The height they take from the window's lower edge. */
@@ -23,8 +25,10 @@ export const SettingsUndoNotices: React.FC = () => {
   const lists = useWordListUndoLines(values.offered);
   const pieces = usePieceUndoLines();
   const profiles = useProfileUndoLines();
+  const words = useRemovedWordLines();
   const shown: UndoLine[] = [
     ...lists.lines,
+    ...words,
     ...prompts,
     ...values.lines,
     ...pieces,
@@ -35,12 +39,14 @@ export const SettingsUndoNotices: React.FC = () => {
   // goes above them.
   const all = useRef<HTMLDivElement>(null);
   const count = shown.length;
+  // A notice that names one more word may take another line.
+  const texts = shown.map(({ text }) => text).join("\n");
   useLayoutEffect(() => {
     if (count === 0) return;
     const root = document.documentElement.style;
     root.setProperty(ROOM, `${(all.current?.offsetHeight ?? 0) + 8}px`);
     return () => void root.removeProperty(ROOM);
-  }, [count]);
+  }, [count, texts]);
 
   return (
     <>

@@ -1389,6 +1389,7 @@
         "placeholder": "Lägg till ett ord",
         "add": "Lägg till",
         "remove": "Ta bort {{word}}",
+        "removed": "Borttaget: {{words}}",
         "duplicate": "\"{{word}}\" finns redan"
       },
       "wordLists": {

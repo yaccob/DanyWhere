@@ -1389,6 +1389,7 @@
         "placeholder": "Add a word",
         "add": "Add",
         "remove": "Remove {{word}}",
+        "removed": "Removed: {{words}}",
         "duplicate": "\"{{word}}\" already exists"
       },
       "wordLists": {

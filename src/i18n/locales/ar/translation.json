@@ -1389,6 +1389,7 @@
         "placeholder": "أضف كلمة",
         "add": "إضافة",
         "remove": "إزالة {{word}}",
+        "removed": "تمت إزالة: {{words}}",
         "duplicate": "\"{{word}}\" موجود بالفعل"
       },
       "wordLists": {

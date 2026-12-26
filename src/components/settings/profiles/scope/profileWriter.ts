@@ -114,6 +114,28 @@ const writeNow = async (
  * second write may follow (a provider's address, then its model). */
 const write: typeof writeNow = (...args) => saving(writeNow(...args));
 
+/** `write` for a command of its own that changes `field`, or its entry
+ * `entry`, in `scope`. */
+export const writeWith = (
+  scope: Scope,
+  field: string,
+  entry: string | undefined,
+  command: () => Promise<Outcome>,
+): Promise<boolean> => write(scope, field, entry, command);
+
+/** Runs `change` once the changes of `field`, or of its entry `entry`, in
+ * `scope` before it are over (`changeValue`, `changeEntry`). */
+export const inTurnOf = <T>(
+  scope: Scope,
+  field: string,
+  entry: string | undefined,
+  change: () => Promise<T>,
+): Promise<T> =>
+  inTurn(
+    entry === undefined ? placeOf(scope, field) : placeOf(scope, field, entry),
+    change,
+  );
+
 /** Makes `planned`, a change of `field`, with `make`; where it would replace
  * a workflow the person changed, or a profile would follow the defaults'
  * and lose more with it, only after they said so. */

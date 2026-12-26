@@ -1389,6 +1389,7 @@
         "placeholder": "Woord toevoegen",
         "add": "Toevoegen",
         "remove": "{{word}} verwijderen",
+        "removed": "Verwijderd: {{words}}",
         "duplicate": "\"{{word}}\" bestaat al"
       },
       "wordLists": {

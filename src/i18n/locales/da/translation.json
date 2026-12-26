@@ -1389,6 +1389,7 @@
         "placeholder": "Tilføj et ord",
         "add": "Tilføj",
         "remove": "Fjern {{word}}",
+        "removed": "Fjernet: {{words}}",
         "duplicate": "\"{{word}}\" findes allerede"
       },
       "wordLists": {

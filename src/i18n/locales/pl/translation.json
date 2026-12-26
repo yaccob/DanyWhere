@@ -1389,6 +1389,7 @@
         "placeholder": "Dodaj słowo",
         "add": "Dodaj",
         "remove": "Usuń {{word}}",
+        "removed": "Usunięto: {{words}}",
         "duplicate": "\"{{word}}\" już istnieje"
       },
       "wordLists": {

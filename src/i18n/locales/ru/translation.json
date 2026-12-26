@@ -1389,6 +1389,7 @@
         "placeholder": "Добавить слово",
         "add": "Добавить",
         "remove": "Удалить {{word}}",
+        "removed": "Удалено: {{words}}",
         "duplicate": "\"{{word}}\" уже существует"
       },
       "wordLists": {

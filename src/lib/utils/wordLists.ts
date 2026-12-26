@@ -36,9 +36,6 @@ export const addWord = (words: string[], input: string): AddWordResult => {
   return { kind: "added", words: [...words, word] };
 };
 
-export const removeWord = (words: string[], word: string): string[] =>
-  words.filter((existing) => existing !== word);
-
 /** The active-list dropdown's value: the active list's id, or
  * {@link NO_WORD_LIST} when none is active or the id names no list. */
 export const activeListOption = (

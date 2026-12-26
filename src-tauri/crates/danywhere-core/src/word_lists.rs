@@ -13,6 +13,8 @@ use crate::settings_access::{self, SettingsAccess};
 
 mod deleted;
 pub use deleted::{delete_list, restore_list, DeletedWordList};
+mod removed;
+pub use removed::{remove_word, restore_words, FollowedWords, RemovedWord, RemovedWords, WordsOf};
 
 /// A named list of words that can be switched on in addition to the global
 /// list.

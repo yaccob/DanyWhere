@@ -1389,6 +1389,7 @@
         "placeholder": "添加词汇",
         "add": "添加",
         "remove": "删除 {{word}}",
+        "removed": "已删除：{{words}}",
         "duplicate": "\"{{word}}\" 已存在"
       },
       "wordLists": {

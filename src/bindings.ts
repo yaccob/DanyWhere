@@ -806,6 +806,31 @@ async restoreWordList(deleted: DeletedWordList) : Promise<Result<null, string>> 
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: removes a word from a list of the defaults or of a profile, at
+ * once; what [`restore_words`] needs for "Undo" is the answer. `earlier`:
+ * what was removed from the same list before and can still come back, which
+ * the answer then holds too.
+ */
+async removeWord(scope: Scope, of: WordsOf, word: string, earlier: RemovedWords | null) : Promise<Result<RemovedWords, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_word", { scope, of, word, earlier }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: takes the removals of [`remove_word`] back.
+ */
+async restoreWords(removed: RemovedWords) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_words", { removed }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async setActiveWordList(id: string | null) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("set_active_word_list", { id }) };
@@ -5490,6 +5515,14 @@ export type FieldKind =
  */
 { kind: "map" }
 /**
+ * A list a profile followed the defaults in.
+ */
+export type FollowedWords = { 
+/**
+ * Empty for a list without a name.
+ */
+name: string; words: string[] }
+/**
  * A profile a change leaves without a workflow of its own, and what comes
  * from the defaults' with it.
  */
@@ -8132,6 +8165,34 @@ text: string; app_name: string | null;
  * How much of its time is left, in milliseconds.
  */
 left_ms: number }
+export type RemovedWord = { word: string; 
+/**
+ * The words there before, in their order, with those removed before it
+ * that may still come back.
+ */
+order: string[]; 
+/**
+ * Removed in the defaults: the profiles that followed them in this list
+ * and so lost the word too.
+ */
+followers: string[] }
+/**
+ * Words removed from one list, with what "Undo" needs to put them back.
+ */
+export type RemovedWords = { 
+/**
+ * Where they were removed: in the defaults or in a profile.
+ */
+scope: Scope; of: WordsOf; 
+/**
+ * The last one removed comes last.
+ */
+words: RemovedWord[]; 
+/**
+ * Removed in a profile that followed the defaults in this list: the
+ * list as it was then.
+ */
+followed: FollowedWords | null }
 /**
  * The changed workflows a change replaces, and the profiles it leaves
  * without a workflow of their own.
@@ -10244,6 +10305,22 @@ export type WordListRecognizer = "this_computer" | "sharplight_server" | "danywh
  * `apply_custom_words_with_replacements`).
  */
 export type WordReplacement = { original: string; replacement: string }
+/**
+ * Which of a scope's lists words were removed from.
+ */
+export type WordsOf = 
+/**
+ * The word list every dictation gets.
+ */
+{ kind: "custom_words" } | 
+/**
+ * The words a profile adds.
+ */
+{ kind: "profile_words" } | 
+/**
+ * The named list with this id.
+ */
+{ kind: "list"; id: string }
 /**
  * What is otherwise in the previous state than in the layer now.
  */

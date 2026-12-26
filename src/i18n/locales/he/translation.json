@@ -1389,6 +1389,7 @@
         "placeholder": "הוסף מילה",
         "add": "הוסף",
         "remove": "הסר את {{word}}",
+        "removed": "הוסר: {{words}}",
         "duplicate": "\"{{word}}\" כבר קיימת"
       },
       "wordLists": {

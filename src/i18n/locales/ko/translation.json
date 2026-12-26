@@ -1389,6 +1389,7 @@
         "placeholder": "단어 추가",
         "add": "추가",
         "remove": "{{word}} 제거",
+        "removed": "제거함: {{words}}",
         "duplicate": "\"{{word}}\"이(가) 이미 존재합니다"
       },
       "wordLists": {

@@ -1389,6 +1389,7 @@
         "placeholder": "Szó hozzáadása",
         "add": "Hozzáadás",
         "remove": "{{word}} eltávolítása",
+        "removed": "Eltávolítva: {{words}}",
         "duplicate": "„{{word}}” már szerepel"
       },
       "wordLists": {

@@ -1389,6 +1389,7 @@
         "placeholder": "Dodajte besedo",
         "add": "Dodaj",
         "remove": "Odstrani {{word}}",
+        "removed": "Odstranjeno: {{words}}",
         "duplicate": "»{{word}}« že obstaja"
       },
       "wordLists": {

@@ -1389,6 +1389,7 @@
         "placeholder": "Afegiu una paraula",
         "add": "Afegiu",
         "remove": "Suprimiu {{word}}",
+        "removed": "Suprimit: {{words}}",
         "duplicate": "«{{word}}» ja existeix"
       },
       "wordLists": {

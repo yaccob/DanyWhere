@@ -4,16 +4,22 @@ import { notify } from "@/stores/noticeStore";
 import { useScopedDraft } from "../../hooks/useScopedDraft";
 import type { DraftEntry } from "../../stores/scopedDraftStore";
 import { useSettings } from "../../hooks/useSettings";
+import { DEFAULTS_SCOPE } from "../../lib/profileScope";
+import type { WordsOf } from "@/bindings";
 import { isComposingKeyEvent } from "../../lib/utils/keyboard";
 import {
   MAX_WORD_LENGTH,
   addWord,
   normalizeWord,
-  removeWord,
 } from "../../lib/utils/wordLists";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { SettingContainer } from "../ui/SettingContainer";
+import { useSettingsScope } from "./profiles/scope/SettingsScope";
+import { placeOfWords, removeStoredWord } from "./wordRemoval";
+
+const CUSTOM_WORDS: WordsOf = { kind: "custom_words" };
+const PROFILE_WORDS: WordsOf = { kind: "profile_words" };
 
 interface CustomWordsProps {
   descriptionMode?: "inline" | "tooltip";
@@ -109,26 +115,36 @@ export const WordInput: React.FC<WordInputProps> = ({
 
 interface WordChipsProps {
   words: string[];
-  onChange: ChangeWords;
+  /** The list of the page's scope they are in. */
+  of: WordsOf;
+  /** Runs the removing of one, for a page that counts what is under way. */
+  onRemove?: (remove: () => Promise<boolean>) => void;
   disabled?: boolean;
   className?: string;
 }
 
-/** The words as removable chips. */
+/** The words as removable chips. DanyWhere: a removed one can be taken back
+ * for ten seconds (`useRemovedWordLines.ts`). */
 export const WordChips: React.FC<WordChipsProps> = ({
   words,
-  onChange,
+  of,
+  onRemove = (remove) => void remove(),
   disabled = false,
   className = "",
 }) => {
   const { t } = useTranslation();
+  const scope = useSettingsScope() ?? DEFAULTS_SCOPE;
   if (words.length === 0) return null;
   return (
-    <div className={`flex flex-wrap gap-1 ${className}`}>
+    <div
+      className={`flex flex-wrap gap-1 ${className}`}
+      data-words-of={placeOfWords(scope, of)}
+    >
       {words.map((word) => (
         <Button
           key={word}
-          onClick={() => onChange((stored) => removeWord(stored, word))}
+          data-word={word}
+          onClick={() => onRemove(() => removeStoredWord(scope, of, word))}
           disabled={disabled}
           variant="secondary"
           size="sm"
@@ -178,7 +194,7 @@ export const ProfileWords: React.FC<CustomWordsProps> = React.memo(
         </SettingContainer>
         <WordChips
           words={words}
-          onChange={save}
+          of={PROFILE_WORDS}
           disabled={updating}
           className={`px-4 p-2 ${grouped ? "" : "rounded-lg border border-line"}`}
         />
@@ -211,7 +227,7 @@ export const CustomWords: React.FC<CustomWordsProps> = React.memo(
         </SettingContainer>
         <WordChips
           words={customWords}
-          onChange={save}
+          of={CUSTOM_WORDS}
           disabled={updating}
           className={`px-4 p-2 ${grouped ? "" : "rounded-lg border border-line"}`}
         />

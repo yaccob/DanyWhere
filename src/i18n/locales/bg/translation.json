@@ -1389,6 +1389,7 @@
         "placeholder": "Добавете дума",
         "add": "Добавяне",
         "remove": "Премахване на {{word}}",
+        "removed": "Премахнато: {{words}}",
         "duplicate": "„{{word}}“ вече съществува"
       },
       "wordLists": {

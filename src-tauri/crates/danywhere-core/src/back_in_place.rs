@@ -1,7 +1,8 @@
 //! DanyWhere: where a deleted entry of a list belongs when "Undo" brings it
-//! back (a word list, `word_lists/deleted.rs`; a prompt,
-//! `prompt_library/taken_back.rs`), whatever was added, moved or deleted
-//! meanwhile. Entries are told apart by their ids.
+//! back (a word list, `word_lists/deleted.rs`; a word of one,
+//! `word_lists/removed.rs`; a prompt, `prompt_library/taken_back.rs`),
+//! whatever was added, moved or deleted meanwhile. Entries are told apart by
+//! their ids, words by themselves.
 
 /// Where `id` belongs among the ids `there`: after the one that came before
 /// it in `order`, else before the one that came after it, as far as they are

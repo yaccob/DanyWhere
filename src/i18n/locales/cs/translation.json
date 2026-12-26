@@ -1389,6 +1389,7 @@
         "placeholder": "Přidat slovo",
         "add": "Přidat",
         "remove": "Odebrat {{word}}",
+        "removed": "Odebráno: {{words}}",
         "duplicate": "\"{{word}}\" již existuje"
       },
       "wordLists": {

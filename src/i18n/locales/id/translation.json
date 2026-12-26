@@ -1389,6 +1389,7 @@
         "placeholder": "Tambahkan kata",
         "add": "Tambah",
         "remove": "Hapus {{word}}",
+        "removed": "Dihapus: {{words}}",
         "duplicate": "\"{{word}}\" sudah ada"
       },
       "wordLists": {

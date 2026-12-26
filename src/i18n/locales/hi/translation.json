@@ -1389,6 +1389,7 @@
         "placeholder": "शब्द जोड़ें",
         "add": "जोड़ें",
         "remove": "{{word}} हटाएं",
+        "removed": "हटाया गया: {{words}}",
         "duplicate": "\"{{word}}\" पहले से मौजूद है"
       },
       "wordLists": {

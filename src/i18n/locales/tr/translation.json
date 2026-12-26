@@ -1389,6 +1389,7 @@
         "placeholder": "Kelime ekle",
         "add": "Ekle",
         "remove": "{{word}} Kaldır",
+        "removed": "Kaldırıldı: {{words}}",
         "duplicate": "\"{{word}}\" zaten mevcut"
       },
       "wordLists": {
