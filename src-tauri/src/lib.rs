@@ -818,6 +818,7 @@ pub fn run(cli_args: CliArgs) {
             commands::profiles::create_profile,
             commands::profiles::rename_profile,
             commands::profiles::delete_profile,
+            commands::profiles::restore_profile,
             commands::profile_values::get_profile_fields,
             commands::profile_values::set_profile_value,
             commands::profile_values::hold_profile_value,

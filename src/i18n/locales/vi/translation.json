@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Xóa “{{name}}”?",
-        "description": "Cài đặt và danh sách từ riêng của hồ sơ cũng bị xóa theo. Các câu lệnh vẫn còn: chúng thuộc về mọi hồ sơ. Không thể hoàn tác.",
+        "description": "Cài đặt và danh sách từ riêng của hồ sơ cũng bị xóa theo. Các câu lệnh vẫn còn: chúng thuộc về mọi hồ sơ. Bạn có thể hoàn tác trong mười giây.",
         "switchesTo": "Đây là hồ sơ đang dùng, nên “{{name}}” sẽ được dùng trước.",
         "confirm": "Xóa hồ sơ"
+      },
+      "undo": {
+        "deleted": "Đã xóa hồ sơ “{{name}}”.",
+        "notInUse": "Hồ sơ “{{name}}” đã trở lại nhưng chưa được dùng vì đang có một lượt đọc chính tả."
       },
       "apps": {
         "label": "Tự động dùng trong:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "“{{setting}}” theo lại giá trị cơ bản trong “{{profile}}”.",
-        "default": "Đã đổi giá trị cơ bản của “{{setting}}”."
+        "default": "Đã đổi giá trị cơ bản của “{{setting}}”.",
+        "page": "Đã đặt lại “{{page}}” của “{{profile}}” về cài đặt cơ bản.",
+        "profile": "Đã đặt lại hoàn toàn “{{profile}}” về cài đặt cơ bản."
       },
       "bar": {
         "onlyFor": "“{{setting}}” giờ chỉ áp dụng cho “{{name}}”.",

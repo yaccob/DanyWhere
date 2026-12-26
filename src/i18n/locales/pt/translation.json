@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Excluir “{{name}}”?",
-        "description": "As configurações e as listas de palavras próprias dele são excluídas junto. Os prompts ficam: pertencem a todos os perfis. Isso não pode ser desfeito.",
+        "description": "As configurações e as listas de palavras próprias dele são excluídas junto. Os prompts ficam: pertencem a todos os perfis. Você pode desfazer isso por dez segundos.",
         "switchesTo": "É o perfil ativo, então “{{name}}” passa a ser o ativo antes.",
         "confirm": "Excluir Perfil"
+      },
+      "undo": {
+        "deleted": "Perfil “{{name}}” excluído.",
+        "notInUse": "O perfil “{{name}}” voltou, mas não está ativo porque há um ditado em andamento."
       },
       "apps": {
         "label": "Usado automaticamente em:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "“{{setting}}” volta a seguir o valor básico em “{{profile}}”.",
-        "default": "Valor básico de “{{setting}}” alterado."
+        "default": "Valor básico de “{{setting}}” alterado.",
+        "page": "“{{page}}” de “{{profile}}”: configurações básicas restauradas.",
+        "profile": "“{{profile}}”: todas as configurações básicas restauradas."
       },
       "bar": {
         "onlyFor": "“{{setting}}” agora vale só para “{{name}}”.",

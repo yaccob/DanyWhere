@@ -1,9 +1,10 @@
-// DanyWhere: the notices after a profile's own value was reset or a default
+// DanyWhere: the notices after a profile's own values were reset or a default
 // replaced (`../SettingsUndoNotices.tsx`).
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type JsonValue, type TakenItem } from "@/bindings";
 import { useProfiles } from "@/hooks/useProfiles";
+import { pageLabelKey } from "@/lib/navigation";
 import { ownRunIn } from "@/lib/bidi";
 import { useSettingsStore } from "@/stores/settingsStore";
 import {
@@ -46,10 +47,19 @@ const useOffered = (notices: readonly ValueNotice[]): ReadonlySet<number> => {
   return new Set(notices.map(({ id }) => id).filter((id) => !gone.has(id)));
 };
 
-/** The keyboard goes on from the setting whose value is back, where it is on
- * the page: the button that brought it back is gone. */
-const focusSetting = ({ profileId, fields, entry }: TakenWhat) => {
+/** The keyboard goes on from the setting whose value is back, or, where many
+ * are, from the button that resets them, if it is on the page: the button that
+ * brought them back is gone. */
+const focusSetting = ({ kind, profileId, fields, entry }: TakenWhat) => {
   if (document.activeElement !== document.body) return;
+  if (kind === "page" || kind === "profile") {
+    document
+      .querySelector<HTMLElement>(
+        `[data-resets-all="${CSS.escape(profileId)}"]`,
+      )
+      ?.focus();
+    return;
+  }
   const place = settingOf(profileId, fields, entry);
   Array.from(document.querySelectorAll<HTMLElement>("[data-setting-of]"))
     .find((setting) => setting.dataset.settingOf === place)
@@ -127,11 +137,14 @@ export const useValueUndoLines = (): {
   };
 
   const textOf = (notice: ValueNotice): string => {
-    const { kind, profileId } = notice.what;
+    const { kind, profileId, page } = notice.what;
     const profile = profiles.find(({ id }) => id === profileId);
     const key = `${TEXTS}.${kind}`;
     return t(key, {
-      setting: ownRunIn(t(key), settingOfNotice(notice)),
+      ...(kind === "value" || kind === "default"
+        ? { setting: ownRunIn(t(key), settingOfNotice(notice)) }
+        : {}),
+      ...(page ? { page: t(pageLabelKey(page)) } : {}),
       profile: ownRunIn(t(key), profile ? displayName(profile) : ""),
     });
   };

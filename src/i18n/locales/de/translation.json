@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "„{{name}}“ löschen?",
-        "description": "Seine Einstellungen und eigenen Wortlisten werden mit gelöscht. Die Prompts bleiben, sie gehören allen Profilen. Das lässt sich nicht rückgängig machen.",
+        "description": "Seine Einstellungen und eigenen Wortlisten werden mit gelöscht. Die Prompts bleiben, sie gehören allen Profilen. Zehn Sekunden lang lässt sich das rückgängig machen.",
         "switchesTo": "Es ist das aktive Profil, deshalb wird vorher „{{name}}“ aktiv.",
         "confirm": "Profil löschen"
+      },
+      "undo": {
+        "deleted": "Profil „{{name}}“ gelöscht.",
+        "notInUse": "Das Profil „{{name}}“ ist wieder da, aber nicht aktiv, weil gerade ein Diktat läuft."
       },
       "apps": {
         "label": "Automatisch verwenden in:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "„{{setting}}“ folgt in „{{profile}}“ wieder dem Grundwert.",
-        "default": "Grundwert von „{{setting}}“ geändert."
+        "default": "Grundwert von „{{setting}}“ geändert.",
+        "page": "„{{page}}“ von „{{profile}}“ auf die Grundeinstellungen zurückgesetzt.",
+        "profile": "„{{profile}}“ ganz auf die Grundeinstellungen zurückgesetzt."
       },
       "bar": {
         "onlyFor": "„{{setting}}“ gilt jetzt nur für „{{name}}“.",

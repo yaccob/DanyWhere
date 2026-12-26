@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Slet »{{name}}«?",
-        "description": "Dens indstillinger og egne ordlister slettes sammen med den. Prompts bliver: de hører til alle profiler. Det kan ikke fortrydes.",
+        "description": "Dens indstillinger og egne ordlister slettes sammen med den. Prompts bliver: de hører til alle profiler. Du kan fortryde det i ti sekunder.",
         "switchesTo": "Det er den aktive profil, så »{{name}}« bliver aktiv først.",
         "confirm": "Slet profil"
+      },
+      "undo": {
+        "deleted": "Profilen »{{name}}« er slettet.",
+        "notInUse": "Profilen »{{name}}« er tilbage, men er ikke aktiv, fordi en diktering er i gang."
       },
       "apps": {
         "label": "Bruges automatisk i:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "»{{setting}}« følger grundværdien igen i »{{profile}}«.",
-        "default": "Grundværdien for »{{setting}}« er ændret."
+        "default": "Grundværdien for »{{setting}}« er ændret.",
+        "page": "»{{page}}« i »{{profile}}« er nulstillet til grundindstillingerne.",
+        "profile": "»{{profile}}« er nulstillet helt til grundindstillingerne."
       },
       "bar": {
         "onlyFor": "»{{setting}}« gælder nu kun for »{{name}}«.",

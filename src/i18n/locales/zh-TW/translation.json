@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "要刪除「{{name}}」嗎？",
-        "description": "其設定和自有詞彙清單會一併刪除。提示詞會保留：它們屬於所有設定檔。此動作無法復原。",
+        "description": "其設定和自有詞彙清單會一併刪除。提示詞會保留：它們屬於所有設定檔。您可以在十秒內復原。",
         "switchesTo": "這是目前使用中的設定檔，因此會先切換到「{{name}}」。",
         "confirm": "刪除設定檔"
+      },
+      "undo": {
+        "deleted": "已刪除設定檔「{{name}}」。",
+        "notInUse": "設定檔「{{name}}」已恢復，但因聽寫正在進行，尚未使用。"
       },
       "apps": {
         "label": "自動用於：",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "「{{setting}}」在「{{profile}}」中重新跟隨基本值。",
-        "default": "已變更「{{setting}}」的基本值。"
+        "default": "已變更「{{setting}}」的基本值。",
+        "page": "已將「{{profile}}」的「{{page}}」重設為基本設定。",
+        "profile": "已將「{{profile}}」完全重設為基本設定。"
       },
       "bar": {
         "onlyFor": "「{{setting}}」現在只適用於「{{name}}」。",

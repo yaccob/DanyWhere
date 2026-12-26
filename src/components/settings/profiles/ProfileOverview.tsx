@@ -13,7 +13,6 @@ import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useScopedState } from "@/hooks/useScopedDraft";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { ordersKept } from "@/stores/valueUndoStore";
 import { pageLabelKey } from "@/lib/navigation";
 import { pageOfValue } from "@/lib/profileFields";
 import { jumpTarget } from "@/lib/settingJump";
@@ -32,10 +31,9 @@ import { isFieldHiddenOn } from "../workflow/defaultsTable";
 import { ProfileApps } from "./ProfileApps";
 import { ProfileExportButton } from "./ProfileExportButton";
 import { ProfileNameDialog } from "./ProfileNameDialog";
-import { plannedReset, runCoupling } from "./scope/profileWriter";
 import { ResetDialog } from "./scope/ResetDialog";
 import { settingOf } from "./scope/settingOf";
-import { resetValue } from "./scope/valueUndo";
+import { resetValue, resetWholeProfile } from "./scope/valueUndo";
 import { useOpenProfilePage } from "./scope/SettingsScope";
 import { useValueLabels } from "./scope/useValueLabels";
 
@@ -99,18 +97,7 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
     // stays, and the rest goes back in one change, whole lists included.
     const fields = [...new Set(own.map((value) => value.field))];
     close();
-    const whole = own.length === allOwn.length;
-    await runCoupling(
-      () =>
-        whole
-          ? commands.resetWholeProfile(profileId, ordersKept())
-          : commands.resetProfileValues(profileId, fields, ordersKept()),
-      [
-        whole
-          ? { kind: "reset_profile", id: profileId }
-          : plannedReset(profileId, fields, undefined),
-      ],
-    );
+    await resetWholeProfile(profileId, fields, own.length === allOwn.length);
   };
 
   return (
@@ -213,6 +200,7 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
           variant="secondary"
           size="sm"
           disabled={busy || own.length === 0}
+          data-resets-all={profileId}
           onClick={() => setPending("reset")}
         >
           <span className="inline-flex items-center gap-1">

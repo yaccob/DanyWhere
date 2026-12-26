@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "¿Eliminar «{{name}}»?",
-        "description": "Con él se eliminan su configuración y sus listas de palabras propias. Los prompts se quedan: son de todos los perfiles. No se puede deshacer.",
+        "description": "Con él se eliminan su configuración y sus listas de palabras propias. Los prompts se quedan: son de todos los perfiles. Puedes deshacerlo durante diez segundos.",
         "switchesTo": "Es el perfil activo, así que antes se activa «{{name}}».",
         "confirm": "Eliminar perfil"
+      },
+      "undo": {
+        "deleted": "Se eliminó el perfil «{{name}}».",
+        "notInUse": "El perfil «{{name}}» ha vuelto, pero no está activo porque hay un dictado en curso."
       },
       "apps": {
         "label": "Se usa automáticamente en:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "«{{setting}}» vuelve a seguir el valor básico en «{{profile}}».",
-        "default": "Valor básico de «{{setting}}» cambiado."
+        "default": "Valor básico de «{{setting}}» cambiado.",
+        "page": "Se restableció «{{page}}» de «{{profile}}» a los ajustes básicos.",
+        "profile": "Se restableció «{{profile}}» por completo a los ajustes básicos."
       },
       "bar": {
         "onlyFor": "«{{setting}}» ahora solo se aplica a «{{name}}».",

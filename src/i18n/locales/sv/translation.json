@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Ta bort ”{{name}}”?",
-        "description": "Dess inställningar och egna ordlistor tas bort tillsammans med den. Prompterna finns kvar: de hör till alla profiler. Det går inte att ångra.",
+        "description": "Dess inställningar och egna ordlistor tas bort tillsammans med den. Prompterna finns kvar: de hör till alla profiler. Du kan ångra det i tio sekunder.",
         "switchesTo": "Det är den aktiva profilen, så ”{{name}}” blir aktiv först.",
         "confirm": "Ta bort profil"
+      },
+      "undo": {
+        "deleted": "Profilen ”{{name}}” har tagits bort.",
+        "notInUse": "Profilen ”{{name}}” är tillbaka men inte aktiv, eftersom en diktering pågår."
       },
       "apps": {
         "label": "Används automatiskt i:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "”{{setting}}” följer grundvärdet igen i ”{{profile}}”.",
-        "default": "Grundvärdet för ”{{setting}}” ändrat."
+        "default": "Grundvärdet för ”{{setting}}” ändrat.",
+        "page": "”{{page}}” i ”{{profile}}” har återställts till grundinställningarna.",
+        "profile": "”{{profile}}” har återställts helt till grundinställningarna."
       },
       "bar": {
         "onlyFor": "”{{setting}}” gäller nu bara för ”{{name}}”.",

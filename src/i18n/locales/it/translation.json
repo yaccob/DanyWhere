@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Eliminare «{{name}}»?",
-        "description": "Con lui vengono eliminati le sue impostazioni e i suoi elenchi di parole. I prompt restano: appartengono a tutti i profili. L'operazione non si può annullare.",
+        "description": "Con lui vengono eliminati le sue impostazioni e i suoi elenchi di parole. I prompt restano: appartengono a tutti i profili. Puoi annullare l'operazione per dieci secondi.",
         "switchesTo": "È il profilo attivo, quindi prima diventa attivo «{{name}}».",
         "confirm": "Elimina profilo"
+      },
+      "undo": {
+        "deleted": "Profilo «{{name}}» eliminato.",
+        "notInUse": "Il profilo «{{name}}» è tornato, ma non è attivo perché è in corso una dettatura."
       },
       "apps": {
         "label": "Usato automaticamente in:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "«{{setting}}» segue di nuovo il valore di base in «{{profile}}».",
-        "default": "Valore di base di «{{setting}}» modificato."
+        "default": "Valore di base di «{{setting}}» modificato.",
+        "page": "«{{page}}» di «{{profile}}»: impostazioni di base ripristinate.",
+        "profile": "«{{profile}}»: tutte le impostazioni di base ripristinate."
       },
       "bar": {
         "onlyFor": "«{{setting}}» ora vale solo per «{{name}}».",

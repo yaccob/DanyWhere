@@ -161,7 +161,7 @@ impl Two {
             }
             _ => json!(format!("model-{made}")),
         };
-        match numbers.below(16) {
+        match numbers.below(19) {
             0 | 1 if !(in_defaults && self.default_pending(field, None)) => self
                 .both(format!("{field} = {plain} in {scope:?}"), &|s| {
                     set_value(s, &scope, field, plain.clone())
@@ -196,6 +196,11 @@ impl Two {
             11 | 15 => self.take(format!("ADOPT {list_field}/{entry} of {id}"), &|s| {
                 adopt_entry_as_default(s, id, list_field, entry)
             }),
+            // A page's or the whole profile's, which the window shows as one.
+            16 => self.take(format!("RESET some in {id}"), &|s| {
+                reset_values(s, id, &[field.to_string(), list_field.to_string()])
+            }),
+            17 => self.take(format!("RESET all in {id}"), &|s| reset_profile(s, id)),
             _ => {}
         }
     }

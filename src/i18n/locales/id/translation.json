@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Hapus “{{name}}”?",
-        "description": "Pengaturan dan daftar kata miliknya ikut terhapus. Prompt tetap ada: prompt milik semua profil. Tindakan ini tidak dapat dibatalkan.",
+        "description": "Pengaturan dan daftar kata miliknya ikut terhapus. Prompt tetap ada: prompt milik semua profil. Anda dapat mengurungkannya selama sepuluh detik.",
         "switchesTo": "Ini profil yang aktif, jadi “{{name}}” diaktifkan lebih dulu.",
         "confirm": "Hapus Profil"
+      },
+      "undo": {
+        "deleted": "Profil “{{name}}” dihapus.",
+        "notInUse": "Profil “{{name}}” sudah kembali, tetapi tidak aktif karena dikte sedang berjalan."
       },
       "apps": {
         "label": "Otomatis digunakan di:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "“{{setting}}” kembali mengikuti nilai dasar di “{{profile}}”.",
-        "default": "Nilai dasar “{{setting}}” diubah."
+        "default": "Nilai dasar “{{setting}}” diubah.",
+        "page": "“{{page}}” dari “{{profile}}” diatur ulang ke pengaturan dasar.",
+        "profile": "“{{profile}}” diatur ulang sepenuhnya ke pengaturan dasar."
       },
       "bar": {
         "onlyFor": "“{{setting}}” sekarang hanya berlaku untuk “{{name}}”.",

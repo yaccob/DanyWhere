@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Supprimer « {{name}} » ?",
-        "description": "Ses réglages et ses propres listes de mots sont supprimés avec lui. Les prompts restent : ils appartiennent à tous les profils. Cette action est irréversible.",
+        "description": "Ses réglages et ses propres listes de mots sont supprimés avec lui. Les prompts restent : ils appartiennent à tous les profils. Vous pouvez l'annuler pendant dix secondes.",
         "switchesTo": "C'est le profil actif : « {{name}} » devient d'abord actif.",
         "confirm": "Supprimer le profil"
+      },
+      "undo": {
+        "deleted": "Profil « {{name}} » supprimé.",
+        "notInUse": "Le profil « {{name}} » est de retour, mais il n'est pas actif, car une dictée est en cours."
       },
       "apps": {
         "label": "Utilisé automatiquement dans :",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "« {{setting}} » suit de nouveau la valeur de base dans « {{profile}} ».",
-        "default": "Valeur de base de « {{setting}} » modifiée."
+        "default": "Valeur de base de « {{setting}} » modifiée.",
+        "page": "« {{page}} » de « {{profile}} » : réglages de base rétablis.",
+        "profile": "« {{profile}} » : tous les réglages de base rétablis."
       },
       "bar": {
         "onlyFor": "« {{setting}} » ne s'applique plus qu'à « {{name}} ».",

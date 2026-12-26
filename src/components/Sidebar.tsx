@@ -80,6 +80,10 @@ const NavRow: React.FC<NavRowProps> = ({ item, label, onClick }) => {
         if (event.detail < 2) onClick();
       }}
       aria-current={item.current ? "page" : undefined}
+      // Where the keyboard goes on once a deleted profile is back.
+      data-profile-row={
+        "profileId" in item.label ? item.label.profileId : undefined
+      }
       aria-expanded={item.open === undefined ? undefined : item.open}
       title={label}
       // The rows give up height before the tree has to scroll: from their

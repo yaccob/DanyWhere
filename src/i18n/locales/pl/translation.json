@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Usunąć „{{name}}”?",
-        "description": "Razem z nim zostaną usunięte jego ustawienia i własne listy słów. Prompty zostają: należą do wszystkich profili. Tego nie można cofnąć.",
+        "description": "Razem z nim zostaną usunięte jego ustawienia i własne listy słów. Prompty zostają: należą do wszystkich profili. Możesz to cofnąć przez dziesięć sekund.",
         "switchesTo": "To aktywny profil, więc najpierw aktywny stanie się „{{name}}”.",
         "confirm": "Usuń profil"
+      },
+      "undo": {
+        "deleted": "Usunięto profil „{{name}}”.",
+        "notInUse": "Profil „{{name}}” wrócił, ale nie jest aktywny, ponieważ trwa dyktowanie."
       },
       "apps": {
         "label": "Używany automatycznie w:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "„{{setting}}” w „{{profile}}” znów podąża za wartością podstawową.",
-        "default": "Zmieniono wartość podstawową „{{setting}}”."
+        "default": "Zmieniono wartość podstawową „{{setting}}”.",
+        "page": "Zresetowano „{{page}}” profilu „{{profile}}” do ustawień podstawowych.",
+        "profile": "Zresetowano „{{profile}}” całkowicie do ustawień podstawowych."
       },
       "bar": {
         "onlyFor": "„{{setting}}” dotyczy teraz tylko „{{name}}”.",

@@ -1,4 +1,4 @@
-// DanyWhere: resetting a profile's own value and "Change the Default Instead",
+// DanyWhere: resetting a profile's own values and "Change the Default Instead",
 // and taking either back for ten seconds (`src/stores/valueUndoStore.ts`,
 // shown by `../../SettingsUndoNotices.tsx`).
 import {
@@ -9,12 +9,14 @@ import {
   type Result,
   type TakenValues,
 } from "@/bindings";
+import type { DefaultsPage } from "@/lib/navigation";
 import { saving } from "@/lib/fieldSaves";
 import { inTurn } from "@/lib/inTurn";
 import {
   promptOrdersNow,
   promptOrdersTakenBack,
 } from "@/stores/promptOrderCoupling";
+import { valuesCameBack } from "@/stores/profileUndoCoupling";
 import {
   ordersKept,
   useValueUndoStore,
@@ -22,6 +24,10 @@ import {
   type ValueNotice,
 } from "@/stores/valueUndoStore";
 import { plannedReset, runCoupling } from "./profileWriter";
+
+type Take = (
+  earlier: ListOrder[],
+) => Promise<Result<TakenValues, string | ResetRefused>>;
 
 /** The changes that take values and those that bring them back go one after
  * the other: each builds on what the one before it left for "Undo". */
@@ -32,9 +38,7 @@ const oneByOne = <T>(change: () => Promise<T>): Promise<T> =>
  * for it. */
 const takeValues = (
   what: TakenWhat,
-  command: (
-    earlier: ListOrder[],
-  ) => Promise<Result<TakenValues, string | ResetRefused>>,
+  command: Take,
   planned: PlannedChange[],
 ): Promise<boolean> =>
   runCoupling(() => {
@@ -88,6 +92,40 @@ export const changeDefaultInstead = (
     planned,
   );
 
+/** Couples `fields`, the own values on `page` of `profileId`, each with its
+ * entries, to the defaults again: one command, so all of them or none, and
+ * the question before counts with the same change. */
+export const resetPage = (
+  profileId: string,
+  page: DefaultsPage,
+  fields: readonly string[],
+): Promise<boolean> =>
+  takeValues(
+    { kind: "page", profileId, page, fields },
+    (earlier) => commands.resetProfileValues(profileId, [...fields], earlier),
+    [plannedReset(profileId, fields, undefined)],
+  );
+
+/** Couples every own value of `profileId` to the defaults again, or, where
+ * some are to stay, `fields`: whole lists, in one change. */
+export const resetWholeProfile = (
+  profileId: string,
+  fields: readonly string[],
+  all: boolean,
+): Promise<boolean> =>
+  takeValues(
+    { kind: "profile", profileId, fields },
+    (earlier) =>
+      all
+        ? commands.resetWholeProfile(profileId, earlier)
+        : commands.resetProfileValues(profileId, [...fields], earlier),
+    [
+      all
+        ? { kind: "reset_profile", id: profileId }
+        : plannedReset(profileId, fields, undefined),
+    ],
+  );
+
 /** Takes back what `notice` is about; whether it worked. Where it didn't, it
  * is offered again until its time is over. */
 export const takeBackValues = ({ id }: ValueNotice): Promise<boolean> => {
@@ -110,6 +148,7 @@ export const takeBackValues = ({ id }: ValueNotice): Promise<boolean> => {
     }
     told();
     takenBack(notice);
+    valuesCameBack(taken);
     return true;
   });
 };

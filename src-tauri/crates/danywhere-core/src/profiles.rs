@@ -818,22 +818,8 @@ pub fn rename_stored<A: SettingsAccess + Surface>(
     Ok(())
 }
 
-/// Deletes profile `id` from the stored settings; deleting the one in use
-/// puts the defaults in use, with everything that goes with it.
-pub fn delete_stored<A: ProfilePorts>(app: &A, id: &str) -> Result<(), String> {
-    let busy = app.dictation_in_progress();
-    let mut switched = None;
-    let (before, settings) = settings_access::update(app, |settings| {
-        switched = delete(settings, id, busy)?;
-        Ok(())
-    })?;
-    if switched.is_some() {
-        after_switch(app, &before, &settings);
-    } else {
-        crate::profile_effects::apply(app, &before, &settings);
-    }
-    Ok(())
-}
+mod deleted;
+pub use deleted::{delete_stored, restore_stored, DeletedProfile, RestoredProfile};
 
 /// Helpers for tests elsewhere that set profile values by their serde
 /// names.
@@ -910,7 +896,7 @@ mod tests {
         switch_stored(&app, &work.id).expect("switched");
         app.machinery.take();
         app.surface.take();
-        delete_stored(&app, &work.id).expect("deleted");
+        delete_stored(&app, &work.id, &[]).expect("deleted");
         let stored = app.settings();
         assert_eq!(stored.active_profile_id, DEFAULT_PROFILE_ID);
         assert!(stored.profiles.iter().all(|profile| profile.id != work.id));

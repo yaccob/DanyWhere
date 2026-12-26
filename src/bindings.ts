@@ -872,10 +872,23 @@ async renameProfile(id: string, name: string) : Promise<Result<null, string>> {
 },
 /**
  * Deletes profile `id`; deleting the one in use puts the defaults in use.
+ * Answers with what "Undo" needs (`restore_profile`); `earlier` is the
+ * order the deleting before remembers.
  */
-async deleteProfile(id: string) : Promise<Result<null, string>> {
+async deleteProfile(id: string, earlier: string[]) : Promise<Result<DeletedProfile, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_profile", { id }) };
+    return { status: "ok", data: await TAURI_INVOKE("delete_profile", { id, earlier }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes a `delete_profile` back.
+ */
+async restoreProfile(deleted: DeletedProfile) : Promise<Result<RestoredProfile, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_profile", { deleted }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -4660,6 +4673,40 @@ export type ContextScope =
 export type ContextTally = { pieces: number; chars: number }
 export type CustomSounds = { start: boolean; stop: boolean }
 /**
+ * A deleted profile, with what "Undo" needs to put it back.
+ */
+export type DeletedProfile = { 
+/**
+ * As it was stored, its workflow too (which the window's types don't
+ * name, but hand back).
+ */
+profile: Profile; 
+/**
+ * The ids of the profiles before, in their order, with those of
+ * profiles deleted before it that may still come back.
+ */
+order: string[]; 
+/**
+ * It was the profile in use.
+ */
+in_use: boolean; 
+/**
+ * The states of its workflow kept beside the settings
+ * (`workflow::stored::KeptLayer`), which go with a profile.
+ */
+kept: JsonValue | null; 
+/**
+ * The order of its prompts with those deleted before it that may still
+ * come back: the window knows them (`src/stores/profileUndoCoupling.ts`).
+ */
+prompts?: PromptOrderEntry[]; 
+/**
+ * The changes of its values and the defaults' that were taken back while
+ * it was gone, in that order: its part of them comes back with it. The
+ * window adds them.
+ */
+taken?: TakenValues[] }
+/**
  * A deleted prompt, with what [`restore`] needs to put it back.
  */
 export type DeletedPrompt = { prompt: LLMPrompt; before: PromptOrders }
@@ -8220,6 +8267,14 @@ export type RestartNow =
  * the command `get_restart_now` answers the same at any time.
  */
 export type RestartNowChanged = RestartNow
+/**
+ * What came of an "Undo".
+ */
+export type RestoredProfile = { 
+/**
+ * The profile was in use, and isn't again: a dictation runs.
+ */
+waits_for_dictation: boolean }
 /**
  * A retired ONNX model found on disk.
  */

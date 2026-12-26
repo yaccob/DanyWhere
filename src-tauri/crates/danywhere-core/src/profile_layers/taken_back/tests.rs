@@ -12,6 +12,7 @@ use crate::workflow::stored::MadeBy;
 use serde_json::json;
 
 mod never_taken;
+mod whole;
 
 const WORK: &str = "profile_1795300000001";
 const HOME: &str = "profile_1795300000002";

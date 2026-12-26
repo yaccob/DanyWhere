@@ -8,6 +8,7 @@ import {
   type ProfileLike,
 } from "@/lib/utils/profiles";
 import { inTurn } from "@/lib/inTurn";
+import { deleteProfile } from "@/components/settings/profiles/profileDeletion";
 import { appsOf, hasAssignments } from "@/lib/utils/profileApps";
 import { useModelStore } from "@/stores/modelStore";
 import { notify } from "@/stores/noticeStore";
@@ -102,11 +103,7 @@ export const useProfiles = () => {
     );
 
   const remove = (id: string) =>
-    run(
-      () => commands.deleteProfile(id),
-      t("settings.profiles.errors.delete"),
-      true,
-    );
+    run(() => deleteProfile(id), t("settings.profiles.errors.delete"), true);
 
   /** Changes the applications of profile `id` from what they are once the
    * changes before this one are over. */

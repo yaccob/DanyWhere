@@ -13,6 +13,7 @@ import type {
   TakenValues,
   TakenWorkflow,
 } from "@/bindings";
+import type { DefaultsPage } from "@/lib/navigation";
 import { UNDO_MS } from "@/components/settings/history/historyClear";
 import {
   nextNoticeId,
@@ -25,13 +26,18 @@ export const WORD_LISTS = "word_lists";
 
 /** What a notice is about. */
 export interface TakenWhat {
-  /** "value": reset in the profile; "default": the default took its value. */
-  kind: "value" | "default";
+  /** "value": reset in the profile; "default": the default took its value;
+   * "page", "profile": every own value of a page or of the whole profile
+   * reset at once. */
+  kind: "value" | "default" | "page" | "profile";
   profileId: string;
-  /** The value or values of one setting (serde names). */
+  /** The value or values of one setting (serde names), or all that were
+   * reset at once. */
   fields: readonly string[];
   /** With one list field: the entry. */
   entry?: string;
+  /** With "page": which. */
+  page?: DefaultsPage;
 }
 
 /** Who used the prompts deleted before a change, by the id of their notice

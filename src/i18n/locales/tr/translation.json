@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "“{{name}}” silinsin mi?",
-        "description": "Ayarları ve kendi kelime listeleri de onunla birlikte silinir. Prompt'lar kalır: tüm profillere aittir. Bu işlem geri alınamaz.",
+        "description": "Ayarları ve kendi kelime listeleri de onunla birlikte silinir. Prompt'lar kalır: tüm profillere aittir. Bu işlemi on saniye boyunca geri alabilirsiniz.",
         "switchesTo": "Bu etkin profil olduğundan önce “{{name}}” etkin hale gelir.",
         "confirm": "Profili Sil"
+      },
+      "undo": {
+        "deleted": "“{{name}}” profili silindi.",
+        "notInUse": "“{{name}}” profili geri geldi, ancak bir dikte sürdüğü için etkin değil."
       },
       "apps": {
         "label": "Otomatik kullanıldığı yerler:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "“{{setting}}”, “{{profile}}” profilinde yeniden temel değeri izliyor.",
-        "default": "“{{setting}}” için temel değer değiştirildi."
+        "default": "“{{setting}}” için temel değer değiştirildi.",
+        "page": "“{{profile}}” profilinin “{{page}}” sayfası temel ayarlara sıfırlandı.",
+        "profile": "“{{profile}}” tamamen temel ayarlara sıfırlandı."
       },
       "bar": {
         "onlyFor": "“{{setting}}” artık yalnızca “{{name}}” için geçerli.",

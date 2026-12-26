@@ -268,6 +268,16 @@ impl TakenValues {
         self.items.is_empty() && self.workflows.is_empty()
     }
 
+    /// Only what it took from profile `id`.
+    pub fn of_profile(&self, id: &str) -> Self {
+        let its = |scope: &Scope| matches!(scope, Scope::Profile { id: of } if of == id);
+        let mut part = self.clone();
+        part.items.retain(|item| its(&item.scope));
+        part.orders.retain(|order| its(&order.scope));
+        part.workflows.retain(|workflow| its(&workflow.scope));
+        part
+    }
+
     /// The layers it is about, `default` for the defaults.
     pub fn layers(&self) -> Vec<&str> {
         let items = self.items.iter().map(|item| &item.scope);

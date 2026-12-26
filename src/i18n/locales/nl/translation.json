@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "„{{name}}” verwijderen?",
-        "description": "De instellingen en eigen woordenlijsten worden mee verwijderd. De prompts blijven: die horen bij alle profielen. Dit kan niet ongedaan worden gemaakt.",
+        "description": "De instellingen en eigen woordenlijsten worden mee verwijderd. De prompts blijven: die horen bij alle profielen. Je kunt dit tien seconden lang ongedaan maken.",
         "switchesTo": "Dit is het actieve profiel, dus eerst wordt „{{name}}” actief.",
         "confirm": "Profiel verwijderen"
+      },
+      "undo": {
+        "deleted": "Profiel „{{name}}” verwijderd.",
+        "notInUse": "Het profiel „{{name}}” is terug, maar niet actief, omdat er een dictaat loopt."
       },
       "apps": {
         "label": "Automatisch gebruikt in:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "„{{setting}}” volgt in „{{profile}}” weer de basiswaarde.",
-        "default": "Basiswaarde van „{{setting}}” gewijzigd."
+        "default": "Basiswaarde van „{{setting}}” gewijzigd.",
+        "page": "„{{page}}” van „{{profile}}” hersteld naar de basisinstellingen.",
+        "profile": "„{{profile}}” helemaal hersteld naar de basisinstellingen."
       },
       "bar": {
         "onlyFor": "„{{setting}}” geldt nu alleen voor „{{name}}”.",

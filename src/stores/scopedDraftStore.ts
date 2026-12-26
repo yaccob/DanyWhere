@@ -30,6 +30,9 @@ interface Kept {
   entry?: DraftEntry;
 }
 
+/** What is begun in one place, by name. */
+export type KeptDrafts = Readonly<Record<string, Kept>>;
+
 interface ScopedDrafts {
   /** Per place (`placeOfScope`) and name. */
   drafts: Record<string, Record<string, Kept>>;
@@ -52,6 +55,20 @@ export const keepDraft = (place: string, name: string, kept: Kept | null) => {
       },
     };
   });
+  draftsChanged();
+};
+
+/** What is begun in `place` now. */
+export const draftsOf = (place: string): KeptDrafts =>
+  useScopedDrafts.getState().drafts[place] ?? {};
+
+/** Puts `kept` back as what was begun in `place`, which was gone; what was
+ * begun there since stays. */
+export const putDraftsBack = (place: string, kept: KeptDrafts): void => {
+  if (Object.keys(kept).length === 0) return;
+  useScopedDrafts.setState(({ drafts }) => ({
+    drafts: { ...drafts, [place]: { ...kept, ...drafts[place] } },
+  }));
   draftsChanged();
 };
 
@@ -112,10 +129,9 @@ const isThere = (values: Record<string, unknown>, { field, id }: DraftEntry) =>
     ([entry]) => entry === id,
   );
 
-// A deleted profile's page never comes back, nor does a deleted list's
-// field, and their ids are given to no other: what was begun there would
-// only hold a restart up. "Undo" of a deleted prompt brings its own back
-// (`promptUndo.ts`).
+// What was begun for a deleted profile, list or prompt would only hold a
+// restart up, and its id is given to no other. "Undo" of a deleted profile or
+// prompt brings its own back (`profileDeletion.ts`, `promptUndo.ts`).
 useSettingsStore.subscribe(
   (state) => state.settings,
   (settings) => {

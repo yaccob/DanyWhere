@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Törli a(z) „{{name}}” profilt?",
-        "description": "A beállításai és a saját szólistái is törlődnek vele együtt. A promptok megmaradnak: azok minden profilhoz tartoznak. Ez nem vonható vissza.",
+        "description": "A beállításai és a saját szólistái is törlődnek vele együtt. A promptok megmaradnak: azok minden profilhoz tartoznak. Ez tíz másodpercig visszavonható.",
         "switchesTo": "Ez az aktív profil, ezért előbb a(z) „{{name}}” profil lesz aktív.",
         "confirm": "Profil törlése"
+      },
+      "undo": {
+        "deleted": "A profil törölve: „{{name}}”.",
+        "notInUse": "A(z) „{{name}}” profil visszakerült, de nem aktív, mert éppen diktálás folyik."
       },
       "apps": {
         "label": "Automatikusan ezekben az appokban:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "Újra az alapértéket követi a(z) „{{profile}}” profilban: „{{setting}}”.",
-        "default": "Az alapérték módosult: „{{setting}}”."
+        "default": "Az alapérték módosult: „{{setting}}”.",
+        "page": "A(z) „{{profile}}” profil „{{page}}” oldala visszaállt az alapbeállításokra.",
+        "profile": "A(z) „{{profile}}” profil teljesen visszaállt az alapbeállításokra."
       },
       "bar": {
         "onlyFor": "Mostantól csak a(z) „{{name}}” profilra érvényes: „{{setting}}”.",

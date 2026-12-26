@@ -17,7 +17,7 @@ use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::notices::{self, NoticeSource};
 use danywhere_core::post_process_effort::EffortMemory;
 use danywhere_core::profile_layers::taken_back::TakenValues;
-use danywhere_core::profiles::Profile;
+use danywhere_core::profiles::{DeletedProfile, Profile};
 use danywhere_core::settings;
 use danywhere_core::settings::secrets::{self, WindowMarks};
 use danywhere_core::settings::{
@@ -281,6 +281,14 @@ pub fn profile_for_window(app: &AppHandle, mut profile: Profile) -> Profile {
     secrets::hide_in_profile(&mut profile, &app.state::<SettingsFileSlot>().marks);
     danywhere_core::workflow::stored::profile_for_window(&mut profile);
     profile
+}
+
+/// A deleted profile as the window keeps it for "Undo": without its keys, but
+/// with its workflow and all it held as its own, which come back with it.
+pub fn deleted_for_window(app: &AppHandle, mut deleted: DeletedProfile) -> DeletedProfile {
+    let marks = &app.state::<SettingsFileSlot>().inner().marks;
+    secrets::hide_in_profile(&mut deleted.profile, marks);
+    deleted
 }
 
 /// What a change took as the window may see it, for "Undo".

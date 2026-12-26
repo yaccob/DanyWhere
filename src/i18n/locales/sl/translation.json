@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Želite izbrisati »{{name}}«?",
-        "description": "Z njim se izbrišejo tudi njegove nastavitve in lastni seznami besed. Pozivi ostanejo: pripadajo vsem profilom. Tega ni mogoče razveljaviti.",
+        "description": "Z njim se izbrišejo tudi njegove nastavitve in lastni seznami besed. Pozivi ostanejo: pripadajo vsem profilom. To lahko razveljavite deset sekund.",
         "switchesTo": "To je aktivni profil, zato najprej postane aktiven »{{name}}«.",
         "confirm": "Izbriši profil"
+      },
+      "undo": {
+        "deleted": "Profil »{{name}}« je izbrisan.",
+        "notInUse": "Profil »{{name}}« je spet tu, vendar ni aktiven, ker poteka narek."
       },
       "apps": {
         "label": "Samodejno se uporablja v:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "»{{setting}}« v profilu »{{profile}}« znova sledi privzeti vrednosti.",
-        "default": "Privzeta vrednost za »{{setting}}« je spremenjena."
+        "default": "Privzeta vrednost za »{{setting}}« je spremenjena.",
+        "page": "Stran »{{page}}« profila »{{profile}}« je ponastavljena na osnovne nastavitve.",
+        "profile": "Profil »{{profile}}« je v celoti ponastavljen na osnovne nastavitve."
       },
       "bar": {
         "onlyFor": "»{{setting}}« zdaj velja samo za »{{name}}«.",

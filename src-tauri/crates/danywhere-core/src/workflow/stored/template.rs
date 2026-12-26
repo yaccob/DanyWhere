@@ -20,7 +20,7 @@ use super::{holds_own, keep_own, layer_values, put_layer, Making, Refused, FIELD
 
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::OwnEntries;
-use crate::profiles::DEFAULT_PROFILE_ID;
+use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::workflow::edit::Edit;
 use crate::workflow::from_lists;
@@ -388,9 +388,7 @@ pub(super) fn put_state(
         if as_it_was && undo.workflow.is_some() {
             let defaults = crate::profiles::default_values(&next);
             if let Some(profile) = next.profiles.iter_mut().find(|profile| profile.id == id) {
-                for field in SET.iter().copied().chain([CHECK_SWITCH]) {
-                    crate::profile_layers::own_where_different(profile, &defaults, field);
-                }
+                own_beside_workflow(profile, &defaults);
             }
         }
         // A profile that followed the defaults' lists takes them again.
@@ -402,6 +400,24 @@ pub(super) fn put_state(
     }
     *settings = next;
     Ok(())
+}
+
+/// Holds as `profile`'s own whatever of its lists `defaults` have otherwise.
+fn own_beside_workflow(profile: &mut Profile, defaults: &ProfileValues) {
+    for field in SET.iter().copied().chain([CHECK_SWITCH]) {
+        crate::profile_layers::own_where_different(profile, defaults, field);
+    }
+}
+
+/// A deleted `profile` that comes back beside `defaults`, which may be
+/// others by now: with a workflow a person changed it keeps the lists that
+/// belong to it, also those it followed, or the workflow would be made anew.
+pub fn hold_as_it_was(profile: &mut Profile, defaults: &ProfileValues) {
+    let workflow = profile.values.workflow.as_ref();
+    let changed = workflow.is_some_and(|stored| !super::lossless(stored));
+    if changed && profile.own.contains(FIELD) {
+        own_beside_workflow(profile, defaults);
+    }
 }
 
 fn to_value<T: Serialize>(value: &T) -> Result<Value, Refused> {

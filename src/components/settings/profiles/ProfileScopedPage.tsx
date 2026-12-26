@@ -7,13 +7,11 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link2, Link2Off, RotateCcw } from "lucide-react";
-import { commands } from "@/bindings";
 import { useIsLaptop } from "@/hooks/useIsLaptop";
 import { useOsType } from "@/hooks/useOsType";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useScopedState } from "@/hooks/useScopedDraft";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { ordersKept } from "@/stores/valueUndoStore";
 import { pageLabelKey, type DefaultsPage } from "@/lib/navigation";
 import { pageOfValue, resetPlan } from "@/lib/profileFields";
 import { ownValues, type LayeredProfile } from "@/lib/profileScope";
@@ -23,7 +21,7 @@ import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { SettingsScopeProvider } from "./scope/SettingsScope";
 import { DecoupleBar } from "./scope/DecoupleBar";
 import { ResetDialog } from "./scope/ResetDialog";
-import { plannedReset, runCoupling } from "./scope/profileWriter";
+import { resetPage } from "./scope/valueUndo";
 import { useValueLabels } from "./scope/useValueLabels";
 
 interface ProfileScopedPageProps {
@@ -85,13 +83,7 @@ export const ProfileScopedPage: React.FC<ProfileScopedPageProps> = ({
     setBusy(true);
     setAsking(false);
     try {
-      // One command for all of them: it couples every value or, refused,
-      // none, and the question before counts with the same change.
-      await runCoupling(
-        () =>
-          commands.resetProfileValues(profileId, plan.fields, ordersKept()),
-        [plannedReset(profileId, plan.fields, undefined)],
-      );
+      await resetPage(profileId, page, plan.fields);
     } finally {
       setBusy(false);
     }
@@ -110,6 +102,7 @@ export const ProfileScopedPage: React.FC<ProfileScopedPageProps> = ({
           variant="secondary"
           size="sm"
           disabled={plan.count === 0}
+          data-resets-all={profileId}
           // Not switched off meanwhile: a question before the change gives
           // the keyboard back to it.
           aria-disabled={busy}

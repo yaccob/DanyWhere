@@ -227,7 +227,9 @@ describe("an own value reset on the page “Profile”", () => {
     await start();
     mockCommand("resetProfileValues", async () => ok(taken()));
     await resetPaste();
-    mockCommand("resetProfileValues", async () => err("no"));
+    mockCommand("resetProfileValues", async () =>
+      err({ reason: "no", value: null }),
+    );
     await resetPaste();
     expect(useValueUndoStore.getState().notices).toEqual([]);
   });

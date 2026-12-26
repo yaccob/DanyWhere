@@ -1953,7 +1953,7 @@ pub use runs::{
     lists_beside, lists_read_by, runs, Source,
 };
 pub use start_over::start_over;
-pub use template::{apply_template, undo_template, TemplateUndo};
+pub use template::{apply_template, hold_as_it_was, undo_template, TemplateUndo};
 
 #[cfg(test)]
 pub(super) mod tests;

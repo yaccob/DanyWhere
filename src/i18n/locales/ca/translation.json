@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Voleu suprimir «{{name}}»?",
-        "description": "També se'n suprimeixen la configuració i les llistes de paraules pròpies. Les indicacions es mantenen: són de tots els perfils. No es pot desfer.",
+        "description": "També se'n suprimeixen la configuració i les llistes de paraules pròpies. Les indicacions es mantenen: són de tots els perfils. Ho pots desfer durant deu segons.",
         "switchesTo": "És el perfil actiu, així que primer s'activa «{{name}}».",
         "confirm": "Suprimeix el perfil"
+      },
+      "undo": {
+        "deleted": "S'ha suprimit el perfil «{{name}}».",
+        "notInUse": "El perfil «{{name}}» ha tornat, però no està actiu perquè hi ha un dictat en curs."
       },
       "apps": {
         "label": "S'usa automàticament a:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "«{{setting}}» torna a seguir el valor bàsic a «{{profile}}».",
-        "default": "Valor bàsic de «{{setting}}» canviat."
+        "default": "Valor bàsic de «{{setting}}» canviat.",
+        "page": "«{{page}}» de «{{profile}}» s'ha restablert a la configuració bàsica.",
+        "profile": "«{{profile}}» s'ha restablert del tot a la configuració bàsica."
       },
       "bar": {
         "onlyFor": "«{{setting}}» ara només s'aplica a «{{name}}».",

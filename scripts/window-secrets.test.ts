@@ -77,6 +77,7 @@ const HIDDEN: Record<string, string> = {
   getAppSettings: "src-tauri/src/commands/mod.rs",
   createProfile: "src-tauri/src/commands/profiles.rs",
   duplicateProfile: "src-tauri/src/commands/profiles.rs",
+  deleteProfile: "src-tauri/src/commands/profiles.rs",
   importProfile: "src-tauri/src/commands/profiles.rs",
   // What a reset took, for its "Undo".
   resetProfileValues: "src-tauri/src/commands/profile_values.rs",

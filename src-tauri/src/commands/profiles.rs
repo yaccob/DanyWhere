@@ -16,7 +16,7 @@ use danywhere_core::profile_transfer::{
     ImportPreview, ImportResult, KeyConflictChoice, TransferError,
 };
 use danywhere_core::profiles;
-use danywhere_core::profiles::{Profile, DEFAULT_PROFILE_ID};
+use danywhere_core::profiles::{DeletedProfile, Profile, RestoredProfile, DEFAULT_PROFILE_ID};
 
 /// Puts profile `id` in use, or the defaults for `"default"` (P2).
 #[tauri::command]
@@ -55,10 +55,28 @@ pub fn rename_profile(app: AppHandle, id: String, name: String) -> Result<(), St
 }
 
 /// Deletes profile `id`; deleting the one in use puts the defaults in use.
+/// Answers with what "Undo" needs (`restore_profile`); `earlier` is the
+/// order the deleting before remembers.
 #[tauri::command]
 #[specta::specta]
-pub fn delete_profile(app: AppHandle, id: String) -> Result<(), String> {
-    profiles::delete_stored(&AppSide::of(&app), &id)
+pub fn delete_profile(
+    app: AppHandle,
+    id: String,
+    earlier: Vec<String>,
+) -> Result<DeletedProfile, String> {
+    let deleted = profiles::delete_stored(&AppSide::of(&app), &id, &earlier)?;
+    Ok(crate::settings_store::deleted_for_window(&app, deleted))
+}
+
+/// Takes a `delete_profile` back.
+#[tauri::command]
+#[specta::specta]
+pub fn restore_profile(
+    app: AppHandle,
+    mut deleted: DeletedProfile,
+) -> Result<RestoredProfile, String> {
+    deleted.taken = crate::settings_store::taken_from_window(&app, deleted.taken);
+    profiles::restore_stored(&AppSide::of(&app), &deleted)
 }
 
 #[tauri::command]

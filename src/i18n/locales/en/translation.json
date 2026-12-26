@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Delete “{{name}}”?",
-        "description": "Its settings and its own word lists are deleted with it. The prompts stay: they belong to all profiles. This can't be undone.",
+        "description": "Its settings and its own word lists are deleted with it. The prompts stay: they belong to all profiles. You can undo this for ten seconds.",
         "switchesTo": "It is the active profile, so “{{name}}” becomes active first.",
         "confirm": "Delete Profile"
+      },
+      "undo": {
+        "deleted": "Profile “{{name}}” deleted.",
+        "notInUse": "The profile “{{name}}” is back, but not active, since a dictation is running."
       },
       "apps": {
         "label": "Used automatically in:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "“{{setting}}” follows the default again in “{{profile}}”.",
-        "default": "Default of “{{setting}}” changed."
+        "default": "Default of “{{setting}}” changed.",
+        "page": "“{{page}}” of “{{profile}}” reset to the defaults.",
+        "profile": "“{{profile}}” reset completely to the defaults."
       },
       "bar": {
         "onlyFor": "“{{setting}}” now applies only to “{{name}}”.",

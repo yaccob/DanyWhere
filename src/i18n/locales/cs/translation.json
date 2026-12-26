@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Smazat „{{name}}“?",
-        "description": "Spolu s ním se smaže jeho nastavení a vlastní seznamy slov. Prompty zůstanou, patří všem profilům. Tuto akci nelze vrátit.",
+        "description": "Spolu s ním se smaže jeho nastavení a vlastní seznamy slov. Prompty zůstanou, patří všem profilům. Deset sekund to můžete vrátit zpět.",
         "switchesTo": "Je to aktivní profil, proto se nejprve aktivuje „{{name}}“.",
         "confirm": "Smazat profil"
+      },
+      "undo": {
+        "deleted": "Profil „{{name}}“ smazán.",
+        "notInUse": "Profil „{{name}}“ je zpět, ale není aktivní, protože probíhá diktování."
       },
       "apps": {
         "label": "Automaticky se používá v:",
@@ -2811,7 +2815,9 @@
       },
       "undo": {
         "value": "„{{setting}}“ se v „{{profile}}“ znovu řídí základní hodnotou.",
-        "default": "Základní hodnota „{{setting}}“ změněna."
+        "default": "Základní hodnota „{{setting}}“ změněna.",
+        "page": "„{{page}}“ profilu „{{profile}}“ se obnovila na základní nastavení.",
+        "profile": "Profil „{{profile}}“ se úplně obnovil na základní nastavení."
       },
       "bar": {
         "onlyFor": "„{{setting}}“ teď platí jen pro „{{name}}“.",
