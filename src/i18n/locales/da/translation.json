@@ -3138,6 +3138,7 @@
         "holdForAllMs": "for alle ({{ms}} ms)",
         "holdOnlyHere": "kun her",
         "commandsWhy": "Et andet program eller et script kan også styre DanyWhere her, uden en tast.",
+        "commandsDontEnd": "En kommando udefra afslutter ikke optagelsen her.",
         "commandsHow": "Det starter DanyWhere med en af disse kommandoer:",
         "noCommandsHere": "Denne cirkel tager ingen kommando udefra.",
         "commandsElsewhere": "Kommandoer i cirkler, som diagrammet ikke viser ({{n}})",

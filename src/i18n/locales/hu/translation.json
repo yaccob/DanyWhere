@@ -3138,6 +3138,7 @@
         "holdForAllMs": "mindegyikhez ({{ms}} ms)",
         "holdOnlyHere": "csak itt",
         "commandsWhy": "Itt egy másik program vagy egy szkript is vezérelheti a DanyWhere-t, billentyű nélkül.",
+        "commandsDontEnd": "Kívülről érkező parancs itt nem fejezi be a felvételt.",
         "commandsHow": "Ezen parancsok egyikével indítja el a DanyWhere-t:",
         "noCommandsHere": "Ez a kör nem fogad kívülről érkező parancsot.",
         "commandsElsewhere": "Parancsok az ábrán nem látható körökben ({{n}})",

@@ -3138,6 +3138,7 @@
         "holdForAllMs": "per tutti ({{ms}} ms)",
         "holdOnlyHere": "solo qui",
         "commandsWhy": "Anche un altro programma o uno script può controllare DanyWhere qui, senza un tasto.",
+        "commandsDontEnd": "Un comando dall'esterno non termina la registrazione qui.",
         "commandsHow": "Avvia DanyWhere con uno di questi comandi:",
         "noCommandsHere": "Questo cerchio non accetta comandi dall'esterno.",
         "commandsElsewhere": "Comandi in cerchi che il diagramma non mostra ({{n}})",

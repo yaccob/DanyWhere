@@ -15,6 +15,9 @@
 //!   back to the same circle without it, and does nothing;
 //! - a key handed on to the app in front (a step, or the exit for any other
 //!   key) is that app's from then on, and the drawing follows it no further;
+//!   where that makes too many runs, since every key handed on may be down or
+//!   up in each, in any order, a run forgets those no circle ahead waits for
+//!   ([`runs_drawn`]);
 //! - a way back to rest ends there (the drawing's ball), whatever keys are
 //!   still down;
 //! - a modifier going up alone changes nothing the drawing shows (519 a),
@@ -40,9 +43,10 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use serde::Serialize;
 use specta::Type;
 
-use super::keys::same_key;
+use super::keys::{same_key, Keys};
 use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
-use super::run::{next_due, step, Event, Held, Position, Ran};
+use super::registration::{registered_beside, BesideHeld};
+use super::run::{next_due_with, step_with, Event, Exits, Held, Position, Ran};
 use crate::append_text::KeyPlatform;
 use crate::key_combo::{Hotkey, Modifiers};
 use crate::settings::KeyboardImplementation;
@@ -51,6 +55,9 @@ use crate::settings::KeyboardImplementation;
 /// person has ten fingers, and a workflow a page made is far smaller.
 const MOST_HELD: usize = 6;
 const MOST_RUNS: usize = 100_000;
+/// At most this many runs that remember every key handed on to the app in
+/// front ([`runs_drawn`]).
+const MOST_REMEMBERING: usize = 1_000;
 /// The run's moments: far from zero, so a hold time can lie behind one.
 const NOW_MS: u64 = 1_000_000;
 /// Keys for "any other key": the first one the workflow doesn't name.
@@ -190,6 +197,18 @@ fn modifier_names(combo: &str) -> Vec<String> {
     }
 }
 
+/// `combo` as the system reports its press while the modifiers `down` are.
+fn reported_with(combo: &str, down: Modifiers) -> String {
+    match hotkey(combo) {
+        Some(pressed) => Hotkey {
+            modifiers: pressed.modifiers | down,
+            key: pressed.key,
+        }
+        .to_handy_string_for(true),
+        None => combo.trim().to_string(),
+    }
+}
+
 /// A run from rest, as the drawing plays it: its position, which of its
 /// keys down went on to the app in front (the drawing follows them no
 /// further), the modifiers that went up alone while their main key stays
@@ -287,16 +306,24 @@ impl Played {
         }
     }
 
+    /// Forgets the keys that went on to the app in front and that nothing
+    /// ahead waits for. The ways out stay the same: the drawing neither shows
+    /// such a key nor plays its release, and it may be pressed anew.
+    fn forget_gone(&mut self, waits: &mut Waits) {
+        let circle = self.position.circle;
+        let held = std::mem::take(&mut self.position.held);
+        let gone = std::mem::take(&mut self.gone);
+        for (held, gone) in held.into_iter().zip(gone) {
+            if !gone || waits.ahead(circle, &held.keys) {
+                self.position.held.push(held);
+                self.gone.push(gone);
+            }
+        }
+    }
+
     /// `combo` as the system reports its press now: with the modifiers down.
     fn reported(&self, combo: &str) -> String {
-        match hotkey(combo) {
-            Some(pressed) => Hotkey {
-                modifiers: pressed.modifiers | self.modifiers_down(),
-                key: pressed.key,
-            }
-            .to_handy_string_for(true),
-            None => combo.trim().to_string(),
-        }
+        reported_with(combo, self.modifiers_down())
     }
 
     /// The same run with its moments moved so that two runs that differ
@@ -329,6 +356,78 @@ impl Played {
     }
 }
 
+/// Which keys handed on a run still has to know to be down: those whose
+/// release or hold time a circle waits for, the run's or one the exits lead
+/// to from there before the key is pressed anew or the way ends at rest.
+struct Waits<'w> {
+    /// The exits that leave another circle than rest, with their keys read.
+    exits: Vec<(&'w Exit, Option<Keys>)>,
+    /// The circles where it does, by the key as it was reported.
+    circles: HashMap<String, HashSet<u32>>,
+    /// Every key counts as waited for, wherever the run is.
+    every: bool,
+}
+
+impl<'w> Waits<'w> {
+    fn of(workflow: &'w Workflow) -> Self {
+        let exits = workflow.exits.iter().filter(|exit| exit.from != REST);
+        Self {
+            exits: exits
+                .map(|exit| (exit, exit.keys.as_deref().and_then(Keys::of)))
+                .collect(),
+            circles: HashMap::new(),
+            every: false,
+        }
+    }
+
+    fn every() -> Self {
+        Self {
+            exits: Vec::new(),
+            circles: HashMap::new(),
+            every: true,
+        }
+    }
+
+    fn ahead(&mut self, circle: u32, keys: &str) -> bool {
+        if self.every {
+            return true;
+        }
+        if !self.circles.contains_key(keys) {
+            let circles = self.circles_for(keys);
+            self.circles.insert(keys.to_string(), circles);
+        }
+        self.circles[keys].contains(&circle)
+    }
+
+    fn circles_for(&self, keys: &str) -> HashSet<u32> {
+        let mut circles: HashSet<u32> = HashSet::new();
+        // The ways on which the key stays as it is, by where they lead.
+        let mut into: HashMap<u32, Vec<u32>> = HashMap::new();
+        let keys = Keys::of(keys);
+        for (exit, own) in &self.exits {
+            let its = match (own, &keys) {
+                (Some(own), Some(keys)) => own.same_key(keys),
+                _ => false,
+            };
+            if its && matches!(exit.on, On::Release | On::Time) {
+                circles.insert(exit.from);
+            }
+            if !(its && exit.on == On::Press) {
+                into.entry(exit.to).or_default().push(exit.from);
+            }
+        }
+        let mut todo: Vec<u32> = circles.iter().copied().collect();
+        while let Some(circle) = todo.pop() {
+            for from in into.get(&circle).into_iter().flatten() {
+                if circles.insert(*from) {
+                    todo.push(*from);
+                }
+            }
+        }
+        circles
+    }
+}
+
 /// An event the drawing plays.
 #[derive(Clone, Debug, PartialEq)]
 enum Ev {
@@ -345,23 +444,23 @@ enum Ev {
 }
 
 /// One `event` in `played`, as the run takes it.
-fn play_one<'w>(workflow: &'w Workflow, played: &Played, event: &Ev) -> (Ran<'w>, Played) {
+fn play_one<'w>(exits: &mut Exits<'w>, played: &Played, event: &Ev) -> (Ran<'w>, Played) {
     let mut now = played.now + 1;
     let ran = match event {
-        Ev::Press(combo) => step(
-            workflow,
+        Ev::Press(combo) => step_with(
+            exits,
             &played.position,
             Event::Press(&played.reported(combo)),
             now,
         ),
-        Ev::Release(combo) => step(workflow, &played.position, Event::Release(combo), now),
-        Ev::ModifierUp(name) => step(workflow, &played.position, Event::Release(name), now),
-        Ev::Command(name) => step(workflow, &played.position, Event::Command(name), now),
+        Ev::Release(combo) => step_with(exits, &played.position, Event::Release(combo), now),
+        Ev::ModifierUp(name) => step_with(exits, &played.position, Event::Release(name), now),
+        Ev::Command(name) => step_with(exits, &played.position, Event::Command(name), now),
         Ev::Tick => {
-            now = next_due(workflow, &played.position)
+            now = next_due_with(exits, &played.position)
                 .unwrap_or(played.now)
                 .max(played.now);
-            step(workflow, &played.position, Event::Tick, now)
+            step_with(exits, &played.position, Event::Tick, now)
         }
     };
     let old = &played.position.held;
@@ -420,7 +519,7 @@ fn play_one<'w>(workflow: &'w Workflow, played: &Played, event: &Ev) -> (Ran<'w>
 
 /// `events` in `played` one after the other: the exits taken by all, and
 /// the run after the last.
-fn play<'w>(workflow: &'w Workflow, played: &Played, events: &[Ev]) -> (Ran<'w>, Played) {
+fn play<'w>(exits: &mut Exits<'w>, played: &Played, events: &[Ev]) -> (Ran<'w>, Played) {
     let mut played = played.clone();
     let mut ran = Ran {
         taken: Vec::new(),
@@ -428,7 +527,7 @@ fn play<'w>(workflow: &'w Workflow, played: &Played, events: &[Ev]) -> (Ran<'w>,
         position: played.position.clone(),
     };
     for event in events {
-        let (one, after) = play_one(workflow, &played, event);
+        let (one, after) = play_one(exits, &played, event);
         ran.taken.extend(one.taken.iter().copied());
         ran.refused = ran.refused.or(one.refused);
         ran.position = one.position;
@@ -455,7 +554,7 @@ fn press(played: &Played, combo: &str) -> Vec<Ev> {
 /// The combinations a press may come as in `circle`: each its exits name,
 /// each a system registers there with a held key's modifiers added, and a
 /// key none of them names.
-fn presses_in(workflow: &Workflow, circle: u32, other: &str) -> Vec<String> {
+fn presses_in(workflow: &Workflow, held: &BesideHeld, circle: u32, other: &str) -> Vec<String> {
     let mut combos: Vec<String> = Vec::new();
     let mut add = |combo: String| {
         if !combos.contains(&combo) {
@@ -474,9 +573,7 @@ fn presses_in(workflow: &Workflow, circle: u32, other: &str) -> Vec<String> {
             KeyboardImplementation::HandyKeys,
             KeyboardImplementation::Tauri,
         ] {
-            for registered in
-                super::registration::registered_in(workflow, circle, platform, library)
-            {
+            for registered in registered_beside(workflow, held, circle, platform, library) {
                 add(registered.combo);
             }
         }
@@ -485,17 +582,43 @@ fn presses_in(workflow: &Workflow, circle: u32, other: &str) -> Vec<String> {
     combos
 }
 
-/// The events played in `played`: once a hold time is due, only it, as the
-/// run plays it before anything else; else a press of every combination
-/// [`presses_in`] names, the release of every key down the drawing follows
-/// and of each modifier down alone, and the next hold time.
-fn events(workflow: &Workflow, played: &Played, presses: &[String]) -> Vec<Vec<Ev>> {
-    if next_due(workflow, &played.position).is_some_and(|due| due <= played.now + 1) {
+/// Whether a hold time is due in `played`, which the run plays before
+/// anything else.
+fn is_due(exits: &mut Exits, played: &Played) -> bool {
+    next_due_with(exits, &played.position).is_some_and(|due| due <= played.now + 1)
+}
+
+/// Whether the drawing leaves a press out that takes `exit`: it takes none,
+/// or one that stays in its circle and does nothing.
+fn does_nothing(exit: Option<&Exit>) -> bool {
+    exit.is_none_or(|exit| exit.to == exit.from && exit.steps.is_empty())
+}
+
+/// The events played in `played`: once a hold time is due, only it; else a
+/// press of every combination [`presses_in`] names that does something, once
+/// where several are reported alike with the modifiers down, the release of
+/// every key down the drawing follows and of each modifier down alone, and
+/// the next hold time.
+fn events(exits: &mut Exits, played: &Played, presses: &[String]) -> Vec<Vec<Ev>> {
+    if is_due(exits, played) {
         return vec![vec![Ev::Tick]];
     }
     let mut events: Vec<Vec<Ev>> = Vec::new();
     if played.followed().count() < MOST_HELD {
-        events.extend(presses.iter().map(|combo| press(played, combo)));
+        let (circle, down) = (played.position.circle, played.modifiers_down());
+        let mut reported = HashSet::new();
+        for combo in presses {
+            let pressed = reported_with(combo, down);
+            if reported.contains(&pressed) {
+                continue;
+            }
+            let press = press(played, combo);
+            // The release of a key handed on may do something before it.
+            if press.len() > 1 || !does_nothing(exits.pressed(circle, &pressed)) {
+                events.push(press);
+            }
+            reported.insert(pressed);
+        }
     }
     events.extend(
         played
@@ -509,7 +632,7 @@ fn events(workflow: &Workflow, played: &Played, presses: &[String]) -> Vec<Vec<E
             .filter(|name| down.intersects(modifiers_of(name)))
             .map(|name| vec![Ev::ModifierUp(name)]),
     );
-    if next_due(workflow, &played.position).is_some() {
+    if next_due_with(exits, &played.position).is_some() {
         events.push(vec![Ev::Tick]);
     }
     events
@@ -576,17 +699,42 @@ fn label_of(workflow: &Workflow, ran: &Ran, released: Option<&str>) -> Option<La
 /// leads to, none for rest.
 type Signature = Vec<(usize, Option<usize>)>;
 
+/// What is read out of a workflow once, for all its runs: the exit each press
+/// takes, and the presses played in each circle.
+struct Read<'w> {
+    exits: Exits<'w>,
+    presses: HashMap<u32, Vec<String>>,
+}
+
+impl<'w> Read<'w> {
+    fn of(workflow: &'w Workflow) -> Self {
+        Self {
+            exits: Exits::of(workflow),
+            presses: HashMap::new(),
+        }
+    }
+}
+
 /// The runs from rest, each with its ways out.
 struct Runs {
     runs: Vec<Played>,
     ways: Vec<Vec<Way>>,
+    /// There are more runs than were asked for: some ways are left out.
+    cut: bool,
 }
 
 /// The runs of `workflow` from rest, by every key it names; with `heard`,
 /// by the presses of those exits only, of any other key, and by the
 /// commands from outside, as they come to DanyWhere on one system
-/// (`registration::heard`).
-fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
+/// (`registration::heard`). `waits` says which keys handed on a run
+/// remembers; `most` runs at most.
+fn runs_of<'w>(
+    workflow: &'w Workflow,
+    read: &mut Read<'w>,
+    heard: Option<&HashSet<String>>,
+    mut waits: Waits,
+    most: usize,
+) -> Runs {
     let named: Vec<&Exit> = workflow.exits.iter().collect();
     let other = OTHER_KEYS
         .iter()
@@ -597,27 +745,27 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
         })
         .copied()
         .unwrap_or(OTHER_KEYS[0]);
-    let mut presses: HashMap<u32, Vec<String>> = HashMap::new();
     let mut index: HashMap<Played, usize> = HashMap::new();
     let mut runs = vec![Played::rest()];
     let mut ways: Vec<Vec<Way>> = vec![Vec::new()];
     index.insert(Played::rest(), 0);
     let idle = super::without_recording(workflow);
+    let mut cut = false;
     let mut todo = VecDeque::from([0usize]);
     while let Some(at) = todo.pop_front() {
         let played = runs[at].clone();
-        let presses = presses
-            .entry(played.position.circle)
-            .or_insert_with(|| presses_in(workflow, played.position.circle, other))
-            .clone();
+        let circle = played.position.circle;
+        let presses = read
+            .presses
+            .entry(circle)
+            .or_insert_with(|| presses_in(workflow, read.exits.beside_held(), circle, other));
         let mut out = Vec::new();
-        let mut plays = events(workflow, &played, &presses);
-        let due = plays == [vec![Ev::Tick]];
-        if heard.is_some() && !due {
+        let mut plays = events(&mut read.exits, &played, presses);
+        if heard.is_some() && !is_due(&mut read.exits, &played) {
             plays.extend(commands_in(workflow, played.position.circle));
         }
         for events in plays {
-            let (ran, mut after) = play(workflow, &played, &events);
+            let (ran, mut after) = play(&mut read.exits, &played, &events);
             if ran.refused.is_some() {
                 continue;
             }
@@ -655,10 +803,14 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
             let to = if after.position.circle == REST && label.is_some() {
                 None
             } else {
+                after.forget_gone(&mut waits);
                 let after = after.canonical(workflow.hold_ms);
                 Some(match index.get(&after) {
                     Some(to) => *to,
-                    None if runs.len() >= MOST_RUNS => continue,
+                    None if runs.len() >= most => {
+                        cut = true;
+                        continue;
+                    }
                     None => {
                         let to = runs.len();
                         index.insert(after.clone(), to);
@@ -676,8 +828,12 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
             });
         }
         ways[at] = out;
+        // Too many to remember: nobody reads them.
+        if cut && waits.every {
+            break;
+        }
     }
-    Runs { runs, ways }
+    Runs { runs, ways, cut }
 }
 
 /// The commands from outside `circle` has an exit for, each as an event.
@@ -692,8 +848,31 @@ fn commands_in(workflow: &Workflow, circle: u32) -> Vec<Vec<Ev>> {
 
 /// `workflow` unfolded by the keys down, from rest.
 pub fn diagram(workflow: &Workflow) -> WorkflowDiagram {
-    let Runs { runs, ways } = runs_of(workflow, None);
+    drawn_from(runs_drawn(workflow, None))
+}
 
+/// The runs a drawing is made of, or, with `heard`, those that say what of it
+/// is come to: those that remember every key handed on to the app in front,
+/// as long as they are few, else those that forget the ones nothing waits
+/// for.
+///
+/// Both show the same ways. But a run in which a modifier went up alone is
+/// joined with the one before it, and where a key was handed on meanwhile
+/// the two may be apart as long as the key is remembered; so a circle can be
+/// drawn once less with the key forgotten, and the circles after it get
+/// other numbers. A drawing of few runs keeps its numbers this way.
+fn runs_drawn(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
+    let mut read = Read::of(workflow);
+    let every = Waits::every();
+    let runs = runs_of(workflow, &mut read, heard, every, MOST_REMEMBERING);
+    if !runs.cut {
+        return runs;
+    }
+    runs_of(workflow, &mut read, heard, Waits::of(workflow), MOST_RUNS)
+}
+
+/// The drawing the runs of a workflow make.
+fn drawn_from(Runs { runs, ways, .. }: Runs) -> WorkflowDiagram {
     // The runs a modifier going up alone joins are one: union and find.
     let mut parent: Vec<usize> = (0..runs.len()).collect();
     fn find(parent: &mut [usize], mut at: usize) -> usize {
@@ -853,9 +1032,9 @@ pub fn unreached(
     if !diagram.transitions.iter().any(unheard) {
         return Unreached::default();
     }
-    let Runs { runs, ways } = runs_of(workflow, Some(heard));
+    let Runs { runs, ways, cut } = runs_drawn(workflow, Some(heard));
     // Not followed to the end, nothing is said but that a key isn't heard.
-    let whole = runs.len() < MOST_RUNS;
+    let whole = !cut;
     type Seen = (u32, Vec<String>);
     let mut seen: HashSet<Seen> = HashSet::new();
     let mut happens: HashSet<(Seen, WorkflowMoves, String, Option<String>)> = HashSet::new();
@@ -901,3 +1080,6 @@ pub fn unreached(
         transitions,
     }
 }
+
+#[cfg(test)]
+mod tests;

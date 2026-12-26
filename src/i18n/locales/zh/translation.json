@@ -3138,6 +3138,7 @@
         "holdForAllMs": "用于全部（{{ms}} 毫秒）",
         "holdOnlyHere": "仅此处",
         "commandsWhy": "其他程序或脚本也可以在这里控制 DanyWhere，无需按键。",
+        "commandsDontEnd": "来自外部的命令在这里不会结束录音。",
         "commandsHow": "它用以下命令之一启动 DanyWhere：",
         "noCommandsHere": "这个圆不接受来自外部的命令。",
         "commandsElsewhere": "图表中未显示的圆的命令（{{n}}）",

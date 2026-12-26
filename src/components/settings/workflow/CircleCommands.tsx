@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { useScopedDraft } from "@/hooks/useScopedDraft";
 import { Button } from "../../ui/Button";
+import { noCommandEnds } from "./circleFacts";
 import { commandsOf, CommandRows } from "./CommandRows";
 import { NewExitField } from "./NewExitField";
 import { COMMANDS, NEW_EXIT_DRAFTS } from "./workflowEdits";
@@ -60,7 +61,8 @@ export type CommandRow = "here" | "elsewhere";
 /**
  * DanyWhere: the commands from outside at a circle, which the diagram
  * doesn't draw (user's decision): the last row of its field, closed, with a
- * sentence on what they are good for; opened, each command with where it
+ * sentence on what they are good for, or, where a recording runs that none
+ * of them ends, on that (`noCommandEnds`); opened, each command with where it
  * leads and its removal, and one to add. Those of circles the picture
  * doesn't show stand in rest's field, in a row of their own.
  */
@@ -98,7 +100,11 @@ export const CircleCommands: React.FC<
         title={t("settings.workflow.edit.commandsCount", {
           n: String(here.length),
         })}
-        why={t("settings.workflow.edit.commandsWhy")}
+        why={t(
+          noCommandEnds(editing, circle.circles)
+            ? "settings.workflow.edit.commandsDontEnd"
+            : "settings.workflow.edit.commandsWhy",
+        )}
         testId="workflow-commands"
         {...row("here")}
       >

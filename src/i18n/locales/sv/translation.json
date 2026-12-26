@@ -3138,6 +3138,7 @@
         "holdForAllMs": "för alla ({{ms}} ms)",
         "holdOnlyHere": "bara här",
         "commandsWhy": "Ett annat program eller ett skript kan också styra DanyWhere här, utan tangent.",
+        "commandsDontEnd": "Ett kommando utifrån avslutar inte inspelningen här.",
         "commandsHow": "Det startar DanyWhere med ett av de här kommandona:",
         "noCommandsHere": "Den här cirkeln tar inga kommandon utifrån.",
         "commandsElsewhere": "Kommandon i cirklar som bilden inte visar ({{n}})",

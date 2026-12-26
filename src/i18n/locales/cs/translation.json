@@ -3138,6 +3138,7 @@
         "holdForAllMs": "pro všechny ({{ms}} ms)",
         "holdOnlyHere": "jen zde",
         "commandsWhy": "Jiný program nebo skript tu může DanyWhere ovládat i bez klávesy.",
+        "commandsDontEnd": "Příkaz zvenčí tady nahrávání neukončí.",
         "commandsHow": "Spustí DanyWhere s jedním z těchto příkazů:",
         "noCommandsHere": "Tento kruh nepřijímá žádný příkaz zvenčí.",
         "commandsElsewhere": "Příkazy v kruzích, které diagram neukazuje ({{n}})",

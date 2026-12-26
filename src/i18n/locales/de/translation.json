@@ -3138,6 +3138,7 @@
         "holdForAllMs": "für alle ({{ms}} ms)",
         "holdOnlyHere": "nur hier",
         "commandsWhy": "Ein anderes Programm oder ein Skript kann DanyWhere hier auch ohne Taste steuern.",
+        "commandsDontEnd": "Ein Befehl von außen beendet die Aufnahme hier nicht.",
         "commandsHow": "Es startet DanyWhere mit einem dieser Befehle:",
         "noCommandsHere": "Dieser Kreis nimmt keinen Befehl von außen an.",
         "commandsElsewhere": "Befehle in Kreisen, die das Diagramm nicht zeigt ({{n}})",

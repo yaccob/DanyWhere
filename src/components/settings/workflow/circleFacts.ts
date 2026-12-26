@@ -1,7 +1,8 @@
 /**
  * DanyWhere: what the page "Workflow" knows of a circle beside its number:
  * its name, whether a recording runs in it and which, which keys it takes
- * for granted as down, and how a recording in it can end. Read from the
+ * for granted as down, how a recording in it can end and whether a command
+ * from outside ends it. Read from the
  * stored workflow (`get_workflow_editing`), never from the picture.
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
@@ -28,6 +29,23 @@ export const circlesIn = (
   phase: CirclePhase,
 ): number[] =>
   editing.circles.filter((circle) => phaseOfCircle(editing, circle) === phase);
+
+/** Whether a recording runs in each of `circles` and no command from outside
+ * ends it there. Which exit ends one the program says (`EditableExit.end`);
+ * a command that only leads on in a recording ends none. */
+export const noCommandEnds = (
+  editing: Pick<WorkflowEditing, "exits">,
+  circles: readonly number[],
+): boolean =>
+  circles.length > 0 &&
+  circles.every(
+    (circle) =>
+      phaseOfCircle(editing, circle) !== "idle" &&
+      !editing.exits.some(
+        (exit) =>
+          exit.from === circle && exit.on === "command" && exit.end !== null,
+      ),
+  );
 
 /** The keys `circle` waits for the release or the hold time of: whoever is
  * in it holds them. */

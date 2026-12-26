@@ -3138,6 +3138,7 @@
         "holdForAllMs": "за всички ({{ms}} ms)",
         "holdOnlyHere": "само тук",
         "commandsWhy": "Друга програма или скрипт може да управлява DanyWhere тук и без клавиш.",
+        "commandsDontEnd": "Команда отвън не завършва записа тук.",
         "commandsHow": "Тя стартира DanyWhere с една от тези команди:",
         "noCommandsHere": "Този кръг не приема команда отвън.",
         "commandsElsewhere": "Команди в кръгове, които схемата не показва ({{n}})",

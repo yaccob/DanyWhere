@@ -3138,6 +3138,7 @@
         "holdForAllMs": "모두에 적용 ({{ms}} ms)",
         "holdOnlyHere": "여기만",
         "commandsWhy": "여기서는 다른 프로그램이나 스크립트로도 키 없이 DanyWhere를 조작할 수 있습니다.",
+        "commandsDontEnd": "외부 명령으로는 여기서 녹음을 끝낼 수 없습니다.",
         "commandsHow": "다음 명령 중 하나로 DanyWhere를 실행합니다:",
         "noCommandsHere": "이 원은 외부 명령을 받지 않습니다.",
         "commandsElsewhere": "다이어그램에 없는 원의 명령 ({{n}})",

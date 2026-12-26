@@ -131,15 +131,18 @@ fn covers(outer: &Hotkey, inner: &Hotkey) -> bool {
 /// the same only when written the same.
 pub fn same_press(a: &str, b: &str) -> bool {
     match (a.trim().parse::<Hotkey>(), b.trim().parse::<Hotkey>()) {
-        (Ok(a), Ok(b)) => {
-            a.key == b.key
-                && a.modifiers.contains(Modifiers::FN) == b.modifiers.contains(Modifiers::FN)
-                && GROUPS.iter().all(|&(left, right)| {
-                    held(a.modifiers, left, right) & held(b.modifiers, left, right) != 0
-                })
-        }
+        (Ok(a), Ok(b)) => same_hotkey_press(&a, &b),
         _ => a.trim().eq_ignore_ascii_case(b.trim()),
     }
+}
+
+/// [`same_press`] of two combinations read already.
+pub(crate) fn same_hotkey_press(a: &Hotkey, b: &Hotkey) -> bool {
+    a.key == b.key
+        && a.modifiers.contains(Modifiers::FN) == b.modifiers.contains(Modifiers::FN)
+        && GROUPS.iter().all(|&(left, right)| {
+            held(a.modifiers, left, right) & held(b.modifiers, left, right) != 0
+        })
 }
 
 /// Whether `a` and `b` fire on exactly the same presses: the same

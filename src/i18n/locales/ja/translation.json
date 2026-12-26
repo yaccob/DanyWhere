@@ -3138,6 +3138,7 @@
         "holdForAllMs": "すべてに適用 ({{ms}} ms)",
         "holdOnlyHere": "ここだけ",
         "commandsWhy": "ここでは、別のプログラムやスクリプトからも、キーを使わずに DanyWhere を操作できます。",
+        "commandsDontEnd": "外部からのコマンドでは、ここで録音は終了しません。",
         "commandsHow": "次のいずれかのコマンドで DanyWhere を起動します：",
         "noCommandsHere": "この丸は外部からのコマンドを受け付けません。",
         "commandsElsewhere": "図にない丸のコマンド ({{n}})",
