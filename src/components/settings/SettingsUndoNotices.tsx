@@ -25,10 +25,10 @@ export const SettingsUndoNotices: React.FC = () => {
   const lists = useWordListUndoLines(values.offered);
   const pieces = usePieceUndoLines();
   const profiles = useProfileUndoLines();
-  const words = useRemovedWordLines();
+  const words = useRemovedWordLines(values.offered);
   const shown: UndoLine[] = [
     ...lists.lines,
-    ...words,
+    ...words.lines,
     ...prompts,
     ...values.lines,
     ...pieces,
@@ -53,6 +53,7 @@ export const SettingsUndoNotices: React.FC = () => {
       {waiting}
       {values.waiting}
       {lists.waiting}
+      {words.waiting}
       {count > 0 && (
         <div
           ref={all}

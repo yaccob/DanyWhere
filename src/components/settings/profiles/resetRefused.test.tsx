@@ -170,9 +170,7 @@ describe("a refused reset", () => {
       screen.getByRole("button", { name: "Reset End Shortcuts: Send" }),
     );
     await settle();
-    expect(callsOf("resetProfileEntry")).toEqual([
-      [WORK, "end_keys", END, []],
-    ]);
+    expect(callsOf("resetProfileEntry")).toEqual([[WORK, "end_keys", END, []]]);
     expect(raisedNotices()).toEqual([
       "Nothing was reset: “End Shortcuts: Send” can't follow the defaults | " +
         "Change the shortcuts in this profile or in the defaults, then reset again. " +

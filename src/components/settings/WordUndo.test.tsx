@@ -11,13 +11,20 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import type { AppSettings, Profile, RemovedWords, WordsOf } from "@/bindings";
+import type {
+  AppSettings,
+  Profile,
+  RemovedWords,
+  TakenValues,
+  WordsOf,
+} from "@/bindings";
 import SettingsWindow from "@/SettingsWindow";
 import type { NavLocation } from "@/lib/navigation";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { openLocation } from "@/stores/navigationRequestStore";
 import { useRemovedWordsStore } from "@/stores/removedWordsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useValueUndoStore } from "@/stores/valueUndoStore";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith, wordList } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
@@ -32,6 +39,7 @@ import {
 import { expectSame } from "@/test/same";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { asWindow } from "@/test/windows";
+import { changeDefaultInstead, resetValue } from "./profiles/scope/valueUndo";
 import { placeOfWords, wordsIn } from "./wordRemoval";
 
 const WORK = "profile_1795300000001";
@@ -539,4 +547,145 @@ describe("a removed word", () => {
     expect(visibleText()).toContain("Entfernt: „Jakob“ und „Ana“");
     expect(rawTextIn()).toEqual([]);
   });
+});
+
+describe("a word removed before its list was taken", () => {
+  const listOf = (settings: AppSettings, id: string) =>
+    settings.profiles
+      ?.find((one) => one.id === id)
+      ?.own?.includes("custom_words") ?? false;
+  /** What the change of the word list takes: the profile's own, and the
+   * defaults' where they took it over. */
+  const taken = (defaultsToo: boolean): TakenValues => ({
+    items: [...(defaultsToo ? [DEFAULTS_SCOPE] : []), work].map((scope) => ({
+      scope,
+      field: "custom_words",
+      entry: null,
+      before: { kind: "value", value: [] },
+      after: { kind: "nothing" },
+      checked: true,
+    })),
+    orders: [],
+    workflows: [],
+  });
+
+  /** Jakob is removed in Work; then the list goes by `take`, which stores
+   * `next`. */
+  const removeAndTake = async (
+    kind: "reset" | "default",
+    followed: boolean,
+  ) => {
+    let before: AppSettings | undefined;
+    const { take: put } = await start(profile(WORK));
+    /** Stores a change inside a command: the window reads it at once. */
+    const tell = async (change: (now: AppSettings) => AppSettings) => {
+      put(change);
+      await useSettingsStore.getState().refreshSettings();
+    };
+    const removed: RemovedWords = {
+      scope: work,
+      of: CUSTOM,
+      words: [
+        { word: "Jakob", order: ["Sayuri", "Jakob", "Ana"], followers: [] },
+      ],
+      followed: followed
+        ? { name: "", words: ["Sayuri", "Jakob", "Ana"] }
+        : null,
+    };
+    const holds = (own: string[]) => (now: AppSettings) => ({
+      ...now,
+      profiles: now.profiles?.map((one) =>
+        one.id === WORK ? { ...one, own } : one,
+      ),
+    });
+    mockCommand("removeWord", async () => {
+      await tell((now) =>
+        holds(["custom_words"])(
+          withValue(now, work, "custom_words", ["Sayuri", "Ana"]),
+        ),
+      );
+      return ok(removed);
+    });
+    /** The list is gone from Work, and the backend tells the window before
+     * its command is over. */
+    const take = async () => {
+      await tell((now) => {
+        before = now;
+        const next =
+          kind === "default"
+            ? withValue(now, DEFAULTS_SCOPE, "custom_words", ["Sayuri", "Ana"])
+            : now;
+        return holds([])(
+          withValue(next, work, "custom_words", [
+            ...(kind === "default"
+              ? ["Sayuri", "Ana"]
+              : ["Sayuri", "Jakob", "Ana"]),
+          ]),
+        );
+      });
+      return ok(taken(kind === "default"));
+    };
+    mockCommand("resetProfileValues", take);
+    mockCommand("useProfileValueAsDefault", take);
+    mockCommand("canTakeBackProfileValues", async (all) =>
+      all.map(
+        () =>
+          !listOf(useSettingsStore.getState().settings as AppSettings, WORK),
+      ),
+    );
+    mockCommand("getWorkflowsReplacedBy", async () => ({
+      layers: [],
+      follows: [],
+      undo: [],
+    }));
+    mockCommand("takeBackProfileValues", async () => {
+      await tell(() => before!);
+      return ok(null);
+    });
+    await remove(work, CUSTOM, "Jakob");
+    expect(notices()).toEqual(["Removed: “Jakob”."]);
+    await act(async () => {
+      if (kind === "reset") await resetValue(WORK, ["custom_words"]);
+      else await changeDefaultInstead(WORK, "custom_words", undefined, []);
+    });
+    await settle();
+    return { removed };
+  };
+  const undoValue = async () => {
+    await press(screen.getByRole("button", { name: "Undo" }));
+    await settle();
+  };
+
+  for (const [name, kind, followed] of [
+    ["reset", "reset", false],
+    ["made the default", "default", true],
+  ] as const) {
+    test(`comes back once the list that was ${name} is back, where it was removed`, async () => {
+      const { removed } = await removeAndTake(kind, followed);
+      // Alone it would change the list once more, which then couldn't come
+      // back.
+      expect(notices()).toEqual([]);
+      await undoValue();
+      expect(callsOf("takeBackProfileValues")).toHaveLength(1);
+      expect(notices()).toEqual(["Removed: “Jakob”."]);
+      await press(undoOf("Jakob"));
+      expect(callsOf("restoreWords")).toEqual([[removed]]);
+    });
+
+    test(`whose time ends while the list that was ${name} can come back isn't offered after it`, async () => {
+      await removeAndTake(kind, followed);
+      expect(useRemovedWordsStore.getState().notices).toHaveLength(1);
+      await act(async () =>
+        useRemovedWordsStore.setState(({ notices }) => ({
+          notices: notices.map((one) => ({ ...one, expiresAt: Date.now() })),
+        })),
+      );
+      await waitFor(() =>
+        expect(useRemovedWordsStore.getState().notices).toEqual([]),
+      );
+      expect(useValueUndoStore.getState().notices).toHaveLength(1);
+      await undoValue();
+      expect(notices()).toEqual([]);
+    });
+  }
 });

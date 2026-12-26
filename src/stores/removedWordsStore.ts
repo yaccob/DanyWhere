@@ -8,6 +8,7 @@
 import { create } from "zustand";
 import type { RemovedWords } from "@/bindings";
 import { UNDO_MS } from "@/components/settings/history/historyClear";
+import { nextNoticeId } from "./wordListUndoStore";
 
 export interface RemovedWordsNotice {
   id: number;
@@ -32,8 +33,6 @@ interface RemovedWordsState {
   setUndoing: (id: number, undoing: boolean) => void;
 }
 
-let lastId = 0;
-
 export const useRemovedWordsStore = create<RemovedWordsState>((set) => ({
   notices: [],
   show: (removed, id) =>
@@ -49,7 +48,10 @@ export const useRemovedWordsStore = create<RemovedWordsState>((set) => ({
           ? notices.map((notice) =>
               notice.id === id ? { ...notice, removed, expiresAt } : notice,
             )
-          : [...notices, { id: ++lastId, removed, expiresAt, undoing: false }],
+          : [
+              ...notices,
+              { id: nextNoticeId(), removed, expiresAt, undoing: false },
+            ],
       };
     }),
   hide: (id) =>

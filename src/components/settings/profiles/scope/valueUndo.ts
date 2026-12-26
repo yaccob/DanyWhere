@@ -19,6 +19,7 @@ import {
 import { valuesCameBack } from "@/stores/profileUndoCoupling";
 import {
   ordersKept,
+  removedWordsNow,
   useValueUndoStore,
   type TakenWhat,
   type ValueNotice,
@@ -43,15 +44,20 @@ const takeValues = (
 ): Promise<boolean> =>
   runCoupling(() => {
     const make = async () => {
-      const result = await command(ordersKept());
-      if (result.status === "ok") {
-        const { items, workflows } = result.data;
-        if (items.length + workflows.length > 0)
-          useValueUndoStore
-            .getState()
-            .show(what, [result.data], promptOrdersNow());
+      const { show, setTaking } = useValueUndoStore.getState();
+      const words = removedWordsNow();
+      setTaking(true);
+      try {
+        const result = await command(ordersKept());
+        if (result.status === "ok") {
+          const { items, workflows } = result.data;
+          if (items.length + workflows.length > 0)
+            show(what, [result.data], promptOrdersNow(), words);
+        }
+        return result;
+      } finally {
+        setTaking(false);
       }
-      return result;
     };
     return saving(oneByOne(make));
   }, planned);

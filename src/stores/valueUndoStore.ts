@@ -9,11 +9,16 @@ import { create } from "zustand";
 import type {
   DeletedPrompt,
   ListOrder,
+  RemovedWords,
   TakenItem,
   TakenValues,
   TakenWorkflow,
 } from "@/bindings";
 import type { DefaultsPage } from "@/lib/navigation";
+import {
+  useRemovedWordsStore,
+  type RemovedWordsNotice,
+} from "./removedWordsStore";
 import { UNDO_MS } from "@/components/settings/history/historyClear";
 import {
   nextNoticeId,
@@ -44,6 +49,17 @@ export interface TakenWhat {
  * (`promptUndoStore.ts`). */
 export type PromptOrdersThen = ReadonlyMap<number, DeletedPrompt["before"]>;
 
+/** The words removed before a change, by the id of their notice
+ * (`removedWordsStore.ts`), as it was before the change. */
+export type RemovedWordsThen = ReadonlyMap<number, RemovedWords>;
+
+export const removedWordsNow = (): RemovedWordsThen =>
+  new Map(
+    useRemovedWordsStore
+      .getState()
+      .notices.map(({ id, removed }) => [id, removed]),
+  );
+
 export interface ValueNotice {
   id: number;
   what: TakenWhat;
@@ -53,6 +69,7 @@ export interface ValueNotice {
    * the lists while this change stood comes back with it. */
   owed: TakenWorkflow[];
   promptOrders: PromptOrdersThen;
+  removedWords: RemovedWordsThen;
   /** When it goes, in the window's clock. */
   expiresAt: number;
   /** Its "Undo" is on its way: it isn't offered meanwhile. */
@@ -62,10 +79,15 @@ export interface ValueNotice {
 interface ValueUndoState {
   /** The last one done comes last. */
   notices: ValueNotice[];
+  /** A change that takes values is on its way: the settings may show it
+   * before its answer is here. */
+  taking: boolean;
+  setTaking: (taking: boolean) => void;
   show: (
     what: TakenWhat,
     taken: TakenValues[],
     promptOrders: PromptOrdersThen,
+    removedWords: RemovedWordsThen,
   ) => void;
   hide: (id: number) => void;
   /** It was taken back: it goes, and the others are owed its workflows. */
@@ -75,9 +97,23 @@ interface ValueUndoState {
   setUndoing: (id: number, undoing: boolean) => void;
 }
 
+/** The words `notice` found removed are removed where they were again: the
+ * list it took is back. */
+const wordsAsBefore = (notice: ValueNotice) => {
+  const { notices, replace } = useRemovedWordsStore.getState();
+  for (const { id, removed } of notices) {
+    const then = notice.removedWords.get(id);
+    // One that names another word by now goes on as it is.
+    if (then?.words.length !== removed.words.length) continue;
+    if (wordsWaitFor({ id, removed: then }, [notice])) replace(id, then);
+  }
+};
+
 export const useValueUndoStore = create<ValueUndoState>((set) => ({
   notices: [],
-  show: (what, taken, promptOrders) =>
+  taking: false,
+  setTaking: (taking) => set({ taking }),
+  show: (what, taken, promptOrders, removedWords) =>
     set(({ notices }) => ({
       notices: [
         ...notices,
@@ -87,6 +123,7 @@ export const useValueUndoStore = create<ValueUndoState>((set) => ({
           taken,
           owed: [],
           promptOrders,
+          removedWords,
           expiresAt: Date.now() + UNDO_MS,
           undoing: false,
         },
@@ -96,7 +133,9 @@ export const useValueUndoStore = create<ValueUndoState>((set) => ({
     set(({ notices }) => ({
       notices: notices.filter((notice) => notice.id !== id),
     })),
-  takenBack: ({ id, taken, owed }) =>
+  takenBack: (back) => {
+    wordsAsBefore(back);
+    const { id, taken, owed } = back;
     set(({ notices }) => {
       const more = [...owed, ...taken.flatMap(({ workflows }) => workflows)];
       return {
@@ -108,7 +147,8 @@ export const useValueUndoStore = create<ValueUndoState>((set) => ({
               : notice,
           ),
       };
-    }),
+    });
+  },
   setUndoing: (id, undoing) =>
     set(({ notices }) => ({
       notices: notices.map((notice) =>
@@ -167,3 +207,20 @@ export const listWaitsFor = (
  * from before has no place among them. */
 export const forgetTakenValues = (): void =>
   useValueUndoStore.setState({ notices: [] });
+
+/** Whether one of `later` took or replaced the list of the words `removed`
+ * before: put back alone they would change it once more, and what was taken
+ * couldn't come back any more. */
+export const wordsWaitFor = (
+  { id, removed: { scope, of } }: Pick<RemovedWordsNotice, "id" | "removed">,
+  later: readonly ValueNotice[],
+): boolean => {
+  const place = placeOf(
+    of.kind === "list"
+      ? { scope, field: WORD_LISTS, entry: of.id }
+      : { scope, field: of.kind, entry: null },
+  );
+  return later.some(
+    (notice) => notice.id > id && placesOf(notice).includes(place),
+  );
+};

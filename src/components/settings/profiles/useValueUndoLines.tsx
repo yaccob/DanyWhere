@@ -150,7 +150,8 @@ export const useValueUndoLines = (): {
   };
 
   return {
-    offered: notices.filter(({ id }) => offered.has(id)),
+    // One on its way still stands until its answer is here.
+    offered: notices.filter(({ id, undoing }) => undoing || offered.has(id)),
     lines: notices
       .filter((notice, index) => !waits(notice, index))
       .map((notice) => ({
