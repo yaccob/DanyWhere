@@ -2789,29 +2789,30 @@ async changeHistoryKeepForSetting(keep: HistoryKeepFor) : Promise<Result<number,
 },
 /**
  * Queues the entry to be transcribed or post-processed again, as `mode`
- * says. DanyWhere: `version` is the version a post-processing starts from
- * (`None`: the top); its result, like a new transcription's, goes on top
- * (`history_versions`). `prompt_ids`: post-process with exactly those
- * prompts of the library, in that order; `None`: the profile's active ones
- * (`prompt_library`). `use_spoken_instruction`: post-process with the
+ * says. DanyWhere: `version` is the version a post-processing starts from,
+ * as the window showed it (`history_versions::named`; `None`: the top);
+ * nothing is sent when it is gone by the job's turn. Its result, like a new
+ * transcription's, goes on top (`history_versions`). `prompt_ids`:
+ * post-process with exactly those prompts of the library, in that order;
+ * `None`: the profile's active ones (`prompt_library`). `use_spoken_instruction`: post-process with the
  * entry's spoken instruction, if it has one; false for the wand's "Without
  * the spoken instruction". `instruction`: one the user typed for this
  * post-processing, which runs instead of the entry's spoken one, with the
  * prompts as `prompt_ids` says; `None` or blank: none. Its progress and
  * outcome arrive as `TranscriptionJob` events.
  */
-async reprocessHistoryEntry(id: number, mode: ReprocessMode, version: number | null, promptIds: string[] | null, useSpokenInstruction: boolean, instruction: string | null) : Promise<void> {
+async reprocessHistoryEntry(id: number, mode: ReprocessMode, version: VersionName | null, promptIds: string[] | null, useSpokenInstruction: boolean, instruction: string | null) : Promise<void> {
     await TAURI_INVOKE("reprocess_history_entry", { id, mode, version, promptIds, useSpokenInstruction, instruction });
 },
 /**
- * DanyWhere: queues the entry to be post-processed again, version
- * `version` (`None`: the top), as a dictation into its application would be
+ * DanyWhere: queues the entry to be post-processed again, `version` as the
+ * window showed it (`None`: the top), as a dictation into its application would be
  * today: with the profile that application has, which History's menu named
  * `profile_id` (`entry_app_profile`). The result goes on top; nothing is
- * sent when that profile is gone by then. Its progress and outcome arrive
+ * sent when that profile or that version is gone by then. Its progress and outcome arrive
  * as `TranscriptionJob` events.
  */
-async postProcessHistoryEntryInAppProfile(id: number, version: number | null, profileId: string) : Promise<void> {
+async postProcessHistoryEntryInAppProfile(id: number, version: VersionName | null, profileId: string) : Promise<void> {
     await TAURI_INVOKE("post_process_history_entry_in_app_profile", { id, version, profileId });
 },
 /**
@@ -2842,12 +2843,14 @@ async releaseFieldDictation() : Promise<void> {
     await TAURI_INVOKE("release_field_dictation");
 },
 /**
- * Saves the user's `text`, an edit of version `base` of the entry:
- * `replace` changes the top version (only the top), `new` puts a new
- * version on top. Errors: `blank`, `not_top` (replacing a version below
- * the top), `no_such_version`, or the database's message.
+ * Saves the user's `text`, an edit of version `base` of the entry as the
+ * window showed it (`history_versions::named`): `replace` changes the top
+ * version (only the top), `new` puts a new version on top, also where
+ * `base` is gone. Errors: `blank`, `not_top` (replacing a version below
+ * the top), `no_such_version` (replacing one that is gone), or the
+ * database's message.
  */
-async saveHistoryVersion(id: number, base: number, text: string, mode: SaveVersionMode) : Promise<Result<HistoryEntry, string>> {
+async saveHistoryVersion(id: number, base: VersionName, text: string, mode: SaveVersionMode) : Promise<Result<HistoryEntry, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("save_history_version", { id, base, text, mode }) };
 } catch (e) {
@@ -2856,16 +2859,16 @@ async saveHistoryVersion(id: number, base: number, text: string, mode: SaveVersi
 }
 },
 /**
- * Deletes version `index` of the entry, without asking: any version, the
- * transcription too. What the answer calls `deleted` is all
+ * Deletes `version` of the entry as the window showed it, without asking:
+ * any version, the transcription too. What the answer calls `deleted` is all
  * [`restore_history_version`] needs to take it back; `earlier` is that of
  * the version of this entry deleted last before it that can still come
- * back. Errors: `last_version` (the only one), `no_such_version`, or the
- * database's message.
+ * back. Errors: `last_version` (the only one), `no_such_version` (it is
+ * gone), or the database's message.
  */
-async deleteHistoryVersion(id: number, index: number, earlier: DeletedVersion | null) : Promise<Result<VersionDeleted, string>> {
+async deleteHistoryVersion(id: number, version: VersionName, earlier: DeletedVersion | null) : Promise<Result<VersionDeleted, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_history_version", { id, index, earlier }) };
+    return { status: "ok", data: await TAURI_INVOKE("delete_history_version", { id, version, earlier }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2873,23 +2876,25 @@ async deleteHistoryVersion(id: number, index: number, earlier: DeletedVersion | 
 },
 /**
  * Takes the deletion of a version back: it is where it was, with all it
- * had, and what came since stays. The answer names its place; `None`: the
- * entry is gone. Errors: the database's message.
+ * had, and what came since stays. `latest`: the version of this entry
+ * deleted last that can still come back, this one included. The answer
+ * names its place; `None`: the entry is gone. Errors: the database's
+ * message.
  */
-async restoreHistoryVersion(id: number, deleted: DeletedVersion) : Promise<Result<VersionRestored | null, string>> {
+async restoreHistoryVersion(id: number, deleted: DeletedVersion, latest: DeletedVersion | null) : Promise<Result<VersionRestored | null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("restore_history_version", { id, deleted }) };
+    return { status: "ok", data: await TAURI_INVOKE("restore_history_version", { id, deleted, latest }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
 /**
- * Moves version `from` of the entry to place `to` (counted from the
- * bottom, as it is afterwards); the top one is the entry's result. Errors:
- * `no_such_version`, or the database's message.
+ * Moves version `from` of the entry to the place version `to` has, both as
+ * the window showed them; the top one is the entry's result. Errors:
+ * `no_such_version` (either is gone), or the database's message.
  */
-async moveHistoryVersion(id: number, from: number, to: number) : Promise<Result<HistoryEntry, string>> {
+async moveHistoryVersion(id: number, from: VersionName, to: VersionName) : Promise<Result<HistoryEntry, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("move_history_version", { id, from, to }) };
 } catch (e) {
@@ -4667,7 +4672,12 @@ post_processed_text: string | null; post_process_prompt: string | null;
  * Whether the entry counted as post-processed before, and what it kept
  * of the dictation's own ask.
  */
-post_process_requested: boolean; own_post_process_requested: boolean | null }
+post_process_requested: boolean; own_post_process_requested: boolean | null; 
+/**
+ * Whether it counts no longer because its last post-processing was
+ * deleted, by this deleting or by one before it.
+ */
+mark_taken: boolean }
 /**
  * A deleted list, with what "Undo" needs to put it back.
  */
@@ -9189,6 +9199,14 @@ export type StartPage =
  */
 "last_shown"
 /**
+ * One step of a [`VersionName`].
+ */
+export type StepName = { by: VersionAuthor; 
+/**
+ * Unix milliseconds, `None` as in the step itself.
+ */
+at: number | null }
+/**
  * DanyWhere: the profile an AI step ran in, as it was then.
  */
 export type StepProfile = { id: string; 
@@ -9435,7 +9453,13 @@ export type TranscriptionJobStatus =
  * the top version already has, so the entry has no new version
  * (`history_versions::apply_post_processing`); History says so.
  */
-{ state: "unchanged" } | { state: "failed"; error: string }
+{ state: "unchanged" } | 
+/**
+ * DanyWhere: the version to post-process was deleted or corrected
+ * before the job's turn (`history_versions::named`): nothing was sent;
+ * History says so.
+ */
+{ state: "version_gone" } | { state: "failed"; error: string }
 /**
  * How a dictation ended.
  */
@@ -9772,6 +9796,18 @@ export type VersionAuthor =
  * needs.
  */
 export type VersionDeleted = { entry: HistoryEntry; deleted: DeletedVersion }
+/**
+ * A version as the window showed it when the person chose it. It is known
+ * again by its text and by who made each of its steps and when, all of
+ * which the database keeps anyway: a version corrected since is another
+ * one.
+ */
+export type VersionName = { 
+/**
+ * Its number then, counted from the bottom: where it is looked for
+ * first, and which of two that are alike is meant.
+ */
+index: number; text: string; steps: StepName[] }
 /**
  * One version's notes as the file has them.
  */

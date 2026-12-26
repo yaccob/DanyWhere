@@ -2230,6 +2230,7 @@
         "changeError": "Premik ali brisanje ni uspelo. Poskusite znova.",
         "deleted": "Različica »{{text}}« je izbrisana.",
         "undoError": "Različice ni bilo mogoče obnoviti. Poskusite znova.",
+        "gone": "Izbrano besedilo je bilo medtem izbrisano ali spremenjeno. Nič ni bilo narejeno in umetni inteligenci ni bilo nič poslano.",
         "unchanged": "Umetna inteligenca je vrnila enako besedilo, kot je rezultat vnosa, zato nova različica ni bila dodana."
       },
       "madeWith": {

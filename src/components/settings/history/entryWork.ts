@@ -4,6 +4,7 @@
 // list another entry takes the view's place, in the list an entry is closed,
 // and a search or a filter hides whole rows. What was being typed waits
 // here until its entry shows again. The page left, it is gone.
+import type { StepName } from "@/bindings";
 import { type DraftHolder, draftsChanged } from "@/lib/heldDrafts";
 import type { TextMatcher } from "./historySearch";
 
@@ -16,12 +17,17 @@ export interface EntryWork {
   /** The version being corrected (null: none), and the text so far. */
   editing: number | null;
   draft: string;
-  /** That version's text as the correction began: what is stored of it. */
+  /** That version's text as the correction began, what is stored of it, and
+   * what made it: saving means this one, wherever it is by then. */
   stored: string;
+  steps: readonly StepName[];
   /** Whether the field for an instruction of one's own is open, and what
    * stands in it. */
   instructing: boolean;
   instruction: string;
+  /** The one the job under way was sent with, for its field to have again
+   * should the version it was for be gone (empty: none). */
+  sent: string;
 }
 
 export const NO_WORK: EntryWork = {
@@ -30,8 +36,10 @@ export const NO_WORK: EntryWork = {
   editing: null,
   draft: "",
   stored: "",
+  steps: [],
   instructing: false,
   instruction: "",
+  sent: "",
 };
 
 /** The work of every entry of the page. An entry hears of its own only

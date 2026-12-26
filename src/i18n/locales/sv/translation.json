@@ -2230,6 +2230,7 @@
         "changeError": "Det gick inte att flytta eller ta bort. Försök igen.",
         "deleted": "Versionen ”{{text}}” har tagits bort.",
         "undoError": "Det gick inte att återställa versionen. Försök igen.",
+        "gone": "Den valda texten har under tiden tagits bort eller ändrats. Inget har gjorts och inget har skickats till AI:n.",
         "unchanged": "AI:n returnerade samma text som postens resultat, så ingen ny version lades till."
       },
       "madeWith": {

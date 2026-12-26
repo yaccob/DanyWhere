@@ -2230,6 +2230,7 @@
         "changeError": "Moving or deleting didn't work. Please try again.",
         "deleted": "Version “{{text}}” deleted.",
         "undoError": "The deleted version couldn't be brought back. Please try again.",
+        "gone": "The chosen text was deleted or changed in the meantime. Nothing was done, and nothing was sent to the AI.",
         "unchanged": "The AI returned the same text as the entry's result, so no new version was added."
       },
       "madeWith": {

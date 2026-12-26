@@ -2230,6 +2230,7 @@
         "changeError": "Impossible de déplacer ou de supprimer. Veuillez réessayer.",
         "deleted": "Version « {{text}} » supprimée.",
         "undoError": "Impossible de restaurer la version. Veuillez réessayer.",
+        "gone": "Le texte choisi a été supprimé ou modifié entre-temps. Rien n'a été fait et rien n'a été envoyé à l'IA.",
         "unchanged": "L'IA a renvoyé le même texte que le résultat de l'entrée ; aucune nouvelle version n'a donc été ajoutée."
       },
       "madeWith": {

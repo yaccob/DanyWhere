@@ -1,0 +1,522 @@
+[
+  {
+    "what": "where it was",
+    "stack": [
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "text": "Clean.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 2
+          }
+        ]
+      },
+      {
+        "text": "Mine.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 3
+          },
+          {
+            "by": "user",
+            "at": 4
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 1,
+      "text": "Clean.",
+      "steps": [
+        {
+          "by": "ai",
+          "at": 2
+        }
+      ]
+    },
+    "place": 1
+  },
+  {
+    "what": "one beneath it is gone",
+    "stack": [
+      {
+        "text": "Clean.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 2
+          }
+        ]
+      },
+      {
+        "text": "Mine.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 3
+          },
+          {
+            "by": "user",
+            "at": 4
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 2,
+      "text": "Mine.",
+      "steps": [
+        {
+          "by": "ai",
+          "at": 3
+        },
+        {
+          "by": "user",
+          "at": 4
+        }
+      ]
+    },
+    "place": 1
+  },
+  {
+    "what": "one beneath it came back",
+    "stack": [
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "text": "Clean.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 2
+          }
+        ]
+      },
+      {
+        "text": "Mine.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 3
+          },
+          {
+            "by": "user",
+            "at": 4
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 1,
+      "text": "Mine.",
+      "steps": [
+        {
+          "by": "ai",
+          "at": 3
+        },
+        {
+          "by": "user",
+          "at": 4
+        }
+      ]
+    },
+    "place": 2
+  },
+  {
+    "what": "it is gone",
+    "stack": [
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "text": "Mine.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 3
+          },
+          {
+            "by": "user",
+            "at": 4
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 1,
+      "text": "Clean.",
+      "steps": [
+        {
+          "by": "ai",
+          "at": 2
+        }
+      ]
+    },
+    "place": null
+  },
+  {
+    "what": "it is gone, and the one now at its number reads alike",
+    "stack": [
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "text": "Clean.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 9
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 1,
+      "text": "Clean.",
+      "steps": [
+        {
+          "by": "ai",
+          "at": 2
+        }
+      ]
+    },
+    "place": null
+  },
+  {
+    "what": "corrected since",
+    "stack": [
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "text": "Clean, mine.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 2
+          },
+          {
+            "by": "user",
+            "at": 5
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 1,
+      "text": "Clean.",
+      "steps": [
+        {
+          "by": "ai",
+          "at": 2
+        }
+      ]
+    },
+    "place": null
+  },
+  {
+    "what": "corrected and corrected back",
+    "stack": [
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "text": "Clean.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 2
+          },
+          {
+            "by": "user",
+            "at": 5
+          },
+          {
+            "by": "user",
+            "at": 6
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 1,
+      "text": "Clean.",
+      "steps": [
+        {
+          "by": "ai",
+          "at": 2
+        }
+      ]
+    },
+    "place": null
+  },
+  {
+    "what": "the same text by another hand",
+    "stack": [
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "text": "Clean.",
+        "steps": [
+          {
+            "by": "user",
+            "at": 2
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 1,
+      "text": "Clean.",
+      "steps": [
+        {
+          "by": "ai",
+          "at": 2
+        }
+      ]
+    },
+    "place": null
+  },
+  {
+    "what": "a time the entry doesn't know is not any time",
+    "stack": [
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": null
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 0,
+      "text": "raw",
+      "steps": [
+        {
+          "by": "transcription",
+          "at": 1
+        }
+      ]
+    },
+    "place": null
+  },
+  {
+    "what": "spaces count",
+    "stack": [
+      {
+        "text": "raw ",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 0,
+      "text": "raw",
+      "steps": [
+        {
+          "by": "transcription",
+          "at": 1
+        }
+      ]
+    },
+    "place": null
+  },
+  {
+    "what": "of two alike the nearer one",
+    "stack": [
+      {
+        "text": "same",
+        "steps": [
+          {
+            "by": "user",
+            "at": null
+          }
+        ]
+      },
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "text": "Clean.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 2
+          }
+        ]
+      },
+      {
+        "text": "same",
+        "steps": [
+          {
+            "by": "user",
+            "at": null
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 2,
+      "text": "same",
+      "steps": [
+        {
+          "by": "user",
+          "at": null
+        }
+      ]
+    },
+    "place": 3
+  },
+  {
+    "what": "of two alike as near the lower one",
+    "stack": [
+      {
+        "text": "same",
+        "steps": [
+          {
+            "by": "user",
+            "at": null
+          }
+        ]
+      },
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "text": "same",
+        "steps": [
+          {
+            "by": "user",
+            "at": null
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 1,
+      "text": "same",
+      "steps": [
+        {
+          "by": "user",
+          "at": null
+        }
+      ]
+    },
+    "place": 0
+  },
+  {
+    "what": "a number past the end",
+    "stack": [
+      {
+        "text": "raw",
+        "steps": [
+          {
+            "by": "transcription",
+            "at": 1
+          }
+        ]
+      },
+      {
+        "text": "Clean.",
+        "steps": [
+          {
+            "by": "ai",
+            "at": 2
+          }
+        ]
+      }
+    ],
+    "name": {
+      "index": 40,
+      "text": "raw",
+      "steps": [
+        {
+          "by": "transcription",
+          "at": 1
+        }
+      ]
+    },
+    "place": 0
+  },
+  {
+    "what": "an entry without versions",
+    "stack": [],
+    "name": {
+      "index": 0,
+      "text": "raw",
+      "steps": [
+        {
+          "by": "transcription",
+          "at": 1
+        }
+      ]
+    },
+    "place": null
+  }
+]

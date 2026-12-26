@@ -24,6 +24,7 @@
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
 mod after_change;
+pub mod at_start;
 pub mod collected_menu;
 mod menu;
 mod place_line;
@@ -439,7 +440,9 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
 
     // Tray not built yet (early secure-input monitor callbacks). The intent
     // is kept and picked up by the first sync after the tray exists.
-    if app.try_state::<TrayIcon>().is_none() {
+    // DanyWhere: where the system gave none, the sync goes on for the footer
+    // and the overlay's sign below; the apply finds no tray and does nothing.
+    if app.try_state::<TrayIcon>().is_none() && app.try_state::<at_start::NoTray>().is_none() {
         return;
     }
 
@@ -450,20 +453,10 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
     // DanyWhere: and draw the dot onto it there (`update`).
     let needs_icon = !state.lock().icons.contains_key(&icon_key);
     let loaded_icon = if needs_icon {
-        match load_tray_icon(
-            app.state::<AppPaths>()
-                .resource(desired.icon_path)
-                .map_err(|_| tauri::Error::UnknownPath),
-        ) {
-            Ok(image) => Some(icon_image(
-                &image,
-                desired.update_dot.then(|| get_current_theme(app)).as_ref(),
-            )),
-            Err(err) => {
-                error!("Failed to load tray icon '{}': {err}", desired.icon_path);
-                None
-            }
-        }
+        Some(icon_image(
+            &at_start::icon(&app.state::<AppPaths>(), desired.icon_path),
+            desired.update_dot.then(|| get_current_theme(app)).as_ref(),
+        ))
     } else {
         None
     };
@@ -1049,7 +1042,10 @@ pub fn icon_clicked(app: &AppHandle) {
 }
 
 pub fn set_tray_visibility(app: &AppHandle, visible: bool) {
-    let tray = app.state::<TrayIcon>();
+    let Some(tray) = app.try_state::<TrayIcon>() else {
+        warn!("Tray visibility not set to {visible}: there is no tray");
+        return;
+    };
     if let Err(e) = tray.set_visible(visible) {
         error!("Failed to set tray visibility: {}", e);
     } else {

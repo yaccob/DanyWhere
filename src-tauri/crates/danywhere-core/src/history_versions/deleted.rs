@@ -38,6 +38,9 @@ pub struct DeletedVersion {
     /// of the dictation's own ask.
     pub post_process_requested: bool,
     pub own_post_process_requested: Option<bool>,
+    /// Whether it counts no longer because its last post-processing was
+    /// deleted, by this deleting or by one before it.
+    pub mark_taken: bool,
 }
 
 /// What deleting a version answers: the entry as it is now, and what "Undo"
@@ -82,6 +85,12 @@ pub fn delete(
     earlier: Option<&DeletedVersion>,
 ) -> Result<(Vec<HistoryVersion>, DeletedVersion), VersionError> {
     let left = delete_version(&entry.versions, index)?;
+    let marked = entry.post_process_requested;
+    let takes =
+        marked && requested_after_delete(&entry.versions, marked, index, &left) == Some(false);
+    let taken_before = !marked
+        && !has_ai_step(&entry.versions)
+        && earlier.is_some_and(|earlier| earlier.mark_taken);
     let (order, place) = order_with(&entry.versions, index as usize, earlier);
     let deleted = DeletedVersion {
         index,
@@ -92,6 +101,7 @@ pub fn delete(
         post_process_prompt: entry.post_process_prompt.clone(),
         post_process_requested: entry.post_process_requested,
         own_post_process_requested: entry.own_post_process_requested,
+        mark_taken: takes || taken_before,
     };
     Ok((left, deleted))
 }
@@ -99,8 +109,13 @@ pub fn delete(
 /// Takes a [`delete`] back in `entry` as it is now. Where the stack is still
 /// the one the deleting left, it is exactly the one before; else the version
 /// goes after the one that was beneath it, and what came on top since stays
-/// on top.
-pub fn restore(entry: &HistoryEntry, deleted: &DeletedVersion) -> Result<Restored, VersionError> {
+/// on top. `latest` is the version of this entry deleted last that "Undo" can
+/// still bring back, this one included.
+pub fn restore(
+    entry: &HistoryEntry,
+    deleted: &DeletedVersion,
+    latest: Option<&DeletedVersion>,
+) -> Result<Restored, VersionError> {
     let now = &entry.versions;
     let left = delete_version(&deleted.stack, deleted.index)?;
     let version = &deleted.stack[deleted.index as usize];
@@ -130,16 +145,21 @@ pub fn restore(entry: &HistoryEntry, deleted: &DeletedVersion) -> Result<Restore
     let before = deleted.post_process_requested;
     let after =
         requested_after_delete(&deleted.stack, before, deleted.index, &left).unwrap_or(before);
-    // It counts again where a deleting took that; never less for a version
-    // more, and a mark set meanwhile stays.
-    let taken = before && !entry.post_process_requested && (!after || !has_ai_step(now));
+    // It counts again where a deleting took that, also that of a version
+    // made later than this one was deleted; never less for a version more,
+    // and a mark set meanwhile stays.
+    let taken_later = latest.is_some_and(|latest| latest.mark_taken);
+    let taken = !entry.post_process_requested
+        && (before && !after || !has_ai_step(now) && (before || taken_later));
     let requested = (taken && has_ai_step(&versions)).then_some(true);
     Ok(Restored {
         versions,
         place: u32::try_from(place).unwrap_or(u32::MAX),
         post_processed,
         requested,
-        untouched: untouched && entry.post_process_requested == after,
+        untouched: untouched
+            && entry.post_process_requested == after
+            && requested.unwrap_or(after) == before,
     })
 }
 
@@ -257,7 +277,7 @@ mod tests {
     }
 
     fn undone(entry: &mut HistoryEntry, back: &DeletedVersion) -> Restored {
-        let restored = restore(entry, back).expect("restored");
+        let restored = restore(entry, back, None).expect("restored");
         entry.versions = restored.versions.clone();
         if let Some(requested) = restored.requested {
             entry.post_process_requested = requested;
@@ -438,6 +458,37 @@ mod tests {
         assert!(entry.post_process_requested);
     }
 
+    /// A post-processing deleted while the entry didn't count, then one made
+    /// and deleted that did: whichever comes back first, the entry has one
+    /// again and counts, and the dictation's own ask isn't touched.
+    #[test]
+    fn an_older_post_processing_back_counts_where_a_newer_one_took_the_mark() {
+        for third in [false, true] {
+            let mut entry = test_entry(stack()[..2].to_vec());
+            let older = deleted(&mut entry, 1, None);
+            assert!(!older.mark_taken);
+            entry.versions.push(sent("New.", 9, "openai"));
+            entry.versions.push(made("Mine.", User, 10));
+            entry.post_process_requested = true;
+            let newer = deleted(&mut entry, 1, Some(&older));
+            assert!(newer.mark_taken && !entry.post_process_requested);
+            // One deleted after it that has nothing to do with it.
+            let latest = match third {
+                true => deleted(&mut entry, 1, Some(&newer)),
+                false => newer.clone(),
+            };
+            assert!(latest.mark_taken);
+            let restored = restore(&entry, &older, Some(&latest)).unwrap();
+            assert_eq!(restored.requested, Some(true), "{third}");
+            assert!(!restored.untouched, "{third}");
+            // Alone it never counted.
+            assert_eq!(
+                restore(&entry, &older, Some(&older)).unwrap().requested,
+                None
+            );
+        }
+    }
+
     /// Transcribed again without post-processing meanwhile, beside another
     /// post-processing that stayed: that answer is the newer one.
     #[test]
@@ -457,14 +508,14 @@ mod tests {
         entry.post_process_prompt = Some("Fix it".into());
         let back = deleted(&mut entry, 1, None);
         entry.post_processed_text = None;
-        let restored = restore(&entry, &back).unwrap();
+        let restored = restore(&entry, &back, None).unwrap();
         assert_eq!(
             restored.post_processed,
             Some(("Clean.".into(), Some("Fix it".into())))
         );
         entry.versions.push(sent("New.", 9, "openai"));
         entry.post_processed_text = Some("New.".into());
-        assert_eq!(restore(&entry, &back).unwrap().post_processed, None);
+        assert_eq!(restore(&entry, &back, None).unwrap().post_processed, None);
     }
 
     #[test]
@@ -475,8 +526,14 @@ mod tests {
         let mut back = deleted(&mut entry, 1, None);
         back.place = 40;
         entry.versions.pop();
-        assert_eq!(restore(&entry, &back), Err(VersionError::NoSuchVersion));
+        assert_eq!(
+            restore(&entry, &back, None),
+            Err(VersionError::NoSuchVersion)
+        );
         back.index = 40;
-        assert_eq!(restore(&entry, &back), Err(VersionError::NoSuchVersion));
+        assert_eq!(
+            restore(&entry, &back, None),
+            Err(VersionError::NoSuchVersion)
+        );
     }
 }

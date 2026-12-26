@@ -3,8 +3,10 @@ import type {
   HistoryEntry,
   HistoryVersion,
   VersionAuthor,
+  VersionName,
   VersionStep,
 } from "@/bindings";
+import named from "../../../../src-tauri/crates/danywhere-core/src/history_versions/named_cases.json";
 import table from "../../../../src-tauri/crates/danywhere-core/src/history_versions/offer_cases.json";
 import { EMPTY_SEARCH, textMatcher, type SearchFields } from "./historySearch";
 import {
@@ -15,12 +17,12 @@ import {
   dropSlot,
   entryText,
   hasText,
-  indexAfterDelete,
-  indexAfterMove,
   isSaveShortcut,
   matchingVersions,
   modelName,
   moveTarget,
+  nameVersion,
+  placeOf,
   ranWithSpokenInstruction,
   saveModes,
   shownVersion,
@@ -312,24 +314,27 @@ check("where a version moves to", () => {
   assert.equal(moveTarget(threeLayers, 1, "down"), 0);
 });
 
-check("a version keeps being shown when another one moves", () => {
-  // The one moved.
-  assert.equal(indexAfterMove(0, 0, 2), 2);
-  assert.equal(indexAfterMove(2, 2, 0), 0);
-  // One it passed.
-  assert.equal(indexAfterMove(1, 0, 2), 0);
-  assert.equal(indexAfterMove(2, 0, 2), 1);
-  assert.equal(indexAfterMove(0, 2, 0), 1);
-  assert.equal(indexAfterMove(1, 2, 0), 2);
-  // One it didn't pass.
-  assert.equal(indexAfterMove(0, 1, 2), 0);
-  assert.equal(indexAfterMove(3, 0, 2), 3);
+check("a version named is found where the backend finds it", () => {
+  assert.ok(named.length > 10);
+  for (const { what, stack, name, place } of named) {
+    const found = placeOf(
+      { versions: stack as HistoryVersion[] },
+      name as VersionName,
+    );
+    assert.equal(found, place, what);
+  }
 });
 
-check("a version keeps being shown when another one goes", () => {
-  assert.equal(indexAfterDelete(1, 1), null);
-  assert.equal(indexAfterDelete(2, 0), 1);
-  assert.equal(indexAfterDelete(0, 2), 0);
+check("a version is named by its text and by what made it", () => {
+  const stack = threeLayers;
+  stack.versions.forEach((_, index) => {
+    const name = nameVersion(stack, index);
+    assert.ok(name);
+    assert.deepEqual(Object.keys(name).sort(), ["index", "steps", "text"]);
+    assert.ok(name.steps.every((step) => Object.keys(step).length === 2));
+    assert.equal(placeOf(stack, name), index);
+  });
+  assert.equal(nameVersion(stack, 7), null);
 });
 
 // ---- Dragging a chip -----------------------------------------------------

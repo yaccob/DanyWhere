@@ -2230,6 +2230,7 @@
         "changeError": "Impossibile spostare o eliminare. Riprova.",
         "deleted": "Versione «{{text}}» eliminata.",
         "undoError": "Impossibile ripristinare la versione. Riprova.",
+        "gone": "Nel frattempo il testo scelto è stato eliminato o modificato. Non è stato fatto nulla e nulla è stato inviato all'IA.",
         "unchanged": "L'IA ha restituito lo stesso testo del risultato dell'elemento, quindi non è stata aggiunta alcuna nuova versione."
       },
       "madeWith": {

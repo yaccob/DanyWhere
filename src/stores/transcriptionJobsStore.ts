@@ -9,7 +9,9 @@ export type ActiveJobStatus = Extract<
   { state: "queued" } | { state: "running" } | { state: "post_processing" }
 >;
 
-const isActive = (status: TranscriptionJobStatus): status is ActiveJobStatus =>
+export const isActive = (
+  status: TranscriptionJobStatus,
+): status is ActiveJobStatus =>
   status.state === "queued" ||
   status.state === "running" ||
   status.state === "post_processing";
@@ -56,6 +58,14 @@ export const useTranscriptionJobsStore = create<TranscriptionJobsStore>()(
           notify({
             cause: "person",
             title: i18n.t("settings.history.versions.unchanged"),
+            level: "warning",
+          });
+        }
+        // DanyWhere: ✨ was for a version that is gone: nothing went out.
+        if (status.state === "version_gone" && thisWindow() === "main") {
+          notify({
+            cause: "person",
+            title: i18n.t("settings.history.versions.gone"),
             level: "warning",
           });
         }

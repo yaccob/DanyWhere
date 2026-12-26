@@ -25,6 +25,7 @@ use danywhere_core::events::TranscriptionJobStatus;
 use danywhere_core::events::{CoreEvent, EventSink};
 use danywhere_core::failed_request::FailedRequest;
 use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::history_versions::named::{VersionAt, VersionName};
 use danywhere_core::history_versions::{
     NewTranscription, PostProcessTarget, PostProcessed, VersionError,
 };
@@ -416,8 +417,9 @@ struct Running {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Work {
     mode: ReprocessMode,
-    /// The version a post-processing starts from; `None`: the top.
-    version: Option<u32>,
+    /// The version a post-processing starts from, as History showed it
+    /// (`history_versions::named`); `None`: the top.
+    version: Option<VersionName>,
     /// DanyWhere: the prompts of the library its post-processing runs, in
     /// this order; `None`: the profile's active ones (`prompt_library`).
     prompt_ids: Option<Vec<String>>,
@@ -493,17 +495,6 @@ impl Jobs {
         self.retries
             .pop_front()
             .or_else(|| self.files.pop_front().map(|id| (id, Work::TRANSCRIBE)))
-    }
-
-    /// DanyWhere: a deleted version of the entry is back at `place`: its
-    /// job that waits still means the version it was asked for, now one
-    /// further up.
-    fn version_is_back(&mut self, entry_id: i64, place: u32) {
-        for (_, work) in self.retries.iter_mut().filter(|(id, _)| *id == entry_id) {
-            work.version = work
-                .version
-                .map(|version| version + u32::from(version >= place));
-        }
     }
 
     /// Drops the entry from the queues; whether it was in one.
@@ -673,7 +664,7 @@ impl TranscriptionJobManager {
     /// Queues the entry to be transcribed or post-processed again, ahead of
     /// any file. `version`: the version a post-processing starts from
     /// (`None`: the top); its result goes on top.
-    pub fn reprocess(&self, entry_id: i64, mode: ReprocessMode, version: Option<u32>) {
+    pub fn reprocess(&self, entry_id: i64, mode: ReprocessMode, version: Option<VersionName>) {
         self.reprocess_with_prompts(entry_id, mode, version, None, true, None);
     }
 
@@ -687,7 +678,7 @@ impl TranscriptionJobManager {
         &self,
         entry_id: i64,
         mode: ReprocessMode,
-        version: Option<u32>,
+        version: Option<VersionName>,
         prompt_ids: Option<Vec<String>>,
         use_instruction: bool,
         instruction: Option<String>,
@@ -712,7 +703,7 @@ impl TranscriptionJobManager {
     pub fn post_process_in_app_profile(
         &self,
         entry_id: i64,
-        version: Option<u32>,
+        version: Option<VersionName>,
         profile_id: String,
     ) {
         self.queue(
@@ -787,13 +778,6 @@ impl TranscriptionJobManager {
         self.wake.notify_one();
     }
 
-    /// DanyWhere: "Undo" put a deleted version of the entry back at `place`
-    /// (`history_versions::deleted`): a job that waits for its turn goes on
-    /// with the version it was asked for.
-    pub fn version_is_back(&self, entry_id: i64, place: u32) {
-        self.lock().version_is_back(entry_id, place);
-    }
-
     /// Stops the entry's job: a queued one is dropped, a running one stops
     /// before its next chunk.
     pub fn cancel(&self, entry_id: i64) {
@@ -859,6 +843,7 @@ impl TranscriptionJobManager {
             }
             TranscriptionJobStatus::Finished
             | TranscriptionJobStatus::Unchanged
+            | TranscriptionJobStatus::VersionGone
             | TranscriptionJobStatus::Failed { .. } => {
                 self.told().remove(&entry_id);
             }
@@ -914,6 +899,7 @@ impl TranscriptionJobManager {
                     error: e.to_string(),
                 },
                 Ok(JobEnd::Finished { unchanged, .. }) => finished_status(*unchanged),
+                Ok(JobEnd::VersionGone) => TranscriptionJobStatus::VersionGone,
                 _ => TranscriptionJobStatus::Finished,
             };
             // The notices go before the end is told, outside the lock: a
@@ -998,6 +984,20 @@ impl TranscriptionJobManager {
         let stored = self.stored_settings();
         let profile_mode = stored.post_process_mode;
         if !work.mode.transcribes() {
+            // DanyWhere: the version it was asked for, wherever it is by
+            // now; no other one goes out in its place.
+            let version = match &work.version {
+                None => None,
+                Some(name) => match name.place_in(&entry.versions) {
+                    Ok(place) => Some(place),
+                    Err(_) => {
+                        info!(
+                            "The version to post-process of entry {entry_id} is gone; nothing was sent"
+                        );
+                        return Ok(JobEnd::VersionGone);
+                    }
+                },
+            };
             // DanyWhere: or with the profile the entry's application has
             // now (`entry_app_profile`); nothing goes out where the profile
             // the menu named is gone.
@@ -1046,6 +1046,7 @@ impl TranscriptionJobManager {
                 &*hm,
                 &entry,
                 &work,
+                version,
                 cancelled,
                 instruction.as_deref(),
                 run.as_ref(),
@@ -1376,8 +1377,8 @@ impl TranscriptionJobManager {
         })
     }
 
-    /// Post-processes the version `work` names of the entry (`None`: the
-    /// top), with its prompts and `instruction`; the result goes on top,
+    /// Post-processes `version` of the entry (`None`: the top), with the
+    /// prompts of `work` and `instruction`; the result goes on top,
     /// every version stays (`history_versions`). Needs
     /// no recording and no model. When nothing new comes out, the entry
     /// keeps what it had. DanyWhere: with `run`, as a dictation into the
@@ -1385,24 +1386,26 @@ impl TranscriptionJobManager {
     /// (`entry_app_profile`): that profile's settings and its end with the
     /// dictation's id, which says whether context and the kept pieces go
     /// along and which prompt goes first; else the profile in use.
+    #[allow(clippy::too_many_arguments)]
     fn post_process_again(
         &self,
         hm: &dyn JobHistory,
         entry: &HistoryEntry,
         work: &Work,
+        version: Option<u32>,
         cancelled: &AtomicBool,
         instruction: Option<&str>,
         run: Option<&AppProfileRun>,
     ) -> Result<JobEnd> {
         let prompts = work.prompt_ids.as_deref();
         let typed = work.typed_instruction().is_some();
-        let (transcript, replacements) = post_process_input(entry, work.version)?;
+        let (transcript, replacements) = post_process_input(entry, version)?;
         let spoken = transcript;
         // DanyWhere: the transcript goes with the text pieces its dictation
         // put in with it; a version made from it has them in already.
         let text_pieces = hm.text_pieces(entry.id);
-        let joined = with_text_pieces(entry, work.version, transcript, &text_pieces);
-        let pieces_sent = if takes_text_pieces(entry, work.version) {
+        let joined = with_text_pieces(entry, version, transcript, &text_pieces);
+        let pieces_sent = if takes_text_pieces(entry, version) {
             text_pieces.pieces.len()
         } else {
             0
@@ -1426,7 +1429,7 @@ impl TranscriptionJobManager {
         };
         // DanyWhere: the parts of its text, each by itself, where the
         // pieces go in with what was spoken.
-        let text_parts = if takes_text_pieces(entry, work.version) {
+        let text_parts = if takes_text_pieces(entry, version) {
             text_pieces.parts_with(spoken)
         } else {
             Vec::new()
@@ -1599,7 +1602,7 @@ fn keep_failed_step(
     }
 }
 
-/// A cancelled job changes no notices.
+/// A cancelled job changes no notices, nor does one whose version is gone.
 enum JobEnd {
     /// `transcribed` is false when the job only post-processed;
     /// `unchanged`: its result equals the entry's top version;
@@ -1613,6 +1616,8 @@ enum JobEnd {
         profile: Option<String>,
     },
     Cancelled,
+    /// DanyWhere: the version to post-process is gone; nothing was sent.
+    VersionGone,
 }
 
 /// The status a job that ran to its end reports: `Unchanged` when its

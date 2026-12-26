@@ -2230,6 +2230,7 @@
         "changeError": "Taşıma veya silme başarısız oldu. Lütfen tekrar deneyin.",
         "deleted": "“{{text}}” sürümü silindi.",
         "undoError": "Sürüm geri getirilemedi. Lütfen tekrar deneyin.",
+        "gone": "Seçilen metin bu arada silindi veya değiştirildi. Hiçbir şey yapılmadı ve yapay zekâya hiçbir şey gönderilmedi.",
         "unchanged": "Yapay zekâ, kaydın sonucuyla aynı metni döndürdü; bu yüzden yeni sürüm eklenmedi."
       },
       "madeWith": {

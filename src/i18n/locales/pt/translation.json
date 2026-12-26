@@ -2230,6 +2230,7 @@
         "changeError": "Falha ao mover ou excluir. Tente novamente.",
         "deleted": "Versão “{{text}}” excluída.",
         "undoError": "Não foi possível restaurar a versão. Tente novamente.",
+        "gone": "Entretanto, o texto escolhido foi excluído ou alterado. Nada foi feito e nada foi enviado à IA.",
         "unchanged": "A IA devolveu o mesmo texto do resultado da entrada, por isso nenhuma versão nova foi adicionada."
       },
       "madeWith": {

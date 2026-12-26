@@ -1,8 +1,9 @@
 //! Long random sequences of what a person does with the versions of an entry
 //! (delete, "Undo" in any order, the ten seconds over, the wand, a
 //! correction, another place, transcribed again, a clearing taken back, the
-//! entry deleted and back), held after every step to a plain model: a list that keeps a deleted version at
-//! its place, only marked as gone.
+//! entry deleted and back), held after every step to a plain model: a list
+//! that keeps a deleted version at its place, only marked as gone. The window
+//! that asks for it may show the entry as it was some steps ago.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -13,9 +14,10 @@ use danywhere_core::events::testing::RecordingSink;
 use danywhere_core::history_clear::{ClearRequest, ClearScope};
 use danywhere_core::history_entry::TranscribedWith;
 use danywhere_core::history_versions::deleted::DeletedVersion;
+use danywhere_core::history_versions::named::VersionName;
 use danywhere_core::history_versions::{
-    AiStepDetails, NewTranscription, PostProcessTarget, PostProcessed, SaveVersionMode,
-    VersionAuthor, VersionStep,
+    AiStepDetails, HistoryVersion, NewTranscription, PostProcessTarget, PostProcessed,
+    SaveVersionMode, VersionAuthor, VersionStep,
 };
 use danywhere_core::settings::{RecordingStorageLimit, LOCAL_MODEL_PROVIDER_ID as LOCAL_PROVIDER};
 
@@ -44,8 +46,6 @@ struct Item {
     text: String,
     ai: bool,
     gone: bool,
-    /// Whether the entry counted as post-processed as it was deleted.
-    counted: bool,
 }
 
 /// What should hold, without a word of how it is stored.
@@ -57,9 +57,6 @@ struct Model {
     mark: bool,
     /// The deleting of the last post-processing took the mark.
     mark_taken: bool,
-    /// A post-processing deleted while the entry didn't count is back beside
-    /// one that took the mark along: either answer will do.
-    either: bool,
     /// The providers a request ever went to.
     sent_to: BTreeSet<String>,
 }
@@ -86,7 +83,6 @@ impl Model {
             text: text.into(),
             ai,
             gone: false,
-            counted: false,
         });
     }
 
@@ -94,7 +90,6 @@ impl Model {
         let key = self.there()[index].key;
         let item = self.items.iter_mut().find(|item| item.key == key).unwrap();
         item.gone = true;
-        item.counted = self.mark;
         if item.ai && self.mark && !self.has_ai() {
             self.mark = false;
             self.mark_taken = true;
@@ -105,7 +100,6 @@ impl Model {
     fn undo(&mut self, key: usize) {
         let item = self.items.iter_mut().find(|item| item.key == key).unwrap();
         item.gone = false;
-        self.either |= self.mark_taken && item.ai && !item.counted;
         if self.mark_taken && self.has_ai() {
             self.mark = true;
             self.mark_taken = false;
@@ -114,7 +108,6 @@ impl Model {
 
     fn set_mark(&mut self, mark: bool) {
         self.mark_taken &= !mark;
-        self.either &= !mark;
         self.mark = mark;
     }
 
@@ -141,6 +134,40 @@ impl Model {
         });
         self.items.insert(at, item);
     }
+}
+
+/// The entry as a window shows it that hasn't heard of the last changes.
+struct Seen {
+    versions: Vec<HistoryVersion>,
+    items: Vec<(usize, String)>,
+}
+
+impl Seen {
+    fn of(history: &HistoryManager, id: i64, model: &Model) -> Self {
+        Self {
+            versions: entry(history, id).expect("the entry").versions,
+            items: (model.there().iter())
+                .map(|item| (item.key, item.text.clone()))
+                .collect(),
+        }
+    }
+
+    fn name(&self, index: usize) -> VersionName {
+        VersionName::of(&self.versions, index)
+    }
+
+    /// Where version `index` is by now, unless it was deleted or corrected.
+    fn now(&self, index: usize, model: &Model) -> Option<usize> {
+        let (key, text) = &self.items[index];
+        let there = model.there();
+        there
+            .iter()
+            .position(|item| item.key == *key && item.text == *text)
+    }
+}
+
+fn refused<T: std::fmt::Debug>(asked: anyhow::Result<T>, code: &str) {
+    assert_eq!(asked.expect_err("refused").to_string(), code);
 }
 
 fn processed(text: &str, provider: &str) -> PostProcessed {
@@ -223,7 +250,9 @@ struct Notice {
 fn away(history: &HistoryManager, id: i64, notices: &[Notice]) {
     assert!(entry(history, id).is_none());
     for notice in notices {
-        let back = history.restore_version(id, &notice.deleted).unwrap();
+        let back = history
+            .restore_version(id, &notice.deleted, notices.last().map(|n| &n.deleted))
+            .unwrap();
         assert!(back.is_none());
     }
 }
@@ -286,17 +315,37 @@ fn run(seed: u64) {
     // The entry before the first version deleted, while nothing else came.
     let mut before = Some(comparable(&history, id));
     let mut log: Vec<String> = Vec::new();
+    let mut seen = Seen::of(&history, id, &model);
 
     for step in 2..34 {
+        // The window hears of a change sooner or later.
+        if dice.below(3) > 0 {
+            seen = Seen::of(&history, id, &model);
+        }
         let there = model.texts();
         let mut other = true;
         match dice.below(13) {
-            0..=3 if there.len() > 1 => {
-                let index = dice.below(there.len());
-                log.push(format!("delete {index}"));
-                let done = history
-                    .delete_version(id, index as u32, notices.last().map(|n| &n.deleted))
-                    .expect("delete");
+            0..=3 => {
+                let index = dice.below(seen.versions.len());
+                let now = seen.now(index, &model);
+                log.push(format!("delete {index}, now {now:?}"));
+                let done = history.delete_version(
+                    id,
+                    seen.name(index),
+                    notices.last().map(|n| &n.deleted),
+                );
+                let index = match now {
+                    None => {
+                        refused(done, "no_such_version");
+                        continue;
+                    }
+                    Some(_) if there.len() == 1 => {
+                        refused(done, "last_version");
+                        continue;
+                    }
+                    Some(index) => index,
+                };
+                let done = done.expect("delete");
                 let key = model.delete(index);
                 notices.push(Notice {
                     key,
@@ -305,11 +354,12 @@ fn run(seed: u64) {
                 other = false;
             }
             4..=6 if !notices.is_empty() => {
+                let latest = notices.last().unwrap().deleted.clone();
                 let notice = notices.remove(dice.below(notices.len()));
                 log.push(format!("undo of {}", notice.key));
                 let rest = model.texts();
                 let done = history
-                    .restore_version(id, &notice.deleted)
+                    .restore_version(id, &notice.deleted, Some(&latest))
                     .expect("restore")
                     .expect("there");
                 if moved {
@@ -363,9 +413,20 @@ fn run(seed: u64) {
                     true => SaveVersionMode::Replace,
                     false => SaveVersionMode::New,
                 };
-                history
-                    .save_version(id, there.len() as u32 - 1, &text, mode)
-                    .expect("save");
+                // Of any version seen: a new one needs none of them.
+                let base = dice.below(seen.versions.len());
+                let saved = history.save_version(id, seen.name(base), &text, mode);
+                match seen.now(base, &model) {
+                    None if replace => {
+                        refused(saved, "no_such_version");
+                        continue;
+                    }
+                    Some(at) if replace && at + 1 < there.len() => {
+                        refused(saved, "not_top");
+                        continue;
+                    }
+                    _ => saved.expect("save"),
+                };
                 if replace {
                     let top = model.there().last().unwrap().key;
                     let top = model.items.iter_mut().find(|item| item.key == top);
@@ -374,15 +435,26 @@ fn run(seed: u64) {
                     model.add(step, &text, false);
                 }
             }
-            10 if there.len() > 1 && seed.is_multiple_of(2) => {
-                let (from, to) = (dice.below(there.len()), dice.below(there.len()));
+            10 if seed.is_multiple_of(2) => {
+                let shown = seen.versions.len();
+                let (from, to) = (dice.below(shown), dice.below(shown));
                 log.push(format!("move {from} to {to}"));
-                history
-                    .move_version(id, from as u32, to as u32)
-                    .expect("move");
+                let done = history.move_version(id, seen.name(from), seen.name(to));
+                let (Some(at), Some(past)) = (seen.now(from, &model), seen.now(to, &model)) else {
+                    refused(done, "no_such_version");
+                    continue;
+                };
+                done.expect("move");
+                // Next to the one it was moved past, on its other side.
+                let mut order: Vec<usize> = (0..there.len()).filter(|one| *one != at).collect();
                 if from != to {
-                    model.move_to(from, to);
-                    moved = true;
+                    let beside = order.iter().position(|one| *one == past).unwrap();
+                    order.insert(beside + usize::from(from < to), at);
+                    let place = order.iter().position(|one| *one == at).unwrap();
+                    if place != at {
+                        model.move_to(at, place);
+                        moved = true;
+                    }
                 }
             }
             11 if dice.below(2) == 0 => {
@@ -439,9 +511,6 @@ fn run(seed: u64) {
             .collect();
         let made_so: Vec<bool> = model.there().iter().map(|item| item.ai).collect();
         assert_eq!(made, made_so, "seed {seed}: {log:?}");
-        if model.either {
-            model.mark = now.post_process_requested;
-        }
         assert_eq!(
             now.post_process_requested, model.mark,
             "whether it counts as post-processed, seed {seed}: {log:?}"
@@ -491,7 +560,7 @@ fn run(seed: u64) {
     danywhere_core::runtime::block_on(history.delete_entry(id)).unwrap();
     for notice in &notices {
         assert!(history
-            .restore_version(id, &notice.deleted)
+            .restore_version(id, &notice.deleted, None)
             .unwrap()
             .is_none());
     }

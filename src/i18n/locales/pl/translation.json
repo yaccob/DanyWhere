@@ -2230,6 +2230,7 @@
         "changeError": "Nie udało się przenieść ani usunąć. Spróbuj ponownie.",
         "deleted": "Usunięto wersję „{{text}}”.",
         "undoError": "Nie udało się przywrócić wersji. Spróbuj ponownie.",
+        "gone": "Wybrany tekst został w międzyczasie usunięty lub zmieniony. Niczego nie wykonano i niczego nie wysłano do AI.",
         "unchanged": "AI zwróciło ten sam tekst co wynik wpisu, więc nie dodano nowej wersji."
       },
       "madeWith": {

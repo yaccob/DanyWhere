@@ -2230,6 +2230,7 @@
         "changeError": "Flytning eller sletning mislykkedes. Prøv igen.",
         "deleted": "Versionen »{{text}}« er slettet.",
         "undoError": "Versionen kunne ikke gendannes. Prøv igen.",
+        "gone": "Den valgte tekst er i mellemtiden blevet slettet eller ændret. Der er ikke gjort noget, og intet er sendt til AI'en.",
         "unchanged": "AI'en returnerede den samme tekst som postens resultat, så der blev ikke tilføjet en ny version."
       },
       "madeWith": {

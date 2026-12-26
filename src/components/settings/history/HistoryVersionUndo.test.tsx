@@ -21,6 +21,7 @@ import { expectSame } from "@/test/same";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { HistorySettings } from "./HistorySettings";
 import { NO_WORK } from "./entryWork";
+import { nameVersion, placeOf } from "./versions";
 import { workWithVersionBack } from "./versionDeletion";
 
 const version = (
@@ -65,6 +66,18 @@ const entryWith = (versions: HistoryVersion[], id = 1): HistoryEntry =>
     selection: null,
   }) as HistoryEntry;
 
+/** Post-processing set up, for ✨. */
+const READY = {
+  post_process_mode: "always",
+  post_process_provider_id: "anthropic",
+  post_process_providers: [
+    { id: "anthropic", label: "Anthropic", base_url: "https://api" },
+  ],
+  post_process_models: { anthropic: "claude" },
+  post_process_prompt_order: [{ id: "grammar", active: true }],
+};
+const GRAMMAR = { id: "grammar", name: "Grammar", prompt: "Fix it" };
+
 /** History with one open entry, over a backend that keeps its versions and
  * tells the page of each change, as the real one does. */
 const show = async (versions: HistoryVersion[]) => {
@@ -77,7 +90,9 @@ const show = async (versions: HistoryVersion[]) => {
   mockCommand("getHistoryEntries", async () =>
     ok({ entries: [entryWith(now)], has_more: false }),
   );
-  mockCommand("deleteHistoryVersion", async (_, index) => {
+  mockCommand("deleteHistoryVersion", async (_, name) => {
+    const index = placeOf(entryWith(now), name);
+    if (index === null) return err("no_such_version");
     const deleted: DeletedVersion = {
       index,
       stack: now,
@@ -87,6 +102,7 @@ const show = async (versions: HistoryVersion[]) => {
       post_process_prompt: null,
       post_process_requested: false,
       own_post_process_requested: null,
+      mark_taken: false,
     };
     now = now.filter((_, at) => at !== index);
     tell();
@@ -98,8 +114,24 @@ const show = async (versions: HistoryVersion[]) => {
     tell();
     return ok<VersionRestored | null>({ entry: entryWith(now), place });
   });
+  mockCommand("moveHistoryVersion", async (_, from, to) => {
+    const [at, past] = [
+      placeOf(entryWith(now), from),
+      placeOf(entryWith(now), to),
+    ];
+    if (at === null || past === null) return err("no_such_version");
+    const moved = now.filter((_, index) => index !== at);
+    moved.splice(past, 0, now[at]);
+    now = moved;
+    tell();
+    return ok(entryWith(now));
+  });
   const page = await renderPage(<HistorySettings />, {
-    settings: settingsWith({ profiles: [] }),
+    settings: settingsWith({
+      profiles: [],
+      defaults: READY as never,
+      app: { post_process_prompts: [GRAMMAR] },
+    }),
   });
   return {
     page,
@@ -109,7 +141,20 @@ const show = async (versions: HistoryVersion[]) => {
         now = [...now, added];
         tell();
       }),
+    /** The backend changes them, which the page hasn't heard of yet. */
+    unheard: (changed: HistoryVersion[]) => {
+      now = changed;
+    },
+    /** The page hears of them. */
+    heard: () => act(async () => tell()),
   };
+};
+
+/** `one` of `versions` as the page names it to the backend. */
+const named = (versions: HistoryVersion[], one: HistoryVersion) => {
+  const name = nameVersion({ versions }, versions.indexOf(one));
+  if (!name) throw new Error(`no version “${one.text}”`);
+  return name;
 };
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -145,7 +190,9 @@ describe("a deleted version", () => {
     await show([RAW, CLEAN, MINE]);
     await openTrack();
     await deleteVersion(1);
-    expect(callsOf("deleteHistoryVersion")).toEqual([[1, 1, null]]);
+    expect(callsOf("deleteHistoryVersion")).toEqual([
+      [1, named([RAW, CLEAN, MINE], CLEAN), null],
+    ]);
     expect(chips()).toHaveLength(2);
     expect(notices()).toHaveLength(1);
     expect(notices()[0].textContent).toContain(
@@ -228,8 +275,8 @@ describe("two versions deleted one after the other", () => {
     expect(notices()).toHaveLength(2);
     const first = useHistoryVersionStore.getState().notices[0].deleted;
     expect(callsOf("deleteHistoryVersion")).toEqual([
-      [1, 2, null],
-      [1, 1, first],
+      [1, named([RAW, CLEAN, MINE], MINE), null],
+      [1, named([RAW, CLEAN], CLEAN), first],
     ]);
     await press(undoOf("We meet"));
     expect(restored()[0][1]).toEqual(first);
@@ -272,7 +319,7 @@ describe("what comes in between", () => {
     screen.getByDisplayValue("We meet at ten.");
     await press(button("Save"));
     expect(callsOf("saveHistoryVersion")).toEqual([
-      [1, 2, "We meet at ten.", "replace"],
+      [1, named([RAW, CLEAN, MINE], MINE), "We meet at ten.", "replace"],
     ]);
   });
 
@@ -352,7 +399,165 @@ describe("what comes in between", () => {
     await press(undoOf("The meeting"));
     expect(notices()).toHaveLength(2);
     await deleteVersion(1);
-    expect(callsOf("deleteHistoryVersion")[2]).toEqual([1, 1, second]);
+    expect(callsOf("deleteHistoryVersion")[2][2]).toEqual(second);
+  });
+});
+
+describe("a version is named, not only numbered", () => {
+  const wand = () => press(button("Post-Process Further"));
+  const GONE =
+    "The chosen text was deleted or changed in the meantime. Nothing was done, and nothing was sent to the AI.";
+
+  test("for ✨: the one shown, also before the page hears of a change", async () => {
+    const { unheard } = await show([RAW, CLEAN, MINE]);
+    await openTrack();
+    await press(chips()[1]);
+    unheard([CLEAN, MINE]);
+    await wand();
+    expect(callsOf("reprocessHistoryEntry")).toEqual([
+      [1, "post_process", named([RAW, CLEAN, MINE], CLEAN), null, true, null],
+    ]);
+  });
+
+  test("for deleting: the one shown goes, not the one at its number", async () => {
+    const { unheard } = await show([RAW, CLEAN, MINE]);
+    await openTrack();
+    await press(chips()[1]);
+    unheard([version("back again", "ai", 9), RAW, CLEAN, MINE]);
+    await press(button("Move or delete the current version"));
+    await press(
+      screen.getByRole("menuitem", { name: "Delete the Current Version" }),
+    );
+    expect(notices()[0].textContent).toContain("“The meeting moves to nine.”");
+    expect(chips()).toHaveLength(3);
+  });
+
+  test("for choosing the result: it is the one shown, and stays shown", async () => {
+    const { unheard } = await show([RAW, CLEAN, MINE]);
+    await openTrack();
+    await press(chips()[1]);
+    const late = version("Later still.", "ai", 9);
+    unheard([CLEAN, MINE, late]);
+    await press(button("Move or delete the current version"));
+    await press(screen.getByRole("menuitem", { name: "Move to the Top" }));
+    expect(callsOf("moveHistoryVersion")).toEqual([
+      [1, named([RAW, CLEAN, MINE], CLEAN), named([RAW, CLEAN, MINE], MINE)],
+    ]);
+    expect(chips()).toHaveLength(3);
+    // What came on top meanwhile stays there; the one moved is shown.
+    expect(shown()).toBe(1);
+    expect(visibleText()).toContain(CLEAN.text);
+  });
+
+  test("one gone meanwhile is said, and nothing happens", async () => {
+    const { unheard } = await show([RAW, CLEAN, MINE]);
+    await openTrack();
+    await press(chips()[1]);
+    unheard([RAW, MINE]);
+    await press(button("Move or delete the current version"));
+    await press(
+      screen.getByRole("menuitem", { name: "Delete the Current Version" }),
+    );
+    expect(raisedNotices()).toEqual([GONE]);
+    expect(notices()).toHaveLength(0);
+  });
+
+  test("a correction is of the version it began with, whatever came since", async () => {
+    const { unheard, heard } = await show([RAW, MINE]);
+    mockCommand("saveHistoryVersion", async () => ok(entryWith([RAW, MINE])));
+    await press(button("Correct the text"));
+    const field = screen.getByDisplayValue(MINE.text);
+    await act(async () => {
+      fireEvent.change(field, { target: { value: "We meet at ten." } });
+    });
+    unheard([RAW, CLEAN, MINE]);
+    await heard();
+    await press(button("Save"));
+    expect(callsOf("saveHistoryVersion")).toEqual([
+      [1, named([RAW, MINE], MINE), "We meet at ten.", "replace"],
+    ]);
+  });
+
+  test("a correction of one gone meanwhile can be saved as a new one", async () => {
+    const { unheard, heard } = await show([RAW, MINE]);
+    mockCommand("saveHistoryVersion", async () => ok(entryWith([RAW, CLEAN])));
+    await press(button("Correct the text"));
+    const field = screen.getByDisplayValue(MINE.text);
+    await act(async () => {
+      fireEvent.change(field, { target: { value: "We meet at ten." } });
+    });
+    unheard([RAW, CLEAN]);
+    await heard();
+    screen.getByDisplayValue("We meet at ten.");
+    await press(button("Save as New Version"));
+    expect(callsOf("saveHistoryVersion")).toEqual([
+      [1, named([RAW, MINE], MINE), "We meet at ten.", "new"],
+    ]);
+  });
+});
+
+describe("a version deleted while an Undo is under way", () => {
+  /** An "Undo" of CLEAN that is answered by `answer`, and MINE deleted
+   * before that. */
+  const meanwhile = async () => {
+    await show([RAW, CLEAN, MINE, version("Nine it is.", "user", 4_000)]);
+    await openTrack();
+    await deleteVersion(1);
+    const [first] = useHistoryVersionStore.getState().notices;
+    let answer: (result: ReturnType<typeof err>) => void = () => {};
+    mockCommand(
+      "restoreHistoryVersion",
+      () => new Promise((resolve) => (answer = resolve as never)),
+    );
+    await press(undoOf("The meeting"));
+    expect(notices()).toHaveLength(0);
+    await deleteVersion(1);
+    return { first, fail: () => act(async () => answer(err("disk full"))) };
+  };
+
+  test("knows the one under way", async () => {
+    const { first } = await meanwhile();
+    expect(callsOf("deleteHistoryVersion")[1][2]).toEqual(first.deleted);
+    expect(notices()).toHaveLength(1);
+  });
+
+  test("is offered after it once that failed", async () => {
+    const { fail } = await meanwhile();
+    await fail();
+    expect(notices().map((one) => one.textContent)).toEqual([
+      expect.stringContaining("The meeting"),
+      expect.stringContaining("We meet"),
+    ]);
+  });
+
+  test("the last one deleted goes along with an Undo", async () => {
+    await show([RAW, CLEAN, MINE]);
+    await openTrack();
+    await deleteVersion(1);
+    await deleteVersion(1);
+    const [first, last] = useHistoryVersionStore.getState().notices;
+    await press(undoOf("The meeting"));
+    await press(undoOf("We meet"));
+    expect(restored()).toEqual([
+      [1, first.deleted, last.deleted],
+      [1, last.deleted, last.deleted],
+    ]);
+  });
+
+  test("an entry deleted meanwhile keeps the failed one hidden until it is back", async () => {
+    const { fail } = await meanwhile();
+    await act(async () =>
+      emitEvent("historyUpdatePayload", { action: "deleted", id: 1 }),
+    );
+    await fail();
+    expect(notices()).toHaveLength(0);
+    await act(async () =>
+      emitEvent("historyUpdatePayload", {
+        action: "added",
+        entry: entryWith([RAW, MINE]),
+      }),
+    );
+    expect(notices()).toHaveLength(2);
   });
 });
 
@@ -397,4 +602,122 @@ test("in German", async () => {
   } finally {
     switchTestLanguage("en");
   }
+});
+
+describe("an Undo that finds its entry deleted", () => {
+  test("is offered again once the entry is back", async () => {
+    await show([RAW, CLEAN, MINE]);
+    await openTrack();
+    await deleteVersion(1);
+    let answer: (result: unknown) => void = () => {};
+    mockCommand(
+      "restoreHistoryVersion",
+      () => new Promise((resolve) => (answer = resolve as never)),
+    );
+    await press(undoOf("The meeting"));
+    await act(async () =>
+      emitEvent("historyUpdatePayload", { action: "deleted", id: 1 }),
+    );
+    await act(async () => answer(ok(null)));
+    expect(notices()).toHaveLength(0);
+    await act(async () =>
+      emitEvent("historyUpdatePayload", {
+        action: "added",
+        entry: entryWith([RAW, MINE]),
+      }),
+    );
+    expect(notices().map((one) => one.textContent)).toEqual([
+      expect.stringContaining("The meeting"),
+    ]);
+  });
+});
+
+describe("a chip being dragged", () => {
+  /** Presses the chip of version `from` and drags it past the last one;
+   * `meanwhile` happens before it is let go of. */
+  const drag = async (from: number, meanwhile: () => Promise<void>) => {
+    chips().forEach((chip, index) => {
+      chip.setPointerCapture = () => {};
+      chip.getBoundingClientRect = () => new DOMRect(index * 100, 0, 80, 20);
+    });
+    const at = (clientX: number) => ({ pointerId: 1, button: 0, clientX });
+    const chip = chips()[from];
+    await act(async () => {
+      fireEvent.pointerDown(chip, at(from * 100 + 40));
+    });
+    await act(async () => {
+      fireEvent.pointerMove(chip, at(chips().length * 100));
+    });
+    await meanwhile();
+    await act(async () => {
+      fireEvent.pointerUp(chip, at(chips().length * 100));
+    });
+  };
+
+  test("moves the version pressed", async () => {
+    await show([RAW, CLEAN, MINE]);
+    await openTrack();
+    await drag(1, async () => {});
+    expect(callsOf("moveHistoryVersion")).toEqual([
+      [1, named([RAW, CLEAN, MINE], CLEAN), named([RAW, CLEAN, MINE], MINE)],
+    ]);
+  });
+
+  test("moves no other one where a version came back beneath it", async () => {
+    const { unheard, heard } = await show([CLEAN, MINE]);
+    await openTrack();
+    await drag(0, async () => {
+      unheard([RAW, CLEAN, MINE]);
+      await heard();
+    });
+    expect(callsOf("moveHistoryVersion")).toEqual([]);
+  });
+
+  test("goes on where one came on top", async () => {
+    const { add } = await show([RAW, CLEAN, MINE]);
+    await openTrack();
+    await drag(0, () => add(version("Later still.", "ai", 9)));
+    expect(callsOf("moveHistoryVersion")).toHaveLength(1);
+    expect(callsOf("moveHistoryVersion")[0][1]).toEqual(
+      named([RAW, CLEAN, MINE], RAW),
+    );
+  });
+});
+
+describe("an instruction of one's own for a version that is gone", () => {
+  const TYPED = "translate it into English";
+  const field = () =>
+    document.querySelector<HTMLTextAreaElement>("textarea:not([readonly])");
+  const run = async () => {
+    await show([RAW, CLEAN, MINE]);
+    await press(button("Post-process with an instruction or one prompt"));
+    await press(
+      screen.getByRole("menuitem", { name: /^With an Instruction/u }),
+    );
+    await act(async () => {
+      fireEvent.change(field()!, { target: { value: TYPED } });
+    });
+    await act(async () => {
+      fireEvent.keyDown(field()!, { key: "Enter", ctrlKey: true });
+    });
+    expect(callsOf("reprocessHistoryEntry")[0][5]).toBe(TYPED);
+    expect(field() === null).toBe(true);
+  };
+  const ends = (state: "version_gone" | "finished") =>
+    act(async () =>
+      emitEvent("transcriptionJob", { entry_id: 1, status: { state } }),
+    );
+
+  test("stands in its field again", async () => {
+    await run();
+    await ends("version_gone");
+    expect(field()?.value).toBe(TYPED);
+  });
+
+  test("is over once it ran", async () => {
+    await run();
+    await ends("finished");
+    await ends("version_gone");
+    expect(field() === null).toBe(true);
+  });
 });

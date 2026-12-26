@@ -4,10 +4,17 @@ use danywhere_storage::history::HistoryManager;
 use std::path::Path;
 use ReprocessMode::{PostProcess, Transcribe, TranscribeAndPostProcess};
 
-fn work(mode: ReprocessMode, version: Option<u32>) -> Option<Work> {
+fn three() -> Vec<HistoryVersion> {
+    ["one", "two", "three"]
+        .map(|text| test_version(text, VersionAuthor::User))
+        .to_vec()
+}
+
+/// A job for version `version` of [`three`].
+fn work(mode: ReprocessMode, version: Option<usize>) -> Option<Work> {
     Some(Work {
         mode,
-        version,
+        version: version.map(|index| VersionName::of(&three(), index)),
         prompt_ids: None,
         use_instruction: true,
         instruction: None,
@@ -22,7 +29,7 @@ fn a_job_keeps_the_prompts_it_was_asked_for() {
     let mut jobs = Jobs::default();
     let chosen = Work {
         mode: PostProcess,
-        version: Some(1),
+        version: Some(VersionName::of(&three(), 1)),
         prompt_ids: Some(vec!["b".to_string(), "a".to_string()]),
         use_instruction: true,
         instruction: None,
@@ -39,22 +46,6 @@ fn a_post_process_job_keeps_its_mode_and_version() {
     let mut jobs = Jobs::default();
     assert!(jobs.push(1, work(PostProcess, Some(0))));
     assert_eq!(jobs.next(), Some((1, work(PostProcess, Some(0)).unwrap())));
-}
-
-/// "Undo" of a deleted version while a job waits for its turn: the job still
-/// takes the text it was asked for, never the one that came back.
-#[test]
-fn a_waiting_job_keeps_its_version_when_a_deleted_one_comes_back() {
-    let mut jobs = Jobs::default();
-    jobs.push(1, work(PostProcess, Some(1)));
-    jobs.push(2, work(PostProcess, Some(1)));
-    jobs.push(3, work(PostProcess, None));
-    jobs.version_is_back(1, 1);
-    jobs.version_is_back(1, 3);
-    jobs.version_is_back(3, 0);
-    assert_eq!(jobs.next(), Some((1, work(PostProcess, Some(2)).unwrap())));
-    assert_eq!(jobs.next(), Some((2, work(PostProcess, Some(1)).unwrap())));
-    assert_eq!(jobs.next(), Some((3, work(PostProcess, None).unwrap())));
 }
 
 #[test]

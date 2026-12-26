@@ -2230,6 +2230,7 @@
         "changeError": "Gagal memindahkan atau menghapus. Silakan coba lagi.",
         "deleted": "Versi “{{text}}” dihapus.",
         "undoError": "Versi tidak dapat dikembalikan. Silakan coba lagi.",
+        "gone": "Teks yang dipilih telah dihapus atau diubah sementara itu. Tidak ada yang dilakukan, dan tidak ada yang dikirim ke AI.",
         "unchanged": "AI mengembalikan teks yang sama dengan hasil entri, jadi tidak ada versi baru yang ditambahkan."
       },
       "madeWith": {

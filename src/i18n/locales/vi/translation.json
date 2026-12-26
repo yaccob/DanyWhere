@@ -2230,6 +2230,7 @@
         "changeError": "Không thể chuyển hoặc xóa. Vui lòng thử lại.",
         "deleted": "Đã xóa phiên bản “{{text}}”.",
         "undoError": "Không thể khôi phục phiên bản. Vui lòng thử lại.",
+        "gone": "Trong lúc đó, văn bản đã chọn đã bị xóa hoặc thay đổi. Không có gì được thực hiện và không có gì được gửi đến AI.",
         "unchanged": "AI trả về văn bản giống kết quả của mục, nên không có phiên bản mới nào được thêm."
       },
       "madeWith": {
