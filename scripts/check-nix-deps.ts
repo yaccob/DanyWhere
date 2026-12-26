@@ -70,10 +70,11 @@ if (result.exitCode !== 0) {
     "[check-nix-deps] Nix users: run `bunx bun2nix -o .nix/bun.nix` manually.",
   );
   console.warn(
-    "[check-nix-deps] Non-Nix users: this is safe to ignore, CI will catch it.",
+    "[check-nix-deps] Non-Nix users: this is safe to ignore, but say so in the pull request: no workflow checks it.",
   );
   // Exit 0 so that `bun install` is not blocked for non-Nix developers.
-  // CI validates bun.nix independently.
+  // No workflow checks bun.nix: the hash stays the old one, so the next
+  // install tries again.
   process.exit(0);
 }
 

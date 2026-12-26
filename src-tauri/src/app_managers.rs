@@ -21,6 +21,7 @@ use danywhere_core::live_preview::{
     PREVIEW_MODEL_ID,
 };
 use danywhere_core::model_note::{note_of, ModelFacts, ModelNote, NotedModel};
+use danywhere_core::named_helper::NamedHelper;
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::recognition::{
@@ -216,24 +217,21 @@ pub fn fetch_due_language_identifier(models: &Arc<ModelManager>) {
 }
 
 /// Where the live preview's helper may be on `os`, in the order DanyWhere
-/// looks: [`LIVE_HOST_ENV`] (`env`, for trying one in Dev), then inside the
-/// app (the folder `danywhere-live-host` among the app's resources,
-/// `bundled`, as `AppPaths::resource` resolves it: macOS
+/// looks: the program [`LIVE_HOST_ENV`] names where this build takes one
+/// (`named`), then inside the app (the folder `danywhere-live-host` among the
+/// app's resources, `bundled`, as `AppPaths::resource` resolves it: macOS
 /// `Contents/Resources/`, Windows the program's folder, Linux
 /// `/usr/lib/DanyWhere/`), beside the local model's helper
 /// (`local_llm::engine::sharplight_locations`). A folder of its own: the two
 /// helpers carry different Sharplight versions, each with its own shader
 /// compiler library of the same name.
-pub fn live_host_locations(os: &str, env: Option<PathBuf>, bundled: Option<&Path>) -> Vec<PathBuf> {
+pub fn live_host_locations(os: &str, named: &NamedHelper, bundled: Option<&Path>) -> Vec<PathBuf> {
     let file = if os == "windows" {
         format!("{LIVE_HOST}.exe")
     } else {
         LIVE_HOST.to_string()
     };
-    let mut places: Vec<PathBuf> = env
-        .filter(|path| !path.as_os_str().is_empty())
-        .into_iter()
-        .collect();
+    let mut places: Vec<PathBuf> = named.program().map(Path::to_path_buf).into_iter().collect();
     if let Some(bundled) = bundled {
         places.push(bundled.join(file));
     }
@@ -429,13 +427,19 @@ fn speech_helper_from(found: Found) -> SpeechHelper {
     }
 }
 
+/// The helper program the environment variable `variable` names, where this
+/// build takes one ([`NamedHelper`]).
+pub fn named_helper(app: &AppHandle, variable: &str) -> NamedHelper {
+    NamedHelper::read(&app.config().identifier, cfg!(debug_assertions), variable)
+}
+
 /// Looks for the helper ([`live_host_locations`]) and says in the log which
 /// it is.
-pub fn speech_helper(paths: &AppPaths) -> SpeechHelper {
+pub fn speech_helper(app: &AppHandle, paths: &AppPaths) -> SpeechHelper {
     let bundled = paths.resource(LIVE_HOST).ok();
     let places = live_host_locations(
         std::env::consts::OS,
-        danywhere_core::env_vars::env_var_os(LIVE_HOST_ENV).map(PathBuf::from),
+        &named_helper(app, LIVE_HOST_ENV),
         bundled.as_deref(),
     );
     let speech = speech_helper_from(Found {
@@ -1117,7 +1121,7 @@ mod tests {
         let bundled =
             Path::new("/Applications/DanyWhere.app/Contents/Resources/danywhere-live-host");
         assert_eq!(
-            live_host_locations("macos", Some(env.clone()), Some(bundled)),
+            live_host_locations("macos", &NamedHelper::Program(env.clone()), Some(bundled)),
             vec![env, bundled.join("danywhere-live-host")]
         );
     }
@@ -1126,13 +1130,13 @@ mod tests {
     fn on_windows_the_live_host_is_an_exe() {
         let bundled = Path::new("C:/Program Files/DanyWhere/danywhere-live-host");
         assert_eq!(
-            live_host_locations("windows", None, Some(bundled)),
+            live_host_locations("windows", &NamedHelper::NotSet, Some(bundled)),
             vec![bundled.join("danywhere-live-host.exe")]
         );
         assert_eq!(
             live_host_locations(
                 "linux",
-                None,
+                &NamedHelper::NotSet,
                 Some(Path::new("/usr/lib/DanyWhere/danywhere-live-host"))
             ),
             vec![PathBuf::from(
@@ -1144,14 +1148,44 @@ mod tests {
     #[test]
     fn an_empty_variable_names_no_live_host_and_a_build_without_resources_has_none() {
         assert_eq!(
-            live_host_locations("macos", Some(PathBuf::new()), None),
+            live_host_locations(
+                "macos",
+                &NamedHelper::choose("com.pais.handy.dev", true, Some("".into())),
+                None
+            ),
             Vec::<PathBuf>::new()
         );
         // The variable alone is enough: a helper tried in Dev.
         assert_eq!(
-            live_host_locations("macos", Some(PathBuf::from("/tmp/h")), None),
+            live_host_locations(
+                "macos",
+                &NamedHelper::Program(PathBuf::from("/tmp/h")),
+                None
+            ),
             vec![PathBuf::from("/tmp/h")]
         );
+    }
+
+    #[test]
+    fn a_release_runs_its_own_speech_helper_whatever_the_variable_names() {
+        let bundled = Path::new("/usr/lib/DanyWhere/danywhere-live-host");
+        let places = |os: &str, identifier: &str, bundled: Option<&Path>| {
+            let named = NamedHelper::choose(identifier, false, Some("/tmp/try/helper".into()));
+            live_host_locations(os, &named, bundled)
+        };
+        let release = release_identifier();
+        for os in ["macos", "windows", "linux"] {
+            let own = live_host_locations(os, &NamedHelper::NotSet, Some(bundled));
+            assert_eq!(places(os, &release, Some(bundled)), own, "{os}");
+            // A package without a helper takes none from outside either.
+            assert_eq!(places(os, &release, None), Vec::<PathBuf>::new(), "{os}");
+            // The test builds, release builds by their profile, try it first.
+            for test_build in danywhere_core::test_audio::TEST_BUILD_IDENTIFIERS {
+                let tried = places(os, test_build, Some(bundled));
+                assert_eq!(tried[0], PathBuf::from("/tmp/try/helper"), "{test_build}");
+                assert_eq!(tried[1..], own, "{test_build}");
+            }
+        }
     }
 
     /// What [`speech_helper`] found in `folder`: a helper, on a computer that
