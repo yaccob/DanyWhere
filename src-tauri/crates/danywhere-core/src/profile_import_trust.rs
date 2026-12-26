@@ -209,6 +209,7 @@ pub fn settle(values: &mut ProfileValues, here: &ProfileValues, consent: &Import
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::append_text::KeyPlatform;
     use crate::fake_app::FakeApp;
     use crate::profile_transfer::{self, KeyConflictChoice};
     use crate::profiles::{self, ensure_profiles, Profile};
@@ -225,7 +226,22 @@ mod tests {
     /// stored for OpenAI and the custom provider, and a profile "Mail" used
     /// for Mail.
     fn here() -> AppSettings {
-        let mut s = get_default_settings();
+        here_as(get_default_settings())
+    }
+
+    /// The factory's settings of each system.
+    fn factories() -> [(AppSettings, KeyPlatform); 3] {
+        [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux].map(|platform| {
+            let facts = crate::settings::SystemFacts {
+                platform: Some(platform),
+                ..Default::default()
+            };
+            (crate::settings::get_default_settings_for(&facts), platform)
+        })
+    }
+
+    /// [`here`] on a system whose factory's settings are `s`.
+    fn here_as(mut s: AppSettings) -> AppSettings {
         s.post_process_mode = PostProcessMode::WithInstructionKey;
         s.post_process_provider_id = "openai".to_string();
         s.post_process_api_keys
@@ -246,7 +262,15 @@ mod tests {
     /// A profile file from another computer: the factory values there with
     /// `change`, used for `apps`, exported without a key.
     fn file(apps: &[&str], change: impl FnOnce(&mut ProfileValues)) -> String {
-        let mut theirs = get_default_settings();
+        file_from(&get_default_settings(), apps, change)
+    }
+
+    fn file_from(
+        theirs: &AppSettings,
+        apps: &[&str],
+        change: impl FnOnce(&mut ProfileValues),
+    ) -> String {
+        let mut theirs = theirs.clone();
         theirs.post_process_mode = PostProcessMode::WithInstructionKey;
         theirs.post_process_provider_id = "openai".to_string();
         ensure_profiles(&mut theirs);
@@ -497,10 +521,13 @@ mod tests {
     }
 
     /// What a profile with the shortcuts of `here` and another provider asks
-    /// for: that earlier dictations go there, where the shortcuts send them
-    /// (the factory's do on macOS).
+    /// for: that earlier dictations go there, where a shortcut of any of the
+    /// lists sends them.
     fn earlier_dictations_elsewhere(here: &AppSettings) -> ImportConsent {
-        let sends = here.end_keys.iter().any(|end| end.send_context);
+        let mut ends = [&here.end_keys, &here.hold_keys, &here.instruction_keys]
+            .into_iter()
+            .flatten();
+        let sends = ends.any(|end| end.send_context);
         let steps = sends.then_some(StepConsent::EarlierDictations);
         ImportConsent {
             steps: steps.into_iter().collect(),
@@ -510,15 +537,18 @@ mod tests {
 
     #[test]
     fn the_custom_address_set_up_here_needs_no_consent_and_keeps_its_key() {
-        let here = here();
-        let yaml = file(&[], |values| {
-            values.post_process_provider_id = "custom".to_string();
-        });
-        let shown = profile_transfer::preview(&yaml, &here).expect("a preview");
-        assert_eq!(shown.needs_consent, earlier_dictations_elsewhere(&here));
-        let imported = import(&here, &yaml, &ImportConsent::default());
-        assert_eq!(imported.values.post_process_provider_id, "custom");
-        assert_eq!(key(&imported.values, "custom"), Some(HERE_CUSTOM_KEY));
+        for (factory, system) in factories() {
+            let here = here_as(factory.clone());
+            let yaml = file_from(&factory, &[], |values| {
+                values.post_process_provider_id = "custom".to_string();
+            });
+            let shown = profile_transfer::preview(&yaml, &here).expect("a preview");
+            let asked = earlier_dictations_elsewhere(&here);
+            assert_eq!(shown.needs_consent, asked, "{system:?}");
+            let imported = import(&here, &yaml, &ImportConsent::default());
+            assert_eq!(imported.values.post_process_provider_id, "custom");
+            assert_eq!(key(&imported.values, "custom"), Some(HERE_CUSTOM_KEY));
+        }
     }
 
     #[test]
@@ -877,7 +907,12 @@ mod tests {
 
     #[test]
     fn a_profile_exported_here_imports_here_as_it_was() {
-        let mut here = here();
+        for (factory, system) in factories() {
+            imports_as_it_was(here_as(factory), system);
+        }
+    }
+
+    fn imports_as_it_was(mut here: AppSettings, system: KeyPlatform) {
         let mut work = profiles::profile_for_test(&here, "work", "Work", |values| {
             values.selected_language = "fr".to_string();
             values.post_process_provider_id = "custom".to_string();
@@ -899,7 +934,7 @@ mod tests {
         here.profiles.remove(1);
         let asked = profile_transfer::preview(&yaml, &here).expect("a preview");
         let asked = asked.needs_consent;
-        assert_eq!(asked, earlier_dictations_elsewhere(&here));
+        assert_eq!(asked, earlier_dictations_elsewhere(&here), "{system:?}");
         let imported = import(&here, &yaml, &asked);
         assert_eq!(imported.values, expected);
         assert_eq!(imported.apps, work.apps);

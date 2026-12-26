@@ -1,13 +1,14 @@
 //! A profile exported and imported while a change of the defaults can still
 //! be undone: the import holds as its own what the original does and nothing
-//! else, the undo leaves the others what they held, and the import keeps a
-//! workflow of its own that a person changed, or can bring it back.
+//! else, the undo leaves the others what they held, and the import keeps
+//! its own workflow wherever the original does.
 
 use std::collections::BTreeSet;
 
 use super::sequences::Random;
 use super::undone_in_defaults::{
-    any_change, difference, held, made, scope_of, three_profiles, undone, AllHeld, OTHER, THIRD,
+    any_change, difference, held, made, scope_of, three_profiles, undone, AllHeld, Held, OTHER,
+    THIRD,
 };
 use super::*;
 use crate::fake_app::FakeApp;
@@ -144,14 +145,18 @@ fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> (usize, usize) 
             }
             let came = &with_it[&twin];
             let own = own_of(&came.rest).contains("workflow");
-            // Lists that followed the defaults back make it anew, as any
-            // change of the defaults' lists does; it can be brought back.
+            // The import's own workflow stays wherever the original's does.
+            let stays = |was: &Held, is: &Held| {
+                own_of(&is.rest).contains("workflow") && same(&was.workflow, &is.workflow)
+            };
+            let held_there = stays(&with_it[from], &now[from]);
+            // A file doesn't say what the original switched off that the
+            // defaults didn't have at the time: an entry they get back by
+            // the undo is the import's too, and makes its workflow anew.
             let lists = ["start_keys", "hold_keys", "end_keys", "instruction_keys"];
             let mut lists = lists.iter();
-            let anew = lists.any(|list| came.rest["values"][list] != left.rest["values"][list])
-                && offered(&memory, &scope_of(&twin)).is_some();
-            let gone = !same(&came.workflow, &left.workflow) && !anew;
-            if own && came.lossless == Some(false) && gone {
+            let got_back = lists.any(|list| came.rest["values"][list] != left.rest["values"][list]);
+            if own && held_there && !got_back && !stays(came, &left) {
                 found.push(format!("undo of {what}: the import's workflow\n{log:#?}"));
             }
             crate::settings::update(&memory, |settings| {
