@@ -1,7 +1,7 @@
 //! A profile exported and imported while a change of the defaults can still
 //! be undone: the import holds as its own what the original does and nothing
 //! else, the undo leaves the others what they held, and the import keeps a
-//! workflow of its own that a person changed.
+//! workflow of its own that a person changed, or can bring it back.
 
 use std::collections::BTreeSet;
 
@@ -144,7 +144,14 @@ fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> (usize, usize) 
             }
             let came = &with_it[&twin];
             let own = own_of(&came.rest).contains("workflow");
-            if own && came.lossless == Some(false) && !same(&came.workflow, &left.workflow) {
+            // Lists that followed the defaults back make it anew, as any
+            // change of the defaults' lists does; it can be brought back.
+            let lists = ["start_keys", "hold_keys", "end_keys", "instruction_keys"];
+            let mut lists = lists.iter();
+            let anew = lists.any(|list| came.rest["values"][list] != left.rest["values"][list])
+                && offered(&memory, &scope_of(&twin)).is_some();
+            let gone = !same(&came.workflow, &left.workflow) && !anew;
+            if own && came.lossless == Some(false) && gone {
                 found.push(format!("undo of {what}: the import's workflow\n{log:#?}"));
             }
             crate::settings::update(&memory, |settings| {
