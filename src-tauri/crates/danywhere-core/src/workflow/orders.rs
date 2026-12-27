@@ -110,8 +110,9 @@ pub enum Order {
     /// The recording is cut: the microphone stays open and records
     /// `recording` from this moment on, for the dictation `goes_on_as`: the
     /// same one for its spoken instruction, else a new one. `steps` are what
-    /// is done beside it with what was recorded before the cut, from the
-    /// step that ends it to the one that starts.
+    /// is done beside it with what was recorded before the cut: those of the
+    /// exit from the step that ends it on, the start among them. Where it
+    /// can't be cut, [`Orders::not_cut`] is told.
     Cut {
         nr: DictationNr,
         goes_on_as: DictationNr,
@@ -161,6 +162,8 @@ pub enum Meets {
 struct Open {
     nr: DictationNr,
     recording: Recording,
+    /// What a cut that failed leads back to ([`Orders::not_cut`]).
+    before: Option<(DictationNr, Recording)>,
 }
 
 /// A start that waits.
@@ -184,8 +187,10 @@ enum Ended {
     Nothing,
     /// A recording that waited, or none.
     NeverBegan,
-    /// The one of the order at this place.
-    By(usize),
+    /// The one of the order at this place, which recorded this.
+    By(usize, Recording),
+    /// The same, and the next one began in it.
+    Cut(usize),
 }
 
 /// The queue.
@@ -235,18 +240,16 @@ impl Orders {
             match &step.action {
                 Action::StopRecording => {
                     self.waiting = None;
-                    ended = Ended::NeverBegan;
                     if let Some(open) = self.open.take() {
-                        self.at_work.push(AtWork {
-                            nr: open.nr,
-                            cancelled: false,
-                        });
-                        ended = Ended::By(orders.len());
+                        self.works_on(open.nr);
+                        ended = Ended::By(orders.len(), open.recording);
                         orders.push(Order::End {
                             nr: open.nr,
                             from: from.clone(),
                             steps: vec![step],
                         });
+                    } else if !matches!(ended, Ended::By(..)) {
+                        ended = Ended::NeverBegan;
                     }
                 }
                 Action::DiscardRecording => {
@@ -259,9 +262,9 @@ impl Orders {
                     step,
                 }),
                 action => match (recording_of(action), ended) {
-                    (Some(recording), Ended::By(at)) => {
-                        self.cut(&mut orders[at], recording, step);
-                        ended = Ended::Nothing;
+                    (Some(recording), Ended::By(at, was)) => {
+                        self.cut(&mut orders[at], was, recording, step);
+                        ended = Ended::Cut(at);
                     }
                     // For a recording that never began.
                     (Some(Recording::Instruction), Ended::NeverBegan) => ended = Ended::Nothing,
@@ -269,8 +272,9 @@ impl Orders {
                         orders.extend(self.start(recording, &from, step));
                         ended = Ended::Nothing;
                     }
-                    (None, Ended::By(at)) => {
-                        if let Order::End { steps, .. } = &mut orders[at] {
+                    (None, Ended::By(at, _) | Ended::Cut(at)) => {
+                        if let Order::End { steps, .. } | Order::Cut { steps, .. } = &mut orders[at]
+                        {
                             steps.push(step);
                         }
                     }
@@ -279,9 +283,8 @@ impl Orders {
                 },
             }
         }
-        if matches!(ended, Ended::By(_)) {
-            // A cancel of a text still going in was about the ones before.
-            self.inserting_cancelled = false;
+        if matches!(ended, Ended::By(..)) {
+            self.newer_text();
         }
         orders
     }
@@ -310,10 +313,9 @@ impl Orders {
         let processing = self.at_work();
         let again = processing && self.at_work.iter().all(|one| one.cancelled);
         // While something newer shows, the person means that.
-        let newer_shows = match &self.open {
-            Some(open) => open.recording != Recording::Secret,
-            None => processing && !again,
-        };
+        let open = self.open.as_ref();
+        let newer_shows =
+            open.is_some_and(|open| open.recording != Recording::Secret) || (processing && !again);
         let inserting = !self.inserting.is_empty() && !self.inserting_cancelled && !newer_shows;
         self.inserting_cancelled |= inserting;
         for one in &mut self.at_work {
@@ -337,11 +339,20 @@ impl Orders {
         }
     }
 
-    /// The recording of `nr` could not be cut for its instruction: it
-    /// records its text on.
+    /// The recording of `nr` could not be cut ([`Order::Cut`]): it goes on
+    /// as what it was, nothing of it is worked on, and the run is back in the
+    /// state before the exit.
     pub fn not_cut(&mut self, nr: DictationNr) {
-        if let Some(open) = self.open.as_mut().filter(|open| open.nr == nr) {
-            open.recording = Recording::Text;
+        let Some((before, recording)) = self.open.as_ref().and_then(|open| open.before) else {
+            return;
+        };
+        if before == nr {
+            self.at_work.retain(|one| one.nr != nr);
+            self.open = Some(Open {
+                nr,
+                recording,
+                before: None,
+            });
         }
     }
 
@@ -354,10 +365,8 @@ impl Orders {
     /// field's) ended and is worked on: starts wait for it as for any other.
     pub fn at_work_from_outside(&mut self) -> DictationNr {
         let nr = self.new_nr();
-        self.at_work.push(AtWork {
-            nr,
-            cancelled: false,
-        });
+        self.works_on(nr);
+        self.newer_text();
         nr
     }
 
@@ -422,7 +431,11 @@ impl Orders {
 
     fn begin(&mut self, recording: Recording, from: Source, step: Step) -> Order {
         let nr = self.new_nr();
-        self.open = Some(Open { nr, recording });
+        self.open = Some(Open {
+            nr,
+            recording,
+            before: None,
+        });
         Order::Start {
             nr,
             recording,
@@ -432,7 +445,7 @@ impl Orders {
     }
 
     /// The exit whose `order` ends a recording starts one with `step`.
-    fn cut(&mut self, order: &mut Order, recording: Recording, step: Step) {
+    fn cut(&mut self, order: &mut Order, was: Recording, recording: Recording, step: Step) {
         let Order::End { nr, from, steps } = order else {
             return;
         };
@@ -441,11 +454,13 @@ impl Orders {
             self.at_work.retain(|one| one.nr != *nr);
             *nr
         } else {
+            self.newer_text();
             self.new_nr()
         };
         self.open = Some(Open {
             nr: goes_on_as,
             recording,
+            before: Some((*nr, was)),
         });
         let mut steps = std::mem::take(steps);
         steps.push(step);
@@ -481,6 +496,20 @@ impl Orders {
             nr: open.nr,
             was: open.recording,
         })
+    }
+
+    /// The recording of `nr` is over and worked on from now on.
+    fn works_on(&mut self, nr: DictationNr) {
+        self.at_work.push(AtWork {
+            nr,
+            cancelled: false,
+        });
+    }
+
+    /// Another text will go in: a cancel of one that still does was about the
+    /// ones before, and the next cancel is a new one.
+    fn newer_text(&mut self) {
+        self.inserting_cancelled = false;
     }
 
     fn new_nr(&mut self) -> DictationNr {

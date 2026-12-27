@@ -310,7 +310,7 @@ fn a_cancel_finds_what_it_finds_today() {
         let mut log = Vec::new();
         for _ in 0..30 {
             let idle = state.stage == Stage::Idle;
-            let one = next(8);
+            let one = next(9);
             log.push(one);
             match one {
                 0 if idle => {
@@ -350,6 +350,12 @@ fn a_cancel_finds_what_it_finds_today() {
                     };
                     assert_eq!(orders.cancel(), [Order::Cancel(today)], "{log:?}");
                     found.insert(format!("{today:?}"));
+                }
+                // One of no workflow: the queue hears of its end alone.
+                8 if idle => {
+                    state.on_start_locked(BINDING.to_string(), Instant::now());
+                    state.on_finish();
+                    works = Some(orders.at_work_from_outside());
                 }
                 _ => {}
             }
