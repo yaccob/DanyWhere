@@ -18,6 +18,7 @@ import {
   type HistorySearchQuery,
   type HistoryUpdatePayload,
   type StepProfile,
+  type VersionName,
 } from "@/bindings";
 import { useHistoryPlaceStore } from "@/stores/historyPlaceStore";
 import { useHistoryVersionStore } from "@/stores/historyVersionStore";
@@ -861,9 +862,9 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   });
 
   // DanyWhere: without a version its entry may be lower.
-  const deleteVersion = useSteady((id: number, index: number) => {
+  const deleteVersion = useSteady((id: number, version: VersionName) => {
     still.hold();
-    return deleteOneVersion(id, index);
+    return deleteOneVersion(id, version);
   });
 
   const transcribeFile = async () => {
@@ -1032,7 +1033,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     (
       id: number,
       mode: Parameters<typeof commands.reprocessHistoryEntry>[1],
-      version: number | null,
+      version: VersionName | null,
       promptIds: string[] | null,
       useInstruction: boolean,
       instruction?: string | null,

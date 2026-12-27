@@ -1,7 +1,12 @@
 // DanyWhere: deleting a version of an entry, and taking it back for ten
 // seconds (`src/stores/historyVersionStore.ts`, shown by
 // `HistoryVersionNotice.tsx`).
-import { commands, type HistoryEntry, type Result } from "@/bindings";
+import {
+  commands,
+  type HistoryEntry,
+  type Result,
+  type VersionName,
+} from "@/bindings";
 import i18n from "@/i18n";
 import { saving } from "@/lib/fieldSaves";
 import {
@@ -12,13 +17,13 @@ import { notify } from "@/stores/noticeStore";
 import type { EntryWork, EntryWorks } from "./entryWork";
 import type { TextMatcher } from "./historySearch";
 
-/** Deletes version `index` of entry `id`, and offers it back. */
+/** Deletes `version` of entry `id`, and offers it back. */
 export const deleteVersion = async (
   id: number,
-  index: number,
+  version: VersionName,
 ): Promise<Result<HistoryEntry, string>> => {
   const { lastOf, show } = useHistoryVersionStore.getState();
-  const result = await commands.deleteHistoryVersion(id, index, lastOf(id));
+  const result = await commands.deleteHistoryVersion(id, version, lastOf(id));
   if (result.status !== "ok") return result;
   show(id, result.data.deleted);
   return { status: "ok", data: result.data.entry };
@@ -50,8 +55,9 @@ export const restoreVersion = async (
   matcher: TextMatcher | null,
 ): Promise<void> => {
   const { key, entryId, deleted } = notice;
-  const { hide, again } = useHistoryVersionStore.getState();
-  hide(key);
+  const { undo, hide, again, foundNoEntry, lastOf } =
+    useHistoryVersionStore.getState();
+  undo(key);
   // The button is gone: the keyboard goes on from the entry.
   document
     .querySelector<HTMLElement>(`[data-history-row="${entryId}"]`)
@@ -59,16 +65,18 @@ export const restoreVersion = async (
   try {
     // A Quit waits for it.
     const result = await saving(
-      commands.restoreHistoryVersion(entryId, deleted),
+      commands.restoreHistoryVersion(entryId, deleted, lastOf(entryId)),
     );
     if (result.status !== "ok") throw new Error(result.error);
     if (result.data === null) {
+      foundNoEntry(key);
       notify({
         cause: "person",
         title: i18n.t("settings.history.clear.tooLate"),
       });
       return;
     }
+    hide(key);
     works.change(
       entryId,
       workWithVersionBack(works.of(entryId), result.data.place, matcher),
@@ -79,6 +87,6 @@ export const restoreVersion = async (
       cause: { app: "HistoryNotChanged" },
       title: i18n.t("settings.history.versions.undoError"),
     });
-    again(notice);
+    again(key);
   }
 };

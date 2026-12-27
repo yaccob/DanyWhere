@@ -165,6 +165,10 @@ pub enum TranscriptionJobStatus {
     /// the top version already has, so the entry has no new version
     /// (`history_versions::apply_post_processing`); History says so.
     Unchanged,
+    /// DanyWhere: the version to post-process was deleted or corrected
+    /// before the job's turn (`history_versions::named`): nothing was sent;
+    /// History says so.
+    VersionGone,
     Failed {
         error: String,
     },

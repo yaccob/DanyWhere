@@ -11,6 +11,7 @@
     "quit": "結束",
     "cancel": "取消",
     "secureInputWarning": "⚠ 快捷鍵被 Secure Input 阻擋",
+    "secureInputWarningKeys": "⚠ 快捷鍵被 Secure Input 阻擋：{{keys}}",
     "language": "語言",
     "autoLanguage": "自動",
     "otherLanguages": "其他語言",
@@ -2229,6 +2230,7 @@
         "changeError": "無法移動或刪除。請再試一次。",
         "deleted": "已刪除版本「{{text}}」。",
         "undoError": "無法還原該版本。請再試一次。",
+        "gone": "選取的文字在此期間已被刪除或變更。未執行任何操作，也沒有向 AI 傳送任何內容。",
         "unchanged": "AI 傳回的文字與條目的結果相同，因此沒有加入新版本。"
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "新設定檔在所有方面都跟隨基本設定，直到你為它設定自有值。"
       },
       "errors": {
-        "save": "無法儲存變更"
+        "save": "無法儲存變更",
+        "resetRefused": "未重設任何項目：「{{value}}」無法跟隨基本設定",
+        "resetRefusedHelp": "請在此設定檔或基本設定中變更快捷鍵，然後再重設一次。原因：{{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "用於全部（{{ms}} 毫秒）",
         "holdOnlyHere": "僅此處",
         "commandsWhy": "其他程式或指令碼也可以在這裡控制 DanyWhere，不需要按鍵。",
+        "commandsDontEnd": "來自外部的指令在這裡不會結束錄音。",
         "commandsHow": "它用以下其中一個指令啟動 DanyWhere：",
         "noCommandsHere": "這個圓不接受來自外部的指令。",
         "commandsElsewhere": "圖表中未顯示的圓的指令（{{n}}）",

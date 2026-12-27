@@ -77,39 +77,19 @@ export const ProfileScopedPage: React.FC<ProfileScopedPageProps> = ({
   );
   const plan = resetPlan(own, page);
   const named = own
-    .filter((value) => pageOfValue(value.field, value.entry) === page)
+    .filter((value) => pageOfValue(value.field) === page)
     .map((value) => ownValueLabel(value, stored.values));
 
   const reset = async () => {
     setBusy(true);
     setAsking(false);
-    const planned = [
-      ...(plan.fields.length > 0
-        ? [plannedReset(profileId, plan.fields, undefined)]
-        : []),
-      ...plan.entries.map(({ field, entry }) =>
-        plannedReset(profileId, [field], entry),
-      ),
-    ];
     try {
-      await runCoupling(async () => {
-        if (plan.fields.length > 0) {
-          const result = await commands.resetProfileValues(
-            profileId,
-            plan.fields,
-          );
-          if (result.status === "error") return result;
-        }
-        for (const { field, entry } of plan.entries) {
-          const result = await commands.resetProfileEntry(
-            profileId,
-            field,
-            entry,
-          );
-          if (result.status === "error") return result;
-        }
-        return { status: "ok" as const, data: null };
-      }, planned);
+      // One command for all of them: it couples every value or, refused,
+      // none, and the question before counts with the same change.
+      await runCoupling(
+        () => commands.resetProfileValues(profileId, plan.fields),
+        [plannedReset(profileId, plan.fields, undefined)],
+      );
     } finally {
       setBusy(false);
     }

@@ -11,6 +11,7 @@
     "quit": "Çıkış",
     "cancel": "İptal",
     "secureInputWarning": "⚠ Kısayollar Secure Input tarafından engelleniyor",
+    "secureInputWarningKeys": "⚠ Kısayollar Secure Input tarafından engelleniyor: {{keys}}",
     "language": "Dil",
     "autoLanguage": "Otomatik",
     "otherLanguages": "Diğer Diller",
@@ -2229,6 +2230,7 @@
         "changeError": "Taşıma veya silme başarısız oldu. Lütfen tekrar deneyin.",
         "deleted": "“{{text}}” sürümü silindi.",
         "undoError": "Sürüm geri getirilemedi. Lütfen tekrar deneyin.",
+        "gone": "Seçilen metin bu arada silindi veya değiştirildi. Hiçbir şey yapılmadı ve yapay zekâya hiçbir şey gönderilmedi.",
         "unchanged": "Yapay zekâ, kaydın sonucuyla aynı metni döndürdü; bu yüzden yeni sürüm eklenmedi."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Yeni profil, siz ona kendi değerlerini verene kadar her şeyde temel ayarları izler."
       },
       "errors": {
-        "save": "Değişiklik kaydedilemedi"
+        "save": "Değişiklik kaydedilemedi",
+        "resetRefused": "Hiçbir şey sıfırlanmadı: “{{value}}” temel ayarları izleyemiyor",
+        "resetRefusedHelp": "Kısayolları bu profilde veya temel ayarlarda değiştirip yeniden sıfırlayın. Neden: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "tümü için ({{ms}} ms)",
         "holdOnlyHere": "yalnızca burada",
         "commandsWhy": "Başka bir program veya bir betik de DanyWhere'i burada tuşsuz kontrol edebilir.",
+        "commandsDontEnd": "Dışarıdan gelen bir komut kaydı burada bitirmez.",
         "commandsHow": "DanyWhere'i şu komutlardan biriyle başlatır:",
         "noCommandsHere": "Bu daire dışarıdan komut almaz.",
         "commandsElsewhere": "Şemada görünmeyen dairelerdeki komutlar ({{n}})",

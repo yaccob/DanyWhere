@@ -11,6 +11,7 @@
     "quit": "Quitter",
     "cancel": "Annuler",
     "secureInputWarning": "⚠ Raccourcis bloqués par Secure Input",
+    "secureInputWarningKeys": "⚠ Raccourcis bloqués par Secure Input : {{keys}}",
     "language": "Langue",
     "autoLanguage": "Automatique",
     "otherLanguages": "Autres langues",
@@ -2229,6 +2230,7 @@
         "changeError": "Impossible de déplacer ou de supprimer. Veuillez réessayer.",
         "deleted": "Version « {{text}} » supprimée.",
         "undoError": "Impossible de restaurer la version. Veuillez réessayer.",
+        "gone": "Le texte choisi a été supprimé ou modifié entre-temps. Rien n'a été fait et rien n'a été envoyé à l'IA.",
         "unchanged": "L'IA a renvoyé le même texte que le résultat de l'entrée ; aucune nouvelle version n'a donc été ajoutée."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Le nouveau profil suit les réglages de base en tout jusqu'à ce que vous lui donniez des valeurs propres."
       },
       "errors": {
-        "save": "Impossible d'enregistrer la modification"
+        "save": "Impossible d'enregistrer la modification",
+        "resetRefused": "Rien n'a été réinitialisé : « {{value}} » ne peut pas suivre les réglages de base",
+        "resetRefusedHelp": "Modifiez les raccourcis dans ce profil ou dans les réglages de base, puis réessayez. Raison : {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "pour toutes ({{ms}} ms)",
         "holdOnlyHere": "ici seulement",
         "commandsWhy": "Un autre programme ou un script peut aussi commander DanyWhere ici, sans touche.",
+        "commandsDontEnd": "Une commande venue de l'extérieur ne termine pas l'enregistrement ici.",
         "commandsHow": "Il lance DanyWhere avec l'une de ces commandes :",
         "noCommandsHere": "Ce cercle ne prend aucune commande venue de l'extérieur.",
         "commandsElsewhere": "Commandes dans des cercles que le schéma ne montre pas ({{n}})",

@@ -126,6 +126,8 @@ fn registers_at_rest(
 /// The modifiers of every key that holds a recording, as rest's exits
 /// press it.
 fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
+    #[cfg(test)]
+    tests::HOLDING_READ.set(tests::HOLDING_READ.get() + 1);
     let mut added: Vec<Modifiers> = Vec::new();
     for exit in workflow.exits_from(REST) {
         if exit.on != On::Press || !holds(workflow, exit) {
@@ -165,26 +167,67 @@ fn instruction_keys(workflow: &Workflow) -> Vec<&str> {
         .collect()
 }
 
-/// The exit of `circle`, one of a recording, a press of `pressed` takes as a key
-/// that goes on to the instruction with a held key's modifiers added.
-pub(super) fn with_held_modifiers<'w>(
-    workflow: &'w Workflow,
-    circle: u32,
-    pressed: &str,
-) -> Option<&'w Exit> {
-    let added: Vec<u8> = holding_modifiers(workflow).into_iter().map(kinds).collect();
-    let instruction = instruction_keys(workflow);
-    let found = workflow.exits_from(circle).find(|exit| {
-        exit.on == On::Press
-            && exit.keys.as_deref().is_some_and(|keys| {
-                instruction
-                    .iter()
-                    .any(|key| crate::key_sides::identical_press(key, keys))
-                    && is_with(keys, pressed, &added)
-            })
-    })?;
-    // Without a recording no key holds one.
-    (!super::without_recording(workflow).contains(&circle)).then_some(found)
+/// The keys of `workflow`'s press exits that are one of `keys`, however they
+/// are written.
+fn spelled_as<'w>(workflow: &'w Workflow, keys: &[&str]) -> HashSet<&'w str> {
+    let keys: HashSet<&str> = keys.iter().copied().collect();
+    let pressed: HashSet<&str> = workflow
+        .exits
+        .iter()
+        .filter(|exit| exit.on == On::Press)
+        .filter_map(|exit| exit.keys.as_deref())
+        .collect();
+    pressed
+        .into_iter()
+        .filter(|own| keys.iter().any(|key| identical_press(key, own)))
+        .collect()
+}
+
+/// The keys that go on to the instruction and what may be down beside them,
+/// as the whole workflow says it: read once, asked for each press.
+#[derive(Debug, Clone)]
+pub(super) struct BesideHeld<'w> {
+    /// The modifiers of every key that holds a recording.
+    modifiers: Vec<Modifiers>,
+    /// The same by kind.
+    added: Vec<u8>,
+    /// The keys of the press exits that are one that goes on to the
+    /// instruction, as they are spelled there.
+    instruction: HashSet<&'w str>,
+    idle: HashSet<u32>,
+}
+
+impl<'w> BesideHeld<'w> {
+    pub(super) fn of(workflow: &'w Workflow) -> Self {
+        let modifiers = holding_modifiers(workflow);
+        Self {
+            added: modifiers.iter().copied().map(kinds).collect(),
+            modifiers,
+            instruction: spelled_as(workflow, &instruction_keys(workflow)),
+            idle: super::without_recording(workflow),
+        }
+    }
+
+    /// The exit of `circle`, one of a recording, a press of `pressed` takes
+    /// as a key that goes on to the instruction with a held key's modifiers
+    /// added.
+    pub(super) fn exit(
+        &self,
+        workflow: &'w Workflow,
+        circle: u32,
+        pressed: &str,
+    ) -> Option<&'w Exit> {
+        // Without a recording no key holds one.
+        if self.idle.contains(&circle) {
+            return None;
+        }
+        workflow.exits_from(circle).find(|exit| {
+            exit.on == On::Press
+                && exit.keys.as_deref().is_some_and(|keys| {
+                    self.instruction.contains(keys) && is_with(keys, pressed, &self.added)
+                })
+        })
+    }
 }
 
 /// Whether the press `exit` of a circle other than rest is registered: a
@@ -263,7 +306,24 @@ pub fn registered_in(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<Registration> {
-    asked_in(workflow, circle, platform, library)
+    registered_beside(
+        workflow,
+        &BesideHeld::of(workflow),
+        circle,
+        platform,
+        library,
+    )
+}
+
+/// [`registered_in`] for a caller that asks about many circles.
+pub(super) fn registered_beside(
+    workflow: &Workflow,
+    held: &BesideHeld,
+    circle: u32,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<Registration> {
+    asked_in(workflow, held, circle, platform, library)
         .into_iter()
         .filter(|registered| library_takes(&registered.combo, library))
         .collect()
@@ -273,6 +333,7 @@ pub fn registered_in(
 /// exit each press takes there.
 fn asked_in(
     workflow: &Workflow,
+    held: &BesideHeld,
     circle: u32,
     platform: KeyPlatform,
     library: KeyboardImplementation,
@@ -287,27 +348,27 @@ fn asked_in(
         .collect();
     if platform == KeyPlatform::Linux
         || library == KeyboardImplementation::None
-        || super::without_recording(workflow).contains(&circle)
+        || held.idle.contains(&circle)
     {
         return registered;
     }
-    let added = holding_modifiers(workflow);
-    let instruction = instruction_keys(workflow);
+    let read = |combo: &str| combo.trim().parse::<Hotkey>().ok();
+    let mut hotkeys: Vec<Option<Hotkey>> = registered
+        .iter()
+        .map(|registered| read(&registered.combo))
+        .collect();
     for exit in workflow.exits_from(circle) {
         let Some(keys) = exit.keys.as_deref() else {
             continue;
         };
-        let is_instruction = exit.on == On::Press
-            && instruction
-                .iter()
-                .any(|key| crate::key_sides::identical_press(key, keys));
+        let is_instruction = exit.on == On::Press && held.instruction.contains(keys);
         let Ok(own) = keys.trim().parse::<Hotkey>() else {
             continue;
         };
         if !is_instruction || own.key.is_none() {
             continue;
         }
-        for modifiers in &added {
+        for modifiers in &held.modifiers {
             let combo = crate::key_sides::recorded_string(
                 Hotkey {
                     modifiers: own.modifiers | *modifiers,
@@ -315,11 +376,17 @@ fn asked_in(
                 },
                 platform,
             );
+            // What doesn't read is no combination of `registered`'s.
+            let hotkey = read(&combo);
             let taken = crate::key_sides::identical_press(keys, &combo)
-                || registered
-                    .iter()
-                    .any(|other| crate::key_sides::same_press(&other.combo, &combo));
+                || hotkey.is_some_and(|combo| {
+                    hotkeys
+                        .iter()
+                        .flatten()
+                        .any(|other| crate::key_sides::same_hotkey_press(other, &combo))
+                });
             if !taken {
+                hotkeys.push(hotkey);
                 registered.push(Registration {
                     combo,
                     exit: exit.id.clone(),
@@ -401,12 +468,13 @@ fn asked_during(
     library: KeyboardImplementation,
 ) -> Vec<String> {
     let phases = super::checks::phases_of(workflow);
+    let held = BesideHeld::of(workflow);
     let mut combos: Vec<String> = Vec::new();
     for circle in workflow.circle_numbers() {
         if circle == REST || !shows(phases.get(&circle)) {
             continue;
         }
-        for registered in asked_in(workflow, circle, platform, library) {
+        for registered in asked_in(workflow, &held, circle, platform, library) {
             let new = |combo: &String| !identical_press(combo, &registered.combo);
             if at_rest.iter().all(new) && combos.iter().all(new) {
                 combos.push(registered.combo);
@@ -437,10 +505,11 @@ pub fn recording_bindings(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<ShortcutBinding> {
-    let at_rest: Vec<String> = asked_in(workflow, REST, platform, library)
-        .into_iter()
-        .map(|registered| registered.combo)
-        .collect();
+    let at_rest: Vec<String> =
+        asked_in(workflow, &BesideHeld::of(workflow), REST, platform, library)
+            .into_iter()
+            .map(|registered| registered.combo)
+            .collect();
     listed(
         values,
         &asked_during(workflow, &at_rest, platform, library),
@@ -1174,4 +1243,14 @@ pub fn registered_now(
         wanted.insert(binding.id.clone(), binding);
     }
     wanted
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+    thread_local! {
+        /// How often this thread read which keys hold a recording
+        /// ([`super::holding_modifiers`]), which takes the whole workflow.
+        pub(in super::super) static HOLDING_READ: std::cell::Cell<usize> =
+            const { std::cell::Cell::new(0) };
+    }
 }

@@ -17,6 +17,10 @@ export interface VersionNotice {
   expiresAt: number;
   /** The entry is deleted and may come back: until then it doesn't show. */
   away?: true;
+  /** "Undo" was pressed and isn't answered yet: it doesn't show, and a
+   * version deleted meanwhile still knows it (`lastOf`), so both find their
+   * places should this "Undo" fail. */
+  undoing?: true;
 }
 
 interface HistoryVersionState {
@@ -24,15 +28,21 @@ interface HistoryVersionState {
   notices: VersionNotice[];
   show: (entryId: number, deleted: DeletedVersion) => void;
   hide: (key: number) => void;
+  /** "Undo" was pressed. */
+  undo: (key: number) => void;
   /** One whose "Undo" failed, for another ten seconds, at its place among
    * the others: only one deleted later knows those before it. */
-  again: (notice: VersionNotice) => void;
+  again: (key: number) => void;
+  /** One whose "Undo" found its entry deleted: like the entry's others it
+   * hides, for the time it still has, until the entry is back. */
+  foundNoEntry: (key: number) => void;
   /** The entry is gone, and with it what its versions could come back to. */
   entryGone: (entryId: number) => void;
   /** "Undo" brought the entry back: so are its notices, for the time they
    * still have. */
   entryBack: (entryId: number) => void;
-  /** The version of the entry deleted last that can still come back. */
+  /** The version of the entry deleted last that can still come back, one
+   * whose "Undo" is under way included. */
   lastOf: (entryId: number) => DeletedVersion | null;
 }
 
@@ -57,12 +67,31 @@ export const useHistoryVersionStore = create<HistoryVersionState>(
       set(({ notices }) => ({
         notices: notices.filter((notice) => notice.key !== key),
       })),
-    again: (notice) =>
+    undo: (key) =>
       set(({ notices }) => ({
-        notices: [
-          ...notices,
-          { ...notice, expiresAt: Date.now() + UNDO_MS },
-        ].sort((one, other) => one.key - other.key),
+        notices: notices.map((notice) =>
+          notice.key === key ? { ...notice, undoing: true } : notice,
+        ),
+      })),
+    again: (key) =>
+      set(({ notices }) => ({
+        notices: notices.map((notice) =>
+          notice.key === key
+            ? {
+                ...notice,
+                undoing: undefined,
+                expiresAt: Date.now() + UNDO_MS,
+              }
+            : notice,
+        ),
+      })),
+    foundNoEntry: (key) =>
+      set(({ notices }) => ({
+        notices: notices.map((notice) =>
+          notice.key === key
+            ? { ...notice, undoing: undefined, away: true }
+            : notice,
+        ),
       })),
     entryGone: (entryId) =>
       set(({ notices }) =>

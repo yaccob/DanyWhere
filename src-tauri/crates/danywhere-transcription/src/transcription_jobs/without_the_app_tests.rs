@@ -1407,3 +1407,6 @@ fn a_job_whose_entry_was_cleared_meanwhile_says_that_it_is_gone() {
     let entry = danywhere_core::runtime::block_on(built.history.get_entry_by_id(built.entry_id));
     assert!(entry.expect("read").is_none());
 }
+
+/// DanyWhere: ✨ on a version that others change at any time.
+mod any_time;

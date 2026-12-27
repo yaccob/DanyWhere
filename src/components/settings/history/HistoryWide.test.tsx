@@ -22,6 +22,7 @@ import { expectSame } from "@/test/same";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { formatDateTime } from "@/utils/dateFormat";
 import { HistorySettings } from "./HistorySettings";
+import { nameVersion } from "./versions";
 
 // ---- the width of the page -----------------------------------------------------
 
@@ -683,7 +684,7 @@ describe("what is being typed into an entry", () => {
     expectSame(document.activeElement, search);
     await press(buttonOf(7, "Save as New Version"));
     expect(callsOf("saveHistoryVersion")).toEqual([
-      [7, 0, "the meeting moves to ten", "new"],
+      [7, nameVersion(E7, 0)!, "the meeting moves to ten", "new"],
     ]);
   });
 

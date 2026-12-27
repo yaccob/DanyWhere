@@ -400,6 +400,39 @@ fn a_press_remembered_while_a_dictation_is_at_work_starts_the_instruction() {
     assert_eq!(thread.state.stage, Stage::Instruction(BINDING.to_string()));
 }
 
+/// The workflow has a hold time of its own, longer than the settings': let
+/// go of in between, the key was tapped, while the last dictation was
+/// processed or once the instruction runs.
+#[test]
+fn a_remembered_instruction_goes_by_its_workflow_s_hold_time() {
+    for (ms, is_hold) in [(600, false), (1_200, true)] {
+        for during in [true, false] {
+            let mut made = workflow().made.clone();
+            made.workflow.hold_ms = 900;
+            let kept = Kept::of(made, true, ProfileValues::default(), None);
+            let mut thread = Thread::with(Arc::new(kept));
+            thread.key(true, 0);
+            thread.key(false, 100);
+            thread.key(true, 2_000);
+            thread.key(false, 2_100);
+            thread.key(true, 3_000);
+            if during {
+                thread.key(false, 3_000 + ms);
+                thread.step(Step::Command(Command::ProcessingFinished));
+            } else {
+                thread.step(Step::Command(Command::ProcessingFinished));
+                thread.key(false, 3_000 + ms);
+            }
+            let stage = match (is_hold, during) {
+                (false, _) => Stage::Instruction(BINDING.to_string()),
+                (true, true) => Stage::Idle,
+                (true, false) => Stage::Processing,
+            };
+            assert_eq!(thread.state.stage, stage, "{ms} ms, during: {during}");
+        }
+    }
+}
+
 // ---- an ordinary start added at rest ----------------------------------------
 
 /// The factory's workflow on macOS with handy-keys, with F9 added at rest

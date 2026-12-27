@@ -11,6 +11,7 @@
     "quit": "Afslut",
     "cancel": "Annuller",
     "secureInputWarning": "⚠ Genveje blokeret af Secure Input",
+    "secureInputWarningKeys": "⚠ Genveje blokeret af Secure Input: {{keys}}",
     "language": "Sprog",
     "autoLanguage": "Automatisk",
     "otherLanguages": "Andre sprog",
@@ -2229,6 +2230,7 @@
         "changeError": "Flytning eller sletning mislykkedes. Prøv igen.",
         "deleted": "Versionen »{{text}}« er slettet.",
         "undoError": "Versionen kunne ikke gendannes. Prøv igen.",
+        "gone": "Den valgte tekst er i mellemtiden blevet slettet eller ændret. Der er ikke gjort noget, og intet er sendt til AI'en.",
         "unchanged": "AI'en returnerede den samme tekst som postens resultat, så der blev ikke tilføjet en ny version."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Den nye profil følger grundindstillingerne i alt, indtil du giver den sine egne værdier."
       },
       "errors": {
-        "save": "Ændringen kunne ikke gemmes"
+        "save": "Ændringen kunne ikke gemmes",
+        "resetRefused": "Intet blev nulstillet: »{{value}}« kan ikke følge grundindstillingerne",
+        "resetRefusedHelp": "Ret genvejene i denne profil eller i grundindstillingerne, og nulstil igen. Årsag: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "for alle ({{ms}} ms)",
         "holdOnlyHere": "kun her",
         "commandsWhy": "Et andet program eller et script kan også styre DanyWhere her, uden en tast.",
+        "commandsDontEnd": "En kommando udefra afslutter ikke optagelsen her.",
         "commandsHow": "Det starter DanyWhere med en af disse kommandoer:",
         "noCommandsHere": "Denne cirkel tager ingen kommando udefra.",
         "commandsElsewhere": "Kommandoer i cirkler, som diagrammet ikke viser ({{n}})",

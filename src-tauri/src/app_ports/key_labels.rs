@@ -1,6 +1,7 @@
 //! DanyWhere: the keyboard's layout (`danywhere_platform::keyboard_signs`)
 //! handed to the core (`key_combo::key_labels::KeyboardNow`), which says what
-//! is printed on the keys and tells the windows of a change.
+//! is printed on the keys and tells the windows of a change; the tray's
+//! Secure Input warning names keys by it too.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -14,6 +15,9 @@ use super::AppSide;
 
 fn heard(app: &AppHandle, keyboard: Option<Keyboard>) {
     app.state::<KeyboardNow>().is(keyboard, &AppSide::of(app));
+    if super::secure_input::tray_warning_active(app) {
+        danywhere_core::surface::Surface::refresh_tray(&AppSide::of(app));
+    }
 }
 
 /// Hears of the layout now and at each switch. Called once, on the main

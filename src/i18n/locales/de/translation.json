@@ -11,6 +11,7 @@
     "quit": "Beenden",
     "cancel": "Abbrechen",
     "secureInputWarning": "⚠ Tastenkürzel durch Secure Input blockiert",
+    "secureInputWarningKeys": "⚠ Tastenkürzel durch Secure Input blockiert: {{keys}}",
     "language": "Sprache",
     "autoLanguage": "Automatisch",
     "otherLanguages": "Weitere Sprachen",
@@ -2229,6 +2230,7 @@
         "changeError": "Verschieben oder Löschen hat nicht geklappt. Bitte versuche es noch einmal.",
         "deleted": "Fassung „{{text}}“ gelöscht.",
         "undoError": "Die gelöschte Fassung ließ sich nicht wiederherstellen. Bitte versuche es noch einmal.",
+        "gone": "Der gewählte Text wurde inzwischen gelöscht oder geändert. Es ist nichts geschehen, und nichts ging an die KI.",
         "unchanged": "Die KI lieferte denselben Text wie das Ergebnis des Eintrags, darum kam keine neue Fassung dazu."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Das neue Profil folgt in allem den Grundeinstellungen, bis du ihm eigene Werte gibst."
       },
       "errors": {
-        "save": "Änderung nicht gespeichert"
+        "save": "Änderung nicht gespeichert",
+        "resetRefused": "Nichts zurückgesetzt: „{{value}}“ kann den Grundeinstellungen nicht folgen",
+        "resetRefusedHelp": "Ändere die Tasten in diesem Profil oder in den Grundeinstellungen und setze dann noch einmal zurück. Grund: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "für alle ({{ms}} ms)",
         "holdOnlyHere": "nur hier",
         "commandsWhy": "Ein anderes Programm oder ein Skript kann DanyWhere hier auch ohne Taste steuern.",
+        "commandsDontEnd": "Ein Befehl von außen beendet die Aufnahme hier nicht.",
         "commandsHow": "Es startet DanyWhere mit einem dieser Befehle:",
         "noCommandsHere": "Dieser Kreis nimmt keinen Befehl von außen an.",
         "commandsElsewhere": "Befehle in Kreisen, die das Diagramm nicht zeigt ({{n}})",

@@ -104,7 +104,6 @@ check(
     assert.equal(pageOfValue("start_keys"), "workflow");
     assert.equal(pageOfValue("hold_keys"), "workflow");
     assert.equal(pageOfValue("end_keys"), "workflow");
-    assert.equal(pageOfValue("bindings", "paste_last_transcript"), "general");
     assert.equal(pageOfValue("bindings"), "general");
     // The lists are large: under the defaults a deviating profile shows a
     // summary with "Open in …".
@@ -165,42 +164,40 @@ check("a name that is no profile value has no row", () => {
   assert.equal(fieldInfo("toString"), null);
 });
 
-check("page reset: whole fields, and entries placed apart one by one", () => {
-  const own = [
-    { field: "paste_method" },
-    { field: "selected_model" },
-    { field: "bindings", entry: "paste_last_transcript" },
-    { field: "bindings", entry: "copy_last_transcript" },
-    { field: "word_lists", entry: "a" },
-    { field: "word_lists", entry: "b", off: true },
-  ];
-  // Every shortcut is on General now, so its page resets them as a whole.
-  assert.deepEqual(resetPlan(own, "general"), {
-    fields: ["bindings"],
-    entries: [],
-    count: 2,
-  });
-  assert.deepEqual(resetPlan(own, "postprocessing"), {
-    fields: [],
-    entries: [],
-    count: 0,
-  });
-  assert.deepEqual(resetPlan(own, "advanced"), {
-    fields: ["word_lists"],
-    entries: [],
-    count: 2,
-  });
-  assert.deepEqual(resetPlan(own, "workflow"), {
-    fields: ["paste_method"],
-    entries: [],
-    count: 1,
-  });
-  assert.deepEqual(resetPlan(own, "models"), {
-    fields: ["selected_model"],
-    entries: [],
-    count: 1,
-  });
-});
+check(
+  "page reset: each field once and as a whole, whatever entries it has",
+  () => {
+    const own = [
+      { field: "paste_method" },
+      { field: "selected_model" },
+      { field: "bindings", entry: "paste_last_transcript" },
+      { field: "bindings", entry: "copy_last_transcript" },
+      { field: "word_lists", entry: "a" },
+      { field: "word_lists", entry: "b", off: true },
+    ];
+    // Every shortcut is on General now, so its page resets them as a whole.
+    assert.deepEqual(resetPlan(own, "general"), {
+      fields: ["bindings"],
+      count: 2,
+    });
+    assert.deepEqual(resetPlan(own, "postprocessing"), {
+      fields: [],
+      count: 0,
+    });
+    assert.deepEqual(resetPlan(own, "advanced"), {
+      fields: ["word_lists"],
+      count: 2,
+    });
+    assert.deepEqual(resetPlan(own, "workflow"), {
+      fields: ["paste_method"],
+      count: 1,
+    });
+    assert.deepEqual(resetPlan(own, "models"), {
+      fields: ["selected_model"],
+      count: 1,
+    });
+  },
+);
 
 console.log(`${total - failures.length}/${total} checks passed`);
 if (failures.length > 0) {

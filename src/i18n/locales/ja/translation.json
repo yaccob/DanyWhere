@@ -11,6 +11,7 @@
     "quit": "終了",
     "cancel": "キャンセル",
     "secureInputWarning": "⚠ Secure Input でショートカットがブロック中",
+    "secureInputWarningKeys": "⚠ Secure Input でショートカットがブロック中: {{keys}}",
     "language": "言語",
     "autoLanguage": "自動",
     "otherLanguages": "その他の言語",
@@ -2229,6 +2230,7 @@
         "changeError": "移動または削除できませんでした。もう一度お試しください。",
         "deleted": "バージョン「{{text}}」を削除しました。",
         "undoError": "バージョンを元に戻せませんでした。もう一度お試しください。",
+        "gone": "選んだテキストはその間に削除または変更されました。何も実行されず、AI にも何も送信されていません。",
         "unchanged": "AI はエントリーの結果と同じテキストを返したため、新しいバージョンは追加されませんでした。"
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "新しいプロファイルは、独自の値を与えるまですべて基本設定に従います。"
       },
       "errors": {
-        "save": "変更を保存できませんでした"
+        "save": "変更を保存できませんでした",
+        "resetRefused": "何もリセットされませんでした:「{{value}}」は基本設定に従えません",
+        "resetRefusedHelp": "このプロファイルまたは基本設定でショートカットを変更してから、もう一度リセットしてください。理由: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "すべてに適用 ({{ms}} ms)",
         "holdOnlyHere": "ここだけ",
         "commandsWhy": "ここでは、別のプログラムやスクリプトからも、キーを使わずに DanyWhere を操作できます。",
+        "commandsDontEnd": "外部からのコマンドでは、ここで録音は終了しません。",
         "commandsHow": "次のいずれかのコマンドで DanyWhere を起動します：",
         "noCommandsHere": "この丸は外部からのコマンドを受け付けません。",
         "commandsElsewhere": "図にない丸のコマンド ({{n}})",

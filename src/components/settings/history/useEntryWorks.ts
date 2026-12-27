@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { events } from "@/bindings";
 import { holdDrafts } from "@/lib/heldDrafts";
+import { isActive } from "@/stores/transcriptionJobsStore";
 import { EntryWorks } from "./entryWork";
 import { FieldDictation } from "./fieldDictation";
 
@@ -32,6 +33,23 @@ export const useEntryWorks = (): {
   // What is typed into an entry that doesn't show is in no field: a restart
   // would lose it all the same (`useUnsavedInputNote`).
   useEffect(() => holdDrafts(works), [works]);
+
+  // A job sent with an instruction of one's own ended: where its version was
+  // gone nothing ran with it, so its words stand in the field again.
+  useEffect(() => {
+    const unlisten = events.transcriptionJob.listen(({ payload }) => {
+      const { entry_id: id, status } = payload;
+      const { sent, instruction } = works.of(id);
+      if (sent === "" || isActive(status)) return;
+      const again =
+        status.state === "version_gone" && instruction.trim() === "";
+      works.change(id, {
+        sent: "",
+        ...(again ? { instructing: true, instruction: sent } : {}),
+      });
+    });
+    return () => void unlisten.then((stop) => stop());
+  }, [works]);
 
   // The dictation's text, or that none came; the page left, the dictation
   // goes its usual way.

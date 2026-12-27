@@ -180,6 +180,42 @@ fn an_instruction_key_is_heard_going_up_in_another_profile() {
     });
 }
 
+/// A key held for its hold time leads on: also where another profile's keys
+/// applied for a while meanwhile, one of them was used there, and no key
+/// moves once the first profile's apply again.
+#[test]
+fn a_hold_time_passes_after_another_profile_was_used_meanwhile() {
+    everywhere(|platform, library, name| {
+        let own = vec![Edit::SetHoldMs { ms: 700 }];
+        let settings = edited(&factory(platform, library), WORK, own, platform);
+        let start = known(&settings, platform).key;
+        let edits = vec![
+            exit(REST_, On::Press, SWITCH, TWO),
+            exit(TWO, On::Release, SWITCH, REST_),
+            exit(TWO, On::Time, SWITCH, THREE),
+            exit(THREE, On::Press, "ctrl+f8", REST_),
+        ];
+        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        // The hold time passes in the first profile, or in the other one.
+        for away in [0, 2 * HOLD_MS] {
+            let name = format!("{name}, {away} ms away");
+            let mut desk = Desk::new(&settings, platform, library);
+            desk.press(SWITCH);
+            let while_held = desk.circle();
+            desk.profile(Some(WORK));
+            desk.shared.app().opens = false;
+            desk.tap(&start);
+            desk.until(desk.now + away);
+            desk.profile(None);
+            desk.until(desk.now + 2 * HOLD_MS);
+            assert_ne!(desk.circle(), while_held, "{name}: held for long");
+            assert_eq!(desk.keys(), ["ctrl+f8", SWITCH], "{name}");
+            desk.release(SWITCH);
+            assert_eq!(desk.keys(), ["ctrl+f8"], "{name}");
+        }
+    });
+}
+
 /// A key first pressed during a recording begun in a circle beside rest,
 /// whose box only leads on to a circle where the key's release ends the
 /// recording: on Linux it is registered during the recording and ends it, with

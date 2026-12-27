@@ -179,6 +179,7 @@ impl CoordinatorState {
             secret: true,
             keys: hotkey_string.clone(),
             tap_through: true,
+            own_threshold: None,
         });
         Effect::StartSecret {
             binding_id,

@@ -30,7 +30,7 @@ const layerValues = (settings: Layered, layer: string): Values | null =>
         ?.values ?? null);
 
 /** This system, as the shortcut controls name it (`useOsType`). */
-const osType = (): OSType => {
+export const osType = (): OSType => {
   const os = type();
   return os === "macos" || os === "windows" || os === "linux" ? os : "unknown";
 };

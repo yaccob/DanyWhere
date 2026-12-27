@@ -11,6 +11,7 @@
     "quit": "Kilépés",
     "cancel": "Mégsem",
     "secureInputWarning": "⚠ A Secure Input blokkolja a billentyűparancsokat",
+    "secureInputWarningKeys": "⚠ A Secure Input blokkolja a billentyűparancsokat: {{keys}}",
     "language": "Nyelv",
     "autoLanguage": "Automatikus",
     "otherLanguages": "További nyelvek",
@@ -2229,6 +2230,7 @@
         "changeError": "Az áthelyezés vagy a törlés nem sikerült. Próbálja újra.",
         "deleted": "A változat törölve: „{{text}}”.",
         "undoError": "A változatot nem sikerült visszaállítani. Próbálja újra.",
+        "gone": "A kiválasztott szöveget időközben törölték vagy módosították. Nem történt semmi, és a mesterséges intelligencia sem kapott semmit.",
         "unchanged": "A mesterséges intelligencia ugyanazt a szöveget adta vissza, mint a bejegyzés eredménye, ezért nem lett új változat."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Az új profil mindenben az alapbeállításokat követi, amíg saját értékeket nem ad neki."
       },
       "errors": {
-        "save": "Nem sikerült menteni a módosítást"
+        "save": "Nem sikerült menteni a módosítást",
+        "resetRefused": "Semmi sem állt vissza, mert ez nem követheti az alapbeállításokat: „{{value}}”",
+        "resetRefusedHelp": "Módosítsa a billentyűparancsokat ebben a profilban vagy az alapbeállításokban, majd próbálja újra. Ok: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "mindegyikhez ({{ms}} ms)",
         "holdOnlyHere": "csak itt",
         "commandsWhy": "Itt egy másik program vagy egy szkript is vezérelheti a DanyWhere-t, billentyű nélkül.",
+        "commandsDontEnd": "Kívülről érkező parancs itt nem fejezi be a felvételt.",
         "commandsHow": "Ezen parancsok egyikével indítja el a DanyWhere-t:",
         "noCommandsHere": "Ez a kör nem fogad kívülről érkező parancsot.",
         "commandsElsewhere": "Parancsok az ábrán nem látható körökben ({{n}})",

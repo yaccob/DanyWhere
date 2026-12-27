@@ -4,7 +4,8 @@
 
 use super::place_line::place_label;
 use super::{collected_menu, language_submenu, profile_submenu, update, version_label};
-use super::{word_list_submenu, MenuInputs};
+use super::{word_list_submenu, BlockedKeys, MenuInputs};
+use danywhere_core::key_combo::mac_names::mac_name;
 use danywhere_core::tray_i18n::{get_tray_translations, TrayStrings};
 use danywhere_core::tray_menu::{self, Line};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
@@ -15,7 +16,7 @@ fn shown_lines(inputs: &MenuInputs, looking_locked: bool) -> tray_menu::Shown {
     tray_menu::Shown {
         busy: inputs.busy,
         update_news: inputs.update.is_some(),
-        secure_input: inputs.secure_input,
+        secure_input: inputs.secure_input.is_some(),
         notice: inputs.notice.is_some(),
         circle: inputs.circle.is_some(),
         profiles: inputs.profiles.is_some(),
@@ -28,13 +29,31 @@ fn shown_lines(inputs: &MenuInputs, looking_locked: bool) -> tray_menu::Shown {
 
 /// The Secure Input warning's text (macOS). Locales that haven't translated
 /// the key yet get the English string rather than a blank menu item
-/// (build.rs emits "" for missing keys).
-fn secure_input_label(strings: &TrayStrings) -> String {
-    if strings.secure_input_warning.is_empty() {
-        get_tray_translations(Some("en".to_string())).secure_input_warning
-    } else {
-        strings.secure_input_warning.clone()
+/// (build.rs emits "" for missing keys). DanyWhere: it names the shortcuts
+/// `blocked`, the same ones as the bar in the windows, by what is printed on
+/// their keys.
+fn secure_input_label(strings: &TrayStrings, locale: &str, blocked: &BlockedKeys) -> String {
+    if strings.secure_input_warning.is_empty() || strings.secure_input_warning_keys.is_empty() {
+        let english = get_tray_translations(Some("en".to_string()));
+        return secure_input_label(&english, "en", blocked);
     }
+    if blocked.keys.is_empty() {
+        return strings.secure_input_warning.clone();
+    }
+    // In an Arabic or Hebrew line a shortcut's keys stay left to right.
+    let right_to_left = matches!(locale.split(['-', '_']).next(), Some("ar" | "he"));
+    let names: Vec<String> = blocked
+        .keys
+        .iter()
+        .map(|keys| mac_name(keys, strings, &blocked.labels))
+        .map(|name| match right_to_left {
+            true => format!("\u{2066}{name}\u{2069}"),
+            false => name,
+        })
+        .collect();
+    strings
+        .secure_input_warning_keys
+        .replace("{{keys}}", &names.join(", "))
 }
 
 /// Builds the tray menu and tooltip for the given inputs, line by line in
@@ -44,7 +63,8 @@ fn secure_input_label(strings: &TrayStrings) -> String {
 /// `update_checks::looking_locked()`, which cannot change during a run.
 ///
 /// No line names a key: a tray menu's keys act only while it is open, if at
-/// all, so one beside "Settings…" would promise what it doesn't do.
+/// all, so one beside "Settings…" would promise what it doesn't do. Only
+/// the warning names the shortcuts that don't work.
 pub(super) fn build_menu(
     app: &AppHandle,
     inputs: &MenuInputs,
@@ -73,7 +93,11 @@ pub(super) fn build_menu(
             Line::SecureInputWarning => {
                 add(
                     tray_menu::SECURE_INPUT_ID,
-                    &secure_input_label(&strings),
+                    &secure_input_label(
+                        &strings,
+                        &inputs.locale,
+                        &inputs.secure_input.clone().unwrap_or_default(),
+                    ),
                     true,
                 )?;
             }
@@ -146,8 +170,9 @@ pub(super) fn build_menu(
     }
 
     let mut tooltip = version_label();
-    if inputs.secure_input {
-        tooltip = format!("{tooltip} — {}", secure_input_label(&strings));
+    if let Some(blocked) = &inputs.secure_input {
+        let label = secure_input_label(&strings, &inputs.locale, blocked);
+        tooltip = format!("{tooltip} — {label}");
     }
     if let Some(circle) = inputs.circle.as_ref().and_then(|c| c.tooltip.as_ref()) {
         tooltip = format!("{tooltip}\n{circle}");
@@ -239,7 +264,9 @@ mod tests {
         type Change = fn(&mut MenuInputs);
         let cases: [(Line, Change); 9] = [
             (Line::UpdateNews, |i| i.update = Some("0.12.1".to_string())),
-            (Line::SecureInputWarning, |i| i.secure_input = true),
+            (Line::SecureInputWarning, |i| {
+                i.secure_input = Some(BlockedKeys::default())
+            }),
             (Line::Notice, |i| {
                 i.notice = Some(danywhere_core::notices::NoticeCode::PasteFailed)
             }),
@@ -278,6 +305,39 @@ mod tests {
         }
         assert!(lines_of(&inputs(false)).contains(&Line::CheckUpdates));
         assert!(!lines(shown_lines(&inputs(false), true)).contains(&Line::CheckUpdates));
+    }
+
+    /// The tray names what the bar in the windows names, as macOS writes it.
+    #[test]
+    fn the_warning_names_the_blocked_shortcuts() {
+        let blocked = |keys: &[&str]| BlockedKeys {
+            keys: keys.iter().map(|keys| keys.to_string()).collect(),
+            ..BlockedKeys::default()
+        };
+        let keys = blocked(&["t", "fn+space", "shift+j"]);
+        let label = |locale: &str, keys: &BlockedKeys| {
+            let strings = get_tray_translations(Some(locale.to_string()));
+            secure_input_label(&strings, locale, keys)
+        };
+        assert_eq!(
+            label("en", &keys),
+            "⚠ Shortcuts blocked by Secure Input: T, fn Space, ⇧J"
+        );
+        assert_eq!(
+            label("de", &keys),
+            "⚠ Tastenkürzel durch Secure Input blockiert: T, fn Leertaste, ⇧J"
+        );
+        assert_eq!(
+            label("en", &blocked(&[])),
+            "⚠ Shortcuts blocked by Secure Input"
+        );
+        assert!(label("he", &keys).ends_with("\u{2066}⇧J\u{2069}"));
+        // On a German keyboard the key stored as "y" says Z.
+        let german = BlockedKeys {
+            labels: [("y".to_string(), "Z".to_string())].into(),
+            ..blocked(&["shift+y", "t"])
+        };
+        assert!(label("de", &german).ends_with(": ⇧Z, T"));
     }
 
     /// A key beside a line of the tray's menu does nothing while the menu is

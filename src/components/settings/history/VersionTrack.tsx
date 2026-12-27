@@ -39,6 +39,7 @@ import {
   moveChip,
   modelName,
   moveTarget,
+  onlyGrew,
   pressChip,
   releaseChip,
   topIndex,
@@ -196,6 +197,16 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
     });
   }, [drag]);
 
+  // The drag knows its version by its number: it ends without moving
+  // anything once another version has that number, as one beneath it came
+  // back or went.
+  const pressedIn = useRef(entry);
+  useEffect(() => {
+    if (!drag || onlyGrew(pressedIn.current, entry)) return;
+    if (cancelChipDrag(drag).swallowClick) dragged.current = true;
+    setDrag(null);
+  }, [drag, entry]);
+
   const speechModel = (id: string) =>
     modelName(id, models, (m) => getTranslatedModelName(m, t));
   const count = entry.versions.length;
@@ -297,6 +308,7 @@ export const VersionTrack: React.FC<VersionTrackProps> = ({
       dragged.current = false;
       if (disabled || event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
+      pressedIn.current = entry;
       setDrag(pressChip(index, event.pointerId, event.clientX, event.clientY));
     };
 

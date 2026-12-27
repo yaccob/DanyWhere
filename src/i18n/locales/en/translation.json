@@ -11,6 +11,7 @@
     "quit": "Quit",
     "cancel": "Cancel",
     "secureInputWarning": "⚠ Shortcuts blocked by Secure Input",
+    "secureInputWarningKeys": "⚠ Shortcuts blocked by Secure Input: {{keys}}",
     "language": "Language",
     "autoLanguage": "Auto",
     "otherLanguages": "Other Languages",
@@ -2229,6 +2230,7 @@
         "changeError": "Moving or deleting didn't work. Please try again.",
         "deleted": "Version “{{text}}” deleted.",
         "undoError": "The deleted version couldn't be brought back. Please try again.",
+        "gone": "The chosen text was deleted or changed in the meantime. Nothing was done, and nothing was sent to the AI.",
         "unchanged": "The AI returned the same text as the entry's result, so no new version was added."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "The new profile follows the defaults in everything until you give it values of its own."
       },
       "errors": {
-        "save": "Couldn't save the change"
+        "save": "Couldn't save the change",
+        "resetRefused": "Nothing was reset: “{{value}}” can't follow the defaults",
+        "resetRefusedHelp": "Change the shortcuts in this profile or in the defaults, then reset again. Reason: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "for all ({{ms}} ms)",
         "holdOnlyHere": "only here",
         "commandsWhy": "Another program or a script can control DanyWhere here too, without a key.",
+        "commandsDontEnd": "A command from outside doesn't end the recording here.",
         "commandsHow": "It starts DanyWhere with one of these commands:",
         "noCommandsHere": "This circle takes no command from outside.",
         "commandsElsewhere": "Commands in circles the picture doesn't show ({{n}})",

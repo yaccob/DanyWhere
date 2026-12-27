@@ -1745,15 +1745,13 @@ fn under_secure_input_a_changed_workflow_registers_its_own_keys() {
 /// named by the key the workflow gives it.
 #[test]
 fn the_lock_is_told_by_the_changed_workflow_s_keys() {
-    use danywhere_core::key_lock::KeyLock;
     use danywhere_core::workflow::edit::Edit;
     use danywhere_core::workflow::{stored, On, REST};
     let mut s = a_changed_workflow_in("default");
     let lock = |s: &AppSettings, stopped: &[&str]| {
         let now = danywhere_core::app_profiles::settings_now(s, None);
-        let (wanted, starts, ending) = locked_keys(&now, "default", true, &KeptWorkflows::new());
         let stopped: Vec<String> = stopped.iter().map(|id| id.to_string()).collect();
-        KeyLock::of(&wanted, &starts, &ending, &stopped, None)
+        locked_keys(&now, "default", true, &KeptWorkflows::new()).lock(&stopped, None)
     };
     let first = lock(&s, &["end_key:enter", "cancel"]);
     assert_eq!(first.ends, ["ctrl+f10"]);

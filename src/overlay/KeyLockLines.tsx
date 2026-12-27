@@ -11,23 +11,29 @@ import { combinationNamer, keyLockStep } from "@/lib/keyLock";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
-/** The first line: which keys don't get through, and what ends. */
+/** The first line: which end, instruction and hold shortcuts don't get
+ * through, and what ends. */
 const blocked = (
-  kind: "ends" | "holds",
+  kind: "ends" | "for_a_moment",
   lock: KeyLock,
   t: Translate,
   nameOf: (combination: string) => string,
 ): string => {
   const keysOf = (combinations: string[]) =>
     combinations.map(nameOf).join(", ");
-  if (kind === "holds")
-    return t("overlay.keyLock.holds", { keys: keysOf(lock.holds) });
+  if (kind === "for_a_moment")
+    return [
+      ...(lock.instructions.length > 0
+        ? [t("overlay.keyLock.endsOnly", { keys: keysOf(lock.instructions) })]
+        : []),
+      ...(lock.holds.length > 0
+        ? [t("overlay.keyLock.holds", { keys: keysOf(lock.holds) })]
+        : []),
+    ].join(" ");
+  const keys = keysOf([...lock.ends, ...lock.instructions]);
   return lock.end_with
-    ? t("overlay.keyLock.ends", {
-        keys: keysOf(lock.ends),
-        start: nameOf(lock.end_with),
-      })
-    : t("overlay.keyLock.endsOnly", { keys: keysOf(lock.ends) });
+    ? t("overlay.keyLock.ends", { keys, start: nameOf(lock.end_with) })
+    : t("overlay.keyLock.endsOnly", { keys });
 };
 
 export const KeyLockLines: React.FC<{ hint: KeyLockHint }> = ({ hint }) => {

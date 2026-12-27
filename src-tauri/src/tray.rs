@@ -24,6 +24,7 @@
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
 mod after_change;
+pub mod at_start;
 pub mod collected_menu;
 mod menu;
 mod place_line;
@@ -72,8 +73,8 @@ struct MenuInputs {
     /// A background transcription holds the model, so it can't be switched
     /// or unloaded.
     models_locked: bool,
-    /// macOS Secure Input is blocking keyboard shortcuts.
-    secure_input: bool,
+    /// macOS Secure Input is blocking keyboard shortcuts: these, as stored.
+    secure_input: Option<BlockedKeys>,
     /// The notice to show as a menu line.
     notice: Option<NoticeCode>,
     model_loaded: bool,
@@ -106,6 +107,14 @@ struct MenuInputs {
     /// beside the icon or in the tooltip, and the menu's two lines
     /// (`danywhere_core::circle_sign`).
     circle: Option<TrayCircle>,
+}
+
+/// DanyWhere: the shortcuts the Secure Input warning names, as stored, and
+/// what is printed on the keys (`danywhere_core::key_combo::key_labels`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct BlockedKeys {
+    keys: Vec<String>,
+    labels: std::collections::BTreeMap<String, String>,
 }
 
 /// What the profile submenu shows: each profile by its shown name, the
@@ -431,7 +440,9 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
 
     // Tray not built yet (early secure-input monitor callbacks). The intent
     // is kept and picked up by the first sync after the tray exists.
-    if app.try_state::<TrayIcon>().is_none() {
+    // DanyWhere: where the system gave none, the sync goes on for the footer
+    // and the overlay's sign below; the apply finds no tray and does nothing.
+    if app.try_state::<TrayIcon>().is_none() && app.try_state::<at_start::NoTray>().is_none() {
         return;
     }
 
@@ -442,20 +453,10 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
     // DanyWhere: and draw the dot onto it there (`update`).
     let needs_icon = !state.lock().icons.contains_key(&icon_key);
     let loaded_icon = if needs_icon {
-        match load_tray_icon(
-            app.state::<AppPaths>()
-                .resource(desired.icon_path)
-                .map_err(|_| tauri::Error::UnknownPath),
-        ) {
-            Ok(image) => Some(icon_image(
-                &image,
-                desired.update_dot.then(|| get_current_theme(app)).as_ref(),
-            )),
-            Err(err) => {
-                error!("Failed to load tray icon '{}': {err}", desired.icon_path);
-                None
-            }
-        }
+        Some(icon_image(
+            &at_start::icon(&app.state::<AppPaths>(), desired.icon_path),
+            desired.update_dot.then(|| get_current_theme(app)).as_ref(),
+        ))
     } else {
         None
     };
@@ -507,12 +508,16 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
 fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     let settings = crate::settings_store::get_settings(app);
     let theme = get_current_theme(app);
-    let secure_input = crate::app_ports::secure_input::tray_warning_active(app);
+    let secure_input =
+        crate::app_ports::secure_input::tray_warning_active(app).then(|| BlockedKeys {
+            keys: crate::app_ports::key_lock::stopped_keys(app),
+            labels: crate::app_ports::key_labels::labels(app),
+        });
     // DanyWhere: a new version is the dot and the menu's top line, not
     // the warning's mark and a notice's line (`update`).
     let notice = notices::tray_headline(&app.state::<notices::NoticeStore>())
         .filter(|notice| notice.source != notices::NoticeSource::Update);
-    let badge = secure_input || notice.is_some();
+    let badge = secure_input.is_some() || notice.is_some();
     let update = crate::app_ports::update_announce::shown(app, &settings);
     let tm = app.state::<Arc<TranscriptionManager>>();
     let model_loaded = tm.is_model_loaded();
@@ -1037,7 +1042,10 @@ pub fn icon_clicked(app: &AppHandle) {
 }
 
 pub fn set_tray_visibility(app: &AppHandle, visible: bool) {
-    let tray = app.state::<TrayIcon>();
+    let Some(tray) = app.try_state::<TrayIcon>() else {
+        warn!("Tray visibility not set to {visible}: there is no tray");
+        return;
+    };
     if let Err(e) = tray.set_visible(visible) {
         error!("Failed to set tray visibility: {}", e);
     } else {
@@ -1277,7 +1285,7 @@ mod tests {
         MenuInputs {
             busy,
             models_locked: false,
-            secure_input: false,
+            secure_input: None,
             notice: None,
             model_loaded: true,
             selected_model: "small".to_string(),

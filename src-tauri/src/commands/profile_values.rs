@@ -7,7 +7,7 @@ use tauri::AppHandle;
 
 use crate::settings_store::update_settings;
 use danywhere_core::profile_layers;
-use danywhere_core::profile_layers::{ProfileField, Scope};
+use danywhere_core::profile_layers::{ProfileField, ResetRefused, Scope};
 use danywhere_core::settings::AppSettings;
 
 /// Runs `change` on the stored settings, stores them and applies what
@@ -58,24 +58,36 @@ pub fn hold_profile_value(app: AppHandle, id: String, field: String) -> Result<(
     })
 }
 
-/// Couples values of profile `id` to the defaults again: one, or the values
-/// of a page (P8).
-#[tauri::command]
-#[specta::specta]
-pub fn reset_profile_values(app: AppHandle, id: String, fields: Vec<String>) -> Result<(), String> {
-    change(&app, |settings| {
-        profile_layers::reset_values(settings, &id, &fields)
+/// Couples `fields` of profile `id` (every value without them) to the
+/// defaults again, as a whole or not at all; a refusal names the value that
+/// can't follow them (`profile_layers::reset_or_name`).
+fn reset(app: &AppHandle, id: &str, fields: Option<&[String]>) -> Result<(), ResetRefused> {
+    let mut refused = None;
+    change(app, |settings| {
+        profile_layers::reset_or_name(settings, id, fields)
+            .map_err(|refusal| refused.insert(refusal).reason.clone())
     })
+    .map_err(|reason| refused.unwrap_or_else(|| reason.into()))
 }
 
-/// Couples every value of profile `id` to the defaults again (P8); name and
-/// applications stay.
+/// Couples values of profile `id` to the defaults again: one, or the values
+/// of a page (P8), all of them or, refused, none.
 #[tauri::command]
 #[specta::specta]
-pub fn reset_whole_profile(app: AppHandle, id: String) -> Result<(), String> {
-    change(&app, |settings| {
-        profile_layers::reset_profile(settings, &id)
-    })
+pub fn reset_profile_values(
+    app: AppHandle,
+    id: String,
+    fields: Vec<String>,
+) -> Result<(), ResetRefused> {
+    reset(&app, &id, Some(&fields))
+}
+
+/// Couples every value of profile `id` to the defaults again (P8), all of
+/// them or, refused, none; name and applications stay.
+#[tauri::command]
+#[specta::specta]
+pub fn reset_whole_profile(app: AppHandle, id: String) -> Result<(), ResetRefused> {
+    reset(&app, &id, None)
 }
 
 /// "Change the default instead" (P7.3).

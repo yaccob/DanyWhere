@@ -155,7 +155,7 @@ fn a_version_deleted_before_comes_back_in_the_entry_that_came_back() {
     bin.clearings.undo(batch).unwrap();
     assert_eq!(h.snapshot(), without);
     h.history
-        .restore_version(id, &deleted)
+        .restore_version(id, &deleted, None)
         .unwrap()
         .expect("the entry is there");
     assert_ne!(h.snapshot(), without);
@@ -433,7 +433,11 @@ fn a_version_that_comes_back_later_brings_no_text_of_an_entry_gone_meanwhile() {
     let gone = gone.unwrap().deleted;
     bin.wait_for_the_end();
     assert!(h.files_holding(&secret(7)).is_empty());
-    let back = h.history.restore_version(newer, &gone).unwrap().unwrap();
+    let back = h
+        .history
+        .restore_version(newer, &gone, None)
+        .unwrap()
+        .unwrap();
     assert_eq!(texts(&back.entry), before);
     assert!(h.files_holding(&secret(7)).is_empty());
 }

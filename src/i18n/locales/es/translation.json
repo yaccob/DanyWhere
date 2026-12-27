@@ -11,6 +11,7 @@
     "quit": "Salir",
     "cancel": "Cancelar",
     "secureInputWarning": "⚠ Atajos bloqueados por Secure Input",
+    "secureInputWarningKeys": "⚠ Atajos bloqueados por Secure Input: {{keys}}",
     "language": "Idioma",
     "autoLanguage": "Automático",
     "otherLanguages": "Otros idiomas",
@@ -2229,6 +2230,7 @@
         "changeError": "No se pudo mover ni eliminar. Inténtalo de nuevo.",
         "deleted": "Se eliminó la versión «{{text}}».",
         "undoError": "No se pudo recuperar la versión. Inténtalo de nuevo.",
+        "gone": "Entretanto, el texto elegido se eliminó o se modificó. No se hizo nada y no se envió nada a la IA.",
         "unchanged": "La IA devolvió el mismo texto que el resultado de la entrada, así que no se añadió ninguna versión nueva."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "El perfil nuevo sigue los ajustes básicos en todo hasta que le des valores propios."
       },
       "errors": {
-        "save": "No se pudo guardar el cambio"
+        "save": "No se pudo guardar el cambio",
+        "resetRefused": "No se restableció nada: «{{value}}» no puede seguir los ajustes básicos",
+        "resetRefusedHelp": "Cambia los atajos en este perfil o en los ajustes básicos y vuelve a restablecer. Motivo: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "para todos ({{ms}} ms)",
         "holdOnlyHere": "solo aquí",
         "commandsWhy": "Otro programa o un script también puede controlar DanyWhere aquí, sin ninguna tecla.",
+        "commandsDontEnd": "Un comando desde fuera no termina la grabación aquí.",
         "commandsHow": "Inicia DanyWhere con uno de estos comandos:",
         "noCommandsHere": "Este círculo no admite comandos desde fuera.",
         "commandsElsewhere": "Comandos en círculos que el diagrama no muestra ({{n}})",

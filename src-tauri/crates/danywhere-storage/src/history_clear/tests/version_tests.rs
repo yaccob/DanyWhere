@@ -86,7 +86,11 @@ fn a_version_that_comes_back_brings_no_text_of_an_entry_deleted_for_good_meanwhi
         assert_eq!(h.ids(), [newer], "{way}");
         let there = h.files_holding(&secret(7));
         assert!(there.is_empty(), "{way}: {there:?} before \"Undo\"");
-        let back = h.history.restore_version(newer, &gone).unwrap().unwrap();
+        let back = h
+            .history
+            .restore_version(newer, &gone, Some(&gone))
+            .unwrap()
+            .unwrap();
         assert_eq!(back.place, 1, "{way}");
         if !h.files_holding(&secret(7)).is_empty() {
             brought.push(way);
@@ -122,7 +126,10 @@ fn an_entry_that_comes_back_brings_no_text_of_one_deleted_for_good_meanwhile() {
             assert!(there.is_empty(), "{way}: {there:?} before \"Undo\"");
             assert_eq!(h.history.undo_clearing(bin).unwrap(), [newer], "{way}");
             if let Some(gone) = gone {
-                let back = h.history.restore_version(newer, &gone).unwrap();
+                let back = h
+                    .history
+                    .restore_version(newer, &gone, Some(&gone))
+                    .unwrap();
                 assert_eq!(back.unwrap().place, 1, "{way}");
             }
             if !h.files_holding(&secret(7)).is_empty() {
@@ -148,7 +155,11 @@ fn a_version_comes_back_as_it_was_while_the_entry_it_names_can_too() {
     let gone = h.history.delete_version(newer, 1, None).unwrap().deleted;
     let batch = hide(&h.history, &[old]);
     pollster_block(h.history.delete_entry(other)).unwrap();
-    let back = h.history.restore_version(newer, &gone).unwrap().unwrap();
+    let back = h
+        .history
+        .restore_version(newer, &gone, Some(&gone))
+        .unwrap()
+        .unwrap();
     assert!(back.entry.versions == before);
     // It goes from there once its own time is over.
     h.history.finish_clearing(batch).unwrap();

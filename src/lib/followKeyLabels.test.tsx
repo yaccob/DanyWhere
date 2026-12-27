@@ -4,7 +4,7 @@
 // The windows' own keys, which go by the letter, keep it.
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import type { KeyLock, SecureInputStatus, WorkflowView } from "@/bindings";
+import type { KeyLock, WorkflowView } from "@/bindings";
 import ManualButton from "@/components/footer/ManualButton";
 import SecureInputWarning from "@/components/SecureInputWarning";
 import { ShortcutInput } from "@/components/settings/ShortcutInput";
@@ -180,25 +180,17 @@ const LOCK: KeyLock = {
   remedy: "text_field",
   ends: [],
   holds: [],
+  instructions: [],
   others: ["option+y", "option+;"],
   end_with: "ctrl+option+y",
 };
 
 test("the bar of Secure Input names the keys as printed", async () => {
-  const status: SecureInputStatus = {
-    enabled: true,
-    sustained: true,
-    culprit_pid: 1,
-    culprit_name: "Google Chrome",
-    fallback_active: true,
-    covered_bindings: [],
-    degraded_bindings: [],
-    uncovered_bindings: ["transcribe"],
-    recorder_blocked: false,
-  };
   await on(GERMAN);
-  mockCommand("getSecureInputStatus", async () => status);
-  mockCommand("getKeyLock", async () => LOCK);
+  mockCommand("getKeyLockBar", async () => ({
+    culprit: "Google Chrome",
+    lock: LOCK,
+  }));
   await renderPage(<SecureInputWarning />);
   expect(text()).toContain("Affected: ⌥Z, ⌥Ö");
 });

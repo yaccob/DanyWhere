@@ -11,6 +11,7 @@
     "quit": "Surt",
     "cancel": "Cancel·la",
     "secureInputWarning": "⚠ Dreceres blocades per l'entrada segura",
+    "secureInputWarningKeys": "⚠ Dreceres blocades per l'entrada segura: {{keys}}",
     "language": "Llengua",
     "autoLanguage": "Automàtica",
     "otherLanguages": "Altres llengües",
@@ -2229,6 +2230,7 @@
         "changeError": "No s'ha pogut moure ni suprimir. Torneu-ho a provar.",
         "deleted": "S'ha suprimit la versió «{{text}}».",
         "undoError": "No s'ha pogut recuperar la versió. Torneu-ho a provar.",
+        "gone": "Mentrestant, el text triat s'ha suprimit o modificat. No s'ha fet res ni s'ha enviat res a la IA.",
         "unchanged": "La IA ha retornat el mateix text que el resultat de l'entrada, així que no s'ha afegit cap versió nova."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "El perfil nou segueix la configuració bàsica en tot fins que li doneu valors propis."
       },
       "errors": {
-        "save": "No s'ha pogut desar el canvi"
+        "save": "No s'ha pogut desar el canvi",
+        "resetRefused": "No s'ha restablert res: «{{value}}» no pot seguir la configuració bàsica",
+        "resetRefusedHelp": "Canvia les dreceres en aquest perfil o a la configuració bàsica i torna-ho a provar. Motiu: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "per a tots ({{ms}} ms)",
         "holdOnlyHere": "només aquí",
         "commandsWhy": "Un altre programa o un script també pot controlar DanyWhere aquí, sense cap tecla.",
+        "commandsDontEnd": "Una ordre externa no acaba l'enregistrament aquí.",
         "commandsHow": "Inicia DanyWhere amb una d'aquestes ordres:",
         "noCommandsHere": "Aquest cercle no accepta cap ordre externa.",
         "commandsElsewhere": "Ordres en cercles que el diagrama no mostra ({{n}})",

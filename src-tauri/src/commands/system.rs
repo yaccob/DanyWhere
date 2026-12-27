@@ -49,18 +49,21 @@ pub async fn request_window_title_access(bundle_id: String) -> AutomationStatus 
     .unwrap_or(AutomationStatus::Unknown)
 }
 
+/// DanyWhere: what the bar over the window's pages says while another app
+/// holds the keys: which shortcuts it stops and what helps; none while there
+/// is nothing to say, or while the person closed it.
 #[tauri::command]
 #[specta::specta]
-pub fn get_secure_input_status(app: AppHandle) -> danywhere_core::events::SecureInputStatus {
-    crate::app_ports::secure_input::status(&app)
+pub fn get_key_lock_bar(app: AppHandle) -> Option<danywhere_core::key_lock::bar::KeyLockBar> {
+    crate::app_ports::key_lock::bar(&app)
 }
 
-/// DanyWhere: which shortcuts the app that holds the keys stops, and what
-/// helps.
+/// DanyWhere: closes that bar in every window, until it has something else to
+/// say.
 #[tauri::command]
 #[specta::specta]
-pub fn get_key_lock(app: AppHandle) -> danywhere_core::key_lock::KeyLock {
-    crate::app_ports::key_lock::lock(&app)
+pub fn close_key_lock_bar(app: AppHandle) {
+    crate::app_ports::key_lock::close_bar(&app);
 }
 
 #[tauri::command]

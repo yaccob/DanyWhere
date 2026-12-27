@@ -133,16 +133,17 @@ const CASES: [string, Shown][] = [
       window: "main",
       answers: {
         get_active_notices: NOTICES,
-        get_secure_input_status: {
-          enabled: true,
-          sustained: true,
-          culprit_pid: 4711,
-          culprit_name: "Terminal",
-          fallback_active: false,
-          covered_bindings: [],
-          degraded_bindings: [],
-          uncovered_bindings: ["cancel"],
-          recorder_blocked: false,
+        get_key_lock_bar: {
+          culprit: "Terminal",
+          lock: {
+            holder: "Terminal",
+            remedy: "terminal_menu",
+            ends: [],
+            holds: ["shift+space"],
+            instructions: ["j"],
+            others: ["fn+v"],
+            end_with: "ctrl+space",
+          },
         },
         get_update_load: {
           state: "loaded",

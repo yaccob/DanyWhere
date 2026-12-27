@@ -1157,6 +1157,7 @@ pub fn test_version(text: &str, by: VersionAuthor) -> HistoryVersion {
 
 mod deep;
 pub mod deleted;
+pub mod named;
 #[cfg(test)]
 mod offer_cases;
 pub mod replaced;

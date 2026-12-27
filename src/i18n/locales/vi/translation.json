@@ -11,6 +11,7 @@
     "quit": "Thoát",
     "cancel": "Hủy",
     "secureInputWarning": "⚠ Phím tắt bị Secure Input chặn",
+    "secureInputWarningKeys": "⚠ Phím tắt bị Secure Input chặn: {{keys}}",
     "language": "Ngôn ngữ",
     "autoLanguage": "Tự động",
     "otherLanguages": "Ngôn ngữ khác",
@@ -2229,6 +2230,7 @@
         "changeError": "Không thể chuyển hoặc xóa. Vui lòng thử lại.",
         "deleted": "Đã xóa phiên bản “{{text}}”.",
         "undoError": "Không thể khôi phục phiên bản. Vui lòng thử lại.",
+        "gone": "Trong lúc đó, văn bản đã chọn đã bị xóa hoặc thay đổi. Không có gì được thực hiện và không có gì được gửi đến AI.",
         "unchanged": "AI trả về văn bản giống kết quả của mục, nên không có phiên bản mới nào được thêm."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Hồ sơ mới theo cài đặt cơ bản trong mọi thứ cho đến khi bạn đặt giá trị riêng cho nó."
       },
       "errors": {
-        "save": "Không thể lưu thay đổi"
+        "save": "Không thể lưu thay đổi",
+        "resetRefused": "Không có gì được đặt lại: “{{value}}” không thể theo cài đặt cơ bản",
+        "resetRefusedHelp": "Hãy đổi phím tắt trong hồ sơ này hoặc trong cài đặt cơ bản rồi đặt lại. Lý do: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "cho tất cả ({{ms}} ms)",
         "holdOnlyHere": "chỉ ở đây",
         "commandsWhy": "Một chương trình khác hoặc một tập lệnh cũng có thể điều khiển DanyWhere tại đây mà không cần phím.",
+        "commandsDontEnd": "Lệnh từ bên ngoài không kết thúc bản ghi ở đây.",
         "commandsHow": "Chương trình đó khởi động DanyWhere bằng một trong các lệnh sau:",
         "noCommandsHere": "Vòng tròn này không nhận lệnh từ bên ngoài.",
         "commandsElsewhere": "Lệnh trong các vòng tròn không có trong sơ đồ ({{n}})",

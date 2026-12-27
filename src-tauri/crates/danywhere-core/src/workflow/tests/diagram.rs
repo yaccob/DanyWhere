@@ -227,7 +227,7 @@ fn the_user_s_keys_unfold_into_states_the_drawing_can_number() {
 // then reaches the run with them, and a modifier goes up alone only as an
 // event of its own, which the run is asked about like any other.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use super::super::diagram::WorkflowStep;
 use super::super::keys::same_key;
@@ -640,9 +640,59 @@ fn spell_taken(ran: &Ran, after: &Played) -> String {
     format!("[{}] -> {to}", ids.join(", "))
 }
 
+/// Whether a release or a hold time of `keys`, down in `circle`, can still
+/// be asked for on a way from there, before it is pressed anew and before
+/// rest, where a drawn way ends.
+fn still_asked_for(workflow: &Workflow, circle: u32, keys: &str) -> bool {
+    let (mut seen, mut todo) = (HashSet::from([circle]), vec![circle]);
+    while let Some(at) = todo.pop() {
+        for exit in workflow.exits_from(at) {
+            let its = exit.keys.as_deref().is_some_and(|own| same_key(own, keys));
+            if its && matches!(exit.on, On::Release | On::Time) {
+                return true;
+            }
+            let anew = its && exit.on == On::Press;
+            if !anew && exit.to != REST && seen.insert(exit.to) {
+                todo.push(exit.to);
+            }
+        }
+    }
+    false
+}
+
 /// `diagram` of `workflow` against `run::step`, both ways.
 fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
+    against_runs(workflow, diagram, false)
+}
+
+/// [`against_run`]; with `forgetting`, for workflows of many keys, the runs
+/// forget a key handed on to the app in front that nothing asks for any
+/// more ([`still_asked_for`]), or there would be too many of them.
+fn against_runs(workflow: &Workflow, diagram: &WorkflowDiagram, forgetting: bool) -> Found {
     let hold_ms = workflow.hold_ms;
+    let mut asked: HashMap<(u32, String), bool> = HashMap::new();
+    let mut next = |mut after: Played| {
+        if forgetting {
+            let circle = after.position.circle;
+            let kept: Vec<bool> = after
+                .position
+                .held
+                .iter()
+                .zip(&after.gone)
+                .map(|(held, gone)| {
+                    !gone
+                        || *asked
+                            .entry((circle, held.keys.clone()))
+                            .or_insert_with(|| still_asked_for(workflow, circle, &held.keys))
+                })
+                .collect();
+            let mut at = kept.iter();
+            after.position.held.retain(|_| at.next() == Some(&true));
+            let mut at = kept.iter();
+            after.gone.retain(|_| at.next() == Some(&true));
+        }
+        after.canonical(hold_ms)
+    };
     assert!(
         hold_ms >= 100,
         "the comparison's moments need a hold time of 100 ms at least"
@@ -787,7 +837,7 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                     &mut said,
                     line(first_wrong.unwrap_or_default()),
                 ),
-                (Some(after), Some(to)) => todo.push_back((to, after.canonical(hold_ms))),
+                (Some(after), Some(to)) => todo.push_back((to, next(after))),
                 (Some(_), None) => {}
             }
         }
@@ -821,7 +871,7 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                     // Nothing the drawing shows changed: a modifier went up
                     // alone and ended nothing, or a press did nothing.
                     if !is_press {
-                        todo.push_back((at, after.canonical(hold_ms)));
+                        todo.push_back((at, next(after)));
                     }
                     continue;
                 }
@@ -836,7 +886,7 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                         && drawn_seen(diagram, transition.to) == after.seen()
                 });
                 match drawn.and_then(|transition| transition.to) {
-                    Some(to) => todo.push_back((to, after.canonical(hold_ms))),
+                    Some(to) => todo.push_back((to, next(after))),
                     None if drawn.is_some() => {}
                     None => say(
                         &mut found.run_not_drawn,
@@ -900,7 +950,7 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                 ),
                 Some(_) if after.position.circle == REST => {}
                 Some(to) if drawn_seen(diagram, Some(to)) == after.seen() => {
-                    todo.push_back((to, after.canonical(hold_ms)));
+                    todo.push_back((to, next(after)));
                 }
                 Some(to) => say(
                     &mut found.run_not_drawn,
@@ -1038,6 +1088,64 @@ fn every_drawn_exit_is_the_run_s_and_every_exit_the_run_takes_is_drawn() {
          it never reaches, {run_not_drawn} exits it takes that aren't drawn\n{}",
         report.join("\n")
     );
+}
+
+/// With so many keys in the lists the drawing once gave up before it had
+/// followed every run, and showed states no way tells apart.
+#[test]
+fn a_drawing_of_many_keys_is_the_run_s_and_has_the_ways_of_the_walk() {
+    use super::super::walk::Walk;
+    for keys in [15, 25] {
+        let workflow = super::many_keys::listed(keys, &super::on_macos());
+        let drawn = diagram(&workflow);
+        let found = against_runs(&workflow, &drawn, true);
+        assert!(found.is_empty(), "{keys} keys: {found:#?}");
+
+        // Which exit leaves which circle: each drawn one is one of the
+        // walk's, and the other way round.
+        let circles: BTreeSet<u32> = drawn.states.iter().map(|state| state.circle).collect();
+        let shown: BTreeSet<(u32, &str)> = drawn
+            .transitions
+            .iter()
+            .filter_map(|way| {
+                let circle = drawn.states[way.from as usize].circle;
+                Some((circle, way.exit.as_deref()?))
+            })
+            .collect();
+        let walk = Walk::of(&workflow);
+        let walked: BTreeSet<u32> = walk.states.iter().map(|state| state.circle).collect();
+        assert!(circles == walked, "{keys} keys: {circles:?}, {walked:?}");
+        let taken: BTreeSet<(u32, &str)> = workflow
+            .exits
+            .iter()
+            .filter(|exit| walked.contains(&exit.from))
+            .filter(|exit| match exit.on {
+                On::Press => {
+                    let nothing = exit.to == exit.from && exit.steps.is_empty();
+                    let keys = exit.keys.as_deref().unwrap_or_default();
+                    !nothing
+                        && walk.states.iter().any(|state| {
+                            state.circle == exit.from
+                                && !state.keys().iter().any(|down| same_key(down, keys))
+                        })
+                }
+                On::Release => walk.released.contains(&exit.id),
+                On::Time => walk.states.iter().any(|state| {
+                    let keys = exit.keys.as_deref().unwrap_or_default();
+                    state.circle == exit.from
+                        && state.timing().iter().any(|down| same_key(down, keys))
+                }),
+                _ => false,
+            })
+            .map(|exit| (exit.from, exit.id.as_str()))
+            .collect();
+        let only_drawn: Vec<_> = shown.difference(&taken).collect();
+        let only_walked: Vec<_> = taken.difference(&shown).collect();
+        assert!(
+            only_drawn.is_empty() && only_walked.is_empty(),
+            "{keys} keys: only drawn {only_drawn:?}, only walked {only_walked:?}"
+        );
+    }
 }
 
 #[test]

@@ -10,6 +10,7 @@ import type {
   HistoryEntry,
   HistoryVersion,
   SaveVersionMode,
+  VersionName,
   VersionStep,
 } from "@/bindings";
 import { matchRanges, type TextMatcher } from "./historySearch";
@@ -124,27 +125,48 @@ export const moveTarget = (
   return Math.max(index - 1, 0);
 };
 
-/** The place version `index` has after the one at `from` moved to `to`. */
-export const indexAfterMove = (
+/** Version `index` as the window shows it, for a command that means it: by
+ * its number alone the backend would take another one when one beneath it
+ * was deleted or came back a moment ago (`history_versions/named.rs`). Null
+ * where the stack has none. */
+export const nameVersion = (
+  entry: Stack,
   index: number,
-  from: number,
-  to: number,
-): number => {
-  if (index === from) return to;
-  if (from < index && index <= to) return index - 1;
-  if (to <= index && index < from) return index + 1;
-  return index;
+): VersionName | null => {
+  const version = entry.versions[index];
+  if (!version) return null;
+  const { text, steps } = version;
+  return { index, text, steps: steps.map(({ by, at }) => ({ by, at })) };
 };
 
-/** The place version `index` has after the one at `deleted` went; null
- * for that one itself. */
-export const indexAfterDelete = (
-  index: number,
-  deleted: number,
-): number | null => {
-  if (index === deleted) return null;
-  return index > deleted ? index - 1 : index;
+/** Where the version named is in the stack now; null: it is gone, or was
+ * corrected, which makes it another one. The backend's rule, held to the
+ * same cases (`named_cases.json`). */
+export const placeOf = (entry: Stack, name: VersionName): number | null => {
+  let place: number | null = null;
+  entry.versions.forEach(({ text, steps }, at) => {
+    const same =
+      text === name.text &&
+      steps.length === name.steps.length &&
+      steps.every(
+        (step, n) =>
+          step.by === name.steps[n].by && step.at === name.steps[n].at,
+      );
+    const nearer =
+      place === null ||
+      Math.abs(at - name.index) < Math.abs(place - name.index);
+    if (same && nearer) place = at;
+  });
+  return place;
 };
+
+/** Whether every version of `before` is at its number in `now`: at most some
+ * came on top. */
+export const onlyGrew = (before: Stack, now: Stack): boolean =>
+  before.versions.every((_, index) => {
+    const name = nameVersion(before, index);
+    return name !== null && placeOf(now, name) === index;
+  });
 
 /** A chip's box on screen, in client pixels. */
 export type ChipBox = {

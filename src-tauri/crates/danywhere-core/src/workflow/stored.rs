@@ -1041,11 +1041,15 @@ pub fn edit_layer(
     platform: KeyPlatform,
 ) -> Result<Done, Refused> {
     let mut next = settings.clone();
-    let (put_back, followed) = match edit {
+    let nothing_noted = NotedInProfiles::new();
+    let (put_back, followed, noted) = match edit {
         Edit::Replace {
-            entries, follows, ..
-        } => (entries.as_slice(), *follows),
-        _ => (&[][..], false),
+            entries,
+            follows,
+            noted,
+            ..
+        } => (entries.as_slice(), *follows, noted),
+        _ => (&[][..], false, &nothing_noted),
     };
     put_entries_back(&mut next, id, put_back)?;
     let theirs = followed.then(|| theirs_again(&next, id)).flatten();
@@ -1116,6 +1120,15 @@ pub fn edit_layer(
     // Beside shortcuts of the profile's own, a renamed one comes back by its
     // entry only where the profile followed that; its own the workflow says.
     taken.retain(|entry| follows || entry.followed || !entry.renamed);
+    if id == DEFAULT_PROFILE_ID {
+        NotedOwn::take_back(noted, settings, &mut next, platform);
+    }
+    // A change of the diagram notes something in a profile only where it
+    // takes away what that had switched off.
+    let noted = match taken.iter().any(|entry| !entry.off_in.is_empty()) {
+        true => NotedOwn::by_unsettled(settings, &next, platform),
+        false => NotedInProfiles::new(),
+    };
     *settings = next;
     Ok(Done {
         told: match edited.told {
@@ -1126,6 +1139,7 @@ pub fn edit_layer(
             workflow: before,
             entries: taken,
             follows,
+            noted,
         }),
     })
 }
@@ -1144,6 +1158,7 @@ fn theirs_again(settings: &AppSettings, id: &str) -> Option<Edit> {
         workflow: defaults.workflow.clone()?,
         entries: Vec::new(),
         follows: true,
+        noted: NotedInProfiles::new(),
     })
 }
 
@@ -1918,6 +1933,7 @@ mod beside_lists;
 pub mod check_names;
 mod let_go;
 mod no_exit;
+mod noted_own;
 mod previous;
 mod runs;
 mod start_over;
@@ -1926,6 +1942,7 @@ pub use beside_lists::{
     keep_changed, leaves_changed, replaced_by, replaced_by_steps, ReplacedWorkflows,
 };
 pub use let_go::FollowsNow;
+pub use noted_own::{NotedInProfiles, NotedOwn};
 pub use previous::{
     note_changes, previous, restore, same_workflow, with_previous, MadeBy, Previous, StateBefore,
     STATES_KEPT,

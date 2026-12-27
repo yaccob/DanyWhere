@@ -679,8 +679,8 @@ const RecordingOverlay: React.FC = () => {
     state === "recording" || (state === "streaming" && phase !== "working")
       ? keyLock
       : null;
-  // Where only holding doesn't work, the end shortcuts still do.
-  const insertBtn = keyLockHint && keyLockHint.kind !== "holds" && (
+  // Where only hold or instruction shortcuts don't work, the ends still do.
+  const insertBtn = keyLockHint && keyLockHint.kind !== "for_a_moment" && (
     <InsertButton onInsert={() => commands.endRecordingInsertingOnly()} />
   );
   const keyLockLines = keyLockHint && <KeyLockLines hint={keyLockHint} />;

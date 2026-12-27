@@ -1,6 +1,7 @@
 use danywhere_core::history_clear::{ClearBatch, ClearCount, ClearRequest};
 use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::history_keep::HistoryKeepFor;
+use danywhere_core::history_versions::named::VersionName;
 use danywhere_core::settings::RecordingStorageLimit;
 use danywhere_storage::history::{HistoryManager, PaginatedHistory, RecordingStorageUsage};
 use danywhere_storage::history_clear::clearings::Clearings;
@@ -197,11 +198,12 @@ pub async fn change_history_keep_for_setting(
 }
 
 /// Queues the entry to be transcribed or post-processed again, as `mode`
-/// says. DanyWhere: `version` is the version a post-processing starts from
-/// (`None`: the top); its result, like a new transcription's, goes on top
-/// (`history_versions`). `prompt_ids`: post-process with exactly those
-/// prompts of the library, in that order; `None`: the profile's active ones
-/// (`prompt_library`). `use_spoken_instruction`: post-process with the
+/// says. DanyWhere: `version` is the version a post-processing starts from,
+/// as the window showed it (`history_versions::named`; `None`: the top);
+/// nothing is sent when it is gone by the job's turn. Its result, like a new
+/// transcription's, goes on top (`history_versions`). `prompt_ids`:
+/// post-process with exactly those prompts of the library, in that order;
+/// `None`: the profile's active ones (`prompt_library`). `use_spoken_instruction`: post-process with the
 /// entry's spoken instruction, if it has one; false for the wand's "Without
 /// the spoken instruction". `instruction`: one the user typed for this
 /// post-processing, which runs instead of the entry's spoken one, with the
@@ -217,7 +219,7 @@ pub fn reprocess_history_entry(
     jobs: State<'_, Arc<TranscriptionJobManager>>,
     id: i64,
     mode: ReprocessMode,
-    version: Option<u32>,
+    version: Option<VersionName>,
     prompt_ids: Option<Vec<String>>,
     use_spoken_instruction: bool,
     instruction: Option<String>,
@@ -234,11 +236,11 @@ pub fn reprocess_history_entry(
     );
 }
 
-/// DanyWhere: queues the entry to be post-processed again, version
-/// `version` (`None`: the top), as a dictation into its application would be
+/// DanyWhere: queues the entry to be post-processed again, `version` as the
+/// window showed it (`None`: the top), as a dictation into its application would be
 /// today: with the profile that application has, which History's menu named
 /// `profile_id` (`entry_app_profile`). The result goes on top; nothing is
-/// sent when that profile is gone by then. Its progress and outcome arrive
+/// sent when that profile or that version is gone by then. Its progress and outcome arrive
 /// as `TranscriptionJob` events.
 #[tauri::command]
 #[specta::specta]
@@ -246,7 +248,7 @@ pub fn post_process_history_entry_in_app_profile(
     app: AppHandle,
     jobs: State<'_, Arc<TranscriptionJobManager>>,
     id: i64,
-    version: Option<u32>,
+    version: Option<VersionName>,
     profile_id: String,
 ) {
     // DanyWhere: a Sharplight server is asked first where its offer is old.

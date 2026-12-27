@@ -4,7 +4,7 @@
 //! are down before a recording begins or never heard going up.
 
 use super::*;
-use crate::key_lock::{starts_that_end, way_out, KeyLock};
+use crate::key_lock::{way_out, Does, KeyLock};
 use crate::key_sides::same_press;
 
 const LOCKED: (KeyPlatform, KeyboardImplementation) =
@@ -100,8 +100,8 @@ fn the_overlay_tells_exactly_the_ends_that_dont_come() {
         let (wanted, stopped) = through_the_fallback(&drawn);
         let values = ProfileValues::from_settings(&drawn);
         let at_rest = crate::workflow::registration::starts_of(&values, &kept);
-        let ending = starts_that_end(&wanted, &kept);
-        let lock = KeyLock::of(&wanted, &at_rest, &ending, &stopped, None);
+        let does = Does::of(&wanted, &kept, Some(REST));
+        let lock = KeyLock::of(&wanted, &at_rest, &does, &stopped, None);
         let workflow = &kept.made.workflow;
         let phases = phases_of(workflow);
         let drawn_ends: Vec<&Exit> = workflow
@@ -143,7 +143,7 @@ fn the_overlay_tells_exactly_the_ends_that_dont_come() {
             ));
         }
         // The way out is open exactly while an end is told.
-        if way_out(&stopped, &ending, "start_key:start") == lock.ends.is_empty() {
+        if way_out(&stopped, &does, "start_key:start") == lock.ends.is_empty() {
             wrong.push(format!("{circles:?}: the way out and what is told differ"));
         }
     }

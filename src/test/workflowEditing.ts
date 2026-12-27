@@ -46,7 +46,7 @@ export const editingOfView = ({
         to: circle === 0 ? (circles[1] ?? 0) : 0,
         steps: [],
         pieces: null,
-        end: null,
+        end: circle === 0 ? null : `end-${keys}-${circle}`,
         phase: circle === 0 ? "idle" : "text",
         entry: null,
       }),

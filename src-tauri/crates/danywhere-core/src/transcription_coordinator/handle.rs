@@ -222,6 +222,15 @@ impl TranscriptionCoordinator {
         }
     }
 
+    /// DanyWhere: another workflow applies than before, though no key
+    /// moved: where a key is down in the circle of that one, its hold time
+    /// runs on.
+    pub fn workflow_changed(&self) {
+        if self.tx.send(Command::WorkflowChanged).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
     /// DanyWhere: an edge of instruction key `instruction_id`
     /// (`instruction_keys`, registered only during a recording);
     /// `hold_threshold` decides between a tap and a hold, as in

@@ -53,7 +53,7 @@
 //! keys follow, in that order; only the values its steps run with may
 //! differ.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
@@ -63,6 +63,7 @@ use super::checks::{check, errors, CheckContext, Problem};
 use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
+use super::stored::NotedInProfiles;
 use crate::key_sides::identical_press;
 
 /// The shortest hold time the page takes.
@@ -168,6 +169,9 @@ pub enum Edit {
         /// one it takes where it got lists of its own since.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         follows: bool,
+        /// In the defaults: what the change noted as own in the profiles.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        noted: NotedInProfiles,
     },
 }
 

@@ -225,8 +225,9 @@ fn a_switch_made_the_default_asks_where_the_defaults_workflow_does_otherwise() {
 
 #[test]
 fn what_goes_before_a_refused_step_of_several_is_asked_about() {
-    // "Page to Defaults" sends its changes one after the other, and those
-    // before a refused one are stored.
+    // Several changes come one after the other, as "Change the Default
+    // Instead" sends them for an entry, and those before a refused one are
+    // stored. ("Page to Defaults" is one change.)
     let memory = with_second_end();
     end_in_the_list(&memory, &profile_scope(), OWN_END, "f7");
     hold_ms(&memory, &Scope::Defaults, 600);

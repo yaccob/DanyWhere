@@ -115,7 +115,7 @@ fn a_version_comes_back_with_everything_the_entry_said() {
         assert_eq!(texts(&history, id).len(), 1);
         assert_ne!(whole(&history, id), before);
 
-        let back = history.restore_version(id, &deleted).unwrap();
+        let back = history.restore_version(id, &deleted, None).unwrap();
 
         assert_eq!(back.expect("there").place, index);
         assert_eq!(whole(&history, id), before, "version {index}");
@@ -148,7 +148,10 @@ fn a_version_of_an_entry_deleted_meanwhile_brings_nothing_back() {
     let deleted = delete(&history, id, 1, None);
     danywhere_core::runtime::block_on(history.delete_entry(id)).unwrap();
 
-    assert!(history.restore_version(id, &deleted).unwrap().is_none());
+    assert!(history
+        .restore_version(id, &deleted, None)
+        .unwrap()
+        .is_none());
 
     assert!(entry(&history, id).is_none());
     assert_eq!(files_with(dir.path(), "Quagga"), Vec::<String>::new());
@@ -171,9 +174,15 @@ fn a_version_waits_for_its_entry_that_a_clearing_hides() {
         })
         .unwrap()
         .expect("hidden");
-    assert!(history.restore_version(id, &deleted).unwrap().is_none());
+    assert!(history
+        .restore_version(id, &deleted, None)
+        .unwrap()
+        .is_none());
     history.undo_clearing(cleared.batch).unwrap();
-    assert!(history.restore_version(id, &deleted).unwrap().is_some());
+    assert!(history
+        .restore_version(id, &deleted, None)
+        .unwrap()
+        .is_some());
     assert_eq!(whole(&history, id), before);
 }
 
@@ -190,7 +199,10 @@ fn a_version_made_meanwhile_stays_the_result() {
         .save_version(id, 1, "Okapi mine.", SaveVersionMode::New)
         .unwrap();
 
-    let back = history.restore_version(id, &deleted).unwrap().unwrap();
+    let back = history
+        .restore_version(id, &deleted, None)
+        .unwrap()
+        .unwrap();
 
     assert_eq!(back.place, 1);
     assert_eq!(
@@ -227,7 +239,10 @@ fn two_versions_deleted_come_back_in_either_order() {
             false => [&second, &first],
         };
         for deleted in order {
-            assert!(history.restore_version(id, deleted).unwrap().is_some());
+            assert!(history
+                .restore_version(id, deleted, None)
+                .unwrap()
+                .is_some());
         }
         let after = whole(&history, id);
         assert_eq!(after["versions"], before["versions"], "{first_first}");
@@ -250,13 +265,13 @@ fn undo_of_one_writes_nothing_of_another_that_stays_deleted() {
     let first = delete(&history, id, 1, None);
     let latest = delete(&history, id, 1, Some(&first));
 
-    let back = history.restore_version(id, &first).unwrap().unwrap();
+    let back = history.restore_version(id, &first, None).unwrap().unwrap();
 
     assert_eq!(texts(&history, id), ["zebra spoken", "Quagga written."]);
     assert_eq!(back.entry.post_processed_text, None);
     assert_eq!(files_with(dir.path(), "Okapi"), Vec::<String>::new());
     // And back it is the latest again.
-    history.restore_version(id, &latest).unwrap().unwrap();
+    history.restore_version(id, &latest, None).unwrap().unwrap();
     assert_eq!(whole(&history, id)["versions"], before["versions"]);
     assert_eq!(
         whole(&history, id)["post_processed_text"],
@@ -295,9 +310,9 @@ fn neither_deleting_nor_undo_makes_an_entry_count_as_post_processed() {
     assert!(!mark(&history), "one of two deleted");
     let second = delete(&history, id, 1, Some(&first));
     assert!(!mark(&history), "both deleted");
-    history.restore_version(id, &first).unwrap().unwrap();
+    history.restore_version(id, &first, None).unwrap().unwrap();
     assert!(!mark(&history), "one back");
-    history.restore_version(id, &second).unwrap().unwrap();
+    history.restore_version(id, &second, None).unwrap().unwrap();
     assert!(!mark(&history), "both back");
 }
 
@@ -330,7 +345,7 @@ fn the_wand_meanwhile_is_not_taken_for_what_the_dictation_asked() {
         .unwrap();
 
     let back = history
-        .restore_version(id, &deleted)
+        .restore_version(id, &deleted, None)
         .unwrap()
         .unwrap()
         .entry;

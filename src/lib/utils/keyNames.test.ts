@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import de from "../../i18n/locales/de/translation.json";
 import en from "../../i18n/locales/en/translation.json";
+import macNames from "../../../src-tauri/crates/danywhere-core/src/key_combo/mac_names_cases.json";
 import {
   clipboardPasteKeys,
   ENGLISH_KEY_NAMES,
@@ -95,6 +96,14 @@ check("macOS shows a kept side in words", () => {
   assert.equal(shown("option_right", "macos", enT), "Right ⌥");
   assert.equal(shown("ctrl_left+option_left", "macos", deT), "⌥ links ⌃ links");
   assert.equal(shown("ctrl_left+return", "macos", deT), "⌃ links ↩");
+});
+
+check("macOS names each case the tray's line is checked against too", () => {
+  assert.ok(macNames.cases.length > 50);
+  for (const { keys, en, de } of macNames.cases) {
+    assert.equal(shown(keys, "macos", enT), en, `${keys} in English`);
+    assert.equal(shown(keys, "macos", deT), de, `${keys} in German`);
+  }
 });
 
 // ---- Windows and Linux -------------------------------------------------

@@ -10,6 +10,7 @@ import {
   type AppSettings,
   type JsonValue,
   type PlannedChange,
+  type ResetRefused,
 } from "@/bindings";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { notify } from "@/stores/noticeStore";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/profileScope";
 import { kindOf } from "./fieldKinds";
 import { useDecoupleBar } from "./decoupleBarStore";
+import { resetRefusalText } from "./resetRefusal";
 import { useSettingsScope } from "./SettingsScope";
 
 type Outcome =
@@ -250,11 +252,17 @@ export const removeEntry = (scope: Scope, field: string, entryId: string) =>
       ),
   );
 
+/** What a coupling command answers: a refused reset names the value that
+ * can't follow the defaults. */
+type Coupled =
+  | { status: "ok"; data: unknown }
+  | { status: "error"; error: string | ResetRefused };
+
 /** Runs a coupling command (reset, hold, …) and refreshes the settings.
  * `planned` says what it changes, and where that replaces a workflow the
  * person changed or takes a profile's own from it, they are asked first. */
 export const runCoupling = (
-  command: () => Promise<Outcome>,
+  command: () => Promise<Coupled>,
   planned: PlannedChange[] = [],
 ): Promise<boolean> =>
   planned.some(couples)
@@ -279,19 +287,45 @@ const couples = (planned: PlannedChange): boolean => {
   return true;
 };
 
+/** Tells a refused coupling command: of a reset the value that can't follow
+ * the defaults, which for one entry is that entry, and what can be done;
+ * nothing was changed. Any other with its reason, as a sentence where it is
+ * one about shortcuts, which the person can put right. */
+const tellRefused = (
+  error: string | ResetRefused,
+  planned: readonly PlannedChange[],
+) => {
+  const reason = typeof error === "string" ? error : error.reason;
+  const why = describeShortcutRefusal(reason);
+  const change = planned.length === 1 ? planned[0] : undefined;
+  const value =
+    typeof error !== "string"
+      ? error.value
+      : change?.kind === "reset_entry" && why
+        ? { field: change.field, entry: change.entry_id }
+        : null;
+  const told = resetRefusalText(
+    { reason, value },
+    change && "id" in change ? change.id : undefined,
+    useSettingsStore.getState().settings,
+    why ?? reason,
+  );
+  notify({
+    cause: told || why ? "person" : { app: "SettingsNotChanged" },
+    title: told?.title ?? i18n.t("settings.profileView.errors.save"),
+    detail: told?.detail ?? why ?? reason,
+    level: "warning",
+  });
+};
+
 const coupling = async (
-  command: () => Promise<Outcome>,
+  command: () => Promise<Coupled>,
   planned: readonly PlannedChange[],
 ): Promise<boolean> => {
   try {
     const result = await command();
     if (result.status === "error") {
-      notify({
-        cause: { app: "SettingsNotChanged" },
-        title: i18n.t("settings.profileView.errors.save"),
-        detail: result.error,
-        level: "warning",
-      });
+      tellRefused(result.error, planned);
       return false;
     }
     promptOrdersCoupled(planned);

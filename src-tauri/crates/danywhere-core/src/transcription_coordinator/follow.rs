@@ -65,9 +65,10 @@ use std::time::{Duration, Instant};
 use log::info;
 
 use super::external::External;
-use super::standing::{Homes, Standing};
+use super::standing::{same_workflow, Homes, Standing};
 use super::Effect;
 use crate::end_keys::EndChoice;
+use crate::key_sides::same_press;
 use crate::workflow::decide::{decisions, Decision};
 use crate::workflow::run::{next_due, step, Event, Position};
 use crate::workflow::{same_state, CircleChange, Drives, Kept, Origin, REST};
@@ -89,6 +90,9 @@ pub(super) enum Done {
     Instruction(String),
     Stop(EndChoice),
 }
+
+mod remembered;
+use remembered::RememberedIn;
 
 /// The run and what it decided since the coordinator's last step.
 #[derive(Debug, Clone, Default)]
@@ -113,6 +117,23 @@ pub(super) struct Follow {
     /// The coordinator remembers a press while a dictation is at work: it
     /// counts in the circle it was pressed in.
     remembers: bool,
+    /// Where that press was made.
+    remembered_in: Option<RememberedIn>,
+    /// The workflow of the profile whose keys apply as the recording a
+    /// remembered press asked for begins, whose dictation it is, where the
+    /// press was made in another one, that first: an end is said in the ids
+    /// of the one it was made in, and handed on in those of the dictation's
+    /// ([`Follow::in_the_dictations_ids`]).
+    dictates_in: Option<(Arc<Kept>, Arc<Kept>)>,
+    /// The keys pressed while a dictation was at work that are still down,
+    /// also once a recording one of them asked for runs. They stay
+    /// registered until they go up, in every workflow: the profile may
+    /// change meanwhile to one that has no such key, and the recording then
+    /// begins in that one, so the app's `app_profiles::HeldKey` keeps
+    /// nothing for it. A key taken off while it is down never reports its
+    /// release: a recording it holds would run on without it, and its next
+    /// press would count as a repeat.
+    pressed_at_work: Vec<String>,
     /// What a press while a dictation is at work means, where the run said
     /// it ([`Follow::at_work`]): the start it is, none for nothing.
     at_work: Option<Option<super::Press>>,
@@ -200,6 +221,11 @@ impl Follow {
         }
         self.layer = layer;
         if same {
+            // Drawn alike, the two may name their keys by other ids: where
+            // no recording runs, those of the profile that applies count.
+            if !self.in_a_recording() && !self.recorded {
+                self.kept = kept;
+            }
             return;
         }
         // Back to the workflow it was in before the last change, with no
@@ -240,7 +266,13 @@ impl Follow {
             }
         } else {
             // Each workflow is in a circle without a recording of its own.
-            let home = kept.as_ref().map(|new| self.homes.back(new));
+            let home = kept.as_ref().map(|new| match &self.remembered_in {
+                Some(made) if same_workflow(&made.kept, new) => Position {
+                    circle: made.circle,
+                    ..self.homes.of(new)
+                },
+                _ => self.homes.back(new),
+            });
             let home = home.unwrap_or_default();
             self.position.circle = home.circle;
             for held in home.held {
@@ -254,12 +286,15 @@ impl Follow {
         // its keys: its release never comes, and its next press is a new
         // one, not a repeat. One a circle of the old workflow waits for
         // stays registered until it is up ([`Homes::standing`]), and its
-        // release leads on there.
+        // release leads on there; so does one pressed while a dictation was
+        // at work, whose release comes here.
         if let Some(new) = &kept {
             let workflow = &new.made.workflow;
-            self.position
-                .held
-                .retain(|held| crate::workflow::run::names_key(workflow, &held.keys));
+            let at_work = &self.pressed_at_work;
+            self.position.held.retain(|held| {
+                crate::workflow::run::names_key(workflow, &held.keys)
+                    || at_work.iter().any(|keys| same_press(keys, &held.keys))
+            });
         }
         self.kept = kept;
         if let (Some(at), true) = (at, recording && !self.lost) {
@@ -325,7 +360,7 @@ impl Follow {
 
     /// What applies now, for whoever registers the keys.
     pub(super) fn standing(&self) -> Standing {
-        let held = if self.knows_states() {
+        let mut held: Vec<String> = if self.knows_states() {
             self.position
                 .held
                 .iter()
@@ -334,6 +369,11 @@ impl Follow {
         } else {
             Vec::new()
         };
+        for keys in &self.pressed_at_work {
+            if !held.iter().any(|down| same_press(down, keys)) {
+                held.push(keys.clone());
+            }
+        }
         self.homes.standing(held)
     }
 
@@ -344,7 +384,7 @@ impl Follow {
             return;
         }
         self.position.circle = REST;
-        self.remembers = false;
+        self.remembers(None);
         self.note_circle(CircleChange::ToRest);
     }
 
@@ -374,6 +414,7 @@ impl Follow {
         }
         let now = self.ms(at);
         if let Event::Release(keys) = event {
+            self.pressed_at_work.retain(|down| !same_press(down, keys));
             self.let_homes_hear(keys, at);
         }
         let mut position = self.position.clone();
@@ -386,14 +427,32 @@ impl Follow {
             return true;
         }
         let starts = decisions(&kept.made, &ran.taken).ok().and_then(|decided| {
-            decided.into_iter().filter_map(done_of).find_map(|done| {
-                let (Done::Start(id) | Done::Secret(id) | Done::StartInstruction(id)) = done else {
-                    return None;
-                };
-                Some(id)
-            })
+            decided
+                .into_iter()
+                .filter_map(done_of)
+                .find_map(|done| match done {
+                    Done::Start(id) | Done::Secret(id) => Some((id, false)),
+                    Done::StartInstruction(id) => Some((id, true)),
+                    _ => None,
+                })
         });
-        self.at_work = Some(starts.map(|id| self.press_of(&id)));
+        self.at_work = Some(starts.map(|(id, instructs)| {
+            let press = self.press_of(&id);
+            // How the key of an instruction at rest drives it no role says,
+            // and a start of one leaves it to its release.
+            let exit = ran.taken.first().filter(|_| instructs);
+            let Some(exit) = exit.filter(|_| self.drives(&id).is_none()) else {
+                return press;
+            };
+            super::Press {
+                mode: mode_of(crate::workflow::drives(
+                    &kept.made.workflow,
+                    &kept.idle,
+                    exit,
+                )),
+                ..press
+            }
+        }));
         false
     }
 
@@ -403,38 +462,11 @@ impl Follow {
         self.at_work.take()
     }
 
-    /// A press remembered while a dictation was at work, taken by the run
-    /// now, in the circle it was pressed in; its key's release too, where it
-    /// went up meanwhile.
-    pub(super) fn remembered(&mut self, pending: &super::PendingPress) {
-        self.lost = false;
-        self.outside = false;
-        let (keys, at) = (&pending.hotkey_string, pending.pressed_at);
-        if let Some(name) = pending.command {
-            self.run(Event::Command(name), at);
-            return;
-        }
-        let same =
-            |held: &crate::workflow::run::Held| crate::key_sides::identical_press(&held.keys, keys);
-        let down = self.position.held.iter().any(same);
-        crate::workflow::run::forget_unheard_release(&mut self.position, keys, true);
-        self.held_back = pending.tap_through && !pending.held;
-        self.press(keys, at);
-        self.held_back = false;
-        if !down {
-            self.release(keys, at);
-        }
-    }
-
     /// How the key of the start `binding_id` drives its recording, where
     /// the roles of the lists' keys don't say it (`Kept::starts`).
     fn drives(&self, binding_id: &str) -> Option<super::PressMode> {
         let drives = self.kept.as_ref()?.starts.get(binding_id)?;
-        Some(match drives {
-            Drives::Tapped => super::PressMode::Tap,
-            Drives::Held => super::PressMode::Hold,
-            Drives::Either => super::PressMode::Auto,
-        })
+        Some(mode_of(*drives))
     }
 
     /// The press a start under `binding_id` is.
@@ -467,11 +499,12 @@ impl Follow {
 
     /// When the next hold time passes in a circle without a recording that
     /// waits for one: the run takes its box then. In a recording the run
-    /// takes it with the next event, and one that starts a recording waits
-    /// while a dictation is `at_work`.
+    /// takes it with the next event, one that starts a recording waits while a
+    /// dictation is `at_work`, and every one while a press is remembered,
+    /// which nothing else is taken before.
     pub(super) fn hold_time_due(&self, at_work: bool) -> Option<Instant> {
         let kept = self.kept.as_ref().filter(|kept| kept.has_states())?;
-        if self.in_a_recording() || self.recorded {
+        if self.in_a_recording() || self.recorded || self.remembers {
             return None;
         }
         let due = next_due(&kept.made.workflow, &self.position)?;
@@ -704,6 +737,7 @@ impl Follow {
 
     /// A combination went up.
     pub(super) fn release(&mut self, keys: &str, at: Instant) {
+        self.pressed_at_work.retain(|down| !same_press(down, keys));
         self.let_homes_hear(keys, at);
         self.run(Event::Release(keys), at);
     }
@@ -734,10 +768,14 @@ impl Follow {
     /// its next press once the coordinator is idle again, and one still
     /// down starts nothing with its repeats.
     pub(super) fn edge_outside(&mut self, keys: &str, pressed: bool, at: Instant) {
+        self.pressed_at_work.retain(|down| !same_press(down, keys));
         if !pressed {
             self.let_homes_hear(keys, at);
-        } else if self.remembers {
-            self.let_home_hear_press(keys, at);
+        } else {
+            self.pressed_at_work.push(keys.to_string());
+            if self.remembers {
+                self.let_home_hear_press(keys, at);
+            }
         }
         let now = self.ms(at);
         crate::workflow::run::note_edge(&mut self.position, keys, pressed, now);
@@ -1047,6 +1085,7 @@ impl Follow {
         };
         if !recording {
             self.lost = false;
+            self.dictates_in = None;
             if self.in_a_recording() {
                 self.go_home();
             } else if let Some(kept) = self.kept.as_ref().filter(|_| !self.remembers) {
@@ -1065,6 +1104,14 @@ impl Follow {
             self.go_home();
             self.switched = false;
         }
+    }
+}
+
+fn mode_of(drives: Drives) -> super::PressMode {
+    match drives {
+        Drives::Tapped => super::PressMode::Tap,
+        Drives::Held => super::PressMode::Hold,
+        Drives::Either => super::PressMode::Auto,
     }
 }
 
@@ -1261,7 +1308,9 @@ impl super::CoordinatorState {
             self.stage,
             super::Stage::Recording(_) | super::Stage::Instruction(_)
         );
-        self.follow.remembers = self.pending_press.is_some();
+        let remembered = self.pending_press.as_ref();
+        self.follow
+            .remembers(remembered.map(|pending| pending.hotkey_string.as_str()));
         self.follow.settle(recording);
     }
 

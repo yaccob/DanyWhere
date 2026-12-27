@@ -55,6 +55,7 @@ import type {
   HistoryEntry,
   Result,
   SaveVersionMode,
+  VersionName,
   StepProfile,
 } from "@/bindings";
 import type { ActiveJobStatus } from "@/stores/transcriptionJobsStore";
@@ -114,10 +115,10 @@ import { VersionTrack } from "./VersionTrack";
 import {
   defaultSaveMode,
   hasText,
-  indexAfterDelete,
-  indexAfterMove,
   isSaveShortcut,
   matchingVersions,
+  nameVersion,
+  placeOf,
   modelName,
   saveModes,
   shownVersion,
@@ -344,7 +345,7 @@ export interface HistoryEntryItemProps {
   reprocess: (
     id: number,
     mode: ReprocessMode,
-    version: number | null,
+    version: VersionName | null,
     promptIds: string[] | null,
     useInstruction: boolean,
     instruction?: string | null,
@@ -358,7 +359,7 @@ export interface HistoryEntryItemProps {
   appProfileOf?: (entry: HistoryEntry) => AppProfileOffer | null;
   postProcessInAppProfile?: (
     id: number,
-    version: number | null,
+    version: VersionName | null,
     profileId: string,
   ) => Promise<void>;
   // DanyWhere: the providers of the settings, for where a version was sent.
@@ -373,18 +374,18 @@ export interface HistoryEntryItemProps {
   // DanyWhere: the entry's versions (`history_versions`).
   saveVersion: (
     id: number,
-    base: number,
+    base: VersionName,
     text: string,
     mode: SaveVersionMode,
   ) => Promise<Result<HistoryEntry, string>>;
   moveVersion: (
     id: number,
-    from: number,
-    to: number,
+    from: VersionName,
+    to: VersionName,
   ) => Promise<Result<HistoryEntry, string>>;
   deleteVersion: (
     id: number,
-    index: number,
+    version: VersionName,
   ) => Promise<Result<HistoryEntry, string>>;
 }
 
@@ -468,11 +469,11 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   // DanyWhere: the version chosen, a correction and an instruction being
   // typed, which wait in the page while the entry doesn't show.
   const { id } = entry;
-  const { chosen, switchedIn, editing, draft, instructing, instruction } =
-    useSyncExternalStore(
-      useCallback((tell) => works.subscribe(id, tell), [works, id]),
-      () => works.of(id),
-    );
+  const work = useSyncExternalStore(
+    useCallback((tell) => works.subscribe(id, tell), [works, id]),
+    () => works.of(id),
+  );
+  const { chosen, switchedIn, editing, draft, instructing, instruction } = work;
   const setWork = (change: Partial<EntryWork>) => works.change(id, change);
   const [saving, setSaving] = useState(false);
 
@@ -561,23 +562,33 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   // version; nothing goes, so nothing asks.
   const startEditing = (base: number) => {
     if (retrying || editing !== null || saving) return;
-    const stored = versionText(entry, base);
-    setWork({ editing: base, draft: stored, stored });
+    const named = nameVersion(entry, base);
+    if (!named) return;
+    const { text: stored, steps } = named;
+    setWork({ editing: base, draft: stored, stored, steps });
   };
 
-  const saveModesOfEdit = editing === null ? [] : saveModes(entry, editing);
-  const defaultMode = editing === null ? null : defaultSaveMode(entry, editing);
+  // The version being corrected as it was when that began, and where it is
+  // now; one that is gone (-1) is saved as a new version.
+  const edited: VersionName | null =
+    editing === null
+      ? null
+      : { index: editing, text: work.stored, steps: [...work.steps] };
+  const editedAt = edited && (placeOf(entry, edited) ?? -1);
+  const saveModesOfEdit = editedAt === null ? [] : saveModes(entry, editedAt);
+  const defaultMode =
+    editedAt === null ? null : defaultSaveMode(entry, editedAt);
 
   const saveEdit = async (mode: SaveVersionMode) => {
-    if (editing === null || saving || draft.trim().length === 0) return;
+    if (edited === null || saving || draft.trim().length === 0) return;
     // Unchanged: nothing to save, and nothing above it goes.
-    if (draft.trim() === versionText(entry, editing).trim()) {
+    if (draft.trim() === edited.text.trim()) {
       setWork({ editing: null });
       return;
     }
     setSaving(true);
     try {
-      const result = await saveVersion(entry.id, editing, draft, mode);
+      const result = await saveVersion(entry.id, edited, draft, mode);
       if (result.status !== "ok") throw new Error(String(result.error));
       setWork({ editing: null });
       // What was saved is the top now.
@@ -607,17 +618,27 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
 
   // DanyWhere: moving or deleting a version, without asking. The version
   // shown stays in view: it follows a move, and when it is the one deleted
-  // the entry shows its top (`follow` null).
+  // the entry shows its top.
   const changeVersions = async (
     change: () => Promise<Result<HistoryEntry, string>>,
-    follow: number | null,
-    topAfter: number,
   ) => {
+    const seen = nameVersion(entry, shown);
     setSaving(true);
     try {
       const result = await change();
-      if (result.status !== "ok") throw new Error(String(result.error));
-      show(follow === null || follow === topAfter ? null : follow);
+      if (result.status !== "ok") {
+        if (result.error === "no_such_version") {
+          notify({
+            cause: "person",
+            title: t(`${VERSIONS}.gone`),
+            level: "warning",
+          });
+          return;
+        }
+        throw new Error(String(result.error));
+      }
+      const follow = seen && placeOf(result.data, seen);
+      show(follow === topIndex(result.data) ? null : follow);
     } catch (error) {
       console.error("Failed to move or delete a version:", error);
       notify({
@@ -629,12 +650,12 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
     }
   };
 
-  const moveVersionTo = (from: number, to: number) =>
-    void changeVersions(
-      () => moveVersion(entry.id, from, to),
-      indexAfterMove(shown, from, to),
-      topIndex(entry),
-    );
+  const moveVersionTo = (from: number, to: number) => {
+    const [moved, past] = [nameVersion(entry, from), nameVersion(entry, to)];
+    if (moved && past) {
+      void changeVersions(() => moveVersion(entry.id, moved, past));
+    }
+  };
 
   // The version's menu goes with the last but one: the keyboard then goes on
   // from the row, near "Undo", not from nowhere.
@@ -649,25 +670,24 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   }, [saving]);
 
   const deleteVersionAt = (index: number) => {
+    const named = nameVersion(entry, index);
+    if (!named) return;
     leadToRow.current = true;
-    void changeVersions(
-      () => deleteVersion(entry.id, index),
-      indexAfterDelete(shown, index),
-      topIndex(entry) - 1,
-    );
+    void changeVersions(() => deleteVersion(entry.id, named));
   };
 
   // DanyWhere: ✨ post-processes the current version, the one shown; the
   // result goes on top, where the entry then shows it. Every version stays.
   // With the entry's spoken instruction, if it has one, as it was dictated.
+  const shownName = () => nameVersion(entry, shown);
   const runPostProcess = () => {
-    void reprocess(entry.id, "post_process", shown, null, true);
+    void reprocess(entry.id, "post_process", shownName(), null, true);
     show(null);
   };
 
   // DanyWhere (strand Z1): the same without the spoken instruction.
   const runWithoutInstruction = () => {
-    void reprocess(entry.id, "post_process", shown, null, false);
+    void reprocess(entry.id, "post_process", shownName(), null, false);
     show(null);
   };
 
@@ -694,7 +714,8 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   };
   const runWithInstruction = (own: string) => {
     closeInstruction();
-    void reprocess(entry.id, "post_process", shown, null, true, own);
+    setWork({ sent: own });
+    void reprocess(entry.id, "post_process", shownName(), null, true, own);
     show(null);
   };
   const hasSpokenInstruction =
@@ -703,7 +724,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   // DanyWhere (H6): one prompt of the library, chosen by name, on the
   // version shown; its result goes on top too.
   const runPrompt = (promptId: string) => {
-    void reprocess(entry.id, "post_process", shown, [promptId], true);
+    void reprocess(entry.id, "post_process", shownName(), [promptId], true);
     show(null);
   };
 
@@ -712,7 +733,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
   // goes on top too.
   const appProfile = appProfileOf?.(entry) ?? null;
   const runInAppProfile = (profileId: string) => {
-    void postProcessInAppProfile?.(entry.id, shown, profileId);
+    void postProcessInAppProfile?.(entry.id, shownName(), profileId);
     show(null);
   };
 

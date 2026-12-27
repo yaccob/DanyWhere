@@ -11,6 +11,7 @@
     "quit": "Keluar",
     "cancel": "Batal",
     "secureInputWarning": "⚠ Pintasan diblokir oleh Secure Input",
+    "secureInputWarningKeys": "⚠ Pintasan diblokir oleh Secure Input: {{keys}}",
     "language": "Bahasa",
     "autoLanguage": "Otomatis",
     "otherLanguages": "Bahasa Lain",
@@ -2229,6 +2230,7 @@
         "changeError": "Gagal memindahkan atau menghapus. Silakan coba lagi.",
         "deleted": "Versi “{{text}}” dihapus.",
         "undoError": "Versi tidak dapat dikembalikan. Silakan coba lagi.",
+        "gone": "Teks yang dipilih telah dihapus atau diubah sementara itu. Tidak ada yang dilakukan, dan tidak ada yang dikirim ke AI.",
         "unchanged": "AI mengembalikan teks yang sama dengan hasil entri, jadi tidak ada versi baru yang ditambahkan."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Profil baru mengikuti pengaturan dasar dalam segala hal sampai Anda memberinya nilai sendiri."
       },
       "errors": {
-        "save": "Perubahan tidak dapat disimpan"
+        "save": "Perubahan tidak dapat disimpan",
+        "resetRefused": "Tidak ada yang diatur ulang: “{{value}}” tidak dapat mengikuti pengaturan dasar",
+        "resetRefusedHelp": "Ubah pintasan di profil ini atau di pengaturan dasar, lalu atur ulang lagi. Alasan: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "untuk semua ({{ms}} ms)",
         "holdOnlyHere": "hanya di sini",
         "commandsWhy": "Program lain atau skrip juga dapat mengendalikan DanyWhere di sini, tanpa tombol.",
+        "commandsDontEnd": "Perintah dari luar tidak mengakhiri rekaman di sini.",
         "commandsHow": "Program itu menjalankan DanyWhere dengan salah satu perintah ini:",
         "noCommandsHere": "Lingkaran ini tidak menerima perintah dari luar.",
         "commandsElsewhere": "Perintah di lingkaran yang tidak ada di gambar ({{n}})",

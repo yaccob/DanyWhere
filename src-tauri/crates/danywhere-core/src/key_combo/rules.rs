@@ -2,6 +2,7 @@
 //! keyboard implementations: handy-keys (with Accessibility on macOS) and
 //! Tauri's global-shortcut plugin.
 
+use super::registration::has_keyboard_key;
 use super::{accelerator, Hotkey, Key, Modifiers};
 
 /// The rule of Tauri's global-shortcut plugin: at least one main key, no
@@ -59,16 +60,22 @@ pub fn check_for_handy_keys(raw: &str) -> Result<(), String> {
 /// letters, digits, punctuation and the keypad's characters. The space bar,
 /// Return, Escape, Tab, ⌫, the arrows, F9 and the keypad's Enter came
 /// through with Option and without. So Option is no guard here, as it is for
-/// typing (`registration::has_typing_guard`). An unreadable combination
-/// counts as reported; its registration fails on its own.
+/// typing (`registration::has_typing_guard`). One with fn and a key it can't
+/// express at all; modifiers alone and mouse buttons are heard without it. An
+/// unreadable combination counts as reported; its registration fails on its
+/// own.
 pub fn heard_under_secure_input(combination: &str) -> bool {
     let Ok(hotkey) = combination.parse::<Hotkey>() else {
         return true;
     };
-    hotkey
-        .modifiers
-        .intersects(Modifiers::CTRL | Modifiers::CMD)
-        || !hotkey.key.is_some_and(types_a_character)
+    if !has_keyboard_key(combination) {
+        return true;
+    }
+    !hotkey.modifiers.contains(Modifiers::FN)
+        && (hotkey
+            .modifiers
+            .intersects(Modifiers::CTRL | Modifiers::CMD)
+            || !hotkey.key.is_some_and(types_a_character))
 }
 
 /// Whether `key` types a character one sees: a letter, a digit, a sign.
@@ -101,6 +108,9 @@ mod tests {
             "-",
             "keypad1",
             "section",
+            "fn+v",
+            "fn+ctrl+space",
+            "fn+tab",
             "option+t",
             "option+shift+t",
             "option+1",
@@ -123,6 +133,9 @@ mod tests {
             "f9",
             "keypadenter",
             "ctrl+shift",
+            "fn",
+            "fn+shift",
+            "fn+mousex1",
         ] {
             assert!(heard.parse::<Hotkey>().is_ok(), "{heard}");
             assert!(heard_under_secure_input(heard), "{heard}");

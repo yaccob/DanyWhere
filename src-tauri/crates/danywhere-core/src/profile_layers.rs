@@ -1013,40 +1013,6 @@ pub fn hold_value(settings: &mut AppSettings, id: &str, field: &str) -> Result<(
     })
 }
 
-/// Couples `fields` of profile `id` to the defaults again (P8: one value,
-/// or the values of a page), entries of lists included; its workflow too,
-/// where they name it (`workflow::stored::couple`).
-pub fn reset_values(settings: &mut AppSettings, id: &str, fields: &[String]) -> Result<(), String> {
-    for field in fields {
-        check_field(field)?;
-    }
-    commit(settings, |s| {
-        let index = index_of(s, id)?;
-        let profile = &mut s.profiles[index];
-        for field in fields {
-            if field == WORKFLOW_FIELD {
-                crate::workflow::stored::couple(profile);
-            }
-            profile.own.remove(field);
-            profile.own_entries.remove(field);
-        }
-        Ok(())
-    })
-}
-
-/// Couples every value of profile `id` to the defaults again (P8); its name
-/// and applications stay.
-pub fn reset_profile(settings: &mut AppSettings, id: &str) -> Result<(), String> {
-    commit(settings, |s| {
-        let index = index_of(s, id)?;
-        let profile = &mut s.profiles[index];
-        crate::workflow::stored::couple(profile);
-        profile.own.clear();
-        profile.own_entries.clear();
-        Ok(())
-    })
-}
-
 /// "Change the default instead" (P7.3): the default takes profile `id`'s
 /// value of `field`, and the profile is coupled to it again.
 pub fn adopt_as_default(settings: &mut AppSettings, id: &str, field: &str) -> Result<(), String> {
@@ -1226,7 +1192,9 @@ pub fn reset_entry(
     })
 }
 
+mod reset;
 mod together;
+pub use reset::{reset_or_name, reset_profile, reset_values, ResetRefused, ResetValue};
 pub use together::{set_default_values, set_profile_values};
 
 #[cfg(test)]

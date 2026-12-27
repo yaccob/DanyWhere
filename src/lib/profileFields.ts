@@ -37,8 +37,6 @@ export interface ProfileFieldInfo {
   /** A large setting (P7.2): under the defaults, a deviating profile shows
    * a summary with "Open in …" instead of its own control. */
   large?: boolean;
-  /** Entries on another page than the field's, by entry id. */
-  entryPages?: Readonly<Record<string, DefaultsPage>>;
   /** A string kept behind a switch: the stored value that turns it on;
    * any other shows as off, as the switch does (qa 2026-11-22_1731). */
   switchOn?: string;
@@ -310,18 +308,12 @@ export const PROFILE_FIELD_NAMES: ReadonlySet<string> = new Set(
   Object.keys(PROFILE_FIELDS),
 );
 
-/** The page a field (or one of its entries) is on; `general` for a name
- * that is no profile value, which never happens for stored values. */
-export const pageOfValue = (field: string, entry?: string): DefaultsPage => {
-  const info = fieldInfo(field);
-  if (!info) return "general";
-  if (entry !== undefined && info.entryPages?.[entry]) {
-    return info.entryPages[entry];
-  }
-  return info.page;
-};
+/** The page a field and every entry of it are on; `general` for a name that
+ * is no profile value, which never happens for stored values. */
+export const pageOfValue = (field: string): DefaultsPage =>
+  fieldInfo(field)?.page ?? "general";
 
-/** The fields whose page is `page`, entries placed elsewhere aside. */
+/** The fields whose page is `page`. */
 export const fieldsOnPage = (page: DefaultsPage): string[] =>
   Object.entries<ProfileFieldInfo>(PROFILE_FIELDS)
     .filter(([, info]) => info.page === page)
@@ -329,31 +321,17 @@ export const fieldsOnPage = (page: DefaultsPage): string[] =>
 
 /**
  * What "Page to Defaults" couples again (P8): of a profile's own values
- * (`own`), those on `page`. A field whose entries all live on its page is
- * coupled as a whole; entries placed on another page than their field (the
- * post-processing shortcut) one by one, so the other page keeps its own.
- * `count` is how many own values that is, for the question before.
+ * (`own`), those on `page`, each field once and as a whole, a list with its
+ * entries, so that one command couples them all or none. `count` is how many
+ * own values that is, for the question before.
  */
 export const resetPlan = (
   own: readonly OwnValue[],
   page: DefaultsPage,
-): {
-  fields: string[];
-  entries: { field: string; entry: string }[];
-  count: number;
-} => {
-  const fields: string[] = [];
-  const entries: { field: string; entry: string }[] = [];
-  let count = 0;
-  for (const value of own) {
-    if (pageOfValue(value.field, value.entry) !== page) continue;
-    count += 1;
-    const placedApart = fieldInfo(value.field)?.entryPages !== undefined;
-    if (value.entry !== undefined && placedApart) {
-      entries.push({ field: value.field, entry: value.entry });
-    } else if (!fields.includes(value.field)) {
-      fields.push(value.field);
-    }
-  }
-  return { fields, entries, count };
+): { fields: string[]; count: number } => {
+  const there = own.filter((value) => pageOfValue(value.field) === page);
+  return {
+    fields: [...new Set(there.map((value) => value.field))],
+    count: there.length,
+  };
 };

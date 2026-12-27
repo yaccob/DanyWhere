@@ -11,6 +11,7 @@
     "quit": "Esci",
     "cancel": "Annulla",
     "secureInputWarning": "⚠ Scorciatoie bloccate da Secure Input",
+    "secureInputWarningKeys": "⚠ Scorciatoie bloccate da Secure Input: {{keys}}",
     "language": "Lingua",
     "autoLanguage": "Automatico",
     "otherLanguages": "Altre lingue",
@@ -2229,6 +2230,7 @@
         "changeError": "Impossibile spostare o eliminare. Riprova.",
         "deleted": "Versione «{{text}}» eliminata.",
         "undoError": "Impossibile ripristinare la versione. Riprova.",
+        "gone": "Nel frattempo il testo scelto è stato eliminato o modificato. Non è stato fatto nulla e nulla è stato inviato all'IA.",
         "unchanged": "L'IA ha restituito lo stesso testo del risultato dell'elemento, quindi non è stata aggiunta alcuna nuova versione."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Il nuovo profilo segue le impostazioni di base in tutto finché non gli dai valori propri."
       },
       "errors": {
-        "save": "Impossibile salvare la modifica"
+        "save": "Impossibile salvare la modifica",
+        "resetRefused": "Non è stato ripristinato nulla: «{{value}}» non può seguire le impostazioni di base",
+        "resetRefusedHelp": "Cambia le scorciatoie in questo profilo o nelle impostazioni di base, poi riprova. Motivo: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "per tutti ({{ms}} ms)",
         "holdOnlyHere": "solo qui",
         "commandsWhy": "Anche un altro programma o uno script può controllare DanyWhere qui, senza un tasto.",
+        "commandsDontEnd": "Un comando dall'esterno non termina la registrazione qui.",
         "commandsHow": "Avvia DanyWhere con uno di questi comandi:",
         "noCommandsHere": "Questo cerchio non accetta comandi dall'esterno.",
         "commandsElsewhere": "Comandi in cerchi che il diagramma non mostra ({{n}})",

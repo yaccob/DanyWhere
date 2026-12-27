@@ -93,7 +93,8 @@ fn generate_factory_prompt_list() {
 /// The English "tray" section defines the struct fields, plus every
 /// `errors.*Title` for notice titles and the words of
 /// `settings.endKeys.factoryNames` for the factory end shortcuts' names
-/// (`factory_end_name_*`) and the words of macOS's menu bar (`menu_bar_*`).
+/// (`factory_end_name_*`), the keys' names (`key_name_*`) and the words of
+/// macOS's menu bar (`menu_bar_*`).
 fn generate_tray_translations() {
     use std::collections::BTreeMap;
     use std::fs;
@@ -140,6 +141,16 @@ fn generate_tray_translations() {
                 .flatten();
             for (key, word) in factory_names {
                 tray[prefixed("factoryEndName", key)] = word.clone();
+            }
+            // The words among the keys' names (`key_combo::mac_names`), as
+            // `key_name_*`.
+            let key_names = parsed
+                .get("keyNames")
+                .and_then(|names| names.as_object())
+                .into_iter()
+                .flatten();
+            for (key, word) in key_names {
+                tray[prefixed("keyName", key)] = word.clone();
             }
             // macOS's menu bar (`menu_bar`), as `menu_bar_*`: its own words,
             // and the names its entries share with the window's pages.

@@ -171,7 +171,7 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
         }
       >
         {own.map((value) => {
-          const page = pageOfValue(value.field, value.entry);
+          const page = pageOfValue(value.field);
           return (
             <div
               key={`${value.field}/${value.entry ?? ""}/${value.off ? "off" : "own"}`}

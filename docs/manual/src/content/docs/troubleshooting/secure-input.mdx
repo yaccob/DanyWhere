@@ -34,12 +34,12 @@ DanyWhere warns you where its other way isn't enough:
 - a letter, digit or sign without ⌃ or ⌘, alone or with ⇧ or ⌥, such as <kbd>⌥T</kbd> as a start shortcut or <kbd>T</kbd> as a start in a state of your workflow, doesn't react at all: macOS keeps it for the password field, where it types as usual;
 - when you set a new shortcut, DanyWhere can't see the keys you press and refuses.
 
-Then a yellow bar at the top of DanyWhere's windows says how many shortcuts are affected, for example **Terminal may be blocking 2 shortcuts**, or **macOS is temporarily blocking 2 shortcuts** when macOS doesn't tell which app holds Secure Input. The tray icon gets a warning badge, and the tray menu shows **⚠ Shortcuts blocked by Secure Input**. **How to fix** in the bar opens this page; its × hides the bar until the next time. Under its message, the bar names the affected shortcuts and the step that most likely helps.
+Then a yellow bar at the top of DanyWhere's windows says how many shortcuts are affected, for example **Terminal may be blocking 2 shortcuts**, or **macOS is temporarily blocking 2 shortcuts** when macOS doesn't tell which app holds Secure Input. The tray icon gets a warning badge, and the tray menu shows **⚠ Shortcuts blocked by Secure Input** with the shortcuts it concerns right now. **How to fix** in the bar opens this page; its × hides the bar until it has something new to tell you: Secure Input went off and came on again, another app holds it, a shortcut is affected that the bar hadn't named yet, or you try to set a new shortcut meanwhile. A recording, another state or another profile in between doesn't bring it back. Under its message, the bar names the affected shortcuts and the step that most likely helps.
 
 During a recording, the overlay tells you when keys don't get through:
 
 - When an end shortcut doesn't, because it is a letter, digit or sign without ⌃ or ⌘, uses the fn key or another app has taken it, the overlay names it and how to end the recording all the same: press your start shortcut once more, or click **Insert** in the overlay. Both insert the text and nothing after it, no matter what your end shortcuts append.
-- When only a hold shortcut doesn't, the overlay says so for a few seconds, once each time Secure Input comes on. Your end shortcuts work as always.
+- When only a hold or an instruction shortcut doesn't, the overlay names it for a few seconds, each shortcut once each time Secure Input comes on. Your end shortcuts work as always.
 
 Below that stands the app that probably holds Secure Input, with the step that makes it let go.
 

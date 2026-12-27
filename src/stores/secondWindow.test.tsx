@@ -243,17 +243,19 @@ describe("the background jobs", () => {
     expect(jobs()).toEqual({ 9: { state: "running", percent: 0 } });
   });
 
-  test("a text that came back as it was is said once, in the window with History", async () => {
-    for (const [label, said] of [
-      ["main", 1],
-      ["settings", 0],
+  test("what became of ✨ without a new version is said once, in the window with History", async () => {
+    for (const [label, state, said] of [
+      ["main", "unchanged", 1],
+      ["settings", "unchanged", 0],
+      ["main", "version_gone", 1],
+      ["settings", "version_gone", 0],
     ] as const) {
       await asWindow(label);
       await start();
       await act(async () =>
         emitEvent("transcriptionJob", {
           entry_id: 7,
-          status: { state: "unchanged" },
+          status: { state },
         }),
       );
       expect(useNoticeStore.getState().local.length).toBe(said);

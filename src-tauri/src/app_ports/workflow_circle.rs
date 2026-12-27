@@ -75,6 +75,11 @@ pub(crate) fn tell(app: &AppHandle, keys: &AppSettings, layer: &str) {
         _ => standing.why,
     };
     let before = before.map(|(before, _)| before);
+    if before.as_ref() != Some(&now) {
+        if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
+            coordinator.workflow_changed();
+        }
+    }
     if let Some(why) = CircleChange::between(before.as_ref(), &now, why) {
         let changed = now.clone();
         app.put(WorkflowCircleChanged { now, why });

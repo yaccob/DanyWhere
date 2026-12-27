@@ -11,6 +11,7 @@
     "quit": "Afsluiten",
     "cancel": "Annuleren",
     "secureInputWarning": "⚠ Sneltoetsen geblokkeerd door Secure Input",
+    "secureInputWarningKeys": "⚠ Sneltoetsen geblokkeerd door Secure Input: {{keys}}",
     "language": "Taal",
     "autoLanguage": "Automatisch",
     "otherLanguages": "Andere talen",
@@ -2229,6 +2230,7 @@
         "changeError": "Verplaatsen of verwijderen is mislukt. Probeer het opnieuw.",
         "deleted": "Versie „{{text}}” verwijderd.",
         "undoError": "De versie kon niet worden teruggezet. Probeer het opnieuw.",
+        "gone": "De gekozen tekst is intussen verwijderd of gewijzigd. Er is niets gedaan en er is niets naar de AI gestuurd.",
         "unchanged": "De AI gaf dezelfde tekst terug als het resultaat van het item, dus er is geen nieuwe versie bijgekomen."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Het nieuwe profiel volgt in alles de basisinstellingen tot je het eigen waarden geeft."
       },
       "errors": {
-        "save": "Wijziging kon niet worden opgeslagen"
+        "save": "Wijziging kon niet worden opgeslagen",
+        "resetRefused": "Niets hersteld: „{{value}}” kan de basisinstellingen niet volgen",
+        "resetRefusedHelp": "Wijzig de sneltoetsen in dit profiel of in de basisinstellingen en herstel opnieuw. Reden: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "voor alle ({{ms}} ms)",
         "holdOnlyHere": "alleen hier",
         "commandsWhy": "Een ander programma of een script kan DanyWhere hier ook zonder toets bedienen.",
+        "commandsDontEnd": "Een opdracht van buiten beëindigt de opname hier niet.",
         "commandsHow": "Het start DanyWhere met een van deze opdrachten:",
         "noCommandsHere": "Deze cirkel accepteert geen opdrachten van buiten.",
         "commandsElsewhere": "Opdrachten in cirkels die het diagram niet toont ({{n}})",

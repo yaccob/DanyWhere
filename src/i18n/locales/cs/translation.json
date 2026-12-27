@@ -11,6 +11,7 @@
     "quit": "Ukončit",
     "cancel": "Zrušit",
     "secureInputWarning": "⚠ Zkratky blokuje Secure Input",
+    "secureInputWarningKeys": "⚠ Zkratky blokuje Secure Input: {{keys}}",
     "language": "Jazyk",
     "autoLanguage": "Automaticky",
     "otherLanguages": "Další jazyky",
@@ -2229,6 +2230,7 @@
         "changeError": "Přesunutí nebo smazání se nezdařilo. Zkuste to znovu.",
         "deleted": "Verze „{{text}}“ smazána.",
         "undoError": "Verzi se nepodařilo obnovit. Zkuste to znovu.",
+        "gone": "Zvolený text byl mezitím smazán nebo změněn. Nic se neprovedlo a AI se nic neodeslalo.",
         "unchanged": "AI vrátila stejný text jako výsledek záznamu, proto se nepřidala žádná nová verze."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Nový profil se ve všem řídí základním nastavením, dokud mu nedáte vlastní hodnoty."
       },
       "errors": {
-        "save": "Změnu se nepodařilo uložit"
+        "save": "Změnu se nepodařilo uložit",
+        "resetRefused": "Nic se neobnovilo: „{{value}}“ se nemůže řídit základním nastavením",
+        "resetRefusedHelp": "Změňte zkratky v tomto profilu nebo v základním nastavení a zkuste to znovu. Důvod: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "pro všechny ({{ms}} ms)",
         "holdOnlyHere": "jen zde",
         "commandsWhy": "Jiný program nebo skript tu může DanyWhere ovládat i bez klávesy.",
+        "commandsDontEnd": "Příkaz zvenčí tady nahrávání neukončí.",
         "commandsHow": "Spustí DanyWhere s jedním z těchto příkazů:",
         "noCommandsHere": "Tento kruh nepřijímá žádný příkaz zvenčí.",
         "commandsElsewhere": "Příkazy v kruzích, které diagram neukazuje ({{n}})",

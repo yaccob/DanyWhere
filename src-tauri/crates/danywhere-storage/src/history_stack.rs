@@ -12,11 +12,12 @@ use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::history_versions::deleted::{
     self, DeletedVersion, VersionDeleted, VersionRestored,
 };
+use danywhere_core::history_versions::named::{move_version_to, VersionAt};
 use danywhere_core::history_versions::{
-    apply_post_processing, move_version, post_processed_columns, refuse_blank,
-    requested_after_delete, save_version, stored_json, transcript_column, with_new_transcription,
-    HistoryVersion, NewTranscription, PostProcessTarget, PostProcessed, SaveVersionMode,
-    StackColumns, StoredPostProcessing, VersionStep,
+    apply_post_processing, post_processed_columns, refuse_blank, requested_after_delete,
+    save_version, stored_json, transcript_column, with_new_transcription, HistoryVersion,
+    NewTranscription, PostProcessTarget, PostProcessed, SaveVersionMode, StackColumns,
+    StoredPostProcessing, VersionError, VersionStep,
 };
 use danywhere_core::language_decision::LanguageSource;
 
@@ -111,17 +112,24 @@ fn store_stack(
 }
 
 /// See [`save_version`]; stores the stack and returns the entry as it is
-/// now. Errors: [`VersionError`], or the database's.
+/// now. What is saved as a new version needs the one it was made from no
+/// more, so its text is kept also where that one is gone. Errors: [`VersionError`], or the database's.
 pub fn save_version_with_conn(
     conn: &Connection,
     id: i64,
-    base: u32,
+    base: impl VersionAt,
     text: &str,
     mode: SaveVersionMode,
     at: i64,
 ) -> Result<HistoryEntry> {
     in_write(conn, |conn| {
         let entry = HistoryManager::entry_with_conn(conn, id)?;
+        let base = match (base.place_in(&entry.versions), mode) {
+            (Err(VersionError::NoSuchVersion), SaveVersionMode::New) => {
+                u32::try_from(entry.versions.len().saturating_sub(1)).unwrap_or(u32::MAX)
+            }
+            (base, _) => base?,
+        };
         let Some(versions) = save_version(&entry.versions, base, text, mode, at)? else {
             return Ok(entry);
         };
@@ -137,11 +145,12 @@ pub fn save_version_with_conn(
 pub fn delete_version_with_conn(
     conn: &Connection,
     id: i64,
-    index: u32,
+    version: impl VersionAt,
     earlier: Option<&DeletedVersion>,
 ) -> Result<VersionDeleted> {
     in_write(conn, |conn| {
         let entry = HistoryManager::entry_with_conn(conn, id)?;
+        let index = version.place_in(&entry.versions)?;
         let (versions, deleted) = deleted::delete(&entry, index, earlier)?;
         let marked = entry.post_process_requested;
         let requested = requested_after_delete(&entry.versions, marked, index, &versions);
@@ -159,12 +168,13 @@ pub fn restore_version_with_conn(
     conn: &Connection,
     id: i64,
     deleted: &DeletedVersion,
+    latest: Option<&DeletedVersion>,
 ) -> Result<Option<VersionRestored>> {
     in_write(conn, |conn| {
         let Some(entry) = HistoryManager::entry_if_there(conn, id)? else {
             return Ok(None);
         };
-        let restored = deleted::restore(&entry, deleted)?;
+        let restored = deleted::restore(&entry, deleted, latest)?;
         let post_processed = restored
             .post_processed
             .as_ref()
@@ -189,16 +199,16 @@ pub fn restore_version_with_conn(
     })
 }
 
-/// See [`move_version`].
+/// See [`move_version_to`].
 pub fn move_version_with_conn(
     conn: &Connection,
     id: i64,
-    from: u32,
-    to: u32,
+    from: impl VersionAt,
+    to: impl VersionAt,
 ) -> Result<HistoryEntry> {
     in_write(conn, |conn| {
         let entry = HistoryManager::entry_with_conn(conn, id)?;
-        let Some(versions) = move_version(&entry.versions, from, to)? else {
+        let Some(versions) = move_version_to(&entry.versions, &from, &to)? else {
             return Ok(entry);
         };
         store_stack(conn, &entry, &versions, None, None)?;
@@ -314,12 +324,12 @@ impl HistoryManager {
     pub fn save_version(
         &self,
         id: i64,
-        base: u32,
+        base: impl VersionAt,
         text: &str,
         mode: SaveVersionMode,
     ) -> Result<HistoryEntry> {
         let entry =
-            self.write(|conn| save_version_with_conn(conn, id, base, text, mode, now_millis()))?;
+            self.write(|conn| save_version_with_conn(conn, id, &base, text, mode, now_millis()))?;
         self.emit_entry(&entry);
         Ok(entry)
     }
@@ -328,10 +338,10 @@ impl HistoryManager {
     pub fn delete_version(
         &self,
         id: i64,
-        index: u32,
+        version: impl VersionAt,
         earlier: Option<&DeletedVersion>,
     ) -> Result<VersionDeleted> {
-        let done = self.write(|conn| delete_version_with_conn(conn, id, index, earlier))?;
+        let done = self.write(|conn| delete_version_with_conn(conn, id, &version, earlier))?;
         self.emit_entry(&done.entry);
         Ok(done)
     }
@@ -341,6 +351,7 @@ impl HistoryManager {
         &self,
         id: i64,
         deleted: &DeletedVersion,
+        latest: Option<&DeletedVersion>,
     ) -> Result<Option<VersionRestored>> {
         // An entry gone for good since then doesn't come back with a request.
         // Looked for before this waits for its turn, which may take longer than
@@ -352,7 +363,8 @@ impl HistoryManager {
             ..deleted.clone()
         };
         let deleted = without(deleted);
-        let done = self.write(|conn| restore_version_with_conn(conn, id, &without(&deleted)))?;
+        let done =
+            self.write(|conn| restore_version_with_conn(conn, id, &without(&deleted), latest))?;
         if let Some(done) = &done {
             self.emit_entry(&done.entry);
         }
@@ -360,8 +372,13 @@ impl HistoryManager {
     }
 
     /// See [`move_version_with_conn`]; tells the frontend.
-    pub fn move_version(&self, id: i64, from: u32, to: u32) -> Result<HistoryEntry> {
-        let entry = self.write(|conn| move_version_with_conn(conn, id, from, to))?;
+    pub fn move_version(
+        &self,
+        id: i64,
+        from: impl VersionAt,
+        to: impl VersionAt,
+    ) -> Result<HistoryEntry> {
+        let entry = self.write(|conn| move_version_with_conn(conn, id, &from, &to))?;
         self.emit_entry(&entry);
         Ok(entry)
     }
@@ -388,6 +405,8 @@ impl HistoryManager {
     }
 }
 
+#[cfg(test)]
+mod told_tests;
 #[cfg(test)]
 mod undo_sequences;
 #[cfg(test)]
@@ -637,6 +656,29 @@ mod tests {
         assert_eq!(e.transcription_text, "raw");
     }
 
+    /// An entry from before versions were stored: what the window named by
+    /// its columns is the same once its stack is stored.
+    #[test]
+    fn a_version_named_in_an_old_entry_is_found_once_its_stack_is_stored() {
+        let conn = database();
+        let id = insert(&conn, "raw", Some("Clean."));
+        set(&conn, id, "transcription_model", "canary-1b-v2");
+        set(&conn, id, "post_processed_correction", "Clean, mine.");
+        let seen = get(&conn, id).versions;
+        assert_eq!(texts(&seen), vec!["raw", "Clean.", "Clean, mine."]);
+        let name = |index| named::VersionName::of(&seen, index);
+
+        delete_version_with_conn(&conn, id, name(0), None).expect("delete");
+        assert!(stored_column(&conn, id).is_some());
+
+        let e = move_version_with_conn(&conn, id, name(1), name(2)).expect("move");
+        assert_eq!(texts(&e.versions), vec!["Clean, mine.", "Clean."]);
+        let e = delete_version_with_conn(&conn, id, name(2), None).expect("delete");
+        assert_eq!(texts(&e.entry.versions), vec!["Clean."]);
+        let gone = delete_version_with_conn(&conn, id, name(2), None).expect_err("gone");
+        assert_eq!(gone.to_string(), "no_such_version");
+    }
+
     #[test]
     fn a_saved_version_is_stored_with_the_whole_stack() {
         let conn = database();
@@ -733,7 +775,7 @@ mod tests {
         for (base, text, mode, code) in [
             (0, "x", SaveVersionMode::Replace, "not_top"),
             (1, " ", SaveVersionMode::New, "blank"),
-            (4, "x", SaveVersionMode::New, "no_such_version"),
+            (4, "x", SaveVersionMode::Replace, "no_such_version"),
         ] {
             let error =
                 save_version_with_conn(&conn, id, base, text, mode, 42).expect_err("refused");

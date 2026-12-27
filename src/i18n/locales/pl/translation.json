@@ -11,6 +11,7 @@
     "quit": "Zamknij",
     "cancel": "Anuluj",
     "secureInputWarning": "⚠ Skróty zablokowane przez Secure Input",
+    "secureInputWarningKeys": "⚠ Skróty zablokowane przez Secure Input: {{keys}}",
     "language": "Język",
     "autoLanguage": "Automatycznie",
     "otherLanguages": "Inne języki",
@@ -2229,6 +2230,7 @@
         "changeError": "Nie udało się przenieść ani usunąć. Spróbuj ponownie.",
         "deleted": "Usunięto wersję „{{text}}”.",
         "undoError": "Nie udało się przywrócić wersji. Spróbuj ponownie.",
+        "gone": "Wybrany tekst został w międzyczasie usunięty lub zmieniony. Niczego nie wykonano i niczego nie wysłano do AI.",
         "unchanged": "AI zwróciło ten sam tekst co wynik wpisu, więc nie dodano nowej wersji."
       },
       "madeWith": {
@@ -2833,7 +2835,9 @@
         "newDialogDescription": "Nowy profil we wszystkim podąża za ustawieniami podstawowymi, dopóki nie nadasz mu własnych wartości."
       },
       "errors": {
-        "save": "Nie udało się zapisać zmiany"
+        "save": "Nie udało się zapisać zmiany",
+        "resetRefused": "Niczego nie zresetowano: „{{value}}” nie może podążać za ustawieniami podstawowymi",
+        "resetRefusedHelp": "Zmień skróty w tym profilu lub w ustawieniach podstawowych i spróbuj ponownie. Powód: {{reason}}"
       }
     },
     "collectedContext": {
@@ -3137,6 +3141,7 @@
         "holdForAllMs": "dla wszystkich ({{ms}} ms)",
         "holdOnlyHere": "tylko tutaj",
         "commandsWhy": "Inny program lub skrypt też może tu sterować DanyWhere, bez klawisza.",
+        "commandsDontEnd": "Polecenie z zewnątrz nie kończy tu nagrania.",
         "commandsHow": "Uruchamia DanyWhere z jednym z tych poleceń:",
         "noCommandsHere": "To koło nie przyjmuje poleceń z zewnątrz.",
         "commandsElsewhere": "Polecenia w kołach, których diagram nie pokazuje ({{n}})",
