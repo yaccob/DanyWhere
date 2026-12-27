@@ -540,15 +540,18 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             id if id.starts_with("model_select:") => {
                 let model_id = id.strip_prefix("model_select:").unwrap().to_string();
                 let current_model = crate::settings_store::get_settings(app).selected_model;
+                let app_clone = app.clone();
                 if model_id == current_model {
+                    std::thread::spawn(move || {
+                        crate::server_model_choice::confirmed_by_person(&app_clone, &model_id)
+                    });
                     return;
                 }
-                let app_clone = app.clone();
                 std::thread::spawn(move || {
-                    match commands::models::switch_active_model(&app_clone, &model_id) {
+                    let by = crate::server_model_choice::ChosenBy::Person;
+                    match commands::models::switch_active_model(&app_clone, &model_id, by) {
                         Ok(()) => {
                             log::info!("Model switched to {} via tray.", model_id);
-                            crate::server_model_choice::chosen_by_person(&app_clone);
                         }
                         Err(e) => {
                             log::error!("Failed to switch model via tray: {}", e);

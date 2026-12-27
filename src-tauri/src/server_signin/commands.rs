@@ -188,6 +188,9 @@ fn wait_failure(error: &SignInError) -> ServerSignInFailure {
 pub trait ServerSignInHost: Send + Sync + 'static {
     /// Opens `url` in the browser.
     fn open_url(&self, url: &str) -> Result<(), String>;
+    /// The person has signed in, whether the server lets them in yet or not:
+    /// the switch to its speech model is due (`server_model_choice`).
+    fn signed_in(&self);
     /// Tells the frontend how a sign-in ended.
     fn finished(&self, event: ServerSignInFinished);
     /// Brings DanyWhere's window to the front after the browser called back.
@@ -665,6 +668,9 @@ async fn complete(
         log::error!("Cannot keep the sign-in to the server: {error}");
         return Completed::Ended(Some(ServerSignInFailure::Failed));
     }
+    // Before the link asks with it, which may open it at once, and whatever
+    // the server says first: the sign-in holds until it lets the person in.
+    host.signed_in();
     // Once now, so the person hears at once whether the server lets them
     // in; the link then finds the token there.
     let first = session.bearer_at(&http, now).await;
@@ -705,6 +711,8 @@ mod tests {
         events: UnboundedSender<ServerSignInFinished>,
         fronted: Mutex<u32>,
         changed: Mutex<u32>,
+        /// How often the credential had changed at each sign-in kept.
+        signed_in: Mutex<Vec<u32>>,
     }
 
     fn fake_host() -> (Arc<FakeHost>, UnboundedReceiver<ServerSignInFinished>) {
@@ -714,6 +722,7 @@ mod tests {
             events,
             fronted: Mutex::new(0),
             changed: Mutex::new(0),
+            signed_in: Mutex::new(Vec::new()),
         };
         (Arc::new(host), received)
     }
@@ -722,6 +731,10 @@ mod tests {
         fn open_url(&self, url: &str) -> Result<(), String> {
             self.opened.lock().unwrap().push(url.to_string());
             Ok(())
+        }
+        fn signed_in(&self) {
+            let changed = *self.changed.lock().unwrap();
+            self.signed_in.lock().unwrap().push(changed);
         }
         fn finished(&self, event: ServerSignInFinished) {
             let _ = self.events.send(event);
@@ -1119,6 +1132,46 @@ mod tests {
         let state = sign_ins.state(&server.address()).await;
         assert!(state.account.is_some());
         assert_eq!(state.problem, Some(ServerSignInFailure::NotUnlocked));
+    }
+
+    /// Whatever the server's first answer is, the sign-in is kept, so the
+    /// switch to the server's model is due: before the link asks with it.
+    #[tokio::test]
+    async fn a_person_whose_sign_in_is_kept_counts_as_signed_in_whatever_the_server_says() {
+        for (status, answer) in [
+            ("400 Bad Request", Some(json!({"error": "invalid_grant"}))),
+            ("200 OK", None),
+            ("503 Service Unavailable", Some(json!({}))),
+        ] {
+            let server = server(false).await;
+            if let Some(answer) = answer {
+                *server.exchange.lock().unwrap() = (status.to_string(), answer);
+            }
+            let (sign_ins, store) = sign_ins();
+            let (host, mut events) = fake_host();
+            let url = sign_ins
+                .start(&server.address(), "github", page(), host.clone(), WAIT)
+                .await
+                .unwrap();
+            play_browser(&url, &[("code", "c")]).await;
+            next_event(&mut events).await;
+            assert!(store.load().is_some(), "{status}");
+            assert_eq!(*host.signed_in.lock().unwrap(), [0], "{status}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_person_who_declined_has_not_signed_in() {
+        let server = server(false).await;
+        let (sign_ins, _store) = sign_ins();
+        let (host, mut events) = fake_host();
+        let url = sign_ins
+            .start(&server.address(), "github", page(), host.clone(), WAIT)
+            .await
+            .unwrap();
+        play_browser(&url, &[("error", "access_denied")]).await;
+        next_event(&mut events).await;
+        assert!(host.signed_in.lock().unwrap().is_empty());
     }
 
     #[tokio::test]

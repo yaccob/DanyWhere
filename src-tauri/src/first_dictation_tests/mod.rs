@@ -112,17 +112,16 @@ impl ServerSignInHost for Host {
         Ok(())
     }
 
-    fn finished(&self, event: ServerSignInFinished) {
-        // As the app's host: before the event, the switch to the server's
-        // model is due (`server_model_choice::signed_in`).
-        if event.error.is_none() {
-            if let Some(app) = self.app.get().and_then(std::sync::Weak::upgrade) {
-                // No speech model has files here.
-                app.change(|settings| {
-                    danywhere_core::server_model_choice::signed_in(settings, &[])
-                });
-            }
+    fn signed_in(&self) {
+        // As the app's host: the switch to the server's model is due
+        // (`server_model_choice::signed_in`).
+        if let Some(app) = self.app.get().and_then(std::sync::Weak::upgrade) {
+            // No speech model has files here.
+            app.change(|settings| danywhere_core::server_model_choice::signed_in(settings, &[]));
         }
+    }
+
+    fn finished(&self, event: ServerSignInFinished) {
         let _ = self.finished.send(event);
     }
 
@@ -436,6 +435,9 @@ impl App {
     /// speech model chosen.
     pub fn choose_the_servers_models(&self) -> Option<String> {
         let map = self.inner.link.settings_state().speech_models;
+        self.inner.change(|settings| {
+            danywhere_core::server_model_choice::switch_others(settings, map.as_ref());
+        });
         let offer = self.inner.link.post_process_offer();
         // No speech model has files here: nothing was downloaded.
         let chosen = danywhere_core::server_model_choice::model_to_choose(

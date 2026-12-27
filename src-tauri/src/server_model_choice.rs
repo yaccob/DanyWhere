@@ -8,21 +8,21 @@
 //! 2). The onboarding asks it too, through `choose_server_model`, the
 //! moment it sees the person let in.
 //!
-//! A sign-in that ends well makes the switch due ([`signed_in`]), so a
-//! person who has a model with files here moves to the server's model once
-//! the server lets them in (298 b, point 1); a store from before 0.9.8 reads
-//! with it due, so an app that was signed in and dictated here moves over at
-//! its first link after the update. Once the person dictates with a model
-//! the server writes, the switch is settled and off; a model the person
-//! chooses themselves ends it too ([`chosen_by_person`]), so a local model
-//! chosen after that stays and the choice doesn't jump back at every link.
-//! One chosen after the sign-in for a profile or the defaults while another
-//! was in use leaves the switch due and stays all the same.
+//! A sign-in that is kept makes the switch due ([`signed_in`]), also while
+//! the server doesn't let the person in yet, so a person who has a model
+//! with files here moves to the server's model once it does (298 b, point
+//! 1); a store from before 0.9.8 reads with it due, so an app that was
+//! signed in and dictated here moves over at its first link after the
+//! update. The defaults and every profile with a model of its own move, in
+//! use or not; what the person chose themselves since the sign-in stays, in
+//! the layer they chose it for ([`ChosenBy::Person`]).
 //! A model of the server's the person chose stays while the server offers
 //! it, also where it lacks one of their languages.
 
 use std::sync::Arc;
 
+use danywhere_core::settings::AppSettings;
+use danywhere_core::speech_model_map::SpeechModelMap;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::sharplight_client::SharplightClient;
 use danywhere_transcription::transcription::TranscriptionManager;
@@ -43,9 +43,36 @@ pub fn follow(app: &AppHandle, sharplight: &SharplightClient) {
     });
 }
 
+/// Who puts a speech model in use (`commands::models::switch_active_model`).
+#[derive(Clone, Copy)]
+pub enum ChosenBy<'a> {
+    /// The person: it is noted as theirs in the layer it comes from.
+    Person,
+    /// The app, where the settings still say so once their lock is held.
+    App(&'a dyn Fn(&AppSettings) -> bool),
+    /// Whoever chose it before: the settings hold it already, and it only
+    /// has to be loaded, unless they hold another one by now.
+    Before,
+}
+
+/// [`choose_now`] in the background where the switch is due, after a value
+/// or a profile came back or came from a file, which may owe it.
+pub fn choose_where_due(app: &AppHandle) {
+    if !crate::settings_store::get_settings(app).server_model_switch_due {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(error) = choose_now(&app) {
+            log::warn!("Choosing the server's speech model failed: {error}");
+        }
+    });
+}
+
 /// Chooses the server's speech model now where the core's rule names one,
-/// and loads it as a choice in the settings would: `Ok(Some(id))` with the
-/// model chosen, `Ok(None)` where the rule leaves the choice as it is (no
+/// for the other layers too while the switch is due, and loads it as a
+/// choice in the settings would: `Ok(Some(id))` with the model chosen for
+/// what is in use, `Ok(None)` where the rule leaves the choice as it is (no
 /// Sharplight server in use, its link not open, a choice of his that can
 /// run, no model the server writes the languages with). Blocks while the
 /// model loads.
@@ -56,19 +83,22 @@ pub fn choose_now(app: &AppHandle) -> Result<Option<String>, String> {
     ) else {
         return Ok(None);
     };
-    let settings = crate::settings_store::get_settings(app);
     let map = sharplight.settings_state().speech_models;
+    switch_others(app, map.as_ref());
+    let settings = crate::settings_store::get_settings(app);
     // DanyWhere: files on a computer that runs no speech models count for
     // nothing (`danywhere_core::speech_here`).
-    let has_files = app
+    let runs_here = app
         .try_state::<Arc<TranscriptionManager>>()
-        .is_none_or(|transcription| transcription.speech_runs_here())
+        .is_none_or(|transcription| transcription.speech_runs_here());
+    let has_files = runs_here
         && models
             .get_model_info(&settings.selected_model)
             .is_some_and(|info| info.is_downloaded);
-    let Some(model_id) =
-        danywhere_core::server_model_choice::model_to_choose(&settings, map.as_ref(), has_files)
-    else {
+    let rule = |settings: &AppSettings| {
+        danywhere_core::server_model_choice::model_to_choose(settings, map.as_ref(), has_files)
+    };
+    let Some(model_id) = rule(&settings) else {
         settle(app, map.as_ref());
         return Ok(None);
     };
@@ -76,37 +106,68 @@ pub fn choose_now(app: &AppHandle) -> Result<Option<String>, String> {
         "The server in use writes the languages {:?} with '{model_id}'; choosing it",
         settings.spoken_languages
     );
-    crate::commands::models::switch_active_model(app, &model_id)?;
+    // A model the person chose meanwhile stays.
+    let still = |now: &AppSettings| {
+        now.selected_model == settings.selected_model && rule(now).as_ref() == Some(&model_id)
+    };
+    if let Err(error) =
+        crate::commands::models::switch_active_model(app, &model_id, ChosenBy::App(&still))
+    {
+        return match still(&crate::settings_store::get_settings(app)) {
+            true => Err(error),
+            false => Ok(None),
+        };
+    }
     settle(app, map.as_ref());
     Ok(Some(model_id))
 }
 
-/// Ends a switch that is due once it has come about
-/// (`server_model_choice::switch_settled`); a failure to write is logged,
-/// and the next change of the link tries again.
-fn settle(app: &AppHandle, map: Option<&danywhere_core::speech_model_map::SpeechModelMap>) {
-    let settings = crate::settings_store::get_settings(app);
-    if !settings.server_model_switch_due
-        || !danywhere_core::server_model_choice::switch_settled(&settings, map)
-    {
+/// Puts the layers that aren't in use on the server's model, while the
+/// switch is due (`server_model_choice::switch_others`). Written only where
+/// one moves.
+fn switch_others(app: &AppHandle, map: Option<&SpeechModelMap>) {
+    let mut settings = crate::settings_store::get_settings(app);
+    if danywhere_core::server_model_choice::switch_others(&mut settings, map).is_empty() {
         return;
     }
+    let mut moved = Vec::new();
     match crate::settings_store::update_settings(app, |settings| {
-        if danywhere_core::server_model_choice::switch_settled(settings, map) {
-            settings.server_model_switch_due = false;
-        }
+        moved = danywhere_core::server_model_choice::switch_others(settings, map);
         Ok(())
     }) {
-        Ok(_) => log::info!(
-            "The person dictates with '{}', which the server writes; the switch to it is done",
-            settings.selected_model
-        ),
-        Err(error) => {
-            log::warn!("Cannot note that the switch to the server's model is done: {error}");
-            return;
+        Ok(_) => log::info!("On the server's speech model too: {}", moved.join(", ")),
+        Err(error) => log::warn!("Cannot put the other profiles on the server's model: {error}"),
+    }
+}
+
+/// Ends a switch that is due once it has come about in every layer
+/// (`server_model_choice::switch_settled`); a failure to write is logged,
+/// and the next change of the link tries again. The offer's box waits only
+/// for the person to dictate with the server's model.
+fn settle(app: &AppHandle, map: Option<&SpeechModelMap>) {
+    let settings = crate::settings_store::get_settings(app);
+    if !settings.server_model_switch_due {
+        return;
+    }
+    let on_server = danywhere_core::server_model_choice::dictates_on_server(&settings, map);
+    if danywhere_core::server_model_choice::switch_settled(&settings, map) {
+        match crate::settings_store::update_settings(app, |settings| {
+            if danywhere_core::server_model_choice::switch_settled(settings, map) {
+                settings.server_model_switch_due = false;
+            }
+            Ok(())
+        }) {
+            Ok(_) => log::info!(
+                "Every profile is on a model the server writes or one the person chose ('{}' in use); the switch is done",
+                settings.selected_model
+            ),
+            Err(error) => {
+                log::warn!("Cannot note that the switch to the server's model is done: {error}");
+                return;
+            }
         }
     }
-    if settings.remove_models_on_server {
+    if on_server && settings.remove_models_on_server {
         remove_downloaded_models(app);
     }
 }
@@ -143,10 +204,9 @@ fn remove_downloaded_models(app: &AppHandle) {
     );
 }
 
-/// A sign-in to a Sharplight server ended well: makes the switch to its
-/// model due and asks for it at once, so a link that is already open needn't
-/// change first. Blocks while a model loads; called off the sign-in's
-/// thread's way.
+/// A sign-in to a Sharplight server is kept, whether it lets the person in
+/// yet or not: makes the switch to its model due and asks for it at once in
+/// the background, so a link that is already open needn't change first.
 pub fn signed_in(app: &AppHandle) {
     let downloaded: Vec<String> = app
         .try_state::<Arc<ModelManager>>()
@@ -171,21 +231,13 @@ pub fn signed_in(app: &AppHandle) {
     });
 }
 
-/// The person chose a speech model themselves (the tray, the page Server,
-/// `set_active_model`): it is noted as theirs in the layer it comes from,
-/// which the server's choice leaves alone while the server offers it, and a
-/// switch still due is off, so the choice stays. The page Models' choice goes through
-/// `set_profile_value` and `server_model_choice::set_by_person`.
-pub fn chosen_by_person(app: &AppHandle) {
-    let settings = crate::settings_store::get_settings(app);
-    if !settings.server_model_switch_due
-        && !settings.remove_models_on_server
-        && danywhere_core::server_model_choice::noted_as_chosen(&settings)
-    {
-        return;
-    }
+/// The person picked the speech model in use once more (in the tray): it is
+/// their choice from now on, where a switch still due would replace it.
+pub fn confirmed_by_person(app: &AppHandle, model_id: &str) {
     if let Err(error) = crate::settings_store::update_settings(app, |settings| {
-        danywhere_core::server_model_choice::chosen_by_person(settings);
+        if settings.server_model_switch_due && settings.selected_model == model_id {
+            danywhere_core::server_model_choice::chosen_by_person(settings);
+        }
         Ok(())
     }) {
         log::warn!("Cannot note that the person chose the speech model: {error}");
