@@ -223,6 +223,9 @@ fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, idle: &HashSet<u
     // Which modifiers are down, and where a cancel would lead.
     place.modifiers = 0;
     place.origin = REST;
+    for down in &mut place.down {
+        down.began = false;
+    }
     let count = place.down.len() as u64;
     let mut order: Vec<&mut Down> = place.down.iter_mut().collect();
     order.sort_by_key(|down| down.since_ms);

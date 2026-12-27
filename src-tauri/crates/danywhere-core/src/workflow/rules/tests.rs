@@ -75,8 +75,11 @@ fn a_key_goes_down_once_is_held_once_and_goes_up() {
     assert_eq!(after(On::Release), [None, Some(Up), Some(Up)]);
     assert_eq!(after(On::Command), KEY_VALUES.map(Some));
     assert_eq!(after(On::Unknown("later".into())), [None; 3]);
-    let unanswered = KEY_VALUES.map(|key| rules().after_unanswered(&On::Release, key));
-    assert_eq!(unanswered, [None, Some(Up), Some(Up)]);
+    let row = |recording, began_it| rules().unanswered("release", recording, began_it).unwrap();
+    assert_eq!(row(Recording::Text, true).key(), Some(Up));
+    assert_eq!(row(Recording::Text, true).to, Leads::Same);
+    assert_eq!(row(Recording::Secret, false).to, Leads::Same);
+    assert_eq!(row(Recording::Secret, true).to, Leads::Origin);
     assert_eq!(
         KEY_VALUES.map(|key| rules().at_rest(key)),
         [true, false, false]

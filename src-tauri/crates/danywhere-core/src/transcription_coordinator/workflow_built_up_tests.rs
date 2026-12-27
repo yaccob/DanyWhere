@@ -1303,7 +1303,8 @@ fn the_page_puts_no_key_that_ends_into_an_empty_workflow() {
         }
         assert_eq!(plain(&empty).exits, []);
         let onto_nothing = |like: Option<&Exit>| {
-            let mut ends = adds(Target::New(1), On::Press, FIRST, HOME, Some(drawn.finish()));
+            let new = Target::New;
+            let mut ends = adds(new(2), On::Press, FIRST, new(3), Some(drawn.finish()));
             if let Edit::AddExit { like: of, .. } = &mut ends {
                 *of = like.map(|exit| exit.id.clone());
             }
@@ -1314,7 +1315,9 @@ fn the_page_puts_no_key_that_ends_into_an_empty_workflow() {
                 Target::New(1),
                 Action::StartRecording,
             );
-            changed(&empty, &together(vec![begins, ends]), platform).map(|_| ())
+            let up = |from: Target, to: Target| adds(from, On::Release, FIRST, to, None);
+            let edits = vec![begins, up(new(1), new(2)), ends, up(new(3), HOME)];
+            changed(&empty, &together(edits), platform).map(|_| ())
         };
         let refused = |kind: &str, result: Result<(), Refused>| {
             let code = result.expect_err("refused").code;
