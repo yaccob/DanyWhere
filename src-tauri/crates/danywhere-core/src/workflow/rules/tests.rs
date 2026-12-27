@@ -144,10 +144,11 @@ fn by_the_checks(steps: &[Action], recording: Recording) -> Option<Recording> {
     })
 }
 
-/// The rows the checks and the file say otherwise of, by the reason. The
-/// first four the checks turn down, although the file has nothing against
-/// them: nothing in the app makes one. The last one the checks let through.
-const DIFFERENT: [(&str, fn(&[Action]) -> bool); 5] = [
+/// The rows the checks and the file say otherwise of, by the reason;
+/// nothing in the app makes one. The first four the checks turn down
+/// although the file has nothing against them, the last two they let
+/// through.
+const DIFFERENT: [(&str, fn(&[Action]) -> bool); 6] = [
     (
         "a key handed on without a recording discarded before it",
         |row| {
@@ -179,6 +180,11 @@ const DIFFERENT: [(&str, fn(&[Action]) -> bool); 5] = [
             at.is_some_and(|at| at > 0 && row[at - 1] != Action::Recognize)
         },
     ),
+    ("a key handed on while the next recording runs", |row| {
+        let last = |action| row.iter().rposition(|one| *one == action);
+        let start = last(Action::StartRecording).max(last(Action::StartSecret));
+        start.is_some_and(|at| last(Action::PassKey) > Some(at))
+    }),
     (
         "a text post-processed before its instruction is spoken",
         |row| {
@@ -205,10 +211,16 @@ fn the_checks_say_of_every_row_of_steps_what_the_file_says() {
         let mut todo: Vec<Vec<Action>> = vec![Vec::new()];
         while let Some(steps) = todo.pop() {
             rows += 1;
-            let (file, checks) = (
-                by_the_file(&steps, recording),
-                by_the_checks(&steps, recording),
-            );
+            let file = by_the_file(&steps, recording);
+            // One action for the file, two names in the files of workflows.
+            let spoken = |action: &Action| match action {
+                Action::PostProcess => Action::PostProcessWithInstruction,
+                action => action.clone(),
+            };
+            let checks = by_the_checks(&steps, recording).or_else(|| {
+                let steps: Vec<Action> = steps.iter().map(spoken).collect();
+                by_the_checks(&steps, recording)
+            });
             possible += usize::from(file.is_some());
             let known = DIFFERENT.iter().position(|(_, is)| is(&steps));
             if let Some(known) = known.filter(|_| file != checks) {
