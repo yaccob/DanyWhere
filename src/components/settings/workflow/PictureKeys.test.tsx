@@ -313,11 +313,11 @@ for (const [name, os, undo] of [
     await enter();
     await keys("ArrowRight", "ArrowRight", "ArrowRight");
     const box = sentence()!;
-    const circle = Number(/circle (\d+)\.$/.exec(box)![1]);
+    const circle = Number(/state (\d+)\.$/.exec(box)![1]);
     const there = picture();
     await key(name);
     await drawnAgain(there);
-    expect(sentence()).toStartWith(`Circle ${circle}: `);
+    expect(sentence()).toStartWith(`State ${circle}: `);
     expect(inPicture()).toBe(true);
     expect(stands().length).toBe(1);
     // Wherever one went in between.
@@ -450,7 +450,7 @@ test("a box's target is chosen from circle to circle: Enter takes one, Escape le
     "ArrowDown",
   ]) {
     await key(name);
-    expect(sentence()).toMatch(/^(Circle \d+: |Rest )/);
+    expect(sentence()).toMatch(/^(State \d+: |Rest )/);
   }
   // Nothing else is done there.
   for (const name of ["n", "Backspace", "Delete"]) await key(name);
@@ -1091,7 +1091,7 @@ for (const [os, seed] of ORDERS)
         waits = null;
       } else if (typed !== null) waits = typed;
       const removes = did === "Backspace" || did === "Delete";
-      const stood = / in (?:circle (\d+)|Rest \(0\))\.$/.exec(at!);
+      const stood = / in (?:state (\d+)|rest \(0\))\.$/.exec(at!);
       if (removes && on && stood) {
         // A box that is no exit, a key going up unheard, opens its field.
         if (now() === before) {
@@ -1107,7 +1107,7 @@ for (const [os, seed] of ORDERS)
         // One stands on the circle it left, by the number it has now.
         const may = await circlesAfter(was, view, Number(stood[1] ?? 0), os);
         const [, stands] =
-          /^(?:Circle (\d+): |Rest \(0\), )/.exec(sentence()!) ?? [];
+          /^(?:State (\d+): |Rest \(0\), )/.exec(sentence()!) ?? [];
         const is = sentence()!.startsWith("Rest") ? 0 : Number(stands);
         expect([step, at, sentence(), may, may.includes(is)]).toEqual([
           step,
