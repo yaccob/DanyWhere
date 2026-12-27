@@ -5,7 +5,8 @@ import { Shape } from "./PictureMarks";
 
 /**
  * DanyWhere: the boxes and circles on the ways that stand out, lit as the
- * one under the pointer is, over the picture and never in it.
+ * one under the pointer is, over the picture and never in it. Marked by an
+ * attribute of their own: `data-lit` is the setting the search found (`App.css`).
  */
 export const LitParts: React.FC<{
   drawn: Drawn;
@@ -31,7 +32,7 @@ export const LitParts: React.FC<{
           key={`b${k}`}
           at={at}
           round={false}
-          data-lit={`box ${k}`}
+          data-on-way={`box ${k}`}
           {...lit}
         />
       ))}
@@ -40,7 +41,7 @@ export const LitParts: React.FC<{
           key={`s${id}`}
           at={at}
           round
-          data-lit={`circle ${id}`}
+          data-on-way={`circle ${id}`}
           {...lit}
         />
       ))}

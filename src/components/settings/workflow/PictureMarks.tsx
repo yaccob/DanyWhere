@@ -65,7 +65,7 @@ export const PictureMarks: React.FC<Props> = React.memo(
     });
     // Filled by `LitParts` where its ways stand out, and not twice.
     const hit =
-      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent group-not-data-by-keys:group-not-data-lit:hover:fill-logo-primary/15 group-not-data-by-keys:hover:stroke-logo-primary group-active:cursor-grabbing";
+      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent group-not-data-by-keys:group-not-data-ways:hover:fill-logo-primary/15 group-not-data-by-keys:hover:stroke-logo-primary group-active:cursor-grabbing";
     const all = [
       ...drawn.boxes.map((box) => ({
         round: false,

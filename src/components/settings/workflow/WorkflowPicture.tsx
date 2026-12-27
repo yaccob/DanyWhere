@@ -1245,7 +1245,7 @@ export const WorkflowPicture: React.FC<Props> = ({
             sentence ? `${saysId}stand ${saysId}keys` : undefined
           }
           data-by-keys={byKeys ? "" : undefined}
-          data-lit={
+          data-ways={
             ways.boxes.length + ways.circles.length > 0 ? "" : undefined
           }
           // The diagram reads from left to right in every language.
