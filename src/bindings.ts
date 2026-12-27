@@ -7249,7 +7249,13 @@ suitable: boolean;
 /**
  * One per language of the user, in their order.
  */
-languages: OfferedLanguage[] }
+languages: OfferedLanguage[]; 
+/**
+ * For a model too large for this computer, what it needs and what
+ * there is ([`LocalModelOffer::count_shortages`]); `None` for one that
+ * fits, that only lacks disk space, or whose lack no numbers show.
+ */
+shortage: Shortage | null }
 /**
  * What OpenRouter said about the key of its sign-in (`GET /api/v1/key`).
  */
@@ -9203,6 +9209,22 @@ export type Sheet = {
  * The title the person gave it; empty for none.
  */
 title?: string; text?: string }
+/**
+ * Why a model is too large for this computer, in numbers.
+ */
+export type Shortage = { 
+/**
+ * The memory the model needs.
+ */
+need_bytes: number; 
+/**
+ * What this computer has for it; `None` when nothing counted that.
+ */
+have_bytes: number | null; 
+/**
+ * Both speak of graphics memory.
+ */
+graphics: boolean }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 /**
  * DanyWhere: why the shortcuts didn't do what the window asked of them (a
@@ -9914,14 +9936,16 @@ export type UpdateLoad =
  */
 { state: "idle" } | 
 /**
- * The updater asks which version is the newest.
+ * The updater asks which version is the newest; what it finds is
+ * installed `when`.
  */
-{ state: "looking" } | 
+{ state: "looking"; when: InstallWhen } | 
 /**
  * The package of `version` comes in: `received_kb` so far, `percent`
- * where the server said its size.
+ * where the server said its size. `when` it is installed may still
+ * change while it loads.
  */
-{ state: "loading"; version: string; received_kb: number; percent: number | null } | 
+{ state: "loading"; version: string; received_kb: number; percent: number | null; when: InstallWhen } | 
 /**
  * The package of `version` is here and checked; with
  * [`InstallWhen::AtQuit`] it waits for the person's Quit.
@@ -9935,14 +9959,15 @@ export type UpdateLoad =
  */
 { state: "waiting_for_dictation"; version: string; installed: boolean } | 
 /**
- * The new version's files take the old one's place.
+ * The new version's files take the old one's place; with
+ * [`InstallWhen::AtQuit`] DanyWhere quits after it.
  */
-{ state: "installing"; version: string } | 
+{ state: "installing"; version: string; when: InstallWhen } | 
 /**
- * DanyWhere ends and starts again as `version`, or quits with it
- * installed.
+ * DanyWhere ends and starts again as `version`, or, with
+ * [`InstallWhen::AtQuit`], quits with it installed.
  */
-{ state: "restarting"; version: string } | 
+{ state: "restarting"; version: string; when: InstallWhen } | 
 /**
  * The newest version is `found`, not `shown`, the one whose notes the
  * person read before asking: nothing was loaded, so that the window

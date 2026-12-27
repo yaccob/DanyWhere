@@ -123,4 +123,10 @@ describe("where the system keeps DanyWhere up to date", () => {
     ).toBe(true);
     expect(choice().textContent?.includes("Never")).toBe(true);
   });
+
+  test("the locked choice promises no looking by hand", async () => {
+    mockCommand("isUpdateChecksLocked", async () => true);
+    await render({ update_checks: "never" }, true);
+    expect(visibleText().includes("You can always look yourself")).toBe(false);
+  });
 });

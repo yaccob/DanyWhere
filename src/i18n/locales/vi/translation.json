@@ -1980,6 +1980,18 @@
             "notMeasured": "Chưa đo với {{languages}}",
             "cleansUpBadly": "Chuốt lại bản đọc chính tả bằng {{languages}} chưa đáng tin cậy",
             "suggestedFor": "Được đề xuất cho máy tính này và cho việc đọc chính tả bằng {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} cần {{need}} bộ nhớ, còn máy tính này có {{have}} cho một mô hình. Mô hình quá lớn so với máy tính này.",
+            "graphics": "{{name}} cần {{need}} bộ nhớ đồ họa, còn đồ họa của máy tính này có {{have}}. Mô hình quá lớn so với máy tính này.",
+            "graphicsUnknown": "{{name}} cần {{need}} bộ nhớ đồ họa. DanyWhere không xác nhận được máy tính này có đủ như vậy.",
+            "plain": "{{name}} quá lớn so với máy tính này.",
+            "stays": "Mô hình đã được tải xuống và vẫn được dùng; có thể chạy chậm hoặc không nạp được.",
+            "unusable": "Mô hình đã được tải xuống, nhưng DanyWhere không dùng được nó trên máy tính này. Tệp được giữ lại cho đến khi bạn xóa.",
+            "noneFits": "Không có mô hình cục bộ nào vừa với máy tính này.",
+            "useInstead": "Dùng {{name}} thay thế",
+            "downloadAnyway": "Vẫn tải xuống …",
+            "downloadConfirm": "Tải xuống {{size}} dù mô hình quá lớn"
           }
         },
         "server": {
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Cài đặt sau khi đọc xong",
     "updateInstallsAtQuit": "Cài đặt khi thoát DanyWhere",
     "restarting": "Đang khởi động lại...",
+    "installing": "Đang cài đặt...",
     "checkForUpdates": "Kiểm tra cập nhật",
     "skippedHint": "Bạn đã bỏ qua phiên bản này. Nhấp để đọc có gì mới; trong Cập nhật, “Hiện lại” sẽ đề xuất lại."
   },
@@ -3929,12 +3942,13 @@
       "loading": "Đang tải xuống … {{percent}} %",
       "loadingNoSize": "Đang tải xuống …",
       "keepDictating": "Bạn có thể đóng cửa sổ này và tiếp tục đọc chính tả. DanyWhere chỉ khởi động lại khi mọi thứ đã tải xong.",
+      "keepDictatingAtQuit": "Bạn có thể đóng cửa sổ này và tiếp tục đọc chính tả. Khi mọi thứ đã tải xong, {{version}} sẽ được cài khi bạn thoát DanyWhere.",
       "waits": "Đã tải xong. Một bản đọc chính tả đang chạy: DanyWhere sẽ khởi động lại ngay khi văn bản được chèn vào.",
-      "atNextStart": "Chỉ ở lần khởi động tới",
+      "atNextStart": "Cài đặt ở lần khởi động tới",
+      "choices": "“{{atNextStart}}” tải {{version}} ngay và cài đặt khi bạn thoát DanyWhere. Với “{{later}}”, không có gì được tải.",
       "atQuit": "Phiên bản {{version}} đã được tải và sẽ được cài khi bạn thoát DanyWhere.",
       "failed": "Chưa được cài đặt.",
       "keepsRunning": "Phiên bản {{installed}} của bạn vẫn chạy như trước.",
-      "tryAgain": "Thử lại",
       "password": "Hệ thống sẽ hỏi mật khẩu của bạn khi cài đặt, vì gói được cài cho mọi người dùng của máy tính này.",
       "homebrew": "Đã cài bằng Homebrew? Bạn cũng có thể cập nhật trong Terminal:",
       "copyCommand": "Sao chép lệnh",
@@ -3944,7 +3958,8 @@
       "packageManager": "Hệ thống của bạn giữ bản này luôn mới, không phải bản thân DanyWhere. Ngay khi trình quản lý gói đưa ra {{version}}, bản đó sẽ đến cùng lần cập nhật hệ thống tiếp theo.",
       "gotIt": "Đã hiểu",
       "openReleases": "Mở GitHub Releases",
-      "installing": "Đang cài {{version}} … DanyWhere sẽ khởi động lại trong giây lát."
+      "installing": "Đang cài {{version}} … DanyWhere sẽ khởi động lại trong giây lát.",
+      "installingAtQuit": "Đang cài {{version}} … Sau đó DanyWhere sẽ thoát."
     },
     "settings": {
       "checks": {

@@ -1980,6 +1980,18 @@
             "notMeasured": "Zatím neměřeno: {{languages}}",
             "cleansUpBadly": "Diktáty spolehlivě neuhlazuje: {{languages}}",
             "suggestedFor": "Navrženo pro tento počítač; jazyky diktování: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} potřebuje {{need}} paměti a tento počítač má pro model {{have}}. Na tento počítač je příliš velký.",
+            "graphics": "{{name}} potřebuje {{need}} grafické paměti a grafika tohoto počítače má {{have}}. Na tento počítač je příliš velký.",
+            "graphicsUnknown": "{{name}} potřebuje {{need}} grafické paměti. DanyWhere nemohl ověřit, že jí tento počítač tolik má.",
+            "plain": "{{name}} je na tento počítač příliš velký.",
+            "stays": "Je stažený a zůstává v provozu; může být pomalý nebo se nenačíst.",
+            "unusable": "Je stažený, ale DanyWhere ho na tomto počítači nemůže použít. Soubor zůstane, dokud ho nesmažete.",
+            "noneFits": "Na tento počítač se nevejde žádný místní model.",
+            "useInstead": "Použít místo toho {{name}}",
+            "downloadAnyway": "Přesto stáhnout …",
+            "downloadConfirm": "Stáhnout {{size}}, i když je příliš velký"
           }
         },
         "server": {
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Nainstaluje se po diktátu",
     "updateInstallsAtQuit": "Nainstaluje se při ukončení DanyWhere",
     "restarting": "Restartuje se...",
+    "installing": "Instaluje se...",
     "checkForUpdates": "Zkontrolovat aktualizace",
     "skippedHint": "Tuto verzi jste vynechali. Kliknutím zobrazíte, co je nového; v části Aktualizace ji „Znovu zobrazit“ nabídne znovu."
   },
@@ -3929,12 +3942,13 @@
       "loading": "Stahuje se … {{percent}} %",
       "loadingNoSize": "Stahuje se …",
       "keepDictating": "Toto okno můžete zavřít a diktovat dál. DanyWhere se restartuje, až se vše stáhne.",
+      "keepDictatingAtQuit": "Toto okno můžete zavřít a diktovat dál. Až se vše stáhne, {{version}} se nainstaluje při ukončení DanyWhere.",
       "waits": "Staženo. Právě probíhá diktování: DanyWhere se restartuje, jakmile se vloží jeho text.",
-      "atNextStart": "Až při příštím spuštění",
+      "atNextStart": "Nainstalovat při příštím spuštění",
+      "choices": "„{{atNextStart}}“ stáhne {{version}} hned a nainstaluje ji, až ukončíte DanyWhere. Volba „{{later}}“ nic nestahuje.",
       "atQuit": "Verze {{version}} je stažená a nainstaluje se, až ukončíte DanyWhere.",
       "failed": "Nenainstalováno.",
       "keepsRunning": "Vaše verze {{installed}} běží dál jako dosud.",
-      "tryAgain": "Zkusit znovu",
       "password": "Systém se při instalaci zeptá na heslo, protože se balíček instaluje pro všechny uživatele tohoto počítače.",
       "homebrew": "Nainstalováno přes Homebrew? Aktualizovat můžete také v Terminálu:",
       "copyCommand": "Kopírovat příkaz",
@@ -3944,7 +3958,8 @@
       "packageManager": "Tuto kopii udržuje aktuální váš systém, ne DanyWhere samotný. Jakmile správce balíčků nabídne verzi {{version}}, přijde s další aktualizací systému.",
       "gotIt": "Rozumím",
       "openReleases": "Otevřít GitHub Releases",
-      "installing": "Instaluje se {{version}} … DanyWhere se za chvíli znovu spustí."
+      "installing": "Instaluje se {{version}} … DanyWhere se za chvíli znovu spustí.",
+      "installingAtQuit": "Instaluje se {{version}} … Potom se DanyWhere ukončí."
     },
     "settings": {
       "checks": {

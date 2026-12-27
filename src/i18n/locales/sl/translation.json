@@ -1980,6 +1980,18 @@
             "notMeasured": "Še ni izmerjeno: {{languages}}",
             "cleansUpBadly": "Narekov ne izgladi zanesljivo: {{languages}}",
             "suggestedFor": "Predlagano za ta računalnik; jeziki nareka: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} potrebuje {{need}} pomnilnika, ta računalnik pa ga ima za model {{have}}. Za ta računalnik je prevelik.",
+            "graphics": "{{name}} potrebuje {{need}} grafičnega pomnilnika, grafika tega računalnika pa ga ima {{have}}. Za ta računalnik je prevelik.",
+            "graphicsUnknown": "{{name}} potrebuje {{need}} grafičnega pomnilnika. DanyWhere ni mogel potrditi, da ga ima ta računalnik toliko.",
+            "plain": "{{name}} je za ta računalnik prevelik.",
+            "stays": "Prenesen je in ostaja v uporabi; morda bo počasen ali se ne bo naložil.",
+            "unusable": "Prenesen je, vendar ga DanyWhere v tem računalniku ne more uporabljati. Datoteka ostane, dokler je ne izbrišete.",
+            "noneFits": "Noben lokalni model ne ustreza temu računalniku.",
+            "useInstead": "Namesto tega uporabi {{name}}",
+            "downloadAnyway": "Vseeno prenesi …",
+            "downloadConfirm": "Prenesi {{size}}, čeprav je prevelik"
           }
         },
         "server": {
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Namesti se po nareku",
     "updateInstallsAtQuit": "Namesti se ob zaprtju DanyWhere",
     "restarting": "Ponovni zagon...",
+    "installing": "Nameščanje...",
     "checkForUpdates": "Preveri posodobitve",
     "skippedHint": "To različico ste izpustili. Kliknite, da preberete novosti; pod Posodobitve jo „Pokaži znova“ spet ponudi."
   },
@@ -3929,12 +3942,13 @@
       "loading": "Prenašanje … {{percent}} %",
       "loadingNoSize": "Prenašanje …",
       "keepDictating": "To lahko zaprete in nadaljujete z narekovanjem. DanyWhere se znova zažene šele, ko je vse preneseno.",
+      "keepDictatingAtQuit": "To lahko zaprete in nadaljujete z narekovanjem. Ko je vse preneseno, se {{version}} namesti, ko zaprete DanyWhere.",
       "waits": "Preneseno. Narekovanje poteka: DanyWhere se znova zažene, takoj ko vstavi besedilo.",
-      "atNextStart": "Šele ob naslednjem zagonu",
+      "atNextStart": "Namesti ob naslednjem zagonu",
+      "choices": "»{{atNextStart}}« zdaj prenese {{version}} in jo namesti, ko zaprete DanyWhere. Z možnostjo »{{later}}« se ne prenese nič.",
       "atQuit": "Različica {{version}} je prenesena in se namesti, ko zaprete DanyWhere.",
       "failed": "Ni nameščeno.",
       "keepsRunning": "Vaša različica {{installed}} še naprej deluje kot doslej.",
-      "tryAgain": "Poskusi znova",
       "password": "Sistem bo med namestitvijo zahteval vaše geslo, ker se paket namesti za vse uporabnike tega računalnika.",
       "homebrew": "Nameščeno s Homebrew? Posodobite lahko tudi v Terminalu:",
       "copyCommand": "Kopiraj ukaz",
@@ -3944,7 +3958,8 @@
       "packageManager": "To kopijo posodablja vaš sistem, ne DanyWhere sam. Takoj ko upravitelj paketov ponudi {{version}}, pride z naslednjo posodobitvijo sistema.",
       "gotIt": "Razumem",
       "openReleases": "Odpri GitHub Releases",
-      "installing": "Nameščanje {{version}} … DanyWhere se bo čez trenutek znova zagnal."
+      "installing": "Nameščanje {{version}} … DanyWhere se bo čez trenutek znova zagnal.",
+      "installingAtQuit": "Nameščanje {{version}} … Nato se DanyWhere zapre."
     },
     "settings": {
       "checks": {

@@ -29,6 +29,7 @@ export const UpdateBar: React.FC = () => {
   const openView = useUpdateStore((s) => s.openView);
   const choose = useUpdateStore((s) => s.choose);
   const loadNotes = useUpdateStore((s) => s.loadNotes);
+  const way = useUpdateStore((s) => s.way);
 
   // The count of versions between comes from the notes, which the view
   // needs anyway; asked only once a newer version was named.
@@ -60,7 +61,9 @@ export const UpdateBar: React.FC = () => {
             {count !== null && count > 1 && (
               <>{t("updates.bar.versionsSince", { count })} </>
             )}
-            {t("updates.bar.invitation")}
+            {/* A copy the package manager keeps up to date can't be
+                installed from here. */}
+            {way !== "by_package_manager" && t("updates.bar.invitation")}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button size="sm" variant="primary" onClick={openView}>

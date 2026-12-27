@@ -1980,6 +1980,18 @@
             "notMeasured": "Jeszcze nie zmierzono: {{languages}}",
             "cleansUpBadly": "Nie wygładza niezawodnie dyktowań: {{languages}}",
             "suggestedFor": "Proponowany dla tego komputera; języki dyktowania: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} potrzebuje {{need}} pamięci, a ten komputer ma dla modelu {{have}}. Jest za duży na ten komputer.",
+            "graphics": "{{name}} potrzebuje {{need}} pamięci graficznej, a karta graficzna tego komputera ma {{have}}. Jest za duży na ten komputer.",
+            "graphicsUnknown": "{{name}} potrzebuje {{need}} pamięci graficznej. DanyWhere nie mógł potwierdzić, że ten komputer ma jej tyle.",
+            "plain": "{{name}} jest za duży na ten komputer.",
+            "stays": "Jest pobrany i pozostaje w użyciu; może działać wolno albo się nie wczytać.",
+            "unusable": "Jest pobrany, ale DanyWhere nie może go użyć na tym komputerze. Plik zostaje, dopóki go nie usuniesz.",
+            "noneFits": "Żaden model lokalny nie mieści się na tym komputerze.",
+            "useInstead": "Użyj zamiast tego {{name}}",
+            "downloadAnyway": "Pobierz mimo to …",
+            "downloadConfirm": "Pobierz {{size}}, mimo że jest za duży"
           }
         },
         "server": {
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Zainstaluje się po dyktowaniu",
     "updateInstallsAtQuit": "Zainstaluje się przy zamykaniu DanyWhere",
     "restarting": "Ponowne uruchamianie...",
+    "installing": "Instalowanie...",
     "checkForUpdates": "Sprawdź aktualizacje",
     "skippedHint": "Ta wersja została pominięta. Kliknij, aby przeczytać, co nowego; w Aktualizacjach „Pokaż ją ponownie” proponuje ją znowu."
   },
@@ -3929,12 +3942,13 @@
       "loading": "Pobieranie … {{percent}} %",
       "loadingNoSize": "Pobieranie …",
       "keepDictating": "Możesz to zamknąć i dalej dyktować. DanyWhere uruchomi się ponownie dopiero po pobraniu wszystkiego.",
+      "keepDictatingAtQuit": "Możesz to zamknąć i dalej dyktować. Gdy wszystko zostanie pobrane, {{version}} zainstaluje się po zamknięciu DanyWhere.",
       "waits": "Pobrano. Trwa dyktowanie: DanyWhere uruchomi się ponownie, gdy tylko wstawi tekst.",
-      "atNextStart": "Dopiero przy następnym uruchomieniu",
+      "atNextStart": "Zainstaluj przy następnym uruchomieniu",
+      "choices": "„{{atNextStart}}” pobiera teraz {{version}} i instaluje ją po zamknięciu DanyWhere. „{{later}}” niczego nie pobiera.",
       "atQuit": "Wersja {{version}} została pobrana i zainstaluje się po zamknięciu DanyWhere.",
       "failed": "Nie zainstalowano.",
       "keepsRunning": "Twoja wersja {{installed}} działa dalej jak dotąd.",
-      "tryAgain": "Spróbuj ponownie",
       "password": "Podczas instalacji system poprosi o hasło, ponieważ pakiet jest instalowany dla wszystkich użytkowników tego komputera.",
       "homebrew": "Zainstalowano przez Homebrew? Możesz też zaktualizować w Terminalu:",
       "copyCommand": "Kopiuj polecenie",
@@ -3944,7 +3958,8 @@
       "packageManager": "Tę kopię aktualizuje twój system, nie sam DanyWhere. Gdy menedżer pakietów zaoferuje wersję {{version}}, trafi ona na komputer przy następnej aktualizacji systemu.",
       "gotIt": "Rozumiem",
       "openReleases": "Otwórz GitHub Releases",
-      "installing": "Instalowanie {{version}} … DanyWhere za chwilę uruchomi się ponownie."
+      "installing": "Instalowanie {{version}} … DanyWhere za chwilę uruchomi się ponownie.",
+      "installingAtQuit": "Instalowanie {{version}} … Potem DanyWhere się zamknie."
     },
     "settings": {
       "checks": {

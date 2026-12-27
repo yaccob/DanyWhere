@@ -1980,6 +1980,18 @@
             "notMeasured": "Endnu ikke målt på {{languages}}",
             "cleansUpBadly": "Pudser ikke dikteringer pålideligt af på {{languages}}",
             "suggestedFor": "Foreslået til denne computer og til diktering på {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} kræver {{need}} hukommelse, og denne computer har {{have}} til en model. Den er for stor til denne computer.",
+            "graphics": "{{name}} kræver {{need}} grafikhukommelse, og denne computers grafik har {{have}}. Den er for stor til denne computer.",
+            "graphicsUnknown": "{{name}} kræver {{need}} grafikhukommelse. DanyWhere kunne ikke bekræfte, at denne computer har så meget.",
+            "plain": "{{name}} er for stor til denne computer.",
+            "stays": "Den er hentet og bliver ved med at blive brugt; den kan være langsom eller ikke kunne indlæses.",
+            "unusable": "Den er hentet, men DanyWhere kan ikke bruge den på denne computer. Filen bliver liggende, indtil du sletter den.",
+            "noneFits": "Ingen lokal model passer til denne computer.",
+            "useInstead": "Brug {{name}} i stedet",
+            "downloadAnyway": "Hent alligevel …",
+            "downloadConfirm": "Hent {{size}}, selvom den er for stor"
           }
         },
         "server": {
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Installeres efter dikteringen",
     "updateInstallsAtQuit": "Installeres når DanyWhere lukkes",
     "restarting": "Genstarter...",
+    "installing": "Installerer...",
     "checkForUpdates": "Tjek for opdateringer",
     "skippedHint": "Du har sprunget denne version over. Klik for at læse, hvad der er nyt; under Opdateringer tilbyder „Vis den igen“ den igen."
   },
@@ -3929,12 +3942,13 @@
       "loading": "Downloader … {{percent}} %",
       "loadingNoSize": "Downloader …",
       "keepDictating": "Du kan lukke dette og blive ved med at diktere. DanyWhere genstarter først, når alt er downloadet.",
+      "keepDictatingAtQuit": "Du kan lukke dette og blive ved med at diktere. Når alt er downloadet, installeres {{version}}, når du afslutter DanyWhere.",
       "waits": "Downloadet. En diktering kører: DanyWhere genstarter, så snart teksten er indsat.",
-      "atNextStart": "Først ved næste start",
+      "atNextStart": "Installer ved næste start",
+      "choices": "»{{atNextStart}}« downloader {{version}} nu og installerer den, når du afslutter DanyWhere. Med »{{later}}« downloades intet.",
       "atQuit": "Version {{version}} er downloadet og installeres, når du afslutter DanyWhere.",
       "failed": "Ikke installeret.",
       "keepsRunning": "Din version {{installed}} kører videre som hidtil.",
-      "tryAgain": "Prøv igen",
       "password": "Systemet beder om din adgangskode under installationen, fordi pakken installeres for alle brugere af denne computer.",
       "homebrew": "Installeret med Homebrew? Du kan også opdatere i Terminal:",
       "copyCommand": "Kopiér kommando",
@@ -3944,7 +3958,8 @@
       "packageManager": "Dit system holder denne kopi opdateret, ikke DanyWhere selv. Så snart din pakkehåndtering tilbyder {{version}}, kommer den med systemets næste opdatering.",
       "gotIt": "Forstået",
       "openReleases": "Åbn GitHub Releases",
-      "installing": "Installerer {{version}} … DanyWhere starter igen om et øjeblik."
+      "installing": "Installerer {{version}} … DanyWhere starter igen om et øjeblik.",
+      "installingAtQuit": "Installerer {{version}} … Derefter afsluttes DanyWhere."
     },
     "settings": {
       "checks": {

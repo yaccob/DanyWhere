@@ -47,6 +47,9 @@
 //!   holds because the server wasn't reached goes back to it at its next
 //!   use; one the server failed a run of stays here until it is loaded
 //!   again.
+//! - **A server that takes a piece and doesn't answer isn't given up, and
+//!   isn't waited for alone** (`here_too`): this computer runs the same
+//!   audio beside it, and the first text counts.
 //! - **One at a time, in the order they came.** A load, a run and an unload
 //!   of the helper never cut into each other: an unload asked for during a
 //!   run waits for it instead of ending its process.
@@ -75,6 +78,8 @@ use super::TranscriptionManager;
 
 // What the speech helper on Sharplight has of it alone.
 mod helper;
+// DanyWhere: a piece a server doesn't answer, run here beside it.
+mod here_too;
 // What follows when the helper fails a load or a run
 // (`danywhere_core::helper_rescue`).
 mod pause_clock;
@@ -120,6 +125,10 @@ pub(super) struct SharplightSide {
     /// rest is over and the preparation done
     /// ([`TranscriptionManager::helper_is_due`]).
     fell_back: AtomicBool,
+    /// The server answered a piece this computer ran beside it (`here_too`):
+    /// what the helper does for that piece ends, and nothing is tried
+    /// another way.
+    here_too_over: AtomicBool,
     /// The model's own stream in the helper didn't end in time, and why: the
     /// recording's run needn't find out again that the helper hangs.
     stream_hung: Mutex<Option<String>>,
@@ -392,7 +401,10 @@ impl TranscriptionManager {
                 }
             }
         }
-        let mut decoded = self.run_piece_here(mark, pcm, run)?;
+        let mut decoded = {
+            let _turn = lock(&self.sharplight.turn);
+            self.run_in_helper(mark, &pcm, run)?
+        };
         decoded.server = self.server_part_here(sent);
         Ok(decoded)
     }
@@ -409,14 +421,14 @@ impl TranscriptionManager {
         *lock(&self.sharplight.stream_hung) = None;
     }
 
-    /// [`run_piece`](Self::run_piece) by this computer's speech helper.
-    fn run_piece_here(
+    /// [`run_piece`](Self::run_piece) by this computer's speech helper, in
+    /// the manager's turn.
+    fn run_in_helper(
         &self,
         mark: CancelMark,
-        pcm: Vec<f32>,
+        pcm: &[f32],
         run: &RunOptions,
     ) -> Result<Decoded, EngineError> {
-        let _turn = lock(&self.sharplight.turn);
         // None: let go of while this run waited.
         let held = lock(&self.sharplight.held).clone();
         let (Some(recognition), Some(held)) = (&self.host.recognition, held) else {
@@ -439,14 +451,14 @@ impl TranscriptionManager {
             None => {
                 let request = request_of(&held.info, run);
                 let limit = run_limit(held.info.on_gpu, pcm.len());
-                self.ask_helper(recognition, mark, &pcm, &request, limit)
+                self.ask_helper(recognition, mark, pcm, &request, limit)
             }
         };
         match first {
             Ok(decoded) => Ok(decoded),
             Err(Ended::Cancelled) => Err(EngineError::Cancelled),
             Err(Ended::Failed { how, reason }) => {
-                self.run_another_way(recognition, held, (how, reason), mark, &pcm, run)
+                self.run_another_way(recognition, held, (how, reason), mark, pcm, run)
             }
         }
     }

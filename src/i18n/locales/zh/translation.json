@@ -1980,6 +1980,18 @@
             "notMeasured": "{{languages}}尚未测量",
             "cleansUpBadly": "{{languages}}听写润色不够可靠",
             "suggestedFor": "针对此电脑和{{languages}}听写推荐。"
+          },
+          "tooLarge": {
+            "memory": "{{name}} 需要 {{need}} 内存，而此电脑可供模型使用的是 {{have}}。它对此电脑来说太大了。",
+            "graphics": "{{name}} 需要 {{need}} 显存，而此电脑的显卡有 {{have}}。它对此电脑来说太大了。",
+            "graphicsUnknown": "{{name}} 需要 {{need}} 显存。DanyWhere 无法确认此电脑有这么多。",
+            "plain": "{{name}} 对此电脑来说太大了。",
+            "stays": "它已下载并继续使用；可能运行缓慢或无法加载。",
+            "unusable": "它已下载，但 DanyWhere 无法在此电脑上使用它。文件会一直保留，直到你删除。",
+            "noneFits": "没有本地模型适合此电脑。",
+            "useInstead": "改用 {{name}}",
+            "downloadAnyway": "仍要下载 …",
+            "downloadConfirm": "尽管太大，仍下载 {{size}}"
           }
         },
         "server": {
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "听写结束后安装",
     "updateInstallsAtQuit": "退出 DanyWhere 时安装",
     "restarting": "正在重启...",
+    "installing": "正在安装...",
     "checkForUpdates": "检查更新",
     "skippedHint": "你已跳过此版本。点击查看新内容；在“更新”中，“再次显示”会重新提供它。"
   },
@@ -3929,12 +3942,13 @@
       "loading": "正在下载… {{percent}}%",
       "loadingNoSize": "正在下载…",
       "keepDictating": "您可以关闭此窗口并继续听写。全部下载完成后，DanyWhere 才会重启。",
+      "keepDictatingAtQuit": "您可以关闭此窗口并继续听写。全部下载完成后，{{version}} 将在您退出 DanyWhere 时安装。",
       "waits": "已下载。正在进行听写：文本插入后 DanyWhere 会立即重启。",
-      "atNextStart": "仅在下次启动时",
+      "atNextStart": "下次启动时安装",
+      "choices": "“{{atNextStart}}”会立即下载 {{version}}，并在您退出 DanyWhere 时安装。选择“{{later}}”则不下载任何内容。",
       "atQuit": "版本 {{version}} 已下载，将在您退出 DanyWhere 时安装。",
       "failed": "未能安装。",
       "keepsRunning": "您的版本 {{installed}} 将照常继续运行。",
-      "tryAgain": "重试",
       "password": "安装时系统会要求输入密码，因为该安装包会为这台电脑的所有用户安装。",
       "homebrew": "使用 Homebrew 安装？也可以在终端中更新：",
       "copyCommand": "复制命令",
@@ -3944,7 +3958,8 @@
       "packageManager": "此副本由您的系统而非 DanyWhere 本身保持最新。一旦您的软件包管理器提供 {{version}}，它会随系统的下次更新一起到来。",
       "gotIt": "知道了",
       "openReleases": "打开 GitHub Releases",
-      "installing": "正在安装 {{version}} … DanyWhere 稍后将重新启动。"
+      "installing": "正在安装 {{version}} … DanyWhere 稍后将重新启动。",
+      "installingAtQuit": "正在安装 {{version}} … 随后 DanyWhere 将退出。"
     },
     "settings": {
       "checks": {

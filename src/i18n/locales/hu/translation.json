@@ -1980,6 +1980,18 @@
             "notMeasured": "Még nincs mérve: {{languages}}",
             "cleansUpBadly": "Nem csiszolja megbízhatóan a diktálásokat: {{languages}}",
             "suggestedFor": "Ehhez a számítógéphez javasolt; a diktálás nyelve: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "A(z) {{name}} {{need}} memóriát igényel, ennek a számítógépnek pedig {{have}} jut egy modellre. Túl nagy ehhez a számítógéphez.",
+            "graphics": "A(z) {{name}} {{need}} videomemóriát igényel, ennek a számítógépnek a grafikája pedig {{have}} memóriával rendelkezik. Túl nagy ehhez a számítógéphez.",
+            "graphicsUnknown": "A(z) {{name}} {{need}} videomemóriát igényel. A DanyWhere nem tudta megerősíteni, hogy ennek a számítógépnek van ennyi.",
+            "plain": "A(z) {{name}} túl nagy ehhez a számítógéphez.",
+            "stays": "Le van töltve, és használatban marad; lehet, hogy lassú lesz, vagy nem töltődik be.",
+            "unusable": "Le van töltve, de a DanyWhere nem tudja használni ezen a számítógépen. A fájl megmarad, amíg nem törli.",
+            "noneFits": "Egyetlen helyi modell sem fér el ezen a számítógépen.",
+            "useInstead": "{{name}} használata helyette",
+            "downloadAnyway": "Letöltés mégis …",
+            "downloadConfirm": "{{size}} letöltése annak ellenére, hogy túl nagy"
           }
         },
         "server": {
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "A diktálás után települ",
     "updateInstallsAtQuit": "A DanyWhere bezárásakor települ",
     "restarting": "Újraindítás...",
+    "installing": "Telepítés...",
     "checkForUpdates": "Frissítések keresése",
     "skippedHint": "Ezt a verziót kihagytad. Kattints, hogy elolvasd, mi az új; a Frissítések alatt az „Újra mutasd” ismét felkínálja."
   },
@@ -3929,12 +3942,13 @@
       "loading": "Letöltés … {{percent}} %",
       "loadingNoSize": "Letöltés …",
       "keepDictating": "Bezárhatja, és diktálhat tovább. A DanyWhere csak akkor indul újra, ha minden letöltődött.",
+      "keepDictatingAtQuit": "Bezárhatja, és diktálhat tovább. Ha minden letöltődött, a(z) {{version}} a DanyWhere kilépésekor települ.",
       "waits": "Letöltve. Éppen diktálás folyik: a DanyWhere újraindul, amint beszúrta a szöveget.",
-      "atNextStart": "Csak a következő indításkor",
+      "atNextStart": "Telepítés a következő indításkor",
+      "choices": "„{{atNextStart}}”: a(z) {{version}} most letöltődik, és a DanyWhere kilépésekor települ. „{{later}}”: semmi sem töltődik le.",
       "atQuit": "A(z) {{version}} verzió letöltődött, és a DanyWhere kilépésekor települ.",
       "failed": "Nem települt.",
       "keepsRunning": "A(z) {{installed}} verzió változatlanul fut tovább.",
-      "tryAgain": "Újra",
       "password": "A rendszer telepítés közben kéri a jelszavát, mert a csomag a számítógép minden felhasználója számára települ.",
       "homebrew": "Homebrew-val telepítetted? A Terminálban is frissíthetsz:",
       "copyCommand": "Parancs másolása",
@@ -3944,7 +3958,8 @@
       "packageManager": "Ezt a példányt a rendszere tartja naprakészen, nem maga a DanyWhere. Amint a csomagkezelő felkínálja a(z) {{version}} verziót, az a rendszer következő frissítésével érkezik.",
       "gotIt": "Értem",
       "openReleases": "GitHub Releases megnyitása",
-      "installing": "A(z) {{version}} telepítése … A DanyWhere mindjárt újraindul."
+      "installing": "A(z) {{version}} telepítése … A DanyWhere mindjárt újraindul.",
+      "installingAtQuit": "A(z) {{version}} telepítése … Utána a DanyWhere kilép."
     },
     "settings": {
       "checks": {

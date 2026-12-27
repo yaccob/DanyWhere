@@ -1980,6 +1980,18 @@
             "notMeasured": "{{languages}}は未計測",
             "cleansUpBadly": "{{languages}}では音声入力を確実には整えられません",
             "suggestedFor": "このコンピュータと{{languages}}での音声入力向けのおすすめです。"
+          },
+          "tooLarge": {
+            "memory": "{{name}} には {{need}} のメモリが必要ですが、このコンピュータがモデルに使えるのは {{have}} です。このコンピュータには大きすぎます。",
+            "graphics": "{{name}} には {{need}} のグラフィックスメモリが必要ですが、このコンピュータのグラフィックスは {{have}} です。このコンピュータには大きすぎます。",
+            "graphicsUnknown": "{{name}} には {{need}} のグラフィックスメモリが必要です。このコンピュータにそれだけあるかを DanyWhere は確認できませんでした。",
+            "plain": "{{name}} はこのコンピュータには大きすぎます。",
+            "stays": "ダウンロード済みで、引き続き使われます。遅くなったり、読み込めなかったりすることがあります。",
+            "unusable": "ダウンロード済みですが、このコンピュータでは DanyWhere で使えません。ファイルは削除するまで残ります。",
+            "noneFits": "このコンピュータに収まるローカルモデルはありません。",
+            "useInstead": "代わりに {{name}} を使う",
+            "downloadAnyway": "それでもダウンロード …",
+            "downloadConfirm": "大きすぎても {{size}} をダウンロード"
           }
         },
         "server": {
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "音声入力の後にインストール",
     "updateInstallsAtQuit": "DanyWhere の終了時にインストール",
     "restarting": "再起動中...",
+    "installing": "インストール中…",
     "checkForUpdates": "アップデートを確認",
     "skippedHint": "このバージョンはスキップされています。クリックすると新機能を読めます。「アップデート」の「もう一度表示」で再び提案されます。"
   },
@@ -3929,12 +3942,13 @@
       "loading": "ダウンロード中… {{percent}}%",
       "loadingNoSize": "ダウンロード中…",
       "keepDictating": "このウィンドウを閉じて、そのまま音声入力を続けられます。再起動はすべてのダウンロードが終わってからです。",
+      "keepDictatingAtQuit": "このウィンドウを閉じて、そのまま音声入力を続けられます。すべてのダウンロードが終わると、DanyWhere を終了するときに {{version}} がインストールされます。",
       "waits": "ダウンロードが完了しました。音声入力の実行中です。テキストが挿入され次第、DanyWhere が再起動します。",
-      "atNextStart": "次回の起動時のみ",
+      "atNextStart": "次回の起動時にインストール",
+      "choices": "「{{atNextStart}}」は {{version}} を今ダウンロードし、DanyWhere を終了するときにインストールします。「{{later}}」では何もダウンロードしません。",
       "atQuit": "バージョン {{version}} をダウンロードしました。DanyWhere を終了するときにインストールされます。",
       "failed": "インストールできませんでした。",
       "keepsRunning": "現在のバージョン {{installed}} は、これまでどおり動作します。",
-      "tryAgain": "再試行",
       "password": "このパッケージはこのコンピューターのすべてのユーザー向けにインストールされるため、インストール中にパスワードの入力を求められます。",
       "homebrew": "Homebrew でインストールしましたか？ターミナルでもアップデートできます:",
       "copyCommand": "コマンドをコピー",
@@ -3944,7 +3958,8 @@
       "packageManager": "このコピーは DanyWhere ではなく、お使いのシステムが最新の状態に保ちます。パッケージマネージャーが {{version}} を提供し次第、システムの次回アップデートで届きます。",
       "gotIt": "了解",
       "openReleases": "GitHub Releases を開く",
-      "installing": "{{version}} をインストールしています … まもなく DanyWhere が再起動します。"
+      "installing": "{{version}} をインストールしています … まもなく DanyWhere が再起動します。",
+      "installingAtQuit": "{{version}} をインストールしています … その後 DanyWhere は終了します。"
     },
     "settings": {
       "checks": {
