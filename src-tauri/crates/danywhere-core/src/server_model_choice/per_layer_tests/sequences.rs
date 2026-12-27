@@ -22,6 +22,8 @@ const fn chosen(model: &'static str) -> Held {
 
 #[derive(Debug, Clone)]
 struct Rule {
+    /// The server signed in to last: another sign-in there does nothing.
+    server: Option<usize>,
     defaults: Held,
     /// Each profile with the model it holds itself; none follows.
     profiles: Vec<(String, Option<Held>)>,
@@ -125,6 +127,7 @@ fn run(seed: u64) {
     let mut random = Random(0x9E37_79B9_7F4A_7C15 ^ (seed + 1).wrapping_mul(0x0123_4567_89AB));
     let mut app = on_this_computer();
     let mut rule = Rule {
+        server: None,
         defaults: chosen(HERE),
         profiles: vec![(WORK.to_string(), None), (HOME.to_string(), None)],
     };
@@ -141,8 +144,11 @@ fn run(seed: u64) {
         match what {
             // Let in at once or later: the link opens in a step of its own.
             0 => {
-                sign_in(&app);
-                rule.all().for_each(|held| held.due = true);
+                let server = random.below(SERVERS.len());
+                sign_in_to(&app, SERVERS[server]);
+                if rule.server.replace(server) != Some(server) {
+                    rule.all().for_each(|held| held.due = true);
+                }
                 // The ten seconds of an "Undo" are over by then.
                 offers.clear();
             }

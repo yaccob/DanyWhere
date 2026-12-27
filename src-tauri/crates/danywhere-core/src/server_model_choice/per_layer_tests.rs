@@ -50,9 +50,16 @@ fn put_in_use(app: &FakeApp, id: &str) {
     change(app, |s| profiles::switch_to(s, id, false).map(|_| ()));
 }
 
+/// Signs in to the server these tests use: a first time, or again.
 fn sign_in(app: &FakeApp) {
+    sign_in_to(app, SERVERS[0]);
+}
+
+const SERVERS: [&str; 2] = ["https://api.one.test", "https://api.two.test"];
+
+fn sign_in_to(app: &FakeApp, address: &str) {
     change(app, |s| {
-        signed_in(s, &[app_id(HERE), app_id(ALSO_HERE)]);
+        signed_in(s, address, &[app_id(HERE), app_id(ALSO_HERE)]);
         Ok(())
     });
 }
@@ -505,3 +512,4 @@ fn a_store_of_an_older_version_moves_every_layer_nobody_is_known_to_have_chosen_
 }
 
 mod sequences;
+mod signed_in_again;

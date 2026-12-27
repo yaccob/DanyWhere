@@ -152,8 +152,8 @@ impl ServerSignInHost for TauriHost {
             .map_err(|error| error.to_string())
     }
 
-    fn signed_in(&self) {
-        crate::server_model_choice::signed_in(&self.app);
+    fn signed_in(&self, server: &str) {
+        crate::server_model_choice::signed_in(&self.app, server);
     }
 
     fn finished(&self, event: ServerSignInFinished) {

@@ -31,6 +31,7 @@ use tauri::{AppHandle, Manager};
 /// Has the app choose the server's model whenever `sharplight`'s state
 /// changes, from now on.
 pub fn follow(app: &AppHandle, sharplight: &SharplightClient) {
+    note_sign_in_from_before(app);
     let app = app.clone();
     sharplight.when_state_changes(move || {
         let app = app.clone();
@@ -41,6 +42,37 @@ pub fn follow(app: &AppHandle, sharplight: &SharplightClient) {
             }
         });
     });
+}
+
+/// At the start, before the link is asked: a sign-in kept from a version
+/// that didn't note its server (`server_model_choice::signed_in_before`).
+fn note_sign_in_from_before(app: &AppHandle) {
+    let settings = crate::settings_store::get_settings(app);
+    let address = settings.sharplight_address.as_str();
+    let kept = crate::server_signin::app::sign_ins(app)
+        .is_ok_and(|sign_ins| sign_ins.is_signed_in_to(address));
+    if !settings.signed_in_server.is_empty() || !kept {
+        return;
+    }
+    let downloaded = downloaded(app);
+    if let Err(error) = crate::settings_store::update_settings(app, |settings| {
+        let address = settings.sharplight_address.clone();
+        danywhere_core::server_model_choice::signed_in_before(settings, &address, &downloaded);
+        Ok(())
+    }) {
+        log::warn!("Cannot note the server the person is signed in to: {error}");
+    }
+}
+
+/// The ids of the speech models with files here.
+fn downloaded(app: &AppHandle) -> Vec<String> {
+    app.try_state::<Arc<ModelManager>>()
+        .map(|models| models.get_available_models())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|model| model.is_downloaded)
+        .map(|model| model.id)
+        .collect()
 }
 
 /// Who puts a speech model in use (`commands::models::switch_active_model`).
@@ -207,17 +239,11 @@ fn remove_downloaded_models(app: &AppHandle) {
 /// A sign-in to a Sharplight server is kept, whether it lets the person in
 /// yet or not: makes the switch to its model due and asks for it at once in
 /// the background, so a link that is already open needn't change first.
-pub fn signed_in(app: &AppHandle) {
-    let downloaded: Vec<String> = app
-        .try_state::<Arc<ModelManager>>()
-        .map(|models| models.get_available_models())
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|model| model.is_downloaded)
-        .map(|model| model.id)
-        .collect();
+/// Signing in to `server` again moves nothing.
+pub fn signed_in(app: &AppHandle, server: &str) {
+    let downloaded = downloaded(app);
     if let Err(error) = crate::settings_store::update_settings(app, |settings| {
-        danywhere_core::server_model_choice::signed_in(settings, &downloaded);
+        danywhere_core::server_model_choice::signed_in(settings, server, &downloaded);
         Ok(())
     }) {
         log::warn!("Cannot note that the switch to the server's model is due: {error}");

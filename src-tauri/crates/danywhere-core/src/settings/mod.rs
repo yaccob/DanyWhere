@@ -403,6 +403,13 @@ pub struct AppSettings {
     /// A model the app chose by itself never lands here.
     #[serde(default)]
     pub speech_models_chosen_by_person: std::collections::BTreeMap<String, String>,
+    /// DanyWhere: the Sharplight server the person signed in to last, by
+    /// its host, also after they signed out (`server_model_choice::signed_in`):
+    /// signing in there again moves nothing. Empty while nobody has signed
+    /// in, and in a store from before this was noted
+    /// (`server_model_choice::signed_in_before`).
+    #[serde(default)]
+    pub signed_in_server: String,
     /// DanyWhere: whether the one-time offer to dictate on DanyWhere's
     /// server was shown (`server_offer`; the user's 298 b, point 2). A new
     /// installation has it shown, since its onboarding offers the server's

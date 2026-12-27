@@ -112,12 +112,14 @@ impl ServerSignInHost for Host {
         Ok(())
     }
 
-    fn signed_in(&self) {
+    fn signed_in(&self, server: &str) {
         // As the app's host: the switch to the server's model is due
         // (`server_model_choice::signed_in`).
         if let Some(app) = self.app.get().and_then(std::sync::Weak::upgrade) {
             // No speech model has files here.
-            app.change(|settings| danywhere_core::server_model_choice::signed_in(settings, &[]));
+            app.change(|settings| {
+                danywhere_core::server_model_choice::signed_in(settings, server, &[])
+            });
         }
     }
 

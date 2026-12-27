@@ -188,9 +188,9 @@ fn wait_failure(error: &SignInError) -> ServerSignInFailure {
 pub trait ServerSignInHost: Send + Sync + 'static {
     /// Opens `url` in the browser.
     fn open_url(&self, url: &str) -> Result<(), String>;
-    /// The person has signed in, whether the server lets them in yet or not:
-    /// the switch to its speech model is due (`server_model_choice`).
-    fn signed_in(&self);
+    /// The person has signed in to `server`, whether it lets them in yet or
+    /// not: the switch to its speech model is due (`server_model_choice`).
+    fn signed_in(&self, server: &str);
     /// Tells the frontend how a sign-in ended.
     fn finished(&self, event: ServerSignInFinished);
     /// Brings DanyWhere's window to the front after the browser called back.
@@ -322,6 +322,14 @@ impl ServerSignIns {
             self.inner.session.problem(),
             self.inner.store.pasted_key().is_some(),
         )
+    }
+
+    /// Whether a sign-in to the server at `address` is kept, whatever the
+    /// server says of it.
+    pub fn is_signed_in_to(&self, address: &str) -> bool {
+        let base = offer::sign_in_base(address);
+        let stored = self.inner.session.stored();
+        stored.is_some_and(|stored| base.as_deref() == Some(stored.server.as_str()))
     }
 
     /// The key the user pasted, if there is one.
@@ -670,7 +678,7 @@ async fn complete(
     }
     // Before the link asks with it, which may open it at once, and whatever
     // the server says first: the sign-in holds until it lets the person in.
-    host.signed_in();
+    host.signed_in(&pending.base);
     // Once now, so the person hears at once whether the server lets them
     // in; the link then finds the token there.
     let first = session.bearer_at(&http, now).await;
@@ -732,7 +740,7 @@ mod tests {
             self.opened.lock().unwrap().push(url.to_string());
             Ok(())
         }
-        fn signed_in(&self) {
+        fn signed_in(&self, _server: &str) {
             let changed = *self.changed.lock().unwrap();
             self.signed_in.lock().unwrap().push(changed);
         }

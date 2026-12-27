@@ -23,6 +23,7 @@ use specta::Type;
 
 use crate::profile_layers::{self, Scope};
 use crate::profiles::{self, DEFAULT_PROFILE_ID};
+use crate::server_post_process_choice::server_key;
 use crate::settings::AppSettings;
 use crate::speech_model_map::{ModelChoice, SpeechModelMap};
 
@@ -187,6 +188,15 @@ impl Layer {
         layers
     }
 
+    /// The layers a switch still due is for: every one after a sign-in;
+    /// where nobody has signed in (an access key), the one in use alone.
+    fn to_switch(settings: &AppSettings) -> Vec<Self> {
+        if settings.signed_in_server.is_empty() {
+            return vec![Self::in_use(settings)];
+        }
+        Self::all(settings)
+    }
+
     /// Whether its model is noted as the one the person chose in it.
     fn noted(&self, settings: &AppSettings) -> bool {
         let chosen = settings.speech_models_chosen_by_person.get(&self.id);
@@ -297,10 +307,12 @@ pub fn model_to_choose(
 /// or the server writes the layer's languages with it anyway: a profile
 /// used for an application is never the one in use, so it can't wait for
 /// that. The layer in use is [`model_to_choose`]'s, since its model has to
-/// be loaded. The layers moved, by their ids.
+/// be loaded. Where nobody has signed in (an access key), none moves. The
+/// layers moved, by their ids.
 pub fn switch_others(settings: &mut AppSettings, map: Option<&SpeechModelMap>) -> Vec<String> {
     let in_use = crate::sharplight_server::sharplight_in_use(settings).is_some();
-    let Some(map) = map.filter(|_| in_use && settings.server_model_switch_due) else {
+    let due = settings.server_model_switch_due && !settings.signed_in_server.is_empty();
+    let Some(map) = map.filter(|_| in_use && due) else {
         return Vec::new();
     };
     let mut moved = Vec::new();
@@ -333,7 +345,7 @@ pub fn switch_others(settings: &mut AppSettings, map: Option<&SpeechModelMap>) -
 pub fn switch_settled(settings: &AppSettings, map: Option<&SpeechModelMap>) -> bool {
     crate::sharplight_server::sharplight_in_use(settings).is_some()
         && map.is_some_and(|map| {
-            Layer::all(settings)
+            Layer::to_switch(settings)
                 .iter()
                 .all(|layer| layer.noted(settings) || layer.is_written(map))
         })
@@ -354,7 +366,16 @@ pub fn dictates_on_server(settings: &AppSettings, map: Option<&SpeechModelMap>) 
 /// note is of a choice made since, which [`model_to_choose`] leaves alone.
 /// So does the note of a server's model that by the catalog lacks a
 /// language of its layer; one that speaks them all stays noted.
-pub fn signed_in(settings: &mut AppSettings, downloaded: &[String]) {
+///
+/// Only the first sign-in to the server at `address` does that. One after
+/// it (signed out, or the sign-in ended) moves nothing: what the person
+/// chose since the first stays, and a switch still due stays due.
+pub fn signed_in(settings: &mut AppSettings, address: &str, downloaded: &[String]) {
+    let server = server_key(address);
+    if !server.is_empty() && settings.signed_in_server == server {
+        return;
+    }
+    settings.signed_in_server = server;
     settings.server_model_switch_due = true;
     let in_use = Layer::in_use(settings);
     let mut languages = vec![(in_use.id, in_use.languages)];
@@ -373,6 +394,33 @@ pub fn signed_in(settings: &mut AppSettings, downloaded: &[String]) {
     settings
         .speech_models_chosen_by_person
         .retain(|layer, model| !downloaded.contains(model) && !lacks_one(layer, model));
+}
+
+/// At the app's start, where a sign-in to the server at `address` is kept:
+/// notes it in a store from before that was noted. While the switch is
+/// still due there, a profile's own model with files here (`downloaded`)
+/// counts as the person's choice: that version moved only what was in use
+/// and doesn't say who chose, so the sound stays on this computer. The
+/// defaults move. Whether there was anything to note.
+pub fn signed_in_before(
+    settings: &mut AppSettings,
+    address: &str,
+    downloaded: &[String],
+) -> bool {
+    let server = server_key(address);
+    if !settings.signed_in_server.is_empty() || server.is_empty() {
+        return false;
+    }
+    settings.signed_in_server = server;
+    if settings.server_model_switch_due {
+        let own = settings.profiles.iter().filter(|profile| {
+            profile.own.contains(SPEECH_MODEL)
+                && downloaded.contains(&profile.values.selected_model)
+        });
+        let own = own.map(|profile| (profile.id.clone(), profile.values.selected_model.clone()));
+        settings.speech_models_chosen_by_person.extend(own.collect::<Vec<_>>());
+    }
+    true
 }
 
 /// The person set `field` of `scope` to `value` by hand (the command
@@ -429,7 +477,7 @@ pub fn chosen_by_person(settings: &mut AppSettings) {
 /// has to open for that, and an older version, which knows one switch for
 /// all layers, leaves them alone too.
 fn end_where_all_chose(settings: &mut AppSettings) {
-    let all = Layer::all(settings);
+    let all = Layer::to_switch(settings);
     if all.iter().all(|layer| layer.noted(settings)) {
         settings.server_model_switch_due = false;
     }
@@ -913,7 +961,7 @@ mod tests {
     #[test]
     fn a_sign_in_makes_the_switch_due_and_a_choice_of_his_ends_it() {
         let mut settings = on_the_server(&["de"], &app_id("whisper-large-v3-turbo"));
-        signed_in(&mut settings, &[]);
+        signed_in(&mut settings, "https://api.server.test", &[]);
         assert!(settings.server_model_switch_due);
         settings.remove_models_on_server = true;
         chosen_by_person(&mut settings);
@@ -1001,7 +1049,7 @@ mod tests {
     fn a_due_switch_still_replaces_a_model_the_person_chose_before_the_sign_in() {
         let mut settings = on_the_server(&["de", "ja"], "");
         clicked(&mut settings, "parakeet-ultra");
-        signed_in(&mut settings, &[]);
+        signed_in(&mut settings, "https://api.server.test", &[]);
         assert_eq!(
             model_to_choose(&settings, Some(&both_listed(&ROOM)), false),
             Some(app_id("Qwen3-ASR-1.7B"))
@@ -1197,7 +1245,7 @@ mod tests {
         let mut settings = on_the_server(&["de"], &app_id(HERE));
         crate::profile_layers::route_flat(&mut settings);
         with_profiles(&mut settings, &[(WORK, "Work"), (HOME, "Home")]);
-        signed_in(&mut settings, &[app_id(HERE)]);
+        signed_in(&mut settings, "https://api.server.test", &[app_id(HERE)]);
         settings
     }
 
@@ -1228,7 +1276,7 @@ mod tests {
         with_profiles(&mut settings, &[(WORK, "Work"), (HOME, "Home")]);
         set_in(&mut settings, WORK, HERE);
         crate::profiles::switch_to(&mut settings, WORK, false).expect("Work in use");
-        signed_in(&mut settings, &[app_id(HERE)]);
+        signed_in(&mut settings, "https://api.server.test", &[app_id(HERE)]);
         let defaults = crate::profiles::DEFAULT_PROFILE_ID;
         set_in(&mut settings, defaults, HERE);
         assert!(settings.server_model_switch_due);
@@ -1302,7 +1350,7 @@ mod tests {
             with_profiles(&mut settings, &[(WORK, "Work"), (HOME, "Home")]);
             set_in(&mut settings, id, HERE);
             crate::profiles::switch_to(&mut settings, id, false).expect("in use");
-            signed_in(&mut settings, &[app_id(HERE)]);
+            signed_in(&mut settings, "https://api.server.test", &[app_id(HERE)]);
             assert_eq!(
                 link_opens(&mut settings, &listed(&ROOM)),
                 Some(app_id("parakeet-ultra")),
@@ -1328,7 +1376,7 @@ mod tests {
         set_in(&mut settings, WORK, HERE);
         set_in(&mut settings, HOME, "parakeet-ultra");
         let mut expected = settings.clone();
-        signed_in(&mut settings, &[app_id(HERE)]);
+        signed_in(&mut settings, "https://api.server.test", &[app_id(HERE)]);
         expected.server_model_switch_due = true;
         expected.speech_models_chosen_by_person.remove(WORK);
         assert_eq!(expected.speech_models_chosen_by_person.len(), 2);
