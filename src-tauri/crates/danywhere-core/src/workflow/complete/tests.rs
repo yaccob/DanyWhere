@@ -16,6 +16,8 @@ use crate::workflow::edit::{apply, EditContext};
 use crate::workflow::templates::Template;
 use crate::workflow::{from_lists, CheckContext, Made, Step, TOGGLE};
 
+mod as_before;
+
 fn of_template(template: Template, platform: KeyPlatform, library: KeyboardImplementation) -> Made {
     let lists = template.lists(platform);
     let values = ProfileValues {
@@ -77,19 +79,6 @@ fn laid_down() -> [(Workflow, Vec<Vec<Value>>); 2] {
         (Workflow::from_json(&factory).unwrap(), ways(&macos_s)),
         (Workflow::from_json(&with_t).unwrap(), ways(&f9_and_t)),
     ]
-}
-
-/// `workflow` with post-processing with an instruction written as the rules
-/// write it: the same step as without (`one_post_process`), which this
-/// version doesn't read so yet.
-fn one_post_process(workflow: &Workflow) -> Workflow {
-    let mut workflow = workflow.clone();
-    for step in workflow.exits.iter_mut().flat_map(|exit| &mut exit.steps) {
-        if step.action == Action::PostProcessWithInstruction {
-            step.action = Action::PostProcess;
-        }
-    }
-    workflow
 }
 
 /// Every workflow in `value`, however deep.
@@ -226,7 +215,7 @@ fn windows_and_linux_have_the_factory_s_workflow_laid_down_beside_macos_s() {
     ];
     let mut differ = Vec::new();
     for (platform, file) in files {
-        let mut completed = one_post_process(&complete(&factory(platform)));
+        let mut completed = complete(&factory(platform));
         completed.extra.clear();
         let wanted: Value = serde_json::from_str(file).unwrap();
         if completed.to_json() != wanted {
@@ -240,7 +229,7 @@ fn windows_and_linux_have_the_factory_s_workflow_laid_down_beside_macos_s() {
 #[test]
 fn macos_s_factory_workflow_is_the_one_laid_down() {
     let [(wanted, _), _] = laid_down();
-    let completed = one_post_process(&complete(&factory(Macos)));
+    let completed = complete(&factory(Macos));
     let differ: Vec<_> = (0..completed.exits.len().max(wanted.exits.len()))
         .map(|at| (completed.exits.get(at), wanted.exits.get(at)))
         .filter(|(is, wanted)| is != wanted)
@@ -328,7 +317,6 @@ fn played(workflow: &Workflow, way: &[Value]) -> (Vec<Vec<Step>>, Position) {
 fn every_way_laid_down_does_what_the_older_workflow_does() {
     let [factory_s, with_t] = laid_down();
     for ((wanted, ways), old) in [(factory_s, factory(Macos)), (with_t, example())] {
-        let old = one_post_process(&old);
         let completed = complete(&old);
         for way in &ways {
             let (does, position) = played(&wanted, way);

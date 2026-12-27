@@ -96,7 +96,16 @@ pub(crate) mod testing {
 
 /// Whether `workflow` is marked as complete.
 pub fn is_marked(workflow: &Workflow) -> bool {
-    workflow.extra.contains_key(COMPLETE)
+    workflow.extra.get(COMPLETE).and_then(circles_of).is_some()
+}
+
+/// The circles a mark ([`COMPLETE`]) names; `None` for one this version
+/// can't read, which counts as none.
+pub fn circles_of(mark: &Value) -> Option<Vec<u32>> {
+    let numbers = mark.as_array()?.iter();
+    numbers
+        .map(|number| u32::try_from(number.as_u64()?).ok())
+        .collect()
 }
 
 /// `workflow` with every exit into rest that leaves a key down led through
@@ -135,13 +144,17 @@ pub fn complete(workflow: &Workflow) -> Workflow {
         }
         through.push((place, held));
     }
-    let numbers = workflow.circle_numbers();
-    let named = workflow.circle_names.keys();
-    let highest = numbers.iter().chain(named).copied().max().unwrap_or(REST);
+    let mut taken: BTreeSet<u32> = workflow.circle_numbers().into_iter().collect();
+    taken.extend(workflow.circle_names.keys());
+    let highest = taken.last().copied().unwrap_or(REST);
+    // After the highest one those left out below it.
+    let free = (highest..=u32::MAX)
+        .chain(REST..highest)
+        .filter(|circle| !taken.contains(circle));
     let mut new: Vec<Held> = new.into_iter().collect();
     // The order letting go of the keys, by their names, comes to them in.
     new.sort_by(|a, b| (b.len(), names(b)).cmp(&(a.len(), names(a))));
-    let new: Vec<(u32, Held)> = (highest.saturating_add(1)..).zip(new).collect();
+    let new: Vec<(u32, Held)> = free.zip(new).collect();
     waits.extend(new.iter().map(|(circle, held)| (held.clone(), *circle)));
     let mut complete = workflow.clone();
     for (place, held) in through {
@@ -152,7 +165,7 @@ pub fn complete(workflow: &Workflow) -> Workflow {
         for key in names(held) {
             let mut left = held.clone();
             left.retain(|_, pressed| pressed != key);
-            complete.exits.push(Exit {
+            let mut release = Exit {
                 id: ids.fresh(),
                 from: *circle,
                 on: On::Release,
@@ -162,7 +175,18 @@ pub fn complete(workflow: &Workflow) -> Workflow {
                 steps: Vec::new(),
                 pieces: None,
                 extra: Extra::new(),
-            });
+            };
+            // What rest did as the key went up it does here: there the key
+            // is up by then.
+            if let Some(at_rest) = at_rest(workflow, key) {
+                if at_rest.to != REST {
+                    release.to = at_rest.to;
+                }
+                release.steps = at_rest.steps.clone();
+                release.pieces = at_rest.pieces.clone();
+                release.extra = at_rest.extra.clone();
+            }
+            complete.exits.push(release);
         }
     }
     let made = made_before
@@ -173,6 +197,19 @@ pub fn complete(workflow: &Workflow) -> Workflow {
     complete
 }
 
+/// The exit out of rest that waits for the release of `key`, which an older
+/// workflow could have for the key that led there.
+fn at_rest<'w>(workflow: &'w Workflow, key: &Pressed) -> Option<&'w Exit> {
+    let key = Keys::of(&key.name)?;
+    let mut releases = workflow
+        .exits_from(REST)
+        .filter(|exit| exit.on == On::Release);
+    releases.find(|exit| {
+        let read = named(exit).and_then(Keys::of);
+        read.is_some_and(|read| read.same_key(&key))
+    })
+}
+
 /// Whether releases without a step are all that leads out of `circle`.
 fn only_releases(workflow: &Workflow, circle: u32) -> bool {
     let mut exits = workflow.exits_from(circle).peekable();
@@ -181,11 +218,8 @@ fn only_releases(workflow: &Workflow, circle: u32) -> bool {
 
 /// The circles [`complete`] made in `workflow`.
 fn made(workflow: &Workflow) -> Vec<u32> {
-    let noted = workflow.extra.get(COMPLETE).and_then(Value::as_array);
-    let numbers = noted.into_iter().flatten().filter_map(Value::as_u64);
-    numbers
-        .filter_map(|number| u32::try_from(number).ok())
-        .collect()
+    let mark = workflow.extra.get(COMPLETE);
+    mark.and_then(circles_of).unwrap_or_default()
 }
 
 /// The combination a key that is down was pressed as.

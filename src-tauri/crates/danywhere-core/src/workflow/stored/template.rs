@@ -333,6 +333,9 @@ pub fn apply_template(
 /// Completes the workflow layer `id` holds once more: the exits a template
 /// adds lead to rest with their key down, as an older file's do.
 fn complete_anew(settings: &mut AppSettings, id: &str) {
+    if !complete::switched_on() {
+        return;
+    }
     let values = if id == DEFAULT_PROFILE_ID {
         settings.default_values.as_mut()
     } else {
