@@ -1479,7 +1479,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limit czasu postprocessu",
-        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, dłuższe dyktowania dostają więcej czasu. Pełne sekundy od {{min}} do {{max}}.",
+        "postProcessDescription": "Jak długo może trwać postproces, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocesu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, dłuższe dyktowania dostają więcej czasu. Pełne sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Limit czasu listy modeli",
         "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postprocess. Pełne sekundy od {{min}} do {{max}}.",
         "unit": "s",
@@ -1508,7 +1508,7 @@
           "title": "Zresetować wszystkie ustawienia?",
           "text": "DanyWhere zostanie skonfigurowany od nowa i uruchomi się ponownie. Najpierw powstaje kopia zapasowa, z której możesz wszystko przywrócić.",
           "goes": "Wraca do stanu fabrycznego",
-          "goesList": "Skróty klawiszowe, profile, przepływ pracy, wybór modelu mowy, mikrofon, dźwięki, overlay, przetwarzanie końcowe, ustawienia aplikacji",
+          "goesList": "Skróty klawiszowe, profile, przepływ pracy, wybór modelu mowy, mikrofon, dźwięki, nakładka, przetwarzanie końcowe, ustawienia aplikacji",
           "stays": "Zostaje",
           "staysList": "Klucze API, serwer i logowania, historia i nagrania z ich limitami „{{storage}}” i „{{keep}}”, modele, kawałki, listy słów i twoje własne prompty",
           "earlierKept": "Kopia z {{date}} zostaje: przywrócenie przywraca ustawienia z tamtego czasu.",

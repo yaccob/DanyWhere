@@ -1244,7 +1244,7 @@
           "forwardNotOffered": "Penyedia yang diatur, melalui server (saat ini tidak ditawarkan)"
         },
         "modelNote": "Dikte dikirim ke server; tidak ada penyedia lain yang menerimanya.",
-        "forwardNote": "Dikte dan kunci API Anda untuk penyedia dikirim ke server, yang lalu menanyakan penyedia.",
+        "forwardNote": "Dikte dan kunci API Anda untuk penyedia dikirim ke server, yang lalu bertanya ke penyedia itu.",
         "forwardHeldBack": "Penerusan ke penyedia yang diatur dimatikan: penerusan dipilih melalui koneksi terenkripsi, dan alamat server kini tidak terenkripsi, sehingga kunci API Anda untuk penyedia akan terkirim tanpa enkripsi. Pilih lagi untuk tetap meneruskan, atau beri server alamat terenkripsi (wss:// atau https://), maka penerusan kembali.",
         "forwardsTo": "Dikte dan kunci API Anda untuk penyedia dikirim ke server, yang meneruskan dikte ke {{recipient}}.",
         "notHandedOn": "Server tidak meneruskan apa pun: komputer ini menanyai {{recipient}} sendiri.",
@@ -2881,7 +2881,7 @@
     },
     "collectedContext": {
       "title": "Potongan",
-      "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan di konteks ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang dipascaproses dan akhirnya membawa potongan konteks (\"Bawa potongan konteks\" di alur kerja, aktif sejak awal), ke penyedia yang memprosesnya. Potongan di teks dimasukkan sekali, bersama dikte berikutnya, pintasan apa pun yang mengakhirinya, dipascaproses atau tidak. Jika dikte itu dipascaproses, potongan itu juga dikirim ke penyedia. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang. Setelah dimasukkan, potongan teks tetap ada tetapi nonaktif: hanya instruksi lisan tanpa dikte yang mengerjakannya lagi, sampai Anda mengaktifkannya, menambahkan teks baru, atau menghapusnya.",
+      "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan di konteks ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang dipascaproses dan akhirnya membawa potongan konteks (“Bawa potongan konteks” di alur kerja, aktif sejak awal), ke penyedia yang memprosesnya. Potongan di teks dimasukkan sekali, bersama dikte berikutnya, pintasan apa pun yang mengakhirinya, dipascaproses atau tidak. Jika dikte itu dipascaproses, potongan itu juga dikirim ke penyedia. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang. Setelah dimasukkan, potongan teks tetap ada tetapi nonaktif: hanya instruksi lisan tanpa dikte yang mengerjakannya lagi, sampai Anda mengaktifkannya, menambahkan teks baru, atau menghapusnya.",
       "emptyWithKeys": "Belum ada potongan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya sebagai potongan.",
       "emptyWithoutKeys": "Belum ada potongan. Tambah ke Konteks belum punya pintasan; atur di Pengaturan Aplikasi › Umum › Pintasan untuk seluruh aplikasi.",
       "notOnThisSystem": "Menambah potongan belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini.",
