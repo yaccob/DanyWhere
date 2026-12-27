@@ -246,6 +246,23 @@
   color-scheme: dark;
 }
 
+/* What recedes in the workflow's picture while the ways of one part stay as
+   they are (components/settings/workflow/restAside.ts): lines and their heads,
+   boxes and circles. By their paint, not by `opacity`, for which a browser puts
+   each of hundreds of lines on a layer of its own. */
+path[data-aside],
+line[data-aside],
+circle[data-aside],
+g[data-aside] > :is(rect, line, circle) {
+  fill-opacity: var(--aside);
+  stroke-opacity: var(--aside);
+}
+/* The words in them are still read. What never happens has a dashed edge and
+   grey words, which are pale already. */
+g[data-aside] > :first-child:not([stroke-dasharray]) ~ text {
+  fill-opacity: 0.7;
+}
+
 /* The setting the search led to (hooks/useFoundSetting.ts), for a moment. An
    outline, since the rows of a group paint over its shadow. */
 [data-lit] {

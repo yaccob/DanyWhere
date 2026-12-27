@@ -43,6 +43,7 @@ import {
   panelOpen,
   pressEscape,
 } from "@/test/workflowPanels";
+import { drawnAlone, standing } from "@/test/workflowWays";
 import { WorkflowSettings } from "./WorkflowSettings";
 import stored from "./testdata/views.json";
 
@@ -409,10 +410,10 @@ test("a click leads there too: the pointer that lay on the list takes the mark a
   await press(document.querySelector("[data-finds]")!);
   expect([panelOpen(), inPicture(), stands()]).toEqual([false, true, 1]);
   expect(sentence()?.startsWith("State 4:")).toBe(true);
-  const strong = () =>
-    [...document.querySelectorAll("[data-testid=workflow-strong-lines]")].map(
-      (one) => one.outerHTML,
-    );
+  const strong = () => {
+    const now = standing();
+    return now ? [now] : [];
+  };
   const lines = strong();
   expect(lines.length).toBe(1);
   // The browser says where the pointer is, now that nothing lies over the
@@ -659,8 +660,7 @@ test("on macOS, where the page takes Tab's step itself, the last button of the w
   expect(name()).toBe("Press a Key");
 });
 
-const picture = () =>
-  screen.getByTestId("workflow-svg").querySelector("svg")!.outerHTML;
+const picture = drawnAlone;
 const drawnAgain = async (before: string) => {
   await waitFor(() => expect(picture() === before).toBe(false), {
     timeout: 20_000,

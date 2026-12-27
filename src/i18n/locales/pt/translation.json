@@ -1556,7 +1556,7 @@
             "provider": "Os seus ditados vão para {{recipient}} para pós-processamento.",
             "providerWithCountry": "Os seus ditados vão para {{name}}, {{country}}, para pós-processamento.",
             "withCountry": "{{name}} ({{country}})",
-            "passesOn": "{{provider}} repassa-os a outros fornecedores.",
+            "passesOn": "{{provider}} repassa-os a outros provedores.",
             "ownAddress": "Os seus ditados vão para o servidor {{host}} para pós-processamento.",
             "localNetwork": "Os seus ditados vão para o servidor {{host}} na sua rede local para pós-processamento.",
             "stays": "Os seus ditados ficam neste computador para pós-processamento.",
@@ -2355,7 +2355,7 @@
         "recordingUnknown": "O app terminou antes de a entrada ser criada. Não se sabe se um servidor recebeu a gravação.",
         "recordingServersUnreadable": "Não se sabe que servidores receberam a gravação: esta parte da entrada foi escrita por uma versão mais recente do DanyWhere.",
         "wordCheckTo": "Enviado para {{provider}} para verificar os nomes das listas de palavras: {{items}}",
-        "wordCheckToUnknown": "Enviado ao fornecedor de pós-processamento para verificar os nomes das listas de palavras: {{items}}",
+        "wordCheckToUnknown": "Enviado ao provedor de pós-processamento para verificar os nomes das listas de palavras: {{items}}",
         "wordCheckToServer": "Enviado para o servidor {{server}} para verificar os nomes das listas de palavras: {{items}}",
         "wordCheckToServerUnnamed": "Enviado para o servidor para verificar os nomes das listas de palavras: {{items}}",
         "forVersion": "Versão {{number}}: {{sent}}",
@@ -2462,7 +2462,7 @@
         "withAppProfile": "Com o perfil “{{profile}}” (para {{app}})",
         "withAppProfileHint": "Pós-processa esta versão como um ditado em {{app}} seria pós-processado hoje. O resultado é adicionado como nova versão.",
         "appProfileOff": "Este perfil nunca pós-processa.",
-        "appProfileNoProvider": "Este perfil não tem fornecedor para o pós-processamento.",
+        "appProfileNoProvider": "Este perfil não tem provedor para o pós-processamento.",
         "appProfileNoModel": "Este perfil não tem modelo para o pós-processamento.",
         "appProfileNoPrompt": "Este perfil não tem nenhum prompt ativo."
       },
@@ -3691,7 +3691,7 @@
         "changeSetup": "Alterar configuração",
         "signInAgain": "Entrar de novo"
       },
-      "profileGone": "Entretanto, o perfil da aplicação da entrada foi eliminado; nada foi enviado.",
+      "profileGone": "Enquanto isso, o perfil do app da entrada foi excluído; nada foi enviado.",
       "inProfile": "Perfil: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Copiado – reinicie o app",
@@ -3872,7 +3872,7 @@
       "mayCheckNamesService": "O texto pode ir para o servidor do DanyWhere ({{country}}) para verificar os nomes das suas listas de palavras.",
       "via": "Passa por {{server}}.",
       "viaService": "Passa pelo servidor do DanyWhere ({{country}}).",
-      "fallback": "O servidor não fez o pós-processamento, por isso este computador pergunta ao fornecedor configurado.",
+      "fallback": "O servidor não fez o pós-processamento, por isso este computador pergunta ao provedor configurado.",
       "withAudio": {
         "postProcessing": "O texto também vai para lá, para o pós-processamento.",
         "mayCheckNames": "O texto também pode ir para lá, para verificar os nomes das suas listas de palavras."
