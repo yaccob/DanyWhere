@@ -156,13 +156,13 @@ pub(super) fn told(
                 key.hold = HoldTime::Clock;
                 // It may have passed long ago, before what was told since.
                 let (due, on) = (key.since + HOLD, key.finger == Finger::On);
-                let told = told_last(&keys, &out);
+                let (told, after) = told_last(&keys, &out);
                 if on && due <= now {
                     let key = &mut keys[index];
                     key.hold = HoldTime::Passed;
                     let (at, kind, of) = match due > told {
                         true => (due, 0, key.pressed),
-                        false => (told, 1, place),
+                        false => (told, 1, after),
                     };
                     out.push((at, kind, of, format!("hold {}", key.name)));
                 }
@@ -186,16 +186,17 @@ pub(super) fn told(
         .collect()
 }
 
-/// The moment of the last event that is sure: what comes after a release that
-/// may still be a bounce isn't told yet.
-fn told_last(keys: &[Key], out: &[Told]) -> u64 {
+/// The moment of the last event that is sure, and its place there: what comes
+/// after a release that may still be a bounce isn't told yet.
+fn told_last(keys: &[Key], out: &[Told]) -> (u64, usize) {
     let leaving = keys.iter().filter_map(|key| match key.finger {
         Finger::Leaving(at, _) => Some(at),
         _ => None,
     });
     let sure = leaving.min().unwrap_or(u64::MAX);
-    let told = out.iter().map(|(at, ..)| *at);
-    told.filter(|at| *at <= sure).max().unwrap_or(0)
+    let told = out.iter().filter(|(at, ..)| *at <= sure);
+    let last = told.max_by_key(|(at, kind, place, _)| (*at, *kind, *place));
+    last.map_or((0, 0), |(at, _, place, _)| (*at, *place))
 }
 
 impl Key {
