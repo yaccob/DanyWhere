@@ -94,7 +94,7 @@
   },
 
   "older_files": [
-    {"id": "one_state_per_content", "says": "When a workflow is read, a state that is entered with different keys down becomes one state for each, joined by the releases; the name stays with the one with the fewest keys down. Where nothing is recorded, only the releases lead on from the others. So an exit to rest with a key down leads through the releases first."},
+    {"id": "one_state_per_content", "says": "When a workflow is read, a state that is entered with different keys down becomes one state for each, joined by the releases; the name stays with the one with the fewest keys down. Where nothing is recorded, only the releases lead on from one with a key down that the state had no exit for. So an exit to rest with a key down leads through the releases first."},
     {"id": "drop_impossible",       "says": "An exit that can never happen is left out."},
     {"id": "press_without_effect",  "says": "A press without steps that leads back to its own state is read as ignore."},
     {"id": "file_stays",            "says": "The file itself changes only with the next change a person makes; it is then saved complete and marked so, and is not completed again. Undo brings the older one back."},
