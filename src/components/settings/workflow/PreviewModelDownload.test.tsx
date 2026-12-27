@@ -13,7 +13,9 @@ import type {
   PreviewUnavailable,
   WorkflowEditing,
 } from "@/bindings";
+import { NoticePanel } from "@/components/notices/NoticePanel";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
+import type { AppWindow } from "@/lib/thisWindow";
 import { BYTES_PER_MB } from "@/lib/utils/format";
 import { useModelStore } from "@/stores/modelStore";
 import {
@@ -25,9 +27,10 @@ import {
   type PayloadOf,
 } from "@/test/bindings-mock";
 import { modelInfo, settingsWith } from "@/test/fixtures";
-import { press, raisedNotices, renderPage, settle } from "@/test/render";
+import { press, renderPage, settle } from "@/test/render";
 import { expectSame } from "@/test/same";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
+import { asWindow } from "@/test/windows";
 import { StepDetails } from "./StepDetails";
 import { WorkflowDefaults } from "./WorkflowDefaults";
 
@@ -47,6 +50,47 @@ const OTHER_LANGUAGE =
 const OTHER_LANGUAGE_AUTO =
   "None of the languages you speak is one Nemotron Streaming 3.5 knows.";
 const STOP = "Stop downloading Nemotron Streaming 3.5";
+
+/** How a speech model's download ends when every source of it failed. */
+const everySource = (last: string) =>
+  `Download failed from 1 mirror(s) and from Hugging Face after 4 attempt(s): ${last}`;
+
+/** Why a download fails, as the backend tells it and as a person reads it. */
+const FAILURES: [string, string, string][] = [
+  [
+    "offline",
+    everySource(
+      'RequestError(reqwest::Error { kind: Request, url: "https://huggingface.co/x", source: ConnectError("dns error") })',
+    ),
+    "The connection to the download server broke off.",
+  ],
+  [
+    "the server refused it",
+    everySource(
+      'RequestError(reqwest::Error { kind: Status(503, None), url: "https://huggingface.co/x" })',
+    ),
+    "The download server answered with HTTP status 503.",
+  ],
+  [
+    "the disk is full",
+    everySource(
+      'IoError(Os { code: 28, kind: StorageFull, message: "No space left on device" })',
+    ),
+    "This computer has no free space left.",
+  ],
+  [
+    "the disk is full on a German Windows",
+    everySource(
+      'IoError(Os { code: 112, kind: StorageFull, message: "Es steht nicht genug Speicherplatz auf dem Datenträger zur Verfügung." })',
+    ),
+    "This computer has no free space left.",
+  ],
+  [
+    "a wrong checksum",
+    "Download verification failed for preview-streaming: file is corrupt. Please retry.",
+    "The file arrived damaged and was deleted.",
+  ],
+];
 
 // A made-up id: which model the preview runs is the backend's to say
 // (`get_live_preview_model_id`), not the row's.
@@ -71,12 +115,14 @@ const EDITING: WorkflowEditing = {
   parameters: [],
 };
 
-/** The user's own model on disk and in use, the preview's as `there`. */
-const speechModels = (there: boolean): ModelInfo[] => [
+/** The user's own model on disk and in use, the preview's as `there` and
+ * `loading`. */
+const speechModels = (there: boolean, loading: boolean): ModelInfo[] => [
   modelInfo(OWN_MODEL, "Parakeet Ultra"),
   modelInfo(PREVIEW_MODEL, "Nemotron Streaming 3.5", {
     size_mb: 716,
     is_downloaded: there,
+    is_downloading: loading,
     supports_streaming: true,
   }),
 ];
@@ -87,26 +133,33 @@ interface App {
   /** Whether the preview's model is on disk, and whether the app lists it. */
   there?: boolean;
   listed?: boolean;
+  /** Whether its download is under way already when the window opens. */
+  loading?: boolean;
   /** Where a dictation is transcribed now. */
   place?: DictationPlace;
 }
 
-/** The backend's side, and the model store listening to the downloads'
- * events as it does in the app. */
+/** The backend's side, and the settings window's model store listening to
+ * the downloads' events as it does in the app. */
 const backend = async ({
   reason = "no_model",
   there = false,
   listed = true,
+  loading = false,
   place = { kind: "local", model: "Parakeet Ultra" },
 }: App) => {
+  asWindow("settings");
   let onDisk = there;
+  let underWay = loading;
   let answer = reason;
   mockCommand("getLivePreviewUnavailable", async () => answer);
   mockCommand("getLivePreviewModelId", async () => PREVIEW_MODEL);
   mockCommand("getDictationPlace", async () => place);
   mockCommand("getAvailableModels", () =>
     ok(
-      speechModels(onDisk).filter(({ id }) => listed || id !== PREVIEW_MODEL),
+      speechModels(onDisk, underWay).filter(
+        ({ id }) => listed || id !== PREVIEW_MODEL,
+      ),
     ),
   );
   mockCommand("getCurrentModel", () => ok(OWN_MODEL));
@@ -116,8 +169,20 @@ const backend = async ({
     /** The download ends: the model is on disk, and the row hears `next`. */
     arrives: async (next: PreviewUnavailable | null) => {
       onDisk = true;
+      underWay = false;
       answer = next;
       await backendSends("modelDownloadComplete", PREVIEW_MODEL);
+    },
+    /** The download fails with the backend's `error`, while the window
+     * `tell_in` is the one that tells it: the one in front, else the main
+     * window where it is open. */
+    fails: async (error: string, tell_in: AppWindow = "settings") => {
+      underWay = false;
+      await backendSends("modelDownloadFailed", {
+        model_id: PREVIEW_MODEL,
+        error,
+        tell_in,
+      });
     },
   };
 };
@@ -153,7 +218,8 @@ const settingsOf = (scope: Scope, values: Record<string, unknown>) => {
   });
 };
 
-/** The page's defaults, led to the switch's row. */
+/** The page's defaults, led to the switch's row, and the window's notices,
+ * as `SettingsWindow` has them beside each page. */
 const show = async (
   app: App = {},
   values: Record<string, unknown> = {},
@@ -161,13 +227,16 @@ const show = async (
 ) => {
   const model = await backend(app);
   await renderPage(
-    <WorkflowDefaults
-      scope={scope}
-      editing={EDITING}
-      os="macos"
-      lookedFor={{ tab: "recording", field: FIELD }}
-      onEdit={async () => true}
-    />,
+    <>
+      <WorkflowDefaults
+        scope={scope}
+        editing={EDITING}
+        os="macos"
+        lookedFor={{ tab: "recording", field: FIELD }}
+        onEdit={async () => true}
+      />
+      <NoticePanel />
+    </>,
     { settings: settingsOf(scope, values), scope, acceptWrites: true },
   );
   await settle();
@@ -178,6 +247,12 @@ const rowText = () => visibleText(screen.getByTestId(`defaults-row-${FIELD}`));
 const shownButton = (name: string): HTMLElement | null =>
   screen.queryAllByRole("button", { name }).filter(isVisible)[0] ?? null;
 const downloadButton = () => shownButton("Download (716 MB)");
+
+/** What the window's notices say, each as one line. */
+const noticesSaid = (): string[] =>
+  Array.from(document.querySelectorAll("[data-notice-row]"), (row) =>
+    visibleText(row),
+  );
 
 /** Every download the page asked the backend for, as model ids. */
 const downloads = () => callsOf("downloadModel").map(([id]) => id);
@@ -239,8 +314,11 @@ describe("the download of the preview's model, under its switch", () => {
     await press(shownButton(STOP)!);
     expect(callsOf("cancelDownload")).toEqual([[PREVIEW_MODEL]]);
     expectSame(shownButton(STOP), null);
-    // Stopped: the model is still missing, so the offer is back.
+    await backendSends("modelDownloadCancelled", PREVIEW_MODEL);
+    // Stopped: the model is still missing, so the offer is back, and what
+    // the person did themselves is no failure.
     expect(downloadButton()).not.toBeNull();
+    expect(noticesSaid()).toEqual([]);
   });
 
   test("says that the download is being checked", async () => {
@@ -251,19 +329,47 @@ describe("the download of the preview's model, under its switch", () => {
     expectSame(downloadButton(), null);
   });
 
-  test("a failed download is told with its reason and can be tried again", async () => {
-    await show();
-    await press(downloadButton()!);
-    await backendSends("modelDownloadFailed", {
-      model_id: PREVIEW_MODEL,
-      error: "connection reset by peer",
-      tell_in: "main",
+  for (const [what, error, reason] of FAILURES)
+    test(`a download that failed (${what}) is told once with its reason and can be tried again`, async () => {
+      const model = await show();
+      await press(downloadButton()!);
+      await model.fails(error);
+      expect(noticesSaid()).toEqual([`Download failed ${reason}`]);
+      expect(rawTextIn()).toEqual([]);
+      expect(rowText()).toContain(NEEDS_MODEL);
+      await press(downloadButton()!);
+      expect(downloads()).toEqual([PREVIEW_MODEL, PREVIEW_MODEL]);
+      expect(noticesSaid()).toEqual([]);
+      expect(rowText()).toContain("Downloading 0% of 716 MB");
     });
-    expect(raisedNotices().length).toBe(1);
-    expect(raisedNotices()[0]).toContain("Download failed");
-    expect(rowText()).toContain(NEEDS_MODEL);
+
+  test("a download that failed while the person is in another window is told there alone, and offered here again", async () => {
+    const model = await show();
     await press(downloadButton()!);
-    expect(downloads()).toEqual([PREVIEW_MODEL, PREVIEW_MODEL]);
+    await model.fails("connection reset by peer", "main");
+    expect(noticesSaid()).toEqual([]);
+    expect(rowText()).toContain(NEEDS_MODEL);
+    expect(downloadButton()).not.toBeNull();
+  });
+
+  test("in a window opened while it downloads: goes on there, offers no second download and tells its failure", async () => {
+    const model = await show({ loading: true });
+    expect(rowText()).toContain("Downloading 0% of 716 MB");
+    expect(shownButton(STOP)).not.toBeNull();
+    expectSame(downloadButton(), null);
+    await backendSends("modelDownloadProgress", {
+      model_id: PREVIEW_MODEL,
+      downloaded: 301 * BYTES_PER_MB,
+      total: 716 * BYTES_PER_MB,
+      percentage: 42,
+      bytes_per_sec: null,
+    });
+    expect(rowText()).toContain("Downloading 42% of 716 MB");
+    expectSame(downloadButton(), null);
+    await model.fails("connection reset by peer");
+    expect(noticesSaid().length).toBe(1);
+    expect(downloadButton()).not.toBeNull();
+    expect(downloads()).toEqual([]);
   });
 
   test("once the model is there, says that the preview is being prepared", async () => {
