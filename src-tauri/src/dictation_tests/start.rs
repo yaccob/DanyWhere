@@ -18,6 +18,7 @@ use danywhere_core::insertion::InputMethod;
 use danywhere_core::notices::NoticeCode;
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::server_dictation::ServerNeeded;
+use danywhere_core::preview_hint::{HintTeller, PreviewHint};
 use danywhere_core::settings::{AppSettings, OverlayStyle};
 
 const MODEL: &str = "parakeet-tdt-0.6b-v3";
@@ -40,6 +41,9 @@ enum Did {
     },
     PillProfile,
     ContextBubble(bool),
+    /// Why the recording shows no words, or that nothing is said of it any
+    /// more.
+    PreviewHint(Option<PreviewHint>),
     Overlay(StartOverlay),
     Ready,
     StartSound,
@@ -81,6 +85,8 @@ struct FakeApp {
     /// The preview's model shows the dictation's words beside its model
     /// (`live_preview`).
     previews: bool,
+    /// Its model is missing, and nothing else (`preview_hint`).
+    hint: Option<PreviewHint>,
     /// The user has added DanyWhere's input source.
     input_method_added: bool,
     /// The holds on its source the start kept for the recording.
@@ -138,6 +144,12 @@ impl StartModel for FakeApp {
     }
     fn previews_beside_model(&self, _settings: &AppSettings) -> bool {
         self.previews
+    }
+    fn preview_hint(&self, settings: &AppSettings) -> Option<PreviewHint> {
+        if self.hint.is_some() {
+            self.got("hint", &settings.selected_model);
+        }
+        self.hint.clone()
     }
     fn start_stream(&self, settings: &AppSettings) {
         note(&self.log, Did::StreamStarted);
@@ -219,7 +231,12 @@ impl danywhere_core::server_sign::SignPort for AskedSign {
 
 /// The reporter of a test: notes what the user would see and hear, and
 /// the model of the settings the pills and the start sound got.
-struct FakeReport(Log, Arc<Mutex<Vec<(&'static str, String)>>>, FakeMic);
+struct FakeReport(
+    Log,
+    Arc<Mutex<Vec<(&'static str, String)>>>,
+    FakeMic,
+    HintTeller,
+);
 
 impl StartReport for FakeReport {
     fn profile(
@@ -248,6 +265,15 @@ impl StartReport for FakeReport {
     }
     // The paperclip's start is `collected_pill`'s, tested there.
     fn collected_context(&self, _goes: danywhere_core::collected_pill::Goes) {}
+    fn preview_hint(&self, settings: &AppSettings, hint: Option<PreviewHint>) {
+        if hint.is_some() {
+            let told = ("hint_told", settings.selected_model.clone());
+            self.1.lock().unwrap().push(told);
+        }
+        // As the app hands it on (`app_ports::preview_hint`).
+        self.3
+            .begin(hint, |hint| note(&self.0, Did::PreviewHint(hint)));
+    }
     fn overlay(&self, overlay: StartOverlay) {
         note(&self.0, Did::Overlay(overlay));
     }
@@ -330,11 +356,17 @@ impl Bench {
                 server: None,
                 streams: false,
                 previews: false,
+                hint: None,
                 input_method_added: false,
                 kept: Mutex::default(),
                 cancel_while_opening: None,
             },
-            report: Arc::new(FakeReport(Arc::clone(&log), got, mic.clone())),
+            report: Arc::new(FakeReport(
+                Arc::clone(&log),
+                got,
+                mic.clone(),
+                HintTeller::default(),
+            )),
             log,
         }
     }
@@ -1457,4 +1489,126 @@ fn starts_while_the_level_device_holds(name: &str, server: Option<Result<(), Ser
 fn a_slow_level_device_costs_the_dictations_start_nothing_whatever_the_server_does() {
     starts_while_the_level_device_holds("refused", Some(Err(ServerNeeded::Unreachable)));
     starts_while_the_level_device_holds("answers", Some(Ok(())));
+}
+
+// DanyWhere: a recording that shows no words only because the preview's
+// model isn't downloaded says so on its overlay (user, 2026-12-27, 678).
+
+fn missing_model() -> Option<PreviewHint> {
+    Some(PreviewHint {
+        model: "Nemotron Streaming 3.5".to_string(),
+    })
+}
+
+impl Bench {
+    /// What the overlay was told of the hint, with the shows and notices
+    /// around it.
+    fn hint_and_overlay(&self) -> Vec<&'static str> {
+        self.log()
+            .iter()
+            .filter_map(|did| match did {
+                Did::PreviewHint(Some(_)) => Some("hint"),
+                Did::PreviewHint(None) => Some("no hint"),
+                Did::Overlay(StartOverlay::Recording) => Some("pill"),
+                Did::Overlay(StartOverlay::Streaming) => Some("live"),
+                Did::Overlay(StartOverlay::Hidden) => Some("none"),
+                Did::Notice(_) => Some("notice"),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn the_overlay_hears_why_no_words_show_before_it_shows_the_recording() {
+    const OWN_MODEL: &str = "whisper-small";
+    let mut bench = Bench::new(fake_microphone::mic());
+    bench.app.hint = missing_model();
+    bench.app.loaded = Some(OWN_MODEL.to_string());
+    let mut own = bench.app.settings.clone();
+    own.selected_model = OWN_MODEL.to_string();
+    bench.app.own = Some(ProfileValues::from_settings(&own));
+    let outcome = bench.start(START);
+    fake_microphone::play(&bench.mic, &fake_microphone::speech(24_000));
+    cues_given(outcome);
+    assert_eq!(bench.hint_and_overlay(), ["hint", "pill"]);
+    assert!(bench.log().contains(&Did::PreviewHint(missing_model())));
+    // Asked, and looked at again, with the dictation's own profile, whose
+    // preview it is about.
+    let hints = bench.got().into_iter().filter(|(step, _)| step.starts_with("hint"));
+    let own = |step: &'static str| (step, OWN_MODEL.to_string());
+    assert_eq!(hints.collect::<Vec<_>>(), [own("hint"), own("hint_told")]);
+    fake_microphone::stop(&bench.rm, &bench.mic, START);
+}
+
+#[test]
+fn a_secret_start_says_why_no_words_show_only_once_it_is_revealed() {
+    let mut bench = Bench::new(fake_microphone::mic());
+    bench.app.hint = missing_model();
+    let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+    assert_eq!(bench.hint_and_overlay(), [""; 0], "a tap would leave no trace");
+    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports());
+    fake_microphone::play(&bench.mic, &fake_microphone::speech(24_000));
+    cues_given(outcome);
+    assert_eq!(bench.hint_and_overlay(), ["hint", "pill"]);
+    fake_microphone::stop(&bench.rm, &bench.mic, HOLD_NO_SPACE);
+}
+
+#[test]
+fn an_overlay_that_shows_words_or_none_at_all_says_nothing_of_a_missing_model() {
+    for (style, shows) in [(OverlayStyle::Live, "live"), (OverlayStyle::None, "none")] {
+        let mut bench = Bench::new(fake_microphone::mic());
+        bench.app.hint = missing_model();
+        bench.app.streams = true;
+        bench.app.settings.overlay_style = style;
+        let outcome = bench.start(START);
+        fake_microphone::play(&bench.mic, &fake_microphone::speech(24_000));
+        cues_given(outcome);
+        assert_eq!(bench.hint_and_overlay(), [shows]);
+        fake_microphone::stop(&bench.rm, &bench.mic, START);
+    }
+}
+
+#[test]
+fn a_recording_that_does_not_begin_leaves_no_hint_behind() {
+    // The coordinator reports no phase for a reveal that failed, so the
+    // start itself takes the hint back.
+    for revealed in [false, true] {
+        let mic = fake_microphone::mic();
+        mic.fail_next_open(FakeError::PermissionDenied);
+        let mut bench = Bench::new(mic);
+        bench.app.hint = missing_model();
+        let outcome = if revealed {
+            let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
+            reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports())
+        } else {
+            bench.start(START)
+        };
+        assert!(matches!(outcome, StartOutcome::RecordingFailed));
+        assert_eq!(
+            bench.hint_and_overlay(),
+            ["hint", "pill", "notice", "no hint"],
+            "revealed: {revealed}"
+        );
+    }
+}
+
+#[test]
+fn a_recording_stopped_while_it_starts_leaves_no_hint_behind() {
+    for revealed in [false, true] {
+        let mut bench = Bench::new(fake_microphone::mic());
+        bench.app.hint = missing_model();
+        bench.app.cancel_while_opening = Some(Arc::clone(&bench.rm));
+        let _outcome = if revealed {
+            let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), false);
+            reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports())
+        } else {
+            bench.start(START)
+        };
+        assert_eq!(
+            bench.hint_and_overlay(),
+            ["hint", "pill", "no hint"],
+            "revealed: {revealed}"
+        );
+    }
 }

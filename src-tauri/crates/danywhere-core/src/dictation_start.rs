@@ -520,6 +520,7 @@ pub trait StartReport: Send + Sync {
     /// DanyWhere: why the recording that starts shows no words, if the
     /// overlay is to say so, or nothing; `settings` are the dictation's.
     /// Before [`overlay`](Self::overlay), which then has the room at once.
+    /// Nothing again where the recording then doesn't begin.
     fn preview_hint(&self, _settings: &AppSettings, _hint: Option<PreviewHint>) {}
     fn overlay(&self, overlay: StartOverlay);
     /// The microphone delivers: the overlay stops arming.
@@ -736,6 +737,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                 // coordinator's thread, after this start.
                 if !ports.microphone.is_recording() {
                     debug!("The recording stopped while it started");
+                    ports.report.preview_hint(settings, None);
                     if muted {
                         ports.report.unmute();
                     }
@@ -757,6 +759,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                     detail: failure.detail,
                     origin: failure.origin,
                 });
+                ports.report.preview_hint(settings, None);
                 StartOutcome::RecordingFailed
             }
         };
@@ -905,6 +908,9 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
             {
                 ports.session.keep_input_source(hold);
             }
+            if !ports.microphone.is_recording() {
+                ports.report.preview_hint(settings, None);
+            }
             // Last: the microphone may have delivered long ago, and its
             // cues follow everything else, as at a start.
             StartOutcome::Recording(give_cues_when_ready(
@@ -927,6 +933,8 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
                 detail: failure.detail,
                 origin: failure.origin,
             });
+            // The coordinator reports no phase that would take it back.
+            ports.report.preview_hint(settings, None);
             StartOutcome::RecordingFailed
         }
     }
