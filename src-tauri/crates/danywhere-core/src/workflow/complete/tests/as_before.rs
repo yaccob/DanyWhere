@@ -136,8 +136,12 @@ fn a_workflow_changed_at_random_does_the_same_once_complete() {
         if !runs(&new, Macos) {
             let context = CheckContext::new(Macos, KeyboardImplementation::HandyKeys);
             let problems = check(&new, &context);
-            let drawn: Vec<String> = told(&new).split_off(bases[case % bases.len()].exits.len() - 4);
-            parted.push(format!("case {case} runs no more: {:?} {drawn:?}", errors(&problems)));
+            let drawn: Vec<String> =
+                told(&new).split_off(bases[case % bases.len()].exits.len() - 4);
+            parted.push(format!(
+                "case {case} runs no more: {:?} {drawn:?}",
+                errors(&problems)
+            ));
             continue;
         }
         for _ in 0..15 {
@@ -150,6 +154,94 @@ fn a_workflow_changed_at_random_does_the_same_once_complete() {
         }
     }
     assert!(run > 400 && grown > 300, "{run} run, {grown} grown");
+    assert!(
+        parted.is_empty(),
+        "{} of {run}: {:#?}",
+        parted.len(),
+        &parted[..parted.len().min(3)]
+    );
+}
+
+/// What `events` do in `workflow`, each with the circle it leads to: rest for
+/// one that waits for a release.
+fn does(workflow: &Workflow, events: &[Event]) -> Vec<(Vec<Vec<Step>>, u32)> {
+    let waits = made(workflow);
+    let mut position = Position::rest();
+    let mut does = Vec::new();
+    for (event, now) in events.iter().zip((1_000..).step_by(50)) {
+        let ran = step(workflow, &position, *event, now);
+        let steps = ran.taken.iter().map(|exit| exit.steps.clone());
+        let steps = steps.filter(|steps| !steps.is_empty()).collect();
+        position = ran.position;
+        let circle = position.circle;
+        does.push((
+            steps,
+            if waits.contains(&circle) {
+                REST
+            } else {
+                circle
+            },
+        ));
+    }
+    does
+}
+
+#[test]
+fn a_release_drawn_at_rest_comes_beside_the_key_a_circle_waits_for() {
+    for key in ["tab", "ctrl+space"] {
+        let mut old = example();
+        // The circle Ctrl+F9 leads to from rest, and back.
+        let named = *old.circle_names.keys().max().unwrap();
+        old.exits
+            .push(no_steps("d0", REST, On::Release, key, named));
+        assert!(runs(&old, Macos), "{key}");
+        let events = [
+            Event::Press("ctrl+f9"),
+            Event::Release("ctrl+f9"),
+            Event::Press(key),
+            Event::Press("ctrl+f9"),
+            Event::Release(key),
+        ];
+        let before = does(&old, &events);
+        assert_eq!(before.last().unwrap().1, named, "{key}");
+        assert_eq!(does(&complete(&old), &events), before, "{key}");
+    }
+}
+
+#[test]
+fn each_release_that_can_be_drawn_at_rest_does_the_same_once_complete() {
+    let mut numbers = Numbers(0x0795_0e57);
+    let (mut run, mut parted) = (0, Vec::new());
+    let bases = [
+        (Macos, factory(Macos)),
+        (Windows, factory(Windows)),
+        (Macos, example()),
+    ];
+    for (platform, base) in bases {
+        let pressed = base.exits.iter().filter(|exit| exit.on == On::Press);
+        let keys: BTreeSet<&str> = pressed.filter_map(|exit| exit.keys.as_deref()).collect();
+        let mut circles = base.circle_numbers();
+        circles.extend(base.free_circles().take(1));
+        for (key, to) in keys
+            .iter()
+            .flat_map(|key| circles.iter().map(move |to| (*key, *to)))
+        {
+            for steps in [Vec::new(), start(), ending()] {
+                let mut old = base.clone();
+                let drawn = exit("d0", REST, On::Release, Some(key), to, steps);
+                old.exits.push(drawn);
+                if !runs(&old, platform) {
+                    continue;
+                }
+                run += 1;
+                let new = complete(&old);
+                assert!(runs(&new, platform), "{key} to {to}");
+                let why = (0..40).find_map(|_| parts_at(&old, &new, &mut numbers, 40));
+                parted.extend(why.map(|why| format!("{platform:?} {key} to {to}: {why}")));
+            }
+        }
+    }
+    assert!(run > 30, "{run}");
     assert!(
         parted.is_empty(),
         "{} of {run}: {:#?}",
@@ -178,7 +270,12 @@ fn a_circle_with_the_highest_number_there_is_keeps_it() {
 fn a_mark_this_version_can_t_read_does_not_keep_a_workflow_as_it_was() {
     let mut old = factory(Macos);
     let wanted = complete(&old);
-    for mark in [json!(null), json!("yes"), json!({"circles": [3]}), json!([-1])] {
+    for mark in [
+        json!(null),
+        json!("yes"),
+        json!({"circles": [3]}),
+        json!([-1]),
+    ] {
         old.extra.insert(COMPLETE.to_string(), mark.clone());
         testing::switched_on(|| assert_eq!(whole(&old), wanted, "{mark}"));
     }

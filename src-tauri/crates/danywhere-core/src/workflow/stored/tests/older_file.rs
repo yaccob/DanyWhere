@@ -5,6 +5,8 @@
 use super::*;
 use crate::workflow::complete::{testing::switched_on, COMPLETE};
 use crate::workflow::edit::Target;
+use crate::workflow::stored::runs::why_not;
+use crate::workflow::templates::Template;
 use crate::workflow::{make, Exit, On, REST};
 
 /// The systems a template can be applied for here: it takes the keys the
@@ -21,7 +23,12 @@ const LIBRARY: KeyboardImplementation = KeyboardImplementation::HandyKeys;
 /// The settings as the last build wrote them, the defaults' workflow the
 /// lists', or changed by a person where `changed`.
 fn older(platform: KeyPlatform, changed: bool) -> AppSettings {
-    let mut settings = crate::settings::loaded_for(&facts(platform), json!({}));
+    let settings = crate::settings::loaded_for(&facts(platform), json!({}));
+    older_of(settings, platform, changed)
+}
+
+/// `settings` with the workflow of their defaults as the last build wrote it.
+fn older_of(mut settings: AppSettings, platform: KeyPlatform, changed: bool) -> AppSettings {
     settings.keyboard_implementation = LIBRARY;
     let values = settings.default_values.clone().unwrap();
     let hold_ms = settings.hold_threshold_ms;
@@ -114,7 +121,6 @@ fn a_change_stores_it_complete_and_undo_brings_the_older_one_back() {
 #[test]
 fn a_new_installation_and_a_template_store_a_complete_workflow() {
     switched_on(|| {
-        use crate::workflow::templates::Template;
         for platform in systems_changed_here() {
             for template in Template::ALL {
                 let mut settings = crate::settings::loaded_for(&facts(platform), json!({}));
@@ -149,20 +155,45 @@ fn with_the_switch_off_an_older_workflow_is_used_as_the_file_has_it() {
     }
 }
 
+/// Letting go of the start key at rest starts a recording that runs on, drawn
+/// on the page while nothing was completed yet.
 #[test]
-fn a_workflow_with_a_release_drawn_at_rest_runs_as_theirs_once_complete() {
-    switched_on(|| {
-        for platform in SYSTEMS {
-            let settings = older(platform, true);
-            let mut stored = stored_in(&settings);
-            let key = exits(&stored).into_iter().find(|exit| exit.on == On::Press);
-            let drawn = json!({"id": "d0", "from": 0, "on": "release", "keys": key.unwrap().keys, "to": 1, "steps": []});
-            stored["exits"].as_array_mut().unwrap().push(drawn);
-            let mut values = settings.default_values.clone().unwrap();
-            values.workflow = Some(stored);
-            let hold_ms = settings.hold_threshold_ms;
+fn a_workflow_with_a_release_drawn_at_rest_is_still_the_one_that_runs() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
+        let mut settings = crate::settings::loaded_for(&facts(platform), json!({}));
+        let lists = Template::OneKeyTapPostProcesses.lists(platform);
+        let values = settings.default_values.as_mut().unwrap();
+        values.start_keys = lists.start_keys;
+        values.hold_keys = lists.hold_keys;
+        values.end_keys = lists.end_keys;
+        values.instruction_keys = lists.instruction_keys;
+        let mut settings = older_of(settings, platform, true);
+        settle(&mut settings, platform, None);
+        let exits = exits(&stored_in(&settings));
+        let from_rest = |on: On| {
+            let mut exits = exits.iter();
+            let found = exits.find(|exit| exit.from == REST && exit.on == on);
+            found.unwrap().clone()
+        };
+        let (start, runs_on) = (from_rest(On::Press), from_rest(On::Command));
+        let drawn = Edit::AddExit {
+            from: Target::Circle(REST),
+            on: On::Release,
+            keys: start.keys,
+            ms: None,
+            to: Target::Circle(runs_on.to),
+            steps: runs_on.steps,
+            like: Some(start.id),
+        };
+        edit_layer(&mut settings, DEFAULT_PROFILE_ID, &drawn, platform).unwrap();
+        settle_after_change(&mut settings, platform, None);
+        let values = settings.default_values.clone().unwrap();
+        let hold_ms = settings.hold_threshold_ms;
+        let runs_now = || {
             let (_, source) = runs(&values, hold_ms, platform, LIBRARY);
-            assert_eq!(source, Source::Stored, "{platform:?}");
-        }
-    });
+            (source, why_not(&values, hold_ms, platform, LIBRARY))
+        };
+        assert_eq!(runs_now(), (Source::Stored, None), "{platform:?}, before");
+        switched_on(|| assert_eq!(runs_now(), (Source::Stored, None), "{platform:?}, after"));
+    }
 }

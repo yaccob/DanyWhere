@@ -437,13 +437,18 @@ fn random(numbers: &mut Numbers) -> Workflow {
 }
 
 #[test]
-fn random_workflows_are_complete_afterwards_and_stay_so() {
+fn random_workflows_are_complete_afterwards_or_as_they_were() {
     let mut numbers = Numbers(0x5eed_2026_1227);
-    let mut grown = 0;
+    let (mut grown, mut stayed) = (0, 0);
     for case in 0..2_000 {
         let old = random(&mut numbers);
         let new = complete(&old);
         let name = format!("case {case}: {:?}", told(&old));
+        if completed(&old).is_err() {
+            stayed += 1;
+            assert_eq!(new, old, "{name}");
+            continue;
+        }
         grown += usize::from(new.exits.len() > old.exits.len());
         assert_eq!(complete(&new), new, "{name}: twice");
         let numbers = old.circle_numbers();
@@ -455,7 +460,10 @@ fn random_workflows_are_complete_afterwards_and_stay_so() {
             assert!(nothing || left.is_empty(), "{name}: {} {left:?}", exit.id);
         }
     }
-    assert!(grown > 1_000, "{grown}");
+    assert!(
+        grown > 500 && stayed < 1_000,
+        "{grown} grown, {stayed} stayed"
+    );
 }
 
 /// The keys a press leaves down by the exits' names, to be sure that the

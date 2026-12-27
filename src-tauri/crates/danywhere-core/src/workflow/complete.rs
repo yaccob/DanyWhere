@@ -211,29 +211,31 @@ fn completed(workflow: &Workflow) -> Result<Workflow, Kept> {
             }
             complete.exits.push(release);
         }
-        // Modifiers that go up while the key they were pressed with stays
-        // down.
+        // Any other key may be down there as well, and the modifiers of one
+        // may go up before it: what rest did then is done here, and the
+        // circle goes on waiting. What can't come is left out below.
         for (key, at_rest) in releases_at_rest(workflow) {
             let down = names(held).into_iter().map(|down| Keys::of(&down.name));
-            if release_of_keys(down, &key) == Up::Modifiers {
-                let mut release = Exit {
-                    id: ids.fresh(),
-                    from: *circle,
-                    to: *circle,
-                    ..at_rest.clone()
-                };
-                does_as(&mut release, at_rest);
-                complete.exits.push(release);
+            if matches!(release_of_keys(down, &key), Up::Held(_)) {
+                continue;
             }
+            let mut release = Exit {
+                id: ids.fresh(),
+                from: *circle,
+                to: *circle,
+                ..at_rest.clone()
+            };
+            does_as(&mut release, at_rest);
+            complete.exits.push(release);
         }
     }
-    leave_out_impossible(workflow, &mut complete, made_before.is_empty())?;
+    let all_new = made_before.is_empty();
+    let waiting = new.iter().map(|(circle, _)| *circle);
+    let waiting: Vec<u32> = made_before.into_iter().chain(waiting).collect();
+    leave_out_impossible(workflow, &mut complete, &waiting, all_new)?;
     let circles = complete.circle_numbers();
-    let made = made_before
-        .into_iter()
-        .chain(new.iter().map(|(circle, _)| *circle))
-        .filter(|circle| circles.contains(circle));
-    let made: Vec<Value> = made.map(Value::from).collect();
+    let made = waiting.iter().filter(|circle| circles.contains(circle));
+    let made: Vec<Value> = made.map(|circle| Value::from(*circle)).collect();
     complete.extra.insert(COMPLETE.to_string(), made.into());
     match brought(workflow, &complete) {
         Some(error) => Err(Kept::Brings(error)),
@@ -254,18 +256,24 @@ fn does_as(release: &mut Exit, at_rest: &Exit) {
 /// Leaves out of `complete` the releases that came in `workflow` or are new
 /// and can't come, and the new circles nothing leads to for it. An error
 /// where one of `workflow`'s did something no other does now: those out of
-/// rest are done by the circles that wait, if all of them are new
-/// (`all_new`).
+/// rest are done by the circles that wait (`waiting`), if all of them are
+/// new (`all_new`).
+///
+/// A release comes, too, where its key went down without an exit taking it.
+/// One that comes only so stays, and the check then turns the workflow down.
+/// While a circle waits, no such press counts: there another key does
+/// nothing yet.
 fn leave_out_impossible(
     workflow: &Workflow,
     complete: &mut Workflow,
+    waiting: &[u32],
     all_new: bool,
 ) -> Result<(), Kept> {
     let circles = |walk: &Walk| -> BTreeSet<u32> {
         let reached = walk.states.iter().map(|state| state.circle);
         reached.collect()
     };
-    let before = Walk::of(workflow);
+    let before = Walk::with_every_press(workflow, waiting);
     let reached = circles(&before);
     let mut unreached = workflow.circle_numbers();
     unreached.retain(|circle| !reached.contains(circle));
@@ -274,7 +282,7 @@ fn leave_out_impossible(
         there && !before.released.contains(&exit.id)
     };
     loop {
-        let now = Walk::of(complete);
+        let now = Walk::with_every_press(complete, waiting);
         let reached = circles(&now);
         let lost = |circle: &u32| !reached.contains(circle) && !unreached.contains(circle);
         let (stay, out): (Vec<Exit>, Vec<Exit>) = complete.exits.drain(..).partition(|exit| {
@@ -307,14 +315,20 @@ fn brought(workflow: &Workflow, complete: &Workflow) -> Option<&'static str> {
 }
 
 /// The exits out of rest that wait for a release, each with its keys, which
-/// an older workflow could have for the key that led there.
+/// an older workflow could have for the key that led there; of two for one
+/// key the first, which the run takes.
 fn releases_at_rest(workflow: &Workflow) -> Vec<(Keys, &Exit)> {
-    let releases = workflow
-        .exits_from(REST)
-        .filter(|exit| exit.on == On::Release);
+    let mut releases: Vec<(Keys, &Exit)> = Vec::new();
+    for exit in workflow.exits_from(REST) {
+        let key = named(exit).filter(|_| exit.on == On::Release);
+        let Some(key) = key.and_then(Keys::of) else {
+            continue;
+        };
+        if !releases.iter().any(|(known, _)| known.same_key(&key)) {
+            releases.push((key, exit));
+        }
+    }
     releases
-        .filter_map(|exit| Some((named(exit).and_then(Keys::of)?, exit)))
-        .collect()
 }
 
 /// Whether releases without a step are all that leads out of `circle`.
