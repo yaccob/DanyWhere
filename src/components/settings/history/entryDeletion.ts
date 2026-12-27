@@ -30,10 +30,12 @@ export const deleteEntry = async (
   };
   const result = await commands.deleteHistoryEntry(id);
   if (result.status !== "ok") throw new Error(String(result.error));
-  works.forget(id);
+  // Null: it was gone already. The clearing that took it, if one did, may
+  // still bring it back, and only the page holds its work then.
+  if (result.data) works.forget(id);
+  else works.forgetLater(id);
   useHistoryPlaceStore.getState().entryGone(id);
   useHistoryVersionStore.getState().entryGone(id);
-  // Null: it was gone already.
   if (result.data) {
     useHistoryEntryStore.getState().show(id, result.data.batch, left);
   }
