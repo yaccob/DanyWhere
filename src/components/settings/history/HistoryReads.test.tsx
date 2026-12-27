@@ -4,12 +4,20 @@
 // it reads for an answer when it is asked and hands the answer over when the
 // test says so. The list has to show what the database holds in the end.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import React from "react";
 import type { HistoryEntry, HistorySearchQuery } from "@/bindings";
 import { HistorySettings } from "./HistorySettings";
 import { useHistoryClearStore } from "@/stores/historyClearStore";
-import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
+import {
+  callsOf,
+  delayListening,
+  emitEvent,
+  err,
+  mockCommand,
+  ok,
+  type PayloadOf,
+} from "@/test/bindings-mock";
 import { renderPage, settle } from "@/test/render";
 import { settingsWith } from "@/test/fixtures";
 import { rawTextIn } from "@/test/visible";
@@ -63,6 +71,8 @@ const rowOf = (id: number): Row => ({
 
 let db = new Map<number, Row>();
 let hidden: Row[] = [];
+/** Every deletion and clearing "Undo" can still take back. */
+let clearings: Row[][] = [];
 const sorted = () => [...db.values()].sort((a, b) => b.id - a.id);
 
 /** Whether answers wait, and those that do. */
@@ -88,8 +98,18 @@ const page = (rows: Row[], cursor: number | null, limit: number | null) => {
   });
 };
 
+/** Whether what is told is on its way for a while, and what is, in the order
+ * it happened. */
+let late = false;
+let onTheWay: (() => void)[] = [];
+const say = (payload: PayloadOf<"historyUpdatePayload">) => {
+  const arrive = () => emitEvent("historyUpdatePayload", payload);
+  if (late) onTheWay.push(arrive);
+  else arrive();
+};
+
 const tellOf = (action: "added" | "updated", row: Row) =>
-  emitEvent("historyUpdatePayload", { action, entry: entryOf(row) });
+  say({ action, entry: entryOf(row) });
 const put = (row: Row) => db.set(row.id, row);
 const dictate = (id: number, text = rowOf(id).text) => {
   put({ ...rowOf(id), text });
@@ -105,20 +125,22 @@ const star = (id: number) => {
   const row = db.get(id);
   if (!row) return false;
   put({ ...row, saved: !row.saved });
-  emitEvent("historyUpdatePayload", {
-    action: "toggled",
-    id,
-    saved: !row.saved,
-  });
+  say({ action: "toggled", id, saved: !row.saved });
   return true;
 };
 const remove = (take: (row: Row) => boolean) => {
   const gone = sorted().filter(take).reverse();
-  if (gone.length > 0) hidden = gone;
-  for (const { id } of gone) db.delete(id);
-  for (const { id } of gone) {
-    emitEvent("historyUpdatePayload", { action: "deleted", id });
+  if (gone.length > 0) {
+    hidden = gone;
+    clearings.push(gone);
   }
+  for (const { id } of gone) db.delete(id);
+  for (const { id } of gone) say({ action: "deleted", id });
+};
+const undoOf = (which: number) => {
+  const [back] = clearings.splice(which, 1);
+  back?.forEach(put);
+  for (const row of back ?? []) tellOf("added", row);
 };
 const undo = () => {
   const back = hidden;
@@ -139,10 +161,14 @@ const letGo = (index = 0) => tell(() => waiting.splice(index, 1)[0]?.());
 /** Hands over every answer, also those asked for by it, until all is quiet. */
 const letAllGo = async () => {
   holding = false;
+  late = false;
   for (let quiet = 0, rounds = 0; quiet < 2; rounds += 1) {
     if (rounds > 60) throw new Error("the page never stops asking");
-    const some = waiting.length > 0;
-    await tell(() => waiting.splice(0).forEach((go) => go()), 130);
+    const some = waiting.length + onTheWay.length > 0;
+    await tell(() => {
+      onTheWay.splice(0).forEach((arrive) => arrive());
+      waiting.splice(0).forEach((go) => go());
+    }, 130);
     quiet = some ? 0 : quiet + 1;
   }
 };
@@ -190,8 +216,10 @@ const open = async (rows: Row[]) => {
       return ok(null);
     }),
   );
-  await renderPage(<HistorySettings />, { settings: settingsWith({}) });
+  await show();
 };
+const show = () =>
+  renderPage(<HistorySettings />, { settings: settingsWith({}) });
 
 const range = (from: number, to: number) =>
   Array.from({ length: from - to + 1 }, (_, index) => rowOf(from - index));
@@ -245,6 +273,9 @@ beforeEach(() => {
   waiting = [];
   deletesFail = false;
   hidden = [];
+  clearings = [];
+  late = false;
+  onTheWay = [];
   endInView = false;
   globalThis.IntersectionObserver = class {
     private on = true;
@@ -268,6 +299,9 @@ afterEach(() => {
   globalThis.IntersectionObserver = RealIntersection;
   localStorage.clear();
 });
+
+const windowIn = (id: number) =>
+  inRow(id, "button").find((button) => button.textContent === "Even");
 
 /** What may be told of an entry, here of 20, which is among the ones read. */
 const TOLD: [string, () => void][] = [
@@ -402,8 +436,6 @@ describe("told while a search is read", () => {
 });
 
 describe("told while one window's entries are read", () => {
-  const window = () =>
-    inRow(24, "button").find((button) => button.textContent === "Even")!;
   for (const [name, happens] of [
     ...TOLD,
     ["one is given another window", () => change(20, { title: "Odd" })],
@@ -412,7 +444,7 @@ describe("told while one window's entries are read", () => {
     test(name, async () => {
       await open(without16(24));
       holding = true;
-      await click(window());
+      await click(windowIn(24)!);
       expect(callsOf("getHistoryEntriesInWindow")).toHaveLength(1);
       await tell(happens);
       await letAllGo();
@@ -460,9 +492,105 @@ describe("a deletion that failed reads the list anew", () => {
     await letAllGo();
     expect(shown()).toEqual(held());
   });
+
+  test("in one window's list too", async () => {
+    await open(range(24, 1));
+    await click(windowIn(24)!);
+    deletesFail = true;
+    await click(trashOf(20));
+    await letAllGo();
+    expect(shown()).toEqual(held((row) => row.title === "Even"));
+  });
+});
+
+describe("the page just opened", () => {
+  test("misses nothing told before it can hear of it", async () => {
+    let hears = () => {};
+    delayListening(new Promise((resolve) => (hears = resolve)));
+    await open(without16(25));
+    await tell(undo);
+    await tell(hears);
+    await letAllGo();
+    expect(shown()).toEqual(held());
+    expect(callsOf("getHistoryEntries")).toHaveLength(1);
+  });
+});
+
+describe("a text begun in an entry", () => {
+  test("is there again with it while the next page is read", async () => {
+    await open(range(60, 1));
+    await click(
+      document.querySelector<HTMLElement>('[data-history-row="40"]')!,
+    );
+    await click(
+      screen
+        .getAllByRole("button", { name: "Correct the text" })
+        .find((button) => button.closest("#history-entry-40"))!,
+    );
+    const field = () =>
+      inRow(40, "textarea").map((area) => (area as HTMLTextAreaElement).value);
+    await tell(
+      () =>
+        void fireEvent.change(inRow(40, "textarea")[0], {
+          target: { value: "apple 40. And more" },
+        }),
+    );
+    await click(trashOf(40));
+    holding = true;
+    endInView = true;
+    await tell(() => dictate(61));
+    expect(waiting).toHaveLength(1);
+    await tell(undo);
+    expect(field()).toContain("apple 40. And more");
+    await letAllGo();
+    expect(field()).toContain("apple 40. And more");
+    expect(shown().map((row) => row.id)).toEqual(held().map((row) => row.id));
+  });
 });
 
 describe("a large History", () => {
+  for (const search of ["", "e"]) {
+    const which = search ? "searchHistoryEntries" : "getHistoryEntries";
+    test(`no page is asked for again while a clearing's "Undo" is told (${which})`, async () => {
+      await open(range(100, 1));
+      if (search) await type(search);
+      endInView = true;
+      await tell(() => remove((row) => row.id <= 90), 130);
+      await letAllGo();
+      const before = callsOf(which).length;
+      // Of the ones that came back only the oldest was told yet.
+      late = true;
+      holding = true;
+      await tell(() => undoOf(0));
+      await tell(() => onTheWay.shift()?.());
+      for (let more = 0; waiting.length > 0 && more < 20; more += 1) {
+        await letGo();
+      }
+      expect(callsOf(which).length - before).toBeLessThan(5);
+      await letAllGo();
+      expect(shown()).toEqual(held());
+    });
+  }
+
+  test("a clearing taken back under a search asks for no entry twice", async () => {
+    await open(range(1200, 1));
+    await type("apple");
+    await tell(() => remove(() => true), 130);
+    await letAllGo();
+    const before = [
+      "getHistoryEntries",
+      "searchHistoryEntries",
+      "historyEntryMatchesSearch",
+      "countHistorySearchMatches",
+    ] as const;
+    const asked = () => before.map((name) => callsOf(name).length);
+    const then = asked();
+    await tell(() => undoOf(0), 130);
+    await letAllGo();
+    const more = asked().map((count, index) => count - then[index]);
+    expect(more[0] + more[1]).toBeLessThan(5);
+  }, 120_000);
+
   test("many that come back during the first page come by pages", async () => {
     holding = true;
     await open([]);
@@ -548,6 +676,100 @@ describe("any order of changes and answers", () => {
           (stays.has(row.id) && ids.includes(row.id)),
       );
       expect({ steps, text, list }).toEqual({ steps, text, list: want });
+    }, 60_000);
+  }
+});
+
+describe("told late, answered in any order, cleared and back again", () => {
+  const SEQUENCES = 8;
+  for (const seed of Array.from({ length: SEQUENCES }, (_, i) => i + 1)) {
+    test(`the list shows what the database holds (${seed})`, async () => {
+      let state = seed * 104_729;
+      const random = () => {
+        state = (state * 48_271) % 2_147_483_647;
+        return state / 2_147_483_647;
+      };
+      const upTo = (count: number) => Math.floor(random() * count);
+      const steps: string[] = [];
+      late = true;
+      holding = true;
+      endInView = random() < 0.6;
+      let next = 81;
+      let view = "list";
+      // Changed since the search began: one it shows stays though it matches
+      // no more.
+      let touched = new Set<number>();
+      await open(range(80, 1));
+      const anyRow = () => {
+        const rows = shown();
+        return rows[upTo(rows.length)];
+      };
+      for (let step = 0; step < 45; step += 1) {
+        const which = upTo(22);
+        const id = 1 + upTo(next - 1);
+        steps.push(`${which}:${id}`);
+        if (which === 0) await tell(() => remove(() => true));
+        else if (which === 1) await tell(() => remove((row) => row.id === id));
+        else if (which < 5) await tell(() => undoOf(upTo(clearings.length)));
+        else if (which === 5) await tell(() => dictate(next++));
+        else if (which === 6) {
+          const word = ["apple", "pear", "plum"][upTo(3)];
+          touched.add(id);
+          await tell(() => change(id, { text: `${word} ${id}.` }));
+        } else if (which === 7) await tell(() => void star(id));
+        else if (which === 8) {
+          const row = anyRow();
+          if (row) await click(starOf(row.id));
+        } else if (which === 9) {
+          const row = anyRow();
+          deletesFail = random() < 0.3;
+          if (row) await click(trashOf(row.id));
+          deletesFail = false;
+        } else if (which === 10 && view !== "window") {
+          view = view === "list" ? "search" : "list";
+          touched = new Set();
+          await type(view === "search" ? "apple" : "");
+        } else if (which === 11 && random() < 0.5) {
+          cleanup();
+          view = "list";
+          await show();
+        } else if (which === 12 && view === "list") {
+          const button = shown()
+            .map((row) => windowIn(row.id))
+            .find((found) => found);
+          if (button) {
+            view = "window";
+            await click(button);
+          }
+        } else if (which < 17) {
+          const count = 1 + upTo(onTheWay.length);
+          await tell(() =>
+            onTheWay.splice(0, count).forEach((arrive) => arrive()),
+          );
+        } else await letGo(upTo(waiting.length));
+      }
+      endInView = true;
+      if (random() < 0.5) {
+        for (let rounds = 0; waiting.length > 0; rounds += 1) {
+          if (rounds > 300) throw new Error(`never quiet: ${view} ${steps}`);
+          await letGo(upTo(waiting.length));
+        }
+      }
+      await letAllGo();
+      await tell(() => dictate(next, `apple ${next}.`));
+      await letAllGo();
+      const ids = new Set(shown().map((row) => row.id));
+      const want = held((row) => {
+        if (view === "list") return true;
+        if (view === "window") return row.title === "Even";
+        return (
+          row.text.includes("apple") || (touched.has(row.id) && ids.has(row.id))
+        );
+      });
+      const brief = (rows: { text?: string; saved: boolean }[]) =>
+        rows.map(({ text, saved }) => `${text}${saved ? "★" : ""}`).join(" ");
+      const done = `${view}, ${steps.join(" ")}: `;
+      expect(done + brief(shown())).toBe(done + brief(want));
     }, 60_000);
   }
 });

@@ -329,19 +329,17 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     if (appFilter) void countApp(appFilter);
   }, [appFilter, countApp]);
 
-  const showWindow: ShowWindow = useCallback(
-    async (filter, focusId) => {
-      windowAsked.current += 1;
-      const asked = windowAsked.current;
+  // The entries of one window; null where they can't be read.
+  const readWindow = useCallback(
+    async (filter: WindowFilter): Promise<HistoryEntry[] | null> => {
       const read = news.begin();
-      let found: HistoryEntry[] = [];
       try {
         const result = await commands.getHistoryEntriesInWindow(
           filter.app_id,
           filter.title,
         );
         if (result.status === "ok") {
-          found = read.page(
+          return read.page(
             { entries: result.data, has_more: false },
             {
               belongs: (entry) => inWindow(entry.window_context, filter),
@@ -354,6 +352,15 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       } finally {
         read.end();
       }
+      return null;
+    },
+    [news],
+  );
+  const showWindow: ShowWindow = useCallback(
+    async (filter, focusId) => {
+      windowAsked.current += 1;
+      const asked = windowAsked.current;
+      const found = (await readWindow(filter)) ?? [];
       if (asked !== windowAsked.current) return;
       changeWindowEntries(() => found);
       // At once: what is told from now on goes by this window.
@@ -369,7 +376,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         setOpen(focusId, true);
       }
     },
-    [setOpen, news, changeWindowEntries],
+    [setOpen, readWindow, changeWindowEntries],
   );
 
   const showApp: ShowApp = useCallback(
@@ -729,11 +736,6 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     [news, changeEntries],
   );
 
-  // Initial load
-  useEffect(() => {
-    loadPage();
-  }, [loadPage]);
-
   // Infinite scroll via IntersectionObserver
   // DanyWhere: a search pages through its own results; the observer starts
   // again after each page, so a short page that leaves the end in view
@@ -769,10 +771,15 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
             ? searchEntriesRef.current
             : entriesRef.current;
           const lastEntry = list[list.length - 1];
+          // DanyWhere: below the pages read, not below the last row: what is
+          // missing between them was deleted or is about to be told of.
           if (lastEntry && pageQuery) {
-            void loadSearchPage(pageQuery, lastEntry.id);
+            void loadSearchPage(
+              pageQuery,
+              Math.min(lastEntry.id, searchLoadedDownTo.current),
+            );
           } else if (lastEntry) {
-            loadPage(lastEntry.id);
+            loadPage(Math.min(lastEntry.id, loadedDownTo.current));
           }
         }
       },
@@ -848,6 +855,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   );
 
   // Listen for new entries added from the transcription pipeline
+  const listening = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => {
     const unlisten = events.historyUpdatePayload.listen((event) => {
       const payload: HistoryUpdatePayload = event.payload;
@@ -963,6 +971,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       }
     });
 
+    listening.current = unlisten;
     return () => {
       unlisten.then((fn) => fn());
     };
@@ -984,6 +993,20 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     works,
     dropSoon,
   ]);
+
+  // Initial load
+  // DanyWhere: once the page hears what is told, or what changes between the
+  // reading and then would be missed.
+  useEffect(() => {
+    let open = true;
+    const load = () => {
+      if (open) void loadPage();
+    };
+    listening.current.then(load, load);
+    return () => {
+      open = false;
+    };
+  }, [loadPage]);
 
   const toggleSaved = useSteady(async (id: number) => {
     // Optimistic update
@@ -1046,8 +1069,13 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       console.error("Failed to delete entry:", error);
       news.gone.delete(id);
       loadPage();
-      // DanyWhere: the search's results too.
+      // DanyWhere: the search's results too, and the shown window's.
       if (queryRef.current) void loadSearchPage(queryRef.current);
+      const filter = windowFilterRef.current;
+      const found = filter && (await readWindow(filter));
+      if (found && windowFilterRef.current === filter) {
+        changeWindowEntries(() => found);
+      }
       throw error;
     }
   });
