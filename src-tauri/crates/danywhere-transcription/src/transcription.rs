@@ -372,6 +372,14 @@ impl TranscriptionManager {
         self.wait_for_load_telling(true);
     }
 
+    /// Whether a model load is under way.
+    pub(crate) fn load_under_way(&self) -> bool {
+        *self
+            .is_loading
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// [`wait_for_load`](Self::wait_for_load) without telling a step: for
     /// the live side of a recording, which holds the keys as long as it
     /// runs by itself, and whose wait told would outlast it.
@@ -528,6 +536,23 @@ pub(crate) mod testing {
         preview: Option<Arc<dyn PreviewEngine>>,
     ) -> (TranscriptionManager, Fakes) {
         build(data, preview, None, None, None, MemoryFile::default())
+    }
+
+    /// [`manager_with_preview`] with `server` as the recognition of a
+    /// server that takes whole recordings; this computer has no model.
+    pub(crate) fn manager_previewed_and_transcribed_by(
+        data: &Path,
+        server: Arc<ServerRecognition>,
+        preview: Arc<dyn PreviewEngine>,
+    ) -> (TranscriptionManager, Fakes) {
+        build(
+            data,
+            Some(preview),
+            None,
+            Some(server),
+            None,
+            MemoryFile::default(),
+        )
     }
 
     /// [`manager`] with `stored` as its settings and `recognition` as
