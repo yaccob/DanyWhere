@@ -67,8 +67,9 @@ export const allLines = (drawn: Drawn): Line[] => {
   return lines;
 };
 
-/** What stays as it is with a part while the rest recedes: the lines of its ways, and the boxes and
- * circles these lead through, the part itself among them. */
+/** What stays as it is with a part while the rest recedes: the lines of its
+ * ways, and the boxes and circles these lead through, the part itself among
+ * them. */
 export interface Ways {
   lines: Line[];
   boxes: DrawnBox[];
@@ -183,11 +184,11 @@ export const samePart = (a: Meant | null, b: Meant | null): boolean => {
 };
 
 /**
- * DanyWhere: the one part whose ways stay while the rest recedes. The pointer's goes first,
- * as the last thing the person moved: a key pressed in the picture takes the
- * pointer off it until it moves again (`WorkflowPicture`). Then where the
- * keyboard stands in the picture, then its place in the list below, then the
- * box or circle whose field is open.
+ * DanyWhere: the one part whose ways stay while the rest recedes. The
+ * pointer's goes first, as the last thing the person moved: a key pressed in
+ * the picture takes the pointer off it until it moves again
+ * (`WorkflowPicture`). Then where the keyboard stands in the picture, then its
+ * place in the list below, then the box or circle whose field is open.
  */
 export const meantNow = (by: {
   pointed: Meant | null;
