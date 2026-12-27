@@ -10,6 +10,7 @@ use serde_json::Value;
 use specta::Type;
 
 use super::checks::Phase;
+use super::edit::taken_away::only_removes;
 use super::edit::{Edit, Told};
 use super::from_lists::Origin;
 use super::keys_at::{keys_at, KeysAt};
@@ -365,13 +366,6 @@ fn brings_an_unheard_end(
     edit: &Edit,
     platform: KeyPlatform,
 ) -> Option<String> {
-    fn only_removes(edit: &Edit) -> bool {
-        match edit {
-            Edit::RemoveExit { .. } => true,
-            Edit::Several { edits } => edits.iter().all(only_removes),
-            _ => false,
-        }
-    }
     if matches!(edit, Edit::Replace { .. }) || only_removes(edit) {
         return None;
     }
