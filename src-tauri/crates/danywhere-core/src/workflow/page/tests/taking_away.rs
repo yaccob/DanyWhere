@@ -424,7 +424,14 @@ enum Order {
 fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str) -> usize {
     let mut undo: Vec<(Value, Value)> = Vec::new();
     let mut drawn = page.drawn();
-    let hidden = page.hidden_in(&drawn);
+    // What the picture never showed, such as a press that does nothing.
+    let hidden: BTreeSet<String> = page
+        .reads()
+        .exits
+        .into_iter()
+        .map(|exit| exit.id)
+        .filter(|id| !drawn.contains(id))
+        .collect();
     let mut along = 0;
     loop {
         let exits = page.reads().exits;

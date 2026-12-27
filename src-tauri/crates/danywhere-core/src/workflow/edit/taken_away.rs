@@ -19,9 +19,10 @@
 use std::collections::HashSet;
 
 use super::{check, prune, CheckContext, Edit, Problem, Refused};
+use crate::workflow::diagram::diagram;
 use crate::workflow::impossible::{impossible, REST_WITH_KEY};
 use crate::workflow::keys_at::{keys_at, KeysAt};
-use crate::workflow::model::{Workflow, REST};
+use crate::workflow::model::{On, Workflow, REST};
 
 /// Whether `edit` only takes boxes away.
 pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
@@ -109,9 +110,10 @@ fn is_to_be_continued(
 
 /// Takes out of `changed`, which `edit` made of `workflow`, every exit that
 /// can't happen any more now, or only now could, and what only it reached;
-/// their ids. What can't happen the checks say, and [`impossible`]. The
-/// exits the change itself added or changed stay: one that can't happen is
-/// refused. An undo takes nothing along.
+/// their ids. What can't happen the checks say, [`impossible`], and the
+/// picture, which shows it no more. The
+/// exits the change itself added or changed are never dropped: refusing one
+/// is for the checks. An undo takes nothing along.
 pub(super) fn never_again(
     workflow: &Workflow,
     changed: &mut Workflow,
@@ -130,7 +132,10 @@ pub(super) fn never_again(
         .collect();
     let had = check(workflow, context);
     let never_before = never(workflow);
+    let shown_before = shown(workflow);
     loop {
+        let shown_now = shown(changed);
+        let by_command = states_of_commands(changed);
         let never_now = never(changed);
         let new: Vec<Problem> = check(changed, context)
             .into_iter()
@@ -145,7 +150,12 @@ pub(super) fn never_again(
                 _ => false,
             });
             let turned = never_before.contains(&exit.id) != never_now.contains(&exit.id);
-            let goes = left_alone.contains(&exit.id) && (lost || turned);
+            // The run itself says it, where the keys down are too many for
+            // the checks to tell apart.
+            let unseen = shown_before.contains(&exit.id)
+                && !shown_now.contains(&exit.id)
+                && !by_command.contains(&exit.from);
+            let goes = left_alone.contains(&exit.id) && (lost || turned || unseen);
             if goes {
                 gone.push(exit.id.clone());
             }
@@ -166,4 +176,24 @@ fn never(workflow: &Workflow) -> HashSet<String> {
         .filter(|one| one.code != REST_WITH_KEY)
         .map(|one| one.exit)
         .collect()
+}
+
+/// The exits the picture of `workflow` shows.
+fn shown(workflow: &Workflow) -> HashSet<String> {
+    let ways = diagram(workflow).transitions.into_iter();
+    ways.filter_map(|way| way.exit).collect()
+}
+
+/// The states a command from outside leads to, and those behind them: the
+/// picture leaves out what no key leads to, and it works all the same.
+fn states_of_commands(workflow: &Workflow) -> HashSet<u32> {
+    let commands = workflow.exits.iter().filter(|exit| exit.on == On::Command);
+    let mut open: Vec<u32> = commands.map(|exit| exit.to).collect();
+    let mut found = HashSet::new();
+    while let Some(circle) = open.pop() {
+        if circle != REST && found.insert(circle) {
+            open.extend(workflow.exits_from(circle).map(|exit| exit.to));
+        }
+    }
+    found
 }
