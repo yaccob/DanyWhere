@@ -17,7 +17,7 @@ use super::recommend::{
 use super::status::ModelFiles;
 use super::{engine, is_downloaded, PATHS, PROVIDER_ID};
 use danywhere_core::local_models::offer::Fit;
-use danywhere_core::local_models::view::{self, HelperVerdict, LocalModelOffer};
+use danywhere_core::local_models::view::{self, Counted, HelperVerdict, LocalModelOffer};
 use danywhere_core::local_models::{self, languages, Catalog, ModelEntry};
 use danywhere_core::settings::AppSettings;
 
@@ -85,13 +85,32 @@ pub fn offer_for(
     os: &str,
     memory_bytes: u64,
 ) -> LocalModelOffer {
-    view::offer_view(
+    let mut offer = view::offer_view(
         catalog,
         |entry| fit_in(entry, recommendation, os),
         &languages::offer_user_languages(settings),
         &languages::offer_prompt_languages(settings, PROVIDER_ID),
         memory_bytes,
-    )
+    );
+    offer.count_shortages(
+        catalog,
+        |entry| counted_in(entry, recommendation),
+        memory_bytes,
+    );
+    offer
+}
+
+/// What Sharplight counted for `entry` in `recommendation` (`None`:
+/// nothing), for a model that is too large to say by how much.
+fn counted_in(entry: &ModelEntry, recommendation: Option<&Recommendation>) -> Option<Counted> {
+    let answer = recommendation?;
+    let fit = answer.fit_of(&entry.id)?;
+    Some(Counted {
+        need_bytes: fit.need_bytes,
+        budget_bytes: answer.machine.memory_budget_bytes,
+        graphics_bytes: answer.machine.gpu.as_ref().map(|gpu| gpu.usable_bytes),
+        too_little_memory: fit.reason == Some(Misfit::Memory),
+    })
 }
 
 /// What Sharplight said of `entry` in `recommendation` (`None`: nothing), as
@@ -335,6 +354,24 @@ mod tests {
             (offer.models[0].fit, offer.models[0].fits),
             (OfferFit::Unknown, true)
         );
+    }
+
+    /// A model too large carries Sharplight's need and budget.
+    #[test]
+    fn a_model_too_large_says_what_it_needs_and_what_there_is() {
+        let offer = offer_for(
+            local_models::bundled(),
+            Some(&twelve_b_too_large()),
+            &german(),
+            "macos",
+            16 * GIB,
+        );
+        let shortage = offer.models[0].shortage.expect("12B is too large");
+        assert_eq!(
+            (shortage.need_bytes, shortage.have_bytes, shortage.graphics),
+            (9 * GIB, Some(7 * GIB), false)
+        );
+        assert_eq!(offer.models[1].shortage, None, "E4B fits");
     }
 
     /// Without the helper's answer the memory rule decides, as before.

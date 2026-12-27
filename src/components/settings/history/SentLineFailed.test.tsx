@@ -179,7 +179,7 @@ describe("the line Sent after a post-processing that gave no text", () => {
     );
     expect(text).toContain("The server passed it on to “OpenAI” (gpt-5).");
     expect(text).toContain(
-      "The profile's API key for “OpenAI” went to the server with it.",
+      "Your API key for “OpenAI” went to the server with it.",
     );
   });
 
@@ -192,7 +192,7 @@ describe("the line Sent after a post-processing that gave no text", () => {
     ]);
     expect(text).toContain("The server may have passed it on to “OpenAI”.");
     expect(text).toContain(
-      "The profile's API key for “OpenAI” may have gone to the server with it.",
+      "Your API key for “OpenAI” may have gone to the server with it.",
     );
   });
 
@@ -472,7 +472,7 @@ describe("what may have gone out, and what nobody knows", () => {
       "Not certain, no answer came: Sent to the server trooper-frankfurt:",
     );
     expect(text).toContain(
-      "The profile's API key for “OpenAI” may have gone to the server with it.",
+      "Your API key for “OpenAI” may have gone to the server with it.",
     );
     expect(text).toContain("Sent to “OpenAI” (gpt-5):");
   });
@@ -737,7 +737,7 @@ describe("the line Sent after a check of the word lists' names over a server", (
     );
     expect(text).toContain("The server passed it on to “OpenAI” (gpt-5).");
     expect(text).toContain(
-      "The profile's API key for “OpenAI” went to the server with it.",
+      "Your API key for “OpenAI” went to the server with it.",
     );
     expect(text).not.toContain(NOTHING);
   });
@@ -760,7 +760,7 @@ describe("the line Sent after a check of the word lists' names over a server", (
     );
     expect(text).not.toContain("passed it on");
     expect(text).toContain(
-      "The profile's API key for “OpenAI” went to the server with it.",
+      "Your API key for “OpenAI” went to the server with it.",
     );
   });
 

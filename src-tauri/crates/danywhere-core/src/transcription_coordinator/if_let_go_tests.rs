@@ -58,6 +58,7 @@ pub(in crate::transcription_coordinator) fn changed(without: &[&str]) -> AppSett
         crate::profile_layers::OwnEntries {
             own: Default::default(),
             off: without.iter().map(|id| id.to_string()).collect(),
+            gone: Default::default(),
         },
     );
     settings.profiles.push(mail);

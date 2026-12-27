@@ -816,7 +816,7 @@
     },
     "instructionKeys": {
       "title": "Dreceres d'instrucció",
-      "description": "Durant una gravació, una drecera d'instrucció canvia del text a una instrucció: el que dius després no s'insereix, sinó que diu al posprocessament què ha de fer amb el text, per exemple «tradueix això al polonès». Toca-la, i una drecera de final envia el dictat; mantén-la premuda, i en deixar-la anar s'envia el dictat tal com s'ha configurat aquí. Un dictat així sempre es posprocessa.",
+      "description": "Durant una gravació, una drecera d'instrucció canvia del text a una instrucció: el que dius després no s'insereix, sinó que diu al postprocessament què ha de fer amb el text, per exemple «tradueix això al polonès». Toca-la, i una drecera de final envia el dictat; mantén-la premuda, i en deixar-la anar s'envia el dictat tal com s'ha configurat aquí. Un dictat així sempre es postprocessa.",
       "onlyWhileRecording": "Només s'ocupa durant una gravació.",
       "add": "Afegeix una drecera d'instrucció",
       "addPressKeys": "Prem la combinació per a la nova drecera d'instrucció",
@@ -848,7 +848,7 @@
         "separator": " ▸ "
       },
       "sendContext": "Envia el context",
-      "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Només compta quan el dictat es posprocessa.",
+      "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Només compta quan el dictat es postprocessa.",
       "addPressKeys": "Prem la combinació per a la nova drecera de final",
       "lastOne": "Ha de quedar una drecera de final, perquè una gravació sempre es pugui acabar.",
       "held": "{{shortcut}} mantinguda premuda",
@@ -1234,25 +1234,25 @@
       },
       "serverPostProcessing": {
         "title": "Postprocessament al servidor",
-        "description": "Qui postprocessa un dictat quan es fa servir un servidor. De fàbrica ho fa el proveïdor configurat a cada perfil, des d'aquest ordinador.",
+        "description": "Qui postprocessa un dictat quan es fa servir un servidor. De fàbrica ho fa el proveïdor configurat, des d'aquest ordinador.",
         "who": {
           "label": "Postprocessat per",
-          "off": "El proveïdor configurat al perfil, des d'aquest ordinador",
+          "off": "El proveïdor configurat, des d'aquest ordinador",
           "model": "{{model}} al servidor",
           "modelNotOffered": "{{model}} al servidor (ara no s'ofereix)",
-          "forward": "El proveïdor configurat al perfil, a través del servidor",
-          "forwardNotOffered": "El proveïdor configurat al perfil, a través del servidor (ara no s'ofereix)"
+          "forward": "El proveïdor configurat, a través del servidor",
+          "forwardNotOffered": "El proveïdor configurat, a través del servidor (ara no s'ofereix)"
         },
         "modelNote": "El dictat va al servidor; cap altre proveïdor no el rep.",
-        "forwardNote": "El dictat i la clau de l'API del perfil van al servidor, que pregunta al proveïdor.",
-        "forwardHeldBack": "La transmissió al proveïdor definit al perfil està desactivada: es va triar amb una connexió xifrada i l'adreça del servidor ara no està xifrada, de manera que la clau API del perfil sortiria sense xifrar. Torna-la a triar per transmetre igualment, o dona al servidor una adreça xifrada (wss:// o https://) i tornarà.",
-        "forwardsTo": "El dictat i la clau API del perfil van al servidor, que passa el dictat a {{recipient}}.",
+        "forwardNote": "El dictat i la vostra clau de l'API per al proveïdor van al servidor, que pregunta al proveïdor.",
+        "forwardHeldBack": "La transmissió al proveïdor configurat està desactivada: es va triar amb una connexió xifrada i l'adreça del servidor ara no està xifrada, de manera que la vostra clau API per al proveïdor sortiria sense xifrar. Torneu-la a triar per transmetre igualment, o doneu al servidor una adreça xifrada (wss:// o https://) i tornarà.",
+        "forwardsTo": "El dictat i la vostra clau API per al proveïdor van al servidor, que passa el dictat a {{recipient}}.",
         "notHandedOn": "El servidor no passa res: aquest ordinador consulta {{recipient}} directament.",
         "fallbackTo": "Si el servidor no fa el postprocessament, aquest ordinador envia el dictat a {{recipient}}.",
         "fallback": {
           "label": "Si el servidor no postprocessa",
           "keepText": "Inserir el text tal com s'ha dictat",
-          "profileProvider": "Fer servir el proveïdor configurat al perfil, amb un avís"
+          "profileProvider": "Fer servir el proveïdor configurat, amb un avís"
         },
         "noServer": "No hi ha cap servidor configurat.",
         "noSession": "Ara mateix no hi ha connexió amb el servidor.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va a «{{provider}}».",
         "llmCheckDescriptionServer": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va al model de llenguatge de {{server}}.",
         "llmCheckDescriptionOwnServer": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va al model de llenguatge del servidor de DanyWhere.",
-        "llmCheckDescriptionServerForward": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va a {{server}}, que el passa a «{{provider}}» amb la clau de l'API del perfil.",
-        "llmCheckDescriptionServerForwardInDefaults": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va a {{server}}, que el passa a «{{provider}}» amb la clau de l'API de la configuració bàsica.",
+        "llmCheckDescriptionServerForward": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va a {{server}}, que el passa a «{{provider}}» amb la vostra clau de l'API per a aquest proveïdor.",
         "llmCheckNeedsModel": "Cal un proveïdor de postprocessament amb un model, o un servidor amb un model de llenguatge que escrigui els teus dictats.",
         "llmCheckServerTooOld": "Ara no: {{server}} funciona amb una versió antiga que no pot comprovar noms, i on el servidor no fa el postprocessament conserves el text tal com l'has dictat. Actualitza el servidor, o a la pàgina {{page}} posa «{{fallback}}» a «{{choice}}»: llavors «{{provider}}» els comprova.",
         "llmCheckNever": "No mentre el posprocessament estigui configurat a «{{mode}}»: llavors no s'envia res a cap proveïdor.",
@@ -1509,7 +1508,7 @@
           "title": "Vols restablir tots els ajustos?",
           "text": "DanyWhere es configurarà com a nou i es reiniciarà. Abans es fa una còpia de seguretat des de la qual pots restaurar-ho tot.",
           "goes": "Torna a com ve DanyWhere",
-          "goesList": "Dreceres, perfils, flux de treball, elecció del model de veu, micròfon, sons, overlay, postprocessament, ajustos de l’app",
+          "goesList": "Dreceres, perfils, flux de treball, elecció del model de veu, micròfon, sons, finestra superposada, postprocessament, ajustos de l’app",
           "stays": "Es queda",
           "staysList": "Claus d’API, servidor i inicis de sessió, historial i enregistraments amb els seus límits «{{storage}}» i «{{keep}}», models, peces, llistes de paraules i els teus propis prompts",
           "earlierKept": "La còpia del {{date}} es queda: restaurar porta els ajustos d’aleshores.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "«{{name}}» és activa aquí: {{profiles}}. Si la suprimiu, desapareix de tots.",
           "runsAlone": "Aquesta indicació encara conté ${output}, per això s'executa sola: mentre és activa, les altres indicacions actives queden fora.",
           "runsAloneBadge": "S'executa sola",
+          "unsaved": "Sense desar",
           "length_zero": "{{count}} caràcters",
           "length_one": "{{count}} caràcter",
           "length_two": "{{count}} caràcters",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Encara no s'ha mesurat en {{languages}}",
             "cleansUpBadly": "No poleix els dictats de manera fiable en {{languages}}",
             "suggestedFor": "Suggerit per a aquest ordinador i per dictar en {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} necessita {{need}} de memòria, i aquest ordinador en té {{have}} per a un model. És massa gran per a aquest ordinador.",
+            "graphics": "{{name}} necessita {{need}} de memòria gràfica, i els gràfics d'aquest ordinador en tenen {{have}}. És massa gran per a aquest ordinador.",
+            "graphicsUnknown": "{{name}} necessita {{need}} de memòria gràfica. El DanyWhere no ha pogut confirmar que aquest ordinador en tingui tanta.",
+            "plain": "{{name}} és massa gran per a aquest ordinador.",
+            "stays": "Està baixat i es continua fent servir; pot ser lent o no carregar-se.",
+            "unusable": "Està baixat, però el DanyWhere no el pot fer servir en aquest ordinador. El fitxer es conserva fins que el suprimiu.",
+            "noneFits": "Cap model local no cap en aquest ordinador.",
+            "useInstead": "Fes servir {{name}} en lloc seu",
+            "downloadAnyway": "Baixa'l igualment …",
+            "downloadConfirm": "Baixa {{size}} encara que sigui massa gran"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} en aquest ordinador; no s'ha consultat el servidor",
           "viaServer": "{{step}} a través del servidor {{server}}",
           "viaServerUnnamed": "{{step}} a través del servidor",
-          "providerUnreachable": "{{step}} pel proveïdor configurat al perfil, perquè el servidor no ha respost",
-          "providerFailed": "{{step}} pel proveïdor configurat al perfil, perquè el servidor no ha pogut fer-ho",
-          "providerNotOffered": "{{step}} pel proveïdor configurat al perfil, perquè el servidor no ofereix el postprocessament triat",
+          "providerUnreachable": "{{step}} pel proveïdor configurat aleshores, perquè el servidor no ha respost",
+          "providerFailed": "{{step}} pel proveïdor configurat aleshores, perquè el servidor no ha pogut fer-ho",
+          "providerNotOffered": "{{step}} pel proveïdor configurat aleshores, perquè el servidor no ofereix el postprocessament triat",
           "ai": "Postprocessat",
           "aiPrompt": "Postprocessat amb «{{prompt}}»",
           "user": "Editat per vós",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Enviat al servidor: {{items}}",
         "viaServer": "Enviat al servidor {{server}} i, a través d'ell, a {{provider}}: {{items}}",
         "viaServerUnnamed": "Enviat al servidor i, a través d'ell, a {{provider}}: {{items}}",
-        "keyToServer": "La clau de l'API del perfil per a {{provider}} també ha anat al servidor.",
+        "keyToServer": "La vostra clau de l'API per a {{provider}} també ha anat al servidor.",
         "failedTo": "Enviat a {{provider}}, sense resultat: {{items}}",
         "failedMaybeTo": "Potser ha arribat a {{provider}}; no ha arribat cap resposta: {{items}}",
         "failedToUnknown": "Enviat al proveïdor del postprocessament, sense resultat: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Potser ha arribat al servidor; no ha arribat cap resposta: {{items}}",
         "failedPassedOn": "El servidor ho ha passat a {{provider}}.",
         "failedMaybePassedOn": "Potser el servidor ho ha passat a {{provider}}.",
-        "keyMaybeToServer": "Potser la clau de l'API del perfil per a {{provider}} també ha anat al servidor.",
+        "keyMaybeToServer": "Potser la vostra clau de l'API per a {{provider}} també ha anat al servidor.",
         "fromHistory": "Des de l'historial: {{sent}}",
         "unknownWhetherSent": "El postprocessament no ha donat cap resultat. No se sap si s'hi va enviar el dictat.",
         "notCertain": "No és segur, no ha arribat cap resposta: {{sent}}",
@@ -2869,7 +2881,7 @@
     },
     "collectedContext": {
       "title": "Peces",
-      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Una peça del context va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat el final del qual porta les peces de context («Portar peces de context» al flux de treball, activat de fàbrica), al proveïdor que el posprocessi. Una peça del text s'insereix un cop, amb el dictat següent, sigui quina sigui la drecera que l'acabi, posprocessat o no. Si aquest dictat es posprocessa, també va al proveïdor. Les peces no caduquen i es mantenen després de reiniciar. Un cop inserida, una peça de text es queda però desactivada: només una instrucció parlada sense dictat hi torna a treballar, fins que l'activeu, afegiu text nou o l'elimineu.",
+      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Una peça del context va amb els vostres dictats fins que l'elimineu: amb cada dictat postprocessat el final del qual porta les peces de context («Portar peces de context» al flux de treball, activat de fàbrica), al proveïdor que el postprocessi. Una peça del text s'insereix un cop, amb el dictat següent, sigui quina sigui la drecera que l'acabi, postprocessat o no. Si aquest dictat es postprocessa, també va al proveïdor. Les peces no caduquen i es mantenen després de reiniciar. Un cop inserida, una peça de text es queda però desactivada: només una instrucció parlada sense dictat hi torna a treballar, fins que l'activeu, afegiu text nou o l'elimineu.",
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
       "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix al context» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
       "notOnThisSystem": "Afegir peces encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "S'instal·la després del dictat",
     "updateInstallsAtQuit": "S'instal·la en sortir de DanyWhere",
     "restarting": "S'està reiniciant...",
+    "installing": "S'està instal·lant...",
     "checkForUpdates": "Comprova si hi ha actualitzacions",
     "skippedHint": "Heu omès aquesta versió. Feu clic per llegir què hi ha de nou; a Actualitzacions, «Torna-la a mostrar» l'ofereix de nou."
   },
@@ -3688,7 +3701,7 @@
     "postProcessEffortRefusedTitle": "Esforç rebutjat",
     "postProcessEffortRefused": "{{model}} ha rebutjat l'esforç triat, així que el text ha arribat amb el valor per defecte del model. Trieu un altre esforç, o «Per defecte del model», al costat del model de postprocessament.",
     "serverDidNotPostProcessTitle": "El servidor no ha postprocessat",
-    "serverDidNotPostProcess": "El servidor no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor configurat al perfil des d'aquest ordinador.",
+    "serverDidNotPostProcess": "El servidor no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor configurat des d'aquest ordinador.",
     "wordListCheckFailedTitle": "Ha fallat la comprovació de noms",
     "wordListCheckFailed": {
       "provider": "La comprovació de les llistes de paraules no s'ha fet: el proveïdor l'ha rebutjada o no s'hi ha pogut arribar. El teu text s'ha inserit sense la comprovació. Revisa el proveïdor i la clau a Postprocessament.",
@@ -3853,7 +3866,7 @@
       "mayCheckNamesService": "El text pot anar al servidor del DanyWhere ({{country}}) per comprovar els noms de les teves llistes de paraules.",
       "via": "Passa per {{server}}.",
       "viaService": "Passa pel servidor del DanyWhere ({{country}}).",
-      "fallback": "El servidor no ha fet el postprocessament, així que aquest ordinador pregunta al proveïdor del perfil.",
+      "fallback": "El servidor no ha fet el postprocessament, així que aquest ordinador pregunta al proveïdor configurat.",
       "withAudio": {
         "postProcessing": "El text també hi va, per al postprocessament.",
         "mayCheckNames": "El text també hi pot anar, per comprovar els noms de les teves llistes de paraules."
@@ -3929,12 +3942,13 @@
       "loading": "S'està baixant … {{percent}} %",
       "loadingNoSize": "S'està baixant …",
       "keepDictating": "Podeu tancar això i continuar dictant. El DanyWhere només es reinicia quan tot s'hagi baixat.",
+      "keepDictatingAtQuit": "Podeu tancar això i continuar dictant. Quan tot s'hagi baixat, la {{version}} s'instal·larà en tancar el DanyWhere.",
       "waits": "Baixada. Hi ha un dictat en curs: el DanyWhere es reinicia tan bon punt s'inserti el text.",
-      "atNextStart": "Només al proper inici",
+      "atNextStart": "Instal·la al proper inici",
+      "choices": "«{{atNextStart}}» baixa ara la {{version}} i l'instal·la quan tanqueu el DanyWhere. Amb «{{later}}» no es baixa res.",
       "atQuit": "La versió {{version}} s'ha baixat i s'instal·larà quan tanqueu el DanyWhere.",
       "failed": "No s'ha instal·lat.",
       "keepsRunning": "La vostra versió {{installed}} continua funcionant com fins ara.",
-      "tryAgain": "Torna-ho a provar",
       "password": "El sistema us demanarà la contrasenya durant la instal·lació, perquè el paquet s'instal·la per a tots els usuaris d'aquest ordinador.",
       "homebrew": "Instal·lat amb Homebrew? També pots actualitzar-lo al Terminal:",
       "copyCommand": "Copia l’ordre",
@@ -3944,7 +3958,8 @@
       "packageManager": "El vostre sistema manté al dia aquesta còpia, no el mateix DanyWhere. Quan el gestor de paquets ofereixi la {{version}}, arribarà amb la propera actualització del sistema.",
       "gotIt": "Entès",
       "openReleases": "Obriu GitHub Releases",
-      "installing": "S'està instal·lant la {{version}} … El DanyWhere es tornarà a iniciar d'aquí a un moment."
+      "installing": "S'està instal·lant la {{version}} … El DanyWhere es tornarà a iniciar d'aquí a un moment.",
+      "installingAtQuit": "S'està instal·lant la {{version}} … Després el DanyWhere es tancarà."
     },
     "settings": {
       "checks": {

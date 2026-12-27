@@ -1,0 +1,175 @@
+{
+  "$schema": "./workflow-rules.schema.json",
+  "version": 2,
+  "about": "What a workflow of DanyWhere can do and what always holds. The run, the editor, the checks and the picture read this file; none of them has a rule of its own. Where more than one answer is reasonable, the line says what the app does today, and open_decisions holds the other one, which does not apply. A line that differs from the app says how. The step of a line is the one of the four it is built in: 1 keys and states, 2 recording text, 3 instruction and post-processing, 4 the rest; a step needs no line of a later one.",
+
+  "variables": [
+    {"id": "key", "step": 1,       "values": ["up", "down", "held"], "says": "Of each key: up, down, or held (down for longer than the hold time)."},
+    {"id": "recording", "step": 1, "values": ["none", "secret", "text", "instruction"], "says": "Of a state: what it records; secret means that nothing shows. Whether the microphone is open yet or a start still waits says the queue."},
+    {"id": "work", "step": 2,      "values": ["nothing", "spoken_text", "spoken_instruction", "text", "text_with_instruction", "checked", "done"], "says": "Of an exit: what its steps have in hand; every exit begins with nothing."},
+    {"id": "saved", "step": 2,     "values": ["no", "yes"], "says": "Of an exit: whether it put its text into History."},
+    {"id": "delivered", "step": 2, "values": ["no", "inserted", "clipboard"], "says": "Of an exit: where it put its text."},
+    {"id": "at_work", "step": 2,   "values": ["no", "yes"], "says": "Of the app: whether a dictation is still being worked on. It begins with an exit after which nothing is recorded any more, and is over when the text is worked through, not when it is inserted, also after a failure. Each end carries the number of its dictation; another's counts for nothing. No event tells the workflow."}
+  ],
+
+  "events": [
+    {"id": "press", "step": 1,   "needs": {"key": ["up"]},           "changes": {"key": "down"}, "says": "Only a key that is up can be pressed."},
+    {"id": "hold", "step": 1,    "needs": {"key": ["down"]},         "changes": {"key": "held"}, "says": "The hold time passes once for each press, counted from the press; an exit may name a time of its own. The files of workflows call the event time."},
+    {"id": "release", "step": 1, "needs": {"key": ["down", "held"]}, "changes": {"key": "up"},   "says": "Only a key that is down can be released."},
+    {"id": "ignore", "step": 1,  "needs": {"key": ["up"]},           "changes": {},              "says": "The key does nothing here and does not reach the app in front; the workflow does not take it.", "differs": "The key counts as down."},
+    {"id": "command", "step": 4, "needs": {},                        "changes": {},              "says": "A command from outside moves no key, so it has no release."},
+    {"id": "cancel", "step": 4,  "needs": {},                        "changes": {},              "by": ["escape", "overlay_cross", "command_cancel"], "says": "A person cancels. Escape is no key of the workflow then and holds nothing up; it cancels only while a recording shows, and not on Linux, where the cross and the command do."},
+    {"id": "fail", "step": 4,    "needs": {"recording": ["secret", "text", "instruction"]}, "changes": {}, "by": ["no_microphone", "microphone_gone"], "says": "The recording breaks off by itself, or never began."},
+    {"id": "reset", "step": 4,   "needs": {"recording": ["none"]},   "changes": {},              "by": ["tray"], "says": "A person asks the tray for the way back to rest."},
+    {"id": "away", "step": 4,    "needs": {},                        "changes": {"key": "up"}, "of": "every_key", "by": ["sleep", "lock", "keyboard_gone"], "says": "The computer sleeps or locks, or the keyboard is gone: no release will be heard. An exit for it finds every key up."},
+    {"id": "switch", "step": 4,  "needs": {},                        "changes": {},              "by": ["profile"], "says": "The keys of another profile apply from now on."},
+    {"id": "edit", "step": 4,    "needs": {},                        "changes": {},              "by": ["settings"], "says": "A person changed this workflow while it runs."}
+  ],
+
+  "unanswered": [
+    {"event": "press", "step": 1,   "to": "app",    "changes": {},                    "says": "A key without an exit belongs to the app in front, and so does its release; unless it is deferred.", "differs": "A key without an exit counts as down."},
+    {"event": "hold", "step": 1,    "to": "same",   "changes": {},                    "says": "Where nothing waits for the hold time, nothing happens; a state that waits for it later still gets it."},
+    {"event": "release", "step": 1, "to": "same",   "changes": {"key": "up"},         "says": "The key is up, the rest stays."},
+    {"event": "command", "step": 4, "to": "same",   "changes": {},                    "says": "A command without an exit does nothing; unless it is deferred."},
+    {"event": "cancel", "step": 4,  "needs": {"recording": ["secret", "text", "instruction"]}, "to": "origin", "once": {"key": ["up"]}, "changes": {"recording": "none"}, "drops": ["at_work"], "says": "The recording is dropped, also one that still waits, and with it the dictation still worked on or inserted. Once every key is up the workflow is back in the last state in which nothing was recorded and no key was down. No release on the way there runs a step.", "differs": "It is back at once, with the keys still down."},
+    {"event": "cancel", "step": 4,  "needs": {"recording": ["none"]}, "to": "same", "changes": {}, "drops": ["at_work"], "says": "Where nothing is recorded, cancelling drops the dictation still worked on or inserted and moves nothing here."},
+    {"event": "fail", "step": 4,    "to": "origin", "once": {"key": ["up"]}, "changes": {"recording": "none"}, "says": "As a cancelled recording."},
+    {"event": "reset", "step": 4,   "to": "rest",   "once": {"key": ["up"]}, "changes": {}, "says": "Rest, once every key is up."},
+    {"event": "away", "step": 4,    "to": "same",   "changes": {},                    "says": "Nothing happens: a recording goes on, and a key that was down counts as down until it is pressed again."},
+    {"event": "switch", "step": 4,  "needs": {"recording": ["none"]}, "to": "own", "changes": {}, "says": "A state belongs to its workflow, not to the app: each workflow stays where it is and still hears the releases of its keys, and the other goes on where it was last, at first at rest."},
+    {"event": "switch", "step": 4,  "needs": {"recording": ["secret", "text", "instruction"]}, "to": "counterpart", "changes": {}, "says": "The recording goes on in the state of the other workflow that records the same with the same keys down, the lowest number first; where it has none, this workflow stays until it is at rest. Back again with no event between, it is where it was.", "differs": "Where there is no such state the lists of keys decide, hold times count anew, and a key the other workflow doesn't name is forgotten."},
+    {"event": "edit", "step": 4,    "needs": {"recording": ["none"]}, "to": "rest", "once": {"key": ["up"]}, "changes": {}, "says": "The changed workflow begins at rest."},
+    {"event": "edit", "step": 4,    "needs": {"recording": ["secret", "text", "instruction"]}, "to": "same", "changes": {}, "says": "The recording ends in the workflow it began in; the changed one applies after it."}
+  ],
+
+  "deferred": {
+    "step": 4,
+    "events": ["press", "command"],
+    "in": {"recording": ["none"], "exits": ["release"]},
+    "at_most_ms": 500,
+    "emptied_by": ["cancel", "reset", "edit", "away"],
+    "says": "In a state from which only releases lead on, and on the way of an event that waits until the keys are up, what has no exit there but one in the state they lead to waits until then and happens in its order and with its own release. After at_most_ms the keys still down count as released, and their real release is no event any more.",
+    "differs": "The start waits for the last dictation alone, not for the key; where there is none to work on it starts at once, so up to 500 ms earlier than here."
+  },
+
+  "queue": {
+    "step": 2,
+    "steps": ["start_recording", "start_secret", "start_instruction"],
+    "until": {"at_work": ["no"]},
+    "cut": ["stop_recording", "start_instruction"],
+    "left_out_while_waiting": ["start_instruction"],
+    "says": "The state always changes at once. Only these steps wait, until the last dictation is worked through; every other one runs at once, pass_key and discard_recording too. A recording that is ended or dropped before it began never was: no text, nothing in History. A secret start that is held while it waits waits as an open one.",
+    "cut_says": "An exit with both steps of cut is one cut: the microphone stays open, the instruction records from that moment on, and the text before it is recognized beside it.",
+    "left_out_says": "While a start waits, an exit with one of these steps is left out, as if it weren't drawn: its key goes to the app in front. Only a release can't be left out; it leads where a recording that breaks off leads.",
+    "differs": "Until then the state stays, and one press waits at most: an end key does nothing instead of taking the start back, and a start at a release is lost."
+  },
+
+  "guards": [
+    {"id": "way_out", "step": 4, "when": "another app holds the keys and no end key of the state gets through", "event": "press", "of": "a start key", "needs": {"recording": ["text", "instruction"]}, "steps": ["stop_recording", "recognize", "history", "insert"], "to": "rest", "once": {"key": ["up"]}, "says": "The recording ends without post-processing; without this only a cancel would be left, and that drops it."},
+    {"id": "start_lock", "step": 4, "when": "an update is being installed", "leaves_out": ["start_recording", "start_secret", "start_instruction"], "needs": {"recording": ["none"]}, "says": "An exit that starts a recording is left out as in the queue, and the person is told; for a secret one at its hold time, since until then it may be a key that is typed."}
+  ],
+
+  "commands": [
+    {"id": "toggle", "step": 4,              "says": "The command line's --toggle-transcription and its signal."},
+    {"id": "toggle_post_process", "step": 4, "says": "The command line's --toggle-post-process and its signal."}
+  ],
+
+  "keys": [
+    {"id": "main_key", "step": 1,     "says": "A combination is its main key: Option+Space is down until Space goes up, whatever Option does. A combination of modifiers only is a key of its own, either side."},
+    {"id": "which_exit", "step": 1,   "says": "A press takes the exit of its very combination, else the one it matches without modifiers still down from an earlier combination, else the one for any other key."},
+    {"id": "other", "step": 2,        "says": "Any other key is a key without an exit in this state. A modifier alone is not one, nor is a shortcut of the whole app. It stands for the one key pressed, is down until that key goes up, and a step can name it only until then."},
+    {"id": "repeat", "step": 1,       "says": "A press of a key that is down is a repeat and no event. Only where whoever reports the keys knows that it is none was the key's release lost: that one comes first.", "differs": "The key is forgotten without the exit of its release."},
+    {"id": "held_back", "step": 4,    "says": "The key of a secret recording is held back from the app in front until its release, its hold time or another key says what it was. Where it can't be held back, start_secret shows the recording at once, reveal_recording has nothing left to do and pass_key passes nothing; the states and exits are the same."},
+    {"id": "hold_first", "step": 1,   "says": "Hold times that have passed come before the event that follows them, the earliest first. Where whoever reports the keys also reports the hold, no clock counts."},
+    {"id": "bounce", "step": 1,       "says": "A key that bounces or repeats is the business of whoever reports the keys, each key for itself; the workflow hears one press and one release.", "differs": "For 30 ms after a press no other counts, not even one of another key; a release waits 50 ms."},
+    {"id": "taken", "step": 1,        "says": "A key is taken from the app in front where the state has an exit for it, where it is deferred, and while it is down; nowhere else.", "differs": "During a recording every key of every recording state is taken."}
+  ],
+
+  "effects": [
+    {"id": "start_recording", "step": 2,   "cases": [{"needs": {"recording": ["none"], "work": ["nothing"]}, "changes": {"recording": "text"}}], "says": "Begins to record the text."},
+    {"id": "start_secret", "step": 4,      "cases": [{"needs": {"recording": ["none"], "work": ["nothing"]}, "changes": {"recording": "secret"}}], "says": "Only the microphone runs, nothing shows."},
+    {"id": "reveal_recording", "step": 4,  "cases": [{"needs": {"recording": ["secret"]}, "changes": {"recording": "text"}}], "says": "The secret recording shows and goes on as the text."},
+    {"id": "discard_recording", "step": 2, "cases": [{"needs": {"recording": ["secret", "text", "instruction"]}, "changes": {"recording": "none"}}], "says": "The recording is dropped."},
+    {"id": "pass_key", "step": 4,          "cases": [{"needs": {"recording": ["none"]}, "changes": {"key": "up"}}], "takes": ["key"], "says": "A key goes on to the app in front as if DanyWhere were not there; if it is still down, it is no longer the workflow's."},
+    {"id": "stop_recording", "step": 2,    "cases": [{"needs": {"recording": ["text"], "work": ["nothing"]}, "changes": {"recording": "none", "work": "spoken_text"}},
+                                          {"needs": {"recording": ["instruction"], "work": ["nothing"]}, "changes": {"recording": "none", "work": "spoken_instruction"}}], "says": "The microphone closes."},
+    {"id": "recognize", "step": 2,         "cases": [{"needs": {"work": ["spoken_text"]}, "changes": {"work": "text"}},
+                                          {"needs": {"work": ["spoken_instruction"]}, "changes": {"work": "text_with_instruction"}}], "says": "Speech becomes text."},
+    {"id": "start_instruction", "step": 3, "cases": [{"needs": {"recording": ["none"], "work": ["text"], "saved": ["no"], "delivered": ["no"]}, "changes": {"recording": "instruction", "work": "nothing"}},
+                                          {"needs": {"recording": ["none"], "work": ["nothing"]}, "changes": {"recording": "instruction"}}], "says": "Records the spoken instruction, for the text recognized just now or for the text pieces alone."},
+    {"id": "check_names", "step": 3,       "cases": [{"needs": {"work": ["text", "text_with_instruction"]}, "changes": {"work": "checked"}}], "says": "Checks the names of the word lists, only where nothing is post-processed."},
+    {"id": "post_process", "step": 3,      "cases": [{"needs": {"work": ["text"]}, "changes": {"work": "done"}},
+                                          {"needs": {"work": ["text_with_instruction"]}, "changes": {"work": "done"}}], "takes": ["prompt_id", "earlier_dictations", "pieces"], "says": "The text goes to the language model, with the spoken instruction where there is one."},
+    {"id": "history", "step": 2,           "cases": [{"needs": {"work": ["text", "text_with_instruction", "checked", "done"], "saved": ["no"]}, "changes": {"saved": "yes"}}], "says": "An entry in History."},
+    {"id": "insert", "step": 2,            "cases": [{"needs": {"work": ["text", "text_with_instruction", "checked", "done"], "delivered": ["no"]}, "changes": {"delivered": "inserted"}}], "says": "The text goes into the app in front."},
+    {"id": "clipboard", "step": 2,         "cases": [{"needs": {"work": ["text", "text_with_instruction", "checked", "done"], "delivered": ["no"]}, "changes": {"delivered": "clipboard"}}], "says": "The text goes onto the clipboard instead."},
+    {"id": "type_text", "step": 2,         "cases": [{"needs": {}, "changes": {}}], "beside": ["insert", "clipboard"], "takes": ["text"], "says": "Appends a fixed text; only beside inserting or the clipboard."},
+    {"id": "send_key", "step": 2,          "cases": [{"needs": {}, "changes": {}}], "beside": ["insert"], "takes": ["key"], "says": "Presses a key in the app in front, or the other key that was just pressed; only beside inserting."}
+  ],
+
+  "exit_ends": [
+    {"id": "nothing_in_hand", "step": 2, "any": [{"work": ["nothing"]}, {"work": ["text", "text_with_instruction", "checked", "done"], "saved": ["yes"]}], "says": "What was recorded is recognized and in History before the exit is over; nothing spoken gets lost."},
+    {"id": "over_after_it", "step": 4,   "on": ["cancel", "fail"], "any": [{"recording": ["none"]}], "says": "After a cancel or a recording that broke off nothing is recorded."}
+  ],
+
+  "rest": {
+    "step": 1,
+    "state": 0,
+    "needs": {"recording": ["none"], "key": ["up"]},
+    "says": "Rest is where nothing is recorded and no key of the workflow is down. There is one, every run begins there, and it is reached like any other state: by an exit."
+  },
+
+  "always": [
+    {"id": "one_exit_per_event", "step": 1,    "level": "error",   "says": "An event has one exit in a state at most."},
+    {"id": "event_possible", "step": 1,        "level": "error",   "says": "Every exit can happen: its key is where the event needs it."},
+    {"id": "effect_possible", "step": 2,       "level": "error",   "says": "Every step finds what it needs, in its order."},
+    {"id": "one_content_per_state", "step": 1, "level": "error",   "says": "Whichever way leads into a state, the same is recorded and the same keys are down; a key it waits to be held for was not held before."},
+    {"id": "rest_is_quiet", "step": 1,         "level": "error",   "says": "An exit leads to rest only where nothing is recorded after it and no key is down."},
+    {"id": "name_once", "step": 1,             "level": "error",   "says": "A name belongs to one state, and only that state shows it."},
+    {"id": "known", "step": 1,                 "level": "error",   "says": "Every event, command and step stands in this file. An exit with a step of a newer version isn't taken, and the state stays."},
+    {"id": "secret_has_a_key", "step": 4,      "level": "warning", "says": "A recording is secret only while its key is down; the key's release, its hold time or another key shows it or drops it."},
+    {"id": "every_key_comes_up", "step": 1,    "level": "warning", "says": "A state in which a key is down has an exit for its release. The editor adds it with the press; where a person removes it, the picture warns."},
+    {"id": "way_to_rest", "step": 1,           "level": "warning", "says": "From every state a way leads to rest without cancelling; otherwise the picture warns."},
+    {"id": "reachable", "step": 1,             "level": "warning", "says": "Every state is reached from rest."},
+    {"id": "no_twins", "step": 1,              "level": "hint",    "says": "Two states with the same content and the same exits are one."},
+    {"id": "waiting_is_named", "step": 1,      "level": "hint",    "says": "A state that waits with no key down and nothing recorded has a name, or nobody can tell it from rest."}
+  ],
+
+  "editor": {
+    "tap": {"writes": ["press", "release"], "steps_at": "press", "says": "Only the editor offers a tap; it writes an ordinary press and release, and puts the steps at the press unless a person moves them. The workflow, the checks and the run know no tap."}
+  },
+
+  "older_files": [
+    {"id": "one_state_per_content", "step": 1, "says": "When a workflow is read, a state that is entered with different keys down becomes one state for each, joined by the releases; the name stays with the one with the fewest keys down. Where nothing is recorded, only the releases lead on from one with a key down that the state had no exit for. So an exit to rest with a key down leads through the releases first."},
+    {"id": "drop_impossible", "step": 1,       "says": "An exit that can never happen is left out."},
+    {"id": "press_without_effect", "step": 1,  "says": "A press without steps that leads back to its own state is read as ignore."},
+    {"id": "file_stays", "step": 1,            "says": "The file itself changes only with the next change a person makes; it is then saved complete and marked so, and is not completed again. Undo brings the older one back."},
+    {"id": "one_post_process", "step": 3,      "reads": {"post_process_with_instruction": "post_process"}, "says": "Post-processing with an instruction is the same step as without."},
+    {"id": "already_there", "step": 1,         "says": "What an older file breaks beyond that stays and runs; only a change that breaks a rule anew is turned down."},
+    {"id": "with_an_error", "step": 1,         "says": "A workflow that can't run is replaced, as long as it can't, by the one the four lists of keys make; no second way decides beside it.", "differs": "The lists of keys decide by rules of their own."}
+  ],
+
+  "outside": [
+    {"id": "processing", "step": 2,    "says": "How a dictation is worked on after its recording, and how it ends when it is cancelled. The workflow says that it begins and hears that it is over."},
+    {"id": "own_recording", "step": 4, "says": "A recording that DanyWhere's own field or a service of the system starts belongs to no workflow: the workflow rests meanwhile, and only that recording's own end or a cancel ends it. Today a dictation key ends it too."},
+    {"id": "registering", "step": 1,   "says": "Which key which system can report or hold back."},
+    {"id": "quiet_time", "step": 1,    "says": "That nothing happens for a time. So once or twice within 300 ms is no event; a second press is a press in the state after the first."},
+    {"id": "conditions", "step": 1,    "says": "An exit depends on its state and its event alone, never on the app in front, the time or what was said."}
+  ],
+
+  "tells": [
+    {"id": "position", "step": 1, "says": "The state, the keys down and since when, and what is deferred."},
+    {"id": "steps", "step": 1,    "says": "The steps in their order, each with the exit it stands at."},
+    {"id": "next_due", "step": 1, "says": "When the next hold time or the limit of what is deferred passes."},
+    {"id": "possible", "step": 1, "says": "Which events can happen here and which have an exit: for registering the keys, the editor and the picture."},
+    {"id": "shown", "step": 2,    "values": ["records", "waits", "nothing"], "says": "What the recorder does: records, waits for the last dictation, or nothing; whether a key holds the recording; and the name of the state. While it waits the overlay and the tray show no recording. A state without a recording shows only where it waits with no key down and isn't rest."}
+  ],
+
+  "open_decisions": [
+    {"id": "cancel_to", "step": 4, "set": {"in": "unanswered", "row": 4, "to": {"to": "rest"}}, "today": "Cancelling leads back to the state the recording was started from.", "other": "Cancelling leads to rest.", "means": "Whoever cancels while in a named state such as Dictate with T has to switch to it again, but always knows where a cancel leads.", "recommended": "other", "why": "Where it leads no longer depends on the way there; whoever wants to stay in a named state draws an exit for cancel."},
+    {"id": "switch_in_a_recording", "step": 4, "set": {"in": "unanswered", "row": 10, "to": {"to": "same"}}, "today": "When another app comes to the front during a dictation, its profile's keys apply at once.", "other": "The keys stay those the dictation began with until rest.", "means": "The key that began a dictation always ends it as it was drawn; a different end key of the other profile counts only from the next dictation on.", "recommended": "other", "why": "One workflow at a time; today's way finds no state to go to where the two workflows differ."},
+    {"id": "too_early", "step": 4, "set": {"in": "deferred", "to": {"events": []}}, "today": "Another start key pressed while the last end key is still down starts as soon as the last dictation is worked on, or at once where there was none. No line can say that without a second set of states in which the old key is down.", "other": "It does nothing until the end key is up.", "means": "With the line deferred nobody notices a difference as long as there is a dictation to work on; else 500 ms at most are missing. With the other the first words go unheard.", "recommended": "this file", "why": "Nothing is lost, and every way to rest stays drawn."},
+    {"id": "away", "step": 4, "set": {"in": "unanswered", "row": 8, "to": {"changes": {"key": "up"}}}, "today": "Sleep and lock change nothing: a recording held by a key goes on behind the lock screen until the key is pressed again.", "other": "Every key that is down is released, the last one first.", "means": "The held dictation ends and is inserted, but the lock screen is in front, so the text would go nowhere or into the password field.", "recommended": "an exit", "why": "In every state in which a key holds a recording the factory's workflow gets an exit for away with stop_recording, recognize and history: nothing is lost, and nothing is typed into the lock screen."},
+    {"id": "start_at_work", "step": 2, "set": {"in": "queue", "to": {"until": {}}}, "today": "A start waits until the last dictation is worked through; one that stands at a release is lost.", "other": "A start records at once, beside the work on the last dictation.", "means": "Whoever goes on speaking right away loses the words until the last text is there.", "recommended": "other", "why": "Nothing is lost; the recorder has to be able to do both at a time, so it comes after the rebuild. Until then a start at a release waits as well."}
+  ]
+}

@@ -24,7 +24,13 @@
 //! The same is asked of the shortcuts' lists, which make the workflow of a
 //! profile nobody changed in the diagram: what a shortcut appends, the
 //! earlier dictations it sends along, and the names' check of a profile
-//! that sends no text otherwise.
+//! that sends no text otherwise. And what would send only once the defaults
+//! change is asked for as well, since it is the profile's own from then on:
+//! the earlier dictations of a shortcut the file names as its own
+//! ([`HeldOwn`]), also where the defaults here send them there today, and
+//! the profile's own provider and model where it sends nothing yet because
+//! the defaults don't ([`sends_later`]; without consent they are the
+//! defaults').
 //!
 //! Every exit is looked at, whichever circle it leaves and whatever it
 //! waits for. The values a step may hold otherwise (microphone, sounds,
@@ -38,8 +44,9 @@ use specta::Type;
 
 use crate::end_keys::EndKey;
 use crate::profile_import_trust::shows_as_written;
+use crate::profile_layers::HeldOwn;
 use crate::profiles::{Profile, ProfileValues};
-use crate::settings::PasteMethod;
+use crate::settings::{PasteMethod, PostProcessMode};
 use crate::workflow::{Action, After, PiecesOverride, Step, Stored};
 
 const METHOD: &str = "paste_method";
@@ -72,18 +79,20 @@ pub enum StepConsent {
     RemoveContext,
 }
 
-/// What the steps of `values`' workflow ask for, given the defaults `here`
-/// and the program the profile itself asks for, `asked_path`; and how many
+/// What the steps of `values`' workflow ask for, given the defaults `here`,
+/// what the file says is the profile's own, `held`, and the program the
+/// profile itself asks for, `asked_path`; and how many
 /// things of them can't be shown as they are written and so are never
 /// taken.
 pub fn needed(
     values: &ProfileValues,
     here: &ProfileValues,
+    held: &HeldOwn,
     asked_path: Option<&str>,
 ) -> (Vec<StepConsent>, u32) {
     let mut needed: Vec<StepConsent> = Vec::new();
     let mut looking = values.clone();
-    let hidden = settle_steps(&mut looking, here, asked_path, &mut |step| {
+    let (hidden, _) = settle_steps(&mut looking, here, held, asked_path, &mut |step| {
         if !needed.contains(&step) {
             needed.push(step);
         }
@@ -94,24 +103,95 @@ pub fn needed(
 
 /// Leaves in the steps of `values`' workflow what `allowed` allows, `path`
 /// being the program the person allowed the profile itself. Called while
-/// `values` are as the file has them.
+/// `values` are as the file has them. What the profile isn't to send to
+/// later is taken from `held` too: it follows the defaults there.
 pub fn settle(
     values: &mut ProfileValues,
     here: &ProfileValues,
+    held: &mut HeldOwn,
     path: Option<&str>,
     allowed: &[StepConsent],
 ) {
-    settle_steps(values, here, path, &mut |step| allowed.contains(&step));
+    let (_, refused) = settle_steps(values, here, held, path, &mut |step| {
+        allowed.contains(&step)
+    });
+    if let Some(provider) = refused {
+        held.forget_value(PROVIDER);
+        held.forget_entry(MODELS, &provider);
+        held.forget_entry(MODELS, &here.post_process_provider_id);
+    }
 }
 
+/// How many things can't be shown, and the provider the profile isn't to
+/// send to later ([`sends_later`]).
 fn settle_steps(
     values: &mut ProfileValues,
     here: &ProfileValues,
+    held: &HeldOwn,
+    path: Option<&str>,
+    allows: &mut dyn FnMut(StepConsent) -> bool,
+) -> (u32, Option<String>) {
+    let later = sends_later(values, here, held);
+    let mut refused = None;
+    let mut hidden = settle_now(values, here, held, path, allows);
+    if let Some((provider_id, model)) = later {
+        let shows = shows_as_written(&model);
+        hidden += u32::from(!shows);
+        let id = provider_id.clone();
+        if !shows || !allows(StepConsent::SendsTo { provider_id, model }) {
+            let ours = &here.post_process_provider_id;
+            // Its model too, for when the defaults come to that provider.
+            for id in [&id, ours] {
+                match here.post_process_models.get(id) {
+                    Some(model) => values.post_process_models.insert(id.clone(), model.clone()),
+                    None => values.post_process_models.remove(id),
+                };
+            }
+            values.post_process_provider_id = ours.clone();
+            refused = Some(id);
+        }
+    }
+    (hidden, refused)
+}
+
+/// Where a profile that sends nothing as its file has it comes to send once
+/// the defaults post-process or check the names: its provider and model,
+/// where one of them is its own and it follows the defaults in whether it
+/// sends.
+fn sends_later(
+    values: &ProfileValues,
+    here: &ProfileValues,
+    held: &HeldOwn,
+) -> Option<(String, String)> {
+    let mode_follows = values.post_process_mode == here.post_process_mode
+        && !held.names_value("post_process_mode");
+    let check_follows = values.word_list_llm_check == here.word_list_llm_check
+        && !held.names_value("word_list_llm_check");
+    if values.post_process_mode != PostProcessMode::Never || !(mode_follows || check_follows) {
+        return None;
+    }
+    let of_file = &values.post_process_provider_id;
+    let mut known = here.post_process_providers.iter();
+    let id = match known.any(|provider| provider.id == *of_file) {
+        true => of_file,
+        false => &here.post_process_provider_id,
+    };
+    let own_provider =
+        *id != here.post_process_provider_id || (id == of_file && held.names_value(PROVIDER));
+    let model = values.post_process_models.get(id);
+    let own_model = model != here.post_process_models.get(id) || held.names_entry(MODELS, id);
+    (own_provider || own_model).then(|| (id.clone(), model.cloned().unwrap_or_default()))
+}
+
+fn settle_now(
+    values: &mut ProfileValues,
+    here: &ProfileValues,
+    held: &HeldOwn,
     path: Option<&str>,
     allows: &mut dyn FnMut(StepConsent) -> bool,
 ) -> u32 {
     let mut hidden = 0;
-    settle_lists(values, here, path, allows, &mut hidden);
+    settle_lists(values, here, held, path, allows, &mut hidden);
     let changed = |stored: &Value| !crate::workflow::stored::lossless(stored);
     let Some(stored) = values.workflow.take_if(|stored| changed(stored)) else {
         return hidden;
@@ -179,6 +259,7 @@ pub fn keep_out(profile: &mut Profile, values: &ProfileValues) {
 fn settle_lists(
     values: &mut ProfileValues,
     here: &ProfileValues,
+    held: &HeldOwn,
     path: Option<&str>,
     allows: &mut dyn FnMut(StepConsent) -> bool,
     hidden: &mut u32,
@@ -195,7 +276,15 @@ fn settle_lists(
         allows,
         hidden,
     };
-    lists.iter_mut().flatten().for_each(|end| asks.end(end));
+    for (name, list) in ["end_keys", "hold_keys", "instruction_keys"]
+        .into_iter()
+        .zip(&mut lists)
+    {
+        for end in list {
+            let own = held.names_entry(name, &end.id);
+            asks.end(end, own);
+        }
+    }
     let mut check = Step::of(Action::CheckNames);
     let checks = asks.values.word_list_llm_check && asks.step(&mut check, false);
     values.word_list_llm_check = checks;
@@ -319,9 +408,11 @@ impl Asks<'_> {
     }
 
     /// Leaves in the shortcut `end` what is allowed: all it appends or
-    /// nothing of it.
-    fn end(&mut self, end: &mut EndKey) {
-        if end.send_context && !self.earlier_dictations(false) {
+    /// nothing of it. One the file names as the profile's own goes on
+    /// sending earlier dictations when the defaults don't any more, so it
+    /// is asked about also where they send them there today.
+    fn end(&mut self, end: &mut EndKey, own: bool) {
+        if end.send_context && !self.earlier_dictations(own) {
             end.send_context = false;
         }
         let platform = crate::settings::system_platform();

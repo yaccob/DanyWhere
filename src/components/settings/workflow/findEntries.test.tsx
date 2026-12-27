@@ -175,11 +175,15 @@ test("a number is its circle first, then its boxes, then what leads there, and n
       const to = drawn.boxes.filter(
         (box) => box.from !== number && (box.to ?? 0) === number,
       );
-      for (const typed of [`${number}`, `Kreis ${number}`, `kreis${number}`]) {
+      for (const typed of [
+        `${number}`,
+        `Zustand ${number}`,
+        `zustand${number}`,
+      ]) {
         const found = narrowed(entries, typed, t);
         const said = [name, typed];
         expect([...said, found[0]?.id]).toEqual([...said, `circle-${id}`]);
-        // What says "Rest (0)" has no "circle" in it.
+        // What says "Rest (0)" has no "state" in it.
         expect([...said, ids(found)]).toEqual([
           ...said,
           either(

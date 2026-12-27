@@ -35,7 +35,6 @@ const KEYS: [string, number][] = [
   ["settings.advanced.wordLists.llmCheckDescriptionServer", 1],
   ["settings.advanced.wordLists.llmCheckDescriptionOwnServer", 1],
   ["settings.advanced.wordLists.llmCheckDescriptionServerForward", 1],
-  ["settings.advanced.wordLists.llmCheckDescriptionServerForwardInDefaults", 1],
   ["errors.wordListCheckFailed.provider", 1],
   ["errors.wordListCheckFailed.timeout", 1],
   ["errors.wordListCheckFailed.unreadable", 1],

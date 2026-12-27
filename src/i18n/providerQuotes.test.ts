@@ -67,7 +67,6 @@ const IN_TEMPLATE = [
   "settings.profileTransfer.importDoneWithKey",
   "settings.advanced.wordLists.llmCheckDescription",
   "settings.advanced.wordLists.llmCheckDescriptionServerForward",
-  "settings.advanced.wordLists.llmCheckDescriptionServerForwardInDefaults",
   "settings.advanced.wordLists.llmCheckServerTooOld",
   "settings.advanced.wordLists.llmCheckNotWith",
   "settings.postProcessing.setup.server.providerStepsIn",

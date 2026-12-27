@@ -435,9 +435,9 @@ pub fn apply_template(
 /// (`stored::undo_template`), or brings back what a change replaced
 /// (`stored::ReplacedWorkflows::undo`, a list of the same, all of it or
 /// nothing); refused with `since::CHANGED_SINCE` where anything it writes
-/// over changed since then in one of its layers, or where another layer
-/// would lose a workflow a person changed. Called under `update_settings`'
-/// lock.
+/// over changed since then in one of its layers, or where a workflow a
+/// person changed would be lost by it, another layer's or the one it brings
+/// back (`since::loses_a_workflow`). Called under `update_settings`' lock.
 pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), String> {
     let each = match undo {
         Value::Array(each) => each.as_slice(),
@@ -453,7 +453,7 @@ pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), Str
         undone.push(undo);
     }
     let platform = crate::settings::system_platform();
-    if since::takes_from_others(settings, &next, &undone, platform) {
+    if since::loses_a_workflow(settings, &next, &undone, platform) {
         return Err(since::CHANGED_SINCE.to_string());
     }
     *settings = next;

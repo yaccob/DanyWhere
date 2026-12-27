@@ -7,6 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Instant;
 
+mod choice;
+
 const SHOWN: &str = "0.11.0";
 const WITHIN: Duration = Duration::from_secs(5);
 
@@ -164,8 +166,10 @@ impl UpdatePackage for FakePackage {
     }
 }
 
+/// What the windows are told, in order; `at_loaded` runs once, when they
+/// hear that a version to be installed at once is loaded.
 #[derive(Default, Clone)]
-struct Told(Arc<Mutex<Vec<UpdateLoad>>>);
+struct Told(Arc<Mutex<Vec<UpdateLoad>>>, Arc<Mutex<Option<Hook>>>);
 
 impl LoadSink for Told {
     fn changed(&self, load: &UpdateLoad) {
@@ -173,6 +177,18 @@ impl LoadSink for Told {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(load.clone());
+        if matches!(
+            load,
+            UpdateLoad::Loaded {
+                when: InstallWhen::AfterDictation,
+                ..
+            }
+        ) {
+            let hook = self.1.lock().unwrap_or_else(PoisonError::into_inner).take();
+            if let Some(hook) = hook {
+                hook();
+            }
+        }
     }
 }
 
@@ -346,6 +362,15 @@ fn waiting(installed: bool) -> UpdateLoad {
 fn restarting() -> UpdateLoad {
     UpdateLoad::Restarting {
         version: SHOWN.into(),
+        when: InstallWhen::AfterDictation,
+    }
+}
+
+/// Installed as DanyWhere quits: no new start follows.
+fn quitting_with_it() -> UpdateLoad {
+    UpdateLoad::Restarting {
+        version: SHOWN.into(),
+        when: InstallWhen::AtQuit,
     }
 }
 
@@ -393,6 +418,7 @@ fn the_progress_can_be_asked_for_at_any_time() {
         version: SHOWN.into(),
         received_kb: 1024,
         percent: Some(25),
+        when: InstallWhen::AtQuit,
     };
     assert_eq!(run.until("a quarter", |l| *l == first), first);
     // A window opened again asks, and gets the same.
@@ -746,6 +772,87 @@ fn a_still_newer_version_replaces_the_one_loaded_for_the_quit() {
     );
 }
 
+// The choice stands beside the loading's progress too, so it may come in the
+// moment between "loaded" and the installing.
+#[test]
+fn the_next_start_chosen_as_the_loading_ends_installs_at_the_quit() {
+    let run = run(Script::default());
+    let asking = run.installer.clone();
+    *run.told.1.lock().unwrap() = Some(Box::new(move || {
+        asking.begin(InstallWhen::AtQuit, Some(SHOWN.into()));
+    }));
+    run.installer
+        .begin(InstallWhen::AfterDictation, Some(SHOWN.into()));
+    run.until("kept for the quit", |l| *l == loaded_for_quit(SHOWN, None));
+    run.until_remembered(Some(QuitWish::new(SHOWN)), "outlives a shutdown");
+    run.stays(&loaded_for_quit(SHOWN, None));
+    assert_eq!(run.told().last(), Some(&loaded_for_quit(SHOWN, None)));
+    assert!(run.installer.at_quit());
+    run.until_calls(
+        &["find", "load 0.11.0", "install restart_after=false"],
+        "installed at the Quit alone",
+    );
+}
+
+// The windows say what the loading leads to, and the choice may change in
+// both directions while it runs.
+#[test]
+fn the_choice_changed_while_it_loads_is_told_at_once_and_holds() {
+    use InstallWhen::{AfterDictation, AtQuit};
+    for (first, then) in [(AfterDictation, AtQuit), (AtQuit, AfterDictation)] {
+        let run = run_with(Script::default(), true);
+        run.installer.begin(first, Some(SHOWN.into()));
+        let quarter = |when| UpdateLoad::Loading {
+            version: SHOWN.into(),
+            received_kb: 1024,
+            percent: Some(25),
+            when,
+        };
+        run.chunk();
+        run.until("a quarter", |l| *l == quarter(first));
+        assert_eq!(
+            run.installer.begin(then, Some(SHOWN.into())),
+            Begun::AlreadyUnderWay
+        );
+        assert_eq!(run.installer.now(), quarter(then));
+        assert_eq!(run.told().last(), Some(&quarter(then)));
+        for _ in 0..3 {
+            run.chunk();
+        }
+        if then == AtQuit {
+            run.until("kept", |l| *l == loaded_for_quit(SHOWN, None));
+            run.until_remembered(Some(QuitWish::new(SHOWN)), "outlives a shutdown");
+            run.stays(&loaded_for_quit(SHOWN, None));
+        } else {
+            run.until("restarting", |l| *l == restarting());
+        }
+        assert_eq!(
+            run.calls().iter().filter(|c| c.starts_with("load")).count(),
+            1,
+            "loaded once"
+        );
+    }
+}
+
+#[test]
+fn installing_at_the_quit_is_told_as_the_end_without_a_new_start() {
+    let run = run(Script::default());
+    run.installer.begin(InstallWhen::AtQuit, None);
+    run.until("loaded", |l| *l == loaded_for_quit(SHOWN, None));
+    assert!(run.installer.at_quit());
+    let told = run.told();
+    assert_eq!(
+        told[told.len() - 2..],
+        [
+            UpdateLoad::Installing {
+                version: SHOWN.into(),
+                when: InstallWhen::AtQuit,
+            },
+            quitting_with_it(),
+        ]
+    );
+}
+
 // ---- 4. it fails without harm ------------------------------------------
 
 #[test]
@@ -976,9 +1083,10 @@ fn the_window_reads_each_state_by_its_name() {
         json(UpdateLoad::Loading {
             version: SHOWN.into(),
             received_kb: 3,
-            percent: Some(7)
+            percent: Some(7),
+            when: InstallWhen::AtQuit,
         }),
-        serde_json::json!({"state": "loading", "version": SHOWN, "received_kb": 3, "percent": 7})
+        serde_json::json!({"state": "loading", "version": SHOWN, "received_kb": 3, "percent": 7, "when": "at_quit"})
     );
     assert_eq!(
         json(UpdateLoad::Failed {
@@ -1033,8 +1141,8 @@ fn a_quit_while_it_installs_waits_for_the_end_and_doesnt_restart() {
     assert!(!quit.is_finished(), "the Quit waits for the install");
     release.send(()).unwrap();
     assert!(!quit.join().unwrap(), "nothing more to install at the Quit");
-    run.until("over", |l| *l == restarting());
-    run.stays(&restarting());
+    run.until("over", |l| *l == quitting_with_it());
+    run.stays(&quitting_with_it());
     assert_eq!(
         run.calls(),
         vec!["find", "load 0.11.0", "install restart_after=true"],

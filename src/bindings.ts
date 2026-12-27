@@ -1455,7 +1455,9 @@ async changeLongFormChunkingSetting(enabled: boolean) : Promise<Result<null, str
  * names `spoken_languages`, gets no words from the preview's model beside
  * its own (`live_preview`), for the row of the setting to say; `None` when
  * it does. The languages are the ones of the page the row is on (the
- * defaults or a profile), which need not be the ones in use.
+ * defaults or a profile), which need not be the ones in use; the model is
+ * the one in use, which says whether a server shows its words or this
+ * computer has to.
  */
 async getLivePreviewUnavailable(selectedLanguage: string, spokenLanguages: string[]) : Promise<PreviewUnavailable | null> {
     return await TAURI_INVOKE("get_live_preview_unavailable", { selectedLanguage, spokenLanguages });
@@ -2084,10 +2086,11 @@ async endRecordingInsertingOnly() : Promise<void> {
 },
 /**
  * DanyWhere: the overlay's "Insert" while a language model's answer is
- * waited for: the text goes in as it was recognized, without the answer.
+ * waited for, offered as `turn` (`InsertNowOffered`): the text goes in as it
+ * was recognized, without the answer.
  */
-async insertWithoutWaiting() : Promise<void> {
-    await TAURI_INVOKE("insert_without_waiting");
+async insertWithoutWaiting(turn: number) : Promise<void> {
+    await TAURI_INVOKE("insert_without_waiting", { turn });
 },
 async isPortable() : Promise<boolean> {
     return await TAURI_INVOKE("is_portable");
@@ -5810,7 +5813,7 @@ apps?: ChosenApp[];
  * `title` finds. Empty: none is chosen.
  */
 windows?: ChosenWindow[] }
-export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
+export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number; saved: boolean }
 /**
  * One version of an entry's text.
  */
@@ -6002,9 +6005,10 @@ added: boolean;
 connected: boolean }
 /**
  * DanyWhere: whether the overlay offers "Insert" while a dictation waits for
- * a language model's answer (`danywhere_core::insert_now`).
+ * a language model's answer (`danywhere_core::insert_now`). Two may arrive in
+ * the wrong order: the one with the higher `turn` holds, and a click names it.
  */
-export type InsertNowOffered = { offered: boolean }
+export type InsertNowOffered = { offered: boolean; turn: number }
 /**
  * Why loading or installing an update failed, in the reasons a person can
  * act on. The window says each in the words it has for a failed look
@@ -7249,7 +7253,13 @@ suitable: boolean;
 /**
  * One per language of the user, in their order.
  */
-languages: OfferedLanguage[] }
+languages: OfferedLanguage[]; 
+/**
+ * For a model too large for this computer, what it needs and what
+ * there is ([`LocalModelOffer::count_shortages`]); `None` for one that
+ * fits, that only lacks disk space, or whose lack no numbers show.
+ */
+shortage: Shortage | null }
 /**
  * What OpenRouter said about the key of its sign-in (`GET /api/v1/key`).
  */
@@ -7341,7 +7351,14 @@ own?: string[];
 /**
  * Entries of the defaults the profile switched off, by id.
  */
-off?: string[] }
+off?: string[]; 
+/**
+ * Entries the profile had switched off when the defaults lost them, by
+ * id. Nothing follows from them until an undo brings one back to the
+ * defaults, which stays switched off here then ([`had_off`]); one the
+ * defaults get otherwise is the profile's too.
+ */
+gone: string[] }
 /**
  * DanyWhere: "Add to Text" or "Add to Context" was pressed with the window
  * labelled `window` in front, which answers with `answer_own_selection` and
@@ -7739,7 +7756,14 @@ own?: string[];
  * Per list field (`profile_layers::LIST_FIELDS`), the entries this
  * profile changed or added and the defaults' entries it switched off.
  */
-own_entries?: Partial<{ [key in string]: OwnEntries }> }
+own_entries?: Partial<{ [key in string]: OwnEntries }>; 
+/**
+ * Of an imported profile, the ids of the one it was exported from and
+ * of those that one came from, the nearest first: undoing a change of
+ * the defaults made before the import takes back here what it takes
+ * back there (`workflow::stored::noted_own`).
+ */
+came_from: string[] }
 /**
  * A field of [`ProfileValues`]: its serde name and how it couples.
  */
@@ -9203,6 +9227,22 @@ export type Sheet = {
  * The title the person gave it; empty for none.
  */
 title?: string; text?: string }
+/**
+ * Why a model is too large for this computer, in numbers.
+ */
+export type Shortage = { 
+/**
+ * The memory the model needs.
+ */
+need_bytes: number; 
+/**
+ * What this computer has for it; `None` when nothing counted that.
+ */
+have_bytes: number | null; 
+/**
+ * Both speak of graphics memory.
+ */
+graphics: boolean }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 /**
  * DanyWhere: why the shortcuts didn't do what the window asked of them (a
@@ -9914,14 +9954,16 @@ export type UpdateLoad =
  */
 { state: "idle" } | 
 /**
- * The updater asks which version is the newest.
+ * The updater asks which version is the newest; what it finds is
+ * installed `when`.
  */
-{ state: "looking" } | 
+{ state: "looking"; when: InstallWhen } | 
 /**
  * The package of `version` comes in: `received_kb` so far, `percent`
- * where the server said its size.
+ * where the server said its size. `when` it is installed may still
+ * change while it loads.
  */
-{ state: "loading"; version: string; received_kb: number; percent: number | null } | 
+{ state: "loading"; version: string; received_kb: number; percent: number | null; when: InstallWhen } | 
 /**
  * The package of `version` is here and checked; with
  * [`InstallWhen::AtQuit`] it waits for the person's Quit.
@@ -9935,14 +9977,15 @@ export type UpdateLoad =
  */
 { state: "waiting_for_dictation"; version: string; installed: boolean } | 
 /**
- * The new version's files take the old one's place.
+ * The new version's files take the old one's place; with
+ * [`InstallWhen::AtQuit`] DanyWhere quits after it.
  */
-{ state: "installing"; version: string } | 
+{ state: "installing"; version: string; when: InstallWhen } | 
 /**
- * DanyWhere ends and starts again as `version`, or quits with it
- * installed.
+ * DanyWhere ends and starts again as `version`, or, with
+ * [`InstallWhen::AtQuit`], quits with it installed.
  */
-{ state: "restarting"; version: string } | 
+{ state: "restarting"; version: string; when: InstallWhen } | 
 /**
  * The newest version is `found`, not `shown`, the one whose notes the
  * person read before asking: nothing was loaded, so that the window

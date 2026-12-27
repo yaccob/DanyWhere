@@ -4,17 +4,20 @@
 
 use super::super::testing::{FakeRedo, RedoCall};
 use super::*;
-use crate::insert_now::{unless_asked, AskedFor, InsertNow, Offers, Waiting};
+use crate::insert_now::{unless_asked, AskedFor, InsertNow, Offer, Offers, Waiting};
 use std::sync::Arc;
 use std::time::Duration;
 
 struct Newest;
 
 impl Offers for Newest {
-    fn newest(&self) -> bool {
-        true
+    fn newest(&self) -> u64 {
+        1
     }
-    fn told(&self, _offered: bool) {}
+    fn busy(&self) -> bool {
+        false
+    }
+    fn told(&self, _offer: Offer) {}
 }
 
 /// Clicks "Insert" while a request is out, as [`FakeRedo`] runs it.
@@ -22,7 +25,7 @@ fn click(board: &InsertNow) {
     let clicks = std::thread::spawn({
         let board = board.clone();
         move || {
-            while !board.ask() {
+            while !board.ask(board.offer().turn) {
                 std::thread::sleep(Duration::from_millis(1));
             }
         }
@@ -34,7 +37,7 @@ fn click(board: &InsertNow) {
 
 fn board() -> (InsertNow, Arc<Waiting>) {
     let board = InsertNow::offering_after(Duration::ZERO);
-    let waiting = board.waiting(Newest);
+    let waiting = board.waiting(1, Newest);
     (board, waiting)
 }
 

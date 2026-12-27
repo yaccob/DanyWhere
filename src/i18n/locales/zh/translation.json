@@ -960,7 +960,7 @@
       "importKeys": "此文件中的快捷键：{{keys}}",
       "importKeysTaken": "在这里已被使用：{{keys}}",
       "importKeysNotHere": "在这里不起作用：{{keys}}",
-      "importSteps": "工作流中的步骤要求更多。只勾选你了解的内容。不勾选时，该步骤会被省略，或按配置的方式执行。",
+      "importSteps": "工作流中的步骤要求更多。只勾选你了解的内容。不勾选时，该步骤会被省略，或按配置文件的方式执行。",
       "importHiddenSteps": "某些步骤包含无法显示的字符，将被省略。",
       "password": "密码",
       "confirmPassword": "再次输入密码",
@@ -1234,25 +1234,25 @@
       },
       "serverPostProcessing": {
         "title": "在服务器上后处理",
-        "description": "使用服务器时，由谁对听写进行后处理。默认由各配置文件中设置的提供商从这台电脑处理。",
+        "description": "使用服务器时，由谁对听写进行后处理。默认由已设置的提供商从这台电脑处理。",
         "who": {
           "label": "后处理方",
-          "off": "配置文件中设置的提供商，从这台电脑",
+          "off": "已设置的提供商，从这台电脑",
           "model": "服务器上的 {{model}}",
           "modelNotOffered": "服务器上的 {{model}}（目前未提供）",
-          "forward": "配置文件中设置的提供商，经由服务器",
-          "forwardNotOffered": "配置文件中设置的提供商，经由服务器（目前未提供）"
+          "forward": "已设置的提供商，经由服务器",
+          "forwardNotOffered": "已设置的提供商，经由服务器（目前未提供）"
         },
         "modelNote": "听写内容会发送到服务器；其他提供商不会收到。",
-        "forwardNote": "听写内容和配置文件的 API 密钥会发送到服务器，由服务器向提供商请求。",
-        "forwardHeldBack": "转交给配置文件中设置的提供商已关闭：它是通过加密连接选择的，而服务器地址现在未加密，配置文件的 API 密钥会以明文发出。若仍要转交，请重新选择；或为服务器设置加密地址（wss:// 或 https://），它就会恢复。",
-        "forwardsTo": "听写和配置文件的 API 密钥会发送到服务器，服务器再将听写转交给 {{recipient}}。",
+        "forwardNote": "听写内容和你用于该提供商的 API 密钥会发送到服务器，由服务器向提供商请求。",
+        "forwardHeldBack": "转交给已设置的提供商已关闭：它是通过加密连接选择的，而服务器地址现在未加密，你用于该提供商的 API 密钥会以明文发出。若仍要转交，请重新选择；或为服务器设置加密地址（wss:// 或 https://），它就会恢复。",
+        "forwardsTo": "听写和你用于提供商的 API 密钥会发送到服务器，服务器再将听写转交给 {{recipient}}。",
         "notHandedOn": "服务器不转交任何内容：这台电脑直接询问 {{recipient}}。",
         "fallbackTo": "如果服务器未进行后处理，这台电脑会将听写发送到 {{recipient}}。",
         "fallback": {
           "label": "服务器未进行后处理时",
           "keepText": "按听写原样插入文本",
-          "profileProvider": "改用配置文件中设置的提供商，并显示警告"
+          "profileProvider": "改用已设置的提供商，并显示警告"
         },
         "noServer": "尚未设置服务器。",
         "noSession": "目前没有与服务器的连接。",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到“{{provider}}”。",
         "llmCheckDescriptionServer": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 {{server}} 的语言模型。",
         "llmCheckDescriptionOwnServer": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 DanyWhere 服务器的语言模型。",
-        "llmCheckDescriptionServerForward": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 {{server}}，再由它连同配置文件的 API 密钥转交给“{{provider}}”。",
-        "llmCheckDescriptionServerForwardInDefaults": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 {{server}}，再由它连同基本设置的 API 密钥转交给“{{provider}}”。",
+        "llmCheckDescriptionServerForward": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 {{server}}，再由它连同你用于该提供商的 API 密钥转交给“{{provider}}”。",
         "llmCheckNeedsModel": "需要一个已设置模型的后处理提供商，或一台带语言模型、为你转写听写的服务器。",
         "llmCheckServerTooOld": "暂不可用：{{server}} 运行的是无法检查名称的旧版本，而服务器不做后处理时，你会保留听写原文。请更新服务器，或在“{{page}}”页面将“{{fallback}}”设为“{{choice}}”：之后由“{{provider}}”检查。",
         "llmCheckNever": "后处理设为“{{mode}}”时不可用：此时不会向任何提供商发送内容。",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "“{{name}}”在以下位置处于启用状态：{{profiles}}。删除后，它会从所有这些位置移除。",
           "runsAlone": "此提示词仍包含 ${output}，因此会单独运行：在它启用期间，其他已启用的提示词不会被使用。",
           "runsAloneBadge": "单独运行",
+          "unsaved": "未保存",
           "length_zero": "{{count}} 个字符",
           "length_one": "{{count}} 个字符",
           "length_two": "{{count}} 个字符",
@@ -1980,6 +1980,18 @@
             "notMeasured": "{{languages}}尚未测量",
             "cleansUpBadly": "{{languages}}听写润色不够可靠",
             "suggestedFor": "针对此电脑和{{languages}}听写推荐。"
+          },
+          "tooLarge": {
+            "memory": "{{name}} 需要 {{need}} 内存，而此电脑可供模型使用的是 {{have}}。它对此电脑来说太大了。",
+            "graphics": "{{name}} 需要 {{need}} 显存，而此电脑的显卡有 {{have}}。它对此电脑来说太大了。",
+            "graphicsUnknown": "{{name}} 需要 {{need}} 显存。DanyWhere 无法确认此电脑有这么多。",
+            "plain": "{{name}} 对此电脑来说太大了。",
+            "stays": "它已下载并继续使用；可能运行缓慢或无法加载。",
+            "unusable": "它已下载，但 DanyWhere 无法在此电脑上使用它。文件会一直保留，直到你删除。",
+            "noneFits": "没有本地模型适合此电脑。",
+            "useInstead": "改用 {{name}}",
+            "downloadAnyway": "仍要下载 …",
+            "downloadConfirm": "尽管太大，仍下载 {{size}}"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "此电脑{{step}}；未询问服务器",
           "viaServer": "经由服务器 {{server}} {{step}}",
           "viaServerUnnamed": "经由服务器{{step}}",
-          "providerUnreachable": "配置文件中设置的提供商{{step}}，因为服务器没有响应",
-          "providerFailed": "配置文件中设置的提供商{{step}}，因为服务器无法处理",
-          "providerNotOffered": "配置文件中设置的提供商{{step}}，因为服务器没有提供所选的后处理",
+          "providerUnreachable": "当时设置的提供商{{step}}，因为服务器没有响应",
+          "providerFailed": "当时设置的提供商{{step}}，因为服务器无法处理",
+          "providerNotOffered": "当时设置的提供商{{step}}，因为服务器没有提供所选的后处理",
           "ai": "已后处理",
           "aiPrompt": "已用“{{prompt}}”后处理",
           "user": "由你编辑",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "已发送给服务器：{{items}}",
         "viaServer": "已发送给服务器 {{server}}，并经由它发送给{{provider}}：{{items}}",
         "viaServerUnnamed": "已发送给服务器，并经由它发送给{{provider}}：{{items}}",
-        "keyToServer": "配置文件的 API 密钥（用于{{provider}}）也随之发送到了服务器。",
+        "keyToServer": "你用于{{provider}}的 API 密钥也随之发送到了服务器。",
         "failedTo": "已发送给{{provider}}，没有结果：{{items}}",
         "failedMaybeTo": "可能已送达{{provider}}；没有收到回复：{{items}}",
         "failedToUnknown": "已发送给后处理服务商，没有结果：{{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "可能已送达服务器；没有收到回复：{{items}}",
         "failedPassedOn": "服务器已将其转交给{{provider}}。",
         "failedMaybePassedOn": "服务器可能已将其转交给{{provider}}。",
-        "keyMaybeToServer": "配置文件的 API 密钥（用于{{provider}}）可能也随之发送到了服务器。",
+        "keyMaybeToServer": "你用于{{provider}}的 API 密钥可能也随之发送到了服务器。",
         "fromHistory": "来自历史记录：{{sent}}",
         "unknownWhetherSent": "后处理没有结果。不知道听写是否为此被发送。",
         "notCertain": "不确定，未收到回复：{{sent}}",
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "听写结束后安装",
     "updateInstallsAtQuit": "退出 DanyWhere 时安装",
     "restarting": "正在重启...",
+    "installing": "正在安装...",
     "checkForUpdates": "检查更新",
     "skippedHint": "你已跳过此版本。点击查看新内容；在“更新”中，“再次显示”会重新提供它。"
   },
@@ -3688,7 +3701,7 @@
     "postProcessEffortRefusedTitle": "思考程度被拒绝",
     "postProcessEffortRefused": "{{model}} 拒绝了所选的思考程度，因此文本以模型默认值返回。请在后处理模型旁边选择其他程度或“模型默认”。",
     "serverDidNotPostProcessTitle": "服务器未后处理",
-    "serverDidNotPostProcess": "服务器没有响应或无法处理，因此改由配置文件中设置的提供商从此电脑进行后处理。",
+    "serverDidNotPostProcess": "服务器没有响应或无法处理，因此改由已设置的提供商从此电脑进行后处理。",
     "wordListCheckFailedTitle": "名称检查失败",
     "wordListCheckFailed": {
       "provider": "词汇列表检查没有运行：提供商拒绝了它或无法连接。你的文本已在未检查的情况下插入。请在后处理中检查提供商和密钥。",
@@ -3853,7 +3866,7 @@
       "mayCheckNamesService": "文本可能会发送至 DanyWhere 的服务器（{{country}}），以检查词汇列表中的名称。",
       "via": "途经 {{server}}。",
       "viaService": "途经 DanyWhere 的服务器（{{country}}）。",
-      "fallback": "服务器未进行后处理，因此本机改为询问配置文件的提供商。",
+      "fallback": "服务器未进行后处理，因此本机改为询问已设置的提供商。",
       "withAudio": {
         "postProcessing": "文本也会发送到那里进行后处理。",
         "mayCheckNames": "文本也可能会发送到那里，以检查词汇列表中的名称。"
@@ -3929,12 +3942,13 @@
       "loading": "正在下载… {{percent}}%",
       "loadingNoSize": "正在下载…",
       "keepDictating": "您可以关闭此窗口并继续听写。全部下载完成后，DanyWhere 才会重启。",
+      "keepDictatingAtQuit": "您可以关闭此窗口并继续听写。全部下载完成后，{{version}} 将在您退出 DanyWhere 时安装。",
       "waits": "已下载。正在进行听写：文本插入后 DanyWhere 会立即重启。",
-      "atNextStart": "仅在下次启动时",
+      "atNextStart": "下次启动时安装",
+      "choices": "“{{atNextStart}}”会立即下载 {{version}}，并在您退出 DanyWhere 时安装。选择“{{later}}”则不下载任何内容。",
       "atQuit": "版本 {{version}} 已下载，将在您退出 DanyWhere 时安装。",
       "failed": "未能安装。",
       "keepsRunning": "您的版本 {{installed}} 将照常继续运行。",
-      "tryAgain": "重试",
       "password": "安装时系统会要求输入密码，因为该安装包会为这台电脑的所有用户安装。",
       "homebrew": "使用 Homebrew 安装？也可以在终端中更新：",
       "copyCommand": "复制命令",
@@ -3944,7 +3958,8 @@
       "packageManager": "此副本由您的系统而非 DanyWhere 本身保持最新。一旦您的软件包管理器提供 {{version}}，它会随系统的下次更新一起到来。",
       "gotIt": "知道了",
       "openReleases": "打开 GitHub Releases",
-      "installing": "正在安装 {{version}} … DanyWhere 稍后将重新启动。"
+      "installing": "正在安装 {{version}} … DanyWhere 稍后将重新启动。",
+      "installingAtQuit": "正在安装 {{version}} … 随后 DanyWhere 将退出。"
     },
     "settings": {
       "checks": {

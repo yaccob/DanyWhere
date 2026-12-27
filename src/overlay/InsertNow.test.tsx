@@ -19,11 +19,14 @@ const show = async (state: string) => {
   await settle();
 };
 
-const offered = async (offered: boolean) => {
+let turns = 0;
+/** The backend's next change of the offer; its number. */
+const offered = async (offered: boolean, turn = ++turns) => {
   await act(async () => {
-    emitEvent("insertNowOffered", { offered });
+    emitEvent("insertNowOffered", { offered, turn });
   });
   await settle();
+  return turn;
 };
 
 const work = async (kind: "transcribing" | "polishing") => {
@@ -63,11 +66,23 @@ describe("Insert while a language model's answer is waited for", () => {
 
   test("asks for the text without the answer, and cancels nothing", async () => {
     await overlay("processing");
-    await offered(true);
+    const turn = await offered(true);
     await press(insert()!);
-    expect(callsOf("insertWithoutWaiting")).toHaveLength(1);
+    expect(callsOf("insertWithoutWaiting")).toEqual([[turn]]);
     expect(callsOf("cancelOperation")).toHaveLength(0);
     expect(callsOf("endRecordingInsertingOnly")).toHaveLength(0);
+  });
+
+  test("names the offer that stands, whichever order the changes come in", async () => {
+    await overlay("processing");
+    const first = await offered(true);
+    const second = first + 2;
+    turns = second;
+    await offered(true, second);
+    // The first one's end, late.
+    await offered(false, first + 1);
+    await press(insert()!);
+    expect(callsOf("insertWithoutWaiting")).toEqual([[second]]);
   });
 
   test("shows in the Live panel while it post-processes, not before", async () => {

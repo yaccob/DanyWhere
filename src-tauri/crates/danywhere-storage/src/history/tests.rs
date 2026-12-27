@@ -788,7 +788,7 @@ fn about(change: &HistoryChange) -> (&'static str, i64) {
         HistoryChange::Added { entry } => ("added", entry.id),
         HistoryChange::Updated { entry } => ("updated", entry.id),
         HistoryChange::Deleted { id } => ("deleted", *id),
-        HistoryChange::Toggled { id } => ("toggled", *id),
+        HistoryChange::Toggled { id, .. } => ("toggled", *id),
     }
 }
 
@@ -1167,9 +1167,14 @@ fn starring_an_entry_announces_it() {
         .expect("toggle back");
     assert!(!open.entry(entry.id).unwrap().saved);
 
+    // Each says the star as it is then: a window's list may be older.
+    let id = entry.id;
     assert_eq!(
-        open.announced_about(),
-        vec![("toggled", entry.id), ("toggled", entry.id)]
+        open.take_announced(),
+        vec![
+            HistoryChange::Toggled { id, saved: true },
+            HistoryChange::Toggled { id, saved: false },
+        ]
     );
 }
 

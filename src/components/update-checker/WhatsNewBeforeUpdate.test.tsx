@@ -436,6 +436,7 @@ describe("the button's states (pictures 11, 12, 13)", () => {
       version: "0.10.1",
       received_kb: 4000,
       percent: 40,
+      when: "after_dictation",
     });
     const text = dialog().textContent ?? "";
     expect(text.includes("Downloading … 40 %")).toBe(true);
@@ -455,6 +456,7 @@ describe("the button's states (pictures 11, 12, 13)", () => {
       version: "0.10.1",
       received_kb: 9000,
       percent: 90,
+      when: "after_dictation",
     });
     await found({ installer: held.installer });
     await act(async () => {
@@ -468,7 +470,7 @@ describe("the button's states (pictures 11, 12, 13)", () => {
     expect(held.asked).toEqual([]);
   });
 
-  test("a dictation is running: it waits, and Only at the next start keeps it for the Quit", async () => {
+  test("a dictation is running: it waits, and the next start keeps it for the Quit", async () => {
     const held = heldInstaller();
     await found({ installer: held.installer });
     await openView();
@@ -483,7 +485,7 @@ describe("the button's states (pictures 11, 12, 13)", () => {
         "Downloaded. A dictation is running: DanyWhere restarts as soon as its text is in.",
       ),
     ).toBe(true);
-    await press(screen.getByRole("button", { name: "Only at the next start" }));
+    await press(screen.getByRole("button", { name: /at the next start$/ }));
     expect(held.asked).toEqual([
       ["after_dictation", "0.10.1"],
       ["at_quit", "0.10.1"],
@@ -502,7 +504,11 @@ describe("the button's states (pictures 11, 12, 13)", () => {
     await found({ installer: held.installer });
     await openView();
     await pressInstall();
-    await held.report({ state: "installing", version: "0.10.1" });
+    await held.report({
+      state: "installing",
+      version: "0.10.1",
+      when: "after_dictation",
+    });
     expect(
       visibleText(dialog()).includes(
         "Installing 0.10.1 … DanyWhere starts again in a moment.",
@@ -532,7 +538,7 @@ describe("the button's states (pictures 11, 12, 13)", () => {
     expect(held.asked).toEqual([["after_dictation", "0.10.1"]]);
   });
 
-  test("it failed: the reason in today's words, the old version keeps running, try again", async () => {
+  test("it failed: the reason in today's words, the old version keeps running, installing begins anew", async () => {
     const held = heldInstaller();
     await found({ installer: held.installer });
     await openView();
@@ -547,7 +553,7 @@ describe("the button's states (pictures 11, 12, 13)", () => {
     expect(visibleText(alert)).toBe(
       "Not installed. DanyWhere couldn't reach the update server. Is this computer online? Your version 0.10.0 keeps running as before.",
     );
-    await press(screen.getByRole("button", { name: "Try again" }));
+    await pressInstall();
     expect(held.asked).toEqual([
       ["after_dictation", "0.10.1"],
       ["after_dictation", "0.10.1"],
@@ -598,7 +604,7 @@ describe("the button's states (pictures 11, 12, 13)", () => {
     await found({ installer: held.installer });
     await openView();
     await pressInstall();
-    await held.report({ state: "looking" });
+    await held.report({ state: "looking", when: "after_dictation" });
     await held.report({ state: "idle" });
     expectSame(screen.queryByRole("dialog"), null);
     expect(useUpdateStore.getState().found).toBeNull();
@@ -619,6 +625,246 @@ describe("the button's states (pictures 11, 12, 13)", () => {
     expect(raisedNotices()).toEqual([
       "Update not installed | The download's signature didn't match, so nothing was installed.",
     ]);
+  });
+});
+
+// The person always decides: at once, or only at the next start; the same
+// two ways wherever the view installs, with or without a dictation.
+describe("at once or at the next start", () => {
+  const nextStart = () =>
+    screen.queryByRole("button", { name: /at the next start$/ });
+  const atOnce = (version = "0.10.1") =>
+    screen.queryByRole("button", { name: `Install ${version} and restart` });
+  const choices = () => [atOnce() !== null, nextStart() !== null];
+  const loading = (when: InstallWhen): UpdateLoad => ({
+    state: "loading",
+    version: "0.10.1",
+    received_kb: 4000,
+    percent: 40,
+    when,
+  });
+  const waits = (version: string): UpdateLoad => ({
+    state: "loaded",
+    version,
+    when: "at_quit",
+    failed_before: null,
+  });
+
+  for (const way of [
+    "installs_itself",
+    "installs_with_password",
+    "homebrew",
+  ] as UpdateWay[]) {
+    test(`${way}: both stand there without a dictation, and what sets them apart from Later`, async () => {
+      const held = heldInstaller();
+      await found({ installer: held.installer, way });
+      await openView();
+      expect(choices()).toEqual([true, true]);
+      expect(
+        visibleText(dialog()).includes(
+          "“Install at the next start” downloads 0.10.1 now and installs it when you quit DanyWhere. With “Later”, nothing is downloaded.",
+        ),
+      ).toBe(true);
+      await press(nextStart()!);
+      expect(held.asked).toEqual([["at_quit", "0.10.1"]]);
+      expect(rawTextIn()).toEqual([]);
+    });
+  }
+
+  for (const way of [
+    "downloads_installer",
+    "by_package_manager",
+  ] as UpdateWay[]) {
+    test(`${way}: neither, since this copy doesn't install itself`, async () => {
+      await found({ way });
+      await openView();
+      expect(choices()).toEqual([false, false]);
+    });
+  }
+
+  test("Later loads nothing", async () => {
+    const held = heldInstaller();
+    await found({ installer: held.installer });
+    await openView();
+    await press(screen.getByRole("button", { name: "Later" }));
+    expect(held.asked).toEqual([]);
+    expect(callsOf("chooseForUpdate")).toEqual([["0.10.1", "later"]]);
+  });
+
+  test("the next start: the bar goes, and the version isn't announced by itself any more", async () => {
+    const held = heldInstaller();
+    await found({ installer: held.installer });
+    await openView();
+    await press(nextStart()!);
+    expectSame(screen.queryByRole("status", { name: "New version" }), null);
+    expect(callsOf("chooseForUpdate")).toEqual([["0.10.1", "later"]]);
+  });
+
+  test("while it loads for the next start: no word of a restart, and at once is still there", async () => {
+    const held = heldInstaller();
+    await found({ installer: held.installer });
+    await openView();
+    await press(nextStart()!);
+    await held.report(loading("at_quit"));
+    const text = visibleText(dialog());
+    expect(
+      text.includes(
+        "You can close this and keep dictating. Once everything is downloaded, 0.10.1 is installed when you quit DanyWhere.",
+      ),
+    ).toBe(true);
+    expect(text.includes("restarts only once")).toBe(false);
+    expect(choices()).toEqual([true, false]);
+    await press(atOnce()!);
+    expect(held.asked).toEqual([
+      ["at_quit", "0.10.1"],
+      ["after_dictation", "0.10.1"],
+    ]);
+  });
+
+  test("while it loads to be installed at once: the next start is still there", async () => {
+    const held = heldInstaller();
+    await found({ installer: held.installer });
+    await openView();
+    await press(atOnce()!);
+    await held.report(loading("after_dictation"));
+    expect(choices()).toEqual([false, true]);
+    await press(nextStart()!);
+    expect(held.asked).toEqual([
+      ["after_dictation", "0.10.1"],
+      ["at_quit", "0.10.1"],
+    ]);
+  });
+
+  test("the loading for the next start failed: trying again doesn't mean a restart", async () => {
+    const held = heldInstaller();
+    await found({ installer: held.installer });
+    await openView();
+    await press(nextStart()!);
+    await held.report({
+      state: "failed",
+      version: "0.10.1",
+      reason: "offline",
+      detail: "",
+    });
+    expect(choices()).toEqual([true, true]);
+    await press(nextStart()!);
+    expect(held.asked).toEqual([
+      ["at_quit", "0.10.1"],
+      ["at_quit", "0.10.1"],
+    ]);
+  });
+
+  test("refused by the backend: the next start says why too", async () => {
+    await found({
+      installer: {
+        ...heldInstaller().installer,
+        begin: async () => {
+          throw new Error("This copy doesn't install its updates itself");
+        },
+      },
+    });
+    await openView();
+    await press(nextStart()!);
+    expect(
+      visibleText(screen.getByRole("alert")).startsWith("Not installed."),
+    ).toBe(true);
+  });
+
+  test("a newer version came out while one waits: each is called by its own number", async () => {
+    const held = heldInstaller();
+    await found({ installer: held.installer });
+    await held.report(waits("0.10.1"));
+    await act(async () => {
+      await useUpdateStore
+        .getState()
+        .setFound({ version: "0.10.2", rawJson: undefined });
+    });
+    await openViewOf();
+    const text = visibleText(dialog());
+    expect(
+      text.includes(
+        "Version 0.10.1 is downloaded and is installed when you quit DanyWhere.",
+      ),
+    ).toBe(true);
+    expect(text.includes("Meanwhile DanyWhere 0.10.2 came out.")).toBe(true);
+    await press(nextStart()!);
+    await press(atOnce("0.10.2")!);
+    expect(held.asked).toEqual([
+      ["at_quit", "0.10.2"],
+      ["after_dictation", "0.10.2"],
+    ]);
+  });
+
+  // A look finds 0.10.2 while 0.10.1 loads or installs.
+  const newerFoundDuring = async (load: UpdateLoad) => {
+    const held = heldInstaller();
+    await found({ installer: held.installer });
+    await held.report(load);
+    await act(async () => {
+      await useUpdateStore
+        .getState()
+        .setFound({ version: "0.10.2", rawJson: undefined });
+    });
+    await openViewOf();
+    return held;
+  };
+
+  test("a newer version came out while one loads for the next start: the one that loads is named", async () => {
+    const held = await newerFoundDuring(loading("at_quit"));
+    expect(
+      visibleText(dialog()).includes(
+        "Once everything is downloaded, 0.10.1 is installed when you quit DanyWhere.",
+      ),
+    ).toBe(true);
+    expect([atOnce("0.10.1") !== null, atOnce("0.10.2") !== null]).toEqual([
+      true,
+      false,
+    ]);
+    await press(atOnce("0.10.1")!);
+    expect(held.asked).toEqual([["after_dictation", "0.10.1"]]);
+  });
+
+  test("a newer version came out while one loads: the next start is chosen for the one that loads, the newer one stays offered", async () => {
+    const held = await newerFoundDuring(loading("after_dictation"));
+    await press(nextStart()!);
+    expect(held.asked).toEqual([["at_quit", "0.10.1"]]);
+    expect(callsOf("chooseForUpdate")).toEqual([]);
+  });
+
+  for (const when of ["after_dictation", "at_quit"] as InstallWhen[]) {
+    test(`a newer version came out while one installs (${when}): the one that installs is named`, async () => {
+      await newerFoundDuring({ state: "installing", version: "0.10.1", when });
+      const text = visibleText(dialog());
+      expect(text.includes("Installing 0.10.1 …")).toBe(true);
+      expect(text.includes("Installing 0.10.2")).toBe(false);
+    });
+  }
+
+  test("installing as DanyWhere quits: no word of a new start", async () => {
+    const held = heldInstaller();
+    await found({ installer: held.installer });
+    await held.report(waits("0.10.1"));
+    await openView();
+    await held.report({
+      state: "installing",
+      version: "0.10.1",
+      when: "at_quit",
+    });
+    const text = visibleText(dialog());
+    expect(text.includes("Installing 0.10.1 … Then DanyWhere quits.")).toBe(
+      true,
+    );
+    expect(text.includes("starts again")).toBe(false);
+  });
+});
+
+describe("a copy the package manager keeps up to date", () => {
+  test("neither the bar nor the view speaks of installing", async () => {
+    await found({ way: "by_package_manager", notes: "unreachable" });
+    const bar = screen.getByRole("status", { name: "New version" });
+    expect(visibleText(bar).includes("install")).toBe(false);
+    await openView();
+    expect(visibleText(dialog()).includes("You can install")).toBe(false);
   });
 });
 

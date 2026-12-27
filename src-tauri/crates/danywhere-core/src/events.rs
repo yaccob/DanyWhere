@@ -132,10 +132,20 @@ pub enum DownloadEvent {
 /// any other event's values, and every event would take its size.
 #[derive(Clone, Debug, PartialEq)]
 pub enum HistoryChange {
-    Added { entry: Box<HistoryEntry> },
-    Updated { entry: Box<HistoryEntry> },
-    Deleted { id: i64 },
-    Toggled { id: i64 },
+    Added {
+        entry: Box<HistoryEntry>,
+    },
+    Updated {
+        entry: Box<HistoryEntry>,
+    },
+    Deleted {
+        id: i64,
+    },
+    /// Its star was set or taken away; `saved` is how it is now.
+    Toggled {
+        id: i64,
+        saved: bool,
+    },
 }
 
 /// How a sign-in for post-processing ended; `error` says why it failed.

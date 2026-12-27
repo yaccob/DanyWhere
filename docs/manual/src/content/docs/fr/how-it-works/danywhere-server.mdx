@@ -75,7 +75,7 @@ Tout ce chapitre vaut aussi pour un serveur Sharplight, avec ces différences :
 - **Connecté à …** nomme l'hôte du serveur, sans version.
 - Quand le serveur est occupé, la page dit **Le serveur est occupé pour le moment. DanyWhere continue d'essayer ; d'ici là, cet ordinateur transcrit.**
 - Les listes de mots et **Traduire en anglais** ne passent qu'avec Whisper.
-- Un serveur Sharplight post-traite avec ses propres modèles, comme le décrit la section suivante. Dès qu'il vous donne accès, DanyWhere y choisit Gemma 4 26B, ou son premier modèle, sauf si vous avez choisi vous-même. Il ne transmet rien à votre fournisseur : **Le fournisseur défini dans le profil, via le serveur** n'est donc pas proposé.
+- Un serveur Sharplight post-traite avec ses propres modèles, comme le décrit la section suivante. Dès qu'il vous donne accès, DanyWhere y choisit Gemma 4 26B, ou son premier modèle, sauf si vous avez choisi vous-même. Il ne transmet rien à votre fournisseur : **Le fournisseur défini, via le serveur** n'est donc pas proposé.
 
 Une adresse qui commence par `http://` n'est pas chiffrée. Utilisez `https://` ou un VPN.
 
@@ -87,17 +87,17 @@ Un serveur peut aussi post-traiter. Le groupe **Post-traitement sur le serveur**
 
 | Choix | Qui post-traite | Ce qui quitte cet ordinateur |
 |---|---|---|
-| **Le fournisseur défini dans le profil, depuis cet ordinateur** | Votre propre fournisseur, comme sans serveur. C'est le réglage d'usine, sauf avec un serveur Sharplight (voir plus haut). | La dictée part vers votre fournisseur. |
+| **Le fournisseur défini, depuis cet ordinateur** | Votre propre fournisseur, comme sans serveur. C'est le réglage d'usine, sauf avec un serveur Sharplight (voir plus haut). | La dictée part vers votre fournisseur. |
 | Un modèle du serveur, affiché comme **… sur le serveur** | Le serveur, avec ce modèle, dans tous les profils. | La dictée part vers le serveur ; aucun autre fournisseur ne la reçoit. |
-| **Le fournisseur défini dans le profil, via le serveur** | Votre propre fournisseur, interrogé par le serveur. | La dictée et la clé API du profil partent vers le serveur, qui interroge le fournisseur. |
+| **Le fournisseur défini, via le serveur** | Votre propre fournisseur, interrogé par le serveur. | La dictée et votre clé API pour le fournisseur partent vers le serveur, qui interroge le fournisseur. |
 
-Sous les choix, une phrase dit à qui le serveur transmet le texte, par exemple **La dictée et la clé API du profil sont envoyées au serveur, qui transmet la dictée à OpenAI (États-Unis).**, et à qui cet ordinateur l'envoie quand le serveur ne fait pas le post-traitement. Le serveur de DanyWhere lui-même se trouve en Allemagne ; pour tout autre serveur, aucun pays n'est nommé, car DanyWhere ne sait pas où il se trouve. Si la vérification des noms de vos listes de mots passe par le serveur, une phrase de plus le dit : le serveur les vérifie quand il post-traite vos dictées, ou quand il a reçu leur parole et qu'aucun fournisseur n'est configuré.
+Sous les choix, une phrase dit à qui le serveur transmet le texte, par exemple **La dictée et votre clé API pour le fournisseur sont envoyées au serveur, qui transmet la dictée à OpenAI (États-Unis).**, et à qui cet ordinateur l'envoie quand le serveur ne fait pas le post-traitement. Le serveur de DanyWhere lui-même se trouve en Allemagne ; pour tout autre serveur, aucun pays n'est nommé, car DanyWhere ne sait pas où il se trouve. Si la vérification des noms de vos listes de mots passe par le serveur, une phrase de plus le dit : le serveur les vérifie quand il post-traite vos dictées, ou quand il a reçu leur parole et qu'aucun fournisseur n'est configuré.
 
 Avec un modèle sur le serveur, le post-traitement compte comme configuré même sans fournisseur à vous. La page **Post-traitement** dit alors **Sur le serveur : …**, et à quoi sert encore votre propre fournisseur : il prend le relais quand le serveur ne post-traite pas, ou il n'est pas sollicité pour post-traiter les dictées tant que le serveur le fait.
 
 Quelles dictées sont post-traitées ne change pas : **Post-traitement**, au-dessus du schéma de **Paramètres de base › Flux de travail**, en décide toujours. L'indication à cet endroit nomme le serveur, par exemple **Le serveur post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction.**
 
-**Si le serveur ne post-traite pas** dit ce qui se passe quand le serveur ne peut pas : **Insérer le texte tel qu'il a été dicté**, ou **Utiliser le fournisseur défini dans le profil, avec un avertissement**. Une nouvelle installation insère le texte tel qu'il a été dicté. Dans les deux cas, une notification vous le dit.
+**Si le serveur ne post-traite pas** dit ce qui se passe quand le serveur ne peut pas : **Insérer le texte tel qu'il a été dicté**, ou **Utiliser le fournisseur défini, avec un avertissement**. Une nouvelle installation insère le texte tel qu'il a été dicté. Dans les deux cas, une notification vous le dit.
 
 Tant qu'aucun serveur n'est utilisé, le groupe reste visible et ses choix sont verrouillés. Sans adresse, il dit **Aucun serveur n'est configuré.**
 
@@ -105,9 +105,9 @@ Tant qu'aucun serveur n'est utilisé, le groupe reste visible et ses choix sont 
 
 L'**Historique** dit, pour chaque dictée faite avec un serveur, où son texte a été calculé. Juste après l'heure d'une entrée se trouve un petit signe : un nuage pour le serveur, un ordinateur portable pour cet ordinateur, dans la couleur d'avertissement quand le serveur n'a pas répondu ou n'a pas pu le faire. Survolez-le pour lire la phrase : **Transcrit avec Parakeet Ultra sur le serveur …**, ou **… sur cet ordinateur, car le serveur n'a pas répondu**, n'a pas pu le faire ou ne propose pas ce modèle. La ligne sous une version post-traitée le dit de la même façon.
 
-Une entrée ouverte dit aussi ce qui a quitté cet ordinateur, par exemple **Envoyé au serveur … : enregistrement**. Quand le serveur a interrogé votre fournisseur, l'entrée nomme les deux et dit que la clé API du profil est partie avec vers le serveur. Quand le serveur n'a pas post-traité et que votre fournisseur l'a fait à sa place, l'entrée le dit aussi : le serveur a reçu d'abord le même contenu, et ce qu'il a reçu n'a pas été conservé.
+Une entrée ouverte dit aussi ce qui a quitté cet ordinateur, par exemple **Envoyé au serveur … : enregistrement**. Quand le serveur a interrogé votre fournisseur, l'entrée nomme les deux et dit que votre clé API est partie avec vers le serveur. Quand le serveur n'a pas post-traité et que votre fournisseur l'a fait à sa place, l'entrée le dit aussi : le serveur a reçu d'abord le même contenu, et ce qu'il a reçu n'a pas été conservé.
 
-Un post-traitement qui a échoué ne laisse aucune étape dans l'historique, mais l'entrée nomme à qui sa requête est allée, le serveur et le fournisseur auquel il a transmis la tâche, et si la clé API du profil est partie avec. Si aucune réponse n'est venue, elle dit que la requête est peut-être arrivée. La requête elle-même n'est pas conservée.
+Un post-traitement qui a échoué ne laisse aucune étape dans l'historique, mais l'entrée nomme à qui sa requête est allée, le serveur et le fournisseur auquel il a transmis la tâche, et si votre clé API est partie avec. Si aucune réponse n'est venue, elle dit que la requête est peut-être arrivée. La requête elle-même n'est pas conservée.
 
 ## Ensuite
 

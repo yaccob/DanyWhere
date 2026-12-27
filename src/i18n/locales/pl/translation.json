@@ -1234,25 +1234,25 @@
       },
       "serverPostProcessing": {
         "title": "Postproces na serwerze",
-        "description": "Kto wykonuje postproces dyktowania, gdy używany jest serwer. Domyślnie robi to dostawca ustawiony w każdym profilu, z tego komputera.",
+        "description": "Kto wykonuje postproces dyktowania, gdy używany jest serwer. Domyślnie robi to ustawiony dostawca, z tego komputera.",
         "who": {
           "label": "Postproces wykonuje",
-          "off": "Dostawca ustawiony w profilu, z tego komputera",
+          "off": "Ustawiony dostawca, z tego komputera",
           "model": "{{model}} na serwerze",
           "modelNotOffered": "{{model}} na serwerze (teraz nie w ofercie)",
-          "forward": "Dostawca ustawiony w profilu, przez serwer",
-          "forwardNotOffered": "Dostawca ustawiony w profilu, przez serwer (teraz nie w ofercie)"
+          "forward": "Ustawiony dostawca, przez serwer",
+          "forwardNotOffered": "Ustawiony dostawca, przez serwer (teraz nie w ofercie)"
         },
         "modelNote": "Dyktowanie trafia na serwer; żaden inny dostawca go nie dostaje.",
-        "forwardNote": "Dyktowanie i klucz API profilu trafiają na serwer, który pyta dostawcę.",
-        "forwardHeldBack": "Przekazywanie do dostawcy ustawionego w profilu jest wyłączone: wybrano je przez szyfrowane połączenie, a adres serwera jest teraz nieszyfrowany, więc klucz API profilu zostałby wysłany bez szyfrowania. Wybierz je ponownie, aby mimo to przekazywać, albo podaj serwerowi szyfrowany adres (wss:// lub https://), a wróci.",
-        "forwardsTo": "Dyktando i klucz API profilu trafiają na serwer, który przekazuje dyktando do: {{recipient}}.",
+        "forwardNote": "Dyktowanie i twój klucz API do dostawcy trafiają na serwer, który pyta dostawcę.",
+        "forwardHeldBack": "Przekazywanie do ustawionego dostawcy jest wyłączone: wybrano je przez szyfrowane połączenie, a adres serwera jest teraz nieszyfrowany, więc twój klucz API do dostawcy zostałby wysłany bez szyfrowania. Wybierz je ponownie, aby mimo to przekazywać, albo podaj serwerowi szyfrowany adres (wss:// lub https://), a wróci.",
+        "forwardsTo": "Dyktando i twój klucz API do dostawcy trafiają na serwer, który przekazuje dyktando do: {{recipient}}.",
         "notHandedOn": "Serwer niczego nie przekazuje: ten komputer sam pyta {{recipient}}.",
         "fallbackTo": "Jeśli serwer nie przetworzy dyktanda, ten komputer wyśle je do: {{recipient}}.",
         "fallback": {
           "label": "Gdy serwer nie wykona postprocesu",
           "keepText": "Wstaw tekst tak, jak został podyktowany",
-          "profileProvider": "Użyj dostawcy ustawionego w profilu, z ostrzeżeniem"
+          "profileProvider": "Użyj ustawionego dostawcy, z ostrzeżeniem"
         },
         "noServer": "Nie ustawiono serwera.",
         "noSession": "Teraz nie ma połączenia z serwerem.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do „{{provider}}”.",
         "llmCheckDescriptionServer": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do modelu językowego serwera {{server}}.",
         "llmCheckDescriptionOwnServer": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do modelu językowego serwera DanyWhere.",
-        "llmCheckDescriptionServerForward": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do {{server}}, który przekazuje je do „{{provider}}” z kluczem API profilu.",
-        "llmCheckDescriptionServerForwardInDefaults": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do {{server}}, który przekazuje je do „{{provider}}” z kluczem API ustawień podstawowych.",
+        "llmCheckDescriptionServerForward": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do {{server}}, który przekazuje je do „{{provider}}” z twoim kluczem API do niego.",
         "llmCheckNeedsModel": "Wymaga dostawcy postprocesu z modelem albo serwera z modelem językowym, który zapisuje twoje dyktowania.",
         "llmCheckServerTooOld": "Nie teraz: {{server}} działa w starszej wersji, która nie umie sprawdzać nazw, a tam, gdzie serwer nie wykonuje postprocesu, zachowujesz tekst tak, jak go podyktowano. Zaktualizuj serwer albo na stronie {{page}} ustaw „{{fallback}}” na „{{choice}}”: wtedy sprawdzi je „{{provider}}”.",
         "llmCheckNever": "Nie, dopóki postprocess jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
@@ -1480,7 +1479,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Limit czasu postprocessu",
-        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, dłuższe dyktowania dostają więcej czasu. Pełne sekundy od {{min}} do {{max}}.",
+        "postProcessDescription": "Jak długo może trwać postproces, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocesu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, dłuższe dyktowania dostają więcej czasu. Pełne sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Limit czasu listy modeli",
         "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postprocess. Pełne sekundy od {{min}} do {{max}}.",
         "unit": "s",
@@ -1509,7 +1508,7 @@
           "title": "Zresetować wszystkie ustawienia?",
           "text": "DanyWhere zostanie skonfigurowany od nowa i uruchomi się ponownie. Najpierw powstaje kopia zapasowa, z której możesz wszystko przywrócić.",
           "goes": "Wraca do stanu fabrycznego",
-          "goesList": "Skróty klawiszowe, profile, przepływ pracy, wybór modelu mowy, mikrofon, dźwięki, overlay, przetwarzanie końcowe, ustawienia aplikacji",
+          "goesList": "Skróty klawiszowe, profile, przepływ pracy, wybór modelu mowy, mikrofon, dźwięki, nakładka, przetwarzanie końcowe, ustawienia aplikacji",
           "stays": "Zostaje",
           "staysList": "Klucze API, serwer i logowania, historia i nagrania z ich limitami „{{storage}}” i „{{keep}}”, modele, kawałki, listy słów i twoje własne prompty",
           "earlierKept": "Kopia z {{date}} zostaje: przywrócenie przywraca ustawienia z tamtego czasu.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "„{{name}}” jest aktywny tutaj: {{profiles}}. Usunięcie zabierze go ze wszystkich.",
           "runsAlone": "Ten prompt nadal zawiera ${output}, więc działa sam: dopóki jest aktywny, pozostałe aktywne prompty są pomijane.",
           "runsAloneBadge": "Działa sam",
+          "unsaved": "Niezapisane",
           "length_zero": "{{count}} znaków",
           "length_one": "{{count}} znak",
           "length_two": "{{count}} znaki",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Jeszcze nie zmierzono: {{languages}}",
             "cleansUpBadly": "Nie wygładza niezawodnie dyktowań: {{languages}}",
             "suggestedFor": "Proponowany dla tego komputera; języki dyktowania: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} potrzebuje {{need}} pamięci, a ten komputer ma dla modelu {{have}}. Jest za duży na ten komputer.",
+            "graphics": "{{name}} potrzebuje {{need}} pamięci graficznej, a karta graficzna tego komputera ma {{have}}. Jest za duży na ten komputer.",
+            "graphicsUnknown": "{{name}} potrzebuje {{need}} pamięci graficznej. DanyWhere nie mógł potwierdzić, że ten komputer ma jej tyle.",
+            "plain": "{{name}} jest za duży na ten komputer.",
+            "stays": "Jest pobrany i pozostaje w użyciu; może działać wolno albo się nie wczytać.",
+            "unusable": "Jest pobrany, ale DanyWhere nie może go użyć na tym komputerze. Plik zostaje, dopóki go nie usuniesz.",
+            "noneFits": "Żaden model lokalny nie mieści się na tym komputerze.",
+            "useInstead": "Użyj zamiast tego {{name}}",
+            "downloadAnyway": "Pobierz mimo to …",
+            "downloadConfirm": "Pobierz {{size}}, mimo że jest za duży"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} na tym komputerze; serwera nie pytano",
           "viaServer": "{{step}} przez serwer {{server}}",
           "viaServerUnnamed": "{{step}} przez serwer",
-          "providerUnreachable": "{{step}} u dostawcy ustawionego w profilu, bo serwer nie odpowiedział",
-          "providerFailed": "{{step}} u dostawcy ustawionego w profilu, bo serwer nie dał rady",
-          "providerNotOffered": "{{step}} u dostawcy ustawionego w profilu, bo serwer nie oferuje wybranego postprocesu",
+          "providerUnreachable": "{{step}} u dostawcy ustawionego wtedy, bo serwer nie odpowiedział",
+          "providerFailed": "{{step}} u dostawcy ustawionego wtedy, bo serwer nie dał rady",
+          "providerNotOffered": "{{step}} u dostawcy ustawionego wtedy, bo serwer nie oferuje wybranego postprocesu",
           "ai": "Po postprocesie",
           "aiPrompt": "Po postprocesie z „{{prompt}}”",
           "user": "Edytowane przez ciebie",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Wysłano do serwera: {{items}}",
         "viaServer": "Wysłano do serwera {{server}}, a przez niego do {{provider}}: {{items}}",
         "viaServerUnnamed": "Wysłano do serwera, a przez niego do {{provider}}: {{items}}",
-        "keyToServer": "Klucz API profilu dla {{provider}} trafił razem z tym na serwer.",
+        "keyToServer": "Twój klucz API dla {{provider}} trafił razem z tym na serwer.",
         "failedTo": "Wysłano do {{provider}}, bez wyniku: {{items}}",
         "failedMaybeTo": "Mogło dotrzeć do {{provider}}; nie przyszła odpowiedź: {{items}}",
         "failedToUnknown": "Wysłano do dostawcy postprocesu, bez wyniku: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Mogło dotrzeć do serwera; nie przyszła odpowiedź: {{items}}",
         "failedPassedOn": "Serwer przekazał to do {{provider}}.",
         "failedMaybePassedOn": "Serwer mógł przekazać to do {{provider}}.",
-        "keyMaybeToServer": "Klucz API profilu dla {{provider}} mógł trafić razem z tym na serwer.",
+        "keyMaybeToServer": "Twój klucz API dla {{provider}} mógł trafić razem z tym na serwer.",
         "fromHistory": "Z historii: {{sent}}",
         "unknownWhetherSent": "Postproces nie dał wyniku. Nie wiadomo, czy dyktowanie zostało w tym celu wysłane.",
         "notCertain": "Niepewne, nie nadeszła odpowiedź: {{sent}}",
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Zainstaluje się po dyktowaniu",
     "updateInstallsAtQuit": "Zainstaluje się przy zamykaniu DanyWhere",
     "restarting": "Ponowne uruchamianie...",
+    "installing": "Instalowanie...",
     "checkForUpdates": "Sprawdź aktualizacje",
     "skippedHint": "Ta wersja została pominięta. Kliknij, aby przeczytać, co nowego; w Aktualizacjach „Pokaż ją ponownie” proponuje ją znowu."
   },
@@ -3688,7 +3701,7 @@
     "postProcessEffortRefusedTitle": "Wysiłek odrzucony",
     "postProcessEffortRefused": "{{model}} odrzucił wybrany wysiłek, więc tekst przyszedł z ustawieniem domyślnym modelu. Wybierz inny wysiłek albo „Domyślny modelu” obok modelu postprocesu.",
     "serverDidNotPostProcessTitle": "Serwer nie wykonał postprocesu",
-    "serverDidNotPostProcess": "Serwer nie odpowiedział albo nie dał rady, więc postproces wykonał dostawca ustawiony w profilu z tego komputera.",
+    "serverDidNotPostProcess": "Serwer nie odpowiedział albo nie dał rady, więc postproces wykonał ustawiony dostawca z tego komputera.",
     "wordListCheckFailedTitle": "Sprawdzanie nazw nie powiodło się",
     "wordListCheckFailed": {
       "provider": "Sprawdzanie list słów się nie odbyło: dostawca je odrzucił lub nie dało się z nim połączyć. Twój tekst został wstawiony bez sprawdzenia. Sprawdź dostawcę i klucz w Postproces.",
@@ -3853,7 +3866,7 @@
       "mayCheckNamesService": "Tekst może trafić na serwer DanyWhere ({{country}}), aby sprawdzić nazwy z twoich list słów.",
       "via": "Idzie przez {{server}}.",
       "viaService": "Idzie przez serwer DanyWhere ({{country}}).",
-      "fallback": "Serwer nie wykonał postprocesu, więc ten komputer pyta dostawcę profilu.",
+      "fallback": "Serwer nie wykonał postprocesu, więc ten komputer pyta ustawionego dostawcę.",
       "withAudio": {
         "postProcessing": "Tekst też tam trafia, do postprocesu.",
         "mayCheckNames": "Tekst może też tam trafić, aby sprawdzić nazwy z twoich list słów."
@@ -3929,12 +3942,13 @@
       "loading": "Pobieranie … {{percent}} %",
       "loadingNoSize": "Pobieranie …",
       "keepDictating": "Możesz to zamknąć i dalej dyktować. DanyWhere uruchomi się ponownie dopiero po pobraniu wszystkiego.",
+      "keepDictatingAtQuit": "Możesz to zamknąć i dalej dyktować. Gdy wszystko zostanie pobrane, {{version}} zainstaluje się po zamknięciu DanyWhere.",
       "waits": "Pobrano. Trwa dyktowanie: DanyWhere uruchomi się ponownie, gdy tylko wstawi tekst.",
-      "atNextStart": "Dopiero przy następnym uruchomieniu",
+      "atNextStart": "Zainstaluj przy następnym uruchomieniu",
+      "choices": "„{{atNextStart}}” pobiera teraz {{version}} i instaluje ją po zamknięciu DanyWhere. „{{later}}” niczego nie pobiera.",
       "atQuit": "Wersja {{version}} została pobrana i zainstaluje się po zamknięciu DanyWhere.",
       "failed": "Nie zainstalowano.",
       "keepsRunning": "Twoja wersja {{installed}} działa dalej jak dotąd.",
-      "tryAgain": "Spróbuj ponownie",
       "password": "Podczas instalacji system poprosi o hasło, ponieważ pakiet jest instalowany dla wszystkich użytkowników tego komputera.",
       "homebrew": "Zainstalowano przez Homebrew? Możesz też zaktualizować w Terminalu:",
       "copyCommand": "Kopiuj polecenie",
@@ -3944,7 +3958,8 @@
       "packageManager": "Tę kopię aktualizuje twój system, nie sam DanyWhere. Gdy menedżer pakietów zaoferuje wersję {{version}}, trafi ona na komputer przy następnej aktualizacji systemu.",
       "gotIt": "Rozumiem",
       "openReleases": "Otwórz GitHub Releases",
-      "installing": "Instalowanie {{version}} … DanyWhere za chwilę uruchomi się ponownie."
+      "installing": "Instalowanie {{version}} … DanyWhere za chwilę uruchomi się ponownie.",
+      "installingAtQuit": "Instalowanie {{version}} … Potem DanyWhere się zamknie."
     },
     "settings": {
       "checks": {

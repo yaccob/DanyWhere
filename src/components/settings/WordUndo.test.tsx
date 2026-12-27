@@ -136,7 +136,7 @@ const withOwnNames = (settings: AppSettings, words: string[]): AppSettings => {
   const next = withValue(settings, work, "word_lists", [
     { ...wordList(NAMES, "Names"), words },
   ]);
-  const held = { word_lists: { own: [NAMES], off: [] } };
+  const held = { word_lists: { own: [NAMES], off: [], gone: [] } };
   return {
     ...next,
     profiles: next.profiles?.map((one) =>

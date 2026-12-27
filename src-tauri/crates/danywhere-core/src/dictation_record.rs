@@ -260,6 +260,7 @@ mod tests {
             apps: Vec::new(),
             own: Default::default(),
             own_entries: Default::default(),
+            came_from: Vec::new(),
         };
         let profiles = vec![profile.clone()];
         let record = DictationRecord::of_dictation(&profiles, &profile.id, &end(), None, None);

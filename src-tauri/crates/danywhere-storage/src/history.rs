@@ -232,6 +232,9 @@ pub struct HistoryManager {
     /// moments, which a version "Undo" brings back must not bring along
     /// (`history_clear::lately`).
     pub(crate) deleted_lately: crate::history_clear::lately::DeletedLately,
+    /// DanyWhere: the highest number a clearing had in this run; none gets
+    /// one of them again (`history_clear`, `hide_on`).
+    pub(crate) last_clearing: std::sync::atomic::AtomicI64,
     /// DanyWhere: what a dictation stores here, on a thread of its own
     /// beside its text's way (`save_queue`).
     save_queue: crate::save_queue::SaveQueue,
@@ -451,6 +454,7 @@ impl HistoryManager {
             flushes: true,
             write_turn: Default::default(),
             deleted_lately: Default::default(),
+            last_clearing: Default::default(),
             save_queue: Default::default(),
             #[cfg(test)]
             on_connect: std::sync::OnceLock::new(),
@@ -1580,7 +1584,10 @@ impl HistoryManager {
         debug!("Toggled saved status for entry {}: {}", id, new_saved);
 
         // Emit history updated event
-        self.announce(HistoryChange::Toggled { id });
+        self.announce(HistoryChange::Toggled {
+            id,
+            saved: new_saved,
+        });
 
         Ok(())
     }

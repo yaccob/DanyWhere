@@ -1234,25 +1234,25 @@
       },
       "serverPostProcessing": {
         "title": "Naverwerking op de server",
-        "description": "Wie een dictaat naverwerkt wanneer er een server wordt gebruikt. Standaard doet de in elk profiel ingestelde provider dat, vanaf deze computer.",
+        "description": "Wie een dictaat naverwerkt wanneer er een server wordt gebruikt. Standaard doet de ingestelde provider dat, vanaf deze computer.",
         "who": {
           "label": "Naverwerkt door",
-          "off": "De in het profiel ingestelde provider, vanaf deze computer",
+          "off": "De ingestelde provider, vanaf deze computer",
           "model": "{{model}} op de server",
           "modelNotOffered": "{{model}} op de server (nu niet aangeboden)",
-          "forward": "De in het profiel ingestelde provider, via de server",
-          "forwardNotOffered": "De in het profiel ingestelde provider, via de server (nu niet aangeboden)"
+          "forward": "De ingestelde provider, via de server",
+          "forwardNotOffered": "De ingestelde provider, via de server (nu niet aangeboden)"
         },
         "modelNote": "Het dictaat gaat naar de server; geen andere provider krijgt het.",
-        "forwardNote": "Het dictaat en de API-sleutel van het profiel gaan naar de server, die de provider vraagt.",
-        "forwardHeldBack": "Doorgeven aan de in het profiel ingestelde aanbieder staat uit: het is gekozen via een versleutelde verbinding en het adres van de server is nu onversleuteld, dus de API-sleutel van het profiel zou onversleuteld verstuurd worden. Kies het opnieuw om toch door te geven, of geef de server een versleuteld adres (wss:// of https://), dan komt het terug.",
-        "forwardsTo": "Het dictaat en de API-sleutel van het profiel gaan naar de server, die het dictaat doorgeeft aan {{recipient}}.",
+        "forwardNote": "Het dictaat en je API-sleutel voor de provider gaan naar de server, die de provider vraagt.",
+        "forwardHeldBack": "Doorgeven aan de ingestelde aanbieder staat uit: het is gekozen via een versleutelde verbinding en het adres van de server is nu onversleuteld, dus je API-sleutel voor de aanbieder zou onversleuteld verstuurd worden. Kies het opnieuw om toch door te geven, of geef de server een versleuteld adres (wss:// of https://), dan komt het terug.",
+        "forwardsTo": "Het dictaat en je API-sleutel voor de provider gaan naar de server, die het dictaat doorgeeft aan {{recipient}}.",
         "notHandedOn": "De server geeft niets door: deze computer vraagt {{recipient}} zelf.",
         "fallbackTo": "Als de server niet nabewerkt, stuurt deze computer het dictaat naar {{recipient}}.",
         "fallback": {
           "label": "Als de server niet naverwerkt",
           "keepText": "Tekst invoegen zoals die is gedicteerd",
-          "profileProvider": "De in het profiel ingestelde provider gebruiken, met een waarschuwing"
+          "profileProvider": "De ingestelde provider gebruiken, met een waarschuwing"
         },
         "noServer": "Er is geen server ingesteld.",
         "noSession": "Er is nu geen verbinding met de server.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar „{{provider}}”.",
         "llmCheckDescriptionServer": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar het taalmodel van {{server}}.",
         "llmCheckDescriptionOwnServer": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar het taalmodel van de server van DanyWhere.",
-        "llmCheckDescriptionServerForward": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar {{server}}, die het met de API-sleutel van het profiel doorgeeft aan „{{provider}}”.",
-        "llmCheckDescriptionServerForwardInDefaults": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar {{server}}, die het met de API-sleutel van de basisinstellingen doorgeeft aan „{{provider}}”.",
+        "llmCheckDescriptionServerForward": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar {{server}}, die het met je API-sleutel doorgeeft aan „{{provider}}”.",
         "llmCheckNeedsModel": "Vereist een aanbieder voor naverwerking met een model, of een server met een taalmodel die je dictaten uitschrijft.",
         "llmCheckServerTooOld": "Nu niet: {{server}} draait een oudere versie die geen namen kan controleren, en waar de server niet naverwerkt houd je de tekst zoals gedicteerd. Werk de server bij, of zet op de pagina {{page}} “{{fallback}}” op “{{choice}}”: dan controleert „{{provider}}” ze.",
         "llmCheckNever": "Niet zolang naverwerking op „{{mode}}” staat: dan gaat er niets naar een aanbieder.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "‘{{name}}’ is hier actief: {{profiles}}. Verwijderen haalt hem uit allemaal.",
           "runsAlone": "Deze prompt bevat nog ${output} en draait daarom alleen: zolang hij actief is, blijven de andere actieve prompts buiten beschouwing.",
           "runsAloneBadge": "Draait alleen",
+          "unsaved": "Niet opgeslagen",
           "length_zero": "{{count}} tekens",
           "length_one": "{{count}} teken",
           "length_two": "{{count}} tekens",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Nog niet gemeten in het {{languages}}",
             "cleansUpBadly": "Strijkt dictaten in het {{languages}} niet betrouwbaar glad",
             "suggestedFor": "Voorgesteld voor deze computer en voor dicteren in het {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} heeft {{need}} werkgeheugen nodig en deze computer heeft {{have}} voor een model. Het is te groot voor deze computer.",
+            "graphics": "{{name}} heeft {{need}} videogeheugen nodig en de grafische kaart van deze computer heeft {{have}}. Het is te groot voor deze computer.",
+            "graphicsUnknown": "{{name}} heeft {{need}} videogeheugen nodig. DanyWhere kon niet vaststellen dat deze computer zoveel heeft.",
+            "plain": "{{name}} is te groot voor deze computer.",
+            "stays": "Het is gedownload en blijft in gebruik; het kan traag zijn of niet laden.",
+            "unusable": "Het is gedownload, maar DanyWhere kan het op deze computer niet gebruiken. Het bestand blijft tot je het verwijdert.",
+            "noneFits": "Geen enkel lokaal model past op deze computer.",
+            "useInstead": "In plaats daarvan {{name}} gebruiken",
+            "downloadAnyway": "Toch downloaden …",
+            "downloadConfirm": "{{size}} downloaden hoewel het te groot is"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} op deze computer; de server is niet gevraagd",
           "viaServer": "{{step}} via de server {{server}}",
           "viaServerUnnamed": "{{step}} via de server",
-          "providerUnreachable": "{{step}} door de in het profiel ingestelde provider, omdat de server niet antwoordde",
-          "providerFailed": "{{step}} door de in het profiel ingestelde provider, omdat de server het niet kon",
-          "providerNotOffered": "{{step}} door de in het profiel ingestelde provider, omdat de server de gekozen naverwerking niet aanbiedt",
+          "providerUnreachable": "{{step}} door de toen ingestelde provider, omdat de server niet antwoordde",
+          "providerFailed": "{{step}} door de toen ingestelde provider, omdat de server het niet kon",
+          "providerNotOffered": "{{step}} door de toen ingestelde provider, omdat de server de gekozen naverwerking niet aanbiedt",
           "ai": "Naverwerkt",
           "aiPrompt": "Naverwerkt met ‘{{prompt}}’",
           "user": "Door jou bewerkt",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Verstuurd naar de server: {{items}}",
         "viaServer": "Verstuurd naar de server {{server}} en via die server naar {{provider}}: {{items}}",
         "viaServerUnnamed": "Verstuurd naar de server en via die server naar {{provider}}: {{items}}",
-        "keyToServer": "De API-sleutel van het profiel voor {{provider}} ging mee naar de server.",
+        "keyToServer": "Je API-sleutel voor {{provider}} ging mee naar de server.",
         "failedTo": "Verstuurd naar {{provider}}, zonder resultaat: {{items}}",
         "failedMaybeTo": "Mogelijk aangekomen bij {{provider}}; er kwam geen antwoord: {{items}}",
         "failedToUnknown": "Verstuurd naar de aanbieder van de naverwerking, zonder resultaat: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Mogelijk aangekomen bij de server; er kwam geen antwoord: {{items}}",
         "failedPassedOn": "De server gaf het door aan {{provider}}.",
         "failedMaybePassedOn": "De server heeft het mogelijk doorgegeven aan {{provider}}.",
-        "keyMaybeToServer": "De API-sleutel van het profiel voor {{provider}} ging mogelijk mee naar de server.",
+        "keyMaybeToServer": "Je API-sleutel voor {{provider}} ging mogelijk mee naar de server.",
         "fromHistory": "Vanuit de geschiedenis: {{sent}}",
         "unknownWhetherSent": "De naverwerking gaf geen resultaat. Of de dictering daarvoor is verstuurd, is niet bekend.",
         "notCertain": "Niet zeker, er kwam geen antwoord: {{sent}}",
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Wordt na het dicteren geïnstalleerd",
     "updateInstallsAtQuit": "Wordt bij het afsluiten van DanyWhere geïnstalleerd",
     "restarting": "Opnieuw starten...",
+    "installing": "Installeren...",
     "checkForUpdates": "Controleren op updates",
     "skippedHint": "Je hebt deze versie overgeslagen. Klik om te lezen wat er nieuw is; onder Updates biedt „Toch weer tonen” haar opnieuw aan."
   },
@@ -3688,7 +3701,7 @@
     "postProcessEffortRefusedTitle": "Inspanning geweigerd",
     "postProcessEffortRefused": "{{model}} weigerde de gekozen inspanning, dus kwam de tekst met de standaard van het model. Kies naast het naverwerkingsmodel een andere inspanning of ‘Standaard van het model’.",
     "serverDidNotPostProcessTitle": "Server naverwerkte niet",
-    "serverDidNotPostProcess": "De server antwoordde niet of kon het niet, dus heeft de in het profiel ingestelde provider vanaf deze computer naverwerkt.",
+    "serverDidNotPostProcess": "De server antwoordde niet of kon het niet, dus heeft de ingestelde provider vanaf deze computer naverwerkt.",
     "wordListCheckFailedTitle": "Namencontrole mislukt",
     "wordListCheckFailed": {
       "provider": "De controle van de woordenlijsten is niet uitgevoerd: de provider weigerde het of was niet bereikbaar. Je tekst is zonder controle ingevoegd. Controleer de provider en de sleutel onder Naverwerking.",
@@ -3853,7 +3866,7 @@
       "mayCheckNamesService": "De tekst kan naar de server van DanyWhere ({{country}}) gaan om de namen in je woordenlijsten te controleren.",
       "via": "Hij gaat via {{server}}.",
       "viaService": "Hij gaat via de server van DanyWhere ({{country}}).",
-      "fallback": "De server deed geen naverwerking, dus vraagt deze computer de aanbieder van het profiel.",
+      "fallback": "De server deed geen naverwerking, dus vraagt deze computer de ingestelde aanbieder.",
       "withAudio": {
         "postProcessing": "De tekst gaat daar ook heen, voor naverwerking.",
         "mayCheckNames": "De tekst kan daar ook heen gaan, om de namen in je woordenlijsten te controleren."
@@ -3929,12 +3942,13 @@
       "loading": "Downloaden … {{percent}} %",
       "loadingNoSize": "Downloaden …",
       "keepDictating": "Je kunt dit sluiten en gewoon doorgaan met dicteren. DanyWhere start pas opnieuw op als alles is gedownload.",
+      "keepDictatingAtQuit": "Je kunt dit sluiten en gewoon doorgaan met dicteren. Als alles is gedownload, wordt {{version}} geïnstalleerd zodra je DanyWhere afsluit.",
       "waits": "Gedownload. Er loopt een dictaat: DanyWhere start opnieuw zodra de tekst is ingevoegd.",
-      "atNextStart": "Pas bij de volgende start",
+      "atNextStart": "Bij de volgende start installeren",
+      "choices": "„{{atNextStart}}” downloadt {{version}} nu en installeert die zodra je DanyWhere afsluit. Met „{{later}}” wordt er niets gedownload.",
       "atQuit": "Versie {{version}} is gedownload en wordt geïnstalleerd zodra je DanyWhere afsluit.",
       "failed": "Niet geïnstalleerd.",
       "keepsRunning": "Je versie {{installed}} blijft gewoon werken.",
-      "tryAgain": "Opnieuw proberen",
       "password": "Je systeem vraagt tijdens het installeren om je wachtwoord, omdat het pakket voor alle gebruikers van deze computer wordt geïnstalleerd.",
       "homebrew": "Geïnstalleerd met Homebrew? Je kunt ook bijwerken in Terminal:",
       "copyCommand": "Opdracht kopiëren",
@@ -3944,7 +3958,8 @@
       "packageManager": "Je systeem houdt deze kopie up-to-date, niet DanyWhere zelf. Zodra je pakketbeheerder {{version}} aanbiedt, komt die mee met de volgende update van je systeem.",
       "gotIt": "Begrepen",
       "openReleases": "GitHub Releases openen",
-      "installing": "{{version}} wordt geïnstalleerd … DanyWhere start zo opnieuw."
+      "installing": "{{version}} wordt geïnstalleerd … DanyWhere start zo opnieuw.",
+      "installingAtQuit": "{{version}} wordt geïnstalleerd … Daarna sluit DanyWhere af."
     },
     "settings": {
       "checks": {

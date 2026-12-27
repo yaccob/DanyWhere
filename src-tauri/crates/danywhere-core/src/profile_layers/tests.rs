@@ -261,6 +261,7 @@ fn a_map_merges_entry_by_entry() {
     let own = OwnEntries {
         own: set(&["a", "x"]),
         off: set(&["c"]),
+        gone: Default::default(),
     };
     assert_eq!(
         merge_list(EntryKey::MapKey, &defaults, &profile, &own),
@@ -283,6 +284,7 @@ fn a_list_merges_in_the_defaults_order_then_the_added_entries() {
     let own = OwnEntries {
         own: set(&["two", "mine"]),
         off: set(&["three"]),
+        gone: Default::default(),
     };
     assert_eq!(
         merge_list(EntryKey::Property("name"), &defaults, &profile, &own),
@@ -303,6 +305,7 @@ fn comparing_a_list_finds_changed_added_and_missing_entries() {
         OwnEntries {
             own: set(&["b", "x"]),
             off: set(&["c"]),
+            gone: Default::default(),
         }
     );
 }
@@ -484,6 +487,7 @@ fn word_lists_couple_entry_by_entry_in_the_switch() {
         Some(OwnEntries {
             own: set(&["code"]),
             off: BTreeSet::new(),
+            gone: Default::default(),
         })
     );
     assert_eq!(
@@ -491,6 +495,7 @@ fn word_lists_couple_entry_by_entry_in_the_switch() {
         Some(OwnEntries {
             own: set(&["med"]),
             off: set(&["code"]),
+            gone: Default::default(),
         })
     );
     assert!(entries_of(profile(&s, "playground"), "word_lists").is_some());
@@ -822,6 +827,7 @@ fn setting_a_whole_list_in_a_profile_owns_what_changed() {
         Some(OwnEntries {
             own: set(&["med", "names"]),
             off: set(&["code"]),
+            gone: Default::default(),
         })
     );
     assert_eq!(defaults(&s).word_lists.len(), 2);
@@ -1029,6 +1035,7 @@ fn a_profile_changes_adds_and_switches_off_entries() {
         Some(OwnEntries {
             own: BTreeSet::new(),
             off: set(&["names"]),
+            gone: Default::default(),
         })
     );
     // Resetting it brings the defaults' entry back.

@@ -1234,25 +1234,25 @@
       },
       "serverPostProcessing": {
         "title": "Sunucuda Son İşlem",
-        "description": "Bir sunucu kullanıldığında bir dikteye son işlemi kimin yapacağını belirler. Varsayılan olarak bunu her profilde ayarlanan sağlayıcı, bu bilgisayardan yapar.",
+        "description": "Bir sunucu kullanıldığında bir dikteye son işlemi kimin yapacağını belirler. Varsayılan olarak bunu ayarlanan sağlayıcı, bu bilgisayardan yapar.",
         "who": {
           "label": "Son işlemi yapan",
-          "off": "Profilde ayarlanan sağlayıcı, bu bilgisayardan",
+          "off": "Ayarlanan sağlayıcı, bu bilgisayardan",
           "model": "Sunucudaki {{model}}",
           "modelNotOffered": "Sunucudaki {{model}} (şu anda sunulmuyor)",
-          "forward": "Profilde ayarlanan sağlayıcı, sunucu üzerinden",
-          "forwardNotOffered": "Profilde ayarlanan sağlayıcı, sunucu üzerinden (şu anda sunulmuyor)"
+          "forward": "Ayarlanan sağlayıcı, sunucu üzerinden",
+          "forwardNotOffered": "Ayarlanan sağlayıcı, sunucu üzerinden (şu anda sunulmuyor)"
         },
         "modelNote": "Dikte sunucuya gider; başka hiçbir sağlayıcı onu almaz.",
-        "forwardNote": "Dikte ve profilin API anahtarı sunucuya gider; sağlayıcıya sunucu sorar.",
-        "forwardHeldBack": "Profilde ayarlı sağlayıcıya iletme kapalı: şifreli bir bağlantı üzerinden seçildi ve sunucunun adresi artık şifresiz, bu yüzden profilin API anahtarı şifresiz giderdi. Yine de iletmek için yeniden seçin ya da sunucuya şifreli bir adres verin (wss:// veya https://), o zaman geri gelir.",
-        "forwardsTo": "Dikte ve profilin API anahtarı sunucuya gider; sunucu dikteyi şuraya iletir: {{recipient}}.",
+        "forwardNote": "Dikte ve sağlayıcıya ait API anahtarınız sunucuya gider; sağlayıcıya sunucu sorar.",
+        "forwardHeldBack": "Ayarlı sağlayıcıya iletme kapalı: şifreli bir bağlantı üzerinden seçildi ve sunucunun adresi artık şifresiz, bu yüzden sağlayıcıya ait API anahtarınız şifresiz giderdi. Yine de iletmek için yeniden seçin ya da sunucuya şifreli bir adres verin (wss:// veya https://), o zaman geri gelir.",
+        "forwardsTo": "Dikte ve sağlayıcıya ait API anahtarınız sunucuya gider; sunucu dikteyi şuraya iletir: {{recipient}}.",
         "notHandedOn": "Sunucu hiçbir şey iletmez: bu bilgisayar {{recipient}} ile kendisi iletişim kurar.",
         "fallbackTo": "Sunucu son işlemeyi yapmazsa bu bilgisayar dikteyi şuraya gönderir: {{recipient}}.",
         "fallback": {
           "label": "Sunucu son işlem yapmazsa",
           "keepText": "Metni dikte edildiği gibi ekle",
-          "profileProvider": "Profilde ayarlanan sağlayıcıyı kullan, bir uyarıyla"
+          "profileProvider": "Ayarlanan sağlayıcıyı kullan, bir uyarıyla"
         },
         "noServer": "Ayarlı bir sunucu yok.",
         "noSession": "Şu anda sunucuyla bağlantı yok.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman “{{provider}}” sağlayıcısına gider.",
         "llmCheckDescriptionServer": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusunun dil modeline gider.",
         "llmCheckDescriptionOwnServer": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman DanyWhere sunucusunun dil modeline gider.",
-        "llmCheckDescriptionServerForward": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusuna gider; sunucu onu profilin API anahtarıyla “{{provider}}” sağlayıcısına iletir.",
-        "llmCheckDescriptionServerForwardInDefaults": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusuna gider; sunucu onu temel ayarların API anahtarıyla “{{provider}}” sağlayıcısına iletir.",
+        "llmCheckDescriptionServerForward": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusuna gider; sunucu onu API anahtarınızla “{{provider}}” sağlayıcısına iletir.",
         "llmCheckNeedsModel": "Modeli seçilmiş bir son işlem sağlayıcısı ya da diktelerinizi yazan, dil modeli olan bir sunucu gerekir.",
         "llmCheckServerTooOld": "Şu an değil: {{server}} adları denetleyemeyen eski bir sürümle çalışıyor ve sunucunun son işlem yapmadığı yerde metni dikte edildiği gibi tutuyorsunuz. Sunucuyu güncelleyin ya da {{page}} sayfasında “{{fallback}}” ayarını “{{choice}}” yapın: o zaman “{{provider}}” bunları denetler.",
         "llmCheckNever": "Son işlem “{{mode}}” olarak ayarlı olduğu sürece olmaz: o zaman hiçbir sağlayıcıya bir şey gönderilmez.",
@@ -1509,7 +1508,7 @@
           "title": "Tüm ayarlar sıfırlansın mı?",
           "text": "DanyWhere yeni gibi kurulacak ve yeniden başlayacak. Önce, her şeyi geri yükleyebileceğiniz bir yedek alınır.",
           "goes": "Fabrika haline döner",
-          "goesList": "Kısayollar, profiller, iş akışı, konuşma modeli seçimi, mikrofon, sesler, overlay, son işleme, uygulama ayarları",
+          "goesList": "Kısayollar, profiller, iş akışı, konuşma modeli seçimi, mikrofon, sesler, ekran katmanı, son işleme, uygulama ayarları",
           "stays": "Kalır",
           "staysList": "API anahtarları, sunucu ve oturumlar, sınırlarıyla (“{{storage}}” ve “{{keep}}”) geçmiş ve kayıtlar, modeller, parçalar, kelime listeleri ve kendi promptlarınız",
           "earlierKept": "{{date}} tarihli yedek kalır: geri yükleme o zamanki ayarları getirir.",
@@ -1570,12 +1569,12 @@
             "serverHandsOn": "Dikteleriniz {{server}} sunucunuza gider, o da son işleme için onları {{provider}} sağlayıcısına iletir.",
             "serviceHandsOn": "Dikteleriniz DanyWhere'in sunucusuna ({{country}}) gider, o da son işleme için onları {{provider}} sağlayıcısına iletir.",
             "ifItCant": "Yapamazsa: {{recipient}}.",
-            "notOffered": "Diktelerin şu an son işlemden geçmiyor: {{server}} sunucun bunun için seçilen modeli sunmuyor.",
-            "notOfferedService": "Diktelerin şu an son işlemden geçmiyor: DanyWhere sunucusu bunun için seçilen modeli sunmuyor.",
-            "notHandedOn": "Diktelerin şu an son işlemden geçmiyor: {{server}} sunucun diğer sağlayıcılara hiçbir şey iletmiyor.",
-            "notHandedOnService": "Diktelerin şu an son işlemden geçmiyor: DanyWhere sunucusu diğer sağlayıcılara hiçbir şey iletmiyor.",
-            "shutOut": "{{server}} sunucun seni içeri alana kadar diktelerin son işlemden geçmez.",
-            "shutOutService": "DanyWhere sunucusu seni içeri alana kadar diktelerin son işlemden geçmez."
+            "notOffered": "Dikteleriniz şu an son işlemden geçmiyor: {{server}} sunucunuz bunun için seçilen modeli sunmuyor.",
+            "notOfferedService": "Dikteleriniz şu an son işlemden geçmiyor: DanyWhere sunucusu bunun için seçilen modeli sunmuyor.",
+            "notHandedOn": "Dikteleriniz şu an son işlemden geçmiyor: {{server}} sunucunuz diğer sağlayıcılara hiçbir şey iletmiyor.",
+            "notHandedOnService": "Dikteleriniz şu an son işlemden geçmiyor: DanyWhere sunucusu diğer sağlayıcılara hiçbir şey iletmiyor.",
+            "shutOut": "{{server}} sunucunuz sizi içeri alana kadar dikteleriniz son işlemden geçmez.",
+            "shutOutService": "DanyWhere sunucusu sizi içeri alana kadar dikteleriniz son işlemden geçmez."
           },
           "custom": "Özel sağlayıcı",
           "local": "DanyWhere (yerel)"
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "“{{name}}” burada etkin: {{profiles}}. Silmek onu hepsinden çıkarır.",
           "runsAlone": "Bu prompt hâlâ ${output} içeriyor, bu yüzden tek başına çalışır: etkin olduğu sürece diğer etkin promptlar dışarıda kalır.",
           "runsAloneBadge": "Tek başına çalışır",
+          "unsaved": "Kaydedilmedi",
           "length_zero": "{{count}} karakter",
           "length_one": "{{count}} karakter",
           "length_two": "{{count}} karakter",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Henüz ölçülmedi: {{languages}}",
             "cleansUpBadly": "Dikteleri güvenilir şekilde toparlamıyor: {{languages}}",
             "suggestedFor": "Bu bilgisayar ve şu dikte dilleri için önerilir: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} için {{need}} bellek gerekir, bu bilgisayarın bir modele ayırabildiği ise {{have}}. Model bu bilgisayar için fazla büyük.",
+            "graphics": "{{name}} için {{need}} grafik belleği gerekir, bu bilgisayarın grafik biriminde ise {{have}} var. Model bu bilgisayar için fazla büyük.",
+            "graphicsUnknown": "{{name}} için {{need}} grafik belleği gerekir. DanyWhere bu bilgisayarda bu kadar olduğunu doğrulayamadı.",
+            "plain": "{{name}} bu bilgisayar için fazla büyük.",
+            "stays": "İndirilmiş durumda ve kullanılmaya devam ediyor; yavaş olabilir veya yüklenemeyebilir.",
+            "unusable": "İndirilmiş durumda, ancak DanyWhere onu bu bilgisayarda kullanamıyor. Siz silene kadar dosya kalır.",
+            "noneFits": "Hiçbir yerel model bu bilgisayara sığmıyor.",
+            "useInstead": "Bunun yerine {{name}} kullan",
+            "downloadAnyway": "Yine de indir …",
+            "downloadConfirm": "Fazla büyük olsa da {{size}} indir"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "Bu bilgisayarda {{step}}; sunucuya sorulmadı",
           "viaServer": "{{server}} sunucusu üzerinden {{step}}",
           "viaServerUnnamed": "Sunucu üzerinden {{step}}",
-          "providerUnreachable": "Sunucu yanıt vermediği için profilde ayarlanan sağlayıcıyla {{step}}",
-          "providerFailed": "Sunucu bunu yapamadığı için profilde ayarlanan sağlayıcıyla {{step}}",
-          "providerNotOffered": "Sunucu seçilen son işlemi sunmadığı için profilde ayarlanan sağlayıcıyla {{step}}",
+          "providerUnreachable": "Sunucu yanıt vermediği için o sırada ayarlı olan sağlayıcıyla {{step}}",
+          "providerFailed": "Sunucu bunu yapamadığı için o sırada ayarlı olan sağlayıcıyla {{step}}",
+          "providerNotOffered": "Sunucu seçilen son işlemi sunmadığı için o sırada ayarlı olan sağlayıcıyla {{step}}",
           "ai": "Son işlem uygulandı",
           "aiPrompt": "“{{prompt}}” ile son işlem uygulandı",
           "user": "Sizin tarafınızdan düzenlendi",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "sunucusuna gönderildi: {{items}}",
         "viaServer": "{{server}} sunucusuna ve onun üzerinden {{provider}} sağlayıcısına gönderildi: {{items}}",
         "viaServerUnnamed": "sunucusuna ve onun üzerinden {{provider}} sağlayıcısına gönderildi: {{items}}",
-        "keyToServer": "Profilin {{provider}} sağlayıcısı için API anahtarı da bununla birlikte sunucuya gitti.",
+        "keyToServer": "{{provider}} sağlayıcısı için API anahtarınız da bununla birlikte sunucuya gitti.",
         "failedTo": "{{provider}} sağlayıcısına gönderildi, sonuç alınamadı: {{items}}",
         "failedMaybeTo": "{{provider}} sağlayıcısına ulaşmış olabilir; yanıt gelmedi: {{items}}",
         "failedToUnknown": "Son işlem sağlayıcısına gönderildi, sonuç alınamadı: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Sunucuya ulaşmış olabilir; yanıt gelmedi: {{items}}",
         "failedPassedOn": "Sunucu bunu {{provider}} sağlayıcısına iletti.",
         "failedMaybePassedOn": "Sunucu bunu {{provider}} sağlayıcısına iletmiş olabilir.",
-        "keyMaybeToServer": "Profilin {{provider}} sağlayıcısı için API anahtarı da bununla birlikte sunucuya gitmiş olabilir.",
+        "keyMaybeToServer": "{{provider}} sağlayıcısı için API anahtarınız da bununla birlikte sunucuya gitmiş olabilir.",
         "fromHistory": "Geçmişten: {{sent}}",
         "unknownWhetherSent": "Son işlem sonuç vermedi. Dikte bunun için gönderildi mi, bilinmiyor.",
         "notCertain": "Kesin değil, yanıt gelmedi: {{sent}}",
@@ -2869,7 +2881,7 @@
     },
     "collectedContext": {
       "title": "Parçalar",
-      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: sonu bağlam parçalarını götüren (iş akışında \"Bağlam parçalarını götür\", baştan açık), son işlemden geçen her dikteyle birlikte onu son işlemden geçiren sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır. Eklendikten sonra metin parçası kalır ama devre dışıdır: yalnızca dikte olmadan söylenen bir talimat onunla yeniden çalışır; ta ki onu etkinleştirene, yeni metin ekleyene ya da kaldırana kadar.",
+      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: sonu bağlam parçalarını götüren (iş akışında “Bağlam parçalarını götür”, baştan açık), son işlemden geçen her dikteyle birlikte onu son işlemden geçiren sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır. Eklendikten sonra metin parçası kalır ama devre dışıdır: yalnızca dikte olmadan söylenen bir talimat onunla yeniden çalışır; ta ki onu etkinleştirene, yeni metin ekleyene ya da kaldırana kadar.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
       "emptyWithoutKeys": "Henüz parça yok. Bağlama Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Dikteden sonra yüklenir",
     "updateInstallsAtQuit": "DanyWhere kapanırken yüklenir",
     "restarting": "Yeniden başlatılıyor...",
+    "installing": "Yükleniyor...",
     "checkForUpdates": "Güncellemeleri kontrol et",
     "skippedHint": "Bu sürümü atladınız. Yenilikleri okumak için tıklayın; Güncellemeler'de “Yeniden göster” onu tekrar sunar."
   },
@@ -3688,7 +3701,7 @@
     "postProcessEffortRefusedTitle": "Düşünme düzeyi reddedildi",
     "postProcessEffortRefused": "{{model}} seçilen düşünme düzeyini reddetti, bu yüzden metin modelin varsayılanıyla geldi. Son işlem modelinin yanında başka bir düzey veya “Model varsayılanı” seçin.",
     "serverDidNotPostProcessTitle": "Sunucu son işlem yapmadı",
-    "serverDidNotPostProcess": "Sunucu yanıt vermedi veya bunu yapamadı, bu yüzden son işlemi profilde ayarlanan sağlayıcı bu bilgisayardan yaptı.",
+    "serverDidNotPostProcess": "Sunucu yanıt vermedi veya bunu yapamadı, bu yüzden son işlemi ayarlanan sağlayıcı bu bilgisayardan yaptı.",
     "wordListCheckFailedTitle": "İsim Denetimi Başarısız",
     "wordListCheckFailed": {
       "provider": "Kelime listelerinin denetimi çalışmadı: sağlayıcı reddetti veya ulaşılamadı. Metnin denetimsiz eklendi. Son İşlem altında sağlayıcıyı ve anahtarı kontrol et.",
@@ -3853,7 +3866,7 @@
       "mayCheckNamesService": "Metin, kelime listelerindeki adları denetlemek için DanyWhere sunucusuna ({{country}}) gidebilir.",
       "via": "{{server}} üzerinden gider.",
       "viaService": "DanyWhere sunucusu ({{country}}) üzerinden gider.",
-      "fallback": "Sunucu son işlemi yapmadı, bu yüzden bu bilgisayar profilin sağlayıcısına soruyor.",
+      "fallback": "Sunucu son işlemi yapmadı, bu yüzden bu bilgisayar ayarlanan sağlayıcıya soruyor.",
       "withAudio": {
         "postProcessing": "Metin oraya da gider, son işlem için.",
         "mayCheckNames": "Metin oraya da gidebilir, kelime listelerindeki adları denetlemek için."
@@ -3929,12 +3942,13 @@
       "loading": "İndiriliyor … %{{percent}}",
       "loadingNoSize": "İndiriliyor …",
       "keepDictating": "Bunu kapatıp dikte etmeye devam edebilirsiniz. DanyWhere yalnızca her şey indirildikten sonra yeniden başlar.",
+      "keepDictatingAtQuit": "Bunu kapatıp dikte etmeye devam edebilirsiniz. Her şey indirildikten sonra {{version}}, DanyWhere'den çıktığınızda yüklenir.",
       "waits": "İndirildi. Bir dikte sürüyor: DanyWhere, metni eklenir eklenmez yeniden başlar.",
-      "atNextStart": "Yalnızca bir sonraki başlatmada",
+      "atNextStart": "Bir sonraki başlatmada yükle",
+      "choices": "“{{atNextStart}}”, {{version}} sürümünü şimdi indirir ve DanyWhere'den çıktığınızda yükler. “{{later}}” ile hiçbir şey indirilmez.",
       "atQuit": "{{version}} sürümü indirildi ve DanyWhere'den çıktığınızda yüklenecek.",
       "failed": "Yüklenmedi.",
       "keepsRunning": "{{installed}} sürümünüz eskisi gibi çalışmaya devam ediyor.",
-      "tryAgain": "Tekrar dene",
       "password": "Paket bu bilgisayarın tüm kullanıcıları için yüklendiğinden sistem, yükleme sırasında parolanızı soracak.",
       "homebrew": "Homebrew ile mi kurdunuz? Terminal'de de güncelleyebilirsiniz:",
       "copyCommand": "Komutu kopyala",
@@ -3944,7 +3958,8 @@
       "packageManager": "Bu kopyayı DanyWhere'in kendisi değil, sisteminiz güncel tutuyor. Paket yöneticiniz {{version}} sürümünü sunar sunmaz sistemin bir sonraki güncellemesiyle gelir.",
       "gotIt": "Anladım",
       "openReleases": "GitHub Releases’i aç",
-      "installing": "{{version}} yükleniyor … DanyWhere birazdan yeniden başlayacak."
+      "installing": "{{version}} yükleniyor … DanyWhere birazdan yeniden başlayacak.",
+      "installingAtQuit": "{{version}} yükleniyor … Ardından DanyWhere kapanır."
     },
     "settings": {
       "checks": {

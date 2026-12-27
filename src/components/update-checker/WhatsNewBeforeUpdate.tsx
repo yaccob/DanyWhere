@@ -14,6 +14,7 @@ import { Alert } from "../ui/Alert";
 import { ProgressBar } from "../shared";
 import { NotesFromNet } from "../whats-new/MarkdownContent";
 import { useUpdateStore } from "@/stores/updateStore";
+import { versionUnderWay } from "./install";
 import { commands, type ShownVersion } from "@/bindings";
 import { SOURCE_CODE_URL } from "@/lib/constants/branding";
 import { copyTextTellingFailure } from "@/lib/clipboard";
@@ -183,6 +184,7 @@ const NotesBody: React.FC = () => {
   const notes = useUpdateStore((s) => s.notes);
   const found = useUpdateStore((s) => s.found);
   const newerCame = useUpdateStore((s) => s.newerCame);
+  const way = useUpdateStore((s) => s.way);
   const version = found?.version ?? "";
 
   const newer = newerCame && (
@@ -212,7 +214,11 @@ const NotesBody: React.FC = () => {
             ? t("updates.view.notesMissing", { version })
             : t("updates.view.notesUnavailable")}
         </p>
-        <p className="text-sm text-ink-2">{t("updates.view.installAnyway")}</p>
+        {way !== "by_package_manager" && (
+          <p className="text-sm text-ink-2">
+            {t("updates.view.installAnyway")}
+          </p>
+        )}
         <ReleasePageLink version={version} />
       </div>
     );
@@ -252,7 +258,10 @@ const ViewFooter: React.FC = () => {
   const startInstall = useUpdateStore((s) => s.startInstall);
   const atNextStart = useUpdateStore((s) => s.atNextStart);
   const downloadInstaller = useUpdateStore((s) => s.downloadInstaller);
-  const version = found?.version ?? "";
+  // The version at work goes on where a look finds a newer one meanwhile,
+  // so the sentences and buttons on it name that one.
+  const underWay = useUpdateStore((s) => versionUnderWay(s.load));
+  const version = underWay ?? found?.version ?? "";
   // The portable copy's button says what it does: DanyWhere's installer
   // for this system, or only the releases page where latest.json names
   // none of ours.
@@ -283,7 +292,20 @@ const ViewFooter: React.FC = () => {
     </Button>
   );
 
+  // The two ways to install, the same wherever the view offers them.
+  const nextStart = (
+    <Button size="sm" variant="secondary" onClick={() => void atNextStart()}>
+      {t("updates.view.atNextStart")}
+    </Button>
+  );
+  const atOnce = (
+    <Button size="sm" variant="primary" onClick={() => void startInstall()}>
+      {t("updates.view.install", { version })}
+    </Button>
+  );
+
   if (install.kind === "loading") {
+    const atQuit = install.when === "at_quit";
     const step = spokenStep(install.percent);
     return (
       <div className="w-full space-y-2">
@@ -306,7 +328,12 @@ const ViewFooter: React.FC = () => {
             ? t("updates.view.loadingNoSize")
             : t("updates.view.loading", { percent: step })}
         </p>
-        <p className="text-xs text-ink-2">{t("updates.view.keepDictating")}</p>
+        <p className="text-xs text-ink-2">
+          {atQuit
+            ? t("updates.view.keepDictatingAtQuit", { version })
+            : t("updates.view.keepDictating")}
+        </p>
+        <div className="flex justify-end">{atQuit ? atOnce : nextStart}</div>
       </div>
     );
   }
@@ -316,15 +343,7 @@ const ViewFooter: React.FC = () => {
         <Alert variant="info" contained>
           {t("updates.view.waits")}
         </Alert>
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => void atNextStart()}
-          >
-            {t("updates.view.atNextStart")}
-          </Button>
-        </div>
+        <div className="flex justify-end">{nextStart}</div>
       </div>
     );
   }
@@ -332,18 +351,22 @@ const ViewFooter: React.FC = () => {
     return (
       <div className="w-full" aria-live="polite">
         <Alert variant="info" contained>
-          {t("updates.view.installing", { version })}
+          {install.when === "at_quit"
+            ? t("updates.view.installingAtQuit", { version })
+            : t("updates.view.installing", { version })}
         </Alert>
       </div>
     );
   }
   if (install.kind === "at_quit") {
     // A version loaded for the Quit, also at an earlier run: installed
-    // now on a press, without the net; a try that failed says why.
+    // now on a press, without the net; a try that failed says why. Where a
+    // newer one came out since, it waits until that one is chosen.
+    const newer = install.version !== version;
     return (
       <div className="w-full space-y-2" aria-live="polite">
         <Alert variant="info" contained>
-          {t("updates.view.atQuit", { version })}
+          {t("updates.view.atQuit", { version: install.version })}
           {install.failedBefore && (
             <>
               {" "}
@@ -357,15 +380,11 @@ const ViewFooter: React.FC = () => {
               )}
             </>
           )}
+          {newer && <> {t("updates.view.newerCame", { version })}</>}
         </Alert>
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() => void startInstall()}
-          >
-            {t("updates.view.install", { version })}
-          </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          {newer && nextStart}
+          {atOnce}
         </div>
       </div>
     );
@@ -384,13 +403,8 @@ const ViewFooter: React.FC = () => {
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           {later}
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() => void startInstall()}
-          >
-            {t("updates.view.tryAgain")}
-          </Button>
+          {nextStart}
+          {atOnce}
         </div>
       </div>
     );
@@ -447,18 +461,23 @@ const ViewFooter: React.FC = () => {
         <p className="text-xs text-ink-2">{t("updates.view.password")}</p>
       )}
       {way === "homebrew" && <HomebrewCommand />}
+      <p className="text-xs text-ink-2">
+        {t("updates.view.choices", {
+          atNextStart: t("updates.view.atNextStart"),
+          later: t("updates.view.later"),
+          version,
+        })}
+      </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {skip}
+        {/* What puts it off, then the two ways to install. */}
         <div className="flex flex-wrap gap-2">
+          {skip}
           {remind}
           {later}
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() => void startInstall()}
-          >
-            {t("updates.view.install", { version })}
-          </Button>
+        </div>
+        <div className="ms-auto flex flex-wrap justify-end gap-2">
+          {nextStart}
+          {atOnce}
         </div>
       </div>
     </div>

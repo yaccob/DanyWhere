@@ -1234,25 +1234,25 @@
       },
       "serverPostProcessing": {
         "title": "Efterbearbetning på servern",
-        "description": "Vem som efterbearbetar en diktering när en server används. Från start gör leverantören som är inställd i varje profil det, från den här datorn.",
+        "description": "Vem som efterbearbetar en diktering när en server används. Från start gör den inställda leverantören det, från den här datorn.",
         "who": {
           "label": "Efterbearbetas av",
-          "off": "Leverantören som är inställd i profilen, från den här datorn",
+          "off": "Den inställda leverantören, från den här datorn",
           "model": "{{model}} på servern",
           "modelNotOffered": "{{model}} på servern (erbjuds inte just nu)",
-          "forward": "Leverantören som är inställd i profilen, via servern",
-          "forwardNotOffered": "Leverantören som är inställd i profilen, via servern (erbjuds inte just nu)"
+          "forward": "Den inställda leverantören, via servern",
+          "forwardNotOffered": "Den inställda leverantören, via servern (erbjuds inte just nu)"
         },
         "modelNote": "Dikteringen går till servern; ingen annan leverantör får den.",
-        "forwardNote": "Dikteringen och profilens API-nyckel går till servern, som frågar leverantören.",
-        "forwardHeldBack": "Vidarebefordran till leverantören som angetts i profilen är av: den valdes över en krypterad anslutning, och serverns adress är nu okrypterad, så profilens API-nyckel skulle skickas okrypterad. Välj den igen för att vidarebefordra ändå, eller ge servern en krypterad adress (wss:// eller https://), så kommer den tillbaka.",
-        "forwardsTo": "Dikteringen och profilens API-nyckel skickas till servern, som skickar dikteringen vidare till {{recipient}}.",
+        "forwardNote": "Dikteringen och din API-nyckel för leverantören går till servern, som frågar leverantören.",
+        "forwardHeldBack": "Vidarebefordran till den inställda leverantören är av: den valdes över en krypterad anslutning, och serverns adress är nu okrypterad, så din API-nyckel för leverantören skulle skickas okrypterad. Välj den igen för att vidarebefordra ändå, eller ge servern en krypterad adress (wss:// eller https://), så kommer den tillbaka.",
+        "forwardsTo": "Dikteringen och din API-nyckel för leverantören skickas till servern, som skickar dikteringen vidare till {{recipient}}.",
         "notHandedOn": "Servern skickar inget vidare: den här datorn frågar {{recipient}} själv.",
         "fallbackTo": "Om servern inte efterbearbetar skickar den här datorn dikteringen till {{recipient}}.",
         "fallback": {
           "label": "Om servern inte efterbearbetar",
           "keepText": "Infoga texten som den dikterades",
-          "profileProvider": "Använd leverantören som är inställd i profilen, med en varning"
+          "profileProvider": "Använd den inställda leverantören, med en varning"
         },
         "noServer": "Ingen server är angiven.",
         "noSession": "Ingen anslutning till servern just nu.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Bara i dikteringar med ett ord som liknar en post i dina ordlistor. Hela dikteringen skickas då till ”{{provider}}”.",
         "llmCheckDescriptionServer": "Bara i dikteringar med ett ord som liknar en post i dina ordlistor. Hela dikteringen skickas då till språkmodellen på {{server}}.",
         "llmCheckDescriptionOwnServer": "Bara i dikteringar med ett ord som liknar en post i dina ordlistor. Hela dikteringen skickas då till språkmodellen på DanyWheres server.",
-        "llmCheckDescriptionServerForward": "Bara i dikteringar med ett ord som liknar en post i dina ordlistor. Hela dikteringen skickas då till {{server}}, som skickar den vidare till ”{{provider}}” med profilens API-nyckel.",
-        "llmCheckDescriptionServerForwardInDefaults": "Bara i dikteringar med ett ord som liknar en post i dina ordlistor. Hela dikteringen skickas då till {{server}}, som skickar den vidare till ”{{provider}}” med grundinställningarnas API-nyckel.",
+        "llmCheckDescriptionServerForward": "Bara i dikteringar med ett ord som liknar en post i dina ordlistor. Hela dikteringen skickas då till {{server}}, som skickar den vidare till ”{{provider}}” med din API-nyckel för den.",
         "llmCheckNeedsModel": "Kräver en leverantör för efterbearbetning med en modell, eller en server med en språkmodell som skriver dina dikteringar.",
         "llmCheckServerTooOld": "Inte nu: {{server}} kör en äldre version som inte kan kontrollera namn, och där servern inte efterbearbetar behåller du texten som den dikterades. Uppdatera servern, eller ställ på sidan {{page}} in ”{{fallback}}” på ”{{choice}}”: då kontrollerar ”{{provider}}” dem.",
         "llmCheckNever": "Inte så länge efterbearbetning är inställd på ”{{mode}}”: då skickas inget till en leverantör.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "”{{name}}” är aktiv här: {{profiles}}. Tar du bort den försvinner den från alla.",
           "runsAlone": "Den här prompten innehåller fortfarande ${output} och körs därför ensam: så länge den är aktiv utelämnas de andra aktiva prompterna.",
           "runsAloneBadge": "Körs ensam",
+          "unsaved": "Inte sparat",
           "length_zero": "{{count}} tecken",
           "length_one": "{{count}} tecken",
           "length_two": "{{count}} tecken",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Ännu inte mätt på {{languages}}",
             "cleansUpBadly": "Putsar inte dikteringar på {{languages}} tillförlitligt",
             "suggestedFor": "Föreslagen för den här datorn och för diktering på {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} kräver {{need}} minne, och den här datorn har {{have}} för en modell. Den är för stor för den här datorn.",
+            "graphics": "{{name}} kräver {{need}} grafikminne, och den här datorns grafik har {{have}}. Den är för stor för den här datorn.",
+            "graphicsUnknown": "{{name}} kräver {{need}} grafikminne. DanyWhere kunde inte bekräfta att den här datorn har så mycket.",
+            "plain": "{{name}} är för stor för den här datorn.",
+            "stays": "Den är hämtad och fortsätter att användas; den kan vara långsam eller inte gå att läsa in.",
+            "unusable": "Den är hämtad, men DanyWhere kan inte använda den på den här datorn. Filen ligger kvar tills du tar bort den.",
+            "noneFits": "Ingen lokal modell får plats på den här datorn.",
+            "useInstead": "Använd {{name}} i stället",
+            "downloadAnyway": "Hämta ändå …",
+            "downloadConfirm": "Hämta {{size}} trots att den är för stor"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} på den här datorn; servern tillfrågades inte",
           "viaServer": "{{step}} via servern {{server}}",
           "viaServerUnnamed": "{{step}} via servern",
-          "providerUnreachable": "{{step}} av leverantören som är inställd i profilen, eftersom servern inte svarade",
-          "providerFailed": "{{step}} av leverantören som är inställd i profilen, eftersom servern inte kunde",
-          "providerNotOffered": "{{step}} av leverantören som är inställd i profilen, eftersom servern inte erbjuder den valda efterbearbetningen",
+          "providerUnreachable": "{{step}} av leverantören som var inställd då, eftersom servern inte svarade",
+          "providerFailed": "{{step}} av leverantören som var inställd då, eftersom servern inte kunde",
+          "providerNotOffered": "{{step}} av leverantören som var inställd då, eftersom servern inte erbjuder den valda efterbearbetningen",
           "ai": "Efterbearbetad",
           "aiPrompt": "Efterbearbetad med ”{{prompt}}”",
           "user": "Redigerad av dig",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Skickat till servern: {{items}}",
         "viaServer": "Skickat till servern {{server}} och via den till {{provider}}: {{items}}",
         "viaServerUnnamed": "Skickat till servern och via den till {{provider}}: {{items}}",
-        "keyToServer": "Profilens API-nyckel för {{provider}} gick med till servern.",
+        "keyToServer": "Din API-nyckel för {{provider}} gick med till servern.",
         "failedTo": "Skickat till {{provider}}, utan resultat: {{items}}",
         "failedMaybeTo": "Kan ha nått {{provider}}; inget svar kom: {{items}}",
         "failedToUnknown": "Skickat till leverantören av efterbearbetningen, utan resultat: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Kan ha nått servern; inget svar kom: {{items}}",
         "failedPassedOn": "Servern skickade det vidare till {{provider}}.",
         "failedMaybePassedOn": "Servern kan ha skickat det vidare till {{provider}}.",
-        "keyMaybeToServer": "Profilens API-nyckel för {{provider}} kan ha gått med till servern.",
+        "keyMaybeToServer": "Din API-nyckel för {{provider}} kan ha gått med till servern.",
         "fromHistory": "Från historiken: {{sent}}",
         "unknownWhetherSent": "Efterbearbetningen gav inget resultat. Om dikteringen skickades för den är inte känt.",
         "notCertain": "Inte säkert, inget svar kom: {{sent}}",
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Installeras efter dikteringen",
     "updateInstallsAtQuit": "Installeras när DanyWhere avslutas",
     "restarting": "Startar om...",
+    "installing": "Installerar...",
     "checkForUpdates": "Sök efter uppdateringar",
     "skippedHint": "Du har hoppat över den här versionen. Klicka för att läsa vad som är nytt; under Uppdateringar erbjuder ”Visa den igen” den igen."
   },
@@ -3688,7 +3701,7 @@
     "postProcessEffortRefusedTitle": "Ansträngning avvisad",
     "postProcessEffortRefused": "{{model}} avvisade den valda ansträngningen, så texten kom med modellens standard. Välj en annan ansträngning, eller ”Modellens standard”, bredvid modellen för efterbearbetning.",
     "serverDidNotPostProcessTitle": "Servern efterbearbetade inte",
-    "serverDidNotPostProcess": "Servern svarade inte eller kunde inte, så leverantören som är inställd i profilen efterbearbetade från den här datorn i stället.",
+    "serverDidNotPostProcess": "Servern svarade inte eller kunde inte, så den inställda leverantören efterbearbetade från den här datorn i stället.",
     "wordListCheckFailedTitle": "Namnkontrollen misslyckades",
     "wordListCheckFailed": {
       "provider": "Kontrollen av ordlistorna kördes inte: leverantören avvisade den eller kunde inte nås. Din text infogades utan kontrollen. Kontrollera leverantören och nyckeln under Efterbearbetning.",
@@ -3853,7 +3866,7 @@
       "mayCheckNamesService": "Texten kan gå till DanyWheres server ({{country}}) för att kontrollera namnen i dina ordlistor.",
       "via": "Den går via {{server}}.",
       "viaService": "Den går via DanyWheres server ({{country}}).",
-      "fallback": "Servern efterbearbetade inte, så den här datorn frågar profilens leverantör.",
+      "fallback": "Servern efterbearbetade inte, så den här datorn frågar den inställda leverantören.",
       "withAudio": {
         "postProcessing": "Texten går dit också, för efterbearbetning.",
         "mayCheckNames": "Texten kan gå dit också, för att kontrollera namnen i dina ordlistor."
@@ -3929,12 +3942,13 @@
       "loading": "Laddar ner … {{percent}} %",
       "loadingNoSize": "Laddar ner …",
       "keepDictating": "Du kan stänga det här och fortsätta diktera. DanyWhere startar om först när allt är nedladdat.",
+      "keepDictatingAtQuit": "Du kan stänga det här och fortsätta diktera. När allt är nedladdat installeras {{version}} när du avslutar DanyWhere.",
       "waits": "Nedladdad. En diktering pågår: DanyWhere startar om så fort texten är infogad.",
-      "atNextStart": "Först vid nästa start",
+      "atNextStart": "Installera vid nästa start",
+      "choices": "”{{atNextStart}}” laddar ner {{version}} nu och installerar den när du avslutar DanyWhere. Med ”{{later}}” laddas inget ner.",
       "atQuit": "Version {{version}} är nedladdad och installeras när du avslutar DanyWhere.",
       "failed": "Inte installerad.",
       "keepsRunning": "Din version {{installed}} fortsätter att fungera som förut.",
-      "tryAgain": "Försök igen",
       "password": "Systemet frågar efter ditt lösenord under installationen, eftersom paketet installeras för alla användare på den här datorn.",
       "homebrew": "Installerat med Homebrew? Du kan också uppdatera i Terminal:",
       "copyCommand": "Kopiera kommandot",
@@ -3944,7 +3958,8 @@
       "packageManager": "Ditt system håller den här kopian uppdaterad, inte DanyWhere självt. Så snart pakethanteraren erbjuder {{version}} kommer den med systemets nästa uppdatering.",
       "gotIt": "Uppfattat",
       "openReleases": "Öppna GitHub Releases",
-      "installing": "Installerar {{version}} … DanyWhere startar om strax."
+      "installing": "Installerar {{version}} … DanyWhere startar om strax.",
+      "installingAtQuit": "Installerar {{version}} … Sedan avslutas DanyWhere."
     },
     "settings": {
       "checks": {
