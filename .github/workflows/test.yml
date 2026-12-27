@@ -156,6 +156,12 @@ jobs:
       # below get it too, or they build everything again.
       - name: Run Rust tests
         working-directory: src-tauri
+        # The runner's folder: on Windows it lies on the faster of its two
+        # drives, and the tests of History and the settings files wait for
+        # the disk.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: cargo test --config ../scripts/ci/full-tests.toml --workspace --locked --no-fail-fast
 
       # The primary selection's tests that need a display, `ignore`d above:
