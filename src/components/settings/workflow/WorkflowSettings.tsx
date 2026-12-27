@@ -472,7 +472,7 @@ export const WorkflowSettings: React.FC = () => {
           box={box}
           notes={inPicture!
             .view!.hints.filter((hint) => box.exits.includes(hint.exit ?? ""))
-            .map((hint) => hintSentence(hint, os, t))}
+            .map((hint) => hintSentence(hint, os, t, isDefaults))}
           prompts={inPicture!.view!.prompts}
           valueWords={valueWords}
           opened={opened}
@@ -517,7 +517,9 @@ export const WorkflowSettings: React.FC = () => {
           : []),
         ...view.left_out.map((entry) => leftOutSentence(entry, os, t)),
         // One that each of several boxes says stands here once.
-        ...new Set(view.hints.map((hint) => hintSentence(hint, os, t))),
+        ...new Set(
+          view.hints.map((hint) => hintSentence(hint, os, t, isDefaults)),
+        ),
       ]
     : [];
 

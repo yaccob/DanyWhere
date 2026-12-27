@@ -478,10 +478,23 @@ describe("the check over the server's language model", () => {
     const text = visibleText();
     expect(checkLine()).not.toBeNull();
     expect(text).toContain(
-      "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to Office, which passes it on to “OpenAI” with the profile's API key.",
+      "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to Office, which passes it on to “OpenAI” with the defaults' API key.",
     );
     expect(text).not.toContain(ABOUT_OFFICE);
     expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in a profile the key handed on is the profile's", async () => {
+    await openAdvanced(
+      {
+        defaults: { selected_model: CANARY.id, ...READY },
+        profiles: [{ id: WORK, name: "Work" }],
+      },
+      [CANARY, TURBO],
+      WORK_ADVANCED,
+      { ...ASKS_OFFICE, provider_id: "openai" },
+    );
+    expect(visibleText()).toContain("with the profile's API key.");
   });
 
   test("an older server says why nobody checks, and what helps", async () => {

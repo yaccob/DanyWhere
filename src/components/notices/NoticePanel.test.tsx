@@ -234,15 +234,27 @@ describe("the notice of an instruction alone that gave no text", () => {
     expect(without).not.toContain("Add to Text");
   });
 
-  test("says that the profile doesn't post-process and the pieces stay", async () => {
+  // The dictation may have ended with the defaults, where there is no
+  // profile: the notice doesn't know, so it names none.
+  test("says that the dictation wasn't to be post-processed and the pieces stay", async () => {
     const detail = JSON.stringify({ reason: "not-post-processed" });
     await showToast(notice("InstructionGaveNoText", "dictation", detail));
 
     const text = visibleText();
     expect(text).toContain(
-      "This profile doesn't post-process, so the instruction wasn't carried out. Nothing was inserted; the pieces of text stay collected.",
+      "Post-processing is off for this dictation, so the instruction wasn't carried out. Nothing was inserted; the pieces of text stay collected.",
     );
     expect(text).not.toContain("not-post-processed");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("prompts of the old form: the others left out are no profile's", async () => {
+    await showToast(notice("OutdatedPrompts", "prompts", "“Old Style”"));
+    const text = visibleText();
+    expect(text).toContain(
+      "it runs alone, and the other active prompts are left out.",
+    );
+    expect(/profile/i.test(text)).toBe(false);
     expect(rawTextIn()).toEqual([]);
   });
 

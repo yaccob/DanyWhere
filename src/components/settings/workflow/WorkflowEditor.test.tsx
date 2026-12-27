@@ -308,6 +308,27 @@ describe("changing the workflow", () => {
     ).toBe(true);
   });
 
+  test("post-processing refused where it is off: the defaults' page names the defaults, a profile's the profile", async () => {
+    for (const [scope, says] of [
+      [
+        DEFAULTS_SCOPE,
+        "Post-processing is off in the defaults. Switch it on first.",
+      ],
+      [
+        { kind: "profile", id: "profile_1795300000001" },
+        "This profile never post-processes. Switch post-processing on for it first.",
+      ],
+    ] as const) {
+      await show({ scope });
+      await chooseEndInList();
+      mockCommand("editWorkflow", async () => err("post-process-never:x8"));
+      const panel = screen.getByTestId("workflow-box");
+      await press(within(panel).getByRole("button", { name: /^Change Key: / }));
+      await pressKeys("ControlLeft", "ShiftLeft", "KeyV");
+      expect(message()).toBe(says);
+    }
+  });
+
   test("the target is chosen in the picture with a click on a circle", async () => {
     await show();
     await chooseEndInList();
@@ -712,7 +733,7 @@ describe("the sentences", () => {
       ["rings-a-bell:x", /Not saved \(rings-a-bell:x\)/],
     ];
     for (const [code, sentence] of codes)
-      expect(refusalSentence(code, t)).toMatch(sentence);
+      expect(refusalSentence(code, t, false)).toMatch(sentence);
   });
   test("a following profile's own shortcut is named with its profile", () => {
     const layer = (id: string) =>
@@ -721,19 +742,27 @@ describe("the sentences", () => {
       refusalSentence(
         "key-of-shortcut:cancel:x3@profile_1795300000001",
         t,
+        false,
         layer,
       ),
     ).toMatch(/profile “Work”.*the shortcut “Cancel Shortcut”/);
     expect(
-      refusalSentence("key-of-shortcut:cancel:x3@profile_gone", t, layer),
+      refusalSentence(
+        "key-of-shortcut:cancel:x3@profile_gone",
+        t,
+        false,
+        layer,
+      ),
     ).toMatch(/the shortcut “Cancel Shortcut”/);
   });
   test("in German too", async () => {
     await switchTestLanguage("de");
-    expect(refusalSentence("hold-time-out-of-range:50-3000", t)).toContain(
-      "3000",
+    expect(
+      refusalSentence("hold-time-out-of-range:50-3000", t, false),
+    ).toContain("3000");
+    expect(refusalSentence("breaks:key-twice", t, false)).not.toContain(
+      "circle",
     );
-    expect(refusalSentence("breaks:key-twice", t)).not.toContain("circle");
     await switchTestLanguage("en");
   });
 });

@@ -245,7 +245,11 @@ export const useWorkflowChanges = ({
         if (answer.status === "error") {
           refuse();
           if (from === "undo" && overtaken(answer.error)) return false;
-          say(refusalSentence(answer.error, t), true, inCommands);
+          say(
+            refusalSentence(answer.error, t, of.kind === "defaults"),
+            true,
+            inCommands,
+          );
           return false;
         }
         readAgain();
@@ -447,7 +451,7 @@ export const useWorkflowChanges = ({
     try {
       const answer = await commands.startWorkflowOver(of);
       if (answer.status === "error") {
-        say(refusalSentence(answer.error, t), true);
+        say(refusalSentence(answer.error, t, of.kind === "defaults"), true);
         return false;
       }
       setUndos(() => []);
