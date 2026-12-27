@@ -1714,6 +1714,7 @@
           "deleteActiveIn": "“{{name}}”在以下位置处于启用状态：{{profiles}}。删除后，它会从所有这些位置移除。",
           "runsAlone": "此提示词仍包含 ${output}，因此会单独运行：在它启用期间，其他已启用的提示词不会被使用。",
           "runsAloneBadge": "单独运行",
+          "unsaved": "未保存",
           "length_zero": "{{count}} 个字符",
           "length_one": "{{count}} 个字符",
           "length_two": "{{count}} 个字符",

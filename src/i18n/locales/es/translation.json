@@ -1714,6 +1714,7 @@
           "deleteActiveIn": "«{{name}}» está activo aquí: {{profiles}}. Eliminarlo lo quita de todos ellos.",
           "runsAlone": "Este prompt todavía contiene ${output}, por eso se ejecuta solo: mientras está activo, los demás prompts activos quedan fuera.",
           "runsAloneBadge": "Se ejecuta solo",
+          "unsaved": "Sin guardar",
           "length_zero": "{{count}} caracteres",
           "length_one": "{{count}} carácter",
           "length_two": "{{count}} caracteres",

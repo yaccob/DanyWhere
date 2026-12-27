@@ -52,10 +52,11 @@ fn value<T: serde::Serialize>(of: T) -> Value {
     serde_json::to_value(of).unwrap()
 }
 
-/// Prompts, word lists and two profiles beside the defaults, one with prompts
-/// and an active list of its own.
+/// Prompts, word lists and two profiles beside the defaults, which have two
+/// end shortcuts more, one with prompts and an active list of its own.
 fn stored() -> MemoryFile {
     let memory = with_second_end();
+    end_in_the_list(&memory, &Scope::Defaults, "end_1795307930041", "f5");
     crate::settings::update(&memory, |settings| {
         let prompt = |id: &str| LLMPrompt {
             id: id.to_string(),
@@ -310,9 +311,12 @@ impl Two {
         }
     }
 
-    /// Whether the page's undo is overtaken by a choice made in `trial`: it
-    /// is turned down there and nothing changes. The sequence goes on
-    /// without that choice, since the change would stay with it.
+    /// Whether one of the page's undos is overtaken by a choice made in
+    /// `trial`, played there newest first, and beside it without the choice:
+    /// it is turned down, and nothing changes, exactly where the choice in
+    /// its layer is another one, or would be with a workflow a person
+    /// changed that it brings back. The sequence goes on without that
+    /// choice, since the change would stay with it.
     fn turned_down_in(&mut self, trial: &MemoryFile) -> bool {
         let mode = |memory: &MemoryFile, layer| {
             let settings = crate::settings::load(memory);
@@ -320,22 +324,37 @@ impl Two {
                 .unwrap()
                 .post_process_mode
         };
-        let last = self.pending.iter().rev().find_map(|done| match done {
-            Done::Workflow(layer, undo) => Some((*layer, undo)),
-            _ => None,
-        });
-        let Some((layer, undo)) = last else {
-            return false;
+        let owns = |memory: &MemoryFile, layer, field| {
+            let profiles = crate::settings::load(memory).profiles;
+            let mut profiles = profiles.iter();
+            profiles.any(|profile| profile.id == layer && profile.own.contains(field))
         };
-        if mode(trial, layer) == mode(&self.undoes, layer) {
-            return false;
+        let (with, without) = (copy_of(trial), copy_of(&self.undoes));
+        for done in self.pending.iter().rev() {
+            let Done::Workflow(layer, undo) = done else {
+                continue;
+            };
+            let (layer, scope) = (*layer, scope_of(layer));
+            let another = mode(&with, layer) != mode(&without, layer);
+            assert_eq!(undone(&without, &scope, undo), Ok(()), "{:#?}", self.said);
+            let follows = !owns(&without, layer, "post_process_mode");
+            let beside_another = follows
+                && mode(&with, DEFAULT_PROFILE_ID) != mode(&without, DEFAULT_PROFILE_ID)
+                && owns(&without, layer, "workflow")
+                && page_of(&without, &scope).changed;
+            let before = value(crate::settings::load(&with));
+            let done = undone(&with, &scope, undo);
+            if !another && !beside_another {
+                assert_eq!(done, Ok(()), "{:#?}", self.said);
+                continue;
+            }
+            let refused = Err(CHANGED_SINCE.to_string());
+            assert_eq!(done, refused, "{undo} after {:#?}", self.said);
+            assert_eq!(value(crate::settings::load(&with)), before);
+            self.undone[4] += 1;
+            return true;
         }
-        let before = value(crate::settings::load(trial));
-        let done = undone(trial, &scope_of(layer), undo);
-        assert_eq!(done, Err(CHANGED_SINCE.to_string()), "{:#?}", self.said);
-        assert_eq!(value(crate::settings::load(trial)), before);
-        self.undone[4] += 1;
-        true
+        false
     }
 
     /// A change that stays.

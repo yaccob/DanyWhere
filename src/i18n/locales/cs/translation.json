@@ -1714,6 +1714,7 @@
           "deleteActiveIn": "„{{name}}“ je aktivní zde: {{profiles}}. Smazáním zmizí ze všech.",
           "runsAlone": "Tento prompt stále obsahuje ${output}, proto běží sám: dokud je aktivní, ostatní aktivní prompty se vynechají.",
           "runsAloneBadge": "Běží sám",
+          "unsaved": "Neuloženo",
           "length_zero": "{{count}} znaků",
           "length_one": "{{count}} znak",
           "length_two": "{{count}} znaky",

@@ -1714,6 +1714,7 @@
           "deleteActiveIn": "“{{name}}” burada etkin: {{profiles}}. Silmek onu hepsinden çıkarır.",
           "runsAlone": "Bu prompt hâlâ ${output} içeriyor, bu yüzden tek başına çalışır: etkin olduğu sürece diğer etkin promptlar dışarıda kalır.",
           "runsAloneBadge": "Tek başına çalışır",
+          "unsaved": "Kaydedilmedi",
           "length_zero": "{{count}} karakter",
           "length_one": "{{count}} karakter",
           "length_two": "{{count}} karakter",

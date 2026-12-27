@@ -1714,6 +1714,7 @@
           "deleteActiveIn": "「{{name}}」は次の場所で有効です：{{profiles}}。削除すると、そのすべてから外れます。",
           "runsAlone": "このプロンプトにはまだ ${output} が含まれているため、単独で実行されます。有効な間は、ほかの有効なプロンプトは使われません。",
           "runsAloneBadge": "単独で実行",
+          "unsaved": "未保存",
           "length_zero": "{{count}} 文字",
           "length_one": "{{count}} 文字",
           "length_two": "{{count}} 文字",

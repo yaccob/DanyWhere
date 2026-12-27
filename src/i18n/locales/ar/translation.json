@@ -1714,6 +1714,7 @@
           "deleteActiveIn": "«{{name}}» نشطة هنا: {{profiles}}. حذفها يزيلها منها جميعًا.",
           "runsAlone": "ما زالت هذه المطالبة تحتوي على ${output}، لذا تعمل وحدها: ما دامت نشطة تُستبعد المطالبات النشطة الأخرى.",
           "runsAloneBadge": "يعمل وحده",
+          "unsaved": "غير محفوظ",
           "length_zero": "{{count}} حرف",
           "length_one": "{{count}} حرف",
           "length_two": "{{count}} حرفان",

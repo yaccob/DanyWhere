@@ -1714,6 +1714,7 @@
           "deleteActiveIn": "»{{name}}« je aktiven tukaj: {{profiles}}. Z izbrisom ga odstranite iz vseh.",
           "runsAlone": "Ta poziv še vsebuje ${output}, zato se izvaja sam: dokler je aktiven, drugi aktivni pozivi niso upoštevani.",
           "runsAloneBadge": "Izvaja se sam",
+          "unsaved": "Ni shranjeno",
           "length_zero": "{{count}} znakov",
           "length_one": "{{count}} znak",
           "length_two": "{{count}} znaka",

@@ -1714,6 +1714,7 @@
           "deleteActiveIn": "“{{name}}” is active here: {{profiles}}. Deleting it takes it out of all of them.",
           "runsAlone": "This prompt still contains ${output}, so it runs alone: while it is active, the other active prompts are left out.",
           "runsAloneBadge": "Runs alone",
+          "unsaved": "Not saved",
           "length_zero": "{{count}} characters",
           "length_one": "{{count}} character",
           "length_two": "{{count}} characters",

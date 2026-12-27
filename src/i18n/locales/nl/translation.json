@@ -1714,6 +1714,7 @@
           "deleteActiveIn": "‘{{name}}’ is hier actief: {{profiles}}. Verwijderen haalt hem uit allemaal.",
           "runsAlone": "Deze prompt bevat nog ${output} en draait daarom alleen: zolang hij actief is, blijven de andere actieve prompts buiten beschouwing.",
           "runsAloneBadge": "Draait alleen",
+          "unsaved": "Niet opgeslagen",
           "length_zero": "{{count}} tekens",
           "length_one": "{{count}} teken",
           "length_two": "{{count}} tekens",
