@@ -464,7 +464,10 @@ describe("changing the workflow", () => {
     await show({ editing });
     await chooseEndInList();
     const steps = screen.getByTestId("box-steps");
-    await press(within(steps).getByRole("button", { name: /^• post-process/ }));
+    const [own] = within(steps).getAllByRole("button", {
+      name: /^• post-process/,
+    });
+    await press(own);
     expect(
       within(steps).getByRole("combobox", { name: "Prompt" }).textContent,
     ).toContain("Prompt missing");

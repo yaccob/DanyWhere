@@ -27,7 +27,7 @@ export const SPACING = {
   node: 14,
   /** Between two circles of a stored workflow: each may have a frame, a warning at its upper
    * right and a number to read, which two boxes side by side don't. */
-  circle: 30,
+  circle: 32,
   edge: 10,
   edgeNode: 12,
   port: 10,

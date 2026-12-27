@@ -198,7 +198,7 @@ const clickCircle = async (number: string) => {
   await act(async () => {});
 };
 
-/** The workflow's circle a circle of the picture shows: state 1's. */
+/** The workflow's circle a circle of the picture shows: state 2's. */
 const circleOne = (view: WorkflowView) => view.diagram.states[1].circle;
 
 const row = () => within(screen.getByTestId("workflow-commands"));
@@ -254,7 +254,7 @@ describe("the row in a circle's field", () => {
   test("each circle has its own commands and no other's", async () => {
     await show(view, [START("c1", "toggle"), FINISH("c2", one, "toggle")]);
     await drawnThere();
-    await clickCircle("1");
+    await clickCircle("2");
     await openRow();
     expect(row().getAllByRole("button", { name: /^Remove --/ }).length).toBe(1);
     await press(row().getByRole("button", { name: /^Remove --/ }));
@@ -264,13 +264,13 @@ describe("the row in a circle's field", () => {
   test("another command, another target and the removal are stored", async () => {
     await show(view, [FINISH("c2", one, "toggle")]);
     await drawnThere();
-    await clickCircle("1");
+    await clickCircle("2");
     await openRow();
-    await choose("Command in state 1", "--toggle-post-process");
+    await choose("Command in state 2", "--toggle-post-process");
     expect(commandsStored()).toEqual([
       { from: one, keys: "toggle_post_process", to: 0 },
     ]);
-    await choose("--toggle-post-process in state 1: Leads to", "state 1");
+    await choose("--toggle-post-process in state 2: Leads to", "state 2");
     expect(commandsStored()).toEqual([
       { from: one, keys: "toggle_post_process", to: one },
     ]);
@@ -286,7 +286,7 @@ describe("the row in a circle's field", () => {
   test("the missing command is added doing what the one there does, and the field stays", async () => {
     await show(view, [FINISH("c2", one, "toggle")]);
     await drawnThere();
-    await clickCircle("1");
+    await clickCircle("2");
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
     await press(row().getByRole("button", { name: "Add" }));
@@ -379,16 +379,16 @@ describe("the row in a circle's field", () => {
         name: "Choose in the Picture",
       }),
     );
-    await clickCircle("1");
-    expect(target("workflow-add-command")).toContain("state 1");
+    await clickCircle("2");
+    expect(target("workflow-add-command")).toContain("state 2");
     expect(target("workflow-add")).toContain("a new state");
     await press(
       within(screen.getByTestId("workflow-add")).getByRole("button", {
         name: "Choose in the Picture",
       }),
     );
-    await clickCircle("1");
-    expect(target("workflow-add")).toContain("state 1");
+    await clickCircle("2");
+    expect(target("workflow-add")).toContain("state 2");
   });
 });
 
@@ -460,7 +460,7 @@ describe("the sentence under the closed row", () => {
         setOsType(os);
         await show(view, commands);
         await drawnThere();
-        await clickCircle("1");
+        await clickCircle("2");
         closed();
         expect(said()).toBe(sentence);
         expect(rawTextIn()).toEqual([]);
@@ -475,7 +475,7 @@ describe("the sentence under the closed row", () => {
       cleanup();
       await showSaved(view);
       await drawnThere();
-      for (const circle of ["0", "1"]) {
+      for (const circle of ["0", "2"]) {
         await clickCircle(circle);
         closed();
         expect(said()).toBe(CONTROLS);
@@ -485,7 +485,7 @@ describe("the sentence under the closed row", () => {
 
   test("a circle of the picture that stands for several says it only where it holds for all of them", async () => {
     const two = viewOf("factory-macos");
-    // Circle 1 twice, the same to look at: the picture draws it once.
+    // Circle 2 twice, the same to look at: the picture draws it once.
     const twin = two.diagram.states.length;
     const like = two.diagram.states[1];
     two.diagram.states.push({ ...like, circle: 98 });
@@ -519,7 +519,7 @@ describe("the sentence under the closed row", () => {
         ending.map((circle) => FINISH(`c${circle}`, circle, "toggle")),
       );
       await drawnThere();
-      await clickCircle("1");
+      await clickCircle("2");
       closed();
       expect(said()).toBe(sentence);
       // It does stand for both.
@@ -532,7 +532,7 @@ describe("the sentence under the closed row", () => {
   test("it changes at once with a command added, removed and brought back", async () => {
     await show(view, [FINISH("c1", one, "toggle")]);
     await drawnThere();
-    await clickCircle("1");
+    await clickCircle("2");
     expect(said()).toBe(CONTROLS);
     await openRow();
     await press(row().getByRole("button", { name: /^Remove --/ }));
@@ -542,7 +542,7 @@ describe("the sentence under the closed row", () => {
     expect(commandsStored().length).toBe(1);
     expect(said()).toBe(CONTROLS);
     // Added as the form proposes it, it does what an end of the circle does.
-    await clickCircle("3");
+    await clickCircle("5");
     expect(said()).toBe(ENDS_NOTHING);
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
@@ -565,7 +565,7 @@ describe("circles the picture doesn't show", () => {
   test("their commands stand in rest's field, in a row of their own", async () => {
     await show(view, [START("c1", "toggle"), FINISH("c9", 99, "toggle")]);
     await drawnThere();
-    await clickCircle("1");
+    await clickCircle("2");
     expectSame(screen.queryByTestId("workflow-commands-elsewhere"), null);
     await clickCircle("0");
     expect(opener(/^Commands from outside \(1\)/)).toBeTruthy();
@@ -627,7 +627,7 @@ describe("where no key is heard", () => {
       expect(screen.getByTestId("workflow-click-hint").textContent).not.toBe(
         "",
       );
-      await clickCircle("1");
+      await clickCircle("2");
       expect(screen.getByTestId("workflow-unheard").textContent).toContain(
         "Keyboard Implementation is set to None",
       );

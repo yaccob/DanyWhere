@@ -336,7 +336,7 @@ const POST_PROCESSING = new Set([
 
 /** The actions with the pieces an exit takes along otherwise than the
  * workflow: they go with the request where it post-processes, else with the
- * text it delivers, its last action. */
+ * text it delivers. */
 function withPieces(
   actions: DrawAction[],
   { along, after }: ReturnType<typeof piecesWords>,
@@ -348,8 +348,10 @@ function withPieces(
     ? actions
     : [{ does: along[0], with: along.slice(1) }];
   if (!actions.length) return [...all, ...own];
-  const post = t("settings.workflow.steps.postProcess");
-  const found = actions.findIndex(({ does }) => does === post);
+  const [found = -1] = ["postProcess", "insert", "clipboard"]
+    .map((key) => t(`settings.workflow.steps.${key}`))
+    .map((word) => actions.findIndex(({ does }) => does === word))
+    .filter((place) => place >= 0);
   const at = found < 0 ? actions.length - 1 : found;
   return [
     ...actions.map((action, i) =>
