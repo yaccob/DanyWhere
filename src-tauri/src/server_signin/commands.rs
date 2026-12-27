@@ -696,6 +696,7 @@ mod tests {
     use super::super::fake::{form_of, jwt, Fake, Seen};
     use super::super::session::tests::MemoryStore;
     use super::*;
+    use danywhere_core::server_post_process_choice::server_key;
     use serde_json::json;
     use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 
@@ -719,8 +720,9 @@ mod tests {
         events: UnboundedSender<ServerSignInFinished>,
         fronted: Mutex<u32>,
         changed: Mutex<u32>,
-        /// How often the credential had changed at each sign-in kept.
-        signed_in: Mutex<Vec<u32>>,
+        /// How often the credential had changed at each sign-in kept, and
+        /// the server it is to.
+        signed_in: Mutex<Vec<(u32, String)>>,
     }
 
     fn fake_host() -> (Arc<FakeHost>, UnboundedReceiver<ServerSignInFinished>) {
@@ -740,9 +742,10 @@ mod tests {
             self.opened.lock().unwrap().push(url.to_string());
             Ok(())
         }
-        fn signed_in(&self, _server: &str) {
+        fn signed_in(&self, server: &str) {
             let changed = *self.changed.lock().unwrap();
-            self.signed_in.lock().unwrap().push(changed);
+            let kept = (changed, server_key(server));
+            self.signed_in.lock().unwrap().push(kept);
         }
         fn finished(&self, event: ServerSignInFinished) {
             let _ = self.events.send(event);
@@ -1164,7 +1167,11 @@ mod tests {
             play_browser(&url, &[("code", "c")]).await;
             next_event(&mut events).await;
             assert!(store.load().is_some(), "{status}");
-            assert_eq!(*host.signed_in.lock().unwrap(), [0], "{status}");
+            // The server the settings name, whatever the address behind it.
+            let kept = [(0, server_key(&server.address()))];
+            assert_eq!(*host.signed_in.lock().unwrap(), kept, "{status}");
+            assert!(sign_ins.is_signed_in_to(&server.address()), "{status}");
+            assert!(!sign_ins.is_signed_in_to("https://api.example.invalid/v1"));
         }
     }
 

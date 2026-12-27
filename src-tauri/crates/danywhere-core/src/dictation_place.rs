@@ -493,11 +493,10 @@ mod tests {
             );
             assert_eq!(
                 of(&settings, Some(&link), &model(OWN_FILE, true)),
-                Some(DictationPlace::LocalServerDown {
+                Some(DictationPlace::Local {
                     model: NAME.to_string(),
-                    reason,
                 }),
-                "{why:?}, a file of the user's"
+                "{why:?}, a file of the user's needs no server"
             );
             // Without the files nothing transcribes: never "local".
             assert_eq!(
@@ -511,6 +510,33 @@ mod tests {
                 of(&settings, Some(&link), &model("", false)),
                 Some(DictationPlace::WaitsInHistory { reason }),
                 "{why:?}, no model"
+            );
+        }
+    }
+
+    /// Chosen for this computer (`model_choice`): the server's state, its
+    /// offer included, is nothing to warn of.
+    #[test]
+    fn dictation_place_of_a_model_chosen_here_names_no_server() {
+        let settings = sharplight_at("https://api.danywhere.net/v1");
+        let link = FakeLink::default();
+        let here = crate::model_choice::on_this_computer(app_id(TEXT));
+        let states: [&dyn Fn(); 3] = [
+            &|| link.connected(vec![offered(TEXT, true, true)]),
+            &|| link.down_for(ServerDown::Busy),
+            &|| link.off(),
+        ];
+        for state in states {
+            state();
+            let model_name = NAME.to_string();
+            assert_eq!(
+                of(&settings, Some(&link), &model(&here, true)),
+                Some(DictationPlace::Local { model: model_name })
+            );
+            let model_name = NAME.to_string();
+            assert_eq!(
+                of(&settings, Some(&link), &model(&here, false)),
+                Some(DictationPlace::NoServerNoFiles { model: model_name })
             );
         }
     }

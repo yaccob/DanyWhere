@@ -456,10 +456,21 @@ mod tests {
     }
 
     #[test]
-    fn a_model_no_server_knows_goes_as_before() {
+    fn a_model_no_server_gets_is_this_computers_to_miss() {
         let link = FakeLink::default();
-        link.connected(vec![offered("my-finetune.gguf", false, true)]);
-        assert_eq!(takes_without_files(Some(&link), "my-finetune.gguf"), None);
+        link.connected(vec![
+            offered("my-finetune.gguf", false, true),
+            offered(ULTRA, false, true),
+        ]);
+        let missing = Some(Err(Blocked::ChosenHere));
+        assert_eq!(
+            takes_without_files(Some(&link), "my-finetune.gguf"),
+            missing
+        );
+        let here = crate::model_choice::on_this_computer(app_id(ULTRA));
+        assert_eq!(takes_without_files(Some(&link), &here), missing);
+        assert_eq!(takes_without_files(None, &here), missing);
+        // Without a server a file of the person's own goes as before.
         assert_eq!(takes_without_files(None, "my-finetune.gguf"), None);
     }
 
@@ -683,6 +694,7 @@ mod tests {
             ids,
             vec![
                 "no_server",
+                "not_here",
                 "not_signed_in",
                 "not_unlocked",
                 "sign_in_expired",

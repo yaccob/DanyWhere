@@ -104,18 +104,24 @@ mod tests {
         );
     }
 
+    /// The file's new name in the settings: it was this computer's, and
+    /// stays so.
+    fn here() -> String {
+        crate::model_choice::on_this_computer(CATALOG)
+    }
+
     #[test]
     fn a_rename_reaches_the_defaults_and_every_profile_that_follows_them() {
         let mut settings = settings_with(FILE, &[("private", FILE), ("work", OTHER)]);
 
         assert!(rename(&mut settings, FILE, CATALOG));
 
-        assert_eq!(settings.selected_model, CATALOG);
+        assert_eq!(settings.selected_model, here());
         assert_eq!(
             settings.default_values.as_ref().unwrap().selected_model,
-            CATALOG
+            here()
         );
-        assert_eq!(model_of(&settings, "private"), CATALOG);
+        assert_eq!(model_of(&settings, "private"), here());
         assert_eq!(model_of(&settings, "work"), OTHER);
         // Nothing else moved, so writing the settings routes no change.
         let renamed = settings.clone();
@@ -133,7 +139,7 @@ mod tests {
         assert!(rename(&mut settings, FILE, CATALOG));
 
         assert_eq!(settings.selected_model, OTHER);
-        assert_eq!(model_of(&settings, "work"), CATALOG);
+        assert_eq!(model_of(&settings, "work"), here());
         let work = settings.profiles.iter().find(|p| p.id == "work").unwrap();
         assert!(work.own.contains("selected_model"));
     }

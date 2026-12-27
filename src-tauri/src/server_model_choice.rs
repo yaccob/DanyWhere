@@ -22,7 +22,7 @@
 use std::sync::Arc;
 
 use danywhere_core::model_choice::model_of;
-use danywhere_core::settings::AppSettings;
+use danywhere_core::settings::{AppSettings, SettingsFile};
 use danywhere_core::speech_model_map::SpeechModelMap;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::sharplight_client::SharplightClient;
@@ -30,9 +30,15 @@ use danywhere_transcription::transcription::TranscriptionManager;
 use tauri::{AppHandle, Manager};
 
 /// Has the app choose the server's model whenever `sharplight`'s state
-/// changes, from now on.
-pub fn follow(app: &AppHandle, sharplight: &SharplightClient) {
-    note_sign_in_from_before(app);
+/// changes, from now on. `models` is passed in: it is in Tauri's state only
+/// later in the start.
+pub fn follow(app: &AppHandle, sharplight: &SharplightClient, models: &ModelManager) {
+    let sign_ins = crate::server_signin::app::sign_ins(app);
+    note_sign_in_from_before(
+        &crate::settings_store::AppSettingsFile(app),
+        models,
+        |server| sign_ins.is_ok_and(|sign_ins| sign_ins.is_signed_in_to(server)),
+    );
     let app = app.clone();
     sharplight.when_state_changes(move || {
         let app = app.clone();
@@ -46,17 +52,19 @@ pub fn follow(app: &AppHandle, sharplight: &SharplightClient) {
 }
 
 /// At the start, before the link is asked: a sign-in kept from a version
-/// that didn't note its server (`server_model_choice::signed_in_before`).
-fn note_sign_in_from_before(app: &AppHandle) {
-    let settings = crate::settings_store::get_settings(app);
-    let address = settings.sharplight_address.as_str();
-    let kept = crate::server_signin::app::sign_ins(app)
-        .is_ok_and(|sign_ins| sign_ins.is_signed_in_to(address));
-    if !settings.signed_in_server.is_empty() || !kept {
+/// that didn't note its server (`server_model_choice::signed_in_before`);
+/// `kept`: whether one to the server at an address is.
+fn note_sign_in_from_before(
+    file: &dyn SettingsFile,
+    models: &ModelManager,
+    kept: impl FnOnce(&str) -> bool,
+) {
+    let settings = danywhere_core::settings::load(file);
+    if !settings.signed_in_server.is_empty() || !kept(&settings.sharplight_address) {
         return;
     }
-    let downloaded = downloaded(app);
-    if let Err(error) = crate::settings_store::update_settings(app, |settings| {
+    let downloaded = downloaded(models);
+    if let Err(error) = danywhere_core::settings::update(file, |settings| {
         let address = settings.sharplight_address.clone();
         danywhere_core::server_model_choice::signed_in_before(settings, &address, &downloaded);
         Ok(())
@@ -66,14 +74,10 @@ fn note_sign_in_from_before(app: &AppHandle) {
 }
 
 /// The ids of the speech models with files here.
-fn downloaded(app: &AppHandle) -> Vec<String> {
-    app.try_state::<Arc<ModelManager>>()
-        .map(|models| models.get_available_models())
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|model| model.is_downloaded)
-        .map(|model| model.id)
-        .collect()
+fn downloaded(models: &ModelManager) -> Vec<String> {
+    let mut all = models.get_available_models();
+    all.retain(|model| model.is_downloaded);
+    all.into_iter().map(|model| model.id).collect()
 }
 
 /// Who puts a speech model in use (`commands::models::switch_active_model`).
@@ -295,7 +299,8 @@ fn remove_downloaded_models(app: &AppHandle) {
 /// the background, so a link that is already open needn't change first.
 /// Signing in to `server` again moves nothing.
 pub fn signed_in(app: &AppHandle, server: &str) {
-    let downloaded = downloaded(app);
+    let models = app.try_state::<Arc<ModelManager>>();
+    let downloaded = models.map_or_else(Vec::new, |models| downloaded(&models));
     if let Err(error) = crate::settings_store::update_settings(app, |settings| {
         danywhere_core::server_model_choice::signed_in(settings, server, &downloaded);
         Ok(())
@@ -326,5 +331,59 @@ pub fn confirmed_by_person(app: &AppHandle, model_id: &str) {
         Ok(())
     }) {
         log::warn!("Cannot note that the person chose the speech model: {error}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use danywhere_core::events::testing::RecordingSink;
+    use danywhere_core::profiles;
+    use danywhere_core::settings::{self, testing::MemoryFile};
+
+    const WORK: &str = "profile_1795300000001";
+
+    /// 0.11.1 moved only what was in use: the model of a profile that is
+    /// for an application stayed, and stays, on this computer.
+    #[test]
+    fn a_sign_in_from_before_keeps_a_profile_s_model_whose_files_are_here() {
+        let data = tempfile::TempDir::new().unwrap();
+        let paths = danywhere_core::app_paths::AppPaths::new(
+            danywhere_core::app_paths::SystemDirs {
+                app_data: Some(data.path().to_path_buf()),
+                ..Default::default()
+            },
+            None,
+            None,
+        );
+        let id = danywhere_core::catalog::app_model_id("whisper-large-v3-turbo").unwrap();
+        let mut before = settings::get_default_settings();
+        profiles::ensure_profiles(&mut before);
+        let work = profiles::profile_for_test(&before, WORK, "Work", |values| {
+            values.selected_model = id.to_string();
+        });
+        before.profiles.push(work);
+        before.server_model_switch_due = true;
+        let holding = || MemoryFile::holding(serde_json::to_value(&before).unwrap());
+        let models = || {
+            let events = Arc::new(RecordingSink::default());
+            ModelManager::new(&paths, events, Arc::new(holding())).unwrap()
+        };
+        let noted = |models: &ModelManager, kept: bool| {
+            let file = holding();
+            note_sign_in_from_before(&file, models, |_| kept);
+            let after = settings::load(&file);
+            let chosen = after.speech_models_chosen_by_person.get(WORK).cloned();
+            (after.signed_in_server, chosen)
+        };
+        let server = "api.danywhere.net".to_string();
+        assert_eq!(noted(&models(), true), (server.clone(), None), "no files");
+
+        let without = models();
+        let file = without.get_model_info(id).unwrap().filename;
+        std::fs::write(without.models_dir().join(file), b"a model").unwrap();
+        let with_files = models();
+        assert_eq!(noted(&with_files, true), (server, Some(id.to_string())));
+        assert_eq!(noted(&with_files, false), (String::new(), None));
     }
 }

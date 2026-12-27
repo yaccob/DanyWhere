@@ -319,7 +319,8 @@ fn a_model_of_a_file_from_before_stays() {
         .collect();
     let imported = import(&app, &from_before);
     use_each(&app);
-    dictates_with(&app, &imported, ALSO_HERE);
+    let here = crate::model_choice::on_this_computer(&app_id(ALSO_HERE));
+    assert_eq!(model_of(&app, &imported), here);
     dictates_with(&app, WORK, SERVER);
 }
 
@@ -399,7 +400,10 @@ fn a_model_under_another_name_is_the_person_s_still() {
         Ok(())
     });
     use_each(&app);
-    dictates_with(&app, WORK, ALSO_HERE);
+    // A file of the person's own, now a model of the catalog, is this
+    // computer's (`model_choice`).
+    let here = crate::model_choice::on_this_computer(&app_id(ALSO_HERE));
+    assert_eq!(model_of(&app, WORK), here);
 }
 
 /// The server writes no Japanese: Work waits, the others are done, and
@@ -489,28 +493,23 @@ fn a_model_that_does_not_load_takes_no_later_choice_back() {
     dictates_with(&app, DEFAULTS, ALSO_HERE);
 }
 
-/// A version before the notes, or before the switch per layer, reads and
-/// writes the same fields.
+/// The store says who chose, also after a restart while the switch is due.
+/// One an older version wrote says it of nobody: `signed_in_again.rs`.
 #[test]
-fn a_store_of_an_older_version_moves_every_layer_nobody_is_known_to_have_chosen_in() {
+fn a_restart_while_the_switch_is_due_keeps_who_chose() {
     let app = on_this_computer();
     choose(&app, WORK, ALSO_HERE);
     sign_in(&app);
     choose(&app, HOME, ALSO_HERE);
-    let mut stored = serde_json::to_value(app.settings()).unwrap();
-    let known = FakeApp::with(&serde_json::from_value(stored.clone()).unwrap());
-    link_opens(&known);
-    dictates_with(&known, WORK, SERVER);
-    dictates_with(&known, HOME, ALSO_HERE);
-    let fields = stored.as_object_mut().unwrap();
-    fields.remove("speech_models_chosen_by_person");
-    let unknown = FakeApp::with(&serde_json::from_value(stored).unwrap());
-    link_opens(&unknown);
-    for id in [DEFAULTS, WORK, HOME] {
-        dictates_with(&unknown, id, SERVER);
-    }
+    let stored = serde_json::to_value(app.settings()).unwrap();
+    let again = FakeApp::with(&serde_json::from_value(stored).unwrap());
+    link_opens(&again);
+    dictates_with(&again, DEFAULTS, SERVER);
+    dictates_with(&again, WORK, SERVER);
+    dictates_with(&again, HOME, ALSO_HERE);
 }
 
+mod mid_dictation;
 mod places;
 mod sequences;
 mod signed_in_again;

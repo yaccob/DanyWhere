@@ -268,14 +268,37 @@ mod tests {
         crate::catalog::app_model_id("parakeet-ultra").expect("in the catalog")
     }
 
-    /// A file of the user's is no model a server holds: its choice goes.
+    /// A file of the user's is no model a server holds, and an empty choice
+    /// would be the server's to fill: it stays, and says what is missing.
     #[test]
-    fn deleting_a_chosen_file_of_the_users_empties_the_choice_with_a_server_too() {
+    fn deleting_a_chosen_file_of_the_users_keeps_the_choice_where_a_server_is_used() {
         const OWN: &str = "my-finetune.gguf";
-        let file = file_with_server_selecting(OWN);
-        let removal = FakeRemoval::default();
-        delete_model(&file, &removal, OWN).expect("deleted");
-        assert_eq!(selected(&file), "");
+        for (file, left) in [
+            (file_with_server_selecting(OWN), OWN),
+            (file_selecting(OWN), ""),
+        ] {
+            let removal = FakeRemoval::default();
+            delete_model(&file, &removal, OWN).expect("deleted");
+            assert_eq!(selected(&file), left);
+        }
+    }
+
+    /// Chosen for this computer (`model_choice`), a model stays chosen
+    /// without its files, server or not, and the question before says who
+    /// chose it so.
+    #[test]
+    fn deleting_a_model_chosen_here_keeps_the_choice() {
+        let id = crate::catalog::app_model_id("parakeet-ultra").expect("in the catalog");
+        let here = crate::model_choice::on_this_computer(id);
+        for file in [file_with_server_selecting(&here), file_selecting(&here)] {
+            let users = speech_model_users(&settings::load(&file), None, id);
+            assert!(users.defaults && users.here);
+            let removal = FakeRemoval::default();
+            delete_model(&file, &removal, id).expect("deleted");
+            assert_eq!(selected(&file), here);
+            let calls = removal.calls.lock().unwrap();
+            assert_eq!(calls.last(), Some(&format!("delete {id}")));
+        }
     }
 
     #[test]

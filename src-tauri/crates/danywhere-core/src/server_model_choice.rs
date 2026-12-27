@@ -1503,6 +1503,7 @@ mod tests {
         let mut expected = settings.clone();
         signed_in(&mut settings, "https://api.server.test", &[app_id(HERE)]);
         expected.server_model_switch_due = true;
+        expected.signed_in_server = server_key("https://api.server.test");
         expected.speech_models_chosen_by_person.remove(WORK);
         assert_eq!(expected.speech_models_chosen_by_person.len(), 2);
         // The profiles with their models, words, workflows and modes, and
