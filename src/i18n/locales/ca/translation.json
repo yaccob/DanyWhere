@@ -3511,7 +3511,10 @@
         "count_many": "{{count}} avisos",
         "count_other": "{{count}} avisos"
       },
-      "greyBox": "Ara mateix cap tecla porta aquí: aquest requadre no fa res."
+      "greyBox": "Ara mateix cap tecla porta aquí: aquest requadre no fa res.",
+      "addHere": {
+        "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una sortida, és a dir, una tecla i el que fa."
+      }
     }
   },
   "footer": {

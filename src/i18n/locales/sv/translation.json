@@ -3511,7 +3511,10 @@
         "count_many": "{{count}} anmärkningar",
         "count_other": "{{count}} anmärkningar"
       },
-      "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting."
+      "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting.",
+      "addHere": {
+        "hint": "Peka på en cirkel så visas ett ”+”: det lägger till en utgång där, alltså en tangent och vad den gör."
+      }
     }
   },
   "footer": {
