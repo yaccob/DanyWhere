@@ -70,14 +70,6 @@ opt-level = 3
 [profile.dev.package.earshot]
 opt-level = 3
 
-# The allocator of the core's tests (danywhere-core's lib.rs): C code that
-# takes its level from here, for each build of the tests.
-[profile.dev.package.libmimalloc-sys]
-opt-level = 3
-
-[profile.dev.package.mimalloc]
-opt-level = 3
-
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]

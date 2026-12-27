@@ -13,14 +13,6 @@
 //! `cfg(any(test, feature = "test-support"))`; other crates' tests turn the
 //! feature on through their dev-dependency.
 
-/// The allocator of this crate's own test program: its tests copy whole
-/// settings files thousands of times. On GitHub's Windows runner they took
-/// 1082 s with it and 1251 s with the system's, on Linux 552 s and 576 s.
-/// The app, the server and the other crates' tests keep the system's.
-#[cfg(test)]
-#[global_allocator]
-static TEST_ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
-
 pub mod accessibility_choice;
 pub mod answer_limits;
 pub mod app_keys;
