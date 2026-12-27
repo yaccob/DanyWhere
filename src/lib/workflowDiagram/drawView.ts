@@ -1,10 +1,19 @@
 /**
- * The program's view of a workflow drawn: ELK is loaded only when a
- * picture is drawn, so it stays out of the window's first bundle.
+ * The program's view of a workflow drawn. ELK is loaded only when a picture
+ * is drawn, into a worker (`layouter.ts`), so it stays out of the window's
+ * first bundle and off its thread; and a picture there was already is shown
+ * again without being made again.
  */
 import type { CircleName, WorkflowView } from "@/bindings";
 import type { OSType } from "@/lib/utils/keyboard";
-import { draw, LIGHT, type Drawn, type Layouter, type Palette } from "./draw";
+import {
+  draw,
+  LIGHT,
+  type Drawn,
+  type ElkNode,
+  type Layouter,
+  type Palette,
+} from "./draw";
 import {
   drawWords,
   graphOf,
@@ -13,19 +22,34 @@ import {
   type T,
   type ValueWords,
 } from "./fromView";
+import { lastOnes } from "./lastOnes";
+import { layouter } from "./layouter";
 import widths from "./widths.json";
 
-let elk: Promise<Layouter> | null = null;
+/** How many layouts and how many pictures are kept: what the page's layers
+ * show, light and dark, and what an undo brings back. */
+const KEPT = 12;
 
-/** ELK, loaded once. Its bundled form lays out on this thread: no worker,
- * so nothing the window's content security policy would have to allow. */
-const layouter = (): Promise<Layouter> => {
-  elk ??= import("elkjs/lib/elk.bundled.js").then(
-    ({ default: ELK }) => new ELK() as unknown as Layouter,
-  );
-  return elk;
+/** How often a picture was laid out and drawn since the window opened, for
+ * the test that nothing is made twice (`drawnOnce.test.tsx`). */
+export const made = { layouts: 0, pictures: 0 };
+
+const layouts = lastOnes<ElkNode>(KEPT);
+const pictures = lastOnes<Drawn>(KEPT);
+
+/** The same graph is laid out once, whatever the colours. Nothing changes a
+ * layout once its lines are straightened. */
+const onceLaidOut: Layouter = {
+  layout: (graph) => layouter.layout(graph),
+  layoutStraight: (graph, room) =>
+    layouts(JSON.stringify([graph, room]), () => {
+      made.layouts += 1;
+      return layouter.layoutStraight!(graph, room);
+    }),
 };
 
+/** The view's picture; the very same object where it shows what one before
+ * it showed. */
 export async function drawView(
   view: WorkflowView,
   os: OSType,
@@ -45,6 +69,11 @@ export async function drawView(
       palette,
       ids,
     },
-    await layouter(),
+    onceLaidOut,
+    (shows, make) =>
+      pictures(shows, () => {
+        made.pictures += 1;
+        return make();
+      }),
   );
 }

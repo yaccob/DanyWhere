@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { resolve } from "path";
+import { fasterElkPlugin } from "./scripts/faster-elk";
 
 const host = process.env.TAURI_DEV_HOST;
 
@@ -26,7 +27,10 @@ const manualDirectoryIndex: Plugin = {
 
 // https://vitejs.dev/config/
 export default defineConfig(async () => ({
-  plugins: [react(), tailwindcss(), manualDirectoryIndex],
+  plugins: [react(), tailwindcss(), manualDirectoryIndex, fasterElkPlugin()],
+
+  // The workflow pictures' layout (src/lib/workflowDiagram/layout.worker.ts)
+  worker: { plugins: () => [fasterElkPlugin()] },
 
   // Path aliases
   resolve: {

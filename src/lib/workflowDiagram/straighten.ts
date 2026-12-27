@@ -84,6 +84,12 @@ interface Move {
   lines: Map<Line, Shape>;
 }
 
+/** A node a move takes along, and by how much. */
+interface Carried {
+  node: Node;
+  by: number;
+}
+
 const same = (a: number, b: number) => Math.abs(a - b) < E;
 
 /** A shape without its uprights of no height. */
@@ -223,14 +229,14 @@ interface Label {
 /** How much lower than `upper` the node `lower` has to lie at least; null
  * where neither is above the other. */
 function leastBelow(upper: Node, lower: Node): number | null {
-  const leasts = upper.rooms.flatMap((a) =>
-    lower.rooms.flatMap((b) =>
-      overlap(a.x, a.x + a.w, b.x, b.x + b.w) > -SPACING.node
-        ? [a.y + a.h - b.y + SPACING.node]
-        : [],
-    ),
-  );
-  return leasts.length ? Math.max(...leasts) : null;
+  let least: number | null = null;
+  for (const a of upper.rooms)
+    for (const b of lower.rooms) {
+      if (overlap(a.x, a.x + a.w, b.x, b.x + b.w) <= -SPACING.node) continue;
+      const apart = a.y + a.h - b.y + SPACING.node;
+      if (least === null || apart > least) least = apart;
+    }
+  return least;
 }
 
 /** ELK's layout as nodes and lines, each knowing what it can come near:
@@ -319,6 +325,8 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
   const { nodes, lines } = read(layout);
   const height = layout.height!;
   const inside = (y0: number, y1: number) => y0 > -E && y1 < height + E;
+  const staysInside = (n: Node, y: number) =>
+    n.rooms.every((r) => inside(y + r.y, y + r.y + r.h));
 
   const shapeIn = (m: Move, l: Line): Shape => m.lines.get(l) ?? l;
   const heightIn = (m: Move, n: Node) => m.nodes.get(n) ?? n.y;
@@ -339,30 +347,47 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
     (REACH * circle.h) / 2 + E;
 
   /** Moves a node by `by` with every node on a straight line from it; with
-   * `slide`, such a line's end at a circle slides instead where it can. */
-  function carry(m: Move, node: Node, by: number, slide: boolean): boolean {
+   * `slide`, such a line's end at a circle slides instead where it can. Notes
+   * in `carried` what it moved, whose lines are still to be drawn. */
+  function carry(
+    m: Move,
+    carried: Carried[],
+    node: Node,
+    by: number,
+    slide: boolean,
+  ): boolean {
     const todo = [node];
     for (let n = todo.pop(); n; n = todo.pop()) {
       if (m.nodes.has(n)) {
         if (!same(m.nodes.get(n)!, n.y + by)) return false;
         continue;
       }
+      // Out of the picture no move fits (`nodesFit`).
+      if (!staysInside(n, n.y + by)) return false;
       m.nodes.set(n, n.y + by);
+      carried.push({ node: n, by });
       for (const { line, first } of n.ends) {
-        const y = endOf(line, first) + by;
-        if (!draw(m, line, first ? 0 : line.ys.length - 1, y)) return false;
         if (line.xs.length) continue;
         const other = first ? line.to : line.from;
-        if (slide && other.circle && slidesTo(m, other, y)) continue;
+        if (slide && other.circle && slidesTo(m, other, line.ys[0] + by))
+          continue;
         todo.push(other);
       }
     }
     return true;
   }
 
+  /** Draws the lines' ends at the nodes carried. */
+  const drawEnds = (m: Move, carried: Carried[]): boolean =>
+    carried.every(({ node, by }) =>
+      node.ends.every(({ line, first }) =>
+        draw(m, line, first ? 0 : line.ys.length - 1, endOf(line, first) + by),
+      ),
+    );
+
   /** Lets the ends beside one the move slid along its circle give way, one
    * after the other, as far as they must: a line with a step keeps it, only
-   * its end moves. A straight one stays, and `nodesFit` refuses the move. */
+   * its end moves. A straight one stays, and `endsFit` refuses the move. */
   function giveWay(m: Move): void {
     const slid = new Set<Line>();
     const at = (l: Line, c: Node, first: boolean) =>
@@ -403,15 +428,20 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
     }
   }
 
-  /** Whether the nodes and the ends at circles keep their distances. */
+  /** Whether the nodes keep their distances. */
   function nodesFit(m: Move): boolean {
     for (const [n, y] of m.nodes) {
-      if (!n.rooms.every((r) => inside(y + r.y, y + r.y + r.h))) return false;
+      if (!staysInside(n, y)) return false;
       if (n.above.some(({ o, least }) => y - heightIn(m, o) < least - E))
         return false;
       if (n.below.some(({ o, least }) => heightIn(m, o) - y < least - E))
         return false;
     }
+    return true;
+  }
+
+  /** Whether the ends at circles keep theirs. */
+  function endsFit(m: Move): boolean {
     for (const l of m.lines.keys())
       for (const [c, first] of [
         [l.from, true],
@@ -516,7 +546,8 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
       const alone = () => true;
       if (!node || same(by, 0)) return [alone];
       const along = [true, false].map(
-        (slide) => (m: Move) => carry(m, node, by, slide),
+        (slide) => (m: Move, carried: Carried[]) =>
+          carry(m, carried, node, by, slide),
       );
       return node.circle ? [alone, ...along] : along;
     };
@@ -525,10 +556,14 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
       for (const before of ways(j, y))
         for (const after of ways(j + 1, y)) {
           const m: Move = { nodes: new Map(), lines: new Map() };
-          if (!before(m) || !after(m)) continue;
+          const carried: Carried[] = [];
+          if (!before(m, carried) || !after(m, carried)) continue;
+          // Most moves end here, before any line is drawn.
+          if (!nodesFit(m)) continue;
+          if (!drawEnds(m, carried)) continue;
           if (!draw(m, l, j, y) || !draw(m, l, j + 1, y)) continue;
           giveWay(m);
-          if (!nodesFit(m)) continue;
+          if (!endsFit(m)) continue;
           for (const [k, s] of m.lines) m.lines.set(k, joined(s));
           if (bends(m) < 0) found.push(m);
         }
@@ -547,10 +582,20 @@ export function straighten(layout: ElkNode, room: JumpRoom): void {
     return false;
   }
 
-  // Every move takes bends away, so this ends.
+  // Every move takes bends away, so this ends. A line that had no move has
+  // none until another line's changed something.
+  let moved = 0;
+  const hadNone = new Map<Line, number>();
   for (let again = true; again; ) {
     again = false;
-    for (const l of lines) while (step(l)) again = true;
+    for (const l of lines) {
+      if (hadNone.get(l) === moved) continue;
+      while (step(l)) {
+        again = true;
+        moved++;
+      }
+      hadNone.set(l, moved);
+    }
   }
 
   layout.children!.forEach((n, i) => (n.y = nodes[i].y));

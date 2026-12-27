@@ -634,3 +634,41 @@ fn a_workflow_changed_on_the_page_is_what_the_picture_shows() {
                 && transition.keys == "f5"
         ));
 }
+
+/// The view with many start keys beside the factory's, as the window's
+/// tests and its measurement (`src/lib/workflowDiagram/measure.ts`) lay it
+/// out, by how many were added. `DANYWHERE_WRITE_WORKFLOW_VIEWS=1` writes the
+/// file anew.
+#[test]
+fn the_views_of_many_keys_the_window_measures_are_the_programs() {
+    let mut views = serde_json::Map::new();
+    for added in [1, 3, 10, 25, 40] {
+        let mut settings = settings_on(KeyPlatform::Macos);
+        settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
+        let mut values = settings.default_values.clone().unwrap();
+        values
+            .start_keys
+            .extend((0..added).map(|index| crate::start_keys::StartKey {
+                id: format!("added{index}"),
+                shortcut: format!(
+                    "{}+f{}",
+                    ["ctrl", "ctrl+shift", "ctrl+option", "shift+option"][index / 12],
+                    index % 12 + 1
+                ),
+            }));
+        settings.default_values = Some(values);
+        let shown = serde_json::to_value(of(&settings, &Scope::Defaults)).unwrap();
+        views.insert(added.to_string(), shown);
+    }
+    let written = serde_json::to_string(&serde_json::Value::Object(views)).unwrap() + "\n";
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../src/lib/workflowDiagram/testdata/manyKeys.json");
+    if std::env::var_os("DANYWHERE_WRITE_WORKFLOW_VIEWS").is_some() {
+        std::fs::write(&path, &written).unwrap();
+    }
+    assert!(
+        std::fs::read_to_string(&path).unwrap_or_default() == written,
+        "{} is not what the program shows; write it anew with DANYWHERE_WRITE_WORKFLOW_VIEWS=1",
+        path.display()
+    );
+}
