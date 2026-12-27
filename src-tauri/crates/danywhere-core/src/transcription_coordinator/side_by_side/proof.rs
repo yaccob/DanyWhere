@@ -256,7 +256,7 @@ fn what_is_meant_to_differ_is_told_as_today_has_it() {
         let one = MEANT.iter().find(|one| one.nr == nr).unwrap();
         // The last two break what always holds, in today's flow.
         let moments = match nr {
-            "B" | "16" => played::<Today>(&sequence),
+            "16" | "20" => played::<Today>(&sequence),
             _ => compared.plays(&sequence),
         };
         let from = part(&sequence.events, &moments);
@@ -281,6 +281,9 @@ fn what_is_meant_to_differ_is_told_as_today_has_it() {
     }
     told::hold_to_file("meant.txt", &text);
     let numbers: Vec<&str> = MEANT.iter().map(|one| one.nr).collect();
+    shown.sort_unstable();
+    let mut numbers = numbers;
+    numbers.sort_unstable();
     assert_eq!(shown, numbers, "each has its sequence");
     compared.ends("what is meant");
 }
@@ -747,6 +750,7 @@ fn chances(platform: KeyPlatform) -> Vec<Arc<Setup>> {
         setups::f9_and_t(platform, HandyKeys),
         setups::while_down(platform, HandyKeys),
         setups::secret(platform, HandyKeys),
+        setups::users(platform, HandyKeys),
     ];
     all.push(setups::starts_at_release(platform, HandyKeys));
     all.push(setups::hold_runs_on(platform, HandyKeys));
@@ -810,7 +814,7 @@ fn by_chance(count: usize, what: &str) -> String {
             text.push_str(&lines.told(&setup.name));
         }
     }
-    // Known of today's flow: `meant.txt`, 1 and A.
+    // Known of today's flow: `meant.txt`, 1 and 19.
     eprintln!("{what}: no key does anything at the end of {dead_after:?}");
     let known = |name: &&String| name.starts_with("starts-at-release");
     let unknown: Vec<&String> = dead_after.keys().filter(|name| !known(name)).collect();
