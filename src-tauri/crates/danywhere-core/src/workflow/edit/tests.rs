@@ -650,6 +650,7 @@ fn a_circle_that_loses_its_last_way_in_goes_with_what_only_it_reached_and_undo_b
             entries: vec![],
             follows: false,
             noted: Default::default(),
+            mode: None,
         },
         &context,
     )
@@ -678,6 +679,7 @@ fn a_workflow_that_doesnt_read_is_no_undo() {
             entries: vec![],
             follows: false,
             noted: Default::default(),
+            mode: None,
         },
     )
     .unwrap_err();
@@ -723,6 +725,7 @@ fn undo_takes_no_hold_time_the_page_doesnt_take_but_one_the_workflow_had() {
             entries: vec![],
             follows: false,
             noted: Default::default(),
+            mode: None,
         }
     };
     for (hold_ms, exit_ms) in [(10, None), (5000, None), (300, Some(4000)), (300, Some(1))] {
@@ -753,6 +756,7 @@ fn undo_takes_no_hold_time_the_page_doesnt_take_but_one_the_workflow_had() {
             entries: vec![],
             follows: false,
             noted: Default::default(),
+            mode: None,
         },
         &context,
     )
@@ -927,6 +931,7 @@ fn random_sequences_of_operations_never_store_a_workflow_the_checks_refuse() {
                             entries: vec![],
                             follows: false,
                             noted: Default::default(),
+                            mode: None,
                         },
                         &context,
                     )

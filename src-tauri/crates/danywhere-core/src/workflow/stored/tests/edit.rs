@@ -427,6 +427,7 @@ fn undo_puts_the_workflow_before_back_and_the_lists_with_it() {
             entries: vec![],
             follows: false,
             noted: Default::default(),
+            mode: None,
         },
         platform(),
     )
@@ -1415,6 +1416,7 @@ fn an_exit_stands_for_its_entry_also_after_the_lists_changed_in_between() {
             entries: vec![],
             follows: false,
             noted: Default::default(),
+            mode: None,
         },
         platform(),
     )
@@ -1800,6 +1802,7 @@ fn entries_for_a_list_that_isnt_one_are_refused_and_nothing_changes() {
             }],
             follows: false,
             noted: Default::default(),
+            mode: None,
         },
         platform(),
     )

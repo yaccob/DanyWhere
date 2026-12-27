@@ -9,7 +9,7 @@ use super::*;
 use crate::settings::AppSettings;
 use crate::workflow::templates::Template;
 
-const SWITCH: &str = "word_list_llm_check";
+pub(super) const SWITCH: &str = "word_list_llm_check";
 pub(super) const OTHER: &str = "profile_1795300000009";
 pub(super) const THIRD: &str = "profile_1795300000019";
 
@@ -104,7 +104,7 @@ fn check(memory: &MemoryFile, scope: &Scope) -> bool {
     values_of(&settings, scope).unwrap().word_list_llm_check
 }
 
-fn make(memory: &MemoryFile, planned: &PlannedChange) -> Result<(), String> {
+pub(super) fn make(memory: &MemoryFile, planned: &PlannedChange) -> Result<(), String> {
     use crate::profile_layers as layers;
     crate::settings::update(memory, |settings| match planned.clone() {
         PlannedChange::SetValue {

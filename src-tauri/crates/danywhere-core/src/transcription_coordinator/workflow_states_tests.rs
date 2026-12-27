@@ -1941,6 +1941,8 @@ fn any_order_of_the_keys(rounds: usize) {
 #[path = "workflow_commands_tests.rs"]
 mod commands;
 
+#[path = "workflow_states_changed_tests.rs"]
+mod changed;
 #[path = "workflow_states_drawn_tests.rs"]
 mod drawn;
 #[path = "workflow_states_held_tests.rs"]

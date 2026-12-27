@@ -15,13 +15,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::check_names::{before_anew, set_switch, CHECK_SWITCH};
+use super::chosen_since::{self, mode_of, MODE};
 use super::noted_own::{NotedInProfiles, NotedOwn};
 use super::{holds_own, keep_own, layer_values, put_layer, Making, Refused, FIELD, LISTS};
 
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::OwnEntries;
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
-use crate::settings::AppSettings;
+use crate::settings::{AppSettings, PostProcessMode};
 use crate::workflow::edit::Edit;
 use crate::workflow::from_lists;
 use crate::workflow::model::{Stored, Workflow};
@@ -33,7 +34,7 @@ const SET: [&str; 5] = [
     "hold_keys",
     "end_keys",
     "instruction_keys",
-    "post_process_mode",
+    MODE,
 ];
 
 /// What a template replaced in one layer, as it stood: the four lists, the
@@ -61,6 +62,10 @@ pub struct TemplateUndo {
     /// ([`NotedOwn`]), which the undo takes back there.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub noted: NotedInProfiles,
+    /// When the layer post-processed after the change: chosen otherwise
+    /// since, that choice stays (`super::chosen_since`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode_left: Option<PostProcessMode>,
 }
 
 /// Entries of the defaults' lists that are switched off, by profile and list.
@@ -153,12 +158,15 @@ impl TemplateUndo {
                 BTreeMap::new()
             },
             noted: NotedInProfiles::new(),
+            mode_left: None,
         })
     }
 
     /// The same with what the change from `before` to `after`, both settled,
-    /// noted in the profiles: only one of the defaults notes anything there.
+    /// noted in the profiles, where only one of the defaults notes anything,
+    /// and when the layer post-processes then.
     pub(super) fn noting(mut self, before: &AppSettings, after: &AppSettings) -> Self {
+        self.mode_left = mode_of(after, &self.layer);
         if self.layer == DEFAULT_PROFILE_ID {
             self.noted = NotedOwn::by(before, after);
         }
@@ -172,6 +180,7 @@ impl TemplateUndo {
         next: &AppSettings,
         platform: KeyPlatform,
     ) -> Self {
+        self.mode_left = mode_of(next, &self.layer);
         if self.layer == DEFAULT_PROFILE_ID {
             self.noted = NotedOwn::by_unsettled(before, next, platform);
         }
@@ -180,8 +189,10 @@ impl TemplateUndo {
 
     /// As it is kept for longer ([`super::previous`]): of what the profiles
     /// had switched off only what the change to `now` took from there. Any
-    /// other entry they may have taken back since.
+    /// other entry they may have taken back since. It comes back whole, with
+    /// when it post-processed.
     pub(super) fn kept_for_longer(mut self, now: &AppSettings) -> Self {
+        self.mode_left = None;
         let still = switched_off(now);
         for (id, lists) in &mut self.switched_off {
             let still = still.get(id);
@@ -309,9 +320,16 @@ pub fn apply_template(
 
 /// Puts back what [`apply_template`] replaced in the layer `undo` names:
 /// its four lists, its workflow and which of them a profile held as its
-/// own. Called under `update_settings`' lock.
+/// own. When the layer post-processes stays as chosen since the change, and
+/// its lists make the workflow then: the one of before would go on by the
+/// choice of then. Called under `update_settings`' lock.
 pub fn undo_template(settings: &mut AppSettings, undo: &TemplateUndo) -> Result<(), Refused> {
-    put_state(settings, undo, false, crate::settings::system_platform())
+    let platform = crate::settings::system_platform();
+    match chosen_since::undone_beside(settings, undo, platform) {
+        Some(next) => *settings = next?,
+        None => put_state(settings, undo, false, platform)?,
+    }
+    Ok(())
 }
 
 /// [`undo_template`] of a state kept for longer ([`super::previous`]): with

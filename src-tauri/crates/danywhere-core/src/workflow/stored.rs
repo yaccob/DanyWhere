@@ -1053,8 +1053,16 @@ pub fn edit_layer(
     };
     put_entries_back(&mut next, id, put_back)?;
     let theirs = followed.then(|| theirs_again(&next, id)).flatten();
-    let edit = theirs.as_ref().unwrap_or(edit);
     let values = layer_values(&next, id)?;
+    if let Edit::Replace {
+        mode: Some(then), ..
+    } = edit
+    {
+        if theirs.is_none() && *then != values.post_process_mode {
+            return chosen_since::undo_beside(settings, id, edit, *then, platform);
+        }
+    }
+    let edit = theirs.as_ref().unwrap_or(edit);
     let stored = values.workflow.clone();
     let stored = stored.map(|stored| check_names::moved_in(stored, values.word_list_llm_check));
     let workflow = match stored.as_ref().map(Stored::read) {
@@ -1140,6 +1148,7 @@ pub fn edit_layer(
             entries: taken,
             follows,
             noted,
+            mode: Some(values.post_process_mode),
         }),
     })
 }
@@ -1159,6 +1168,7 @@ fn theirs_again(settings: &AppSettings, id: &str) -> Option<Edit> {
         entries: Vec::new(),
         follows: true,
         noted: NotedInProfiles::new(),
+        mode: None,
     })
 }
 
@@ -1931,6 +1941,7 @@ pub(crate) fn couple(profile: &mut Profile) {
 
 mod beside_lists;
 pub mod check_names;
+mod chosen_since;
 pub mod from_file;
 mod let_go;
 mod no_exit;

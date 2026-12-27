@@ -65,6 +65,7 @@ use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
 use super::stored::NotedInProfiles;
 use crate::key_sides::identical_press;
+use crate::settings::PostProcessMode;
 
 /// The shortest hold time the page takes.
 pub const HOLD_MS_MIN: u64 = 50;
@@ -172,6 +173,10 @@ pub enum Edit {
         /// In the defaults: what the change noted as own in the profiles.
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         noted: NotedInProfiles,
+        /// When the layer post-processed as the change was made: chosen
+        /// otherwise since, the lists make the workflow by the new choice.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        mode: Option<PostProcessMode>,
     },
 }
 

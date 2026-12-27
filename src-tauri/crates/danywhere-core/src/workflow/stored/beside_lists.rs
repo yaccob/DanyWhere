@@ -238,6 +238,7 @@ impl Change {
             entries: Vec::new(),
             follows: false,
             noted: Default::default(),
+            mode: None,
         };
         apply(&body(workflow), &edit, &EditContext { checks, lists })
             .ok()
