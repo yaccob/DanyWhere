@@ -2954,15 +2954,15 @@
         "desktop": "Trên Wayland, màn hình nền cấp phát phím tắt: các phím trong sơ đồ chỉ hoạt động khi bạn gán chúng trong cài đặt của màn hình nền."
       },
       "deadEnd": {
-        "here": "Từ đây không phím nào trở về nghỉ.",
+        "here": "Từ đây không phím nào đưa về nghỉ.",
         "fix": "Hãy thêm một lối ra dẫn tới đó.",
-        "from": "Từ {{state}} không phím nào trở về nghỉ.",
-        "fromSeveral_zero": "Từ {{count}} trạng thái không phím nào trở về nghỉ.",
-        "fromSeveral_one": "Từ {{count}} trạng thái không phím nào trở về nghỉ.",
-        "fromSeveral_two": "Từ {{count}} trạng thái không phím nào trở về nghỉ.",
-        "fromSeveral_few": "Từ {{count}} trạng thái không phím nào trở về nghỉ.",
-        "fromSeveral_many": "Từ {{count}} trạng thái không phím nào trở về nghỉ.",
-        "fromSeveral_other": "Từ {{count}} trạng thái không phím nào trở về nghỉ.",
+        "from": "Từ {{state}} không phím nào đưa về nghỉ.",
+        "fromSeveral_zero": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_one": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_two": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_few": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_many": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_other": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
         "inside": "DanyWhere đang ở đây: {{state}}. “{{toRest}}” trong menu khay hệ thống đưa bạn ra ngoài."
       },
       "withoutEnd": {

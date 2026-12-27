@@ -2963,7 +2963,7 @@
         "fromSeveral_few": "{{count}} 個の状態から待機に戻るキーはありません。",
         "fromSeveral_many": "{{count}} 個の状態から待機に戻るキーはありません。",
         "fromSeveral_other": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "inside": "DanyWhere は今ここにいます：{{state}}。トレイメニューの「{{toRest}}」で抜け出せます。"
+        "inside": "DanyWhere は現在この状態です：{{state}}。トレイメニューの「{{toRest}}」で抜け出せます。"
       },
       "withoutEnd": {
         "here": "ここから録音のテキストに至るキーはありません。オーバーレイとトレイメニューの「{{insert}}」で録音を終え、言語モデルを使わずにテキストを挿入できます。",

@@ -2954,15 +2954,15 @@
         "desktop": "En Wayland, el escritorio reparte los atajos: las teclas del diagrama solo funcionan cuando las asignas en los ajustes del escritorio."
       },
       "deadEnd": {
-        "here": "Desde aquí ninguna tecla vuelve al reposo.",
+        "here": "Desde aquí ninguna tecla lleva de vuelta al reposo.",
         "fix": "Añade una salida que lleve allí.",
-        "from": "Desde {{state}} ninguna tecla vuelve al reposo.",
-        "fromSeveral_zero": "Desde {{count}} estados ninguna tecla vuelve al reposo.",
-        "fromSeveral_one": "Desde {{count}} estado ninguna tecla vuelve al reposo.",
-        "fromSeveral_two": "Desde {{count}} estados ninguna tecla vuelve al reposo.",
-        "fromSeveral_few": "Desde {{count}} estados ninguna tecla vuelve al reposo.",
-        "fromSeveral_many": "Desde {{count}} estados ninguna tecla vuelve al reposo.",
-        "fromSeveral_other": "Desde {{count}} estados ninguna tecla vuelve al reposo.",
+        "from": "Desde {{state}} ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_zero": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_one": "Desde {{count}} estado ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_two": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_few": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_many": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_other": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
         "inside": "DanyWhere está ahora aquí: {{state}}. «{{toRest}}», en el menú de la bandeja, te saca de ahí."
       },
       "withoutEnd": {
