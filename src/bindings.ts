@@ -2092,6 +2092,14 @@ async endRecordingInsertingOnly() : Promise<void> {
 async insertWithoutWaiting(turn: number) : Promise<void> {
     await TAURI_INVOKE("insert_without_waiting", { turn });
 },
+/**
+ * DanyWhere: the overlay's "Insert" while a recording runs that no key ends
+ * with its text, offered as `turn` (`RecordingInsertOffered`): the recording
+ * ends and its text goes in as it was spoken, to no language model.
+ */
+async insertRecording(turn: number) : Promise<void> {
+    await TAURI_INVOKE("insert_recording", { turn });
+},
 async isPortable() : Promise<boolean> {
     return await TAURI_INVOKE("is_portable");
 },
@@ -3208,6 +3216,18 @@ async getRecordingStorageUsage() : Promise<Result<RecordingStorageUsage, string>
 }
 },
 /**
+ * DanyWhere: what the storage limit `limit` would delete now, for the
+ * question before it is chosen; deletes nothing.
+ */
+async countRecordingsOverLimit(limit: RecordingStorageLimit) : Promise<Result<RecordingsOverLimit, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("count_recordings_over_limit", { limit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Set how much space recordings may take, and apply it right away.
  */
 async updateRecordingStorageLimit(limit: RecordingStorageLimit) : Promise<Result<null, string>> {
@@ -3482,7 +3502,9 @@ overlayReady: OverlayReady,
 ownSelectionAsked: OwnSelectionAsked,
 placeAsked: PlaceAsked,
 postProcessSignInFinished: PostProcessSignInFinished,
+previewHintChanged: PreviewHintChanged,
 quitAsked: QuitAsked,
+recordingInsertOffered: RecordingInsertOffered,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
 restartNowChanged: RestartNowChanged,
@@ -3541,7 +3563,9 @@ overlayReady: "overlay-ready",
 ownSelectionAsked: "own-selection-asked",
 placeAsked: "place-asked",
 postProcessSignInFinished: "post-process-sign-in-finished",
+previewHintChanged: "preview-hint-changed",
 quitAsked: "quit-asked",
+recordingInsertOffered: "recording-insert-offered",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
 restartNowChanged: "restart-now-changed",
@@ -3980,8 +4004,9 @@ server_post_processing_fallback?: ServerFallback;
  * (`server_model_choice::model_to_choose`; the user's 298 b, point 1).
  * Set by every sign-in to that server, and in a store from before there
  * was one, so an app that dictated on this computer although it was
- * signed in moves over once; cleared once the person dictates with a
- * model the server writes, or chose a model themselves.
+ * signed in moves over once. One for all layers: cleared once the model
+ * of each is one the server writes or one the person chose since
+ * (`server_model_choice::switch_settled`).
  */
 server_model_switch_due?: boolean; 
 /**
@@ -3993,10 +4018,19 @@ server_model_switch_due?: boolean;
  * model in use is the one noted for the layer it comes from and a
  * Sharplight server offers it, the app doesn't replace it, even where
  * the server lacks one of the person's languages with it
- * (`server_model_choice::model_to_choose`). A model the app chose by
- * itself never lands here.
+ * (`server_model_choice::model_to_choose`), nor does a switch still due
+ * replace one noted here: a sign-in forgets the models with files here.
+ * A model the app chose by itself never lands here.
  */
 speech_models_chosen_by_person?: Partial<{ [key in string]: string }>; 
+/**
+ * DanyWhere: the Sharplight server the person signed in to last, by
+ * its host, also after they signed out (`server_model_choice::signed_in`):
+ * signing in there again moves nothing. Empty while nobody has signed
+ * in, and in a store from before this was noted
+ * (`server_model_choice::signed_in_before`).
+ */
+signed_in_server?: string; 
 /**
  * DanyWhere: whether the one-time offer to dictate on DanyWhere's
  * server was shown (`server_offer`; the user's 298 b, point 2). A new
@@ -4506,6 +4540,20 @@ export type CircleSign = { kind: "rest" } | { kind: "named"; name: string } |
  */
 { kind: "unnumbered" }
 /**
+ * A circle of the drawing in which a recording runs that no key ends with
+ * its text.
+ */
+export type CircleWithoutEnd = { 
+/**
+ * The index of the state in the drawing.
+ */
+state: number; 
+/**
+ * The commands from outside that end it there with its text, by their
+ * names in the workflow; none where none does.
+ */
+commands: string[] }
+/**
  * The circles of a layer's workflow whose number is asked for.
  */
 export type CirclesToNumber = { 
@@ -4742,7 +4790,12 @@ prompts?: PromptOrderEntry[];
  * it was gone, in that order: its part of them comes back with it. The
  * window adds them.
  */
-taken?: TakenValues[] }
+taken?: TakenValues[]; 
+/**
+ * The switch to a server's speech model was due
+ * (`server_model_choice`), so it is again for a model of its own.
+ */
+server_model_switch_due?: boolean }
 /**
  * A deleted prompt, with what [`restore`] needs to put it back.
  */
@@ -7658,6 +7711,19 @@ export type PostProcessSignInFinished = { provider: SignInProvider; ok: boolean;
  */
 free_tier: boolean | null }
 /**
+ * The preview's model is missing, so the recording shows no words.
+ */
+export type PreviewHint = { 
+/**
+ * The model's name, as the settings and the models' page call it.
+ */
+model: string }
+/**
+ * DanyWhere: why the recording shows no words, as the overlay says it
+ * (`danywhere_core::preview_hint`); none: nothing any more.
+ */
+export type PreviewHintChanged = { hint: PreviewHint | null }
+/**
  * The provider and model an imported profile would post-process with.
  */
 export type PreviewPostProcess = { provider_id: string; model: string }
@@ -8119,6 +8185,12 @@ shortcut: string;
  */
 prompt_id?: string }
 /**
+ * DanyWhere: whether the overlay offers "Insert" while a recording runs that
+ * no key ends with its text where it is (`danywhere_core::offered_recording`):
+ * the number of the offer, which a click names; none: no more.
+ */
+export type RecordingInsertOffered = { turn: number | null }
+/**
  * Recording phase events for windows that follow along (onboarding's Try it).
  */
 export type RecordingPhase = 
@@ -8203,6 +8275,20 @@ total_bytes: number;
  */
 protected_bytes: number }
 /**
+ * What a storage limit would delete now, for the question before it is
+ * chosen.
+ */
+export type RecordingsOverLimit = { 
+/**
+ * How many recordings go; each entry has one, and the audio of its
+ * spoken instruction goes with it.
+ */
+recordings: number; 
+/**
+ * When the oldest of them was made (Unix seconds); `None`: none goes.
+ */
+oldest: number | null }
+/**
  * A version's note as it is shown.
  */
 export type ReleaseNoteText = { 
@@ -8283,6 +8369,10 @@ words: RemovedWord[];
  * list as it was then.
  */
 followed: FollowedWords | null }
+/**
+ * The person's choice in the defaults before a change and after it.
+ */
+export type ReplacedNote = { before: string | null; after: string | null }
 /**
  * The changed workflows a change replaces, and the profiles it leaves
  * without a workflow of their own.
@@ -9621,6 +9711,21 @@ export type StreamWorkKind = "transcribing" | "polishing"
  */
 export type Subscription = "chatgpt" | "claude" | "google" | "huggingface" | "ollama" | "none"
 /**
+ * What a change that took a layer's speech model away needs for "Undo"
+ * beside the model ([`crate::profile_layers::taken_back`]). A profile's
+ * note stays when it loses its model, and is of it again once it is back.
+ */
+export type TakenChoice = { 
+/**
+ * The switch was due, so it is again for a model that comes back.
+ */
+due: boolean; 
+/**
+ * The person's choice in the defaults before the change, and the one
+ * the change left.
+ */
+defaults: ReplacedNote | null }
+/**
  * A value, or an entry of a list, a change left another way.
  */
 export type TakenItem = { scope: Scope; field: string; entry: string | null; before: Held; after: Held; 
@@ -9638,7 +9743,12 @@ export type TakenValues = { items: TakenItem[]; orders: ListOrder[]; workflows: 
  * ([`NotedOwn`]): a workflow stored as one a person changed, or one a
  * profile that followed got. It goes with the change.
  */
-noted?: JsonValue | null }
+noted?: JsonValue | null; 
+/**
+ * Whose choice the speech model was, where it took one away
+ * (`server_model_choice`).
+ */
+model_choice?: TakenChoice | null }
 /**
  * A workflow of its own a layer lost by a change, or has another way since.
  */
@@ -10790,6 +10900,12 @@ unreached_states: number[];
  * to. Drawn grey.
  */
 unreached_transitions: number[]; 
+/**
+ * The states of [`Self::diagram`] in which a recording runs that no key
+ * ends with its text here: "Insert" on the overlay and in the tray's
+ * menu does ([`super::without_end`]).
+ */
+without_end: CircleWithoutEnd[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */

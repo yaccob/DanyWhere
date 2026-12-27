@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Ausgabe",
         "transcription": "Transkription",
         "history": "Verlauf",
         "experimental": "Experimentell"
@@ -1305,6 +1304,7 @@
           "title": "Live-Vorschau mit jedem Sprachmodell",
           "description": "Zeigt deine Worte im Overlay „Live“ schon beim Sprechen, egal welches Sprachmodell du gewählt hast. Ein zweites Modell, Nemotron Streaming 3.5, hört nur für die Vorschau mit; der eingefügte Text kommt weiter von deinem Sprachmodell. Für Diktate in allen 28 Sprachen, die Nemotron Streaming 3.5 kennt. Braucht beim Diktieren etwa 1 GB Arbeitsspeicher.",
           "needsModel": "Braucht das Sprachmodell Nemotron Streaming 3.5. Das Herunterladen hier ändert dein Sprachmodell nicht.",
+          "needsModelHere": "Wenn dieser Computer transkribiert, braucht die Vorschau das Sprachmodell Nemotron Streaming 3.5. Das Herunterladen hier ändert dein Sprachmodell nicht.",
           "download": "Herunterladen ({{size}})",
           "preparing": "DanyWhere bereitet die Vorschau für diesen Computer vor. Bis dahin zeigt das Overlay keine Worte.",
           "unavailable": "Auf diesem Computer nicht möglich.",
@@ -2622,7 +2622,17 @@
         "description": "Brauchen alle Aufnahmen zusammen mehr Platz, werden die ältesten gelöscht. Ihre Transkripte bleiben im Verlauf. Dauerhaft behaltene Aufnahmen (★) und transkribierte Dateien werden nie automatisch gelöscht.",
         "unlimited": "Unbegrenzt",
         "usage": "Aufnahmen belegen {{size}}",
-        "protectedOverLimit": "Dauerhaft behaltene Aufnahmen und transkribierte Dateien allein belegen {{size}}, mehr als dieses Limit. Von den übrigen Aufnahmen bleibt nur die neueste erhalten."
+        "protectedOverLimit": "Dauerhaft behaltene Aufnahmen und transkribierte Dateien allein belegen {{size}}, mehr als dieses Limit. Von den übrigen Aufnahmen bleibt nur die neueste erhalten.",
+        "deletes": "Damit löschst du jetzt {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} Aufnahmen",
+        "recordingsCount_one": "{{count, number}} Aufnahme",
+        "recordingsCount_two": "{{count, number}} Aufnahmen",
+        "recordingsCount_few": "{{count, number}} Aufnahmen",
+        "recordingsCount_many": "{{count, number}} Aufnahmen",
+        "recordingsCount_other": "{{count, number}} Aufnahmen",
+        "oldest": "Die älteste ist vom {{date}}.",
+        "textsStay": "Die Texte bleiben im Verlauf.",
+        "cantUndo": "Das lässt sich nicht rückgängig machen."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon immer aktiv",
@@ -3511,7 +3521,12 @@
         "count_many": "{{count}} Hinweise",
         "count_other": "{{count}} Hinweise"
       },
-      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts."
+      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts.",
+      "withoutEnd": {
+        "here": "Von hier führt keine Taste zum Text der Aufnahme. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
+        "commands": "Von außen beendet sie auch: {{commands}}.",
+        "note": "In den Zuständen mit dem Warndreieck beendet keine Taste die Aufnahme mit Text, nur „{{insert}}“ im Overlay und im Tray-Menü."
+      }
     }
   },
   "footer": {
@@ -3863,6 +3878,10 @@
       "passwordManager": "Entsperr {{name}} oder schließ sein Fenster.",
       "lockScreen": "Sperr den Bildschirm (⌃⌘Q) und entsperr ihn mit dem Passwort."
     },
+    "previewHint": {
+      "missing": "Keine Live-Vorschau: {{model}} ist nicht heruntergeladen.",
+      "download": "Herunterladen: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Zu kurz – zum Diktieren gedrückt halten",
       "elevated": "Hier hört DanyWhere deine Tasten nicht: Dieses Programm läuft als Administrator."
@@ -3887,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text mit diesem Diktat: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontext: {{what}}"
+    "contextPiecesSign": "Kontext: {{what}}",
+    "noEnd": "Keine Taste beendet diese Aufnahme mit Text, nur „{{insert}}“."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",

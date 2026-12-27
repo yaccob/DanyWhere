@@ -15,6 +15,8 @@ pub(super) struct Reported {
     followed: Option<crate::workflow::Followed>,
     /// The circles and keys last told ([`EffectRunner::stands`]).
     standing: Standing,
+    /// The offer of "Insert" last told ([`EffectRunner::insert_offered`]).
+    pub(super) offer: Option<u32>,
 }
 
 impl Reported {
@@ -24,6 +26,7 @@ impl Reported {
             board,
             followed: None,
             standing: Standing::default(),
+            offer: None,
         }
     }
 
@@ -39,7 +42,7 @@ impl Reported {
 /// runner once per change ([`EffectRunner::phase_changed`]).
 pub(super) fn publish_phase(
     runner: &mut impl EffectRunner,
-    state: &CoordinatorState,
+    state: &mut CoordinatorState,
     reported: &mut Reported,
 ) {
     reported.board.keep_held(state);
@@ -49,6 +52,7 @@ pub(super) fn publish_phase(
         reported.followed = state.follow.followed();
         runner.workflow_followed(reported.followed.clone());
     }
+    publish_offer(runner, state, reported, false);
 }
 
 /// DanyWhere: tells the runner which circle without a recording applies and

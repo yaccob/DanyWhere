@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Alkalmazás",
-        "output": "Kimenet",
         "transcription": "Átírás",
         "history": "Előzmények",
         "experimental": "Kísérleti"
@@ -1305,6 +1304,7 @@
           "title": "Élő előnézet bármely modellel",
           "description": "Beszéd közben megjeleníti a szavait az „Élő” felvételjelzőben, bármelyik modellt választotta is. Egy második modell, a Nemotron Streaming 3.5 csak az előnézet kedvéért hallgat; a beszúrt szöveg továbbra is az Ön modelljétől származik. Diktáláshoz a Nemotron Streaming 3.5 által ismert 28 nyelv bármelyikén. Diktálás közben körülbelül 1 GB memóriát használ.",
           "needsModel": "Szükséges a Nemotron Streaming 3.5 modell. Az itteni letöltés nem változtatja meg az Ön modelljét.",
+          "needsModelHere": "Amikor ez a számítógép ír át, az előnézethez szükséges a Nemotron Streaming 3.5 modell. Az itteni letöltés nem változtatja meg az Ön modelljét.",
           "download": "Letöltés ({{size}})",
           "preparing": "A DanyWhere előkészíti az előnézetet ehhez a számítógéphez. Addig a felvételjelző nem mutat szavakat.",
           "unavailable": "Ezen a számítógépen nem lehetséges.",
@@ -2622,7 +2622,17 @@
         "description": "Ha a felvételek együtt ennél több helyet foglalnak, a legrégebbiek törlődnek. Az átirataik megmaradnak az előzmények között. A véglegesen megtartott felvételek (★) és az átírt fájlok soha nem törlődnek automatikusan.",
         "unlimited": "Korlátlan",
         "usage": "A felvételek {{size}} helyet foglalnak",
-        "protectedOverLimit": "A véglegesen megtartott felvételek és az átírt fájlok önmagukban {{size}} helyet foglalnak, többet, mint ez a korlát. A többi felvétel közül csak a legújabb marad meg."
+        "protectedOverLimit": "A véglegesen megtartott felvételek és az átírt fájlok önmagukban {{size}} helyet foglalnak, többet, mint ez a korlát. A többi felvétel közül csak a legújabb marad meg.",
+        "deletes": "Ezzel most törlődik: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} felvétel",
+        "recordingsCount_one": "{{count, number}} felvétel",
+        "recordingsCount_two": "{{count, number}} felvétel",
+        "recordingsCount_few": "{{count, number}} felvétel",
+        "recordingsCount_many": "{{count, number}} felvétel",
+        "recordingsCount_other": "{{count, number}} felvétel",
+        "oldest": "A legrégebbi dátuma: {{date}}",
+        "textsStay": "A szövegek megmaradnak az előzmények között.",
+        "cantUndo": "Ez nem vonható vissza."
       },
       "alwaysOnMicrophone": {
         "label": "Mindig aktív mikrofon",
@@ -3028,13 +3038,13 @@
       },
       "list": {
         "title": "Listaként",
-        "caption": "Az ábra minden doboza: a kör, amelyből kiindul, a billentyűje, mi történik és hová vezet.",
-        "circle": "Kör",
+        "caption": "Az ábra minden doboza: az állapot, amelyből kiindul, a billentyűje, mi történik és hová vezet.",
+        "circle": "Állapot",
         "key": "Billentyű",
         "does": "Mi történik",
         "to": "Ide vezet",
         "rest": "Nyugalom (0)",
-        "circleNumber": "{{n}}. kör",
+        "circleNumber": "{{n}}. állapot",
         "toRest": "vissza a nyugalomba",
         "nothing": "semmi",
         "notHere": "(itt nem működik)"
@@ -3061,12 +3071,12 @@
         "boxes_other": "{{count}} doboz",
         "keys": {
           "along": "Nyílbillentyűk: a vonalak mentén",
-          "over": "Nyílbillentyűk: körről körre",
+          "over": "Nyílbillentyűk: állapotról állapotra",
           "change": "{{key}}: módosítás",
           "add": "{{key}}: új doboz",
           "remove": "{{key}}: törlés",
           "rest": "{{key}}: a nyugalomba",
-          "take": "{{key}}: ennek a körnek a kiválasztása",
+          "take": "{{key}}: ennek az állapotnak a kiválasztása",
           "pan": "{{key}} és nyílbillentyűk: az ábra mozgatása",
           "find": "{{key}}: keresés"
         }
@@ -3085,13 +3095,13 @@
       },
       "hints": {
         "other": "A munkafolyamatnak olyan problémája van, amelyet ez a verzió nem tud megnevezni ({{code}}).",
-        "key-twice": "Egy kör két doboza ugyanarra reagál: {{keys}}.",
+        "key-twice": "Egy állapot két doboza ugyanarra reagál: {{keys}}.",
         "release-without-press": "Egy doboz felengedi a(z) {{keys}} billentyűt, amely ott nincs lenyomva.",
         "time-where-none-runs": "Egy doboz a(z) {{keys}} idejére vár, amely ott nem fut.",
-        "no-way-to-rest": "Egy körből nem vezet út vissza a nyugalomba.",
-        "unreachable": "Egy kör nem érhető el a nyugalomból.",
+        "no-way-to-rest": "Egy állapotból nem vezet út vissza a nyugalomba.",
+        "unreachable": "Egy állapot nem érhető el a nyugalomból.",
         "step-needs": "A(z) {{keys}} egyik lépéséből hiányzik, amire szüksége van.",
-        "phase-conflict": "Egy körbe vezető két út különböző állapotban hagyja a felvételt.",
+        "phase-conflict": "Egy állapotba vezető két út után nem ugyanaz a felvétel fut.",
         "recording-left-running": "A(z) {{keys}} egyik doboza visszatér a nyugalomba, miközben a felvétel még fut.",
         "exit-twice": "Két doboznak ugyanaz a neve.",
         "missing-key": "Egy doboz nem nevez meg billentyűt.",
@@ -3127,15 +3137,16 @@
         "changeBox": "„{{event}}” módosítása: {{circle}}",
         "boxIn": "„{{event}}” itt: {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Ez a doboz egy billentyű felengedése ott, ahol semmi sem várja; nem önálló kimenet. Adj helyette kimenetet a köréből.",
+        "notAnExit": "Ez a doboz egy billentyű felengedése ott, ahol semmi sem várja; nem önálló kimenet. Adj helyette kimenetet az állapotából.",
         "key": "Billentyű: {{keys}}",
         "changeKey": "Billentyű módosítása",
         "chooseKey": "Billentyű kiválasztása",
-        "chooseBackKey": "Visszatérő billentyű kiválasztása",
+        "chooseOtherKey": "Másik billentyű kiválasztása",
         "pressKeys": "Nyomd le a billentyűket …",
         "noKeyYet": "Még nincs billentyű kiválasztva",
-        "noBackKeyYet": "Billentyű vissza a nyugalomba: még nincs kiválasztva",
-        "backKey": "Billentyű vissza a nyugalomba: {{keys}}",
+        "noBackKeyYet": "Az új állapotból vissza a nyugalomba: még nincs billentyű kiválasztva",
+        "backKey": "Az új állapotból vissza a nyugalomba, ezzel: {{keys}}",
+        "backKeyTo": "Az új állapotból vissza ide: {{circle}}, ezzel: {{keys}}",
         "backDoes": "Visszafelé ezt teszi",
         "event": "Esemény",
         "newEvent": "Az új kimenet eseménye",
@@ -3147,13 +3158,22 @@
         "target": "Ide vezet",
         "newTarget": "Hová vezet az új kimenet",
         "rest": "nyugalom",
-        "circleNotDrawn": "a munkafolyamat {{n}}. köre (nincs az ábrán)",
-        "newCircle": "egy új kör",
+        "stateTo": "{{n}}. állapotba",
+        "stateFrom": "{{n}}. állapotból",
+        "stateIn": "{{n}}. állapotban",
+        "restTo": "nyugalomba",
+        "restFrom": "nyugalomból",
+        "restIn": "nyugalomban",
+        "circleNotDrawn": "{{circle}} a munkafolyamatban (nincs az ábrán)",
+        "newCircle": "egy új állapotba",
+        "newStatePart": "Az új állapot",
+        "newStateWhy": "Minden állapotnak szüksége van egy útra vissza a nyugalomba. További kimeneteket ezután az ábrán, az új állapot körénél adsz hozzá.",
+        "newStateName": "Az új állapot neve",
         "pickTarget": "Választás az ábrán",
         "picking": "Kattints arra a körre, ahová vezetnie kell; a 0. kör a nyugalom.",
         "remove": "Kimenet eltávolítása",
         "add": "Kimenet hozzáadása",
-        "addFrom": "Kimenet hozzáadása: {{circle}}",
+        "addFrom": "Kimenet hozzáadása innen: {{circle}}",
         "addConfirm": "Hozzáadás",
         "from": "Innen",
         "does": "Mit tesz",
@@ -3175,7 +3195,7 @@
           "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít.",
           "broughtBack": "Az előző állapot visszatért; a „Visszavonás” ezt visszavonja."
         },
-        "newCircleWaits": "Az új kör csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki a visszavezető billentyűt.",
+        "newCircleWaits": "Az új állapot csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki hozzá a billentyűt.",
         "commandsCount": "Kívülről érkező parancsok ({{n}})",
         "holdForAll": "mindegyikhez",
         "holdForAllMs": "mindegyikhez ({{ms}} ms)",
@@ -3183,14 +3203,13 @@
         "commandsWhy": "Itt egy másik program vagy egy szkript is vezérelheti a DanyWhere-t, billentyű nélkül.",
         "commandsDontEnd": "Kívülről érkező parancs itt nem fejezi be a felvételt.",
         "commandsHow": "Ezen parancsok egyikével indítja el a DanyWhere-t:",
-        "noCommandsHere": "Ez a kör nem fogad kívülről érkező parancsot.",
-        "commandsElsewhere": "Parancsok az ábrán nem látható körökben ({{n}})",
+        "noCommandsHere": "Ez az állapot nem fogad kívülről érkező parancsot.",
+        "commandsElsewhere": "Parancsok az ábrán nem látható állapotokban ({{n}})",
         "addCommand": "Parancs hozzáadása",
         "onlySwitches": "csak váltás egy másik állapotba",
         "circleName": "Név",
         "circleNameShown": "A diagramon a kör mellett áll, és amíg ez az állapot érvényes, a felvételjelzőben és a DanyWhere ikonjánál is. Név nélkül a szám látszik.",
         "circleNameInPicture": "A diagramon a kör mellett áll.",
-        "keyBack": "Visszatérő billentyű: {{keys}}",
         "endKey": "Befejező billentyű: {{keys}}",
         "chooseEndKey": "Befejező billentyű kiválasztása",
         "endsLike": "Úgy ér véget, mint",
@@ -3204,13 +3223,13 @@
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",
         "breaks": {
-          "keyTwice": "Nincs mentve: az a billentyű akkor két dolgot tenne egy körben.",
+          "keyTwice": "Nincs mentve: az a billentyű akkor két dolgot tenne egy állapotban.",
           "releaseWithoutPress": "Nincs mentve: egy billentyűt ott engednének fel, ahol nem lehet lenyomva.",
           "timeWhereNoneRuns": "Nincs mentve: ott nincs lenyomva tartott billentyű, így nem futhat tartási idő.",
-          "noWayToRest": "Nincs mentve: egy körből nem vezetne út vissza a nyugalomba.",
+          "noWayToRest": "Nincs mentve: egy állapotból nem vezetne út vissza a nyugalomba.",
           "recordingLeftRunning": "Nincs mentve: egy felvétel futva maradna, befejezés nélkül.",
           "stepNeeds": "Nincs mentve: egy lépés ott futna, ahol hiányzik, amire szüksége van.",
-          "phaseConflict": "Nincs mentve: egy körbe vezető két út különböző állapotban hagyná a felvételt, például egyszer futva, egyszer nem.",
+          "phaseConflict": "Nincs mentve: egy állapotba vezető két út után nem ugyanaz a felvétel futna, például egyszer futna egy, egyszer semmi.",
           "missingKey": "Nincs mentve: a kimenethez billentyű kell.",
           "unreadableKey": "Nincs mentve: a DanyWhere nem tudja olvasni azt a billentyűt.",
           "checkNamesPlace": "Nincs mentve: a nevek ellenőrzése egyszer történik, közvetlenül a szöveg felismerése után.",
@@ -3231,7 +3250,7 @@
         "postProcessNever": "Ez a profil soha nem végez utófeldolgozást. Először kapcsold be számára az utófeldolgozást.",
         "postProcessNeverInDefaults": "Az utófeldolgozás ki van kapcsolva az alapbeállításokban. Először kapcsold be.",
         "deliveryNotCarriedOut": "Ezekkel a lépésekkel a szöveg nem érkezhet meg: egy billentyűhöz beillesztett szöveg kell, és a szöveg csak egy helyre megy.",
-        "endStepsDiffer": "Ez a befejezés más körökből is indul, és a felvétel vége mindegyiknél ugyanazokat a lépéseket hajtja végre. Módosítsd őket egyformán."
+        "endStepsDiffer": "Ez a befejezés más állapotokból is indul, és a felvétel vége mindegyiknél ugyanazokat a lépéseket hajtja végre. Módosítsd őket egyformán."
       },
       "keyOfWorkflow": "A munkafolyamat egyik billentyűje már használja ezt a billentyűparancsot",
       "keyOfWorkflowIn": "A(z) „{{profile}}” munkafolyamatának egyik billentyűje már használja ezt a billentyűparancsot",
@@ -3486,13 +3505,13 @@
         "find": "Keresés"
       },
       "find": {
-        "search": "Billentyű, lépés, prompt vagy kör",
+        "search": "Billentyű, lépés, prompt vagy állapot",
         "press": "Billentyű lenyomása",
         "boxesOf": "Dobozok ezzel: {{keys}}",
         "noBox": "Egyik dobozban sincs {{keys}}.",
         "all": "Összes megjelenítése",
         "appKey": "{{keys}}: „{{name}}”, az egész alkalmazás billentyűparancsa.",
-        "cancelKey": "{{keys}}: megszakítja a felvételt, minden körben."
+        "cancelKey": "{{keys}}: megszakítja a felvételt, minden állapotban."
       },
       "notes": {
         "count_zero": "{{count}} megjegyzés",
@@ -3502,7 +3521,12 @@
         "count_many": "{{count}} megjegyzés",
         "count_other": "{{count}} megjegyzés"
       },
-      "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit."
+      "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit.",
+      "withoutEnd": {
+        "here": "Innen egyik billentyű sem vezet a felvétel szövegéhez. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében befejezi a felvételt, és nyelvi modell nélkül beszúrja a szöveget.",
+        "commands": "Kívülről ez is befejezi: {{commands}}.",
+        "note": "A figyelmeztető háromszöggel jelölt állapotokban egyik billentyű sem fejezi be a felvételt a szövegével. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében igen."
+      }
     }
   },
   "footer": {
@@ -3854,6 +3878,10 @@
       "passwordManager": "Oldja fel a zárolását, vagy zárja be az ablakát: {{name}}.",
       "lockScreen": "Zárolja a képernyőt (⌃⌘Q), és oldja fel a jelszavával."
     },
+    "previewHint": {
+      "missing": "Nincs élő előnézet: a(z) {{model}} nincs letöltve.",
+      "download": "Letöltés: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Túl rövid – diktáláshoz tartsa lenyomva",
       "elevated": "Itt a DanyWhere nem hallja a billentyűit: ez a program rendszergazdaként fut."
@@ -3878,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Szöveg ezzel a diktálással: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontextus: {{what}}"
+    "contextPiecesSign": "Kontextus: {{what}}",
+    "noEnd": "Ezt a felvételt egyik billentyű sem fejezi be a szövegével. A „{{insert}}” igen."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkolhat 1 billentyűparancsot",

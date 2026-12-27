@@ -336,7 +336,7 @@ describe("the row in a circle's field", () => {
     expect(commandsStored().length).toBe(2);
   });
 
-  test("a command and a key begun and not added are both there again after Escape", async () => {
+  test("a command begun and not added stays with the row closed, and goes with the field", async () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
@@ -345,6 +345,13 @@ describe("the row in a circle's field", () => {
     const form = () => within(screen.getByTestId("workflow-add-command"));
     await press(form().getByRole("combobox", { name: "Command" }));
     await press(screen.getByRole("option", { name: "--toggle-transcription" }));
+    // Its row closed and opened again.
+    await openRow();
+    expectSame(screen.queryByTestId("workflow-add-command"), null);
+    await openRow();
+    expect(
+      form().getByRole("combobox", { name: "Command" }).textContent,
+    ).toContain("--toggle-transcription");
     await act(async () => {
       fireEvent.keyDown(document.activeElement ?? document.body, {
         key: "Escape",
@@ -352,12 +359,8 @@ describe("the row in a circle's field", () => {
     });
     expectSame(screen.queryByTestId("workflow-field"), null);
     await clickCircle("0");
-    // Closed, as each time a field opens.
-    expectSame(screen.queryByTestId("workflow-add-command"), null);
     await openRow();
-    expect(
-      form().getByRole("combobox", { name: "Command" }).textContent,
-    ).toContain("--toggle-transcription");
+    expectSame(screen.queryByTestId("workflow-add-command"), null);
     expect(edits()).toEqual([]);
   });
 

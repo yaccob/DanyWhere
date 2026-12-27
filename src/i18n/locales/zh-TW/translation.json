@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "應用程式",
-        "output": "輸出",
         "transcription": "轉錄",
         "history": "歷史",
         "experimental": "實驗性"
@@ -1305,6 +1304,7 @@
           "title": "任何模型都可即時預覽",
           "description": "無論您選擇了哪個模型，都會在您說話時把內容顯示在「即時」懸浮窗中。第二個模型 Nemotron Streaming 3.5 只為預覽而同步聆聽；插入的文字仍然來自您的模型。適用於 Nemotron Streaming 3.5 支援的 28 種語言的聽寫。聽寫時約佔用 1 GB 記憶體。",
           "needsModel": "需要模型 Nemotron Streaming 3.5。在此下載不會變更您的模型。",
+          "needsModelHere": "由這台電腦轉錄時，預覽需要模型 Nemotron Streaming 3.5。在此下載不會變更您的模型。",
           "download": "下載（{{size}}）",
           "preparing": "DanyWhere 正在為這台電腦準備預覽。完成之前，懸浮窗不會顯示文字。",
           "unavailable": "這台電腦無法使用。",
@@ -2622,7 +2622,17 @@
         "description": "當所有錄音合計超過此容量時，會刪除最舊的錄音。其轉錄會保留在歷史紀錄中。永久保留的錄音（★）和已轉錄的檔案永遠不會被自動刪除。",
         "unlimited": "不限",
         "usage": "錄音佔用 {{size}}",
-        "protectedOverLimit": "僅永久保留的錄音和已轉錄的檔案就佔用了 {{size}}，超過此上限。其他錄音只保留最新的一個。"
+        "protectedOverLimit": "僅永久保留的錄音和已轉錄的檔案就佔用了 {{size}}，超過此上限。其他錄音只保留最新的一個。",
+        "deletes": "這會立即刪除 {{recordings}}。",
+        "recordingsCount_zero": "{{count, number}} 段錄音",
+        "recordingsCount_one": "{{count, number}} 段錄音",
+        "recordingsCount_two": "{{count, number}} 段錄音",
+        "recordingsCount_few": "{{count, number}} 段錄音",
+        "recordingsCount_many": "{{count, number}} 段錄音",
+        "recordingsCount_other": "{{count, number}} 段錄音",
+        "oldest": "其中最舊的錄於 {{date}}。",
+        "textsStay": "文字會保留在歷史紀錄中。",
+        "cantUndo": "此操作無法復原。"
       },
       "alwaysOnMicrophone": {
         "label": "麥克風常開",
@@ -3028,13 +3038,13 @@
       },
       "list": {
         "title": "清單形式",
-        "caption": "圖表中的每個方框：它離開的圓、它的按鍵、發生的事以及通向哪裡。",
-        "circle": "圓",
+        "caption": "圖表中的每個方框：它離開的狀態、它的按鍵、發生的事以及通向哪裡。",
+        "circle": "狀態",
         "key": "按鍵",
         "does": "發生的事",
         "to": "通向",
         "rest": "閒置 (0)",
-        "circleNumber": "圓 {{n}}",
+        "circleNumber": "狀態 {{n}}",
         "toRest": "回到閒置",
         "nothing": "無",
         "notHere": "（在這裡不起作用）"
@@ -3061,12 +3071,12 @@
         "boxes_other": "{{count}} 個方框",
         "keys": {
           "along": "方向鍵：沿線移動",
-          "over": "方向鍵：在圓之間移動",
+          "over": "方向鍵：在狀態之間移動",
           "change": "{{key}}：變更",
           "add": "{{key}}：新方框",
           "remove": "{{key}}：刪除",
           "rest": "{{key}}：回到閒置",
-          "take": "{{key}}：選擇此圓",
+          "take": "{{key}}：選擇此狀態",
           "pan": "{{key}} 加方向鍵：移動圖表",
           "find": "{{key}}：尋找"
         }
@@ -3085,13 +3095,13 @@
       },
       "hints": {
         "other": "工作流程存在一個此版本無法命名的問題（{{code}}）。",
-        "key-twice": "同一個圓的兩個方框對 {{keys}} 都有反應。",
+        "key-twice": "同一個狀態的兩個方框對 {{keys}} 都有反應。",
         "release-without-press": "有個方框放開了 {{keys}}，但它在那裡並未按下。",
         "time-where-none-runs": "有個方框在等待 {{keys}} 的時間，但那裡並沒有計時。",
-        "no-way-to-rest": "有個圓沒有任何路徑可回到閒置。",
-        "unreachable": "有個圓無法從閒置到達。",
+        "no-way-to-rest": "有個狀態沒有任何路徑可回到閒置。",
+        "unreachable": "有個狀態無法從閒置到達。",
         "step-needs": "{{keys}} 的某個步驟缺少所需內容。",
-        "phase-conflict": "通向同一個圓的兩條路徑使錄音處於不同狀態。",
+        "phase-conflict": "經兩條路徑進入同一個狀態後，正在進行的錄音並不相同。",
         "recording-left-running": "{{keys}} 的某個方框在錄音仍在進行時回到了閒置。",
         "exit-twice": "有兩個方框同名。",
         "missing-key": "有個方框沒有指定按鍵。",
@@ -3127,15 +3137,16 @@
         "changeBox": "變更 {{circle}} 中的「{{event}}」",
         "boxIn": "{{circle}} 中的「{{event}}」",
         "boxDoes": "{{event}}：{{does}}",
-        "notAnExit": "這個方框是在沒有任何東西等待時放開的按鍵，它不是獨立的出口。請改為從它的圓新增一個出口。",
+        "notAnExit": "這個方框是在沒有任何東西等待時放開的按鍵，它不是獨立的出口。請改為從它的狀態新增一個出口。",
         "key": "按鍵：{{keys}}",
         "changeKey": "變更按鍵",
         "chooseKey": "選擇按鍵",
-        "chooseBackKey": "選擇返回按鍵",
+        "chooseOtherKey": "選擇其他按鍵",
         "pressKeys": "請按下按鍵 …",
         "noKeyYet": "尚未選擇按鍵",
-        "noBackKeyYet": "回到閒置的按鍵：尚未選擇",
-        "backKey": "回到閒置的按鍵：{{keys}}",
+        "noBackKeyYet": "從新狀態回到閒置：尚未選擇按鍵",
+        "backKey": "從新狀態回到閒置：用 {{keys}}",
+        "backKeyTo": "從新狀態回到{{circle}}：用 {{keys}}",
         "backDoes": "返回途中會執行",
         "event": "事件",
         "newEvent": "新出口的事件",
@@ -3147,13 +3158,22 @@
         "target": "通向",
         "newTarget": "新出口通向哪裡",
         "rest": "閒置",
-        "circleNotDrawn": "工作流程的圓 {{n}}（不在圖表中）",
-        "newCircle": "一個新的圓",
+        "stateTo": "狀態 {{n}}",
+        "stateFrom": "狀態 {{n}}",
+        "stateIn": "狀態 {{n}}",
+        "restTo": "閒置",
+        "restFrom": "閒置",
+        "restIn": "閒置",
+        "circleNotDrawn": "工作流程的{{circle}}（不在圖表中）",
+        "newCircle": "一個新狀態",
+        "newStatePart": "新狀態",
+        "newStateWhy": "每個狀態都需要一條回到閒置的路徑。之後可在圖表中新狀態的圓上新增其他出口。",
+        "newStateName": "新狀態的名稱",
         "pickTarget": "在圖表中選擇",
         "picking": "點一下它要通向的圓；圓 0 是閒置。",
         "remove": "移除出口",
         "add": "新增出口",
-        "addFrom": "新增出口: {{circle}}",
+        "addFrom": "新增從{{circle}} 出發的出口",
         "addConfirm": "新增",
         "from": "從",
         "does": "執行",
@@ -3175,7 +3195,7 @@
           "templateApplied": "已用範本建立工作流程。{{keys}} 開始語音指令。",
           "broughtBack": "已還原上一個狀態；「復原」可取消此操作。"
         },
-        "newCircleWaits": "新的圓只有連同它返回閒置的路徑一起才會儲存：請先選擇返回的按鍵。",
+        "newCircleWaits": "新狀態只有連同它回到閒置的路徑一起才會儲存：請先為此選擇按鍵。",
         "commandsCount": "來自外部的指令（{{n}}）",
         "holdForAll": "用於全部",
         "holdForAllMs": "用於全部（{{ms}} 毫秒）",
@@ -3183,14 +3203,13 @@
         "commandsWhy": "其他程式或指令碼也可以在這裡控制 DanyWhere，不需要按鍵。",
         "commandsDontEnd": "來自外部的指令在這裡不會結束錄音。",
         "commandsHow": "它用以下其中一個指令啟動 DanyWhere：",
-        "noCommandsHere": "這個圓不接受來自外部的指令。",
-        "commandsElsewhere": "圖表中未顯示的圓的指令（{{n}}）",
+        "noCommandsHere": "這個狀態不接受來自外部的指令。",
+        "commandsElsewhere": "圖表中未顯示的狀態的指令（{{n}}）",
         "addCommand": "新增指令",
         "onlySwitches": "僅切換到另一個狀態",
         "circleName": "名稱",
         "circleNameShown": "顯示在圖中的圓旁；此狀態生效期間，也顯示在懸浮窗和 DanyWhere 圖示處。沒有名稱時顯示編號。",
         "circleNameInPicture": "顯示在圖中的圓旁。",
-        "keyBack": "返回按鍵：{{keys}}",
         "endKey": "結束按鍵：{{keys}}",
         "chooseEndKey": "選擇結束按鍵",
         "endsLike": "結束方式同",
@@ -3204,13 +3223,13 @@
       "refused": {
         "holdTime": "按住時間可設為 {{min}} 到 {{max}} 毫秒。",
         "breaks": {
-          "keyTwice": "未儲存：該按鍵會在一個圓中做兩件事。",
+          "keyTwice": "未儲存：該按鍵會在一個狀態中做兩件事。",
           "releaseWithoutPress": "未儲存：按鍵會在不可能被按下的地方被放開。",
           "timeWhereNoneRuns": "未儲存：那裡沒有按住任何按鍵，因此無法計算按住時間。",
-          "noWayToRest": "未儲存：有個圓將沒有任何路徑可回到閒置。",
+          "noWayToRest": "未儲存：有個狀態將沒有任何路徑可回到閒置。",
           "recordingLeftRunning": "未儲存：錄音會一直執行而無法結束。",
           "stepNeeds": "未儲存：某個步驟會在缺少所需條件的地方執行。",
-          "phaseConflict": "未儲存：通向同一個圓的兩條路徑會使錄音處於不同狀態，例如一個正在錄音，另一個沒有。",
+          "phaseConflict": "未儲存：經兩條路徑進入同一個狀態後，正在進行的錄音會不相同，例如一個正在錄音，另一個沒有。",
           "missingKey": "未儲存：出口需要一個按鍵。",
           "unreadableKey": "未儲存：DanyWhere 無法讀取該按鍵。",
           "checkNamesPlace": "未儲存：名稱只檢查一次，就在辨識文字之後。",
@@ -3231,7 +3250,7 @@
         "postProcessNever": "此設定檔從不進行後處理。請先為它開啟後處理。",
         "postProcessNeverInDefaults": "基本設定中的後處理已關閉。請先開啟。",
         "deliveryNotCarriedOut": "這些步驟無法送達文字：按鍵需要已插入的文字，而文字只能去一個地方。",
-        "endStepsDiffer": "這個結束也從其他圓圈出發，錄音結束時對它們都執行同一組步驟。請把它們改成一樣。"
+        "endStepsDiffer": "這個結束也從其他狀態出發，錄音結束時對它們都執行同一組步驟。請把它們改成一樣。"
       },
       "keyOfWorkflow": "工作流程中的一個按鍵已在使用此快速鍵",
       "keyOfWorkflowIn": "「{{profile}}」工作流程中的一個按鍵已在使用此快速鍵",
@@ -3486,13 +3505,13 @@
         "find": "尋找"
       },
       "find": {
-        "search": "按鍵、步驟、提示詞或圓",
+        "search": "按鍵、步驟、提示詞或狀態",
         "press": "按下按鍵尋找",
         "boxesOf": "帶有 {{keys}} 的方框",
         "noBox": "沒有帶有 {{keys}} 的方框。",
         "all": "全部顯示",
         "appKey": "{{keys}} 是「{{name}}」，整個應用程式的快捷鍵。",
-        "cancelKey": "{{keys}} 在每個圓中都會取消錄音。"
+        "cancelKey": "{{keys}} 在每個狀態中都會取消錄音。"
       },
       "notes": {
         "count_zero": "{{count}} 則提示",
@@ -3502,7 +3521,12 @@
         "count_many": "{{count}} 則提示",
         "count_other": "{{count}} 則提示"
       },
-      "greyBox": "目前沒有任何按鍵通往這裡。這個方框不起作用。"
+      "greyBox": "目前沒有任何按鍵通往這裡。這個方框不起作用。",
+      "withoutEnd": {
+        "here": "從這裡沒有按鍵能得到錄音的文字。懸浮窗和系統匣選單中的「{{insert}}」會結束錄音，並在不使用語言模型的情況下插入文字。",
+        "commands": "來自外部的 {{commands}} 也能結束錄音。",
+        "note": "在標有警告三角的狀態中，沒有按鍵能結束錄音並保留文字。懸浮窗和系統匣選單中的「{{insert}}」可以。"
+      }
     }
   },
   "footer": {
@@ -3854,6 +3878,10 @@
       "passwordManager": "請解鎖 {{name}} 或關閉其視窗。",
       "lockScreen": "鎖定螢幕（⌃⌘Q），再用密碼解鎖。"
     },
+    "previewHint": {
+      "missing": "沒有即時預覽：尚未下載 {{model}}。",
+      "download": "下載：{{place}}"
+    },
     "keyHint": {
       "tooShort": "太短了 – 按住才能聽寫",
       "elevated": "DanyWhere 在這裡聽不到你的按鍵：此程式以系統管理員身分執行。"
@@ -3878,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "隨這次聽寫插入的文字：{{pieces}}，{{chars}}",
-    "contextPiecesSign": "上下文：{{what}}"
+    "contextPiecesSign": "上下文：{{what}}",
+    "noEnd": "沒有按鍵能結束這次錄音並保留文字。「{{insert}}」可以。"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",

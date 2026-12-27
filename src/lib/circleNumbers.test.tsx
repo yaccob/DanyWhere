@@ -76,6 +76,7 @@ const view = (...circles: number[]): WorkflowView => {
     unregistered: [],
     unreached_states: [],
     unreached_transitions: [],
+    without_end: [],
     left_out: [],
     hints: [],
     keys_unheard: null,

@@ -19,6 +19,7 @@ use danywhere_core::dictation_start::{
 use danywhere_core::insertion::InputMethod;
 use danywhere_core::notices;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
+use danywhere_core::preview_hint::PreviewHint;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sound_type::SoundType;
 use danywhere_core::speech_failure::{SpeechFailed, SpeechFailure};
@@ -167,6 +168,10 @@ impl StartModel for AppStart {
         self.tm.previews_beside_model(settings)
     }
 
+    fn preview_hint(&self, settings: &AppSettings) -> Option<PreviewHint> {
+        self.tm.preview_hint(settings)
+    }
+
     fn start_stream(&self, settings: &AppSettings) {
         self.tm.start_stream(settings.clone());
     }
@@ -250,11 +255,18 @@ impl StartReport for AppReport {
         );
     }
 
+    fn preview_hint(&self, settings: &AppSettings, hint: Option<PreviewHint>) {
+        super::preview_hint::begin(&self.app, &self.tm, settings, hint);
+    }
+
     fn overlay(&self, overlay: StartOverlay) {
         match overlay {
             StartOverlay::Streaming => crate::overlay::show_streaming_overlay(&self.app),
             StartOverlay::Recording => crate::overlay::show_recording_overlay(&self.app),
-            StartOverlay::Hidden => {} // show_overlay_state no-ops on None anyway
+            // DanyWhere: switched off, it shows only while no key ends the
+            // recording (`offered_recording`); else `show_overlay_state`
+            // does nothing.
+            StartOverlay::Hidden => crate::overlay::show_recording_overlay(&self.app),
         }
     }
 

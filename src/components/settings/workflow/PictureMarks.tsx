@@ -9,8 +9,8 @@ import { atOf, type Chosen } from "./followPicture";
 const CHOSEN = { out: 3, width: 3 };
 const CHANGED = { out: 3, width: 2.5, dash: "7 4" };
 const PICKABLE = { out: 3, width: 2 };
-/** Where the keyboard stands: thicker than the chosen one, and filled with its
- * ways by `LitParts`, so it differs from it and from a circle to choose. */
+/** Where the keyboard stands: thicker than the chosen one and than the frame of
+ * a circle to choose, so it differs from both. */
 const STANDS = { out: 4, width: 4 };
 
 /** A frame around `at`: a box's rectangle or a circle, `out` further out. */
@@ -47,25 +47,60 @@ interface Props {
   changed: ReadonlySet<number>;
   /** Where the keyboard stands, in the picture or in the list below it. */
   stand?: Chosen | null;
+  /** The circles in which no key ends the recording with its text, by their
+   * ids: each has a warning triangle (`withoutEnd.ts`). */
+  warned?: ReadonlySet<number>;
 }
+
+const NONE: ReadonlySet<number> = new Set();
+
+/** The warning triangle at a circle's upper right, in its size: told by its
+ * shape and its exclamation mark, not by its colour alone. What it says
+ * stands in the circle's field, in the list and in the sentence above. */
+const Warning: React.FC<{ at: DrawnAt; id: number }> = ({ at, id }) => {
+  const size = at.width * 0.55;
+  const x = at.x + at.width - size * 0.55;
+  const y = at.y - size * 0.4;
+  return (
+    <g
+      data-without-end={id}
+      transform={`translate(${x} ${y}) scale(${size / 16})`}
+    >
+      <path
+        d="M8 1.5 15 14H1Z"
+        className="fill-warning stroke-background"
+        strokeWidth={1.4}
+        strokeLinejoin="round"
+        paintOrder="stroke"
+      />
+      <path
+        d="M8 5.6v4.2M8 11.7v.4"
+        className="stroke-background"
+        fill="none"
+        strokeWidth={1.7}
+        strokeLinecap="round"
+      />
+    </g>
+  );
+};
 
 /**
  * DanyWhere: what lies over the diagram and never in it: the places one can
- * click, lit as the pointer comes over them, a solid frame around the
- * chosen box or circle, a dashed one around each other box the last change
- * changed, and where the keyboard stands lit as under the pointer, in a
- * frame of its own. The picture below stays the drawer's, byte for byte.
+ * click, which are never seen, a solid frame around the chosen box or circle,
+ * a dashed one around each other box the last change changed, a warning
+ * triangle at each circle no key leads out of with the text, and a frame
+ * around the part where the keyboard stands. What the pointer is on gets
+ * none: it stays as it is while the rest recedes (`restAside.ts`).
  */
 export const PictureMarks: React.FC<Props> = React.memo(
-  ({ drawn, scale, takes, chosen, changed, stand = null }) => {
+  ({ drawn, scale, takes, chosen, changed, stand = null, warned = NONE }) => {
     const line = (width: number) => ({
       fill: "none",
       strokeWidth: width,
       vectorEffect: "non-scaling-stroke" as const,
     });
-    // Filled by `LitParts` where its ways stand out, and not twice.
     const hit =
-      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent group-not-data-by-keys:group-not-data-ways:hover:fill-logo-primary/15 group-not-data-by-keys:hover:stroke-logo-primary group-active:cursor-grabbing";
+      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent group-active:cursor-grabbing";
     const all = [
       ...drawn.boxes.map((box) => ({
         round: false,
@@ -112,6 +147,10 @@ export const PictureMarks: React.FC<Props> = React.memo(
             ),
         )}
         <g className="pointer-events-none">
+          {drawn.states.map(
+            ({ id, at }) =>
+              warned.has(id) && <Warning key={`w${id}`} at={at} id={id} />,
+          )}
           {takes === "circles" &&
             all.map(
               ({ round, at, key }) =>

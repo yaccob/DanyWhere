@@ -300,6 +300,16 @@ pub enum End<'a> {
     Id(&'a str),
 }
 
+impl End<'_> {
+    /// `EndChoice::AsSpoken`, whose text no language model gets.
+    fn is_as_spoken(&self) -> bool {
+        match self {
+            End::Choice(end) => **end == EndChoice::AsSpoken,
+            End::Id(id) => *id == crate::end_keys::AS_SPOKEN_ID,
+        }
+    }
+}
+
 /// Whether a dictation that ends by `end`, after a spoken instruction where
 /// `spoken`, checks the names in the workflow `values` hold (a profile that
 /// follows the defaults with theirs, `super::followed`): `None` where that
@@ -308,7 +318,12 @@ pub enum End<'a> {
 /// stands for that end say, for an end no exit stands for those it takes
 /// instead (`super::no_exit`). Where no exit does, it checks where the switch is on
 /// and every end does, and never where no key's box is left that says it.
+///
+/// The end that inserts as spoken never does, in the lists' workflow neither.
 pub fn at_end(values: &ProfileValues, end: End<'_>, spoken: bool, by: &MadeBy) -> Option<bool> {
+    if end.is_as_spoken() {
+        return Some(false);
+    }
     let made = changed(values, by)?;
     Some(made_checks(&made, values, end, spoken))
 }
@@ -320,6 +335,9 @@ pub(crate) fn at_end_in(
     end: &EndChoice,
     spoken: bool,
 ) -> Option<bool> {
+    if End::Choice(end).is_as_spoken() {
+        return Some(false);
+    }
     if !kept.runs || !is_changed(kept.values.workflow.as_ref()) {
         return None;
     }

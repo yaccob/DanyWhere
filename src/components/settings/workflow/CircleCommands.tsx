@@ -6,7 +6,7 @@ import { Button } from "../../ui/Button";
 import { noCommandEnds } from "./circleFacts";
 import { commandsOf, CommandRows } from "./CommandRows";
 import { NewExitField } from "./NewExitField";
-import { newExitDraft } from "./newExitDrafts";
+import { useNewExitName } from "./newExitDrafts";
 import { COMMANDS } from "./workflowEdits";
 
 /** A closed row of the field that opens what stands below it. */
@@ -78,9 +78,9 @@ export const CircleCommands: React.FC<
 > = ({ open, onOpen, ...props }) => {
   const { t } = useTranslation();
   const { circle, drawn, editing, onEdit } = props;
-  // Begun and not added, the form is there again with the field.
+  // The row closed and opened again, the form is there again.
   const [adding, setAdding] = useScopedDraft(
-    `${newExitDraft(circle.circles, "command")}/open`,
+    `${useNewExitName("command")}/open`,
     false,
   );
   const all = commandsOf(editing);

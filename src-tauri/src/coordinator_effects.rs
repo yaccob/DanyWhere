@@ -124,6 +124,7 @@ impl EffectRunner for AppEffects {
         // after the start, which doesn't wait for it.
         if started {
             crate::app_ports::held_key::key_holds(&self.app, hotkey);
+            crate::app_ports::offered_recording::started(&self.app, binding_id);
         }
         started
     }
@@ -232,6 +233,8 @@ impl EffectRunner for AppEffects {
                     .recording_hold()
                     .take(),
             );
+        } else {
+            crate::app_ports::offered_recording::started(&self.app, binding_id);
         }
         recording
     }
@@ -306,6 +309,8 @@ impl EffectRunner for AppEffects {
         }
         // DanyWhere: a window that takes every key is told while it records.
         crate::app_ports::key_lock::on_phase(&self.app, phase);
+        // DanyWhere: why it shows no words is said while it records.
+        crate::app_ports::preview_hint::on_phase(&self.app, phase);
         emit_recording_phase(&self.app, phase);
     }
 
@@ -314,22 +319,11 @@ impl EffectRunner for AppEffects {
     /// ➤ for its text, the speech bubble and the paperclip, in the
     /// dictation's profile, while it is the newest session.
     fn tapped(&mut self, binding_id: &str) {
-        use danywhere_core::surface::Surface;
-        let stored = crate::settings_store::get_settings(&self.app);
-        let settings = self
-            .app
-            .state::<danywhere_core::app_profiles::CurrentDictation>()
-            .settings(&stored);
-        let values = danywhere_core::profiles::ProfileValues::from_settings(&settings);
-        let plan = danywhere_core::dictation_start::plan_tapped(&settings, &values, binding_id);
         let state = crate::app_ports::dictation_state(&self.app);
-        let session = state.sessions().current();
-        crate::dictation_place::text_decided(&self.app, session, plan.post_process);
-        let side = crate::app_ports::AppSide::of(&self.app);
-        side.set_dictation_context(plan.sends_context);
-        state
-            .collected_pill()
-            .decide(&side, session, plan.goes(), None);
+        // While no key ends it, its text goes to nobody.
+        if state.offered_recording().stands().is_none() {
+            crate::app_ports::offered_recording::as_planned(&self.app, binding_id);
+        }
     }
 
     fn roles(&mut self, binding_id: &str) -> Roles {
@@ -377,6 +371,26 @@ impl EffectRunner for AppEffects {
     fn stands(&mut self, standing: &danywhere_core::transcription_coordinator::Standing) {
         crate::shortcut::profile_sync::kept_workflows(&self.app).stand(standing.clone());
         crate::shortcut::profile_sync::sync_now(&self.app);
+    }
+
+    fn insert_offered(&mut self, offer: Option<u32>, binding_id: &str, before: bool) {
+        crate::app_ports::offered_recording::told(&self.app, offer, binding_id, before);
+    }
+
+    /// DanyWhere: none on Wayland with the system's shortcuts, as the page
+    /// "Workflow" says of the keys there (`workflow::view::keys_unheard`).
+    fn keys_are_heard(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        let wayland = danywhere_platform::utils::is_wayland();
+        #[cfg(not(target_os = "linux"))]
+        let wayland = false;
+        let settings = crate::settings_store::get_settings(&self.app);
+        danywhere_core::workflow::view::keys_unheard(
+            settings.keyboard_implementation,
+            danywhere_core::append_text::KeyPlatform::current(),
+            wayland,
+        )
+        .is_none()
     }
 
     fn recording_cancelled(&mut self) {

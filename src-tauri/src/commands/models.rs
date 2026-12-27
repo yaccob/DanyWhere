@@ -1,5 +1,6 @@
 use crate::app_events::EventSinkExt;
 use crate::app_ports::AppSide;
+use crate::server_model_choice::ChosenBy;
 use crate::settings_store::{get_settings, update_settings, AppSettingsFile};
 use danywhere_core::events::{CoreEvent, DownloadEvent, ModelState, ModelStateKind};
 use danywhere_core::model_note::NotedModel;
@@ -7,6 +8,7 @@ use danywhere_core::model_removal;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeSource;
+use danywhere_core::server_model_choice::{put_back, put_in_use};
 use danywhere_core::settings::ModelUnloadTimeout;
 use danywhere_core::speech_here::{self, SpeechHere};
 use danywhere_transcription::model::{
@@ -314,7 +316,15 @@ pub fn remove_models(app: &AppHandle, ids: &[String]) -> usize {
 /// Validates the model, updates the persisted setting, and loads the model
 /// unless the unload timeout is set to "Immediately" (in which case the model
 /// will be loaded on-demand during the next transcription).
-pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String> {
+///
+/// DanyWhere: who chose it (`by`) is stored in the same change as the model,
+/// so that nothing asked while it loads takes a person's choice for nobody's
+/// (`server_model_choice`).
+pub fn switch_active_model(
+    app: &AppHandle,
+    model_id: &str,
+    by: ChosenBy<'_>,
+) -> Result<(), String> {
     let model_manager = app.state::<Arc<ModelManager>>();
     let transcription_manager = app.state::<Arc<TranscriptionManager>>();
     transcription_manager.ensure_model_unlocked()?;
@@ -354,12 +364,23 @@ pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String
 
     let settings = get_settings(app);
     let unload_timeout = settings.model_unload_timeout;
-    let old_model = settings.selected_model.clone();
 
     // Persist the new selection early so the frontend sees the correct model
     // when it reacts to events emitted by load_model.
+    let mut replaced = None;
     update_settings(app, |settings| {
-        settings.selected_model = model_id.to_string();
+        let stands = match by {
+            ChosenBy::Person => true,
+            ChosenBy::App(still) => still(settings),
+            ChosenBy::Before => settings.selected_model == model_id,
+        };
+        if !stands {
+            return Err("Another speech model was chosen meanwhile".to_string());
+        }
+        if !matches!(by, ChosenBy::Before) {
+            let by_person = matches!(by, ChosenBy::Person);
+            replaced = Some(put_in_use(settings, model_id, by_person));
+        }
         Ok(())
     })?;
 
@@ -387,10 +408,12 @@ pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String
             &AppSide::of(app),
             transcription_manager.model_load_notice(model_id, &e, NoticeSource::Model),
         );
-        update_settings(app, |settings| {
-            settings.selected_model = old_model;
-            Ok(())
-        })?;
+        if let Some(replaced) = &replaced {
+            update_settings(app, |settings| {
+                put_back(settings, replaced);
+                Ok(())
+            })?;
+        }
         return Err(e.to_string());
     }
 
@@ -405,9 +428,7 @@ pub async fn set_active_model(
     _transcription_manager: State<'_, Arc<TranscriptionManager>>,
     model_id: String,
 ) -> Result<(), String> {
-    switch_active_model(&app_handle, &model_id)?;
-    crate::server_model_choice::chosen_by_person(&app_handle);
-    Ok(())
+    switch_active_model(&app_handle, &model_id, ChosenBy::Person)
 }
 
 /// DanyWhere: chooses the speech model the Sharplight server in use writes
@@ -432,8 +453,7 @@ pub async fn choose_server_model(app_handle: AppHandle) -> Result<Option<String>
 pub async fn use_server_model(app_handle: AppHandle, catalog_id: String) -> Result<String, String> {
     let model_id = danywhere_core::catalog::app_model_id(&catalog_id)
         .ok_or_else(|| format!("No model of the catalog: {catalog_id}"))?;
-    switch_active_model(&app_handle, model_id)?;
-    crate::server_model_choice::chosen_by_person(&app_handle);
+    switch_active_model(&app_handle, model_id, ChosenBy::Person)?;
     Ok(model_id.to_string())
 }
 

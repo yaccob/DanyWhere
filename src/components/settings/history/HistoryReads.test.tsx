@@ -22,9 +22,16 @@ import { renderPage, settle } from "@/test/render";
 import { settingsWith } from "@/test/fixtures";
 import { rawTextIn } from "@/test/visible";
 
-type Row = { id: number; text: string; saved: boolean; title: string };
+type Row = {
+  id: number;
+  text: string;
+  saved: boolean;
+  title: string;
+  /** Its recording was cleared. */
+  silent?: true;
+};
 
-const entryOf = ({ id, text, saved, title }: Row): HistoryEntry =>
+const entryOf = ({ id, text, saved, title, silent }: Row): HistoryEntry =>
   ({
     id,
     file_name: `danywhere-${id}.opus`,
@@ -39,7 +46,7 @@ const entryOf = ({ id, text, saved, title }: Row): HistoryEntry =>
     language: "en",
     language_source: null,
     transcription_model: null,
-    recording_removed: false,
+    recording_removed: silent === true,
     recording_not_saved: false,
     versions: [
       {
@@ -72,7 +79,7 @@ const rowOf = (id: number): Row => ({
 let db = new Map<number, Row>();
 let hidden: Row[] = [];
 /** Every deletion and clearing "Undo" can still take back. */
-let clearings: Row[][] = [];
+let clearings: { rows: Row[]; recordingsOnly?: true }[] = [];
 const sorted = () => [...db.values()].sort((a, b) => b.id - a.id);
 
 /** Whether answers wait, and those that do. */
@@ -132,15 +139,37 @@ const remove = (take: (row: Row) => boolean) => {
   const gone = sorted().filter(take).reverse();
   if (gone.length > 0) {
     hidden = gone;
-    clearings.push(gone);
+    clearings.push({ rows: gone });
   }
   for (const { id } of gone) db.delete(id);
   for (const { id } of gone) say({ action: "deleted", id });
 };
 const undoOf = (which: number) => {
   const [back] = clearings.splice(which, 1);
-  back?.forEach(put);
-  for (const row of back ?? []) tellOf("added", row);
+  if (back?.recordingsOnly) {
+    hearAgain(back.rows);
+    return;
+  }
+  back?.rows.forEach(put);
+  for (const row of back?.rows ?? []) tellOf("added", row);
+};
+/** Clears recordings only; the rows stay. */
+const silence = (take: (row: Row) => boolean) => {
+  const rows = sorted().filter((row) => !row.silent && take(row));
+  if (rows.length > 0) clearings.push({ rows, recordingsOnly: true });
+  for (const row of rows) put({ ...row, silent: true });
+  for (const { id } of rows) tellOf("updated", db.get(id)!);
+};
+/** Their recordings are there again, also those of rows another clearing
+ * hides: these are told of when that one is taken back. */
+const hearAgain = (rows: Row[]) => {
+  const ids = new Set(rows.map(({ id }) => id));
+  const heard = (row: Row): Row =>
+    ids.has(row.id) ? { ...row, silent: undefined } : row;
+  clearings = clearings.map((one) => ({ ...one, rows: one.rows.map(heard) }));
+  const there = sorted().filter(({ id }) => ids.has(id));
+  there.map(heard).forEach(put);
+  for (const { id } of there) tellOf("updated", db.get(id)!);
 };
 const undo = () => {
   const back = hidden;
@@ -247,13 +276,16 @@ const shown = () =>
         .getElementById(`history-entry-${id}`)
         ?.textContent?.match(/(?:apple|pear|plum) \d+\./)?.[0];
       const saved = starOf(id).getAttribute("aria-pressed") === "true";
-      return { id, text, saved };
+      const silent =
+        inRow(id, '[role="img"][aria-label*="ecording"]').length > 0 ||
+        undefined;
+      return { id, text, saved, silent };
     },
   );
 const held = (take: (row: Row) => boolean = () => true) =>
   sorted()
     .filter(take)
-    .map(({ id, text, saved }) => ({ id, text, saved }));
+    .map(({ id, text, saved, silent }) => ({ id, text, saved, silent }));
 
 const type = (text: string, wait = 300) =>
   tell(
@@ -680,6 +712,24 @@ describe("any order of changes and answers", () => {
   }
 });
 
+describe("recordings cleared, then the entries", () => {
+  for (const over of [true, false]) {
+    test(`come back ${over ? "without" : "with"} their recordings`, async () => {
+      await open(range(6, 1));
+      await tell(() => silence(({ id }) => id > 2));
+      expect(shown().filter((row) => row.silent)).toHaveLength(4);
+      holding = true;
+      await tell(() => remove(() => true));
+      // The time of the first is over, or it is taken back.
+      await tell(() => void (over ? clearings.shift() : undoOf(0)));
+      await tell(() => undoOf(0));
+      await letAllGo();
+      expect(shown()).toEqual(held());
+      expect(shown().filter((row) => row.silent)).toHaveLength(over ? 4 : 0);
+    });
+  }
+});
+
 describe("told late, answered in any order, cleared and back again", () => {
   const SEQUENCES = 8;
   for (const seed of Array.from({ length: SEQUENCES }, (_, i) => i + 1)) {
@@ -705,11 +755,14 @@ describe("told late, answered in any order, cleared and back again", () => {
         return rows[upTo(rows.length)];
       };
       for (let step = 0; step < 45; step += 1) {
-        const which = upTo(22);
+        const which = upTo(26);
         const id = 1 + upTo(next - 1);
         steps.push(`${which}:${id}`);
         if (which === 0) await tell(() => remove(() => true));
         else if (which === 1) await tell(() => remove((row) => row.id === id));
+        else if (which === 22) await tell(() => silence(() => true));
+        else if (which === 23) await tell(() => silence((row) => row.id > id));
+        else if (which > 23) clearings.splice(upTo(clearings.length), 1);
         else if (which < 5) await tell(() => undoOf(upTo(clearings.length)));
         else if (which === 5) await tell(() => dictate(next++));
         else if (which === 6) {
@@ -766,8 +819,13 @@ describe("told late, answered in any order, cleared and back again", () => {
           row.text.includes("apple") || (touched.has(row.id) && ids.has(row.id))
         );
       });
-      const brief = (rows: { text?: string; saved: boolean }[]) =>
-        rows.map(({ text, saved }) => `${text}${saved ? "★" : ""}`).join(" ");
+      const brief = (rows: ReturnType<typeof held | typeof shown>) =>
+        rows
+          .map(
+            (row) =>
+              `${row.text}${row.saved ? "★" : ""}${row.silent ? "-" : ""}`,
+          )
+          .join(" ");
       const done = `${view}, ${steps.join(" ")}: `;
       expect(done + brief(shown())).toBe(done + brief(want));
     }, 60_000);

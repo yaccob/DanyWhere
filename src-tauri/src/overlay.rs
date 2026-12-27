@@ -77,7 +77,9 @@ const OVERLAY_KEY_LOCK_HEIGHT: f64 = 80.0;
 
 mod follow;
 pub mod lent;
+pub mod needed;
 mod owner;
+pub mod preview_hint;
 mod screen;
 pub use follow::at_the_end;
 use owner::{overlay_now_of, owns_overlay};
@@ -145,10 +147,12 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
 }
 
 /// DanyWhere: [`overlay_dimensions`] with room for what a recording says
-/// while another app holds the keys, where it has such a hint to show.
-fn overlay_window_size(state: &str, key_lock_hint: bool) -> (f64, f64) {
+/// under its row, where it has such a line to show: another app holds the
+/// keys, the preview's model is missing, or no key ends it
+/// ([`needed::says_more`]).
+fn overlay_window_size(state: &str, says_more: bool) -> (f64, f64) {
     let (width, height) = overlay_dimensions(state);
-    if key_lock_hint && matches!(state, "recording" | "streaming") {
+    if says_more && matches!(state, "recording" | "streaming") {
         (OVERLAY_STREAM_WIDTH, height + OVERLAY_KEY_LOCK_HEIGHT)
     } else {
         (width, height)
@@ -644,7 +648,7 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) -> NoticeTick
 /// thread; what it shows the caller tells the overlay.
 fn place_overlay_on_main(app_handle: &AppHandle, state: &str) {
     // Size the overlay for this state (compact vs. streaming), then position it.
-    let (width, height) = overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+    let (width, height) = overlay_window_size(state, needed::says_more(app_handle));
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         // Invalidate any delayed hide still in flight from a previous session
         // (see `hide_recording_overlay`).
@@ -774,7 +778,7 @@ fn move_overlay_on_main(app_handle: &AppHandle, state: &str, monitor: &tauri::Mo
     let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") else {
         return;
     };
-    let (width, height) = overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+    let (width, height) = overlay_window_size(state, needed::says_more(app_handle));
     #[cfg(not(target_os = "windows"))]
     {
         let (x, y) = calculate_overlay_position(app_handle, monitor, width, height);
@@ -796,6 +800,10 @@ fn move_overlay_on_main(app_handle: &AppHandle, state: &str, monitor: &tauri::Mo
 /// first sample chunk. Audio feedback uses the same backend readiness signal,
 /// but this targeted event is skipped when overlays are disabled.
 pub fn emit_recording_ready(app_handle: &AppHandle) {
+    let state = crate::app_ports::dictation_state(app_handle);
+    state
+        .offered_recording()
+        .is_ready(state.sessions().current());
     if !crate::app_ports::dictation_state(app_handle)
         .overlay_look()
         .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
@@ -971,8 +979,7 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
             } else {
                 "recording"
             };
-            let (width, height) =
-                overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+            let (width, height) = overlay_window_size(state, needed::says_more(app_handle));
             let monitor = overlay_monitor(app_handle);
             if let Err(error) =
                 place_windows_overlay(app_handle, monitor.as_ref(), &overlay_window, width, height)
@@ -1299,6 +1306,12 @@ pub fn set_dictation_pieces(
 /// window has the room.
 static KEY_LOCK_HINT_SHOWN: AtomicBool = AtomicBool::new(false);
 
+/// DanyWhere: whether the overlay says anything under a recording's row, one
+/// hint at a time, so its window has the room.
+fn hint_shown() -> bool {
+    KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst) || preview_hint::shown()
+}
+
 /// DanyWhere: what the overlay says under a recording's row while another
 /// app holds the keys (`danywhere_core::key_lock`); `None`: nothing any
 /// more. The window grows for it and shrinks again. A typed event, sent from
@@ -1311,7 +1324,7 @@ pub fn set_key_lock_hint(app_handle: &AppHandle, hint: Option<KeyLockHint>) {
     }
     let handle = app_handle.clone();
     let _ = app_handle.run_on_main_thread(move || {
-        resize_for_key_lock_on_main(&handle);
+        resize_for_hint_on_main(&handle);
         if let Err(e) = (crate::app_events::KeyLockHintChanged { hint }).emit(&handle) {
             log::debug!("Failed to send KeyLockHintChanged: {e}");
         }
@@ -1319,8 +1332,21 @@ pub fn set_key_lock_hint(app_handle: &AppHandle, hint: Option<KeyLockHint>) {
 }
 
 /// Gives the session's overlay the room its hint takes now.
-fn resize_for_key_lock_on_main(app_handle: &AppHandle) {
+pub(crate) fn resize_for_hint_on_main(app_handle: &AppHandle) {
     if !is_session_showing() {
+        return;
+    }
+    // The layer shell keeps the size a surface asked for, so it is asked
+    // again; it places the surface itself.
+    #[cfg(target_os = "linux")]
+    if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
+        if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
+            let position = crate::app_ports::dictation_state(app_handle)
+                .overlay_look()
+                .current(|| crate::settings_store::get_settings(app_handle))
+                .position;
+            preview_hint::resize_layer_shell_on_main(&overlay_window, position);
+        }
         return;
     }
     // Windows sizes and places in one step.
@@ -1331,8 +1357,7 @@ fn resize_for_key_lock_on_main(app_handle: &AppHandle) {
         } else {
             "recording"
         };
-        let (width, height) =
-            overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+        let (width, height) = overlay_window_size(state, needed::says_more(app_handle));
         let _ = overlay_window.set_size(tauri::Size::Logical(tauri::LogicalSize { width, height }));
         if let Some(monitor) = overlay_monitor(app_handle) {
             let (x, y) = calculate_overlay_position(app_handle, &monitor, width, height);
@@ -1602,6 +1627,44 @@ mod tests {
         &body[..body.find("\n}\n").expect("its end")]
     }
 
+    /// The functions at the left edge of `source`, each with its name and its
+    /// own text, whoever may call it (`fn`, `pub fn`, `pub(crate) fn`, …).
+    fn functions_in(source: &str) -> Vec<(&str, &str)> {
+        let mut functions = Vec::new();
+        let mut start = 0;
+        for line in source.split_inclusive('\n') {
+            let text = &source[start..];
+            start += line.len();
+            let Some((before, name)) = line.split_once("fn ") else {
+                continue;
+            };
+            let begins = before.is_empty()
+                || before.ends_with(' ') && before.starts_with(|c: char| c.is_ascii_lowercase());
+            if begins {
+                let name = name.split(['(', '<']).next().unwrap_or_default();
+                functions.push((name, &text[..text.find("\n}\n").unwrap_or(text.len())]));
+            }
+        }
+        functions
+    }
+
+    #[test]
+    fn a_function_s_text_is_its_own_whoever_may_call_it() {
+        let source = "/// Not this fn either\nfn own() {\n    one();\n}\n\n\
+            pub fn open<R>(r: R) {\n    fn inner() {}\n}\n\n\
+            #[cfg(unix)]\npub(crate) fn shared() {\n    three();\n}\n\n\
+            pub(super) async fn above() {\n    four();\n}\n";
+        let read = functions_in(source);
+        let names: Vec<_> = read.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, ["own", "open", "shared", "above"]);
+        let texts: Vec<_> = read.iter().map(|(_, text)| *text).collect();
+        for (at, call) in ["one()", "inner()", "three()", "four()"].iter().enumerate() {
+            for (other, text) in texts.iter().enumerate() {
+                assert_eq!(text.contains(call), at == other, "{call} in {text}");
+            }
+        }
+    }
+
     #[test]
     fn the_overlay_s_states_are_the_looks_a_notice_s_end_asks_about() {
         let live = RecordingLook {
@@ -1675,7 +1738,7 @@ mod tests {
     /// and the recording given back go through `place_overlay_on_main`,
     /// which tells it the look and the screen after the window is placed,
     /// every other placement (the place chosen in the settings, the room for
-    /// a key lock's lines) tells it the screen, and a hide ends it before
+    /// a hint's lines) tells it the screen, and a hide ends it before
     /// the window goes. The window is needed for
     /// the rest, so this reads the functions' own text; what the follower
     /// does with them is `danywhere_core::overlay_follow`'s tests.
@@ -1700,12 +1763,7 @@ mod tests {
         let source = include_str!("overlay.rs");
         let source = &source[..source.find("mod tests {").expect("the tests")];
         let mut placing = Vec::new();
-        for function in source
-            .split("\nfn ")
-            .flat_map(|part| part.split("\npub fn "))
-        {
-            let name = function.split('(').next().unwrap_or_default();
-            let body = &function[..function.find("\n}\n").unwrap_or(function.len())];
+        for (name, body) in functions_in(source) {
             let places = body.contains(".set_position(")
                 || body.contains("place_windows_overlay(app_handle");
             if places {
@@ -1725,7 +1783,7 @@ mod tests {
             "place_overlay_on_main",
             "move_overlay_on_main",
             "update_overlay_position_on_main",
-            "resize_for_key_lock_on_main",
+            "resize_for_hint_on_main",
         ] {
             assert!(placing.contains(&name), "{name} places it: {placing:?}");
         }
