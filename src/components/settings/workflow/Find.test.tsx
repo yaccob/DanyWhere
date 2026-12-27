@@ -688,13 +688,13 @@ test("a workflow that changes while the list is open leaves the mark, what is ty
   await drawnAgain(before);
   expect([panelOpen(), field().value]).toEqual([true, "release"]);
   expect(document.activeElement === field()).toBe(true);
-  const plain = (text: string) => text.replace(/circle \d+/g, "circle");
+  const plain = (text: string) => text.replace(/state \d+/g, "state");
   expect(plain(activeEntry())).toBe(plain(taken));
   expect(entries().indexOf(activeEntry())).not.toBe(index);
   const marked = activeEntry();
   await key("Enter");
   expect([panelOpen(), inPicture(), stands()]).toEqual([false, true, 1]);
-  expect(sentence()).toContain(/circle \d+/.exec(marked)![0]);
+  expect(sentence()).toContain(/state \d+/.exec(marked)![0]);
 });
 
 for (const keyboard of ["tauri", "handy_keys"] as const)

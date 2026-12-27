@@ -708,7 +708,7 @@ describe("the sentences", () => {
   test("every refusal's code has its own sentence, an unknown one its code", () => {
     const codes: [string, RegExp][] = [
       ["hold-time-out-of-range:50-3000", /50 to 3000 ms/],
-      ["breaks:key-twice", /two things in one circle/],
+      ["breaks:key-twice", /two things in one state/],
       ["breaks:no-way-to-rest", /no way would lead back to rest/],
       ["breaks:release-without-press", /released where it can't be down/],
       ["breaks:time-where-none-runs", /no hold time can run/],
