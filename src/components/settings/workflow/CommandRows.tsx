@@ -44,7 +44,7 @@ export const CommandRows: React.FC<
       {[...rows.values()].map((alike) => {
         const [first] = alike;
         const command = commandAsTyped(first.keys ?? "");
-        const circle = circleName(first.from, drawn, t);
+        const circle = circleName(first.from, drawn, t, "in");
         const forAll = (edit: (exit: string) => WorkflowEdit) =>
           void onEdit(several(alike.map((exit) => edit(exit.id))));
         return (
@@ -52,7 +52,7 @@ export const CommandRows: React.FC<
             key={first.id}
             className="flex flex-wrap items-center gap-x-2 gap-y-1"
           >
-            {named && <span>{circle}:</span>}
+            {named && <span>{circleName(first.from, drawn, t)}:</span>}
             <Dropdown
               ariaLabel={t("settings.workflow.edit.commandOf", { circle })}
               compact
@@ -79,7 +79,7 @@ export const CommandRows: React.FC<
               compact
               options={editing.circles.map((value) => ({
                 value: String(value),
-                label: circleName(value, drawn, t),
+                label: circleName(value, drawn, t, "to"),
               }))}
               selectedValue={String(first.to)}
               onSelect={(to) =>

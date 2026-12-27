@@ -27,18 +27,18 @@ export const HeldInstead: React.FC<{
     <div role="status" className="space-y-1" data-testid="workflow-needs-held">
       <p className="text-ink-2">
         {t("settings.workflow.edit.needsHeld", {
-          circle: circleName(circle, drawn, t),
+          circle: circleName(circle, drawn, t, "in"),
           keys: formatKeyCombination(missing, os, t),
         })}
         {free !== null &&
           ` ${t("settings.workflow.edit.runsOnFree", {
-            circle: circleName(free, drawn, t),
+            circle: circleName(free, drawn, t, "in"),
           })}`}
       </p>
       {free !== null && (
         <Button variant="secondary" size="sm" onClick={() => onInstead(free)}>
           {t("settings.workflow.edit.leadToFree", {
-            circle: circleName(free, drawn, t),
+            circle: circleName(free, drawn, t, "to"),
           })}
         </Button>
       )}

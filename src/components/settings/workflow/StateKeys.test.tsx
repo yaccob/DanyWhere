@@ -129,7 +129,7 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
   await tabTo("Choose Key");
   await key("Enter");
   await pressKeys("ControlLeft", "F9");
-  await tabTo("Name");
+  await tabTo("Name of the new state");
   await type("English");
   await tabTo("Add");
   await key("Enter");
@@ -139,15 +139,15 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
   if (!inPicture()) await key("Escape");
   expect(inPicture()).toBe(true);
   expect(sentence()).toStartWith(
-    "Press Control+F9: nothing. Leads to circle 3 · English.",
+    "Press Control+F9: nothing. Leads to state 3 · English.",
   );
   await key("ArrowRight");
   expect(sentence()).toBe(
-    "Circle 3 · English: no recording runs, 1 box. Press Control+F9: leads back to rest.",
+    "State 3 · English: no recording runs, 1 box. Press Control+F9: leads back to rest.",
   );
   await key("ArrowRight");
   expect(sentence()).toBe(
-    "Press Control+F9: nothing. Leads back to rest. Box 1 of 1 in circle 3 · English.",
+    "Press Control+F9: nothing. Leads back to rest. Box 1 of 1 in state 3 · English.",
   );
   expect(rawTextIn()).toEqual([]);
 });
@@ -160,7 +160,7 @@ test("a state is found by its name and named anew by keyboard", async () => {
   await settle();
   await key("Enter");
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("Circle 3 · English: no recording runs");
+  expect(sentence()).toStartWith("State 3 · English: no recording runs");
   await key("Enter");
   await tabTo("Name");
   await type("Letters");
@@ -171,7 +171,7 @@ test("a state is found by its name and named anew by keyboard", async () => {
   expect(onNow()).toBe("Name");
   await key("Escape");
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("Circle 3 · Letters: no recording runs");
+  expect(sentence()).toStartWith("State 3 · Letters: no recording runs");
 });
 
 test("a state's boxes are heard at its circle, what they do or where they lead", async () => {
@@ -181,7 +181,7 @@ test("a state's boxes are heard at its circle, what they do or where they lead",
   await settle();
   await key("Enter");
   expect(sentence()).toMatch(
-    /^Circle \d+ · Letters: no recording runs, 3 boxes\. /,
+    /^State \d+ · Letters: no recording runs, 3 boxes\. /,
   );
   for (const said of [
     "Press Control+F8: leads back to rest.",
@@ -225,7 +225,7 @@ test("a state goes with its way in, by one key at the box, and comes back by ano
   const n = at("the way in taken away");
   await show(n);
   await key("ArrowRight");
-  await walkTo("Press Control+F8: nothing. Leads to circle");
+  await walkTo("Press Control+F8: nothing. Leads to state");
   await key("Backspace");
   expect(edits()).toEqual([change(n)]);
   await drawnWith("Letters", false);

@@ -2622,7 +2622,17 @@
         "description": "Brauchen alle Aufnahmen zusammen mehr Platz, werden die ältesten gelöscht. Ihre Transkripte bleiben im Verlauf. Dauerhaft behaltene Aufnahmen (★) und transkribierte Dateien werden nie automatisch gelöscht.",
         "unlimited": "Unbegrenzt",
         "usage": "Aufnahmen belegen {{size}}",
-        "protectedOverLimit": "Dauerhaft behaltene Aufnahmen und transkribierte Dateien allein belegen {{size}}, mehr als dieses Limit. Von den übrigen Aufnahmen bleibt nur die neueste erhalten."
+        "protectedOverLimit": "Dauerhaft behaltene Aufnahmen und transkribierte Dateien allein belegen {{size}}, mehr als dieses Limit. Von den übrigen Aufnahmen bleibt nur die neueste erhalten.",
+        "deletes": "Damit löschst du jetzt {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} Aufnahmen",
+        "recordingsCount_one": "{{count, number}} Aufnahme",
+        "recordingsCount_two": "{{count, number}} Aufnahmen",
+        "recordingsCount_few": "{{count, number}} Aufnahmen",
+        "recordingsCount_many": "{{count, number}} Aufnahmen",
+        "recordingsCount_other": "{{count, number}} Aufnahmen",
+        "oldest": "Die älteste ist vom {{date}}.",
+        "textsStay": "Die Texte bleiben im Verlauf.",
+        "cantUndo": "Das lässt sich nicht rückgängig machen."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon immer aktiv",
@@ -3028,13 +3038,13 @@
       },
       "list": {
         "title": "Als Liste",
-        "caption": "Jeder Kasten des Diagramms: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt.",
-        "circle": "Kreis",
+        "caption": "Jeder Kasten des Diagramms: der Zustand, den er verlässt, seine Taste, was geschieht und wohin er führt.",
+        "circle": "Zustand",
         "key": "Taste",
         "does": "Was geschieht",
         "to": "Führt zu",
         "rest": "Ruhe (0)",
-        "circleNumber": "Kreis {{n}}",
+        "circleNumber": "Zustand {{n}}",
         "toRest": "zurück in die Ruhe",
         "nothing": "nichts",
         "notHere": "(geht hier nicht)"
@@ -3061,12 +3071,12 @@
         "boxes_other": "{{count}} Kästen",
         "keys": {
           "along": "Pfeiltasten: den Linien nach",
-          "over": "Pfeiltasten: von Kreis zu Kreis",
+          "over": "Pfeiltasten: von Zustand zu Zustand",
           "change": "{{key}}: ändern",
           "add": "{{key}}: neuer Kasten",
           "remove": "{{key}}: löschen",
           "rest": "{{key}}: zur Ruhe",
-          "take": "{{key}}: diesen Kreis nehmen",
+          "take": "{{key}}: diesen Zustand nehmen",
           "pan": "{{key}} und Pfeiltasten: Diagramm verschieben",
           "find": "{{key}}: finden"
         }
@@ -3085,13 +3095,13 @@
       },
       "hints": {
         "other": "Der Workflow hat ein Problem, das diese Version nicht benennen kann ({{code}}).",
-        "key-twice": "Zwei Kästen eines Kreises reagieren auf {{keys}}.",
+        "key-twice": "Zwei Kästen eines Zustands reagieren auf {{keys}}.",
         "release-without-press": "Ein Kasten lässt {{keys}} los, das dort nicht gedrückt ist.",
         "time-where-none-runs": "Ein Kasten wartet auf die Zeit von {{keys}}, die dort nicht läuft.",
-        "no-way-to-rest": "Von einem Kreis führt kein Weg zurück in die Ruhe.",
-        "unreachable": "Ein Kreis ist von der Ruhe aus nicht zu erreichen.",
+        "no-way-to-rest": "Von einem Zustand führt kein Weg zurück in die Ruhe.",
+        "unreachable": "Ein Zustand ist von der Ruhe aus nicht zu erreichen.",
         "step-needs": "Einem Schritt von {{keys}} fehlt, was er braucht.",
-        "phase-conflict": "Zwei Wege in einen Kreis lassen die Aufnahme in verschiedenem Zustand.",
+        "phase-conflict": "Auf zwei Wegen in einen Zustand läuft danach nicht dieselbe Aufnahme.",
         "recording-left-running": "Ein Kasten von {{keys}} führt in die Ruhe, während die Aufnahme noch läuft.",
         "exit-twice": "Zwei Kästen haben denselben Namen.",
         "missing-key": "Ein Kasten nennt keine Taste.",
@@ -3127,15 +3137,16 @@
         "changeBox": "„{{event}}“ in {{circle}} ändern",
         "boxIn": "„{{event}}“ in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Dieser Kasten ist eine Taste, die losgelassen wird, wo nichts darauf wartet; er ist kein eigener Ausgang. Füge stattdessen einen Ausgang von seinem Kreis hinzu.",
+        "notAnExit": "Dieser Kasten ist eine Taste, die losgelassen wird, wo nichts darauf wartet; er ist kein eigener Ausgang. Füge stattdessen einen Ausgang von seinem Zustand hinzu.",
         "key": "Taste: {{keys}}",
         "changeKey": "Taste ändern",
         "chooseKey": "Taste wählen",
-        "chooseBackKey": "Rücktaste wählen",
+        "chooseOtherKey": "Andere Taste wählen",
         "pressKeys": "Drück die Tasten …",
         "noKeyYet": "Noch keine Taste gewählt",
-        "noBackKeyYet": "Taste zurück in die Ruhe: noch keine gewählt",
-        "backKey": "Taste zurück in die Ruhe: {{keys}}",
+        "noBackKeyYet": "Vom neuen Zustand zurück in die Ruhe: noch keine Taste gewählt",
+        "backKey": "Vom neuen Zustand zurück in die Ruhe: mit {{keys}}",
+        "backKeyTo": "Vom neuen Zustand zurück zu {{circle}}: mit {{keys}}",
         "backDoes": "Auf dem Rückweg geschieht",
         "event": "Ereignis",
         "newEvent": "Ereignis des neuen Ausgangs",
@@ -3147,8 +3158,17 @@
         "target": "Führt zu",
         "newTarget": "Wohin der neue Ausgang führt",
         "rest": "Ruhe",
-        "circleNotDrawn": "Kreis {{n}} des Workflows (nicht im Diagramm)",
-        "newCircle": "ein neuer Kreis",
+        "stateTo": "Zustand {{n}}",
+        "stateFrom": "Zustand {{n}}",
+        "stateIn": "Zustand {{n}}",
+        "restTo": "der Ruhe",
+        "restFrom": "der Ruhe",
+        "restIn": "der Ruhe",
+        "circleNotDrawn": "{{circle}} des Workflows (nicht im Diagramm)",
+        "newCircle": "einem neuen Zustand",
+        "newStatePart": "Der neue Zustand",
+        "newStateWhy": "Jeder Zustand braucht einen Weg zurück in die Ruhe. Weitere Ausgänge fügst du danach im Diagramm hinzu, am Kreis des neuen Zustands.",
+        "newStateName": "Name des neuen Zustands",
         "pickTarget": "Im Diagramm wählen",
         "picking": "Klick auf den Kreis, zu dem es führen soll; Kreis 0 ist die Ruhe.",
         "remove": "Ausgang entfernen",
@@ -3175,7 +3195,7 @@
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
           "broughtBack": "Der vorige Stand ist wieder da; „Rückgängig“ nimmt das zurück."
         },
-        "newCircleWaits": "Der neue Kreis wird erst mit seinem Weg zurück zur Ruhe gespeichert: Wähle zuerst die Taste zurück.",
+        "newCircleWaits": "Der neue Zustand wird erst mit seinem Weg zurück in die Ruhe gespeichert: Wähle zuerst die Taste dafür.",
         "commandsCount": "Befehle von außen ({{n}})",
         "holdForAll": "für alle",
         "holdForAllMs": "für alle ({{ms}} ms)",
@@ -3183,14 +3203,13 @@
         "commandsWhy": "Ein anderes Programm oder ein Skript kann DanyWhere hier auch ohne Taste steuern.",
         "commandsDontEnd": "Ein Befehl von außen beendet die Aufnahme hier nicht.",
         "commandsHow": "Es startet DanyWhere mit einem dieser Befehle:",
-        "noCommandsHere": "Dieser Kreis nimmt keinen Befehl von außen an.",
-        "commandsElsewhere": "Befehle in Kreisen, die das Diagramm nicht zeigt ({{n}})",
+        "noCommandsHere": "Dieser Zustand nimmt keinen Befehl von außen an.",
+        "commandsElsewhere": "Befehle in Zuständen, die das Diagramm nicht zeigt ({{n}})",
         "addCommand": "Befehl hinzufügen",
         "onlySwitches": "nur in einen anderen Zustand wechseln",
         "circleName": "Name",
         "circleNameShown": "Steht im Diagramm am Kreis, und im Overlay und am Symbol von DanyWhere, solange dieser Zustand gilt. Ohne Namen steht dort die Nummer.",
         "circleNameInPicture": "Steht im Diagramm am Kreis.",
-        "keyBack": "Taste zurück: {{keys}}",
         "endKey": "Taste zum Beenden: {{keys}}",
         "chooseEndKey": "Endtaste wählen",
         "endsLike": "Endet wie",
@@ -3204,13 +3223,13 @@
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
         "breaks": {
-          "keyTwice": "Nicht gespeichert: Diese Taste würde dann in einem Kreis zwei Dinge tun.",
+          "keyTwice": "Nicht gespeichert: Diese Taste würde dann in einem Zustand zwei Dinge tun.",
           "releaseWithoutPress": "Nicht gespeichert: Eine Taste würde dort losgelassen, wo sie nicht gedrückt sein kann.",
           "timeWhereNoneRuns": "Nicht gespeichert: Dort ist keine Taste gehalten, also kann keine Haltezeit laufen.",
-          "noWayToRest": "Nicht gespeichert: Von einem Kreis führte dann kein Weg mehr in die Ruhe zurück.",
+          "noWayToRest": "Nicht gespeichert: Von einem Zustand führte dann kein Weg mehr in die Ruhe zurück.",
           "recordingLeftRunning": "Nicht gespeichert: Eine Aufnahme bliebe ohne Möglichkeit zum Beenden am Laufen.",
           "stepNeeds": "Nicht gespeichert: Ein Schritt würde dort laufen, wo fehlt, was er braucht.",
-          "phaseConflict": "Nicht gespeichert: Zwei Wege in einen Kreis ließen die Aufnahme in verschiedenen Zuständen zurück, etwa einmal laufend und einmal nicht.",
+          "phaseConflict": "Nicht gespeichert: Auf zwei Wegen in einen Zustand liefe danach nicht dieselbe Aufnahme, etwa einmal eine und einmal keine.",
           "missingKey": "Nicht gespeichert: Der Ausgang braucht eine Taste.",
           "unreadableKey": "Nicht gespeichert: DanyWhere kann diese Taste nicht lesen.",
           "checkNamesPlace": "Nicht gespeichert: Namen werden einmal geprüft, direkt nach dem Erkennen.",
@@ -3231,7 +3250,7 @@
         "postProcessNever": "Dieses Profil bearbeitet nie nach. Schalte die Nachbearbeitung zuerst für es ein.",
         "postProcessNeverInDefaults": "In den Grundeinstellungen ist die Nachbearbeitung ausgeschaltet. Schalte sie zuerst ein.",
         "deliveryNotCarriedOut": "Mit diesen Schritten kann der Text nicht ankommen: Eine Taste braucht den eingefügten Text, und der Text geht nur an einen Ort.",
-        "endStepsDiffer": "Dieses Ende geht auch von anderen Kreisen aus, und das Ende der Aufnahme führt für alle dieselben Schritte aus. Ändere sie gleich."
+        "endStepsDiffer": "Dieses Ende geht auch von anderen Zuständen aus, und das Ende der Aufnahme führt für alle dieselben Schritte aus. Ändere sie gleich."
       },
       "keyOfWorkflow": "Eine Taste des Workflows verwendet diese Tastenkombination schon",
       "keyOfWorkflowIn": "Eine Taste des Workflows von „{{profile}}“ verwendet diese Tastenkombination schon",
@@ -3486,13 +3505,13 @@
         "find": "Finden"
       },
       "find": {
-        "search": "Taste, Schritt, Prompt oder Kreis",
+        "search": "Taste, Schritt, Prompt oder Zustand",
         "press": "Taste drücken",
         "boxesOf": "Kästen mit {{keys}}",
         "noBox": "Kein Kasten hat {{keys}}.",
         "all": "Alle zeigen",
         "appKey": "{{keys}} ist „{{name}}“, eine Taste für die ganze App.",
-        "cancelKey": "{{keys}} bricht die Aufnahme ab, in jedem Kreis."
+        "cancelKey": "{{keys}} bricht die Aufnahme ab, in jedem Zustand."
       },
       "notes": {
         "count_zero": "{{count}} Hinweise",
@@ -3502,7 +3521,10 @@
         "count_many": "{{count}} Hinweise",
         "count_other": "{{count}} Hinweise"
       },
-      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts."
+      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts.",
+      "addHere": {
+        "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
+      }
     }
   },
   "footer": {
