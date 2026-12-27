@@ -1892,3 +1892,6 @@ fn remote_control_and_the_services_are_no_tap_of_a_key() {
     run.next(4);
     assert!(run.taps().is_empty());
 }
+
+#[path = "side_by_side.rs"]
+mod side_by_side;

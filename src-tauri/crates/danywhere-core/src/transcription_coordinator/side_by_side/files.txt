@@ -1,0 +1,1010 @@
+# What today's flow does, as src-tauri/crates/danywhere-core/src/transcription_coordinator/side_by_side/
+# plays it; its tests write this file anew with DANYWHERE_WRITE_SEQUENCES=1.
+# A line per sequence: its events, each with its moment in ms, what followed,
+# and in brackets what is shown a second later. Of many only the number and the
+# SHA-256 of their lines are kept.
+
+## byHand.json factory, before the changes on macos with handy-keys
+33 sequences, sha256 4c16b1c2d4f16557e7e13b7d17cddd150ec132f5abc675545668ce758c284ee1
+
+## byHand.json factory, after change 1 on macos with handy-keys
+33 sequences, sha256 4c16b1c2d4f16557e7e13b7d17cddd150ec132f5abc675545668ce758c284ee1
+
+## byHand.json factory, after change 2 on macos with handy-keys
+33 sequences, sha256 4c16b1c2d4f16557e7e13b7d17cddd150ec132f5abc675545668ce758c284ee1
+
+## byHand.json factory, after change 3 on macos with handy-keys
+33 sequences, sha256 4c16b1c2d4f16557e7e13b7d17cddd150ec132f5abc675545668ce758c284ee1
+
+## byHand.json factory, after change 4 on macos with handy-keys
+33 sequences, sha256 64b957236e91561aa556de170609f23c724885b1c2c2902def209adf9cdc9e48
+
+## byHand.json factory, after change 5 on macos with handy-keys
+33 sequences, sha256 64b957236e91561aa556de170609f23c724885b1c2c2902def209adf9cdc9e48
+
+## byHand.json factory, after change 7 on macos with handy-keys
+33 sequences, sha256 64b957236e91561aa556de170609f23c724885b1c2c2902def209adf9cdc9e48
+
+## byHand.json factory, after change 8 on macos with handy-keys
+33 sequences, sha256 64b957236e91561aa556de170609f23c724885b1c2c2902def209adf9cdc9e48
+
+## byHand.json factory, after change 9 on macos with handy-keys
+33 sequences, sha256 d471038f74354e98da69b864e92fd2cf3cbe985d41f82ea534785bdabe5bd44e
+
+## byHand.json factory, after change 11 on macos with handy-keys
+33 sequences, sha256 d471038f74354e98da69b864e92fd2cf3cbe985d41f82ea534785bdabe5bd44e
+
+## byHand.json factory, after change 12 on macos with handy-keys
+33 sequences, sha256 d471038f74354e98da69b864e92fd2cf3cbe985d41f82ea534785bdabe5bd44e
+
+## byHand.json factory, after change 14 on macos with handy-keys
+33 sequences, sha256 d471038f74354e98da69b864e92fd2cf3cbe985d41f82ea534785bdabe5bd44e
+
+## byHand.json factory, after change 15 on macos with handy-keys
+33 sequences, sha256 d471038f74354e98da69b864e92fd2cf3cbe985d41f82ea534785bdabe5bd44e
+
+## byHand.json factory, after change 16 on macos with handy-keys
+33 sequences, sha256 d471038f74354e98da69b864e92fd2cf3cbe985d41f82ea534785bdabe5bd44e
+
+## byHand.json factory, after change 17 on macos with handy-keys
+33 sequences, sha256 d471038f74354e98da69b864e92fd2cf3cbe985d41f82ea534785bdabe5bd44e
+
+## byHand.json factory, after change 19 on macos with handy-keys
+33 sequences, sha256 d471038f74354e98da69b864e92fd2cf3cbe985d41f82ea534785bdabe5bd44e
+
+## byHand.json factory, after change 20 on macos with handy-keys
+33 sequences, sha256 d471038f74354e98da69b864e92fd2cf3cbe985d41f82ea534785bdabe5bd44e
+
+## byHand.json factory, after change 21 on macos with handy-keys
+33 sequences, sha256 68a518f7dc74dfdcd6a160929c5e2e43343cc24f3a0cad72c6ca7732ae379ee9
+
+## byHand.json factory, after change 22 on macos with handy-keys
+33 sequences, sha256 316dfe50766ba29103675ed58e1683be52d7f1fd4d4dc490956c6c5887a31a30
+
+## byHand.json factory, after change 23 on macos with handy-keys
+33 sequences, sha256 5428c81b71cc9c876bacb80a0e7f52fd6a2f61d7b7ef8d92b3a7b05ff0f2fcc9
+
+## byHand.json factory, after change 24 on macos with handy-keys
+33 sequences, sha256 76e66baa83e5a9c7b58e250c1dc36514bab13c29cbdd39aa2dbb09cfde810189
+
+## byHand.json factory, after change 25 on macos with handy-keys
+33 sequences, sha256 d628081b023cdc0645983d89d06f198d65b67ad72e96c0fefc0d4690227e9f16
+
+## byHand.json factory, after change 27 on macos with handy-keys
+33 sequences, sha256 d628081b023cdc0645983d89d06f198d65b67ad72e96c0fefc0d4690227e9f16
+
+## byHand.json factory, after change 28 on macos with handy-keys
+33 sequences, sha256 5cbaac25b7716d4bdc35cef120a4a043e15909df23ed0df9ff809f1100e5dbb9
+
+## byHand.json factory, after change 29 on macos with handy-keys
+23 sequences, sha256 b2034e8f03ef9350d816c7c273a3ae330b257c2d36242a085c37913b8dfe904c
+
+## byHand.json large, before the changes on macos with handy-keys
+33 sequences, sha256 225b31f25a938bac50c6fcacf07d9cafa4097065d496d273a17e16e4f945b370
+
+## byHand.json large, after change 1 on macos with handy-keys
+33 sequences, sha256 225b31f25a938bac50c6fcacf07d9cafa4097065d496d273a17e16e4f945b370
+
+## byHand.json large, after change 2 on macos with handy-keys
+33 sequences, sha256 225b31f25a938bac50c6fcacf07d9cafa4097065d496d273a17e16e4f945b370
+
+## byHand.json large, after change 3 on macos with handy-keys
+33 sequences, sha256 57c0e02c16c0295d06ef412d69837c843f5337d1dbe6fbabee978fb63a4080a3
+
+## byHand.json large, after change 4 on macos with handy-keys
+33 sequences, sha256 a80909fdade9e390895a1acff59bbc0fcd7475fc6545c9491c5b2f96747b6307
+
+## byHand.json large, after change 5 on macos with handy-keys
+33 sequences, sha256 9c383a2c8873a314aeba95762908d271ef90e61725a384a78ab979c0015ebda2
+
+## byHand.json small, before the changes on macos with handy-keys
+33 sequences, sha256 ab4f8577d1fbdbeacc560566d961db6b3096d690a7e73e171b6ddc9caf0df401
+
+## byHand.json small, after change 1 on macos with handy-keys
+33 sequences, sha256 3197ae0178806c5fcce2737f9b8738c599d8ba3e38e7fce7b820bf2fbd9127b2
+
+## byHand.json small, after change 2 on macos with handy-keys
+33 sequences, sha256 07f5fe1862bef76b398b585bff2e2a1ba1c9fac2166a8d63cad40fd7ab5682d3
+
+## byHand.json small, after change 3 on macos with handy-keys
+33 sequences, sha256 64663698e6c2921af1c6a04ae9120bc3ad9a1299e991e6a858f851fc29813f17
+
+## byHand.json small, after change 4 on macos with handy-keys
+33 sequences, sha256 051abeabc9f37e8e3aef13a0b7dabd11342ffc6ed65c716f706d7f288701dd76
+
+## byHand.json small, after change 5 on macos with handy-keys
+33 sequences, sha256 051abeabc9f37e8e3aef13a0b7dabd11342ffc6ed65c716f706d7f288701dd76
+
+## byHand.json small, after change 6 on macos with handy-keys
+33 sequences, sha256 b2bd7f7187fc9d693c5704f4fc606083ae48737089d72ef8c8ef5fe46f3a990f
+
+## byHand.json small, after change 7 on macos with handy-keys
+33 sequences, sha256 71b1cb21e6898efad7e83d162ff33c5de6faf7e9231d9e1f8f98e16591f012b3
+
+## byHand.json small, after change 8 on macos with handy-keys
+33 sequences, sha256 1d9d7a8a154babe0e9af1a53d7459eedf38c4dd442abcb8ed8a45afc5ca24095
+
+## byHand.json small, after change 9 on macos with handy-keys
+33 sequences, sha256 730f1a1ec29debfd0044888fa1596acac520aff89954732716b5a09ece291ffc
+
+## byHand.json small, after change 10 on macos with handy-keys
+33 sequences, sha256 f3c0596ed8d93459ce7bcb111a831fcddb8742a143fcfb4183e84cbd1bc51ce9
+
+## states.json before the changes on linux with handy-keys
+33 sequences, sha256 00c5b463ac678a6ab8acfa41ea3fc6275076698726e3d715003095bf92f0096f
+
+## states.json a key that switches, and back on linux with handy-keys
+33 sequences, sha256 2c834d1d064fd747cd746c5df01693c6c7b65e8a7b3d4a50599c44fbb355a110
+
+## states.json another name on linux with handy-keys
+33 sequences, sha256 748466ae0f09771b1d9e6c6bd3dfce3713addbf8d6398df9442106c9f087d3f9
+
+## states.json another key on linux with handy-keys
+33 sequences, sha256 0f67e462b4e269ef6a22ab6f55a3f8252bf755a2638385134c6d33536909cc61
+
+## states.json a dictation on a letter, back in the state on linux with handy-keys
+33 sequences, sha256 a9198256f141fd857d2a47424a1a2ed19a591158c842030ca71a042503fcb8ac
+
+## states.json a dictation in the branch there is on linux with handy-keys
+33 sequences, sha256 42a56b01befef63ffce706d4e69e5a02a82eeddb7e017c896a725a393263e833
+
+## states.json an instruction, back in the state on linux with handy-keys
+33 sequences, sha256 ce41921989cd1cd2bfbe6431598b88640d38707dc6dd4020b4637e76c64e74ba
+
+## states.json only while the key is held on linux with handy-keys
+33 sequences, sha256 be7c513dbd68af6144c056a3a2da5aae31cfc5675db8a9ff134851fd521b10c5
+
+## states.json the way in taken away on linux with handy-keys
+33 sequences, sha256 00c5b463ac678a6ab8acfa41ea3fc6275076698726e3d715003095bf92f0096f
+
+## factory on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 4c16b1c2d4f16557e7e13b7d17cddd150ec132f5abc675545668ce758c284ee1
+
+## variant b on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 e53459bf4796de25b7704bbda4c750c4226b0b9691e9462f61eca3192407cf34
+
+## the keys of workflow_tests on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 417cca255ae2c4ac96a9af19b900dc8469660294e97bd8be98a7576a9df3fb40
+
+## the user's keys on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 225b31f25a938bac50c6fcacf07d9cafa4097065d496d273a17e16e4f945b370
+
+## factory on macos with tauri on macos with tauri
+33 sequences, sha256 4c16b1c2d4f16557e7e13b7d17cddd150ec132f5abc675545668ce758c284ee1
+
+## variant b on macos with tauri on macos with tauri
+33 sequences, sha256 dc9e41837e276761f79bb4a76de7142666235627192cdf5f64d92e260df617f7
+
+## the keys of workflow_tests on macos with tauri on macos with tauri
+33 sequences, sha256 3868e5f06cc4c5a5e42588826b0a112c894551fdeb6dc8226d698696c65d0402
+
+## the user's keys on macos with tauri on macos with tauri
+33 sequences, sha256 217b86fb0d218854b738250ed0dfc16cd8c0598d798460d92cc8155552972e56
+
+## factory on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 5a468a025d0567d630659bb0a104b98ed1602b360c657d11011d96a6adc1bb68
+
+## variant b on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 10f3103ee3596f69cb727e2823f7cb4772406cf39f8afabe3763e96de4342ffc
+
+## the keys of workflow_tests on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 3868e5f06cc4c5a5e42588826b0a112c894551fdeb6dc8226d698696c65d0402
+
+## the user's keys on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 217b86fb0d218854b738250ed0dfc16cd8c0598d798460d92cc8155552972e56
+
+## factory on windows with tauri on windows with tauri
+33 sequences, sha256 5a468a025d0567d630659bb0a104b98ed1602b360c657d11011d96a6adc1bb68
+
+## variant b on windows with tauri on windows with tauri
+33 sequences, sha256 10f3103ee3596f69cb727e2823f7cb4772406cf39f8afabe3763e96de4342ffc
+
+## the keys of workflow_tests on windows with tauri on windows with tauri
+33 sequences, sha256 3868e5f06cc4c5a5e42588826b0a112c894551fdeb6dc8226d698696c65d0402
+
+## the user's keys on windows with tauri on windows with tauri
+33 sequences, sha256 217b86fb0d218854b738250ed0dfc16cd8c0598d798460d92cc8155552972e56
+
+## factory on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 00c5b463ac678a6ab8acfa41ea3fc6275076698726e3d715003095bf92f0096f
+
+## variant b on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 00c5b463ac678a6ab8acfa41ea3fc6275076698726e3d715003095bf92f0096f
+
+## the keys of workflow_tests on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 eeedf8ca457b752abe28170cec6950a840883dacaaf353f517f999f81ac8807c
+
+## the user's keys on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 9efb66e420693b89775b7276d3de28d9af27824394344b131ee361f566a11c11
+
+## factory on linux with tauri on linux with tauri
+33 sequences, sha256 00c5b463ac678a6ab8acfa41ea3fc6275076698726e3d715003095bf92f0096f
+
+## variant b on linux with tauri on linux with tauri
+33 sequences, sha256 00c5b463ac678a6ab8acfa41ea3fc6275076698726e3d715003095bf92f0096f
+
+## the keys of workflow_tests on linux with tauri on linux with tauri
+33 sequences, sha256 eeedf8ca457b752abe28170cec6950a840883dacaaf353f517f999f81ac8807c
+
+## the user's keys on linux with tauri on linux with tauri
+33 sequences, sha256 9efb66e420693b89775b7276d3de28d9af27824394344b131ee361f566a11c11
+
+## the macOS keys of workflow_tests on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 197b8bbdd0665375bd90d2dd9aa4f440f55595e02d8c7c6fabdd9254228ce507
+
+## the macOS keys of workflow_tests on macos with tauri on macos with tauri
+33 sequences, sha256 b35706de968e4e0e9df6343119425eb91110a3a40ad1f807e5a9d5f9e9929610
+
+## file 0.10.0 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 6fd4cbfe01c8836314d55151978f4c52a307477937a30be85ca3ccb0be13fe05
+
+## file 0.10.0 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 b045daf22585945bcb222ad40941d211612530b83e6389096528ef6c1ae93884
+
+## file 0.10.0 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 6fd4cbfe01c8836314d55151978f4c52a307477937a30be85ca3ccb0be13fe05
+
+## file 0.11.0 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 4f31325768d4981270b91f5394b30f9d9298d70a33bce6cbd33e29922dc46d27
+
+## file 0.11.0 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 c21b295024edc18aef785a1767231642950b892bc86b2ed9c4727ba97231eb0b
+
+## file 0.11.0 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 4f31325768d4981270b91f5394b30f9d9298d70a33bce6cbd33e29922dc46d27
+
+## file 0.12.0 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 4f31325768d4981270b91f5394b30f9d9298d70a33bce6cbd33e29922dc46d27
+
+## file 0.12.0 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 c21b295024edc18aef785a1767231642950b892bc86b2ed9c4727ba97231eb0b
+
+## file 0.12.0 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 4f31325768d4981270b91f5394b30f9d9298d70a33bce6cbd33e29922dc46d27
+
+## file 0.13.0 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 4f31325768d4981270b91f5394b30f9d9298d70a33bce6cbd33e29922dc46d27
+
+## file 0.13.0 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 c21b295024edc18aef785a1767231642950b892bc86b2ed9c4727ba97231eb0b
+
+## file 0.13.0 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 4f31325768d4981270b91f5394b30f9d9298d70a33bce6cbd33e29922dc46d27
+
+## file 0.8.0 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 791c95b37f9afc6cb4c07b17b2e9199d68045f4841db5ac01e9427c737540aa6
+
+## file 0.8.0 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 b045daf22585945bcb222ad40941d211612530b83e6389096528ef6c1ae93884
+
+## file 0.8.0 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 791c95b37f9afc6cb4c07b17b2e9199d68045f4841db5ac01e9427c737540aa6
+
+## file 0.9.10 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 6fd4cbfe01c8836314d55151978f4c52a307477937a30be85ca3ccb0be13fe05
+
+## file 0.9.10 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 b045daf22585945bcb222ad40941d211612530b83e6389096528ef6c1ae93884
+
+## file 0.9.10 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 6fd4cbfe01c8836314d55151978f4c52a307477937a30be85ca3ccb0be13fe05
+
+## file 0.9.3 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 791c95b37f9afc6cb4c07b17b2e9199d68045f4841db5ac01e9427c737540aa6
+
+## file 0.9.3 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 b045daf22585945bcb222ad40941d211612530b83e6389096528ef6c1ae93884
+
+## file 0.9.3 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 791c95b37f9afc6cb4c07b17b2e9199d68045f4841db5ac01e9427c737540aa6
+
+## file 0.9.5 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 791c95b37f9afc6cb4c07b17b2e9199d68045f4841db5ac01e9427c737540aa6
+
+## file 0.9.5 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 b045daf22585945bcb222ad40941d211612530b83e6389096528ef6c1ae93884
+
+## file 0.9.5 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 791c95b37f9afc6cb4c07b17b2e9199d68045f4841db5ac01e9427c737540aa6
+
+## file 0.9.6 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 791c95b37f9afc6cb4c07b17b2e9199d68045f4841db5ac01e9427c737540aa6
+
+## file 0.9.6 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 b045daf22585945bcb222ad40941d211612530b83e6389096528ef6c1ae93884
+
+## file 0.9.6 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 791c95b37f9afc6cb4c07b17b2e9199d68045f4841db5ac01e9427c737540aa6
+
+## file 0.9.7 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 791c95b37f9afc6cb4c07b17b2e9199d68045f4841db5ac01e9427c737540aa6
+
+## file 0.9.7 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 b045daf22585945bcb222ad40941d211612530b83e6389096528ef6c1ae93884
+
+## file 0.9.7 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 791c95b37f9afc6cb4c07b17b2e9199d68045f4841db5ac01e9427c737540aa6
+
+## file 0.9.8 defaults on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 6fd4cbfe01c8836314d55151978f4c52a307477937a30be85ca3ccb0be13fe05
+
+## file 0.9.8 profile profile_1795300000001 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 b045daf22585945bcb222ad40941d211612530b83e6389096528ef6c1ae93884
+
+## file 0.9.8 profile profile_1795300000002 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 6fd4cbfe01c8836314d55151978f4c52a307477937a30be85ca3ccb0be13fe05
+
+## file 0.10.0 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.10.0 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.10.0 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.11.0 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.11.0 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 72847a6a884b24307be2fdba9ce574133364458dd9709e6979e6634cd26850dd
+
+## file 0.11.0 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.12.0 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.12.0 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 72847a6a884b24307be2fdba9ce574133364458dd9709e6979e6634cd26850dd
+
+## file 0.12.0 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.13.0 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.13.0 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 72847a6a884b24307be2fdba9ce574133364458dd9709e6979e6634cd26850dd
+
+## file 0.13.0 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.8.0 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.8.0 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.8.0 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.10 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.9.10 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.10 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.9.3 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.3 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.3 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.5 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.5 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.5 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.6 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.6 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.6 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.7 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.7 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.7 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.8 defaults on macos with tauri on macos with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.9.8 profile profile_1795300000001 on macos with tauri on macos with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.8 profile profile_1795300000002 on macos with tauri on macos with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.10.0 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.10.0 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.10.0 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.11.0 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.11.0 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 72847a6a884b24307be2fdba9ce574133364458dd9709e6979e6634cd26850dd
+
+## file 0.11.0 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.12.0 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.12.0 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 72847a6a884b24307be2fdba9ce574133364458dd9709e6979e6634cd26850dd
+
+## file 0.12.0 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.13.0 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.13.0 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 72847a6a884b24307be2fdba9ce574133364458dd9709e6979e6634cd26850dd
+
+## file 0.13.0 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.8.0 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.8.0 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.8.0 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.10 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.9.10 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.10 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.9.3 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.3 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.3 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.5 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.5 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.5 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.6 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.6 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.6 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.7 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.7 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.7 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.8 defaults on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.9.8 profile profile_1795300000001 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.8 profile profile_1795300000002 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.10.0 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.10.0 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.10.0 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.11.0 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.11.0 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 72847a6a884b24307be2fdba9ce574133364458dd9709e6979e6634cd26850dd
+
+## file 0.11.0 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.12.0 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.12.0 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 72847a6a884b24307be2fdba9ce574133364458dd9709e6979e6634cd26850dd
+
+## file 0.12.0 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.13.0 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.13.0 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 72847a6a884b24307be2fdba9ce574133364458dd9709e6979e6634cd26850dd
+
+## file 0.13.0 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 d873f53fa89398bfc41ba6a4465e23ae4e8113712f3385adc1972406f84987ef
+
+## file 0.8.0 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.8.0 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.8.0 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.10 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.9.10 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.10 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.9.3 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.3 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.3 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.5 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.5 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.5 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.6 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.6 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.6 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.7 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.7 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.7 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 f051531d2a58d35cc8f1ef441cb722328dca5bec7cbc85b28ce0e7cf32bed7a5
+
+## file 0.9.8 defaults on windows with tauri on windows with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.9.8 profile profile_1795300000001 on windows with tauri on windows with tauri
+33 sequences, sha256 a6214a320a26d7d52fdc700723435faf15eedb26d8f2a8e7a52cf90f557931e4
+
+## file 0.9.8 profile profile_1795300000002 on windows with tauri on windows with tauri
+33 sequences, sha256 380d88476bc7a517a905a98456f9cd2a2059f4c68fb5ecd60599fa002a798356
+
+## file 0.10.0 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.10.0 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.10.0 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.11.0 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.11.0 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 4e34c400646e14e887b49829a5df43301f069247ad67187a3f179cd36fb6e225
+
+## file 0.11.0 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.12.0 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.12.0 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 4e34c400646e14e887b49829a5df43301f069247ad67187a3f179cd36fb6e225
+
+## file 0.12.0 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.13.0 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.13.0 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 4e34c400646e14e887b49829a5df43301f069247ad67187a3f179cd36fb6e225
+
+## file 0.13.0 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.8.0 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.8.0 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.8.0 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.10 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.9.10 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.10 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.9.3 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.3 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.3 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.5 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.5 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.5 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.6 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.6 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.6 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.7 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.7 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.7 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.8 defaults on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.9.8 profile profile_1795300000001 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.8 profile profile_1795300000002 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.10.0 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.10.0 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.10.0 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.11.0 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.11.0 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 4e34c400646e14e887b49829a5df43301f069247ad67187a3f179cd36fb6e225
+
+## file 0.11.0 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.12.0 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.12.0 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 4e34c400646e14e887b49829a5df43301f069247ad67187a3f179cd36fb6e225
+
+## file 0.12.0 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.13.0 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.13.0 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 4e34c400646e14e887b49829a5df43301f069247ad67187a3f179cd36fb6e225
+
+## file 0.13.0 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 16cc935ecdf6f81a311abdfc4ebc72cb67b34b558ba28c6ce4faae3bd200d65b
+
+## file 0.8.0 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.8.0 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.8.0 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.10 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.9.10 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.10 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.9.3 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.3 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.3 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.5 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.5 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.5 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.6 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.6 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.6 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.7 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.7 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.7 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 76b63fcc103c3fab833c71137325b56f91c6e8fe748a72f083da82f2bd0a96f1
+
+## file 0.9.8 defaults on linux with tauri on linux with tauri
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## file 0.9.8 profile profile_1795300000001 on linux with tauri on linux with tauri
+33 sequences, sha256 1565c1b1d22250fbd06a9958c535bcc5daca9d83f91eddf1c8a691a0a85a3ee6
+
+## file 0.9.8 profile profile_1795300000002 on linux with tauri on linux with tauri
+33 sequences, sha256 f0154a2aae451baaae8d752e3ff191095d26ec3112465f78070a5a7df760e9c3
+
+## random lists 0 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 83553e66f885d96e5d0b8e40a87a3a82a80a841031ddb1650b0f09f89b6968ba
+
+## random lists 1 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 41dc609a9e931fae9e88284109d37ad3536bbabb295b6d1dd35a67f913a3b09a
+
+## random lists 2 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 26815855e9371503b645b3a94755d4a5ae286e51e97523ccaa838cb47f19e590
+
+## random lists 3 on macos with tauri on macos with tauri
+33 sequences, sha256 b6a8024386d337b31080f720c94e9bea2f4a50736066f174c481ce497c9e161c
+
+## random lists 4 on windows with tauri on windows with tauri
+33 sequences, sha256 bd6b08dc07292a101b1ae3b52aa666afd6cde35025730141aa1c34118a1a0a74
+
+## random lists 5 on linux with tauri on linux with tauri
+33 sequences, sha256 afc51cb154927b03377cb910efa2167d885aa2f6350cf7523a067ee4f0797350
+
+## random lists 6 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 2ce71b78dba1f1a358d8cdd265dc0836759d166a0abc291b750dc701731e0e8a
+
+## random lists 7 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 143986297e4eb84cebdeb313ba8277898f9f54a4381aaf6198055bc84f5dd393
+
+## random lists 8 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 8bf0f1546bd2358e5375badb36374c57917675d51000b343d56277691ca0812a
+
+## random lists 9 on macos with tauri on macos with tauri
+33 sequences, sha256 c8c05c4023caf029282bb67960ef2847133a1df0c63819439de1719858f8b880
+
+## random lists 10 on windows with tauri on windows with tauri
+33 sequences, sha256 61d327aef24d2ab35b53d6694224dac3c9db8d6c8d6173a1c829c39108401888
+
+## random lists 11 on linux with tauri on linux with tauri
+23 sequences, sha256 22151dc6c2d03596cffdaaf81902779d6fd2262114d98700efe742bdd38c6552
+
+## random lists 12 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 40429af7445deb4d9ed076cd071a483aad877087684719217c5fe7e750098e43
+
+## random lists 13 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 9f1a040b9d6ffed4fc24824114d603b8b00910f8c55f37cf57a43f10597e16b6
+
+## random lists 14 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 f4e046ed074bf8d2743c428144b2e98c0174865b2c4ee9f14668c4d87b837f1a
+
+## random lists 15 on macos with tauri on macos with tauri
+33 sequences, sha256 07096005dad13f299b8766e16c85f68aa62fa8124d3b52d3dbcb02b351aa1d24
+
+## random lists 16 on windows with tauri on windows with tauri
+33 sequences, sha256 d1a0f8fbf8dbfc1c27787b1776932b9e6194ec484817a37e1f0737360f0176b3
+
+## random lists 17 on linux with tauri on linux with tauri
+33 sequences, sha256 2faa36a4c883c7c22c1a33974bf35f826ad2e3baf08e8a9a60c895f870d75f67
+
+## random lists 18 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 3f5e95f9fce128d3b7c6b29ab2326eedb16a077830f7c3bc553a6c59415f0943
+
+## random lists 19 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 69f8e6f5288eaf79dbf700c97f331d4961b106eb99331a0141f54f9e378b31aa
+
+## random lists 20 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 91f5b25d29c769703f20ca7ce95612078d16cce590b1319eccb7f04c58772ada
+
+## random lists 21 on macos with tauri on macos with tauri
+33 sequences, sha256 83762e7025deb8863fcf597c4bec418b9250b1106ca95e0f3ddb2fc670b604f8
+
+## random lists 22 on windows with tauri on windows with tauri
+33 sequences, sha256 e44df3a953550a5e4f5559fd658f3872d4e7aa4761275808efde5f09032d4444
+
+## random lists 23 on linux with tauri on linux with tauri
+33 sequences, sha256 27d2c76da16ba2016ca213a3208456d4dbf2e6853dc1cfe0c9c1e08504f70db5
+
+## random lists 24 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 4e1c2905af472f7a635c6b37d24584e32e84f11fd12e4105108d57ceb80aa3c4
+
+## random lists 25 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 6f02f40701b3bd55522e3c5ebcbb2a0f3d5d277073fb73d65df019913db7bef0
+
+## random lists 26 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 de05f3a88c85ce8eff6e6d03ef4a6a87fc073e99e72e4e5b4e12526929c833cc
+
+## random lists 27 on macos with tauri on macos with tauri
+33 sequences, sha256 8bde8603b5d70cbacc4997ef4581cb74ae982b1acf1dae09f55fc56abee0be64
+
+## random lists 28 on windows with tauri on windows with tauri
+33 sequences, sha256 50922ca49b3f04c74cc0971fe656cabec8594e8fd0e627a58c9f4c935eb5dd93
+
+## random lists 29 on linux with tauri on linux with tauri
+33 sequences, sha256 af7a910bf29aa41e1fb314ad3c2c0085da5e1919bd909e2292284fe5b4537c4f
+
+## random lists 30 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 08bf650824c30fbda14076c7e1d2ca46e18a44688682f71d70ed53411a364885
+
+## random lists 31 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 a7d2f5b68b4f72409a6b76c27a1dcf20595d56f7d651fc257a3a2486e0f851f1
+
+## random lists 32 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 8ed65125fa89beed695da087f74a76959ac3359dfed7843298e32fedf95d8432
+
+## random lists 33 on macos with tauri on macos with tauri
+33 sequences, sha256 bc6ffe7ebe4e582d7e6afb2f27abcd1033b98966e4426701e026d3e2dbaf80f6
+
+## random lists 34 on windows with tauri on windows with tauri
+33 sequences, sha256 01251c3358a5179ff4bd20aa99cbc87584747e215f8fa3fdb88359059fe060f9
+
+## random lists 35 on linux with tauri on linux with tauri
+33 sequences, sha256 b71e751a919201e1526cd1e2ee26f33e01e38040dd59eb99755063fd89d93ca3
+
+## random lists 36 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 a539e802937bd37ce2b33cbf0e06295ec8be6cf04bcc9ba6e925f283bfb47314
+
+## random lists 37 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 49c29774c3954da54e9272289b8509759e74a1afd096d6c62223df3e4142cb62
+
+## random lists 38 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 5be2db332c4cb6bc4832303f8cab56541823257b92850cb82ae539ce54b6212c
+
+## random lists 39 on macos with tauri on macos with tauri
+33 sequences, sha256 30ad31de2d552e6a868891c1e82cbd8a042f71ef32f542edda2746fddff5d669
+
+## random lists 40 on windows with tauri on windows with tauri
+33 sequences, sha256 b4ff1a7b7de88f83081dc347724a1e3cc587261585041c0a63d1d8c789a96057
+
+## random lists 41 on linux with tauri on linux with tauri
+23 sequences, sha256 22151dc6c2d03596cffdaaf81902779d6fd2262114d98700efe742bdd38c6552
+
+## random lists 42 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 daf03c6eb8102f6af0d18d8a737cc90a9d90d1c508855778d7fd162cd71fc443
+
+## random lists 43 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 2e31a435f540e57fbf454751fcfb75afb075827bdfb33957c49279514aaa6815
+
+## random lists 44 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 def247f761d67d77366433dac3d7133fb73071547274903e9e2bdf2f83bee8a9
+
+## random lists 45 on macos with tauri on macos with tauri
+33 sequences, sha256 f9df4c32bdd3d1c5a5c6707e267608288a11ff700a88a7b6936eb37ed0cb2c31
+
+## random lists 46 on windows with tauri on windows with tauri
+33 sequences, sha256 ef3acfae98b48fe5076419d2afb14ab462c8ec507156ca7b428f252dfa12ac99
+
+## random lists 47 on linux with tauri on linux with tauri
+23 sequences, sha256 22151dc6c2d03596cffdaaf81902779d6fd2262114d98700efe742bdd38c6552
+
+## random lists 48 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 f71337dec0ee96565454acdd6ca179f82ab8e068310f10b71784c99e8e2e58dc
+
+## random lists 49 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 f4134fefeee2852fa025b2312cee19aa63ff6bef123491f2b2b6f49881fc70cc
+
+## random lists 50 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 d5f4ec93fa8ceb346b8e7b590e4870255120a731ca53db201c424563880dab01
+
+## random lists 51 on macos with tauri on macos with tauri
+33 sequences, sha256 71bc0577cfa7e0c03aae1d3f3a7de6a455c2705956672197626b5533cae55952
+
+## random lists 52 on windows with tauri on windows with tauri
+23 sequences, sha256 22151dc6c2d03596cffdaaf81902779d6fd2262114d98700efe742bdd38c6552
+
+## random lists 53 on linux with tauri on linux with tauri
+33 sequences, sha256 77b7ddb2694b4a6cd8ca3230e310093be45d5933b6e4eeec1bc77432f10184e6
+
+## random lists 54 on macos with handy-keys on macos with handy-keys
+33 sequences, sha256 bcdacd9bdbd19ecdd029c42fcbdbf70e9073ffc112f3cfc1eb298bb7dca991cd
+
+## random lists 55 on windows with handy-keys on windows with handy-keys
+33 sequences, sha256 864e54d08691fed338603d3309b558ccd61e325c111f43cfe5561136a67ca0c6
+
+## random lists 56 on linux with handy-keys on linux with handy-keys
+33 sequences, sha256 37f8d86a6c980e9926aa51ec0687dc9b465787d34886e535c6f5d620cfea6ccc
+
+## random lists 57 on macos with tauri on macos with tauri
+33 sequences, sha256 dd6429d7216f9d4658266b7e1445a10c39a523d7bf8d746eceb378a01535f8e8
+
+## random lists 58 on windows with tauri on windows with tauri
+33 sequences, sha256 488ea72d0ad3f49562d22935dd01eabb3e96b171101d2bf2c44d9adde1b1b97a
+
+## random lists 59 on linux with tauri on linux with tauri
+33 sequences, sha256 95392fa4a89dbffed46759b52fd933f2a9545ed136578d46157b56344b008a98

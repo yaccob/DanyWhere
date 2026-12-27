@@ -35,8 +35,8 @@ pub(super) struct App {
     pub settings: AppSettings,
     /// The profile whose keys apply, none for the defaults.
     pub layer: Option<String>,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
+    pub platform: KeyPlatform,
+    pub library: KeyboardImplementation,
     /// Another app holds the keys (macOS Secure Input): the shortcuts come
     /// through the system's (`profile_sync::shadows_in`).
     locked: bool,
@@ -44,10 +44,10 @@ pub(super) struct App {
     fresh: BTreeMap<String, Arc<Kept>>,
     /// What each of them is with the system's shortcuts, kept as long.
     through_system: Vec<(Arc<Kept>, Arc<Kept>)>,
-    followed: Option<Followed>,
+    pub followed: Option<Followed>,
     pub standing: Standing,
     pub registered: BTreeMap<String, ShortcutBinding>,
-    recording: bool,
+    pub recording: bool,
     /// Whether the microphone opens.
     pub opens: bool,
     pub did: Vec<String>,
@@ -196,6 +196,9 @@ const REFUSED: &str = "didn't open";
 pub(super) struct Shared(Arc<Mutex<App>>);
 
 impl Shared {
+    pub(super) fn of(app: App) -> Self {
+        Self(Arc::new(Mutex::new(app)))
+    }
     pub(super) fn app(&self) -> std::sync::MutexGuard<'_, App> {
         self.0.lock().unwrap()
     }
@@ -317,13 +320,14 @@ pub(super) struct Desk {
     pub may_be_taken_off: bool,
 }
 
-impl Desk {
+impl App {
+    /// At rest, the defaults' keys registered.
     pub(super) fn new(
         settings: &AppSettings,
         platform: KeyPlatform,
         library: KeyboardImplementation,
     ) -> Self {
-        let mut app = App {
+        let mut app = Self {
             settings: settings.clone(),
             layer: None,
             platform,
@@ -339,9 +343,20 @@ impl Desk {
             did: Vec::new(),
             passes: Vec::new(),
         };
-        assert!(app.kept().runs, "the workflow runs");
         app.sync();
-        let shared = Shared(Arc::new(Mutex::new(app)));
+        app
+    }
+}
+
+impl Desk {
+    pub(super) fn new(
+        settings: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Self {
+        let mut app = App::new(settings, platform, library);
+        assert!(app.kept().runs, "the workflow runs");
+        let shared = Shared::of(app);
         let desk = Self {
             shared,
             state: CoordinatorState::new(),
@@ -361,15 +376,6 @@ impl Desk {
             Some(_) => desk.by_rules(),
             None => desk,
         }
-    }
-
-    /// The same desk, still at rest, where the run by the rules decides.
-    pub(super) fn by_rules(mut self) -> Self {
-        let runner = Shared(self.shared.0.clone());
-        let board = PhaseBoard::default();
-        let control = super::super::by_rules::control::Control::new(runner, board);
-        self.control = Some(Box::new(control));
-        self
     }
 
     /// [`Self::new`] on macOS while another app holds the keys.
@@ -405,20 +411,6 @@ impl Desk {
         }
         if !self.busy && matches!(self.phase(), DictationPhase::Processing { .. }) {
             self.finish();
-        }
-    }
-
-    pub(super) fn phase(&self) -> DictationPhase {
-        match &self.control {
-            Some(control) => control.phase(),
-            None => self.state.phase(),
-        }
-    }
-
-    fn next_deadline(&self) -> Option<(Instant, Step)> {
-        match &self.control {
-            Some(control) => control.rules.next_due().map(|at| (at, Step::TimePassed)),
-            None => self.state.next_deadline(),
         }
     }
 
@@ -585,6 +577,8 @@ impl Desk {
             assert!(fine, "{combo} was taken off while down");
             if !there {
                 self.down.remove(at);
+                // Nor does it judge a press of one that is gone any more.
+                self.held_back.take_if(|back| back == combo);
                 self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
                 return;
             }
@@ -1028,7 +1022,7 @@ fn the_same_key_starts_an_instruction_in_another_circle() {
 
 /// A press that ends a recording of a spoken instruction in the factory's
 /// workflow.
-fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Option<Exit> {
+pub(super) fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Option<Exit> {
     let library = settings.keyboard_implementation;
     let kept = KeptWorkflows::default().of(settings, platform, library);
     let phases = crate::workflow::phases_of(&kept.made.workflow);

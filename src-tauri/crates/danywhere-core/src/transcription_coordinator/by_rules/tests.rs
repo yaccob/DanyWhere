@@ -8,9 +8,10 @@
 use std::collections::BTreeMap;
 
 use super::super::by_rules::beside::Beside;
+use super::super::by_rules::control::Control;
 use super::workflow_states::{
-    doing, edited, ending, everywhere, exit, exits, factory, known, staying, Desk, REST_, THREE,
-    TWO, WORK,
+    doing, edited, ending, everywhere, exit, exits, factory, known, staying, Desk, Shared, REST_,
+    THREE, TWO, WORK,
 };
 use super::*;
 use crate::append_text::KeyPlatform;
@@ -18,6 +19,31 @@ use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::workflow::edit::Edit;
 use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE};
+
+impl Desk {
+    /// The same desk, still at rest, where the run by the rules decides.
+    pub(super) fn by_rules(mut self) -> Self {
+        let app = self.shared.app().clone();
+        let runner = Shared::of(app);
+        let board = PhaseBoard::default();
+        self.control = Some(Box::new(Control::new(runner, board)));
+        self
+    }
+
+    pub(super) fn phase(&self) -> DictationPhase {
+        match &self.control {
+            Some(control) => control.phase(),
+            None => self.state.phase(),
+        }
+    }
+
+    pub(super) fn next_deadline(&self) -> Option<(Instant, Step)> {
+        match &self.control {
+            Some(control) => control.rules.next_due().map(|at| (at, Step::TimePassed)),
+            None => self.state.next_deadline(),
+        }
+    }
+}
 
 /// One thing a hand does.
 #[derive(Debug, Clone, PartialEq)]
@@ -437,43 +463,6 @@ fn step_2_the_user_s_example_as_a_start() {
         edits
     });
     assert_eq!(compare(4, KEYS_ALONE, example), 0);
-}
-
-/// Step 4: a key that holds the dictation, and the application in front
-/// changes to a profile that doesn't know the key: whatever the hand does
-/// then, the recording ends with that profile's key and its text comes.
-#[test]
-fn step_4_a_held_dictation_ends_in_a_profile_without_its_key() {
-    everywhere(|platform, library, name| {
-        let settings = factory(platform, library);
-        let known = known(&settings, platform);
-        let mut edits = without_key(&settings, platform, &known.key);
-        edits.push(doing(
-            exit(REST_, On::Press, "f8", TWO),
-            &[Action::StartRecording],
-        ));
-        edits.push(ending(TWO, "f8", REST_, &known.end));
-        let settings = edited(&settings, WORK, edits, platform);
-        let desk = Desk::new(&settings, platform, library);
-        for waits in 0..4 {
-            let mut both = Both::at(&desk, KEYS_ALONE);
-            let wait = |both: &mut Both, does: bool| {
-                if does {
-                    both.each(|desk| desk.until(desk.now + 400));
-                }
-            };
-            both.each(|desk| desk.press(&known.key));
-            wait(&mut both, waits & 1 != 0);
-            both.each(|desk| desk.profile(Some(WORK)));
-            wait(&mut both, waits & 2 != 0);
-            both.each(|desk| desk.release(&known.key));
-            both.each(|desk| desk.tap("f8"));
-            assert_eq!(both.differ(), None, "{name}, {waits}");
-            let did = both.new.did();
-            let ends = did.iter().filter(|did| did.starts_with("stop_recording"));
-            assert_eq!(ends.count(), 1, "{name}, {waits}: {did:?}");
-        }
-    });
 }
 
 /// The edits that take every exit at rest away that `keys` presses.

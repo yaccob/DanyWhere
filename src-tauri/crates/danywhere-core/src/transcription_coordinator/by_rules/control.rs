@@ -38,7 +38,7 @@ pub(in super::super) struct Control<R> {
     /// The microphone was found open at rest and is being closed.
     closes: bool,
     /// The number of the offer that stands, and of the last one.
-    offer: Option<u32>,
+    pub(in super::super) offer: Option<u32>,
     last_offer: u32,
 }
 
@@ -425,7 +425,7 @@ impl<R: EffectRunner> Control<R> {
 
     /// After a panic the take it was about is dropped and the run begins
     /// anew ([`recover_after_panic`]).
-    fn recover(&mut self) {
+    pub(in super::super) fn recover(&mut self) {
         error!("Transcription coordinator: a step panicked; its take is dropped");
         let binding_id = self.rules.binding_id();
         let recorded = self.rules.phase() != DictationPhase::Idle && !binding_id.is_empty();

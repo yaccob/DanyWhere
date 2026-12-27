@@ -549,7 +549,13 @@ impl ByRules {
                 self.runs.iter_mut().for_each(|runs| runs.held_by = None);
             }
         }
+        let at = effects.len();
         self.carry_out(orders, effects);
+        // An end shows what it ends itself (`EffectRunner::stop`), not before:
+        // a recording that was secret until then would flash up.
+        if let [Effect::Reveal { .. }, Effect::Stop { .. }, ..] = &effects[at..] {
+            effects.remove(at);
+        }
         self.hold_together(effects);
     }
 
