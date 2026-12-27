@@ -137,29 +137,30 @@ fn a_key_down_on_some_ways_only_can_be_pressed() {
     );
 }
 
-/// A press that does nothing puts its key down only where a state ahead
-/// waits for it to go up.
+/// A press without steps back to its own state says that the state ignores
+/// the key.
 #[test]
 fn a_key_a_state_ignores_is_not_down_there() {
-    let mut exits = vec![
+    let workflow = of(vec![
         press(0, "f9", 1, start()),
         press(1, "tab", 1, vec![]),
         release(1, "f9", 0, ending()),
-    ];
-    assert_eq!(
-        at(&of(exits.clone()), 1).down,
-        [down("f9", true, false, false)]
-    );
-    assert_eq!(at(&of(exits.clone()), 0).down, []);
-    exits.push(time(1, "f9", 2, vec![]));
-    exits.push(release(2, "tab", 0, ending()));
-    assert_eq!(
-        at(&of(exits), 1).down,
-        [
-            down("f9", true, false, false),
-            down("tab", false, false, true)
-        ]
-    );
+    ]);
+    assert_eq!(at(&workflow, 1).down, [down("f9", true, false, false)]);
+    assert_eq!(at(&workflow, 0).down, []);
+}
+
+/// Without an exit for its release a secret recording goes when its key goes
+/// up: whoever is in its state holds the key.
+#[test]
+fn the_key_of_a_secret_recording_is_down_as_long_as_it_runs() {
+    let secret = vec![Step::of(Action::StartSecret)];
+    let workflow = of(vec![
+        press(0, "f9", 1, secret),
+        time(1, "f9", 2, vec![Step::of(Action::RevealRecording)]),
+        release(2, "f9", 0, ending()),
+    ]);
+    assert_eq!(at(&workflow, 1).down, [down("f9", true, false, false)]);
 }
 
 /// Space is down in 3 on either way, ⌃ Space on one, ⌥ Space on the other:

@@ -1303,7 +1303,8 @@ fn a_workflow_is_built_up_from_nothing() {
         }
         assert_eq!(plain(&empty).exits, []);
         let onto_nothing = |like: Option<&Exit>| {
-            let mut ends = adds(Target::New(1), On::Press, FIRST, HOME, Some(drawn.finish()));
+            let new = Target::New;
+            let mut ends = adds(new(2), On::Press, FIRST, new(3), Some(drawn.finish()));
             if let Edit::AddExit { like: of, .. } = &mut ends {
                 *of = like.map(|exit| exit.id.clone());
             }
@@ -1314,7 +1315,9 @@ fn a_workflow_is_built_up_from_nothing() {
                 Target::New(1),
                 Action::StartRecording,
             );
-            changed(&empty, &together(vec![begins, ends]), platform).map(|(next, _)| next)
+            let up = |from: Target, to: Target| adds(from, On::Release, FIRST, to, None);
+            let edits = vec![begins, up(new(1), new(2)), ends, up(new(3), HOME)];
+            changed(&empty, &together(edits), platform).map(|(next, _)| next)
         };
         let from_nothing = onto_nothing(None).expect("an end of its own");
         // "That part of the workflow isn't there any more …"

@@ -84,3 +84,6 @@ pub(super) fn brought(before: &Workflow, after: &Workflow, edit: &Edit) -> Optio
         .find(|one| !had.contains(one) && !(older && one.code == REST_WITH_KEY))
         .map(|one| format!("{}:{}", one.code, one.keys))
 }
+
+#[cfg(test)]
+mod tests;

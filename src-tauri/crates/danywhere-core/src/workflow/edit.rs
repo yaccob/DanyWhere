@@ -275,6 +275,9 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     let after_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
     let pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
 
+    if let Some(impossible) = super::impossible::brought(workflow, &changed, edit) {
+        return Err(Refused::new(impossible));
+    }
     taken_away::refused_by_the_checks(workflow, &changed, edit, along, &context.checks)?;
     if let Err(unnamed) = nameable(&changed, context.lists) {
         if nameable(workflow, context.lists).is_ok() {

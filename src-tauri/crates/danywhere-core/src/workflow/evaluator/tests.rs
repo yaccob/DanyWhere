@@ -8,14 +8,14 @@ use super::super::tests::{ending, exit};
 use super::*;
 
 /// Where a run is, for a test that hands it one event after the other.
-struct Run<'w> {
-    evaluator: Evaluator<'w>,
+struct Run {
+    evaluator: Evaluator,
     place: Place,
     now_ms: u64,
 }
 
-impl<'w> Run<'w> {
-    fn of(workflow: &'w Workflow) -> Self {
+impl Run {
+    fn of(workflow: &Workflow) -> Self {
         Self {
             evaluator: Evaluator::of(workflow),
             place: Place::rest(),
@@ -125,14 +125,85 @@ fn every_way_the_rules_were_written_with_goes_as_it_says() {
                 if let Some(recording) = moved.get("recording") {
                     let recording: Recording = serde_json::from_value(recording.clone()).unwrap();
                     let state = run.place.state;
-                    assert!(run.evaluator.records(state) == recording, "{name}");
+                    assert!(run.evaluator.recording(state) == recording, "{name}");
                 }
             }
             assert!(run.evaluator.is_rest(&run.place), "{way}");
         }
         counts.push(ways.len());
     }
-    assert_eq!(counts, [7, 38, 40, 10]);
+    assert_eq!(counts, [7, 38, 40, 10, 3, 5, 4]);
+}
+
+/// The ways of the reports of the keys, by what the workflow hears of them.
+#[test]
+fn what_the_workflow_hears_of_the_keys_leads_where_the_rules_say() {
+    let file: Value = serde_json::from_str(include_str!("../tests/rules_cases.json")).unwrap();
+    let factory: Value = serde_json::from_str(include_str!("../factory-macos.json")).unwrap();
+    let workflow = |name: &str| {
+        let mut stored = factory.clone();
+        let mut cases = file["cases"].as_array().unwrap().iter();
+        let case = cases.find(|case| case["workflow"] == name).unwrap();
+        if let Some(exits) = case.get("exits") {
+            stored["exits"] = exits.clone();
+        }
+        Workflow::from_json(&stored).unwrap()
+    };
+    let reports = file["reports"].as_array().unwrap();
+    assert_eq!(reports.len(), 9);
+    for report in reports {
+        let mut run = Run::of(&workflow(report["workflow"].as_str().unwrap()));
+        let mut texts = 0;
+        // The key whose release or hold time is over once nothing is said.
+        let mut last = "";
+        // A release counts at the moment the key went up, however long it
+        // waited.
+        let mut up_ms = 0;
+        for moment in report["way"].as_array().unwrap() {
+            let name = format!("{}, {moment}", report["why"]);
+            run.now_ms = moment["at_ms"].as_u64().unwrap();
+            let keys = moment["keys"].as_str().unwrap_or(last);
+            let heard: Vec<&str> = moment["hears"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|heard| heard.as_str().unwrap())
+                .collect();
+            let events = match heard.as_slice() {
+                // The key that is known to be pressed anew says it by itself.
+                ["release", "press"] if keys == last => vec![Happening::PressAnew(keys.into())],
+                [] if moment["repeat"] == "no" => vec![Happening::PressAnew(keys.into())],
+                heard => heard
+                    .iter()
+                    .map(|heard| match *heard {
+                        "press" => Happening::Press(keys.into()),
+                        "release" if moment["report"] == "down" => Happening::Release(last.into()),
+                        "release" => Happening::Release(keys.into()),
+                        "time" => Happening::TimePassed,
+                        "cancel" => Happening::Cancel,
+                        heard => panic!("{heard}"),
+                    })
+                    .collect(),
+            };
+            if moment["report"] == "up" {
+                up_ms = run.now_ms;
+            }
+            for event in events {
+                let at_ms = match event {
+                    Happening::Release(_) => up_ms,
+                    _ => run.now_ms,
+                };
+                let answer = run.evaluator.step(&run.place, &event, at_ms);
+                texts += acts(&answer).iter().filter(|act| **act == "insert").count();
+                run.place = answer.place;
+            }
+            assert_eq!(moment["state"], run.place.state, "{name}");
+            assert_eq!(moment["texts"], texts, "{name}");
+            if moment.get("keys").is_some() {
+                last = keys;
+            }
+        }
+    }
 }
 
 #[test]
@@ -175,6 +246,163 @@ fn a_release_after_the_hold_time_is_a_long_one() {
     }
 }
 
+/// No exit names what becomes of a secret recording when its key goes up or
+/// another one is pressed: it goes, the key held back is the app's in front,
+/// and the other key counts where the workflow is then.
+#[test]
+fn a_secret_recording_no_exit_ends_is_dropped_and_its_key_handed_on() {
+    let secret = || vec![Step::of(Action::StartSecret)];
+    let workflow = workflow_of(vec![
+        exit("start", 0, On::Press, Some("alt+space"), 1, secret()),
+        exit("f9", 0, On::Press, Some("f9"), 2, vec![]),
+        exit("f9 up", 2, On::Release, Some("f9"), 0, vec![]),
+    ]);
+    let handed_on = |answer: &Answer| {
+        assert_eq!(acts(answer), ["discard_recording", "pass_key"]);
+        assert!(answer.acts.iter().all(|act| act.exit.is_none()));
+        assert_eq!(answer.acts[1].step.key.as_deref(), Some("alt+space"));
+    };
+    let mut run = Run::of(&workflow);
+    run.press("alt+space");
+    let up = run.release("alt+space");
+    handed_on(&up);
+    assert!(run.evaluator.is_rest(&run.place));
+
+    for (keys, taken, state) in [("a", vec![], 0), ("f9", vec!["f9"], 2)] {
+        run = Run::of(&workflow);
+        run.press("alt+space");
+        let other = run.press(keys);
+        handed_on(&other);
+        assert_eq!(other.taken, taken);
+        assert_eq!(other.to_app, taken.is_empty(), "{keys}");
+        assert_eq!(run.place.state, state);
+        assert!(run.release("alt+space").acts.is_empty());
+    }
+    // A key that didn't begin it drops nothing by going up.
+    let mut run = Run::of(&workflow);
+    run.press("f9");
+    run.place.state = 1;
+    assert!(run.release("f9").acts.is_empty());
+    assert_eq!(run.place.state, 1);
+}
+
+/// The library that holds a key back says itself whether it was a tap.
+#[test]
+fn no_clock_counts_for_a_key_that_is_held_back() {
+    let workflow = space();
+    let mut run = Run::of(&workflow);
+    let pressed = run.does(Happening::PressHeldBack("space".to_string()));
+    assert_eq!(pressed.taken, ["start"]);
+    assert_eq!(pressed.next_hold, None);
+    run.now_ms += 10_000;
+    assert_eq!(run.release("space").taken, ["tapped"]);
+    run.press("space");
+    run.release("space");
+    run.does(Happening::PressHeldBack("space".to_string()));
+    assert_eq!(run.hold("space").taken, ["held"]);
+    assert_eq!(run.release("space").taken, ["let go"]);
+}
+
+/// The text is post-processed with the instruction, not before it.
+#[test]
+fn a_post_processing_before_a_spoken_instruction_is_no_action() {
+    let steps = |actions: &[Action]| actions.iter().cloned().map(Step::of).collect();
+    let cut = [
+        Action::StopRecording,
+        Action::Recognize,
+        Action::PostProcess,
+        Action::StartInstruction,
+    ];
+    let workflow = workflow_of(vec![
+        exit(
+            "start",
+            0,
+            On::Press,
+            Some("a"),
+            1,
+            steps(&[Action::StartRecording]),
+        ),
+        exit("cut", 1, On::Release, Some("a"), 2, steps(&cut)),
+    ]);
+    let mut run = Run::of(&workflow);
+    run.press("a");
+    let cut = run.release("a");
+    assert_eq!(
+        acts(&cut),
+        ["stop_recording", "recognize", "start_instruction"]
+    );
+    assert_eq!(run.evaluator.records(2), StatePhase::Instruction);
+}
+
+/// A hold time whose exit counts as not drawn hasn't passed: once the exit
+/// counts it does, if the key is still down.
+#[test]
+fn a_hold_time_left_out_passes_once_its_exit_counts() {
+    let workflow = space();
+    let evaluator = Evaluator::of(&workflow);
+    let place = evaluator.step(&Place::rest(), &Happening::Press("space".into()), 0);
+    let left_out = |exit: &Exit| exit.id == "held";
+    let time = Happening::TimePassed;
+    let waits = evaluator.step_without(&place.place, &time, 1_000, left_out);
+    assert!(waits.taken.is_empty());
+    assert_eq!(waits.next_hold, None);
+    assert_eq!(waits.place.state, 1);
+    let next = evaluator.next_hold(&waits.place).unwrap();
+    assert_eq!(next.at_ms, 300);
+    assert_eq!(evaluator.step(&waits.place, &time, 1_000).taken, ["held"]);
+}
+
+/// A cancel leads back to the state the recording began in, with the keys
+/// still down in it: their release leads on from there, also one that came
+/// during the recording.
+#[test]
+fn a_cancelled_recording_leads_back_with_the_keys_it_found_down() {
+    let record = || vec![Step::of(Action::StartRecording)];
+    let workflow = workflow_of(vec![
+        exit("in", 0, On::Press, Some("ctrl+f9"), 1, vec![]),
+        exit("in up", 1, On::Release, Some("ctrl+f9"), 2, vec![]),
+        exit("t", 1, On::Press, Some("t"), 3, record()),
+        exit("out", 2, On::Press, Some("ctrl+f9"), 4, vec![]),
+        exit("out up", 4, On::Release, Some("ctrl+f9"), 0, vec![]),
+        exit("space", 0, On::Press, Some("ctrl+space"), 5, record()),
+    ]);
+    for up_before in [false, true] {
+        let mut run = Run::of(&workflow);
+        run.press("ctrl+f9");
+        run.press("t");
+        if up_before {
+            run.release("ctrl+f9");
+        }
+        let cancelled = run.does(Happening::Cancel);
+        assert_eq!(cancelled.let_go, ["t"], "{up_before}");
+        if !up_before {
+            assert_eq!((run.place.state, run.down()), (1, vec!["ctrl+f9"]));
+            assert_eq!(run.press("t").taken, ["t"], "as before");
+            run.does(Happening::Cancel);
+            assert_eq!(run.release("ctrl+f9").taken, ["in up"]);
+        }
+        assert_eq!((run.place.state, run.down()), (2, vec![]));
+    }
+    // Begun by a release: the state it left had the key down.
+    let by_release = workflow_of(vec![
+        exit("f9", 0, On::Press, Some("f9"), 1, vec![]),
+        exit("f9 up", 1, On::Release, Some("f9"), 2, record()),
+    ]);
+    let mut run = Run::of(&by_release);
+    run.press("f9");
+    run.release("f9");
+    run.does(Happening::Cancel);
+    assert_eq!((run.place.state, run.down()), (0, vec![]));
+    // A start that lets go of a key first doesn't find it down.
+    let mut run = Run::of(&workflow);
+    run.press("ctrl+f9");
+    run.release("ctrl+f9");
+    run.press("ctrl+f9");
+    assert_eq!(run.press("ctrl+space").taken, ["out up", "space"]);
+    run.does(Happening::Cancel);
+    assert_eq!((run.place.state, run.down()), (0, vec![]));
+}
+
 #[test]
 fn a_key_that_is_down_is_not_pressed_again() {
     let workflow = space();
@@ -184,9 +412,15 @@ fn a_key_that_is_down_is_not_pressed_again() {
     let again = run.press("ctrl+space");
     assert!(again.taken.is_empty() && !again.to_app);
     assert_eq!(run.place, before);
-    // Whoever knows that it went up says so.
-    let anew = run.does(Happening::PressAnew("space".to_string()));
-    assert_eq!(anew.taken, ["tapped", "end"]);
+    // Known to be no repeat: during a recording the key counts as held on;
+    // else its release was lost and comes first.
+    let anew = Happening::PressAnew("space".to_string());
+    assert!(run.does(anew.clone()).taken.is_empty());
+    assert_eq!(run.place, before);
+    run.release("space");
+    run.press("space");
+    assert_eq!(run.place.state, 4);
+    assert_eq!(run.does(anew).taken, ["up", "start"]);
 }
 
 #[test]
@@ -198,11 +432,12 @@ fn a_key_without_an_exit_is_the_app_s_until_it_goes_up() {
     let mut run = Run::of(&workflow);
     assert!(run.press("f8").to_app);
     run.press("space");
-    assert!(run.press("f8").to_app, "its repeat");
     let up = run.release("f8");
-    assert!(up.to_app && up.taken.is_empty());
+    assert!(
+        up.taken.is_empty(),
+        "the state waits for a release of its own"
+    );
     assert_eq!(run.place.state, 1);
-    assert!(!run.release("f8").to_app, "it is up");
 }
 
 #[test]
@@ -246,6 +481,25 @@ fn a_press_takes_its_own_combination_first_then_the_one_without_held_modifiers()
         run.press("ctrl+shift+space");
         assert_eq!(run.press(keys).taken, [taken], "{keys}");
     }
+    // ⇧ is down from the first combination, its key up or not, until a press
+    // without it: then it was pressed for the new one.
+    let mut run = Run::of(&workflow);
+    run.press("ctrl+shift+space");
+    run.release("ctrl+shift+space");
+    for (keys, taken) in [("shift+tab", "tab"), ("tab", "tab"), ("shift+tab", "other")] {
+        assert_eq!(run.press(keys).taken, [taken], "{keys}");
+        run.release(keys);
+    }
+    // A modifier that is a key of its own is one beside others too.
+    let own = workflow_of(vec![
+        exit("hold", 0, On::Press, Some("option_right"), 1, vec![]),
+        exit("fn", 1, On::Press, Some("fn"), 2, vec![]),
+    ]);
+    let mut run = Run::of(&own);
+    run.press("option_right");
+    assert_eq!(run.press("option_right+fn").taken, ["fn"]);
+    run.release("option_right+fn");
+    assert_eq!(run.down(), ["option_right"], "by the name of its press");
     let mut run = Run::of(&workflow);
     run.press("ctrl+shift+space");
     assert!(run.press("alt").to_app, "a modifier alone is no other key");
@@ -271,8 +525,8 @@ fn another_start_key_counts_while_the_end_key_is_still_down() {
     let start = run.press("f9");
     assert_eq!(start.taken, ["up", "f9"]);
     assert_eq!(run.down(), ["f9"]);
-    let up = run.release("space");
-    assert!(up.taken.is_empty() && !up.to_app, "it was let go of");
+    assert_eq!(start.let_go, ["space"]);
+    assert!(run.release("space").taken.is_empty());
     assert_eq!(run.place.state, 5);
 }
 
@@ -306,8 +560,7 @@ fn a_cancelled_recording_leads_back_to_the_state_it_came_from() {
     assert_eq!(cancelled.acts[0].exit, None);
     assert!(cancelled.drops_the_work);
     assert_eq!(run.place.state, 2);
-    assert!(run.press("space").taken.is_empty(), "its repeat");
-    run.release("space");
+    assert_eq!(cancelled.let_go, ["space"]);
     assert_eq!(run.press("space").taken, ["start"]);
     run.does(Happening::Fail);
     assert!(run.does(Happening::Cancel).acts.is_empty());

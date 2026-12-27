@@ -8,7 +8,6 @@
 //! have in hand) with the values it needs and the ones it sets; one it
 //! doesn't name may have any value, and stays as it is.
 
-use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use serde::Deserialize;
@@ -44,7 +43,10 @@ pub(super) enum Work {
     Text,
     TextWithInstruction,
     Checked,
+    Processed,
     Done,
+    AwaitsInstruction,
+    Dropped,
 }
 
 /// Of an exit: whether it put its text into History.
@@ -159,14 +161,38 @@ pub(super) enum Leads {
     Counterpart,
 }
 
+/// Which keys a rule speaks of, where it isn't the one that moves.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Whose {
+    EveryKey,
+    /// The one whose exit began the recording that runs.
+    KeyOfTheRecording,
+    /// Those that weren't down where the recording began.
+    KeysSinceTheOrigin,
+}
+
+/// What follows an event for which a state had no exit.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Then {
+    /// It counts once more where it led.
+    TheEventAgain,
+}
+
 /// What an event does in a state without an exit for it.
 #[derive(Deserialize)]
 pub(super) struct Unanswered {
     event: String,
     #[serde(default)]
     needs: Needs,
+    /// It holds only for an event of this key.
+    only: Option<Whose>,
     pub to: Leads,
     changes: Changes,
+    /// The keys `changes` moves; the event's own where it names none.
+    pub of: Option<Whose>,
+    pub then: Option<Then>,
     /// What of the app goes with it (`at_work`: the last dictation).
     #[serde(default)]
     drops: Vec<String>,
@@ -178,8 +204,8 @@ impl Unanswered {
         self.changes.recording.unwrap_or(recording)
     }
 
-    /// What it makes of every key that is down, where it moves them.
-    pub fn every_key(&self) -> Option<KeyIs> {
+    /// What it makes of the keys it moves, where it moves any.
+    pub fn key(&self) -> Option<KeyIs> {
         self.changes.key
     }
 
@@ -204,13 +230,6 @@ struct DeferredIn {
     exits: Vec<String>,
 }
 
-/// How a name an older file has is read.
-#[derive(Deserialize)]
-struct OlderFile {
-    #[serde(default)]
-    reads: BTreeMap<String, String>,
-}
-
 #[derive(Deserialize)]
 struct EffectRule {
     id: String,
@@ -219,12 +238,51 @@ struct EffectRule {
     #[cfg(test)]
     #[serde(default)]
     beside: Vec<String>,
+    /// The step stands only right after one of these.
+    #[cfg(test)]
+    #[serde(default)]
+    right_after: Vec<String>,
+    /// The step stands only in an exit without these.
+    #[cfg(test)]
+    #[serde(default)]
+    never_with: Vec<String>,
+    /// The step is no action where one of these follows it in its exit.
+    #[serde(default)]
+    left_out_before: Vec<String>,
 }
 
 #[derive(Deserialize)]
 struct Case {
     needs: Needs,
     changes: Changes,
+    /// The name the files of workflows have for the step in this case,
+    /// where it isn't the rule's.
+    stored_as: Option<String>,
+}
+
+/// A rule of the keys; only the one of a lost release says more than words.
+#[derive(Deserialize)]
+struct KeyRule {
+    lost_release: Option<LostRelease>,
+}
+
+/// What a press of a key that is down means where whoever reports the keys
+/// knows that it is no repeat.
+#[derive(Deserialize)]
+struct LostRelease {
+    #[serde(rename = "where")]
+    within: Needs,
+    then: Lost,
+    otherwise: Lost,
+}
+
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Lost {
+    /// The key counts as still held, and the press is no event.
+    StillHeld,
+    /// The release comes first, then the press.
+    ReleaseFirst,
 }
 
 /// What an exit may end with: one of `any`.
@@ -253,8 +311,8 @@ pub(super) struct Rules {
     #[cfg(test)]
     exit_ends: Vec<ExitEnd>,
     rest: Rest,
+    keys: Vec<KeyRule>,
     deferred: Deferred,
-    older_files: Vec<OlderFile>,
 }
 
 /// The rules of `workflow-rules.json`, read once.
@@ -268,7 +326,7 @@ pub(super) fn rules() -> &'static Rules {
 
 /// The name the file has for the event `on`, whose files of workflows call
 /// the hold time "time"; none for one this version doesn't know.
-fn event_id(on: &On) -> &str {
+pub(super) fn event_id(on: &On) -> &str {
     match on {
         On::Time => "hold",
         on => on.name(),
@@ -286,14 +344,6 @@ impl Rules {
         };
         let rule = self.events.iter().find(|rule| rule.id == id)?;
         rule.needs.met(&now).then(|| rule.changes.of(&now).key)
-    }
-
-    /// The same key where the state has no exit for the event.
-    pub fn after_unanswered(&self, on: &On, key: KeyIs) -> Option<KeyIs> {
-        self.after(on, key)?;
-        let id = event_id(on);
-        let rule = self.unanswered.iter().find(|rule| rule.event == id)?;
-        Some(rule.changes.key.unwrap_or(key))
     }
 
     /// The key a press takes by `exit`, after it. One without steps that
@@ -314,11 +364,21 @@ impl Rules {
     }
 
     /// What the event `id` does where `recording` runs in a state without
-    /// an exit for it.
-    pub fn unanswered(&self, id: &str, recording: Recording) -> Option<&Unanswered> {
+    /// an exit for it; `began_it`: its key is the one that began the
+    /// recording.
+    pub fn unanswered(
+        &self,
+        id: &str,
+        recording: Recording,
+        began_it: bool,
+    ) -> Option<&Unanswered> {
         let now = Now::with(recording);
+        let of_it = |row: &&Unanswered| match row.only {
+            Some(Whose::KeyOfTheRecording) => began_it,
+            _ => true,
+        };
         let mut rows = self.unanswered.iter();
-        rows.find(|row| row.event == id && row.needs.met(&now))
+        rows.find(|row| row.event == id && row.needs.met(&now) && of_it(row))
     }
 
     /// Whether the event `on`, for which a state that records `recording`
@@ -355,8 +415,8 @@ impl Rules {
     /// What `action` does where the steps before it left `now`; `None`
     /// where it lacks what it needs, or isn't known.
     pub fn step(&self, action: &Action, now: &Now) -> Option<Now> {
-        let effect = self.effect(action)?;
-        let case = effect.cases.iter().find(|case| case.needs.met(now))?;
+        let mut cases = self.cases(action);
+        let case = cases.find(|case| case.needs.met(now))?;
         Some(case.changes.of(now))
     }
 
@@ -369,17 +429,47 @@ impl Rules {
         after.recording
     }
 
-    /// What `action` makes of the key it names, where it moves one.
-    pub fn moves_its_key(&self, action: &Action) -> Option<KeyIs> {
-        let cases = &self.effect(action)?.cases;
-        cases.iter().find_map(|case| case.changes.key)
+    /// Whether `step` is no action, as the steps after it, `rest`, say.
+    pub fn left_out(&self, step: &Step, rest: &[Step]) -> bool {
+        let mut rules = self.effects.iter();
+        let rule = rules.find(|rule| rule.id == step.action.name());
+        rule.is_some_and(|rule| {
+            let mut before = rule.left_out_before.iter();
+            before.any(|before| rest.iter().any(|step| step.action.name() == before))
+        })
     }
 
-    fn effect(&self, action: &Action) -> Option<&EffectRule> {
-        let mut names = self.older_files.iter().map(|older| &older.reads);
-        let name = names.find_map(|reads| reads.get(action.name()));
-        let name = name.map_or(action.name(), String::as_str);
-        self.effects.iter().find(|rule| rule.id == name)
+    /// What a key whose release was lost counts as at its next press, where
+    /// `recording` runs.
+    pub fn lost_release(&self, recording: Recording) -> Lost {
+        let mut rules = self
+            .keys
+            .iter()
+            .filter_map(|rule| rule.lost_release.as_ref());
+        rules.next().map_or(Lost::ReleaseFirst, |rule| {
+            if rule.within.met(&Now::with(recording)) {
+                rule.then
+            } else {
+                rule.otherwise
+            }
+        })
+    }
+
+    /// What `action` makes of the key it names, where it moves one.
+    pub fn moves_its_key(&self, action: &Action) -> Option<KeyIs> {
+        self.cases(action).find_map(|case| case.changes.key)
+    }
+
+    /// The cases of the effect `action` is, by its name in the files of
+    /// workflows, which can be another in one case than in the others.
+    fn cases<'r>(&'r self, action: &'r Action) -> impl Iterator<Item = &'r Case> {
+        let named = |rule: &EffectRule, case: &Case| {
+            case.stored_as.as_ref().unwrap_or(&rule.id) == action.name()
+        };
+        self.effects.iter().flat_map(move |rule| {
+            let cases = rule.cases.iter();
+            cases.filter(move |case| named(rule, case))
+        })
     }
 }
 
