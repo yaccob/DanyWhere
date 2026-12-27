@@ -148,6 +148,14 @@ impl TranscriptionManager {
                     if there.is_none() {
                         stop(&told, || server.engine().cancel());
                     }
+                    if self.cancels.since(mark) {
+                        // Nobody gets a text, and the server keeps the
+                        // model, as after every cancel: this computer
+                        // doesn't hold it as well.
+                        self.nothing_here();
+                        self.sharplight.fell_back.store(fell_back, Ordering::SeqCst);
+                        return Asked::There(Err(there.unwrap_or(RunError::Cancelled)));
+                    }
                     return Asked::Here { decoded, there };
                 }
                 // Neither run is there any more.
@@ -175,8 +183,16 @@ impl TranscriptionManager {
         });
         self.sharplight.here_too_over.store(false, Ordering::SeqCst);
         // It may have loaded or run to its end a moment before.
+        self.nothing_here();
+    }
+
+    /// Lets this computer go of the model it took for a piece the server
+    /// keeps the model of.
+    fn nothing_here(&self) {
         *lock(&self.sharplight.held) = None;
-        engine.unload();
+        if let Some(recognition) = &self.host.recognition {
+            recognition.engine().unload();
+        }
     }
 }
 

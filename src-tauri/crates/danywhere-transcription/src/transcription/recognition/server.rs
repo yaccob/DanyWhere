@@ -729,7 +729,9 @@ impl TranscriptionManager {
         if sent {
             self.audio_reached_server(StepServer::here(held.name.clone(), part, true));
         }
-        if self.cancels.since(mark) {
+        // Where this computer ran the piece already, it holds the model from
+        // here on, also when a cancel drops the text only now.
+        if here.is_none() && self.cancels.since(mark) {
             return ServerRun::done(Err(EngineError::Cancelled));
         }
         // DanyWhere: where the model doesn't run here, nothing runs the audio
@@ -791,6 +793,9 @@ impl TranscriptionManager {
                 // The link may never lose this server, so no news of it
                 // gives the model back: the end of the pause does.
                 self.server_reached_again();
+            }
+            if self.cancels.since(mark) {
+                return ServerRun::done(Err(EngineError::Cancelled));
             }
             return ServerRun::done(decoded.map(|decoded| Decoded {
                 server: self.server_part_here(sent),

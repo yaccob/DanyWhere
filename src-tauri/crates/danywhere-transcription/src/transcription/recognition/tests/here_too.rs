@@ -237,3 +237,41 @@ fn the_run_here_tells_its_limit_once_it_is_the_only_one() {
     assert_eq!(session, Some(7), "{told:?}");
     assert!(limit >= LOAD_LIMIT, "{told:?}");
 }
+
+/// An Escape whose end of the run here arrives before the server's: the
+/// server keeps the model, and this computer doesn't hold it as well.
+#[test]
+fn a_cancel_that_ends_the_run_here_first_leaves_nothing_held_here() {
+    let with = server_holds_it();
+    with.remote.answer_after(NEVER, NEVER);
+    let manager = with.test.manager.clone();
+    // Only the mark: the server's run doesn't hear of it by itself.
+    *lock(&with.test.helper.during_run) = Some(Box::new(move || manager.cancels.cancel()));
+
+    let (text, took) = dictate(&with, 1);
+
+    assert!(cancelled(&text), "{text:?}");
+    assert!(took < SOON, "{took:?}");
+    assert_eq!(with.remote.cut_short(), 1, "the server's run is ended");
+    the_server_keeps_it(&with);
+}
+
+/// The same once the server failed the piece and only the run here is left.
+#[test]
+fn a_cancel_after_the_server_failed_leaves_nothing_held_here() {
+    let with = server_holds_it();
+    with.remote
+        .answer_run(Err(RunError::Failed("the server answered 500".to_string())));
+    let late = answer_within(SECOND) + Duration::from_millis(500);
+    with.remote.answer_after(late, late);
+    with.test.runs.answer_after(NEVER, NEVER);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            std::thread::sleep(late + Duration::from_secs(1));
+            with.test.manager.cancel_transcription();
+        });
+        let (text, _) = dictate(&with, 1);
+        assert!(cancelled(&text), "{text:?}");
+    });
+    the_server_keeps_it(&with);
+}
