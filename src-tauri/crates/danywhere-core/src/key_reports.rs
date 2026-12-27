@@ -30,7 +30,8 @@
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
 //!   was lost, and [`LostRelease`] says what follows.
 //! - **Hold times come before what follows them** (`hold_first`), the earliest
-//!   first. Where the library reports the hold, no clock counts.
+//!   first. Where the library reports the hold, no clock counts, as long as it
+//!   hears the key ([`What::Unheard`]).
 //! - **A key let go of** (`let_go`) is up for the workflow though a finger is
 //!   still on it: its release and its repeats are no event.
 //! - **A key DanyWhere sends itself** (`sent`) is no event ([`Report::own`]).
@@ -65,7 +66,7 @@ pub struct Report {
     /// The combination as stored ("ctrl+space").
     pub keys: String,
     /// When it happened. One earlier than the report before it counts at
-    /// that one's moment.
+    /// that one's moment, one later than the moment it is asked for at that.
     pub at_ms: u64,
     pub what: What,
     /// DanyWhere sent the key itself: it is no event, neither its press nor
@@ -83,7 +84,8 @@ pub enum What {
     Up,
     /// The key is still down, but nobody will report its release: its
     /// shortcut was unregistered, or the system reported it with a modifier.
-    /// The caller reads it from now on ([`KeyReports::to_read`]).
+    /// The caller reads it from now on ([`KeyReports::to_read`]), and the
+    /// clock counts its hold time, whoever measured it before.
     Unheard,
 }
 
@@ -133,7 +135,8 @@ pub struct KeyEvent {
     pub keys: String,
     /// When it happened: for a release the moment the key went up, for a hold
     /// time the moment it passed, or, where the state that waits for it came
-    /// later, the moment of the event before. Never earlier than that.
+    /// later, the moment of the event before. Never earlier than that, unless
+    /// the clock itself went back.
     pub at_ms: u64,
     /// A release nobody heard, made up for at the next press.
     pub lost: bool,
@@ -177,7 +180,8 @@ struct DownKey {
     since_ms: u64,
     hold: Hold,
     held_back: bool,
-    /// Let go of: up for the workflow, whatever is reported until it is up.
+    /// Let go of, or on again after a bounce: up for the workflow, whatever is
+    /// reported until it is up.
     silent: bool,
     /// Nobody reports its release.
     unheard: bool,
@@ -212,7 +216,13 @@ enum Press {
     /// A press of a key that is down as far as anybody heard: its release
     /// was lost, or it was let go of.
     AfterLost(usize),
-    /// A repeat or a bounce.
+    /// The same, where the key counts as still held: no event, but a press of
+    /// its own for the releases of other keys, which may change what it is.
+    HeldOn,
+    /// A bounce of a key that counts as up already, pressed at that moment:
+    /// the finger is on it again.
+    Bounce(u64),
+    /// A repeat, or a bounce of a key that is down.
     Nothing,
 }
 
@@ -263,11 +273,11 @@ impl KeyReports {
     /// workflow waits for in the state it is in now; `None` where it waits
     /// for none.
     pub fn next(&mut self, now_ms: u64, hold_ms: impl Fn(&str) -> Option<u64>) -> Option<KeyEvent> {
-        self.asked_ms = self.asked_ms.max(now_ms);
+        self.keep_to(now_ms);
         loop {
             // What time brings before the next report comes before it.
             let until = self.waiting.front().map_or(now_ms, |(next, _)| next.at_ms);
-            self.down.retain(|key| !key.is_silently_up(until));
+            self.forget_silently_up(until);
             match self.due(&hold_ms) {
                 Some(Due::Hold(index, at)) if at <= until => {
                     self.down[index].hold = Hold::Passed;
@@ -292,7 +302,8 @@ impl KeyReports {
     }
 
     /// The earliest moment to ask [`next`](Self::next) again, where nothing
-    /// is reported before; `None` while only a report can bring an event.
+    /// is reported before; `None` while only a report can bring an event or
+    /// change what is [`down`](Self::down).
     pub fn next_due(&self, hold_ms: impl Fn(&str) -> Option<u64>) -> Option<u64> {
         if let Some((next, _)) = self.waiting.front() {
             return Some(next.at_ms);
@@ -302,7 +313,10 @@ impl KeyReports {
             Due::Release(_, up) => up.at_ms + GRACE_MS,
         });
         let read = (self.down.iter().any(|key| key.unheard)).then(|| self.asked_ms + READ_EVERY_MS);
-        event.into_iter().chain(read).min()
+        // A key let go of brings no event, but it is down until it is up.
+        let silent = self.down.iter().filter(|key| key.silent);
+        let gone = silent.filter_map(|key| Some(key.up?.at_ms + GRACE_MS));
+        event.into_iter().chain(read).chain(gone).min()
     }
 
     /// The combinations that are down, named as their presses were reported:
@@ -333,6 +347,42 @@ impl KeyReports {
         if let Some(index) = Keys::of(keys).and_then(|keys| self.index_of(&keys)) {
             self.down[index].silent = true;
         }
+    }
+
+    /// Nothing happened after `now_ms`: a report stamped later counts now, and
+    /// where the clock itself went back since it was asked last, everything
+    /// goes back with it, so that what is under way keeps its length.
+    fn keep_to(&mut self, now_ms: u64) {
+        let back = self.asked_ms.saturating_sub(now_ms);
+        self.asked_ms = now_ms;
+        if back > 0 {
+            let ups = self.down.iter_mut().filter_map(|key| key.up.as_mut());
+            for at_ms in ups.map(|up| &mut up.at_ms) {
+                *at_ms = at_ms.saturating_sub(back);
+            }
+            let presses = self.down.iter_mut().map(|key| &mut key.since_ms);
+            let lately = self.lately.iter_mut().map(|(_, at_ms)| at_ms);
+            for at_ms in presses.chain(lately).chain([&mut self.told_ms]) {
+                *at_ms = at_ms.saturating_sub(back);
+            }
+        }
+        for (report, _) in &mut self.waiting {
+            report.at_ms = report.at_ms.min(now_ms);
+        }
+        self.last_ms = self.last_ms.min(now_ms);
+    }
+
+    /// Those let go of that are really up by `now_ms`; like any key that went
+    /// up, they may still bounce.
+    fn forget_silently_up(&mut self, now_ms: u64) {
+        let lately = &mut self.lately;
+        self.down.retain(|key| {
+            let is_up = key.is_silently_up(now_ms);
+            if is_up {
+                lately.push((key.keys.clone(), key.since_ms));
+            }
+            !is_up
+        });
     }
 
     fn index_of(&self, keys: &Keys) -> Option<usize> {
@@ -376,9 +426,9 @@ impl KeyReports {
         })
     }
 
-    /// Whether the next report brings an event of its own, and there was a
-    /// release before it that could still be taken back: that one counts now,
-    /// so that nothing overtakes it.
+    /// Whether the next report brings an event of its own, or may once the
+    /// workflow heard of a release before it that could still be taken back:
+    /// that one counts now, so that nothing overtakes it.
     fn settles_releases(&mut self) -> bool {
         let Some((next, keys)) = self.waiting.front() else {
             return false;
@@ -386,8 +436,8 @@ impl KeyReports {
         let key = self.index_of(keys).map(|index| &self.down[index]);
         let brings_one = match next.what {
             What::Down(down) => match self.press(down, keys, next.at_ms) {
-                Press::New | Press::AfterLost(_) => true,
-                Press::TakesBack(_) | Press::Nothing => false,
+                Press::New | Press::AfterLost(_) | Press::HeldOn => true,
+                Press::TakesBack(_) | Press::Bounce(_) | Press::Nothing => false,
             },
             What::Held => key.is_some_and(DownKey::takes_reported_hold),
             What::Up => key.is_some_and(|key| key.held_back && !key.silent && key.up.is_none()),
@@ -409,15 +459,12 @@ impl KeyReports {
     fn press(&self, down: Down, keys: &Keys, at_ms: u64) -> Press {
         let bounces = |pressed_ms: u64| !down.held_back && at_ms < pressed_ms + BOUNCE_MS;
         let Some(index) = self.index_of(keys) else {
-            let bounced = self
-                .lately
-                .iter()
-                .any(|(lately, pressed_ms)| lately.same_key(keys) && bounces(*pressed_ms));
-            return match down.repeat {
-                Repeat::Yes => Press::Nothing,
-                Repeat::No | Repeat::Unknown if bounced => Press::Nothing,
-                Repeat::No | Repeat::Unknown => Press::New,
-            };
+            if down.repeat == Repeat::Yes {
+                return Press::Nothing;
+            }
+            let mut lately = self.lately.iter();
+            let bounced = lately.find(|(key, at)| key.same_key(keys) && bounces(*at));
+            return bounced.map_or(Press::New, |(_, at)| Press::Bounce(*at));
         };
         let key = &self.down[index];
         if key.up.is_some() {
@@ -429,7 +476,7 @@ impl KeyReports {
         }
         // A key let go of has nothing to hold on to.
         if self.lost_release == LostRelease::StillHeld && !key.silent {
-            return Press::Nothing;
+            return Press::HeldOn;
         }
         Press::AfterLost(index)
     }
@@ -456,7 +503,16 @@ impl KeyReports {
                         ..self.tell(KeyOn::Release, lost.name, at_ms)
                     })
                 }
-                Press::Nothing => None,
+                Press::Bounce(since_ms) => {
+                    // Until it is up its repeats are no press either.
+                    self.down.push(DownKey {
+                        since_ms,
+                        silent: true,
+                        ..DownKey::of(report, down, keys)
+                    });
+                    None
+                }
+                Press::HeldOn | Press::Nothing => None,
             },
             What::Held => {
                 let index = self.index_of(&keys)?;
@@ -485,6 +541,10 @@ impl KeyReports {
                 let index = self.index_of(&keys)?;
                 let key = &mut self.down[index];
                 key.unheard = key.up.is_none();
+                // Whoever doesn't hear the key doesn't measure it either.
+                if key.unheard && key.hold == Hold::Library {
+                    key.hold = Hold::Clock;
+                }
                 None
             }
         }

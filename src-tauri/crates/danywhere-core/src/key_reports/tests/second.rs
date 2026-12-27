@@ -81,13 +81,21 @@ pub(super) fn told(
             let index = names.iter().position(|name| *name == report.keys).unwrap();
             place += 1;
             let mut counts: Vec<String> = Vec::new();
+            // A press of its own, also where it is no event.
+            let mut own_press = false;
             let key = &mut keys[index];
             match report.what {
                 What::Down(down) => {
                     let bounces =
                         !down.held_back && key.last_press.is_some_and(|last| now < last + 30);
                     let new = match key.finger {
-                        Finger::Off => down.repeat != Repeat::Yes && !bounces,
+                        Finger::Off if bounces && down.repeat != Repeat::Yes => {
+                            key.finger = Finger::Silent;
+                            key.held_back = false;
+                            key.unheard = false;
+                            false
+                        }
+                        Finger::Off => down.repeat != Repeat::Yes,
                         Finger::Leaving(..) => {
                             key.finger = Finger::On;
                             // The hold time may have passed meanwhile.
@@ -100,10 +108,8 @@ pub(super) fn told(
                         }
                         Finger::Silent => down.repeat == Repeat::No && !key.unheard && !bounces,
                         Finger::On => {
-                            let lost = down.repeat == Repeat::No
-                                && !key.unheard
-                                && !bounces
-                                && lost_release == LostRelease::ReleaseFirst;
+                            own_press = down.repeat == Repeat::No && !key.unheard && !bounces;
+                            let lost = own_press && lost_release == LostRelease::ReleaseFirst;
                             if lost {
                                 counts.push(format!("release {} (lost)", key.name));
                             }
@@ -146,8 +152,23 @@ pub(super) fn told(
                     key.unheard |= matches!(key.finger, Finger::On | Finger::Silent);
                 }
             }
+            if key.unheard && key.hold == HoldTime::Library {
+                key.hold = HoldTime::Clock;
+                // It may have passed long ago, before what was told since.
+                let (due, on) = (key.since + HOLD, key.finger == Finger::On);
+                let (told, after) = told_last(&keys, &out);
+                if on && due <= now {
+                    let key = &mut keys[index];
+                    key.hold = HoldTime::Passed;
+                    let (at, kind, of) = match due > told {
+                        true => (due, 0, key.pressed),
+                        false => (told, 1, after),
+                    };
+                    out.push((at, kind, of, format!("hold {}", key.name)));
+                }
+            }
             // What counts now leaves no doubt about a release before it.
-            if !counts.is_empty() {
+            if own_press || !counts.is_empty() {
                 for key in &mut keys {
                     if let Finger::Leaving(at, of) = key.finger {
                         key.leaves(at, of, &mut out);
@@ -163,6 +184,19 @@ pub(super) fn told(
     out.into_iter()
         .map(|(at, _, _, what)| format!("{at} {what}"))
         .collect()
+}
+
+/// The moment of the last event that is sure, and its place there: what comes
+/// after a release that may still be a bounce isn't told yet.
+fn told_last(keys: &[Key], out: &[Told]) -> (u64, usize) {
+    let leaving = keys.iter().filter_map(|key| match key.finger {
+        Finger::Leaving(at, _) => Some(at),
+        _ => None,
+    });
+    let sure = leaving.min().unwrap_or(u64::MAX);
+    let told = out.iter().filter(|(at, ..)| *at <= sure);
+    let last = told.max_by_key(|(at, kind, place, _)| (*at, *kind, *place));
+    last.map_or((0, 0), |(at, _, place, _)| (*at, *place))
 }
 
 impl Key {

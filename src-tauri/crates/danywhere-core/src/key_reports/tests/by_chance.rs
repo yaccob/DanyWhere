@@ -4,10 +4,10 @@
 use super::*;
 
 /// xorshift64*: the same numbers on every system and every run.
-struct Numbers(u64);
+pub(super) struct Numbers(pub(super) u64);
 
 impl Numbers {
-    fn below(&mut self, n: u64) -> u64 {
+    pub(super) fn below(&mut self, n: u64) -> u64 {
         self.0 ^= self.0 >> 12;
         self.0 ^= self.0 << 25;
         self.0 ^= self.0 >> 27;
@@ -15,13 +15,13 @@ impl Numbers {
     }
 }
 
-const EVERY_WAY: [LostRelease; 2] = [LostRelease::StillHeld, LostRelease::ReleaseFirst];
+pub(super) const EVERY_WAY: [LostRelease; 2] = [LostRelease::StillHeld, LostRelease::ReleaseFirst];
 
-const KEYS: [&str; 3] = ["f9", "ctrl+space", "alt_left"];
+pub(super) const KEYS: [&str; 3] = ["f9", "ctrl+space", "alt_left"];
 
 /// How many runs each test here plays: more with
 /// `DANYWHERE_KEY_REPORTS_RUNS=200000`.
-fn runs() -> usize {
+pub(super) fn runs() -> usize {
     let asked = std::env::var("DANYWHERE_KEY_REPORTS_RUNS").ok();
     asked.and_then(|runs| runs.parse().ok()).unwrap_or(3000)
 }
@@ -32,7 +32,7 @@ const GAPS: [u64; 16] = [
 ];
 
 /// Up to a dozen reports, as fingers and faulty systems make them.
-fn reports_at_random(numbers: &mut Numbers) -> Vec<Report> {
+pub(super) fn reports_at_random(numbers: &mut Numbers) -> Vec<Report> {
     let mut at = 0;
     // The library that holds keys back does so for the last key alone.
     let holds_back = numbers.below(2) == 0;
@@ -66,7 +66,7 @@ fn reports_at_random(numbers: &mut Numbers) -> Vec<Report> {
 
 /// Without the reports `given` can do without, `differs` staying true: the
 /// smallest case of what was found.
-fn smallest(mut given: Vec<Report>, differs: impl Fn(&[Report]) -> bool) -> Vec<Report> {
+pub(super) fn smallest(mut given: Vec<Report>, differs: impl Fn(&[Report]) -> bool) -> Vec<Report> {
     let mut index = 0;
     while index < given.len() {
         let mut fewer = given.clone();
@@ -81,7 +81,7 @@ fn smallest(mut given: Vec<Report>, differs: impl Fn(&[Report]) -> bool) -> Vec<
     given
 }
 
-fn end_of(given: &[Report]) -> u64 {
+pub(super) fn end_of(given: &[Report]) -> u64 {
     given.last().map_or(0, |report| report.at_ms) + 2 * HOLD
 }
 
