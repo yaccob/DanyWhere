@@ -10,6 +10,8 @@ import { screen } from "@testing-library/react";
 import { type } from "@tauri-apps/plugin-os";
 import i18n from "i18next";
 import { commands } from "@/bindings";
+import { fieldSaved, saving } from "@/lib/fieldSaves";
+import { inTurn } from "@/lib/inTurn";
 import { DoneSound } from "@/test/doneSoundSwitch";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useOnboardingStore } from "@/components/onboarding/onboardingStore";
@@ -190,6 +192,29 @@ describe("what a test leaves the next one", () => {
       hold: false,
       tap: false,
     });
+  });
+
+  /** What `work` answers, or "waits" where it isn't over at once. */
+  const atOnce = (work: Promise<unknown>) =>
+    Promise.race([
+      work,
+      new Promise((resolve) => setTimeout(resolve, 200, "waits")),
+    ]);
+  const never = () => new Promise(() => {});
+
+  test("a command one never answered holds up no Quit", async () => {
+    void saving(never());
+    expect(await atOnce(fieldSaved())).toBe("waits");
+    await putBack();
+    expect(await atOnce(fieldSaved())).toBeUndefined();
+  });
+
+  test("a change one never ended holds up no other of its place", async () => {
+    void inTurn("left behind", never);
+    const next = async () => "made";
+    expect(await atOnce(inTurn("left behind", next))).toBe("waits");
+    await putBack();
+    expect(await atOnce(inTurn("left behind", next))).toBe("made");
   });
 
   test("the storages are empty and the clock is the real one", async () => {

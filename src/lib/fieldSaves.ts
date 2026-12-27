@@ -24,6 +24,11 @@ export const saving = <T>(write: Promise<T>): Promise<T> => {
   return write;
 };
 
+/** Forgets every saving, answered or not: only for the component tests,
+ * where a command one of them never answers would hold up the next one's
+ * Quit (`src/test/putBack.ts`). */
+export const forgetSavings = (): void => running.clear();
+
 /** Takes the cursor out of the field it is in, which saves then as after a
  * click elsewhere. A button keeps the focus, so that whoever goes through
  * the sidebar by keyboard stays there. */
