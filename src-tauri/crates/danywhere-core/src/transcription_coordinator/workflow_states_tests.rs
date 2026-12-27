@@ -35,8 +35,8 @@ pub(super) struct App {
     pub settings: AppSettings,
     /// The profile whose keys apply, none for the defaults.
     pub layer: Option<String>,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
+    pub platform: KeyPlatform,
+    pub library: KeyboardImplementation,
     /// Another app holds the keys (macOS Secure Input): the shortcuts come
     /// through the system's (`profile_sync::shadows_in`).
     locked: bool,
@@ -44,10 +44,10 @@ pub(super) struct App {
     fresh: BTreeMap<String, Arc<Kept>>,
     /// What each of them is with the system's shortcuts, kept as long.
     through_system: Vec<(Arc<Kept>, Arc<Kept>)>,
-    followed: Option<Followed>,
+    pub followed: Option<Followed>,
     pub standing: Standing,
     pub registered: BTreeMap<String, ShortcutBinding>,
-    recording: bool,
+    pub recording: bool,
     /// Whether the microphone opens.
     pub opens: bool,
     pub did: Vec<String>,
@@ -315,13 +315,14 @@ pub(super) struct Desk {
     pub may_be_taken_off: bool,
 }
 
-impl Desk {
+impl App {
+    /// At rest, the defaults' keys registered.
     pub(super) fn new(
         settings: &AppSettings,
         platform: KeyPlatform,
         library: KeyboardImplementation,
     ) -> Self {
-        let mut app = App {
+        let mut app = Self {
             settings: settings.clone(),
             layer: None,
             platform,
@@ -337,8 +338,19 @@ impl Desk {
             did: Vec::new(),
             passes: Vec::new(),
         };
-        assert!(app.kept().runs, "the workflow runs");
         app.sync();
+        app
+    }
+}
+
+impl Desk {
+    pub(super) fn new(
+        settings: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Self {
+        let mut app = App::new(settings, platform, library);
+        assert!(app.kept().runs, "the workflow runs");
         Self {
             shared: Shared(Arc::new(Mutex::new(app))),
             state: CoordinatorState::new(),
@@ -982,7 +994,7 @@ fn the_same_key_starts_an_instruction_in_another_circle() {
 
 /// A press that ends a recording of a spoken instruction in the factory's
 /// workflow.
-fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Option<Exit> {
+pub(super) fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Option<Exit> {
     let library = settings.keyboard_implementation;
     let kept = KeptWorkflows::default().of(settings, platform, library);
     let phases = crate::workflow::phases_of(&kept.made.workflow);

@@ -1,0 +1,370 @@
+//! What is played. The dangerous places each have a group of their own,
+//! written out; the rest is every short sequence, and chance with a fixed
+//! beginning.
+
+use std::sync::Arc;
+
+use super::setups::*;
+use super::{told, Event, Sequence, Setup, What};
+use crate::append_text::KeyPlatform;
+use crate::settings::KeyboardImplementation;
+use crate::workflow::tests::random_lists::Numbers;
+use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
+
+/// A group of sequences of one kind.
+pub(super) struct Group {
+    pub name: &'static str,
+    pub sequences: Vec<Sequence>,
+}
+
+/// The factory's keys on a system: the one that starts, ends and holds, and
+/// the instruction's.
+fn keys_of(platform: KeyPlatform) -> (&'static str, &'static str) {
+    match platform {
+        KeyPlatform::Linux => ("ctrl+alt+space", "ctrl+alt+shift+space"),
+        _ => ("ctrl+space", "tab"),
+    }
+}
+
+pub(super) fn sequence(setup: &Arc<Setup>, name: &str, words: &str) -> Sequence {
+    let (key, spoken) = keys_of(setup.platform);
+    let words = words
+        .replace("$key", key)
+        .replace("$spoken", spoken)
+        .replace("$end", other_end(setup.platform))
+        .replace("$other", other_key(setup.platform));
+    Sequence {
+        name: name.to_string(),
+        setup: setup.clone(),
+        events: told::read(&words),
+        at_once: false,
+    }
+}
+
+/// A tap that begins a dictation and one that ends it: what is worked on at
+/// 200.
+const AT_WORK: &str = "0 press $key, 60 release $key, 1000 press $key, 1060 release $key";
+
+/// The dangerous places on `platform`.
+pub(super) fn dangerous(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Group> {
+    let new = as_new(platform, library);
+    let f9 = f9_and_t(platform, library);
+    let held = while_down(platform, library);
+    let secret = secret(platform, library);
+    let error = with_an_error(platform, library);
+    let release = starts_at_release(platform, library);
+    let group = |name, each: Vec<(&Arc<Setup>, &str, String)>| Group {
+        name,
+        sequences: each
+            .into_iter()
+            .map(|(setup, name, words)| sequence(setup, name, &words))
+            .collect(),
+    };
+    let at_work = |then: &str| format!("{AT_WORK}, {then}");
+    let plain = |words: &str| words.to_string();
+    vec![
+        group(
+            "keys while the last dictation is worked on",
+            vec![
+                (&new, "a tap starts once it is worked through", at_work("1200 press $key, 1260 release $key, 2000 finished")),
+                (&new, "two taps take the start back", at_work("1200 press $key, 1260 release $key, 1500 press $key, 1560 release $key, 2000 finished")),
+                (&new, "a key held past it records until it goes up", at_work("1200 press $key, 2000 finished, 2500 release $key, 3000 finished")),
+                (&new, "a key held and let go of before it", at_work("1200 press $key, 1700 release $key, 2000 finished")),
+                (&new, "the instruction's key while a start waits", at_work("1200 press $key, 1260 release $key, 1500 press $spoken, 1560 release $spoken, 2000 finished")),
+                (&new, "return while a start waits", at_work("1200 press $key, 1260 release $key, 1500 press return, 1560 release return, 2000 finished")),
+                (&new, "escape while a start waits", at_work("1200 press $key, 1260 release $key, 1500 escape, 2000 finished")),
+                (&new, "the cross while a start waits", at_work("1200 press $key, 1260 release $key, 1500 cancel, 2000 finished")),
+                (&new, "the cross, then a tap", at_work("1200 cancel, 1500 press $key, 1560 release $key, 2000 finished")),
+                (&new, "the cross twice", at_work("1200 cancel, 1300 cancel, 2000 finished")),
+                (&new, "a tap, and the work fails", at_work("1200 press $key, 1260 release $key, 2000 failed")),
+                (&new, "the work fails", at_work("2000 failed, 2500 press $key, 2560 release $key")),
+                (&new, "a tap, and the microphone fails", at_work("1200 press $key, 1260 release $key, 1500 microphone fails, 2000 finished, 2100 microphone opens, 2500 press $key, 2560 release $key")),
+                (&f9, "a switch into a state, and a letter", at_work("1200 press ctrl+f9, 1260 release ctrl+f9, 1500 press t, 1560 release t, 2000 finished, 2500 press t, 2560 release t, 3000 finished")),
+                (&f9, "a switch there and back", at_work("1200 press ctrl+f9, 1260 release ctrl+f9, 1500 press ctrl+f9, 1560 release ctrl+f9, 2000 finished")),
+                (&held, "a state only while its key is down", at_work("1200 press ctrl+f9, 1500 release ctrl+f9, 2000 finished")),
+                (&held, "a start out of it waits, and its key goes up", at_work("1200 press ctrl+f9, 1300 press ctrl+f8, 1360 release ctrl+f8, 1500 release ctrl+f9, 2000 finished")),
+            ],
+        ),
+        group(
+            "two dictations one right after the other",
+            vec![
+                (&new, "the end key still down", plain("0 press $key, 60 release $key, 1000 press $key, 1100 finished, 1200 release $key, 1500 press $key, 1560 release $key")),
+                (&new, "another start key while the end key is down", plain("0 press $key, 60 release $key, 1000 press $key, 1040 press $other, 1100 release $key, 1200 release $other, 2000 finished")),
+                (&f9, "the prefix while the end key is down", plain("0 press $key, 60 release $key, 1000 press $key, 1040 press ctrl+f9, 1100 release $key, 1200 release ctrl+f9, 2000 finished")),
+                (&f9, "the start key while the letter that ended is down", plain("0 press ctrl+f9, 60 release ctrl+f9, 200 press t, 260 release t, 1000 press t, 1050 press ctrl+f9, 1100 release t, 1160 release ctrl+f9, 1300 press $key, 1360 release $key, 2000 finished, 3000 press $key, 3060 release $key, 3500 finished")),
+                (&new, "held, let go of, held again at once", plain("0 press $key, 1000 release $key, 1080 press $key, 1200 finished, 2000 release $key, 2500 finished")),
+                (&new, "held, let go of and down again within the wait", plain("0 press $key, 1000 release $key, 1020 press $key, 2000 release $key, 2500 finished")),
+                (&new, "three, each right after the other", plain("0 press $key, 500 release $key, 600 press $key, 700 finished, 1200 release $key, 1300 press $key, 1400 finished, 1900 release $key, 2000 finished")),
+                (&new, "two keys within 30 ms", plain("0 press $key, 20 press $spoken, 80 release $spoken, 1000 release $key, 2000 finished")),
+            ],
+        ),
+        group(
+            "escape and the cross",
+            vec![
+                (&new, "hold, escape, let go", plain("0 press $key, 500 escape, 1000 release $key")),
+                (&new, "hold, escape, let go, and a dictation after it", plain("0 press $key, 500 escape, 1000 release $key, 1500 press $key, 1560 release $key, 2000 press $key, 2060 release $key, 2500 finished")),
+                (&new, "hold, escape, another key, let go of both", plain("0 press $key, 500 escape, 700 press f9, 900 release $key, 1000 release f9")),
+                (&f9, "hold, escape, the prefix, let go of both", plain("0 press $key, 500 escape, 700 press ctrl+f9, 900 release $key, 1000 release ctrl+f9, 1500 press t, 1560 release t")),
+                (&new, "hold, the cross, let go", plain("0 press $key, 500 cancel, 1000 release $key")),
+                (&new, "tap, escape", plain("0 press $key, 60 release $key, 500 escape, 1000 press $key, 1060 release $key")),
+                (&new, "tap, the cross", plain("0 press $key, 60 release $key, 500 cancel, 1000 press $key, 1060 release $key")),
+                (&new, "escape in the instruction, its key held", plain("0 press $key, 60 release $key, 500 press $spoken, 1000 escape, 1500 release $spoken")),
+                (&new, "the cross in the instruction, both keys held", plain("0 press $key, 500 press $spoken, 1000 cancel, 1200 release $spoken, 1500 release $key")),
+                (&new, "escape within the wait of a release", plain("0 press $key, 500 release $key, 520 escape, 1000 finished")),
+                (&new, "escape at rest", plain("0 escape, 500 press $key, 560 release $key")),
+                (&new, "the cross at rest", plain("0 cancel, 500 press $key, 560 release $key")),
+                (&f9, "escape in a dictation of a state", plain("0 press ctrl+f9, 60 release ctrl+f9, 200 press t, 260 release t, 1000 escape, 1500 press t, 1560 release t")),
+                (&f9, "the cross in a state", plain("0 press ctrl+f9, 60 release ctrl+f9, 500 cancel, 1000 press t, 1060 release t")),
+                (&held, "the cross, the state's key still down", plain("0 press ctrl+f9, 100 press ctrl+f8, 160 release ctrl+f8, 500 cancel, 1000 release ctrl+f9")),
+            ],
+        ),
+        group(
+            "another app in front",
+            vec![
+                (&new, "hold, the same keys there, let go", plain("0 press $key, 1000 profile other end, 1400 release $key, 2000 finished")),
+                (&new, "hold, the same keys there, let go at once", plain("0 press $key, 1000 profile other end, 1200 release $key, 2000 press $end, 2060 release $end, 2500 finished")),
+                (&new, "past the hold time since the press, not since the change", plain("0 press $key, 200 profile other end, 400 release $key, 1000 press $end, 1060 release $end, 2000 finished")),
+                (&new, "the change right at the hold time", plain("0 press $key, 300 profile other end, 310 release $key, 1000 press $end, 1060 release $end, 2000 finished")),
+                (&new, "there and back at once, past the hold time", plain("0 press $key, 1000 profile other end, 1050 profile defaults, 1100 release $key, 2000 finished")),
+                (&new, "hold short, the same keys there, let go", plain("0 press $key, 100 profile other end, 200 release $key, 1000 press $end, 1060 release $end, 2000 finished")),
+                (&new, "hold, no such key there, let go", plain("0 press $key, 1000 profile other keys, 1400 release $key, 2000 finished, 2500 press $other, 2560 release $other")),
+                (&new, "hold short, no such key there, let go", plain("0 press $key, 100 profile other keys, 200 release $key, 1000 press $other, 1060 release $other, 2000 finished")),
+                (&new, "tap, another end there", plain("0 press $key, 60 release $key, 500 profile other end, 1000 press $key, 1060 release $key, 1500 press $end, 1560 release $end, 2000 finished")),
+                (&new, "tap, other keys there", plain("0 press $key, 60 release $key, 500 profile other keys, 1000 press $key, 1060 release $key, 1500 press $other, 1560 release $other, 2000 finished")),
+                (&new, "there and back while held", plain("0 press $key, 500 profile other keys, 700 profile defaults, 1500 release $key, 2000 finished")),
+                (&new, "there and back after a tap", plain("0 press $key, 60 release $key, 500 profile other end, 700 profile defaults, 1500 press $key, 1560 release $key, 2000 finished")),
+                (&new, "in the instruction, none there", plain("0 press $key, 60 release $key, 500 press $spoken, 560 release $spoken, 1000 profile no instruction, 1500 press $key, 1560 release $key, 2000 finished")),
+                (&new, "the instruction's key held, none there", plain("0 press $key, 60 release $key, 500 press $spoken, 1000 profile no instruction, 1500 release $spoken, 2000 finished")),
+                (&new, "the instruction's key there means nothing", plain("0 press $key, 60 release $key, 500 profile no instruction, 1000 press $spoken, 1060 release $spoken, 1500 press $key, 1560 release $key, 2000 finished")),
+                (&new, "while a start waits", at_work("1200 press $key, 1260 release $key, 1500 profile other keys, 2000 finished, 2500 press $other, 2560 release $other, 3000 finished")),
+                (&new, "while a key held waits", at_work("1200 press $key, 1500 profile other keys, 2000 finished, 2500 release $key, 3000 finished")),
+                (&new, "between press and release at rest", plain("0 profile other keys, 500 press $other, 1000 profile defaults, 1500 release $other, 2000 finished")),
+                (&f9, "a state stays its workflow's", plain("0 press ctrl+f9, 60 release ctrl+f9, 500 profile other keys, 1000 press t, 1060 release t, 1500 profile defaults, 2000 press t, 2060 release t")),
+                (&held, "a state's key goes up elsewhere", plain("0 press ctrl+f9, 500 profile other keys, 1000 release ctrl+f9, 1500 profile defaults")),
+            ],
+        ),
+        group(
+            "a secret recording",
+            vec![
+                (&secret, "short", plain("0 press ctrl+x, 100 release ctrl+x")),
+                (&secret, "long", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 finished")),
+                (&secret, "just too short", plain("0 press ctrl+x, 299 release ctrl+x")),
+                (&secret, "just long enough", plain("0 press ctrl+x, 300 release ctrl+x, 1500 finished")),
+                (&secret, "another key in it", plain("0 press ctrl+x, 100 press v, 160 release v, 1000 release ctrl+x")),
+                (&secret, "escape in it", plain("0 press ctrl+x, 100 escape, 1000 release ctrl+x")),
+                (&secret, "the cross in it", plain("0 press ctrl+x, 100 cancel, 1000 release ctrl+x")),
+                (&secret, "the end key in it", plain("0 press ctrl+x, 100 press f8, 160 release f8, 1000 release ctrl+x, 1500 finished")),
+                (&secret, "escape once it shows", plain("0 press ctrl+x, 500 escape, 1000 release ctrl+x")),
+                (&secret, "the end key once it shows", plain("0 press ctrl+x, 500 press f8, 560 release f8, 1000 release ctrl+x, 1500 finished")),
+                (&secret, "a command in it", plain("0 press ctrl+x, 100 command toggle, 1000 release ctrl+x, 1500 finished")),
+                (&secret, "the microphone fails, short", plain("0 microphone fails, 10 press ctrl+x, 100 release ctrl+x")),
+                (&secret, "the microphone fails, long", plain("0 microphone fails, 10 press ctrl+x, 1000 release ctrl+x")),
+                (&secret, "another app in it", plain("0 press ctrl+x, 100 profile other keys, 1000 release ctrl+x, 1500 finished")),
+                (&secret, "short, while the last one is worked on", plain("0 press ctrl+x, 500 release ctrl+x, 1000 press ctrl+x, 1100 release ctrl+x, 2000 finished")),
+                (&secret, "long, while the last one is worked on", plain("0 press ctrl+x, 500 release ctrl+x, 1000 press ctrl+x, 2000 finished, 2500 release ctrl+x, 3000 finished")),
+                (&secret, "worked through before its hold time", plain("0 press ctrl+x, 500 release ctrl+x, 1000 press ctrl+x, 1100 finished, 2000 release ctrl+x, 3000 finished")),
+                (&secret, "as a key in a recording", plain("0 press ctrl+space, 60 release ctrl+space, 500 press ctrl+x, 560 release ctrl+x, 1000 press f8, 1060 release f8, 1500 finished")),
+            ],
+        ),
+        group(
+            "a workflow with an error",
+            vec![
+                (&error, "tap and tap", plain("0 press $key, 60 release $key, 1000 press $key, 1060 release $key, 2000 finished")),
+                (&error, "hold", plain("0 press $key, 1000 release $key, 2000 finished")),
+                (&error, "an instruction, tapped", plain("0 press $key, 60 release $key, 500 press $spoken, 560 release $spoken, 1000 press $key, 1060 release $key, 2000 finished")),
+                (&error, "an instruction, held", plain("0 press $key, 60 release $key, 500 press $spoken, 1000 release $spoken, 2000 finished")),
+                (&error, "the prefix does nothing", plain("0 press ctrl+f9, 60 release ctrl+f9, 500 press t, 560 release t")),
+                (&error, "a command", plain("0 command toggle, 1000 command toggle, 2000 finished")),
+            ],
+        ),
+        group(
+            "commands from outside",
+            vec![
+                (&new, "toggle, toggle", plain("0 command toggle, 1000 command toggle, 2000 finished")),
+                (&new, "toggle to post-process, and again", plain("0 command toggle_post_process, 1000 command toggle_post_process, 2000 finished")),
+                (&new, "toggle, a key ends it", plain("0 command toggle, 1000 press $key, 1060 release $key, 2000 finished")),
+                (&new, "a tap, toggle ends it", plain("0 press $key, 60 release $key, 1000 command toggle, 2000 finished")),
+                (&new, "a key held, toggle ends it", plain("0 press $key, 1000 command toggle, 1500 release $key, 2000 finished")),
+                (&new, "toggle in the instruction", plain("0 press $key, 60 release $key, 500 press $spoken, 560 release $spoken, 1000 command toggle, 2000 finished")),
+                (&new, "toggle twice at once", plain("0 command toggle, 5 command toggle, 1000 finished")),
+                (&new, "toggle while one is worked on", at_work("1200 command toggle, 2000 finished, 2500 command toggle, 3000 finished")),
+                (&new, "toggle twice while one is worked on", at_work("1200 command toggle, 1500 command toggle, 2000 finished")),
+                (&new, "toggle, then a tap while one is worked on", at_work("1200 command toggle, 1500 press $key, 1560 release $key, 2000 finished")),
+                (&new, "a tap, then toggle while one is worked on", at_work("1200 press $key, 1260 release $key, 1500 command toggle, 2000 finished")),
+                (&new, "toggle, and escape", plain("0 command toggle, 500 escape, 1000 command toggle")),
+                (&new, "toggle, and the microphone fails", plain("0 microphone fails, 100 command toggle, 500 microphone opens, 1000 command toggle, 2000 command toggle, 2500 finished")),
+                (&f9, "toggle in a state", plain("0 press ctrl+f9, 60 release ctrl+f9, 500 command toggle, 1000 command toggle, 1500 press t, 1560 release t")),
+                (&f9, "toggle in a dictation of a state", plain("0 press ctrl+f9, 60 release ctrl+f9, 200 press t, 260 release t, 1000 command toggle, 1500 press t, 1560 release t, 2000 finished")),
+            ],
+        ),
+        group(
+            "a field of DanyWhere's own that dictates into itself",
+            vec![
+                (&new, "its button, twice", plain("0 field's button, 1000 field's button, 2000 finished")),
+                (&new, "its button, a dictation key ends it", plain("0 field's button, 1000 press $key, 1060 release $key, 2000 finished")),
+                (&new, "its button, the instruction's key", plain("0 field's button, 1000 press $spoken, 1060 release $spoken, 1500 field's button, 2000 finished")),
+                (&new, "its button, escape", plain("0 field's button, 500 escape, 1000 field's button")),
+                (&new, "a tap, its button ends it", plain("0 press $key, 60 release $key, 1000 field's button, 2000 finished")),
+                (&new, "its button while one is worked on", at_work("1200 field's button, 2000 finished, 2500 field's button, 3000 finished")),
+                (&f9, "its button in a state", plain("0 press ctrl+f9, 60 release ctrl+f9, 500 field's button, 1000 field's button, 1500 press t, 1560 release t")),
+            ],
+        ),
+        group(
+            "a microphone that doesn't open, a lost release, sleep",
+            vec![
+                (&new, "tap, and it fails", plain("0 microphone fails, 100 press $key, 160 release $key, 500 microphone opens, 1000 press $key, 1060 release $key")),
+                (&new, "hold, and it fails", plain("0 microphone fails, 100 press $key, 1000 release $key, 1200 microphone opens, 1500 press $key, 1560 release $key")),
+                (&f9, "it fails in a state", plain("0 press ctrl+f9, 60 release ctrl+f9, 100 microphone fails, 500 press t, 560 release t, 1000 microphone opens, 1500 press t, 1560 release t")),
+                (&new, "held, its release lost, pressed short", plain("0 press $key, 900 lose the release of $key, 1000 press $key, 1100 release $key, 2000 finished")),
+                (&new, "held, its release lost, pressed long", plain("0 press $key, 900 lose the release of $key, 1000 press $key, 2000 release $key, 2500 finished")),
+                (&new, "tapped, its release lost, pressed short", plain("0 press $key, 60 lose the release of $key, 200 press $key, 250 release $key, 2000 press $key, 2060 release $key, 2500 finished")),
+                (&new, "the release of the end key lost", plain("0 press $key, 60 release $key, 1000 press $key, 1060 lose the release of $key, 2000 finished, 3000 press $key, 3100 release $key, 4000 press $key, 4060 release $key")),
+                (&f9, "the release of the prefix lost", plain("0 press ctrl+f9, 60 lose the release of ctrl+f9, 500 press t, 560 release t, 1000 press t, 1060 release t, 1500 finished, 2000 press ctrl+f9, 2060 release ctrl+f9")),
+                (&new, "sleep while a key records", plain("0 press $key, 500 away, 600 lose the release of $key, 5000 press $key, 5060 release $key, 6000 finished")),
+                (&f9, "sleep in a state", plain("0 press ctrl+f9, 60 release ctrl+f9, 500 away, 5000 press t, 5060 release t")),
+                (&f9, "to rest out of a state", plain("0 press ctrl+f9, 60 release ctrl+f9, 500 to rest, 1000 press t, 1060 release t")),
+                (&f9, "the workflow changed in a state", plain("0 press ctrl+f9, 60 release ctrl+f9, 500 workflow changed, 1000 press t, 1060 release t")),
+                (&f9, "the workflow changed in a recording", plain("0 press $key, 60 release $key, 500 workflow changed, 1000 press $key, 1060 release $key, 1500 finished")),
+                (&f9, "the workflow changed while a key records", plain("0 press $key, 500 workflow changed, 1000 release $key, 1500 finished")),
+                (&release, "a key that would start once it goes up, while one is worked on", at_work("1200 press ctrl+f8, 1260 release ctrl+f8, 2000 finished, 3000 press ctrl+f8, 3060 release ctrl+f8, 4000 press $key, 4060 release $key, 5000 to rest, 6000 press $key, 6060 release $key")),
+                (&release, "a key that starts once it goes up", plain("0 press ctrl+f8, 500 release ctrl+f8, 1000 press $key, 1060 release $key, 1500 finished")),
+            ],
+        ),
+    ]
+}
+
+/// The shortest sequence for each of [`super::meant::MEANT`], by its number.
+pub(super) fn meant(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(u8, Sequence)> {
+    let new = as_new(platform, library);
+    let release = starts_at_release(platform, library);
+    let f8 = f8_in_the_instruction(platform, library);
+    let error = with_an_error(platform, library);
+    let f9 = f9_and_t(platform, library);
+    let two = two_ways_in(platform, library);
+    let one =
+        |nr: u8, setup: &Arc<Setup>, name: &str, words: &str| (nr, sequence(setup, name, words));
+    vec![
+        one(1, &release, "a start at a release while one is worked on", &format!("{AT_WORK}, 1200 press ctrl+f8, 1260 release ctrl+f8, 2000 finished")),
+        one(2, &new, "held for a second, another app, let go of at once", "0 press $key, 1000 profile other end, 1200 release $key"),
+        one(3, &new, "an instruction, an app without one, its end key", "0 press $key, 60 release $key, 500 press $spoken, 560 release $spoken, 1000 profile no instruction, 1500 press $key, 1560 release $key, 2000 finished"),
+        one(4, &new, "the lost release of the end key", "0 press $key, 60 release $key, 1000 press $key, 1060 lose the release of $key, 2000 finished, 3000 press $key, 3100 release $key"),
+        one(5, &f8, "a key of the instruction's in a text", "0 press $key, 60 release $key, 500 press f8, 560 release f8, 1000 press $key, 1060 release $key, 1500 finished"),
+        one(6, &error, "tap, the instruction's key, tap", "0 press $key, 60 release $key, 500 press $spoken, 560 release $spoken, 1000 press $key, 1060 release $key, 1500 finished"),
+        one(7, &f9, "the start key and the prefix within 30 ms", "0 press $key, 20 press ctrl+f9, 80 release $key, 200 release ctrl+f9, 500 press ctrl+f9, 520 press $key, 600 release ctrl+f9, 700 release $key"),
+        one(8, &two, "a key without a box goes up in a state", "0 press $key, 60 release $key, 500 press ctrl+f9, 1000 press $key, 1060 release $key, 1500 finished, 2000 press ctrl+f7, 2060 release ctrl+f7, 2500 release ctrl+f9"),
+        one(9, &release, "a key that starts once it goes up, and the cross", "0 press ctrl+f8, 60 release ctrl+f8, 1000 cancel, 1500 press $key, 1560 release $key, 2000 press ctrl+f8, 2060 release ctrl+f8, 2500 to rest, 3000 press $key, 3060 release $key"),
+        one(10, &new, "it breaks while one is worked on, and the next is begun before that one's end", &format!("{AT_WORK}, 1200 breaks, 1500 press $key, 1560 release $key, 2000 finished, 3000 press $key, 3060 release $key, 4000 press $key, 4060 release $key")),
+    ]
+}
+
+/// What the sequences by chance and the short ones are made of: the keys
+/// `setup` registers at rest and in the recordings and states they lead to.
+pub(super) fn keys_in(setup: &Arc<Setup>) -> Vec<String> {
+    let mut app = setup.app.clone();
+    let kept = app.kept();
+    let mut keys: Vec<String> = Vec::new();
+    for exit in &kept.made.workflow.exits {
+        let Some(one) = exit.keys.as_deref().map(str::trim) else {
+            continue;
+        };
+        if exit.on == crate::workflow::On::Command || one == crate::workflow::OTHER_KEY {
+            continue;
+        }
+        if !keys
+            .iter()
+            .any(|known| crate::key_sides::identical_press(known, one))
+        {
+            keys.push(one.to_string());
+        }
+    }
+    // The instruction's key comes with a held key's modifiers too.
+    app.recording = true;
+    app.sync();
+    for binding in app.registered.values() {
+        let one = &binding.current_binding;
+        if !keys
+            .iter()
+            .any(|known| crate::key_sides::identical_press(known, one))
+        {
+            keys.push(one.clone());
+        }
+    }
+    keys
+}
+
+/// `count` sequences of up to `longest` events by chance, the same on every
+/// system and at every run, on `setup`: what a person can do, in any order,
+/// with mishaps.
+pub(super) fn by_chance(
+    setup: &Arc<Setup>,
+    count: usize,
+    longest: usize,
+    seed: u64,
+) -> Vec<Sequence> {
+    let mut numbers = Numbers(seed);
+    let mut keys = keys_in(setup);
+    keys.push("v".to_string());
+    let others: Vec<&'static str> = setup
+        .settings
+        .profiles
+        .iter()
+        .filter_map(|one| PROFILES.iter().find(|(_, id)| *id == one.id))
+        .map(|(_, id)| *id)
+        .collect();
+    (0..count)
+        .map(|nr| {
+            let mut events: Vec<Event> = Vec::new();
+            let mut down: Vec<String> = Vec::new();
+            let mut at = 0;
+            let mut push = |at: u64, what: What| events.push(Event { at, what });
+            for _ in 0..longest {
+                at += [70, 90, 150, 320, 700][numbers.below(5)];
+                let key = keys[numbers.below(keys.len())].clone();
+                match numbers.below(40) {
+                    0..=13 if down.len() < 3 && !shares_a_key(&down, &key) => {
+                        down.push(key.clone());
+                        push(at, What::Press(key));
+                    }
+                    0..=27 if !down.is_empty() => {
+                        let key = down.remove(numbers.below(down.len()));
+                        push(at, What::Release(key));
+                    }
+                    28..=30 => push(at, What::Finished),
+                    31 => push(at, What::Failed),
+                    32 => push(at, What::Command(TOGGLE)),
+                    33 => push(at, What::Command(TOGGLE_POST_PROCESS)),
+                    34 => push(at, What::Escape),
+                    35 => push(at, What::Cancel),
+                    36 | 37 if !others.is_empty() => {
+                        let to = numbers.below(others.len() + 1);
+                        push(at, What::Profile(others.get(to).copied()));
+                    }
+                    38 => {
+                        push(at, What::Microphone(false));
+                        push(at + 400, What::Microphone(true));
+                        at += 400;
+                    }
+                    39 => push(at, What::Field),
+                    _ => {}
+                }
+            }
+            // Every key goes up.
+            for key in down {
+                at += 100;
+                push(at, What::Release(key));
+            }
+            Sequence {
+                name: format!("by chance {nr}"),
+                setup: setup.clone(),
+                events,
+                at_once: false,
+            }
+        })
+        .collect()
+}
+
+/// Whether the main key of `key` is down already.
+pub(super) fn shares_a_key(down: &[String], key: &str) -> bool {
+    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
+    down.iter().any(|one| main(one) == main(key))
+}
