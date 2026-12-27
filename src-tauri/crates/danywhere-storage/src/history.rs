@@ -8,6 +8,7 @@ use specta::Type;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use danywhere_core::app_paths::AppPaths;
@@ -222,6 +223,12 @@ pub struct HistoryManager {
     /// DanyWhere: how long entries stay, set once by the app
     /// (`history_clear::AgeLimit`); without it none goes by age.
     pub(crate) age_limit: std::sync::OnceLock<crate::history_clear::AgeLimit>,
+    /// DanyWhere: whether this start has yet to convert the WAV recordings
+    /// ([`Self::convert_wav_recordings`]). Until then the storage limit
+    /// waits: a dictation meanwhile would delete recordings for a size they
+    /// are about to lose. Only the app's History ([`Self::new`]) has a
+    /// start that converts.
+    pub(crate) conversion_waits: AtomicBool,
     /// DanyWhere: whether a commit waits until the disk holds it (the
     /// app's History always; [`Self::open_without_flushes`] not).
     flushes: bool,
@@ -379,13 +386,15 @@ impl HistoryManager {
         notices: Arc<dyn danywhere_core::notice_board::NoticeBoard>,
     ) -> Result<(Self, crate::history_open::HistoryStart)> {
         let app_data_dir = paths.data_dir()?;
-        Ok(Self::open_or_recover(
+        let (history, start) = Self::open_or_recover(
             &app_data_dir,
             events,
             Arc::new(move || danywhere_core::settings::load(&*settings).recording_storage_limit),
             notices,
             Local::now().naive_local(),
-        ))
+        );
+        history.conversion_waits.store(true, Ordering::Release);
+        Ok((history, start))
     }
 
     /// DanyWhere: History in `app_data_dir`, without the app: changes go to
@@ -451,6 +460,7 @@ impl HistoryManager {
             availability,
             opened: std::sync::OnceLock::new(),
             age_limit: std::sync::OnceLock::new(),
+            conversion_waits: AtomicBool::new(false),
             flushes: true,
             write_turn: Default::default(),
             deleted_lately: Default::default(),
@@ -1384,8 +1394,16 @@ impl HistoryManager {
     }
 
     /// Convert the WAV recordings from before Opus, then apply the storage
-    /// limit to what they take now. Runs once per start, in the background.
+    /// limit to what they take now. Runs once per start, in the background;
+    /// the storage limit waits for its end, however it ends.
     pub fn convert_wav_recordings(&self) -> Result<()> {
+        let converted = self.convert_every_wav_recording();
+        self.conversion_waits.store(false, Ordering::Release);
+        converted?;
+        self.cleanup_old_entries()
+    }
+
+    fn convert_every_wav_recording(&self) -> Result<()> {
         let conn = self.get_connection()?;
         // DanyWhere: only the entry's change takes its turn, not the
         // decoding before it, which may take long.
@@ -1399,7 +1417,7 @@ impl HistoryManager {
         for id in converted {
             self.emit_updated(&conn, id);
         }
-        self.cleanup_old_entries()
+        Ok(())
     }
 
     /// A WAV of the recording `file_name` for the history player.
@@ -1621,11 +1639,22 @@ impl HistoryManager {
         conn: &Connection,
         recordings_dir: &Path,
     ) -> Result<Vec<StoredRecording>> {
-        let mut stmt = conn.prepare(
+        Self::recordings_in(
+            conn,
+            recordings_dir,
             "SELECT id, file_name, saved, source_name, timestamp, spoken_instruction_file
              FROM transcription_history
              WHERE recording_removed IS NULL",
-        )?;
+        )
+    }
+
+    /// The recordings `select` names whose file is there, with their sizes.
+    pub(crate) fn recordings_in(
+        conn: &Connection,
+        recordings_dir: &Path,
+        select: &str,
+    ) -> Result<Vec<StoredRecording>> {
+        let mut stmt = conn.prepare(select)?;
         let rows = stmt
             .query_map([], |row| {
                 Ok((

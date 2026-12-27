@@ -54,7 +54,15 @@ fn load_from(file: &dyn SettingsFile) -> AppSettings {
     }
     super::with_change_lock(|| {
         let kept = super::kept_workflows(file);
-        let (settings, changed, now) = loaded_keeping(system_facts(), file.read(), kept.as_ref());
+        let stored = file.read();
+        let unread = stored.is_none() && file.was_unreadable();
+        let (mut settings, changed, now) = loaded_keeping(system_facts(), stored, kept.as_ref());
+        // Nothing stored always counts as changed, so every load of an
+        // unreadable file comes by here until something is stored.
+        if unread {
+            super::unread_limits::log_file_unread();
+            super::unread_limits::delete_nothing(&mut settings);
+        }
         if changed {
             file.write(stored_value(&settings));
         }
