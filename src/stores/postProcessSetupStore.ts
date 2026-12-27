@@ -35,6 +35,8 @@ import {
 } from "@/lib/postProcessSetup/localModels";
 import { useLocalModelStore } from "./localModelStore";
 import { notify } from "./noticeStore";
+import { writeEntry } from "@/components/settings/profiles/scope/profileWriter";
+import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { useSettingsStore } from "./settingsStore";
 import { askBeforeReplacing } from "./workflowGuardStore";
 
@@ -161,6 +163,11 @@ interface PostProcessSetupState {
    * 2026-12-04_1800, plan 2.6), and goes on as every way does, unless the
    * answers have moved on meanwhile. */
   setUpLocalModel: (modelId?: string) => Promise<void>;
+  /** The connected card's other model on this computer: chosen for the
+   * default settings, then downloaded when it is missing, as the provider's
+   * menu does. Nothing else changes: a person who set post-processing to
+   * never keeps that. */
+  changeLocalModel: (modelId: string) => Promise<void>;
   /** Deletes a model on this computer, or its partial download: the one
    * `modelId` names (the connected card's, the one the setup uses, or one
    * in Storage), else the suggested one (the suggestion's partial
@@ -467,6 +474,19 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
         return;
       }
       await get().finishWay();
+    },
+
+    changeLocalModel: async (modelId) => {
+      set({ localSetUpError: null });
+      const stored = await writeEntry(
+        DEFAULTS_SCOPE,
+        "post_process_models",
+        LOCAL_PROVIDER_ID,
+        modelId,
+      );
+      if (!stored) return;
+      await get().loadStatus();
+      await useLocalModelStore.getState().ensureDownloaded(modelId);
     },
 
     deleteLocalModel: async (modelId) => {

@@ -243,6 +243,7 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
   const disconnect = usePostProcessSetupStore((s) => s.disconnect);
   const openQuestions = usePostProcessSetupStore((s) => s.openQuestions);
   const deleteLocalModel = usePostProcessSetupStore((s) => s.deleteLocalModel);
+  const changeLocalModel = usePostProcessSetupStore((s) => s.changeLocalModel);
   const notToppedUp = usePostProcessSetupStore((s) => s.notToppedUp);
   const topUpFailure = usePostProcessSetupStore((s) => s.topUpFailure);
   const running = usePostProcessSetupStore(
@@ -416,7 +417,13 @@ export const ConnectedCard: React.FC<ConnectedCardProps> = ({
         {lines.map((line, index) => (
           <CardLine key={index}>{line}</CardLine>
         ))}
-        {local && <LocalModelStateLine inert={inert} modelId={localId} />}
+        {local && (
+          <LocalModelStateLine
+            inert={inert}
+            modelId={localId}
+            onUse={(id) => void changeLocalModel(id)}
+          />
+        )}
         {notToppedUp && (
           <CardLine tone="warning">
             {t(`${KEY}.connected.notToppedUp`)}

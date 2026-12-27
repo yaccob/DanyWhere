@@ -103,7 +103,10 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
           2026-12-04_0825), the one chosen here (qa 2026-12-04_1255). */}
       {state.selectedProviderId === LOCAL_PROVIDER_ID && (
         <div className="px-4 py-2">
-          <LocalModelStateLine modelId={state.model} />
+          <LocalModelStateLine
+            modelId={state.model}
+            onUse={(id) => void state.handleModelSelect(id)}
+          />
         </div>
       )}
 

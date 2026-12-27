@@ -1980,6 +1980,18 @@
             "notMeasured": "Endnu ikke målt på {{languages}}",
             "cleansUpBadly": "Pudser ikke dikteringer pålideligt af på {{languages}}",
             "suggestedFor": "Foreslået til denne computer og til diktering på {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} kræver {{need}} hukommelse, og denne computer har {{have}} til en model. Den er for stor til denne computer.",
+            "graphics": "{{name}} kræver {{need}} grafikhukommelse, og denne computers grafik har {{have}}. Den er for stor til denne computer.",
+            "graphicsUnknown": "{{name}} kræver {{need}} grafikhukommelse. DanyWhere kunne ikke bekræfte, at denne computer har så meget.",
+            "plain": "{{name}} er for stor til denne computer.",
+            "stays": "Den er hentet og bliver ved med at blive brugt; den kan være langsom eller ikke kunne indlæses.",
+            "unusable": "Den er hentet, men DanyWhere kan ikke bruge den på denne computer. Filen bliver liggende, indtil du sletter den.",
+            "noneFits": "Ingen lokal model passer til denne computer.",
+            "useInstead": "Brug {{name}} i stedet",
+            "downloadAnyway": "Hent alligevel …",
+            "downloadConfirm": "Hent {{size}}, selvom den er for stor"
           }
         },
         "server": {

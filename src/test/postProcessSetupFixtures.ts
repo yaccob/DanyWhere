@@ -174,6 +174,7 @@ export const offeredModel = (
   offered: true,
   suitable: true,
   languages,
+  shortage: null,
   ...more,
 });
 

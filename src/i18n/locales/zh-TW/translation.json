@@ -1980,6 +1980,18 @@
             "notMeasured": "{{languages}}尚未測量",
             "cleansUpBadly": "{{languages}}聽寫潤飾不夠可靠",
             "suggestedFor": "針對這台電腦和{{languages}}聽寫推薦。"
+          },
+          "tooLarge": {
+            "memory": "{{name}} 需要 {{need}} 記憶體，而這台電腦可供模型使用的是 {{have}}。它對這台電腦來說太大了。",
+            "graphics": "{{name}} 需要 {{need}} 顯示記憶體，而這台電腦的顯示卡有 {{have}}。它對這台電腦來說太大了。",
+            "graphicsUnknown": "{{name}} 需要 {{need}} 顯示記憶體。DanyWhere 無法確認這台電腦有這麼多。",
+            "plain": "{{name}} 對這台電腦來說太大了。",
+            "stays": "它已下載並繼續使用；可能執行緩慢或無法載入。",
+            "unusable": "它已下載，但 DanyWhere 無法在這台電腦上使用它。檔案會一直保留，直到你刪除。",
+            "noneFits": "沒有本機模型適合這台電腦。",
+            "useInstead": "改用 {{name}}",
+            "downloadAnyway": "仍要下載 …",
+            "downloadConfirm": "儘管太大，仍下載 {{size}}"
           }
         },
         "server": {
