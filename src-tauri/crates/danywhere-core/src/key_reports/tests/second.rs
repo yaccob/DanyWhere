@@ -152,6 +152,21 @@ pub(super) fn told(
                     key.unheard |= matches!(key.finger, Finger::On | Finger::Silent);
                 }
             }
+            if key.unheard && key.hold == HoldTime::Library {
+                key.hold = HoldTime::Clock;
+                // It may have passed long ago, before what was told since.
+                let (due, on) = (key.since + HOLD, key.finger == Finger::On);
+                let told = told_last(&keys, &out);
+                if on && due <= now {
+                    let key = &mut keys[index];
+                    key.hold = HoldTime::Passed;
+                    let (at, kind, of) = match due > told {
+                        true => (due, 0, key.pressed),
+                        false => (told, 1, place),
+                    };
+                    out.push((at, kind, of, format!("hold {}", key.name)));
+                }
+            }
             // What counts now leaves no doubt about a release before it.
             if own_press || !counts.is_empty() {
                 for key in &mut keys {
@@ -169,6 +184,18 @@ pub(super) fn told(
     out.into_iter()
         .map(|(at, _, _, what)| format!("{at} {what}"))
         .collect()
+}
+
+/// The moment of the last event that is sure: what comes after a release that
+/// may still be a bounce isn't told yet.
+fn told_last(keys: &[Key], out: &[Told]) -> u64 {
+    let leaving = keys.iter().filter_map(|key| match key.finger {
+        Finger::Leaving(at, _) => Some(at),
+        _ => None,
+    });
+    let sure = leaving.min().unwrap_or(u64::MAX);
+    let told = out.iter().map(|(at, ..)| *at);
+    told.filter(|at| *at <= sure).max().unwrap_or(0)
 }
 
 impl Key {

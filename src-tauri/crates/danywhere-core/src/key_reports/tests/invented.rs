@@ -127,3 +127,27 @@ fn a_press_after_the_quiet_of_the_first_one_counts_though_it_bounced() {
         ]
     );
 }
+
+/// A library that no longer hears the key doesn't measure its hold time
+/// either: without the clock a key held for seconds would end as a tap.
+#[test]
+fn the_clock_counts_where_the_library_stops_hearing_a_held_key() {
+    assert_eq!(
+        events(&[
+            held_back(0, "space"),
+            unheard(100, "space"),
+            up(3000, "space")
+        ]),
+        ["0 press space", "300 hold space", "3000 release space"]
+    );
+    // It passed before: once per press.
+    assert_eq!(
+        events(&[
+            held_back(0, "space"),
+            held(280, "space"),
+            unheard(290, "space"),
+            up(3000, "space"),
+        ]),
+        ["0 press space", "280 hold space", "3000 release space"]
+    );
+}

@@ -30,7 +30,8 @@
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
 //!   was lost, and [`LostRelease`] says what follows.
 //! - **Hold times come before what follows them** (`hold_first`), the earliest
-//!   first. Where the library reports the hold, no clock counts.
+//!   first. Where the library reports the hold, no clock counts, as long as it
+//!   hears the key ([`What::Unheard`]).
 //! - **A key let go of** (`let_go`) is up for the workflow though a finger is
 //!   still on it: its release and its repeats are no event.
 //! - **A key DanyWhere sends itself** (`sent`) is no event ([`Report::own`]).
@@ -83,7 +84,8 @@ pub enum What {
     Up,
     /// The key is still down, but nobody will report its release: its
     /// shortcut was unregistered, or the system reported it with a modifier.
-    /// The caller reads it from now on ([`KeyReports::to_read`]).
+    /// The caller reads it from now on ([`KeyReports::to_read`]), and the
+    /// clock counts its hold time, whoever measured it before.
     Unheard,
 }
 
@@ -511,6 +513,10 @@ impl KeyReports {
                 let index = self.index_of(&keys)?;
                 let key = &mut self.down[index];
                 key.unheard = key.up.is_none();
+                // Whoever doesn't hear the key doesn't measure it either.
+                if key.unheard && key.hold == Hold::Library {
+                    key.hold = Hold::Clock;
+                }
                 None
             }
         }
