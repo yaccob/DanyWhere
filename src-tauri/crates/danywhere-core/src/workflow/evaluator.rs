@@ -235,9 +235,10 @@ impl Evaluator {
         self.step_without(place, event, at_ms, |_| false)
     }
 
-    /// [`Self::step`] where the exits at a press or a command that
+    /// [`Self::step`] where the exits at a press, a command or a hold time that
     /// `left_out` names count as not drawn: those that don't while a start
-    /// waits for the last dictation, or an update is being installed.
+    /// waits for the last dictation, or an update is being installed. A hold
+    /// time left out has not passed: it counts once its exit does.
     pub fn step_without(
         &self,
         place: &Place,
@@ -256,7 +257,7 @@ impl Evaluator {
             next_hold: None,
         };
         // The hold times that passed by now, the earliest first.
-        while let Some((way, at, due_ms)) = self.due(&answer.place) {
+        while let Some((way, at, due_ms)) = self.due(&answer.place, &left_out) {
             if due_ms > at_ms {
                 break;
             }
@@ -291,7 +292,7 @@ impl Evaluator {
                         .down
                         .iter()
                         .position(|down| self.same(&down.keys, keys));
-                    let way = at.and_then(|at| self.held(place, &place.down[at]));
+                    let way = at.and_then(|at| self.held(place, &place.down[at], &left_out));
                     if let (Some(at), Some(way)) = (at, way) {
                         self.hold(&mut answer, &way.exit, at);
                     }
@@ -313,7 +314,7 @@ impl Evaluator {
         if self.recording(place.state) == Recording::None {
             place.origin = self.let_go_from(place);
         }
-        answer.next_hold = self.next_hold(&answer.place);
+        answer.next_hold = self.hold_after(&answer.place, &left_out);
         answer
     }
 
@@ -331,7 +332,11 @@ impl Evaluator {
 
     /// When the next hold time an exit waits for passes at `place`.
     pub fn next_hold(&self, place: &Place) -> Option<NextHold> {
-        let (_, at, at_ms) = self.due(place)?;
+        self.hold_after(place, &|_| false)
+    }
+
+    fn hold_after(&self, place: &Place, left_out: &dyn Fn(&Exit) -> bool) -> Option<NextHold> {
+        let (_, at, at_ms) = self.due(place, left_out)?;
         let keys = place.down[at].keys.clone();
         Some(NextHold { keys, at_ms })
     }
@@ -414,21 +419,31 @@ impl Evaluator {
     }
 
     /// The exit for the hold time of the key `down` at `place`.
-    fn held<'e>(&'e self, place: &Place, down: &Down) -> Option<&'e Way> {
+    fn held<'e>(
+        &'e self,
+        place: &Place,
+        down: &Down,
+        left_out: &dyn Fn(&Exit) -> bool,
+    ) -> Option<&'e Way> {
         rules().after(&On::Time, down.is())?;
-        let mut ways = self.ways_from(place.state).iter();
-        ways.find(|way| self.waits(way, &On::Time, down))
+        let ways = self.ways_from(place.state).iter();
+        let mut drawn = ways.filter(|way| !left_out(&way.exit));
+        drawn.find(|way| self.waits(way, &On::Time, down))
     }
 
     /// The exit for the hold time at `place` that passes first, the key it
     /// waits for and when. It counts from the press, whatever states came
     /// between.
-    fn due<'e>(&'e self, place: &Place) -> Option<(&'e Way, usize, u64)> {
+    fn due<'e>(
+        &'e self,
+        place: &Place,
+        left_out: &dyn Fn(&Exit) -> bool,
+    ) -> Option<(&'e Way, usize, u64)> {
         let down = place.down.iter().enumerate();
         let by_the_clock = down.filter(|(_, down)| !down.held_back);
         by_the_clock
             .filter_map(|(at, down)| {
-                let way = self.held(place, down)?;
+                let way = self.held(place, down, left_out)?;
                 let due_ms = down.since_ms + way.exit.ms.unwrap_or(self.hold_ms);
                 Some((way, at, due_ms))
             })
