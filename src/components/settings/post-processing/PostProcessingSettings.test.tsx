@@ -522,6 +522,74 @@ describe("Prompts as rows", () => {
   });
 });
 
+// A page of the defaults speaks of the defaults where a profile's page
+// speaks of the profile.
+describe("the page's sentences name the layer it shows", () => {
+  const PROFILE: Scope = { kind: "profile", id: WORK };
+  const show = async (scope: Scope) => {
+    cleanup();
+    answerStatus(notReady());
+    await renderWith(
+      {
+        defaults: {
+          post_process_prompt_order: [
+            { id: "prompt_1795300000001", active: false },
+          ],
+        },
+        profiles: [{ id: WORK, name: "Work" }],
+        app: {
+          post_process_prompts: [
+            { id: "prompt_1795300000001", name: "Grammar", prompt: "Fix it." },
+          ],
+        },
+      },
+      scope,
+    );
+  };
+  const infoOf = async (title: string) => {
+    const heading = screen.getByRole("heading", { level: 2, name: title });
+    await act(async () => {
+      fireEvent.pointerDown(
+        within(heading.parentElement!).getByRole("button", {
+          name: `More information ${title}`,
+        }),
+      );
+    });
+    await settle();
+    return readableTexts().join(" ");
+  };
+
+  test("no prompt active", async () => {
+    await show(DEFAULTS_SCOPE);
+    expect(visibleText()).toContain(
+      "No prompt is active in the defaults, so post-processing has nothing to do.",
+    );
+    expect(/this profile/i.test(visibleText())).toBe(false);
+    await show(PROFILE);
+    expect(visibleText()).toContain("No prompt is active in this profile");
+  });
+
+  test("the info beside Prompts", async () => {
+    await show(DEFAULTS_SCOPE);
+    const defaults = await infoOf("Prompts");
+    expect(defaults).toContain(
+      "is set here for every profile without a choice of its own",
+    );
+    expect(defaults).not.toContain("belongs to the profile");
+    await show(PROFILE);
+    expect(await infoOf("Prompts")).toContain("belongs to the profile");
+  });
+
+  test("the info beside Pieces names no profile on either page", async () => {
+    for (const scope of [DEFAULTS_SCOPE, PROFILE]) {
+      await show(scope);
+      const info = await infoOf("Pieces");
+      expect(info).toContain("to whatever provider post-processes it");
+      expect(info).not.toContain("the profile uses");
+    }
+  });
+});
+
 // The context's three numbers in one row, the privacy note behind an "i",
 // the exceptions and window titles folded away unless they need something.
 describe("Context", () => {

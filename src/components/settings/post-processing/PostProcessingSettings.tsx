@@ -478,7 +478,13 @@ export const PostProcessingSettings: React.FC = () => {
           titleAction={
             <>
               <InfoTooltip
-                text={t("settings.postProcessing.prompts.library.description")}
+                text={
+                  inDefaults
+                    ? t(
+                        "settings.postProcessing.prompts.library.descriptionInDefaults",
+                      )
+                    : t("settings.postProcessing.prompts.library.description")
+                }
               />
               {/* DanyWhere: the manual's chapter on prompts. */}
               <ManualHelpButton

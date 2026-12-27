@@ -1,9 +1,9 @@
 // DanyWhere: the field for an instruction of one's own when post-processing
 // a version in History (user, 2026-11-29): typed or dictated with its
 // microphone button, which starts an ordinary dictation whose text comes
-// back into the field (`field_dictation`), then run with the profile's
-// active prompts. What stands in it is the page's (`useEntryWorks`), which
-// the tests give it here; `HistoryWide.test.tsx` has the page around it.
+// back into the field (`field_dictation`), then run with the active
+// prompts. What stands in it is the page's (`useEntryWorks`), which the
+// tests give it here; `HistoryWide.test.tsx` has the page around it.
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import React, { useRef, useSyncExternalStore } from "react";
@@ -70,8 +70,10 @@ describe("the instruction field", () => {
       "e.g. Translate it into English",
     );
     expect(visibleText(document.body)).toContain(
-      "Runs with the profile's active prompts",
+      "Runs with the active prompts, like a spoken instruction",
     );
+    // The defaults may be in use, and the field doesn't know.
+    expect(visibleText(document.body)).not.toMatch(/profile/i);
     expect(runButton().hasAttribute("disabled")).toBe(true);
     await type("  translate it into English ");
     await press(runButton());

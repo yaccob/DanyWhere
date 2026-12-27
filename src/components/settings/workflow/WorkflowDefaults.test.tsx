@@ -448,7 +448,11 @@ describe("the field of the workflow's defaults", () => {
     await press(tab(/^Recognize/));
     expect(visibleText(panel())).toContain("Word Lists");
     await switchTestLanguage("de");
-    await show({ defaults: { custom_words: ["Sharplight"] } });
+    // In a profile, whose additional words the hint is about.
+    await show({
+      scope: { kind: "profile", id: WORK },
+      defaults: { custom_words: ["Sharplight"] },
+    });
     await press(tab(/^Erkennen/));
     expect(visibleText(panel())).toContain("Wortlisten");
     await press(within(panel()).getByRole("button", { name: /übrigen/ }));

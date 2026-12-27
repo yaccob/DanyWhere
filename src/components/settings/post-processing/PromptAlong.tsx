@@ -9,6 +9,7 @@ import {
   type Scope,
 } from "@/bindings";
 import { useAskedScope } from "@/hooks/useAskedScope";
+import { useSettingsScope } from "@/components/settings/profiles/scope/SettingsScope";
 import { hasOldParts } from "@/lib/promptFrame";
 import { Alert } from "../../ui/Alert";
 
@@ -105,6 +106,7 @@ const joined = (
 export const PromptAlong: React.FC<{ prompt: string }> = ({ prompt }) => {
   const { t, i18n } = useTranslation();
   const along = useAlong(prompt);
+  const inDefaults = useSettingsScope()?.kind === "defaults";
   const [open, setOpen] = useState<AlongKind | null>(null);
   const baseId = useId();
   const parts = along?.parts ?? [];
@@ -146,14 +148,22 @@ export const PromptAlong: React.FC<{ prompt: string }> = ({ prompt }) => {
       )}
       {along && !along.post_processes && (
         <p className="text-xs text-ink-3">
-          {t("settings.postProcessing.prompts.along.nothing")}
+          {inDefaults
+            ? t("settings.postProcessing.prompts.along.nothingInDefaults")
+            : t("settings.postProcessing.prompts.along.nothing")}
         </p>
       )}
       {along && along.post_processes && parts.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-xs leading-normal text-ink-3">
             {along.command_only && (
-              <>{t("settings.postProcessing.prompts.along.commandOnly")} </>
+              <>
+                {inDefaults
+                  ? t(
+                      "settings.postProcessing.prompts.along.commandOnlyInDefaults",
+                    )
+                  : t("settings.postProcessing.prompts.along.commandOnly")}{" "}
+              </>
             )}
             {lead} {joined(byKey.map(button), i18n.language)}
             {t("settings.postProcessing.prompts.along.end")}
