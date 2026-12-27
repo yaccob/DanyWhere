@@ -611,3 +611,17 @@ fn whatever_happens_before_a_server_gets_only_what_it_transcribes() {
         "both happen: {here} here, {there} there"
     );
 }
+
+#[test]
+fn only_a_recording_transcribed_here_says_that_the_previews_model_is_missing() {
+    let bench = bench();
+    bench.server_offers(&["parakeet-ultra"]);
+    let said = |model| {
+        let hint = bench.manager().preview_hint(&dictation(model));
+        hint.map(|hint| hint.model)
+    };
+    assert_eq!(said(CANARY), None, "the preview runs");
+    bench.own.make_unavailable(PreviewUnavailable::NoModel);
+    assert_eq!(said(CANARY).as_deref(), Some("Nemotron Streaming 3.5"));
+    assert_eq!(said(ULTRA), None, "the server transcribes it");
+}

@@ -3855,7 +3855,7 @@
       "lockScreen": "Sperr den Bildschirm (⌃⌘Q) und entsperr ihn mit dem Passwort."
     },
     "previewHint": {
-      "missing": "Keine Live-Vorschau: {{model}} ist nicht geladen.",
+      "missing": "Keine Live-Vorschau: {{model}} ist nicht heruntergeladen.",
       "download": "Herunterladen: {{place}}"
     },
     "keyHint": {

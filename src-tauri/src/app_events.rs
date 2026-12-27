@@ -507,6 +507,13 @@ pub struct KeyLockHintChanged {
     pub hint: Option<danywhere_core::key_lock::KeyLockHint>,
 }
 
+/// DanyWhere: why the recording shows no words, as the overlay says it
+/// (`danywhere_core::preview_hint`); none: nothing any more.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct PreviewHintChanged {
+    pub hint: Option<danywhere_core::preview_hint::PreviewHint>,
+}
+
 /// DanyWhere: whether the overlay offers "Insert" while a dictation waits for
 /// a language model's answer (`danywhere_core::insert_now`). Two may arrive in
 /// the wrong order: the one with the higher `turn` holds, and a click names it.

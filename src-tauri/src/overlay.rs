@@ -78,6 +78,7 @@ const OVERLAY_KEY_LOCK_HEIGHT: f64 = 80.0;
 mod follow;
 pub mod lent;
 mod owner;
+pub mod preview_hint;
 mod screen;
 pub use follow::at_the_end;
 use owner::{overlay_now_of, owns_overlay};
@@ -145,10 +146,11 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
 }
 
 /// DanyWhere: [`overlay_dimensions`] with room for what a recording says
-/// while another app holds the keys, where it has such a hint to show.
-fn overlay_window_size(state: &str, key_lock_hint: bool) -> (f64, f64) {
+/// under its row, where it has a `hint` to show: another app holds the keys,
+/// or the preview's model is missing ([`hint_shown`]).
+fn overlay_window_size(state: &str, hint: bool) -> (f64, f64) {
     let (width, height) = overlay_dimensions(state);
-    if key_lock_hint && matches!(state, "recording" | "streaming") {
+    if hint && matches!(state, "recording" | "streaming") {
         (OVERLAY_STREAM_WIDTH, height + OVERLAY_KEY_LOCK_HEIGHT)
     } else {
         (width, height)
@@ -644,7 +646,7 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) -> NoticeTick
 /// thread; what it shows the caller tells the overlay.
 fn place_overlay_on_main(app_handle: &AppHandle, state: &str) {
     // Size the overlay for this state (compact vs. streaming), then position it.
-    let (width, height) = overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+    let (width, height) = overlay_window_size(state, hint_shown());
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         // Invalidate any delayed hide still in flight from a previous session
         // (see `hide_recording_overlay`).
@@ -774,7 +776,7 @@ fn move_overlay_on_main(app_handle: &AppHandle, state: &str, monitor: &tauri::Mo
     let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") else {
         return;
     };
-    let (width, height) = overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+    let (width, height) = overlay_window_size(state, hint_shown());
     #[cfg(not(target_os = "windows"))]
     {
         let (x, y) = calculate_overlay_position(app_handle, monitor, width, height);
@@ -972,7 +974,7 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
                 "recording"
             };
             let (width, height) =
-                overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+                overlay_window_size(state, hint_shown());
             let monitor = overlay_monitor(app_handle);
             if let Err(error) =
                 place_windows_overlay(app_handle, monitor.as_ref(), &overlay_window, width, height)
@@ -1299,6 +1301,12 @@ pub fn set_dictation_pieces(
 /// window has the room.
 static KEY_LOCK_HINT_SHOWN: AtomicBool = AtomicBool::new(false);
 
+/// DanyWhere: whether the overlay says anything under a recording's row, one
+/// hint at a time, so its window has the room.
+fn hint_shown() -> bool {
+    KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst) || preview_hint::shown()
+}
+
 /// DanyWhere: what the overlay says under a recording's row while another
 /// app holds the keys (`danywhere_core::key_lock`); `None`: nothing any
 /// more. The window grows for it and shrinks again. A typed event, sent from
@@ -1311,7 +1319,7 @@ pub fn set_key_lock_hint(app_handle: &AppHandle, hint: Option<KeyLockHint>) {
     }
     let handle = app_handle.clone();
     let _ = app_handle.run_on_main_thread(move || {
-        resize_for_key_lock_on_main(&handle);
+        resize_for_hint_on_main(&handle);
         if let Err(e) = (crate::app_events::KeyLockHintChanged { hint }).emit(&handle) {
             log::debug!("Failed to send KeyLockHintChanged: {e}");
         }
@@ -1319,8 +1327,15 @@ pub fn set_key_lock_hint(app_handle: &AppHandle, hint: Option<KeyLockHint>) {
 }
 
 /// Gives the session's overlay the room its hint takes now.
-fn resize_for_key_lock_on_main(app_handle: &AppHandle) {
+fn resize_for_hint_on_main(app_handle: &AppHandle) {
     if !is_session_showing() {
+        return;
+    }
+    // The layer shell keeps the size a surface asked for, so it is asked
+    // again; it places the surface itself.
+    #[cfg(target_os = "linux")]
+    if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
+        preview_hint::resize_layer_shell_on_main(app_handle);
         return;
     }
     // Windows sizes and places in one step.
@@ -1332,7 +1347,7 @@ fn resize_for_key_lock_on_main(app_handle: &AppHandle) {
             "recording"
         };
         let (width, height) =
-            overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+            overlay_window_size(state, hint_shown());
         let _ = overlay_window.set_size(tauri::Size::Logical(tauri::LogicalSize { width, height }));
         if let Some(monitor) = overlay_monitor(app_handle) {
             let (x, y) = calculate_overlay_position(app_handle, &monitor, width, height);
@@ -1725,7 +1740,7 @@ mod tests {
             "place_overlay_on_main",
             "move_overlay_on_main",
             "update_overlay_position_on_main",
-            "resize_for_key_lock_on_main",
+            "resize_for_hint_on_main",
         ] {
             assert!(placing.contains(&name), "{name} places it: {placing:?}");
         }
