@@ -1375,6 +1375,7 @@ mod tests {
         set_in(&mut settings, HOME, "parakeet-ultra");
         let mut expected = settings.clone();
         signed_in(&mut settings, "https://api.server.test", &[app_id(HERE)]);
+        expected.signed_in_server = "api.server.test".to_string();
         expected.server_model_switch_due = true;
         expected.speech_models_chosen_by_person.remove(WORK);
         assert_eq!(expected.speech_models_chosen_by_person.len(), 2);

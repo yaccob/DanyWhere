@@ -506,5 +506,6 @@ fn a_restart_while_the_switch_is_due_keeps_who_chose() {
 }
 
 mod mid_dictation;
+mod offers_and_loads;
 mod sequences;
 mod signed_in_again;
