@@ -940,10 +940,19 @@ fn a_playback_copy_of_another_recording_with_the_same_beginning_stays() {
     );
 }
 
-/// Fills `h`'s History with `count` entries without files, in one
-/// transaction.
-fn entries_without_files(h: &Open, count: i64) {
-    let mut conn = h.history.connection_for_a_test().unwrap();
+/// Comes back once `reached` says so, however long a busy machine takes;
+/// after a minute it never will.
+pub(super) fn wait_until(what: &str, reached: impl Fn() -> bool) {
+    let started = std::time::Instant::now();
+    while !reached() {
+        assert!(started.elapsed() < Duration::from_secs(60), "never: {what}");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// Fills `history` with `count` entries without files, in one transaction.
+pub(super) fn entries_without_files(history: &HistoryManager, count: i64) {
+    let mut conn = history.connection_for_a_test().unwrap();
     let tx = conn.transaction().unwrap();
     let now = Utc::now().timestamp();
     for n in 0..count {
@@ -974,16 +983,18 @@ fn entries_without_files(h: &Open, count: i64) {
 /// bound is twice the hiding's own time and a quarter of a second, rather
 /// than a fixed time, since a loaded machine stretches both alike (`clearing_twenty_thousand_entries_holds_a_dictation_up_briefly`
 /// failed on a Mac at a load of 16 with a fixed second: hidden after
-/// 1.17 s, the save after 1.21 s).
+/// 1.17 s, the save after 1.21 s). The entries are counted before anything
+/// is saved, as the question before a clearing does: one saved before the
+/// count belongs to what goes (`held_tests::orders` has every order).
 #[test]
 fn clearing_twenty_thousand_entries_holds_a_dictation_up_briefly() {
     let h = open();
-    entries_without_files(&h, 20_000);
-    let history = Arc::new(h.history);
+    entries_without_files(&h.history, 20_000);
+    let history = h.history.clone();
+    let counted = history.count_to_clear(&request(ClearScope::All)).unwrap();
     let clearing = {
         let history = history.clone();
         std::thread::spawn(move || {
-            let counted = history.count_to_clear(&request(ClearScope::All)).unwrap();
             let started = std::time::Instant::now();
             let batch = history
                 .hide_for_clearing(&ClearRequest {
@@ -999,7 +1010,10 @@ fn clearing_twenty_thousand_entries_holds_a_dictation_up_briefly() {
             (hidden, finished, vacuum)
         })
     };
-    std::thread::sleep(Duration::from_millis(20));
+    // Over already where this thread got no time meanwhile.
+    wait_until("the hiding begins", || {
+        history.write_turn.step_runs() || clearing.is_finished()
+    });
     let saved = std::time::Instant::now();
     let entry = history
         .save_entry(
@@ -1030,18 +1044,18 @@ fn clearing_twenty_thousand_entries_holds_a_dictation_up_briefly() {
 
 /// A dictation that saves its entry while a clearing deletes in steps gets
 /// the next turn: the clearing doesn't begin another step while the save
-/// waits. SQLite's busy handler looks again only every 100 ms after a
-/// while, and the clearing's next step follows its commit at once, so a
-/// save met the moment between two steps only by chance: where a step's
-/// commit takes longer than the files deleted between two steps (a Mac,
-/// whose commits flush), it waited for nearly the whole clearing. Counted
-/// in steps, not in time, so a loaded machine changes nothing. The save
-/// waits first for a write of another program, which lets go of the
-/// database once the clearing waits for it too.
+/// waits, however short its wait still is. SQLite's busy handler looks again
+/// only every 100 ms after a while, and the clearing's next step follows its
+/// commit at once, so a save met the moment between two steps only by
+/// chance: where a step's commit takes longer than the files deleted
+/// between two steps (a Mac, whose commits flush), it waited for nearly the
+/// whole clearing. Counted in steps, not in time, so a loaded machine
+/// changes nothing. The save waits first for a write of another program, which lets go of the
+/// database once the clearing waits for its turn behind the save.
 #[test]
 fn a_save_that_waits_goes_before_the_clearing_s_next_step() {
     let h = open();
-    entries_without_files(&h, 2_000);
+    entries_without_files(&h.history, 2_000);
     let batch = h
         .history
         .hide_for_clearing(&request(ClearScope::All))
@@ -1060,7 +1074,7 @@ fn a_save_that_waits_goes_before_the_clearing_s_next_step() {
     let held = other
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .unwrap();
-    let history = Arc::new(h.history);
+    let history = h.history.clone();
     let saving = {
         let history = history.clone();
         std::thread::spawn(move || {
@@ -1079,13 +1093,18 @@ fn a_save_that_waits_goes_before_the_clearing_s_next_step() {
                 .unwrap()
         })
     };
-    // The save looks again every 100 ms by now.
-    std::thread::sleep(Duration::from_millis(400));
+    wait_until("the save has its turn", || history.write_turn.write_noted());
     let clearing = {
         let history = history.clone();
         std::thread::spawn(move || history.finish_clearing(batch.batch).unwrap())
     };
-    std::thread::sleep(Duration::from_millis(5));
+    wait_until("the clearing comes to its first step", || {
+        history.write_turn.step_waits() || history.write_turn.step_runs()
+    });
+    assert!(
+        !history.write_turn.step_runs(),
+        "the clearing began a step beside a save that waits"
+    );
     held.commit().unwrap();
     saving.join().unwrap();
     let finished = clearing.join().unwrap();
