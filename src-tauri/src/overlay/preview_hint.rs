@@ -5,55 +5,36 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use danywhere_core::preview_hint::PreviewHint;
-use tauri::AppHandle;
-use tauri_specta::Event;
-
-/// Whether the overlay has a [`PreviewHint`] to show.
+/// Whether the overlay has a hint (`PreviewHint`) to show.
 static SHOWN: AtomicBool = AtomicBool::new(false);
 
 pub(super) fn shown() -> bool {
     SHOWN.load(Ordering::SeqCst)
 }
 
-/// What the overlay says of the recording; `None`: nothing any more, and
-/// its window shrinks again. Told before the recording's overlay shows, the
-/// window has the room from the start, so nothing moves while one begins to
-/// speak. `None` goes out with the overlay off too, so that no hint is left
-/// for a later recording.
-pub fn set(app_handle: &AppHandle, hint: Option<PreviewHint>) {
-    let shows = hint.is_some() && super::overlay_shows(app_handle);
+/// Keeps the room for a hint, or with `hint` false for none any more, and
+/// says whether the overlay is told: of a hint only where it shows
+/// (`overlay_shows`), of its end always, so that none is left for a later
+/// recording.
+pub(crate) fn keep_room(hint: bool, overlay_shows: impl FnOnce() -> bool) -> bool {
+    let shows = hint && overlay_shows();
     SHOWN.store(shows, Ordering::SeqCst);
-    if hint.is_some() && !shows {
-        return;
-    }
-    let handle = app_handle.clone();
-    let _ = app_handle.run_on_main_thread(move || {
-        super::resize_for_hint_on_main(&handle);
-        if let Err(e) = (crate::app_events::PreviewHintChanged { hint }).emit(&handle) {
-            log::debug!("Failed to send PreviewHintChanged: {e}");
-        }
-    });
+    shows || !hint
 }
 
-/// Gives the session's surface under the layer shell the size its hint
-/// takes now.
+/// Gives the session's surface under the layer shell, `overlay_window` at
+/// `position`, the size its hint takes now.
 #[cfg(target_os = "linux")]
-pub(super) fn resize_layer_shell_on_main(app_handle: &AppHandle) {
-    use tauri::Manager;
-    let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") else {
-        return;
-    };
+pub(super) fn resize_layer_shell_on_main(
+    overlay_window: &tauri::WebviewWindow,
+    position: danywhere_core::settings::OverlayPosition,
+) {
     let state = if super::OVERLAY_SESSION_LIVE.load(Ordering::SeqCst) {
         "streaming"
     } else {
         "recording"
     };
     let (width, height) = super::overlay_window_size(state, super::hint_shown());
-    let position = crate::app_ports::dictation_state(app_handle)
-        .overlay_look()
-        .current(|| crate::settings_store::get_settings(app_handle))
-        .position;
     match overlay_window.gtk_window() {
         Ok(gtk_window) => {
             super::configure_layer_shell_surface(&gtk_window, position, width, height)
@@ -100,6 +81,17 @@ mod tests {
         assert_eq!(RECORDS.map(size), roomy[0]);
         SHOWN.store(false, Ordering::SeqCst);
         assert_eq!(RECORDS.map(size), small);
+        // With the overlay off a hint takes no room and isn't told; its end
+        // is told either way.
+        assert!(keep_room(true, || true));
+        assert_eq!(RECORDS.map(size), roomy[0]);
+        assert!(!keep_room(true, || false));
+        assert_eq!(RECORDS.map(size), small);
+        assert!(keep_room(true, || true));
+        for overlay_shows in [true, false] {
+            assert!(keep_room(false, || overlay_shows));
+            assert_eq!(RECORDS.map(size), small);
+        }
     }
 
     /// Read from the source, since each system compiles its own ways: every

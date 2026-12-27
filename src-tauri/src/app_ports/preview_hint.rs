@@ -11,6 +11,10 @@ use danywhere_core::settings::AppSettings;
 use danywhere_core::transcription_coordinator::RecordingPhase;
 use danywhere_transcription::transcription::TranscriptionManager;
 use tauri::{AppHandle, Manager};
+use tauri_specta::Event;
+
+use crate::app_events::PreviewHintChanged;
+use crate::overlay;
 
 /// How often a recording whose overlay says it looks whether it still holds.
 const LOOK_EVERY: Duration = Duration::from_millis(500);
@@ -52,6 +56,19 @@ pub fn on_phase(app: &AppHandle, phase: RecordingPhase) {
     }
 }
 
+/// What the overlay says of the recording; `None`: nothing any more, and
+/// its window shrinks again. Told before the recording's overlay shows, the
+/// window has the room from the start, so nothing moves while one begins to
+/// speak.
 fn tell(app: &AppHandle, hint: Option<PreviewHint>) {
-    crate::overlay::preview_hint::set(app, hint);
+    if !overlay::preview_hint::keep_room(hint.is_some(), || overlay::overlay_shows(app)) {
+        return;
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        overlay::resize_for_hint_on_main(&handle);
+        if let Err(e) = (PreviewHintChanged { hint }).emit(&handle) {
+            log::debug!("Failed to send PreviewHintChanged: {e}");
+        }
+    });
 }

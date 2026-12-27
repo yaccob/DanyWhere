@@ -1326,7 +1326,7 @@ pub fn set_key_lock_hint(app_handle: &AppHandle, hint: Option<KeyLockHint>) {
 }
 
 /// Gives the session's overlay the room its hint takes now.
-fn resize_for_hint_on_main(app_handle: &AppHandle) {
+pub(crate) fn resize_for_hint_on_main(app_handle: &AppHandle) {
     if !is_session_showing() {
         return;
     }
@@ -1334,7 +1334,13 @@ fn resize_for_hint_on_main(app_handle: &AppHandle) {
     // again; it places the surface itself.
     #[cfg(target_os = "linux")]
     if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
-        preview_hint::resize_layer_shell_on_main(app_handle);
+        if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
+            let position = crate::app_ports::dictation_state(app_handle)
+                .overlay_look()
+                .current(|| crate::settings_store::get_settings(app_handle))
+                .position;
+            preview_hint::resize_layer_shell_on_main(&overlay_window, position);
+        }
         return;
     }
     // Windows sizes and places in one step.
