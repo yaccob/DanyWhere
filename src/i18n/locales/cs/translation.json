@@ -1980,6 +1980,18 @@
             "notMeasured": "Zatím neměřeno: {{languages}}",
             "cleansUpBadly": "Diktáty spolehlivě neuhlazuje: {{languages}}",
             "suggestedFor": "Navrženo pro tento počítač; jazyky diktování: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} potřebuje {{need}} paměti a tento počítač má pro model {{have}}. Na tento počítač je příliš velký.",
+            "graphics": "{{name}} potřebuje {{need}} grafické paměti a grafika tohoto počítače má {{have}}. Na tento počítač je příliš velký.",
+            "graphicsUnknown": "{{name}} potřebuje {{need}} grafické paměti. DanyWhere nemohl ověřit, že jí tento počítač tolik má.",
+            "plain": "{{name}} je na tento počítač příliš velký.",
+            "stays": "Je stažený a zůstává v provozu; může být pomalý nebo se nenačíst.",
+            "unusable": "Je stažený, ale DanyWhere ho na tomto počítači nemůže použít. Soubor zůstane, dokud ho nesmažete.",
+            "noneFits": "Na tento počítač se nevejde žádný místní model.",
+            "useInstead": "Použít místo toho {{name}}",
+            "downloadAnyway": "Přesto stáhnout …",
+            "downloadConfirm": "Stáhnout {{size}}, i když je příliš velký"
           }
         },
         "server": {

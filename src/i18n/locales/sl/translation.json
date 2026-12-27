@@ -1980,6 +1980,18 @@
             "notMeasured": "Še ni izmerjeno: {{languages}}",
             "cleansUpBadly": "Narekov ne izgladi zanesljivo: {{languages}}",
             "suggestedFor": "Predlagano za ta računalnik; jeziki nareka: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} potrebuje {{need}} pomnilnika, ta računalnik pa ga ima za model {{have}}. Za ta računalnik je prevelik.",
+            "graphics": "{{name}} potrebuje {{need}} grafičnega pomnilnika, grafika tega računalnika pa ga ima {{have}}. Za ta računalnik je prevelik.",
+            "graphicsUnknown": "{{name}} potrebuje {{need}} grafičnega pomnilnika. DanyWhere ni mogel potrditi, da ga ima ta računalnik toliko.",
+            "plain": "{{name}} je za ta računalnik prevelik.",
+            "stays": "Prenesen je in ostaja v uporabi; morda bo počasen ali se ne bo naložil.",
+            "unusable": "Prenesen je, vendar ga DanyWhere v tem računalniku ne more uporabljati. Datoteka ostane, dokler je ne izbrišete.",
+            "noneFits": "Noben lokalni model ne ustreza temu računalniku.",
+            "useInstead": "Namesto tega uporabi {{name}}",
+            "downloadAnyway": "Vseeno prenesi …",
+            "downloadConfirm": "Prenesi {{size}}, čeprav je prevelik"
           }
         },
         "server": {

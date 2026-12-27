@@ -1980,6 +1980,18 @@
             "notMeasured": "Chưa đo với {{languages}}",
             "cleansUpBadly": "Chuốt lại bản đọc chính tả bằng {{languages}} chưa đáng tin cậy",
             "suggestedFor": "Được đề xuất cho máy tính này và cho việc đọc chính tả bằng {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} cần {{need}} bộ nhớ, còn máy tính này có {{have}} cho một mô hình. Mô hình quá lớn so với máy tính này.",
+            "graphics": "{{name}} cần {{need}} bộ nhớ đồ họa, còn đồ họa của máy tính này có {{have}}. Mô hình quá lớn so với máy tính này.",
+            "graphicsUnknown": "{{name}} cần {{need}} bộ nhớ đồ họa. DanyWhere không xác nhận được máy tính này có đủ như vậy.",
+            "plain": "{{name}} quá lớn so với máy tính này.",
+            "stays": "Mô hình đã được tải xuống và vẫn được dùng; có thể chạy chậm hoặc không nạp được.",
+            "unusable": "Mô hình đã được tải xuống, nhưng DanyWhere không dùng được nó trên máy tính này. Tệp được giữ lại cho đến khi bạn xóa.",
+            "noneFits": "Không có mô hình cục bộ nào vừa với máy tính này.",
+            "useInstead": "Dùng {{name}} thay thế",
+            "downloadAnyway": "Vẫn tải xuống …",
+            "downloadConfirm": "Tải xuống {{size}} dù mô hình quá lớn"
           }
         },
         "server": {

@@ -7249,7 +7249,13 @@ suitable: boolean;
 /**
  * One per language of the user, in their order.
  */
-languages: OfferedLanguage[] }
+languages: OfferedLanguage[]; 
+/**
+ * For a model too large for this computer, what it needs and what
+ * there is ([`LocalModelOffer::count_shortages`]); `None` for one that
+ * fits, that only lacks disk space, or whose lack no numbers show.
+ */
+shortage: Shortage | null }
 /**
  * What OpenRouter said about the key of its sign-in (`GET /api/v1/key`).
  */
@@ -9203,6 +9209,22 @@ export type Sheet = {
  * The title the person gave it; empty for none.
  */
 title?: string; text?: string }
+/**
+ * Why a model is too large for this computer, in numbers.
+ */
+export type Shortage = { 
+/**
+ * The memory the model needs.
+ */
+need_bytes: number; 
+/**
+ * What this computer has for it; `None` when nothing counted that.
+ */
+have_bytes: number | null; 
+/**
+ * Both speak of graphics memory.
+ */
+graphics: boolean }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 /**
  * DanyWhere: why the shortcuts didn't do what the window asked of them (a

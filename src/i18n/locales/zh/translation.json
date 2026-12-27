@@ -1980,6 +1980,18 @@
             "notMeasured": "{{languages}}尚未测量",
             "cleansUpBadly": "{{languages}}听写润色不够可靠",
             "suggestedFor": "针对此电脑和{{languages}}听写推荐。"
+          },
+          "tooLarge": {
+            "memory": "{{name}} 需要 {{need}} 内存，而此电脑可供模型使用的是 {{have}}。它对此电脑来说太大了。",
+            "graphics": "{{name}} 需要 {{need}} 显存，而此电脑的显卡有 {{have}}。它对此电脑来说太大了。",
+            "graphicsUnknown": "{{name}} 需要 {{need}} 显存。DanyWhere 无法确认此电脑有这么多。",
+            "plain": "{{name}} 对此电脑来说太大了。",
+            "stays": "它已下载并继续使用；可能运行缓慢或无法加载。",
+            "unusable": "它已下载，但 DanyWhere 无法在此电脑上使用它。文件会一直保留，直到你删除。",
+            "noneFits": "没有本地模型适合此电脑。",
+            "useInstead": "改用 {{name}}",
+            "downloadAnyway": "仍要下载 …",
+            "downloadConfirm": "尽管太大，仍下载 {{size}}"
           }
         },
         "server": {
