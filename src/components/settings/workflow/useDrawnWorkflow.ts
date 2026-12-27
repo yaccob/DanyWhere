@@ -21,6 +21,7 @@ import {
 } from "./followPicture";
 import { renumberDrafts } from "./newExitDrafts";
 import type { AddedExit } from "./NewCommandField";
+import { addedBranch, type AddedBranch } from "./addedBranch";
 import { atRest, standThere, type Stand } from "./pictureWalk";
 import { stepsNow, stepsOf } from "./stepsOfExit";
 import type { Moved } from "./WorkflowPicture";
@@ -130,6 +131,8 @@ export const useDrawnWorkflow = (
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [changed, setChanged] = useState<ReadonlySet<number>>(NOTHING);
+  /** What the last change added, in the picture that came with it. */
+  const [addedNow, setAddedNow] = useState<AddedBranch | null>(null);
   const [stand, setStand] = useState<Stand | null>(null);
   /** From which round of reads on the picture is another workflow's, in
    * which the keyboard begins at rest. */
@@ -337,6 +340,7 @@ export const useDrawnWorkflow = (
           }),
         );
     setChanged(changedNow);
+    setAddedNow(addedAt && addedBranch(drawn, addedAt, changedNow));
     const fresh = restFrom.current !== null && read.round >= restFrom.current;
     if (fresh) restFrom.current = null;
     setStand(
@@ -421,6 +425,7 @@ export const useDrawnWorkflow = (
     chosen,
     setChosen,
     changed,
+    addedNow,
     stand,
     setStand,
     goTo,

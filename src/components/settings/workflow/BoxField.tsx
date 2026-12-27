@@ -170,7 +170,7 @@ export const BoxField: React.FC<
     <BoxSteps
       exit={first}
       only={only}
-      drawn={box.steps}
+      drawn={box.actions}
       ways={ways}
       parameters={editing.parameters}
       prompts={prompts}

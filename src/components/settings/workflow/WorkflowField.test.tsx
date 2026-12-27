@@ -400,13 +400,13 @@ describe("the field at the box", () => {
 
   test("it covers nothing of what leads on from the box, where there is room", async () => {
     await show();
-    // The way from "press ⌃ Space" at rest: circle 1 and its three boxes.
+    // The way from "press ⌃ Space" at rest: circle 2 and its three boxes.
     await click(boxOf("press ⌃ Space", "start text recording"));
     const lies = fieldLies();
     const onward = [
       boxOf("press ⇥", "finish text recording", "start instruction recording"),
       boxOf("hold ⌃ Space"),
-      boxOf("release ⌃ Space", "text recording keeps running"),
+      boxOf("release ⌃ Space"),
     ];
     for (const box of onward)
       expect(meet(lies, onScreen(box.firstElementChild!))).toBe(false);
@@ -938,7 +938,12 @@ describe("what stands in the field", () => {
       .flatMap((item) => visibleText(item).split("•"))
       .map((line) => line.replace(/[↑↓×]/g, "").trim())
       .filter(Boolean);
-    expect(lines).toEqual(TAPPED.slice(1));
+    expect(lines).toEqual([
+      "finish text recording",
+      "post-process with earlier dictations",
+      "insert",
+      "space",
+    ]);
   });
 
   // Each click counted, the one on the picture too: no more than in the
@@ -1577,7 +1582,7 @@ describe("the picture stays where it is", () => {
     });
     const hint = "Click a box or a circle to change it.";
     expect(visibleText()).toContain(hint);
-    await click(boxOf("release ⌃ Space", "text recording keeps running"));
+    await click(boxOf("release ⌃ Space"));
     const before = drawing();
     await press(inField().getByRole("button", { name: "Remove Exit" }));
     await drawnAgain(before);
@@ -1695,17 +1700,17 @@ describe("the picture stays where it is", () => {
         y + Number(c.getAttribute("cy")) * scale(),
       ].map(Math.round);
     };
-    await click(boxOf("release ⌃ Space", "text recording keeps running"));
+    await click(boxOf("release ⌃ Space"));
     const before = drawing();
     const size = scale();
-    const at = circle("1");
+    const at = circle("2");
     await press(inField().getByRole("button", { name: "Remove Exit" }));
     expect(isClosed()).toBe(true);
     await drawnAgain(before);
     expect(isClosed()).toBe(true);
     expect(scale().toFixed(5)).toBe(size.toFixed(5));
     // Whole pixels of the scrolling apart.
-    circle("1").forEach((n, i) => expect(Math.abs(n - at[i]) <= 1).toBe(true));
+    circle("2").forEach((n, i) => expect(Math.abs(n - at[i]) <= 1).toBe(true));
   });
 
   test("only “0”, the button and another profile's workflow fit it", async () => {
@@ -1876,7 +1881,7 @@ describe("below the diagram, and without a mouse", () => {
     await show();
     await press(screen.getByText("As a List"));
     await press(
-      list().getByRole("button", { name: "Add an exit from state 1" }),
+      list().getByRole("button", { name: "Add an exit from state 2" }),
     );
     expect(screen.getByTestId("workflow-add")).toBeTruthy();
     expect(field()!.contains(document.activeElement)).toBe(true);
@@ -1887,7 +1892,7 @@ describe("below the diagram, and without a mouse", () => {
     await press(screen.getByText("As a List"));
     await press(
       list().getByRole("button", {
-        name: "Change “press ⌃ Space” in state 4",
+        name: "Change “press ⌃ Space” in state 1",
       }),
     );
     const remove = inField().getByRole("button", { name: "Remove “space”" });

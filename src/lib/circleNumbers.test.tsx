@@ -151,7 +151,7 @@ describe("the numbers of the circles", () => {
     expect(callsOf("getWorkflowView")).toEqual([
       [{ kind: "profile", id: "mail" }],
     ]);
-    expect(told()).toEqual([["mail", [{ circle: 14, number: 1 }]]]);
+    expect(told()).toEqual([["mail", [{ circle: 14, number: 14 }]]]);
   });
 
   test("are those the page writes, also beside a circle with a name that does the same", async () => {
@@ -289,7 +289,7 @@ describe("the numbers of the circles", () => {
     );
     render(<Told settings={{}} />);
     await wait(1500);
-    expect(told()).toEqual([["mail", [{ circle: 52, number: 1 }]]]);
+    expect(told()).toEqual([["mail", [{ circle: 52, number: 52 }]]]);
   });
 
   test("names of a workflow that isn't the one that runs are not the picture's", () => {

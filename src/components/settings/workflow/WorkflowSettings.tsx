@@ -202,6 +202,7 @@ export const WorkflowSettings: React.FC = () => {
     chosen,
     setChosen,
     changed,
+    addedNow,
     stand,
     setStand,
     goTo,
@@ -721,6 +722,7 @@ export const WorkflowSettings: React.FC = () => {
               opened={`${openings} ${opened.steps.join(",")} ${opened.more} ${opened.commands.join(",")}`}
               narrow={picking}
               bring={!clicked}
+              added={addedNow}
             />
           )}
           {drawn && (

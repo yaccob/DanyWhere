@@ -5,7 +5,11 @@
  */
 import type { WorkflowEditing } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
-import { linesOfSteps, type T } from "@/lib/workflowDiagram/fromView";
+import {
+  actionsOfSteps,
+  inOneLine,
+  type T,
+} from "@/lib/workflowDiagram/fromView";
 import type { OSType } from "@/lib/utils/keyboard";
 import { circleName, exitName } from "./circleNames";
 import type { CirclePhase } from "./circleFacts";
@@ -37,15 +41,26 @@ const wordsOf = (
       ? { ...step, do: POST_PROCESS, earlier_dictations: undefined }
       : step,
   );
+  const instruction = t("settings.workflow.steps.withInstruction");
   const lines = [
     ...new Set(
-      linesOfSteps(
+      actionsOfSteps(
         plain.map(asDrawn),
         phase === "secret" ? "ahead" : phase === "idle" ? "rest" : phase,
         { prompts },
         os,
         t,
-      ).flat(),
+      )
+        .filter((action) => action !== null)
+        .map((action) =>
+          inOneLine(
+            {
+              ...action,
+              with: action.with.filter((one) => one !== instruction),
+            },
+            t,
+          ),
+        ),
     ),
   ];
   const finishes = ["finishText", "finishInstruction"].map((name) =>

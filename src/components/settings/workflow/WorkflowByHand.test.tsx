@@ -34,7 +34,13 @@ import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
 import { drawnAlone } from "@/test/workflowWays";
 import type { Chosen } from "./followPicture";
-import { atRest, walk, type Stand, type Step } from "./pictureWalk";
+import {
+  atRest,
+  circlesInPlace,
+  walk,
+  type Stand,
+  type Step,
+} from "./pictureWalk";
 import { WorkflowSettings } from "./WorkflowSettings";
 
 setDefaultTimeout(600_000);
@@ -199,15 +205,24 @@ const drawnNow = (): Drawn => {
   const n = (e: Element, name: string) => Number(e.getAttribute(name));
   const marks = frame().querySelector("[data-testid=workflow-marks]")!;
   return {
-    boxes: rows().map((row) => {
-      const at = marks.querySelector(`[data-box="${row.k}"]`)!;
+    boxes: rows().flatMap((row) => {
+      const at = marks.querySelector(`[data-box="${row.k}"]`);
+      // While a target is chosen no box can be.
+      if (!at) return [];
       return {
         ...row,
         to: row.to || null,
         at: { x: n(at, "x"), y: n(at, "y"), width: 0, height: 0 },
       };
     }),
-    states: circles(),
+    states: circles().map((one) => {
+      const at = marks.querySelector(`[data-state="${one.id}"]`)!;
+      const r = n(at, "r");
+      return {
+        ...one,
+        at: { x: n(at, "cx") - r, y: n(at, "cy") - r, width: 2 * r },
+      };
+    }),
   } as unknown as Drawn;
 };
 
@@ -400,7 +415,11 @@ const byKeys: Way = {
     await this.button("Choose in the Picture");
     expect(document.activeElement === frame()).toBe(true);
     await key("Home");
-    for (let i = 0; i < number; i++) await key("ArrowDown");
+    // ↓ goes from circle to circle as they lie.
+    const at = circlesInPlace(drawnNow()).findIndex(
+      (one) => one.number === number,
+    );
+    for (let i = 0; i < at; i++) await key("ArrowDown");
     await key("Enter");
   },
   async holdHere(text) {
@@ -539,15 +558,33 @@ const changing = async (change: () => Promise<void>) => {
  * exit: there is nothing to take away. */
 const isNoExit = () => field()?.textContent?.includes("isn't an exit") ?? false;
 
-/** Takes the boxes away one by one, the last of the list first, each that
- * the program lets go, until none is left but those; how many changes. */
+/** The box whose removal the program answered next, if one was. */
+const answered = async (): Promise<Row | undefined> => {
+  const { change } = steps()[made] ?? {};
+  const edit = (change as { edit?: { op: string } } | undefined)?.edit;
+  const text = JSON.stringify(edit ?? null);
+  if (!text.includes('"remove_exit"')) return undefined;
+  const exits = [...text.matchAll(/"exit":"(\w+)"/g)].map(([, id]) => id);
+  const drawn = await drawView(
+    hands.states![stored()].view,
+    "macos",
+    i18n.t as never,
+  );
+  const box = drawn.boxes.find((one) => exits.includes(one.exits[0]));
+  return rows().find((row) => row.k === box?.k);
+};
+
+/** Takes the boxes away one by one, in the order the program answered, each
+ * that it lets go, until none is left but those; how many changes. */
 const takeDown = async (way: Way) => {
   const kept = new Set<string>();
   let changes = 0;
   for (;;) {
-    const next = rows()
-      .reverse()
-      .find((row) => !kept.has(`${row.from} ${row.event}`));
+    const next =
+      (await answered()) ??
+      rows()
+        .reverse()
+        .find((row) => !kept.has(`${row.from} ${row.event}`));
     if (!next) return changes;
     const before = drawing();
     const [was, left] = [made, stored()];
@@ -636,10 +673,10 @@ bothWays(
 
 bothWays("large: its boxes changed, taken away and added", async (way) => {
   expect(rows().length > 150).toBe(true);
-  await changeAt(way, { from: 1, event: "hold ⌃⇧↩" }, () =>
+  await changeAt(way, { from: 3, event: "hold ⌃⇧↩" }, () =>
     way.holdHere("450"),
   );
-  await changeAt(way, { from: 1, event: "hold ⌃⇧↩" }, () => way.target(8));
+  await changeAt(way, { from: 3, event: "hold ⌃⇧↩" }, () => way.target(15));
   await changing(() => way.remove(theRow({ from: 0, event: "press ⌃⇧↩" }).k));
   await changing(() =>
     way.remove(theRow({ from: 0, event: "press ⇧ Space" }).k),
