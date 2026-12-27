@@ -42,6 +42,7 @@ use danywhere_core::context_collection::ContextCollection;
 use danywhere_core::context_keys::tray::{tray_count, tray_undos, TrayCount};
 use danywhere_core::context_keys::{ContextKey, ContextKeys};
 use danywhere_core::dictation_place::DictationPlace;
+use danywhere_core::model_choice;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeCode;
@@ -79,7 +80,9 @@ struct MenuInputs {
     notice: Option<NoticeCode>,
     model_loaded: bool,
     selected_model: String,
-    /// `(id, name)` of downloaded models, sorted by name.
+    /// `(choice, label)` of the downloaded models, sorted by name; a model
+    /// the server offers too has a line for each place
+    /// (`danywhere_core::model_choice::lines`).
     downloaded_models: Vec<(String, String)>,
     locale: String,
     /// DanyWhere: the new version that waits, neither installed nor
@@ -538,6 +541,23 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
         .map(|m| (m.id, m.name))
         .collect();
     downloaded_models.sort_by(|a, b| a.1.cmp(&b.1));
+    let strings = get_tray_translations(Some(settings.app_language.clone()));
+    let link = tm.server_link();
+    let downloaded_models: Vec<(String, String)> = model_choice::lines(
+        &downloaded_models,
+        &|id| danywhere_core::server_dictation::may_select_without_files(link, id),
+        &settings.selected_model,
+    )
+    .into_iter()
+    .map(|line| {
+        let label = match line.place {
+            Some(model_choice::Place::Server) => &strings.model_on_server,
+            Some(model_choice::Place::Here) => &strings.model_here,
+            None => "{{model}}",
+        };
+        (line.choice, label.replace("{{model}}", line.name))
+    })
+    .collect();
     // The busy menu has no language submenu, so skip the detector lookup (a
     // disk probe) on the dictation path. Going idle rebuilds it fresh.
     let model_manager = app.state::<Arc<ModelManager>>();
@@ -586,7 +606,6 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     };
     // DanyWhere: read at every look, so the numbers are right from the
     // tray's first look after a start on.
-    let strings = get_tray_translations(Some(settings.app_language.clone()));
     let collection = app.try_state::<Arc<ContextCollection>>();
     let mut collected = tray_count(
         // DanyWhere: the pieces of both collections, text and context.

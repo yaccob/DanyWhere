@@ -20,8 +20,14 @@ use crate::settings::migrations::loaded_keeping;
 use crate::settings::{load, stored_value, with_change_lock, SettingsFile};
 
 /// Brings back the settings of the backup in `backup` and removes it, by
-/// the rule of this module.
-pub fn restore(file: &dyn SettingsFile, backup: &dyn ResetBackup) -> Result<(), ResetFailure> {
+/// the rule of this module. `signed_in` as for
+/// [`reset_all`](super::reset_all).
+pub fn restore(
+    file: &dyn SettingsFile,
+    backup: &dyn ResetBackup,
+    signed_in: &dyn Fn(&str) -> bool,
+) -> Result<(), ResetFailure> {
+    let kept_sign_in = super::kept_sign_in(file, signed_in);
     with_change_lock(|| {
         let kept = match backup.read() {
             Ok(Some(value)) => Backup::read(&value).ok_or(ResetFailure::NoBackup)?,
@@ -91,6 +97,7 @@ pub fn restore(file: &dyn SettingsFile, backup: &dyn ResetBackup) -> Result<(), 
                 }
             }
         }
+        super::note_sign_in(&mut value, kept_sign_in.as_deref());
         file.write(value);
         file.keep_workflows(now.to_json());
         let _ = load(file);

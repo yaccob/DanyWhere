@@ -1,6 +1,7 @@
 use anyhow::Result;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::events::{CoreEvent, DownloadEvent, EventSink};
+use danywhere_core::model_choice::model_of;
 use danywhere_core::settings::SettingsFile;
 use danywhere_core::speech_failure::ModelMissing;
 use hf_hub::api::tokio::CancellationToken;
@@ -257,9 +258,11 @@ impl ModelManager {
         Ok(())
     }
 
+    /// The model `model_id`, also asked for as a choice that names its place
+    /// (`danywhere_core::model_choice`).
     pub fn get_model_info(&self, model_id: &str) -> Option<ModelInfo> {
         let models = self.available_models.lock().unwrap();
-        models.get(model_id).cloned()
+        models.get(model_of(model_id)).cloned()
     }
 
     /// DanyWhere: the model `model_id` as the server in use may hold it: the
@@ -439,7 +442,7 @@ impl ModelManager {
         if !settings.selected_model.is_empty() {
             let is_available = {
                 let models = self.available_models.lock().unwrap();
-                Self::selected_model_is_available(&models, &settings.selected_model)
+                Self::selected_model_is_available(&models, model_of(&settings.selected_model))
             };
 
             // A retired model on disk stays selected so the frontend can
@@ -458,15 +461,22 @@ impl ModelManager {
             if !is_available && kept_for_server {
                 info!(
                     "Selected model '{}' has no files here; it stays selected for the server in use",
-                    settings.selected_model
+                    danywhere_core::model_choice::for_log(&settings.selected_model)
                 );
                 // One the app doesn't offer is listed for the server, so
                 // that it loads there (Qwen3-ASR for Japanese).
                 self.know_for_server(&settings.selected_model);
+            } else if !is_available
+                && !is_retired
+                && danywhere_core::model_choice::only_here(&settings.selected_model)
+                && settings.onboarding_completed
+            {
+                self.replace_by_one_here(&settings);
+                return Ok(());
             } else if !is_available && !is_retired {
                 info!(
                     "Selected model '{}' is not available on disk; clearing selection",
-                    settings.selected_model
+                    danywhere_core::model_choice::for_log(&settings.selected_model)
                 );
                 let gone = std::mem::take(&mut settings.selected_model);
                 let _ = danywhere_core::settings::update(&*self.settings, |stored| {
@@ -510,6 +520,46 @@ impl ModelManager {
         }
 
         Ok(())
+    }
+
+    /// DanyWhere: the files of the chosen model, one this computer alone
+    /// transcribes with, are gone: another one that lies here takes its
+    /// place, on this computer too. Without one the choice stays and says
+    /// what is missing (`dictation_place`), while the settings use a server:
+    /// an empty choice is the server's to fill
+    /// (`server_model_choice::model_to_choose`), and no audio goes out
+    /// because a file is missing.
+    fn replace_by_one_here(&self, settings: &danywhere_core::settings::AppSettings) {
+        let gone = settings.selected_model.clone();
+        let other = self
+            .get_available_models()
+            .into_iter()
+            .find(|model| model.is_downloaded);
+        let to = match other {
+            Some(model) => danywhere_core::model_choice::on_this_computer(&model.id),
+            None if danywhere_core::server_dictation::keeps_selection_at_delete(
+                settings, None, &gone,
+            ) =>
+            {
+                info!(
+                    "The files of the chosen model '{}' are gone; it stays chosen",
+                    model_of(&gone)
+                );
+                return;
+            }
+            None => String::new(),
+        };
+        info!(
+            "The files of the chosen model '{}' are gone; chosen instead: '{}'",
+            model_of(&gone),
+            model_of(&to)
+        );
+        let _ = danywhere_core::settings::update(&*self.settings, |stored| {
+            if stored.selected_model == gone {
+                stored.selected_model = to;
+            }
+            Ok(())
+        });
     }
 
     pub fn delete_model(&self, model_id: &str) -> Result<()> {
@@ -660,14 +710,14 @@ impl ModelManager {
     /// known, isn't downloaded, is still downloading or its file went,
     /// which the person puts right (`notices::NoticeOrigin::ModelMissing`).
     pub fn get_model_path(&self, model_id: &str) -> Result<PathBuf> {
-        let model_info = self
-            .get_model_info(model_id)
-            .ok_or_else(|| ModelMissing::error(format!("Model not found: {}", model_id)))?;
+        let model_info = self.get_model_info(model_id).ok_or_else(|| {
+            ModelMissing::error(format!("Model not found: {}", model_of(model_id)))
+        })?;
 
         if !model_info.is_downloaded {
             return Err(ModelMissing::error(format!(
                 "Model not available: {}",
-                model_id
+                model_of(model_id)
             )));
         }
 
@@ -675,7 +725,7 @@ impl ModelManager {
         if model_info.is_downloading {
             return Err(ModelMissing::error(format!(
                 "Model is currently downloading: {}",
-                model_id
+                model_of(model_id)
             )));
         }
 
@@ -946,6 +996,51 @@ mod tests {
         );
     }
 
+    /// The files of a model chosen for this computer are gone at the start:
+    /// another one that lies here takes its place, on this computer too, and
+    /// without one the choice stays; neither becomes the server's.
+    #[test]
+    fn a_choice_for_this_computer_whose_files_are_gone_never_becomes_the_servers() {
+        use danywhere_core::app_paths::SystemDirs;
+        use danywhere_core::model_choice::on_this_computer;
+        use danywhere_core::settings::testing::MemoryFile;
+        use danywhere_core::sharplight_server::ServerKind;
+
+        let ultra = on_this_computer(&catalog_model("handy-computer/parakeet-ultra-gguf/").id);
+        let other = catalog_model("handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/");
+        for (server, other_here) in [(true, false), (true, true), (false, false), (false, true)] {
+            let data = TempDir::new().unwrap();
+            let models = data.path().join("models");
+            fs::create_dir_all(&models).unwrap();
+            if other_here {
+                let file = &other.default_file().unwrap().filename;
+                fs::write(models.join(file), b"a model file").unwrap();
+            }
+            let dirs = SystemDirs {
+                app_data: Some(data.path().to_path_buf()),
+                ..SystemDirs::default()
+            };
+            let mut stored = danywhere_core::settings::get_default_settings();
+            stored.onboarding_completed = true;
+            stored.server_kind = ServerKind::Sharplight;
+            stored.server_enabled = server;
+            stored.selected_model = ultra.clone();
+            let file = Arc::new(MemoryFile::holding(serde_json::to_value(&stored).unwrap()));
+            let _manager = ModelManager::new(
+                &AppPaths::new(dirs, None, None),
+                Arc::new(RecordingSink::default()),
+                file.clone(),
+            )
+            .unwrap();
+            let after = danywhere_core::settings::load(&*file).selected_model;
+            let expected = match other_here {
+                true => on_this_computer(&other.id),
+                false => ultra.clone(),
+            };
+            assert_eq!(after, expected, "server {server}, another {other_here}");
+        }
+    }
+
     /// DanyWhere: a model the server writes a language with need not be one
     /// the app offers for download: Qwen3-ASR writes Japanese on DanyWhere's
     /// server (sidecar qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md,
@@ -1066,6 +1161,8 @@ mod tests {
 
         let after: danywhere_core::settings::AppSettings =
             serde_json::from_value(file.stored().unwrap()).unwrap();
+        // No server got a file's name, so it stays this computer's.
+        let nemotron = danywhere_core::model_choice::on_this_computer(&nemotron);
         assert_eq!(after.selected_model, nemotron, "the values in use");
         assert_eq!(
             after.default_values.as_ref().unwrap().selected_model,

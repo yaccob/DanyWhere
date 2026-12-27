@@ -1,3 +1,5 @@
+import { modelOf } from "@/lib/modelChoice";
+import { askOfferedModels } from "@/hooks/useOfferedModels";
 import React, { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, events } from "@/bindings";
@@ -105,6 +107,12 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
             const isRecording = await commands.isRecording();
             // A file job holds the current model until it's done.
             if (!isRecording && !areModelsLocked()) {
+              // DanyWhere: a download changes no place (680 a): the chosen
+              // model stays chosen where it was, and one the server offers
+              // came along for when that doesn't answer.
+              const chosen = useModelStore.getState().currentModel;
+              if (modelOf(chosen) === modelId) return;
+              if ((await askOfferedModels()).includes(modelId)) return;
               setPendingModelId(modelId);
               setModelError(null);
               setShowModelDropdown(false);
@@ -183,7 +191,9 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
       }
     }
 
-    const currentModelInfo = models.find((m) => m.id === displayModelId);
+    const currentModelInfo = models.find(
+      (m) => m.id === modelOf(displayModelId),
+    );
 
     switch (modelStatus) {
       case "ready":

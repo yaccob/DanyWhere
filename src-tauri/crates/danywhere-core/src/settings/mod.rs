@@ -405,11 +405,18 @@ pub struct AppSettings {
     pub speech_models_chosen_by_person: std::collections::BTreeMap<String, String>,
     /// DanyWhere: the Sharplight server the person signed in to last, by
     /// its host, also after they signed out (`server_model_choice::signed_in`):
-    /// signing in there again moves nothing. Empty while nobody has signed
+    /// signing in there again moves nothing, and signing in elsewhere no
+    /// choice for this computer. "?" once they asked for the server anew
+    /// (`server_model_choice::asked_anew`). Empty while nobody has signed
     /// in, and in a store from before this was noted
     /// (`server_model_choice::signed_in_before`).
     #[serde(default)]
     pub signed_in_server: String,
+    /// DanyWhere: the speech models chosen say the place they are chosen for
+    /// (`model_choice`). Not so in a store from before they did, whose
+    /// choices get theirs once (`server_model_choice::places_from_before`).
+    #[serde(default)]
+    pub speech_model_places_known: bool,
     /// DanyWhere: whether the one-time offer to dictate on DanyWhere's
     /// server was shown (`server_offer`; the user's 298 b, point 2). A new
     /// installation has it shown, since its onboarding offers the server's

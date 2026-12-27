@@ -222,6 +222,7 @@ fn chunks(with: &WithServer) -> ChunkedDecode<'_> {
         plan: manager.language_plan(&settings, &id(ULTRA), &info),
         info,
         settings,
+        stays: false,
     }));
     let cuts = Chunker::with_limits(
         Box::new(|| Ok(Box::new(Scripted) as Box<dyn SpeechScorer>)),

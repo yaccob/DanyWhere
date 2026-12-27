@@ -21,6 +21,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::model_choice::{self, only_here, stays_here};
 use crate::profile_layers::{self, Scope};
 use crate::profiles::{self, DEFAULT_PROFILE_ID};
 use crate::server_post_process_choice::server_key;
@@ -191,14 +192,19 @@ impl Layer {
     /// The layers a switch still due is for: every one after a sign-in;
     /// where nobody has signed in (an access key), the one in use alone.
     fn to_switch(settings: &AppSettings) -> Vec<Self> {
-        if settings.signed_in_server.is_empty() {
+        if !has_signed_in(settings) {
             return vec![Self::in_use(settings)];
         }
         Self::all(settings)
     }
 
-    /// Whether its model is noted as the one the person chose in it.
+    /// Whether its model is the one the person chose in it: noted so, or
+    /// chosen for this computer, which only the person does and a sign-in
+    /// alone takes back ([`signed_in`]).
     fn noted(&self, settings: &AppSettings) -> bool {
+        if stays_here(&self.model) {
+            return true;
+        }
         let chosen = settings.speech_models_chosen_by_person.get(&self.id);
         !self.model.is_empty() && chosen == Some(&self.model)
     }
@@ -235,6 +241,24 @@ impl Layer {
         let pick = writer_for(&self.languages, map);
         let app_id = crate::catalog::app_model_id(pick.model.as_deref()?)?;
         (app_id != self.model).then(|| app_id.to_string())
+    }
+
+    fn scope(&self) -> Scope {
+        match self.id.as_str() {
+            DEFAULT_PROFILE_ID => Scope::Defaults,
+            id => Scope::Profile { id: id.to_string() },
+        }
+    }
+
+    /// Stores `model` as this layer's, with its note where it has one.
+    fn put(&self, settings: &mut AppSettings, model: String) {
+        let noted = settings.speech_models_chosen_by_person.get(&self.id) == Some(&self.model);
+        let value = model.as_str().into();
+        match profile_layers::set_value(settings, &self.scope(), SPEECH_MODEL, value) {
+            Ok(()) if noted => note(settings, &self.id, &model),
+            Ok(()) => {}
+            Err(error) => log::warn!("{} stays on its speech model: {error}", self.id),
+        }
     }
 }
 
@@ -277,6 +301,11 @@ fn layer_of(scope: &Scope) -> &str {
 /// languages; a choice of the app's own, or one of a store from before that
 /// note, doesn't.
 ///
+/// A model chosen for this computer (`model_choice`) stays whatever became of
+/// its files and whatever the server offers, and so does a file of the
+/// person's own, unless a switch still due replaces it: no audio goes out
+/// because something here is missing.
+///
 /// While the switch is due (`server_model_switch_due`: a sign-in was just
 /// kept, or the first link after the update to 0.9.8), a model with files
 /// here no longer keeps the choice: the person signed in to dictate on the
@@ -292,6 +321,9 @@ pub fn model_to_choose(
     let layer = Layer::in_use(settings);
     if !layer.model.is_empty() {
         let noted = layer.noted(settings);
+        if only_here(&layer.model) && (!settings.server_model_switch_due || noted) {
+            return None;
+        }
         if selected_has_files && (!settings.server_model_switch_due || noted) {
             return None;
         }
@@ -311,7 +343,7 @@ pub fn model_to_choose(
 /// layers moved, by their ids.
 pub fn switch_others(settings: &mut AppSettings, map: Option<&SpeechModelMap>) -> Vec<String> {
     let in_use = crate::sharplight_server::sharplight_in_use(settings).is_some();
-    let due = settings.server_model_switch_due && !settings.signed_in_server.is_empty();
+    let due = settings.server_model_switch_due && has_signed_in(settings);
     let Some(map) = map.filter(|_| in_use && due) else {
         return Vec::new();
     };
@@ -323,11 +355,7 @@ pub fn switch_others(settings: &mut AppSettings, map: Option<&SpeechModelMap>) -
         let Some(model) = layer.written_by(map) else {
             continue;
         };
-        let scope = match layer.id.as_str() {
-            DEFAULT_PROFILE_ID => Scope::Defaults,
-            id => Scope::Profile { id: id.to_string() },
-        };
-        match profile_layers::set_value(settings, &scope, SPEECH_MODEL, model.into()) {
+        match profile_layers::set_value(settings, &layer.scope(), SPEECH_MODEL, model.into()) {
             Ok(()) => moved.push(layer.id),
             Err(error) => log::warn!("{} stays on its speech model: {error}", layer.id),
         }
@@ -367,16 +395,29 @@ pub fn dictates_on_server(settings: &AppSettings, map: Option<&SpeechModelMap>) 
 /// So does the note of a server's model that by the catalog lacks a
 /// language of its layer; one that speaks them all stays noted.
 ///
-/// Only the first sign-in to the server at `address` does that. One after
-/// it (signed out, or the sign-in ended) moves nothing: what the person
-/// chose since the first stays, and a switch still due stays due.
+/// A model chosen for this computer until now (`model_choice`) loses that
+/// place at the very first sign-in, by the user's 298 b: it puts the app on
+/// the server, over what was chosen before it. **This is the one place that
+/// takes it.** What the person chooses for this computer from then on stays,
+/// also while they wait to be let in, once they are, and whichever server
+/// they sign in to later.
+///
+/// Signing in to the server at `address` again (signed out, or the sign-in
+/// ended) moves nothing: what the person chose since the first time stays,
+/// and a switch still due stays due.
 pub fn signed_in(settings: &mut AppSettings, address: &str, downloaded: &[String]) {
     let server = server_key(address);
     if !server.is_empty() && settings.signed_in_server == server {
         return;
     }
-    settings.signed_in_server = server;
+    let first_of_all = settings.signed_in_server.is_empty() && !server.is_empty();
+    if !server.is_empty() {
+        settings.signed_in_server = server;
+    }
     settings.server_model_switch_due = true;
+    if first_of_all {
+        take_places(settings);
+    }
     let in_use = Layer::in_use(settings);
     let mut languages = vec![(in_use.id, in_use.languages)];
     languages.extend(settings.profiles.iter().map(|profile| {
@@ -394,6 +435,48 @@ pub fn signed_in(settings: &mut AppSettings, address: &str, downloaded: &[String
     settings
         .speech_models_chosen_by_person
         .retain(|layer, model| !downloaded.contains(model) && !lacks_one(layer, model));
+}
+
+/// Every choice for this computer becomes one without a place, noted by
+/// nobody ([`signed_in`]).
+fn take_places(settings: &mut AppSettings) {
+    settings
+        .speech_models_chosen_by_person
+        .retain(|_, model| !stays_here(model));
+    for layer in Layer::all(settings) {
+        if stays_here(&layer.model) {
+            layer.put(settings, model_choice::model_of(&layer.model).to_string());
+        }
+    }
+}
+
+/// What [`AppSettings::signed_in_server`] holds once the person asked for
+/// the server anew ([`asked_anew`]): somebody has signed in before, and the
+/// next sign-in is to no server signed in to before. No host reads so.
+const ASKED_ANEW: &str = "?";
+
+/// The person asks for the server anew (`server_offer::seen`): the next
+/// sign-in, to whichever server, moves every layer without a place as a
+/// first one does. A choice for this computer stays: only the very first
+/// sign-in takes that.
+pub(crate) fn asked_anew(settings: &mut AppSettings) {
+    if !settings.signed_in_server.is_empty() {
+        settings.signed_in_server = ASKED_ANEW.to_string();
+    }
+}
+
+/// Whether the person has signed in to a server they use still.
+fn has_signed_in(settings: &AppSettings) -> bool {
+    !["", ASKED_ANEW].contains(&settings.signed_in_server.as_str())
+}
+
+/// Notes the server at `address`, whose sign-in outlasts a change of all
+/// settings ("Reset All Settings", "Restore Settings"), where they name none
+/// now: the next sign-in isn't the very first one.
+pub(crate) fn sign_in_outlasts(settings: &mut AppSettings, address: &str) {
+    if !has_signed_in(settings) {
+        settings.signed_in_server = server_key(address);
+    }
 }
 
 /// At the app's start, where a sign-in to the server at `address` is kept:
@@ -419,6 +502,89 @@ pub fn signed_in_before(settings: &mut AppSettings, address: &str, downloaded: &
             .extend(own.collect::<Vec<_>>());
     }
     true
+}
+
+/// Gives the speech models of a store from before a choice named its place
+/// (`speech_model_places_known`) the place they run in today, once.
+/// `runs_here`: the model's files are here and this computer runs them.
+///
+/// Where no dictation goes to a server today (`signed_in`: the app asks the
+/// server with something), every model is this computer's, whoever chose it:
+/// no server or key set up one day gets the sound unasked, and only the very
+/// first sign-in moves it ([`signed_in`]). Where a sign-in waits to be let
+/// in, one nobody is known to have chosen stays without a place, and moves
+/// then. Where a server is in use, only its offer tells ([`places_by_offer`]).
+/// Whether anything changed.
+pub fn places_from_before(
+    settings: &mut AppSettings,
+    signed_in: bool,
+    runs_here: &dyn Fn(&str) -> bool,
+) -> bool {
+    if settings.speech_model_places_known || goes_to_a_server(settings, signed_in) {
+        return false;
+    }
+    let moves_soon = signed_in && settings.server_model_switch_due;
+    for layer in Layer::all(settings) {
+        if (layer.noted(settings) || !moves_soon) && runs_here(&layer.model) {
+            let here = model_choice::on_this_computer(&layer.model);
+            layer.put(settings, here.clone());
+            note(settings, &layer.id, &here);
+        }
+    }
+    settings.speech_model_places_known = true;
+    true
+}
+
+/// Whether dictations may go to a server today: a DanyWhere server is in
+/// use, or a Sharplight server the app has something to ask with and once
+/// was let in to since (no switch is due any more).
+fn goes_to_a_server(settings: &AppSettings, signed_in: bool) -> bool {
+    crate::speech_server::server_in_use(settings).is_some()
+        || (crate::sharplight_server::sharplight_in_use(settings).is_some()
+            && signed_in
+            && !settings.server_model_switch_due)
+}
+
+/// The rest of [`places_from_before`], once the link to the server in use is
+/// open: who dictates through the server stays there, and a model the server
+/// doesn't `offer`, which this computer transcribes with today, is this
+/// computer's from now on, also should the server offer it one day. Whether
+/// anything changed.
+pub fn places_by_offer(
+    settings: &mut AppSettings,
+    offers: &dyn Fn(&str) -> bool,
+    runs_here: &dyn Fn(&str) -> bool,
+) -> bool {
+    if settings.speech_model_places_known {
+        return false;
+    }
+    for layer in Layer::all(settings) {
+        if !offers(&layer.model) && runs_here(&layer.model) {
+            layer.put(settings, model_choice::on_this_computer(&layer.model));
+        }
+    }
+    settings.speech_model_places_known = true;
+    true
+}
+
+/// [`set_by_person`] of a choice as a list hands it, whose speech model gets
+/// the place it was taken for (`model_choice::taken`).
+pub fn taken_by_person(
+    settings: &mut AppSettings,
+    scope: &Scope,
+    field: &str,
+    value: serde_json::Value,
+    offers: &dyn Fn(&str) -> bool,
+    runs_here: &dyn Fn(&str) -> bool,
+) -> Result<(), String> {
+    let value = match value.as_str().filter(|_| field == SPEECH_MODEL) {
+        Some(choice) => {
+            let model = model_choice::model_of(choice);
+            model_choice::taken(choice, offers(model), runs_here(model)).into()
+        }
+        None => value,
+    };
+    set_by_person(settings, scope, field, value)
 }
 
 /// The person set `field` of `scope` to `value` by hand (the command
@@ -517,12 +683,15 @@ pub fn put_in_use(settings: &mut AppSettings, model: &str, by_person: bool) -> R
 }
 
 /// Puts back what [`put_in_use`] replaced, where nobody chose another model
-/// or profile since.
+/// or profile since. A choice that only runs here stays although it doesn't
+/// load where the one before it may go to a server: the next dictation says
+/// what is wrong instead of going there.
 pub fn put_back(settings: &mut AppSettings, replaced: &Replaced) {
     let as_left = settings.active_profile_id == replaced.profile
         && layer_in_use(settings) == replaced.layer
         && settings.selected_model == replaced.to;
-    if !as_left {
+    let would_go_out = only_here(&replaced.to) && !only_here(&replaced.model);
+    if !as_left || would_go_out {
         return;
     }
     settings.selected_model = replaced.model.clone();
@@ -574,12 +743,22 @@ pub(crate) fn is_chosen(settings: &AppSettings, id: &str) -> bool {
     })
 }
 
-/// Profile `id` came from a file that says whether the person `chose` its
-/// speech model. One from before that was said doesn't know; while the
-/// switch is due its model stays, since the sound stays on this computer
-/// where nobody can say. A chosen model the defaults here happen to have,
-/// and are about to lose, becomes the profile's own.
-pub(crate) fn imported(settings: &mut AppSettings, id: &str, chose: Option<bool>) {
+/// The speech model `model` of a profile's file from before a choice named
+/// its place, as the profile gets it: for this computer where it `runs_here`,
+/// since the sound stays here where nobody can say, whoever dictated through
+/// a server there; else `None`, and it stays as the file has it.
+pub(crate) fn place_from_older_file(
+    model: &str,
+    runs_here: &dyn Fn(&str) -> bool,
+) -> Option<String> {
+    let runs = !model.is_empty() && runs_here(model);
+    runs.then(|| model_choice::on_this_computer(model))
+}
+
+/// Profile `id` came from a file in which the person `chose` its speech
+/// model. One the defaults here happen to have, and are about to lose,
+/// becomes the profile's own.
+pub(crate) fn imported(settings: &mut AppSettings, id: &str, chose: bool) {
     let due = settings.server_model_switch_due;
     let defaults_move = due && !is_chosen(settings, DEFAULT_PROFILE_ID);
     let mut all = settings.profiles.iter_mut();
@@ -588,7 +767,7 @@ pub(crate) fn imported(settings: &mut AppSettings, id: &str, chose: Option<bool>
     };
     let follows = !profile.own.contains(SPEECH_MODEL);
     let model = profile.values.selected_model.clone();
-    if !chose.unwrap_or(due && !follows) || model.is_empty() || (follows && !defaults_move) {
+    if !chose || model.is_empty() || (follows && !defaults_move) {
         return;
     }
     profile.own.insert(SPEECH_MODEL.to_string());
@@ -1377,6 +1556,7 @@ mod tests {
         signed_in(&mut settings, "https://api.server.test", &[app_id(HERE)]);
         expected.signed_in_server = "api.server.test".to_string();
         expected.server_model_switch_due = true;
+        expected.signed_in_server = server_key("https://api.server.test");
         expected.speech_models_chosen_by_person.remove(WORK);
         assert_eq!(expected.speech_models_chosen_by_person.len(), 2);
         // The profiles with their models, words, workflows and modes, and

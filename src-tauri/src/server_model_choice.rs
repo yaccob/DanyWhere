@@ -21,6 +21,7 @@
 
 use std::sync::Arc;
 
+use danywhere_core::model_choice::model_of;
 use danywhere_core::settings::{AppSettings, SettingsFile};
 use danywhere_core::speech_model_map::SpeechModelMap;
 use danywhere_transcription::model::ModelManager;
@@ -105,6 +106,59 @@ pub fn choose_where_due(app: &AppHandle) {
     });
 }
 
+/// An older version's choices get the place they run in today, once
+/// (`danywhere_core::server_model_choice::places_from_before`): at the start,
+/// where no dictation goes to a server; else once the server's offer is
+/// known. Asked at the start, once the transcription is there, and whenever
+/// a link opens.
+pub fn note_places_from_before(app: &AppHandle) {
+    let settings = crate::settings_store::get_settings(app);
+    // Without the transcription nobody knows what runs here.
+    let ready = app.try_state::<Arc<TranscriptionManager>>().is_some();
+    if settings.speech_model_places_known || !ready {
+        return;
+    }
+    let credential = crate::chosen_server::credential(app, &settings);
+    let signed_in = credential != danywhere_core::server_dictation::ServerCredential::Nothing;
+    let runs_here = runs_here(app);
+    note_places(app, |settings| {
+        danywhere_core::server_model_choice::places_from_before(settings, signed_in, &runs_here)
+    });
+    let chosen = crate::chosen_server::ChosenLink::of(app, settings.server_kind);
+    let Some(chosen) = chosen else {
+        return;
+    };
+    let link = chosen.link();
+    if !link.wanted() || link.offer().is_none() {
+        return;
+    }
+    let offers =
+        |model: &str| danywhere_core::server_dictation::may_select_without_files(Some(link), model);
+    note_places(app, |settings| {
+        danywhere_core::server_model_choice::places_by_offer(settings, &offers, &runs_here)
+    });
+}
+
+/// Whether a speech model's files are here and this computer runs it.
+pub fn runs_here(app: &AppHandle) -> impl Fn(&str) -> bool {
+    let transcription = app.try_state::<Arc<TranscriptionManager>>();
+    let transcription = transcription.map(|state| Arc::clone(&state));
+    move |model| {
+        transcription
+            .as_ref()
+            .is_some_and(|transcription| transcription.runs_here(model))
+    }
+}
+
+fn note_places(app: &AppHandle, note: impl Fn(&mut AppSettings) -> bool) {
+    if let Err(error) = crate::settings_store::update_settings(app, |settings| {
+        note(settings);
+        Ok(())
+    }) {
+        log::warn!("Cannot note where the chosen speech models run: {error}");
+    }
+}
+
 /// Chooses the server's speech model now where the core's rule names one,
 /// for the other layers too while the switch is due, and loads it as a
 /// choice in the settings would: `Ok(Some(id))` with the model chosen for
@@ -119,6 +173,7 @@ pub fn choose_now(app: &AppHandle) -> Result<Option<String>, String> {
     ) else {
         return Ok(None);
     };
+    note_places_from_before(app);
     let map = sharplight.settings_state().speech_models;
     switch_others(app, map.as_ref());
     let settings = crate::settings_store::get_settings(app);
@@ -195,7 +250,7 @@ fn settle(app: &AppHandle, map: Option<&SpeechModelMap>) {
         }) {
             Ok(_) => log::info!(
                 "Every profile is on a model the server writes or one the person chose ('{}' in use); the switch is done",
-                settings.selected_model
+                danywhere_core::model_choice::for_log(&settings.selected_model)
             ),
             Err(error) => {
                 log::warn!("Cannot note that the switch to the server's model is done: {error}");
@@ -211,7 +266,7 @@ fn settle(app: &AppHandle, map: Option<&SpeechModelMap>) {
 /// Deletes the speech models downloaded here, as the offer's box asked
 /// (`remove_models_on_server`; 298 b, point 4), once the person dictates
 /// with the server's model: all but the one dictated with and those a
-/// profile chose (`server_offer::removable`). The box is cleared first, so
+/// profile chose or a step of a workflow names (`server_offer::removable`). The box is cleared first, so
 /// a failure doesn't delete again at a later link.
 fn remove_downloaded_models(app: &AppHandle) {
     let Some(models) = app.try_state::<Arc<ModelManager>>() else {
@@ -221,7 +276,8 @@ fn remove_downloaded_models(app: &AppHandle) {
     let mut ids = Vec::new();
     let cleared = crate::settings_store::update_settings(app, |settings| {
         if settings.remove_models_on_server {
-            ids = danywhere_core::server_offer::removable(settings, &downloaded, true);
+            let of_steps = danywhere_core::step_models::of_every_layer(settings);
+            ids = danywhere_core::server_offer::removable(settings, &downloaded, &of_steps, true);
             settings.remove_models_on_server = false;
         }
         Ok(())
@@ -265,8 +321,13 @@ pub fn signed_in(app: &AppHandle, server: &str) {
 /// The person picked the speech model in use once more (in the tray): it is
 /// their choice from now on, where a switch still due would replace it.
 pub fn confirmed_by_person(app: &AppHandle, model_id: &str) {
+    let runs_here = runs_here(app);
     if let Err(error) = crate::settings_store::update_settings(app, |settings| {
         if settings.server_model_switch_due && settings.selected_model == model_id {
+            // While the switch is due nothing goes to the server yet, so the
+            // choice is this computer's.
+            settings.selected_model =
+                danywhere_core::model_choice::taken(model_id, false, runs_here(model_of(model_id)));
             danywhere_core::server_model_choice::chosen_by_person(settings);
         }
         Ok(())

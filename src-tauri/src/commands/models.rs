@@ -3,6 +3,7 @@ use crate::app_ports::AppSide;
 use crate::server_model_choice::ChosenBy;
 use crate::settings_store::{get_settings, update_settings, AppSettingsFile};
 use danywhere_core::events::{CoreEvent, DownloadEvent, ModelState, ModelStateKind};
+use danywhere_core::model_choice;
 use danywhere_core::model_note::NotedModel;
 use danywhere_core::model_removal;
 use danywhere_core::model_spec::ModelInfo;
@@ -329,6 +330,19 @@ pub fn switch_active_model(
     let transcription_manager = app.state::<Arc<TranscriptionManager>>();
     transcription_manager.ensure_model_unlocked()?;
 
+    // DanyWhere: what the person takes names the place it runs in
+    // (`model_choice`).
+    let taken = match by {
+        ChosenBy::Person => {
+            let model = model_choice::model_of(model_id);
+            let link = transcription_manager.server_link();
+            let offered = danywhere_core::server_dictation::may_select_without_files(link, model);
+            model_choice::taken(model_id, offered, transcription_manager.runs_here(model))
+        }
+        ChosenBy::App(_) | ChosenBy::Before => model_id.to_string(),
+    };
+    let model_id = taken.as_str();
+
     // Atomically claim the loading slot — prevents concurrent model loads
     // from tray double-clicks or overlapping commands. The guard resets the
     // flag on drop (including early returns, errors, and panics).
@@ -349,7 +363,7 @@ pub fn switch_active_model(
             .then(|| model_manager.know_for_server(model_id))
             .flatten()
         })
-        .ok_or_else(|| format!("Model not found: {}", model_id))?;
+        .ok_or_else(|| format!("Model not found: {}", model_choice::model_of(model_id)))?;
 
     // DanyWhere: a model without files here may be chosen while the server
     // in use offers it now, which then holds it alone (`server_dictation`).
@@ -359,7 +373,10 @@ pub fn switch_active_model(
             model_id,
         )
     {
-        return Err(format!("Model not downloaded: {}", model_id));
+        return Err(format!(
+            "Model not downloaded: {}",
+            model_choice::model_of(model_id)
+        ));
     }
 
     let settings = get_settings(app);
@@ -397,7 +414,7 @@ pub fn switch_active_model(
         }));
         log::info!(
             "Model selection changed to {} (not loading — unload set to Immediately).",
-            model_id
+            model_choice::for_log(model_id)
         );
         return Ok(());
     }

@@ -175,13 +175,15 @@ pub async fn import_profile(
     danywhere_core::runtime::spawn_blocking(move || {
         let text = danywhere_storage::profile_file::read_file(&path)?;
         let now = chrono::Utc::now().timestamp_millis();
-        let result = profile_transfer::import_stored(
+        let runs_here = crate::server_model_choice::runs_here(&app);
+        let result = profile_transfer::import_beside(
             &AppSide::of(&app),
             &text,
             password.as_deref().map(String::as_str),
             key_conflict,
             &consent,
             now,
+            &runs_here,
         )?;
         if let Some(profile) = &result.profile {
             crate::server_model_choice::choose_where_due(&app);
