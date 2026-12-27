@@ -77,6 +77,10 @@ impl TranscriptionManager {
         };
         loop {
             let (how, reason) = failed;
+            // The server's text counts already (`here_too`).
+            if self.sharplight.here_too_over.load(Ordering::SeqCst) {
+                return Err(Ended::Cancelled);
+            }
             let step = next(how, tried, engine.rests(request.cpu_only));
             let way = match step {
                 Some(Next::Again) => "a fresh helper tries it again",

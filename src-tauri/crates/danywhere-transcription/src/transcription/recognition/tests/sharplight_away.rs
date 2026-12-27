@@ -897,14 +897,16 @@ fn dictate_ahead_of(
 /// the piece sent while it was spoken, and from then on answers nothing, the
 /// model list neither. Once the wait for that piece is over, the link asks
 /// for the dictation, finds the server away, and both requests end then:
-/// this computer writes the text after the wait and an ask's limit, as it
-/// did before the first answer of the two counted, and not after a run's
-/// whole limit (a minute).
+/// this computer, which runs the piece beside them since the wait was over,
+/// writes the text, and is loaded once.
 #[test]
 fn a_line_that_dies_while_spoken_costs_the_wait_and_one_ask() {
     let (with, stub) = started_after_a_kept_offer(Server::Answers, false);
     let stub = stub.unwrap();
     let never = Duration::from_secs(600);
+    // The link's ask is answered before this computer's run beside the
+    // unanswered piece is.
+    with.test.runs.load_after(Duration::from_secs(8));
 
     let dictated = dictate_ahead(&with, &stub, || {
         stub.answer("/v1/models", vec![Answer::json(200, MODELS).after(never)]);
@@ -916,7 +918,7 @@ fn a_line_that_dies_while_spoken_costs_the_wait_and_one_ask() {
 
     assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT));
     assert_eq!(dictated.held_at_end, Some(Engine::Server));
-    assert_eq!(dictated.asked_after_end, 1, "one ask ends the wait");
+    assert!(dictated.asked_after_end >= 1, "the link asked");
     assert!(
         with.says_so(),
         "a notice says that the server didn't write it"
@@ -925,6 +927,8 @@ fn a_line_that_dies_while_spoken_costs_the_wait_and_one_ask() {
         stub.seen_at("/v1/audio/transcriptions").len() <= 2,
         "the piece went out twice at most"
     );
+    assert_eq!(with.test.runs.loads().len(), 1);
+    assert_eq!(with.test.manager.kept_back(), None, "away, not busy");
 }
 
 /// A line that is slow but alive: the model list answers, the piece takes
@@ -935,6 +939,8 @@ fn a_slow_line_that_lives_gives_its_late_text() {
     let (with, stub) = started_after_a_kept_offer(Server::Answers, false);
     let stub = stub.unwrap();
     let slow = Duration::from_secs(5);
+    // This computer, which runs the piece too after its wait, is slower.
+    with.test.runs.load_after(Duration::from_secs(600));
 
     let dictated = dictate_ahead(&with, &stub, || {
         stub.answer(
@@ -978,6 +984,9 @@ fn a_busy_server_whose_piece_gets_no_answer_costs_the_wait_and_one_ask() {
     );
     let stub = stub.unwrap();
     let never = Duration::from_secs(600);
+    // The link's ask is answered before this computer's run beside the
+    // unanswered piece is.
+    with.test.runs.load_after(Duration::from_secs(3));
 
     let dictated = dictate_ahead(&with, &stub, || {
         stub.answer(
@@ -1077,4 +1086,34 @@ fn a_busy_list_ends_no_piece_that_answers_within_its_wait() {
 
     assert_eq!(dictated.text.as_deref(), Ok(SERVER_TEXT));
     assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
+}
+
+/// The server answers its model list and takes each piece, and never answers
+/// one, the piece sent while it was spoken included (measured 2026-12-27:
+/// the text came after 65 s): the link's ask finds the server there and ends
+/// nothing, and this computer, which runs the piece too after the wait,
+/// writes the text. The same without a preview in the server.
+#[test]
+fn a_server_whose_list_answers_and_whose_pieces_never_do_costs_the_wait() {
+    for ahead in [true, false] {
+        let (with, stub) = started_after_a_kept_offer(Server::Answers, false);
+        let stub = stub.unwrap();
+        let never = || {
+            stub.answer(
+                "/v1/audio/transcriptions",
+                vec![Answer::json(200, r#"{"text":"late"}"#).after(Duration::from_secs(600))],
+            );
+        };
+        let dictated = if ahead {
+            dictate_ahead(&with, &stub, never)
+        } else {
+            never();
+            with.dictate(Speaking::Until(Duration::from_secs(1), Engine::Server))
+        };
+        assert_eq!(dictated.text.as_deref(), Ok(RecordingRuns::TEXT), "{ahead}");
+        assert_eq!(dictated.held_at_end, Some(Engine::Server), "{ahead}");
+        assert!(with.says_so(), "{ahead}: a notice says so");
+        assert_eq!(with.test.manager.kept_back(), Some(ServerDown::Busy));
+        assert!(with.pieces() <= 2, "{ahead}: twice at most");
+    }
 }

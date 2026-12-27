@@ -4,11 +4,13 @@
 
 use std::path::Path;
 use std::sync::atomic::Ordering;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use log::{info, warn};
 
 use super::helper::sharplight_info;
+use super::here_too::Asked;
 use super::{lock, LOAD_LIMIT};
 use crate::cancels::CancelMark;
 use crate::engine_types::{Decoded, EngineError, LoadSpec, LoadedInfo, RunOptions, Transcript};
@@ -519,7 +521,7 @@ impl TranscriptionManager {
         self.runs_marked(ThreadRuns { owner, steps: true })
     }
 
-    fn runs_marked(&self, runs: ThreadRuns) -> DictationRuns<'_> {
+    pub(super) fn runs_marked(&self, runs: ThreadRuns) -> DictationRuns<'_> {
         let thread = std::thread::current().id();
         let before = lock(&self.sharplight.dictation_runs).insert(thread, runs);
         DictationRuns {
@@ -638,7 +640,7 @@ impl TranscriptionManager {
     /// it was spoken.
     pub(super) fn run_in_server(
         &self,
-        server: &ServerRecognition,
+        server: &Arc<ServerRecognition>,
         mark: CancelMark,
         pcm: &[f32],
         ahead: Option<Box<dyn RunAhead>>,
@@ -670,7 +672,23 @@ impl TranscriptionManager {
         let limit = danywhere_core::helper_rescue::server_run_limit(pcm.len());
         // What the server had to do with a run that gave no text: it had the
         // run and failed it, or it wasn't reached, with or without the audio.
-        let asked = self.ask_server(server, ahead, pcm, &request, limit);
+        // `here`: what this computer gave that ran the piece beside a server
+        // that didn't answer it; `unanswered`: the server still hadn't then.
+        let (asked, here, unanswered) = match self
+            .ask_server_then_here_too(server, &held, mark, ahead, pcm, &request, limit, run)
+        {
+            Asked::There(answer) => (answer, None, false),
+            Asked::Here { decoded, there } => {
+                let unanswered = there.is_none();
+                // As for a run that ended at its limit: a server that hangs
+                // can't be told from one the audio reached.
+                let there = there.unwrap_or_else(|| RunError::Unreachable {
+                    reason: "it hadn't answered when this computer had".to_string(),
+                    sent: true,
+                });
+                (Err(there), Some(decoded), unanswered)
+            }
+        };
         if matches!(
             asked,
             Ok(_)
@@ -732,7 +750,7 @@ impl TranscriptionManager {
         }
         warn!(
             "The DanyWhere server didn't run {seconds:.1} s of audio ({reason}); \
-             this computer loads the model and runs the same audio"
+             this computer holds the model now and runs the same audio"
         );
         *lock(&self.sharplight.server) = None;
         // Until the model is loaded again, this computer writes the texts
@@ -742,7 +760,9 @@ impl TranscriptionManager {
         // (the start's ask that found it busy while the piece was on its
         // way) gets the model back once its link reaches it again; one that
         // took the piece and failed it doesn't. A refusal, or a busy
-        // server, holds the model here for a while first.
+        // server, holds the model here for a while first; so does one that
+        // left the piece unanswered while its link still answers, which
+        // reads as busy.
         let link = server.link();
         let refused = link.refused_piece();
         let down = link.last_down();
@@ -750,6 +770,7 @@ impl TranscriptionManager {
             part == ServerPart::Unreachable || refused.is_some() || down.is_some();
         let held_back = refused
             .or(down.filter(|down| *down == ServerDown::Busy))
+            .or((unanswered && down.is_none()).then_some(ServerDown::Busy))
             .map(|why| {
                 (
                     why,
@@ -764,6 +785,18 @@ impl TranscriptionManager {
         });
         server.engine().unload();
         self.raise_server_did_not_transcribe();
+        if let Some(decoded) = here {
+            self.holder_changed();
+            if unanswered {
+                // The link may never lose this server, so no news of it
+                // gives the model back: the end of the pause does.
+                self.server_reached_again();
+            }
+            return ServerRun::done(decoded.map(|decoded| Decoded {
+                server: self.server_part_here(sent),
+                ..decoded
+            }));
+        }
         let loaded = self.load_in_helper(&held.model_id, &held.model, &held.spec);
         self.holder_changed();
         if let Err(error) = loaded {
@@ -861,7 +894,7 @@ impl TranscriptionManager {
             .map(|runs| runs.owner)
     }
 
-    fn runs_of_this_thread(&self) -> Option<ThreadRuns> {
+    pub(super) fn runs_of_this_thread(&self) -> Option<ThreadRuns> {
         lock(&self.sharplight.dictation_runs)
             .get(&std::thread::current().id())
             .copied()
