@@ -2,9 +2,13 @@
 //! many long random ones against a second description of the rules
 //! ([`told`]); the lists of `workflow-rules.json`; and the ways of
 //! `rules_cases.json` that begin while a dictation is worked on ([`player`]).
+//! Beside that, real workflows on a computer that fails ([`world`]), and
+//! what no workflow should ask for ([`unruly`]).
 
 pub(crate) mod player;
 mod told;
+mod unruly;
+mod world;
 
 use super::*;
 use Recording::{Instruction, Secret, Text};
