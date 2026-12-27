@@ -3031,7 +3031,7 @@
         "larger": "Larger",
         "fit": "Fit Width",
         "percent": "{{percent}} %",
-        "help": "Drag or scroll to move; Ctrl and the wheel, a pinch, + and − change the size; 0 fits the width."
+        "help": "Drag or scroll to move; {{ctrl}} and the wheel, a pinch, + and − change the size; 0 fits the width."
       },
       "list": {
         "title": "As a List",

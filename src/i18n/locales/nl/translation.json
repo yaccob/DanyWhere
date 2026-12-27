@@ -3029,7 +3029,7 @@
         "larger": "Groter",
         "fit": "Op breedte passen",
         "percent": "{{percent}}%",
-        "help": "Sleep of scroll om te verplaatsen; Ctrl en het wiel, een knijpbeweging, + en − wijzigen de grootte; 0 past op de breedte."
+        "help": "Sleep of scroll om te verplaatsen; {{ctrl}} en het wiel, een knijpbeweging, + en − wijzigen de grootte; 0 past op de breedte."
       },
       "list": {
         "title": "Als lijst",

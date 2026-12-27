@@ -3029,7 +3029,7 @@
         "larger": "Büyüt",
         "fit": "Genişliğe Sığdır",
         "percent": "%{{percent}}",
-        "help": "Taşımak için sürükle veya kaydır; Ctrl ve tekerlek, bir kıstırma, + ve − boyutu değiştirir; 0 genişliğe sığdırır."
+        "help": "Taşımak için sürükle veya kaydır; {{ctrl}} ve tekerlek, bir kıstırma, + ve − boyutu değiştirir; 0 genişliğe sığdırır."
       },
       "list": {
         "title": "Liste Olarak",

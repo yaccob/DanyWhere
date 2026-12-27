@@ -3029,7 +3029,7 @@
         "larger": "Lebih besar",
         "fit": "Sesuaikan Lebar",
         "percent": "{{percent}}%",
-        "help": "Seret atau gulir untuk menggeser; Ctrl dan roda, cubitan, + dan − mengubah ukuran; 0 menyesuaikan lebar."
+        "help": "Seret atau gulir untuk menggeser; {{ctrl}} dan roda, cubitan, + dan − mengubah ukuran; 0 menyesuaikan lebar."
       },
       "list": {
         "title": "Sebagai Daftar",

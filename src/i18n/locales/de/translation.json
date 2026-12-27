@@ -3031,7 +3031,7 @@
         "larger": "Größer",
         "fit": "Auf Breite",
         "percent": "{{percent}} %",
-        "help": "Ziehen oder scrollen verschiebt; Strg und das Mausrad, Zusammenziehen auf dem Trackpad, + und − ändern die Größe; 0 passt es in die Breite."
+        "help": "Ziehen oder scrollen verschiebt; {{ctrl}} und Mausrad, Zusammenziehen auf dem Trackpad, + und − ändern die Größe; 0 passt es in die Breite."
       },
       "list": {
         "title": "Als Liste",

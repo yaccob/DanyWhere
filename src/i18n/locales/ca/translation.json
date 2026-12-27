@@ -3029,7 +3029,7 @@
         "larger": "Més gran",
         "fit": "Ajusta a l'amplada",
         "percent": "{{percent}} %",
-        "help": "Arrossega o desplaça per moure't; Ctrl i la roda, un pessic, + i − canvien la mida; 0 ajusta a l'amplada."
+        "help": "Arrossega o desplaça per moure't; {{ctrl}} i la roda, un pessic, + i − canvien la mida; 0 ajusta a l'amplada."
       },
       "list": {
         "title": "Com a llista",

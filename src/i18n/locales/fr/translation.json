@@ -3029,7 +3029,7 @@
         "larger": "Plus grand",
         "fit": "Ajuster à la largeur",
         "percent": "{{percent}} %",
-        "help": "Faites glisser ou défiler pour vous déplacer ; Ctrl et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
+        "help": "Faites glisser ou défiler pour vous déplacer ; {{ctrl}} et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
       },
       "list": {
         "title": "En liste",

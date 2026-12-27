@@ -3029,7 +3029,7 @@
         "larger": "Lớn hơn",
         "fit": "Vừa chiều rộng",
         "percent": "{{percent}}%",
-        "help": "Kéo hoặc cuộn để di chuyển; Ctrl và con lăn, thao tác chụm, + và − đổi kích thước; 0 vừa chiều rộng."
+        "help": "Kéo hoặc cuộn để di chuyển; {{ctrl}} và con lăn, thao tác chụm, + và − đổi kích thước; 0 vừa chiều rộng."
       },
       "list": {
         "title": "Dạng danh sách",

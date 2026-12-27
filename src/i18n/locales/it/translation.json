@@ -3029,7 +3029,7 @@
         "larger": "Più grande",
         "fit": "Adatta alla larghezza",
         "percent": "{{percent}}%",
-        "help": "Trascina o scorri per spostarti; Ctrl e la rotellina, un pizzico, + e − cambiano la dimensione; 0 adatta alla larghezza."
+        "help": "Trascina o scorri per spostarti; {{ctrl}} e la rotellina, un pizzico, + e − cambiano la dimensione; 0 adatta alla larghezza."
       },
       "list": {
         "title": "Come elenco",

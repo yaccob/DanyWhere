@@ -19,7 +19,7 @@ import {
 } from "@/lib/workflowDiagram/fromView";
 import { binding, settingsWith } from "@/test/fixtures";
 import { mockCommand, callsOf, err, ok } from "@/test/bindings-mock";
-import { ipcCalls, mockIpc } from "@/test/tauri-mock";
+import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
 import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import i18n from "@/i18n";
@@ -874,4 +874,22 @@ describe("the manual's chapter from Workflow", () => {
     expect(screen.getByRole("heading", { name: "Workflow" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: NAME }) === null).toBe(true);
   });
+});
+
+test("the picture's help names the key to hold at the wheel as this system does", async () => {
+  const help = () =>
+    visibleText(document.querySelector<HTMLElement>("[data-help]")!);
+  for (const [os, language, says] of [
+    ["macos", "en", "; ⌃ and the wheel,"],
+    ["windows", "en", "; Ctrl and the wheel,"],
+    ["macos", "de", "; ⌃ und Mausrad,"],
+    ["windows", "de", "; Strg und Mausrad,"],
+    ["linux", "de", "; Strg und Mausrad,"],
+  ] as const) {
+    setOsType(os);
+    await switchTestLanguage(language);
+    await show(viewOf(NEWEST_FILE + "-defaults"));
+    expect(help()).toContain(says);
+  }
+  await switchTestLanguage("en");
 });

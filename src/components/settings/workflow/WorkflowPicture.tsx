@@ -8,6 +8,8 @@ import React, {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { useOsType } from "@/hooks/useOsType";
+import { formatWindowKeys } from "@/lib/utils/keyboard";
 import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { circleWithName } from "./addPlace";
@@ -286,6 +288,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   added = null,
 }) => {
   const { t } = useTranslation();
+  const os = useOsType();
   const { svg, width, height } = drawn;
   const ownFrame = useRef<HTMLDivElement>(null);
   const frame = frameRef ?? ownFrame;
@@ -1247,7 +1250,11 @@ export const WorkflowPicture: React.FC<Props> = ({
         >
           {/* One place for both, so that the picture stays where it is. */}
           <OneOf shown={keyed && keys ? 1 : 0}>
-            <span>{t("settings.workflow.picture.help")}</span>
+            <span>
+              {t("settings.workflow.picture.help", {
+                ctrl: formatWindowKeys("ctrl", os, t),
+              })}
+            </span>
             <span id={`${saysId}keys`} data-testid="workflow-keys">
               {keys}
             </span>

@@ -3029,7 +3029,7 @@
         "larger": "Větší",
         "fit": "Přizpůsobit šířce",
         "percent": "{{percent}} %",
-        "help": "Posun tažením nebo posouváním; Ctrl a kolečko, štípnutí, + a − mění velikost; 0 přizpůsobí šířce."
+        "help": "Posun tažením nebo posouváním; {{ctrl}} a kolečko, štípnutí, + a − mění velikost; 0 přizpůsobí šířce."
       },
       "list": {
         "title": "Jako seznam",

@@ -3029,7 +3029,7 @@
         "larger": "Nagyobb",
         "fit": "Szélességhez igazítás",
         "percent": "{{percent}}%",
-        "help": "Húzással vagy görgetéssel mozgathatod; a Ctrl és a görgő, egy csípés, a + és a − a méretet változtatja; a 0 a szélességhez igazít."
+        "help": "Húzással vagy görgetéssel mozgathatod; a {{ctrl}} és a görgő, egy csípés, a + és a − a méretet változtatja; a 0 a szélességhez igazít."
       },
       "list": {
         "title": "Listaként",

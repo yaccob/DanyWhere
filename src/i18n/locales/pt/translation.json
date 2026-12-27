@@ -3029,7 +3029,7 @@
         "larger": "Maior",
         "fit": "Ajustar à largura",
         "percent": "{{percent}} %",
-        "help": "Arrasta ou desloca para mover; Ctrl e a roda, um gesto de pinça, + e − mudam o tamanho; 0 ajusta à largura."
+        "help": "Arrasta ou desloca para mover; {{ctrl}} e a roda, um gesto de pinça, + e − mudam o tamanho; 0 ajusta à largura."
       },
       "list": {
         "title": "Como lista",

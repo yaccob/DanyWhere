@@ -3029,7 +3029,7 @@
         "larger": "Større",
         "fit": "Tilpas bredde",
         "percent": "{{percent}} %",
-        "help": "Træk eller rul for at flytte; Ctrl og hjulet, et knib, + og − ændrer størrelsen; 0 tilpasser bredden."
+        "help": "Træk eller rul for at flytte; {{ctrl}} og hjulet, et knib, + og − ændrer størrelsen; 0 tilpasser bredden."
       },
       "list": {
         "title": "Som liste",

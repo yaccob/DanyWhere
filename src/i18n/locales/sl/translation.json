@@ -3029,7 +3029,7 @@
         "larger": "Večje",
         "fit": "Prilagodi širini",
         "percent": "{{percent}} %",
-        "help": "Povleci ali drsi za premik; Ctrl in kolesce, ščip, + in − spremenijo velikost; 0 prilagodi širini."
+        "help": "Povleci ali drsi za premik; {{ctrl}} in kolesce, ščip, + in − spremenijo velikost; 0 prilagodi širini."
       },
       "list": {
         "title": "Kot seznam",
