@@ -244,9 +244,6 @@ pub(super) struct ByRules {
     place: Place,
     /// Where the other workflows are, and which one's keys apply.
     homes: Homes,
-    /// The place without a recording the one that runs came from, as far as
-    /// the keys that went up since led on from there.
-    came_from: Option<Place>,
     /// The workflow the start that waits was asked for in.
     asked_in: Option<Arc<Ready>>,
     /// The recording that belongs to no workflow.
@@ -284,7 +281,6 @@ impl Default for ByRules {
             layer: None,
             place: Place::rest(),
             homes: Homes::default(),
-            came_from: None,
             asked_in: None,
             own: None,
             way_out: false,
@@ -578,11 +574,8 @@ impl ByRules {
         };
         let cuts = |order: &Order| matches!(order, Order::Cut { .. });
         self.before_cut = orders.iter().any(cuts).then(|| self.place.clone());
-        let from = self.place.clone();
-        let recorded = self.records();
         self.stands_after(answer);
         self.homes.moved();
-        self.notes_where_it_came_from(from, recorded, event, at_ms);
         let at = effects.len();
         self.carry_out(orders, effects);
         // An end shows what it ends itself (`EffectRunner::stop`), not before:
@@ -609,9 +602,10 @@ impl ByRules {
         }
         // During a recording the same key means what it does where that came
         // from, which is asked only while one waits.
-        let waits = matches!(self.orders.recorder(), Recorder::Waits(_));
-        let from = self.came_from.as_ref().filter(|_| waits)?.state;
-        let mut exits = ready.whole.workflow.exits_from(from);
+        if !matches!(self.orders.recorder(), Recorder::Waits(_)) {
+            return None;
+        }
+        let mut exits = ready.whole.workflow.exits_from(self.place.origin.state);
         let same = |of: &&Exit| {
             of.on == exit.on
                 && match (&of.keys, &exit.keys) {

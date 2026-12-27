@@ -10,6 +10,7 @@
 //! workflow of the same layer.
 
 use super::*;
+use crate::workflow::evaluator::{Down, Origin};
 
 /// The workflow whose keys apply, with its layer.
 type Applies = (Arc<Kept>, Option<String>);
@@ -72,27 +73,23 @@ fn leads_on(ready: &Ready, place: &mut Place, event: &Happening, at_ms: u64) {
     }
 }
 
-impl ByRules {
-    /// Where the recording that runs came from: `from`, if it began with
-    /// `event`; a release leads on from there.
-    pub(super) fn notes_where_it_came_from(
-        &mut self,
-        from: Place,
-        recorded: bool,
-        event: &Happening,
-        at_ms: u64,
-    ) {
-        if !self.records() {
-            self.came_from = None;
-        } else if !recorded {
-            self.came_from = Some(from);
-        } else if let (Some(ready), Happening::Release(_)) = (&self.ready, event) {
-            if let Some(place) = &mut self.came_from {
-                leads_on(ready, place, event, at_ms);
-            }
-        }
+/// Where a recording cancelled at `place` leads: the state it began in, with
+/// the keys down in it that still are.
+fn at_the_origin(place: &Place) -> Place {
+    let is_there = |down: &&Down| place.origin.down.contains(&down.reported);
+    let down = place.down.iter().filter(is_there);
+    let down = down.map(|down| Down {
+        began: false,
+        ..down.clone()
+    });
+    Place {
+        state: place.origin.state,
+        down: down.collect(),
+        ..place.clone()
     }
+}
 
+impl ByRules {
     /// The keys of `kept`, the workflow of `layer`, apply from `at` on. What
     /// happened by then happened in the workflow before: what that carries
     /// out.
@@ -215,23 +212,17 @@ impl ByRules {
         let Some((other, home)) = known else {
             return;
         };
-        let Some((place, let_go)) = self.counterpart(&ready, &other, home.origin) else {
+        let Some((place, let_go)) = self.counterpart(&ready, &other, &home) else {
             self.homes.put(other, home);
             return;
         };
         for keys in &let_go {
             self.reports.let_go(keys);
         }
-        let origin = Place {
-            state: self.place.origin,
-            origin: self.place.origin,
-            ..Place::rest()
-        };
+        let origin = at_the_origin(&self.place);
         let before = (ready.clone(), self.layer.take(), self.place.clone());
         self.homes.before.get_or_insert(before);
-        self.homes
-            .put(ready, self.came_from.take().unwrap_or(origin));
-        self.came_from = Some(home);
+        self.homes.put(ready, origin);
         self.ready = Some(other);
         self.layer = layer;
         self.stands_at(place);
@@ -241,9 +232,16 @@ impl ByRules {
     /// same is recorded, with the most of the keys down and no other one;
     /// first where each is held or not as it is now, then the lowest number.
     /// Another combination on the same main key is another key: what it holds
-    /// may be let go of differently. None where the key that holds the
-    /// recording would be left out, and where there is none, or where a key held back would be left out.
-    fn counterpart(&self, here: &Ready, other: &Ready, home: u32) -> Option<(Place, Vec<String>)> {
+    /// may be let go of differently. None where there is none, or where the
+    /// key that holds the recording or one held back would be left out.
+    /// Cancelled there, the recording leads back to `home`, where `other` is
+    /// now, whose keys are down in it as well.
+    fn counterpart(
+        &self,
+        here: &Ready,
+        other: &Ready,
+        home: &Place,
+    ) -> Option<(Place, Vec<String>)> {
         let mine = &self.place;
         let phase = here.evaluator.records(mine.state);
         let same = crate::key_sides::same_press;
@@ -283,10 +281,19 @@ impl ByRules {
             if down.held_back || (down.began && self.is_held()) {
                 return None;
             }
-            let_go.push(down.keys.clone());
+            if !home.down.iter().any(|known| same(&known.keys, &down.keys)) {
+                let_go.push(down.keys.clone());
+            }
+        }
+        for down in &home.down {
+            let known = place.down.iter().any(|known| same(&known.keys, &down.keys));
+            if !known {
+                place.down.push(down.clone());
+            }
         }
         place.modifiers = mine.modifiers;
-        place.origin = home;
+        place.origin = home.origin.clone();
+        place.quiet = home.quiet;
         Some((place, let_go))
     }
 }
@@ -305,7 +312,8 @@ impl Ready {
                 at += 1;
                 for event in self.events_at(&place, |_| true) {
                     let mut next = self.evaluator.step(&place, &event, 0).place;
-                    next.origin = crate::workflow::REST;
+                    next.origin = Origin::default();
+                    next.quiet = crate::workflow::REST;
                     next.modifiers = 0;
                     if !found.contains(&next) {
                         found.push(next);

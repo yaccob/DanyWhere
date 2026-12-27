@@ -301,10 +301,11 @@ impl Played {
     fn modifiers_to_lift(&self) -> Modifiers {
         let (mut with_main, mut alone) = (Modifiers::empty(), Modifiers::empty());
         for held in self.followed() {
-            match hotkey(&held.keys) {
-                Some(hotkey) if hotkey.key.is_some() => with_main |= hotkey.modifiers,
-                Some(hotkey) => alone |= hotkey.modifiers,
-                None => {}
+            // A modifier pressed as a key of its own is reported with those
+            // that were down before, which aren't it.
+            with_main |= modifiers_of(&held.keys);
+            if hotkey(&held.named).is_some_and(|named| named.key.is_none()) {
+                alone |= modifiers_of(&held.named);
             }
         }
         let lift = with_main.difference(self.up);
@@ -391,6 +392,7 @@ impl<'w> Rules<'w> {
     fn place(&self, played: &Played) -> Place {
         let down = played.position.held.iter().map(|held| Down {
             keys: held.named.clone(),
+            reported: held.keys.clone(),
             since_ms: held.since_ms,
             held: held.passed,
             other: false,
@@ -417,20 +419,11 @@ impl<'w> Rules<'w> {
             let mut exits = self.workflow.exits.iter();
             exits.find(|exit| exit.id == *id).unwrap()
         };
-        let old = &played.position.held;
-        let held = |down: &Down| {
-            let same = |held: &&Held| held.named == down.keys && held.since_ms == down.since_ms;
-            let reported = match (&event, old.iter().find(same)) {
-                (_, Some(held)) => held.keys.clone(),
-                (Happening::Press(combo), None) => combo.clone(),
-                _ => unreachable!("a key goes down with a press"),
-            };
-            Held {
-                keys: reported,
-                named: down.keys.clone(),
-                since_ms: down.since_ms,
-                passed: down.held,
-            }
+        let held = |down: &Down| Held {
+            keys: down.reported.clone(),
+            named: down.keys.clone(),
+            since_ms: down.since_ms,
+            passed: down.held,
         };
         let down = answer.place.down.iter().filter(|down| !down.other);
         Ran {

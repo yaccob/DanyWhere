@@ -8,6 +8,7 @@ use super::{Event, Flow, Recorded, Seen, Shown, Stands, What};
 /// - Nothing shows a recording while the microphone is shut.
 /// - The microphone is open exactly while something is recorded, whenever
 ///   no key is down and no dictation is worked on.
+/// - A secret recording has a key down.
 /// - A recording that began ends once: it is worked on, dropped or
 ///   cancelled, before the next one begins.
 pub(super) fn broken(events: &[Event], moments: &[Moment]) -> Vec<String> {
@@ -65,6 +66,9 @@ pub(super) fn broken(events: &[Event], moments: &[Moment]) -> Vec<String> {
                 stands.records,
                 if stands.microphone { "open" } else { "shut" }
             ));
+        }
+        if secret && down.is_empty() {
+            wrong.push(format!("{at}: records on unseen, and no key is down"));
         }
         if open != stands.records.is_some() {
             wrong.push(format!(

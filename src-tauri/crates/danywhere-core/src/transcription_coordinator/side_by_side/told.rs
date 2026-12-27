@@ -7,7 +7,7 @@ use std::fmt::Write;
 use std::path::PathBuf;
 
 use super::play::Moment;
-use super::setups::PROFILES;
+use super::setups::{FACTORY, PROFILES};
 use super::{Event, Part, Recorded, Seen, Shown, Stands, What};
 use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 
@@ -27,11 +27,14 @@ pub(super) fn event(what: &What) -> String {
         What::Failed => "failed".to_string(),
         What::Profile(None) => "profile defaults".to_string(),
         What::Profile(Some(id)) => {
-            let name = PROFILES.iter().find(|(_, one)| one == id);
+            let mut all = PROFILES.iter().chain([&FACTORY]);
+            let name = all.find(|(_, one)| one == id);
             format!("profile {}", name.map_or(*id, |(name, _)| name))
         }
         What::Microphone(true) => "microphone opens".to_string(),
         What::Microphone(false) => "microphone fails".to_string(),
+        What::Cut(true) => "cut works".to_string(),
+        What::Cut(false) => "cut fails".to_string(),
         What::ToRest => "to rest".to_string(),
         What::Changed => "workflow changed".to_string(),
         What::Away => "away".to_string(),
@@ -52,7 +55,8 @@ fn what(words: &str) -> What {
         return What::ReleaseLost(keys);
     }
     if let Some(name) = after("profile ") {
-        let profile = PROFILES.iter().find(|(one, _)| *one == name);
+        let mut all = PROFILES.iter().chain([&FACTORY]);
+        let profile = all.find(|(one, _)| *one == name);
         assert!(profile.is_some() || name == "defaults", "profile {name}?");
         return What::Profile(profile.map(|(_, id)| *id));
     }
@@ -66,6 +70,8 @@ fn what(words: &str) -> What {
         "failed" => What::Failed,
         "microphone opens" => What::Microphone(true),
         "microphone fails" => What::Microphone(false),
+        "cut works" => What::Cut(true),
+        "cut fails" => What::Cut(false),
         "to rest" => What::ToRest,
         "workflow changed" => What::Changed,
         "away" => What::Away,
