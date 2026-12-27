@@ -82,8 +82,7 @@ pub(crate) fn manager_previewed_in(
     ));
     let preview: Arc<dyn PreviewEngine> =
         Arc::new(PreviewThroughServer::new(server, link, Arc::new(own)));
-    let (manager, fakes) =
-        manager_previewed_and_transcribed_by(data.path(), recognition, preview);
+    let (manager, fakes) = manager_previewed_and_transcribed_by(data.path(), recognition, preview);
     Previewed {
         _data: data,
         manager,
