@@ -132,7 +132,7 @@ fn every_way_the_rules_were_written_with_goes_as_it_says() {
         }
         counts.push(ways.len());
     }
-    assert_eq!(counts, [7, 38, 40, 10, 2, 3]);
+    assert_eq!(counts, [7, 38, 40, 10, 3, 5, 4]);
 }
 
 /// The ways of the reports of the keys, by what the workflow hears of them.
@@ -383,6 +383,16 @@ fn a_cancelled_recording_leads_back_with_the_keys_it_found_down() {
         }
         assert_eq!((run.place.state, run.down()), (2, vec![]));
     }
+    // Begun by a release: the state it left had the key down.
+    let by_release = workflow_of(vec![
+        exit("f9", 0, On::Press, Some("f9"), 1, vec![]),
+        exit("f9 up", 1, On::Release, Some("f9"), 2, record()),
+    ]);
+    let mut run = Run::of(&by_release);
+    run.press("f9");
+    run.release("f9");
+    run.does(Happening::Cancel);
+    assert_eq!((run.place.state, run.down()), (0, vec![]));
     // A start that lets go of a key first doesn't find it down.
     let mut run = Run::of(&workflow);
     run.press("ctrl+f9");

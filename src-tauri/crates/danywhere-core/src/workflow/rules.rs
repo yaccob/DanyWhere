@@ -168,6 +168,8 @@ pub(super) enum Whose {
     EveryKey,
     /// The one whose exit began the recording that runs.
     KeyOfTheRecording,
+    /// Those that weren't down where the recording began.
+    KeysSinceTheOrigin,
 }
 
 /// What follows an event for which a state had no exit.
@@ -373,7 +375,7 @@ impl Rules {
         let now = Now::with(recording);
         let of_it = |row: &&Unanswered| match row.only {
             Some(Whose::KeyOfTheRecording) => began_it,
-            Some(Whose::EveryKey) | None => true,
+            _ => true,
         };
         let mut rows = self.unanswered.iter();
         rows.find(|row| row.event == id && row.needs.met(&now) && of_it(row))

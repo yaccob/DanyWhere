@@ -224,6 +224,7 @@ fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, idle: &HashSet<u
     // lead.
     place.modifiers = kinds(modifiers_alone(&place));
     place.origin = Origin::default();
+    place.quiet = REST;
     for down in &mut place.down {
         down.began = false;
         down.reported = down.keys.clone();

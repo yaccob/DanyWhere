@@ -28,6 +28,8 @@ pub struct Place {
     pub state: u32,
     /// Where a recording that is cancelled leads back to.
     pub origin: Origin,
+    /// The last state in which nothing was recorded and no key was down.
+    pub quiet: u32,
     /// The keys down that are the workflow's, in the order they went down.
     pub down: Vec<Down>,
     /// The modifiers, by kind, that a finger may still be on from an earlier
@@ -83,6 +85,7 @@ impl Place {
         Self {
             state: REST,
             origin: Origin::default(),
+            quiet: REST,
             down: Vec::new(),
             modifiers: 0,
         }
@@ -326,15 +329,16 @@ impl Evaluator {
 
     /// A recording that begins from here leads back here.
     fn note_origin(&self, place: &mut Place) {
-        if self.recording(place.state) == Recording::None {
-            place.origin = Origin {
-                state: place.state,
-                down: place
-                    .down
-                    .iter()
-                    .map(|down| down.reported.clone())
-                    .collect(),
-            };
+        if self.recording(place.state) != Recording::None {
+            return;
+        }
+        let down = place.down.iter().map(|down| down.reported.clone());
+        place.origin = Origin {
+            state: place.state,
+            down: down.collect(),
+        };
+        if place.down.is_empty() {
+            place.quiet = place.state;
         }
     }
 
@@ -630,10 +634,15 @@ impl Evaluator {
         };
         let down = place.down.remove(at);
         self.leads_the_origin_on(place, &down);
-        self.note_origin(place);
         let mut ways = self.ways_from(place.state).iter();
         if let Some(way) = ways.find(|way| self.waits(way, &On::Release, &down)) {
-            self.take(answer, &way.exit);
+            if self.take(answer, &way.exit) {
+                // The state it left has the key down, which it isn't any more.
+                answer.place.origin = Origin {
+                    state: answer.place.quiet,
+                    down: Vec::new(),
+                };
+            }
             return;
         }
         let recording = self.recording(place.state);
@@ -676,9 +685,7 @@ impl Evaluator {
             });
         }
         match row.of {
-            // Those the recording found down are still down where it leads
-            // back to.
-            Some(Whose::EveryKey) if row.to == Leads::Origin => {
+            Some(Whose::KeysSinceTheOrigin) => {
                 let found = answer.place.origin.down.clone();
                 let_go_but(answer, row.key(), &found);
             }
