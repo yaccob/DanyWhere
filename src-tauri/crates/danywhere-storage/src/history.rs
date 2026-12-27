@@ -1769,10 +1769,12 @@ impl HistoryManager {
     }
 
     /// Points entry `id` from its recording `wav` at `opus`; `false` when it
-    /// went away meanwhile.
+    /// or its recording went away meanwhile: `opus` would stay on disk, named
+    /// by an entry whose recording counts as removed.
     fn point_at_converted(conn: &Connection, id: i64, wav: &str, opus: &str) -> Result<bool> {
         let updated = conn.execute(
-            "UPDATE transcription_history SET file_name = ?1 WHERE id = ?2 AND file_name = ?3",
+            "UPDATE transcription_history SET file_name = ?1
+             WHERE id = ?2 AND file_name = ?3 AND recording_removed IS NULL",
             params![opus, id, wav],
         )?;
         Ok(updated > 0)
