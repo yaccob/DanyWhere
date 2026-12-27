@@ -92,6 +92,12 @@ pub(crate) mod testing {
         ON.get()
     }
 
+    /// Why `workflow` stays as it was, if it does.
+    pub(crate) fn stays(workflow: &super::Workflow) -> Option<String> {
+        let kept = super::completed(workflow).err()?;
+        Some(format!("{kept:?}"))
+    }
+
     /// Runs `check` on this thread as it is with the switch on.
     pub(crate) fn switched_on(check: impl FnOnce()) {
         // Off again after a test that panics, too.
