@@ -67,7 +67,8 @@ const Notes: React.FC<{ notes: string[] }> = ({ notes }) => {
  * DanyWhere: what stands between the buttons and the diagram: why the
  * workflow can't be changed, isn't the one that runs or has no key that is
  * heard (`states`), what else the program says of it (`notes`), and last
- * one line: that a click changes a box, and in its place what came of the
+ * one line: that a click changes a box and the "+" at a circle adds an exit,
+ * and in its place what came of the
  * last change, so that nothing below it moves. What is about one box alone
  * stands in its field.
  */
@@ -93,7 +94,12 @@ export const WorkflowMessages: React.FC<{
       {(clickable || says) && (
         <OneOf shown={says ? 1 : 0}>
           <p data-testid="workflow-click-hint">
-            {clickable ? t("settings.workflow.edit.clickHint") : ""}
+            {clickable && (
+              <>
+                <span>{t("settings.workflow.edit.clickHint")}</span>{" "}
+                <span>{t("settings.workflow.addHere.hint")}</span>
+              </>
+            )}
           </p>
           {says && <Said message={message} drawing={drawing} onOneLine />}
         </OneOf>

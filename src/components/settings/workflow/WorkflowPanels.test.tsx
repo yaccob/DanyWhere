@@ -461,7 +461,7 @@ describe("what is about one box alone", () => {
       },
     ];
     await show();
-    expect(await openBox(/^Change “press ⌃ Space” in Rest/)).toContain(
+    expect(await openBox(/^Change “press ⌃ Space” in rest/)).toContain(
       "names a prompt that's no longer there",
     );
   });
@@ -477,7 +477,7 @@ describe("what is about one box alone", () => {
       },
     ];
     await show();
-    const box = await openBox(/^Change “press ⌃ Space” in Rest/);
+    const box = await openBox(/^Change “press ⌃ Space” in rest/);
     expect(box).toContain("but post-processing is off in the defaults");
     expect(box).not.toContain("this profile");
   });

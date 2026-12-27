@@ -1691,7 +1691,10 @@ fn handle_step(
         }
         Command::ProcessingFinished => {
             if state.pending_press.is_some() {
-                state.follow.dictates_in(runner.workflow());
+                let workflow = runner.workflow();
+                state.follow.dictates_in(workflow.clone());
+                // Its keys are the ones registered for what starts now.
+                state.applies_ahead(workflow, runner.workflow_layer(), Instant::now());
             }
             if let Some(effect) = state.on_processing_finished() {
                 run_effect(runner, state, reported, effect);

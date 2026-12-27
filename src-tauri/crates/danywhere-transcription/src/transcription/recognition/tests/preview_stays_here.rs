@@ -611,3 +611,52 @@ fn whatever_happens_before_a_server_gets_only_what_it_transcribes() {
         "both happen: {here} here, {there} there"
     );
 }
+
+#[test]
+fn only_a_recording_transcribed_here_says_that_the_previews_model_is_missing() {
+    let bench = bench();
+    bench.server_offers(&["parakeet-ultra"]);
+    let said = |model| {
+        let hint = bench.manager().preview_hint(&dictation(model));
+        hint.map(|hint| hint.model)
+    };
+    assert_eq!(said(CANARY), None, "the preview runs");
+    bench.own.make_unavailable(PreviewUnavailable::NoModel);
+    assert_eq!(said(CANARY).as_deref(), Some("Nemotron Streaming 3.5"));
+    assert_eq!(said(ULTRA), None, "the server transcribes it");
+}
+
+#[test]
+fn a_profile_that_takes_over_while_one_speaks_changes_neither_the_words_nor_what_is_said_of_them() {
+    let bench = bench();
+    bench.server_offers(&["parakeet-ultra"]);
+    let says = |settings: &AppSettings| bench.manager().preview_hint(settings).is_some();
+    let words = || bench.manager().stream_router().previews();
+    let mut switched_off = dictation(CANARY);
+    switched_off.live_preview_beside_model = false;
+    let others = [switched_off, dictation(ULTRA)];
+
+    // The model is missing: the recording gets no words whichever profile
+    // the application in front brings, so its own settings go on saying why.
+    bench.own.make_unavailable(PreviewUnavailable::NoModel);
+    let began = dictation(CANARY);
+    assert!(!bench.start(&began));
+    for other in &others {
+        assert!(!says(other), "asked with the other profile it would go");
+        speak(bench.manager(), 3);
+        assert!(!words());
+        assert!(says(&began));
+    }
+    assert_eq!(bench.so_far().0, 0, "no server is handed any of it");
+    bench.manager().cancel_stream();
+
+    // The other way round: a recording begun with the preview off gets none
+    // from the profile that has it on, and says nothing of a model.
+    let began = &others[0];
+    assert!(!bench.start(began));
+    speak(bench.manager(), 3);
+    assert!(!words());
+    assert!(!says(began));
+    assert!(says(&dictation(CANARY)));
+    bench.manager().cancel_stream();
+}

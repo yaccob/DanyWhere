@@ -385,8 +385,9 @@ pub struct AppSettings {
     /// (`server_model_choice::model_to_choose`; the user's 298 b, point 1).
     /// Set by every sign-in to that server, and in a store from before there
     /// was one, so an app that dictated on this computer although it was
-    /// signed in moves over once; cleared once the person dictates with a
-    /// model the server writes, or chose a model themselves.
+    /// signed in moves over once. One for all layers: cleared once the model
+    /// of each is one the server writes or one the person chose since
+    /// (`server_model_choice::switch_settled`).
     #[serde(default = "default_server_model_switch_due")]
     pub server_model_switch_due: bool,
     /// DanyWhere: the speech model the person chose themselves (the page
@@ -397,10 +398,18 @@ pub struct AppSettings {
     /// model in use is the one noted for the layer it comes from and a
     /// Sharplight server offers it, the app doesn't replace it, even where
     /// the server lacks one of the person's languages with it
-    /// (`server_model_choice::model_to_choose`). A model the app chose by
-    /// itself never lands here.
+    /// (`server_model_choice::model_to_choose`), nor does a switch still due
+    /// replace one noted here: a sign-in forgets the models with files here.
+    /// A model the app chose by itself never lands here.
     #[serde(default)]
     pub speech_models_chosen_by_person: std::collections::BTreeMap<String, String>,
+    /// DanyWhere: the Sharplight server the person signed in to last, by
+    /// its host, also after they signed out (`server_model_choice::signed_in`):
+    /// signing in there again moves nothing. Empty while nobody has signed
+    /// in, and in a store from before this was noted
+    /// (`server_model_choice::signed_in_before`).
+    #[serde(default)]
+    pub signed_in_server: String,
     /// DanyWhere: whether the one-time offer to dictate on DanyWhere's
     /// server was shown (`server_offer`; the user's 298 b, point 2). A new
     /// installation has it shown, since its onboarding offers the server's

@@ -287,5 +287,88 @@ fn insert_comes_with_the_hold_time_that_leads_past_the_last_end() {
     });
 }
 
+/// Every choice of the boxes ⌃X has in its recording taken away that the page
+/// takes, none included.
+fn whichever_boxes_are_gone(
+    whole: &AppSettings,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<Keyboard> {
+    let exits = exits_of(whole, platform);
+    let boxes: Vec<&Exit> = (exits.iter())
+        .filter(|exit| matches!(exit.on, On::Time | On::Release))
+        .filter(|exit| exit.keys.as_deref() == Some("ctrl+x"))
+        .collect();
+    let gone = (0..1usize << boxes.len()).map(|picked| {
+        let picked = (0..boxes.len()).filter(|at| picked >> at & 1 == 1);
+        picked.map(|at| boxes[at].id.clone()).collect::<Vec<_>>()
+    });
+    gone.filter_map(|gone| without(whole, &gone, platform).ok())
+        .map(|settings| Keyboard::new(&settings, platform, library))
+        .collect()
+}
+
+/// Whether ⌃X, tapped or held, ends the recording that runs with its text.
+fn x_ends_it(keyboard: &Keyboard) -> bool {
+    [40, HOLD_MS + 100].into_iter().any(|long| {
+        let mut keyboard = keyboard.clone();
+        keyboard.did.clear();
+        keyboard.press("ctrl+x");
+        keyboard.until(keyboard.now + long);
+        keyboard.release("ctrl+x");
+        keyboard.did.iter().any(|did| did.starts_with("stop_"))
+    })
+}
+
+/// ⌃X tapped or held, and another profile's keys apply from some moment on,
+/// whichever of its boxes are gone in either: once it is up, no recording
+/// runs that doesn't show, and one that runs has a key that ends it with its
+/// text, or "Insert".
+#[test]
+fn no_other_profile_leaves_a_recording_unseen_or_without_a_way_to_its_text() {
+    on_every_machine(|platform, library, name| {
+        let whole = a_hold_alone(platform, library);
+        let each = whichever_boxes_are_gone(&whole, platform, library);
+        assert!(each.len() > 2, "{name}");
+        for (from, to) in each.iter().flat_map(|a| each.iter().map(move |b| (a, b))) {
+            for (long, moment) in [40, HOLD_MS + 100]
+                .into_iter()
+                .flat_map(|long| [0, 1, 2].map(|moment| (long, moment)))
+            {
+                let mut keyboard = from.clone();
+                let turn = |keyboard: &mut Keyboard, at: u32| {
+                    if at == moment {
+                        keyboard.settings = to.settings.clone();
+                        keyboard.kept = to.kept.clone();
+                        keyboard.at_rest = to.at_rest.clone();
+                        keyboard.recording = to.recording.clone();
+                        keyboard.states = to.states.clone();
+                        keyboard.layer = "work";
+                    }
+                };
+                keyboard.press("ctrl+x");
+                turn(&mut keyboard, 0);
+                keyboard.until(keyboard.now + long);
+                turn(&mut keyboard, 1);
+                keyboard.release("ctrl+x");
+                turn(&mut keyboard, 2);
+                keyboard.until(keyboard.now + 3 * HOLD_MS);
+                let (runs, shown) = keyboard.phase();
+                let name = format!("{name}, down for {long} ms, moment {moment}");
+                assert!(shown || !runs, "{name}: unseen: {:?}", keyboard.did);
+                if runs {
+                    // Told as the profile changed, with no key's edge since.
+                    let (kept, at) = (keyboard.kept.clone(), keyboard.at());
+                    keyboard
+                        .state
+                        .applies_ahead(Some(kept), Some("work".to_string()), at);
+                    let way = offered(&keyboard).is_some() || x_ends_it(&keyboard);
+                    assert!(way, "{name}: no way to its text: {:?}", keyboard.did);
+                }
+            }
+        }
+    });
+}
+
 #[path = "workflow_offer_thread_tests.rs"]
 mod on_its_thread;

@@ -1,8 +1,8 @@
 // DanyWhere: pointing at a box or a circle of the workflow's diagram, or
-// having the keyboard on one, makes every way that leads to it and on from it
-// stand out, over all steps up to rest (user, 2026-12-27), and lights the boxes
-// and circles on them; pointing at a line makes that one stand out. The other
-// lines are dimmed. The diagram itself stays the drawer's.
+// having the keyboard on one, sets aside whatever isn't on a way that leads to
+// it or on from it, over all steps up to rest (user, 2026-12-27): lines, their
+// heads, boxes, circles and their words. What is on the ways stays exactly as
+// it is without a pointer. Of a line, itself and its two ends stay.
 // Where things lie is read from the drawn picture; the frame has a size
 // here, so the picture is shown smaller than it is drawn.
 import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
@@ -21,6 +21,7 @@ import { settingsWith } from "@/test/fixtures";
 import { mockCommand, ok } from "@/test/bindings-mock";
 import { withSizes } from "@/test/layout";
 import { renderPage } from "@/test/render";
+import { drawnAlone, standing } from "@/test/workflowWays";
 import { WorkflowSettings } from "./WorkflowSettings";
 import stored from "./testdata/views.json";
 
@@ -82,35 +83,19 @@ const scale = () =>
   Number(picture().getAttribute("viewBox")!.split(" ")[2]);
 const n = (el: Element, name: string) => Number(el.getAttribute(name));
 
-/** The lines that stand out, as "into 3" or "out of 3" by the box; null
- * while the picture is at rest. */
-const strong = (): string[] | null => {
-  const over = screen.queryByTestId("workflow-strong-lines");
-  expect(holder().dataset.dimmed !== undefined).toBe(over !== null);
-  return (
-    over &&
-    [...over.querySelectorAll("[data-line]")]
-      .map((line) => line.getAttribute("data-line")!)
-      .sort()
-  );
-};
-/** The strong lines' ways, each of which the picture has too. */
+/** The lines that stay as they are, as "into 3" or "out of 3" by the box;
+ * null while the whole picture does. */
+const strong = () => standing()?.lines ?? null;
+/** The boxes and circles that stay, as "box 3" or "circle 1". */
+const staying = () => standing()?.parts ?? [];
+/** The ways of the lines that stay, of those with a head. */
 const strongWays = () =>
-  [
-    ...screen
-      .getByTestId("workflow-strong-lines")
-      .querySelectorAll("[data-line][marker-end]"),
-  ].map((line) => line.getAttribute("d")!);
-
-/** The boxes and circles lit with them, as "box 3" or "circle 1". */
-const litParts = () =>
-  [
-    ...document.querySelectorAll(
-      "[data-testid=workflow-lit-parts] [data-on-way]",
-    ),
-  ]
-    .map((part) => part.getAttribute("data-on-way")!)
-    .sort();
+  [...picture().children]
+    .filter(
+      (el) =>
+        el.tagName.toLowerCase() === "path" && !el.hasAttribute("data-aside"),
+    )
+    .map((path) => path.getAttribute("d")!);
 
 /** The frame around the part the keyboard is at. */
 const stands = () => [
@@ -162,9 +147,9 @@ const touches = (circle: Element, [x, y]: Point) => {
   return Math.abs(Math.hypot(x - cx, y - cy) - r) < 0.7;
 };
 
-/** The ways to `start` and on from it, worked out from where the picture's
- * lines begin and end: over the lines again and again until none is new. */
-const waysOn = (start: string) => {
+/** Every line with the parts it joins, by where it begins and ends, and which
+ * part is rest. */
+const joinsNow = () => {
   const nameOf = (at: Point) => {
     const circle = circles().find((one) => touches(one, at));
     if (circle) return `circle ${circle.getAttribute("data-state")}`;
@@ -198,6 +183,18 @@ const waysOn = (start: string) => {
     if (!joins.some((join) => join.from === from))
       joins.push({ from, to: rest, line: from.replace("box", "out of") });
   }
+  return { joins, rest };
+};
+/** The two parts a line joins, as the picture has them. */
+const endsOf = (line: string) => {
+  const join = joinsNow().joins.find((one) => one.line === line)!;
+  return [join.from, join.to].sort();
+};
+
+/** The ways to `start` and on from it, worked out from where the picture's
+ * lines begin and end: over the lines again and again until none is new. */
+const waysOn = (start: string) => {
+  const { joins, rest } = joinsNow();
   const lines = new Set<string>();
   const parts = new Set([start]);
   for (const [near, far] of [
@@ -216,25 +213,27 @@ const waysOn = (start: string) => {
     }
     for (const part of reached) parts.add(part);
   }
+  // Where every way leads there or on from there, nothing recedes.
+  if (lines.size === joins.length) return { lines: null, parts: [] };
   return { lines: [...lines].sort(), parts: [...parts].sort() };
 };
 const waysOnBox = (box: Element) =>
   waysOn(`box ${box.getAttribute("data-box")}`).lines;
-const nowOut = () => ({ lines: strong(), parts: litParts() });
+const nowOut = () => ({ lines: strong(), parts: staying() });
 
-test("at rest nothing stands out, and pointing never touches the picture", async () => {
+test("at rest nothing recedes, and what recedes changes nothing the drawer wrote", async () => {
   await show();
   const before = holder().innerHTML;
   expect(strong()).toBe(null);
   for (const box of boxes()) await moveTo(inBox(box));
   expect(strong() === null).toBe(false);
-  expect(holder().innerHTML === before).toBe(true);
+  expect(drawnAlone() === before.trim()).toBe(true);
   await leave();
   expect(strong()).toBe(null);
   expect(holder().innerHTML === before).toBe(true);
 });
 
-test("on a box or a circle every way to it and on from it stands out over all steps up to rest, with the boxes and circles on them, and nothing else", async () => {
+test("on a box or a circle every way to it and on from it stays over all steps up to rest, with the boxes and circles on them, and all else recedes", async () => {
   await show();
   const seen = new Set<number>();
   const on = [
@@ -250,28 +249,22 @@ test("on a box or a circle every way to it and on from it stands out over all st
   for (const { part, at } of on) {
     await moveTo(at);
     expect({ part, ...nowOut() }).toEqual({ part, ...waysOn(part) });
-    seen.add(strong()!.length);
+    seen.add(strong()?.length ?? 0);
   }
   // Some parts have more ways than others, and most not all.
   expect(seen.size).toBeGreaterThan(3);
-  expect(Math.min(...seen)).toBeLessThan(2 * boxes().length);
-  // Nothing of what is lit can be met by a click, and it is lit once.
-  expect(
-    screen.getByTestId("workflow-lit-parts").getAttribute("class"),
-  ).toContain("pointer-events-none");
-  expect(frame().dataset.ways).toBe("");
   await leave();
   expect(nowOut()).toEqual({ lines: null, parts: [] });
-  expect(frame().dataset.ways).toBe(undefined);
 });
 
-test("near a line it stands out alone, and a click there still opens nothing", async () => {
+test("near a line it stays with its two ends, and a click there still opens nothing", async () => {
   await show();
   for (const { d, at } of wayEnds()) {
     // Just behind its beginning, a little beside it.
     await moveTo([at[0][0] + 5, at[0][1] + 1]);
     expect(strongWays()).toEqual([d]);
-    expect(litParts()).toEqual([]);
+    expect(strong()!.length).toBe(1);
+    expect(staying()).toEqual(endsOf(strong()![0]));
   }
   await act(async () => {
     const on = { button: 0, clientX: 10, clientY: 10 };
@@ -279,10 +272,6 @@ test("near a line it stands out alone, and a click there still opens nothing", a
     fireEvent.pointerUp(picture().querySelector("path")!, on);
   });
   expect(screen.queryByTestId("workflow-field") === null).toBe(true);
-  // Nothing of the strong lines can be met by a click.
-  expect(
-    screen.getByTestId("workflow-strong-lines").getAttribute("class"),
-  ).toContain("pointer-events-none");
 });
 
 test("also where the workflow can't be changed", async () => {
@@ -366,7 +355,7 @@ test("the keyboard on a box's or a circle's button does the same, a pointer that
     const k = box.getAttribute("data-box");
     await act(async () => button(`box ${k}`).focus());
     expect(nowOut()).toEqual(waysOn(`box ${k}`));
-    // Among all that is lit one sees which box it is, by its frame.
+    // Among all that stays one sees which box it is, by its frame.
     const [frameOf, ...more] = stands();
     expect(more.length).toBe(0);
     const inside = box.querySelector("rect")!;
@@ -375,11 +364,14 @@ test("the keyboard on a box's or a circle's button does the same, a pointer that
         Math.round,
       );
     expect(middle(frameOf)).toEqual(middle(inside));
-    // It is filled once, with the others on its ways.
+    // The box itself keeps its colours.
     expect(frameOf.getAttribute("fill")).toBe("none");
     expect(frameOf.getAttribute("class")).not.toContain("fill-");
   }
-  const circle = circles()[1];
+  // One that not every way of the picture leads through.
+  const circle = circles().find(
+    (one) => waysOn(`circle ${one.getAttribute("data-state")}`).lines,
+  )!;
   await moveTo(inCircle(circle));
   expect(stands().length).toBe(0);
   const byPointer = strong();
@@ -390,7 +382,7 @@ test("the keyboard on a box's or a circle's button does the same, a pointer that
   expect(strong()).toEqual(byPointer);
   // One whose ways aren't the circle's.
   const box = boxes().find(
-    (one) => waysOnBox(one).length < (byPointer?.length ?? 0),
+    (one) => `${waysOnBox(one) ?? byPointer}` !== `${byPointer}`,
   )!;
   await moveTo(inBox(box));
   expect(strong()).toEqual(waysOnBox(box));
@@ -458,61 +450,142 @@ test("a window that is closed or left with the pointer on a box shows the pictur
   expect(strong()).toEqual(waysOnBox(first));
 });
 
-test("a picture made small dims its thin lines less", async () => {
+/** The "+" at the circle under the pointer: a button beside the circle
+ * (`AddExitMark`), no part of the picture. */
+const pluses = () => frame().querySelectorAll("[data-add-exit]").length;
+
+/** What of the frame can be seen, with its every attribute but the marks of
+ * what recedes, by its place in the picture or over it; without the "+". */
+const looks = () => {
+  const over = [...frame().querySelectorAll("svg *")].filter(
+    (el) =>
+      !holder().contains(el) &&
+      !el.closest("defs") &&
+      !el.closest("[data-add-exit]"),
+  );
+  return {
+    drawn: [...picture().querySelectorAll("*")],
+    over: over.map((el) => el.outerHTML),
+  };
+};
+
+test("what stays looks exactly as without a pointer, the part under it too: nothing changes and nothing is laid over it", async () => {
   await show();
-  const dimmed = () => Number(holder().style.getPropertyValue("--dimmed"));
-  const smaller = screen.getByRole("button", { name: "Smaller" });
-  const seen: [number, number][] = [];
-  for (let i = 0; i < 8; i += 1) {
-    seen.push([scale(), dimmed()]);
-    await act(async () => smaller.click());
+  const plain = looks();
+  const were = plain.drawn.map((el) => (el.cloneNode() as Element).outerHTML);
+  let receded = 0;
+  for (const [at, added] of [
+    ...boxes().map((box) => [inBox(box), 0] as const),
+    ...circles().map((circle) => [inCircle(circle), 1] as const),
+  ]) {
+    await moveTo(at);
+    expect(pluses()).toBe(added);
+    const now = looks();
+    expect(now.over).toEqual(plain.over);
+    expect(now.drawn.length).toBe(plain.drawn.length);
+    now.drawn.forEach((el, i) => {
+      if (el.closest("[data-aside]")) receded += 1;
+      else expect((el.cloneNode() as Element).outerHTML === were[i]).toBe(true);
+    });
   }
-  expect(seen[7][0]).toBeLessThan(0.2);
-  expect(seen[7][1]).toBeGreaterThan(seen[0][1]);
-  expect(seen.every(([, kept]) => kept >= 0.4 && kept <= 0.7)).toBe(true);
+  expect(receded).toBeGreaterThan(0);
+  // Nor does the style sheet change the one under the pointer.
+  const under = [...frame().querySelectorAll("[data-box],[data-state]")];
+  for (const el of under)
+    expect(el.getAttribute("class") ?? "").not.toContain("hover:");
 });
 
-test("what never happens stays grey and dashed as it stands out, in light and dark", async () => {
+test("a line that recedes takes its head along, and what never happens stays dashed, in light and dark", async () => {
   try {
     for (const theme of ["light", "dark"]) {
       document.documentElement.dataset.theme = theme;
       await show(true, VIEWS["windows-unregistered-f8"]);
       await waitFor(() => expect(wayEnds().length > 0).toBe(true));
-      const seen = new Set<string>();
-      for (const { d, at } of wayEnds()) {
-        await moveTo([at[0][0] + 5, at[0][1]]);
-        const own = [...picture().children].find(
-          (el) => el.getAttribute("d") === d,
+      const lines = () => [...picture().querySelectorAll(":scope > path")];
+      const headOf = (line: Element) =>
+        document.getElementById(
+          line.getAttribute("marker-end")!.slice("url(#".length, -1),
         )!;
-        const over = screen
-          .getByTestId("workflow-strong-lines")
-          .querySelector("[data-line]")!;
-        const dashed = own.hasAttribute("stroke-dasharray");
-        expect(over.hasAttribute("stroke-dasharray")).toBe(dashed);
-        expect(over.getAttribute("stroke") === own.getAttribute("stroke")).toBe(
-          dashed,
-        );
-        expect(n(over, "stroke-width")).toBeGreaterThan(
-          2 * n(own, "stroke-width"),
-        );
-        seen.add(String(dashed));
+      const before = lines().map((line) => ({
+        dashes: line.getAttribute("stroke-dasharray"),
+        head: headOf(line),
+      }));
+      const seen = new Set<string>();
+      for (const box of boxes()) {
+        await moveTo(inBox(box));
+        lines().forEach((line, i) => {
+          const { dashes, head } = before[i];
+          const aside = line.hasAttribute("data-aside");
+          expect(line.getAttribute("stroke-dasharray")).toBe(dashes);
+          const now = headOf(line);
+          expect(now === head).toBe(!aside);
+          // The same head, only paler.
+          for (const name of [
+            "viewBox",
+            "refX",
+            "refY",
+            "markerWidth",
+            "markerHeight",
+            "markerUnits",
+            "orient",
+          ])
+            expect(now.getAttribute(name)).toBe(head.getAttribute(name));
+          const [is, was] = [now, head].map(
+            (one) => one.querySelector("path")!,
+          );
+          expect(is.getAttribute("d")).toBe(was.getAttribute("d"));
+          expect(is.getAttribute("fill")).toBe(was.getAttribute("fill"));
+          expect(is.hasAttribute("data-aside")).toBe(aside);
+          seen.add(`${aside} ${dashes !== null}`);
+        });
       }
-      expect([...seen].sort()).toEqual(["false", "true"]);
+      expect([...seen].sort()).toEqual([
+        "false false",
+        "false true",
+        "true false",
+        "true true",
+      ]);
     }
   } finally {
     delete document.documentElement.dataset.theme;
   }
 });
 
-test("nothing that stands out carries the mark of a setting the search found, which has an outline and goes dark again", async () => {
+test("the box whose field is open keeps its ways while the pointer is elsewhere, and all of the picture is back once it closes", async () => {
+  await show();
+  const [first, second] = boxes();
+  const k = first.getAttribute("data-box");
+  await act(async () => {
+    screen
+      .getByTestId("workflow-list")
+      .querySelector<HTMLElement>(`[data-opens="box ${k}"]`)!
+      .click();
+  });
+  await screen.findByTestId("workflow-field");
+  expect(nowOut()).toEqual(waysOn(`box ${k}`));
+  await moveTo(inBox(second));
+  expect(strong()).toEqual(waysOnBox(second));
+  await leave();
+  expect(strong()).toEqual(waysOnBox(first));
+  await act(async () => {
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  });
+  await waitFor(() =>
+    expect(screen.queryByTestId("workflow-field") === null).toBe(true),
+  );
+  await act(async () => (document.activeElement as HTMLElement).blur());
+  expect(strong()).toBe(null);
+});
+
+test("nothing in the picture carries the mark of a setting the search found, which has an outline and goes dark again", async () => {
   const css = await Bun.file(`${import.meta.dir}/../../../App.css`).text();
   const marks = new Set(
     [...css.matchAll(/^\s*((?:\[data-[\w-]+\])+)\s*\{/gm)].map(([, of]) => of),
   );
   expect([...marks]).toContain("[data-lit]");
   await show();
-  await moveTo(inBox(boxes()[0]));
-  expect(litParts().length).toBeGreaterThan(1);
+  await moveTo(inBox(boxes()[1]));
+  expect(staying().length).toBeGreaterThan(1);
   const marked = [frame(), ...frame().querySelectorAll("*")].filter((el) =>
     [...marks].some((mark) => el.matches(mark)),
   );
@@ -521,16 +594,16 @@ test("nothing that stands out carries the mark of a setting the search found, wh
   ).toEqual([]);
 });
 
-test("another picture under a pointer that stays, and the one before back: only ways of the picture shown stand out", async () => {
+test("another picture under a pointer that stays, and the one before back: only ways of the picture shown stay", async () => {
   const first = VIEWS["factory-macos"];
   const second = (many as unknown as typeof VIEWS)["3"];
   await show(true, first);
   const box = boxes()[2];
   await moveTo(inBox(box));
-  const before = { picture: holder().innerHTML, out: nowOut() };
+  const before = { picture: drawnAlone(), out: nowOut() };
   let delay = 100;
   const turnTo = async (view: WorkflowView) => {
-    const was = holder().innerHTML;
+    const was = drawnAlone();
     mockCommand("getWorkflowView", async () => ok(structuredClone(view)));
     delay += 1;
     act(() =>
@@ -538,7 +611,7 @@ test("another picture under a pointer that stays, and the one before back: only 
         settings: { ...state.settings!, paste_delay_ms: delay },
       })),
     );
-    await waitFor(() => expect(holder().innerHTML === was).toBe(false), {
+    await waitFor(() => expect(drawnAlone() === was).toBe(false), {
       timeout: 30_000,
     });
     // Before the pointer moves again.
@@ -552,7 +625,7 @@ test("another picture under a pointer that stays, and the one before back: only 
     expect(nowOut()).toEqual(waysOn(`box ${one.getAttribute("data-box")}`));
   }
   await turnTo(first);
-  expect(holder().innerHTML === before.picture).toBe(true);
+  expect(drawnAlone() === before.picture).toBe(true);
   await moveTo(inBox(boxes()[2]));
   expect(nowOut()).toEqual(before.out);
 });

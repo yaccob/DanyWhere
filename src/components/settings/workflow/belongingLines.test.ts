@@ -26,12 +26,15 @@ import {
 import widths from "@/lib/workflowDiagram/widths.json";
 import {
   allLines,
-  dimmedAt,
+  asideAt,
   partAt,
   waysOf,
   type Line,
   type Meant,
 } from "./belongingLines";
+
+/** How much of their colour the words that recede keep. */
+const WORDS_KEEP = 0.7;
 
 const nameOf = ({ k, into }: { k: number; into: boolean }) =>
   `${into ? "into" : "out of"} ${k}`;
@@ -117,11 +120,17 @@ for (const [number, keys, stops] of [
   assert.deepEqual(lit(circleFor(number)), both(...keys).sort(), `${number}`);
   assert.equal(parts(circleFor(number)), stops, `${number}`);
 }
-// A line stands out alone, and lights no box and no circle.
-for (const key of ["C", "D"]) {
-  const line: Meant = { kind: "line", k: boxFor(key), into: false };
-  assert.deepEqual(lit(line), [outOf(key)]);
-  assert.equal(parts(line), "");
+// Of a line, itself and its two ends: a circle and a box, rest where it leads
+// back there, and no other line of either.
+for (const [key, into, ends] of [
+  ["C", true, "C1"],
+  ["A", true, "A0"],
+  ["C", false, "C1"],
+  ["D", false, "D0"],
+] as const) {
+  const line: Meant = { kind: "line", k: boxFor(key), into };
+  assert.deepEqual(lit(line), [into ? `into ${boxFor(key)}` : outOf(key)]);
+  assert.equal(parts(line), ends);
 }
 // Nothing meant, or what another picture had.
 for (const none of [
@@ -273,7 +282,10 @@ const checkPicture = (name: string, drawn: Drawn) => {
     const own = { kind: "line", k: line.k, into: line.into };
     assert.deepEqual(shown(drawn, own as Meant), {
       lines: [nameOf(line)],
-      stops: [],
+      stops: edges
+        .filter((edge) => edge.name === nameOf(line))
+        .flatMap(({ from, to }) => [from, to])
+        .sort(),
     });
     // On the middle of its longest piece, whatever runs beside it.
     const [a, b] = line.points
@@ -389,7 +401,8 @@ assert.equal(partAt(small, ball.ball![0] + 12, ball.ball![1], 1), null);
 assert.deepEqual(partAt(small, ball.ball![0] + 12, ball.ball![1], 0.5), back);
 assert.equal(partAt(small, 2, 2, 1), null);
 
-// Strong, usual and dimmed stay apart, and the dimmed one from the ground.
+// What stays and what recedes are apart without a thicker line, and what
+// recedes is still seen on the ground, its words read.
 const mixed = (line: string, ground: string, kept: number) => {
   const hex = ground === "white" ? "#ffffff" : ground;
   const at = (colour: string, i: number) =>
@@ -405,44 +418,38 @@ const mixed = (line: string, ground: string, kept: number) => {
 for (const [look, palette] of [
   ["light", LIGHT],
   ["dark", DARK],
-] as const)
-  for (const [usual, strong] of [
-    [palette.line, palette.ink],
-    [palette.mutedInk, palette.mutedInk],
-  ]) {
-    const dimmed = mixed(usual, palette.background, dimmedAt(1));
-    const seen = contrast(dimmed, palette.background);
-    const apart = contrast(strong, dimmed);
-    console.log(
-      `${look} ${usual}: dimmed ${dimmed} ${seen.toFixed(2)} to the ground, strong ${apart.toFixed(2)} to dimmed`,
-    );
-    assert.ok(seen >= 1.5, `${look}: dimmed is still seen`);
-    assert.ok(apart >= 2.5, `${look}: strong stands out`);
-  }
-
-// A picture made small, as a large one is that fits its window, draws a line
-// thinner than a pixel, here of a screen with two of them to one of the
-// window's: it is pale already, so it is dimmed less and still seen.
-for (const [look, palette] of [
-  ["light", LIGHT],
-  ["dark", DARK],
-] as const)
-  for (const scale of [1, 0.6, 0.36, 0.26]) {
+] as const) {
+  // A picture made small, as a large one is that fits its window, draws a
+  // line thinner than a pixel, here of a screen with two of them to one of the
+  // window's: it is pale already, so it recedes a little less.
+  for (const scale of [2, 1, 0.6, 0.36, 0.26]) {
+    const kept = asideAt(scale);
     const covers = Math.min(1, 1.2 * scale * 2);
-    const of = (kept: number) =>
+    const seen = (line: string, by: number) =>
       contrast(
-        mixed(palette.line, palette.background, covers * kept),
+        mixed(line, palette.background, covers * by),
         palette.background,
       );
-    console.log(
-      `${look} at ${scale}: ${of(1).toFixed(2)} at rest, ${of(dimmedAt(scale)).toFixed(2)} dimmed`,
-    );
-    assert.ok(of(dimmedAt(scale)) >= 1.6, `${look} at ${scale}: still seen`);
-    assert.ok(
-      of(1) / of(dimmedAt(scale)) >= 1.15,
-      `${look} at ${scale}: dimmed`,
-    );
+    for (const line of [palette.line, palette.mutedInk]) {
+      const [stays, recedes] = [seen(line, 1), seen(line, kept)];
+      console.log(
+        `${look} ${line} at ${scale}: ${stays.toFixed(2)}, receded ${recedes.toFixed(2)}`,
+      );
+      assert.ok(recedes >= 1.3, `${look} at ${scale}: still seen`);
+      assert.ok(stays / recedes >= 1.7, `${look} at ${scale}: recedes`);
+    }
+    // The words in a box and a circle that recede (`App.css`): on their own
+    // fill as pale as it gets, enough contrast to read (WCAG's 4.5).
+    for (const fill of [palette.boxFill, palette.circleFill]) {
+      const on = mixed(fill, palette.background, kept);
+      const reads = contrast(mixed(palette.ink, on, WORDS_KEEP), on);
+      assert.ok(reads >= 4.5, `${look} at ${scale}: ${reads} reads`);
+    }
   }
+}
+// What the style sheet draws them with.
+const css = readFileSync(join(import.meta.dir, "../../../App.css"), "utf8");
+assert.match(css, new RegExp(`text \\{\\s*fill-opacity: ${WORDS_KEEP};`));
 
 console.log(`lines that belong to a part: ${lines} lines, ok`);
 // ELK's bundled worker keeps the process open.
