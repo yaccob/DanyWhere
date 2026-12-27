@@ -212,6 +212,9 @@ enum Press {
     /// A press of a key that is down as far as anybody heard: its release
     /// was lost, or it was let go of.
     AfterLost(usize),
+    /// The same, where the key counts as still held: no event, but a press of
+    /// its own for the releases of other keys, which may change what it is.
+    HeldOn,
     /// A repeat or a bounce.
     Nothing,
 }
@@ -376,9 +379,9 @@ impl KeyReports {
         })
     }
 
-    /// Whether the next report brings an event of its own, and there was a
-    /// release before it that could still be taken back: that one counts now,
-    /// so that nothing overtakes it.
+    /// Whether the next report brings an event of its own, or may once the
+    /// workflow heard of a release before it that could still be taken back:
+    /// that one counts now, so that nothing overtakes it.
     fn settles_releases(&mut self) -> bool {
         let Some((next, keys)) = self.waiting.front() else {
             return false;
@@ -386,7 +389,7 @@ impl KeyReports {
         let key = self.index_of(keys).map(|index| &self.down[index]);
         let brings_one = match next.what {
             What::Down(down) => match self.press(down, keys, next.at_ms) {
-                Press::New | Press::AfterLost(_) => true,
+                Press::New | Press::AfterLost(_) | Press::HeldOn => true,
                 Press::TakesBack(_) | Press::Nothing => false,
             },
             What::Held => key.is_some_and(DownKey::takes_reported_hold),
@@ -429,7 +432,7 @@ impl KeyReports {
         }
         // A key let go of has nothing to hold on to.
         if self.lost_release == LostRelease::StillHeld && !key.silent {
-            return Press::Nothing;
+            return Press::HeldOn;
         }
         Press::AfterLost(index)
     }
@@ -456,7 +459,7 @@ impl KeyReports {
                         ..self.tell(KeyOn::Release, lost.name, at_ms)
                     })
                 }
-                Press::Nothing => None,
+                Press::HeldOn | Press::Nothing => None,
             },
             What::Held => {
                 let index = self.index_of(&keys)?;

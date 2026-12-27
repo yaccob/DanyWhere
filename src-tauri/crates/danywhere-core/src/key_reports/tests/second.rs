@@ -81,6 +81,8 @@ pub(super) fn told(
             let index = names.iter().position(|name| *name == report.keys).unwrap();
             place += 1;
             let mut counts: Vec<String> = Vec::new();
+            // A press of its own, also where it is no event.
+            let mut own_press = false;
             let key = &mut keys[index];
             match report.what {
                 What::Down(down) => {
@@ -100,10 +102,8 @@ pub(super) fn told(
                         }
                         Finger::Silent => down.repeat == Repeat::No && !key.unheard && !bounces,
                         Finger::On => {
-                            let lost = down.repeat == Repeat::No
-                                && !key.unheard
-                                && !bounces
-                                && lost_release == LostRelease::ReleaseFirst;
+                            own_press = down.repeat == Repeat::No && !key.unheard && !bounces;
+                            let lost = own_press && lost_release == LostRelease::ReleaseFirst;
                             if lost {
                                 counts.push(format!("release {} (lost)", key.name));
                             }
@@ -147,7 +147,7 @@ pub(super) fn told(
                 }
             }
             // What counts now leaves no doubt about a release before it.
-            if !counts.is_empty() {
+            if own_press || !counts.is_empty() {
                 for key in &mut keys {
                     if let Finger::Leaving(at, of) = key.finger {
                         key.leaves(at, of, &mut out);

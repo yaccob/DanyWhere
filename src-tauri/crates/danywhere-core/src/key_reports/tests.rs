@@ -5,6 +5,7 @@
 use super::*;
 
 mod by_chance;
+mod invented;
 mod rules;
 mod second;
 

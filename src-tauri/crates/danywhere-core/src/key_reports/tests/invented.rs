@@ -1,0 +1,50 @@
+//! Ways thought up by somebody who didn't write the module: what each system
+//! reports of a finger, keys that cross, and a workflow that lets go of keys
+//! or changes its state exactly while a release or a hold time is due.
+
+use super::*;
+
+const NOTHING: Vec<String> = Vec::new();
+
+/// Takes the events by `now` one at a time, as a workflow does, which may
+/// answer each before the next one is asked for.
+fn answered(
+    reports: &mut KeyReports,
+    now: u64,
+    mut answer: impl FnMut(&KeyEvent, &mut KeyReports),
+) -> Vec<String> {
+    let mut out = Vec::new();
+    while let Some(event) = reports.next(now, |_| Some(HOLD)) {
+        answer(&event, reports);
+        out.push(line(&event));
+    }
+    out
+}
+
+/// The end of a recording changes what a lost release means, and the press
+/// that is waiting behind that end is judged by the state after it.
+#[test]
+fn a_press_is_judged_by_the_state_the_release_before_it_led_to() {
+    let mut reports = KeyReports::new(LostRelease::StillHeld);
+    // The release of F10 was lost; F9 records until it is let go of.
+    for given in [fresh(0, "f10"), fresh(100, "f9")] {
+        reports.report(given);
+    }
+    take(&mut reports, 500, Some(HOLD));
+    reports.report(up(1000, "f9"));
+    assert_eq!(take(&mut reports, 1000, Some(HOLD)), NOTHING);
+    reports.report(fresh(1020, "f10"));
+    let heard = answered(&mut reports, 1020, |event, reports| {
+        if event.on == KeyOn::Release && event.keys == "f9" {
+            reports.set_lost_release(LostRelease::ReleaseFirst);
+        }
+    });
+    assert_eq!(
+        heard,
+        [
+            "1000 release f9",
+            "1020 release f10 (lost)",
+            "1020 press f10"
+        ]
+    );
+}
