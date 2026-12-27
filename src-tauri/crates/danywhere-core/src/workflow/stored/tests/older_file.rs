@@ -148,3 +148,21 @@ fn with_the_switch_off_an_older_workflow_is_used_as_the_file_has_it() {
         }
     }
 }
+
+#[test]
+fn a_workflow_with_a_release_drawn_at_rest_runs_as_theirs_once_complete() {
+    switched_on(|| {
+        for platform in SYSTEMS {
+            let settings = older(platform, true);
+            let mut stored = stored_in(&settings);
+            let key = exits(&stored).into_iter().find(|exit| exit.on == On::Press);
+            let drawn = json!({"id": "d0", "from": 0, "on": "release", "keys": key.unwrap().keys, "to": 1, "steps": []});
+            stored["exits"].as_array_mut().unwrap().push(drawn);
+            let mut values = settings.default_values.clone().unwrap();
+            values.workflow = Some(stored);
+            let hold_ms = settings.hold_threshold_ms;
+            let (_, source) = runs(&values, hold_ms, platform, LIBRARY);
+            assert_eq!(source, Source::Stored, "{platform:?}");
+        }
+    });
+}

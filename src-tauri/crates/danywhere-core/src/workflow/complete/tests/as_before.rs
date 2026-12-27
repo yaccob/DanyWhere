@@ -34,10 +34,13 @@ fn parts_at(
         }
         let choice = numbers.below(10);
         let release = !down.is_empty() && (waiting || choice < 4);
+        // A modifier alone may go up before the key it was pressed with.
+        let modifier = numbers.below(6) == 0;
         let pressed = keys[numbers.below(keys.len())];
         let let_go = down.get(numbers.below(down.len().max(1)));
         now += 1 + numbers.below(90) as u64;
         let event = match let_go {
+            Some(_) if release && modifier => Event::Release("ctrl"),
             Some(key) if release => Event::Release(key),
             _ if choice < 8 => Event::Press(pressed),
             _ if choice == 8 => Event::Command(TOGGLE),
