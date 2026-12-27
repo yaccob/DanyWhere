@@ -152,6 +152,91 @@ pub struct OfferedModel {
     pub suitable: bool,
     /// One per language of the user, in their order.
     pub languages: Vec<OfferedLanguage>,
+    /// For a model too large for this computer, what it needs and what
+    /// there is ([`LocalModelOffer::count_shortages`]); `None` for one that
+    /// fits or that only lacks disk space.
+    pub shortage: Option<Shortage>,
+}
+
+/// Why a model is too large for this computer, in numbers.
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
+pub struct Shortage {
+    /// The memory the model needs.
+    pub need_bytes: u64,
+    /// What this computer has for it; `None` when nothing counted that.
+    pub have_bytes: Option<u64>,
+    /// Both speak of graphics memory.
+    pub graphics: bool,
+}
+
+/// What Sharplight counted for one model (`--recommend`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Counted {
+    /// The memory the model needs.
+    pub need_bytes: u64,
+    /// The most memory a model may need here.
+    pub budget_bytes: u64,
+    /// What a model could occupy of the graphics memory, with a device.
+    pub graphics_bytes: Option<u64>,
+    /// Its verdict was "too little memory".
+    pub too_little_memory: bool,
+}
+
+/// What `model` of the offer lacks on this computer, with `entry` its
+/// catalog entry, `counted` what Sharplight counted for it (`None`: it
+/// didn't answer) and `total_memory_bytes` the computer's memory.
+fn shortage(
+    model: &OfferedModel,
+    entry: &ModelEntry,
+    counted: Option<Counted>,
+    total_memory_bytes: u64,
+) -> Option<Shortage> {
+    // A full disk is no matter of memory, and the download says it itself.
+    if model.fits || model.fit == OfferFit::TooLittleDisk {
+        return None;
+    }
+    Some(match counted {
+        // It runs, on the processor only: the graphics memory is what lacks.
+        Some(counted) if model.fit == OfferFit::Cpu => Shortage {
+            need_bytes: counted.need_bytes,
+            have_bytes: counted.graphics_bytes,
+            graphics: true,
+        },
+        Some(counted) if counted.too_little_memory => Shortage {
+            need_bytes: counted.need_bytes,
+            have_bytes: Some(counted.budget_bytes),
+            graphics: false,
+        },
+        _ if total_memory_bytes < entry.min_memory_bytes() => Shortage {
+            need_bytes: entry.min_memory_bytes(),
+            have_bytes: Some(total_memory_bytes),
+            graphics: false,
+        },
+        // Only a model for the graphics lacks something here, and nothing
+        // counted the graphics memory.
+        _ => Shortage {
+            need_bytes: entry.memory_bytes,
+            have_bytes: None,
+            graphics: true,
+        },
+    })
+}
+
+impl LocalModelOffer {
+    /// Fills in [`OfferedModel::shortage`] of every model, from what
+    /// Sharplight `counted` for it and the computer's memory.
+    pub fn count_shortages(
+        &mut self,
+        catalog: &Catalog,
+        counted: impl Fn(&ModelEntry) -> Option<Counted>,
+        total_memory_bytes: u64,
+    ) {
+        for model in &mut self.models {
+            model.shortage = catalog
+                .model(&model.model_id)
+                .and_then(|entry| shortage(model, entry, counted(entry), total_memory_bytes));
+        }
+    }
 }
 
 /// How a model is judged for one language of the user, over the languages
@@ -219,6 +304,7 @@ pub fn offer_view(
                 .iter()
                 .map(|language| offered_language(language, &model.languages))
                 .collect(),
+            shortage: None,
         })
         .collect();
     LocalModelOffer {
@@ -849,5 +935,139 @@ mod tests {
             serde_json::to_string(&InstructionLevel::Hardly).unwrap(),
             "\"hardly\""
         );
+    }
+
+    /// What each model of `bundled()` lacks, where Sharplight counts 17 GB
+    /// of need against `budget` and 8 GiB of graphics memory.
+    fn shortages(fit: Fit, too_little_memory: bool, total: u64) -> Vec<Option<Shortage>> {
+        let catalog = bundled();
+        let mut offer = offer_view(catalog, |_| fit, &codes(&["de"]), &[], total);
+        offer.count_shortages(
+            catalog,
+            |entry| {
+                (fit != Fit::Unknown || too_little_memory).then_some(Counted {
+                    need_bytes: entry.memory_bytes,
+                    budget_bytes: 5 * GIB,
+                    graphics_bytes: Some(8 * GIB),
+                    too_little_memory,
+                })
+            },
+            total,
+        );
+        offer.models.iter().map(|model| model.shortage).collect()
+    }
+
+    fn need_of(index: usize) -> u64 {
+        let catalog = bundled();
+        let offer = offer_view(catalog, unjudged, &codes(&["de"]), &[], SIXTEEN_GB);
+        catalog
+            .model(&offer.models[index].model_id)
+            .unwrap()
+            .memory_bytes
+    }
+
+    #[test]
+    fn a_model_that_fits_lacks_nothing() {
+        assert!(shortages(Fit::Gpu, false, SIXTEEN_GB)
+            .iter()
+            .all(Option::is_none));
+    }
+
+    #[test]
+    fn too_little_disk_is_no_shortage_of_memory() {
+        assert!(shortages(Fit::TooLittleDisk, false, SIXTEEN_GB)
+            .iter()
+            .all(Option::is_none));
+    }
+
+    #[test]
+    fn sharplights_need_stands_against_its_budget() {
+        for (index, shortage) in shortages(Fit::TooLittleMemory, true, 24 * GIB)
+            .into_iter()
+            .enumerate()
+        {
+            assert_eq!(
+                shortage,
+                Some(Shortage {
+                    need_bytes: need_of(index),
+                    have_bytes: Some(5 * GIB),
+                    graphics: false
+                })
+            );
+        }
+    }
+
+    /// Windows and Linux: "too little memory" leaves 12B and E4B to the
+    /// memory rule; the model for the graphics only is counted.
+    #[test]
+    fn where_a_model_may_run_partly_on_the_processor_only_the_graphics_one_lacks() {
+        let found = shortages(Fit::Unknown, true, SIXTEEN_GB);
+        let catalog = bundled();
+        let offer = offer_view(catalog, unjudged, &codes(&["de"]), &[], SIXTEEN_GB);
+        for (model, shortage) in offer.models.iter().zip(found) {
+            let only_graphics = catalog.model(&model.model_id).unwrap().gpu_only;
+            assert_eq!(
+                shortage.map(|s| (s.have_bytes, s.graphics)),
+                only_graphics.then_some((Some(5 * GIB), false))
+            );
+        }
+    }
+
+    #[test]
+    fn on_the_processor_only_the_graphics_memory_is_named() {
+        let catalog = bundled();
+        let mut offer = offer_view(catalog, |_| Fit::Cpu, &codes(&["de"]), &[], SIXTEEN_GB);
+        offer.count_shortages(
+            catalog,
+            |entry| {
+                Some(Counted {
+                    need_bytes: entry.memory_bytes,
+                    budget_bytes: 30 * GIB,
+                    graphics_bytes: Some(8 * GIB),
+                    too_little_memory: false,
+                })
+            },
+            SIXTEEN_GB,
+        );
+        for model in &offer.models {
+            let only_graphics = catalog.model(&model.model_id).unwrap().gpu_only;
+            assert_eq!(
+                model.shortage.map(|s| (s.have_bytes, s.graphics)),
+                only_graphics.then_some((Some(8 * GIB), true))
+            );
+        }
+    }
+
+    #[test]
+    fn without_sharplight_the_memory_rule_gives_the_numbers() {
+        for shortage in shortages(Fit::Unknown, false, 8 * GIB) {
+            assert_eq!(
+                shortage,
+                Some(Shortage {
+                    need_bytes: 15 * GIB,
+                    have_bytes: Some(8 * GIB),
+                    graphics: false
+                })
+            );
+        }
+    }
+
+    /// Nothing counted the graphics memory: no number is made up for it.
+    #[test]
+    fn without_sharplight_the_graphics_memory_stays_unknown() {
+        let catalog = bundled();
+        let found = shortages(Fit::Unknown, false, 64 * GIB);
+        let offer = offer_view(catalog, unjudged, &codes(&["de"]), &[], 64 * GIB);
+        for (model, shortage) in offer.models.iter().zip(found) {
+            let entry = catalog.model(&model.model_id).unwrap();
+            assert_eq!(
+                shortage,
+                entry.gpu_only.then_some(Shortage {
+                    need_bytes: entry.memory_bytes,
+                    have_bytes: None,
+                    graphics: true
+                })
+            );
+        }
     }
 }

@@ -1980,6 +1980,18 @@
             "notMeasured": "Encara no s'ha mesurat en {{languages}}",
             "cleansUpBadly": "No poleix els dictats de manera fiable en {{languages}}",
             "suggestedFor": "Suggerit per a aquest ordinador i per dictar en {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} necessita {{need}} de memòria, i aquest ordinador en té {{have}} per a un model. És massa gran per a aquest ordinador.",
+            "graphics": "{{name}} necessita {{need}} de memòria gràfica, i els gràfics d'aquest ordinador en tenen {{have}}. És massa gran per a aquest ordinador.",
+            "graphicsUnknown": "{{name}} necessita {{need}} de memòria gràfica. El DanyWhere no ha pogut confirmar que aquest ordinador en tingui tanta.",
+            "plain": "{{name}} és massa gran per a aquest ordinador.",
+            "stays": "Està baixat i es continua fent servir; pot ser lent o no carregar-se.",
+            "unusable": "Està baixat, però el DanyWhere no el pot fer servir en aquest ordinador. El fitxer es conserva fins que el suprimiu.",
+            "noneFits": "Cap model local no cap en aquest ordinador.",
+            "useInstead": "Fes servir {{name}} en lloc seu",
+            "downloadAnyway": "Baixa'l igualment …",
+            "downloadConfirm": "Baixa {{size}} encara que sigui massa gran"
           }
         },
         "server": {

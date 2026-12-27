@@ -1980,6 +1980,18 @@
             "notMeasured": "Még nincs mérve: {{languages}}",
             "cleansUpBadly": "Nem csiszolja megbízhatóan a diktálásokat: {{languages}}",
             "suggestedFor": "Ehhez a számítógéphez javasolt; a diktálás nyelve: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "A(z) {{name}} {{need}} memóriát igényel, ennek a számítógépnek pedig {{have}} jut egy modellre. Túl nagy ehhez a számítógéphez.",
+            "graphics": "A(z) {{name}} {{need}} videomemóriát igényel, ennek a számítógépnek a grafikája pedig {{have}} memóriával rendelkezik. Túl nagy ehhez a számítógéphez.",
+            "graphicsUnknown": "A(z) {{name}} {{need}} videomemóriát igényel. A DanyWhere nem tudta megerősíteni, hogy ennek a számítógépnek van ennyi.",
+            "plain": "A(z) {{name}} túl nagy ehhez a számítógéphez.",
+            "stays": "Le van töltve, és használatban marad; lehet, hogy lassú lesz, vagy nem töltődik be.",
+            "unusable": "Le van töltve, de a DanyWhere nem tudja használni ezen a számítógépen. A fájl megmarad, amíg nem törli.",
+            "noneFits": "Egyetlen helyi modell sem fér el ezen a számítógépen.",
+            "useInstead": "{{name}} használata helyette",
+            "downloadAnyway": "Letöltés mégis …",
+            "downloadConfirm": "{{size}} letöltése annak ellenére, hogy túl nagy"
           }
         },
         "server": {

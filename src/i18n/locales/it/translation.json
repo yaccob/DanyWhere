@@ -1980,6 +1980,18 @@
             "notMeasured": "Non ancora misurato in {{languages}}",
             "cleansUpBadly": "Non rifinisce le dettature in modo affidabile in {{languages}}",
             "suggestedFor": "Suggerito per questo computer e per dettare in {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} richiede {{need}} di memoria e questo computer ne ha {{have}} per un modello. È troppo grande per questo computer.",
+            "graphics": "{{name}} richiede {{need}} di memoria grafica e la grafica di questo computer ne ha {{have}}. È troppo grande per questo computer.",
+            "graphicsUnknown": "{{name}} richiede {{need}} di memoria grafica. DanyWhere non ha potuto verificare che questo computer ne abbia tanta.",
+            "plain": "{{name}} è troppo grande per questo computer.",
+            "stays": "È scaricato e resta in uso; può essere lento o non caricarsi.",
+            "unusable": "È scaricato, ma DanyWhere non può usarlo su questo computer. Il file resta finché non lo elimini.",
+            "noneFits": "Nessun modello locale sta in questo computer.",
+            "useInstead": "Usa invece {{name}}",
+            "downloadAnyway": "Scarica comunque …",
+            "downloadConfirm": "Scarica {{size}} anche se è troppo grande"
           }
         },
         "server": {

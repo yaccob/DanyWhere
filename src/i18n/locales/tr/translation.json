@@ -1980,6 +1980,18 @@
             "notMeasured": "Henüz ölçülmedi: {{languages}}",
             "cleansUpBadly": "Dikteleri güvenilir şekilde toparlamıyor: {{languages}}",
             "suggestedFor": "Bu bilgisayar ve şu dikte dilleri için önerilir: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} için {{need}} bellek gerekir, bu bilgisayarın bir modele ayırabildiği ise {{have}}. Model bu bilgisayar için fazla büyük.",
+            "graphics": "{{name}} için {{need}} grafik belleği gerekir, bu bilgisayarın grafik biriminde ise {{have}} var. Model bu bilgisayar için fazla büyük.",
+            "graphicsUnknown": "{{name}} için {{need}} grafik belleği gerekir. DanyWhere bu bilgisayarda bu kadar olduğunu doğrulayamadı.",
+            "plain": "{{name}} bu bilgisayar için fazla büyük.",
+            "stays": "İndirilmiş durumda ve kullanılmaya devam ediyor; yavaş olabilir veya yüklenemeyebilir.",
+            "unusable": "İndirilmiş durumda, ancak DanyWhere onu bu bilgisayarda kullanamıyor. Siz silene kadar dosya kalır.",
+            "noneFits": "Hiçbir yerel model bu bilgisayara sığmıyor.",
+            "useInstead": "Bunun yerine {{name}} kullan",
+            "downloadAnyway": "Yine de indir …",
+            "downloadConfirm": "Fazla büyük olsa da {{size}} indir"
           }
         },
         "server": {

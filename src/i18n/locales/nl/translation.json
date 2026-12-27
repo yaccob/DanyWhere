@@ -1980,6 +1980,18 @@
             "notMeasured": "Nog niet gemeten in het {{languages}}",
             "cleansUpBadly": "Strijkt dictaten in het {{languages}} niet betrouwbaar glad",
             "suggestedFor": "Voorgesteld voor deze computer en voor dicteren in het {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} heeft {{need}} werkgeheugen nodig en deze computer heeft {{have}} voor een model. Het is te groot voor deze computer.",
+            "graphics": "{{name}} heeft {{need}} videogeheugen nodig en de grafische kaart van deze computer heeft {{have}}. Het is te groot voor deze computer.",
+            "graphicsUnknown": "{{name}} heeft {{need}} videogeheugen nodig. DanyWhere kon niet vaststellen dat deze computer zoveel heeft.",
+            "plain": "{{name}} is te groot voor deze computer.",
+            "stays": "Het is gedownload en blijft in gebruik; het kan traag zijn of niet laden.",
+            "unusable": "Het is gedownload, maar DanyWhere kan het op deze computer niet gebruiken. Het bestand blijft tot je het verwijdert.",
+            "noneFits": "Geen enkel lokaal model past op deze computer.",
+            "useInstead": "In plaats daarvan {{name}} gebruiken",
+            "downloadAnyway": "Toch downloaden …",
+            "downloadConfirm": "{{size}} downloaden hoewel het te groot is"
           }
         },
         "server": {

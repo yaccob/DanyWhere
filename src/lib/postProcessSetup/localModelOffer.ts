@@ -12,6 +12,7 @@ import type {
   LocalModelStatus,
   LocalModelUnavailable,
   OfferedModel,
+  Shortage,
 } from "@/bindings";
 
 /** A translation function, as `useTranslation` gives it. */
@@ -116,6 +117,44 @@ export const localModelBlock = (
     return offered.fit === "cpu" ? "graphics" : "memory";
   }
   return unavailable === "too_little_memory" ? "memory" : null;
+};
+
+/** A model too large for this computer's memory. */
+export interface TooLarge {
+  /** What it needs and what there is; none where the offer counted
+   * nothing. */
+  shortage: Shortage | null;
+  /** It is here and DanyWhere still runs it. */
+  usable: boolean;
+  /** The largest model that can run here; none when none can. */
+  alternative: LocalModelStatus | null;
+}
+
+/** Whether `status` is too large for this computer, the one rule of every
+ * place that would download it: what `localModelBlock` says of memory,
+ * graphics memory and the helper's plan. A full disk is another matter (the
+ * download says it itself). `null`: it isn't. */
+export const localModelTooLarge = (
+  status: LocalModelStatus,
+  offer: LocalModelOffer | null | undefined,
+  models: readonly LocalModelStatus[],
+): TooLarge | null => {
+  const offered = offeredModel(offer, status.model_id);
+  const block = localModelBlock(status, offered);
+  if (block !== "memory" && block !== "graphics" && block !== "does_not_fit") {
+    return null;
+  }
+  const fitting = models.filter(
+    (model) =>
+      model.model_id !== status.model_id &&
+      model.unavailable === null &&
+      localModelBlock(model, offeredModel(offer, model.model_id)) === null,
+  );
+  return {
+    shortage: offered?.shortage ?? null,
+    usable: status.downloaded && status.unavailable === null,
+    alternative: fitting.sort((a, b) => b.size_bytes - a.size_bytes)[0] ?? null,
+  };
 };
 
 /** The short form of whether a model fits, for its menu entry: "fits this

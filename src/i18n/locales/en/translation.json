@@ -1980,6 +1980,18 @@
             "notMeasured": "Not measured in {{languages}} yet",
             "cleansUpBadly": "Cleans up dictations unreliably in {{languages}}",
             "suggestedFor": "Suggested for this computer and for dictating in {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} needs {{need}} of memory, and this computer has {{have}} for a model. It is too large for this computer.",
+            "graphics": "{{name}} needs {{need}} of graphics memory, and this computer's graphics has {{have}}. It is too large for this computer.",
+            "graphicsUnknown": "{{name}} needs {{need}} of graphics memory. DanyWhere couldn't confirm that this computer has that much.",
+            "plain": "{{name}} is too large for this computer.",
+            "stays": "It is downloaded and stays in use; it may be slow or fail to load.",
+            "unusable": "It is downloaded, but DanyWhere can't use it on this computer. The file stays until you delete it.",
+            "noneFits": "No local model fits this computer.",
+            "useInstead": "Use {{name}} instead",
+            "downloadAnyway": "Download anyway …",
+            "downloadConfirm": "Download {{size}} although it is too large"
           }
         },
         "server": {

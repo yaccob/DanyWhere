@@ -161,6 +161,9 @@ interface PostProcessSetupState {
    * 2026-12-04_1800, plan 2.6), and goes on as every way does, unless the
    * answers have moved on meanwhile. */
   setUpLocalModel: (modelId?: string) => Promise<void>;
+  /** The connected card's other model on this computer: chosen, then
+   * downloaded when it is missing, as the provider's menu does. */
+  changeLocalModel: (modelId: string) => Promise<void>;
   /** Deletes a model on this computer, or its partial download: the one
    * `modelId` names (the connected card's, the one the setup uses, or one
    * in Storage), else the suggested one (the suggestion's partial
@@ -467,6 +470,23 @@ export const usePostProcessSetupStore = create<PostProcessSetupState>()(
         return;
       }
       await get().finishWay();
+    },
+
+    changeLocalModel: async (modelId) => {
+      set({ localSetUpError: null });
+      if (!(await mayBeSetUp())) return;
+      const applied = await commands.applyPostProcessChoice({
+        provider_id: LOCAL_PROVIDER_ID,
+        model: modelId,
+        api_key: null,
+        effort: null,
+      });
+      if (applied.status === "error") {
+        set({ localSetUpError: applied.error });
+        return;
+      }
+      await get().loadStatus();
+      await useLocalModelStore.getState().ensureDownloaded(modelId);
     },
 
     deleteLocalModel: async (modelId) => {

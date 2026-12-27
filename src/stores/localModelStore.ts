@@ -22,6 +22,7 @@ import {
   type LocalModelStatus,
 } from "@/bindings";
 import { hasRoom } from "@/lib/postProcessSetup/localModel";
+import { localModelTooLarge } from "@/lib/postProcessSetup/localModelOffer";
 import {
   chosenLocalModel,
   modelOfDownload,
@@ -83,8 +84,8 @@ interface LocalModelState {
   download: (modelId?: string) => Promise<boolean>;
   /** Choosing a model while it is missing downloads it (sidecar qa
    * 2026-12-04_0825, decided; per model since qa 2026-12-04_1255): unless
-   * it can't run here, is there or downloading already, or the free space
-   * isn't enough, which the place that chose it says instead. An id the
+   * it can't run here, is too large for this computer, is there or
+   * downloading already, or the free space isn't enough, which the place that chose it says instead. An id the
    * catalog doesn't know stands for the suggested model. */
   ensureDownloaded: (modelId?: string) => Promise<void>;
   /** Cancels the download of `modelId` when a choice started it by itself
@@ -288,8 +289,12 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
 
     ensureDownloaded: async (modelId) => {
       await get().load();
+      // What fits this computer: a model too large for it is downloaded
+      // only by the person's own second step.
+      if (!get().offerRead) await get().loadOffer();
       const model = modelOf(modelId);
       if (!model || model.unavailable || model.downloaded) return;
+      if (localModelTooLarge(model, get().offer, get().models)) return;
       if (model.downloading || get().running[model.model_id]) return;
       // Next to the other running downloads (finding 2).
       if (!hasRoom(model, get().models, get().running)) return;
