@@ -140,6 +140,7 @@ export const StateExitField: React.FC<
   return (
     <div className="space-y-2" data-testid="workflow-add">
       <FormRow
+        grouped
         label={
           keys
             ? t("settings.workflow.edit.key", { keys: keyed(keys) })

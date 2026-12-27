@@ -442,9 +442,13 @@ const click = async (at: Element) => {
   });
   await settle();
 };
-const named = (role: string, name: string | RegExp) =>
+const named = (
+  role: string,
+  name: string | RegExp,
+  within: Element = field()!,
+) =>
   [
-    ...field()!.querySelectorAll<HTMLElement>(
+    ...within.querySelectorAll<HTMLElement>(
       role === "button" ? "button:not([role])" : `[role=${role}]`,
     ),
   ].find((one) => {
@@ -464,7 +468,9 @@ const byMouse: Way = {
     await press(screen.getByRole("button", { name: "Undo" }));
   },
   async button(name) {
-    await press(named("button", name));
+    // The key back is chosen by a button called as the key there is.
+    const part = screen.queryByTestId("workflow-new-state");
+    await press((part && named("button", name, part)) ?? named("button", name));
   },
   async choose(name, label) {
     await press(named("combobox", name));

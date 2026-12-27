@@ -206,6 +206,7 @@ export const NewExitField: React.FC<
         </FormRow>
       ) : (
         <FormRow
+          grouped
           label={
             keys
               ? t("settings.workflow.edit.key", {

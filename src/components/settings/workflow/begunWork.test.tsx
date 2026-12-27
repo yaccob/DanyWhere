@@ -213,7 +213,11 @@ describe("begun on the page Workflow and not added", () => {
     await show(WITH_STATE);
     await clickCircle(recording());
     await choose("Where the new exit leads", "a new state");
-    await press(button("Choose Key"));
+    await press(
+      within(screen.getByTestId("workflow-new-state")).getByRole("button", {
+        name: "Choose Key",
+      }),
+    );
     await pressKeys("ControlLeft", "F7");
     expect(told()).toEqual(HELD);
     await choose("Where the new exit leads", "rest");
