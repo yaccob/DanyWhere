@@ -66,7 +66,7 @@ fn earlier_history(dir: &Path) {
 /// clearings a crash left finished and the limits applied.
 fn start(dir: &Path) -> (Arc<SettingsDisk>, HistoryManager) {
     let disk = Arc::new(SettingsDisk::open(dir.join(FILE_NAME)));
-    let settings_file_new = matches!(disk.opened(), crate::settings_disk::Opened::Fresh);
+    let settings_file_new = disk.new_installation();
     let _ = settings::load(&*disk);
     let history = HistoryManager::open(
         dir,

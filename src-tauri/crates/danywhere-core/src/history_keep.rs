@@ -72,7 +72,8 @@ pub const FOR_NEW_INSTALLATION: HistoryKeepFor = HistoryKeepFor::Days90;
 /// it wrote anything there itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InstallSigns {
-    /// The settings file wasn't there at all (not empty, not unreadable).
+    /// The settings file wasn't there at all (not empty, not unreadable,
+    /// not gone from beside what an earlier run left).
     pub settings_file_new: bool,
     /// Whether `history.db` was there before this start opened it; `None`
     /// where that isn't known (History couldn't be opened).

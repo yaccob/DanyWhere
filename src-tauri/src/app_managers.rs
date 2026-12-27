@@ -60,6 +60,10 @@ impl SettingsFile for AppSide {
         AppSettingsFile(&self.0).write(value);
     }
 
+    fn was_unreadable(&self) -> bool {
+        AppSettingsFile(&self.0).was_unreadable()
+    }
+
     fn kept_workflows(&self) -> Option<serde_json::Value> {
         AppSettingsFile(&self.0).kept_workflows()
     }

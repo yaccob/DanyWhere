@@ -20,12 +20,14 @@ mod migrations;
 pub mod reset;
 mod salvage;
 pub mod secrets;
+mod unread_limits;
 mod values;
 
 pub use defaults::*;
 pub use facts::*;
 pub use log_line::log_line;
 pub use migrations::*;
+pub use unread_limits::{delete_nothing_in, log_file_unread};
 pub use values::*;
 
 /* still handy for composing the initial JSON in the store ------------- */
@@ -617,6 +619,12 @@ pub trait SettingsFile {
     /// The stored settings; `None` while nothing is stored.
     fn read(&self) -> Option<serde_json::Value>;
     fn write(&self, value: serde_json::Value);
+    /// Whether settings were there that couldn't be read, or are missing
+    /// though this is no new installation. Where [`read`](Self::read) then gives
+    /// `None`, [`load`] takes limits that delete nothing (`unread_limits`).
+    fn was_unreadable(&self) -> bool {
+        false
+    }
     /// The marks the window got for this file's secrets
     /// ([`secrets::WindowMarks`]): with them, [`update`] puts back the key
     /// each mark a change left stands for. `None`: no window reads it.
