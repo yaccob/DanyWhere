@@ -149,6 +149,12 @@ const F: Key = { key: "f", code: "KeyF" };
 const Q: Key = { key: "q", code: "KeyQ" };
 const PLUS: Key = { key: "+", code: "BracketRight" };
 const ZERO: Key = { key: "0", code: "Digit0" };
+/** The size's keys on the number pad, with Num Lock. */
+const PAD: Key[] = [
+  { key: "+", code: "NumpadAdd" },
+  { key: "-", code: "NumpadSubtract" },
+  { key: "0", code: "Numpad0" },
+];
 
 /** Presses `key` where the focus is; whether the window took it, so that
  * nothing else (macOS's menu bar) gets it. */
@@ -656,7 +662,7 @@ for (const os of ["windows", "linux", "macos"] as const) {
         await open("App Settings");
         await press(screen.getByRole("button", { name: FIELD }));
         const main = os === "macos" ? cmd : ctrl;
-        for (const key of [COMMA, ONE, F, Q, PLUS, ZERO]) {
+        for (const key of [COMMA, ONE, F, Q, PLUS, ZERO, ...PAD]) {
           // Taken, so that macOS's menu bar doesn't get it either.
           expect(await type(main(key))).toBe(true);
         }
@@ -693,7 +699,7 @@ describe("the windows beside macOS's menu bar", () => {
   for (const label of ["main", "settings", "manual", "editor"] as const) {
     test(`leave the keys to it, the window ${label}`, async () => {
       await start(label, "macos");
-      for (const key of [COMMA, ONE, TWO, THREE, F, Q, PLUS, ZERO]) {
+      for (const key of [COMMA, ONE, TWO, THREE, F, Q, PLUS, ZERO, ...PAD]) {
         // The settings and the editor search themselves.
         const own = ["settings", "editor"].includes(label) && key === F;
         expect([key.code, await type(cmd(key))]).toEqual([key.code, own]);
