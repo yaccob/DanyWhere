@@ -74,7 +74,7 @@ const DRAWN: Drawn = {
   boxes: [],
   states: [],
   problems: [],
-  strong: { line: "", dead: "" },
+  heads: { line: "", dead: "" },
   lines: [],
 };
 

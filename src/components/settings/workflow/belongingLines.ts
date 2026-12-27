@@ -1,12 +1,12 @@
 import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 
-/** How much of its colour a line keeps while others stand out, in a
- * picture shown at `scale`: clearly less than theirs, and still to be seen
- * on light and dark. One made small, as a large one is that fits its
- * window, draws them thinner than a pixel, which is pale already. */
-export const dimmedAt = (scale: number) =>
-  Math.min(0.7, Math.max(0.4, 0.2 / scale));
+/** How much of its colour a part keeps that recedes, in a picture shown at
+ * `scale`: clearly less than what stays, which gets no thicker, and still to
+ * be seen on light and dark. A picture made small, as a large one is that fits
+ * its window, draws its lines thinner than a pixel, which is pale already. */
+export const asideAt = (scale: number) =>
+  Math.min(0.4, Math.max(0.3, 0.12 / scale));
 
 /** The short line from a box to the ball that stands for rest, and the
  * ball's radius, as `draw.ts` draws them. */
@@ -67,7 +67,7 @@ export const allLines = (drawn: Drawn): Line[] => {
   return lines;
 };
 
-/** What stands out with a part: the lines of its ways, and the boxes and
+/** What stays as it is with a part while the rest recedes: the lines of its ways, and the boxes and
  * circles these lead through, the part itself among them. */
 export interface Ways {
   lines: Line[];
@@ -127,20 +127,25 @@ const stepsOf = (drawn: Drawn): Steps => {
  * DanyWhere: every way that leads to the part meant and on from it, over all
  * its steps (user, 2026-12-27). A way ends where it comes to rest: every
  * part leads back there and is reached from there, so the whole picture
- * would stand out at each of them. From rest itself the ways go on. Each
- * stop is taken up once in each direction, so ways that run in a circle come
- * to an end. A line stands out alone; nothing does for nothing, or for what
- * this picture doesn't have.
+ * would stay at each of them. From rest itself the ways go on. Each stop is
+ * taken up once in each direction, so ways that run in a circle come to an
+ * end. A line's are itself and its two ends; nothing and what this picture
+ * doesn't have have none.
  */
 export const waysOf = (drawn: Drawn, meant: Meant | null): Ways => {
   if (!meant) return NOTHING;
-  if (meant.kind === "line")
+  if (meant.kind === "line") {
+    const own = allLines(drawn).filter(
+      (l) => l.k === meant.k && l.into === meant.into,
+    );
+    const boxes = drawn.boxes.filter(({ k }) => own.some((l) => l.k === k));
+    const ends = boxes.map(({ from, to }) => (meant.into ? from : (to ?? 0)));
     return {
-      ...NOTHING,
-      lines: allLines(drawn).filter(
-        (l) => l.k === meant.k && l.into === meant.into,
-      ),
+      lines: own,
+      boxes,
+      circles: drawn.states.filter(({ number }) => ends.includes(number)),
     };
+  }
   const box = boxOf(drawn, meant);
   const circle = circleOf(drawn, meant);
   if (!box && !circle) return NOTHING;
@@ -178,16 +183,18 @@ export const samePart = (a: Meant | null, b: Meant | null): boolean => {
 };
 
 /**
- * DanyWhere: the one part whose lines stand out. The pointer's goes first,
+ * DanyWhere: the one part whose ways stay while the rest recedes. The pointer's goes first,
  * as the last thing the person moved: a key pressed in the picture takes the
  * pointer off it until it moves again (`WorkflowPicture`). Then where the
- * keyboard stands in the picture, then its place in the list below.
+ * keyboard stands in the picture, then its place in the list below, then the
+ * box or circle whose field is open.
  */
 export const meantNow = (by: {
   pointed: Meant | null;
   stand: Meant | null;
   listed: Meant | null;
-}): Meant | null => by.pointed ?? by.stand ?? by.listed;
+  chosen: Meant | null;
+}): Meant | null => by.pointed ?? by.stand ?? by.listed ?? by.chosen;
 
 /** How far `x`, `y` lies from the piece of a line from `a` to `b`, which
  * runs level or upright. */
