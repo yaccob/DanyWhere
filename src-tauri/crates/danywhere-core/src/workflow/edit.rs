@@ -17,11 +17,12 @@
 //! - its target ([`Edit::SetTarget`]);
 //! - an exit added ([`Edit::AddExit`]), also into a new circle
 //!   ([`Target::New`]), which is stored only together with a way back to
-//!   rest ([`Edit::Several`], since alone it is a dead end the checks
-//!   refuse), and one removed ([`Edit::RemoveExit`]): a circle that loses
-//!   its last way in goes with every exit that only it reached
-//!   ([`Told::RemovedWith`]), and undo ([`Edit::Replace`] with the
-//!   workflow before) brings it back;
+//!   rest ([`Edit::Several`]; alone it is a dead end, refused), and one
+//!   removed ([`Edit::RemoveExit`]), never refused, in any order, the last
+//!   way out of a circle too ([`taken_away`]): a circle that loses its last
+//!   way in goes with every exit that only it reached, and so does what can
+//!   never happen any more ([`Told::RemovedWith`]), and undo
+//!   ([`Edit::Replace`] with the workflow before) brings it back;
 //! - the hold time ([`Edit::SetHoldMs`], [`HOLD_MS_MIN`] to
 //!   [`HOLD_MS_MAX`]) and an exit's own ([`Edit::SetExitMs`]);
 //! - the workflow's two defaults of its own (W11): whether earlier
@@ -59,7 +60,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::checks::{check, errors, CheckContext, Problem};
+use super::checks::{check, CheckContext, Problem};
 use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
@@ -207,8 +208,9 @@ pub enum Told {
     Changed,
     /// Nothing changed.
     Unchanged,
-    /// The change is in, and these circles went with the exits only they
-    /// reached (undo brings them back).
+    /// The change is in, and with it went these circles, with the exits only
+    /// they reached, and the exits that can never happen any more (undo
+    /// brings them back).
     RemovedWith {
         circles: Vec<u32>,
         exits: Vec<String>,
@@ -262,26 +264,15 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     change(&mut changed, edit, &mut news)?;
     times_in_range(&[workflow, &context.lists.workflow], &changed)?;
     let before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
-    let pruned_exits = prune(&mut changed);
+    let mut pruned_exits = prune(&mut changed);
+    let over = taken_away::never_again(workflow, &mut changed, edit, &context.checks);
+    pruned_exits.extend(over);
     changed = with_origins(&changed, context.lists);
     keep_origins_of_its_exits(&mut changed);
     let after_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
     let pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
 
-    let had: Vec<Problem> = errors(&check(workflow, &context.checks))
-        .into_iter()
-        .cloned()
-        .collect();
-    let problems = check(&changed, &context.checks);
-    let brought: Vec<&Problem> = errors(&problems)
-        .into_iter()
-        .filter(|problem| !had.contains(problem))
-        .collect();
-    if !brought.is_empty() {
-        let mut codes: Vec<&str> = brought.iter().map(|problem| problem.code()).collect();
-        codes.dedup();
-        return Err(Refused::new(format!("breaks:{}", codes.join(","))));
-    }
+    taken_away::refused_by_the_checks(workflow, &changed, edit, &context.checks)?;
     if let Err(unnamed) = nameable(&changed, context.lists) {
         if nameable(workflow, context.lists).is_ok() {
             return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
@@ -1052,6 +1043,7 @@ fn prune(workflow: &mut Workflow) -> Vec<String> {
 }
 
 pub mod of_end;
+pub(super) mod taken_away;
 
 #[cfg(test)]
 mod tests;
