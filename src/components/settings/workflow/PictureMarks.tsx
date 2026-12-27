@@ -1,6 +1,7 @@
 import React from "react";
-import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnAt, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
+import { warningPlace } from "./withoutEnd";
 
 /** How far each frame lies outside its box or circle, and how thick it is,
  * in the window's pixels whatever the picture's size: the chosen one's
@@ -47,24 +48,26 @@ interface Props {
   changed: ReadonlySet<number>;
   /** Where the keyboard stands, in the picture or in the list below it. */
   stand?: Chosen | null;
-  /** The circles in which no key ends the recording with its text, by their
-   * ids: each has a warning triangle (`withoutEnd.ts`). */
+  /** The circles the page warns of, by their ids: each has a warning
+   * triangle (`withoutEnd.ts`). */
   warned?: ReadonlySet<number>;
 }
 
 const NONE: ReadonlySet<number> = new Set();
 
-/** The warning triangle at a circle's upper right, in its size: told by its
- * shape and its exclamation mark, not by its colour alone. What it says
- * stands in the circle's field, in the list and in the sentence above. */
-const Warning: React.FC<{ at: DrawnAt; id: number }> = ({ at, id }) => {
-  const size = at.width * 0.55;
-  const x = at.x + at.width - size * 0.55;
-  const y = at.y - size * 0.4;
+/** The warning triangle at a circle, beside its number (`warningPlace`):
+ * told by its shape and its exclamation mark, not by its colour alone. What
+ * it says stands in the circle's field, in the list, above the diagram and in
+ * the sentence of where the keyboard stands. */
+const Warning: React.FC<{ drawn: Drawn; circle: DrawnCircle }> = ({
+  drawn,
+  circle,
+}) => {
+  const { x, y, width } = warningPlace(drawn, circle);
   return (
     <g
-      data-without-end={id}
-      transform={`translate(${x} ${y}) scale(${size / 16})`}
+      data-warned={circle.id}
+      transform={`translate(${x} ${y}) scale(${width / 16})`}
     >
       <path
         d="M8 1.5 15 14H1Z"
@@ -88,9 +91,9 @@ const Warning: React.FC<{ at: DrawnAt; id: number }> = ({ at, id }) => {
  * DanyWhere: what lies over the diagram and never in it: the places one can
  * click, which are never seen, a solid frame around the chosen box or circle,
  * a dashed one around each other box the last change changed, a warning
- * triangle at each circle no key leads out of with the text, and a frame
- * around the part where the keyboard stands. What the pointer is on gets
- * none: it stays as it is while the rest recedes (`restAside.ts`).
+ * triangle at each circle no key leads out of with the text or back to rest,
+ * and a frame around the part where the keyboard stands. What the pointer is
+ * on gets none: it stays as it is while the rest recedes (`restAside.ts`).
  */
 export const PictureMarks: React.FC<Props> = React.memo(
   ({ drawn, scale, takes, chosen, changed, stand = null, warned = NONE }) => {
@@ -147,10 +150,6 @@ export const PictureMarks: React.FC<Props> = React.memo(
             ),
         )}
         <g className="pointer-events-none">
-          {drawn.states.map(
-            ({ id, at }) =>
-              warned.has(id) && <Warning key={`w${id}`} at={at} id={id} />,
-          )}
           {takes === "circles" &&
             all.map(
               ({ round, at, key }) =>
@@ -206,6 +205,13 @@ export const PictureMarks: React.FC<Props> = React.memo(
                   className="stroke-logo-primary"
                   {...line(CHOSEN.width)}
                 />
+              ),
+          )}
+          {/* Above the frames, which would cut it. */}
+          {drawn.states.map(
+            (circle) =>
+              warned.has(circle.id) && (
+                <Warning key={`w${circle.id}`} drawn={drawn} circle={circle} />
               ),
           )}
         </g>

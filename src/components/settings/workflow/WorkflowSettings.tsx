@@ -65,9 +65,10 @@ import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
 import {
-  circlesWithoutEnd,
+  circlesWarnedOf,
+  deadEndNote,
+  warningSentence,
   withoutEndNote,
-  withoutEndSentence,
 } from "./withoutEnd";
 import { stepByTab } from "./tabOrder";
 
@@ -335,7 +336,7 @@ export const WorkflowSettings: React.FC = () => {
   const warned = useMemo(
     () =>
       drawn && inPicture?.view
-        ? circlesWithoutEnd(drawn, inPicture.view)
+        ? circlesWarnedOf(drawn, inPicture.view)
         : undefined,
     [drawn, inPicture?.view],
   );
@@ -524,7 +525,7 @@ export const WorkflowSettings: React.FC = () => {
         <CircleField
           {...fieldProps()}
           circle={circle!}
-          warning={withoutEndSentence(inPicture!.view!, circle!, t)}
+          warning={warningSentence(inPicture!.view!, circle!, t, true)}
           asksPicture={!byList}
           commandsOpen={opened.commands}
           onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
@@ -551,6 +552,12 @@ export const WorkflowSettings: React.FC = () => {
       text: t(`settings.workflow.unheard.${view.keys_unheard}`),
       wrong: false,
     });
+  // Said straight away, not behind the number of the notes.
+  const deadEnds =
+    drawn && inPicture?.view
+      ? deadEndNote(drawn, inPicture.view, t, clickable)
+      : null;
+  if (deadEnds) states.push({ text: deadEnds, wrong: false });
   const notes = view
     ? [
         // Where a box has a field, it says so there.
@@ -563,7 +570,9 @@ export const WorkflowSettings: React.FC = () => {
         ...view.left_out.map((entry) => leftOutSentence(entry, os, t)),
         // One that each of several boxes says stands here once.
         ...new Set(
-          view.hints.map((hint) => hintSentence(hint, os, t, isDefaults)),
+          view.hints
+            .filter(({ code }) => !deadEnds || code !== "no-way-to-rest")
+            .map((hint) => hintSentence(hint, os, t, isDefaults)),
         ),
       ]
     : [];
@@ -697,7 +706,7 @@ export const WorkflowSettings: React.FC = () => {
               drawn={drawn}
               warning={(circle) =>
                 inPicture?.view
-                  ? withoutEndSentence(inPicture.view, circle, t)
+                  ? warningSentence(inPicture.view, circle, t, clickable)
                   : null
               }
               onChoose={clickable ? open : undefined}
