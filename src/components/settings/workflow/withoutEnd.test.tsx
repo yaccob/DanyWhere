@@ -29,7 +29,7 @@ const FIRST = (
 const HERE =
   "No key leads from here to the recording's text. “Insert” in the overlay and in the tray menu ends the recording and inserts the text without a language model.";
 const NOTE =
-  "In the circles marked with a warning triangle, no key ends the recording with its text. “Insert” in the overlay and in the tray menu does.";
+  "In the states marked with a warning triangle, no key ends the recording with its text. “Insert” in the overlay and in the tray menu does.";
 
 /** The page with `commands` ending the recording at the first circle one
  * records in, where no key does; without them every circle has its end. */
