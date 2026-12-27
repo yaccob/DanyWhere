@@ -20,11 +20,26 @@
 //! - A change taken back by the page's undo ([`MadeBy::TakenBack`]) takes the
 //!   state it brought back off the list: the one before it is the previous
 //!   one again.
+//! - A change elsewhere, such as one of the defaults, that has DanyWhere make
+//!   a profile's workflow anew keeps what the person had there once, and
+//!   nothing of what comes of it with each further such change: what
+//!   DanyWhere makes takes no state's place that a person made
+//!   ([`LayerChange::keep_from_elsewhere`]). Of more than [`STATES_KEPT`] the
+//!   oldest go, but never the newest one a person built
+//!   ([`whose::keep_few`]).
+//! - A workflow a person drew that the lists replace, by whatever is changed
+//!   or taken back, here or elsewhere, with a profile deleted in between or
+//!   not, stays what is offered until the person draws one again: what the
+//!   lists make meanwhile is noted as made anew
+//!   ([`StateBefore::made_anew`]).
 //! - Bringing a state back ([`restore`]) is a change like any other: the
 //!   state it replaces is kept in its place, so nothing is lost, and
 //!   bringing that back is the way back.
 //!
-//! [`previous`] is the newest state kept that would change something now.
+//! [`previous`] is the newest state kept that would change something now,
+//! but for those DanyWhere made anew; where the layer's workflow is one a
+//! person chose (a template, the starting picture) or DanyWhere made, the
+//! newest one a person built ([`Whose`]).
 //! What is newest says the list's order, never a time: a clock can be set
 //! back ([`in_order`]).
 //! It is brought back whole or not at all: [`restore`] refuses, with a
@@ -40,11 +55,12 @@ use sha2::{Digest, Sha256};
 
 use super::runs::why_not;
 use super::template::{put_state, TemplateUndo};
+use super::whose::{self, ChangedIn, Templates, Whose};
 use super::{
     bare, body, changed_form, check_names, from_lists, from_lists_of, holds_own,
     keys_beside_layers, layer_values, lists_checksum, lists_read_by, lossless, noted_origins,
     of_layer, put_as_lists_say, same_shape, settle, with_origins, Kept, KeptLayer, Making, Refused,
-    FROM_LISTS, LISTS,
+    FROM_LISTS, LISTS, OLDER_KEPT,
 };
 use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
@@ -86,6 +102,21 @@ pub struct StateBefore {
         skip_serializing_if = "BTreeMap::is_empty"
     )]
     pub names_left: Names,
+    /// Whose the state was; `None` in one 0.12.0 kept ([`Whose`]).
+    #[serde(
+        default,
+        deserialize_with = "readable_one",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub whose: Option<Whose>,
+    /// DanyWhere had made it anew, and what the person left is among the
+    /// states behind it ([`whose::WhoseNow::made_anew`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub made_anew: bool,
+    /// States between it and the next newer one weren't kept
+    /// ([`whose::keep_few`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub after_a_gap: bool,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -179,7 +210,7 @@ fn is_now(state: &TemplateUndo, settings: &AppSettings, id: &str) -> bool {
     }
 }
 
-fn read_state(state: &Value) -> Option<TemplateUndo> {
+pub(super) fn read_state(state: &Value) -> Option<TemplateUndo> {
     serde_json::from_value(state.clone()).ok()
 }
 
@@ -265,19 +296,101 @@ fn names_left(left: &TemplateUndo, now: &AppSettings, id: &str) -> Names {
 
 /// Keeps in `kept`, the workflows beside `now`, the state of every layer
 /// whose workflow the change from `before` to `now`, `made` at `at_ms`,
-/// changed (module comment).
+/// changed (module comment). `changed` is what the change itself made another
+/// ([`whose::changed_in`]). In `before` a profile that comes back is as it
+/// was when it was deleted.
 pub fn note_changes(
     made: MadeBy,
     before: &AppSettings,
+    now: &AppSettings,
+    changed: &ChangedIn,
+    kept: &mut Kept,
+    platform: KeyPlatform,
+    at_ms: i64,
+) {
+    let templates = Templates::of(now, platform);
+    let layers = std::iter::once(DEFAULT_PROFILE_ID)
+        .chain(now.profiles.iter().map(|profile| profile.id.as_str()));
+    for id in layers {
+        let stays = of_layer(before, id) == of_layer(now, id)
+            && holds_own(before, id) == holds_own(now, id);
+        if stays && made != MadeBy::Anew {
+            continue;
+        }
+        let here = changed.layers.contains(id);
+        let was = whose::of_now(before, kept.layers.get(id), id, &templates);
+        // A template or a state brought back is one of its own layer alone.
+        let made = match made {
+            MadeBy::Anew | MadeBy::Restored if !here => MadeBy::Changed,
+            made => made,
+        };
+        let left = state_left(made, before, now, id);
+        let state = left.as_ref().map(serde_json::to_value);
+        let (Some(left), Some(Ok(state))) = (left, state) else {
+            // The same workflow, noted or made otherwise.
+            if let Some(layer) = kept.layers.get_mut(id) {
+                layer.whose_now = whose::noted(now, id, was.0, was.1);
+            }
+            continue;
+        };
+        let layer = kept
+            .layers
+            .entry(id.to_string())
+            .or_insert_with(|| nothing_of_its_own(now, id, platform));
+        let left = Left {
+            state: StateBefore {
+                at_ms: Some(at_ms),
+                state,
+                by_restore: false,
+                brought_back: None,
+                names_left: names_left(&left, now, id),
+                whose: Some(was.0),
+                made_anew: was.1,
+                after_a_gap: false,
+                extra: Extra::new(),
+            },
+            undo: left,
+            made_anew: was.1,
+        };
+        let change = LayerChange {
+            made,
+            before,
+            now,
+            id,
+            templates: &templates,
+            put: changed.workflows.contains(id),
+            gave: changed.gave.contains(id),
+        };
+        let (whose, made_anew) = match change.taken_back(layer, &left, here) {
+            Some(whose) => whose,
+            None if here => change.keep_here(layer, left),
+            None => change.keep_from_elsewhere(layer, left),
+        };
+        layer.whose_now = whose::noted(now, id, whose, made_anew);
+    }
+}
+
+/// Keeps in `kept` each workflow a person built that a layer of `before` had
+/// and `now` has no more, where all settings are replaced by others with
+/// their own workflows beside them, `kept`: a reset's backup brought back.
+pub fn keep_built(
+    before: &AppSettings,
+    before_kept: Option<&Kept>,
     now: &AppSettings,
     kept: &mut Kept,
     platform: KeyPlatform,
     at_ms: i64,
 ) {
+    let templates = Templates::of(now, platform);
     let layers = std::iter::once(DEFAULT_PROFILE_ID)
         .chain(now.profiles.iter().map(|profile| profile.id.as_str()));
     for id in layers {
-        let Some(left) = state_left(made, before, now, id) else {
+        let was = before_kept.and_then(|kept| kept.layers.get(id));
+        let (whose, made_anew) = whose::of_now(before, was, id, &templates);
+        if whose != Whose::Built || made_anew {
+            continue;
+        }
+        let Some(left) = state_left(MadeBy::Changed, before, now, id) else {
             continue;
         };
         let Ok(state) = serde_json::to_value(&left) else {
@@ -287,51 +400,133 @@ pub fn note_changes(
             .layers
             .entry(id.to_string())
             .or_insert_with(|| nothing_of_its_own(now, id, platform));
-        let is_now = |kept: &StateBefore| {
-            read_state(&kept.state).is_some_and(|state| is_now(&state, now, id))
-        };
-        if made == MadeBy::TakenBack {
-            // A profile that follows the defaults again leaves its workflow
-            // as one the lists replaced.
-            let forget_left = |layer: &mut KeptLayer| {
-                let is_left = |earlier: &super::Earlier| {
-                    left.workflow
-                        .as_ref()
-                        .is_some_and(|left| same_workflow(left, &earlier.workflow))
-                };
-                if layer.earlier.as_ref().is_some_and(is_left) {
-                    layer.earlier = (!layer.older.is_empty()).then(|| layer.older.remove(0));
-                }
+        layer.before.insert(
+            0,
+            StateBefore {
+                at_ms: Some(at_ms),
+                state,
+                by_restore: false,
+                brought_back: None,
+                names_left: names_left(&left, now, id),
+                whose: Some(whose),
+                made_anew,
+                after_a_gap: false,
+                extra: Extra::new(),
+            },
+        );
+        whose::keep_few(&mut layer.before, &templates);
+    }
+}
+
+/// The state a change took a layer out of.
+struct Left {
+    state: StateBefore,
+    /// The same, read.
+    undo: TemplateUndo,
+    /// DanyWhere had made it anew ([`whose::WhoseNow::made_anew`]).
+    made_anew: bool,
+}
+
+impl Left {
+    /// The workflow is one no list makes.
+    fn drawn(&self) -> bool {
+        let workflow = self.undo.workflow.as_ref();
+        workflow.is_some_and(|workflow| !lossless(workflow))
+    }
+}
+
+/// A change of one layer's workflow, for what is kept of it; each way of
+/// keeping it says whose the workflow is that the layer has now.
+struct LayerChange<'a> {
+    made: MadeBy,
+    before: &'a AppSettings,
+    now: &'a AppSettings,
+    id: &'a str,
+    templates: &'a Templates<'a>,
+    /// The change put the layer's workflow there itself, or took it away.
+    put: bool,
+    /// The change gave the layer something of its own.
+    gave: bool,
+}
+
+impl LayerChange<'_> {
+    /// Whether the layer has the workflow of `kept` now.
+    fn is_now(&self, kept: &StateBefore) -> bool {
+        read_state(&kept.state).is_some_and(|state| is_now(&state, self.now, self.id))
+    }
+
+    /// Whose the workflow of now is by itself.
+    fn told(&self) -> Whose {
+        let own = of_layer(self.now, self.id).filter(|_| holds_own(self.now, self.id));
+        self.templates.tell(own)
+    }
+
+    /// The undo of the change that is newest in `layer`; `None` where the
+    /// change is none, or leaves something to be kept: a workflow the person
+    /// drew goes with an undo only where that undo put the one before it
+    /// back, never because the lists are what they were.
+    fn taken_back(&self, layer: &mut KeptLayer, left: &Left, here: bool) -> Option<(Whose, bool)> {
+        if self.made != MadeBy::TakenBack || (left.drawn() && !self.put) {
+            return None;
+        }
+        // A profile that follows the defaults again leaves its workflow
+        // as one the lists replaced.
+        let forget_left = |layer: &mut KeptLayer| {
+            let is_left = |earlier: &super::Earlier| {
+                let left = left.undo.workflow.as_ref();
+                left.is_some_and(|left| same_workflow(left, &earlier.workflow))
             };
+            if layer.earlier.as_ref().is_some_and(is_left) {
+                layer.earlier = (!layer.older.is_empty()).then(|| layer.older.remove(0));
+            }
+        };
+        let back = layer.before.first().is_some_and(|kept| self.is_now(kept));
+        if !back {
             // More changes were taken back than states are kept: what is
             // left was taken back too.
-            if layer.before.is_empty() {
+            let not_kept = layer.before.first().is_none_or(|kept| kept.after_a_gap);
+            return (here && not_kept).then(|| {
                 forget_left(layer);
-                continue;
-            }
-            // Back where the last change began: what came of it goes, but
-            // an earlier state that was brought back returns to its place.
-            if layer.before.first().is_some_and(is_now) {
-                let undone = layer.before.remove(0);
-                if let Some(back) = undone.brought_back {
-                    let at = back.place.min(layer.before.len());
-                    layer.before.insert(at, *back.state);
-                    layer.before.truncate(STATES_KEPT);
-                    continue;
-                }
-                if !undone.by_restore {
-                    forget_left(layer);
-                    continue;
-                }
-            }
+                (self.told(), false)
+            });
         }
-        // The state brought back leaves its place to the one it replaced.
+        // Back where the last change began: what came of it goes, but
+        // an earlier state that was brought back returns to its place.
+        let undone = layer.before.remove(0);
+        let whose = (whose::of_state(&undone, self.templates), undone.made_anew);
+        if let Some(back) = undone.brought_back {
+            let at = back.place.min(layer.before.len());
+            layer.before.insert(at, *back.state);
+            whose::keep_few(&mut layer.before, self.templates);
+        } else if undone.by_restore {
+            layer.before.insert(0, left.state.clone());
+            whose::keep_few(&mut layer.before, self.templates);
+        } else {
+            forget_left(layer);
+        }
+        Some(whose)
+    }
+
+    /// Keeps `left`, which a person changed in the layer itself, or an undo
+    /// did.
+    fn keep_here(&self, layer: &mut KeptLayer, left: Left) -> (Whose, bool) {
+        let instead_of_drawn = self.instead_of_drawn(layer, &left);
+        let mut state = left.state;
+        // The state brought back leaves its place to the one it replaced:
+        // the one offered, where several are alike ([`previous`]).
         // After any other change one like today's stays: undoing the changes
         // one by one passes it, and until then it isn't offered.
-        let place = (made == MadeBy::Restored)
-            .then(|| layer.before.iter().position(is_now))
-            .flatten();
-        let brought_back = place.map(|place| {
+        let place = (self.made == MadeBy::Restored).then(|| {
+            let built =
+                |kept: &StateBefore| whose::is_built(kept, self.templates) && self.is_now(kept);
+            let built = layer.before.iter().position(built);
+            let first = || layer.before.iter().position(|kept| self.is_now(kept));
+            match state.whose {
+                Some(Whose::Built) => first(),
+                _ => built.or_else(first),
+            }
+        });
+        state.brought_back = place.flatten().map(|place| {
             let mut state = layer.before.remove(place);
             // Not a chain of all that was ever brought back.
             state.brought_back = None;
@@ -340,26 +535,86 @@ pub fn note_changes(
                 state: Box::new(state),
             }
         });
-        // A workflow the lists replaced has no place among the states. A
-        // layer the change only reached along with another one, a profile
-        // beside the defaults, had nothing brought back.
+        // A workflow the lists replaced has no place among the states.
         let is_earlier = |earlier: &super::Earlier| {
-            of_layer(now, id).is_some_and(|now| same_workflow(&earlier.workflow, now))
+            of_layer(self.now, self.id).is_some_and(|now| same_workflow(&earlier.workflow, now))
         };
-        let by_restore = made == MadeBy::Restored
-            && (brought_back.is_some() || layer.earlier.iter().chain(&layer.older).any(is_earlier));
-        layer.before.insert(
-            0,
-            StateBefore {
-                at_ms: Some(at_ms),
-                state,
-                by_restore,
-                brought_back,
-                names_left: names_left(&left, now, id),
-                extra: Extra::new(),
-            },
-        );
-        layer.before.truncate(STATES_KEPT);
+        state.by_restore = self.made == MadeBy::Restored
+            && (state.brought_back.is_some()
+                || layer.earlier.iter().chain(&layer.older).any(is_earlier));
+        let whose = match (self.made, &state.brought_back) {
+            (MadeBy::Changed, _) if instead_of_drawn && !self.gave => (Whose::Chosen, true),
+            (MadeBy::Changed, _) if instead_of_drawn => (Whose::Built, true),
+            (MadeBy::Changed, _) if self.gave => (Whose::Built, false),
+            (MadeBy::Anew, _) => (Whose::Chosen, false),
+            (_, Some(back)) => (
+                whose::of_state(&back.state, self.templates),
+                back.state.made_anew,
+            ),
+            (_, None) => (self.told(), instead_of_drawn),
+        };
+        layer.before.insert(0, state);
+        whose::keep_few(&mut layer.before, self.templates);
+        whose
+    }
+
+    /// Whether the lists made the workflow of now, and it stands, since
+    /// `left` or since one before it, in the place of one the person drew.
+    fn instead_of_drawn(&self, layer: &KeptLayer, left: &Left) -> bool {
+        let own = of_layer(self.now, self.id).filter(|_| holds_own(self.now, self.id));
+        let by_lists = own.is_none_or(lossless) && !(self.put && self.made == MadeBy::Changed);
+        // A template's, a starting picture's and one brought back were put
+        // there by the person.
+        let replaced = matches!(self.made, MadeBy::Changed | MadeBy::TakenBack);
+        let drew = |kept: &StateBefore| {
+            whose::of_state(kept, self.templates) == Whose::Built && whose::is_drawn(kept)
+        };
+        let mut made = layer.before.iter().filter(|kept| !kept.made_anew);
+        let since = left.made_anew && made.next().is_some_and(drew);
+        replaced && (by_lists || own.is_none()) && (drew(&left.state) || since)
+    }
+
+    /// Keeps `left` where a change elsewhere took it away: once, as the
+    /// person left it. What DanyWhere makes of it with each further change
+    /// elsewhere isn't kept, so it takes no other state's place, nor is a
+    /// workflow a person changed that such a change carries along, its keys
+    /// renamed ([`super::keep_changed`]).
+    fn keep_from_elsewhere(&self, layer: &mut KeptLayer, left: Left) -> (Whose, bool) {
+        let whose = left.state.whose.unwrap_or(Whose::Chosen);
+        let changed = |settings: &AppSettings| {
+            holds_own(settings, self.id)
+                && of_layer(settings, self.id).is_some_and(|stored| !lossless(stored))
+        };
+        if changed(self.before) && changed(self.now) {
+            return (whose, left.made_anew);
+        }
+        let first = layer.before.first();
+        // Back at what the person left, by a change that is no undo: it
+        // stays among the states, for the undo of the change before.
+        let back = first
+            .filter(|kept| self.is_now(kept))
+            .map(|kept| whose::of_state(kept, self.templates));
+        let kept_already = first
+            .and_then(|kept| read_state(&kept.state))
+            .is_some_and(|kept| {
+                let same = match (&kept.workflow, &left.undo.workflow) {
+                    (Some(kept), Some(left)) => same_workflow(kept, left),
+                    (kept, left) => kept.is_none() && left.is_none(),
+                };
+                same && same_beside_workflow(&kept, &left.undo)
+            });
+        if !left.made_anew && !kept_already {
+            layer.before.insert(0, left.state);
+            whose::keep_few(&mut layer.before, self.templates);
+        }
+        match back {
+            // One a person changed is gone, and what came in its place is
+            // DanyWhere's, also where it is what they had before that one.
+            _ if changed(self.before) => (Whose::Chosen, true),
+            Some(whose) => (whose, false),
+            // One its lists made goes on as they make it now.
+            None => (whose, true),
+        }
     }
 }
 
@@ -375,6 +630,7 @@ fn nothing_of_its_own(settings: &AppSettings, id: &str, platform: KeyPlatform) -
         earlier: None,
         older: Vec::new(),
         before: Vec::new(),
+        whose_now: None,
         extra: Extra::new(),
     }
 }
@@ -398,6 +654,9 @@ pub struct Previous {
     pub id: String,
     /// When the change after it was made, where that was kept.
     pub at_ms: Option<i64>,
+    whose: Whose,
+    /// DanyWhere made it anew ([`StateBefore::made_anew`]).
+    made_anew: bool,
     brings: Brings,
 }
 
@@ -412,9 +671,12 @@ impl Previous {
     }
 }
 
-/// What was replaced last in layer `id` and can be brought back: the newest
-/// state kept that would change something; `None` where there is none, or
-/// the layer isn't there.
+/// What was replaced last in layer `id` and can be brought back, of all that
+/// is kept and would change something: beside a workflow a person built
+/// there ([`Whose`]) the newest state, beside any other the newest one they
+/// built, if there is one; one DanyWhere made anew only where there is no
+/// other, or as the way back from a state brought back; `None` where nothing
+/// is kept, or the layer isn't there.
 pub fn previous(
     settings: &AppSettings,
     kept: Option<&Kept>,
@@ -422,9 +684,23 @@ pub fn previous(
     platform: KeyPlatform,
 ) -> Option<Previous> {
     of_layer(settings, id)?;
-    in_order(kept?.layers.get(id)?)
-        .into_iter()
-        .find(|previous| !changes_nothing(settings, previous, id, platform))
+    let layer = kept?.layers.get(id)?;
+    let templates = Templates::of(settings, platform);
+    let states = in_order(layer, &templates);
+    let first = |of: &dyn Fn(&Previous) -> bool| {
+        let mut states = states.iter().filter(|state| of(state));
+        states.find(|state| !changes_nothing(settings, state, id, platform))
+    };
+    let built = match whose::of_now(settings, Some(layer), id, &templates) {
+        // Lists the person changed themselves are theirs too, but only
+        // beside what they built after that.
+        (Whose::Built, false) => first(&|state| !state.made_anew || state.whose == Whose::Built),
+        _ => first(&|state| !state.made_anew && state.whose == Whose::Built),
+    };
+    built
+        .or_else(|| first(&|state| !state.made_anew))
+        .or_else(|| first(&|_| true))
+        .cloned()
 }
 
 /// All that `layer` keeps, newest first. The states are in the order the
@@ -433,7 +709,7 @@ pub fn previous(
 /// than the ones before it, and not at all where a state holds the same
 /// workflow, which has its lists too; one kept without its time is from before states
 /// were kept.
-fn in_order(layer: &KeptLayer) -> Vec<Previous> {
+fn in_order(layer: &KeptLayer, templates: &Templates) -> Vec<Previous> {
     let named = |value: &Value| {
         let digest = Sha256::digest(value.to_string().as_bytes());
         digest.iter().map(|byte| format!("{byte:02x}")).collect()
@@ -441,10 +717,13 @@ fn in_order(layer: &KeptLayer) -> Vec<Previous> {
     let mut found: Vec<Previous> = layer
         .before
         .iter()
-        .filter_map(|kept| {
+        .enumerate()
+        .filter_map(|(place, kept)| {
             Some(Previous {
                 id: named(&kept.state),
                 at_ms: kept.at_ms,
+                whose: whose::of_state(kept, templates),
+                made_anew: kept.made_anew && !(place == 0 && kept.by_restore),
                 brings: Brings::State(read_state(&kept.state)?, kept.names_left.clone()),
             })
         })
@@ -473,11 +752,31 @@ fn in_order(layer: &KeptLayer) -> Vec<Previous> {
             Previous {
                 id: named(&earlier.workflow),
                 at_ms: earlier.at_ms,
+                whose: templates.tell(Some(&earlier.workflow)),
+                made_anew: false,
                 brings: Brings::Workflow(earlier.workflow.clone()),
             },
         );
     }
     found
+}
+
+/// Keeps the workflows the lists replaced, `older`, at [`OLDER_KEPT`]: the
+/// oldest that is among `states` too goes first, since those come with their
+/// lists, then the oldest.
+pub(super) fn keep_few_older(older: &mut Vec<super::Earlier>, states: &[StateBefore]) {
+    let states: Vec<Value> = states
+        .iter()
+        .filter_map(|kept| read_state(&kept.state)?.workflow)
+        .collect();
+    while older.len() > OLDER_KEPT {
+        let is_state = |earlier: &super::Earlier| {
+            let mut states = states.iter();
+            states.any(|state| same_workflow(state, &earlier.workflow))
+        };
+        let last = older.len() - 1;
+        older.remove(older.iter().rposition(is_state).unwrap_or(last));
+    }
 }
 
 /// Whether bringing `previous` back would leave layer `id` as it is.

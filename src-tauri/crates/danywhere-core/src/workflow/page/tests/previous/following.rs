@@ -480,6 +480,8 @@ fn a_workflow_without_a_keyboard_library_is_never_kept_as_one_without_keys() {
     assert_eq!(page_of(&memory, &profile_scope()).exits.len(), keys);
 }
 
+mod built_by_hand;
+mod built_by_hand_sequences;
 mod by_others;
 mod given_back;
 mod imported_beside;

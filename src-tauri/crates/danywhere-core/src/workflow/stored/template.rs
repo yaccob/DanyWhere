@@ -430,9 +430,34 @@ pub(super) fn put_state(
         // defaults that have its switch or its lists by now.
         let making = Making::of(&next, platform);
         keep_own(&mut next, id, &making);
+        if as_it_was && undo.workflow.is_some() {
+            beside_the_lists_of_now(&mut next, undo, platform);
+        }
     }
     *settings = next;
     Ok(())
+}
+
+/// Keeps the workflow `undo` brought back in a profile whose lists came back
+/// in another order, what it follows of the defaults' before its own, where
+/// they do the same: it is noted beside the ones it was changed with.
+fn beside_the_lists_of_now(settings: &mut AppSettings, undo: &TemplateUndo, platform: KeyPlatform) {
+    let Ok(now) = layer_values(settings, &undo.layer) else {
+        return;
+    };
+    let Some(stored) = now.workflow.as_ref().filter(|w| !super::lossless(w)) else {
+        return;
+    };
+    let then = serde_json::to_value(&now).and_then(|mut then| {
+        for (field, value) in &undo.lists {
+            then[field.as_str()] = value.clone();
+        }
+        serde_json::from_value::<ProfileValues>(then)
+    });
+    let Ok(then) = then else { return };
+    if let Some(kept) = super::brought_beside(settings, stored, &then, &now, platform) {
+        super::put_layer(settings, &undo.layer, kept, true);
+    }
 }
 
 /// Holds as `profile`'s own whatever of its lists `defaults` have otherwise.

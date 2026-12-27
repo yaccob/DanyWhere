@@ -69,7 +69,7 @@ fn noted(mut stored: Value, switch: bool) -> Value {
 
 /// The changed workflow `stored` with the check in every end that could
 /// (`check`) or in none, whatever its steps said.
-fn in_every_end(stored: Value, check: bool) -> Value {
+pub(super) fn in_every_end(stored: Value, check: bool) -> Value {
     let Stored::Known(mut workflow) = Stored::read(&stored) else {
         return stored;
     };
