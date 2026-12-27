@@ -1,5 +1,5 @@
 {
-  "about": "Every way from rest to rest in two workflows, each loop once: the event, its combination, and the combinations down after it. Commands from outside are left out. The factory's workflow is factory-macos.json.",
+  "about": "Every way from rest to rest in two workflows, each loop once: the event, its combination, and the combinations down after it. Commands from outside are left out. The factory's workflow is factory-macos.json; a case without exits has those of the case of its name before it. at_work: the last dictation is still worked on at the beginning, worked is its end, recorder what the recorder does then, and texts how many texts came out.",
   "cases": [
     {
       "workflow": "option-space-and-back",
@@ -203,6 +203,31 @@
         [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "time", "keys": "ctrl+x", "down": ["x"], "recording": "text", "state": 2}, {"on": "fail", "down": ["x"], "recording": "none"}, {"on": "release", "keys": "x", "down": [], "recording": "none", "state": 0}],
         [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "cancel", "down": ["x"], "recording": "none"}, {"on": "release", "keys": "x", "down": [], "recording": "none", "state": 0}],
         [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "fail", "down": ["x"], "recording": "none"}, {"on": "release", "keys": "x", "down": [], "recording": "none", "state": 0}]
+      ]
+    },
+    {
+      "workflow": "factory-macos",
+      "step": 4,
+      "at_work": true,
+      "names": ["tap", "second tap", "held too short", "tab while it waits", "cut", "cancel while it waits", "cancel at rest"],
+      "ways": [
+        [{"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "worked", "down": [], "state": 1, "recorder": "records", "texts": 1}],
+        [{"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "press", "keys": "space", "down": ["space"], "state": 14, "recorder": "nothing", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}],
+        [{"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "time", "keys": "space", "down": ["space"], "state": 5, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}],
+        [{"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "press", "keys": "tab", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "tab", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "worked", "down": [], "state": 1, "recorder": "records", "texts": 1}],
+        [{"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}, {"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "records", "texts": 1}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "records", "texts": 1}, {"on": "press", "keys": "tab", "down": ["tab"], "state": 3, "recorder": "records", "texts": 1}, {"on": "release", "keys": "tab", "down": [], "state": 6, "recorder": "records", "texts": 1}],
+        [{"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "cancel", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 0}],
+        [{"on": "cancel", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 0}]
+      ]
+    },
+    {
+      "workflow": "secret",
+      "step": 4,
+      "at_work": true,
+      "names": ["typed", "held"],
+      "ways": [
+        [{"on": "press", "keys": "x", "down": ["x"], "state": 1, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "x", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}],
+        [{"on": "press", "keys": "x", "down": ["x"], "state": 1, "recorder": "waits", "texts": 0}, {"on": "time", "keys": "x", "down": ["x"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "worked", "down": ["x"], "state": 2, "recorder": "records", "texts": 1}]
       ]
     }
   ]
