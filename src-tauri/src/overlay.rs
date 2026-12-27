@@ -973,8 +973,7 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
             } else {
                 "recording"
             };
-            let (width, height) =
-                overlay_window_size(state, hint_shown());
+            let (width, height) = overlay_window_size(state, hint_shown());
             let monitor = overlay_monitor(app_handle);
             if let Err(error) =
                 place_windows_overlay(app_handle, monitor.as_ref(), &overlay_window, width, height)
@@ -1346,8 +1345,7 @@ fn resize_for_hint_on_main(app_handle: &AppHandle) {
         } else {
             "recording"
         };
-        let (width, height) =
-            overlay_window_size(state, hint_shown());
+        let (width, height) = overlay_window_size(state, hint_shown());
         let _ = overlay_window.set_size(tauri::Size::Logical(tauri::LogicalSize { width, height }));
         if let Some(monitor) = overlay_monitor(app_handle) {
             let (x, y) = calculate_overlay_position(app_handle, &monitor, width, height);

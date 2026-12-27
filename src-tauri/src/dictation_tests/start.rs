@@ -16,9 +16,9 @@ use danywhere_core::dictation_start::*;
 use danywhere_core::insertion::testing::{inserted, FakeInputMethod, ImCall};
 use danywhere_core::insertion::InputMethod;
 use danywhere_core::notices::NoticeCode;
+use danywhere_core::preview_hint::{HintTeller, PreviewHint};
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::server_dictation::ServerNeeded;
-use danywhere_core::preview_hint::{HintTeller, PreviewHint};
 use danywhere_core::settings::{AppSettings, OverlayStyle};
 
 const MODEL: &str = "parakeet-tdt-0.6b-v3";
@@ -1535,7 +1535,10 @@ fn the_overlay_hears_why_no_words_show_before_it_shows_the_recording() {
     assert!(bench.log().contains(&Did::PreviewHint(missing_model())));
     // Asked, and looked at again, with the dictation's own profile, whose
     // preview it is about.
-    let hints = bench.got().into_iter().filter(|(step, _)| step.starts_with("hint"));
+    let hints = bench
+        .got()
+        .into_iter()
+        .filter(|(step, _)| step.starts_with("hint"));
     let own = |step: &'static str| (step, OWN_MODEL.to_string());
     assert_eq!(hints.collect::<Vec<_>>(), [own("hint"), own("hint_told")]);
     fake_microphone::stop(&bench.rm, &bench.mic, START);
@@ -1546,7 +1549,11 @@ fn a_secret_start_says_why_no_words_show_only_once_it_is_revealed() {
     let mut bench = Bench::new(fake_microphone::mic());
     bench.app.hint = missing_model();
     let secret = start_secretly(HOLD_NO_SPACE, &bench.ports(), true);
-    assert_eq!(bench.hint_and_overlay(), [""; 0], "a tap would leave no trace");
+    assert_eq!(
+        bench.hint_and_overlay(),
+        [""; 0],
+        "a tap would leave no trace"
+    );
     let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &bench.ports());
     fake_microphone::play(&bench.mic, &fake_microphone::speech(24_000));
     cues_given(outcome);

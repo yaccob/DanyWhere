@@ -34,11 +34,32 @@ fn a_recording_without_words_for_want_of_the_model_alone_is_told_so_by_name() {
 fn no_other_reason_is_told() {
     let no_words = |ready| Recording { ready, ..MISSING };
     for (why, recording) in [
-        ("shows itself", Recording { model_streams: true, ..MISSING }),
-        ("server", Recording { by_server: true, ..MISSING }),
-        ("downloading", Recording { downloading: true, ..MISSING }),
+        (
+            "shows itself",
+            Recording {
+                model_streams: true,
+                ..MISSING
+            },
+        ),
+        (
+            "server",
+            Recording {
+                by_server: true,
+                ..MISSING
+            },
+        ),
+        (
+            "downloading",
+            Recording {
+                downloading: true,
+                ..MISSING
+            },
+        ),
         ("shows words", no_words(Ok(()))),
-        ("computer", no_words(Err(PreviewUnavailable::NotThisComputer))),
+        (
+            "computer",
+            no_words(Err(PreviewUnavailable::NotThisComputer)),
+        ),
         ("helper", no_words(Err(PreviewUnavailable::NoHelper))),
         ("prepared", no_words(Err(PreviewUnavailable::NotPrepared))),
         ("failing", no_words(Err(PreviewUnavailable::Failing))),
@@ -69,7 +90,11 @@ fn a_hint_is_taken_back_once_and_stays_away_until_the_next_recording() {
     let teller = HintTeller::default();
     let first = teller.begin(hint(), tell).expect("said, so looked at");
     assert!(teller.again(first, true, tell));
-    assert_eq!(*told.borrow(), [hint()], "a look that finds it tells nothing");
+    assert_eq!(
+        *told.borrow(),
+        [hint()],
+        "a look that finds it tells nothing"
+    );
     // The model came: gone, and not back when it goes again.
     assert!(!teller.again(first, false, tell));
     assert!(!teller.again(first, true, tell));
