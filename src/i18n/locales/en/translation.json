@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Output",
         "transcription": "Transcription",
         "history": "History",
         "experimental": "Experimental"
@@ -3856,7 +3855,7 @@
       "lockScreen": "Lock the screen (⌃⌘Q) and unlock it with your password."
     },
     "previewHint": {
-      "missing": "No live preview: {{model}} isn’t downloaded.",
+      "missing": "No live preview: {{model}} isn't downloaded.",
       "download": "Download: {{place}}"
     },
     "keyHint": {

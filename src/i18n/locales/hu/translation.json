@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Alkalmazás",
-        "output": "Kimenet",
         "transcription": "Átírás",
         "history": "Előzmények",
         "experimental": "Kísérleti"

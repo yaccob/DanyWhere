@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Ứng dụng",
-        "output": "Đầu ra",
         "transcription": "Chuyển đổi",
         "history": "Lịch sử",
         "experimental": "Thử nghiệm"
@@ -3856,7 +3855,7 @@
       "lockScreen": "Khóa màn hình (⌃⌘Q) rồi mở khóa bằng mật khẩu."
     },
     "previewHint": {
-      "missing": "Không có xem trước trực tiếp: chưa tải {{model}}.",
+      "missing": "Không có bản xem trước trực tiếp: chưa tải xuống {{model}}.",
       "download": "Tải xuống: {{place}}"
     },
     "keyHint": {

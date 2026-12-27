@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Output",
         "transcription": "Trascrizione",
         "history": "Cronologia",
         "experimental": "Sperimentale"
@@ -3856,7 +3855,7 @@
       "lockScreen": "Blocca lo schermo (⌃⌘Q) e sbloccalo con la password."
     },
     "previewHint": {
-      "missing": "Nessuna anteprima in tempo reale: {{model}} non è scaricato.",
+      "missing": "Nessuna anteprima in tempo reale: {{model}} non è stato scaricato.",
       "download": "Scarica: {{place}}"
     },
     "keyHint": {

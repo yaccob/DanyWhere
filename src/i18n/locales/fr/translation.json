@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Application",
-        "output": "Sortie",
         "transcription": "Transcription",
         "history": "Historique",
         "experimental": "Expérimental"
@@ -3856,7 +3855,7 @@
       "lockScreen": "Verrouillez l'écran (⌃⌘Q) et déverrouillez-le avec le mot de passe."
     },
     "previewHint": {
-      "missing": "Pas d’aperçu en direct : {{model}} n’est pas téléchargé.",
+      "missing": "Pas d'aperçu en direct : {{model}} n'est pas téléchargé.",
       "download": "Télécharger : {{place}}"
     },
     "keyHint": {

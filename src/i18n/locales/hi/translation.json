@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "ऐप",
-        "output": "आउटपुट",
         "transcription": "ट्रांसक्रिप्शन",
         "history": "इतिहास",
         "experimental": "प्रायोगिक"
@@ -3856,7 +3855,7 @@
       "lockScreen": "स्क्रीन लॉक करें (⌃⌘Q) और पासवर्ड से अनलॉक करें."
     },
     "previewHint": {
-      "missing": "लाइव प्रीव्यू नहीं: {{model}} डाउनलोड नहीं है।",
+      "missing": "लाइव प्रीव्यू नहीं: {{model}} डाउनलोड नहीं हुआ है।",
       "download": "डाउनलोड करें: {{place}}"
     },
     "keyHint": {

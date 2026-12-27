@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikacija",
-        "output": "Izhod",
         "transcription": "Prepisovanje",
         "history": "Zgodovina",
         "experimental": "Poskusno"

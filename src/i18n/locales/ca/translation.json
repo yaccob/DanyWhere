@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplicació",
-        "output": "Sortida",
         "transcription": "Transcripció",
         "history": "Historial",
         "experimental": "Experimental"
@@ -3856,7 +3855,7 @@
       "lockScreen": "Bloca la pantalla (⌃⌘Q) i desbloca-la amb la contrasenya."
     },
     "previewHint": {
-      "missing": "Sense vista prèvia en directe: {{model}} no està baixat.",
+      "missing": "Sense vista prèvia en directe: {{model}} no s'ha baixat.",
       "download": "Baixa: {{place}}"
     },
     "keyHint": {

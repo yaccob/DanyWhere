@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Uygulama",
-        "output": "Çıktı",
         "transcription": "Transkripsiyon",
         "history": "Geçmiş",
         "experimental": "Deneysel"
@@ -3856,7 +3855,7 @@
       "lockScreen": "Ekranı kilitleyin (⌃⌘Q) ve parolanızla açın."
     },
     "previewHint": {
-      "missing": "Canlı önizleme yok: {{model}} indirilmemiş.",
+      "missing": "Canlı önizleme yok: {{model}} indirilmedi.",
       "download": "İndir: {{place}}"
     },
     "keyHint": {
