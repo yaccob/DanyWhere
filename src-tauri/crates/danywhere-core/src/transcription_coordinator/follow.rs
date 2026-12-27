@@ -98,6 +98,7 @@ pub(super) enum Done {
     Stop(EndChoice),
 }
 
+mod ends;
 mod remembered;
 use remembered::RememberedIn;
 
@@ -105,6 +106,9 @@ use remembered::RememberedIn;
 #[derive(Debug, Clone, Default)]
 pub(super) struct Follow {
     kept: Option<Arc<Kept>>,
+    /// The one of the profile whose keys apply, where it has an error and so
+    /// doesn't run: the lists' keys end a recording then.
+    unrun: Option<Arc<Kept>>,
     position: Position,
     t0: Option<Instant>,
     /// The profile whose keys apply changed since the recording began.
@@ -207,6 +211,7 @@ impl Follow {
         layer: Option<String>,
         at: Option<Instant>,
     ) {
+        self.unrun = kept.clone().filter(|kept| !kept.runs);
         let kept = kept.filter(|kept| kept.runs);
         if let Some(kept) = &kept {
             // While its recording runs the workflow it began with stays;

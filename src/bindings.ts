@@ -2090,6 +2090,14 @@ async endRecordingInsertingOnly() : Promise<void> {
 async insertWithoutWaiting(turn: number) : Promise<void> {
     await TAURI_INVOKE("insert_without_waiting", { turn });
 },
+/**
+ * DanyWhere: the overlay's "Insert" while a recording runs that no key ends
+ * with its text, offered as `turn` (`RecordingInsertOffered`): the recording
+ * ends and its text goes in as it was spoken, to no language model.
+ */
+async insertRecording(turn: number) : Promise<void> {
+    await TAURI_INVOKE("insert_recording", { turn });
+},
 async isPortable() : Promise<boolean> {
     return await TAURI_INVOKE("is_portable");
 },
@@ -3481,6 +3489,7 @@ ownSelectionAsked: OwnSelectionAsked,
 placeAsked: PlaceAsked,
 postProcessSignInFinished: PostProcessSignInFinished,
 quitAsked: QuitAsked,
+recordingInsertOffered: RecordingInsertOffered,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
 restartNowChanged: RestartNowChanged,
@@ -3540,6 +3549,7 @@ ownSelectionAsked: "own-selection-asked",
 placeAsked: "place-asked",
 postProcessSignInFinished: "post-process-sign-in-finished",
 quitAsked: "quit-asked",
+recordingInsertOffered: "recording-insert-offered",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
 restartNowChanged: "restart-now-changed",
@@ -4503,6 +4513,20 @@ export type CircleSign = { kind: "rest" } | { kind: "named"; name: string } |
  * Without a name, and no picture was drawn yet.
  */
 { kind: "unnumbered" }
+/**
+ * A circle of the drawing in which a recording runs that no key ends with
+ * its text.
+ */
+export type CircleWithoutEnd = { 
+/**
+ * The index of the state in the drawing.
+ */
+state: number; 
+/**
+ * The commands from outside that end it there with its text, by their
+ * names in the workflow; none where none does.
+ */
+commands: string[] }
 /**
  * The circles of a layer's workflow whose number is asked for.
  */
@@ -8145,6 +8169,12 @@ export type RecordingPhase =
  */
 "start_failed"
 /**
+ * DanyWhere: whether the overlay offers "Insert" while a recording runs that
+ * no key ends with its text where it is (`danywhere_core::offered_recording`):
+ * the number of the offer, which a click names; none: no more.
+ */
+export type RecordingInsertOffered = { turn: number | null }
+/**
  * The microphone delivers: the recording's clock starts and the overlay
  * stops arming.
  */
@@ -10788,6 +10818,12 @@ unreached_states: number[];
  * to. Drawn grey.
  */
 unreached_transitions: number[]; 
+/**
+ * The states of [`Self::diagram`] in which a recording runs that no key
+ * ends with its text here: "Insert" on the overlay and in the tray's
+ * menu does ([`super::without_end`]).
+ */
+without_end: CircleWithoutEnd[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */

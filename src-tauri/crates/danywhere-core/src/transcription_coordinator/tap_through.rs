@@ -106,6 +106,9 @@ impl CoordinatorState {
                         self.follow.held(now);
                         // Whether its hold time shows it is the run's.
                         if !self.follow.reveals() {
+                            if let Some(hold) = self.hold.as_mut() {
+                                hold.held_unseen = true;
+                            }
                             return None;
                         }
                         if let Some(hold) = self.hold.as_mut() {
@@ -211,6 +214,7 @@ impl CoordinatorState {
             keys: hotkey_string.clone(),
             tap_through: true,
             own_threshold: None,
+            held_unseen: false,
         });
         Effect::StartSecret {
             binding_id,

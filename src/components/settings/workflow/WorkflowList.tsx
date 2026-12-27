@@ -1,7 +1,8 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { drawnName } from "./circleNames";
+import { WarningSign } from "./WarningSign";
 import type { Chosen } from "./followPicture";
 
 /**
@@ -13,12 +14,15 @@ import type { Chosen } from "./followPicture";
  */
 export const WorkflowList: React.FC<{
   drawn: Drawn;
+  /** What is said of a circle beside its boxes: that no key ends a recording
+   * there with its text; null for nothing. */
+  warning?: (circle: DrawnCircle) => string | null;
   /** Opens the field at a box or a circle, `from` the button that takes the
    * focus again; none where nothing can be changed. */
   onChoose?: (chosen: Chosen, from: HTMLElement) => void;
   /** The box or circle whose button has the focus, null once none has. */
   onFocused?: (focused: Chosen | null) => void;
-}> = ({ drawn, onChoose, onFocused }) => {
+}> = ({ drawn, warning, onChoose, onFocused }) => {
   const { t } = useTranslation();
   const table = useRef<HTMLTableElement>(null);
   const tell = (at: Element | null) => {
@@ -34,6 +38,16 @@ export const WorkflowList: React.FC<{
     const at = document.activeElement;
     tell(table.current?.contains(at) ? at : null);
   }, [drawn, onChoose === undefined]);
+  const warningAt = (number: number) => {
+    const circle = drawn.states.find((state) => state.number === number);
+    return circle ? (warning?.(circle) ?? null) : null;
+  };
+  // A circle nothing leaves has no row of its own to say it in.
+  const left = new Set(drawn.boxes.map((box) => box.from));
+  const ends = drawn.states
+    .filter((state) => !left.has(state.number))
+    .map((state) => ({ state, says: warningAt(state.number) }))
+    .filter(({ says }) => says !== null);
   return (
     <details className="text-sm">
       <summary className="cursor-pointer text-ink-2">
@@ -77,6 +91,12 @@ export const WorkflowList: React.FC<{
                 {box.from === 0
                   ? t("settings.workflow.list.rest")
                   : drawnName(box.from, drawn, t)}
+                {drawn.boxes[i - 1]?.from !== box.from &&
+                  warningAt(box.from) && (
+                    <span className="block text-ink-2">
+                      <WarningSign /> {warningAt(box.from)}
+                    </span>
+                  )}
                 {onChoose && drawn.boxes[i - 1]?.from !== box.from && (
                   <button
                     type="button"
@@ -138,6 +158,20 @@ export const WorkflowList: React.FC<{
                   </button>
                 </td>
               )}
+            </tr>
+          ))}
+          {ends.map(({ state, says }) => (
+            <tr key={`end ${state.id}`} className="border-t border-line">
+              <th
+                scope="row"
+                colSpan={onChoose ? 5 : 4}
+                className="text-start font-normal"
+              >
+                {drawnName(state.number, drawn, t)}
+                <span className="block text-ink-2">
+                  <WarningSign /> {says}
+                </span>
+              </th>
             </tr>
           ))}
         </tbody>

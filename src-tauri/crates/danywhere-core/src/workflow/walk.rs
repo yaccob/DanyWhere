@@ -19,7 +19,7 @@ use super::model::{Exit, On, Workflow, OTHER_KEY, REST};
 /// the ways, and at most this many states: a person has ten fingers, and
 /// a workflow a page made is far smaller.
 const MOST_HELD: usize = 6;
-pub(super) const MOST_STATES: usize = 50_000;
+const MOST_STATES: usize = 50_000;
 
 /// A circle with the keys down in it, each with whether its hold time
 /// passed already (it passes once per press), or nothing asks for it any

@@ -178,8 +178,9 @@ fn as_it_says(exit: &Exit) -> ExitSteps {
     }
 }
 
-/// The text goes in as it was spoken: no language model is asked.
-fn as_spoken() -> ExitSteps {
+/// The text goes in as it was spoken: no language model is asked. Also what
+/// `EndChoice::AsSpoken` does in every workflow, the lists' too.
+pub(super) fn as_spoken() -> ExitSteps {
     let (steps, pieces) = steps_of(
         &EndKey::default(),
         PostProcessMode::Never,

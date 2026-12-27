@@ -135,6 +135,8 @@ interface Props {
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
+  /** The circles in which no key ends the recording with its text. */
+  warned?: ReadonlySet<number>;
   /** The part of the picture the keyboard is at in the list below: its lines
    * stand out while the pointer is on none. */
   focused?: Meant | null;
@@ -255,6 +257,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   onPick,
   chosen = null,
   changed = NONE,
+  warned = NONE,
   focused = null,
   stand = null,
   found = 0,
@@ -1350,6 +1353,7 @@ export const WorkflowPicture: React.FC<Props> = ({
                 takes={takes}
                 chosen={chosen}
                 changed={changed}
+                warned={warned}
                 stand={keyed && (seeks || !pointed) ? stand : null}
               />
             </div>

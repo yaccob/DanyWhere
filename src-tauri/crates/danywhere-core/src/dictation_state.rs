@@ -130,6 +130,7 @@ pub struct DictationState {
     overlay_follow: crate::overlay_follow::OverlayFollow,
     name_check_told: crate::word_check_failure::Told,
     insert_now: crate::insert_now::InsertNow,
+    offered_recording: crate::offered_recording::RecordingOffer,
 }
 
 impl DictationState {
@@ -189,6 +190,12 @@ impl DictationState {
     /// (`insert_now`).
     pub fn insert_now(&self) -> &crate::insert_now::InsertNow {
         &self.insert_now
+    }
+
+    /// "Insert" of the recording that runs, where no key ends it with its
+    /// text (`offered_recording`).
+    pub fn offered_recording(&self) -> &crate::offered_recording::RecordingOffer {
+        &self.offered_recording
     }
 
     /// The hold the running recording took on the input source.

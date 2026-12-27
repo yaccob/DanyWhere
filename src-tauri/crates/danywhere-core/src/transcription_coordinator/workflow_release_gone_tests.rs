@@ -1,7 +1,7 @@
 //! A hold shortcut whose box for letting go of it a person took away on the
 //! page "Workflow": the picture still starts with it, so it starts, and its
 //! recording runs on once the key is up, until a key its circle has ends it.
-//! Where none is left, the page refuses the change. On every system with
+//! Where none is left, "Insert" does (`offers`). On every system with
 //! every keyboard library, whatever system the tests run on.
 //!
 //! [`Drawn`] is a second description of what a workflow's boxes say, worked
@@ -184,58 +184,6 @@ fn a_secret_recording_without_its_hold_time_is_dropped() {
     keyboard.release("ctrl+x");
     assert_eq!(keyboard.did, ["start_secret", "discard_recording"]);
     assert_eq!(keyboard.phase(), (false, false));
-}
-
-/// The code the page has a sentence for.
-const LEFT_RUNNING: &str = "breaks:recording-left-running";
-
-#[test]
-fn the_page_refuses_to_take_the_last_end_of_a_recording_away() {
-    on_every_machine(|platform, library, name| {
-        let release = |settings: &AppSettings, action| {
-            release_that(&exits_of(settings, platform), "ctrl+x", action)
-        };
-        // The hold shortcut alone: only the commands from outside are left.
-        let alone = with_lists(platform, library, |settings| {
-            settings.start_keys = Vec::new();
-            settings.hold_keys = vec![end("x", "ctrl+x")];
-            settings.end_keys = Vec::new();
-        });
-        let gone = [release(&alone, Action::StopRecording)];
-        let refused = without(&alone, &gone, platform).map(|_| ());
-        assert_eq!(refused, Err(LEFT_RUNNING.to_string()), "{name}");
-        // An end this system doesn't hear during a recording is none here.
-        let unheard = with_lists(platform, library, |settings| {
-            settings.start_keys = Vec::new();
-            settings.hold_keys = vec![end("x", "ctrl+x")];
-            settings.end_keys = vec![end("enter", "return")];
-        });
-        let gone = [release(&unheard, Action::StopRecording)];
-        let taken = without(&unheard, &gone, platform).map(|_| ());
-        let expected = match platform {
-            KeyPlatform::Linux => Err(LEFT_RUNNING.to_string()),
-            _ => Ok(()),
-        };
-        assert_eq!(taken, expected, "{name}: an end on ↩");
-        // Both boxes of a tapped key gone: on macOS a recording nothing
-        // shows would run on after the tap.
-        let both = a_start_and_a_hold(platform, library);
-        let exits = exits_of(&both, platform);
-        let discards = release(&both, Action::DiscardRecording);
-        let from = exits.iter().find(|exit| exit.id == discards).unwrap().from;
-        let time = exits
-            .iter()
-            .find(|exit| exit.from == from && exit.on == On::Time)
-            .expect("its time");
-        let taken = without(&both, &[discards, time.id.clone()], platform).map(|_| ());
-        let expected = match (platform, library) {
-            (KeyPlatform::Macos, KeyboardImplementation::HandyKeys) => {
-                Err(LEFT_RUNNING.to_string())
-            }
-            _ => Ok(()),
-        };
-        assert_eq!(taken, expected, "{name}: tapped");
-    });
 }
 
 // ---- The second description --------------------------------------------------
@@ -423,8 +371,9 @@ fn random_lists(
 /// Workflows of random lists with boxes for letting go of a key, and other
 /// ones, taken away at random, as far as the page takes that: whatever is
 /// pressed in whatever order, the keys do what the boxes say, so every start
-/// drawn starts; and once all keys are up, a key ends every recording that
-/// still runs.
+/// drawn starts; at every moment "Insert" is offered exactly where the boxes
+/// have no way to the text, and the picture warns there; and once all keys
+/// are up, a key or "Insert" ends every recording that still runs.
 #[test]
 fn whatever_boxes_are_gone_every_start_starts_and_every_recording_ends() {
     as_drawn_on_every_machine(12, 25, random_lists);
@@ -441,7 +390,7 @@ fn whatever_boxes_are_gone_at_length() {
 type Lists = fn(&mut Numbers, KeyPlatform, KeyboardImplementation) -> AppSettings;
 
 fn as_drawn_on_every_machine(rounds: usize, orders: usize, lists: Lists) {
-    let sums: Vec<[usize; 5]> = std::thread::scope(|scope| {
+    let sums: Vec<[usize; 6]> = std::thread::scope(|scope| {
         let machines = SYSTEMS
             .into_iter()
             .flat_map(|system| LIBRARIES.map(|library| (system, library)));
@@ -455,13 +404,13 @@ fn as_drawn_on_every_machine(rounds: usize, orders: usize, lists: Lists) {
             .map(|one| one.join().expect("as drawn"))
             .collect()
     });
-    let [changed, refused, pressed, starts, ended] =
+    let [changed, refused, pressed, starts, ended, offered] =
         std::array::from_fn(|at| sums.iter().map(|one| one[at]).sum::<usize>());
     eprintln!(
         "{changed} boxes taken away, {refused} refused, {pressed} edges, {starts} starts, \
-         {ended} recordings ended after the last key was up"
+         {ended} recordings ended after the last key was up, {offered} moments with \"Insert\""
     );
-    assert!(changed > 0 && refused > 0 && starts > 0 && ended > 0);
+    assert!(changed > 0 && starts > 0 && ended > 0 && offered > 0);
 }
 
 fn random_orders(
@@ -470,9 +419,9 @@ fn random_orders(
     rounds: usize,
     orders: usize,
     lists: Lists,
-) -> [usize; 5] {
+) -> [usize; 6] {
     let mut numbers = Numbers(0x654_2026_1224);
-    let [mut changed, mut refused, mut pressed, mut starts, mut ended] = [0; 5];
+    let [mut changed, mut refused, mut pressed, mut starts, mut ended, mut offered] = [0; 6];
     for round in 0..rounds {
         let mut settings = lists(&mut numbers, platform, library);
         let mut gone = Vec::new();
@@ -522,6 +471,20 @@ fn random_orders(
             let mut before: Vec<String> = Vec::new();
             let mut told = |keyboard: &Keyboard, drawn: &Drawn, what: String| {
                 before.push(what);
+                let offers = offers::offered(keyboard).is_some();
+                offered += usize::from(offers);
+                assert_eq!(
+                    offers,
+                    drawn.phase == (true, true) && !drawn.leads_to_text(),
+                    "{platform:?} {library:?}, lists {round}, order {order}, without {gone:?}: \
+                     \"Insert\" after {before:?}",
+                );
+                let warns = offers::warned(&shown.view, drawn);
+                assert!(
+                    drawn.phase != (true, true) || warns.is_none_or(|warns| warns == offers),
+                    "{platform:?} {library:?}, lists {round}, order {order}, without {gone:?}: \
+                     the picture after {before:?}: {warns:?}",
+                );
                 assert!(
                     keyboard.did == drawn.did && keyboard.phase() == drawn.phase,
                     "{platform:?} {library:?}, lists {round}, order {order}, without {gone:?}: \
@@ -592,16 +555,27 @@ fn random_orders(
                     keyboard.press(combo);
                     keyboard.did.iter().any(|did| did.starts_with("stop_"))
                 });
+                let mut last = keyboard.clone();
+                last.state.look_at_offer(last.at(), true);
+                let inserts = last.state.offering.stands.is_some_and(|turn| {
+                    last.did.clear();
+                    let effect = last.state.on_insert_recording(turn);
+                    last.took(effect);
+                    last.did == ["stop_recording as AsSpoken"] && last.phase() == (false, false)
+                });
                 assert!(
-                    ends,
-                    "{platform:?} {library:?}, lists {round}, without {gone:?}: no key ends the \
-                     recording left after {before:?}"
+                    ends != inserts,
+                    "{platform:?} {library:?}, lists {round}, without {gone:?}: a key ends the \
+                     recording left after {before:?}: {ends}, \"Insert\" does: {inserts}"
                 );
             }
         }
     }
-    [changed, refused, pressed, starts, ended]
+    [changed, refused, pressed, starts, ended, offered]
 }
+
+#[path = "workflow_release_gone_offers_tests.rs"]
+mod offers;
 
 #[path = "workflow_release_gone_cases_tests.rs"]
 mod cases;

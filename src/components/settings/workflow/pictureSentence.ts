@@ -14,6 +14,7 @@ import {
 import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { boxesFrom } from "./pictureWalk";
+import { withoutEndSentence } from "./withoutEnd";
 
 const phases = new WeakMap<WorkflowView, Map<number, Phase>>();
 
@@ -139,7 +140,7 @@ export const standSentence = (
   });
   if (circle.number === 0)
     return upper(say("rest", { rest: nameOf(0, drawn, t), boxes }));
-  return upper(
+  const said = upper(
     say("circle", {
       circle: nameOf(circle.number, drawn, t),
       state: [
@@ -157,4 +158,5 @@ export const standSentence = (
         .join(between),
     }),
   );
+  return [said, withoutEndSentence(view, circle, t)].filter(Boolean).join(" ");
 };

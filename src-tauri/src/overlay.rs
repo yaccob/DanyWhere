@@ -77,6 +77,7 @@ const OVERLAY_KEY_LOCK_HEIGHT: f64 = 80.0;
 
 mod follow;
 pub mod lent;
+pub mod needed;
 mod owner;
 mod screen;
 pub use follow::at_the_end;
@@ -145,10 +146,11 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
 }
 
 /// DanyWhere: [`overlay_dimensions`] with room for what a recording says
-/// while another app holds the keys, where it has such a hint to show.
-fn overlay_window_size(state: &str, key_lock_hint: bool) -> (f64, f64) {
+/// while another app holds the keys, or while no key ends it, where it has
+/// such a line to show ([`needed::says_more`]).
+fn overlay_window_size(state: &str, says_more: bool) -> (f64, f64) {
     let (width, height) = overlay_dimensions(state);
-    if key_lock_hint && matches!(state, "recording" | "streaming") {
+    if says_more && matches!(state, "recording" | "streaming") {
         (OVERLAY_STREAM_WIDTH, height + OVERLAY_KEY_LOCK_HEIGHT)
     } else {
         (width, height)
@@ -644,7 +646,7 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) -> NoticeTick
 /// thread; what it shows the caller tells the overlay.
 fn place_overlay_on_main(app_handle: &AppHandle, state: &str) {
     // Size the overlay for this state (compact vs. streaming), then position it.
-    let (width, height) = overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+    let (width, height) = overlay_window_size(state, needed::says_more(app_handle));
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         // Invalidate any delayed hide still in flight from a previous session
         // (see `hide_recording_overlay`).
@@ -774,7 +776,7 @@ fn move_overlay_on_main(app_handle: &AppHandle, state: &str, monitor: &tauri::Mo
     let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") else {
         return;
     };
-    let (width, height) = overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+    let (width, height) = overlay_window_size(state, needed::says_more(app_handle));
     #[cfg(not(target_os = "windows"))]
     {
         let (x, y) = calculate_overlay_position(app_handle, monitor, width, height);
@@ -796,6 +798,10 @@ fn move_overlay_on_main(app_handle: &AppHandle, state: &str, monitor: &tauri::Mo
 /// first sample chunk. Audio feedback uses the same backend readiness signal,
 /// but this targeted event is skipped when overlays are disabled.
 pub fn emit_recording_ready(app_handle: &AppHandle) {
+    let state = crate::app_ports::dictation_state(app_handle);
+    state
+        .offered_recording()
+        .is_ready(state.sessions().current());
     if !crate::app_ports::dictation_state(app_handle)
         .overlay_look()
         .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
@@ -971,8 +977,7 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
             } else {
                 "recording"
             };
-            let (width, height) =
-                overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+            let (width, height) = overlay_window_size(state, needed::says_more(app_handle));
             let monitor = overlay_monitor(app_handle);
             if let Err(error) =
                 place_windows_overlay(app_handle, monitor.as_ref(), &overlay_window, width, height)
@@ -1331,8 +1336,7 @@ fn resize_for_key_lock_on_main(app_handle: &AppHandle) {
         } else {
             "recording"
         };
-        let (width, height) =
-            overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
+        let (width, height) = overlay_window_size(state, needed::says_more(app_handle));
         let _ = overlay_window.set_size(tauri::Size::Logical(tauri::LogicalSize { width, height }));
         if let Some(monitor) = overlay_monitor(app_handle) {
             let (x, y) = calculate_overlay_position(app_handle, &monitor, width, height);

@@ -160,6 +160,7 @@ async fn the_older_ones_cross_counts_beside_a_secret_recording() {
             keys: START.to_string(),
             tap_through: true,
             own_threshold: None,
+            held_unseen: false,
         });
     });
     sleep(LAG).await;
