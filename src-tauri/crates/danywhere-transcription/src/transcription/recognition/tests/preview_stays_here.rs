@@ -4,6 +4,9 @@
 //! as without a server. What the server is handed is counted at its streams,
 //! and who transcribed the recording at its runs.
 
+// The same over a real connection to the repository's stub of a server.
+mod on_the_wire;
+
 use super::*;
 use danywhere_core::audio_stream::LiveFrames;
 use danywhere_core::live_preview::testing::RecordingPreview;
@@ -158,7 +161,12 @@ impl Bench {
     /// Stops the dictation begun with [`start`](Self::start) and
     /// transcribes it; what became of it, with `planned` as the start said.
     /// `before`: what had been shown and run before it.
-    fn stop(&self, dictation: &AppSettings, planned: bool, before: (usize, usize, usize)) -> Dictated {
+    fn stop(
+        &self,
+        dictation: &AppSettings,
+        planned: bool,
+        before: (usize, usize, usize),
+    ) -> Dictated {
         let manager = self.manager();
         let _runs = manager.runs_of_dictation(self.sessions.get());
         let transcription = manager
@@ -355,7 +363,11 @@ fn a_server_reached_after_the_dictations_load_shows_nothing_of_it() {
     bench.sessions.set(1);
     bench.server_offers(&["parakeet-ultra"]);
     bench.manager().give_back_to_server();
-    assert_eq!(bench.manager().holder(), Holder::Loading, "for the next one");
+    assert_eq!(
+        bench.manager().holder(),
+        Holder::Loading,
+        "for the next one"
+    );
     assert_eq!(
         bench.manager().dictation_holder(),
         Holder::Here {
@@ -439,9 +451,10 @@ fn a_model_taken_back_from_the_server_is_previewed_here() {
 fn a_recording_the_server_showed_and_failed_says_that_it_went_out() {
     let bench = bench();
     bench.server_offers(&["parakeet-ultra"]);
-    bench.with.remote.answer_run(Err(RunError::Failed(
-        "the server ran nothing".to_string(),
-    )));
+    bench
+        .with
+        .remote
+        .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));
     let dictated = dictation(ULTRA);
     bench.start(&dictated);
     bench.decided();
@@ -523,11 +536,11 @@ fn whatever_happens_before_a_server_gets_only_what_it_transcribes() {
         let mut own_can = true;
         let mut told = Vec::new();
         for _ in 0..12 {
-            match numbers.below(6) {
-                0 => {
+            match numbers.below(8) {
+                0..=2 => {
                     let offers: Vec<&str> = ["parakeet-ultra", "whisper-large-v3-turbo"]
                         .into_iter()
-                        .filter(|_| numbers.below(2) == 0)
+                        .filter(|_| numbers.below(4) > 0)
                         .collect();
                     shows_words = numbers.below(4) > 0;
                     if shows_words {
@@ -547,7 +560,7 @@ fn whatever_happens_before_a_server_gets_only_what_it_transcribes() {
                     }
                     told.push(format!("offers {offers:?}, words {shows_words}"));
                 }
-                1 => {
+                3 => {
                     shows_words = false;
                     if numbers.below(2) == 0 {
                         bench.server_goes_away();
@@ -560,7 +573,7 @@ fn whatever_happens_before_a_server_gets_only_what_it_transcribes() {
                         told.push("off".to_string());
                     }
                 }
-                2 if own_can && numbers.below(3) == 0 => {
+                4 if own_can && numbers.below(3) == 0 => {
                     own_can = false;
                     bench.own.make_unavailable(PreviewUnavailable::NoModel);
                     told.push("no preview here".to_string());
@@ -593,5 +606,8 @@ fn whatever_happens_before_a_server_gets_only_what_it_transcribes() {
             }
         }
     }
-    assert!(here > 50 && there > 50, "both happen: {here} here, {there} there");
+    assert!(
+        here > 50 && there > 50,
+        "both happen: {here} here, {there} there"
+    );
 }
