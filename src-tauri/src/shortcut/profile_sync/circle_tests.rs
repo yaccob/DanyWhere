@@ -374,7 +374,16 @@ fn pass_to(following: &mut Following, wanted: &[(&str, &str, How)], held: &[&str
     following.sync(&backend, || Target {
         wanted: wanted
             .iter()
-            .map(|(id, keys, _)| (id.to_string(), binding(id, keys)))
+            .map(|(id, keys, _)| {
+                let binding = ShortcutBinding {
+                    id: id.to_string(),
+                    name: String::new(),
+                    description: String::new(),
+                    default_binding: keys.to_string(),
+                    current_binding: keys.to_string(),
+                };
+                (id.to_string(), binding)
+            })
             .collect(),
         how: wanted
             .iter()
