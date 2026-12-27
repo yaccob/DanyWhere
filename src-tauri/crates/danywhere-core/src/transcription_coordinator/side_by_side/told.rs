@@ -21,6 +21,8 @@ pub(super) fn event(what: &What) -> String {
         What::Escape => "escape".to_string(),
         What::Cancel => "cancel".to_string(),
         What::Field => "field's button".to_string(),
+        What::Insert => "insert".to_string(),
+        What::InsertLate => "insert too late".to_string(),
         What::Finished => "finished".to_string(),
         What::Failed => "failed".to_string(),
         What::Profile(None) => "profile defaults".to_string(),
@@ -58,6 +60,8 @@ fn what(words: &str) -> What {
         "escape" => What::Escape,
         "cancel" => What::Cancel,
         "field's button" => What::Field,
+        "insert" => What::Insert,
+        "insert too late" => What::InsertLate,
         "finished" => What::Finished,
         "failed" => What::Failed,
         "microphone opens" => What::Microphone(true),
@@ -161,6 +165,9 @@ fn shows(stands: &Stands) -> String {
     };
     if stands.held {
         text.push_str(", held");
+    }
+    if stands.offers {
+        text.push_str(", offers Insert");
     }
     if let Some(state) = &stands.state {
         write!(text, ", in {state:?}").unwrap();

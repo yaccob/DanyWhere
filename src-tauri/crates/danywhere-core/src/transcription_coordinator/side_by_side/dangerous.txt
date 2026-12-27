@@ -646,9 +646,9 @@ another start key while the end key is down, factory on linux with handy-keys
      0 press ctrl+alt+space      => records the text; [records, held]; keys: ctrl+alt+shift+space ctrl+alt+space
     60 release ctrl+alt+space    => [records]
   1000 press ctrl+alt+space      => ends: post-processed, inserted; [at work]
-  1040 press f5                  => the app gets f5
+  1040 press ctrl+alt+f5         => the app gets ctrl+alt+f5
   1100 release ctrl+alt+space    => nothing
-  1200 release f5                => nothing
+  1200 release ctrl+alt+f5       => nothing
   2000 finished                  => [nothing]
 
 the prefix while the end key is down, f9-and-t on macos with handy-keys
@@ -1236,9 +1236,9 @@ hold short, the same keys there, let go, factory on linux with handy-keys
      0 press ctrl+alt+space      => records the text; [records, held]; keys: ctrl+alt+shift+space ctrl+alt+space
    100 profile other end         => nothing
    200 release ctrl+alt+space    => [records]
-  1000 press ctrl+alt+shift+space => goes on to the instruction
+  1000 press ctrl+alt+shift+space => ends: as spoken, inserted, then " "; [at work]
   1060 release ctrl+alt+shift+space => nothing
-  2000 finished                  => nothing
+  2000 finished                  => [nothing]
 
 hold, no such key there, let go, factory on macos with handy-keys
   from part 4
@@ -1262,10 +1262,10 @@ hold, no such key there, let go, factory on linux with handy-keys
   from part 4
      0 press ctrl+alt+space      => records the text; [records, held]; keys: ctrl+alt+shift+space ctrl+alt+space
   1000 profile other keys        => nothing
-  1400 release ctrl+alt+space    => ends: as spoken, inserted; [at work]; keys: 
+  1400 release ctrl+alt+space    => ends: as spoken, inserted; [at work]; keys: ctrl+alt+f5
   2000 finished                  => [nothing]
-  2500 press f5                  => the app gets f5
-  2560 release f5                => nothing
+  2500 press ctrl+alt+f5         => records the text; [records, held]
+  2560 release ctrl+alt+f5       => [records]
 
 hold short, no such key there, let go, factory on macos with handy-keys
   from part 4
@@ -1289,10 +1289,10 @@ hold short, no such key there, let go, factory on linux with handy-keys
   from part 4
      0 press ctrl+alt+space      => records the text; [records, held]; keys: ctrl+alt+shift+space ctrl+alt+space
    100 profile other keys        => nothing
-   200 release ctrl+alt+space    => [records]; keys: 
-  1000 press f5                  => the app gets f5
-  1060 release f5                => nothing
-  2000 finished                  => nothing
+   200 release ctrl+alt+space    => [records]; keys: ctrl+alt+f5
+  1000 press ctrl+alt+f5         => ends: as spoken, inserted, then " "; [at work]
+  1060 release ctrl+alt+f5       => nothing
+  2000 finished                  => [nothing]
 
 tap, another end there, factory on macos with handy-keys
   from part 4
@@ -1312,9 +1312,9 @@ tap, another end there, factory on linux with handy-keys
    500 profile other end         => nothing
   1000 press ctrl+alt+space      => nothing
   1060 release ctrl+alt+space    => nothing
-  1500 press ctrl+alt+shift+space => goes on to the instruction
+  1500 press ctrl+alt+shift+space => ends: as spoken, inserted, then " "; [at work]
   1560 release ctrl+alt+shift+space => nothing
-  2000 finished                  => nothing
+  2000 finished                  => [nothing]
 
 tap, other keys there, factory on macos with handy-keys
   from part 4
@@ -1342,12 +1342,12 @@ tap, other keys there, factory on linux with handy-keys
   from part 4
      0 press ctrl+alt+space      => records the text; [records, held]; keys: ctrl+alt+shift+space ctrl+alt+space
     60 release ctrl+alt+space    => [records]
-   500 profile other keys        => keys: 
+   500 profile other keys        => keys: ctrl+alt+f5
   1000 press ctrl+alt+space      => the app gets ctrl+alt+space
   1060 release ctrl+alt+space    => nothing
-  1500 press f5                  => the app gets f5
-  1560 release f5                => nothing
-  2000 finished                  => nothing
+  1500 press ctrl+alt+f5         => ends: as spoken, inserted, then " "; [at work]
+  1560 release ctrl+alt+f5       => nothing
+  2000 finished                  => [nothing]
 
 there and back while held, factory on macos with handy-keys
   from part 4
@@ -1532,11 +1532,11 @@ while a start waits, factory on linux with handy-keys
   1060 release ctrl+alt+space    => nothing
   1200 press ctrl+alt+space      => nothing
   1260 release ctrl+alt+space    => nothing
-  1500 profile other keys        => keys: 
+  1500 profile other keys        => keys: ctrl+alt+f5
   2000 finished                  => records the text; [records]
-  2500 press f5                  => the app gets f5
-  2560 release f5                => nothing
-  3000 finished                  => nothing
+  2500 press ctrl+alt+f5         => ends: as spoken, inserted, then " "; [at work]
+  2560 release ctrl+alt+f5       => nothing
+  3000 finished                  => [nothing]
 
 while a key held waits, factory on macos with handy-keys
   from part 4
@@ -1545,8 +1545,8 @@ while a key held waits, factory on macos with handy-keys
   1000 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
   1060 release ctrl+space        => nothing
   1200 press ctrl+space          => nothing
-  1500 profile other keys        => nothing
-  2000 finished                  => records the text; [records, held]; keys: ctrl+space escape
+  1500 profile other keys        => keys: ctrl+space f5
+  2000 finished                  => records the text; [records, held]; keys: ctrl+space escape f5
   2500 release ctrl+space        => ends: as spoken, inserted, then " "; [at work]; keys: f5
   3000 finished                  => [nothing]
 
@@ -1569,9 +1569,9 @@ while a key held waits, factory on linux with handy-keys
   1000 press ctrl+alt+space      => ends: post-processed, inserted; [at work]
   1060 release ctrl+alt+space    => nothing
   1200 press ctrl+alt+space      => nothing
-  1500 profile other keys        => keys: ctrl+alt+space
+  1500 profile other keys        => keys: ctrl+alt+f5 ctrl+alt+space
   2000 finished                  => records the text; [records, held]
-  2500 release ctrl+alt+space    => ends: as spoken, inserted, then " "; [at work]; keys: 
+  2500 release ctrl+alt+space    => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+alt+f5
   3000 finished                  => [nothing]
 
 between press and release at rest, factory on macos with handy-keys
@@ -1592,11 +1592,11 @@ between press and release at rest, factory on windows with handy-keys
 
 between press and release at rest, factory on linux with handy-keys
   from part 4
-     0 profile other keys        => [nothing]; keys: 
-   500 press f5                  => the app gets f5
-  1000 profile defaults          => keys: ctrl+alt+shift+space ctrl+alt+space
-  1500 release f5                => nothing
-  2000 finished                  => nothing
+     0 profile other keys        => [nothing]; keys: ctrl+alt+f5
+   500 press ctrl+alt+f5         => records the text; [records, held]
+  1000 profile defaults          => nothing
+  1500 release ctrl+alt+f5       => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+alt+shift+space ctrl+alt+space
+  2000 finished                  => [nothing]
 
 a state stays its workflow's, f9-and-t on macos with handy-keys
   from part 4
@@ -1624,7 +1624,7 @@ a state stays its workflow's, f9-and-t on linux with handy-keys
   from part 4
      0 press ctrl+f9             => [nothing, in "Dictate with T"]; keys: ctrl+f9 t
     60 release ctrl+f9           => nothing
-   500 profile other keys        => [nothing]; keys: 
+   500 profile other keys        => [nothing]; keys: ctrl+alt+f5
   1000 press t                   => the app gets t
   1060 release t                 => nothing
   1500 profile defaults          => [nothing, in "Dictate with T"]; keys: ctrl+f9 t
@@ -1648,8 +1648,8 @@ a state's key goes up elsewhere, while-down on windows with handy-keys
 a state's key goes up elsewhere, while-down on linux with handy-keys
   from part 4
      0 press ctrl+f9             => [nothing, in "While F9 is down"]; keys: ctrl+f8 ctrl+f9
-   500 profile other keys        => [nothing]; keys: ctrl+f9
-  1000 release ctrl+f9           => keys: 
+   500 profile other keys        => [nothing]; keys: ctrl+alt+f5 ctrl+f9
+  1000 release ctrl+f9           => keys: ctrl+alt+f5
   1500 profile defaults          => keys: ctrl+alt+shift+space ctrl+alt+space ctrl+f9
 
 
@@ -1925,7 +1925,7 @@ another app in it, secret on linux with handy-keys
   from part 4
      0 press ctrl+x              => records the text; [records, held]; keys: ctrl+space ctrl+x
    100 profile other keys        => nothing
-  1000 release ctrl+x            => ends: as spoken, inserted, then " "; [at work]; keys: 
+  1000 release ctrl+x            => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+alt+f5
   1500 finished                  => [nothing]
 
 short, while the last one is worked on, secret on macos with handy-keys
@@ -2685,6 +2685,464 @@ its button in a state, f9-and-t on linux with handy-keys
   1000 field's button            => ends: as spoken, inserted; [at work, in "Dictate with T"]; keys: ctrl+f9 t
   1500 press t                   => nothing
   1560 release t                 => nothing
+
+
+# a recording no key ends, and Insert
+
+held, let go of, an end key, hold-runs-on on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+       later                     => the recording shows; [records, held]; keys: ctrl+space ctrl+x escape
+  1000 release ctrl+x            => [records]
+  1500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+  1560 release ctrl+space        => nothing
+  2000 finished                  => [nothing]
+
+held, let go of, an end key, hold-runs-on on windows with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+space ctrl+x escape
+  1000 release ctrl+x            => [records]
+  1500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+  1560 release ctrl+space        => nothing
+  2000 finished                  => [nothing]
+
+held, let go of, an end key, hold-runs-on on linux with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+space ctrl+x
+  1000 release ctrl+x            => [records]
+  1500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]
+  1560 release ctrl+space        => nothing
+  2000 finished                  => [nothing]
+
+tapped, hold-runs-on on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+   100 release ctrl+x            => the recording is dropped; the app gets ctrl+x; [nothing]
+
+tapped, hold-runs-on on windows with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+space ctrl+x escape
+   100 release ctrl+x            => the recording is dropped; [nothing]; keys: ctrl+space ctrl+x
+
+tapped, hold-runs-on on linux with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+space ctrl+x
+   100 release ctrl+x            => the recording is dropped; [nothing]
+
+held while one is worked on, up before its end, hold-runs-on on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape
+    60 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+   560 release ctrl+space        => nothing
+  1000 press ctrl+x              => nothing
+  1500 release ctrl+x            => nothing
+  2000 finished                  => records the text; [records]; keys: ctrl+space ctrl+x escape
+  2500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+  2560 release ctrl+space        => nothing
+  3000 finished                  => [nothing]
+
+held while one is worked on, up before its end, hold-runs-on on linux with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x
+    60 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]
+   560 release ctrl+space        => nothing
+  1000 press ctrl+x              => nothing
+  1500 release ctrl+x            => nothing
+  2000 finished                  => records the text; [records]
+  2500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]
+  2560 release ctrl+space        => nothing
+  3000 finished                  => [nothing]
+
+held while one is worked on, up after its end, hold-runs-on on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape
+    60 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+   560 release ctrl+space        => nothing
+  1000 press ctrl+x              => nothing
+  2000 finished                  => records the text; [records, held]; keys: ctrl+space ctrl+x escape
+  2500 release ctrl+x            => [records]
+  3000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+  3060 release ctrl+space        => nothing
+  3500 finished                  => [nothing]
+
+held while one is worked on, up after its end, hold-runs-on on linux with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x
+    60 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]
+   560 release ctrl+space        => nothing
+  1000 press ctrl+x              => nothing
+  2000 finished                  => records the text; [records, held]
+  2500 release ctrl+x            => [records]
+  3000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]
+  3060 release ctrl+space        => nothing
+  3500 finished                  => [nothing]
+
+tapped while one is worked on, hold-runs-on on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape
+    60 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+   560 release ctrl+space        => nothing
+  1000 press ctrl+x              => nothing
+  1100 release ctrl+x            => the app gets ctrl+x
+  2000 finished                  => [nothing]
+
+tapped while one is worked on, hold-runs-on on windows with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape
+    60 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+   560 release ctrl+space        => nothing
+  1000 press ctrl+x              => nothing
+  1100 release ctrl+x            => nothing
+  2000 finished                  => [nothing]
+
+tapped while one is worked on, hold-runs-on on linux with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x
+    60 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]
+   560 release ctrl+space        => nothing
+  1000 press ctrl+x              => nothing
+  1100 release ctrl+x            => nothing
+  2000 finished                  => [nothing]
+
+held, let go of, insert, no-key-ends on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+x
+       later                     => the recording shows; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  2000 finished                  => [nothing]
+
+held, let go of, insert, no-key-ends on windows with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  2000 finished                  => [nothing]
+
+held, let go of, insert, no-key-ends on linux with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 insert                    => ends: as spoken, inserted; [at work]
+  2000 finished                  => [nothing]
+
+insert, twice at once, no-key-ends on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+x
+       later                     => the recording shows; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  1520 insert too late           => nothing
+  2000 finished                  => [nothing]
+
+insert, twice at once, no-key-ends on windows with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  1520 insert too late           => nothing
+  2000 finished                  => [nothing]
+
+insert, twice at once, no-key-ends on linux with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 insert                    => ends: as spoken, inserted; [at work]
+  1520 insert too late           => nothing
+  2000 finished                  => [nothing]
+
+insert while the key is down, no-key-ends on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+x
+       later                     => the recording shows; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  1500 release ctrl+x            => nothing
+  2000 finished                  => [nothing]
+
+insert while the key is down, no-key-ends on windows with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  1500 release ctrl+x            => nothing
+  2000 finished                  => [nothing]
+
+insert while the key is down, no-key-ends on linux with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x
+  1000 insert                    => ends: as spoken, inserted; [at work]
+  1500 release ctrl+x            => nothing
+  2000 finished                  => [nothing]
+
+the cross, and a late click in the next recording, no-key-ends on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+x
+       later                     => the recording shows; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 cancel                    => cancels the recording; [nothing]; keys: ctrl+x
+  2000 press ctrl+x              => records secretly; [nothing, held]
+       later                     => the recording shows; [records, held, offers Insert]; keys: ctrl+x escape
+  3000 release ctrl+x            => [records, offers Insert]
+  3500 insert too late           => nothing
+  4000 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  4500 finished                  => [nothing]
+
+the cross, and a late click in the next recording, no-key-ends on windows with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 cancel                    => cancels the recording; [nothing]; keys: ctrl+x
+  2000 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x escape
+  3000 release ctrl+x            => [records, offers Insert]
+  3500 insert too late           => nothing
+  4000 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  4500 finished                  => [nothing]
+
+the cross, and a late click in the next recording, no-key-ends on linux with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 cancel                    => cancels the recording; [nothing]
+  2000 press ctrl+x              => records the text; [records, held, offers Insert]
+  3000 release ctrl+x            => [records, offers Insert]
+  3500 insert too late           => nothing
+  4000 insert                    => ends: as spoken, inserted; [at work]
+  4500 finished                  => [nothing]
+
+tapped, no-key-ends on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+x
+   100 release ctrl+x            => the recording is dropped; the app gets ctrl+x; [nothing]
+
+tapped, no-key-ends on windows with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x escape
+   100 release ctrl+x            => the recording is dropped; [nothing]; keys: ctrl+x
+
+tapped, no-key-ends on linux with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x
+   100 release ctrl+x            => the recording is dropped; [nothing]
+
+a command starts, and ends, no-key-ends on macos with handy-keys
+  from part 4
+     0 command toggle            => records the text; [records, offers Insert]; keys: ctrl+x escape
+  1000 command toggle            => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+x
+  1500 finished                  => [nothing]
+
+a command starts, and ends, no-key-ends on linux with handy-keys
+  from part 4
+     0 command toggle            => records the text; [records, offers Insert]; keys: ctrl+x
+  1000 command toggle            => ends: as spoken, inserted, then " "; [at work]
+  1500 finished                  => [nothing]
+
+another app whose keys end it, and back, no-key-ends on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+x
+       later                     => the recording shows; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 profile other keys        => [records]; keys: escape f5
+  2000 profile defaults          => [records, offers Insert]; keys: ctrl+x escape
+  2500 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  3000 finished                  => [nothing]
+
+another app whose keys end it, and back, no-key-ends on windows with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 profile other keys        => [records]; keys: escape f5
+  2000 profile defaults          => [records, offers Insert]; keys: ctrl+x escape
+  2500 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  3000 finished                  => [nothing]
+
+another app whose keys end it, and back, no-key-ends on linux with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 profile other keys        => [records]; keys: ctrl+alt+f5
+  2000 profile defaults          => [records, offers Insert]; keys: ctrl+x
+  2500 insert                    => ends: as spoken, inserted; [at work]
+  3000 finished                  => [nothing]
+
+another app whose keys end it, no-key-ends on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+x
+       later                     => the recording shows; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 profile other keys        => [records]; keys: escape f5
+  2000 press f5                  => ends: as spoken, inserted, then " "; [at work]; keys: f5
+  2060 release f5                => nothing
+  2500 finished                  => [nothing]
+
+another app whose keys end it, no-key-ends on windows with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x escape
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 profile other keys        => [records]; keys: escape f5
+  2000 press f5                  => ends: as spoken, inserted, then " "; [at work]; keys: 
+  2060 release f5                => nothing
+  2500 finished                  => [nothing]
+
+another app whose keys end it, no-key-ends on linux with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held, offers Insert]; keys: ctrl+x
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 profile other keys        => [records]; keys: ctrl+alt+f5
+  2000 press ctrl+alt+f5         => ends: as spoken, inserted, then " "; [at work]
+  2060 release ctrl+alt+f5       => nothing
+  2500 finished                  => [nothing]
+
+held, never-shows on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+x
+       later                     => [nothing, held, offers Insert]
+  1000 release ctrl+x            => the recording is dropped; [nothing]
+  1500 finished                  => nothing
+
+held, never-shows on windows with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x escape
+  1000 release ctrl+x            => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+x
+  1500 finished                  => [nothing]
+
+held, never-shows on linux with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x
+  1000 release ctrl+x            => ends: as spoken, inserted, then " "; [at work]
+  1500 finished                  => [nothing]
+
+held, and insert, never-shows on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+x
+       later                     => [nothing, held, offers Insert]
+  1000 insert                    => the recording shows; ends: as spoken, inserted; [at work]
+  1500 release ctrl+x            => nothing
+  2000 finished                  => [nothing]
+
+held, and insert, never-shows on windows with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x escape
+  1000 insert                    => nothing
+  1500 release ctrl+x            => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+x
+  2000 finished                  => [nothing]
+
+held, and insert, never-shows on linux with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x
+  1000 insert                    => nothing
+  1500 release ctrl+x            => ends: as spoken, inserted, then " "; [at work]
+  2000 finished                  => [nothing]
+
+tapped, never-shows on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+x
+   100 release ctrl+x            => the recording is dropped; the app gets ctrl+x; [nothing]
+
+tapped, never-shows on windows with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x escape
+   100 release ctrl+x            => the recording is dropped; [nothing]; keys: ctrl+x
+
+tapped, never-shows on linux with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x
+   100 release ctrl+x            => the recording is dropped; [nothing]
+
+tapped, and tapped, ends-if-tapped on macos with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x escape
+   100 release ctrl+x            => [records]
+  1000 press ctrl+x              => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+x
+  1100 release ctrl+x            => nothing
+  1500 finished                  => [nothing]
+
+tapped, and tapped, ends-if-tapped on linux with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x
+   100 release ctrl+x            => [records]
+  1000 press ctrl+x              => ends: as spoken, inserted, then " "; [at work]
+  1100 release ctrl+x            => nothing
+  1500 finished                  => [nothing]
+
+held, ends-if-tapped on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x escape
+       later                     => [records, held, offers Insert]
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 insert                    => ends: as spoken, inserted; [at work]; keys: ctrl+x
+  2000 finished                  => [nothing]
+
+held, ends-if-tapped on linux with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x
+       later                     => [records, held, offers Insert]
+  1000 release ctrl+x            => [records, offers Insert]
+  1500 insert                    => ends: as spoken, inserted; [at work]
+  2000 finished                  => [nothing]
+
+an instruction on the hold key, held, hold-instructs on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape
+    60 release ctrl+space        => nothing
+   500 press ctrl+x              => goes on to the instruction
+  1500 release ctrl+x            => ends: post-processed by the instruction, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+  2000 finished                  => [nothing]
+
+an instruction on the hold key, held, hold-instructs on linux with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x
+    60 release ctrl+space        => nothing
+   500 press ctrl+x              => goes on to the instruction
+  1500 release ctrl+x            => ends: post-processed by the instruction, inserted, then " "; [at work]
+  2000 finished                  => [nothing]
+
+an instruction on the hold key, down again at once, hold-instructs on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape
+    60 release ctrl+space        => nothing
+   500 press ctrl+x              => goes on to the instruction
+  1500 release ctrl+x            => ends: post-processed by the instruction, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+  1600 press ctrl+x              => nothing
+  1700 release ctrl+x            => the app gets ctrl+x
+  2000 finished                  => [nothing]
+
+an instruction on the hold key, down again at once, hold-instructs on windows with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape
+    60 release ctrl+space        => nothing
+   500 press ctrl+x              => goes on to the instruction
+  1500 release ctrl+x            => ends: post-processed by the instruction, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+  1600 press ctrl+x              => nothing
+  1700 release ctrl+x            => nothing
+  2000 finished                  => [nothing]
+
+an instruction on the hold key, down again at once, hold-instructs on linux with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x
+    60 release ctrl+space        => nothing
+   500 press ctrl+x              => goes on to the instruction
+  1500 release ctrl+x            => ends: post-processed by the instruction, inserted, then " "; [at work]
+  1600 press ctrl+x              => nothing
+  1700 release ctrl+x            => nothing
+  2000 finished                  => [nothing]
+
+no key is heard: the command starts, and ends, no-key-ends on macos with none
+  from part 4
+     0 command toggle            => records the text; [records]; keys: escape
+  1000 command toggle            => ends: as spoken, inserted, then " "; [at work]; keys: 
+  1500 finished                  => [nothing]
+
+no key is heard: the command starts, and ends, no-key-ends on linux with none
+  from part 4
+     0 command toggle            => records the text; [records]; keys: 
+  1000 command toggle            => ends: as spoken, inserted, then " "; [at work]
+  1500 finished                  => [nothing]
 
 
 # a microphone that doesn't open, a lost release, sleep

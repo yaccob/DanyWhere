@@ -73,6 +73,11 @@ enum What {
     Cancel,
     /// The microphone's button of a field of DanyWhere's own window.
     Field,
+    /// "Insert", which the overlay offers where no key ends the recording:
+    /// a click on the offer that stands; nothing where none does.
+    Insert,
+    /// A click on the last offer that stands no more: it comes late.
+    InsertLate,
     /// The last dictation is worked through, and its text is in.
     Finished,
     /// Working on the last dictation failed.
@@ -152,6 +157,8 @@ struct Stands {
     shown: Shown,
     /// Whether a key holds the recording, so that its release ends it.
     held: bool,
+    /// Whether "Insert" is offered, since no key ends the recording.
+    offers: bool,
     /// The name of the state without a recording the workflow is in, one
     /// without a name as "a state"; none at rest. During a recording: the
     /// one it began in, or that applies again once it is over.

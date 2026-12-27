@@ -218,6 +218,7 @@ fn side(moment: &Moment, of: Of) -> Moment {
                 microphone: false,
                 shown: super::Shown::Nothing,
                 held: false,
+                offers: false,
                 state: None,
                 keys,
             };

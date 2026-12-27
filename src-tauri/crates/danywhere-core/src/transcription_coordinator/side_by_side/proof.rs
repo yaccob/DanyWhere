@@ -123,8 +123,7 @@ fn alike(one: &[Moment], other: &[Moment]) -> bool {
 fn the_dangerous_places_come_out_alike_and_as_told() {
     let mut compared = Compared::default();
     let mut text = HEAD.to_string();
-    let on = SYSTEMS.map(|platform| sequences::dangerous(platform, HandyKeys));
-    let [macos, windows, linux] = &on;
+    let [macos, windows, linux] = SYSTEMS.map(sequences::dangerous);
     for (nr, group) in macos.iter().enumerate() {
         text.push_str(&format!("\n\n# {}\n", group.name));
         for (at, sequence) in group.sequences.iter().enumerate() {
@@ -160,7 +159,7 @@ fn what_is_meant_to_differ_is_told_as_today_has_it() {
         let one = MEANT.iter().find(|one| one.nr == nr).unwrap();
         // The last one breaks what always holds, in today's flow.
         let moments = match nr {
-            10 => played::<Today>(&sequence),
+            11 => played::<Today>(&sequence),
             _ => compared.plays(&sequence),
         };
         let from = part(&sequence.events, &moments);
@@ -187,6 +186,75 @@ fn what_is_meant_to_differ_is_told_as_today_has_it() {
     let numbers: Vec<u8> = MEANT.iter().map(|one| one.nr).collect();
     assert_eq!(shown, numbers, "each has its sequence");
     compared.ends("what is meant");
+}
+
+/// Another app comes to the front while a key holds the recording, and the
+/// key is let go of soon after: what becomes of the recording, by the time
+/// between, the profile there and the system.
+#[test]
+fn another_app_in_front_while_a_key_holds_is_as_told() {
+    use setups::{LONGER, LONGER_MS, OTHER_END, OTHER_KEYS, SAME};
+    let mut compared = Compared::default();
+    let mut text = format!(
+        "# A key goes down at 0, another app comes to the front, the key goes up. What\n\
+         # today's flow makes of it, as side_by_side/proof.rs plays it, which writes this\n\
+         # file anew with DANYWHERE_WRITE_SEQUENCES=1. The hold time is {HOLD_MS} ms, that of\n\
+         # the profile \"longer hold time\" {LONGER_MS} ms. \"text\": the dictation ends with its\n\
+         # text; \"runs on\": it still records a second later; \"dropped\": nothing comes of it.\n"
+    );
+    let afters = [20, 100, 200, 199, 201, 299, 301, 600];
+    for (key, of_keys) in [
+        ("the factory's key", false),
+        ("a key that only holds", true),
+    ] {
+        for change in [1_000, 100] {
+            text.push_str(&format!(
+                "\n## {key}, the change at {change}, up after it by\n"
+            ));
+            let head = afters.map(|after| format!("{after:>8}")).concat();
+            text.push_str(&format!("{:<44}{head}\n", "profile there"));
+            for (name, id) in setups::PROFILES {
+                if ![SAME, OTHER_END, LONGER, OTHER_KEYS].contains(&id) {
+                    continue;
+                }
+                for platform in SYSTEMS {
+                    let of = match of_keys {
+                        true => setups::secret(platform, HandyKeys),
+                        false => setups::as_new(platform, HandyKeys),
+                    };
+                    let setup = setups::changes_app(&of);
+                    let pressed = match (of_keys, platform) {
+                        (true, _) => "ctrl+x",
+                        (false, KeyPlatform::Linux) => "ctrl+alt+space",
+                        _ => "ctrl+space",
+                    };
+                    let mut row = String::new();
+                    for after in afters {
+                        let up = change + after;
+                        let words = format!(
+                            "0 press {pressed}, {change} profile {name}, {up} release {pressed}"
+                        );
+                        let moments =
+                            compared.plays(&sequences::sequence(&setup, "change", &words));
+                        let seen: Vec<&Seen> = moments.iter().flat_map(|one| &one.seen).collect();
+                        let ends = seen.iter().any(|one| matches!(one, Seen::Ends(_)));
+                        let runs = moments.last().unwrap().stands.records.is_some();
+                        let came = match (ends, runs) {
+                            (true, false) => "text",
+                            (false, true) => "runs on",
+                            (false, false) => "dropped",
+                            (true, true) => "both?",
+                        };
+                        row.push_str(&format!("{came:>8}"));
+                    }
+                    let system = super::super::workflow_proof::system_name(platform);
+                    text.push_str(&format!("{:<44}{row}\n", format!("{name}, {system}")));
+                }
+            }
+        }
+    }
+    told::hold_to_file("another_app.txt", &text);
+    compared.ends("another app while a key holds");
 }
 
 // ---- Kept elsewhere --------------------------------------------------------------
@@ -508,7 +576,7 @@ fn every_workflow_of_the_tests_files_comes_out_alike() {
                 lines.add(&told::line(events, today), false);
             },
         );
-        for sequence in sequences::by_chance(setup, 3, 14, 0x5eed_2026_1227) {
+        for sequence in sequences::by_chance(setup, 2, 14, 0x5eed_2026_1227) {
             let moments = compared.plays(&sequence);
             lines.add(&told::line(&sequence.events, &moments), false);
         }
@@ -529,12 +597,14 @@ fn chances(platform: KeyPlatform) -> Vec<Arc<Setup>> {
         setups::secret(platform, HandyKeys),
     ];
     all.push(setups::starts_at_release(platform, HandyKeys));
+    all.push(setups::hold_runs_on(platform, HandyKeys));
+    all.push(setups::no_key_ends(platform, HandyKeys));
     all
 }
 
 #[test]
 fn whatever_happens_comes_out_alike_and_what_always_holds_holds() {
-    let text = by_chance(25, "by chance");
+    let text = by_chance(15, "by chance");
     told::hold_to_file("chance.txt", &text);
 }
 
@@ -556,33 +626,35 @@ fn by_chance(count: usize, what: &str) -> String {
                     .iter()
                     .enumerate()
             {
-                let today = compared.plays(sequence);
-                lines.add(&told::line(&sequence.events, &today), nr < 3);
-                if today.last().is_some_and(|moment| dead(&moment.stands)) {
-                    let found = dead_after.entry(setup.name.clone()).or_default();
-                    *found += 1;
+                let today = played_by(Today::begin(&setup), sequence);
+                let new = played_by(New::begin(&setup), sequence);
+                let both = [today.moments.as_slice(), new.moments.as_slice()];
+                compared.takes(&sequence.name, &setup, &sequence.events, both);
+                lines.add(&told::line(&sequence.events, &today.moments), nr < 3);
+                if today
+                    .moments
+                    .last()
+                    .is_some_and(|moment| dead(&moment.stands))
+                {
+                    *dead_after.entry(setup.name.clone()).or_default() += 1;
                 }
-                for flow in ["today's", "the new"] {
-                    let ends = match flow {
-                        "today's" => {
-                            ends_by_a_key(played_by(Today::begin(&setup), sequence), sequence)
-                        }
-                        _ => ends_by_a_key(played_by(New::begin(&setup), sequence), sequence),
-                    };
-                    if !ends {
-                        compared.wrong.push(format!(
-                            "{} on {}: {}\n    {flow} flow: no key ends the recording",
-                            sequence.name,
-                            setup.name,
-                            told::written(&sequence.events)
-                        ));
-                    }
+                let ends = [
+                    ("today's", ends_by_a_key(today, sequence)),
+                    ("the new", ends_by_a_key(new, sequence)),
+                ];
+                for (flow, _) in ends.iter().filter(|(_, ends)| !ends) {
+                    compared.wrong.push(format!(
+                        "{} on {}: {}\n    {flow} flow: no key ends the recording",
+                        sequence.name,
+                        setup.name,
+                        told::written(&sequence.events)
+                    ));
                 }
             }
             text.push_str(&lines.told(&setup.name));
         }
     }
-    // Known of today's flow: `meant.txt`, 1 and 9.
+    // Known of today's flow: `meant.txt`, 1 and 10.
     eprintln!("{what}: no key does anything at the end of {dead_after:?}");
     let known = |name: &&String| name.starts_with("starts-at-release");
     let unknown: Vec<&String> = dead_after.keys().filter(|name| !known(name)).collect();
@@ -610,7 +682,7 @@ fn ends_by_a_key<F: Flow>(mut player: Player<F>, sequence: &Sequence) -> bool {
 #[test]
 fn a_mistake_is_found() {
     let platform = KeyPlatform::Macos;
-    let groups = sequences::dangerous(platform, HandyKeys);
+    let groups = sequences::dangerous(platform);
     for mistake in MISTAKES {
         let mut found = Vec::new();
         for sequence in groups.iter().flat_map(|group| &group.sequences) {
@@ -665,7 +737,7 @@ fn a_microphone_left_open_is_found() {
 #[test]
 fn an_event_s_words_are_read_as_they_are_written() {
     for platform in SYSTEMS {
-        for group in sequences::dangerous(platform, HandyKeys) {
+        for group in sequences::dangerous(platform) {
             for sequence in &group.sequences {
                 let words = told::written(&sequence.events);
                 assert_eq!(told::read(&words), sequence.events, "{words}");

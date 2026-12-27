@@ -5,13 +5,14 @@ use std::sync::Arc;
 
 use super::super::workflow_proof::{library_name, system_name};
 use super::super::workflow_states::{
-    doing, edited, ending, exit, factory, known, spoken_end, App, REST_, THREE, TWO,
+    doing, edited, ending, exit, exits, factory, known, spoken_end, App, REST_, THREE, TWO,
 };
 use super::{Setup, HOLD_MS};
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::start_keys::StartKey;
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::{stored, Action, On};
 
@@ -22,11 +23,20 @@ pub(super) const OTHER_END: &str = "profile_other_end";
 pub(super) const OTHER_KEYS: &str = "profile_other_keys";
 /// The defaults' keys, and none for an instruction.
 pub(super) const NO_INSTRUCTION: &str = "profile_no_instruction";
-/// Each with the name a sequence calls it by.
-pub(super) const PROFILES: [(&str, &str); 3] = [
+/// The defaults' workflow.
+pub(super) const SAME: &str = "profile_same";
+/// The defaults' keys, in a workflow of its own whose hold time is
+/// [`LONGER_MS`].
+pub(super) const LONGER: &str = "profile_longer";
+pub(super) const LONGER_MS: u64 = 1_500;
+/// Each with the name a sequence calls it by; the setups have the first
+/// three, [`changes_app`] all but the third.
+pub(super) const PROFILES: [(&str, &str); 5] = [
     ("other end", OTHER_END),
     ("other keys", OTHER_KEYS),
     ("no instruction", NO_INSTRUCTION),
+    ("same workflow", SAME),
+    ("longer hold time", LONGER),
 ];
 
 /// The key that ends in [`OTHER_END`]: on Linux, where only what starts is
@@ -67,8 +77,10 @@ fn with_profiles(mut settings: AppSettings, platform: KeyPlatform) -> AppSetting
             }
         }
         OTHER_KEYS => {
-            values.start_keys.truncate(1);
-            values.start_keys[0].shortcut = other_key(platform).to_string();
+            values.start_keys = vec![StartKey {
+                id: "start_other".to_string(),
+                shortcut: other_key(platform).to_string(),
+            }];
             values.hold_keys = vec![key("hold_other", other_key(platform))];
             values.end_keys = vec![key("press_other", other_key(platform))];
             values.instruction_keys.clear();
@@ -76,7 +88,7 @@ fn with_profiles(mut settings: AppSettings, platform: KeyPlatform) -> AppSetting
         _ => values.instruction_keys.clear(),
     };
     settings.profiles.clear();
-    for (name, id) in PROFILES {
+    for (name, id) in PROFILES.into_iter().take(3) {
         let profile =
             crate::profiles::profile_for_test(&settings, id, name, |values| change(id, values));
         settings.profiles.push(profile);
@@ -111,6 +123,21 @@ pub(super) fn setup(
 pub(super) fn as_new(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
     let settings = with_profiles(factory(platform, library), platform);
     setup("factory", platform, library, settings)
+}
+
+/// `setup` with the profiles a change of the app while a key holds is played
+/// with.
+pub(super) fn changes_app(of: &Setup) -> Arc<Setup> {
+    let (platform, mut settings) = (of.platform, of.settings.clone());
+    settings.profiles.retain(|one| one.id != NO_INSTRUCTION);
+    for (name, id) in PROFILES.into_iter().skip(3) {
+        let profile = crate::profiles::profile_for_test(&settings, id, name, |_| {});
+        settings.profiles.push(profile);
+    }
+    stored::settle(&mut settings, platform, None);
+    let edits = vec![Edit::SetHoldMs { ms: LONGER_MS }];
+    let settings = edited(&settings, LONGER, edits, platform);
+    setup("changes-app", platform, of.library, settings)
 }
 
 /// The keys of `values` alone.
@@ -249,25 +276,137 @@ pub(super) fn with_an_error(platform: KeyPlatform, library: KeyboardImplementati
     setup("with-an-error", platform, library, settings)
 }
 
-/// ⌃X holds, ⌃Space starts and ends, F8 ends: on macOS with handy-keys ⌃X
-/// records secretly until its hold time passed.
-pub(super) fn secret(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+/// The factory's settings with these keys in its four lists, and nothing
+/// else in them; an empty name leaves a list empty.
+fn with_keys(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    [starts, holds, ends, instructions]: [&[&str]; 4],
+) -> AppSettings {
+    let keys = |list: &str, keys: &[&str]| -> Vec<EndKey> {
+        let each = keys.iter().map(|one| key(&format!("{list}_{one}"), one));
+        each.collect()
+    };
     let mut settings = factory(platform, library);
     let mut values = settings.default_values.clone().unwrap();
     values.workflow = None;
-    values.start_keys.truncate(1);
-    values.start_keys[0].shortcut = "ctrl+space".to_string();
-    values.hold_keys = vec![key("hold_x", "ctrl+x")];
-    values.end_keys = vec![key("press", "ctrl+space"), key("f8", "f8")];
-    values.instruction_keys.clear();
+    values.start_keys = starts
+        .iter()
+        .map(|one| StartKey {
+            id: format!("start_{one}"),
+            shortcut: one.to_string(),
+        })
+        .collect();
+    values.hold_keys = keys("hold", holds);
+    values.end_keys = keys("press", ends);
+    values.instruction_keys = keys("instruction", instructions);
     settings.default_values = Some(values);
     settings.profiles.clear();
     crate::profile_layers::propagate(&mut settings);
     stored::settle(&mut settings, platform, None);
-    setup(
-        "secret",
-        platform,
-        library,
-        with_profiles(settings, platform),
-    )
+    settings
+}
+
+/// ⌃X holds, ⌃Space starts and ends, F8 ends: on macOS with handy-keys ⌃X
+/// records secretly until its hold time passed.
+pub(super) fn secret(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space", "f8"], &[]];
+    let settings = with_profiles(with_keys(platform, library, keys), platform);
+    setup("secret", platform, library, settings)
+}
+
+/// `keys` as [`with_keys`] has them, without the boxes for ⌃X `gone` says by
+/// what they are on and do, taken away on the page.
+fn without_box(
+    name: &str,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    keys: [&[&str]; 4],
+    gone: &[(On, Action)],
+) -> Arc<Setup> {
+    let settings = with_keys(platform, library, keys);
+    let edits: Vec<Edit> = exits(&settings, platform)
+        .into_iter()
+        .filter(|exit| exit.keys.as_deref() == Some("ctrl+x"))
+        .filter(|exit| {
+            gone.iter().any(|(on, action)| {
+                exit.on == *on && exit.steps.iter().any(|step| step.action == *action)
+            })
+        })
+        .map(|exit| Edit::RemoveExit { exit: exit.id })
+        .collect();
+    let settings = match edits.is_empty() {
+        true => settings,
+        false => edited(&settings, DEFAULT_PROFILE_ID, edits, platform),
+    };
+    setup(name, platform, library, with_profiles(settings, platform))
+}
+
+/// ⌃X holds, and its box for letting go of it is gone.
+pub(super) fn hold_runs_on(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space"], &[]];
+    let gone = [(On::Release, Action::StopRecording)];
+    without_box("hold-runs-on", platform, library, keys, &gone)
+}
+
+/// The same, and no other key does anything.
+pub(super) fn no_key_ends(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let keys: [&[&str]; 4] = [&[], &["ctrl+x"], &[], &[]];
+    let gone = [(On::Release, Action::StopRecording)];
+    without_box("no-key-ends", platform, library, keys, &gone)
+}
+
+/// ⌃X alone, which holds; the box that shows its recording is gone, where
+/// there is one (macOS with handy-keys).
+pub(super) fn never_shows(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let keys: [&[&str]; 4] = [&[], &["ctrl+x"], &[], &[]];
+    let gone = [(On::Time, Action::RevealRecording)];
+    without_box("never-shows", platform, library, keys, &gone)
+}
+
+/// ⌃X holds, and its boxes for a short press, which drops what it recorded,
+/// and for its hold time are gone.
+pub(super) fn tap_undrawn(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space"], &[]];
+    let gone = [
+        (On::Release, Action::DiscardRecording),
+        (On::Time, Action::RevealRecording),
+    ];
+    without_box("tap-undrawn", platform, library, keys, &gone)
+}
+
+/// ⌃X holds, in a workflow drawn on Windows, where its recording shows from
+/// the press on; the box that drops it at a short press is gone
+/// ([`tap_undrawn`]).
+pub(super) fn drawn_open(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let there = tap_undrawn(KeyPlatform::Windows, library);
+    let mut settings = there.settings.clone();
+    stored::settle(&mut settings, platform, None);
+    setup("drawn-open", platform, library, settings)
+}
+
+/// ⌥Space starts a recording that shows, a box added on the page; ⌃Space
+/// ends it.
+pub(super) fn starts_openly(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let known = known(&factory(platform, library), platform);
+    let edits = vec![doing(
+        exit(REST_, On::Press, "alt+space", Target::Circle(known.free)),
+        &[Action::StartRecording],
+    )];
+    changed("starts-openly", platform, library, edits)
+}
+
+/// ⌃X starts, ends and holds, and its box for letting go of it once held is
+/// gone: tapped, it ends its recording, held, nothing does.
+pub(super) fn ends_if_tapped(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let keys: [&[&str]; 4] = [&["ctrl+x"], &["ctrl+x"], &["ctrl+x"], &[]];
+    let gone = [(On::Release, Action::StopRecording)];
+    without_box("ends-if-tapped", platform, library, keys, &gone)
+}
+
+/// ⌃X holds, and is the instruction's key too.
+pub(super) fn hold_instructs(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space"], &["ctrl+x"]];
+    let settings = with_profiles(with_keys(platform, library, keys), platform);
+    setup("hold-instructs", platform, library, settings)
 }

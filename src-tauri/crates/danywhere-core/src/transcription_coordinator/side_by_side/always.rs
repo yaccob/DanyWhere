@@ -84,14 +84,15 @@ pub(super) fn dead(stands: &Stands) -> bool {
 }
 
 /// Whether some key ends the recording that runs, pressed and let go of, or
-/// a second one after it; every key is up. True where nothing is recorded.
+/// a second one after it, or "Insert" is offered since none does; every key
+/// is up. True where nothing is recorded.
 pub(super) fn a_key_ends_it<F: Flow>(player: &Player<F>, now: u64) -> bool {
     let mut open = vec![(player.clone(), now)];
     for _ in 0..2 {
         let mut next = Vec::new();
         for (mut player, now) in open {
             let stands = player.flow.stands();
-            if stands.records.is_none() {
+            if stands.records.is_none() || stands.offers {
                 return true;
             }
             for keys in stands.keys.iter().filter(|keys| *keys != "escape") {

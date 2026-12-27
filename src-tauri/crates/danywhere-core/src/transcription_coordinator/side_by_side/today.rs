@@ -305,6 +305,10 @@ impl EffectRunner for Side {
         assert!(!std::mem::take(&mut self.breaks), "it breaks, as asked");
         Some(self.app.kept())
     }
+    fn keys_are_heard(&self) -> bool {
+        let (platform, library) = (self.app.platform, self.app.library);
+        crate::workflow::view::keys_unheard(library, platform, false).is_none()
+    }
     fn workflow_layer(&mut self) -> Option<String> {
         Some(self.layer())
     }
@@ -350,6 +354,9 @@ pub(super) struct Today {
     down: Vec<Down>,
     /// How often the workflow was changed.
     changes: u64,
+    /// The number of the offer that stands, and of the last that did.
+    offer: Option<u32>,
+    withdrawn: Option<u32>,
 }
 
 impl Today {
@@ -365,6 +372,20 @@ impl Today {
         }));
         if handled.is_err() {
             recover_after_panic(&mut self.side, &mut self.state, &mut self.reported);
+        }
+        self.look_at_offer();
+    }
+
+    /// Whether "Insert" is offered now. The coordinator works it out by the
+    /// real clock, which is far ahead of this one: every hold time would have
+    /// passed for it. So it is worked out again here, as its thread does.
+    fn look_at_offer(&mut self) {
+        let at = self.at();
+        self.state.look_at_offer(at, self.side.keys_are_heard());
+        let stands = self.state.offering.stands;
+        if self.offer != stands {
+            self.withdrawn = self.offer.or(self.withdrawn);
+            self.offer = stands;
         }
     }
 
@@ -532,7 +553,19 @@ impl Today {
         self.side.app.registered = registered;
         self.side.app.recording = recording;
         self.side.follow_keys();
+        self.workflow_changed();
+    }
+
+    fn workflow_changed(&mut self) {
         self.command(Command::WorkflowChanged);
+        // The offer follows the keys that apply ahead of the run: by this
+        // clock too.
+        if self.state.recording_binding().is_some() {
+            let (kept, layer) = (self.side.app.kept(), self.side.layer());
+            let at = self.at();
+            self.state.applies_ahead(Some(kept), Some(layer), at);
+            self.look_at_offer();
+        }
     }
 }
 
@@ -560,6 +593,8 @@ impl Flow for Today {
             t0: Instant::now() - Duration::from_secs(1800),
             down: Vec::new(),
             changes: 0,
+            offer: None,
+            withdrawn: None,
         }
     }
 
@@ -582,7 +617,10 @@ impl Flow for Today {
                 }
                 (_, Some((at, step))) if at <= ms => {
                     self.side.now = at;
-                    self.take(step);
+                    match step {
+                        Step::LookAtOffer => self.look_at_offer(),
+                        step => self.take(step),
+                    }
                 }
                 _ => break,
             }
@@ -627,7 +665,16 @@ impl Flow for Today {
             What::Profile(front) => {
                 self.side.front = front.map(str::to_string);
                 self.side.follow_keys();
-                self.command(Command::WorkflowChanged);
+                self.workflow_changed();
+            }
+            What::Insert | What::InsertLate => {
+                let turn = match what {
+                    What::Insert => self.offer,
+                    _ => self.withdrawn,
+                };
+                if let Some(turn) = turn {
+                    self.command(Command::InsertRecording { turn });
+                }
             }
             What::Microphone(opens) => self.side.opens = *opens,
             What::ToRest => self.command(Command::ToRest),
@@ -674,6 +721,7 @@ impl Flow for Today {
                 TrayIconState::Transcribing => Shown::Works,
                 _ => Shown::Nothing,
             },
+            offers: self.offer.is_some(),
             held: matches!(
                 self.side.phase,
                 DictationPhase::Recording { locked: false, .. }

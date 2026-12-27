@@ -27,7 +27,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 10] = [
+pub(super) const MEANT: [Meant; 11] = [
     Meant {
         nr: 1,
         name: "a start at a release while the last dictation is worked on",
@@ -79,12 +79,18 @@ pub(super) const MEANT: [Meant; 10] = [
     },
     Meant {
         nr: 9,
+        name: "a start that shows, at a key the system holds back",
+        today: "it records secretly until the hold time all the same, and a tap drops it",
+        then: "it shows at once, as it is drawn, and a tap drops nothing",
+    },
+    Meant {
+        nr: 10,
         name: "a recording begun at a release that is cancelled, or doesn't open",
         today: "back in the state that waits for that release: no key does anything any more",
         then: "back in the last state in which nothing was recorded and no key was down",
     },
     Meant {
-        nr: 10,
+        nr: 11,
         name: "something in the flow breaks while a dictation is worked on",
         today: "the end of that dictation ends the next recording for the coordinator alone",
         then: "each end carries its dictation's number; another's counts for nothing",
@@ -147,6 +153,21 @@ fn starts_at_release(kept: &Kept, keys: &str) -> bool {
     })
 }
 
+/// Whether a box at the press of `keys` begins a recording that shows.
+fn starts_openly(kept: &Kept, keys: &str) -> bool {
+    kept.made.workflow.exits.iter().any(|exit| {
+        exit.on == On::Press
+            && exit
+                .keys
+                .as_deref()
+                .is_some_and(|one| crate::key_sides::identical_press(one, keys))
+            && exit
+                .steps
+                .iter()
+                .any(|step| step.action == Action::StartRecording)
+    })
+}
+
 /// Whether the defaults' stored workflow has a step this version doesn't
 /// know, and so doesn't run.
 fn has_an_error(setup: &Setup) -> bool {
@@ -196,6 +217,12 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 let again = down.iter().any(|(one, _)| one == keys);
                 if again && recorded.is_none() {
                     add(4, None, nr..end);
+                }
+                let mut seen = of_event(nr).flat_map(|moment| &moment.seen);
+                if seen.any(|one| *one == Seen::Begins(Recorded::Secret))
+                    && starts_openly(&workflow(setup, layer), keys)
+                {
+                    add(9, None, nr..end);
                 }
                 down.push((keys, nr));
             }
@@ -256,16 +283,16 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 }
             }
             What::Escape | What::Cancel if at_a_release && recorded.is_some() => {
-                add(9, None, nr..end);
+                add(10, None, nr..end);
             }
-            What::Breaks => add(10, None, nr..end),
+            What::Breaks => add(11, None, nr..end),
             What::Finished | What::Failed => at_work = at_work.saturating_sub(1),
             _ => {}
         }
         if matches!(event.what, What::Release(_)) {
             let mut seen = of_event(nr).flat_map(|moment| &moment.seen);
             if seen.any(|one| matches!(one, Seen::NotOpened)) {
-                add(9, None, nr..end);
+                add(10, None, nr..end);
             }
         }
         if of_event(nr).any(|moment| moment.seen.iter().any(|one| matches!(one, Seen::Begins(_)))) {
