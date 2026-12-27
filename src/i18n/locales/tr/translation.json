@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Uygulama",
-        "output": "Çıktı",
         "transcription": "Transkripsiyon",
         "history": "Geçmiş",
         "experimental": "Deneysel"
@@ -1305,6 +1304,7 @@
           "title": "Her modelle canlı önizleme",
           "description": "Hangi modeli seçmiş olursanız olun, siz konuşurken sözlerinizi 'Canlı' katmanda gösterir. İkinci bir model, Nemotron Streaming 3.5, yalnızca önizleme için dinler; eklenen metin yine sizin modelinizden gelir. Nemotron Streaming 3.5'in bildiği 28 dilin herhangi birinde dikte için. Dikte sırasında yaklaşık 1 GB bellek kullanır.",
           "needsModel": "Nemotron Streaming 3.5 modeli gerekir. Buradan indirmek modelinizi değiştirmez.",
+          "needsModelHere": "Metne bu bilgisayar dönüştürdüğünde önizleme için Nemotron Streaming 3.5 modeli gerekir. Buradan indirmek modelinizi değiştirmez.",
           "download": "İndir ({{size}})",
           "preparing": "DanyWhere önizlemeyi bu bilgisayar için hazırlıyor. O zamana kadar katman sözcük göstermez.",
           "unavailable": "Bu bilgisayarda mümkün değil.",
@@ -2622,7 +2622,17 @@
         "description": "Tüm kayıtlar birlikte bundan fazla yer kaplarsa en eskileri silinir. Transkripsiyonları geçmişte kalır. Kalıcı olarak saklanan kayıtlar (★) ve transkribe edilen dosyalar hiçbir zaman otomatik olarak silinmez.",
         "unlimited": "Sınırsız",
         "usage": "Kayıtlar {{size}} yer kaplıyor",
-        "protectedOverLimit": "Yalnızca kalıcı olarak saklanan kayıtlar ve transkribe edilen dosyalar {{size}} yer kaplıyor, bu sınırdan fazla. Diğer kayıtlardan yalnızca en yenisi saklanır."
+        "protectedOverLimit": "Yalnızca kalıcı olarak saklanan kayıtlar ve transkribe edilen dosyalar {{size}} yer kaplıyor, bu sınırdan fazla. Diğer kayıtlardan yalnızca en yenisi saklanır.",
+        "deletes": "Bu işlem şimdi şunu siler: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} ses kaydı",
+        "recordingsCount_one": "{{count, number}} ses kaydı",
+        "recordingsCount_two": "{{count, number}} ses kaydı",
+        "recordingsCount_few": "{{count, number}} ses kaydı",
+        "recordingsCount_many": "{{count, number}} ses kaydı",
+        "recordingsCount_other": "{{count, number}} ses kaydı",
+        "oldest": "En eskisinin tarihi: {{date}}",
+        "textsStay": "Metinler geçmişte kalır.",
+        "cantUndo": "Bu işlem geri alınamaz."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon Her Zaman Açık",
@@ -3033,13 +3043,13 @@
       },
       "list": {
         "title": "Liste Olarak",
-        "caption": "Şemanın her kutusu: ayrıldığı daire, tuşu, ne olduğu ve nereye çıktığı.",
-        "circle": "Daire",
+        "caption": "Şemanın her kutusu: ayrıldığı durum, tuşu, ne olduğu ve nereye çıktığı.",
+        "circle": "Durum",
         "key": "Tuş",
         "does": "Ne olur",
         "to": "Nereye çıkar",
         "rest": "Bekleme (0)",
-        "circleNumber": "daire {{n}}",
+        "circleNumber": "durum {{n}}",
         "toRest": "beklemeye dön",
         "nothing": "hiçbir şey",
         "notHere": "(burada çalışmaz)"
@@ -3047,9 +3057,9 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. {{circle}} içinde kutu {{n}}/{{all}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. {{circle}} kutu {{n}}/{{all}}.",
         "doing": "{{event}}: {{does}}.",
-        "leadsTo": "Çıktığı yer: {{circle}}",
+        "leadsTo": "{{circle}} çıkar",
         "leadsToRest": "Beklemeye döner",
         "held": "basılı: {{keys}}",
         "phase": {
@@ -3066,12 +3076,12 @@
         "boxes_other": "{{count}} kutu",
         "keys": {
           "along": "Ok tuşları: çizgiler boyunca",
-          "over": "Ok tuşları: daireden daireye",
+          "over": "Ok tuşları: durumdan duruma",
           "change": "{{key}}: değiştir",
           "add": "{{key}}: yeni kutu",
           "remove": "{{key}}: sil",
           "rest": "{{key}}: beklemeye",
-          "take": "{{key}}: bu daireyi seç",
+          "take": "{{key}}: bu durumu seç",
           "pan": "{{key}} ve ok tuşları: şemayı kaydır",
           "find": "{{key}}: bul"
         }
@@ -3090,13 +3100,13 @@
       },
       "hints": {
         "other": "İş akışında bu sürümün adlandıramadığı bir sorun var ({{code}}).",
-        "key-twice": "Aynı dairenin iki kutusu {{keys}} tuşuna tepki veriyor.",
+        "key-twice": "Aynı durumun iki kutusu {{keys}} tuşuna tepki veriyor.",
         "release-without-press": "Bir kutu, orada basılı olmayan {{keys}} tuşunu bırakıyor.",
         "time-where-none-runs": "Bir kutu, orada işlemeyen {{keys}} süresini bekliyor.",
-        "no-way-to-rest": "Bir daireden beklemeye dönen hiçbir yol yok.",
-        "unreachable": "Bir daireye beklemeden ulaşılamıyor.",
+        "no-way-to-rest": "Bir durumdan beklemeye dönen hiçbir yol yok.",
+        "unreachable": "Bir duruma beklemeden ulaşılamıyor.",
         "step-needs": "{{keys}} için bir adımın ihtiyaç duyduğu şey eksik.",
-        "phase-conflict": "Aynı daireye giden iki yol, kaydı farklı durumlarda bırakıyor.",
+        "phase-conflict": "Aynı duruma giden iki yoldan sonra aynı kayıt sürmüyor.",
         "recording-left-running": "{{keys}} için bir kutu, kayıt hâlâ sürerken beklemeye dönüyor.",
         "exit-twice": "İki kutunun adı aynı.",
         "missing-key": "Bir kutu hiçbir tuşu belirtmiyor.",
@@ -3129,18 +3139,19 @@
         "close": "Kapat",
         "holdMs": "Basılı tutma süresi (ms)",
         "change": "Değiştir",
-        "changeBox": "{{circle}} içinde “{{event}}” öğesini değiştir",
-        "boxIn": "{{circle}} içinde “{{event}}”",
+        "changeBox": "{{circle}} “{{event}}” öğesini değiştir",
+        "boxIn": "{{circle}} “{{event}}”",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Bu kutu, hiçbir şeyin beklemediği yerde bırakılan bir tuştur; kendi başına bir çıkış değildir. Bunun yerine dairesinden bir çıkış ekle.",
+        "notAnExit": "Bu kutu, hiçbir şeyin beklemediği yerde bırakılan bir tuştur; kendi başına bir çıkış değildir. Bunun yerine durumundan bir çıkış ekle.",
         "key": "Tuş: {{keys}}",
         "changeKey": "Tuşu Değiştir",
         "chooseKey": "Tuş Seç",
-        "chooseBackKey": "Dönüş Tuşunu Seç",
+        "chooseOtherKey": "Başka Tuş Seç",
         "pressKeys": "Tuşlara bas …",
         "noKeyYet": "Henüz tuş seçilmedi",
-        "noBackKeyYet": "Beklemeye dönüş tuşu: henüz seçilmedi",
-        "backKey": "Beklemeye dönüş tuşu: {{keys}}",
+        "noBackKeyYet": "Yeni durumdan beklemeye dönüş: henüz tuş seçilmedi",
+        "backKey": "Yeni durumdan beklemeye dönüş: {{keys}} ile",
+        "backKeyTo": "Yeni durumdan {{circle}} dönüş: {{keys}} ile",
         "backDoes": "Dönüş yolunda şunu yapar",
         "event": "Olay",
         "newEvent": "Yeni çıkışın olayı",
@@ -3152,8 +3163,17 @@
         "target": "Nereye çıkar",
         "newTarget": "Yeni çıkışın nereye çıkacağı",
         "rest": "bekleme",
-        "circleNotDrawn": "iş akışının {{n}}. dairesi (şemada yok)",
-        "newCircle": "yeni bir daire",
+        "stateTo": "{{n}}. duruma",
+        "stateFrom": "{{n}}. durumdan",
+        "stateIn": "{{n}}. durumda",
+        "restTo": "beklemeye",
+        "restFrom": "beklemeden",
+        "restIn": "beklemede",
+        "circleNotDrawn": "iş akışındaki {{circle}} (şemada yok)",
+        "newCircle": "yeni bir duruma",
+        "newStatePart": "Yeni durum",
+        "newStateWhy": "Her durumun beklemeye dönen bir yola ihtiyacı vardır. Diğer çıkışları sonra şemada, yeni durumun dairesinde eklersiniz.",
+        "newStateName": "Yeni durumun adı",
         "pickTarget": "Şemada Seç",
         "picking": "Çıkacağı daireye tıkla; daire 0 beklemedir.",
         "remove": "Çıkışı Kaldır",
@@ -3164,8 +3184,8 @@
         "does": "Yapar",
         "doesNothing": "hiçbir şey",
         "command": "Komut",
-        "commandOf": "{{circle}} içinde komut",
-        "commandIn": "{{circle}} içinde {{command}}",
+        "commandOf": "{{circle}} komut",
+        "commandIn": "{{circle}} {{command}}",
         "removeCommand": "{{command}} komutunu kaldır",
         "notEditable": "Bu iş akışı daha yeni bir DanyWhere tarafından yazılmış ya da okunamıyor; bu yüzden burada değiştirilemez.",
         "notRunning": "Değiştirilen bu iş akışı burada çalışmıyor (bir hatası var ya da başka ayarlarla yapılmış); o zamana kadar listelerdeki kısayollar çalışır.",
@@ -3180,7 +3200,7 @@
           "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",
           "broughtBack": "Önceki durum geri geldi; “Geri Al” bunu geri alır."
         },
-        "newCircleWaits": "Yeni daire, beklemeye dönüş yoluyla birlikte kaydedilir: önce geri dönüş tuşunu seçin.",
+        "newCircleWaits": "Yeni durum, beklemeye dönüş yoluyla birlikte kaydedilir: önce bunun için tuşu seçin.",
         "commandsCount": "Dışarıdan komutlar ({{n}})",
         "holdForAll": "tümü için",
         "holdForAllMs": "tümü için ({{ms}} ms)",
@@ -3188,34 +3208,33 @@
         "commandsWhy": "Başka bir program veya bir betik de DanyWhere'i burada tuşsuz kontrol edebilir.",
         "commandsDontEnd": "Dışarıdan gelen bir komut kaydı burada bitirmez.",
         "commandsHow": "DanyWhere'i şu komutlardan biriyle başlatır:",
-        "noCommandsHere": "Bu daire dışarıdan komut almaz.",
-        "commandsElsewhere": "Şemada görünmeyen dairelerdeki komutlar ({{n}})",
+        "noCommandsHere": "Bu durum dışarıdan komut almaz.",
+        "commandsElsewhere": "Şemada görünmeyen durumlardaki komutlar ({{n}})",
         "addCommand": "Komut Ekle",
         "onlySwitches": "yalnızca başka bir duruma geç",
         "circleName": "Ad",
         "circleNameShown": "Diyagramda dairenin yanında, bu durum geçerli olduğu sürece de ekran katmanında ve DanyWhere simgesinde görünür. Ad yoksa numara görünür.",
         "circleNameInPicture": "Diyagramda dairenin yanında görünür.",
-        "keyBack": "Dönüş tuşu: {{keys}}",
         "endKey": "Bitiren tuş: {{keys}}",
         "chooseEndKey": "Bitiş Tuşunu Seç",
         "endsLike": "Şunun gibi biter",
         "noOwnEnd": "Yeni bir dalın henüz kendi bitişi olamaz: tam olarak mevcut bitişlerden biri gibi biter. O bitişin adımlarını değiştirirsen burada da değişir.",
         "thenBackTo": "Sonra dönülecek yer:",
         "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” yazamazsın.",
-        "needsHeld": "Burada ({{circle}}) kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
-        "runsOnFree": "Burada basılı tutulan tuş olmadan sürer: {{circle}}.",
-        "leadToFree": "Buraya götür: {{circle}}"
+        "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
+        "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
+        "leadToFree": "{{circle}} götür"
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
         "breaks": {
-          "keyTwice": "Kaydedilmedi: o tuş bir dairede iki şey yapardı.",
+          "keyTwice": "Kaydedilmedi: o tuş bir durumda iki şey yapardı.",
           "releaseWithoutPress": "Kaydedilmedi: bir tuş, basılı olamayacağı yerde bırakılırdı.",
           "timeWhereNoneRuns": "Kaydedilmedi: orada hiçbir tuş basılı tutulmuyor, bu yüzden basılı tutma süresi işleyemez.",
-          "noWayToRest": "Kaydedilmedi: bir daireden beklemeye dönen hiçbir yol kalmazdı.",
+          "noWayToRest": "Kaydedilmedi: bir durumdan beklemeye dönen hiçbir yol kalmazdı.",
           "recordingLeftRunning": "Kaydedilmedi: bir kayıt, bitirmenin yolu olmadan açık kalırdı.",
           "stepNeeds": "Kaydedilmedi: bir adım, ihtiyaç duyduğu şeyin olmadığı yerde çalışırdı.",
-          "phaseConflict": "Kaydedilmedi: aynı daireye giden iki yol, kaydı farklı durumlarda bırakırdı, örneğin birinde sürerken diğerinde sürmezken.",
+          "phaseConflict": "Kaydedilmedi: aynı duruma giden iki yoldan sonra aynı kayıt sürmezdi, örneğin birinden sonra kayıt sürerken diğerinden sonra sürmezdi.",
           "missingKey": "Kaydedilmedi: çıkış bir tuş ister.",
           "unreadableKey": "Kaydedilmedi: DanyWhere o tuşu okuyamıyor.",
           "checkNamesPlace": "Kaydedilmedi: adlar bir kez, metin tanındıktan hemen sonra denetlenir.",
@@ -3236,7 +3255,7 @@
         "postProcessNever": "Bu profil hiçbir zaman son işleme yapmaz. Önce onun için son işlemeyi açın.",
         "postProcessNeverInDefaults": "Son işleme temel ayarlarda kapalı. Önce onu açın.",
         "deliveryNotCarriedOut": "Bu adımlarla metin ulaşamaz: bir tuş eklenmiş metin gerektirir ve metin yalnızca tek bir yere gider.",
-        "endStepsDiffer": "Bu bitiş başka dairelerden de çıkar ve kaydın sonu hepsi için aynı adımları uygular. Hepsini aynı şekilde değiştirin."
+        "endStepsDiffer": "Bu bitiş başka durumlardan da çıkar ve kaydın sonu hepsi için aynı adımları uygular. Hepsini aynı şekilde değiştirin."
       },
       "keyOfWorkflow": "İş akışının bir tuşu bu kısayolu zaten kullanıyor",
       "keyOfWorkflowIn": "“{{profile}}” iş akışının bir tuşu bu kısayolu zaten kullanıyor",
@@ -3491,13 +3510,13 @@
         "find": "Bul"
       },
       "find": {
-        "search": "Tuş, adım, prompt veya daire",
+        "search": "Tuş, adım, prompt veya durum",
         "press": "Bir Tuşa Bas",
         "boxesOf": "{{keys}} olan kutular",
         "noBox": "Hiçbir kutuda {{keys}} yok.",
         "all": "Tümünü Göster",
         "appKey": "{{keys}}: “{{name}}”, tüm uygulamanın kısayolu.",
-        "cancelKey": "{{keys}} kaydı iptal eder, her dairede."
+        "cancelKey": "{{keys}} kaydı iptal eder, her durumda."
       },
       "notes": {
         "count_zero": "{{count}} not",
@@ -3507,7 +3526,15 @@
         "count_many": "{{count}} not",
         "count_other": "{{count}} not"
       },
-      "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz."
+      "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz.",
+      "withoutEnd": {
+        "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
+        "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
+        "note": "Uyarı üçgeniyle işaretli durumlarda hiçbir tuş kaydı metniyle bitirmiyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” bitirir."
+      },
+      "addHere": {
+        "hint": "Bir dairenin üzerine gel, bir “+” belirir: oraya bir çıkış, yani bir tuş ve yaptığı işi ekler."
+      }
     }
   },
   "footer": {
@@ -3859,7 +3886,10 @@
       "passwordManager": "{{name}} kilidini açın veya penceresini kapatın.",
       "lockScreen": "Ekranı kilitleyin (⌃⌘Q) ve parolanızla açın."
     },
-    "noEnd": "Hiçbir tuş bu kaydı metniyle bitirmiyor. “{{insert}}” bitirir.",
+    "previewHint": {
+      "missing": "Canlı önizleme yok: {{model}} indirilmedi.",
+      "download": "İndir: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Çok kısa – dikte için basılı tutun",
       "elevated": "DanyWhere burada tuşlarınızı duyamıyor: bu program yönetici olarak çalışıyor."
@@ -3884,7 +3914,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Bu dikteyle birlikte metin: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Bağlam: {{what}}"
+    "contextPiecesSign": "Bağlam: {{what}}",
+    "noEnd": "Hiçbir tuş bu kaydı metniyle bitirmiyor. “{{insert}}” bitirir."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

@@ -58,6 +58,11 @@ import {
   type DefaultsRow,
   type DefaultsTab,
 } from "./defaultsTable";
+import {
+  PREVIEW_FIELD,
+  PreviewModelLines,
+  usePreviewModel,
+} from "./PreviewModelDownload";
 import type { WorkflowEdit } from "./workflowEdits";
 
 export type Values = Record<string, unknown>;
@@ -205,6 +210,17 @@ export const WorkflowDefaults: React.FC<Props> = ({
     };
   }, [factorySettings, library, editing]);
 
+  // The overlay's hint about the missing model leads to the switch, which is
+  // on from the factory: its row stands in sight, not among what is folded
+  // away. Once there it stays until the tab is left, so that the download's
+  // end takes nothing away from under the mouse.
+  const preview = usePreviewModel(
+    values,
+    values[PREVIEW_FIELD] === true && values.overlay_style === "live",
+  );
+  const layerKey = scope.kind === "profile" ? scope.id : scope.kind;
+  const [previewUpIn, setPreviewUpIn] = useState<string | null>(null);
+
   const laptop = useIsLaptop(os);
   const inDefaults = scope.kind === "defaults";
   const rows = rowsOn(os, laptop).filter(
@@ -226,6 +242,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
     if (lookedFor) {
       setTab(lookedFor.tab);
       setRestShown(true);
+      setPreviewUpIn(null);
       setOpen(null);
     }
   }
@@ -235,6 +252,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
     if (next === tab) return;
     setTab(next);
     setRestShown(false);
+    setPreviewUpIn(null);
     setOpen(null);
   };
 
@@ -327,7 +345,11 @@ export const WorkflowDefaults: React.FC<Props> = ({
           ? t(`${K}.hints.${row.hint}`)
           : null
       }
-    />
+    >
+      {row.field === PREVIEW_FIELD && values[row.field] === true && (
+        <PreviewModelLines of={preview} />
+      )}
+    </ValueRow>
   );
 
   const inTab = rowsOf(tab);
@@ -335,7 +357,19 @@ export const WorkflowDefaults: React.FC<Props> = ({
   const compared = inTab.every(known);
   const together = all || !compared;
   const shownFirst = together ? inTab : inTab.filter(differs);
-  const rest = together ? [] : inTab.filter((row) => !differs(row));
+  const asFactory = together ? [] : inTab.filter((row) => !differs(row));
+  const isPreview = (row: DefaultsRow) => row.field === PREVIEW_FIELD;
+  // Unfolded, the row is in sight where it is.
+  if (
+    preview.missing &&
+    !restShown &&
+    previewUpIn !== layerKey &&
+    asFactory.some(isPreview)
+  )
+    setPreviewUpIn(layerKey);
+  const previewUp = previewUpIn === layerKey;
+  const needed = previewUp ? asFactory.filter(isPreview) : [];
+  const rest = asFactory.filter((row) => !needed.includes(row));
   const differCount = inTab.filter(differs).length;
 
   return (
@@ -428,6 +462,9 @@ export const WorkflowDefaults: React.FC<Props> = ({
           </>
         )}
         <ul className="space-y-2">{shownFirst.map(rowView)}</ul>
+        {needed.length > 0 && (
+          <ul className="space-y-2">{needed.map(rowView)}</ul>
+        )}
         {rest.length > 0 && (
           <>
             <Button
@@ -535,6 +572,8 @@ const ValueRow: React.FC<{
   onPage: (() => void) | null;
   choices: Choice[] | null;
   hint: string | null;
+  /** What stands under a value that has an effect. */
+  children?: React.ReactNode;
 }> = ({
   row,
   label,
@@ -550,6 +589,7 @@ const ValueRow: React.FC<{
   onPage,
   choices,
   hint,
+  children,
 }) => {
   const { t } = useTranslation();
   const labelId = useId();
@@ -605,6 +645,7 @@ const ValueRow: React.FC<{
           onWrite={onWrite}
         />
       )}
+      {!grey && children}
     </li>
   );
 };

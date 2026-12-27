@@ -14,8 +14,10 @@ use std::sync::Arc;
 
 use danywhere_core::dictation_place::SelectedModel;
 use danywhere_core::live_preview::{
-    preview_source, why_no_preview, PreviewEngine, PreviewSource, PreviewStream, PreviewUnavailable,
+    preview_source, why_no_preview, PreviewEngine, PreviewSource, PreviewStream,
+    PreviewUnavailable, PREVIEW_MODEL_ID,
 };
+use danywhere_core::preview_hint::{preview_hint, PreviewHint, Recording};
 use danywhere_core::server_sign::{audio_goes_to_server, Holder};
 use danywhere_core::settings::AppSettings;
 use log::{debug, info};
@@ -126,6 +128,26 @@ impl TranscriptionManager {
             None => Err(PreviewUnavailable::NoHelper),
         };
         why_no_preview(selected_language, spoken_languages, ready)
+    }
+
+    /// DanyWhere: what the overlay says of a dictation with `settings` that
+    /// shows no words only because the preview's model isn't downloaded
+    /// (`danywhere_core::preview_hint`). Asked at its start and again while
+    /// it records, since the download may begin and a server may take over.
+    pub fn preview_hint(&self, settings: &AppSettings) -> Option<PreviewHint> {
+        preview_hint(settings, || {
+            let model = |id: &str| self.model_manager.get_model_info(id);
+            let by_server = self.server_transcribes(settings, &self.dictation_holder());
+            Recording {
+                model_streams: model(&settings.selected_model)
+                    .is_some_and(|model| model.supports_streaming),
+                by_server,
+                ready: self
+                    .preview_engine(by_server)
+                    .map_or(Err(PreviewUnavailable::NoHelper), |preview| preview.ready()),
+                downloading: model(PREVIEW_MODEL_ID).is_some_and(|model| model.is_downloading),
+            }
+        })
     }
 
     /// DanyWhere: whether the preview of a dictation with `settings`, begun

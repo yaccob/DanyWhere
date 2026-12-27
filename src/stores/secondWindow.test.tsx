@@ -374,4 +374,37 @@ describe("a download that failed", () => {
     }
     expect(told).toEqual(["settings"]);
   });
+
+  // The new try may begin in the settings while the main window told of the
+  // one before.
+  for (const [end, tell] of [
+    ["came", () => emitEvent("modelDownloadComplete", MODEL)],
+    ["was stopped", () => emitEvent("modelDownloadCancelled", MODEL)],
+    [
+      "failed and another window tells it",
+      () =>
+        emitEvent("modelDownloadFailed", {
+          model_id: MODEL,
+          error: "no space",
+          tell_in: "settings",
+        }),
+    ],
+  ] as const)
+    test(`is no longer told once a new try in another window ${end}`, async () => {
+      await asWindow("main");
+      await act(async () => {
+        await useModelStore.getState().initialize();
+      });
+      await act(async () =>
+        emitEvent("modelDownloadFailed", {
+          model_id: MODEL,
+          error: "no space",
+          tell_in: "main",
+        }),
+      );
+      expect(raisedNotices().length).toBe(1);
+      await act(async () => tell());
+      await settle();
+      expect(raisedNotices()).toEqual([]);
+    });
 });

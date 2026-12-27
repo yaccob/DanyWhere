@@ -175,9 +175,9 @@ fn from_each_profile(
                     let id = |layer: Option<&'static str>| layer.unwrap_or(DEFAULT_PROFILE_ID);
                     let settings =
                         kept_settings(key, id(here), id(there), states, platform, library);
-                    // A box's own key for an instruction is remembered only
-                    // where there are circles between recordings.
-                    let remembered = key != Key::Instructs || states.0;
+                    // A box's own key for an instruction as every other
+                    // (`workflow::roles`).
+                    let remembered = true;
                     let mut locks = vec![false];
                     if (platform, library)
                         == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys)
@@ -297,6 +297,34 @@ fn a_hold_let_go_of_in_another_profile_after_the_work_ends_its_recording() {
             wrong.push("the next press is swallowed".to_string());
         }
         wrong
+    });
+}
+
+/// A key held during the work on the text before starts and ends, once that
+/// is done, what it starts and ends at rest.
+#[test]
+fn a_remembered_hold_starts_and_ends_what_it_does_at_rest() {
+    from_each_profile(|(key, _), desk, _, _| {
+        if key == Key::Tapped {
+            return Vec::new();
+        }
+        desk.press(ONLY_HERE);
+        desk.busy = false;
+        desk.finish();
+        desk.until(desk.now + 2 * HOLD_MS);
+        desk.goes_up(ONLY_HERE);
+        let remembered = desk.did();
+        desk.finish();
+        desk.until(desk.now + 2 * HOLD_MS);
+        desk.did();
+        desk.press(ONLY_HERE);
+        desk.until(desk.now + 2 * HOLD_MS);
+        desk.goes_up(ONLY_HERE);
+        let at_rest = desk.did();
+        if remembered.last() == at_rest.last() && !desk.records() {
+            return Vec::new();
+        }
+        vec![format!("{remembered:?}, at rest {at_rest:?}")]
     });
 }
 

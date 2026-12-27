@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Uitvoer",
         "transcription": "Transcriptie",
         "history": "Geschiedenis",
         "experimental": "Experimenteel"
@@ -1245,7 +1244,7 @@
         },
         "modelNote": "Het dictaat gaat naar de server; geen andere provider krijgt het.",
         "forwardNote": "Het dictaat en je API-sleutel voor de provider gaan naar de server, die de provider vraagt.",
-        "forwardHeldBack": "Doorgeven aan de ingestelde aanbieder staat uit: het is gekozen via een versleutelde verbinding en het adres van de server is nu onversleuteld, dus je API-sleutel voor de aanbieder zou onversleuteld verstuurd worden. Kies het opnieuw om toch door te geven, of geef de server een versleuteld adres (wss:// of https://), dan komt het terug.",
+        "forwardHeldBack": "Doorgeven aan de ingestelde provider staat uit: het is gekozen via een versleutelde verbinding en het adres van de server is nu onversleuteld, dus je API-sleutel voor de provider zou onversleuteld verstuurd worden. Kies het opnieuw om toch door te geven, of geef de server een versleuteld adres (wss:// of https://), dan komt het terug.",
         "forwardsTo": "Het dictaat en je API-sleutel voor de provider gaan naar de server, die het dictaat doorgeeft aan {{recipient}}.",
         "notHandedOn": "De server geeft niets door: deze computer vraagt {{recipient}} zelf.",
         "fallbackTo": "Als de server niet nabewerkt, stuurt deze computer het dictaat naar {{recipient}}.",
@@ -1305,6 +1304,7 @@
           "title": "Live voorvertoning met elk model",
           "description": "Toont je woorden in de overlay 'Live' terwijl je spreekt, welk model je ook hebt gekozen. Een tweede model, Nemotron Streaming 3.5, luistert alleen mee voor de voorvertoning; de ingevoegde tekst komt nog steeds van je eigen model. Voor dictaten in elk van de 28 talen die Nemotron Streaming 3.5 kent. Gebruikt ongeveer 1 GB geheugen terwijl je dicteert.",
           "needsModel": "Vereist het model Nemotron Streaming 3.5. Als je het hier downloadt, verandert je eigen model niet.",
+          "needsModelHere": "Als deze computer transcribeert, vereist het voorbeeld het model Nemotron Streaming 3.5. Als je het hier downloadt, verandert je eigen model niet.",
           "download": "Downloaden ({{size}})",
           "preparing": "DanyWhere bereidt de voorvertoning voor op deze computer. Tot die tijd toont de overlay geen woorden.",
           "unavailable": "Niet mogelijk op deze computer.",
@@ -1655,9 +1655,9 @@
           "leadOwnForm": "Met ${output} gaat deze prompt alleen, in zijn eigen vorm, en DanyWhere stuurt mee:",
           "end": ".",
           "nothing": "Dit profiel doet nooit nabewerking, dus deze prompt wordt niet verstuurd.",
-          "nothingInDefaults": "Nabewerking staat uit in de basisinstellingen, dus deze prompt wordt niet verstuurd.",
+          "nothingInDefaults": "Naverwerking staat uit in de basisinstellingen, dus deze prompt wordt niet verstuurd.",
           "commandOnly": "Geen sneltoets van dit profiel bewerkt een dictaat na, alleen een opdracht uit een ander programma.",
-          "commandOnlyInDefaults": "Geen sneltoets van de basisinstellingen bewerkt een dictaat na, alleen een opdracht uit een ander programma.",
+          "commandOnlyInDefaults": "Geen sneltoets van de basisinstellingen naverwerkt een dictaat, alleen een opdracht uit een ander programma.",
           "alsoByCommand": "Een opdracht uit een ander programma stuurt ook mee:",
           "parts": {
             "introduction": "een korte inleiding",
@@ -1708,7 +1708,7 @@
           "edit": "‘{{name}}’ bewerken",
           "empty": "Nog geen prompts.",
           "noActive": "In dit profiel is geen prompt actief, dus de nabewerking heeft niets te doen. Vink bij minstens één Actief aan.",
-          "noActiveInDefaults": "In de basisinstellingen is geen prompt actief, dus de nabewerking heeft niets te doen. Vink bij minstens één Actief aan.",
+          "noActiveInDefaults": "In de basisinstellingen is geen prompt actief, dus de naverwerking heeft niets te doen. Vink bij minstens één Actief aan.",
           "nameTaken": "Een andere prompt heet al ‘{{name}}’. Kies een andere naam.",
           "deleteTitle": "Prompt verwijderen?",
           "deleteActiveIn": "‘{{name}}’ is hier actief: {{profiles}}. Verwijderen haalt hem uit allemaal.",
@@ -2622,7 +2622,17 @@
         "description": "Nemen alle opnames samen meer ruimte in dan dit, dan worden de oudste verwijderd. Hun transcripties blijven in de geschiedenis. Permanent bewaarde opnames (★) en getranscribeerde bestanden worden nooit automatisch verwijderd.",
         "unlimited": "Onbeperkt",
         "usage": "Opnames nemen {{size}} in beslag",
-        "protectedOverLimit": "Permanent bewaarde opnames en getranscribeerde bestanden nemen alleen al {{size}} in, meer dan deze limiet. Van de overige opnames blijft alleen de nieuwste bewaard."
+        "protectedOverLimit": "Permanent bewaarde opnames en getranscribeerde bestanden nemen alleen al {{size}} in, meer dan deze limiet. Van de overige opnames blijft alleen de nieuwste bewaard.",
+        "deletes": "Hiermee verwijder je nu {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} opnames",
+        "recordingsCount_one": "{{count, number}} opname",
+        "recordingsCount_two": "{{count, number}} opnames",
+        "recordingsCount_few": "{{count, number}} opnames",
+        "recordingsCount_many": "{{count, number}} opnames",
+        "recordingsCount_other": "{{count, number}} opnames",
+        "oldest": "De oudste is van {{date}}.",
+        "textsStay": "De teksten blijven in de geschiedenis.",
+        "cantUndo": "Dit kan niet ongedaan worden gemaakt."
       },
       "alwaysOnMicrophone": {
         "label": "Microfoon altijd aan",
@@ -2881,7 +2891,7 @@
     },
     "collectedContext": {
       "title": "Stukjes",
-      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan het einde contextstukjes meeneemt (‘Contextstukjes meenemen’ in de workflow, standaard aan), naar de aanbieder die het nabewerkt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Wordt dat dictaat nabewerkt, dan gaat het stukje ook naar de aanbieder. Stukjes verlopen nooit en blijven na een herstart bewaard. Na het invoegen blijft een tekststukje staan, maar uitgeschakeld: alleen een gesproken instructie zonder dictaat werkt er nog eens mee, tot je het inschakelt, nieuwe tekst toevoegt of het verwijdert.",
+      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk naverwerkt dictaat waarvan het einde contextstukjes meeneemt (‘Contextstukjes meenemen’ in de workflow, standaard aan), naar de provider die het naverwerkt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, naverwerkt of niet. Wordt dat dictaat naverwerkt, dan gaat het stukje ook naar de provider. Stukjes verlopen nooit en blijven na een herstart bewaard. Na het invoegen blijft een tekststukje staan, maar uitgeschakeld: alleen een gesproken instructie zonder dictaat werkt er nog eens mee, tot je het inschakelt, nieuwe tekst toevoegt of het verwijdert.",
       "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
       "emptyWithoutKeys": "Nog geen stukjes. Aan context toevoegen heeft geen sneltoets; stel er een in onder Applicatie-instellingen › Algemeen › Sneltoetsen voor de hele app.",
       "notOnThisSystem": "Stukjes toevoegen werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",
@@ -3033,13 +3043,13 @@
       },
       "list": {
         "title": "Als lijst",
-        "caption": "Elk vak van het diagram: de cirkel waaruit het vertrekt, de toets, wat er gebeurt en waar het heen leidt.",
-        "circle": "Cirkel",
+        "caption": "Elk vak van het diagram: de toestand waaruit het vertrekt, de toets, wat er gebeurt en waar het heen leidt.",
+        "circle": "Toestand",
         "key": "Toets",
         "does": "Wat er gebeurt",
         "to": "Leidt naar",
         "rest": "Rust (0)",
-        "circleNumber": "cirkel {{n}}",
+        "circleNumber": "toestand {{n}}",
         "toRest": "terug naar rust",
         "nothing": "niets",
         "notHere": "(werkt hier niet)"
@@ -3066,12 +3076,12 @@
         "boxes_other": "{{count}} vakken",
         "keys": {
           "along": "Pijltoetsen: langs de lijnen",
-          "over": "Pijltoetsen: van cirkel naar cirkel",
+          "over": "Pijltoetsen: van toestand naar toestand",
           "change": "{{key}}: wijzigen",
           "add": "{{key}}: nieuw vak",
           "remove": "{{key}}: verwijderen",
           "rest": "{{key}}: naar rust",
-          "take": "{{key}}: deze cirkel nemen",
+          "take": "{{key}}: deze toestand nemen",
           "pan": "{{key}} en pijltoetsen: diagram verplaatsen",
           "find": "{{key}}: zoeken"
         }
@@ -3090,13 +3100,13 @@
       },
       "hints": {
         "other": "De workflow heeft een probleem dat deze versie niet kan benoemen ({{code}}).",
-        "key-twice": "Twee vakken van één cirkel reageren op {{keys}}.",
+        "key-twice": "Twee vakken van één toestand reageren op {{keys}}.",
         "release-without-press": "Een vak laat {{keys}} los, die daar niet is ingedrukt.",
         "time-where-none-runs": "Een vak wacht op de tijd van {{keys}}, die daar niet loopt.",
-        "no-way-to-rest": "Vanuit een cirkel leidt geen weg terug naar rust.",
-        "unreachable": "Een cirkel is vanuit rust niet te bereiken.",
+        "no-way-to-rest": "Vanuit een toestand leidt geen weg terug naar rust.",
+        "unreachable": "Een toestand is vanuit rust niet te bereiken.",
         "step-needs": "Een stap van {{keys}} mist wat hij nodig heeft.",
-        "phase-conflict": "Twee wegen naar één cirkel laten de opname in verschillende toestanden achter.",
+        "phase-conflict": "Via twee wegen naar één toestand loopt daarna niet dezelfde opname.",
         "recording-left-running": "Een vak van {{keys}} gaat terug naar rust terwijl de opname nog loopt.",
         "exit-twice": "Twee vakken hebben dezelfde naam.",
         "missing-key": "Een vak noemt geen toets.",
@@ -3110,7 +3120,7 @@
         "end-not-on-linux": "Op Linux beëindigt {{keys}} de opname hier nooit: tijdens een opname hoort DanyWhere daar alleen toetsen die er ook een starten. Gebruik dezelfde toets om te starten en te beëindigen.",
         "insert-before-post-process": "{{keys}} voegt de tekst in voordat die is naverwerkt.",
         "instruction-as-dictation": "{{keys}} start een gesproken instructie, maar dit profiel doet nooit nabewerking: het neemt een gewoon dictaat op.",
-        "instruction-as-dictation-in-defaults": "{{keys}} start een gesproken instructie, maar nabewerking staat uit in de basisinstellingen: er wordt een gewoon dictaat opgenomen.",
+        "instruction-as-dictation-in-defaults": "{{keys}} start een gesproken instructie, maar naverwerking staat uit in de basisinstellingen: er wordt een gewoon dictaat opgenomen.",
         "pieces-in-part": "De regels voor de stukjes zijn maar gedeeltelijk ingesteld; die van de fabriek vullen de rest aan.",
         "check-names-place": "{{keys}} controleert de namen ergens anders dan direct na het herkennen van de tekst.",
         "check-names-beside-post-process": "{{keys}} controleert de namen naast de naverwerking, die de woordenlijsten al krijgt."
@@ -3132,15 +3142,16 @@
         "changeBox": "“{{event}}” in {{circle}} wijzigen",
         "boxIn": "“{{event}}” in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Dit vak is een toets die wordt losgelaten waar niets erop wacht; het is geen eigen uitgang. Voeg in plaats daarvan een uitgang toe vanuit de cirkel.",
+        "notAnExit": "Dit vak is een toets die wordt losgelaten waar niets erop wacht; het is geen eigen uitgang. Voeg in plaats daarvan een uitgang toe vanuit de toestand.",
         "key": "Toets: {{keys}}",
         "changeKey": "Toets wijzigen",
         "chooseKey": "Toets kiezen",
-        "chooseBackKey": "Terugtoets kiezen",
+        "chooseOtherKey": "Andere toets kiezen",
         "pressKeys": "Druk op de toetsen …",
         "noKeyYet": "Nog geen toets gekozen",
-        "noBackKeyYet": "Toets terug naar rust: nog niet gekozen",
-        "backKey": "Toets terug naar rust: {{keys}}",
+        "noBackKeyYet": "Van de nieuwe toestand terug naar rust: nog geen toets gekozen",
+        "backKey": "Van de nieuwe toestand terug naar rust: met {{keys}}",
+        "backKeyTo": "Van de nieuwe toestand terug naar {{circle}}: met {{keys}}",
         "backDoes": "Op de terugweg doet het",
         "event": "Gebeurtenis",
         "newEvent": "Gebeurtenis van de nieuwe uitgang",
@@ -3152,13 +3163,22 @@
         "target": "Leidt naar",
         "newTarget": "Waar de nieuwe uitgang heen leidt",
         "rest": "rust",
-        "circleNotDrawn": "cirkel {{n}} van de workflow (niet in het diagram)",
-        "newCircle": "een nieuwe cirkel",
+        "stateTo": "toestand {{n}}",
+        "stateFrom": "toestand {{n}}",
+        "stateIn": "toestand {{n}}",
+        "restTo": "rust",
+        "restFrom": "rust",
+        "restIn": "rust",
+        "circleNotDrawn": "{{circle}} van de workflow (niet in het diagram)",
+        "newCircle": "een nieuwe toestand",
+        "newStatePart": "De nieuwe toestand",
+        "newStateWhy": "Elke toestand heeft een weg terug naar rust nodig. Andere uitgangen voeg je daarna toe in het diagram, bij de cirkel van de nieuwe toestand.",
+        "newStateName": "Naam van de nieuwe toestand",
         "pickTarget": "Kiezen in het diagram",
         "picking": "Klik op de cirkel waar het heen moet leiden; cirkel 0 is rust.",
         "remove": "Uitgang verwijderen",
         "add": "Een uitgang toevoegen",
-        "addFrom": "Een uitgang toevoegen: {{circle}}",
+        "addFrom": "Een uitgang toevoegen vanuit {{circle}}",
         "addConfirm": "Toevoegen",
         "from": "Van",
         "does": "Doet",
@@ -3180,7 +3200,7 @@
           "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",
           "broughtBack": "De vorige stand is terug; ‘Ongedaan maken’ draait dat terug."
         },
-        "newCircleWaits": "De nieuwe cirkel wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets terug.",
+        "newCircleWaits": "De nieuwe toestand wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets daarvoor.",
         "commandsCount": "Opdrachten van buiten ({{n}})",
         "holdForAll": "voor alle",
         "holdForAllMs": "voor alle ({{ms}} ms)",
@@ -3188,14 +3208,13 @@
         "commandsWhy": "Een ander programma of een script kan DanyWhere hier ook zonder toets bedienen.",
         "commandsDontEnd": "Een opdracht van buiten beëindigt de opname hier niet.",
         "commandsHow": "Het start DanyWhere met een van deze opdrachten:",
-        "noCommandsHere": "Deze cirkel accepteert geen opdrachten van buiten.",
-        "commandsElsewhere": "Opdrachten in cirkels die het diagram niet toont ({{n}})",
+        "noCommandsHere": "Deze toestand accepteert geen opdrachten van buiten.",
+        "commandsElsewhere": "Opdrachten in toestanden die het diagram niet toont ({{n}})",
         "addCommand": "Een opdracht toevoegen",
         "onlySwitches": "alleen naar een andere toestand wisselen",
         "circleName": "Naam",
         "circleNameShown": "Staat in het diagram bij de cirkel, en in de overlay en bij het pictogram van DanyWhere zolang deze toestand geldt. Zonder naam is het het nummer.",
         "circleNameInPicture": "Staat in het diagram bij de cirkel.",
-        "keyBack": "Toets terug: {{keys}}",
         "endKey": "Toets die beëindigt: {{keys}}",
         "chooseEndKey": "Eindtoets kiezen",
         "endsLike": "Eindigt zoals",
@@ -3209,13 +3228,13 @@
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
         "breaks": {
-          "keyTwice": "Niet opgeslagen: die toets zou dan twee dingen doen in één cirkel.",
+          "keyTwice": "Niet opgeslagen: die toets zou dan twee dingen doen in één toestand.",
           "releaseWithoutPress": "Niet opgeslagen: een toets zou worden losgelaten waar hij niet ingedrukt kan zijn.",
           "timeWhereNoneRuns": "Niet opgeslagen: daar is geen toets ingedrukt, dus er kan geen houdtijd lopen.",
-          "noWayToRest": "Niet opgeslagen: vanuit een cirkel zou geen weg terug naar rust leiden.",
+          "noWayToRest": "Niet opgeslagen: vanuit een toestand zou geen weg terug naar rust leiden.",
           "recordingLeftRunning": "Niet opgeslagen: een opname zou blijven doorlopen zonder manier om hem te beëindigen.",
           "stepNeeds": "Niet opgeslagen: een stap zou draaien waar ontbreekt wat hij nodig heeft.",
-          "phaseConflict": "Niet opgeslagen: twee wegen naar één cirkel zouden de opname in verschillende toestanden achterlaten, bijvoorbeeld lopend en niet lopend.",
+          "phaseConflict": "Niet opgeslagen: via twee wegen naar één toestand zou daarna niet dezelfde opname lopen, bijvoorbeeld de ene keer wel een en de andere keer geen.",
           "missingKey": "Niet opgeslagen: de uitgang heeft een toets nodig.",
           "unreadableKey": "Niet opgeslagen: DanyWhere kan die toets niet lezen.",
           "checkNamesPlace": "Niet opgeslagen: namen worden één keer gecontroleerd, direct na het herkennen van de tekst.",
@@ -3234,9 +3253,9 @@
         "other": "Niet opgeslagen ({{code}}).",
         "postProcessPlace": "Nabewerking komt één keer, direct nadat de tekst is herkend.",
         "postProcessNever": "Dit profiel bewerkt nooit na. Zet nabewerking er eerst voor aan.",
-        "postProcessNeverInDefaults": "Nabewerking staat uit in de basisinstellingen. Zet die eerst aan.",
+        "postProcessNeverInDefaults": "Naverwerking staat uit in de basisinstellingen. Zet die eerst aan.",
         "deliveryNotCarriedOut": "Met deze stappen kan de tekst niet aankomen: een toets heeft de ingevoegde tekst nodig, en de tekst gaat naar één plek.",
-        "endStepsDiffer": "Dit einde vertrekt ook vanuit andere cirkels, en het einde van de opname voert voor allemaal dezelfde stappen uit. Wijzig ze gelijk."
+        "endStepsDiffer": "Dit einde vertrekt ook vanuit andere toestanden, en het einde van de opname voert voor allemaal dezelfde stappen uit. Wijzig ze gelijk."
       },
       "keyOfWorkflow": "Een toets van de workflow gebruikt deze sneltoets al",
       "keyOfWorkflowIn": "Een toets van de workflow van ‘{{profile}}’ gebruikt deze sneltoets al",
@@ -3491,13 +3510,13 @@
         "find": "Zoeken"
       },
       "find": {
-        "search": "Toets, stap, prompt of cirkel",
+        "search": "Toets, stap, prompt of toestand",
         "press": "Toets indrukken",
         "boxesOf": "Vakken met {{keys}}",
         "noBox": "Geen vak heeft {{keys}}.",
         "all": "Alles tonen",
         "appKey": "{{keys}} is “{{name}}”, een sneltoets voor de hele app.",
-        "cancelKey": "{{keys}} annuleert de opname, in elke cirkel."
+        "cancelKey": "{{keys}} annuleert de opname, in elke toestand."
       },
       "notes": {
         "count_zero": "{{count}} opmerkingen",
@@ -3507,7 +3526,15 @@
         "count_many": "{{count}} opmerkingen",
         "count_other": "{{count}} opmerkingen"
       },
-      "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets."
+      "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets.",
+      "withoutEnd": {
+        "here": "Vanaf hier leidt geen toets naar de tekst van de opname. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
+        "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",
+        "note": "In de toestanden met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
+      },
+      "addHere": {
+        "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een uitgang toe, dus een toets en wat die doet."
+      }
     }
   },
   "footer": {
@@ -3601,7 +3628,7 @@
     "instructionGaveNoTextTitle": "Instructie zonder resultaat",
     "instructionGaveNoTextPieces": "De stukjes gingen mee met de instructie, maar het antwoord kwam leeg terug.",
     "instructionGaveNoTextNothing": "Er was niets om aan te werken: er was niets gedicteerd en er gingen geen stukjes mee.",
-    "instructionGaveNoTextNotPostProcessed": "Nabewerking staat uit voor dit dictaat, dus de instructie is niet uitgevoerd. Er is niets ingevoegd; de stukjes tekst blijven verzameld.",
+    "instructionGaveNoTextNotPostProcessed": "Naverwerking staat uit voor dit dictaat, dus de instructie is niet uitgevoerd. Er is niets ingevoegd; de stukjes tekst blijven verzameld.",
     "instructionGaveNoTextAddPiece": "Om aan een tekst te werken, selecteer je die en druk je vóór de instructie op {{key}} (‘{{action}}’).",
     "instructionGaveNoTextAddPieceNoKey": "Om aan een tekst te werken, geef je ‘{{action}}’ een sneltoets, selecteer je de tekst en druk je die vóór de instructie in.",
     "settingsRestoredTitle": "Instellingen hersteld uit back-up",
@@ -3859,7 +3886,10 @@
       "passwordManager": "Ontgrendel {{name}} of sluit het venster ervan.",
       "lockScreen": "Vergrendel het scherm (⌃⌘Q) en ontgrendel het met je wachtwoord."
     },
-    "noEnd": "Geen toets beëindigt deze opname met de tekst. “{{insert}}” wel.",
+    "previewHint": {
+      "missing": "Geen live voorvertoning: {{model}} is niet gedownload.",
+      "download": "Downloaden: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Te kort – ingedrukt houden om te dicteren",
       "elevated": "Hier hoort DanyWhere je toetsen niet: dit programma draait als administrator."
@@ -3872,7 +3902,7 @@
       "mayCheckNamesService": "De tekst kan naar de server van DanyWhere ({{country}}) gaan om de namen in je woordenlijsten te controleren.",
       "via": "Hij gaat via {{server}}.",
       "viaService": "Hij gaat via de server van DanyWhere ({{country}}).",
-      "fallback": "De server deed geen naverwerking, dus vraagt deze computer de ingestelde aanbieder.",
+      "fallback": "De server deed geen naverwerking, dus vraagt deze computer de ingestelde provider.",
       "withAudio": {
         "postProcessing": "De tekst gaat daar ook heen, voor naverwerking.",
         "mayCheckNames": "De tekst kan daar ook heen gaan, om de namen in je woordenlijsten te controleren."
@@ -3884,7 +3914,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Tekst bij dit dictaat: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Context: {{what}}"
+    "contextPiecesSign": "Context: {{what}}",
+    "noEnd": "Geen toets beëindigt deze opname met de tekst. “{{insert}}” wel."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

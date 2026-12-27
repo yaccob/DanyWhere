@@ -193,6 +193,11 @@
   height: 15px;
   color: var(--color-warning);
 }
+/* DanyWhere: why no words show (PreviewHintLines.tsx) warns of nothing: the
+   dictation runs as ever. */
+.spreview .slock-glyph {
+  color: var(--s-muted);
+}
 /* From a top overlay's column-reverse: the row, these lines, the live text. */
 .ov-stage.top .slock {
   order: 1;

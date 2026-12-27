@@ -233,6 +233,11 @@ pub struct ExportedProfile {
     /// past it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held_own: Option<HeldOwn>,
+    /// Whether the person chose its speech model themselves, since they
+    /// last signed in to a server (`server_model_choice`); `None` in a file
+    /// from before this was noted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speech_model_chosen: Option<bool>,
 }
 
 impl From<Profile> for ExportedProfile {
@@ -242,6 +247,7 @@ impl From<Profile> for ExportedProfile {
             prompts: Vec::new(),
             own_workflow: None,
             held_own: None,
+            speech_model_chosen: None,
         }
     }
 }
@@ -378,6 +384,7 @@ where
         without_secrets(&ExportedProfile {
             own_workflow: Some(brings_own_workflow(settings, id)),
             held_own: Some(held_own),
+            speech_model_chosen: Some(crate::server_model_choice::is_chosen(settings, id)),
             profile,
             prompts,
         })?,
@@ -854,6 +861,7 @@ fn bring_in(
     let mut held = profile.held_own.take().unwrap_or_default();
     // A key left out is none of the profile's.
     held.keep_key_of(key.as_ref().map(|key| key.provider_id.as_str()));
+    let model_chosen = profile.speech_model_chosen;
     let in_file = profile.values.clone();
     if own == Some(false) {
         // It follows the defaults here. Where they run the very workflow it
@@ -879,6 +887,7 @@ fn bring_in(
         taken.hold(imported, &in_file, &here);
         crate::profile_import_steps::keep_out(imported, &in_file);
     }
+    crate::server_model_choice::imported(settings, &id, model_chosen);
     let workflow = crate::workflow::stored::from_file::take(settings, &id, own, platform);
     if matches!(workflow, Taken::Not(_)) {
         // What only its steps would do isn't asked for.
@@ -1444,6 +1453,7 @@ mod tests {
             prompts: s.post_process_prompts.clone(),
             own_workflow: None,
             held_own: None,
+            speech_model_chosen: None,
         };
         let result = apply_import(
             &mut s,

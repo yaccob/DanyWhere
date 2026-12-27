@@ -23,6 +23,7 @@ pub(crate) mod insert_service;
 pub(crate) mod key_hints;
 pub(crate) mod key_labels;
 pub(crate) mod key_lock;
+pub(crate) mod preview_hint;
 // The first setup's key test (`danywhere_core::key_test`).
 pub(crate) mod key_test;
 pub(crate) mod main_window;

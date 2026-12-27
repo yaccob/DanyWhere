@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Output",
         "transcription": "Transskription",
         "history": "Historik",
         "experimental": "Eksperimentel"
@@ -1305,6 +1304,7 @@
           "title": "Live-forhåndsvisning med enhver model",
           "description": "Viser dine ord i Live-overlayet, mens du taler, uanset hvilken model du har valgt. En anden model, Nemotron Streaming 3.5, lytter kun med til forhåndsvisningen; den indsatte tekst kommer stadig fra din model. Til diktering på alle 28 sprog, som Nemotron Streaming 3.5 kender. Bruger ca. 1 GB hukommelse, mens du dikterer.",
           "needsModel": "Kræver modellen Nemotron Streaming 3.5. Når du henter den her, ændres din model ikke.",
+          "needsModelHere": "Når denne computer transskriberer, kræver forhåndsvisningen modellen Nemotron Streaming 3.5. Når du henter den her, ændres din model ikke.",
           "download": "Download ({{size}})",
           "preparing": "DanyWhere gør forhåndsvisningen klar til denne computer. Indtil da viser overlayet ingen ord.",
           "unavailable": "Ikke muligt på denne computer.",
@@ -2622,7 +2622,17 @@
         "description": "Når alle optagelser tilsammen fylder mere end dette, slettes de ældste. Deres transskriptioner bliver i historikken. Permanent beholdte optagelser (★) og transskriberede filer slettes aldrig automatisk.",
         "unlimited": "Ubegrænset",
         "usage": "Optagelser fylder {{size}}",
-        "protectedOverLimit": "Permanent beholdte optagelser og transskriberede filer fylder alene {{size}}, mere end denne grænse. Af de øvrige optagelser beholdes kun den nyeste."
+        "protectedOverLimit": "Permanent beholdte optagelser og transskriberede filer fylder alene {{size}}, mere end denne grænse. Af de øvrige optagelser beholdes kun den nyeste.",
+        "deletes": "Det sletter {{recordings}} nu.",
+        "recordingsCount_zero": "{{count, number}} optagelser",
+        "recordingsCount_one": "{{count, number}} optagelse",
+        "recordingsCount_two": "{{count, number}} optagelser",
+        "recordingsCount_few": "{{count, number}} optagelser",
+        "recordingsCount_many": "{{count, number}} optagelser",
+        "recordingsCount_other": "{{count, number}} optagelser",
+        "oldest": "Den ældste er fra {{date}}.",
+        "textsStay": "Teksterne bliver i historikken.",
+        "cantUndo": "Det kan ikke fortrydes."
       },
       "alwaysOnMicrophone": {
         "label": "Altid aktiv mikrofon",
@@ -3033,13 +3043,13 @@
       },
       "list": {
         "title": "Som liste",
-        "caption": "Hver boks i diagrammet: den cirkel, den forlader, dens tast, hvad der sker, og hvor den fører hen.",
-        "circle": "Cirkel",
+        "caption": "Hver boks i diagrammet: den tilstand, den forlader, dens tast, hvad der sker, og hvor den fører hen.",
+        "circle": "Tilstand",
         "key": "Tast",
         "does": "Hvad der sker",
         "to": "Fører til",
         "rest": "Hvile (0)",
-        "circleNumber": "cirkel {{n}}",
+        "circleNumber": "tilstand {{n}}",
         "toRest": "tilbage til hvile",
         "nothing": "ingenting",
         "notHere": "(virker ikke her)"
@@ -3066,12 +3076,12 @@
         "boxes_other": "{{count}} bokse",
         "keys": {
           "along": "Piletaster: langs linjerne",
-          "over": "Piletaster: fra cirkel til cirkel",
+          "over": "Piletaster: fra tilstand til tilstand",
           "change": "{{key}}: ændr",
           "add": "{{key}}: ny boks",
           "remove": "{{key}}: slet",
           "rest": "{{key}}: til hvile",
-          "take": "{{key}}: vælg denne cirkel",
+          "take": "{{key}}: vælg denne tilstand",
           "pan": "{{key}} og piletaster: flyt diagrammet",
           "find": "{{key}}: find"
         }
@@ -3090,13 +3100,13 @@
       },
       "hints": {
         "other": "Arbejdsgangen har et problem, som denne version ikke kan navngive ({{code}}).",
-        "key-twice": "To bokse i én cirkel reagerer på {{keys}}.",
+        "key-twice": "To bokse i én tilstand reagerer på {{keys}}.",
         "release-without-press": "En boks slipper {{keys}}, som ikke er nede dér.",
         "time-where-none-runs": "En boks venter på tiden for {{keys}}, som ikke løber dér.",
-        "no-way-to-rest": "Fra en cirkel fører ingen vej tilbage til hvile.",
-        "unreachable": "En cirkel kan ikke nås fra hvile.",
+        "no-way-to-rest": "Fra en tilstand fører ingen vej tilbage til hvile.",
+        "unreachable": "En tilstand kan ikke nås fra hvile.",
         "step-needs": "Et trin for {{keys}} mangler det, det har brug for.",
-        "phase-conflict": "To veje ind i én cirkel efterlader optagelsen i forskellige tilstande.",
+        "phase-conflict": "Ad to veje ind i én tilstand kører der bagefter ikke den samme optagelse.",
         "recording-left-running": "En boks for {{keys}} går tilbage til hvile, mens optagelsen stadig kører.",
         "exit-twice": "To bokse har samme navn.",
         "missing-key": "En boks nævner ingen tast.",
@@ -3132,15 +3142,16 @@
         "changeBox": "Ændr “{{event}}” i {{circle}}",
         "boxIn": "“{{event}}” i {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Denne boks er en tast, der slippes, hvor intet venter på den; den er ikke en udgang for sig. Tilføj i stedet en udgang fra dens cirkel.",
+        "notAnExit": "Denne boks er en tast, der slippes, hvor intet venter på den; den er ikke en udgang for sig. Tilføj i stedet en udgang fra dens tilstand.",
         "key": "Tast: {{keys}}",
         "changeKey": "Ændr tast",
         "chooseKey": "Vælg tast",
-        "chooseBackKey": "Vælg tast tilbage",
+        "chooseOtherKey": "Vælg en anden tast",
         "pressKeys": "Tryk på tasterne …",
         "noKeyYet": "Ingen tast valgt endnu",
-        "noBackKeyYet": "Tast tilbage til hvile: endnu ingen valgt",
-        "backKey": "Tast tilbage til hvile: {{keys}}",
+        "noBackKeyYet": "Fra den nye tilstand tilbage til hvile: endnu ingen tast valgt",
+        "backKey": "Fra den nye tilstand tilbage til hvile: med {{keys}}",
+        "backKeyTo": "Fra den nye tilstand tilbage til {{circle}}: med {{keys}}",
         "backDoes": "På vej tilbage gør den",
         "event": "Hændelse",
         "newEvent": "Den nye udgangs hændelse",
@@ -3152,13 +3163,22 @@
         "target": "Fører til",
         "newTarget": "Hvor den nye udgang fører hen",
         "rest": "hvile",
-        "circleNotDrawn": "cirkel {{n}} i arbejdsgangen (ikke i diagrammet)",
-        "newCircle": "en ny cirkel",
+        "stateTo": "tilstand {{n}}",
+        "stateFrom": "tilstand {{n}}",
+        "stateIn": "tilstand {{n}}",
+        "restTo": "hvile",
+        "restFrom": "hvile",
+        "restIn": "hvile",
+        "circleNotDrawn": "{{circle}} i arbejdsgangen (ikke i diagrammet)",
+        "newCircle": "en ny tilstand",
+        "newStatePart": "Den nye tilstand",
+        "newStateWhy": "Hver tilstand har brug for en vej tilbage til hvile. Flere udgange tilføjer du bagefter i diagrammet, ved den nye tilstands cirkel.",
+        "newStateName": "Navn på den nye tilstand",
         "pickTarget": "Vælg i diagrammet",
         "picking": "Klik på den cirkel, den skal føre til; cirkel 0 er hvile.",
         "remove": "Fjern udgang",
         "add": "Tilføj en udgang",
-        "addFrom": "Tilføj en udgang: {{circle}}",
+        "addFrom": "Tilføj en udgang fra {{circle}}",
         "addConfirm": "Tilføj",
         "from": "Fra",
         "does": "Gør",
@@ -3180,7 +3200,7 @@
           "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion.",
           "broughtBack": "Den forrige tilstand er tilbage; “Fortryd” tager det tilbage."
         },
-        "newCircleWaits": "Den nye cirkel gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten tilbage.",
+        "newCircleWaits": "Den nye tilstand gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten til det.",
         "commandsCount": "Kommandoer udefra ({{n}})",
         "holdForAll": "for alle",
         "holdForAllMs": "for alle ({{ms}} ms)",
@@ -3188,14 +3208,13 @@
         "commandsWhy": "Et andet program eller et script kan også styre DanyWhere her, uden en tast.",
         "commandsDontEnd": "En kommando udefra afslutter ikke optagelsen her.",
         "commandsHow": "Det starter DanyWhere med en af disse kommandoer:",
-        "noCommandsHere": "Denne cirkel tager ingen kommando udefra.",
-        "commandsElsewhere": "Kommandoer i cirkler, som diagrammet ikke viser ({{n}})",
+        "noCommandsHere": "Denne tilstand tager ingen kommando udefra.",
+        "commandsElsewhere": "Kommandoer i tilstande, som diagrammet ikke viser ({{n}})",
         "addCommand": "Tilføj en kommando",
         "onlySwitches": "skift kun til en anden tilstand",
         "circleName": "Navn",
         "circleNameShown": "Står ved cirklen i diagrammet, og i overlayet og ved DanyWheres ikon, så længe denne tilstand gælder. Uden navn er det nummeret.",
         "circleNameInPicture": "Står ved cirklen i diagrammet.",
-        "keyBack": "Tast tilbage: {{keys}}",
         "endKey": "Tast, der afslutter: {{keys}}",
         "chooseEndKey": "Vælg sluttast",
         "endsLike": "Slutter som",
@@ -3209,13 +3228,13 @@
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",
         "breaks": {
-          "keyTwice": "Ikke gemt: Den tast ville så gøre to ting i én cirkel.",
+          "keyTwice": "Ikke gemt: Den tast ville så gøre to ting i én tilstand.",
           "releaseWithoutPress": "Ikke gemt: En tast ville blive sluppet, hvor den ikke kan være nede.",
           "timeWhereNoneRuns": "Ikke gemt: Der holdes ingen tast dér, så ingen holdetid kan løbe.",
-          "noWayToRest": "Ikke gemt: Fra en cirkel ville ingen vej føre tilbage til hvile.",
+          "noWayToRest": "Ikke gemt: Fra en tilstand ville ingen vej føre tilbage til hvile.",
           "recordingLeftRunning": "Ikke gemt: En optagelse ville blive ved med at køre uden mulighed for at afslutte den.",
           "stepNeeds": "Ikke gemt: Et trin ville køre, hvor det, det har brug for, ikke er der.",
-          "phaseConflict": "Ikke gemt: To veje ind i én cirkel ville efterlade optagelsen i forskellige tilstande, for eksempel i gang og ikke i gang.",
+          "phaseConflict": "Ikke gemt: Ad to veje ind i én tilstand ville der bagefter ikke køre den samme optagelse, for eksempel én gang en og én gang ingen.",
           "missingKey": "Ikke gemt: Udgangen har brug for en tast.",
           "unreadableKey": "Ikke gemt: DanyWhere kan ikke læse den tast.",
           "checkNamesPlace": "Ikke gemt: navne tjekkes én gang, lige efter at teksten er genkendt.",
@@ -3236,7 +3255,7 @@
         "postProcessNever": "Denne profil efterbehandler aldrig. Slå først efterbehandling til for den.",
         "postProcessNeverInDefaults": "Efterbehandling er slået fra i grundindstillingerne. Slå den først til.",
         "deliveryNotCarriedOut": "Med disse trin kan teksten ikke nå frem: en tast kræver indsat tekst, og teksten går kun ét sted hen.",
-        "endStepsDiffer": "Denne afslutning går også ud fra andre cirkler, og optagelsens afslutning udfører de samme trin for dem alle. Ændr dem ens."
+        "endStepsDiffer": "Denne afslutning går også ud fra andre tilstande, og optagelsens afslutning udfører de samme trin for dem alle. Ændr dem ens."
       },
       "keyOfWorkflow": "En tast i arbejdsgangen bruger allerede denne genvej",
       "keyOfWorkflowIn": "En tast i arbejdsgangen for “{{profile}}” bruger allerede denne genvej",
@@ -3491,13 +3510,13 @@
         "find": "Find"
       },
       "find": {
-        "search": "Tast, trin, prompt eller cirkel",
+        "search": "Tast, trin, prompt eller tilstand",
         "press": "Tryk på en tast",
         "boxesOf": "Bokse med {{keys}}",
         "noBox": "Ingen boks har {{keys}}.",
         "all": "Vis alle",
         "appKey": "{{keys}} er »{{name}}«, en genvej for hele appen.",
-        "cancelKey": "{{keys}} annullerer optagelsen, i alle cirkler."
+        "cancelKey": "{{keys}} annullerer optagelsen, i alle tilstande."
       },
       "notes": {
         "count_zero": "{{count}} bemærkninger",
@@ -3507,7 +3526,15 @@
         "count_many": "{{count}} bemærkninger",
         "count_other": "{{count}} bemærkninger"
       },
-      "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting."
+      "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting.",
+      "withoutEnd": {
+        "here": "Ingen tast fører herfra til optagelsens tekst. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
+        "commands": "Udefra afslutter dette den også: {{commands}}.",
+        "note": "I tilstandene med en advarselstrekant afslutter ingen tast optagelsen med dens tekst. Det gør “{{insert}}” i overlayet og i bakkemenuen."
+      },
+      "addHere": {
+        "hint": "Peg på en cirkel, og der vises et »+«: Det tilføjer en udgang der, altså en tast og hvad den gør."
+      }
     }
   },
   "footer": {
@@ -3859,7 +3886,10 @@
       "passwordManager": "Lås {{name}} op, eller luk vinduet.",
       "lockScreen": "Lås skærmen (⌃⌘Q), og lås den op med din adgangskode."
     },
-    "noEnd": "Ingen tast afslutter denne optagelse med dens tekst. Det gør “{{insert}}”.",
+    "previewHint": {
+      "missing": "Ingen live-forhåndsvisning: {{model}} er ikke downloadet.",
+      "download": "Download: {{place}}"
+    },
     "keyHint": {
       "tooShort": "For kort – hold nede for at diktere",
       "elevated": "DanyWhere kan ikke høre dine taster her: dette program kører som administrator."
@@ -3884,7 +3914,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Tekst med denne diktering: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontekst: {{what}}"
+    "contextPiecesSign": "Kontekst: {{what}}",
+    "noEnd": "Ingen tast afslutter denne optagelse med dens tekst. Det gør “{{insert}}”."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

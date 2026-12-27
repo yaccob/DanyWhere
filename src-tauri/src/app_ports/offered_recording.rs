@@ -22,17 +22,7 @@ const NOTE_EVERY: Duration = Duration::from_millis(500);
 /// `turn`, or nothing is any more; `before` the start or the end it belongs
 /// to is carried out.
 pub fn told(app: &AppHandle, turn: Option<u32>, binding_id: &str, before: bool) {
-    let state = super::dictation_state(app);
-    let takes_the_keyboard = super::context_keys::overlay_takes_the_keyboard();
-    let overlay = Overlay {
-        on: crate::overlay::needed::on_by_itself(app),
-        has_the_recording: crate::overlay::session_owns_overlay(app),
-        takes_the_keyboard,
-        // Asked only where it counts: the system may take its time.
-        tray_shows: takes_the_keyboard && tray_shows(app),
-    };
-    let (needed, does) = state.offered_recording().told(turn, before, overlay);
-    state.overlay_look().need(needed);
+    let does = follow_on_overlay(app, turn, before);
     log::info!(
         "Insert for the recording: {}",
         match turn {
@@ -40,9 +30,6 @@ pub fn told(app: &AppHandle, turn: Option<u32>, binding_id: &str, before: bool) 
             None => "no longer offered",
         }
     );
-    if does == OverlayDoes::Show {
-        begin_on_overlay(app);
-    }
     match turn {
         Some(_) if !before => goes_to_nobody(app, binding_id),
         // The recording goes on where a key ends it: what goes along then
@@ -61,6 +48,25 @@ pub fn told(app: &AppHandle, turn: Option<u32>, binding_id: &str, before: bool) 
     danywhere_core::runtime::spawn_blocking(move || crate::tray::update_tray_menu(&app));
 }
 
+/// What the overlay does for the offer `turn`; its profile is set where the
+/// recording shows only now.
+fn follow_on_overlay(app: &AppHandle, turn: Option<u32>, before: bool) -> OverlayDoes {
+    let state = super::dictation_state(app);
+    let overlay = Overlay {
+        on: crate::overlay::needed::on_by_itself(app),
+        has_the_recording: crate::overlay::session_owns_overlay(app),
+        takes_the_keyboard: super::context_keys::overlay_takes_the_keyboard(),
+    };
+    let (needed, does) = state
+        .offered_recording()
+        .told(turn, before, overlay, || tray_shows(app));
+    state.overlay_look().need(needed);
+    if does == OverlayDoes::Show {
+        begin_on_overlay(app);
+    }
+    does
+}
+
 fn tray_shows(app: &AppHandle) -> bool {
     let settings = crate::settings_store::get_settings(app);
     super::window_close::tray_icon_on(app, &settings)
@@ -68,15 +74,22 @@ fn tray_shows(app: &AppHandle) -> bool {
 }
 
 /// The start of the recording of `binding_id` showed what goes along with its
-/// expected end; while no key ends it, its text goes to nobody.
+/// expected end; while no key ends it, its text goes to nobody. Where the
+/// overlay takes the keyboard and is off, whether a tray icon has the line is
+/// asked only now that the recording runs (`RecordingOffer::told`).
 pub fn started(app: &AppHandle, binding_id: &str) {
-    if super::dictation_state(app)
-        .offered_recording()
-        .stands()
-        .is_some()
+    let state = super::dictation_state(app);
+    state.offered_recording().shows_by_itself();
+    let Some(turn) = state.offered_recording().stands() else {
+        return;
+    };
+    if super::context_keys::overlay_takes_the_keyboard()
+        && !crate::overlay::needed::on_by_itself(app)
     {
-        goes_to_nobody(app, binding_id);
+        let does = follow_on_overlay(app, Some(turn), false);
+        crate::overlay::needed::follow(app, does);
     }
+    goes_to_nobody(app, binding_id);
 }
 
 /// A recording whose start showed nothing, or not with this overlay, shows
