@@ -465,7 +465,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
                       // instead of widening the menu to its own.
                       <span
                         id={`${optionId(index)}-description`}
-                        className="mt-0.5 block w-0 min-w-full whitespace-normal text-xs font-normal leading-snug text-ink-3"
+                        className="mt-0.5 block w-0 min-w-full whitespace-normal break-words text-xs font-normal leading-snug text-ink-3"
                       >
                         {option.description}
                       </span>

@@ -24,6 +24,7 @@ import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { setLaptop } from "@/test/laptop";
+import { useKeyLabelsStore } from "@/stores/keyLabelsStore";
 import { setOsType } from "@/test/tauri-mock";
 import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
@@ -77,17 +78,22 @@ const DRAWN: Drawn = {
   lines: [],
 };
 
-/** The field at the box of `exit`, one of `sameEnd` exits of its end; the
- * picture draws `lines` in the box. */
+/** The field at the box of `exit`, one of `sameEnd` exits of its end, or of
+ * its end with `others` too; the picture draws `lines` in the box. */
 const Field = ({
   exit,
   sameEnd = 1,
+  others = Array.from({ length: sameEnd - 1 }, (_, i) => ({
+    ...exit,
+    id: `other${i}`,
+  })),
   lines = [],
   parameters = PARAMETERS,
   os = "macos",
 }: {
   exit: EditableExit;
   sameEnd?: number;
+  others?: EditableExit[];
   lines?: string[];
   parameters?: typeof PARAMETERS;
   os?: OSType;
@@ -113,10 +119,6 @@ const Field = ({
     other: false,
     at: { x: 0, y: 0, width: 10, height: 10 },
   };
-  const others = Array.from({ length: sameEnd - 1 }, (_, i) => ({
-    ...exit,
-    id: `other${i}`,
-  }));
   return (
     <BoxField
       notes={[]}
@@ -363,9 +365,6 @@ describe("the steps of a box", () => {
 
   test("the pieces at the exit differ for the whole end and go back", async () => {
     await show(END, 3);
-    expect(visibleText(field())).toContain(
-      "This holds for this end on all 3 ways it is reached.",
-    );
     await openMore();
     expect(visibleText(field())).toContain("As the defaults of the workflow.");
     await press(
@@ -454,6 +453,146 @@ describe("the steps of a box", () => {
       "Clamshell Microphone",
     ]);
   });
+});
+
+describe("an end other keys reach too", () => {
+  const way = (
+    keys: string,
+    over: Partial<EditableExit> = {},
+  ): EditableExit => ({
+    ...END,
+    id: `${keys} ${over.on} ${over.from}`,
+    keys,
+    ...over,
+  });
+  const OWN = way("f5");
+  /** The field at the box of `exit`, whose end `others` reach too. */
+  const showWith = async (others: EditableExit[], exit = OWN) => {
+    cleanup();
+    edits.length = 0;
+    makes = true;
+    await renderPage(<Field exit={exit} others={others} />, {
+      settings: SETTINGS,
+    });
+  };
+  const said = () => screen.queryByTestId("shared-end");
+  const saysOf = async (others: EditableExit[], exit = OWN) => {
+    await showWith(others, exit);
+    return said()?.textContent ?? null;
+  };
+  const APPLIES =
+    "the same steps, the same prompt. What you change in them applies there too.";
+  /** What the choice of a step says below `name`. */
+  const saysAt = async (label: string, name: string) => {
+    await press(within(field()).getByRole("combobox", { name: label }));
+    const option = screen.getByRole("option", { name });
+    const by = option.getAttribute("aria-describedby");
+    return by && document.getElementById(by)!.textContent;
+  };
+
+  test("reached one way alone, nothing is said, in the field or in the choice of a step", async () => {
+    expect(await saysOf([])).toBeNull();
+    expect(await saysAt("Add a step", "post-process")).toBeNull();
+    // An exit of another end is no other way to this one.
+    expect(await saysOf([way("alt+d", { end: "Ends(other)" })])).toBeNull();
+  });
+
+  test("the other key is named before the steps, in the field's own type", async () => {
+    expect(await saysOf([way("ctrl+space")])).toBe(
+      `This is also the end of ⌃ Space: ${APPLIES}`,
+    );
+    expect(
+      said()!.compareDocumentPosition(stepItems()[0]) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(said()!.className).not.toMatch(/text-(xs|ink)/);
+  });
+
+  test("letting go says so, a command from outside as it is typed, and last", async () => {
+    expect(
+      await saysOf([
+        way("toggle", { on: "command" }),
+        way("ctrl+space", { on: "release" }),
+        way("alt+d"),
+      ]),
+    ).toBe(
+      `This is also the end of ⌃ Space (release), ⌥D, and the command --toggle-transcription: ${APPLIES}`,
+    );
+  });
+
+  test("one key out of several circles is named once", async () => {
+    expect(
+      await saysOf([
+        way("ctrl+space", { from: 2 }),
+        way("ctrl+space", { from: 6 }),
+      ]),
+    ).toBe(`This is also the end of ⌃ Space: ${APPLIES}`);
+  });
+
+  test("the box's own key elsewhere says where, and what it does there", async () => {
+    expect(await saysOf([way("f5", { from: 6 })])).toBe(
+      `This is also the end of F5 in circle 6 of the workflow (not in the picture): ${APPLIES}`,
+    );
+    expect(await saysOf([way("f5", { on: "release", from: 6 })])).toBe(
+      `This is also the end of F5 (release): ${APPLIES}`,
+    );
+    expect(await saysOf([OWN], way("f5", { on: "release", from: 6 }))).toBe(
+      `This is also the end of F5 (press): ${APPLIES}`,
+    );
+  });
+
+  test("of more than three, two are named and the others counted", async () => {
+    const four = ["ctrl+space", "alt+d", "f6", "f7"].map((keys) => way(keys));
+    expect(await saysOf(four.slice(0, 3))).toBe(
+      `This is also the end of ⌃ Space, ⌥D, and F6: ${APPLIES}`,
+    );
+    expect(await saysOf(four)).toBe(
+      `This is also the end of ⌃ Space, ⌥D, and 2 more: ${APPLIES}`,
+    );
+  });
+
+  test("where post-processing or a key is chosen, it says what that does there", async () => {
+    await showWith([way("ctrl+space")]);
+    expect(await saysAt("Add a step", "post-process")).toBe(
+      "The text then goes to a language model for ⌃ Space too.",
+    );
+    await showWith([way("ctrl+space")]);
+    expect(await saysAt("Add a step", "press a key")).toBe(
+      "The key is then pressed for ⌃ Space too.",
+    );
+    await showWith([way("ctrl+space")]);
+    expect(await saysAt("Add a step", "insert")).toBeNull();
+  });
+
+  test("in German, with the key as a German keyboard has it", async () => {
+    await switchTestLanguage("de");
+    useKeyLabelsStore.setState({ labels: { y: "Z" } });
+    try {
+      expect(await saysOf([way("ctrl+space"), way("ctrl+y")])).toBe(
+        "Das ist auch das Ende von ⌃ Leertaste und ⌃Z: dieselben Schritte, derselbe Prompt. Was du daran änderst, gilt auch dort.",
+      );
+      expect(await saysAt("Einen Schritt hinzufügen", "nachbearbeiten")).toBe(
+        "Dann geht der Text auch bei ⌃ Leertaste und ⌃Z an ein Sprachmodell.",
+      );
+      expect(rawTextIn(field())).toEqual([]);
+    } finally {
+      useKeyLabelsStore.setState({ labels: {} });
+    }
+  });
+
+  test.each(["he", "ar"])(
+    "in %s the keys and commands keep their order from left to right",
+    async (language) => {
+      await switchTestLanguage(language);
+      const text = await saysOf([
+        way("ctrl+alt+d", { on: "release" }),
+        way("toggle", { on: "command" }),
+      ]);
+      expect(text).toContain("\u2066⌥⌃D\u2069 (");
+      expect(text).toContain("\u2068--toggle-transcription\u2069");
+      expect(rawTextIn(field())).toEqual([]);
+    },
+  );
 });
 
 describe("the prompt of a post-processing step", () => {

@@ -21,6 +21,7 @@ import { ExitPieces } from "./ExitPieces";
 import { HoldTime } from "./HoldTime";
 import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
+import { otherWays, savedThere } from "./sharedEnd";
 import { TakesFromTyping } from "./TakesFromTyping";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
 
@@ -30,8 +31,9 @@ export interface FieldProps {
   drawn: Drawn;
   scope: Scope;
   os: OSType;
-  /** Makes a change; true where it went in. */
-  onEdit: (edit: WorkflowEdit) => Promise<boolean>;
+  /** Makes a change; true where it went in, which the page says as `saved`
+   * where that is more than that. */
+  onEdit: (edit: WorkflowEdit, saved?: string) => Promise<boolean>;
   /** Whether a click on a circle in the picture chooses where it leads. */
   picking: boolean;
   onPicking: (picking: boolean) => void;
@@ -112,7 +114,7 @@ export const BoxField: React.FC<
   opened,
   onOpened,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const settings = useSettingsStore((s) => s.settings);
   const exits = editing.exits.filter((exit) => box.exits.includes(exit.id));
   const first = exits[0];
@@ -151,16 +153,16 @@ export const BoxField: React.FC<
   const atRest = editing.exits.some(
     (exit) => exit.from === 0 && exit.keys === first.keys,
   );
+  const ways = otherWays(exits, editing, drawn, os, t, i18n.language);
+  /** A change of the steps or pieces goes for the other ways too. */
+  const onEditEnd = (edit: WorkflowEdit) =>
+    onEdit(edit, savedThere(edit, first, ways, os, t, i18n.language));
   const steps = (only: "seen" | "unseen") => (
     <BoxSteps
       exit={first}
       only={only}
       drawn={box.steps}
-      sameEnd={
-        first.end === null
-          ? 1
-          : editing.exits.filter((exit) => exit.end === first.end).length
-      }
+      ways={ways}
       parameters={editing.parameters}
       prompts={prompts}
       valueWords={valueWords}
@@ -168,7 +170,7 @@ export const BoxField: React.FC<
       os={os}
       opened={opened.steps}
       onOpened={(next) => onOpened({ ...opened, steps: next })}
-      onEdit={onEdit}
+      onEdit={onEditEnd}
       onCapturing={onCapturing}
     />
   );
@@ -286,7 +288,7 @@ export const BoxField: React.FC<
             />
           )}
           {steps("unseen")}
-          {first.end !== null && <ExitPieces exit={first} onEdit={onEdit} />}
+          {first.end !== null && <ExitPieces exit={first} onEdit={onEditEnd} />}
         </FieldSection>
       )}
     </div>

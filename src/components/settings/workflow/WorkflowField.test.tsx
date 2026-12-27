@@ -116,6 +116,8 @@ let view: WorkflowView;
 let refuses: string | null;
 /** Whether the workflow takes a command from outside too. */
 let commandsToo = false;
+/** A key of its own that ends as each press of ⌃Space does. */
+let alsoEnds: string | null = null;
 const COMMAND: EditableExit = {
   id: "c1",
   from: 0,
@@ -164,6 +166,7 @@ beforeEach(() => {
   view = structuredClone(VIEWS["factory-macos"]);
   refuses = null;
   commandsToo = false;
+  alsoEnds = null;
   withSizes({
     '[data-testid="workflow-picture"]': {
       clientWidth: FRAME.width,
@@ -187,7 +190,13 @@ const show = async (
     const of = editingOf(view);
     return {
       ...of,
-      exits: commandsToo ? [...of.exits, COMMAND] : of.exits,
+      exits: [
+        ...of.exits,
+        ...(commandsToo ? [COMMAND] : []),
+        ...of.exits
+          .filter((e) => alsoEnds && e.end && e.keys === "ctrl+space")
+          .map((e) => ({ ...e, id: `also-${e.id}`, keys: alsoEnds })),
+      ],
       ...editing,
     };
   });
@@ -880,6 +889,43 @@ describe("what stands in the field", () => {
         );
       }),
     ).toEqual([3, "set_target"]);
+  });
+
+  test("a change of an end another key reaches too says so once saved, with what it does there now", async () => {
+    const said = () => inField().getByTestId("workflow-message").textContent;
+    const add = async (step: string) => {
+      await press(inField().getByRole("combobox", { name: "Add a step" }));
+      await press(screen.getByRole("option", { name: step }));
+    };
+    alsoEnds = "f5";
+    await show();
+    await click(tapped());
+    await press(
+      inField().getByRole("button", { name: "Remove “post-process”" }),
+    );
+    expect(said()).toBe("Saved, for F5 too.");
+    await add("post-process");
+    expect(said()).toBe(
+      "Saved, for F5 too. There too, the text now goes to a language model.",
+    );
+    await add("press a key");
+    expect(said()).toBe("Saved, for F5 too. There too, ↩ is now pressed.");
+    await press(screen.getByRole("button", { name: "Undo" }));
+    expect(said()).toBe("Undone.");
+    // Its key and where it leads are this box's alone.
+    await press(inField().getByRole("button", { name: /^Change Key/ }));
+    await pressKeys("ControlLeft", "KeyE");
+    expect(said()).toBe("Saved.");
+  });
+
+  test("a change of an end reached one way alone says it is saved, no more", async () => {
+    await show();
+    await click(tapped());
+    await press(inField().getByRole("combobox", { name: "Add a step" }));
+    await press(screen.getByRole("option", { name: "press a key" }));
+    expect(inField().getByTestId("workflow-message").textContent).toBe(
+      "Saved.",
+    );
   });
 
   test("“More” has what one needs less often: the event, the unseen steps, the pieces", async () => {

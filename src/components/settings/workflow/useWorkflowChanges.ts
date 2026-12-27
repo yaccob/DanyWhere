@@ -202,12 +202,13 @@ export const useWorkflowChanges = ({
   );
 
   /** Hands `edit` to the core, in its turn (`inLine`); true where it went
-   * in. */
+   * in, which it says as `saved` where the change gave that. */
   const run = useCallback(
     async (
       edit: JsonValue,
       renamed: Renamed | null,
       from: Place | "undo",
+      saved?: string,
     ): Promise<boolean> => {
       const inCommands = from === "commands";
       try {
@@ -241,7 +242,7 @@ export const useWorkflowChanges = ({
         say(
           from === "undo"
             ? t("settings.workflow.edit.told.undone")
-            : toldSentence(told, t),
+            : (told.kind === "changed" && saved) || toldSentence(told, t),
           false,
           inCommands,
         );
@@ -259,7 +260,7 @@ export const useWorkflowChanges = ({
    * what the change before it left would take that one back, so it isn't
    * made, and the page says so. */
   const editFrom = useCallback(
-    (from: Place) => async (edit: WorkflowEdit) => {
+    (from: Place) => async (edit: WorkflowEdit, saved?: string) => {
       const inCommands = from === "commands";
       if (underWay.current > 0 || behind(from === "field")) {
         tooSoon.current = { inCommands, at: Date.now() };
@@ -272,7 +273,7 @@ export const useWorkflowChanges = ({
       }
       tooSoon.current = null;
       return inLine(() =>
-        run(edit as unknown as JsonValue, renamedBy(edit), from),
+        run(edit as unknown as JsonValue, renamedBy(edit), from, saved),
       );
     },
     [run, inLine, behind, t],
