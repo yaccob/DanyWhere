@@ -20,7 +20,8 @@
 //!   workflow, so a note about another workflow counts for nothing.
 //! - Where nothing is noted, by 0.12.0 or before, the state tells, beside
 //!   the ones behind it ([`Templates::tell`], asked by [`fill_in`] alone):
-//!   one that differs from every template in anything was built.
+//!   one that differs from every template in anything was built, but for the
+//!   starting picture of the defaults.
 
 use std::cell::OnceCell;
 use std::collections::BTreeSet;
@@ -207,6 +208,8 @@ fn taken_over(stored: &Value) -> Option<(Workflow, TakenOver)> {
 pub(super) struct Templates<'a> {
     settings: &'a AppSettings,
     platform: KeyPlatform,
+    /// Behind the templates' the starting picture of the defaults, which has
+    /// nothing beside what the factory's lists make ([`Template::extra`]).
     made: OnceCell<Vec<Workflow>>,
 }
 
@@ -222,7 +225,8 @@ impl<'a> Templates<'a> {
     /// Whose the workflow `stored` is of which nothing is noted, with the
     /// state it belongs to and those `behind` it, newest first, and whether
     /// DanyWhere made it anew: built where anything of it is no template's, a
-    /// name too. A template takes over the hold time, the other defaults and
+    /// name too, nor, in the defaults, the starting picture's, which a
+    /// profile never holds itself. A template takes over the hold time, the other defaults and
     /// the names' check of the workflow it replaces, so these are the
     /// person's only where the state behind has others. What the lists make
     /// of a change elsewhere, which leaves all of the layer's own as it was
@@ -274,7 +278,10 @@ impl<'a> Templates<'a> {
                 && (!taken.checks || switch || as_then(&|then| then.checks))
         };
         let named = state.is_some_and(TemplateUndo::has_names);
-        if !named && self.made.get_or_init(|| self.make()).iter().any(is_one) {
+        let of_defaults = state.is_some_and(|state| state.layer == DEFAULT_PROFILE_ID);
+        let known = Template::ALL.len() + usize::from(of_defaults);
+        let made = || self.made.get_or_init(|| self.make()).iter().take(known);
+        if !named && made().any(is_one) {
             return (Whose::Chosen, false);
         }
         let instead = |(left, behind)| in_place_of_drawn(left, behind);
@@ -289,7 +296,7 @@ impl<'a> Templates<'a> {
             return Vec::new();
         };
         let making = Making::of(self.settings, self.platform);
-        let of = |template: Template| {
+        let by_lists = |template: Template| {
             let lists = template.lists(self.platform);
             let values = ProfileValues {
                 start_keys: lists.start_keys,
@@ -301,7 +308,10 @@ impl<'a> Templates<'a> {
                 workflow: None,
                 ..defaults.clone()
             };
-            let made = from_lists(&values, making.hold_ms, self.platform, making.library);
+            from_lists(&values, making.hold_ms, self.platform, making.library)
+        };
+        let of = |template: Template| {
+            let made = by_lists(template);
             let context = EditContext {
                 checks: CheckContext::new(self.platform, making.library),
                 lists: &made,
@@ -310,7 +320,9 @@ impl<'a> Templates<'a> {
             let whole = more.and_then(|edit| apply(&made.workflow, &edit, &context).ok());
             bare(&whole.map_or(made.workflow.clone(), |edited| edited.workflow))
         };
-        Template::ALL.into_iter().map(of).collect()
+        let start = bare(&by_lists(Template::OneKeyTapPostProcesses).workflow);
+        let templates = Template::ALL.into_iter().map(of);
+        templates.chain([start]).collect()
     }
 }
 

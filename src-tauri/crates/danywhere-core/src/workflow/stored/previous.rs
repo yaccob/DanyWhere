@@ -376,9 +376,12 @@ pub fn note_changes(
     }
 }
 
-/// Keeps in `kept` each workflow a person built that a layer of `before` had
-/// and `now` has no more, where all settings are replaced by others with
-/// their own workflows beside them, `kept`: a reset's backup brought back.
+/// Keeps in `kept`, for each layer, the workflow a person built last in
+/// `before`, unless `now` has it, where all settings are replaced by others
+/// with their own workflows beside them, `kept`: a reset's backup brought
+/// back. It is the one `before` runs, or, where a template, a list or
+/// DanyWhere put another in its place since, the newest such state of
+/// `before_kept`.
 pub fn keep_built(
     before: &AppSettings,
     before_kept: Option<&Kept>,
@@ -387,21 +390,28 @@ pub fn keep_built(
     platform: KeyPlatform,
     at_ms: i64,
 ) {
-    let templates = Templates::of(now, platform);
+    // Each side's workflows beside its own switch of the names' check.
+    let (then, templates) = (
+        Templates::of(before, platform),
+        Templates::of(now, platform),
+    );
     let layers = std::iter::once(DEFAULT_PROFILE_ID)
         .chain(now.profiles.iter().map(|profile| profile.id.as_str()));
     for id in layers {
         let mut was = before_kept.and_then(|kept| kept.layers.get(id).cloned());
         if let Some(was) = &mut was {
-            whose::fill_in(was, &templates);
+            whose::fill_in(was, &then);
         }
-        let (whose, made_anew) = whose::of_now(before, was.as_ref(), id, &templates);
-        if whose != Whose::Built || made_anew {
-            continue;
-        }
-        let Some(left) = state_left(MadeBy::Changed, before, now, id) else {
-            continue;
+        let replaced = || {
+            let mut states = was.as_ref()?.before.iter();
+            let state = read_state(&states.find(|kept| whose::is_built(kept))?.state)?;
+            (!is_now(&state, now, id)).then_some(state)
         };
+        let left = match whose::of_now(before, was.as_ref(), id, &then) {
+            (Whose::Built, false) => state_left(MadeBy::Changed, before, now, id),
+            _ => replaced(),
+        };
+        let Some(left) = left else { continue };
         let Ok(state) = serde_json::to_value(&left) else {
             continue;
         };
@@ -418,8 +428,8 @@ pub fn keep_built(
                 by_restore: false,
                 brought_back: None,
                 names_left: names_left(&left, now, id),
-                whose: Some(whose),
-                made_anew,
+                whose: Some(Whose::Built),
+                made_anew: false,
                 after_a_gap: false,
                 extra: Extra::new(),
             },

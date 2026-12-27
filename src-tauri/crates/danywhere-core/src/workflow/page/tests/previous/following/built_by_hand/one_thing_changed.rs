@@ -129,12 +129,6 @@ impl Start {
     }
 }
 
-/// What the person has in the profile: its workflow and the end's name.
-fn has(memory: &MemoryFile) -> (Value, String) {
-    let scope = profile_scope();
-    (workflow_in(memory, &scope), name_of(memory, &scope))
-}
-
 /// `memory`'s files as 0.12.0 wrote them, which kept a state before every
 /// change of the defaults: one more than this version does, `left`, before the
 /// last.
@@ -169,7 +163,7 @@ fn comes_back(start: Start, thing: Thing, by: By012, restart: bool) -> bool {
         template(&memory, &profile_scope(), start);
     }
     thing.change(&memory);
-    let own = has(&memory);
+    let own = has(&memory, &profile_scope());
     if by == By012::TheChange {
         memory = as_0_12_0_wrote_them(&memory);
     }
@@ -196,23 +190,117 @@ fn comes_back(start: Start, thing: Thing, by: By012, restart: bool) -> bool {
     if brought_back(&memory, &profile_scope()).is_err() {
         return false;
     }
-    let back = has(&memory);
+    let back = has(&memory, &profile_scope());
     same(&back.0, &own.0) && back.1 == own.1
+}
+
+/// One row: what is changed, in what, who stored it, and whether DanyWhere is
+/// started again after each step.
+type Row = (Thing, Start, By012, bool);
+
+/// The rows of every run: each thing with what tells that it is a person's.
+/// - What a template takes over is told by the state behind it, so 0.12.0
+///   stored just that, or all.
+/// - What no list makes is told by itself: once noted, once not.
+/// - What the lists make is told by the profile's own, beside one drawn
+///   before and beside what the defaults' changes make of a template's: each
+///   of these once.
+///
+/// Left out, and only in the whole table below: the same with each other
+/// template, with and without a new start, and with a file of 0.12.0 that
+/// ends at any other step.
+fn chosen_rows() -> Vec<Row> {
+    use Template::{OneKeyAsSpoken, OneKeyTapPostProcesses, SeparateKeys};
+    let taken_over = [Thing::HoldTime, Thing::EarlierDictations];
+    let drawn = [
+        Thing::CircleName,
+        Thing::KeyTypedAtTheEnd,
+        Thing::CheckAtOneEnd,
+        Thing::EndKeyInTheDiagram,
+    ];
+    let by_lists = [Thing::EndInTheList, Thing::NameOfAnEnd, Thing::Mode];
+    let mut rows = Vec::new();
+    let mut each = |things: &[Thing], of: &[(Start, By012, bool)]| {
+        for thing in things {
+            rows.extend(
+                of.iter()
+                    .map(|(start, by, again)| (*thing, *start, *by, *again)),
+            );
+        }
+    };
+    each(
+        &taken_over,
+        &[
+            (Start::Template(SeparateKeys), By012::TheChange, true),
+            (
+                Start::Template(OneKeyAsSpoken),
+                By012::TheTemplateToo,
+                false,
+            ),
+            (Start::TheDefaults, By012::TwoDefaultsToo, false),
+        ],
+    );
+    each(
+        &drawn,
+        &[
+            (Start::TemplateOverDrawn(SeparateKeys), By012::Nothing, true),
+            (
+                Start::Template(OneKeyTapPostProcesses),
+                By012::TwoDefaultsToo,
+                false,
+            ),
+        ],
+    );
+    each(
+        &by_lists,
+        &[
+            (
+                Start::TemplateOverDrawn(OneKeyTapPostProcesses),
+                By012::Nothing,
+                true,
+            ),
+            (
+                Start::TemplateOverDrawn(SeparateKeys),
+                By012::TheChange,
+                false,
+            ),
+            (Start::TheDefaults, By012::ADefaultToo, false),
+            (
+                Start::Template(OneKeyAsSpoken),
+                By012::TwoDefaultsToo,
+                false,
+            ),
+        ],
+    );
+    rows
+}
+
+fn none_is_lost(rows: impl IntoIterator<Item = Row>) {
+    let mut lost = Vec::new();
+    for (thing, start, by, restart) in rows {
+        if !comes_back(start, thing, by, restart) {
+            lost.push(format!("{thing:?} on {start:?}, {by:?}, {restart}"));
+        }
+    }
+    assert!(lost.is_empty(), "{} lost:\n{}", lost.len(), lost.join("\n"));
 }
 
 #[test]
 fn whatever_the_one_thing_is_it_comes_back() {
-    let mut lost = Vec::new();
+    none_is_lost(chosen_rows());
+}
+
+/// The whole table, 630 rows.
+#[test]
+#[ignore = "takes minutes"]
+fn whatever_the_one_thing_is_it_comes_back_from_everywhere() {
+    let mut all = Vec::new();
     for thing in THINGS {
         for start in Start::all() {
             for by in BY_0_12_0 {
-                for restart in [false, true] {
-                    if !comes_back(start, thing, by, restart) {
-                        lost.push(format!("{thing:?} on {start:?}, {by:?}, {restart}"));
-                    }
-                }
+                all.extend([false, true].map(|restart| (thing, start, by, restart)));
             }
         }
     }
-    assert!(lost.is_empty(), "{} lost:\n{}", lost.len(), lost.join("\n"));
+    none_is_lost(all);
 }

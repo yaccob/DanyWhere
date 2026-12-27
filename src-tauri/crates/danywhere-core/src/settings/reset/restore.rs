@@ -11,8 +11,9 @@
 //! the person added, changed or removed since the reset; an entry that is
 //! still as the reset left it is the backup's again.
 //!
-//! A workflow the person built in the defaults since the reset gives way to
-//! the backup's and is the defaults' previous state then
+//! The workflow the person built last in the defaults since the reset gives
+//! way to the backup's and is the defaults' previous state then, also where
+//! a template or a shortcut of the lists took its place meanwhile
 //! (`workflow::stored::keep_built`).
 
 use serde_json::{Map, Value};

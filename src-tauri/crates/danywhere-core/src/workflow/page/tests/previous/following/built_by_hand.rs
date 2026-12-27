@@ -5,7 +5,9 @@
 use super::*;
 use crate::workflow::templates::Template;
 
+mod backup;
 mod one_thing_changed;
+mod two_windows;
 
 const OTHER: &str = "profile_1795300000009";
 
@@ -34,6 +36,11 @@ fn built(memory: &MemoryFile, scope: &Scope, ms: u32) -> Value {
     let edit = json!({ "op": "set_steps_of_end", "exit": end.id, "steps": steps });
     edited(memory, scope, edit);
     workflow_in(memory, scope)
+}
+
+/// What the person has in `scope`: its workflow and the end's name.
+fn has(memory: &MemoryFile, scope: &Scope) -> (Value, String) {
+    (workflow_in(memory, scope), name_of(memory, scope))
 }
 
 fn end_gone(memory: &MemoryFile, scope: &Scope, id: &str) {
@@ -444,4 +451,25 @@ fn a_built_one_of_the_defaults_is_kept_the_same_way() {
     let now = workflow_in(&memory, &Scope::Defaults);
     assert!(!same(&now, &own));
     assert!(same(&one_press(&memory, &Scope::Defaults), &own));
+}
+
+#[test]
+fn the_starting_picture_of_the_defaults_is_nothing_a_person_built() {
+    // Also where 0.12.0, which notes nothing of it, stored it, and beside
+    // one that was built by the lists alone.
+    for (by_0_12_0, drawn) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut memory = with_profile();
+        match drawn {
+            true => drop(built(&memory, &Scope::Defaults, 700)),
+            false => end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f6"),
+        }
+        let own = workflow_in(&memory, &Scope::Defaults);
+        started_over(&memory, &Scope::Defaults);
+        template(&memory, &Scope::Defaults, Template::SeparateKeys);
+        if by_0_12_0 {
+            memory = as_0_12_0_wrote_them(&memory);
+        }
+        let back = one_press(&memory, &Scope::Defaults);
+        assert!(same(&back, &own), "by 0.12.0: {by_0_12_0}, drawn: {drawn}");
+    }
 }
