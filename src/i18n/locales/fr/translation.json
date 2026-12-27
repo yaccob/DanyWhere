@@ -2968,7 +2968,7 @@
       "withoutEnd": {
         "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
         "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
-        "note": "Dans les cercles marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
+        "note": "Dans les états marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
       },
       "pieces": {
         "heading": "Pour tout le flux de travail, sauf indication contraire d'une boîte :",

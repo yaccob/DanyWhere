@@ -2968,7 +2968,7 @@
       "withoutEnd": {
         "here": "Ingen tast fører herfra til optagelsens tekst. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
         "commands": "Udefra afslutter dette den også: {{commands}}.",
-        "note": "I cirklerne med en advarselstrekant afslutter ingen tast optagelsen med dens tekst. Det gør “{{insert}}” i overlayet og i bakkemenuen."
+        "note": "I tilstandene med en advarselstrekant afslutter ingen tast optagelsen med dens tekst. Det gør “{{insert}}” i overlayet og i bakkemenuen."
       },
       "pieces": {
         "heading": "For hele arbejdsgangen, medmindre en boks siger andet:",

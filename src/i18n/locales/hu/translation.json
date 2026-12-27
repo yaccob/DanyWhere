@@ -2968,7 +2968,7 @@
       "withoutEnd": {
         "here": "Innen egyik billentyű sem vezet a felvétel szövegéhez. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében befejezi a felvételt, és nyelvi modell nélkül beszúrja a szöveget.",
         "commands": "Kívülről ez is befejezi: {{commands}}.",
-        "note": "A figyelmeztető háromszöggel jelölt körökben egyik billentyű sem fejezi be a felvételt a szövegével. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében igen."
+        "note": "A figyelmeztető háromszöggel jelölt állapotokban egyik billentyű sem fejezi be a felvételt a szövegével. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében igen."
       },
       "pieces": {
         "heading": "Az egész munkafolyamatra, hacsak egy doboz mást nem mond:",

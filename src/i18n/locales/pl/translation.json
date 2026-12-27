@@ -2968,7 +2968,7 @@
       "withoutEnd": {
         "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
         "commands": "Z zewnątrz kończy je też: {{commands}}.",
-        "note": "W okręgach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
+        "note": "W stanach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
       },
       "pieces": {
         "heading": "Dla całego przepływu pracy, o ile pole nie mówi inaczej:",

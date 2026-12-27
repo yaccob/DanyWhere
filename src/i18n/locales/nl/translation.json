@@ -2968,7 +2968,7 @@
       "withoutEnd": {
         "here": "Vanaf hier leidt geen toets naar de tekst van de opname. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
         "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",
-        "note": "In de cirkels met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
+        "note": "In de toestanden met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
       },
       "pieces": {
         "heading": "Voor de hele workflow, tenzij een vak iets anders zegt:",

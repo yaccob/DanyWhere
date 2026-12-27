@@ -2968,7 +2968,7 @@
       "withoutEnd": {
         "here": "Da qui nessun tasto porta al testo della registrazione. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, termina la registrazione e inserisce il testo senza un modello linguistico.",
         "commands": "Dall'esterno la termina anche: {{commands}}.",
-        "note": "Nei cerchi contrassegnati da un triangolo di avviso nessun tasto termina la registrazione con il suo testo. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, sì."
+        "note": "Negli stati contrassegnati da un triangolo di avviso nessun tasto termina la registrazione con il suo testo. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, sì."
       },
       "pieces": {
         "heading": "Per l'intero flusso di lavoro, salvo diversa indicazione di un riquadro:",
