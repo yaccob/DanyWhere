@@ -103,6 +103,32 @@ impl Thing {
     }
 }
 
+/// What the person changes the thing in.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Start {
+    TheDefaults,
+    Template(Template),
+    /// A template that replaced a workflow the person drew before.
+    TemplateOverDrawn(Template),
+}
+
+impl Start {
+    fn all() -> impl Iterator<Item = Self> {
+        let over_drawn = Template::ALL.map(Self::TemplateOverDrawn);
+        let templates = Template::ALL.map(Self::Template);
+        std::iter::once(Self::TheDefaults)
+            .chain(templates)
+            .chain(over_drawn)
+    }
+
+    fn template(self) -> Option<Template> {
+        match self {
+            Self::TheDefaults => None,
+            Self::Template(template) | Self::TemplateOverDrawn(template) => Some(template),
+        }
+    }
+}
+
 /// What the person has in the profile: its workflow and the end's name.
 fn has(memory: &MemoryFile) -> (Value, String) {
     let scope = profile_scope();
@@ -129,14 +155,17 @@ fn with_one_more_state(memory: &MemoryFile, left: &AppSettings) -> MemoryFile {
 
 /// Whether one press brings what the person built, `start` with `thing`
 /// changed, back.
-fn comes_back(start: Option<Template>, thing: Thing, by: By012, restart: bool) -> bool {
+fn comes_back(start: Start, thing: Thing, by: By012, restart: bool) -> bool {
     let mut memory = with_profile();
     let again = |memory: &mut MemoryFile| {
         if restart {
             *memory = restarted(memory);
         }
     };
-    if let Some(start) = start {
+    if let Start::TemplateOverDrawn(_) = start {
+        built(&memory, &profile_scope(), 600);
+    }
+    if let Some(start) = start.template() {
         template(&memory, &profile_scope(), start);
     }
     thing.change(&memory);
@@ -145,7 +174,7 @@ fn comes_back(start: Option<Template>, thing: Thing, by: By012, restart: bool) -
         memory = as_0_12_0_wrote_them(&memory);
     }
     again(&mut memory);
-    let next = match start {
+    let next = match start.template() {
         Some(Template::OneKeyAsSpoken) => Template::SeparateKeys,
         _ => Template::OneKeyAsSpoken,
     };
@@ -175,7 +204,7 @@ fn comes_back(start: Option<Template>, thing: Thing, by: By012, restart: bool) -
 fn whatever_the_one_thing_is_it_comes_back() {
     let mut lost = Vec::new();
     for thing in THINGS {
-        for start in std::iter::once(None).chain(Template::ALL.map(Some)) {
+        for start in Start::all() {
             for by in BY_0_12_0 {
                 for restart in [false, true] {
                     if !comes_back(start, thing, by, restart) {

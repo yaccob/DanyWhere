@@ -465,8 +465,8 @@ impl LayerChange<'_> {
         read_state(&kept.state).is_some_and(|state| is_now(&state, self.now, self.id))
     }
 
-    /// Whose the workflow of now is by itself.
-    fn told(&self, behind: &[StateBefore]) -> Whose {
+    /// Whose the workflow of now is by itself, and whether it was made anew.
+    fn told(&self, behind: &[StateBefore]) -> (Whose, bool) {
         let own = of_layer(self.now, self.id).filter(|_| holds_own(self.now, self.id));
         let state = TemplateUndo::of(self.now, self.id).ok();
         self.templates.tell(own, state.as_ref(), behind)
@@ -498,7 +498,7 @@ impl LayerChange<'_> {
             let not_kept = layer.before.first().is_none_or(|kept| kept.after_a_gap);
             return (here && not_kept).then(|| {
                 forget_left(layer);
-                (self.told(&layer.before), false)
+                self.told(&layer.before)
             });
         }
         // Back where the last change began: what came of it goes, but
@@ -558,7 +558,7 @@ impl LayerChange<'_> {
             (MadeBy::Changed, _) if self.gave => (Whose::Built, false),
             (MadeBy::Anew, _) => (Whose::Chosen, false),
             (_, Some(back)) => (whose::of_state(&back.state), back.state.made_anew),
-            (_, None) => (self.told(&layer.before), instead_of_drawn),
+            (_, None) => (self.told(&layer.before).0, instead_of_drawn),
         };
         layer.before.insert(0, state);
         whose::keep_few(&mut layer.before);
@@ -573,11 +573,7 @@ impl LayerChange<'_> {
         // A template's, a starting picture's and one brought back were put
         // there by the person.
         let replaced = matches!(self.made, MadeBy::Changed | MadeBy::TakenBack);
-        let drew =
-            |kept: &StateBefore| whose::of_state(kept) == Whose::Built && whose::is_drawn(kept);
-        let mut made = layer.before.iter().filter(|kept| !kept.made_anew);
-        let since = left.made_anew && made.next().is_some_and(drew);
-        replaced && (by_lists || own.is_none()) && (drew(&left.state) || since)
+        replaced && by_lists && whose::in_place_of_drawn(&left.state, &layer.before)
     }
 
     /// Keeps `left` where a change elsewhere took it away: once, as the
@@ -760,7 +756,7 @@ fn in_order(layer: &KeptLayer, templates: &Templates) -> Vec<Previous> {
             Previous {
                 id: named(&earlier.workflow),
                 at_ms: earlier.at_ms,
-                whose: templates.tell(Some(&earlier.workflow), None, &[]),
+                whose: templates.tell(Some(&earlier.workflow), None, &[]).0,
                 made_anew: false,
                 brings: Brings::Workflow(earlier.workflow.clone()),
             },

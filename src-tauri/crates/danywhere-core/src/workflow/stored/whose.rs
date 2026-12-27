@@ -29,17 +29,21 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+use super::check_names::{self, CHECK_SWITCH};
 use super::{
-    canonical, check_names, from_lists, holds_own, lossless, of_layer, previous, same_workflow,
-    KeptLayer, Making, StateBefore, TemplateUndo, FIELD, FROM_LISTS, LISTS, STATES_KEPT,
+    canonical, from_lists, holds_own, lossless, of_layer, previous, same_workflow, KeptLayer,
+    Making, StateBefore, TemplateUndo, FIELD, FROM_LISTS, LISTS, STATES_KEPT,
 };
 use crate::append_text::KeyPlatform;
+use crate::profile_layers::OwnEntries;
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, PostProcessMode};
 use crate::workflow::checks::CheckContext;
 use crate::workflow::edit::{apply, bare, EditContext};
 use crate::workflow::model::{Defaults, Stored, Workflow};
 use crate::workflow::templates::Template;
+
+const MODE: &str = "post_process_mode";
 
 /// How a layer came to a workflow.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,7 +123,7 @@ pub(super) fn of_now(
         None => {
             let state = TemplateUndo::of(settings, id).ok();
             let behind = layer.map_or(&[][..], |layer| &layer.before);
-            (templates.tell(Some(stored), state.as_ref(), behind), false)
+            templates.tell(Some(stored), state.as_ref(), behind)
         }
     }
 }
@@ -131,10 +135,12 @@ pub(super) fn fill_in(layer: &mut KeptLayer, templates: &Templates) {
         let (newer, behind) = layer.before.split_at_mut(at + 1);
         let kept = &mut newer[at];
         if kept.whose.is_none() {
-            kept.whose = Some(match previous::read_state(&kept.state) {
+            let (whose, made_anew) = match previous::read_state(&kept.state) {
                 Some(state) => templates.tell(state.workflow.as_ref(), Some(&state), behind),
-                None => Whose::Chosen,
-            });
+                None => (Whose::Chosen, false),
+            };
+            kept.whose = Some(whose);
+            kept.made_anew = made_anew;
         }
     }
 }
@@ -155,6 +161,15 @@ pub(super) fn is_drawn(kept: &StateBefore) -> bool {
     let state = previous::read_state(&kept.state);
     let workflow = state.and_then(|state| state.workflow);
     workflow.is_some_and(|workflow| !lossless(&workflow))
+}
+
+/// Whether what the lists make stands in the place of one the person drew,
+/// where it came after `left`, which has `behind` it: `left` is that one, or
+/// stood in its place too.
+pub(super) fn in_place_of_drawn(left: &StateBefore, behind: &[StateBefore]) -> bool {
+    let drew = |kept: &StateBefore| of_state(kept) == Whose::Built && is_drawn(kept);
+    let since = || behind.iter().find(|kept| !kept.made_anew);
+    drew(left) || (left.made_anew && since().is_some_and(drew))
 }
 
 /// What a template takes over from the workflow it replaces.
@@ -205,34 +220,45 @@ impl<'a> Templates<'a> {
     }
 
     /// Whose the workflow `stored` is of which nothing is noted, with the
-    /// state it belongs to and those `behind` it, newest first: built where
-    /// anything of it is no template's, a name too. A template takes over
-    /// the hold time, the other defaults and the names' check of the
-    /// workflow it replaces, so these are the person's only where the state
-    /// behind has others. What the lists make in front of one the person
-    /// drew took its place. `None`: that of a profile which followed the
-    /// defaults.
+    /// state it belongs to and those `behind` it, newest first, and whether
+    /// DanyWhere made it anew: built where anything of it is no template's, a
+    /// name too. A template takes over the hold time, the other defaults and
+    /// the names' check of the workflow it replaces, so these are the
+    /// person's only where the state behind has others. What the lists make
+    /// of a change elsewhere, which leaves all of the layer's own as it was
+    /// ([`own_changed`]), and in the place of one the person drew
+    /// ([`in_place_of_drawn`]) is made anew. `None`: that of a profile which
+    /// followed the defaults.
     pub(super) fn tell(
         &self,
         stored: Option<&Value>,
         state: Option<&TemplateUndo>,
         behind: &[StateBefore],
-    ) -> Whose {
+    ) -> (Whose, bool) {
         let Some(stored) = stored else {
-            return Whose::Chosen;
+            return (Whose::Chosen, false);
         };
         let by_lists = lossless(stored);
-        if by_lists && behind.iter().any(|kept| is_built(kept) && is_drawn(kept)) {
-            return Whose::Chosen;
+        let left = behind
+            .first()
+            .and_then(|kept| Some((kept, previous::read_state(&kept.state)?)));
+        let own = |given: bool| {
+            let states = state.zip(left.as_ref());
+            states.map(|(state, (_, left))| own_changed(left, state, given))
+        };
+        if let (true, Some((kept, _)), Some(false)) = (by_lists, &left, own(false)) {
+            return match is_drawn(kept) {
+                true => (Whose::Chosen, true),
+                false => (of_state(kept), true),
+            };
         }
         let Some((workflow, taken)) = taken_over(stored) else {
-            return Whose::Built;
+            return (Whose::Built, false);
         };
         let defaults = self.settings.default_values.as_ref();
-        let then = behind.first().and_then(|kept| {
-            let workflow = previous::read_state(&kept.state)?.workflow;
+        let then = left.as_ref().and_then(|(_, left)| {
             let followed = || defaults.and_then(|defaults| defaults.workflow.clone());
-            taken_over(&workflow.or_else(followed)?)
+            taken_over(&left.workflow.clone().or_else(followed)?)
         });
         let switch = defaults.is_some_and(|defaults| defaults.word_list_llm_check);
         let is_one = |template: &Workflow| {
@@ -248,9 +274,13 @@ impl<'a> Templates<'a> {
                 && (!taken.checks || switch || as_then(&|then| then.checks))
         };
         let named = state.is_some_and(TemplateUndo::has_names);
-        match !named && self.made.get_or_init(|| self.make()).iter().any(is_one) {
-            true => Whose::Chosen,
-            false => Whose::Built,
+        if !named && self.made.get_or_init(|| self.make()).iter().any(is_one) {
+            return (Whose::Chosen, false);
+        }
+        let instead = |(left, behind)| in_place_of_drawn(left, behind);
+        match by_lists && behind.split_first().is_some_and(instead) {
+            true if own(true) != Some(true) => (Whose::Chosen, true),
+            instead => (Whose::Built, instead),
         }
     }
 
@@ -334,8 +364,9 @@ pub fn changed_in(before: &AppSettings, now: &AppSettings) -> ChangedIn {
                 let in_both = |id: &str| {
                     entry(&defaults.0[n], id).is_some() && entry(&defaults.1[n], id).is_some()
                 };
+                let held = (then.own_entries.get(*list), profile.own_entries.get(*list));
                 let has = (&then_has[n], &now_has[n]);
-                own_entries_changed(then, profile, list, has, &in_both, given)
+                own_entries_changed(held, has, &in_both, given)
             })
         };
         if own_workflow_changed(then, profile) {
@@ -368,11 +399,40 @@ fn own_workflow_changed(was: &Profile, is: &Profile) -> bool {
 /// Whether `is` has another workflow, mode or switch of the names' check of
 /// its own than `was`; with `given`, one it holds itself now.
 fn own_values_changed(was: &Profile, is: &Profile, given: bool) -> bool {
-    let own = |field: &str| is.own.contains(field) || (!given && was.own.contains(field));
     let (then, now) = (&was.values, &is.values);
+    let own = |field: &str| in_own((&was.own, &is.own), field, given);
     ((!given || own(FIELD)) && own_workflow_changed(was, is))
-        || (own("post_process_mode") && then.post_process_mode != now.post_process_mode)
-        || (own(check_names::CHECK_SWITCH) && then.word_list_llm_check != now.word_list_llm_check)
+        || (own(MODE) && then.post_process_mode != now.post_process_mode)
+        || (own(CHECK_SWITCH) && then.word_list_llm_check != now.word_list_llm_check)
+}
+
+/// Whether a profile holds `field` as its own before or after; with `given`,
+/// after.
+fn in_own((was, is): (&BTreeSet<String>, &BTreeSet<String>), field: &str, given: bool) -> bool {
+    is.contains(field) || (!given && was.contains(field))
+}
+
+/// Whether something of the profile's own is another in its state `now` than
+/// in `then`, both settled, beside the workflow its lists make: else what
+/// differs was changed elsewhere, such as in the defaults, in which all is
+/// their own. With `given`, only what `now` holds itself counts.
+fn own_changed(then: &TemplateUndo, now: &TemplateUndo, given: bool) -> bool {
+    let own = |field: &str| in_own((&then.own, &now.own), field, given);
+    let checks = then.names_check.zip(now.names_check);
+    let entries_changed = |list: &&str| {
+        let of = |state: &TemplateUndo| state.lists.get(*list).cloned().unwrap_or_default();
+        let (had, has) = (of(then), of(now));
+        // One switched off or on again is on in one of the two; one the
+        // defaults lost or got back is in neither.
+        let in_both = |id: &str| entry(&had, id).is_some() || entry(&has, id).is_some();
+        let held = (then.own_entries.get(*list), now.own_entries.get(*list));
+        own_entries_changed(held, (&had, &has), &in_both, given)
+    };
+    now.layer == DEFAULT_PROFILE_ID
+        || (!given && then.own.contains(FIELD) != now.own.contains(FIELD))
+        || (own(MODE) && then.lists.get(MODE) != now.lists.get(MODE))
+        || (own(CHECK_SWITCH) && checks.is_some_and(|(then, now)| then != now))
+        || LISTS.iter().any(entries_changed)
 }
 
 /// The entry `id` of the list `entries`.
@@ -381,20 +441,19 @@ fn entry<'a>(entries: &'a Value, id: &str) -> Option<&'a Value> {
     entries.find(|entry| entry.get("id").and_then(Value::as_str) == Some(id))
 }
 
-/// Whether one of the entries of `list` that `was` or `is` holds as its own
-/// is another, or one is switched off in one of the two alone that the
-/// defaults have before and after (`in_both`): one they lose or get back is
-/// their change. With `given`, only what `is` holds or switches off counts.
+/// Whether one of the entries of a list, `then` and `now`, that the profile
+/// holds as its own in `was` or `is` is another, or one is switched off in one
+/// of the two alone that the defaults have before and after (`in_both`): one
+/// they lose or get back is their change. With `given`, only what `is` holds
+/// or switches off counts.
 fn own_entries_changed(
-    was: &Profile,
-    is: &Profile,
-    list: &str,
+    (was, is): (Option<&OwnEntries>, Option<&OwnEntries>),
     (then, now): (&Value, &Value),
     in_both: &dyn Fn(&str) -> bool,
     given: bool,
 ) -> bool {
-    let held = |profile: &Profile| profile.own_entries.get(list).cloned().unwrap_or_default();
-    let (was, is) = (held(was), held(is));
+    let nothing = OwnEntries::default();
+    let (was, is) = (was.unwrap_or(&nothing), is.unwrap_or(&nothing));
     let mut own = was.own.union(&is.own);
     let mut off = was.off.symmetric_difference(&is.off);
     own.any(|id| (!given || is.own.contains(id)) && entry(then, id) != entry(now, id))
