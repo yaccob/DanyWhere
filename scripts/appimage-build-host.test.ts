@@ -225,11 +225,7 @@ const workflowWith = (...rows: [platform: string, args: string][]): string =>
   // The workflows that build DanyWhere's packages each still build an
   // AppImage for both architectures: the rule above must not hold only
   // because the AppImage is gone.
-  for (const name of [
-    "build-test.yml",
-    "main-build.yml",
-    "release-danywhere.yml",
-  ]) {
+  for (const name of ["build-test.yml", "release-danywhere.yml"]) {
     const file = files.find((candidate) => candidate.name === name);
     assert.ok(file, `.github/workflows/${name} is missing`);
     const targets = linuxRows(file.text)

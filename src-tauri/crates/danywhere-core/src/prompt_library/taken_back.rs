@@ -17,9 +17,11 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::{
-    every_order, name_taken, normalize_orders, unique_id, PromptOrderEntry, ERROR_NOT_FOUND,
+    every_order, name_taken, names_in, normalize_orders, unique_id, PromptOrderEntry,
+    ERROR_NOT_FOUND,
 };
 use crate::back_in_place::{place, with_earlier};
+use crate::profile_layers::own_where_different;
 use crate::profile_transfer::unique_name;
 use crate::profiles::{self, Profile, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, LLMPrompt};
@@ -92,10 +94,15 @@ impl PromptOrders {
     /// it with an order without the prompt (`src/stores/promptOrderCoupling.ts`),
     /// while that of a profile there was at the deleting always has it.
     fn follows_without(&self, id: &str, profile: &Profile) -> bool {
-        let here = self.profiles.get(&profile.id);
         !profile.own.contains(ORDER)
             && entry_of(&self.defaults, id).active
-            && here.is_some_and(|order| order.iter().all(|entry| entry.id != id))
+            && self.imported_since(id, profile)
+    }
+
+    /// Whether `profile` was imported after the prompt `id` was deleted.
+    fn imported_since(&self, id: &str, profile: &Profile) -> bool {
+        let order = self.profiles.get(&profile.id);
+        order.is_some_and(|order| order.iter().all(|entry| entry.id != id))
     }
 
     /// `id`'s entry in `profile` and the order it stood in: the defaults'
@@ -154,8 +161,9 @@ fn is_named(name: &str, given: &str) -> bool {
 
 /// Gives the prompt that has the id `id` now another one, everywhere: it
 /// belongs to the one that comes back, whose id the steps of the workflows
-/// and the "Undo" of its earlier changes name.
-fn make_room(settings: &mut AppSettings, id: &str) {
+/// and the "Undo" of its earlier changes name; those of a profile imported
+/// since name the one its file brought.
+fn make_room(settings: &mut AppSettings, before: &PromptOrders, id: &str) {
     let free = unique_id(&settings.post_process_prompts, id);
     let library = settings.post_process_prompts.iter_mut();
     for prompt in library.filter(|prompt| prompt.id == id) {
@@ -164,6 +172,18 @@ fn make_room(settings: &mut AppSettings, id: &str) {
     for entry in every_order(settings).flatten() {
         if entry.id == id {
             entry.id.clone_from(&free);
+        }
+    }
+    let defaults = profiles::default_values(settings);
+    let imported = settings.profiles.iter_mut();
+    for profile in imported.filter(|profile| before.imported_since(id, profile)) {
+        names_in(&mut profile.values, &mut |named| {
+            if named.trim() == id {
+                named.clone_from(&free);
+            }
+        });
+        for list in ["end_keys", "hold_keys", "instruction_keys"] {
+            own_where_different(profile, &defaults, list);
         }
     }
 }
@@ -179,7 +199,7 @@ pub fn restore(settings: &mut AppSettings, deleted: &DeletedPrompt) {
         if there.prompt == prompt.prompt {
             return;
         }
-        make_room(settings, &prompt.id);
+        make_room(settings, before, &prompt.id);
     }
     let library = &settings.post_process_prompts;
     let there: Vec<&str> = library.iter().map(|there| there.id.as_str()).collect();

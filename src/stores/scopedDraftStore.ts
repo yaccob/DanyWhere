@@ -23,11 +23,14 @@ export interface DraftEntry {
 
 interface Kept {
   value: unknown;
-  /** Text somebody typed that nothing saved yet: a restart would lose it
-   * (`useUnsavedInputNote`). */
+  /** Something somebody typed or chose that nothing saved yet: a restart
+   * would lose it (`useUnsavedInputNote`). */
   unsaved: boolean;
   /** The entry it was begun for: without it no field shows it again. */
   entry?: DraftEntry;
+  /** What it was begun at isn't on the page now, so no field shows it
+   * (`noteShown`): it is kept, but holds no restart up. */
+  outOfSight?: boolean;
 }
 
 /** What is begun in one place, by name. */
@@ -72,6 +75,49 @@ export const putDraftsBack = (place: string, kept: KeptDrafts): void => {
   draftsChanged();
 };
 
+/** What was begun at `place` under names that begin with `prefix` is shown
+ * under the name `shownAs` gives, now that the page is another, or by no
+ * field (`null`). It goes under that name, unless something is begun there. */
+export const noteShown = (
+  place: string,
+  prefix: string,
+  shownAs: (name: string) => string | null,
+) => {
+  const { drafts } = useScopedDrafts.getState();
+  // What is begun comes first: a form chosen back to how it opened holds no
+  // name against it.
+  const all = Object.entries(drafts[place] ?? {});
+  const names = [
+    ...all.filter(([, { unsaved }]) => unsaved),
+    ...all.filter(([, { unsaved }]) => !unsaved),
+  ];
+  const taken = new Set(
+    names.filter(([, { unsaved }]) => unsaved).map(([name]) => name),
+  );
+  const now = names.map(([before, kept]): [string, Kept] => {
+    if (!before.startsWith(prefix)) return [before, kept];
+    let name = before;
+    const shown = shownAs(before);
+    if (shown !== null && !taken.has(shown)) {
+      taken.add(shown);
+      name = shown;
+    }
+    const outOfSight = name !== shown;
+    return outOfSight === (kept.outOfSight ?? false)
+      ? [name, kept]
+      : [name, { ...kept, outOfSight }];
+  });
+  if (
+    now.every(([name, kept], i) => name === names[i][0] && kept === names[i][1])
+  )
+    return;
+  useScopedDrafts.setState({
+    // Of two under one name the first is the one begun.
+    drafts: { ...drafts, [place]: Object.fromEntries(now.reverse()) },
+  });
+  draftsChanged();
+};
+
 /** Whether the profile at `place` holds `field` as its own. */
 const holdsOwn = (place: string, field: string) =>
   (
@@ -108,7 +154,7 @@ export const forgetDrafts = (scope: Scope, field: string, prefix: string) => {
 holdDrafts({
   holdsDraft: () =>
     Object.values(useScopedDrafts.getState().drafts).some((names) =>
-      Object.values(names).some((kept) => kept.unsaved),
+      Object.values(names).some((kept) => kept.unsaved && !kept.outOfSight),
     ),
 });
 

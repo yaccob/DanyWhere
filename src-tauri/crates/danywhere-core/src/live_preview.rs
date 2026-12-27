@@ -30,7 +30,8 @@ use crate::speech_engine::{Rewarm, SpeechEngine, SpeechStream, StreamRequest, St
 /// among the app's resources.
 pub const LIVE_HOST: &str = "danywhere-live-host";
 
-/// A full path to the helper, for trying one in Dev.
+/// A full path to the helper, for trying one in a debug or test build
+/// (`crate::named_helper`).
 pub const LIVE_HOST_ENV: &str = "DANYWHERE_LIVE_HOST";
 
 /// The helper's Sharplight folder in the app's data: where its Sharplight

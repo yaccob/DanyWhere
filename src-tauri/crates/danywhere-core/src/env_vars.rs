@@ -30,6 +30,15 @@ pub fn env_var_os(name: &str) -> Option<std::ffi::OsString> {
     env_var_os_with(name, |n| std::env::var_os(n))
 }
 
+/// The name [`env_var_os`] reads `name`'s value from: the old one where only
+/// that is set, else `name`.
+pub fn name_set(name: &str) -> String {
+    match legacy_env_name(name) {
+        Some(old) if std::env::var_os(name).is_none() && std::env::var_os(&old).is_some() => old,
+        _ => name.to_string(),
+    }
+}
+
 /// [`env_var_os`] as a string; `None` too when the value isn't Unicode.
 pub fn env_var(name: &str) -> Option<String> {
     env_var_os(name).and_then(|value| value.into_string().ok())

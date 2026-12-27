@@ -10,14 +10,8 @@
 // server offers and the speech models stands the group "Post-Processing on
 // the Server" (a row of the Debug page until 2026-12-08), which the page
 // hands what the backend said: the page's question is the only one.
-import { describe, expect, test } from "bun:test";
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import type {
   DictationPlace,
   HistoryEntry,
@@ -292,12 +286,72 @@ const pressEnterIn = async (input: HTMLInputElement) => {
   await settle();
 };
 
-/** Time enough for several rechecks of a page that asks every 20 ms, had
- * it any left. */
-const aWhile = () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 120));
-  });
+/** A time between two questions that nothing else in the window waits for,
+ * so `heldRechecks` knows the page's timer by it. */
+const HELD_MS = 86_399_000;
+
+let letGo: (() => void) | undefined;
+afterEach(() => {
+  letGo?.();
+  letGo = undefined;
+});
+
+/**
+ * Holds the timer of a page rendered with `recheckMs: HELD_MS`: it runs out
+ * when the test says so and never by the clock, so no test depends on how
+ * fast the computer is just now.
+ */
+const heldRechecks = () => {
+  const waiting = new Map<unknown, () => void>();
+  const realSet = globalThis.setTimeout;
+  const realClear = globalThis.clearTimeout;
+  const set = spyOn(globalThis, "setTimeout").mockImplementation(((
+    run: () => void,
+    ms?: number,
+    ...rest: unknown[]
+  ) => {
+    const timer = (realSet as (...args: unknown[]) => unknown)(
+      run,
+      ms,
+      ...rest,
+    );
+    if (ms === HELD_MS) waiting.set(timer, run);
+    return timer;
+  }) as unknown as typeof setTimeout);
+  const clear = spyOn(globalThis, "clearTimeout").mockImplementation(((
+    timer?: Parameters<typeof clearTimeout>[0],
+  ) => {
+    waiting.delete(timer);
+    realClear(timer);
+  }) as typeof clearTimeout);
+  letGo = () => {
+    for (const timer of waiting.keys()) {
+      realClear(timer as Parameters<typeof clearTimeout>[0]);
+    }
+    set.mockRestore();
+    clear.mockRestore();
+  };
+  /** The time is over: the page renders and starts to ask, and no answer
+   * has come yet. */
+  const runOut = () => {
+    // One timer at a time: the page never asks twice over.
+    expect(waiting.size).toBe(1);
+    const [[timer, run]] = waiting;
+    waiting.delete(timer);
+    realClear(timer as Parameters<typeof clearTimeout>[0]);
+    act(run);
+  };
+  return {
+    /** How many timers of the page are running. */
+    running: () => waiting.size,
+    runOut,
+    /** The time is over, and the page has its answers. */
+    next: async () => {
+      runOut();
+      await settle();
+    },
+  };
+};
 
 describe("the page Server", () => {
   test("as it comes: the switch is on, both fields are empty, and the page says what a server is and where one comes from", async () => {
@@ -779,30 +833,71 @@ describe("the page Server", () => {
     const app = await backend(state("connecting"), {
       models: [chosen(appId(ULTRA), "no_session")],
     });
-    const { unmount } = await renderServer(SET, { recheckMs: 20 });
+    const rechecks = heldRechecks();
+    const { unmount } = await renderServer(SET, { recheckMs: HELD_MS });
     expect(stateText()).toBe(CONNECTING);
     const first = asked();
-    await waitFor(() => expect(asked()).toBeGreaterThan(first + 2));
+    for (let time = 1; time <= 3; time += 1) {
+      await rechecks.next();
+      expect(asked()).toBe(first + time);
+    }
 
     app.says(connected([PREVIEW_MODEL], []), [chosen(appId(ULTRA), "server")]);
-    await waitFor(() => expect(stateText()).toBe(CONNECTED));
-    await waitFor(() =>
-      expect(rowsOf(MODELS)).toEqual([
-        `${ULTRA_NAME} (Defaults): the server transcribes.`,
-      ]),
-    );
+    await rechecks.next();
+    expect(stateText()).toBe(CONNECTED);
+    expect(rowsOf(MODELS)).toEqual([
+      `${ULTRA_NAME} (Defaults): the server transcribes.`,
+    ]);
 
     app.says(state("unreachable"), [chosen(appId(ULTRA), "no_session")]);
-    await waitFor(() => expect(stateText()).toBe(UNREACHABLE));
-    await waitFor(() => expect(rowsOf(OFFERS)).toBeNull());
+    await rechecks.next();
+    expect(stateText()).toBe(UNREACHABLE);
+    expect(rowsOf(OFFERS)).toBeNull();
 
-    // Gone from the screen: nothing left to ask for.
+    // Gone from the screen: no timer runs, and nothing is asked.
+    const last = asked();
+    const lastModels = askedModels();
     unmount();
-    const gone = asked();
-    const goneModels = askedModels();
-    await aWhile();
-    expect(asked()).toBe(gone);
-    expect(askedModels()).toBe(goneModels);
+    await settle();
+    expect(rechecks.running()).toBe(0);
+    expect(asked()).toBe(last);
+    expect(askedModels()).toBe(lastModels);
+  });
+
+  test("closed at the very moment it is about to ask again, the page asks no more", async () => {
+    await backend(state("connecting"));
+    const rechecks = heldRechecks();
+    const { unmount } = await renderServer(SET, { recheckMs: HELD_MS });
+    const last = asked();
+    const lastModels = askedModels();
+
+    rechecks.runOut();
+    unmount();
+    await settle();
+    expect(asked()).toBe(last);
+    expect(askedModels()).toBe(lastModels);
+    expect(rechecks.running()).toBe(0);
+  });
+
+  test("closed while an answer is under way, the page sets no timer when it comes", async () => {
+    await backend(state("connecting"));
+    const rechecks = heldRechecks();
+    const { unmount } = await renderServer(SET, { recheckMs: HELD_MS });
+    const last = asked();
+    let answer: (now: ServerState) => void = () => {};
+    mockCommand(
+      "getServerState",
+      () => new Promise<ServerState>((resolve) => (answer = resolve)),
+    );
+    await rechecks.next();
+    expect(asked()).toBe(last + 1);
+    expect(rechecks.running()).toBe(0);
+
+    unmount();
+    answer(state("connecting"));
+    await settle();
+    expect(rechecks.running()).toBe(0);
+    expect(asked()).toBe(last + 1);
   });
 
   test("without an answer the page shows its fields and nothing of a link", async () => {
@@ -1061,9 +1156,10 @@ describe("Post-Processing on the Server, on the page Server", () => {
   test("the group follows the page's question as the link comes and goes, and asks none of its own", async () => {
     noDictation();
     const app = await backend(state("connecting"));
+    const rechecks = heldRechecks();
     const { unmount } = await renderServer(
       { ...SET, server_post_processing: { kind: "model", id: GEMMA } },
-      { recheckMs: 20 },
+      { recheckMs: HELD_MS },
     );
     expect(groupLine()).toBe(`${NO_SESSION} ${MODEL_NOTE}`);
     expect(picked(WHO).textContent).toContain(
@@ -1071,24 +1167,23 @@ describe("Post-Processing on the Server, on the page Server", () => {
     );
 
     app.says(postProcessing([GEMMA]));
-    await waitFor(() =>
-      expect(groupLine()).toBe(`${offersModels(GEMMA_NAME)} ${MODEL_NOTE}`),
-    );
+    await rechecks.next();
+    expect(groupLine()).toBe(`${offersModels(GEMMA_NAME)} ${MODEL_NOTE}`);
     expect(picked(WHO).textContent).not.toContain("not offered");
 
     app.says(postProcessing([]));
-    await waitFor(() =>
-      expect(groupLine()).toBe(`${OFFERS_NO_POST_PROCESSING} ${MODEL_NOTE}`),
-    );
+    await rechecks.next();
+    expect(groupLine()).toBe(`${OFFERS_NO_POST_PROCESSING} ${MODEL_NOTE}`);
     // Every question for the link came with the page's question for the
     // models: none was the group's own.
     expect(asked()).toBe(askedModels());
 
-    // Gone from the screen: nothing left to ask for.
+    // Gone from the screen: no timer runs, and nothing is asked.
+    const last = asked();
     unmount();
-    const gone = asked();
-    await aWhile();
-    expect(asked()).toBe(gone);
+    await settle();
+    expect(rechecks.running()).toBe(0);
+    expect(asked()).toBe(last);
   });
 
   test("after a choice is stored the page asks at once what holds now, and the group says it", async () => {
@@ -1502,7 +1597,8 @@ describe("Last Dictation, on the page Server", () => {
     await act(async () => {
       emitEvent("historyUpdatePayload", { action: "added", entry: next });
     });
-    await waitFor(() => expect(lastPlace()).toBe("here_instead"));
+    await settle();
+    expect(lastPlace()).toBe("here_instead");
     expect(rowsOf(LAST)).toEqual([
       `Transcribed with ${ULTRA_NAME} on this computer, because the server didn't answer, ${timeOfDay(at(10, 45), "en")}`,
     ]);

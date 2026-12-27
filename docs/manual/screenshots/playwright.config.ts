@@ -1,6 +1,5 @@
-// The manual's screenshots (`bun run manual:screenshots`): Playwright with a
-// config of its own, apart from the app's `playwright.config.ts`. It serves
-// the frontend with `vite.config.ts` here (backend mocked) and runs
+// The manual's screenshots (`bun run manual:screenshots`), taken by
+// Playwright. It serves the frontend with `vite.config.ts` here (backend mocked) and runs
 // `screenshots.spec.ts`, which writes the pictures to
 // `docs/manual/public/screenshots/`.
 import { fileURLToPath } from "node:url";

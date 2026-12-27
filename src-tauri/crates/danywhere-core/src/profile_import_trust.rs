@@ -13,10 +13,15 @@
 //!   given; keys among the file's values are ignored.
 //! - **The program of the paste method "external script"** is the one set
 //!   up here, or the file's when the user allowed exactly that path.
-//! - **The workflow** is made here, from the file's lists and mode. A
-//!   file's own is neither taken nor kept.
+//! - **The workflow** a person changed in the diagram is the file's, with
+//!   only the steps the user allowed (`profile_import_steps`). One that
+//!   isn't taken as a whole is not kept either: the lists make it here
+//!   (`workflow::stored::from_file`).
 //! - A path or address the dialog couldn't show as it is written (control
 //!   characters, invisible formatting characters) is never taken.
+//!
+//! What the steps of a workflow changed in the diagram may do is asked for
+//! the same way (`profile_import_steps`).
 //!
 //! [`needs_consent`] tells the import dialog what to ask; [`settle`] applies
 //! the answer to the values read from the file.
@@ -24,6 +29,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::profile_import_steps::{self, StepConsent};
 use crate::profiles::ProfileValues;
 use crate::settings::PasteMethod;
 
@@ -38,12 +44,15 @@ pub struct ImportConsent {
     pub external_script_path: Option<String>,
     /// The address of the profile's custom provider.
     pub custom_base_url: Option<String>,
+    /// What the steps of its workflow do beyond what the profile does.
+    #[serde(default)]
+    pub steps: Vec<StepConsent>,
 }
 
 /// Whether `text` shows as it is written: no control characters and none
 /// of the invisible formatting characters (bidirectional overrides and
 /// isolates, zero-width characters) that make a text look like another.
-fn shows_as_written(text: &str) -> bool {
+pub(crate) fn shows_as_written(text: &str) -> bool {
     !text.chars().any(|c| {
         c.is_control()
             || matches!(
@@ -56,8 +65,36 @@ fn shows_as_written(text: &str) -> bool {
                     | '\u{2060}'..='\u{206F}'
                     | '\u{FEFF}'
                     | '\u{FFF9}'..='\u{FFFB}'
+                    // Blank or without a glyph in every font.
+                    | '\u{034F}'
+                    | '\u{115F}'
+                    | '\u{1160}'
+                    | '\u{17B4}'
+                    | '\u{17B5}'
+                    | '\u{180B}'..='\u{180D}'
+                    | '\u{2028}'
+                    | '\u{2029}'
+                    | '\u{2800}'
+                    | '\u{3164}'
+                    | '\u{FFA0}'
+                    // Tags and variation selectors that can carry a text.
+                    | '\u{E0000}'..='\u{E0FFF}'
             )
     })
+}
+
+/// `text` of a file as the dialog names it: at most 200 characters, with a
+/// sign for each that wouldn't show, so that nothing hides what follows.
+pub(crate) fn for_display(text: &str) -> String {
+    let shown = |c: char| match shows_as_written(c.encode_utf8(&mut [0; 4])) {
+        true => c,
+        false => char::REPLACEMENT_CHARACTER,
+    };
+    let mut cut: String = text.chars().take(200).map(shown).collect();
+    if text.chars().nth(200).is_some() {
+        cut.push('…');
+    }
+    cut
 }
 
 /// The program `values` run to paste: the script of the paste method
@@ -93,9 +130,12 @@ pub fn needs_consent(values: &ProfileValues, here: &ProfileValues) -> ImportCons
         file.filter(|value| here != Some(*value))
             .map(str::to_string)
     };
+    let external_script_path = differs(program(values), program(here));
+    let (steps, _) = profile_import_steps::needed(values, here, external_script_path.as_deref());
     ImportConsent {
-        external_script_path: differs(program(values), program(here)),
+        external_script_path,
         custom_base_url: differs(custom_address(values), custom_address(here)),
+        steps,
     }
 }
 
@@ -104,6 +144,11 @@ pub fn needs_consent(values: &ProfileValues, here: &ProfileValues) -> ImportCons
 /// unless `consent` allows the file's value.
 pub fn settle(values: &mut ProfileValues, here: &ProfileValues, consent: &ImportConsent) {
     let asked = needs_consent(values, here);
+    let path = asked
+        .external_script_path
+        .as_deref()
+        .filter(|path| consent.external_script_path.as_deref() == Some(path));
+    profile_import_steps::settle(values, here, path, &consent.steps);
 
     // The program: the file's when it is the one set up here or the one the
     // user allowed. A path the profile doesn't run is never kept.
@@ -151,15 +196,6 @@ pub fn settle(values: &mut ProfileValues, here: &ProfileValues, consent: &Import
         }
     }
 
-    // The workflow: the one the lists make here (`workflow::stored::settle`).
-    // The file's goes whole, so nothing of it is kept to restore either. An
-    // end the person took the check of the names from there doesn't get it
-    // from the lists here.
-    if let Some(stored) = values.workflow.take() {
-        values.word_list_llm_check =
-            crate::workflow::stored::check_names::switch_after(&stored, values.word_list_llm_check);
-    }
-
     // A provider that doesn't exist here can't be the profile's.
     let known = values
         .post_process_providers
@@ -173,6 +209,7 @@ pub fn settle(values: &mut ProfileValues, here: &ProfileValues, consent: &Import
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::append_text::KeyPlatform;
     use crate::fake_app::FakeApp;
     use crate::profile_transfer::{self, KeyConflictChoice};
     use crate::profiles::{self, ensure_profiles, Profile};
@@ -189,7 +226,22 @@ mod tests {
     /// stored for OpenAI and the custom provider, and a profile "Mail" used
     /// for Mail.
     fn here() -> AppSettings {
-        let mut s = get_default_settings();
+        here_as(get_default_settings())
+    }
+
+    /// The factory's settings of each system.
+    fn factories() -> [(AppSettings, KeyPlatform); 3] {
+        [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux].map(|platform| {
+            let facts = crate::settings::SystemFacts {
+                platform: Some(platform),
+                ..Default::default()
+            };
+            (crate::settings::get_default_settings_for(&facts), platform)
+        })
+    }
+
+    /// [`here`] on a system whose factory's settings are `s`.
+    fn here_as(mut s: AppSettings) -> AppSettings {
         s.post_process_mode = PostProcessMode::WithInstructionKey;
         s.post_process_provider_id = "openai".to_string();
         s.post_process_api_keys
@@ -210,7 +262,15 @@ mod tests {
     /// A profile file from another computer: the factory values there with
     /// `change`, used for `apps`, exported without a key.
     fn file(apps: &[&str], change: impl FnOnce(&mut ProfileValues)) -> String {
-        let mut theirs = get_default_settings();
+        file_from(&get_default_settings(), apps, change)
+    }
+
+    fn file_from(
+        theirs: &AppSettings,
+        apps: &[&str],
+        change: impl FnOnce(&mut ProfileValues),
+    ) -> String {
+        let mut theirs = theirs.clone();
         theirs.post_process_mode = PostProcessMode::WithInstructionKey;
         theirs.post_process_provider_id = "openai".to_string();
         ensure_profiles(&mut theirs);
@@ -460,17 +520,35 @@ mod tests {
         );
     }
 
+    /// What a profile with the shortcuts of `here` and another provider asks
+    /// for: that earlier dictations go there, where a shortcut of any of the
+    /// lists sends them.
+    fn earlier_dictations_elsewhere(here: &AppSettings) -> ImportConsent {
+        let mut ends = [&here.end_keys, &here.hold_keys, &here.instruction_keys]
+            .into_iter()
+            .flatten();
+        let sends = ends.any(|end| end.send_context);
+        let steps = sends.then_some(StepConsent::EarlierDictations);
+        ImportConsent {
+            steps: steps.into_iter().collect(),
+            ..Default::default()
+        }
+    }
+
     #[test]
     fn the_custom_address_set_up_here_needs_no_consent_and_keeps_its_key() {
-        let here = here();
-        let yaml = file(&[], |values| {
-            values.post_process_provider_id = "custom".to_string();
-        });
-        let shown = profile_transfer::preview(&yaml, &here).expect("a preview");
-        assert_eq!(shown.needs_consent, ImportConsent::default());
-        let imported = import(&here, &yaml, &ImportConsent::default());
-        assert_eq!(imported.values.post_process_provider_id, "custom");
-        assert_eq!(key(&imported.values, "custom"), Some(HERE_CUSTOM_KEY));
+        for (factory, system) in factories() {
+            let here = here_as(factory.clone());
+            let yaml = file_from(&factory, &[], |values| {
+                values.post_process_provider_id = "custom".to_string();
+            });
+            let shown = profile_transfer::preview(&yaml, &here).expect("a preview");
+            let asked = earlier_dictations_elsewhere(&here);
+            assert_eq!(shown.needs_consent, asked, "{system:?}");
+            let imported = import(&here, &yaml, &ImportConsent::default());
+            assert_eq!(imported.values.post_process_provider_id, "custom");
+            assert_eq!(key(&imported.values, "custom"), Some(HERE_CUSTOM_KEY));
+        }
     }
 
     #[test]
@@ -495,6 +573,7 @@ mod tests {
         let consent = ImportConsent {
             external_script_path: Some(script.to_string()),
             custom_base_url: Some(address.to_string()),
+            ..Default::default()
         };
         let imported = import(&here, &yaml, &consent);
         assert_eq!(imported.values.paste_method, here.paste_method);
@@ -518,6 +597,7 @@ mod tests {
             ImportConsent {
                 external_script_path: Some(FILE_SCRIPT.to_string()),
                 custom_base_url: Some(FILE_CUSTOM_URL.to_string()),
+                ..Default::default()
             }
         );
         // An ordinary file asks nothing.
@@ -600,7 +680,7 @@ mod tests {
         }
     }
 
-    // The workflow: made here from the file's lists.
+    // The workflow: the file's, without what was refused.
 
     /// A file whose workflow was changed in the diagram: an end whose steps
     /// hold values of their own and send a text and a key.
@@ -751,9 +831,25 @@ mod tests {
     fn an_imported_profile_post_processes_as_its_values_say() {
         let yaml = file_with_a_changed_workflow(|_| {});
         let (lists, lists_id) = imported_without_its_workflow(&yaml);
-        let by_lists: Vec<_> = exits_run_with(&lists.settings(), &lists_id)
+        // The end whose steps send them to another provider sends none
+        // without consent; the others do as the lists say.
+        let file: serde_json::Value = serde_saphyr::from_str(&yaml).expect("reads");
+        let exits = &file["profile"]["values"]["workflow"]["exits"];
+        let elsewhere: Vec<_> = exits
+            .as_array()
+            .expect("exits")
             .iter()
-            .map(|exit| exit.earlier_dictations)
+            .map(|exit| {
+                exit["steps"]
+                    .to_string()
+                    .contains("post_process_provider_id")
+            })
+            .collect();
+        assert!(elsewhere.contains(&true));
+        let expected: Vec<_> = exits_run_with(&lists.settings(), &lists_id)
+            .iter()
+            .zip(&elsewhere)
+            .map(|(exit, elsewhere)| exit.earlier_dictations && !elsewhere)
             .collect();
         let (app, id) = imported_here(&yaml, &ImportConsent::default());
         for settings in also_brought_back(&app, &id) {
@@ -762,7 +858,8 @@ mod tests {
                 assert_eq!(exit.values.post_process_provider_id, "openai");
             }
             let along: Vec<_> = exits.iter().map(|exit| exit.earlier_dictations).collect();
-            assert_eq!(along, by_lists);
+            assert_eq!(elsewhere.len(), along.len());
+            assert_eq!(along, expected);
         }
     }
 
@@ -786,7 +883,7 @@ mod tests {
     }
 
     #[test]
-    fn a_files_changed_workflow_is_neither_taken_nor_kept() {
+    fn nothing_refused_of_a_files_changed_workflow_is_stored_or_offered() {
         let yaml = file_with_a_changed_workflow(|_| {});
         let file: serde_json::Value = serde_saphyr::from_str(&yaml).expect("reads");
         let changed = &file["profile"]["values"]["workflow"];
@@ -810,7 +907,12 @@ mod tests {
 
     #[test]
     fn a_profile_exported_here_imports_here_as_it_was() {
-        let mut here = here();
+        for (factory, system) in factories() {
+            imports_as_it_was(here_as(factory), system);
+        }
+    }
+
+    fn imports_as_it_was(mut here: AppSettings, system: KeyPlatform) {
         let mut work = profiles::profile_for_test(&here, "work", "Work", |values| {
             values.selected_language = "fr".to_string();
             values.post_process_provider_id = "custom".to_string();
@@ -830,9 +932,10 @@ mod tests {
         assert!(expected.workflow.is_some());
         let yaml = profile_transfer::build_export(&here, "work", "Standard", None).expect("a file");
         here.profiles.remove(1);
-        let shown = profile_transfer::preview(&yaml, &here).expect("a preview");
-        assert_eq!(shown.needs_consent, ImportConsent::default());
-        let imported = import(&here, &yaml, &ImportConsent::default());
+        let asked = profile_transfer::preview(&yaml, &here).expect("a preview");
+        let asked = asked.needs_consent;
+        assert_eq!(asked, earlier_dictations_elsewhere(&here), "{system:?}");
+        let imported = import(&here, &yaml, &asked);
         assert_eq!(imported.values, expected);
         assert_eq!(imported.apps, work.apps);
     }
