@@ -1278,7 +1278,8 @@ impl TranscriptionJobManager {
         } else {
             instruction.clone()
         };
-        // DanyWhere: an entry deleted meanwhile goes to no language model.
+        // DanyWhere: a job cancelled meanwhile, also by its entry's deletion,
+        // asks no language model.
         if cancelled.load(Ordering::Acquire) {
             keep_recording();
             return Ok(JobEnd::Cancelled);
@@ -1463,7 +1464,8 @@ impl TranscriptionJobManager {
                 instruction,
             ),
         };
-        // DanyWhere: an entry deleted meanwhile goes to no language model.
+        // DanyWhere: a job cancelled meanwhile, also by its entry's deletion,
+        // asks no language model.
         if cancelled.load(Ordering::Acquire) {
             return Ok(JobEnd::Cancelled);
         }

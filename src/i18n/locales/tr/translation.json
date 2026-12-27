@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "“{{name}}” silinsin mi?",
-        "description": "Ayarları ve kendi kelime listeleri de onunla birlikte silinir. Prompt'lar kalır: tüm profillere aittir. Bu işlem geri alınamaz.",
+        "description": "Ayarları ve kendi kelime listeleri de onunla birlikte silinir. Prompt'lar kalır: tüm profillere aittir. Bu işlemi on saniye boyunca geri alabilirsiniz.",
         "switchesTo": "Bu etkin profil olduğundan önce “{{name}}” etkin hale gelir.",
         "confirm": "Profili Sil"
+      },
+      "undo": {
+        "deleted": "“{{name}}” profili silindi.",
+        "notInUse": "“{{name}}” profili geri geldi, ancak bir dikte sürdüğü için etkin değil."
       },
       "apps": {
         "label": "Otomatik kullanıldığı yerler:",
@@ -1395,6 +1399,7 @@
         "placeholder": "Kelime ekle",
         "add": "Ekle",
         "remove": "{{word}} Kaldır",
+        "removed": "Kaldırıldı: {{words}}",
         "duplicate": "\"{{word}}\" zaten mevcut"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "Bu kendi değerleri yeniden temel ayarları izleyecek:"
       },
+      "undo": {
+        "value": "“{{setting}}”, “{{profile}}” profilinde yeniden temel değeri izliyor.",
+        "default": "“{{setting}}” için temel değer değiştirildi.",
+        "page": "“{{profile}}” profilinin “{{page}}” sayfası temel ayarlara sıfırlandı.",
+        "profile": "“{{profile}}” tamamen temel ayarlara sıfırlandı."
+      },
       "bar": {
         "onlyFor": "“{{setting}}” artık yalnızca “{{name}}” için geçerli.",
         "changeDefault": "Bunun yerine temel değeri değiştir",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Tuşu değiştir",
         "prompt": "Prompt",
         "promptMissing": "Prompt eksik",
-        "allWays_zero": "Bu, bu sona ulaşılan {{count}} yolun hepsinde geçerlidir.",
-        "allWays_one": "Bu, bu sona nereden ulaşılırsa ulaşılsın geçerlidir.",
-        "allWays_two": "Bu, bu sona ulaşılan {{count}} yolun hepsinde geçerlidir.",
-        "allWays_few": "Bu, bu sona ulaşılan {{count}} yolun hepsinde geçerlidir.",
-        "allWays_many": "Bu, bu sona ulaşılan {{count}} yolun hepsinde geçerlidir.",
-        "allWays_other": "Bu, bu sona ulaşılan {{count}} yolun hepsinde geçerlidir.",
+        "sharedEnd": "Bu, şunların da sonu: {{ways}}. Aynı adımlar, aynı prompt; bunlarda değiştirdiğiniz her şey orada da geçerli olur.",
+        "sharedPostProcess": "O zaman metin şunlarda da bir dil modeline gider: {{ways}}.",
+        "sharedSendKey": "O zaman tuşa şunlarda da basılır: {{ways}}.",
+        "sharedCommand": "{{command}} komutu",
+        "sharedMore": "{{n}} tane daha",
+        "savedShared": "Kaydedildi, şunlar için de geçerli: {{ways}}.",
+        "nowPostProcess": "Artık orada da metin bir dil modeline gidiyor.",
+        "nowSendKey": "Artık orada da şu tuşa basılıyor: {{keys}}.",
         "piecesTitle": "Bu çıkıştaki parçalar",
         "piecesAsDefaults": "İş akışının varsayılanları gibi.",
         "asWorkflow": "iş akışının varsayılanları gibi",

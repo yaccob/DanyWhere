@@ -1939,6 +1939,7 @@ mod previous;
 mod runs;
 mod start_over;
 mod template;
+pub(crate) use beside_lists::{brought_beside, same_lists};
 pub use beside_lists::{
     keep_changed, leaves_changed, replaced_by, replaced_by_steps, ReplacedWorkflows,
 };
@@ -1953,7 +1954,7 @@ pub use runs::{
     lists_beside, lists_read_by, runs, Source,
 };
 pub use start_over::start_over;
-pub use template::{apply_template, undo_template, TemplateUndo};
+pub use template::{apply_template, hold_as_it_was, undo_template, TemplateUndo};
 
 #[cfg(test)]
 pub(super) mod tests;

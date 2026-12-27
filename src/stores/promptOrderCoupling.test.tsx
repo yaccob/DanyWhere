@@ -3,17 +3,33 @@
 // whose the defaults took meanwhile. The backend's side of "Undo" is tested in
 // `prompt_library/taken_back/tests.rs`.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { AppSettings, DeletedPrompt, PlannedChange } from "@/bindings";
+import type {
+  AppSettings,
+  DeletedPrompt,
+  Held,
+  PlannedChange,
+  PromptOrderEntry,
+  Scope,
+  TakenItem,
+  TakenValues,
+} from "@/bindings";
 import { commands } from "@/bindings";
 import { runCoupling } from "@/components/settings/profiles/scope/profileWriter";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { setBackendSettings } from "@/test/render";
+import {
+  changeDefaultInstead,
+  resetValue,
+  takeBackValues,
+} from "@/components/settings/profiles/scope/valueUndo";
 import { promptOrdersReplaced } from "./promptOrderCoupling";
 import { usePromptUndoStore } from "./promptUndoStore";
 import { useSettingsStore } from "./settingsStore";
+import { useValueUndoStore } from "./valueUndoStore";
 
 const ORDER = "post_process_prompt_order";
+const NOTHING: TakenValues = { items: [], orders: [], workflows: [] };
 const NAMES = ["work", "home", "notes"];
 
 /** Who has the prompt active: the defaults, and each profile with prompts of
@@ -68,17 +84,17 @@ const back = ({ own }: Uses): Uses => {
 const couple = (change: PlannedChange) => {
   const run = () =>
     change.kind === "use_as_default"
-      ? commands.useProfileValueAsDefault(change.id, change.field)
+      ? commands.useProfileValueAsDefault(change.id, change.field, null, [])
       : change.kind === "reset_profile"
-        ? commands.resetWholeProfile(change.id)
-        : commands.resetProfileValues("work", []);
+        ? commands.resetWholeProfile(change.id, [])
+        : commands.resetProfileValues("work", [], []);
   return runCoupling(run, [change]);
 };
 
 beforeEach(() => {
-  mockCommand("useProfileValueAsDefault", async () => ok(null));
-  mockCommand("resetWholeProfile", async () => ok(null));
-  mockCommand("resetProfileValues", async () => ok(null));
+  mockCommand("useProfileValueAsDefault", async () => ok(NOTHING));
+  mockCommand("resetWholeProfile", async () => ok(NOTHING));
+  mockCommand("resetProfileValues", async () => ok(NOTHING));
   mockCommand("getWorkflowsReplacedBy", async () => ({
     layers: [],
     follows: [],
@@ -188,5 +204,86 @@ describe("a deleted prompt that comes back", () => {
         wrong.push(`${steps.join(", ")}: ${JSON.stringify(now)}`);
     }
     expect(wrong.length).toBe(0);
+  });
+
+  test("is active where it would be without the deleting, also where a change of the order was taken back, in random sequences", async () => {
+    let seed = 695;
+    const below = (n: number) => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % n;
+    };
+    const wrong: string[] = [];
+    for (let round = 0; round < 200; round++) {
+      // `uses` goes on as if the prompt were there all the time.
+      const uses: Uses = { defaults: below(2) === 0, own: {} };
+      for (const id of NAMES) if (below(2) === 0) uses.own[id] = below(2) === 0;
+      usePromptUndoStore.setState({ notices: [] });
+      stored(uses);
+      const deleteAt = below(4);
+      const steps: string[] = [JSON.stringify(uses)];
+      for (let step = 0; step < 4; step++) {
+        if (step === deleteAt) {
+          deleting(uses);
+          steps.push("delete");
+        }
+        const id = NAMES[below(NAMES.length)];
+        if (!(id in uses.own)) continue;
+        const adopts = below(2) === 0;
+        const before = structuredClone(uses);
+        const gone = step >= deleteAt;
+        const order = (active: boolean): Held => ({
+          kind: "value",
+          value: (gone ? [] : [{ id: "p", active }]) as PromptOrderEntry[],
+        });
+        const scope: Scope = { kind: "profile", id };
+        const item = { field: ORDER, entry: null, checked: true };
+        const items: TakenItem[] = [
+          {
+            ...item,
+            scope,
+            before: order(uses.own[id]),
+            after: { kind: "nothing" },
+          },
+        ];
+        if (adopts && uses.defaults !== uses.own[id])
+          items.unshift({
+            ...item,
+            scope: { kind: "defaults" },
+            before: order(uses.defaults),
+            after: order(uses.own[id]),
+          });
+        const answer = ok({ items, orders: [], workflows: [] });
+        const after = structuredClone(uses);
+        if (adopts) after.defaults = after.own[id];
+        delete after.own[id];
+        const change = async () => {
+          setBackendSettings(settingsOf(after));
+          return answer;
+        };
+        mockCommand("resetProfileValues", change);
+        mockCommand("useProfileValueAsDefault", change);
+        mockCommand("takeBackProfileValues", async () => {
+          setBackendSettings(settingsOf(before));
+          return ok(null);
+        });
+        await (adopts
+          ? changeDefaultInstead(id, ORDER, undefined, [adopt(id)])
+          : resetValue(id, [ORDER]));
+        steps.push(`${adopts ? "adopt" : "reset"} ${id}`);
+        // The prompt may go between the change and its "Undo".
+        if (step + 1 === deleteAt && below(2) === 0) {
+          deleting(after);
+          steps.push("delete between");
+          step = 4;
+        }
+        await takeBackValues(useValueUndoStore.getState().notices[0]);
+        steps.push("back");
+      }
+      if (usePromptUndoStore.getState().notices.length === 0) continue;
+      const now = back(uses);
+      if (JSON.stringify(now) !== JSON.stringify(uses))
+        wrong.push(`${steps.join(", ")}: ${JSON.stringify(now)}`);
+    }
+    expect(wrong).toEqual([]);
   });
 });

@@ -15,12 +15,12 @@ use serde_json::Value;
 use specta::Type;
 
 use super::WordList;
-use crate::back_in_place::{place, with_earlier};
+use crate::back_in_place::{in_order, place, with_earlier};
 use crate::profile_layers::{self, Scope};
 use crate::profiles::{self, Profile, ProfileValues};
 use crate::settings::AppSettings;
 
-const LISTS: &str = "word_lists";
+pub(super) const LISTS: &str = "word_lists";
 const ACTIVE: &str = "active_word_list_id";
 
 /// A deleted list, with what "Undo" needs to put it back.
@@ -45,14 +45,14 @@ pub struct DeletedWordList {
 }
 
 /// The values of `scope`.
-fn values_of(settings: &AppSettings, scope: &Scope) -> Result<ProfileValues, String> {
+pub(super) fn values_of(settings: &AppSettings, scope: &Scope) -> Result<ProfileValues, String> {
     match scope {
         Scope::Defaults => Ok(profiles::default_values(settings)),
         Scope::Profile { id } => Ok(profile_of(settings, id)?.values.clone()),
     }
 }
 
-fn profile_of<'a>(settings: &'a AppSettings, id: &str) -> Result<&'a Profile, String> {
+pub(super) fn profile_of<'a>(settings: &'a AppSettings, id: &str) -> Result<&'a Profile, String> {
     settings
         .profiles
         .iter()
@@ -61,7 +61,7 @@ fn profile_of<'a>(settings: &'a AppSettings, id: &str) -> Result<&'a Profile, St
 }
 
 /// Whether `profile` holds the list `id` as its own.
-fn holds_own(profile: &Profile, id: &str) -> bool {
+pub(super) fn holds_own(profile: &Profile, id: &str) -> bool {
     let held = profile.own_entries.get(LISTS);
     held.is_some_and(|held| held.own.contains(id))
 }
@@ -117,10 +117,14 @@ pub fn delete_list(
 }
 
 /// The ids of `lists` in their order, with those of `earlier` that are gone
-/// at their places among them.
+/// at their places among them, and those both know in its order.
 fn order_with(lists: &[WordList], earlier: &[String]) -> Vec<String> {
     let order = lists.iter().map(|list| list.id.clone()).collect();
-    with_earlier(order, earlier, String::as_str)
+    in_order(
+        with_earlier(order, earlier, String::as_str),
+        earlier,
+        String::as_str,
+    )
 }
 
 /// Sets the lists of `scope` to its own with the deleted one among them.

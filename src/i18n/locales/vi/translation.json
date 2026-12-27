@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Xóa “{{name}}”?",
-        "description": "Cài đặt và danh sách từ riêng của hồ sơ cũng bị xóa theo. Các câu lệnh vẫn còn: chúng thuộc về mọi hồ sơ. Không thể hoàn tác.",
+        "description": "Cài đặt và danh sách từ riêng của hồ sơ cũng bị xóa theo. Các câu lệnh vẫn còn: chúng thuộc về mọi hồ sơ. Bạn có thể hoàn tác trong mười giây.",
         "switchesTo": "Đây là hồ sơ đang dùng, nên “{{name}}” sẽ được dùng trước.",
         "confirm": "Xóa hồ sơ"
+      },
+      "undo": {
+        "deleted": "Đã xóa hồ sơ “{{name}}”.",
+        "notInUse": "Hồ sơ “{{name}}” đã trở lại nhưng chưa được dùng vì đang có một lượt đọc chính tả."
       },
       "apps": {
         "label": "Tự động dùng trong:",
@@ -1395,6 +1399,7 @@
         "placeholder": "Thêm một từ",
         "add": "Thêm",
         "remove": "Xóa {{word}}",
+        "removed": "Đã xóa: {{words}}",
         "duplicate": "\"{{word}}\" đã tồn tại"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "Các giá trị riêng này sẽ theo lại cài đặt cơ bản:"
       },
+      "undo": {
+        "value": "“{{setting}}” theo lại giá trị cơ bản trong “{{profile}}”.",
+        "default": "Đã đổi giá trị cơ bản của “{{setting}}”.",
+        "page": "Đã đặt lại “{{page}}” của “{{profile}}” về cài đặt cơ bản.",
+        "profile": "Đã đặt lại hoàn toàn “{{profile}}” về cài đặt cơ bản."
+      },
       "bar": {
         "onlyFor": "“{{setting}}” giờ chỉ áp dụng cho “{{name}}”.",
         "changeDefault": "Đổi giá trị cơ bản thay vào đó",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Đổi phím",
         "prompt": "Câu lệnh",
         "promptMissing": "Thiếu câu lệnh",
-        "allWays_zero": "Điều này áp dụng cho kết thúc này trên cả {{count}} đường dẫn tới nó.",
-        "allWays_one": "Điều này áp dụng cho kết thúc này trên cả {{count}} đường dẫn tới nó.",
-        "allWays_two": "Điều này áp dụng cho kết thúc này trên cả {{count}} đường dẫn tới nó.",
-        "allWays_few": "Điều này áp dụng cho kết thúc này trên cả {{count}} đường dẫn tới nó.",
-        "allWays_many": "Điều này áp dụng cho kết thúc này trên cả {{count}} đường dẫn tới nó.",
-        "allWays_other": "Điều này áp dụng cho kết thúc này trên cả {{count}} đường dẫn tới nó.",
+        "sharedEnd": "Đây cũng là kết thúc của {{ways}}: cùng các bước, cùng câu lệnh. Những gì bạn đổi ở đây cũng áp dụng ở đó.",
+        "sharedPostProcess": "Khi đó văn bản cũng được gửi đến mô hình ngôn ngữ với {{ways}}.",
+        "sharedSendKey": "Khi đó phím cũng được nhấn với {{ways}}.",
+        "sharedCommand": "lệnh {{command}}",
+        "sharedMore": "{{n}} cách khác",
+        "savedShared": "Đã lưu, cũng áp dụng cho {{ways}}.",
+        "nowPostProcess": "Ở đó, văn bản giờ cũng được gửi đến mô hình ngôn ngữ.",
+        "nowSendKey": "Ở đó, {{keys}} giờ cũng được nhấn.",
         "piecesTitle": "Các mẩu ở lối ra này",
         "piecesAsDefaults": "Như giá trị mặc định của quy trình.",
         "asWorkflow": "như giá trị mặc định của quy trình",

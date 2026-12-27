@@ -323,7 +323,8 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
               />
               <WordChips
                 words={editingWords}
-                onChange={handleWords}
+                of={{ kind: "list", id: editing.id }}
+                onRemove={(remove) => void run(remove)}
                 disabled={busy}
               />
             </div>

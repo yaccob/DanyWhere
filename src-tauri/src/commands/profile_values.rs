@@ -5,10 +5,12 @@
 use crate::app_ports::AppSide;
 use tauri::AppHandle;
 
-use crate::settings_store::update_settings;
+use crate::settings_store::{self, update_settings, update_settings_made};
 use danywhere_core::profile_layers;
+use danywhere_core::profile_layers::taken_back::{self, ListOrder, TakenValues, TakenWorkflow};
 use danywhere_core::profile_layers::{ProfileField, ResetRefused, Scope};
-use danywhere_core::settings::AppSettings;
+use danywhere_core::settings::{system_platform, AppSettings};
+use danywhere_core::workflow::stored::MadeBy;
 
 /// Runs `change` on the stored settings, stores them and applies what
 /// changed for the values in use (`profile_effects::apply`).
@@ -23,6 +25,20 @@ pub(super) fn change<T>(
     })?;
     danywhere_core::profile_effects::apply(&AppSide::of(app), &before, &after);
     Ok(out.expect("a change that landed"))
+}
+
+/// [`change`] that takes values away: what `take_back_profile_values` needs
+/// for "Undo" is the answer. `earlier`: the orders the changes before it
+/// answered with that can still be taken back.
+fn change_taking(
+    app: &AppHandle,
+    earlier: &[ListOrder],
+    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
+) -> Result<TakenValues, String> {
+    let (before, after) = update_settings(app, change)?;
+    danywhere_core::profile_effects::apply(&AppSide::of(app), &before, &after);
+    let taken = TakenValues::between(&before, &after, earlier, system_platform());
+    Ok(settings_store::taken_for_window(app, taken))
 }
 
 /// Every field of a profile's values with how it couples: the interface
@@ -59,11 +75,17 @@ pub fn hold_profile_value(app: AppHandle, id: String, field: String) -> Result<(
 }
 
 /// Couples `fields` of profile `id` (every value without them) to the
-/// defaults again, as a whole or not at all; a refusal names the value that
-/// can't follow them (`profile_layers::reset_or_name`).
-fn reset(app: &AppHandle, id: &str, fields: Option<&[String]>) -> Result<(), ResetRefused> {
+/// defaults again, as a whole or not at all, and answers what it took; a
+/// refusal names the value that can't follow them
+/// (`profile_layers::reset_or_name`).
+fn reset(
+    app: &AppHandle,
+    id: &str,
+    fields: Option<&[String]>,
+    earlier: &[ListOrder],
+) -> Result<TakenValues, ResetRefused> {
     let mut refused = None;
-    change(app, |settings| {
+    change_taking(app, earlier, |settings| {
         profile_layers::reset_or_name(settings, id, fields)
             .map_err(|refusal| refused.insert(refusal).reason.clone())
     })
@@ -78,28 +100,37 @@ pub fn reset_profile_values(
     app: AppHandle,
     id: String,
     fields: Vec<String>,
-) -> Result<(), ResetRefused> {
-    reset(&app, &id, Some(&fields))
+    earlier: Vec<ListOrder>,
+) -> Result<TakenValues, ResetRefused> {
+    reset(&app, &id, Some(&fields), &earlier)
 }
 
 /// Couples every value of profile `id` to the defaults again (P8), all of
 /// them or, refused, none; name and applications stay.
 #[tauri::command]
 #[specta::specta]
-pub fn reset_whole_profile(app: AppHandle, id: String) -> Result<(), ResetRefused> {
-    reset(&app, &id, None)
+pub fn reset_whole_profile(
+    app: AppHandle,
+    id: String,
+    earlier: Vec<ListOrder>,
+) -> Result<TakenValues, ResetRefused> {
+    reset(&app, &id, None, &earlier)
 }
 
-/// "Change the default instead" (P7.3).
+/// "Change the default instead" (P7.3): the defaults take the profile's
+/// value, or its `entry` of a list, and the profile follows them in it again.
 #[tauri::command]
 #[specta::specta]
 pub fn use_profile_value_as_default(
     app: AppHandle,
     id: String,
     field: String,
-) -> Result<(), String> {
-    change(&app, |settings| {
-        profile_layers::adopt_as_default(settings, &id, &field)
+    entry: Option<String>,
+    earlier: Vec<ListOrder>,
+) -> Result<TakenValues, String> {
+    change_taking(&app, &earlier, |settings| match &entry {
+        Some(entry) => taken_back::adopt_entry_as_default(settings, &id, &field, entry),
+        None => profile_layers::adopt_as_default(settings, &id, &field),
     })
 }
 
@@ -141,8 +172,41 @@ pub fn reset_profile_entry(
     id: String,
     field: String,
     entry_id: String,
-) -> Result<(), String> {
-    change(&app, |settings| {
+    earlier: Vec<ListOrder>,
+) -> Result<TakenValues, String> {
+    change_taking(&app, &earlier, |settings| {
         profile_layers::reset_entry(settings, &id, &field, &entry_id)
     })
+}
+
+/// Takes back what the commands above answered with, one or several shown as
+/// one, in the order they were made: all of it or, refused, nothing. `owed`:
+/// the workflows of those taken back while these stood.
+#[tauri::command]
+#[specta::specta]
+pub fn take_back_profile_values(
+    app: AppHandle,
+    taken: Vec<TakenValues>,
+    owed: Vec<TakenWorkflow>,
+) -> Result<(), String> {
+    let taken = settings_store::taken_from_window(&app, taken);
+    let (before, after) = update_settings_made(&app, MadeBy::TakenBack, |settings| {
+        taken_back::take_all_back(settings, &taken, &owed, system_platform())
+    })?;
+    danywhere_core::profile_effects::apply(&AppSide::of(&app), &before, &after);
+    Ok(())
+}
+
+/// Whether [`take_back_profile_values`] would bring anything back now, for
+/// each of `notices`: a value set anew since stays.
+#[tauri::command]
+#[specta::specta]
+pub fn can_take_back_profile_values(app: AppHandle, notices: Vec<Vec<TakenValues>>) -> Vec<bool> {
+    let settings = settings_store::get_settings(&app);
+    let can = |taken| {
+        let taken = settings_store::taken_from_window(&app, taken);
+        let mut taken = taken.iter();
+        taken.any(|taken| taken_back::can_take_back(&settings, taken))
+    };
+    notices.into_iter().map(can).collect()
 }

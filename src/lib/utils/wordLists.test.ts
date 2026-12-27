@@ -7,7 +7,6 @@ import {
   cleanListWords,
   newWordListId,
   normalizeWord,
-  removeWord,
 } from "./wordLists";
 
 // Words are cleaned the way the global list always cleaned them.
@@ -43,8 +42,6 @@ assert.deepEqual(addWord([], "x".repeat(50)), {
   kind: "added",
   words: ["x".repeat(50)],
 });
-
-assert.deepEqual(removeWord(["a", "b", "c"], "b"), ["a", "c"]);
 
 // The active-list dropdown: "none" is a value of its own, and an id that
 // names no list shows as none.

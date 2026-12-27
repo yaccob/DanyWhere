@@ -627,6 +627,10 @@ impl CoordinatorState {
             (Some(meant), _) if input.external.is_some() => meant.map(|_| Press::tap()),
             (Some(meant), _) => meant,
             (None, Some(pending)) if self.follow.has_states() => Some(pending.press.clone()),
+            // A key whose release is drawn as no hold shortcut's end.
+            (None, _) if self.stage == Stage::Processing && input.is_pressed => {
+                press.or_else(|| self.follow.drawn_press(&input.binding_id))
+            }
             (None, _) => press,
         };
 
@@ -1221,7 +1225,7 @@ impl CoordinatorState {
         }
         // DanyWhere: a tap-through press whose hold isn't reported yet
         // starts secretly; its tap may still take it back.
-        if pending.tap_through && !pending.held && !pending.locked {
+        if pending.tap_through && !pending.held {
             return Some(self.begin_secretly(
                 pending.binding_id,
                 pending.hotkey_string,
@@ -1608,6 +1612,11 @@ fn handle_step(
                 input.roles = runner.roles(&input.binding_id);
             }
             if let Some(effect) = state.on_tap_through(input, phase, now) {
+                // A tap whose recording runs on was no key typed.
+                if tapped && matches!(effect, Effect::Reveal { .. }) {
+                    crate::tapped_key_log::write_out();
+                    tapped = false;
+                }
                 run_effect(runner, state, reported, effect);
             }
         }

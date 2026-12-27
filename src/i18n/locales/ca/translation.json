@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Voleu suprimir «{{name}}»?",
-        "description": "També se'n suprimeixen la configuració i les llistes de paraules pròpies. Les indicacions es mantenen: són de tots els perfils. No es pot desfer.",
+        "description": "També se'n suprimeixen la configuració i les llistes de paraules pròpies. Les indicacions es mantenen: són de tots els perfils. Ho pots desfer durant deu segons.",
         "switchesTo": "És el perfil actiu, així que primer s'activa «{{name}}».",
         "confirm": "Suprimeix el perfil"
+      },
+      "undo": {
+        "deleted": "S'ha suprimit el perfil «{{name}}».",
+        "notInUse": "El perfil «{{name}}» ha tornat, però no està actiu perquè hi ha un dictat en curs."
       },
       "apps": {
         "label": "S'usa automàticament a:",
@@ -1395,6 +1399,7 @@
         "placeholder": "Afegiu una paraula",
         "add": "Afegiu",
         "remove": "Suprimiu {{word}}",
+        "removed": "Suprimit: {{words}}",
         "duplicate": "«{{word}}» ja existeix"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "Aquests valors propis tornaran a seguir la configuració bàsica:"
       },
+      "undo": {
+        "value": "«{{setting}}» torna a seguir el valor bàsic a «{{profile}}».",
+        "default": "Valor bàsic de «{{setting}}» canviat.",
+        "page": "«{{page}}» de «{{profile}}» s'ha restablert a la configuració bàsica.",
+        "profile": "«{{profile}}» s'ha restablert del tot a la configuració bàsica."
+      },
       "bar": {
         "onlyFor": "«{{setting}}» ara només s'aplica a «{{name}}».",
         "changeDefault": "Canvia el valor bàsic en lloc d'això",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Canvia la tecla",
         "prompt": "Indicació",
         "promptMissing": "Falta la indicació",
-        "allWays_zero": "Això val per a aquest final en les {{count}} maneres d'arribar-hi.",
-        "allWays_one": "Això val per a aquest final allà on s'arribi.",
-        "allWays_two": "Això val per a aquest final en les {{count}} maneres d'arribar-hi.",
-        "allWays_few": "Això val per a aquest final en les {{count}} maneres d'arribar-hi.",
-        "allWays_many": "Això val per a aquest final en les {{count}} maneres d'arribar-hi.",
-        "allWays_other": "Això val per a aquest final en les {{count}} maneres d'arribar-hi.",
+        "sharedEnd": "Aquest també és el final per a {{ways}}: els mateixos passos, la mateixa indicació. El que s'hi canviï també val allà.",
+        "sharedPostProcess": "Aleshores el text també va a un model de llenguatge amb {{ways}}.",
+        "sharedSendKey": "Aleshores la tecla també es prem amb {{ways}}.",
+        "sharedCommand": "l'ordre {{command}}",
+        "sharedMore": "{{n}} més",
+        "savedShared": "Desat, també val per a {{ways}}.",
+        "nowPostProcess": "Allà també, el text va ara a un model de llenguatge.",
+        "nowSendKey": "Allà també es prem ara {{keys}}.",
         "piecesTitle": "Peces en aquesta sortida",
         "piecesAsDefaults": "Com els valors per defecte del flux de treball.",
         "asWorkflow": "com els valors per defecte del flux de treball",

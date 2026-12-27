@@ -86,7 +86,7 @@ Une boîte ou un cercle se modifie là où il est : cliquez dessus, et un petit 
    - **La durée de maintien,** à une boîte avec **maintenir** : combien de temps la touche doit rester enfoncée. **pour toutes** la change pour chaque boîte de ce genre, **ici seulement** donne à cette boîte une durée propre.
    - **Les étapes :** elles figurent dans le champ comme dans la boîte, une par ligne. **×** retire une étape, les flèches la déplacent et **Ajouter une étape** en ajoute une. Cliquez sur une étape pour voir ce qu'elle fait et ce que vous pouvez régler pour elle.
    - **Où elle mène :** choisissez un autre cercle sous **Mène à**, ou cliquez sur **Choisir dans le schéma**, puis sur le cercle. Pendant ce choix, le champ n'est qu'une ligne, pour ne cacher aucun cercle.
-   - **La boîte elle-même :** **Supprimer la sortie** la retire. Ne retirez pas la boîte **relâcher** d'une touche que vous maintenez : sans elle, cette touche ne démarre plus rien. Si c'est arrivé, ajoutez de nouveau la boîte, ou rétablissez le flux de travail avec **État précédent**.
+   - **La boîte elle-même :** **Supprimer la sortie** la retire. Ne retirez pas la boîte **relâcher** d'une touche que vous maintenez : sans elle, un enregistrement peut continuer après que vous avez relâché la touche, et une touche qui ne démarre qu'en la maintenant ne démarre plus rien. **Annuler** dans le menu de la barre système termine un tel enregistrement sans son texte. Si c'est arrivé, ajoutez de nouveau la boîte, ou rétablissez le flux de travail avec **État précédent**.
    - Sous **Plus** se trouve ce dont vous avez moins souvent besoin : l'**Événement**, le nom, les étapes qui ne figurent dans aucune boîte et les morceaux.
 3. Fermez le champ avec sa croix, avec <kbd>Échap</kbd> ou d'un clic à côté des boîtes. Ce que vous y avez saisi est enregistré.
 
@@ -97,7 +97,7 @@ Le schéma reste où il est pendant que vous travaillez : une modification ne d�
 Pour ajouter un chemin depuis un cercle, cliquez sur le cercle, ou sur **Ajouter une sortie** à côté de lui dans la liste. Choisissez la touche, ce qu'elle fait et où elle mène ; avec **Choisir dans le schéma**, vous cliquez sur la destination dans le schéma. **Ajouter** enregistre la sortie. Ce que propose **Fait** dépend du cercle :
 
 - **Quand rien n'enregistre**, au repos ou dans un état auquel une touche ne fait que passer, la touche passe à un autre état ou démarre un enregistrement de texte ou d'instruction. Voir [Changer d'état avec une touche](#changer-détat-avec-une-touche).
-- **Pendant un enregistrement**, la sortie ne fait rien ou fait ce que fait une autre sortie de ce cercle. Si vous y choisissez **un nouveau cercle** sous **Mène à**, il faut aussi une touche de retour au repos. Une touche qui coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes ; sinon la page ne l'enregistre pas.
+- **Pendant un enregistrement**, la sortie ne fait rien ou fait ce que fait une autre sortie de ce cercle. Si vous y choisissez **un nouveau cercle** sous **Mène à**, il faut aussi une touche de retour au repos. Une touche qui coupe ou termine un enregistrement doit faire ce que fait l'une des touches existantes ; sinon la page ne l'enregistre pas. Les deux partagent dès lors leurs étapes : une étape ou un prompt que vous changez à l'une vaut aussi pour l'autre.
 
 **Durée de maintien (ms)** est le temps pendant lequel une touche doit rester enfoncée avant qu'une boîte avec **maintenir** compte. Elle va de 50 à 3000 ms. Elle figure dans le champ de chaque boîte de ce genre et, pour tout le flux de travail, sous le nom **Seuil de maintien** sous **Valeurs par défaut…** dans l'onglet **Durée**.
 
@@ -105,7 +105,7 @@ Avec les **commandes venues de l'extérieur**, un autre programme ou un script c
 
 Les étapes qui font de chaque fin ce qu'elle est restent grises et ne peuvent pas être retirées. La page refuse une modification après laquelle un enregistrement ne pourrait plus se terminer, ou une touche ferait deux choses dans un même cercle. Une étape **post-traiter** a un **Prompt** : **Par défaut** post-traite avec les prompts des valeurs par défaut, ou vous choisissez pour cette fin un prompt de votre bibliothèque. Une boîte qui termine un enregistrement a un **Nom** sous **Plus** ; l'historique l'affiche, et sans nom la boîte porte le nom de sa touche.
 
-**Annuler**, au-dessus du schéma, ou <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> sous Windows et Linux) reprend vos modifications une à une, tant que vous restez sur la page. **Schéma de départ**, sous **Modèle…**, revient au début :
+**Annuler**, au-dessus du schéma, ou <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> sous Windows et Linux) reprend vos modifications une à une, tant que vous restez sur la page. Dès que vous faites un autre choix sous **Post-traitement**, Annuler ne reprend plus ce que vous aviez modifié avant. **Schéma de départ**, sous **Modèle…**, revient au début :
 
 - Dans les **paramètres de base**, après une question, il rétablit le flux de travail d'usine. Les raccourcis de début, de maintien, de fin et d'instruction des paramètres de base reviennent eux aussi à ceux d'usine.
 - Dans un **profil**, il rétablit le flux de travail des paramètres de base. Si le profil a un flux de travail ou des raccourcis propres, ou s'il en a désactivé, il demande d'abord.

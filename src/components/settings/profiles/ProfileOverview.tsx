@@ -31,8 +31,9 @@ import { isFieldHiddenOn } from "../workflow/defaultsTable";
 import { ProfileApps } from "./ProfileApps";
 import { ProfileExportButton } from "./ProfileExportButton";
 import { ProfileNameDialog } from "./ProfileNameDialog";
-import { plannedReset, runCoupling } from "./scope/profileWriter";
 import { ResetDialog } from "./scope/ResetDialog";
+import { settingOf } from "./scope/settingOf";
+import { resetValue, resetWholeProfile } from "./scope/valueUndo";
 import { useOpenProfilePage } from "./scope/SettingsScope";
 import { useValueLabels } from "./scope/useValueLabels";
 
@@ -89,31 +90,14 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
     ownValueLabel(value, stored.values);
 
   const resetOne = (value: OwnValue) =>
-    void runCoupling(
-      () =>
-        value.entry === undefined
-          ? commands.resetProfileValues(profileId, [value.field])
-          : commands.resetProfileEntry(profileId, value.field, value.entry),
-      [plannedReset(profileId, [value.field], value.entry)],
-    );
+    void resetValue(profileId, [value.field], value.entry);
 
   const resetWhole = async () => {
     // A value of another computer isn't among those the question names: it
     // stays, and the rest goes back in one change, whole lists included.
     const fields = [...new Set(own.map((value) => value.field))];
     close();
-    const whole = own.length === allOwn.length;
-    await runCoupling(
-      () =>
-        whole
-          ? commands.resetWholeProfile(profileId)
-          : commands.resetProfileValues(profileId, fields),
-      [
-        whole
-          ? { kind: "reset_profile", id: profileId }
-          : plannedReset(profileId, fields, undefined),
-      ],
-    );
+    await resetWholeProfile(profileId, fields, own.length === allOwn.length);
   };
 
   return (
@@ -175,6 +159,7 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
           return (
             <div
               key={`${value.field}/${value.entry ?? ""}/${value.off ? "off" : "own"}`}
+              data-setting-of={settingOf(profileId, [value.field], value.entry)}
               className="flex items-center gap-2 px-4 py-1.5"
             >
               <button
@@ -215,6 +200,7 @@ export const ProfileOverview: React.FC<{ profileId: string }> = ({
           variant="secondary"
           size="sm"
           disabled={busy || own.length === 0}
+          data-resets-all={profileId}
           onClick={() => setPending("reset")}
         >
           <span className="inline-flex items-center gap-1">

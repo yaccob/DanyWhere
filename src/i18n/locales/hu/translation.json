@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Törli a(z) „{{name}}” profilt?",
-        "description": "A beállításai és a saját szólistái is törlődnek vele együtt. A promptok megmaradnak: azok minden profilhoz tartoznak. Ez nem vonható vissza.",
+        "description": "A beállításai és a saját szólistái is törlődnek vele együtt. A promptok megmaradnak: azok minden profilhoz tartoznak. Ez tíz másodpercig visszavonható.",
         "switchesTo": "Ez az aktív profil, ezért előbb a(z) „{{name}}” profil lesz aktív.",
         "confirm": "Profil törlése"
+      },
+      "undo": {
+        "deleted": "A profil törölve: „{{name}}”.",
+        "notInUse": "A(z) „{{name}}” profil visszakerült, de nem aktív, mert éppen diktálás folyik."
       },
       "apps": {
         "label": "Automatikusan ezekben az appokban:",
@@ -1395,6 +1399,7 @@
         "placeholder": "Szó hozzáadása",
         "add": "Hozzáadás",
         "remove": "{{word}} eltávolítása",
+        "removed": "Eltávolítva: {{words}}",
         "duplicate": "„{{word}}” már szerepel"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "Ezek a saját értékek újra az alapbeállításokat követik:"
       },
+      "undo": {
+        "value": "Újra az alapértéket követi a(z) „{{profile}}” profilban: „{{setting}}”.",
+        "default": "Az alapérték módosult: „{{setting}}”.",
+        "page": "A(z) „{{profile}}” profil „{{page}}” oldala visszaállt az alapbeállításokra.",
+        "profile": "A(z) „{{profile}}” profil teljesen visszaállt az alapbeállításokra."
+      },
       "bar": {
         "onlyFor": "Mostantól csak a(z) „{{name}}” profilra érvényes: „{{setting}}”.",
         "changeDefault": "Inkább az alapérték módosítása",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Billentyű módosítása",
         "prompt": "Prompt",
         "promptMissing": "Hiányzó prompt",
-        "allWays_zero": "Ez erre a befejezésre érvényes mind a {{count}} úton, amelyen elérik.",
-        "allWays_one": "Ez erre a befejezésre érvényes, bárhol is érik el.",
-        "allWays_two": "Ez erre a befejezésre érvényes mind a {{count}} úton, amelyen elérik.",
-        "allWays_few": "Ez erre a befejezésre érvényes mind a {{count}} úton, amelyen elérik.",
-        "allWays_many": "Ez erre a befejezésre érvényes mind a {{count}} úton, amelyen elérik.",
-        "allWays_other": "Ez erre a befejezésre érvényes mind a {{count}} úton, amelyen elérik.",
+        "sharedEnd": "Ez a befejezés ezekhez is tartozik: {{ways}}. Ugyanazok a lépések, ugyanaz a prompt; amit rajtuk változtat, ott is érvényes.",
+        "sharedPostProcess": "Ekkor a szöveg ezeknél is egy nyelvi modellhez kerül: {{ways}}.",
+        "sharedSendKey": "Ekkor a billentyű ezeknél is lenyomódik: {{ways}}.",
+        "sharedCommand": "{{command}} parancs",
+        "sharedMore": "még {{n}}",
+        "savedShared": "Mentve, ezekre is érvényes: {{ways}}.",
+        "nowPostProcess": "A szöveg most már ott is egy nyelvi modellhez kerül.",
+        "nowSendKey": "Most már ott is lenyomódik: {{keys}}.",
         "piecesTitle": "Darabok ennél a kimenetnél",
         "piecesAsDefaults": "Mint a munkafolyamat alapértelmezései.",
         "asWorkflow": "mint a munkafolyamat alapértelmezései",

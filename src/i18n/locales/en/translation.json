@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Delete “{{name}}”?",
-        "description": "Its settings and its own word lists are deleted with it. The prompts stay: they belong to all profiles. This can't be undone.",
+        "description": "Its settings and its own word lists are deleted with it. The prompts stay: they belong to all profiles. You can undo this for ten seconds.",
         "switchesTo": "It is the active profile, so “{{name}}” becomes active first.",
         "confirm": "Delete Profile"
+      },
+      "undo": {
+        "deleted": "Profile “{{name}}” deleted.",
+        "notInUse": "The profile “{{name}}” is back, but not active, since a dictation is running."
       },
       "apps": {
         "label": "Used automatically in:",
@@ -1395,6 +1399,7 @@
         "placeholder": "Add a word",
         "add": "Add",
         "remove": "Remove {{word}}",
+        "removed": "Removed: {{words}}",
         "duplicate": "\"{{word}}\" already exists"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "These own values follow the defaults again:"
       },
+      "undo": {
+        "value": "“{{setting}}” follows the default again in “{{profile}}”.",
+        "default": "Default of “{{setting}}” changed.",
+        "page": "“{{page}}” of “{{profile}}” reset to the defaults.",
+        "profile": "“{{profile}}” reset completely to the defaults."
+      },
       "bar": {
         "onlyFor": "“{{setting}}” now applies only to “{{name}}”.",
         "changeDefault": "Change the Default Instead",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Change the key",
         "prompt": "Prompt",
         "promptMissing": "Prompt missing",
-        "allWays_zero": "This holds for this end on all {{count}} ways it is reached.",
-        "allWays_one": "This holds for this end wherever it is reached.",
-        "allWays_two": "This holds for this end on all {{count}} ways it is reached.",
-        "allWays_few": "This holds for this end on all {{count}} ways it is reached.",
-        "allWays_many": "This holds for this end on all {{count}} ways it is reached.",
-        "allWays_other": "This holds for this end on all {{count}} ways it is reached.",
+        "sharedEnd": "This is also the end of {{ways}}: the same steps, the same prompt. What you change in them applies there too.",
+        "sharedPostProcess": "The text then goes to a language model for {{ways}} too.",
+        "sharedSendKey": "The key is then pressed for {{ways}} too.",
+        "sharedCommand": "the command {{command}}",
+        "sharedMore": "{{n}} more",
+        "savedShared": "Saved, for {{ways}} too.",
+        "nowPostProcess": "There too, the text now goes to a language model.",
+        "nowSendKey": "There too, {{keys}} is now pressed.",
         "piecesTitle": "Pieces at this exit",
         "piecesAsDefaults": "As the defaults of the workflow.",
         "asWorkflow": "as the workflow's defaults",

@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "‘{{name}}’을(를) 삭제할까요?",
-        "description": "설정과 자체 단어 목록도 함께 삭제됩니다. 프롬프트는 모든 프로필이 함께 쓰므로 남습니다. 되돌릴 수 없습니다.",
+        "description": "설정과 자체 단어 목록도 함께 삭제됩니다. 프롬프트는 모든 프로필이 함께 쓰므로 남습니다. 10초 동안 실행 취소할 수 있습니다.",
         "switchesTo": "활성 프로필이므로 먼저 ‘{{name}}’이(가) 활성화됩니다.",
         "confirm": "프로필 삭제"
+      },
+      "undo": {
+        "deleted": "프로필 ‘{{name}}’을(를) 삭제했습니다.",
+        "notInUse": "프로필 ‘{{name}}’이(가) 돌아왔지만, 받아쓰기가 진행 중이라 활성화되지 않았습니다."
       },
       "apps": {
         "label": "자동으로 사용되는 앱:",
@@ -1395,6 +1399,7 @@
         "placeholder": "단어 추가",
         "add": "추가",
         "remove": "{{word}} 제거",
+        "removed": "제거함: {{words}}",
         "duplicate": "\"{{word}}\"이(가) 이미 존재합니다"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "다음 고유 값이 다시 기본 설정을 따릅니다:"
       },
+      "undo": {
+        "value": "‘{{profile}}’에서 ‘{{setting}}’이(가) 다시 기본값을 따릅니다.",
+        "default": "‘{{setting}}’의 기본값을 변경했습니다.",
+        "page": "‘{{profile}}’의 ‘{{page}}’을(를) 기본 설정으로 재설정했습니다.",
+        "profile": "‘{{profile}}’을(를) 기본 설정으로 완전히 재설정했습니다."
+      },
       "bar": {
         "onlyFor": "‘{{setting}}’은(는) 이제 ‘{{name}}’에만 적용됩니다.",
         "changeDefault": "대신 기본값 변경",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "키 변경",
         "prompt": "프롬프트",
         "promptMissing": "프롬프트 없음",
-        "allWays_zero": "이 끝에 도달하는 {{count}}가지 경로 모두에 적용됩니다.",
-        "allWays_one": "이 끝에 도달하는 {{count}}가지 경로 모두에 적용됩니다.",
-        "allWays_two": "이 끝에 도달하는 {{count}}가지 경로 모두에 적용됩니다.",
-        "allWays_few": "이 끝에 도달하는 {{count}}가지 경로 모두에 적용됩니다.",
-        "allWays_many": "이 끝에 도달하는 {{count}}가지 경로 모두에 적용됩니다.",
-        "allWays_other": "이 끝에 도달하는 {{count}}가지 경로 모두에 적용됩니다.",
+        "sharedEnd": "이것은 다음의 끝이기도 합니다: {{ways}}. 단계도 프롬프트도 같으며, 여기서 바꾸면 그쪽에도 적용됩니다.",
+        "sharedPostProcess": "그러면 다음에서도 텍스트가 언어 모델로 보내집니다: {{ways}}.",
+        "sharedSendKey": "그러면 다음에서도 키가 눌립니다: {{ways}}.",
+        "sharedCommand": "명령 {{command}}",
+        "sharedMore": "그 외 {{n}}개",
+        "savedShared": "저장했습니다. 다음에도 적용됩니다: {{ways}}.",
+        "nowPostProcess": "이제 그쪽에서도 텍스트가 언어 모델로 보내집니다.",
+        "nowSendKey": "이제 그쪽에서도 다음 키가 눌립니다: {{keys}}.",
         "piecesTitle": "이 출구의 조각",
         "piecesAsDefaults": "워크플로 기본값과 같음.",
         "asWorkflow": "워크플로 기본값과 같음",

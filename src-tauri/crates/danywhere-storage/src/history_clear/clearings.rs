@@ -394,6 +394,58 @@ mod tests {
         assert!(!clearings.at_work());
     }
 
+    /// Puts another entry where the cleared one was, so that it can't be
+    /// put back.
+    fn stand_in_its_place(history: &HistoryManager, id: i64) {
+        history
+            .connection_for_a_test()
+            .unwrap()
+            .execute(
+                "INSERT INTO transcription_history (id, file_name, timestamp, title, transcription_text)
+                 VALUES (?1, '', 1, '', '')",
+                [id],
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn an_undo_that_failed_can_be_asked_for_again_within_the_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = history(dir.path());
+        let a = add(&history, "a");
+        let (clearings, _) = clearings(&history, Duration::from_secs(30));
+        let batch = clearings.clear(&all()).unwrap().unwrap();
+        stand_in_its_place(&history, a);
+        assert!(clearings.undo(batch.batch).is_err());
+        assert_eq!(history.clearings_waiting().unwrap(), vec![batch.batch]);
+        assert!(clearings.at_work(), "\"Undo\" can still bring it back");
+        history
+            .connection_for_a_test()
+            .unwrap()
+            .execute("DELETE FROM transcription_history", [])
+            .unwrap();
+        assert_eq!(clearings.undo(batch.batch).unwrap(), 1);
+        assert_eq!(count(&history), 1);
+    }
+
+    #[test]
+    fn an_undo_that_failed_ends_with_the_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = history(dir.path());
+        let a = add(&history, "a");
+        let (clearings, _) = clearings(&history, Duration::from_millis(500));
+        let batch = clearings.clear(&all()).unwrap().unwrap();
+        stand_in_its_place(&history, a);
+        assert!(clearings.undo(batch.batch).is_err());
+        let waited = std::time::Instant::now();
+        while clearings.at_work() {
+            assert!(waited.elapsed() < Duration::from_secs(10));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(history.clearings_waiting().unwrap().is_empty());
+        assert_eq!(clearings.undo(batch.batch).unwrap(), 0);
+    }
+
     #[test]
     fn quitting_within_the_time_finishes_it() {
         let dir = tempfile::tempdir().unwrap();

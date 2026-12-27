@@ -67,7 +67,9 @@ describe("Page to Defaults with a hidden clamshell microphone", () => {
       },
     );
     await press(screen.getByRole("button", { name: "Page to Defaults" }));
-    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["paste_method"]]]);
+    expect(callsOf("resetProfileValues")).toEqual([
+      [WORK, ["paste_method"], []],
+    ]);
   });
 
   test("enabled and resets clamshell_microphone on a laptop Mac", async () => {
@@ -97,7 +99,7 @@ describe("Page to Defaults with a hidden clamshell microphone", () => {
     expect(reset.disabled).toBe(false);
     await press(reset);
     expect(callsOf("resetProfileValues")).toEqual([
-      [WORK, ["clamshell_microphone"]],
+      [WORK, ["clamshell_microphone"], []],
     ]);
   });
 });

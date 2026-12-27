@@ -126,7 +126,7 @@ These are the factory settings of a new installation. If you used DanyWhere befo
 
 You change the keys on the page **Workflow**, under **Defaults › Workflow** or in a profile's own place. [Workflow](../workflow/) shows the diagram and the field at a box in full; here is the short way.
 
-To change a key, click its box, click the key at the top of the field and press the new combination. To add a key, click the circle it should leave, such as the one of a running recording: choose the key and the event, under **Leads to** the circle it should go to, and under **Does** which existing exit's steps it takes. The field then opens at the new box, where you change its steps. **Remove Exit** takes a box away. The page won't let you leave a recording without a way to end.
+To change a key, click its box, click the key at the top of the field and press the new combination. To add a key, click the circle it should leave, such as the one of a running recording: choose the key and the event, under **Leads to** the circle it should go to, and under **Does** which existing exit's steps it takes. The field then opens at the new box, where you change its steps. The new key and the exit you chose share these steps from then on: what you change at one of the two boxes applies to the other key too. **Remove Exit** takes a box away. The page won't let you leave a recording without a way to end.
 
 The **Cancel Shortcut**, <kbd>Esc</kbd> out of the box, stands in the corner of the diagram: during a recording, it cancels it, and nothing is inserted or kept. You change it under **Defaults › General**. Linux has none.
 
@@ -140,13 +140,17 @@ In a chat, you usually want to say your message and have it sent, without reachi
 
 1. Open **Defaults › Workflow** and click the circle of a tapped recording, the one the box **release** of your start key leads to.
 
-2. In the field that opens, click **Choose Key** and press the combination you want to send with, for example <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on a Mac. Then click the circle **0**, rest, in the diagram. Under **Does** choose the exit that ends the recording as you like, then **Add**.
+2. In the field that opens, click **Choose Key** and press the combination you want to send with, for example <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on a Mac. Then click the circle **0**, rest, in the diagram. Under **Does** choose `--toggle-post-process` in this circle, the end of a command from outside that none of your keys uses, then **Add**.
 
-3. The field opens at the new box. Click **Add a step** and choose **press a key**; it presses <kbd>↩</kbd> (Enter).
+3. The field opens at the new box. Click **Add a step** and choose **press a key**; it presses <kbd>↩</kbd> (Enter). The box post-processes the text before that; to send it just as you said it, remove the step **post-process**.
 
-4. Try it: in a chat, dictate your message and end with the new combination. The text appears and is sent. To have it polished first, tap the instruction key before you end.
+4. Try it: in a chat, dictate your message and end with the new combination. The text appears and is sent.
 
 </Steps>
+
+:::caution[Two keys can share one end]
+Don't choose the end of your start key under **Does** here, such as <kbd>⌃ Space</kbd>. The two keys would share their steps, and <kbd>⌃ Space</kbd> would send your messages too. The same holds for a second key on the end of the command: it does what the first one does. And if a script or a shortcut of your desktop starts DanyWhere with `--toggle-post-process`, that ends a recording as your new key does.
+:::
 
 ## Recipe: polish with the key that ends
 
@@ -154,9 +158,9 @@ If you often want a dictation polished by your prompts without saying anything a
 
 <Steps>
 
-1. As in the recipe above, add an exit out of the circle of a tapped recording, with a combination that is still free, for example <kbd>⌘⌥↩</kbd> on a Mac.
+1. As in the recipe above, add an exit out of the circle of a tapped recording, with a combination that is still free, for example <kbd>⌘⌥↩</kbd> on a Mac. Under **Does** choose `--toggle-post-process` in this circle here too, so that your other keys stay as they are.
 
-2. In the field at the new box, click **Add a step** and choose **post-process**. To have this key do something of its own, such as translating into English, click the step and choose another **Prompt**.
+2. The new box has the step **post-process** already. To have this key do something of its own, such as translating into English, click the step and choose another **Prompt**.
 
 3. Try it: dictate and end with the new combination. The text is post-processed with the prompts of the profile, as after an instruction key, but without an instruction to speak.
 

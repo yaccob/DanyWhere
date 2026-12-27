@@ -95,6 +95,28 @@ pub fn keep_changed(before: &AppSettings, settings: &mut AppSettings, platform: 
     }
 }
 
+/// The workflow `stored`, which stood beside the values `then`, for the
+/// values `now` it comes back to ("Undo", `profile_layers::taken_back`): as it
+/// was beside the same lists, else as a change of them would have kept it;
+/// `None` where they do something else by now.
+pub(crate) fn brought_beside(
+    settings: &AppSettings,
+    stored: &Value,
+    then: &ProfileValues,
+    now: &ProfileValues,
+    platform: KeyPlatform,
+) -> Option<Value> {
+    if same_lists(then, now) {
+        return Some(stored.clone());
+    }
+    let change = Change {
+        was: Making::of(settings, platform),
+        is: Making::of(settings, platform),
+        platform,
+    };
+    change.keeps(stored, then, now)
+}
+
 /// The profiles of `before` whose workflow their lists made was their own by
 /// shortcuts of the defaults they had switched off alone, all of which
 /// `after`'s defaults don't have any more.
@@ -228,7 +250,7 @@ fn never_post_processes(values: &ProfileValues) -> bool {
 }
 
 /// Whether `a` and `b` hold the same lists and mode.
-fn same_lists(a: &ProfileValues, b: &ProfileValues) -> bool {
+pub(crate) fn same_lists(a: &ProfileValues, b: &ProfileValues) -> bool {
     a.start_keys == b.start_keys
         && a.hold_keys == b.hold_keys
         && a.end_keys == b.end_keys

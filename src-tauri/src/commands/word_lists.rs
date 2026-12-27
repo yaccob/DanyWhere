@@ -8,7 +8,7 @@ use tauri::AppHandle;
 
 use danywhere_core::profile_layers::Scope;
 use danywhere_core::word_lists;
-use danywhere_core::word_lists::{DeletedWordList, WordList};
+use danywhere_core::word_lists::{DeletedWordList, RemovedWords, WordList, WordsOf};
 
 #[tauri::command]
 #[specta::specta]
@@ -57,6 +57,33 @@ pub fn delete_word_list(
 pub fn restore_word_list(app: AppHandle, deleted: DeletedWordList) -> Result<(), String> {
     change(&app, |settings| {
         word_lists::restore_list(settings, &deleted)
+    })
+}
+
+/// DanyWhere: removes a word from a list of the defaults or of a profile, at
+/// once; what [`restore_words`] needs for "Undo" is the answer. `earlier`:
+/// what was removed from the same list before and can still come back, which
+/// the answer then holds too.
+#[tauri::command]
+#[specta::specta]
+pub fn remove_word(
+    app: AppHandle,
+    scope: Scope,
+    of: WordsOf,
+    word: String,
+    earlier: Option<RemovedWords>,
+) -> Result<RemovedWords, String> {
+    change(&app, |settings| {
+        word_lists::remove_word(settings, &scope, &of, &word, earlier)
+    })
+}
+
+/// DanyWhere: takes the removals of [`remove_word`] back.
+#[tauri::command]
+#[specta::specta]
+pub fn restore_words(app: AppHandle, removed: RemovedWords) -> Result<(), String> {
+    change(&app, |settings| {
+        word_lists::restore_words(settings, &removed)
     })
 }
 

@@ -1,7 +1,8 @@
 //! DanyWhere: where a deleted entry of a list belongs when "Undo" brings it
-//! back (a word list, `word_lists/deleted.rs`; a prompt,
-//! `prompt_library/taken_back.rs`), whatever was added, moved or deleted
-//! meanwhile. Entries are told apart by their ids.
+//! back (a word list, `word_lists/deleted.rs`; a word of one,
+//! `word_lists/removed.rs`; a prompt, `prompt_library/taken_back.rs`),
+//! whatever was added, moved or deleted meanwhile. Entries are told apart by
+//! their ids, words by themselves.
 
 /// Where `id` belongs among the ids `there`: after the one that came before
 /// it in `order`, else before the one that came after it, as far as they are
@@ -30,4 +31,19 @@ pub fn with_earlier<T: Clone>(mut now: Vec<T>, earlier: &[T], id: impl Fn(&T) ->
         }
     }
     now
+}
+
+/// `now` with the entries `order` knows in its order, at the places they have
+/// among the others: an entry the defaults got for a while stood before a
+/// profile's own ones.
+pub fn in_order<T: Clone>(now: Vec<T>, order: &[String], id: impl Fn(&T) -> &str) -> Vec<T> {
+    let rank = |entry: &T| order.iter().position(|other| other == id(entry));
+    let mut sorted: Vec<T> = now.iter().filter(|e| rank(e).is_some()).cloned().collect();
+    sorted.sort_by_key(rank);
+    let mut sorted = sorted.into_iter();
+    let mut next = |entry: T| match rank(&entry) {
+        Some(_) => sorted.next().unwrap_or(entry),
+        None => entry,
+    };
+    now.into_iter().map(&mut next).collect()
 }

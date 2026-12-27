@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Supprimer « {{name}} » ?",
-        "description": "Ses réglages et ses propres listes de mots sont supprimés avec lui. Les prompts restent : ils appartiennent à tous les profils. Cette action est irréversible.",
+        "description": "Ses réglages et ses propres listes de mots sont supprimés avec lui. Les prompts restent : ils appartiennent à tous les profils. Vous pouvez l'annuler pendant dix secondes.",
         "switchesTo": "C'est le profil actif : « {{name}} » devient d'abord actif.",
         "confirm": "Supprimer le profil"
+      },
+      "undo": {
+        "deleted": "Profil « {{name}} » supprimé.",
+        "notInUse": "Le profil « {{name}} » est de retour, mais il n'est pas actif, car une dictée est en cours."
       },
       "apps": {
         "label": "Utilisé automatiquement dans :",
@@ -1395,6 +1399,7 @@
         "placeholder": "Ajouter un mot",
         "add": "Ajouter",
         "remove": "Supprimer {{word}}",
+        "removed": "Supprimé : {{words}}",
         "duplicate": "\"{{word}}\" existe déjà"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "Ces valeurs propres suivront de nouveau les réglages de base :"
       },
+      "undo": {
+        "value": "« {{setting}} » suit de nouveau la valeur de base dans « {{profile}} ».",
+        "default": "Valeur de base de « {{setting}} » modifiée.",
+        "page": "« {{page}} » de « {{profile}} » : réglages de base rétablis.",
+        "profile": "« {{profile}} » : tous les réglages de base rétablis."
+      },
       "bar": {
         "onlyFor": "« {{setting}} » ne s'applique plus qu'à « {{name}} ».",
         "changeDefault": "Modifier plutôt la valeur de base",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Changer la touche",
         "prompt": "Prompt",
         "promptMissing": "Prompt manquant",
-        "allWays_zero": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
-        "allWays_one": "Cela vaut pour cette fin, où qu'on y arrive.",
-        "allWays_two": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
-        "allWays_few": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
-        "allWays_many": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
-        "allWays_other": "Cela vaut pour cette fin sur les {{count}} chemins par lesquels on y arrive.",
+        "sharedEnd": "C'est aussi la fin pour {{ways}} : les mêmes étapes, le même prompt. Ce que vous y changez vaut aussi là-bas.",
+        "sharedPostProcess": "Le texte va alors aussi à un modèle de langage avec {{ways}}.",
+        "sharedSendKey": "La touche est alors aussi pressée avec {{ways}}.",
+        "sharedCommand": "la commande {{command}}",
+        "sharedMore": "{{n}} autres",
+        "savedShared": "Enregistré, vaut aussi pour {{ways}}.",
+        "nowPostProcess": "Là aussi, le texte va maintenant à un modèle de langage.",
+        "nowSendKey": "Là aussi, {{keys}} est maintenant pressé.",
         "piecesTitle": "Morceaux à cette sortie",
         "piecesAsDefaults": "Comme les valeurs par défaut du workflow.",
         "asWorkflow": "comme les valeurs par défaut du workflow",

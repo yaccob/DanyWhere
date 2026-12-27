@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "¿Eliminar «{{name}}»?",
-        "description": "Con él se eliminan su configuración y sus listas de palabras propias. Los prompts se quedan: son de todos los perfiles. No se puede deshacer.",
+        "description": "Con él se eliminan su configuración y sus listas de palabras propias. Los prompts se quedan: son de todos los perfiles. Puedes deshacerlo durante diez segundos.",
         "switchesTo": "Es el perfil activo, así que antes se activa «{{name}}».",
         "confirm": "Eliminar perfil"
+      },
+      "undo": {
+        "deleted": "Se eliminó el perfil «{{name}}».",
+        "notInUse": "El perfil «{{name}}» ha vuelto, pero no está activo porque hay un dictado en curso."
       },
       "apps": {
         "label": "Se usa automáticamente en:",
@@ -1395,6 +1399,7 @@
         "placeholder": "Agregar una palabra",
         "add": "Agregar",
         "remove": "Eliminar {{word}}",
+        "removed": "Eliminado: {{words}}",
         "duplicate": "\"{{word}}\" ya existe"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "Estos valores propios vuelven a seguir los ajustes básicos:"
       },
+      "undo": {
+        "value": "«{{setting}}» vuelve a seguir el valor básico en «{{profile}}».",
+        "default": "Valor básico de «{{setting}}» cambiado.",
+        "page": "Se restableció «{{page}}» de «{{profile}}» a los ajustes básicos.",
+        "profile": "Se restableció «{{profile}}» por completo a los ajustes básicos."
+      },
       "bar": {
         "onlyFor": "«{{setting}}» ahora solo se aplica a «{{name}}».",
         "changeDefault": "Cambiar el valor básico en su lugar",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Cambiar la tecla",
         "prompt": "Prompt",
         "promptMissing": "Falta el prompt",
-        "allWays_zero": "Esto vale para este final en los {{count}} caminos por los que se llega a él.",
-        "allWays_one": "Esto vale para este final dondequiera que se llegue a él.",
-        "allWays_two": "Esto vale para este final en los {{count}} caminos por los que se llega a él.",
-        "allWays_few": "Esto vale para este final en los {{count}} caminos por los que se llega a él.",
-        "allWays_many": "Esto vale para este final en los {{count}} caminos por los que se llega a él.",
-        "allWays_other": "Esto vale para este final en los {{count}} caminos por los que se llega a él.",
+        "sharedEnd": "Este también es el final para {{ways}}: los mismos pasos, el mismo prompt. Lo que cambies en ellos vale también allí.",
+        "sharedPostProcess": "Entonces el texto también va a un modelo de lenguaje con {{ways}}.",
+        "sharedSendKey": "Entonces la tecla también se pulsa con {{ways}}.",
+        "sharedCommand": "el comando {{command}}",
+        "sharedMore": "{{n}} más",
+        "savedShared": "Guardado, vale también para {{ways}}.",
+        "nowPostProcess": "Allí también, el texto va ahora a un modelo de lenguaje.",
+        "nowSendKey": "Allí también se pulsa ahora {{keys}}.",
         "piecesTitle": "Piezas en esta salida",
         "piecesAsDefaults": "Como los valores predeterminados del flujo de trabajo.",
         "asWorkflow": "como los valores predeterminados del flujo de trabajo",

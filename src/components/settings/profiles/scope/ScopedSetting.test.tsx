@@ -93,7 +93,7 @@ describe("a setting in a profile", () => {
     const row = rowOf("Sound When Done", screen.getByRole("checkbox"));
     expect(visibleText(row)).toContain("Own value Default: on");
     await press(within(row).getByRole("button", { name: "Reset" }));
-    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
+    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"], []]]);
   });
 
   test("an own shortcut names the default's combination, not a count", async () => {
@@ -122,8 +122,8 @@ describe("a setting in a profile", () => {
     await press(screen.getByRole("button", { name: CHAIN_COUPLE }));
     await press(screen.getByRole("button", { name: "Reset" }));
     expect(callsOf("resetProfileEntry")).toEqual([
-      [WORK, "bindings", "cancel"],
-      [WORK, "bindings", "cancel"],
+      [WORK, "bindings", "cancel", []],
+      [WORK, "bindings", "cancel", []],
     ]);
   });
 
@@ -242,7 +242,7 @@ describe("the profiles under a default", () => {
       name: "Couple “Work” to the default again",
     });
     await press(reset);
-    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
+    expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"], []]]);
   });
 
   test("the profiles that follow are not named", async () => {

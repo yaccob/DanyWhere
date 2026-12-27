@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Smazat „{{name}}“?",
-        "description": "Spolu s ním se smaže jeho nastavení a vlastní seznamy slov. Prompty zůstanou, patří všem profilům. Tuto akci nelze vrátit.",
+        "description": "Spolu s ním se smaže jeho nastavení a vlastní seznamy slov. Prompty zůstanou, patří všem profilům. Deset sekund to můžete vrátit zpět.",
         "switchesTo": "Je to aktivní profil, proto se nejprve aktivuje „{{name}}“.",
         "confirm": "Smazat profil"
+      },
+      "undo": {
+        "deleted": "Profil „{{name}}“ smazán.",
+        "notInUse": "Profil „{{name}}“ je zpět, ale není aktivní, protože probíhá diktování."
       },
       "apps": {
         "label": "Automaticky se používá v:",
@@ -1395,6 +1399,7 @@
         "placeholder": "Přidat slovo",
         "add": "Přidat",
         "remove": "Odebrat {{word}}",
+        "removed": "Odebráno: {{words}}",
         "duplicate": "\"{{word}}\" již existuje"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "Tyto vlastní hodnoty se budou znovu řídit základním nastavením:"
       },
+      "undo": {
+        "value": "„{{setting}}“ se v „{{profile}}“ znovu řídí základní hodnotou.",
+        "default": "Základní hodnota „{{setting}}“ změněna.",
+        "page": "„{{page}}“ profilu „{{profile}}“ se obnovila na základní nastavení.",
+        "profile": "Profil „{{profile}}“ se úplně obnovil na základní nastavení."
+      },
       "bar": {
         "onlyFor": "„{{setting}}“ teď platí jen pro „{{name}}“.",
         "changeDefault": "Místo toho změnit základní hodnotu",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Změnit klávesu",
         "prompt": "Prompt",
         "promptMissing": "Prompt chybí",
-        "allWays_zero": "Platí to pro tento konec na všech {{count}} cestách, kterými se k němu dojde.",
-        "allWays_one": "Platí to pro tento konec, kdekoli se k němu dojde.",
-        "allWays_two": "Platí to pro tento konec na všech {{count}} cestách, kterými se k němu dojde.",
-        "allWays_few": "Platí to pro tento konec na všech {{count}} cestách, kterými se k němu dojde.",
-        "allWays_many": "Platí to pro tento konec na všech {{count}} cestách, kterými se k němu dojde.",
-        "allWays_other": "Platí to pro tento konec na všech {{count}} cestách, kterými se k němu dojde.",
+        "sharedEnd": "Tohle je i konec pro {{ways}}: stejné kroky, stejný prompt. Co na nich změníte, platí i tam.",
+        "sharedPostProcess": "Text pak jde do jazykového modelu i pro {{ways}}.",
+        "sharedSendKey": "Klávesa se pak stiskne i pro {{ways}}.",
+        "sharedCommand": "příkaz {{command}}",
+        "sharedMore": "{{n}} další",
+        "savedShared": "Uloženo, platí i pro {{ways}}.",
+        "nowPostProcess": "I tam teď text jde do jazykového modelu.",
+        "nowSendKey": "I tam se teď stiskne {{keys}}.",
         "piecesTitle": "Kousky u tohoto výstupu",
         "piecesAsDefaults": "Jako výchozí hodnoty pracovního postupu.",
         "asWorkflow": "jako výchozí hodnoty pracovního postupu",

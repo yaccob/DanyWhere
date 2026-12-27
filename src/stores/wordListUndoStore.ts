@@ -24,13 +24,17 @@ interface WordListUndoState {
 
 let lastId = 0;
 
+/** The id of the next notice, here and in `valueUndoStore.ts`: of two the
+ * greater one is about the later change. */
+export const nextNoticeId = (): number => ++lastId;
+
 export const useWordListUndoStore = create<WordListUndoState>((set) => ({
   notices: [],
   show: (deleted) =>
     set(({ notices }) => ({
       notices: [
         ...notices,
-        { id: ++lastId, deleted, expiresAt: Date.now() + UNDO_MS },
+        { id: nextNoticeId(), deleted, expiresAt: Date.now() + UNDO_MS },
       ],
     })),
   hide: (id) =>

@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "„{{name}}“ löschen?",
-        "description": "Seine Einstellungen und eigenen Wortlisten werden mit gelöscht. Die Prompts bleiben, sie gehören allen Profilen. Das lässt sich nicht rückgängig machen.",
+        "description": "Seine Einstellungen und eigenen Wortlisten werden mit gelöscht. Die Prompts bleiben, sie gehören allen Profilen. Zehn Sekunden lang lässt sich das rückgängig machen.",
         "switchesTo": "Es ist das aktive Profil, deshalb wird vorher „{{name}}“ aktiv.",
         "confirm": "Profil löschen"
+      },
+      "undo": {
+        "deleted": "Profil „{{name}}“ gelöscht.",
+        "notInUse": "Das Profil „{{name}}“ ist wieder da, aber nicht aktiv, weil gerade ein Diktat läuft."
       },
       "apps": {
         "label": "Automatisch verwenden in:",
@@ -1395,6 +1399,7 @@
         "placeholder": "Wort hinzufügen",
         "add": "Hinzufügen",
         "remove": "{{word}} entfernen",
+        "removed": "Entfernt: {{words}}",
         "duplicate": "\"{{word}}\" existiert bereits"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "Diese eigenen Werte werden wieder an die Grundeinstellungen gekoppelt:"
       },
+      "undo": {
+        "value": "„{{setting}}“ folgt in „{{profile}}“ wieder dem Grundwert.",
+        "default": "Grundwert von „{{setting}}“ geändert.",
+        "page": "„{{page}}“ von „{{profile}}“ auf die Grundeinstellungen zurückgesetzt.",
+        "profile": "„{{profile}}“ ganz auf die Grundeinstellungen zurückgesetzt."
+      },
       "bar": {
         "onlyFor": "„{{setting}}“ gilt jetzt nur für „{{name}}“.",
         "changeDefault": "Stattdessen Grundwert ändern",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Taste ändern",
         "prompt": "Prompt",
         "promptMissing": "Prompt fehlt",
-        "allWays_zero": "Das gilt für dieses Ende auf allen {{count}} Wegen, auf denen es erreicht wird.",
-        "allWays_one": "Das gilt für dieses Ende, wo immer es erreicht wird.",
-        "allWays_two": "Das gilt für dieses Ende auf allen {{count}} Wegen, auf denen es erreicht wird.",
-        "allWays_few": "Das gilt für dieses Ende auf allen {{count}} Wegen, auf denen es erreicht wird.",
-        "allWays_many": "Das gilt für dieses Ende auf allen {{count}} Wegen, auf denen es erreicht wird.",
-        "allWays_other": "Das gilt für dieses Ende auf allen {{count}} Wegen, auf denen es erreicht wird.",
+        "sharedEnd": "Das ist auch das Ende von {{ways}}: dieselben Schritte, derselbe Prompt. Was du daran änderst, gilt auch dort.",
+        "sharedPostProcess": "Dann geht der Text auch bei {{ways}} an ein Sprachmodell.",
+        "sharedSendKey": "Dann wird die Taste auch bei {{ways}} gedrückt.",
+        "sharedCommand": "dem Befehl {{command}}",
+        "sharedMore": "{{n}} weiteren",
+        "savedShared": "Gespeichert, gilt auch bei {{ways}}.",
+        "nowPostProcess": "Auch dort geht der Text jetzt an ein Sprachmodell.",
+        "nowSendKey": "Auch dort wird jetzt {{keys}} gedrückt.",
         "piecesTitle": "Bausteine an diesem Ausgang",
         "piecesAsDefaults": "Wie die Vorgaben des Workflows.",
         "asWorkflow": "wie die Vorgaben des Workflows",

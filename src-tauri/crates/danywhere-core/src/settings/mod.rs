@@ -680,6 +680,8 @@ pub type Generation = (u64, u64);
 /// The workflows kept for the profiles the change deleted go with them; a
 /// layer the settings lost otherwise (a file set aside) stays.
 ///
+/// What was kept for a deleted profile that comes back is `back`.
+///
 /// The state each layer had in `before` is kept beside the settings too
 /// where the change gave it another workflow
 /// (`workflow::stored::note_changes`).
@@ -687,6 +689,7 @@ fn store(
     file: &dyn SettingsFile,
     made: crate::workflow::stored::MadeBy,
     before: Option<&AppSettings>,
+    back: Option<(String, crate::workflow::stored::KeptLayer)>,
     mut settings: AppSettings,
 ) {
     let _ = crate::profile_layers::route_flat(&mut settings);
@@ -700,6 +703,11 @@ fn store(
             };
             left.layers
                 .retain(|id, _| !has(before, id) || has(&settings, id));
+        }
+        if let Some((id, layer)) = back {
+            if before.profiles.iter().all(|profile| profile.id != id) {
+                left.get_or_insert_default().layers.insert(id, layer);
+            }
         }
     }
     let mut settled = crate::workflow::stored::settle_after_change(
@@ -789,11 +797,30 @@ pub fn update_made(
     made: crate::workflow::stored::MadeBy,
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> Result<(AppSettings, AppSettings), String> {
+    update_through(file, made, None, change)
+}
+
+/// [`update`] by a change that brings a deleted profile back: `kept`, its id
+/// and what was kept of its workflow beside the settings, is kept again.
+pub fn update_with_kept(
+    file: &dyn SettingsFile,
+    kept: Option<(String, crate::workflow::stored::KeptLayer)>,
+    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
+) -> Result<(AppSettings, AppSettings), String> {
+    update_through(file, crate::workflow::stored::MadeBy::Changed, kept, change)
+}
+
+fn update_through(
+    file: &dyn SettingsFile,
+    made: crate::workflow::stored::MadeBy,
+    back: Option<(String, crate::workflow::stored::KeptLayer)>,
+    change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
+) -> Result<(AppSettings, AppSettings), String> {
     let before = std::cell::OnceCell::new();
     let changed = locked_update(
         &SETTINGS_CHANGE,
         || load(file),
-        |settings| store(file, made, before.get(), settings),
+        |settings| store(file, made, before.get(), back, settings),
         |settings| {
             let before = before.get_or_init(|| settings.clone());
             match file.window_marks() {

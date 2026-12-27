@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "删除“{{name}}”？",
-        "description": "其设置和自有词汇列表将一并删除。提示词会保留：它们属于所有配置文件。此操作无法撤销。",
+        "description": "其设置和自有词汇列表将一并删除。提示词会保留：它们属于所有配置文件。您可以在十秒内撤销。",
         "switchesTo": "这是当前配置文件，因此会先切换到“{{name}}”。",
         "confirm": "删除配置文件"
+      },
+      "undo": {
+        "deleted": "已删除配置文件“{{name}}”。",
+        "notInUse": "配置文件“{{name}}”已恢复，但因听写正在进行，尚未启用。"
       },
       "apps": {
         "label": "自动用于：",
@@ -1395,6 +1399,7 @@
         "placeholder": "添加词汇",
         "add": "添加",
         "remove": "删除 {{word}}",
+        "removed": "已删除：{{words}}",
         "duplicate": "\"{{word}}\" 已存在"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "以下自有值将重新跟随基本设置："
       },
+      "undo": {
+        "value": "“{{setting}}”在“{{profile}}”中重新跟随基本值。",
+        "default": "已更改“{{setting}}”的基本值。",
+        "page": "已将“{{profile}}”的“{{page}}”重置为基本设置。",
+        "profile": "已将“{{profile}}”完全重置为基本设置。"
+      },
       "bar": {
         "onlyFor": "“{{setting}}”现在只适用于“{{name}}”。",
         "changeDefault": "改为更改基本值",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "更改按键",
         "prompt": "提示词",
         "promptMissing": "提示词缺失",
-        "allWays_zero": "这适用于到达这个结尾的全部 {{count}} 条路径。",
-        "allWays_one": "这适用于到达这个结尾的全部 {{count}} 条路径。",
-        "allWays_two": "这适用于到达这个结尾的全部 {{count}} 条路径。",
-        "allWays_few": "这适用于到达这个结尾的全部 {{count}} 条路径。",
-        "allWays_many": "这适用于到达这个结尾的全部 {{count}} 条路径。",
-        "allWays_other": "这适用于到达这个结尾的全部 {{count}} 条路径。",
+        "sharedEnd": "这也是 {{ways}} 的结尾：步骤相同，提示词也相同。在这里更改，那边也会随之更改。",
+        "sharedPostProcess": "这样，使用 {{ways}} 时文字也会发送给语言模型。",
+        "sharedSendKey": "这样，使用 {{ways}} 时也会按下该键。",
+        "sharedCommand": "命令 {{command}}",
+        "sharedMore": "另外 {{n}} 个",
+        "savedShared": "已保存，也适用于 {{ways}}。",
+        "nowPostProcess": "那边的文字现在也会发送给语言模型。",
+        "nowSendKey": "那边现在也会按下 {{keys}}。",
         "piecesTitle": "此出口的片段",
         "piecesAsDefaults": "与工作流的默认值相同。",
         "asWorkflow": "与工作流的默认值相同",

@@ -3,11 +3,13 @@
 // to machine (and with `bun test --randomize`, from run to run), so every
 // test must leave the next one, in its own file or in another, what the
 // first one found: nothing rendered, the stand-ins without answers or
-// calls, every zustand store at its first state (`stores.ts`), empty
-// storages, the real clock, the language English. `environment.test.tsx`
-// holds it to that.
+// calls, every zustand store at its first state (`stores.ts`), no saving
+// and no change under way that a test never answered, empty storages, the
+// real clock, the language English. `environment.test.tsx` holds it to that.
 import { setSystemTime } from "bun:test";
 import { cleanup } from "@testing-library/react";
+import { forgetSavings } from "@/lib/fieldSaves";
+import { forgetTurns } from "@/lib/inTurn";
 import * as bindings from "./bindings-mock";
 import * as testI18n from "./i18n";
 import { resetManualPages } from "./manual-frame";
@@ -21,6 +23,8 @@ export const putBack = async (): Promise<void> => {
   localStorage.clear();
   sessionStorage.clear();
   resetStores();
+  forgetSavings();
+  forgetTurns();
   resetManualPages();
   setSystemTime();
   await testI18n.resetTestLanguage();

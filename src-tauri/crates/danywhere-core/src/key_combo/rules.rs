@@ -78,6 +78,49 @@ pub fn heard_under_secure_input(combination: &str) -> bool {
             || !hotkey.key.is_some_and(types_a_character))
 }
 
+/// Whether a tap of `combination` on macOS may be a person typing: no
+/// Control and no Command, and no function key. Space, Return, ⌫ and the
+/// arrows count too, and so does Option, with which a key types there (⌥L
+/// is "@" on a German keyboard). One that doesn't read counts as typed.
+pub fn may_be_typed_on_macos(combination: &str) -> bool {
+    use Key::*;
+    let Ok(hotkey) = combination.parse::<Hotkey>() else {
+        return true;
+    };
+    let function_key = matches!(
+        hotkey.key,
+        Some(
+            F1 | F2
+                | F3
+                | F4
+                | F5
+                | F6
+                | F7
+                | F8
+                | F9
+                | F10
+                | F11
+                | F12
+                | F13
+                | F14
+                | F15
+                | F16
+                | F17
+                | F18
+                | F19
+                | F20
+                | F21
+                | F22
+                | F23
+                | F24
+        )
+    );
+    !function_key
+        && !hotkey
+            .modifiers
+            .intersects(Modifiers::CTRL | Modifiers::CMD)
+}
+
 /// Whether `key` types a character one sees: a letter, a digit, a sign.
 #[rustfmt::skip]
 fn types_a_character(key: Key) -> bool {
@@ -97,6 +140,36 @@ fn types_a_character(key: Key) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tap_may_be_typed_unless_control_command_or_a_function_key_says_otherwise() {
+        for typed in [
+            "k",
+            "shift+k",
+            "space",
+            "shift+space",
+            "return",
+            "delete",
+            "left",
+            "option+l",
+            "option_right+space",
+            "fn+k",
+            "no such key",
+        ] {
+            assert!(may_be_typed_on_macos(typed), "{typed}");
+        }
+        for shortcut in [
+            "ctrl+k",
+            "cmd_right+space",
+            "ctrl+option+l",
+            "ctrl+shift+space",
+            "f8",
+            "shift+f8",
+            "f20",
+        ] {
+            assert!(!may_be_typed_on_macos(shortcut), "{shortcut}");
+        }
+    }
 
     #[test]
     fn secure_input_keeps_the_keys_that_type_a_character() {

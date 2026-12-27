@@ -1,15 +1,22 @@
 // DanyWhere: the notices after a named word list was deleted
 // (`SettingsUndoNotices.tsx`).
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { useProfiles } from "@/hooks/useProfiles";
 import { ownRunIn } from "@/lib/bidi";
+import { listWaitsFor, type ValueNotice } from "@/stores/valueUndoStore";
 import { useWordListUndoStore } from "@/stores/wordListUndoStore";
+import { HiddenNotice } from "./history/UndoNotice";
 import type { UndoLine } from "./undoLine";
 import { restoreWordList } from "./wordListDeletion";
 
 const TEXT = "settings.advanced.wordLists.deleted";
 
-export const useWordListUndoLines = (): UndoLine[] => {
+/** Those that can come back now, and the others, whose time goes on: `values`
+ * are the notices of values taken that still can be taken back. */
+export const useWordListUndoLines = (
+  values: readonly ValueNotice[],
+): { lines: UndoLine[]; waiting: React.ReactNode } => {
   const { t } = useTranslation();
   const { profiles } = useProfiles();
   const notices = useWordListUndoStore((state) => state.notices);
@@ -21,7 +28,9 @@ export const useWordListUndoLines = (): UndoLine[] => {
       ? profiles.some((profile) => profile.id === scope.id)
       : true,
   );
-  return shown.map(({ id, deleted, expiresAt }) => ({
+  const waits = shown.filter((notice) => listWaitsFor(notice, values));
+  const free = shown.filter((notice) => !waits.includes(notice));
+  const lines = free.map(({ id, deleted, expiresAt }) => ({
     key: `word list ${id}`,
     text: t(TEXT, { name: ownRunIn(t(TEXT), deleted.list.name) }),
     expiresAt,
@@ -36,4 +45,10 @@ export const useWordListUndoLines = (): UndoLine[] => {
     },
     onOver: () => hide(id),
   }));
+  return {
+    lines,
+    waiting: waits.map(({ id, expiresAt }) => (
+      <HiddenNotice key={id} expiresAt={expiresAt} onOver={() => hide(id)} />
+    )),
+  };
 };

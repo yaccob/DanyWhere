@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Slet »{{name}}«?",
-        "description": "Dens indstillinger og egne ordlister slettes sammen med den. Prompts bliver: de hører til alle profiler. Det kan ikke fortrydes.",
+        "description": "Dens indstillinger og egne ordlister slettes sammen med den. Prompts bliver: de hører til alle profiler. Du kan fortryde det i ti sekunder.",
         "switchesTo": "Det er den aktive profil, så »{{name}}« bliver aktiv først.",
         "confirm": "Slet profil"
+      },
+      "undo": {
+        "deleted": "Profilen »{{name}}« er slettet.",
+        "notInUse": "Profilen »{{name}}« er tilbage, men er ikke aktiv, fordi en diktering er i gang."
       },
       "apps": {
         "label": "Bruges automatisk i:",
@@ -1395,6 +1399,7 @@
         "placeholder": "Tilføj et ord",
         "add": "Tilføj",
         "remove": "Fjern {{word}}",
+        "removed": "Fjernet: {{words}}",
         "duplicate": "\"{{word}}\" findes allerede"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "Disse egne værdier følger grundindstillingerne igen:"
       },
+      "undo": {
+        "value": "»{{setting}}« følger grundværdien igen i »{{profile}}«.",
+        "default": "Grundværdien for »{{setting}}« er ændret.",
+        "page": "»{{page}}« i »{{profile}}« er nulstillet til grundindstillingerne.",
+        "profile": "»{{profile}}« er nulstillet helt til grundindstillingerne."
+      },
       "bar": {
         "onlyFor": "»{{setting}}« gælder nu kun for »{{name}}«.",
         "changeDefault": "Skift grundværdien i stedet",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Skift tasten",
         "prompt": "Prompt",
         "promptMissing": "Prompt mangler",
-        "allWays_zero": "Det gælder for denne afslutning på alle {{count}} veje, den nås ad.",
-        "allWays_one": "Det gælder for denne afslutning, uanset hvordan den nås.",
-        "allWays_two": "Det gælder for denne afslutning på alle {{count}} veje, den nås ad.",
-        "allWays_few": "Det gælder for denne afslutning på alle {{count}} veje, den nås ad.",
-        "allWays_many": "Det gælder for denne afslutning på alle {{count}} veje, den nås ad.",
-        "allWays_other": "Det gælder for denne afslutning på alle {{count}} veje, den nås ad.",
+        "sharedEnd": "Det er også afslutningen for {{ways}}: de samme trin, den samme prompt. Det, du ændrer i dem, gælder også dér.",
+        "sharedPostProcess": "Så går teksten også til en sprogmodel ved {{ways}}.",
+        "sharedSendKey": "Så trykkes der også på tasten ved {{ways}}.",
+        "sharedCommand": "kommandoen {{command}}",
+        "sharedMore": "{{n}} mere",
+        "savedShared": "Gemt, gælder også for {{ways}}.",
+        "nowPostProcess": "Også dér går teksten nu til en sprogmodel.",
+        "nowSendKey": "Også dér trykkes der nu på {{keys}}.",
         "piecesTitle": "Brikker ved denne udgang",
         "piecesAsDefaults": "Som arbejdsgangens standardværdier.",
         "asWorkflow": "som arbejdsgangens standardværdier",

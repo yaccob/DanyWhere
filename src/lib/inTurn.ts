@@ -16,3 +16,7 @@ export const inTurn = <T>(
   under.set(place, own);
   return own;
 };
+
+/** Forgets every change under way: only for the component tests, where one
+ * that is never over would hold up the next test's (`src/test/putBack.ts`). */
+export const forgetTurns = (): void => under.clear();

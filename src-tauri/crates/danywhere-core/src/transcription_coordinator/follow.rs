@@ -36,7 +36,14 @@
 //! computer runs. Then the recording shows from the press on
 //! ([`Follow::shown_at_once`]): its start is a start, its reveal at the
 //! hold time nothing more to do, and its release before that drops it, as
-//! the workflow says.
+//! the workflow says; another key pressed before that does nothing.
+//!
+//! The other way round, an open start's key is held back where a workflow
+//! changed on another system, or with another library, runs on macOS with
+//! handy-keys ([`Follow::shown_late`]): only its hold time says that it is
+//! no key typed, so its start is a secret one and shows then. Tapped, the
+//! key went to the app in front, and the recording runs on only where the
+//! workflow has no box that drops it ([`Follow::runs_on_tapped`]).
 //!
 //! After each step of the coordinator, what the exits the run took come to
 //! ([`decide::decisions`]) is held against the effects the coordinator ran:
@@ -161,6 +168,9 @@ pub(super) struct Follow {
     /// The recording that runs began by a secret start whose key came as a
     /// plain press: it shows already.
     shown_at_once: bool,
+    /// The recording that runs began by an open start whose key is held
+    /// back: it shows once the key is a hold.
+    shown_late: bool,
     decided: Vec<Done>,
     done: Vec<Done>,
     /// Steps in which the two sides differed.
@@ -492,9 +502,16 @@ impl Follow {
     pub(super) fn own_press(&self) -> Option<super::Press> {
         let binding_id = self
             .starts(false, "")
+            .or_else(|| self.starts(true, ""))
             .or_else(|| self.starts_instruction())?;
-        self.drives(&binding_id)?;
-        Some(self.press_of(&binding_id))
+        self.drawn_press(&binding_id)
+    }
+
+    /// The press a start under `binding_id` is, where the roles of the
+    /// lists' keys don't say it.
+    pub(super) fn drawn_press(&self, binding_id: &str) -> Option<super::Press> {
+        self.drives(binding_id)?;
+        Some(self.press_of(binding_id))
     }
 
     /// When the next hold time passes in a circle without a recording that
@@ -562,6 +579,10 @@ impl Follow {
                         Done::Secret(binding_id) if !self.held_back => {
                             self.shown_at_once = true;
                             Done::Start(binding_id)
+                        }
+                        Done::Start(binding_id) if self.held_back => {
+                            self.shown_late = true;
+                            Done::Secret(binding_id)
                         }
                         Done::Reveal if self.shown_at_once => continue,
                         done => done,
@@ -724,7 +745,30 @@ impl Follow {
         if self.in_a_recording() || self.recorded {
             self.let_home_hear_press(keys, at);
         }
+        if self.shown_at_once {
+            self.run(Event::Tick, at);
+            if self.waits_to_show() {
+                // The boxes there for another key say that the first one is
+                // typed, which a key that shows its recording already isn't.
+                let now = self.ms(at);
+                crate::workflow::run::note_edge(&mut self.position, keys, true, now);
+                self.before_switch = None;
+                return;
+            }
+        }
         self.run(Event::Press(keys), at);
+    }
+
+    /// Whether the recording is in the circle of a secret start, whose hold
+    /// time shows it.
+    fn waits_to_show(&self) -> bool {
+        let shows = |exit: &crate::workflow::Exit| {
+            let mut steps = exit.steps.iter();
+            exit.on == crate::workflow::On::Time
+                && steps.any(|step| step.action == crate::workflow::Action::RevealRecording)
+        };
+        self.workflow()
+            .is_some_and(|workflow| workflow.exits_from(self.position.circle).any(shows))
     }
 
     /// A combination went down whose press the keyboard library holds back
@@ -1002,7 +1046,27 @@ impl Follow {
             Some(due) if due > now => at + Duration::from_millis(due - now),
             _ => at,
         };
+        if std::mem::take(&mut self.shown_late) {
+            self.decided.push(Done::Reveal);
+        }
         self.run(Event::Tick, at);
+    }
+
+    /// Whether the secret recording of the press held back of `keys`, which
+    /// went up as a tap, runs on and shows now: its start is drawn open and
+    /// nothing drops it there. Never where the key may have been typed. Where
+    /// it goes though nothing is drawn to drop it, the run goes with it.
+    pub(super) fn runs_on_tapped(&mut self, keys: &str) -> bool {
+        let open = std::mem::take(&mut self.shown_late);
+        if self.ruling().is_none() || !self.in_a_recording() {
+            return false;
+        }
+        if open && !crate::key_combo::rules::may_be_typed_on_macos(keys) {
+            self.decided.push(Done::Reveal);
+            return true;
+        }
+        self.rest();
+        false
     }
 
     /// The coordinator decided outside the workflow and records no more:
@@ -1016,6 +1080,7 @@ impl Follow {
         self.before_switch = None;
         self.began = None;
         self.shown_at_once = false;
+        self.shown_late = false;
         self.outside = true;
         self.waiting = None;
     }
@@ -1097,6 +1162,7 @@ impl Follow {
             self.before_switch = None;
             self.began = None;
             self.shown_at_once = false;
+            self.shown_late = false;
             self.waiting = None;
         } else if !self.in_a_recording() {
             // A recording the run doesn't follow: no key leads it on from

@@ -114,6 +114,7 @@ import { HistoryNotices } from "./HistoryNotices";
 import { deleteVersion as deleteOneVersion } from "./versionDeletion";
 // DanyWhere: and so does an entry deleted with its trash can.
 import { deleteEntry } from "./entryDeletion";
+import { UNDO_MS } from "./historyClear";
 
 const PAGE_SIZE = 30;
 
@@ -123,6 +124,10 @@ const lowestId = (before: number, page: HistoryEntry[]): number =>
 /** How long the page waits for the row of an entry that came back, to give
  * it the focus, in milliseconds: the search is asked about it first. */
 const BACK_WITHIN_MS = 2000;
+
+/** DanyWhere: at least so long, in milliseconds, between two looks at what
+ * was deleted: a clearing tells of thousands of entries one by one. */
+const DELETED_EVERY_MS = 100;
 
 /** DanyWhere: the entries of `list`, the ones shown for the window of
  * `filter`, that were made there. One given another window stays in the list
@@ -271,11 +276,12 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   // DanyWhere: the lowest id the pages loaded so far hold, also once that
   // entry was deleted: one that comes back takes its place among them, and
   // one from below comes with its page.
-  const hasMoreRef = useRef(false);
   const loadedDownTo = useRef(Infinity);
-  // DanyWhere: the entries deleted here. A page asked for while the backend
-  // was still deleting one has it yet, and it would be in the list again.
+  // DanyWhere: the entries deleted while the page is open. A page read
+  // before one was deleted has it yet, and it would be in the list again.
   const deletedIds = useRef(new Set<number>());
+  // Counts the pages read, the search's too: one may add no entry.
+  const [pagesRead, setPagesRead] = useState(0);
   // DanyWhere: the History of one window (the criterion context is chosen
   // by), and an entry to scroll to once it shows.
   const [windowFilter, setWindowFilter] = useState<WindowFilter | null>(null);
@@ -508,6 +514,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
             isFirstPage ? Infinity : searchLoadedDownTo.current,
             page,
           );
+          setPagesRead((pages) => pages + 1);
           setSearchInvalid(null);
           setSearchEntries((prev) => {
             if (isFirstPage) return found;
@@ -558,6 +565,10 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     if (!updateQuery) return;
     const generation = searchGeneration.current;
     searchUpdates.current = searchUpdates.current.then(async () => {
+      // DanyWhere: one from below the pages loaded comes with its page.
+      const below = entry.id < searchLoadedDownTo.current;
+      const known = searchLoadedDownTo.current !== Infinity;
+      if (known && below && searchHasMoreRef.current) return;
       const shown = searchEntriesRef.current.some((e) => e.id === entry.id);
       let matches = shown;
       if (!shown) {
@@ -572,13 +583,16 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         }
       }
       if (generation !== searchGeneration.current) return;
+      if (deletedIds.current.has(entry.id)) return;
+      if (known && below) {
+        if (matches) {
+          searchHasMoreRef.current = true;
+          setSearchHasMore(true);
+        }
+        return;
+      }
       setSearchEntries((prev) => {
-        const next = mergeSearchUpdate(
-          prev,
-          entry,
-          matches,
-          searchHasMoreRef.current && entry.id < searchLoadedDownTo.current,
-        );
+        const next = mergeSearchUpdate(prev, entry, matches, false);
         searchEntriesRef.current = next;
         return next;
       });
@@ -616,7 +630,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
           isFirstPage ? Infinity : loadedDownTo.current,
           page,
         );
-        hasMoreRef.current = has_more;
+        setPagesRead((pages) => pages + 1);
         setEntries((prev) => {
           if (isFirstPage) return newEntries;
           const existingIds = new Set(prev.map((entry) => entry.id));
@@ -652,6 +666,18 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
 
     const sentinel = sentinelRef.current;
     const more = query ? searchHasMore && !searchLoading : hasMore;
+    // DanyWhere: where nothing is left of the pages loaded, the next one
+    // comes at once: there is no end of a list to scroll to.
+    if (more && query && searchCount === 0) {
+      void loadSearchPage(query, searchLoadedDownTo.current);
+      return;
+    }
+    if (more && !query && !windowFilter && plainCount === 0) {
+      if (loadedDownTo.current !== Infinity) {
+        void loadPage(loadedDownTo.current);
+      }
+      return;
+    }
     if (!sentinel || !more) return;
 
     const observer = new IntersectionObserver(
@@ -684,28 +710,85 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     searchLoading,
     searchCount,
     plainCount,
+    windowFilter,
+    pagesRead,
     loadSearchPage,
   ]);
+
+  // DanyWhere: the entries deleted leave every list, those of one clearing
+  // together, and what is counted is counted once for them.
+  const dropDeleted = useSteady(() => {
+    const gone = new Set(deletedIds.current);
+    // The keyboard, if it was in one of them, goes on from the next one.
+    const row = document.activeElement?.closest("[id^='history-entry-']");
+    const at = shownEntries.findIndex(
+      ({ id }) => gone.has(id) && row?.id === `history-entry-${id}`,
+    );
+    if (at !== -1) {
+      const left = ({ id }: HistoryEntry) => !gone.has(id);
+      const next =
+        shownEntries.slice(at).find(left) ??
+        shownEntries.slice(0, at).reverse().find(left);
+      focusRow.current = next?.id ?? null;
+      if (next && wide) workIn(next.id);
+    }
+    // What stays keeps its place under the mouse.
+    if (shownEntries.some(({ id }) => gone.has(id))) still.hold();
+    updateEntries((prev) =>
+      prev.some(({ id }) => gone.has(id))
+        ? prev.filter(({ id }) => !gone.has(id))
+        : prev,
+    );
+    if (appFilterRef.current) void countApp(appFilterRef.current);
+    recountProfile();
+    if (queryRef.current) void countSearch(queryRef.current, true);
+    // What was typed into one waits as long as "Undo" may bring it back.
+    setTimeout(() => {
+      for (const id of gone) if (deletedIds.current.has(id)) works.forget(id);
+    }, UNDO_MS + 1000);
+  });
+  const droppedAt = useRef(-Infinity);
+  const dropTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dropSoon = useCallback(() => {
+    if (dropTimer.current !== null) return;
+    const since = performance.now() - droppedAt.current;
+    dropTimer.current = setTimeout(
+      () => {
+        dropTimer.current = null;
+        dropDeleted();
+        droppedAt.current = performance.now();
+      },
+      Math.max(0, DELETED_EVERY_MS - since),
+    );
+  }, [dropDeleted]);
+  useEffect(
+    () => () => {
+      if (dropTimer.current !== null) clearTimeout(dropTimer.current);
+      dropTimer.current = null;
+    },
+    [],
+  );
 
   // Listen for new entries added from the transcription pipeline
   useEffect(() => {
     const unlisten = events.historyUpdatePayload.listen((event) => {
       const payload: HistoryUpdatePayload = event.payload;
+      let cameBack = false;
       if (payload.action === "added") {
         // DanyWhere: a new one goes first; one "Undo" brings back goes to
         // its old place.
         const { entry } = payload;
-        deletedIds.current.delete(entry.id);
+        cameBack = deletedIds.current.delete(entry.id);
         useHistoryPlaceStore.getState().entryBack(entry.id);
         useHistoryVersionStore.getState().entryBack(entry.id);
-        setEntries((prev) =>
-          mergeSearchUpdate(
-            prev,
-            entry,
-            true,
-            hasMoreRef.current && entry.id < loadedDownTo.current,
-          ),
-        );
+        if (
+          loadedDownTo.current !== Infinity &&
+          entry.id < loadedDownTo.current
+        ) {
+          setHasMore(true);
+        } else {
+          setEntries((prev) => mergeSearchUpdate(prev, entry, true, false));
+        }
         // DanyWhere: a new dictation in the shown window shows there too.
         const filter = windowFilterRef.current;
         if (filter && inWindow(payload.entry.window_context, filter)) {
@@ -738,8 +821,8 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       if (payload.action === "added" || payload.action === "updated") {
         updateSearch(payload.entry);
       }
-      // "deleted" and "toggled" are handled by optimistic updates only,
-      // so we intentionally ignore them here to avoid double-mutation.
+      // "toggled" is handled by an optimistic update only, so we
+      // intentionally ignore it here to avoid double-mutation.
       // DanyWhere: a dictation into the instruction of an entry that is
       // gone, also by a clearing, goes its usual way.
       if (payload.action === "deleted") {
@@ -748,6 +831,18 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         // "Undo" brings it back.
         useHistoryPlaceStore.getState().entryGone(payload.id);
         useHistoryVersionStore.getState().entryGone(payload.id);
+        deletedIds.current.add(payload.id);
+      }
+      // DanyWhere: a clearing and its "Undo" tell of each entry on its own;
+      // the lists and the numbers follow for many at once. The search's old
+      // number goes now.
+      if (payload.action === "deleted" || cameBack) {
+        if (queryRef.current) {
+          countAsked.current += 1;
+          setSearchTotal(null);
+        }
+        dropSoon();
+        return;
       }
       // DanyWhere: the number of the shown app's dictations is counted
       // again; an entry kept or let go doesn't change it.
@@ -761,7 +856,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       // seldom does, and one kept or let go only under the filter ★.
       const shownQuery = queryRef.current;
       if (shownQuery) {
-        if (payload.action === "added" || payload.action === "deleted") {
+        if (payload.action === "added") {
           void countSearch(shownQuery, true);
         } else if (payload.action === "updated") {
           void countSearch(shownQuery, false);
@@ -774,7 +869,14 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     return () => {
       unlisten.then((fn) => fn());
     };
-  }, [updateSearch, countApp, countSearch, recountProfile, dictation]);
+  }, [
+    updateSearch,
+    countApp,
+    countSearch,
+    recountProfile,
+    dictation,
+    dropSoon,
+  ]);
 
   const toggleSaved = useSteady(async (id: number) => {
     // Optimistic update
@@ -1113,11 +1215,14 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   ) {
     content = (
       <div className="px-4 py-3 text-center text-ink-2">
-        {query
-          ? searchInvalid
-            ? t("settings.history.search.invalidPattern")
-            : t("settings.history.search.noMatches")
-          : t("settings.history.empty")}
+        {/* DanyWhere: more to come below the pages loaded, once one was. */}
+        {moreToCome && pagesRead > 0
+          ? t("settings.history.loading")
+          : query
+            ? searchInvalid
+              ? t("settings.history.search.invalidPattern")
+              : t("settings.history.search.noMatches")
+            : t("settings.history.empty")}
       </div>
     );
   } else {

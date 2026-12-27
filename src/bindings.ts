@@ -806,6 +806,31 @@ async restoreWordList(deleted: DeletedWordList) : Promise<Result<null, string>> 
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: removes a word from a list of the defaults or of a profile, at
+ * once; what [`restore_words`] needs for "Undo" is the answer. `earlier`:
+ * what was removed from the same list before and can still come back, which
+ * the answer then holds too.
+ */
+async removeWord(scope: Scope, of: WordsOf, word: string, earlier: RemovedWords | null) : Promise<Result<RemovedWords, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_word", { scope, of, word, earlier }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: takes the removals of [`remove_word`] back.
+ */
+async restoreWords(removed: RemovedWords) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_words", { removed }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async setActiveWordList(id: string | null) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("set_active_word_list", { id }) };
@@ -872,10 +897,23 @@ async renameProfile(id: string, name: string) : Promise<Result<null, string>> {
 },
 /**
  * Deletes profile `id`; deleting the one in use puts the defaults in use.
+ * Answers with what "Undo" needs (`restore_profile`); `earlier` is the
+ * order the deleting before remembers.
  */
-async deleteProfile(id: string) : Promise<Result<null, string>> {
+async deleteProfile(id: string, earlier: string[]) : Promise<Result<DeletedProfile, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_profile", { id }) };
+    return { status: "ok", data: await TAURI_INVOKE("delete_profile", { id, earlier }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes a `delete_profile` back.
+ */
+async restoreProfile(deleted: DeletedProfile) : Promise<Result<RestoredProfile, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_profile", { deleted }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -916,9 +954,9 @@ async holdProfileValue(id: string, field: string) : Promise<Result<null, string>
  * Couples values of profile `id` to the defaults again: one, or the values
  * of a page (P8), all of them or, refused, none.
  */
-async resetProfileValues(id: string, fields: string[]) : Promise<Result<null, ResetRefused>> {
+async resetProfileValues(id: string, fields: string[], earlier: ListOrder[]) : Promise<Result<TakenValues, ResetRefused>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("reset_profile_values", { id, fields }) };
+    return { status: "ok", data: await TAURI_INVOKE("reset_profile_values", { id, fields, earlier }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -928,20 +966,21 @@ async resetProfileValues(id: string, fields: string[]) : Promise<Result<null, Re
  * Couples every value of profile `id` to the defaults again (P8), all of
  * them or, refused, none; name and applications stay.
  */
-async resetWholeProfile(id: string) : Promise<Result<null, ResetRefused>> {
+async resetWholeProfile(id: string, earlier: ListOrder[]) : Promise<Result<TakenValues, ResetRefused>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("reset_whole_profile", { id }) };
+    return { status: "ok", data: await TAURI_INVOKE("reset_whole_profile", { id, earlier }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
 /**
- * "Change the default instead" (P7.3).
+ * "Change the default instead" (P7.3): the defaults take the profile's
+ * value, or its `entry` of a list, and the profile follows them in it again.
  */
-async useProfileValueAsDefault(id: string, field: string) : Promise<Result<null, string>> {
+async useProfileValueAsDefault(id: string, field: string, entry: string | null, earlier: ListOrder[]) : Promise<Result<TakenValues, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("use_profile_value_as_default", { id, field }) };
+    return { status: "ok", data: await TAURI_INVOKE("use_profile_value_as_default", { id, field, entry, earlier }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -973,13 +1012,33 @@ async removeProfileEntry(scope: Scope, field: string, entryId: string) : Promise
 /**
  * Couples an entry of a list in profile `id` to the defaults again (P10).
  */
-async resetProfileEntry(id: string, field: string, entryId: string) : Promise<Result<null, string>> {
+async resetProfileEntry(id: string, field: string, entryId: string, earlier: ListOrder[]) : Promise<Result<TakenValues, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("reset_profile_entry", { id, field, entryId }) };
+    return { status: "ok", data: await TAURI_INVOKE("reset_profile_entry", { id, field, entryId, earlier }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * Takes back what the commands above answered with, one or several shown as
+ * one, in the order they were made: all of it or, refused, nothing. `owed`:
+ * the workflows of those taken back while these stood.
+ */
+async takeBackProfileValues(taken: TakenValues[], owed: TakenWorkflow[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("take_back_profile_values", { taken, owed }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Whether [`take_back_profile_values`] would bring anything back now, for
+ * each of `notices`: a value set anew since stays.
+ */
+async canTakeBackProfileValues(notices: TakenValues[][]) : Promise<boolean[]> {
+    return await TAURI_INVOKE("can_take_back_profile_values", { notices });
 },
 /**
  * Whether exporting profile `id` asks for a password, i.e. whether it
@@ -4639,6 +4698,40 @@ export type ContextScope =
 export type ContextTally = { pieces: number; chars: number }
 export type CustomSounds = { start: boolean; stop: boolean }
 /**
+ * A deleted profile, with what "Undo" needs to put it back.
+ */
+export type DeletedProfile = { 
+/**
+ * As it was stored, its workflow too (which the window's types don't
+ * name, but hand back).
+ */
+profile: Profile; 
+/**
+ * The ids of the profiles before, in their order, with those of
+ * profiles deleted before it that may still come back.
+ */
+order: string[]; 
+/**
+ * It was the profile in use.
+ */
+in_use: boolean; 
+/**
+ * The states of its workflow kept beside the settings
+ * (`workflow::stored::KeptLayer`), which go with a profile.
+ */
+kept: JsonValue | null; 
+/**
+ * The order of its prompts with those deleted before it that may still
+ * come back: the window knows them (`src/stores/profileUndoCoupling.ts`).
+ */
+prompts?: PromptOrderEntry[]; 
+/**
+ * The changes of its values and the defaults' that were taken back while
+ * it was gone, in that order: its part of them comes back with it. The
+ * window adds them.
+ */
+taken?: TakenValues[] }
+/**
  * A deleted prompt, with what [`restore`] needs to put it back.
  */
 export type DeletedPrompt = { prompt: LLMPrompt; before: PromptOrders }
@@ -5439,6 +5532,14 @@ used_by: string[];
  */
 works_here: boolean }
 /**
+ * A list a profile followed the defaults in.
+ */
+export type FollowedWords = { 
+/**
+ * Empty for a list without a name.
+ */
+name: string; words: string[] }
+/**
  * A profile a change leaves without a workflow of its own, and what comes
  * from the defaults' with it.
  */
@@ -5477,6 +5578,23 @@ is_key_down: boolean;
  * The full hotkey string (e.g., "option+space")
  */
 hotkey_string: string }
+/**
+ * What a layer holds of a value or of an entry of a list.
+ */
+export type Held = 
+/**
+ * Nothing of its own: a profile follows the defaults, the defaults don't
+ * have the entry.
+ */
+{ kind: "nothing" } | 
+/**
+ * The defaults' value, or a profile's own.
+ */
+{ kind: "value"; value: JsonValue } | 
+/**
+ * A profile switched the defaults' entry off.
+ */
+{ kind: "off" }
 /**
  * The overlay is to fade out; the window hides a moment later.
  */
@@ -6297,6 +6415,11 @@ export type LineRecipient =
  * Request", [`TextGoes::post_processing_on_request`]).
  */
 { kind: "on_request"; to: LineRecipient }
+/**
+ * The ids of a list in a layer before a change, in their order, with those
+ * taken before it that may still come back.
+ */
+export type ListOrder = { scope: Scope; field: string; ids: string[] }
 /**
  * One piece as the settings list it.
  */
@@ -7394,6 +7517,10 @@ export type PlannedChange =
  */
 { kind: "use_as_default"; id: string; field: string } | 
 /**
+ * `take_back_profile_values`.
+ */
+{ kind: "take_back_values"; taken: TakenValues[] } | 
+/**
  * Finishing a setup of post-processing (`make_usable`).
  */
 { kind: "set_up_post_processing" } | 
@@ -8090,6 +8217,34 @@ text: string; app_name: string | null;
  * How much of its time is left, in milliseconds.
  */
 left_ms: number }
+export type RemovedWord = { word: string; 
+/**
+ * The words there before, in their order, with those removed before it
+ * that may still come back.
+ */
+order: string[]; 
+/**
+ * Removed in the defaults: the profiles that followed them in this list
+ * and so lost the word too.
+ */
+followers: string[] }
+/**
+ * Words removed from one list, with what "Undo" needs to put them back.
+ */
+export type RemovedWords = { 
+/**
+ * Where they were removed: in the defaults or in a profile.
+ */
+scope: Scope; of: WordsOf; 
+/**
+ * The last one removed comes last.
+ */
+words: RemovedWord[]; 
+/**
+ * Removed in a profile that followed the defaults in this list: the
+ * list as it was then.
+ */
+followed: FollowedWords | null }
 /**
  * The changed workflows a change replaces, and the profiles it leaves
  * without a workflow of their own.
@@ -8225,6 +8380,14 @@ export type RestartNow =
  * the command `get_restart_now` answers the same at any time.
  */
 export type RestartNowChanged = RestartNow
+/**
+ * What came of an "Undo".
+ */
+export type RestoredProfile = { 
+/**
+ * The profile was in use, and isn't again: a dictation runs.
+ */
+waits_for_dictation: boolean }
 /**
  * A retired ONNX model found on disk.
  */
@@ -9404,6 +9567,37 @@ export type StreamWorkKind = "transcribing" | "polishing"
  */
 export type Subscription = "chatgpt" | "claude" | "google" | "huggingface" | "ollama" | "none"
 /**
+ * A value, or an entry of a list, a change left another way.
+ */
+export type TakenItem = { scope: Scope; field: string; entry: string | null; before: Held; after: Held; 
+/**
+ * `before` passed the checks of its field then, and has to again; one
+ * that didn't comes back all the same.
+ */
+checked: boolean }
+/**
+ * What a change took, for [`take_back`].
+ */
+export type TakenValues = { items: TakenItem[]; orders: ListOrder[]; workflows: TakenWorkflow[]; 
+/**
+ * What a change of the defaults noted as own in the profiles beside it
+ * ([`NotedOwn`]): a workflow stored as one a person changed, or one a
+ * profile that followed got. It goes with the change.
+ */
+noted?: JsonValue | null }
+/**
+ * A workflow of its own a layer lost by a change, or has another way since.
+ */
+export type TakenWorkflow = { scope: Scope; before: JsonValue; 
+/**
+ * What the change left where that says more than the lists.
+ */
+after: JsonValue | null; 
+/**
+ * The values the workflow stood beside.
+ */
+beside: JsonValue }
+/**
  * One template, named after what it does.
  */
 export type Template = "one_key_as_spoken" | "one_key_tap_post_processes" | "separate_keys"
@@ -10206,6 +10400,22 @@ export type WordListRecognizer = "this_computer" | "sharplight_server" | "danywh
  * `apply_custom_words_with_replacements`).
  */
 export type WordReplacement = { original: string; replacement: string }
+/**
+ * Which of a scope's lists words were removed from.
+ */
+export type WordsOf = 
+/**
+ * The word list every dictation gets.
+ */
+{ kind: "custom_words" } | 
+/**
+ * The words a profile adds.
+ */
+{ kind: "profile_words" } | 
+/**
+ * The named list with this id.
+ */
+{ kind: "list"; id: string }
 /**
  * What is otherwise in the previous state than in the layer now.
  */

@@ -4,6 +4,7 @@ import { commands, type DeletedWordList } from "@/bindings";
 import { saving } from "@/lib/fieldSaves";
 import { placeOfScope, type Scope } from "@/lib/profileScope";
 import { keepDraft } from "@/stores/scopedDraftStore";
+import { ordersKept, WORD_LISTS } from "@/stores/valueUndoStore";
 import { useWordListUndoStore } from "@/stores/wordListUndoStore";
 import { runCoupling } from "./profiles/scope/profileWriter";
 
@@ -14,17 +15,18 @@ export const CHOSEN_LIST = "word_lists/chosen";
 export const deleteWordList = (scope: Scope, id: string): Promise<boolean> =>
   saving(
     runCoupling(async () => {
-      // The places of lists deleted there before that may come back too.
-      const earlier = useWordListUndoStore
-        .getState()
-        .notices.filter(
-          ({ deleted }) => placeOfScope(deleted.scope) === placeOfScope(scope),
+      // The places of lists that went there before and may come back too.
+      const earlier = ordersKept()
+        .filter(
+          (order) =>
+            order.field === WORD_LISTS &&
+            placeOfScope(order.scope) === placeOfScope(scope),
         )
         .pop();
       const result = await commands.deleteWordList(
         scope,
         id,
-        earlier?.deleted.order ?? [],
+        earlier?.ids ?? [],
       );
       if (result.status === "ok")
         useWordListUndoStore.getState().show(result.data);

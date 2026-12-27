@@ -904,9 +904,13 @@
       },
       "deleteDialog": {
         "title": "Želite izbrisati »{{name}}«?",
-        "description": "Z njim se izbrišejo tudi njegove nastavitve in lastni seznami besed. Pozivi ostanejo: pripadajo vsem profilom. Tega ni mogoče razveljaviti.",
+        "description": "Z njim se izbrišejo tudi njegove nastavitve in lastni seznami besed. Pozivi ostanejo: pripadajo vsem profilom. To lahko razveljavite deset sekund.",
         "switchesTo": "To je aktivni profil, zato najprej postane aktiven »{{name}}«.",
         "confirm": "Izbriši profil"
+      },
+      "undo": {
+        "deleted": "Profil »{{name}}« je izbrisan.",
+        "notInUse": "Profil »{{name}}« je spet tu, vendar ni aktiven, ker poteka narek."
       },
       "apps": {
         "label": "Samodejno se uporablja v:",
@@ -1395,6 +1399,7 @@
         "placeholder": "Dodajte besedo",
         "add": "Dodaj",
         "remove": "Odstrani {{word}}",
+        "removed": "Odstranjeno: {{words}}",
         "duplicate": "»{{word}}« že obstaja"
       },
       "wordLists": {
@@ -2819,6 +2824,12 @@
       "dialog": {
         "values": "Te lastne vrednosti bodo znova sledile osnovnim nastavitvam:"
       },
+      "undo": {
+        "value": "»{{setting}}« v profilu »{{profile}}« znova sledi privzeti vrednosti.",
+        "default": "Privzeta vrednost za »{{setting}}« je spremenjena.",
+        "page": "Stran »{{page}}« profila »{{profile}}« je ponastavljena na osnovne nastavitve.",
+        "profile": "Profil »{{profile}}« je v celoti ponastavljen na osnovne nastavitve."
+      },
       "bar": {
         "onlyFor": "»{{setting}}« zdaj velja samo za »{{name}}«.",
         "changeDefault": "Raje spremeni privzeto vrednost",
@@ -3328,12 +3339,14 @@
         "changeStepKey": "Spremeni tipko",
         "prompt": "Poziv",
         "promptMissing": "Poziv manjka",
-        "allWays_zero": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
-        "allWays_one": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
-        "allWays_two": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
-        "allWays_few": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
-        "allWays_many": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
-        "allWays_other": "To velja za ta konec na vseh {{count}} poteh, po katerih se ga doseže.",
+        "sharedEnd": "To je konec tudi za {{ways}}: isti koraki, isti poziv. Kar v njih spremenite, velja tudi tam.",
+        "sharedPostProcess": "Potem gre besedilo jezikovnemu modelu tudi za {{ways}}.",
+        "sharedSendKey": "Potem se tipka pritisne tudi za {{ways}}.",
+        "sharedCommand": "ukaz {{command}}",
+        "sharedMore": "še {{n}}",
+        "savedShared": "Shranjeno, velja tudi za {{ways}}.",
+        "nowPostProcess": "Tudi tam gre besedilo zdaj jezikovnemu modelu.",
+        "nowSendKey": "Tudi tam se zdaj pritisne {{keys}}.",
         "piecesTitle": "Koščki pri tem izhodu",
         "piecesAsDefaults": "Kot privzete vrednosti poteka dela.",
         "asWorkflow": "kot privzete vrednosti poteka dela",

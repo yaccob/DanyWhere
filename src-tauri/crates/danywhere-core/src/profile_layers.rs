@@ -1193,6 +1193,7 @@ pub fn reset_entry(
 }
 
 mod reset;
+pub mod taken_back;
 mod together;
 pub use reset::{reset_or_name, reset_profile, reset_values, ResetRefused, ResetValue};
 pub use together::{set_default_values, set_profile_values};
