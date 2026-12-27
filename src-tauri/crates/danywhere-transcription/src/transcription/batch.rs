@@ -373,7 +373,7 @@ impl TranscriptionManager {
             };
             if let Err(error) = self.load_model(model) {
                 let model = danywhere_core::model_choice::for_log(model);
-                warn!("The model {model} isn't loaded ({error})");
+                log::warn!("The model {model} isn't loaded ({error})");
                 drop(self.unload_dictation_model());
             }
         }

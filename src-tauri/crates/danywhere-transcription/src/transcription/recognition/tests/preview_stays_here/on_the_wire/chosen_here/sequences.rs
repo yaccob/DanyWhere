@@ -9,7 +9,6 @@ use danywhere_core::app_profiles::with_values;
 use danywhere_core::profile_layers::Scope;
 use danywhere_core::profiles::{self, DEFAULT_PROFILE_ID};
 use danywhere_core::server_model_choice as rules;
-use danywhere_core::settings;
 
 const WORK: &str = "profile_1795300000001";
 const LAYERS: [&str; 2] = [DEFAULT_PROFILE_ID, WORK];
