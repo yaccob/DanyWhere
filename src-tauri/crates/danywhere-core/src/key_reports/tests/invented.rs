@@ -48,3 +48,30 @@ fn a_press_is_judged_by_the_state_the_release_before_it_led_to() {
         ]
     );
 }
+
+/// Two releases a third key made count; the first one's event lets go of
+/// every key.
+#[test]
+fn a_key_let_go_of_with_its_release_settled_still_bounces() {
+    let mut reports = KeyReports::new(LostRelease::ReleaseFirst);
+    for given in [
+        down(0, "f9"),
+        down(1, "f10"),
+        up(2, "f10"),
+        up(3, "f9"),
+        down(8, "f11"),
+        down(12, "f9"),
+        up(14, "f9"),
+    ] {
+        reports.report(given);
+    }
+    let heard = answered(&mut reports, 20, |event, reports| {
+        if event.on == KeyOn::Release {
+            reports.let_go_all();
+        }
+    });
+    assert_eq!(
+        heard,
+        ["0 press f9", "1 press f10", "2 release f10", "8 press f11"]
+    );
+}

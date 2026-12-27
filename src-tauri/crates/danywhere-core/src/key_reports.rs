@@ -270,7 +270,7 @@ impl KeyReports {
         loop {
             // What time brings before the next report comes before it.
             let until = self.waiting.front().map_or(now_ms, |(next, _)| next.at_ms);
-            self.down.retain(|key| !key.is_silently_up(until));
+            self.forget_silently_up(until);
             match self.due(&hold_ms) {
                 Some(Due::Hold(index, at)) if at <= until => {
                     self.down[index].hold = Hold::Passed;
@@ -336,6 +336,19 @@ impl KeyReports {
         if let Some(index) = Keys::of(keys).and_then(|keys| self.index_of(&keys)) {
             self.down[index].silent = true;
         }
+    }
+
+    /// Those let go of that are really up by `now_ms`; like any key that went
+    /// up, they may still bounce.
+    fn forget_silently_up(&mut self, now_ms: u64) {
+        let lately = &mut self.lately;
+        self.down.retain(|key| {
+            let is_up = key.is_silently_up(now_ms);
+            if is_up {
+                lately.push((key.keys.clone(), key.since_ms));
+            }
+            !is_up
+        });
     }
 
     fn index_of(&self, keys: &Keys) -> Option<usize> {
