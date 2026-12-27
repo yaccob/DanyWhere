@@ -322,9 +322,10 @@ export const WorkflowSettings: React.FC = () => {
     setChosen(next);
   };
   /** Opens the field at a circle to add an exit there; `inSight`: it was
-   * pressed there, and stays under the pointer. */
+   * pressed at the circle, which stays under the pointer. From a box the
+   * keyboard stays at that one, as it does for every key. */
   const openToAdd = (circle: Chosen, inSight: boolean) => {
-    setStand({ at: circle, came: [] });
+    if (inSight) setStand({ at: circle, came: [] });
     open(circle, byMouse.current ? null : picture.current);
     setClicked(inSight);
     setAdding(true);
@@ -550,7 +551,8 @@ export const WorkflowSettings: React.FC = () => {
           onAdded={(exit) => {
             if (!isStill()) return;
             setClicked(false);
-            // With a key down its release is what comes next.
+            // With a key down its release is what comes next; the field at a
+            // new box takes the focus as any other does.
             setAdding(exit.thenState === true);
             added(exit);
           }}

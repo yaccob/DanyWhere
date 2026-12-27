@@ -286,8 +286,9 @@ test("Enter opens the field with the keyboard in it, Escape leads back to the bo
   await key("n");
   expect(screen.queryByTestId("workflow-add") !== null).toBe(true);
   expect(inField()).toBe(true);
-  // From a box it is the form of its circle, where one then stands.
   await key("Escape");
+  expect(sentence()).toBe(TAP);
+  await key("ArrowLeft");
   expect(sentence()).toBe(CIRCLE);
   for (const [name, init] of [
     ["Enter", {}],

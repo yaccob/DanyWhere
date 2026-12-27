@@ -14,24 +14,26 @@ export const ReadyToFill: React.FC<{
 }> = ({ now, children }) => {
   const form = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!now) return;
-    form.current
-      ?.querySelector<HTMLElement>(FOCUSABLE)
-      ?.focus({ preventScroll: true });
+    const first = form.current?.querySelector<HTMLElement>(FOCUSABLE);
+    if (!now || !first) return;
+    first.focus({ preventScroll: true });
+    const body = first.closest("[data-field-body]");
+    if (!body || typeof ResizeObserver === "undefined") return;
     // The field has its height, and may scroll, only once it lies at its
-    // circle. Only what is in it scrolls, not the page.
-    const placed = requestAnimationFrame(() => {
-      const body = form.current?.closest("[data-field-body]");
-      if (!form.current || !body) return;
-      const past =
-        form.current.getBoundingClientRect().bottom -
-        body.getBoundingClientRect().bottom;
-      if (past > 0)
-        body.scrollTop +=
-          form.current.getBoundingClientRect().top -
-          body.getBoundingClientRect().top;
+    // circle. Only what is in it scrolls, not the page, and only until the
+    // person goes on from there.
+    const observer = new ResizeObserver(() => {
+      if (document.activeElement !== first) {
+        observer.disconnect();
+        return;
+      }
+      const seen = body.getBoundingClientRect();
+      const at = first.getBoundingClientRect();
+      if (at.bottom > seen.bottom)
+        body.scrollTop += form.current!.getBoundingClientRect().top - seen.top;
     });
-    return () => cancelAnimationFrame(placed);
+    observer.observe(body);
+    return () => observer.disconnect();
   }, [now]);
   return <div ref={form}>{children}</div>;
 };

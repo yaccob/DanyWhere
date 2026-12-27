@@ -154,6 +154,15 @@ test("the “+” stays while the pointer goes over to it, and at the chosen cir
     fireEvent.pointerMove(plus(), { clientX: 1, clientY: 1 });
   });
   expect(pluses().length).toBe(1);
+  // The page may have scrolled since: a press on it still ends on it.
+  const lies = frame().getBoundingClientRect;
+  frame().getBoundingClientRect = () => new DOMRect(0, 60, 1000, 500);
+  await act(async () => {
+    fireEvent.pointerDown(plus(), { button: 0 });
+    fireEvent.pointerUp(plus(), { button: 0 });
+  });
+  expect(pluses().length).toBe(1);
+  frame().getBoundingClientRect = lies;
   await point(1, 1);
   expect(pluses()).toEqual([]);
   await click(circle(1));
