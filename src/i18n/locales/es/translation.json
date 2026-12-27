@@ -1508,7 +1508,7 @@
           "title": "¿Restablecer todos los ajustes?",
           "text": "DanyWhere se configurará como nuevo y se reiniciará. Antes se hace una copia de seguridad desde la que puedes restaurarlo todo.",
           "goes": "Vuelve a como viene DanyWhere",
-          "goesList": "Atajos, perfiles, flujo de trabajo, elección del modelo de voz, micrófono, sonidos, overlay, posprocesamiento, ajustes de la app",
+          "goesList": "Atajos, perfiles, flujo de trabajo, elección del modelo de voz, micrófono, sonidos, superposición, posprocesamiento, ajustes de la app",
           "stays": "Se queda",
           "staysList": "Claves de API, servidor e inicios de sesión, historial y grabaciones con sus límites «{{storage}}» y «{{keep}}», modelos, piezas, listas de palabras y tus propios prompts",
           "earlierKept": "La copia del {{date}} se queda: restaurar trae los ajustes de entonces.",
@@ -2469,7 +2469,7 @@
       "instructionField": {
         "label": "Tu instrucción para este posprocesado",
         "placeholder": "p. ej., Tradúcelo al inglés",
-        "hint": "Se ejecuta con las instrucciones activas, como una instrucción hablada en un dictado. El resultado se añade como versión nueva.",
+        "hint": "Se ejecuta con los prompts activos, como una instrucción hablada en un dictado. El resultado se añade como versión nueva.",
         "run": "Posprocesar",
         "cancel": "Cancelar",
         "dictate": "Dictar la instrucción",
