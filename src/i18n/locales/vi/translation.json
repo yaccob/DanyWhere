@@ -3517,6 +3517,19 @@
         "count_other": "{{count}} lưu ý"
       },
       "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả.",
+      "deadEnd": {
+        "here": "Từ đây không phím nào đưa về nghỉ.",
+        "fix": "Hãy thêm một lối ra dẫn tới đó.",
+        "missing": "Thiếu một lối ra từ {{state}}.",
+        "from": "Từ {{state}} không phím nào đưa về nghỉ.",
+        "fromSeveral_zero": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_one": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_two": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_few": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_many": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_other": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "inside": "DanyWhere đang ở đây: {{state}}. “{{toRest}}” trong menu khay hệ thống đưa bạn ra ngoài."
+      },
       "withoutEnd": {
         "here": "Từ đây không phím nào dẫn tới văn bản của bản ghi âm. “{{insert}}” trên lớp phủ và trong menu khay hệ thống kết thúc ghi âm và chèn văn bản mà không dùng mô hình ngôn ngữ.",
         "commands": "Từ bên ngoài, lệnh này cũng kết thúc ghi âm: {{commands}}.",

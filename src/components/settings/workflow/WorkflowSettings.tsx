@@ -12,6 +12,7 @@ import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { runningPromptNames } from "@/lib/promptLibrary";
 import { useScopePlace } from "@/hooks/useScopedDraft";
+import { useWorkflowCircleNow } from "@/hooks/useWorkflowCircleNow";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { jumpWaits } from "@/lib/settingJump";
@@ -65,10 +66,13 @@ import { WorkflowPanel } from "./WorkflowPanel";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
+import { DeadEndLine } from "./DeadEndLine";
 import {
-  circlesWithoutEnd,
+  circlesWarnedOf,
+  deadEndsDrawn,
+  mendable,
+  warningSentence,
   withoutEndNote,
-  withoutEndSentence,
 } from "./withoutEnd";
 import { stepByTab } from "./tabOrder";
 
@@ -355,10 +359,23 @@ export const WorkflowSettings: React.FC = () => {
   const warned = useMemo(
     () =>
       drawn && inPicture?.view
-        ? circlesWithoutEnd(drawn, inPicture.view)
+        ? circlesWarnedOf(drawn, inPicture.view)
         : undefined,
     [drawn, inPicture?.view],
   );
+  const deadEnds = useMemo(
+    () =>
+      drawn && inPicture?.view ? deadEndsDrawn(drawn, inPicture.view) : [],
+    [drawn, inPicture?.view],
+  );
+  const goals = useMemo(
+    () =>
+      drawn && inPicture?.view
+        ? mendable(drawn, inPicture.view, deadEnds)
+        : deadEnds,
+    [drawn, inPicture?.view, deadEnds],
+  );
+  const circleNow = useWorkflowCircleNow();
   const clickable = !!drawn && !!inPicture?.editing?.editable;
   // With the field goes what was begun in it, and the choice of a target:
   // closed, opened at another part, its part gone, the page turned to another
@@ -548,7 +565,7 @@ export const WorkflowSettings: React.FC = () => {
         <CircleField
           {...fieldProps()}
           circle={circle!}
-          warning={withoutEndSentence(inPicture!.view!, circle!, t)}
+          warning={warningSentence(drawn!, inPicture!.view!, circle!, t, true)}
           adding={adding}
           onOpen={(at) => {
             setStand({ at, came: [] });
@@ -594,7 +611,11 @@ export const WorkflowSettings: React.FC = () => {
         ...view.left_out.map((entry) => leftOutSentence(entry, os, t)),
         // One that each of several boxes says stands here once.
         ...new Set(
-          view.hints.map((hint) => hintSentence(hint, os, t, isDefaults)),
+          view.hints
+            .filter(
+              ({ code }) => deadEnds.length === 0 || code !== "no-way-to-rest",
+            )
+            .map((hint) => hintSentence(hint, os, t, isDefaults)),
         ),
       ]
     : [];
@@ -672,6 +693,25 @@ export const WorkflowSettings: React.FC = () => {
               drawing={!!drawn && !field && drawing}
             />
           )}
+          {drawn && (
+            <DeadEndLine
+              drawn={drawn}
+              dead={deadEnds}
+              goals={goals}
+              at={stand?.at ?? null}
+              now={
+                circleNow?.layer === (isDefaults ? "default" : scope.id)
+                  ? circleNow
+                  : null
+              }
+              quiet={!!field}
+              onGo={(at) => {
+                if (!clickable) return onFound(at);
+                goTo(at);
+                open(at, picture.current);
+              }}
+            />
+          )}
           {/* Without a picture no circle opens a field, so the commands, which
               may be the only way to dictate, stand in its place. */}
           {view && failed && !drawn && editing?.editable && (
@@ -730,7 +770,7 @@ export const WorkflowSettings: React.FC = () => {
               drawn={drawn}
               warning={(circle) =>
                 inPicture?.view
-                  ? withoutEndSentence(inPicture.view, circle, t)
+                  ? warningSentence(drawn, inPicture.view, circle, t, clickable)
                   : null
               }
               onChoose={clickable ? open : undefined}

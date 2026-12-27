@@ -5,6 +5,7 @@
 mod by_hand;
 mod checks;
 mod commands;
+mod dead_ends;
 mod decide;
 mod diagram;
 mod drawn_templates;

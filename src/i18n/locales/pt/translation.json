@@ -3517,6 +3517,19 @@
         "count_other": "{{count}} avisos"
       },
       "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada.",
+      "deadEnd": {
+        "here": "Daqui nenhuma tecla leva de volta ao repouso.",
+        "fix": "Adicione uma saída que leve até lá.",
+        "missing": "Falta uma saída a partir de {{state}}.",
+        "from": "Nenhuma tecla leva de volta ao repouso a partir de {{state}}.",
+        "fromSeveral_zero": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_one": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estado.",
+        "fromSeveral_two": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_few": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_many": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_other": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "inside": "O DanyWhere está aqui agora: {{state}}. “{{toRest}}”, no menu da bandeja, tira você de lá."
+      },
       "withoutEnd": {
         "here": "Daqui nenhuma tecla leva ao texto da gravação. “{{insert}}”, na sobreposição e no menu da bandeja, termina a gravação e insere o texto sem um modelo de linguagem.",
         "commands": "De fora, isto também a termina: {{commands}}.",

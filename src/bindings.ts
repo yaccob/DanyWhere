@@ -9639,6 +9639,20 @@ export type StatePhase =
  */
 "instruction"
 /**
+ * A state of the drawing no key leads back to rest from.
+ */
+export type StateWithoutRest = { 
+/**
+ * Its index in the drawing.
+ */
+state: number; 
+/**
+ * The index of the state where an exit to rest can be added that leads
+ * it back: itself, else the nearest it leads to; none where the page
+ * can add none.
+ */
+mend: number | null }
+/**
  * Something a step does that an import takes only with the person's
  * consent, as the value the dialog showed.
  */
@@ -9940,8 +9954,9 @@ export type Told =
  */
 { kind: "unchanged" } | 
 /**
- * The change is in, and these circles went with the exits only they
- * reached (undo brings them back).
+ * The change is in, and with it went these circles, with the exits only
+ * they reached, and the exits that can never happen any more (undo
+ * brings them back).
  */
 { kind: "removed_with"; circles: number[]; exits: string[] }
 /**
@@ -10974,6 +10989,12 @@ unreached_transitions: number[];
  * menu does ([`super::without_end`]).
  */
 without_end: CircleWithoutEnd[]; 
+/**
+ * The states of [`Self::diagram`] no key that comes to DanyWhere here
+ * leads back to rest from, also over others ([`super::dead_ends`]), each
+ * with where an exit can be added that does ([`super::mend`]).
+ */
+no_way_to_rest: StateWithoutRest[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */

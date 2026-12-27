@@ -5,6 +5,7 @@ import type { CircleName, WorkflowEditing, WorkflowView } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
 import type { T } from "@/lib/workflowDiagram/fromView";
+import deadEnds from "./deadEnds.json";
 import changes from "./state-edits.json";
 import stored from "./states.json";
 
@@ -50,3 +51,20 @@ export const keysUp = <S extends { editing: WorkflowEditing }>(
     ),
   },
 });
+
+interface Shown {
+  view: WorkflowView;
+  editing: WorkflowEditing;
+}
+
+/** What the program answers once the box of `exit` is gone from the workflow
+ * `n`, some states of which no key leads back to rest from then. */
+export const without = (n: number, exit: string): Shown =>
+  structuredClone(
+    (deadEnds as unknown as Record<string, Shown>)[`${n} ${exit}`],
+  );
+
+/** A tapped key leads to a state of its own that nothing leads out of: once to
+ * where the key is down, and by its release to where it is up. */
+export const tapped = (): Shown =>
+  structuredClone((deadEnds as unknown as Record<string, Shown>).tapped);

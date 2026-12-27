@@ -3517,6 +3517,19 @@
         "count_other": "{{count}} opmerkingen"
       },
       "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets.",
+      "deadEnd": {
+        "here": "Vanaf hier leidt geen toets terug naar rust.",
+        "fix": "Voeg een uitgang toe die daarheen leidt.",
+        "missing": "Er ontbreekt een uitgang vanuit {{state}}.",
+        "from": "Vanuit {{state}} leidt geen toets terug naar rust.",
+        "fromSeveral_zero": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
+        "fromSeveral_one": "Vanuit {{count}} toestand leidt geen toets terug naar rust.",
+        "fromSeveral_two": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
+        "fromSeveral_few": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
+        "fromSeveral_many": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
+        "fromSeveral_other": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
+        "inside": "DanyWhere is nu hier: {{state}}. “{{toRest}}” in het systeemvakmenu brengt je eruit."
+      },
       "withoutEnd": {
         "here": "Vanaf hier leidt geen toets naar de tekst van de opname. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
         "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",

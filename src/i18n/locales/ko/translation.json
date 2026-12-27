@@ -3517,6 +3517,19 @@
         "count_other": "알림 {{count}}개"
       },
       "greyBox": "지금은 어떤 키로도 이곳에 올 수 없습니다. 이 상자는 아무 일도 하지 않습니다.",
+      "deadEnd": {
+        "here": "여기서 대기로 돌아가는 키가 없습니다.",
+        "fix": "대기로 이어지는 출구를 추가하세요.",
+        "missing": "{{state}}에서 나가는 출구가 없습니다.",
+        "from": "{{state}}에서 대기로 돌아가는 키가 없습니다.",
+        "fromSeveral_zero": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
+        "fromSeveral_one": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
+        "fromSeveral_two": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
+        "fromSeveral_few": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
+        "fromSeveral_many": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
+        "fromSeveral_other": "상태 {{count}}개에서 대기로 돌아가는 키가 없습니다.",
+        "inside": "DanyWhere는 지금 여기에 있습니다: {{state}}. 트레이 메뉴의 ‘{{toRest}}’로 나갈 수 있습니다."
+      },
       "withoutEnd": {
         "here": "여기서 녹음의 텍스트로 이어지는 키가 없습니다. 오버레이와 트레이 메뉴의 ‘{{insert}}’이 녹음을 끝내고 언어 모델 없이 텍스트를 삽입합니다.",
         "commands": "외부에서는 {{commands}} 명령으로도 끝낼 수 있습니다.",

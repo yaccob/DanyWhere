@@ -3517,6 +3517,19 @@
         "count_other": "{{count}} avvisi"
       },
       "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla.",
+      "deadEnd": {
+        "here": "Da qui nessun tasto riporta a riposo.",
+        "fix": "Aggiungi un'uscita che porti lì.",
+        "missing": "Manca un'uscita da {{state}}.",
+        "from": "Nessun tasto riporta a riposo da {{state}}.",
+        "fromSeveral_zero": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_one": "Nessun tasto riporta a riposo da {{count}} stato.",
+        "fromSeveral_two": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_few": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_many": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_other": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "inside": "DanyWhere ora è qui: {{state}}. «{{toRest}}», nel menu dell'area di notifica, ti fa uscire."
+      },
       "withoutEnd": {
         "here": "Da qui nessun tasto porta al testo della registrazione. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, termina la registrazione e inserisce il testo senza un modello linguistico.",
         "commands": "Dall'esterno la termina anche: {{commands}}.",

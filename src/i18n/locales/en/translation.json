@@ -3519,6 +3519,19 @@
         "count_other": "{{count}} notices"
       },
       "greyBox": "No key leads here at the moment: this box does nothing.",
+      "deadEnd": {
+        "here": "No key leads back to rest from here.",
+        "fix": "Add an exit that leads there.",
+        "missing": "An exit is missing from {{state}}.",
+        "from": "No key leads back to rest from {{state}}.",
+        "fromSeveral_zero": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_one": "No key leads back to rest from {{count}} state.",
+        "fromSeveral_two": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_few": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_many": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_other": "No key leads back to rest from {{count}} states.",
+        "inside": "DanyWhere is here right now: {{state}}. “{{toRest}}” in the tray menu takes you out."
+      },
       "withoutEnd": {
         "here": "No key leads from here to the recording's text. “{{insert}}” in the overlay and in the tray menu ends the recording and inserts the text without a language model.",
         "commands": "From outside, this ends it too: {{commands}}.",

@@ -120,6 +120,7 @@
 mod checks;
 mod circle_now;
 pub mod commands;
+mod dead_ends;
 pub mod decide;
 pub mod diagram;
 pub mod edit;
@@ -131,6 +132,7 @@ mod kept;
 mod keys;
 pub mod keys_at;
 mod meaning;
+mod mend;
 mod merge;
 mod model;
 pub mod page;

@@ -3517,6 +3517,19 @@
         "count_other": "{{count}} upozornění"
       },
       "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá.",
+      "deadEnd": {
+        "here": "Odtud žádná klávesa nevede zpět do klidu.",
+        "fix": "Přidej výstup, který tam vede.",
+        "missing": "Chybí výstup odsud: {{state}}.",
+        "from": "Zpět do klidu nevede žádná klávesa z: {{state}}.",
+        "fromSeveral_zero": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_one": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_two": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_few": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_many": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_other": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "inside": "DanyWhere je právě tady: {{state}}. „{{toRest}}“ v nabídce v oznamovací oblasti tě dostane ven."
+      },
       "withoutEnd": {
         "here": "Odtud žádná klávesa nevede k textu nahrávky. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
         "commands": "Zvenčí ho ukončí i: {{commands}}.",

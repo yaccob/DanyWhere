@@ -1,6 +1,7 @@
 import React from "react";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
+import { warningPlaces } from "./withoutEnd";
 
 /** How far each frame lies outside its box or circle, and how thick it is,
  * in the window's pixels whatever the picture's size: the chosen one's
@@ -47,27 +48,27 @@ interface Props {
   changed: ReadonlySet<number>;
   /** Where the keyboard stands, in the picture or in the list below it. */
   stand?: Chosen | null;
-  /** The circles in which no key ends the recording with its text, by their
-   * ids: each has a warning triangle (`withoutEnd.ts`). */
+  /** The circles the page warns of, by their ids: each has a warning
+   * triangle (`withoutEnd.ts`). */
   warned?: ReadonlySet<number>;
 }
 
 const NONE: ReadonlySet<number> = new Set();
 
-/** The warning triangle at a circle's upper right, in its size: told by its
- * shape and its exclamation mark, not by its colour alone. What it says
- * stands in the circle's field, in the list and in the sentence above. */
-const Warning: React.FC<{ at: DrawnAt; id: number }> = ({ at, id }) => {
-  const size = at.width * 0.55;
-  const x = at.x + at.width - size * 0.55;
-  const y = at.y - size * 0.4;
+/** The triangle, in a square of 16. */
+const TRIANGLE = "M8 1.5 15 14H1Z";
+const laidAt = ({ x, y, width }: DrawnAt) =>
+  `translate(${x} ${y}) scale(${width / 16})`;
+
+/** The warning triangle at a circle, beside its number (`warningPlace`):
+ * told by its shape and its exclamation mark, not by its colour alone. What
+ * it says stands in the circle's field, in the list, above the diagram and in
+ * the sentence of where the keyboard stands. */
+const Warning: React.FC<{ id: number; at: DrawnAt }> = ({ id, at }) => {
   return (
-    <g
-      data-without-end={id}
-      transform={`translate(${x} ${y}) scale(${size / 16})`}
-    >
+    <g data-warned={id} transform={laidAt(at)}>
       <path
-        d="M8 1.5 15 14H1Z"
+        d={TRIANGLE}
         className="fill-warning stroke-background"
         strokeWidth={1.4}
         strokeLinejoin="round"
@@ -88,9 +89,9 @@ const Warning: React.FC<{ at: DrawnAt; id: number }> = ({ at, id }) => {
  * DanyWhere: what lies over the diagram and never in it: the places one can
  * click, which are never seen, a solid frame around the chosen box or circle,
  * a dashed one around each other box the last change changed, a warning
- * triangle at each circle no key leads out of with the text, and a frame
- * around the part where the keyboard stands. What the pointer is on gets
- * none: it stays as it is while the rest recedes (`restAside.ts`).
+ * triangle at each circle no key leads out of with the text or back to rest,
+ * and a frame around the part where the keyboard stands. What the pointer is
+ * on gets none: it stays as it is while the rest recedes (`restAside.ts`).
  */
 export const PictureMarks: React.FC<Props> = React.memo(
   ({ drawn, scale, takes, chosen, changed, stand = null, warned = NONE }) => {
@@ -124,6 +125,7 @@ export const PictureMarks: React.FC<Props> = React.memo(
       })),
     ];
     const stands = atOf(drawn, stand);
+    const places = warningPlaces(drawn, warned);
     return (
       <svg
         aria-hidden="true"
@@ -146,11 +148,21 @@ export const PictureMarks: React.FC<Props> = React.memo(
               />
             ),
         )}
+        {/* A click on a triangle is one on its circle, over whatever box or
+            circle it reaches; as wide as it is seen, with its edge. */}
+        {takes !== "none" &&
+          [...places].map(([id, at]) => (
+            <path
+              key={`w${id}`}
+              d={TRIANGLE}
+              transform={laidAt(at)}
+              className={hit}
+              strokeWidth={1.4}
+              data-state={id}
+              data-warning=""
+            />
+          ))}
         <g className="pointer-events-none">
-          {drawn.states.map(
-            ({ id, at }) =>
-              warned.has(id) && <Warning key={`w${id}`} at={at} id={id} />,
-          )}
           {takes === "circles" &&
             all.map(
               ({ round, at, key }) =>
@@ -208,6 +220,10 @@ export const PictureMarks: React.FC<Props> = React.memo(
                 />
               ),
           )}
+          {/* Above the frames, which would cut it. */}
+          {[...places].map(([id, at]) => (
+            <Warning key={`w${id}`} id={id} at={at} />
+          ))}
         </g>
       </svg>
     );

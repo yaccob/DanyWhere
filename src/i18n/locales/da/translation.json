@@ -3517,6 +3517,19 @@
         "count_other": "{{count}} bemærkninger"
       },
       "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting.",
+      "deadEnd": {
+        "here": "Ingen tast fører herfra tilbage til hvile.",
+        "fix": "Tilføj en udgang, der fører dertil.",
+        "missing": "Der mangler en udgang fra {{state}}.",
+        "from": "Ingen tast fører tilbage til hvile fra {{state}}.",
+        "fromSeveral_zero": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_one": "Ingen tast fører tilbage til hvile fra {{count}} tilstand.",
+        "fromSeveral_two": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_few": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_many": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_other": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "inside": "DanyWhere er her lige nu: {{state}}. “{{toRest}}” i bakkemenuen fører dig ud."
+      },
       "withoutEnd": {
         "here": "Ingen tast fører herfra til optagelsens tekst. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
         "commands": "Udefra afslutter dette den også: {{commands}}.",

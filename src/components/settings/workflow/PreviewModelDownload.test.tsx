@@ -111,6 +111,7 @@ const EDITING: WorkflowEditing = {
   circle_names: [],
   keys_at: [],
   exits: [],
+  keys_at: [],
   defaults: { earlier_dictations: false, pieces: PIECES },
   factory: { earlier_dictations: false, pieces: PIECES },
   parameters: [],

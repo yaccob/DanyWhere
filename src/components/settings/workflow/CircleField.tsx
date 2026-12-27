@@ -20,7 +20,7 @@ const NOTHING = () => {};
  */
 export const CircleField: React.FC<
   NewExitProps & {
-    /** That no key ends the recording here with its text; null: one does. */
+    /** What the page warns of here (`warningSentence`); null: nothing. */
     warning: string | null;
     /** Opened to add an exit: the form for it has the focus. */
     adding: boolean;

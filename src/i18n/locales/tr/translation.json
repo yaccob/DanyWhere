@@ -3517,6 +3517,19 @@
         "count_other": "{{count}} not"
       },
       "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz.",
+      "deadEnd": {
+        "here": "Buradan hiçbir tuş beklemeye döndürmüyor.",
+        "fix": "Oraya götüren bir çıkış ekle.",
+        "missing": "Buradan bir çıkış eksik: {{state}}.",
+        "from": "Hiçbir tuş buradan beklemeye döndürmüyor: {{state}}.",
+        "fromSeveral_zero": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_one": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_two": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_few": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_many": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_other": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "inside": "DanyWhere şu anda burada: {{state}}. Tepsi menüsündeki “{{toRest}}” seni oradan çıkarır."
+      },
       "withoutEnd": {
         "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
         "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
