@@ -37,7 +37,13 @@ const hint = (next: PreviewHint | null) =>
 const keys = (next: KeyLockHint | null) =>
   send(() => emitEvent("keyLockHintChanged", { hint: next }));
 const words = (committed: string, tentative: string) =>
-  send(() => emitEvent("streamTextEvent", { committed, tentative }));
+  send(() =>
+    emitEvent("streamTextEvent", {
+      committed,
+      tentative,
+      confirms_while_recording: true,
+    }),
+  );
 
 /** As the app tells it: the hint first, then the recording. */
 const recording = async (state = "recording") => {
