@@ -1715,6 +1715,7 @@
           "deleteActiveIn": "“{{name}}” aktif di sini: {{profiles}}. Menghapusnya akan mengeluarkannya dari semuanya.",
           "runsAlone": "Prompt ini masih berisi ${output}, jadi ia berjalan sendiri: selama aktif, prompt aktif lainnya tidak diikutkan.",
           "runsAloneBadge": "Berjalan sendiri",
+          "unsaved": "Belum disimpan",
           "length_zero": "{{count}} karakter",
           "length_one": "{{count}} karakter",
           "length_two": "{{count}} karakter",

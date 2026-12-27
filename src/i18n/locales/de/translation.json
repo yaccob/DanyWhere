@@ -1715,6 +1715,7 @@
           "deleteActiveIn": "„{{name}}“ ist hier aktiv: {{profiles}}. Löschen nimmt ihn aus allen heraus.",
           "runsAlone": "Dieser Prompt enthält noch ${output} und läuft deshalb allein: Solange er aktiv ist, bleiben die anderen aktiven Prompts unberücksichtigt.",
           "runsAloneBadge": "Läuft allein",
+          "unsaved": "Nicht gespeichert",
           "length_zero": "{{count}} Zeichen",
           "length_one": "{{count}} Zeichen",
           "length_two": "{{count}} Zeichen",

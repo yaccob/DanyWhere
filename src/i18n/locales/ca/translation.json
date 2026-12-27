@@ -1715,6 +1715,7 @@
           "deleteActiveIn": "«{{name}}» és activa aquí: {{profiles}}. Si la suprimiu, desapareix de tots.",
           "runsAlone": "Aquesta indicació encara conté ${output}, per això s'executa sola: mentre és activa, les altres indicacions actives queden fora.",
           "runsAloneBadge": "S'executa sola",
+          "unsaved": "Sense desar",
           "length_zero": "{{count}} caràcters",
           "length_one": "{{count}} caràcter",
           "length_two": "{{count}} caràcters",

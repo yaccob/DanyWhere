@@ -1715,6 +1715,7 @@
           "deleteActiveIn": "»{{name}}« er aktiv her: {{profiles}}. Sletter du den, forsvinder den fra dem alle.",
           "runsAlone": "Denne prompt indeholder stadig ${output}, så den kører alene: mens den er aktiv, udelades de andre aktive prompts.",
           "runsAloneBadge": "Kører alene",
+          "unsaved": "Ikke gemt",
           "length_zero": "{{count}} tegn",
           "length_one": "{{count}} tegn",
           "length_two": "{{count}} tegn",
