@@ -201,6 +201,20 @@ impl Model {
             scope: scope_of(id),
             edit: undo.edit.clone(),
         });
+        // One of before another choice of when to post-process is turned
+        // down, and with it the page drops those before it.
+        let settings = crate::settings::load(&self.memory);
+        let choice = values_of(&settings, &scope_of(id))
+            .unwrap()
+            .post_process_mode;
+        if undo.edit["chosen"] != json!(choice) {
+            let done = crate::settings::update_made(&self.memory, MadeBy::TakenBack, |settings| {
+                edit_anywhere(settings, &scope_of(id), &undo.edit).map(|_| ())
+            });
+            assert_eq!(done.err().as_deref(), Some("chosen-since"), "{step}");
+            self.undos.remove(id);
+            return step;
+        }
         edited(&self.memory, &scope_of(id), undo.edit);
         counts.undos += 1;
         self.expected.insert(id, undo.before);

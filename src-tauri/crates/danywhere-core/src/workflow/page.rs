@@ -13,7 +13,7 @@ use super::checks::Phase;
 use super::edit::{Edit, Told};
 use super::from_lists::Origin;
 use super::model::{On, Stored, Workflow};
-use super::stored::{self, Source};
+use super::stored::{self, chosen, Source};
 use super::view::PiecesView;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
@@ -305,15 +305,21 @@ pub fn editing(
 /// (`Edit` in its JSON form); refused with the refusal's code, nothing
 /// changed: `edit::apply`'s, or `end-not-on-linux:<keys>` where it would
 /// bring an end that never ends a recording on `platform`
-/// ([`brings_an_unheard_end`]). Called under `update_settings`' lock.
+/// ([`brings_an_unheard_end`]), or `chosen::CHOSEN_SINCE` for an undo of
+/// before another choice of when to post-process. Called under
+/// `update_settings`' lock.
 pub fn edit(
     settings: &mut AppSettings,
     scope: &Scope,
     edit: &Value,
     platform: KeyPlatform,
 ) -> Result<WorkflowEdited, String> {
+    let handed = edit;
     let edit: Edit =
-        serde_json::from_value(edit.clone()).map_err(|error| format!("unreadable:{error}"))?;
+        serde_json::from_value(handed.clone()).map_err(|error| format!("unreadable:{error}"))?;
+    if puts_back(&edit) {
+        chosen::holds(handed, settings, layer_id(scope))?;
+    }
     let mut next = settings.clone();
     let done = stored::edit_layer(&mut next, layer_id(scope), &edit, platform)
         .map_err(|refused| refused.code)?;
@@ -323,10 +329,20 @@ pub fn edit(
     *settings = next;
     Ok(WorkflowEdited {
         told: done.told,
-        undo: done
-            .undo
-            .map(|undo| serde_json::to_value(undo).unwrap_or(Value::Null)),
+        undo: done.undo.map(|undo| {
+            let undo = serde_json::to_value(undo).unwrap_or(Value::Null);
+            chosen::noted(undo, settings, layer_id(scope))
+        }),
     })
+}
+
+/// Whether `edit` is an undo, or holds one.
+fn puts_back(edit: &Edit) -> bool {
+    match edit {
+        Edit::Replace { .. } => true,
+        Edit::Several { edits } => edits.iter().any(puts_back),
+        _ => false,
+    }
 }
 
 /// The key of an end `edit` brought into `scope`'s workflow, from `before`
@@ -408,22 +424,27 @@ pub fn apply_template(
 ) -> Result<Value, String> {
     let undo = stored::apply_template(settings, layer_id(scope), template, platform)
         .map_err(|refused| refused.code)?;
-    serde_json::to_value(undo).map_err(|error| error.to_string())
+    serde_json::to_value(undo)
+        .map(|undo| chosen::noted(undo, settings, layer_id(scope)))
+        .map_err(|error| error.to_string())
 }
 
 /// Takes a template back as [`apply_template`] handed it out
 /// (`stored::undo_template`), or brings back what a change replaced
 /// (`stored::ReplacedWorkflows::undo`, a list of the same, all of it or
-/// nothing). Called under `update_settings`' lock.
+/// nothing); refused with `chosen::CHOSEN_SINCE` where another choice of
+/// when to post-process is in force than then. Called under
+/// `update_settings`' lock.
 pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), String> {
     let each = match undo {
         Value::Array(each) => each.as_slice(),
         one => std::slice::from_ref(one),
     };
     let mut next = settings.clone();
-    for undo in each {
-        let undo: stored::TemplateUndo =
-            serde_json::from_value(undo.clone()).map_err(|error| format!("unreadable:{error}"))?;
+    for handed in each {
+        let undo: stored::TemplateUndo = serde_json::from_value(handed.clone())
+            .map_err(|error| format!("unreadable:{error}"))?;
+        chosen::holds(handed, settings, &undo.layer)?;
         stored::undo_template(&mut next, &undo).map_err(|refused| refused.code)?;
     }
     *settings = next;

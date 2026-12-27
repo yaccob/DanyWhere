@@ -50,7 +50,10 @@ fn edit_anywhere(
             let done = done.map_err(|refused| refused.code)?;
             Ok(WorkflowEdited {
                 told: done.told,
-                undo: done.undo.map(|undo| serde_json::to_value(undo).unwrap()),
+                undo: done.undo.map(|undo| {
+                    let undo = serde_json::to_value(undo).unwrap();
+                    chosen::noted(undo, settings, layer_id(scope))
+                }),
             })
         }
         done => done,

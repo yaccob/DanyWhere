@@ -373,8 +373,10 @@ where
         .chain(settings.profiles.iter().map(|profile| profile.id.as_str()))
         .filter(|_| !(layers.is_empty() && follows.is_empty()))
         .filter(|id| changes.contains(id) || goes(id))
-        .filter_map(|id| TemplateUndo::of(settings, id).ok())
-        .filter_map(|undo| serde_json::to_value(undo).ok())
+        .filter_map(|id| {
+            let undo = serde_json::to_value(TemplateUndo::of(settings, id).ok()?).ok()?;
+            Some(super::chosen::noted(undo, &after, id))
+        })
         .collect();
     ReplacedWorkflows {
         layers,

@@ -148,7 +148,9 @@ pub fn restore(
 ) -> Result<Value, String> {
     let undo = stored::restore(settings, kept, layer_id(scope), state, platform)
         .map_err(|refused| refused.code)?;
-    serde_json::to_value(undo).map_err(|error| error.to_string())
+    serde_json::to_value(undo)
+        .map(|undo| stored::chosen::noted(undo, settings, layer_id(scope)))
+        .map_err(|error| error.to_string())
 }
 
 /// How a change of the page was made, for what is kept of the state it

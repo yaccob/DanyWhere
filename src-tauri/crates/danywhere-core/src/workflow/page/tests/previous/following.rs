@@ -422,7 +422,7 @@ fn an_undo_of_before_this_version_is_still_taken() {
     let mut undo = done.undo.unwrap();
     undo.as_object_mut()
         .unwrap()
-        .retain(|field, _| ["op", "workflow", "entries"].contains(&field.as_str()));
+        .retain(|field, _| ["op", "workflow", "entries", "chosen"].contains(&field.as_str()));
     edited(&memory, &profile_scope(), undo);
     assert_eq!(page_of(&memory, &profile_scope()).hold_ms, lists);
 }
@@ -484,3 +484,4 @@ mod by_others;
 mod given_back;
 mod sequences;
 mod three_profiles;
+mod undo_and_choice;
