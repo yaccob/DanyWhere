@@ -1455,7 +1455,9 @@ async changeLongFormChunkingSetting(enabled: boolean) : Promise<Result<null, str
  * names `spoken_languages`, gets no words from the preview's model beside
  * its own (`live_preview`), for the row of the setting to say; `None` when
  * it does. The languages are the ones of the page the row is on (the
- * defaults or a profile), which need not be the ones in use.
+ * defaults or a profile), which need not be the ones in use; the model is
+ * the one in use, which says whether a server shows its words or this
+ * computer has to.
  */
 async getLivePreviewUnavailable(selectedLanguage: string, spokenLanguages: string[]) : Promise<PreviewUnavailable | null> {
     return await TAURI_INVOKE("get_live_preview_unavailable", { selectedLanguage, spokenLanguages });
