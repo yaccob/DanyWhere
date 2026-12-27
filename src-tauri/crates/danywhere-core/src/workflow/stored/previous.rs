@@ -312,13 +312,16 @@ pub fn note_changes(
     let layers = std::iter::once(DEFAULT_PROFILE_ID)
         .chain(now.profiles.iter().map(|profile| profile.id.as_str()));
     for id in layers {
+        if let Some(layer) = kept.layers.get_mut(id) {
+            whose::fill_in(layer, &templates);
+        }
         let stays = of_layer(before, id) == of_layer(now, id)
             && holds_own(before, id) == holds_own(now, id);
+        let here = changed.layers.contains(id);
+        let was = whose::of_now(before, kept.layers.get(id), id, &templates);
         if stays && made != MadeBy::Anew {
             continue;
         }
-        let here = changed.layers.contains(id);
-        let was = whose::of_now(before, kept.layers.get(id), id, &templates);
         // A template or a state brought back is one of its own layer alone.
         let made = match made {
             MadeBy::Anew | MadeBy::Restored if !here => MadeBy::Changed,
@@ -327,9 +330,12 @@ pub fn note_changes(
         let left = state_left(made, before, now, id);
         let state = left.as_ref().map(serde_json::to_value);
         let (Some(left), Some(Ok(state))) = (left, state) else {
-            // The same workflow, noted or made otherwise.
+            // The same workflow, noted or made otherwise: the person's by a
+            // name they gave.
+            let gave = made == MadeBy::Changed && changed.gave.contains(id);
+            let whose = if gave { Whose::Built } else { was.0 };
             if let Some(layer) = kept.layers.get_mut(id) {
-                layer.whose_now = whose::noted(now, id, was.0, was.1);
+                layer.whose_now = whose::noted(now, id, whose, was.1);
             }
             continue;
         };
@@ -385,8 +391,11 @@ pub fn keep_built(
     let layers = std::iter::once(DEFAULT_PROFILE_ID)
         .chain(now.profiles.iter().map(|profile| profile.id.as_str()));
     for id in layers {
-        let was = before_kept.and_then(|kept| kept.layers.get(id));
-        let (whose, made_anew) = whose::of_now(before, was, id, &templates);
+        let mut was = before_kept.and_then(|kept| kept.layers.get(id).cloned());
+        if let Some(was) = &mut was {
+            whose::fill_in(was, &templates);
+        }
+        let (whose, made_anew) = whose::of_now(before, was.as_ref(), id, &templates);
         if whose != Whose::Built || made_anew {
             continue;
         }
@@ -400,6 +409,7 @@ pub fn keep_built(
             .layers
             .entry(id.to_string())
             .or_insert_with(|| nothing_of_its_own(now, id, platform));
+        whose::fill_in(layer, &templates);
         layer.before.insert(
             0,
             StateBefore {
@@ -414,7 +424,7 @@ pub fn keep_built(
                 extra: Extra::new(),
             },
         );
-        whose::keep_few(&mut layer.before, &templates);
+        whose::keep_few(&mut layer.before);
     }
 }
 
@@ -456,9 +466,10 @@ impl LayerChange<'_> {
     }
 
     /// Whose the workflow of now is by itself.
-    fn told(&self) -> Whose {
+    fn told(&self, behind: &[StateBefore]) -> Whose {
         let own = of_layer(self.now, self.id).filter(|_| holds_own(self.now, self.id));
-        self.templates.tell(own)
+        let state = TemplateUndo::of(self.now, self.id).ok();
+        self.templates.tell(own, state.as_ref(), behind)
     }
 
     /// The undo of the change that is newest in `layer`; `None` where the
@@ -487,20 +498,20 @@ impl LayerChange<'_> {
             let not_kept = layer.before.first().is_none_or(|kept| kept.after_a_gap);
             return (here && not_kept).then(|| {
                 forget_left(layer);
-                (self.told(), false)
+                (self.told(&layer.before), false)
             });
         }
         // Back where the last change began: what came of it goes, but
         // an earlier state that was brought back returns to its place.
         let undone = layer.before.remove(0);
-        let whose = (whose::of_state(&undone, self.templates), undone.made_anew);
+        let whose = (whose::of_state(&undone), undone.made_anew);
         if let Some(back) = undone.brought_back {
             let at = back.place.min(layer.before.len());
             layer.before.insert(at, *back.state);
-            whose::keep_few(&mut layer.before, self.templates);
+            whose::keep_few(&mut layer.before);
         } else if undone.by_restore {
             layer.before.insert(0, left.state.clone());
-            whose::keep_few(&mut layer.before, self.templates);
+            whose::keep_few(&mut layer.before);
         } else {
             forget_left(layer);
         }
@@ -517,8 +528,7 @@ impl LayerChange<'_> {
         // After any other change one like today's stays: undoing the changes
         // one by one passes it, and until then it isn't offered.
         let place = (self.made == MadeBy::Restored).then(|| {
-            let built =
-                |kept: &StateBefore| whose::is_built(kept, self.templates) && self.is_now(kept);
+            let built = |kept: &StateBefore| whose::is_built(kept) && self.is_now(kept);
             let built = layer.before.iter().position(built);
             let first = || layer.before.iter().position(|kept| self.is_now(kept));
             match state.whose {
@@ -547,14 +557,11 @@ impl LayerChange<'_> {
             (MadeBy::Changed, _) if instead_of_drawn => (Whose::Built, true),
             (MadeBy::Changed, _) if self.gave => (Whose::Built, false),
             (MadeBy::Anew, _) => (Whose::Chosen, false),
-            (_, Some(back)) => (
-                whose::of_state(&back.state, self.templates),
-                back.state.made_anew,
-            ),
-            (_, None) => (self.told(), instead_of_drawn),
+            (_, Some(back)) => (whose::of_state(&back.state), back.state.made_anew),
+            (_, None) => (self.told(&layer.before), instead_of_drawn),
         };
         layer.before.insert(0, state);
-        whose::keep_few(&mut layer.before, self.templates);
+        whose::keep_few(&mut layer.before);
         whose
     }
 
@@ -566,9 +573,8 @@ impl LayerChange<'_> {
         // A template's, a starting picture's and one brought back were put
         // there by the person.
         let replaced = matches!(self.made, MadeBy::Changed | MadeBy::TakenBack);
-        let drew = |kept: &StateBefore| {
-            whose::of_state(kept, self.templates) == Whose::Built && whose::is_drawn(kept)
-        };
+        let drew =
+            |kept: &StateBefore| whose::of_state(kept) == Whose::Built && whose::is_drawn(kept);
         let mut made = layer.before.iter().filter(|kept| !kept.made_anew);
         let since = left.made_anew && made.next().is_some_and(drew);
         replaced && (by_lists || own.is_none()) && (drew(&left.state) || since)
@@ -593,7 +599,7 @@ impl LayerChange<'_> {
         // stays among the states, for the undo of the change before.
         let back = first
             .filter(|kept| self.is_now(kept))
-            .map(|kept| whose::of_state(kept, self.templates));
+            .map(|kept| whose::of_state(kept));
         let kept_already = first
             .and_then(|kept| read_state(&kept.state))
             .is_some_and(|kept| {
@@ -605,7 +611,7 @@ impl LayerChange<'_> {
             });
         if !left.made_anew && !kept_already {
             layer.before.insert(0, left.state);
-            whose::keep_few(&mut layer.before, self.templates);
+            whose::keep_few(&mut layer.before);
         }
         match back {
             // One a person changed is gone, and what came in its place is
@@ -684,8 +690,10 @@ pub fn previous(
     platform: KeyPlatform,
 ) -> Option<Previous> {
     of_layer(settings, id)?;
-    let layer = kept?.layers.get(id)?;
+    let mut layer = kept?.layers.get(id)?.clone();
     let templates = Templates::of(settings, platform);
+    whose::fill_in(&mut layer, &templates);
+    let layer = &layer;
     let states = in_order(layer, &templates);
     let first = |of: &dyn Fn(&Previous) -> bool| {
         let mut states = states.iter().filter(|state| of(state));
@@ -722,7 +730,7 @@ fn in_order(layer: &KeptLayer, templates: &Templates) -> Vec<Previous> {
             Some(Previous {
                 id: named(&kept.state),
                 at_ms: kept.at_ms,
-                whose: whose::of_state(kept, templates),
+                whose: whose::of_state(kept),
                 made_anew: kept.made_anew && !(place == 0 && kept.by_restore),
                 brings: Brings::State(read_state(&kept.state)?, kept.names_left.clone()),
             })
@@ -752,7 +760,7 @@ fn in_order(layer: &KeptLayer, templates: &Templates) -> Vec<Previous> {
             Previous {
                 id: named(&earlier.workflow),
                 at_ms: earlier.at_ms,
-                whose: templates.tell(Some(&earlier.workflow)),
+                whose: templates.tell(Some(&earlier.workflow), None, &[]),
                 made_anew: false,
                 brings: Brings::Workflow(earlier.workflow.clone()),
             },

@@ -43,11 +43,16 @@ fn could_check(exit: &Exit) -> bool {
 
 /// Whether every end of `workflow` that could check the names does: what
 /// the switch says of a workflow the lists make.
-fn every_end_checks(workflow: &Workflow) -> bool {
+pub(super) fn every_end_checks(workflow: &Workflow) -> bool {
     workflow
         .exits
         .iter()
         .all(|exit| !could_check(exit) || checks_names(&exit.steps))
+}
+
+/// Whether an end of `workflow` checks the names.
+pub(super) fn some_end_checks(workflow: &Workflow) -> bool {
+    workflow.exits.iter().any(|exit| checks_names(&exit.steps))
 }
 
 fn set_check(exit: &mut Exit, check: bool) {

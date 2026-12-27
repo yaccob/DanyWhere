@@ -18,9 +18,9 @@
 //!   its workflow is now (`KeptLayer::whose_now`), with a digest of the
 //!   workflow meant: 0.12.0 keeps both as they are while it changes the
 //!   workflow, so a note about another workflow counts for nothing.
-//! - Where nothing is noted, by 0.12.0 or before, the workflow tells
-//!   ([`Templates::tell`]): one the lists can't say was built, unless its
-//!   exits are a template's.
+//! - Where nothing is noted, by 0.12.0 or before, the state tells, beside
+//!   the ones behind it ([`Templates::tell`], asked by [`fill_in`] alone):
+//!   one that differs from every template in anything was built.
 
 use std::cell::OnceCell;
 use std::collections::BTreeSet;
@@ -31,14 +31,14 @@ use sha2::{Digest, Sha256};
 
 use super::{
     canonical, check_names, from_lists, holds_own, lossless, of_layer, previous, same_workflow,
-    KeptLayer, Making, StateBefore, FIELD, FROM_LISTS, LISTS, STATES_KEPT,
+    KeptLayer, Making, StateBefore, TemplateUndo, FIELD, FROM_LISTS, LISTS, STATES_KEPT,
 };
 use crate::append_text::KeyPlatform;
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, PostProcessMode};
 use crate::workflow::checks::CheckContext;
 use crate::workflow::edit::{apply, bare, EditContext};
-use crate::workflow::model::{Stored, Workflow};
+use crate::workflow::model::{Defaults, Stored, Workflow};
 use crate::workflow::templates::Template;
 
 /// How a layer came to a workflow.
@@ -116,22 +116,38 @@ pub(super) fn of_now(
     };
     match noted.filter(|noted| noted.workflow == digest(stored)) {
         Some(noted) => (noted.whose, noted.made_anew),
-        None => (templates.tell(Some(stored)), false),
+        None => {
+            let state = TemplateUndo::of(settings, id).ok();
+            let behind = layer.map_or(&[][..], |layer| &layer.before);
+            (templates.tell(Some(stored), state.as_ref(), behind), false)
+        }
     }
 }
 
-/// Whose the state `kept` was.
-pub(super) fn of_state(kept: &StateBefore, templates: &Templates) -> Whose {
-    kept.whose.unwrap_or_else(|| {
-        let state = previous::read_state(&kept.state);
-        templates.tell(state.and_then(|state| state.workflow).as_ref())
-    })
+/// Notes in `layer` whose each state is that 0.12.0 or before kept: the
+/// oldest first, since one tells beside those behind it.
+pub(super) fn fill_in(layer: &mut KeptLayer, templates: &Templates) {
+    for at in (0..layer.before.len()).rev() {
+        let (newer, behind) = layer.before.split_at_mut(at + 1);
+        let kept = &mut newer[at];
+        if kept.whose.is_none() {
+            kept.whose = Some(match previous::read_state(&kept.state) {
+                Some(state) => templates.tell(state.workflow.as_ref(), Some(&state), behind),
+                None => Whose::Chosen,
+            });
+        }
+    }
+}
+
+/// Whose the state `kept` was, in a layer that is filled in ([`fill_in`]).
+pub(super) fn of_state(kept: &StateBefore) -> Whose {
+    kept.whose.unwrap_or(Whose::Chosen)
 }
 
 /// Whether `kept` is a state a person made themselves: one DanyWhere made
 /// anew never takes its place.
-pub(super) fn is_built(kept: &StateBefore, templates: &Templates) -> bool {
-    !kept.made_anew && of_state(kept, templates) == Whose::Built
+pub(super) fn is_built(kept: &StateBefore) -> bool {
+    !kept.made_anew && of_state(kept) == Whose::Built
 }
 
 /// Whether the workflow of `kept` is one no list makes.
@@ -139,6 +155,37 @@ pub(super) fn is_drawn(kept: &StateBefore) -> bool {
     let state = previous::read_state(&kept.state);
     let workflow = state.and_then(|state| state.workflow);
     workflow.is_some_and(|workflow| !lossless(&workflow))
+}
+
+/// What a template takes over from the workflow it replaces.
+struct TakenOver {
+    hold_ms: u64,
+    defaults: Defaults,
+    /// Every end that could check the names does.
+    checks: bool,
+}
+
+/// `stored` without the check of the names where its ends are alike in it,
+/// and what a template would take over from it; `None` where this build
+/// can't read it.
+fn taken_over(stored: &Value) -> Option<(Workflow, TakenOver)> {
+    let read = |stored: &Value| match Stored::read(stored) {
+        Stored::Known(workflow) => Some(workflow),
+        _ => None,
+    };
+    let workflow = read(stored)?;
+    let taken = TakenOver {
+        hold_ms: workflow.hold_ms,
+        defaults: workflow.defaults.clone(),
+        checks: check_names::some_end_checks(&workflow),
+    };
+    match check_names::every_end_checks(&workflow) {
+        true => Some((
+            read(&check_names::in_every_end(stored.clone(), false))?,
+            taken,
+        )),
+        false => Some((workflow, taken)),
+    }
 }
 
 /// The templates' workflows, made once they are asked for.
@@ -157,21 +204,51 @@ impl<'a> Templates<'a> {
         }
     }
 
-    /// Whose a workflow is of which nothing is noted: chosen where the lists
-    /// say all of it or its exits are a template's, whose hold time and
-    /// other defaults are those of the workflow it replaced; else built.
-    /// `None`: that of a profile which followed the defaults.
-    pub(super) fn tell(&self, stored: Option<&Value>) -> Whose {
-        let Some(stored) = stored.filter(|stored| !lossless(stored)) else {
+    /// Whose the workflow `stored` is of which nothing is noted, with the
+    /// state it belongs to and those `behind` it, newest first: built where
+    /// anything of it is no template's, a name too. A template takes over
+    /// the hold time, the other defaults and the names' check of the
+    /// workflow it replaces, so these are the person's only where the state
+    /// behind has others. What the lists make in front of one the person
+    /// drew took its place. `None`: that of a profile which followed the
+    /// defaults.
+    pub(super) fn tell(
+        &self,
+        stored: Option<&Value>,
+        state: Option<&TemplateUndo>,
+        behind: &[StateBefore],
+    ) -> Whose {
+        let Some(stored) = stored else {
             return Whose::Chosen;
         };
-        let Stored::Known(workflow) =
-            Stored::read(&check_names::in_every_end(stored.clone(), false))
-        else {
+        let by_lists = lossless(stored);
+        if by_lists && behind.iter().any(|kept| is_built(kept) && is_drawn(kept)) {
+            return Whose::Chosen;
+        }
+        let Some((workflow, taken)) = taken_over(stored) else {
             return Whose::Built;
         };
-        let mut made = self.made.get_or_init(|| self.make()).iter();
-        match made.any(|template| canonical(template) == canonical(&workflow)) {
+        let defaults = self.settings.default_values.as_ref();
+        let then = behind.first().and_then(|kept| {
+            let workflow = previous::read_state(&kept.state)?.workflow;
+            let followed = || defaults.and_then(|defaults| defaults.workflow.clone());
+            taken_over(&workflow.or_else(followed)?)
+        });
+        let switch = defaults.is_some_and(|defaults| defaults.word_list_llm_check);
+        let is_one = |template: &Workflow| {
+            let as_then = |same: &dyn Fn(&TakenOver) -> bool| {
+                then.as_ref().is_some_and(|(_, then)| same(then))
+            };
+            canonical(template) == canonical(&workflow)
+                && (by_lists
+                    || taken.hold_ms == template.hold_ms
+                    || as_then(&|then| then.hold_ms == taken.hold_ms))
+                && (taken.defaults == template.defaults
+                    || as_then(&|then| then.defaults == taken.defaults))
+                && (!taken.checks || switch || as_then(&|then| then.checks))
+        };
+        let named = state.is_some_and(TemplateUndo::has_names);
+        match !named && self.made.get_or_init(|| self.make()).iter().any(is_one) {
             true => Whose::Chosen,
             false => Whose::Built,
         }
@@ -329,9 +406,9 @@ fn own_entries_changed(
 /// the newest one a person built, nor the newest of those that no list
 /// makes. What went is noted at the next older one
 /// ([`StateBefore::after_a_gap`]).
-pub(super) fn keep_few(states: &mut Vec<StateBefore>, templates: &Templates) {
+pub(super) fn keep_few(states: &mut Vec<StateBefore>) {
     while states.len() > STATES_KEPT {
-        let built = |state: &StateBefore| is_built(state, templates);
+        let built = |state: &StateBefore| is_built(state);
         let stay = [
             Some(0),
             states.iter().position(built),

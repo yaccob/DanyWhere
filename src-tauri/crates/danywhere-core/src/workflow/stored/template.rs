@@ -122,6 +122,12 @@ fn switch_off_again(
 }
 
 impl TemplateUndo {
+    /// Whether an entry of its lists has a name, which no template gives.
+    pub(super) fn has_names(&self) -> bool {
+        let mut entries = self.lists.values().filter_map(Value::as_array).flatten();
+        entries.any(|entry| entry["name"].as_str().is_some_and(|name| !name.is_empty()))
+    }
+
     /// Layer `id` as it stands in `settings`.
     pub(super) fn of(settings: &AppSettings, id: &str) -> Result<Self, Refused> {
         let values = layer_values(settings, id)?;
