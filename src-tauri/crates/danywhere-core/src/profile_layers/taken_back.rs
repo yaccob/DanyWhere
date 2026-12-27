@@ -20,7 +20,7 @@ use serde_json::Value;
 use specta::Type;
 
 use super::{
-    assemble, commit, defaults_fields, entries, field_names, find, from_fields, list_key,
+    assemble, commit, defaults_fields, entries, field_names, find, from_fields, had_off, list_key,
     propagate, to_fields, validate, EntryKey, Fields, OwnEntries, Scope, LIST_FIELDS,
 };
 use crate::append_text::KeyPlatform;
@@ -535,6 +535,10 @@ pub fn take_back(
         for profile in &mut s.profiles {
             let scope = scope_of(profile);
             let mut fields = to_fields(&profile.values);
+            // One imported since the change remembers itself what it has off.
+            for item in items.iter().filter(|item| item.is_in(&Scope::Defaults)) {
+                stay_off(profile, item);
+            }
             for item in items.iter().filter(|item| item.is_in(&scope)) {
                 put(&mut fields, item, order(&scope, &item.field), false);
                 hold(profile, item);
@@ -652,6 +656,19 @@ fn with_new_prompts(before: Value, now: Option<&Value>) -> Value {
         }
     }
     serde_json::to_value(order).unwrap_or(before)
+}
+
+/// Leaves the entry `item` gives back to the defaults switched off in
+/// `profile` where it was when they lost it.
+fn stay_off(profile: &mut Profile, item: &TakenItem) {
+    let comes = matches!(item.before, Held::Value { .. });
+    let Some(id) = item.entry.as_ref().filter(|_| comes) else {
+        return;
+    };
+    if had_off(profile, &item.field, id) {
+        let held = profile.own_entries.entry(item.field.clone()).or_default();
+        held.off.insert(id.clone());
+    }
 }
 
 /// Notes in `profile` what it held of `item` as its own.

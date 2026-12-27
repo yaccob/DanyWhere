@@ -7349,7 +7349,14 @@ own?: string[];
 /**
  * Entries of the defaults the profile switched off, by id.
  */
-off?: string[] }
+off?: string[]; 
+/**
+ * Entries the profile had switched off when the defaults lost them, by
+ * id. Nothing follows from them until an undo brings one back to the
+ * defaults, which stays switched off here then ([`had_off`]); one the
+ * defaults get otherwise is the profile's too.
+ */
+gone: string[] }
 /**
  * DanyWhere: "Add to Text" or "Add to Context" was pressed with the window
  * labelled `window` in front, which answers with `answer_own_selection` and
@@ -7747,7 +7754,14 @@ own?: string[];
  * Per list field (`profile_layers::LIST_FIELDS`), the entries this
  * profile changed or added and the defaults' entries it switched off.
  */
-own_entries?: Partial<{ [key in string]: OwnEntries }> }
+own_entries?: Partial<{ [key in string]: OwnEntries }>; 
+/**
+ * Of an imported profile, the ids of the one it was exported from and
+ * of those that one came from, the nearest first: undoing a change of
+ * the defaults made before the import takes back here what it takes
+ * back there (`workflow::stored::noted_own`).
+ */
+came_from: string[] }
 /**
  * A field of [`ProfileValues`]: its serde name and how it couples.
  */

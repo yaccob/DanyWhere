@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use super::beside_lists::{made_anew, once_stored, replaced};
+use super::noted_own::noted_for;
 use super::template::TemplateUndo;
 use super::{bare, canonical, check_names, layer_values, lossless, of_layer, FIELD, FROM_LISTS};
 use crate::append_text::KeyPlatform;
@@ -105,7 +106,8 @@ pub fn holds(undo: &Value, now: &AppSettings, id: &str) -> Result<(), String> {
 ///
 /// - that of another layer, whose lists follow the defaults': it was no part
 ///   of the change, so nobody was asked about it. One the change itself
-///   noted as a profile's own (`NotedOwn`) goes back with it.
+///   noted as a profile's own (`NotedOwn`) goes back with it, also in a
+///   profile imported since from the one it was noted in.
 /// - the very one `undone` brings back to a profile, made anew at once: the
 ///   lists and the choice when a dictation is post-processed, which the
 ///   profile follows again, are others in the defaults by now. Turned down,
@@ -119,9 +121,8 @@ pub fn loses_a_workflow(
     let after = once_stored(now, made, platform);
     let noted = |undo: &TemplateUndo, layer: &str| {
         let profile = now.profiles.iter().find(|profile| profile.id == layer);
-        let noted = undo.noted.get(layer);
-        noted
-            .zip(profile)
+        profile
+            .and_then(|is| Some((noted_for(&undo.noted, is)?, is)))
             .is_some_and(|(noted, is)| noted.is_left(is))
     };
     let part_of = |layer: &str| {

@@ -565,8 +565,9 @@ fn imported_through_update(
     change(&mut profile.values, &settings);
     let here = crate::profiles::default_values(&settings);
     // All the dialog asks for is allowed.
-    let consent = crate::profile_import_trust::needs_consent(&profile.values, &here);
-    crate::profile_import_trust::settle(&mut profile.values, &here, &consent);
+    let mut held = profile.held_own.clone().unwrap_or_default();
+    let consent = crate::profile_import_trust::needs_consent(&profile.values, &here, &held);
+    crate::profile_import_trust::settle(&mut profile.values, &here, &mut held, &consent);
     let mut id = String::new();
     crate::settings::update(memory, |settings| {
         let result = crate::profile_transfer::apply_import(

@@ -30,6 +30,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::profile_import_steps::{self, StepConsent};
+use crate::profile_layers::HeldOwn;
 use crate::profiles::ProfileValues;
 use crate::settings::PasteMethod;
 
@@ -124,14 +125,20 @@ fn custom_address(values: &ProfileValues) -> Option<&str> {
 /// What importing `values` (a file's, completed by
 /// `profile_transfer::prepare_import_values`) would take from the file only
 /// with the user's consent, given the defaults `here`: what differs from
-/// what is set up here.
-pub fn needs_consent(values: &ProfileValues, here: &ProfileValues) -> ImportConsent {
+/// what is set up here, and what it would go on sending as the profile's own
+/// (`held`) once the defaults change.
+pub fn needs_consent(
+    values: &ProfileValues,
+    here: &ProfileValues,
+    held: &HeldOwn,
+) -> ImportConsent {
     let differs = |file: Option<&str>, here: Option<&str>| {
         file.filter(|value| here != Some(*value))
             .map(str::to_string)
     };
     let external_script_path = differs(program(values), program(here));
-    let (steps, _) = profile_import_steps::needed(values, here, external_script_path.as_deref());
+    let path = external_script_path.as_deref();
+    let (steps, _) = profile_import_steps::needed(values, here, held, path);
     ImportConsent {
         external_script_path,
         custom_base_url: differs(custom_address(values), custom_address(here)),
@@ -141,14 +148,20 @@ pub fn needs_consent(values: &ProfileValues, here: &ProfileValues) -> ImportCons
 
 /// Brings `values` (a file's) to what an import may take: everything this
 /// module's rules name comes from `here`, the defaults on this computer,
-/// unless `consent` allows the file's value.
-pub fn settle(values: &mut ProfileValues, here: &ProfileValues, consent: &ImportConsent) {
-    let asked = needs_consent(values, here);
+/// unless `consent` allows the file's value. `held`: what of them the file
+/// says is the profile's own, less what it isn't allowed to keep.
+pub fn settle(
+    values: &mut ProfileValues,
+    here: &ProfileValues,
+    held: &mut HeldOwn,
+    consent: &ImportConsent,
+) {
+    let asked = needs_consent(values, here, held);
     let path = asked
         .external_script_path
         .as_deref()
         .filter(|path| consent.external_script_path.as_deref() == Some(path));
-    profile_import_steps::settle(values, here, path, &consent.steps);
+    profile_import_steps::settle(values, here, held, path, &consent.steps);
 
     // The program: the file's when it is the one set up here or the one the
     // user allowed. A path the profile doesn't run is never kept.
@@ -934,7 +947,14 @@ mod tests {
         here.profiles.remove(1);
         let asked = profile_transfer::preview(&yaml, &here).expect("a preview");
         let asked = asked.needs_consent;
-        assert_eq!(asked, earlier_dictations_elsewhere(&here), "{system:?}");
+        // It follows the defaults in the names' check, which would send to
+        // its own provider.
+        let mut asks = earlier_dictations_elsewhere(&here);
+        asks.steps.push(StepConsent::SendsTo {
+            provider_id: "custom".to_string(),
+            model: String::new(),
+        });
+        assert_eq!(asked, asks, "{system:?}");
         let imported = import(&here, &yaml, &asked);
         assert_eq!(imported.values, expected);
         assert_eq!(imported.apps, work.apps);

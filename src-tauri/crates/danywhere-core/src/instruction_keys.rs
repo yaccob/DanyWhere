@@ -1033,6 +1033,7 @@ mod tests {
             crate::profile_layers::OwnEntries {
                 own: ["f15".to_string()].into(),
                 off: ["tab".to_string()].into(),
+                gone: Default::default(),
             },
         );
         before.profiles.push(work);

@@ -48,6 +48,7 @@ export const withEarlierDeleted = (deleted: DeletedProfile): DeletedProfile => {
               [LISTS]: {
                 own: held?.own ?? [],
                 off: [...new Set([...(held?.off ?? []), ...off])],
+                gone: held?.gone ?? [],
               },
             },
     },

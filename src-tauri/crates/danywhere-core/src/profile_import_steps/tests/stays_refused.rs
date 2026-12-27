@@ -10,7 +10,10 @@ use super::*;
 const THEIRS: &str = "anthropic";
 
 /// `settings` once its defaults say what `change` makes of them.
-fn with_defaults(mut settings: AppSettings, change: &dyn Fn(&mut ProfileValues)) -> AppSettings {
+pub(super) fn with_defaults(
+    mut settings: AppSettings,
+    change: &dyn Fn(&mut ProfileValues),
+) -> AppSettings {
     let mut defaults = crate::profiles::default_values(&settings);
     change(&mut defaults);
     settings.default_values = Some(defaults);
@@ -20,7 +23,11 @@ fn with_defaults(mut settings: AppSettings, change: &dyn Fn(&mut ProfileValues))
 }
 
 /// `here` with the profile of `yaml` as `consent` allows it, and its id.
-fn with_import(yaml: &str, here: &AppSettings, consent: &ImportConsent) -> (AppSettings, String) {
+pub(super) fn with_import(
+    yaml: &str,
+    here: &AppSettings,
+    consent: &ImportConsent,
+) -> (AppSettings, String) {
     let app = FakeApp::with(here);
     let keep = KeyConflictChoice::Keep;
     let result = profile_transfer::import_stored(&app, yaml, None, keep, consent, 5).unwrap();

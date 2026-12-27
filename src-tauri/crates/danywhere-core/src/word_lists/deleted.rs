@@ -161,8 +161,15 @@ fn restore_in_defaults(
     if values.word_lists.iter().any(|list| &list.id == id) {
         return Ok(());
     }
+    // One imported since remembers it itself.
+    let remember = settings.profiles.iter();
+    let remember = remember.filter(|profile| profile_layers::had_off(profile, LISTS, id));
+    let mut off_in = deleted.off_in.clone();
+    off_in.extend(remember.map(|profile| profile.id.clone()));
+    off_in.sort();
+    off_in.dedup();
     store_back(settings, deleted)?;
-    for profile_id in &deleted.off_in {
+    for profile_id in &off_in {
         // A profile deleted since has nothing to switch off.
         let Ok(profile) = profile_of(settings, profile_id) else {
             continue;

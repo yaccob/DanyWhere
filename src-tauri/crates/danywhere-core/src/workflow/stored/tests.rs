@@ -314,6 +314,7 @@ fn three_profiles_before() -> AppSettings {
         crate::profile_layers::OwnEntries {
             own: [ends.values.end_keys[0].id.clone()].into(),
             off: Default::default(),
+            gone: Default::default(),
         },
     );
     let mut mode =
