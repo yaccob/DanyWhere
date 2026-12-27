@@ -9874,8 +9874,9 @@ export type Told =
  */
 { kind: "unchanged" } | 
 /**
- * The change is in, and these circles went with the exits only they
- * reached (undo brings them back).
+ * The change is in, and with it went these circles, with the exits only
+ * they reached, and the exits that can never happen any more (undo
+ * brings them back).
  */
 { kind: "removed_with"; circles: number[]; exits: string[] }
 /**
