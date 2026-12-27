@@ -79,6 +79,13 @@ impl Page {
         editing(&self.settings, &self.scope, self.platform).unwrap()
     }
 
+    /// Whether the picture says that no way leads to rest from a circle.
+    fn warns(&self) -> bool {
+        let view = view(&self.settings, &self.scope, self.platform, false).unwrap();
+        let mut hints = view.hints.iter();
+        hints.any(|hint| hint.code == "no-way-to-rest")
+    }
+
     /// The circle the key that switches leads to, and its two boxes.
     fn state(&self) -> Option<(u32, String, String)> {
         let page = self.reads();
@@ -748,7 +755,7 @@ fn own_a_recording_no_key_ends_is_over_with_escape_and_with_the_command() {
             }
         }
         assert!(
-            nobody_is_caught(&page.reads(), name),
+            nobody_is_caught(&page.reads(), page.warns(), name),
             "{name}: a key ends all"
         );
         let (mut recordings, exits) = (0, page.reads().exits.into_iter());
@@ -868,10 +875,11 @@ fn thrown(dice: &mut Dice, page: &WorkflowEditing, known: &Known) -> Value {
 
 /// What must hold for every workflow that is stored, read from its boxes
 /// alone: from each circle keys lead into, keys or a command from outside
-/// lead to rest, and a recording is left only by a box that ends it. Gives
-/// back whether no key leads to rest from one of them, which leaves a
+/// lead to rest, or the picture says that none does (`warned`), as where the
+/// last box out of it was taken away, and a recording is left only by a box
+/// that ends it. Gives back whether no key leads to rest from one of them, which leaves a
 /// recording to Escape and to the command.
-fn nobody_is_caught(page: &WorkflowEditing, name: &str) -> bool {
+fn nobody_is_caught(page: &WorkflowEditing, warned: bool, name: &str) -> bool {
     let reach = |start: u32, commands: bool| {
         let (mut seen, mut next) = (vec![start], vec![start]);
         while let Some(at) = next.pop() {
@@ -889,7 +897,10 @@ fn nobody_is_caught(page: &WorkflowEditing, name: &str) -> bool {
     let mut by_no_key = false;
     for circle in reach(REST, false) {
         let ways = reach(circle, true);
-        assert!(ways.contains(&REST), "{name}: caught in {circle}");
+        assert!(
+            ways.contains(&REST) || warned,
+            "{name}: caught in {circle}, and nothing says so"
+        );
         by_no_key |= !reach(circle, false).contains(&REST);
     }
     let phase = |circle: u32| {
@@ -939,7 +950,7 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
             page.settings = before;
             let read = page.reads();
             let undo = page.make(&change);
-            nobody_is_caught(&page.reads(), &name);
+            nobody_is_caught(&page.reads(), page.warns(), &name);
             let made = page.settings.clone();
             page.make(&undo);
             assert_eq!(page.reads().exits, read.exits, "{name}: undone\n{change}");
@@ -974,6 +985,10 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
                 desk.tap(&key);
                 desk.until(desk.now + 1_000);
                 tries += 1;
+                // "Back to Rest" in the tray's menu, where the picture warns.
+                if tries % 20 == 0 && !desk.records() && page.warns() {
+                    desk.command(Command::ToRest);
+                }
                 if desk.records() {
                     let mut given_up = desk.clone();
                     given_up.escape();

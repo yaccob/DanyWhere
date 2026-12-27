@@ -220,6 +220,7 @@ fn exit_of(problem: &Problem) -> Option<&str> {
     match problem {
         Problem::ReleaseWithoutPress { exit }
         | Problem::TimeWhereNoneRuns { exit }
+        | Problem::TimeNotAlways { exit }
         | Problem::StepNeeds { exit, .. }
         | Problem::RecordingLeftRunning { exit }
         | Problem::ExitTwice { exit }
@@ -424,9 +425,13 @@ pub fn view(
     // one sentence: it stands once, with the first exit that has it.
     let mut hints: Vec<WorkflowHint> = Vec::new();
     for problem in &problems {
-        if matches!(problem, Problem::NotOnThisSystem { .. })
-            || hands_on_for_another_key(&workflow, problem)
-        {
+        // A hold time that runs only where its key is down still: the
+        // picture shows where.
+        let shown_otherwise = matches!(
+            problem,
+            Problem::NotOnThisSystem { .. } | Problem::TimeNotAlways { .. }
+        );
+        if shown_otherwise || hands_on_for_another_key(&workflow, problem) {
             continue;
         }
         let exit = exit_of(problem).map(str::to_string);

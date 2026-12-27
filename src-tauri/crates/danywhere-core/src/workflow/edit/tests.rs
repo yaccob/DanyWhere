@@ -9,7 +9,9 @@ use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{KeyboardImplementation, SystemFacts};
 use crate::workflow::tests::random_lists::Numbers;
-use crate::workflow::{from_lists, Action, After, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS};
+use crate::workflow::{
+    errors, from_lists, Action, After, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS,
+};
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 const LIBRARIES: [KeyboardImplementation; 2] = [
@@ -554,10 +556,10 @@ fn an_exit_into_a_new_circle_alone_is_a_dead_end_and_with_a_way_back_it_goes_in(
 }
 
 #[test]
-fn an_end_added_without_an_entry_it_stands_for_is_refused() {
+fn an_end_added_like_no_other_is_an_end_of_its_own() {
     let (made, checks) = on_macos();
     let end = press_end(&made.workflow).clone();
-    let refused = run(
+    let edited = run(
         &made,
         &checks,
         Edit::AddExit {
@@ -570,8 +572,17 @@ fn an_end_added_without_an_entry_it_stands_for_is_refused() {
             like: None,
         },
     )
-    .unwrap_err();
-    assert_eq!(refused.code, "unnamed:w1");
+    .unwrap();
+    passes(&edited.workflow, &checks);
+    assert_eq!(
+        origins_of(&edited.workflow, &made).get("w1"),
+        Some(&Origin::Ends(EndChoice::OfBox("w1".to_string())))
+    );
+    // The end there is stays the lists'.
+    assert_eq!(
+        origins_of(&edited.workflow, &made).get(&end.id),
+        made.origins.get(&end.id)
+    );
 }
 
 #[test]
