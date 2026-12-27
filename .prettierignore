@@ -50,6 +50,8 @@ src-tauri/src/sharplight_post_process/instruction_alone_*body.json
 
 # The factory's workflow, complete, and the ways through it: one line each
 src-tauri/crates/danywhere-core/src/workflow/factory-macos.json
+src-tauri/crates/danywhere-core/src/workflow/factory-windows.json
+src-tauri/crates/danywhere-core/src/workflow/factory-linux.json
 src-tauri/crates/danywhere-core/src/workflow/tests/rules_cases.json
 
 # The program's views of the workflow, held byte for byte by tests

@@ -22,6 +22,7 @@ use crate::append_text::KeyPlatform;
 use crate::profile_layers::{had_off, OwnEntries};
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
+use crate::workflow::complete;
 use crate::workflow::edit::Edit;
 use crate::workflow::from_lists;
 use crate::workflow::model::{Stored, Workflow};
@@ -322,10 +323,28 @@ pub fn apply_template(
     edits.extend(template.extra(&made));
     if !edits.is_empty() {
         super::edit_layer(&mut next, id, &Edit::Several { edits }, platform)?;
+        complete_anew(&mut next, id);
     }
     let undo = undo.noting_unsettled(settings, &next, platform);
     *settings = next;
     Ok(undo)
+}
+
+/// Completes the workflow layer `id` holds once more: the exits a template
+/// adds lead to rest with their key down, as an older file's do.
+fn complete_anew(settings: &mut AppSettings, id: &str) {
+    let values = if id == DEFAULT_PROFILE_ID {
+        settings.default_values.as_mut()
+    } else {
+        let mut profiles = settings.profiles.iter_mut();
+        profiles.find(|p| p.id == id).map(|p| &mut p.values)
+    };
+    let Some(slot) = values.map(|values| &mut values.workflow) else {
+        return;
+    };
+    if let Some(Stored::Known(workflow)) = slot.as_ref().map(Stored::read) {
+        *slot = Some(complete::anew(&workflow).to_json());
+    }
 }
 
 /// Puts back what [`apply_template`] replaced in the layer `undo` names:
