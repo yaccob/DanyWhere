@@ -3208,6 +3208,18 @@ async getRecordingStorageUsage() : Promise<Result<RecordingStorageUsage, string>
 }
 },
 /**
+ * DanyWhere: what the storage limit `limit` would delete now, for the
+ * question before it is chosen; deletes nothing.
+ */
+async countRecordingsOverLimit(limit: RecordingStorageLimit) : Promise<Result<RecordingsOverLimit, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("count_recordings_over_limit", { limit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Set how much space recordings may take, and apply it right away.
  */
 async updateRecordingStorageLimit(limit: RecordingStorageLimit) : Promise<Result<null, string>> {
@@ -8232,6 +8244,20 @@ total_bytes: number;
  * automatically.
  */
 protected_bytes: number }
+/**
+ * What a storage limit would delete now, for the question before it is
+ * chosen.
+ */
+export type RecordingsOverLimit = { 
+/**
+ * How many recordings go; each entry has one, and the audio of its
+ * spoken instruction goes with it.
+ */
+recordings: number; 
+/**
+ * When the oldest of them was made (Unix seconds); `None`: none goes.
+ */
+oldest: number | null }
 /**
  * A version's note as it is shown.
  */

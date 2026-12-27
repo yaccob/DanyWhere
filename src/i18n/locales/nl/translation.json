@@ -2622,7 +2622,17 @@
         "description": "Nemen alle opnames samen meer ruimte in dan dit, dan worden de oudste verwijderd. Hun transcripties blijven in de geschiedenis. Permanent bewaarde opnames (★) en getranscribeerde bestanden worden nooit automatisch verwijderd.",
         "unlimited": "Onbeperkt",
         "usage": "Opnames nemen {{size}} in beslag",
-        "protectedOverLimit": "Permanent bewaarde opnames en getranscribeerde bestanden nemen alleen al {{size}} in, meer dan deze limiet. Van de overige opnames blijft alleen de nieuwste bewaard."
+        "protectedOverLimit": "Permanent bewaarde opnames en getranscribeerde bestanden nemen alleen al {{size}} in, meer dan deze limiet. Van de overige opnames blijft alleen de nieuwste bewaard.",
+        "deletes": "Hiermee verwijder je nu {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} opnames",
+        "recordingsCount_one": "{{count, number}} opname",
+        "recordingsCount_two": "{{count, number}} opnames",
+        "recordingsCount_few": "{{count, number}} opnames",
+        "recordingsCount_many": "{{count, number}} opnames",
+        "recordingsCount_other": "{{count, number}} opnames",
+        "oldest": "De oudste is van {{date}}.",
+        "textsStay": "De teksten blijven in de geschiedenis.",
+        "cantUndo": "Dit kan niet ongedaan worden gemaakt."
       },
       "alwaysOnMicrophone": {
         "label": "Microfoon altijd aan",

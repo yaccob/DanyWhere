@@ -2622,7 +2622,17 @@
         "description": "Ko vsi posnetki skupaj zasedejo več prostora od tega, se najstarejši izbrišejo. Njihovi prepisi ostanejo v zgodovini. Trajno ohranjeni posnetki (★) in prepisane datoteke se nikoli ne izbrišejo samodejno.",
         "unlimited": "Neomejeno",
         "usage": "Posnetki zasedajo {{size}}",
-        "protectedOverLimit": "Trajno ohranjeni posnetki in prepisane datoteke že sami zasedajo {{size}}, kar je več od te omejitve. Od drugih posnetkov se ohrani le najnovejši."
+        "protectedOverLimit": "Trajno ohranjeni posnetki in prepisane datoteke že sami zasedajo {{size}}, kar je več od te omejitve. Od drugih posnetkov se ohrani le najnovejši.",
+        "deletes": "S tem se zdaj izbriše: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} posnetkov",
+        "recordingsCount_one": "{{count, number}} posnetek",
+        "recordingsCount_two": "{{count, number}} posnetka",
+        "recordingsCount_few": "{{count, number}} posnetki",
+        "recordingsCount_many": "{{count, number}} posnetkov",
+        "recordingsCount_other": "{{count, number}} posnetkov",
+        "oldest": "Datum najstarejšega: {{date}}",
+        "textsStay": "Besedila ostanejo v zgodovini.",
+        "cantUndo": "Tega ni mogoče razveljaviti."
       },
       "alwaysOnMicrophone": {
         "label": "Vedno vklopljen mikrofon",

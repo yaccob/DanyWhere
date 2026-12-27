@@ -2622,7 +2622,17 @@
         "description": "Když všechny nahrávky dohromady zaberou víc místa, nejstarší se smažou. Jejich přepisy zůstanou v historii. Nahrávky ponechané natrvalo (★) a přepsané soubory se nikdy nemažou automaticky.",
         "unlimited": "Neomezeně",
         "usage": "Nahrávky zabírají {{size}}",
-        "protectedOverLimit": "Samotné nahrávky ponechané natrvalo a přepsané soubory zabírají {{size}}, víc než tento limit. Z ostatních nahrávek zůstane jen ta nejnovější."
+        "protectedOverLimit": "Samotné nahrávky ponechané natrvalo a přepsané soubory zabírají {{size}}, víc než tento limit. Z ostatních nahrávek zůstane jen ta nejnovější.",
+        "deletes": "Tím se teď smaže: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} nahrávek",
+        "recordingsCount_one": "{{count, number}} nahrávka",
+        "recordingsCount_two": "{{count, number}} nahrávky",
+        "recordingsCount_few": "{{count, number}} nahrávky",
+        "recordingsCount_many": "{{count, number}} nahrávky",
+        "recordingsCount_other": "{{count, number}} nahrávek",
+        "oldest": "Nejstarší je z {{date}}.",
+        "textsStay": "Texty zůstanou v historii.",
+        "cantUndo": "Tohle nejde vrátit zpět."
       },
       "alwaysOnMicrophone": {
         "label": "Vždy zapnutý mikrofon",

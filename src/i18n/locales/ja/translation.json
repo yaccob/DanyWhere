@@ -2622,7 +2622,17 @@
         "description": "すべての録音の合計がこの容量を超えると、古いものから削除されます。文字起こしは履歴に残ります。ずっと残す録音（★）と文字起こししたファイルは自動では削除されません。",
         "unlimited": "無制限",
         "usage": "録音の使用量: {{size}}",
-        "protectedOverLimit": "ずっと残す録音と文字起こししたファイルだけで {{size}} を使用しており、この上限を超えています。その他の録音は、最新のものだけが残ります。"
+        "protectedOverLimit": "ずっと残す録音と文字起こししたファイルだけで {{size}} を使用しており、この上限を超えています。その他の録音は、最新のものだけが残ります。",
+        "deletes": "これで{{recordings}}を今すぐ削除します。",
+        "recordingsCount_zero": "{{count, number}}件の録音",
+        "recordingsCount_one": "{{count, number}}件の録音",
+        "recordingsCount_two": "{{count, number}}件の録音",
+        "recordingsCount_few": "{{count, number}}件の録音",
+        "recordingsCount_many": "{{count, number}}件の録音",
+        "recordingsCount_other": "{{count, number}}件の録音",
+        "oldest": "最も古い録音は{{date}}のものです。",
+        "textsStay": "テキストは履歴に残ります。",
+        "cantUndo": "この操作は元に戻せません。"
       },
       "alwaysOnMicrophone": {
         "label": "マイク常時オン",

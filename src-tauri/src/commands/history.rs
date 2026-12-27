@@ -5,6 +5,7 @@ use danywhere_core::history_versions::named::VersionName;
 use danywhere_core::settings::RecordingStorageLimit;
 use danywhere_storage::history::{HistoryManager, PaginatedHistory, RecordingStorageUsage};
 use danywhere_storage::history_clear::clearings::Clearings;
+use danywhere_storage::recordings_limit::RecordingsOverLimit;
 use danywhere_transcription::transcription_jobs::{ReprocessMode, TranscriptionJobManager};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -79,6 +80,21 @@ pub async fn get_recording_storage_usage(
     history_manager.storage_usage().map_err(|e| e.to_string())
 }
 
+/// DanyWhere: what the storage limit `limit` would delete now, for the
+/// question before it is chosen; deletes nothing.
+#[tauri::command]
+#[specta::specta]
+pub async fn count_recordings_over_limit(
+    history_manager: State<'_, Arc<HistoryManager>>,
+    limit: RecordingStorageLimit,
+) -> Result<RecordingsOverLimit, String> {
+    let history_manager = Arc::clone(&history_manager);
+    danywhere_core::runtime::spawn_blocking(move || history_manager.count_over_limit(limit))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
 /// Set how much space recordings may take, and apply it right away.
 #[tauri::command]
 #[specta::specta]
@@ -93,7 +109,7 @@ pub async fn update_recording_storage_limit(
     })?;
 
     history_manager
-        .cleanup_old_entries()
+        .apply_storage_limit()
         .map_err(|e| e.to_string())
 }
 
