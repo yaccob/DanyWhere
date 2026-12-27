@@ -87,7 +87,7 @@ interface LocalModelState {
    * it can't run here, is too large for this computer, is there or
    * downloading already, or the free space isn't enough, which the place
    * that chose it says instead; nor when `dropAutoDownload` took it back
-   * while the helper was still asked. An id the catalog doesn't know
+   * while the helper was still asked. It is asked anew for each choice. An id the catalog doesn't know
    * stands for the suggested model. */
   ensureDownloaded: (modelId?: string) => Promise<void>;
   /** Cancels the download of `modelId` when a choice started it by itself
@@ -296,9 +296,10 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
     ensureDownloaded: async (modelId) => {
       const before = new Map(takenBack);
       await get().load();
-      // What fits this computer: a model too large for it is downloaded
-      // only by the person's own second step.
-      if (!get().offerRead) await get().loadOffer();
+      // What fits this computer now (another program may hold the graphics
+      // memory since the last answer): a model too large for it is
+      // downloaded only by the person's own second step.
+      await get().loadOffer();
       const model = modelOf(modelId);
       if (!model || model.unavailable || model.downloaded) return;
       if (takenBack.get(model.model_id) !== before.get(model.model_id)) return;

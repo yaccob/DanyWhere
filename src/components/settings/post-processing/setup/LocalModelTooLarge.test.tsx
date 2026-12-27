@@ -7,7 +7,7 @@ import { PostProcessingSettings } from "../PostProcessingSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
-import { press, renderPage, settle } from "@/test/render";
+import { acceptEntryWrites, press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import {
@@ -33,7 +33,7 @@ const LARGE = "gemma-4-26b-a4b-local";
 const PROFILE = "profile_1795300000001";
 const NOWHERE: SetupAnswers = { texts_may_go: "nowhere" };
 
-/** Gemma 4 26B-A4B as a 24 GB Mac judges it: too little memory. */
+/** Gemma 4 26B-A4B where the graphics may use 14 GB: too little memory. */
 const tooLarge = (more: Partial<OfferedModel> = {}): OfferedModel =>
   offeredModel(LARGE, [], {
     fit: "too_little_memory",
@@ -91,14 +91,12 @@ const render = async (
     post_process_provider_id: provider,
     post_process_models: { local: model },
   };
-  await renderPage(<PostProcessingSettings />, {
-    settings: setupSettings(answers, {
-      defaults: values,
-      profiles: [{ id: PROFILE, name: "Work", values }],
-    }),
-    scope,
-    acceptWrites: true,
+  const settings = setupSettings(answers, {
+    defaults: values,
+    profiles: [{ id: PROFILE, name: "Work", values }],
   });
+  await renderPage(<PostProcessingSettings />, { settings, scope });
+  acceptEntryWrites(settings);
   await openProviders();
 };
 
@@ -422,7 +420,118 @@ describe("at the edges", () => {
   });
 });
 
+/** The offer with `large` as its entry of Gemma 4 26B-A4B. */
+const offerWith = (large: OfferedModel) =>
+  offerOf([offeredModel("gemma-4-12b"), offeredModel("gemma-4-e4b"), large]);
+
+/** Picks the entry that starts with `name` in the menu that shows `shown`. */
+const pick = async (shown: string, name: string) => {
+  const menu = screen
+    .queryAllByRole("combobox")
+    .find((candidate) => candidate.textContent === shown);
+  expect(menu === undefined).toBe(false);
+  await press(menu!);
+  // A model's name also stands alone, in the hidden field: the entry says
+  // more.
+  const [entry] = screen
+    .queryAllByRole("option")
+    .filter((candidate) => candidate.textContent?.startsWith(name) === true)
+    .sort((a, b) => b.textContent!.length - a.textContent!.length);
+  expect(entry === undefined).toBe(false);
+  await press(entry!);
+  await settle();
+};
+
+/** The offer comes only once the function it gives is called. */
+const offerLater = (large: OfferedModel) => {
+  let come = () => {};
+  const asked = new Promise<void>((done) => (come = done));
+  mockCommand("getLocalModelOffer", async () => {
+    await asked;
+    return offerWith(large);
+  });
+  return async () => {
+    await act(async () => come());
+    await settle();
+  };
+};
+
+describe.each([
+  ["the default settings", DEFAULTS_SCOPE],
+  ["a profile", { kind: "profile", id: PROFILE } as never],
+])("a choice in %s downloads nothing before the warning", (_, scope) => {
+  const warned = () => {
+    expect(downloads()).toEqual([]);
+    expect(visibleText()).toContain("It is too large for this computer.");
+    expect(button("Use Gemma 4 12B instead") === null).toBe(false);
+  };
+
+  test("the provider, with a model too large stored for it", async () => {
+    answer(three());
+    await render(LARGE, { provider: "openai", scope });
+    await pick("OpenAI", "DanyWhere (local)");
+    warned();
+  });
+
+  test("the model, before the computer was asked what fits", async () => {
+    answerLocalModels(three());
+    const come = offerLater(tooLarge());
+    await render("gemma-4-12b", { scope });
+    await pick("Gemma 4 12B", "Gemma 4 26B-A4B");
+    const before = downloads();
+    await come();
+    expect(before).toEqual([]);
+    warned();
+  });
+
+  // On Windows and Linux another program may hold the graphics memory by
+  // now.
+  test("the provider, where the model still fitted a while ago", async () => {
+    answerLocalModels(three());
+    const come = offerLater(tooLarge());
+    useLocalModelStore.setState({
+      offer: offerWith(offeredModel(LARGE)),
+      offerRead: true,
+    });
+    await render(LARGE, { provider: "openai", scope });
+    await pick("OpenAI", "DanyWhere (local)");
+    const before = downloads();
+    await come();
+    expect(before).toEqual([]);
+    warned();
+  });
+
+  test("the model, where it still fitted a while ago", async () => {
+    answerLocalModels(three());
+    const come = offerLater(tooLarge());
+    useLocalModelStore.setState({
+      offer: offerWith(offeredModel(LARGE)),
+      offerRead: true,
+    });
+    await render("gemma-4-12b", { scope });
+    await pick("Gemma 4 12B", "Gemma 4 26B-A4B");
+    const before = downloads();
+    await come();
+    expect(before).toEqual([]);
+    warned();
+  });
+
+  test("nothing chosen: a stored model, as an import leaves it", async () => {
+    answer(three({ partial_bytes: 2 * GiB }));
+    await render(LARGE, { scope });
+    warned();
+  });
+});
+
 describe("a model that fits", () => {
+  test("is downloaded once it is chosen", async () => {
+    answer(three(), offeredModel(LARGE));
+    await render("gemma-4-12b");
+    await pick("Gemma 4 12B", "Gemma 4 26B-A4B");
+    expect(downloads()).toEqual([LARGE]);
+    expect(visibleText()).not.toContain("too large for this computer");
+  });
+
   test("keeps its plain button", async () => {
     answer(three());
     await render("gemma-4-12b");
