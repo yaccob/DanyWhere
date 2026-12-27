@@ -102,7 +102,8 @@ const numberedAnew = (state: State, other: number): State => {
   };
   const id = (was: string) => ids[was] ?? was;
   for (const one of anew.view.diagram.states) one.circle = circle(one.circle);
-  for (const one of anew.view.diagram.transitions) one.exit = one.exit && id(one.exit);
+  for (const one of anew.view.diagram.transitions)
+    one.exit = one.exit && id(one.exit);
   const { editing } = anew;
   editing.circles = editing.circles.map(circle);
   for (const one of editing.circle_names) one.circle = circle(one.circle);
@@ -257,6 +258,29 @@ describe("a new exit begun and not added", () => {
       expect([how, anyDraftHeld()]).toEqual([how, false]);
       await clickCircle("Letters");
       isEmpty();
+    }
+  });
+
+  test("a key and a name begun at rest: nothing is there after a click on a box, on another state, the cross or the page left", async () => {
+    const nameOfNew = () =>
+      field().getByLabelText("Name of the new state") as HTMLInputElement;
+    for (const way of ["box", "state", "cross", "page"]) {
+      await show(BOTH);
+      await clickRest();
+      await chooseF12();
+      await act(async () => {
+        nameOfNew().focus();
+        fireEvent.change(nameOfNew(), { target: { value: "English" } });
+      });
+      if (way === "box") await clickBox("press Ctrl+F9");
+      else if (way === "state") await clickCircle("Second");
+      else if (way === "cross") await press(button("Close"));
+      else await show(BOTH);
+      expect([way, anyDraftHeld()]).toEqual([way, false]);
+      await clickRest();
+      isEmpty();
+      expect([way, nameOfNew().value]).toEqual([way, ""]);
+      expect([way, callsOf("editWorkflow").length]).toEqual([way, 0]);
     }
   });
 

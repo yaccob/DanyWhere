@@ -1,6 +1,5 @@
 import React, { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { useScopedDraft } from "@/hooks/useScopedDraft";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
@@ -12,7 +11,7 @@ import { CIRCLE_NAME_MAX, circlesIn, endsOf } from "./circleFacts";
 import { circleName, endDoes, exitName } from "./circleNames";
 import { FormRow } from "./FormRow";
 import { HeldInstead } from "./HeldInstead";
-import { hasBegun, newExitDraft } from "./newExitDrafts";
+import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import type { AddedExit } from "./NewExitField";
 import { NewStatePart } from "./NewStatePart";
 import {
@@ -38,8 +37,8 @@ import { TakesFromTyping } from "./TakesFromTyping";
  * circle comes with its way back, on the same key where no other is chosen,
  * so that a key alone is enough to add a state; a new recording's circle
  * ends as one of the ends there are does, since a branch has none of its
- * own yet. What is chosen and not added stays with the profile it was
- * chosen in.
+ * own yet. What is chosen and not added goes with the field
+ * (`newExitDrafts.ts`).
  */
 export const StateExitField: React.FC<
   FieldProps & {
@@ -63,13 +62,10 @@ export const StateExitField: React.FC<
   const nameId = useId();
   const from = circle.circles;
   const atRest = from.includes(0);
-  const [form, setForm] = useScopedDraft<StateExit>(
-    newExitDraft(from, "state"),
+  const [form, setForm] = useNewExitDraft<StateExit>(
+    "state",
     NOTHING_CHOSEN,
-    {
-      unsaved: (form) =>
-        hasBegun(chosenOf(editing, from, form), NOTHING_CHOSEN),
-    },
+    (form) => hasBegun(chosenOf(editing, from, form), NOTHING_CHOSEN),
   );
   const put = (part: Partial<StateExit>) =>
     setForm((now) => ({ ...now, ...part }));
