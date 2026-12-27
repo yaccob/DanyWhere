@@ -2955,7 +2955,7 @@
       },
       "withoutEnd": {
         "here": "No key leads from here to the recording's text. “{{insert}}” in the overlay and in the tray menu ends the recording and inserts the text without a language model.",
-        "commands": "From outside {{commands}} ends it too.",
+        "commands": "From outside, this ends it too: {{commands}}.",
         "note": "In the circles marked with a warning triangle, no key ends the recording with its text. “{{insert}}” in the overlay and in the tray menu does."
       },
       "pieces": {

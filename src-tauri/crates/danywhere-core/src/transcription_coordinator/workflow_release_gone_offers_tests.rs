@@ -209,7 +209,7 @@ fn a_command_counts_only_where_no_key_is_heard_and_is_named_everywhere() {
 /// (macOS with handy-keys): held on purpose, its text can be had all the
 /// same; tapped, nothing ever shows.
 #[test]
-fn a_secret_offered_recordings_insert_only_once_its_key_is_held() {
+fn a_secret_recording_offers_insert_only_once_its_key_is_held() {
     let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
     let whole = a_hold_alone(platform, library);
     let exits = exits_of(&whole, platform);

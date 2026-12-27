@@ -2955,7 +2955,7 @@
       },
       "withoutEnd": {
         "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
-        "commands": "Dışarıdan {{commands}} da kaydı bitirir.",
+        "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
         "note": "Uyarı üçgeniyle işaretli dairelerde hiçbir tuş kaydı metniyle bitirmiyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” bitirir."
       },
       "pieces": {

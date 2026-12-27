@@ -2955,7 +2955,7 @@
       },
       "withoutEnd": {
         "here": "Od tu nobena tipka ne vodi do besedila posnetka. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
-        "commands": "Od zunaj ga konča tudi {{commands}}.",
+        "commands": "Od zunaj ga konča tudi: {{commands}}.",
         "note": "V krogih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
       },
       "pieces": {

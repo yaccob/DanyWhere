@@ -2955,7 +2955,7 @@
       },
       "withoutEnd": {
         "here": "Desde aquí ninguna tecla lleva al texto de la grabación. «{{insert}}», en la superposición y en el menú de la bandeja, termina la grabación e inserta el texto sin un modelo de lenguaje.",
-        "commands": "Desde fuera también la termina {{commands}}.",
+        "commands": "Desde fuera también la termina: {{commands}}.",
         "note": "En los círculos marcados con un triángulo de advertencia ninguna tecla termina la grabación con su texto. «{{insert}}», en la superposición y en el menú de la bandeja, sí."
       },
       "pieces": {
