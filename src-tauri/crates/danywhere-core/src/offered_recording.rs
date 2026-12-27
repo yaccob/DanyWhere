@@ -50,8 +50,10 @@ pub struct RecordingOffer(Mutex<Stand>);
 #[derive(Debug, Default)]
 struct Stand {
     turn: Option<u32>,
-    /// The overlay shows because of it alone.
+    /// The recording showed nothing by itself, and shows because of it.
     showed: bool,
+    /// The overlay shows though it is switched off.
+    forced: bool,
     /// The recording session whose microphone delivers.
     ready: Option<u64>,
 }
@@ -68,29 +70,31 @@ impl RecordingOffer {
 
     /// The coordinator's word: `turn` is offered from now on, or nothing.
     /// `before`: the start or the end it belongs to is still to be carried
-    /// out, so a start shows the recording by itself. Whether the overlay is
-    /// needed though it is switched off, and what it does now.
+    /// out, so a start shows the recording by itself, with the profile it
+    /// chooses then, whose overlay may be off though this one is on. Whether
+    /// the overlay is needed though it is switched off, and what it does now.
     pub fn told(&self, turn: Option<u32>, before: bool, overlay: Overlay) -> (bool, OverlayDoes) {
         let mut stand = self.stand();
         stand.turn = turn;
         if turn.is_none() {
-            let hides = std::mem::take(&mut stand.showed);
-            let does = if hides {
+            let showed = std::mem::take(&mut stand.showed);
+            let forced = std::mem::take(&mut stand.forced) && !overlay.on;
+            let does = if showed || forced {
                 OverlayDoes::Hide
             } else {
                 OverlayDoes::Nothing
             };
             return (false, does);
         }
-        let needed = overlay.on || overlay.may_be_forced();
-        let shows = needed && !before && !overlay.has_the_recording;
-        stand.showed = shows || (needed && !overlay.on);
-        let does = if shows {
+        stand.forced = overlay.may_be_forced();
+        stand.showed =
+            !before && !overlay.has_the_recording && (overlay.on || overlay.may_be_forced());
+        let does = if stand.showed {
             OverlayDoes::Show
         } else {
             OverlayDoes::Nothing
         };
-        (needed && !overlay.on, does)
+        (stand.forced, does)
     }
 
     /// The microphone of recording session `session` delivers.
@@ -125,7 +129,7 @@ mod tests {
         let offer = RecordingOffer::default();
         for before in [true, false] {
             let told = offer.told(Some(1), before, ON);
-            assert_eq!(told, (false, OverlayDoes::Nothing));
+            assert_eq!(told, (true, OverlayDoes::Nothing));
             assert_eq!(offer.stands(), Some(1));
             assert_eq!(
                 offer.told(None, before, ON),
@@ -149,6 +153,19 @@ mod tests {
             assert_eq!(offer.told(Some(2), false, off), (true, OverlayDoes::Show));
             assert_eq!(offer.told(None, false, off), (false, OverlayDoes::Hide));
         }
+    }
+
+    /// The profile in use has the overlay on, the one the start chooses for
+    /// the application in front has it off: its recording shows it too.
+    #[test]
+    fn a_start_in_a_profile_without_the_overlay_shows_it_as_long() {
+        let offer = RecordingOffer::default();
+        assert_eq!(offer.told(Some(1), true, ON), (true, OverlayDoes::Nothing));
+        let its_own = Overlay {
+            has_the_recording: true,
+            ..OFF
+        };
+        assert_eq!(offer.told(None, true, its_own), (false, OverlayDoes::Hide));
     }
 
     #[test]
@@ -187,7 +204,7 @@ mod tests {
         let offer = RecordingOffer::default();
         assert_eq!(
             offer.told(Some(1), false, hidden),
-            (false, OverlayDoes::Show)
+            (true, OverlayDoes::Show)
         );
         assert_eq!(offer.told(None, true, ON), (false, OverlayDoes::Hide));
     }

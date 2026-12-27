@@ -66,28 +66,14 @@ fn without_an_end(exit: &Exit) -> Option<Edit> {
     })
 }
 
-/// Taps the start shortcut.
-fn tap(coordinator: &TranscriptionCoordinator) {
-    // Longer than the coordinator's debounce, so each press counts, and than
-    // a release's grace, so each is one of its own.
-    std::thread::sleep(Duration::from_millis(100));
-    toggle_press(coordinator);
-    coordinator.send_input(
-        START,
-        "ctrl+space",
-        false,
-        Duration::from_millis(400),
-        Instant::now(),
-    );
-    std::thread::sleep(Duration::from_millis(100));
-}
-
 struct Run {
     ports: FakePorts,
     coordinator: TranscriptionCoordinator,
     offers: Receiver<Option<u32>>,
     /// What went to the language model.
     requests: Receiver<serde_json::Value>,
+    /// The start shortcut: its binding and its combination here.
+    start: (String, String),
     _dir: tempfile::TempDir,
 }
 
@@ -104,6 +90,8 @@ fn run(script: Script, settings: impl Fn(&str) -> AppSettings) -> Run {
         settings.keyboard_implementation,
     );
     assert!(kept.runs);
+    let start =
+        danywhere_core::start_keys::bindings_to_register(&settings.start_keys, &[]).remove(0);
     let dir = tempfile::tempdir().unwrap();
     let collection = Arc::new(collection_in(dir.path()));
     let ports = FakePorts::new(script).with_collection(collection.clone());
@@ -124,15 +112,33 @@ fn run(script: Script, settings: impl Fn(&str) -> AppSettings) -> Run {
         coordinator,
         offers: heard,
         requests,
+        start: (start.id, start.current_binding),
         _dir: dir,
     }
 }
 
 impl Run {
-    /// Taps the start shortcut and lets go of it; the offer of the recording
+    /// Taps the start shortcut.
+    fn tap(&self) {
+        let (binding_id, keys) = &self.start;
+        for pressed in [true, false] {
+            self.coordinator.send_input(
+                binding_id,
+                keys,
+                pressed,
+                Duration::from_millis(400),
+                Instant::now(),
+            );
+        }
+        // Longer than the coordinator's debounce and a release's grace, so
+        // each tap is one of its own.
+        std::thread::sleep(Duration::from_millis(150));
+    }
+
+    /// Taps the start shortcut; the offer of the recording
     /// that runs then.
     fn starts(&self) -> u32 {
-        tap(&self.coordinator);
+        self.tap();
         self.offered()
     }
 
@@ -239,7 +245,7 @@ fn a_second_dictation_during_the_work_on_the_first_has_its_own_offer() {
     );
     let first = run.starts();
     run.coordinator.insert_recording(first);
-    tap(&run.coordinator);
+    run.tap();
     // A late click, while the first one is worked on.
     run.coordinator.insert_recording(first);
     gate.open();

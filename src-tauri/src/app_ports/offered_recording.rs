@@ -23,11 +23,13 @@ const NOTE_EVERY: Duration = Duration::from_millis(500);
 /// to is carried out.
 pub fn told(app: &AppHandle, turn: Option<u32>, binding_id: &str, before: bool) {
     let state = super::dictation_state(app);
+    let takes_the_keyboard = super::context_keys::overlay_takes_the_keyboard();
     let overlay = Overlay {
         on: crate::overlay::needed::on_by_itself(app),
         has_the_recording: crate::overlay::session_owns_overlay(app),
-        takes_the_keyboard: super::context_keys::overlay_takes_the_keyboard(),
-        tray_shows: tray_shows(app),
+        takes_the_keyboard,
+        // Asked only where it counts: the system may take its time.
+        tray_shows: takes_the_keyboard && tray_shows(app),
     };
     let (needed, does) = state.offered_recording().told(turn, before, overlay);
     state.overlay_look().need(needed);
