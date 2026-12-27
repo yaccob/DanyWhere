@@ -3547,6 +3547,7 @@
         "thenText": "Then",
         "backTo": "Back to",
         "textOnlyHistory": "only into History",
+        "earlier": "with earlier dictations",
         "asThere": "As at “{{exit}}” in {{circle}}",
         "nameHere": "Name of this state"
       },

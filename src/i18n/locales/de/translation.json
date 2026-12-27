@@ -3547,6 +3547,7 @@
         "thenText": "Danach",
         "backTo": "Zurück zu",
         "textOnlyHistory": "nur in den Verlauf",
+        "earlier": "mit früheren Diktaten",
         "asThere": "Wie bei „{{exit}}“ in {{circle}}",
         "nameHere": "Name dieses Zustands"
       },

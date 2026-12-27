@@ -10,7 +10,7 @@ import type { OSType } from "@/lib/utils/keyboard";
 import { circleName, exitName } from "./circleNames";
 import type { CirclePhase } from "./circleFacts";
 import { SWITCH, type Effect } from "./stateExit";
-import { asDrawn } from "./stepsOfExit";
+import { asDrawn, POST_PROCESS } from "./stepsOfExit";
 
 interface Told {
   editing: WorkflowEditing;
@@ -23,24 +23,29 @@ interface Told {
 /** What `effect` does where `phase` runs. `end`: what becomes of the text,
  * without that the recording is finished, which every end does. */
 const wordsOf = (
-  { id, steps, like }: Effect,
+  { id, steps }: Effect,
   phase: CirclePhase,
   end: boolean,
-  { drawn, os, t, prompts }: Told,
+  { os, t, prompts }: Told,
 ): string => {
   if (id === SWITCH) return t("settings.workflow.edit.onlySwitches");
-  const box = like && drawn.boxes.find((one) => one.exits.includes(like));
+  // There is one post-processing: that a spoken instruction goes along
+  // follows from what was recorded, and earlier dictations are a value of
+  // it, which the form asks for beside it.
+  const plain = steps.map((step) =>
+    step.do.startsWith(POST_PROCESS)
+      ? { ...step, do: POST_PROCESS, earlier_dictations: undefined }
+      : step,
+  );
   const lines = [
     ...new Set(
-      box
-        ? box.steps
-        : linesOfSteps(
-            steps.map(asDrawn),
-            phase === "secret" ? "ahead" : phase === "idle" ? "rest" : phase,
-            { prompts },
-            os,
-            t,
-          ).flat(),
+      linesOfSteps(
+        plain.map(asDrawn),
+        phase === "secret" ? "ahead" : phase === "idle" ? "rest" : phase,
+        { prompts },
+        os,
+        t,
+      ).flat(),
     ),
   ];
   const finishes = ["finishText", "finishInstruction"].map((name) =>

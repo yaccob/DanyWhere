@@ -11,6 +11,7 @@ import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { LeadsTo, type FieldProps } from "./BoxField";
 import { CIRCLE_NAME_MAX, phaseOfCircle } from "./circleFacts";
 import { circleName } from "./circleNames";
+import { EarlierDictations } from "./EarlierDictations";
 import { effectOptions } from "./effectWords";
 import { FormRow } from "./FormRow";
 import { HeldInstead } from "./HeldInstead";
@@ -149,6 +150,7 @@ export const StateExitField: React.FC<
                   ? keys
                   : "",
               does: choosesKey ? form.does : "",
+              earlier: "",
               to: "",
             })
           }
@@ -210,9 +212,15 @@ export const StateExitField: React.FC<
             told,
           )}
           selectedValue={now.does.id}
-          onSelect={(value) => put({ does: value, to: "", backDoes: "" })}
+          onSelect={(value) =>
+            put({ does: value, earlier: "", to: "", backDoes: "" })
+          }
         />
       </FormRow>
+      <EarlierDictations
+        of={now.does}
+        onChange={(earlier) => put({ earlier })}
+      />
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.newTarget")}
         options={targetsOf(editing, from, form).map((value) => ({
@@ -239,7 +247,7 @@ export const StateExitField: React.FC<
       {!isNew && on === "tap" && keys !== "" && !why && (
         <p className="text-ink-2">{t(`${P}.tapped`, { keys: keyed(keys) })}</p>
       )}
-      {isNew && (
+      {isNew && !(why && "keys" in why) && (
         <NewStatePart
           why={
             now.down.length === 0
@@ -294,10 +302,16 @@ export const StateExitField: React.FC<
                       told,
                     )}
                     selectedValue={back.does.id}
-                    onSelect={(value) => put({ backDoes: value })}
+                    onSelect={(value) =>
+                      put({ backDoes: value, backEarlier: "" })
+                    }
                   />
                 </FormRow>
               )}
+              <EarlierDictations
+                of={back.does}
+                onChange={(backEarlier) => put({ backEarlier })}
+              />
               <FormRow label={t(`${P}.backTo`)}>
                 <Dropdown
                   ariaLabel={t(`${P}.backTo`)}

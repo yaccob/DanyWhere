@@ -8,7 +8,7 @@
  * key is down, and its release; a new state in which no key is down comes
  * with its way out, a tap too, which ends the recording that runs in it.
  */
-import type { WorkflowEditing } from "@/bindings";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import {
   circlesIn,
@@ -26,7 +26,7 @@ import {
   TAP_ACTS_ON,
   type FormEvent,
 } from "./possibleHere";
-import { stepsOf, type Step } from "./stepsOfExit";
+import { POST_PROCESS, stepsOf, type Step } from "./stepsOfExit";
 import {
   several,
   type WorkflowEdit,
@@ -46,6 +46,9 @@ export interface Effect {
   id: string;
   steps: Step[];
   like: string | null;
+  /** Whether earlier dictations go along with its post-processing, a value
+   * of that step and no step of its own; null where it has none. */
+  earlier: boolean | null;
 }
 
 /** The form as far as it is chosen; empty where nothing is, which stands
@@ -55,6 +58,9 @@ export interface StateExit {
   keys: string;
   /** An effect, by its name. */
   does: string;
+  /** Whether earlier dictations go along with its post-processing: `on`,
+   * `off`, or empty as it is. */
+  earlier: string;
   to: string;
   /** The new state's name. */
   name: string;
@@ -62,6 +68,7 @@ export interface StateExit {
    * runs there, and where it leads. */
   backKeys: string;
   backDoes: string;
+  backEarlier: string;
   backTo: string;
 }
 
@@ -69,10 +76,12 @@ export const NOTHING_CHOSEN: StateExit = {
   on: "",
   keys: "",
   does: "",
+  earlier: "",
   to: "",
   name: "",
   backKeys: "",
   backDoes: "",
+  backEarlier: "",
   backTo: "",
 };
 
@@ -92,12 +101,50 @@ export const phaseThrough = (
   return steps.reduce((phase, step) => AFTER[step.do] ?? phase, from);
 };
 
-/** An effect of `steps`. */
+const postProcess = (steps: readonly Step[]) =>
+  steps.find((step) => step.do.startsWith(POST_PROCESS));
+
+/** An effect of `steps`; `earlier`: what holds in the workflow where its
+ * post-processing doesn't say whether earlier dictations go along. */
 export const effect = (
   steps: Step[],
+  earlier: boolean,
   like: string | null = null,
   pieces: unknown = null,
-): Effect => ({ id: JSON.stringify([steps, pieces]), steps, like });
+): Effect => {
+  const processes = postProcess(steps);
+  const own = processes?.earlier_dictations;
+  return {
+    id: JSON.stringify([
+      steps.map((step) => ({ ...step, earlier_dictations: undefined })),
+      pieces,
+    ]),
+    steps,
+    like,
+    earlier: !processes ? null : typeof own === "boolean" ? own : earlier,
+  };
+};
+
+/** `one` with earlier dictations along or not, as chosen (`"on"`, `"off"`);
+ * done otherwise than the exit it was like, it is an end of its own, or that
+ * of another exit of `there`. */
+const withEarlier = (
+  one: Effect,
+  chosen: string,
+  there: readonly Effect[],
+): Effect => {
+  const earlier = chosen === "on";
+  if (!chosen || one.earlier === null || one.earlier === earlier) return one;
+  const steps = one.steps.map((step) =>
+    step === postProcess(one.steps)
+      ? { ...step, earlier_dictations: earlier }
+      : step,
+  );
+  const same = there.find(
+    (other) => other.id === one.id && other.earlier === earlier,
+  );
+  return same ?? { ...one, steps, like: null, earlier };
+};
 
 const only = (...actions: string[]): Step[] =>
   actions.map((action) => ({ do: action }));
@@ -127,17 +174,28 @@ export const once = (effects: Effect[]): Effect[] =>
     ({ id }, at) => effects.findIndex((one) => one.id === id) === at,
   );
 
+/** The ends of the workflow out of a recording in `phase`. */
+const endsThere = (editing: WorkflowEditing, phase: CirclePhase): Effect[] =>
+  endsOf(editing, phase).map((exit) => like(editing, exit));
+
+/** What `exit` does, to do as it does. */
+export const like = (editing: WorkflowEditing, exit: EditableExit): Effect =>
+  effect(
+    stepsOf(exit),
+    editing.defaults.earlier_dictations,
+    exit.id,
+    exit.pieces,
+  );
+
 /** How a recording in `phase` can end: the ordinary ends, then what else the
  * ends of the workflow do. One that the workflow has is that same end. */
 export const endingsOf = (
   editing: WorkflowEditing,
   phase: CirclePhase,
 ): Effect[] => {
-  const there = endsOf(editing, phase).map((exit) =>
-    effect(stepsOf(exit), exit.id, exit.pieces),
-  );
+  const there = endsThere(editing, phase);
   const ordinary = (ORDINARY[phase] ?? []).map((steps) => {
-    const own = effect(steps);
+    const own = effect(steps, editing.defaults.earlier_dictations);
     return there.find(({ id }) => id === own.id) ?? own;
   });
   return once([...ordinary, ...there]);
@@ -163,14 +221,19 @@ export const effectsOf = (
         exit.end === null &&
         stepsOf(exit).length > 0,
     )
-    .map((exit) => effect(stepsOf(exit), exit.id, exit.pieces));
-  const leads: Effect = { id: SWITCH, steps: [], like: null };
+    .map((exit) => like(editing, exit));
+  const leads: Effect = {
+    id: SWITCH,
+    steps: [],
+    like: null,
+    earlier: null,
+  };
   if (phase !== "idle")
     return once([...endingsOf(editing, phase), leads, ...others]);
   return once([
     leads,
-    effect(only("start_recording")),
-    effect(only("start_instruction")),
+    effect(only("start_recording"), false),
+    effect(only("start_instruction"), false),
     ...others,
   ]);
 };
@@ -264,9 +327,12 @@ export const filled = (
         ).keys;
   const runs = phaseOfCircle(editing, from[0] ?? 0);
   const effects = effectsOf(editing, from);
-  const does =
+  const does = withEarlier(
     effects.find((one) => one.id === form.does) ??
-    (on === "time" ? effects.find((one) => one.id === SWITCH)! : effects[0]);
+      (on === "time" ? effects.find((one) => one.id === SWITCH)! : effects[0]),
+    form.earlier,
+    endsThere(editing, runs),
+  );
   const phase = phaseThrough(does.steps, runs);
   const left = downAfter(down, on, keys);
   const ended = runs !== "idle" && phase === "idle";
@@ -277,6 +343,7 @@ export const filled = (
       ? "0"
       : NEW;
   const endings = endingsOf(editing, phase);
+  const end = endings.find((one) => one.id === form.backDoes) ?? endings[0];
   const backs = waysBackTo(editing);
   const here = String(from[0] ?? 0);
   return {
@@ -288,8 +355,9 @@ export const filled = (
     to,
     back: {
       keys: form.backKeys || keys,
-      does:
-        endings.find((end) => end.id === form.backDoes) ?? endings[0] ?? null,
+      does: end
+        ? withEarlier(end, form.backEarlier, endsThere(editing, phase))
+        : null,
       to: backs.includes(form.backTo)
         ? form.backTo
         : backs.includes(here)
@@ -376,6 +444,7 @@ export const chosenOf = (
     name: isNew ? form.name.trim() : "",
     backKeys: isNew ? form.backKeys : "",
     backDoes: isNew ? form.backDoes : "",
+    backEarlier: isNew ? form.backEarlier : "",
     backTo:
       !isNew || without({ backTo: "" }).back.to === now.back.to
         ? ""
