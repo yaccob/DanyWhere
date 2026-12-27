@@ -1320,8 +1320,8 @@ fn transcribe_again(
         // The check shows as post-processing does, as in a dictation.
         show(Working::PostProcessing);
     }
-    // A redo can't be cancelled: it runs while the text is inserted. "Insert"
-    // ends its waits (`insert_now`).
+    // A redo is never cut short itself: "Insert" and a cancel end its waits
+    // (`insert_now`), and a cancelled dictation's text then doesn't go in.
     let mut check_sent = None;
     // DanyWhere: the names it confirms replaced in each part too.
     let checked = crate::word_list_check::settle_waiting_in_parts(

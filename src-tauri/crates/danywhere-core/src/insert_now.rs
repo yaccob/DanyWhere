@@ -11,6 +11,20 @@
 //! that was asked keeps that until its text is in: nothing at its end begins
 //! to wait for a model again ([`asked`]).
 //!
+//! **Whose wait is offered** ([`Stand::chosen`]): dictations overlap, since
+//! the next may begin while an older one's text is redone at its end. The
+//! newest has the offer alone from its start until its text is in or it was
+//! cancelled; then the oldest one still waiting has it, then the
+//! next. One offer is never the next one's: each has a number
+//! ([`Offer::turn`]), a click says which it saw, and one that comes too late
+//! ends nothing. Between the offers of two dictations lies [`BETWEEN`], so
+//! that a click aimed at the first doesn't meet the second in its place.
+//!
+//! **A cancel** ends the waits of the dictations it meets
+//! ([`InsertNow::cancel`]): the newest while its flow works on it, else all
+//! whose text is on its way in. An older one goes on when only a newer one is
+//! cancelled ([`Waiting::cancelled_or`]).
+//!
 //! An ask and the answer may come at the same moment. Whichever the wait
 //! sees decides, and the flow goes on with what the wait gave it, so one
 //! text goes in, never two and never none; the answer is looked at first. A
@@ -23,10 +37,12 @@
 
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use tokio::time::Instant;
+
+use crate::transcription_coordinator::{Cancelling, DictationPhase};
 
 /// How long a dictation waits for a language model before "Insert" is
 /// offered: longer than a short dictation's answer takes.
@@ -36,36 +52,175 @@ pub const OFFER_AFTER: Duration = Duration::from_secs(5);
 /// looked for (`cancellation`).
 const LOOK_EVERY: Duration = Duration::from_millis(25);
 
+/// How long nothing is offered between the offers of two dictations: longer
+/// than a click takes from the look at the button.
+pub const BETWEEN: Duration = Duration::from_secs(1);
+
 /// What a dictation's wait needs of the app.
 pub trait Offers: Send + Sync {
-    /// Whether its dictation is still the newest: only that one's overlay
-    /// shows, so only it is offered.
-    fn newest(&self) -> bool;
-    /// "Insert" is offered from now on, or no longer.
-    fn told(&self, offered: bool);
-    /// It is offered and waits on: told at every look, for what an ask
-    /// needs to know of the moment before it.
-    fn still_offered(&self) {}
+    /// The newest recording session.
+    fn newest(&self) -> u64;
+    /// Whether that one records or is worked on and wasn't cancelled
+    /// ([`under_way`]); no longer once its text is on its way in.
+    fn busy(&self) -> bool;
+    /// What is offered changed. Told outside the board's lock, so two
+    /// changes may arrive in the wrong order: the higher
+    /// [`turn`](Offer::turn) holds.
+    fn told(&self, offer: Offer);
+    /// `offer` stands and waits on: told at every look, for what an ask
+    /// needs to know of the moment before it. `older`: it is of an older
+    /// dictation than the newest, which has the overlay no longer.
+    fn still_offered(&self, _offer: Offer, _older: bool) {}
+}
+
+/// Whether the newest dictation keeps an older one from the offer in
+/// `phase`: it starts, records visibly, or its flow works on it. A key only
+/// tapped shows nothing and keeps nobody.
+pub fn under_way(phase: DictationPhase) -> bool {
+    match phase {
+        DictationPhase::Starting
+        | DictationPhase::Recording { shown: true, .. }
+        | DictationPhase::Processing {
+            cancelled: false, ..
+        } => true,
+        DictationPhase::Idle
+        | DictationPhase::Recording { shown: false, .. }
+        | DictationPhase::Processing {
+            cancelled: true, ..
+        }
+        | DictationPhase::Inserting => false,
+    }
+}
+
+/// What the board offers.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Offer {
+    /// Counts the changes of what is offered: the number of this offer,
+    /// which a click on it names ([`InsertNow::ask`]).
+    pub turn: u32,
+    /// Something is offered.
+    pub stands: bool,
 }
 
 /// A dictation whose wait nobody can end.
 struct Nobody;
 
 impl Offers for Nobody {
-    fn newest(&self) -> bool {
-        false
+    fn newest(&self) -> u64 {
+        u64::MAX
     }
-    fn told(&self, _offered: bool) {}
+    fn busy(&self) -> bool {
+        true
+    }
+    fn told(&self, _offer: Offer) {}
 }
 
 struct Board {
     after: Duration,
-    offered: Mutex<Option<Arc<Waiting>>>,
+    between: Duration,
+    stand: Mutex<Stand>,
+}
+
+#[derive(Default)]
+struct Stand {
+    turn: u32,
+    offered: Option<Arc<Waiting>>,
+    /// The dictations not over yet, each with how many hold it
+    /// ([`Waiting::held`]).
+    live: Vec<(Arc<Waiting>, u32)>,
+    /// Whose offer ended last, and when.
+    last: Option<(u64, Instant)>,
+}
+
+impl Stand {
+    fn offer(&self) -> Offer {
+        Offer {
+            turn: self.turn,
+            stands: self.offered.is_some(),
+        }
+    }
+
+    /// Whose wait is to be offered now (the module's rule). `newest` and
+    /// `busy` as [`Offers`] says them.
+    fn chosen(
+        &self,
+        newest: u64,
+        busy: bool,
+        after: Duration,
+        between: Duration,
+    ) -> Option<Arc<Waiting>> {
+        let mut live = self.live.iter().map(|(waiting, _)| waiting);
+        let newest_live = live
+            .clone()
+            .find(|waiting| waiting.session == newest && !waiting.cancelled());
+        let chosen = if busy || newest_live.is_some() {
+            newest_live.filter(|waiting| waiting.due(after))
+        } else {
+            // The live ones stand in the order of their recordings.
+            live.find(|waiting| waiting.due(after))
+        }?;
+        let too_soon = self
+            .last
+            .is_some_and(|(session, ended)| session != chosen.session && ended.elapsed() < between);
+        (!too_soon).then(|| Arc::clone(chosen))
+    }
+
+    /// Offers `next` from now on; whether that is a change.
+    fn put(&mut self, next: Option<Arc<Waiting>>) -> bool {
+        let same = match (&self.offered, &next) {
+            (Some(one), Some(other)) => Arc::ptr_eq(one, other),
+            (None, None) => true,
+            _ => false,
+        };
+        if same {
+            return false;
+        }
+        if let Some(before) = std::mem::replace(&mut self.offered, next) {
+            self.last = Some((before.session, Instant::now()));
+            // Never from one to the next at once.
+            if self
+                .offered
+                .as_ref()
+                .is_some_and(|now| now.session != before.session)
+            {
+                self.offered = None;
+            }
+        }
+        self.turn = self.turn.wrapping_add(1);
+        true
+    }
+
+    fn offers(&self, waiting: &Waiting) -> bool {
+        self.offered
+            .as_deref()
+            .is_some_and(|offered| std::ptr::eq(offered, waiting))
+    }
 }
 
 impl Board {
-    fn offered(&self) -> std::sync::MutexGuard<'_, Option<Arc<Waiting>>> {
-        self.offered.lock().unwrap_or_else(PoisonError::into_inner)
+    fn stand(&self) -> MutexGuard<'_, Stand> {
+        self.stand.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Offers whose turn it is, asked by any dictation that waits.
+    fn look(&self, offers: &dyn Offers) {
+        let (busy, newest) = (offers.busy(), offers.newest());
+        let (changed, offer, older) = {
+            let mut stand = self.stand();
+            let next = stand.chosen(newest, busy, self.after, self.between);
+            let changed = stand.put(next);
+            let older = stand
+                .offered
+                .as_ref()
+                .is_some_and(|offered| offered.session != newest);
+            (changed, stand.offer(), older)
+        };
+        if changed {
+            offers.told(offer);
+        }
+        if offer.stands {
+            offers.still_offered(offer, older);
+        }
     }
 }
 
@@ -80,45 +235,79 @@ impl Default for InsertNow {
 }
 
 impl InsertNow {
-    /// A board that offers a wait once it has lasted `after`.
+    /// A board that offers a wait once it has lasted `after`, with
+    /// [`BETWEEN`] between two dictations' offers, or `after` where that is
+    /// shorter (tests).
     pub fn offering_after(after: Duration) -> Self {
         Self(Arc::new(Board {
             after,
-            offered: Mutex::new(None),
+            between: BETWEEN.min(after),
+            stand: Mutex::default(),
         }))
     }
 
-    /// The wait of a new dictation.
-    pub fn waiting(&self, offers: impl Offers + 'static) -> Arc<Waiting> {
+    /// The wait of the dictation of recording session `session`.
+    pub fn waiting(&self, session: u64, offers: impl Offers + 'static) -> Arc<Waiting> {
         Arc::new(Waiting {
             board: Arc::clone(&self.0),
             offers: Box::new(offers),
+            session,
             open: Mutex::new(Open::default()),
             asked: AtomicBool::new(false),
+            cancelled: AtomicBool::new(false),
+            delivers: AtomicBool::new(false),
         })
     }
 
-    /// Whether "Insert" is offered now.
-    pub fn offered(&self) -> bool {
-        self.0.offered().is_some()
+    /// What is offered now.
+    pub fn offer(&self) -> Offer {
+        self.0.stand().offer()
     }
 
-    /// The person asks for the text of the dictation offered now; whether
-    /// one was. A second ask, or one that comes after the answer, finds
-    /// none and does nothing.
-    pub fn ask(&self) -> bool {
-        let waiting = {
-            let mut offered = self.0.offered();
-            let Some(waiting) = offered.take() else {
+    /// The person asks for the text of the dictation offered as `turn`
+    /// ([`Offer::turn`]); whether that offer still stood. A second ask, one
+    /// that comes after the answer, and one of an offer that gave way to
+    /// another do nothing.
+    pub fn ask(&self, turn: u32) -> bool {
+        let (waiting, offer) = {
+            let mut stand = self.0.stand();
+            if stand.turn != turn {
+                return false;
+            }
+            let Some(waiting) = stand.offered.clone() else {
                 return false;
             };
-            // Under the lock, which its end takes too (`Waiting::settle`).
+            // Under the lock, which its end takes too (`Waiting::withdraw`).
             waiting.asked.store(true, Ordering::SeqCst);
-            waiting
+            stand.put(None);
+            (waiting, stand.offer())
         };
         log::info!("Insert was asked for: the dictation no longer waits for the language model");
-        waiting.offers.told(false);
+        waiting.offers.told(offer);
         true
+    }
+
+    /// The person cancelled what `cancelling` says, `newest` being the
+    /// newest recording session: the dictation the flow works on, or every
+    /// one whose text is on its way in. Their waits end and their texts
+    /// don't go in; a recording that is dropped takes none along.
+    pub fn cancel(&self, cancelling: &Cancelling, newest: u64) {
+        let ended = {
+            let mut stand = self.0.stand();
+            for (waiting, _) in &stand.live {
+                if cancelling.inserting || (cancelling.processing && waiting.session == newest) {
+                    waiting.cancelled.store(true, Ordering::SeqCst);
+                }
+            }
+            let ended = stand.offered.clone().filter(|offered| offered.cancelled());
+            ended.map(|waiting| {
+                stand.put(None);
+                (waiting, stand.offer())
+            })
+        };
+        if let Some((waiting, offer)) = ended {
+            waiting.offers.told(offer);
+        }
     }
 }
 
@@ -134,8 +323,12 @@ struct Open {
 pub struct Waiting {
     board: Arc<Board>,
     offers: Box<dyn Offers>,
+    session: u64,
     open: Mutex<Open>,
     asked: AtomicBool,
+    cancelled: AtomicBool,
+    /// Its text is on its way in ([`Self::delivers`]).
+    delivers: AtomicBool,
 }
 
 tokio::task_local! {
@@ -146,12 +339,52 @@ tokio::task_local! {
 impl Waiting {
     /// One nobody can end, for ports without an overlay and a tray.
     pub fn never_offered() -> Arc<Self> {
-        InsertNow::default().waiting(Nobody)
+        InsertNow::default().waiting(0, Nobody)
     }
 
-    /// The dictation was asked for its text.
+    /// The dictation waits for no model any more: it was asked for its text,
+    /// or cancelled.
     pub fn asked(&self) -> bool {
-        self.asked.load(Ordering::SeqCst)
+        self.asked.load(Ordering::SeqCst) || self.cancelled()
+    }
+
+    fn cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::SeqCst)
+    }
+
+    /// The dictation is under way until the result is dropped: as the newest
+    /// it keeps the offer from older ones, also while it waits for nothing.
+    pub fn held(self: &Arc<Self>) -> Held {
+        let mut stand = self.board.stand();
+        match stand
+            .live
+            .iter_mut()
+            .find(|(waiting, _)| Arc::ptr_eq(waiting, self))
+        {
+            Some((_, holds)) => *holds += 1,
+            None => {
+                let at = stand
+                    .live
+                    .partition_point(|(waiting, _)| waiting.session <= self.session);
+                stand.live.insert(at, (Arc::clone(self), 1));
+            }
+        }
+        Held(Arc::clone(self))
+    }
+
+    /// Its flow ended and its text is on its way in, until the result is
+    /// dropped: the next dictation may begin, and what is cancelled of that
+    /// one is no longer this one's ([`Self::cancelled_or`]).
+    pub fn delivers(self: &Arc<Self>) -> Held {
+        self.delivers.store(true, Ordering::SeqCst);
+        self.held()
+    }
+
+    /// Whether the dictation was cancelled: by a cancel that met it
+    /// ([`InsertNow::cancel`]) or, until its text is on its way in, by any
+    /// `since` its recording ended.
+    pub fn cancelled_or(&self, since: impl FnOnce() -> bool) -> bool {
+        self.cancelled() || (!self.delivers.load(Ordering::SeqCst) && since())
     }
 
     /// The dictation may wait for a model until the result is dropped; the
@@ -160,7 +393,7 @@ impl Waiting {
     /// answer would be lost for nothing.
     pub fn section(self: &Arc<Self>, text: bool) -> Section {
         *self.open() = Open { text, since: None };
-        Section(Arc::clone(self))
+        Section(self.held())
     }
 
     /// `operation`, whose waits for a model ([`unless_asked`]) are this
@@ -180,69 +413,69 @@ impl Waiting {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn is_offered(&self, offered: &Option<Arc<Waiting>>) -> bool {
-        offered
-            .as_deref()
-            .is_some_and(|waiting| std::ptr::eq(waiting, self))
+    /// It has waited `after` with a text to insert, and still does.
+    fn due(&self, after: Duration) -> bool {
+        let open = self.open();
+        let long = open.since.is_some_and(|since| since.elapsed() >= after);
+        open.text && long && !self.asked()
     }
 
-    /// Offers the wait once it is due, and takes the offer back where a
-    /// newer dictation has the overlay.
-    fn look(self: &Arc<Self>) {
-        let due = {
-            let mut open = self.open();
-            let since = *open.since.get_or_insert_with(Instant::now);
-            open.text && since.elapsed() >= self.board.after
-        };
-        if !due || self.asked() {
-            return;
-        }
-        if !self.offers.newest() {
-            self.withdraw();
-            return;
-        }
-        let begins = {
-            let mut offered = self.board.offered();
-            // Again under the lock: an ask may have come since.
-            if self.asked() {
-                return;
-            }
-            let begins = !self.is_offered(&offered);
-            if begins {
-                *offered = Some(Arc::clone(self));
-            }
-            begins
-        };
-        if begins {
-            self.offers.told(true);
-        }
-        self.offers.still_offered();
+    /// Counts its wait, and has the board offer whose turn it is.
+    fn look(&self) {
+        self.open().since.get_or_insert_with(Instant::now);
+        self.board.look(self.offers.as_ref());
     }
 
     /// Takes the offer back, if this wait is the one offered.
     fn withdraw(&self) {
-        let ends = {
-            let mut offered = self.board.offered();
-            let ends = self.is_offered(&offered);
-            if ends {
-                *offered = None;
+        let offer = {
+            let mut stand = self.board.stand();
+            if !stand.offers(self) {
+                return;
             }
-            ends
+            stand.put(None);
+            stand.offer()
         };
-        if ends {
-            self.offers.told(false);
+        self.offers.told(offer);
+    }
+}
+
+/// See [`Waiting::held`].
+#[must_use = "the dictation is under way only until this is dropped"]
+pub struct Held(Arc<Waiting>);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        let over = {
+            let mut stand = self.0.board.stand();
+            let at = stand
+                .live
+                .iter()
+                .position(|(waiting, _)| Arc::ptr_eq(waiting, &self.0));
+            at.is_some_and(|at| {
+                stand.live[at].1 -= 1;
+                let over = stand.live[at].1 == 0;
+                if over {
+                    stand.live.remove(at);
+                }
+                over
+            })
+        };
+        if over {
+            self.0.withdraw();
         }
     }
 }
 
 /// See [`Waiting::section`].
 #[must_use = "the wait is offered only until this is dropped"]
-pub struct Section(Arc<Waiting>);
+pub struct Section(Held);
 
 impl Drop for Section {
     fn drop(&mut self) {
-        *self.0.open() = Open::default();
-        self.0.withdraw();
+        let waiting = &self.0 .0;
+        *waiting.open() = Open::default();
+        waiting.withdraw();
     }
 }
 
@@ -251,7 +484,7 @@ impl Drop for Section {
 pub struct AskedFor;
 
 /// Waits for `answer`, a language model's, until the dictation the task
-/// belongs to is asked for its text: then `answer` is dropped, and its
+/// belongs to is asked for its text or cancelled: then `answer` is dropped, and its
 /// request with it. Where it was asked before, `answer` isn't begun: its
 /// first step may already send the request. Outside a dictation it waits for
 /// `answer` alone.
@@ -276,7 +509,8 @@ pub async fn unless_asked<F: Future>(answer: F) -> Result<F::Output, AskedFor> {
     }
 }
 
-/// Whether the dictation the task belongs to was asked for its text;
+/// Whether the dictation the task belongs to was asked for its text or
+/// cancelled, so that nothing of it begins to wait for a model;
 /// `false` outside one.
 pub fn asked() -> bool {
     WAITING.try_with(|waiting| waiting.asked()).unwrap_or(false)

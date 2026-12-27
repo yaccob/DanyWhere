@@ -108,8 +108,9 @@ struct MenuInputs {
     /// (`danywhere_core::circle_sign`).
     circle: Option<TrayCircle>,
     /// DanyWhere: a dictation's wait for a language model that "Insert" ends
-    /// (`danywhere_core::insert_now`).
-    insert_now: bool,
+    /// (`danywhere_core::insert_now`): the number of its offer, which a
+    /// click names, so a menu still open ends no other dictation's wait.
+    insert_now: Option<u32>,
 }
 
 /// DanyWhere: the shortcuts the Secure Input warning names, as stored, and
@@ -622,9 +623,9 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             text_to,
             collected,
             circle,
-            insert_now: crate::app_ports::dictation_state(app)
-                .insert_now()
-                .offered(),
+            insert_now: Some(crate::app_ports::dictation_state(app).insert_now().offer())
+                .filter(|offer| offer.stands)
+                .map(|offer| offer.turn),
         },
     }
 }
@@ -1305,7 +1306,7 @@ mod tests {
             text_to: Vec::new(),
             collected: TrayCount::default(),
             circle: None,
-            insert_now: false,
+            insert_now: None,
         }
     }
 

@@ -205,7 +205,7 @@ const RecordingOverlay: React.FC = () => {
   // DanyWhere: the dictation waits for a language model's answer so long
   // that its text is offered without it (`danywhere_core::insert_now`). The
   // backend takes the offer back when the wait ends, however it does.
-  const [insertOffered, setInsertOffered] = useState(false);
+  const [insertOffer, setInsertOffer] = useState({ offered: false, turn: 0 });
   const [insertWordWidth, setInsertWordWidth] = useState(0);
   const insertProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: the dictation's audio goes to a server
@@ -299,7 +299,10 @@ const RecordingOverlay: React.FC = () => {
       );
 
       const unlistenInsertNow = await events.insertNowOffered.listen((event) =>
-        setInsertOffered(event.payload.offered),
+        // Two may arrive in the wrong order: the later one holds.
+        setInsertOffer((now) =>
+          event.payload.turn < now.turn ? now : event.payload,
+        ),
       );
 
       const unlistenServerSign = await events.serverSignChanged.listen(
@@ -576,7 +579,7 @@ const RecordingOverlay: React.FC = () => {
     textSign.sent !== null;
   // "Insert" beside the ✕, while post-processing is waited for.
   const insertsNow =
-    insertOffered &&
+    insertOffer.offered &&
     (state === "processing" ||
       (state === "streaming" &&
         phase === "working" &&
@@ -709,7 +712,9 @@ const RecordingOverlay: React.FC = () => {
   );
   // DanyWhere: the text as it was recognized, without the answer.
   const insertNowBtn = insertsNow && (
-    <InsertButton onInsert={() => commands.insertWithoutWaiting()} />
+    <InsertButton
+      onInsert={() => commands.insertWithoutWaiting(insertOffer.turn)}
+    />
   );
   const keyLockLines = keyLockHint && <KeyLockLines hint={keyLockHint} />;
   const lockedClass = keyLockHint ? "locked" : "";

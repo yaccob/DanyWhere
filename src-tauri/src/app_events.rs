@@ -508,10 +508,12 @@ pub struct KeyLockHintChanged {
 }
 
 /// DanyWhere: whether the overlay offers "Insert" while a dictation waits for
-/// a language model's answer (`danywhere_core::insert_now`).
+/// a language model's answer (`danywhere_core::insert_now`). Two may arrive in
+/// the wrong order: the one with the higher `turn` holds, and a click names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct InsertNowOffered {
     pub offered: bool,
+    pub turn: u32,
 }
 
 /// DanyWhere: what the overlay says for a moment of a press that came to
