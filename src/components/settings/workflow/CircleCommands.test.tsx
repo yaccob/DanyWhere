@@ -309,14 +309,19 @@ describe("the row in a circle's field", () => {
     expectSame(row().queryByRole("button", { name: "Add a Command" }), null);
   });
 
-  test("the form for a key at rest asks for no event: it is a press", async () => {
+  test("the form for a key at rest offers no event of a key that is down", async () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
     expect(screen.queryAllByTestId("workflow-add")).toHaveLength(1);
+    await press(
+      screen.getByRole("combobox", { name: "Event of the new exit" }),
+    );
     expect(
-      screen.queryAllByRole("combobox", { name: "Event of the new exit" }),
-    ).toHaveLength(0);
+      screen
+        .getAllByRole("option")
+        .map((one) => document.getElementById(`${one.id}-label`)!.textContent),
+    ).toEqual(["tap", "press down"]);
   });
 
   test("a refused change says why and leaves what is stored", async () => {
@@ -682,9 +687,9 @@ test("a key is still added at the circle beside the commands", async () => {
       name: "Add",
     }),
   );
-  const pressed = { op: "add_exit", on: "press", keys: "ctrl+e" };
+  const goes = (on: string) => ({ op: "add_exit", on, keys: "ctrl+e" });
   expect(edits()[0]).toMatchObject({
     op: "several",
-    edits: [pressed, pressed],
+    edits: [goes("press"), goes("release"), goes("press"), goes("release")],
   });
 });

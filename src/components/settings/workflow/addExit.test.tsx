@@ -112,12 +112,12 @@ const pluses = () =>
 const plus = () => document.querySelector("[data-add-exit]")!;
 const field = () => screen.queryByRole("dialog");
 const title = () => field()?.getAttribute("aria-label");
-/** Where the keys are: the button that chooses the new exit's key. */
-const onChooseKey = () =>
+/** Where the keys are: at the first the form asks. */
+const onForm = () =>
   expectSame(
     document.activeElement,
-    within(screen.getByTestId("workflow-add")).getByRole("button", {
-      name: "Choose Key",
+    within(screen.getByTestId("workflow-add")).getByRole("combobox", {
+      name: "Event of the new exit",
     }),
   );
 const edits = () => callsOf("editWorkflow").map(([, edit]) => edit as unknown);
@@ -175,7 +175,7 @@ for (const [what, open] of [
     await pointAt(circle(1));
     await press(plus());
     expect(title()).toBe("Add an exit from state 1 · Off");
-    onChooseKey();
+    onForm();
     // It says where one stands, and nothing was changed.
     expect(screen.getByTestId("workflow-stand").textContent).toContain(
       "State 1 · Off",
@@ -189,14 +189,14 @@ test("so it does where a recording runs, and at rest", async () => {
     await pointAt(circle(n));
     await press(plus());
     expect(title()).toBe(`Add an exit from state ${n}`);
-    onChooseKey();
+    onForm();
   }
 });
 
 test("a click on a circle opens its field as before, the keys not in the form", async () => {
   await showUsers();
   await click(circle(1));
-  expect(title()).toBe("Add an exit from state 1 · Off");
+  expect(title()).toBe("State 1 · Off");
   expect(field()!.contains(document.activeElement)).toBe(false);
 });
 
@@ -217,7 +217,7 @@ test("the keyboard has it: the “+” is at the circle one stands on, N does wh
   );
   await key("n");
   expect(title()).toBe("Add an exit from state 1 · Off");
-  onChooseKey();
+  onForm();
   // And back to the picture, where one stood.
   await key("Escape");
   expect(field() === null).toBe(true);
@@ -239,7 +239,7 @@ test("the field at a box leads on to a new exit of the state it leads to, and wh
     ]);
     await press(addButtons()[0]);
     expect(title()).toBe("Add an exit from state 1 · Off");
-    onChooseKey();
+    onForm();
     await key("Escape");
     expect(field() === null).toBe(true);
   }

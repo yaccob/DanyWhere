@@ -195,7 +195,7 @@ const drawnAgain = async (before: string) => {
 const TAP =
   "Release Control+Space: text recording keeps running. Leads to state 4. Box 3 of 3 in state 1.";
 const REST = "Rest (0), 1 box.";
-const CIRCLE = "Circle 1: text recording runs, held: Control+Space, 3 boxes.";
+const CIRCLE = "State 1: text recording runs, held: Control+Space, 3 boxes.";
 /** From rest to the box a tap goes over. */
 const toTap = async () => {
   await enter();
@@ -244,7 +244,7 @@ test("the arrows follow the lines and go to the neighbours, Home to rest; Space,
   await key("ArrowLeft");
   expect(sentence()).toBe(CIRCLE);
   await key("ArrowDown");
-  expect(sentence()).toStartWith("Circle 2:");
+  expect(sentence()).toStartWith("State 2:");
   await key("Home");
   expect(sentence()).toBe(REST);
   for (const [name, init] of [
@@ -390,7 +390,7 @@ test("taken back while its field is open, a box takes the field along: the keybo
   await drawnAgain(before);
   expect(field() === null).toBe(true);
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("Circle 1: ");
+  expect(sentence()).toStartWith("State 1: ");
 });
 
 test("after a template one stands on rest in the picture, whatever button opened it", async () => {
@@ -441,7 +441,7 @@ test("a box's target is chosen from circle to circle: Enter takes one, Escape le
   await press(pick());
   expect(inPicture()).toBe(true);
   // It begins at the circle the box leads to now.
-  expect(sentence()).toStartWith("Circle 4: ");
+  expect(sentence()).toStartWith("State 4: ");
   for (const name of [
     "ArrowUp",
     "ArrowLeft",
@@ -624,7 +624,7 @@ test("after a click the keyboard goes on from the box clicked; an arrow closes i
   expect(clicked).toContain(" Box 1 of ");
   await key("ArrowRight");
   expect(field() === null).toBe(true);
-  expect(sentence()).toStartWith("Circle ");
+  expect(sentence()).toStartWith("State ");
   await key("ArrowLeft");
   expect(sentence()).toBe(clicked);
 });
@@ -826,7 +826,7 @@ test("a box taken away by keyboard in the field a click opened leaves one at its
   await drawnAgain(before);
   expect(edits().length).toBe(1);
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("Circle ");
+  expect(sentence()).toStartWith("State ");
 });
 
 test("a field opened and closed with the mouse marks nothing, and the arrows go on from its box", async () => {
@@ -840,7 +840,7 @@ test("a field opened and closed with the mouse marks nothing, and the arrows go 
     expect(stands().length).toBe(0);
     await key("ArrowRight");
     expect(stands().length).toBe(1);
-    expect(sentence()).toStartWith("Circle ");
+    expect(sentence()).toStartWith("State ");
     await key("ArrowLeft");
     expect(sentence()).toBe(clicked);
   }

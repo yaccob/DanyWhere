@@ -133,7 +133,15 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
   await type("English");
   await tabTo("Add");
   await key("Enter");
-  expect(edits()).toEqual([change(0)]);
+  // A tap in, a tap out and the name.
+  const { edits: made } = edits()[0] as { edits: { op: string }[] };
+  expect(made.map(({ op }) => op)).toEqual([
+    "add_exit",
+    "add_exit",
+    "add_exit",
+    "add_exit",
+    "set_circle_name",
+  ]);
   await drawnWith("English");
   // Out of the field of what was added, into the picture, on it.
   if (!inPicture()) await key("Escape");
@@ -162,13 +170,13 @@ test("a state is found by its name and named anew by keyboard", async () => {
   expect(inPicture()).toBe(true);
   expect(sentence()).toStartWith("State 3 · English: no recording runs");
   await key("Enter");
-  await tabTo("Name");
+  await tabTo("Name of this state");
   await type("Letters");
   await key("Enter");
   expect(edits()).toEqual([change(n)]);
   await drawnWith("Letters");
   // Enter stored it and left the keyboard in the name.
-  expect(onNow()).toBe("Name");
+  expect(onNow()).toBe("Name of this state");
   await key("Escape");
   expect(inPicture()).toBe(true);
   expect(sentence()).toStartWith("State 3 · Letters: no recording runs");

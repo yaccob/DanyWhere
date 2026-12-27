@@ -24,6 +24,7 @@ import { press, pressKeys, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { WorkflowSettings } from "./WorkflowSettings";
 import states from "./testdata/states.json";
+import { keysUp } from "./testdata/stateWorkflows";
 
 setDefaultTimeout(60_000);
 afterEach(() => {
@@ -35,7 +36,7 @@ interface State {
   view: WorkflowView;
   editing: WorkflowEditing;
 }
-const STATES = states as unknown as State[];
+const STATES = (states as unknown as State[]).map(keysUp);
 /** The workflow without a state of one's own. */
 const PLAIN = STATES[0];
 /** The one with the state "Letters" beside it, circle 9 by Ctrl+F9. */

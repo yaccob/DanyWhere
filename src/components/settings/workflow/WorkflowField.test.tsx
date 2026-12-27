@@ -978,7 +978,10 @@ describe("what stands in the field", () => {
     expect(inner().querySelector("circle[data-chosen]") === null).toBe(false);
     await press(inField().getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyG");
-    // Its key chosen, the next click in the picture says where it leads.
+    // The form stays; the picture says where it leads once one asks it.
+    await press(
+      inField().getByRole("button", { name: "Choose in the Picture" }),
+    );
     expect(visibleText(field()!)).toContain(
       "Click the circle it should lead to",
     );
@@ -986,7 +989,7 @@ describe("what stands in the field", () => {
     expect(
       inField().getByRole("combobox", { name: "Where the new exit leads" })
         .textContent,
-    ).toContain("circle");
+    ).toContain("state");
     mockCommand("editWorkflow", async (_scope, edit) => {
       const from = view.diagram.transitions.find((t) => t.from === 1)!;
       view.diagram.transitions.push({
@@ -1756,7 +1759,7 @@ describe("below the diagram, and without a mouse", () => {
     await show();
     await press(screen.getByText("As a List"));
     const change = list().getByRole("button", {
-      name: "Change “press ⌃ Space” in Rest (0)",
+      name: "Change “press ⌃ Space” in rest (0)",
     });
     act(() => change.focus());
     await press(change);

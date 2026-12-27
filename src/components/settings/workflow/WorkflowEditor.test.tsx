@@ -474,11 +474,16 @@ describe("changing the workflow", () => {
     expect(callsOf("setProfileEntry").length).toBe(0);
   });
 
-  test("a new circle out of a recording says it waits for its way back, until it has one", async () => {
+  test("a command into a new state says it waits for its way back, until it has one", async () => {
     await show();
     await addFromInList("state 1");
-    await choose("Where the new exit leads", "a new state", "keyboard");
-    const form = screen.getByTestId("workflow-add");
+    await press(screen.getByRole("button", { name: /^Commands from/ }));
+    await press(screen.getByRole("button", { name: "Add a Command" }));
+    const form = screen.getByTestId("workflow-add-command");
+    await press(
+      within(form).getByRole("combobox", { name: "Where the new exit leads" }),
+    );
+    await press(screen.getByRole("option", { name: "a new state" }));
     const waits =
       "The new state is saved only together with its way back to rest: choose the key for it first.";
     expect(within(form).getByRole("status").textContent).toBe(waits);
@@ -531,9 +536,12 @@ describe("changing the workflow", () => {
       await press(within(form()).getByRole("button", { name: "Choose Key" }));
       await pressKeys("ControlLeft", "KeyE");
       await notInThePicture();
-      await choose("From", "state 2", "keyboard");
       await choose("Where the new exit leads", "a new state", "keyboard");
-      await press(within(form()).getByRole("button", { name: "Choose Key" }));
+      await press(
+        within(form()).getAllByRole("button", {
+          name: "Choose Another Key",
+        })[1],
+      );
       await pressKeys("ControlLeft", "KeyB");
       expect(form().textContent === fresh).toBe(false);
       await press(within(form()).getByRole("button", { name: end }));
@@ -568,9 +576,11 @@ describe("changing the workflow", () => {
     const form = screen.getByTestId("workflow-add");
     // On the same key, where no other is chosen.
     expect(
-      within(form).getByText("From the new state back to rest: with ⌃E"),
+      within(form).getByText("This state is left by: tap ⌃E"),
     ).toBeTruthy();
-    await press(within(form).getByRole("button", { name: "Choose Key" }));
+    await press(
+      within(form).getAllByRole("button", { name: "Choose Another Key" })[1],
+    );
     await pressKeys("ControlLeft", "KeyB");
     await press(within(form).getByRole("button", { name: "Add" }));
     const edit = lastEdit()[1] as {
@@ -578,9 +588,13 @@ describe("changing the workflow", () => {
       edits: { to: unknown; from: unknown }[];
     };
     expect(edit.op).toBe("several");
-    expect(edit.edits[0].to).toEqual({ new: 0 });
-    expect(edit.edits[1].from).toEqual({ new: 0 });
-    expect(edit.edits[1].to).toEqual({ circle: 0 });
+    // Each tap a press and its release.
+    expect(edit.edits.map(({ from, to }) => [from, to])).toEqual([
+      [{ circle: 0 }, { new: 1 }],
+      [{ new: 1 }, { new: 0 }],
+      [{ new: 0 }, { new: 2 }],
+      [{ new: 2 }, { circle: 0 }],
+    ]);
   });
 
   test("undo hands back the change that undoes the last one, for the page's session", async () => {

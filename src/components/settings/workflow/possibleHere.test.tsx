@@ -837,3 +837,30 @@ test("in German, with the user's keys", async () => {
   ).toEqual(["antippen", "niederdrücken"]);
   expect(rawTextIn()).toEqual([]);
 });
+
+test("a state that takes a key for held is named, with the one that doesn't a press away", async () => {
+  await show(
+    made(
+      [
+        ...TAPPED,
+        [0, "press", "f9", 4, [STARTS]],
+        [4, "release", "f9", 5],
+        [5, "press", "f9", 6, INSERTS],
+        [6, "release", "f9", 0],
+      ],
+      DICTATE,
+    ),
+  );
+  await openAt("Dictate");
+  await key("Space");
+  await choose("Does", "start text recording");
+  const held = await optionsOf(TARGET);
+  await choose(TARGET, held[0]!);
+  const says = within(form().getByTestId("workflow-needs-held"));
+  expect(says.getByText(/expects F9 to be held down/)).toBeTruthy();
+  expect(addButton().disabled).toBe(true);
+  await click(says.getByRole("button", { name: /^Lead to state \d+$/ }));
+  expect(form().queryAllByTestId("workflow-needs-held").length).toBe(0);
+  await add();
+  expect(ways()[9].slice(1, 4)).toEqual(["release", "space", 5]);
+});
