@@ -1509,7 +1509,7 @@
           "title": "Đặt lại mọi cài đặt?",
           "text": "DanyWhere sẽ được thiết lập như mới và khởi động lại. Trước đó một bản sao lưu được tạo, từ đó bạn có thể khôi phục mọi thứ.",
           "goes": "Trở về mặc định",
-          "goesList": "Phím tắt, hồ sơ, quy trình, lựa chọn mô hình giọng nói, micrô, âm thanh, overlay, xử lý sau, cài đặt ứng dụng",
+          "goesList": "Phím tắt, hồ sơ, quy trình, lựa chọn mô hình giọng nói, micrô, âm thanh, lớp phủ, xử lý sau, cài đặt ứng dụng",
           "stays": "Giữ lại",
           "staysList": "Khóa API, máy chủ và đăng nhập, lịch sử và bản ghi âm cùng giới hạn “{{storage}}” và “{{keep}}”, mô hình, các mẩu, danh sách từ và câu lệnh của riêng bạn",
           "earlierKept": "Bản sao lưu từ {{date}} vẫn giữ: khôi phục sẽ mang lại cài đặt lúc đó.",

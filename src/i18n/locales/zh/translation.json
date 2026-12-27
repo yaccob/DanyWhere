@@ -960,7 +960,7 @@
       "importKeys": "此文件中的快捷键：{{keys}}",
       "importKeysTaken": "在这里已被使用：{{keys}}",
       "importKeysNotHere": "在这里不起作用：{{keys}}",
-      "importSteps": "工作流中的步骤要求更多。只勾选你了解的内容。不勾选时，该步骤会被省略，或按配置的方式执行。",
+      "importSteps": "工作流中的步骤要求更多。只勾选你了解的内容。不勾选时，该步骤会被省略，或按配置文件的方式执行。",
       "importHiddenSteps": "某些步骤包含无法显示的字符，将被省略。",
       "password": "密码",
       "confirmPassword": "再次输入密码",

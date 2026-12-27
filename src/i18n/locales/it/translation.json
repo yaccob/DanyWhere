@@ -1658,7 +1658,7 @@
           "nothing": "Questo profilo non fa mai la post-elaborazione, quindi questo prompt non viene inviato.",
           "nothingInDefaults": "La post-elaborazione è disattivata nelle impostazioni di base, quindi questo prompt non viene inviato.",
           "commandOnly": "Nessuna scorciatoia di questo profilo post-elabora un dettato; lo fa solo un comando di un altro programma.",
-          "commandOnlyInDefaults": "Nessuna scorciatoia delle impostazioni di base post-elabora un dettato; lo fa solo un comando di un altro programma.",
+          "commandOnlyInDefaults": "Nessuna scorciatoia delle impostazioni di base post-elabora una dettatura; lo fa solo un comando di un altro programma.",
           "alsoByCommand": "Un comando di un altro programma invia anche:",
           "parts": {
             "introduction": "una breve introduzione",
@@ -1989,7 +1989,7 @@
             "plain": "{{name}} è troppo grande per questo computer.",
             "stays": "È scaricato e resta in uso; può essere lento o non caricarsi.",
             "unusable": "È scaricato, ma DanyWhere non può usarlo su questo computer. Il file resta finché non lo elimini.",
-            "noneFits": "Nessun modello locale sta in questo computer.",
+            "noneFits": "Nessun modello locale è adatto a questo computer.",
             "useInstead": "Usa invece {{name}}",
             "downloadAnyway": "Scarica comunque …",
             "downloadConfirm": "Scarica {{size}} anche se è troppo grande"
@@ -2470,7 +2470,7 @@
       "instructionField": {
         "label": "La tua istruzione per questa post-elaborazione",
         "placeholder": "ad es. Traducilo in inglese",
-        "hint": "Viene eseguita con le istruzioni attive, come un'istruzione vocale durante una dettatura. Il risultato viene aggiunto come nuova versione.",
+        "hint": "Viene eseguita con i prompt attivi, come un'istruzione vocale durante una dettatura. Il risultato viene aggiunto come nuova versione.",
         "run": "Post-elabora",
         "cancel": "Annulla",
         "dictate": "Detta l'istruzione",
@@ -2882,7 +2882,7 @@
     },
     "collectedContext": {
       "title": "Pezzi",
-      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Un pezzo del contesto accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui fine porta con sé i pezzi di contesto («Porta con te i pezzi di contesto» nel flusso di lavoro, attivo di fabbrica), al fornitore che la post-elabora. Un pezzo del testo viene inserito una volta, con la prossima dettatura, qualunque scorciatoia la termini, post-elaborata o no. Se quella dettatura viene post-elaborata, va anche al fornitore. I pezzi non scadono e restano dopo un riavvio. Dopo l'inserimento, un pezzo di testo resta ma è disattivato: solo un'istruzione parlata senza dettatura ci lavora di nuovo, finché non lo attivi, aggiungi un nuovo testo o lo rimuovi.",
+      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Un pezzo del contesto accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui fine porta con sé i pezzi di contesto («Porta con te i pezzi di contesto» nel flusso di lavoro, attivo di fabbrica), al provider che la post-elabora. Un pezzo del testo viene inserito una volta, con la prossima dettatura, qualunque scorciatoia la termini, post-elaborata o no. Se quella dettatura viene post-elaborata, va anche al provider. I pezzi non scadono e restano dopo un riavvio. Dopo l'inserimento, un pezzo di testo resta ma è disattivato: solo un'istruzione parlata senza dettatura ci lavora di nuovo, finché non lo attivi, aggiungi un nuovo testo o lo rimuovi.",
       "emptyWithKeys": "Ancora nessun pezzo. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo come pezzo.",
       "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi al contesto non ha una scorciatoia; impostane una in Impostazioni dell'applicazione › Generale › Scorciatoie di tutta l'app.",
       "notOnThisSystem": "Aggiungere pezzi non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato.",
@@ -3947,10 +3947,10 @@
       "loading": "Download in corso … {{percent}} %",
       "loadingNoSize": "Download in corso …",
       "keepDictating": "Puoi chiudere e continuare a dettare. DanyWhere si riavvia solo quando tutto è stato scaricato.",
-      "keepDictatingAtQuit": "Puoi chiudere e continuare a dettare. Quando tutto è stato scaricato, la {{version}} viene installata alla chiusura di DanyWhere.",
+      "keepDictatingAtQuit": "Puoi chiudere e continuare a dettare. Quando tutto è stato scaricato, la {{version}} viene installata quando esci da DanyWhere.",
       "waits": "Scaricata. È in corso una dettatura: DanyWhere si riavvia non appena il suo testo è inserito.",
       "atNextStart": "Installa al prossimo avvio",
-      "choices": "«{{atNextStart}}» scarica ora la {{version}} e la installa quando chiudi DanyWhere. Con «{{later}}» non viene scaricato nulla.",
+      "choices": "«{{atNextStart}}» scarica ora la {{version}} e la installa quando esci da DanyWhere. Con «{{later}}» non viene scaricato nulla.",
       "atQuit": "La versione {{version}} è stata scaricata e verrà installata quando chiuderai DanyWhere.",
       "failed": "Non installata.",
       "keepsRunning": "La tua versione {{installed}} continua a funzionare come prima.",

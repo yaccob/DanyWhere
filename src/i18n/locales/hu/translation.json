@@ -1509,7 +1509,7 @@
           "title": "Minden beállítás visszaállítása?",
           "text": "A DanyWhere újként lesz beállítva, és újraindul. Előbb biztonsági mentés készül, amelyből mindent helyreállíthat.",
           "goes": "Visszaáll a gyári állapotra",
-          "goesList": "Billentyűparancsok, profilok, munkafolyamat, beszédmodell választása, mikrofon, hangok, overlay, utófeldolgozás, alkalmazásbeállítások",
+          "goesList": "Billentyűparancsok, profilok, munkafolyamat, beszédmodell választása, mikrofon, hangok, felvételjelző, utófeldolgozás, alkalmazásbeállítások",
           "stays": "Megmarad",
           "staysList": "API-kulcsok, szerver és bejelentkezések, előzmények és felvételek a korlátaikkal („{{storage}}” és „{{keep}}”), modellek, darabok, szólisták és a saját promptjai",
           "earlierKept": "A mentés ({{date}}) megmarad: a helyreállítás az akkori beállításokat hozza vissza.",
