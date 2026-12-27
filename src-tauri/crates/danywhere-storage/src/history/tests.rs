@@ -492,7 +492,8 @@ fn a_wav_converted_while_its_recording_is_cleared_leaves_no_file() {
         let recordings = history.recordings_dir().to_path_buf();
         let conn = history.get_connection().unwrap();
         crate::recording::save_wav_file(recordings.join("handy-1.wav"), &tone(16_000)).unwrap();
-        let insert = |conn: &mut Connection| Ok(insert_recording(conn, 1, "handy-1.wav", false, None));
+        let insert =
+            |conn: &mut Connection| Ok(insert_recording(conn, 1, "handy-1.wav", false, None));
         let id = history.write(insert).unwrap();
         let request = danywhere_core::history_clear::ClearRequest {
             scope: danywhere_core::history_clear::ClearScope::All,
