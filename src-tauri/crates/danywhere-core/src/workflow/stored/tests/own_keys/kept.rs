@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::profile_layers::taken_back::{take_back, TakenValues};
+use crate::settings::KeyboardImplementation;
 
 /// Every case with the defaults' shortcut on the profile's own keys.
 fn covered() -> impl Iterator<Item = (String, Rig, &'static str)> {
@@ -279,6 +280,71 @@ fn a_file_with_a_side_on_either_shortcut_goes_on_by_each_press() {
         "{}, {newly} send newly: {some:#?}",
         wrong.len()
     );
+}
+
+/// The cases of [`every_case`] with the defaults' shortcut moved onto each
+/// of `keys` beside an own one on each of `own_keys`, read twice after that:
+/// the own one keeps each press it had, and `more` checks the rest.
+fn moved_beside(
+    own_keys: &[&str],
+    keys: &[&str],
+    more: impl Fn(&Rig, &Plays) -> Option<String>,
+) -> Vec<String> {
+    let presses = [SIDES[0], SIDES[1], "ctrl+f12"];
+    let mut wrong = Vec::new();
+    for (name, platform, list, theirs, own) in every_case() {
+        let mut made = apart(platform, list, theirs, own);
+        // The one library that takes a side.
+        made.settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
+        for own_keys in own_keys {
+            for keys in keys {
+                let mut rig = written_on(&made, &[BEFORE], own_keys);
+                let [theirs] = rig.plays(FOLLOWS, [BEFORE]);
+                let [left, right, nothing] = rig.plays(WORK, presses);
+                rig.store(|settings| moved_onto(settings, keys)).unwrap();
+                for time in ["read", "read again"] {
+                    rig.restart();
+                    let case = format!("{name}, {keys} / {own_keys}, {time}");
+                    let [now_left, now_right, _] = rig.plays(WORK, presses);
+                    for (was, now) in [(&left, now_left), (&right, now_right)] {
+                        if *was != nothing && now != *was {
+                            wrong.push(format!("{case}: the own one lost a press"));
+                        }
+                    }
+                    if list != "instruction_keys" {
+                        wrong.extend(more(&rig, &theirs).map(|what| format!("{case}: {what}")));
+                    }
+                }
+            }
+        }
+    }
+    wrong
+}
+
+const SIDES: [&str; 2] = ["ctrl_left+f10", "ctrl_right+f10"];
+
+/// A shortcut the defaults get on one side fires on either once it is read,
+/// for everyone who follows them, also where a profile has one of its own
+/// on that key. (An instruction shortcut keeps its side everywhere.)
+#[test]
+fn a_side_given_to_the_defaults_goes_beside_a_profile_s_own_shortcut() {
+    let wrong = moved_beside(&[KEYS], &SIDES, |rig, theirs| {
+        let of = |layer: &'static str| rig.plays(layer, SIDES).map(|now| (layer, now));
+        let layers = [of(DEFAULT_PROFILE_ID), of(FOLLOWS)].concat();
+        let gone = layers.iter().find(|(_, now)| now != theirs);
+        gone.map(|(layer, _)| format!("a side is gone in {layer}"))
+    });
+    let some: Vec<_> = wrong.iter().step_by(wrong.len() / 12 + 1).collect();
+    assert!(wrong.is_empty(), "{}: {some:#?}", wrong.len());
+}
+
+/// An own end shortcut on one side stays where the defaults' start shortcut
+/// comes onto both: the profile starts by its own one there, and ends by it.
+#[test]
+fn an_own_end_on_one_side_stays_beside_the_defaults_start_on_either() {
+    let wrong = moved_beside(&SIDES, &[KEYS], |_, _| None);
+    let some: Vec<_> = wrong.iter().step_by(wrong.len() / 12 + 1).collect();
+    assert!(wrong.is_empty(), "{}: {some:#?}", wrong.len());
 }
 
 /// So too where the two stand in different lists, in a file as the versions

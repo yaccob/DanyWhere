@@ -419,13 +419,18 @@ fn apart_in(
 /// Puts the defaults' entries on [`BEFORE`] onto [`KEYS`] in the lists, all
 /// at once.
 fn moved_in_the_lists(settings: &mut AppSettings) -> Result<(), String> {
+    moved_onto(settings, KEYS)
+}
+
+/// [`moved_in_the_lists`], onto `keys`.
+fn moved_onto(settings: &mut AppSettings, keys: &str) -> Result<(), String> {
     let values = serde_json::to_value(settings.default_values.as_ref().unwrap()).unwrap();
     let mut changes = Vec::new();
     for list in LISTS {
         let mut entries = values[list].clone();
         for entry in entries.as_array_mut().unwrap() {
             if entry["shortcut"] == BEFORE {
-                entry["shortcut"] = json!(KEYS);
+                entry["shortcut"] = json!(keys);
             }
         }
         changes.push((list, entries));

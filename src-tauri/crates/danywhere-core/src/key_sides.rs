@@ -160,10 +160,11 @@ pub fn identical_press(a: &str, b: &str) -> bool {
 type Name = (&'static str, String);
 
 /// What [`resolve`] goes by between a profile's own shortcuts and those of
-/// the defaults it follows. Reading a file leaves the two of one list as
-/// they are there: neither goes for the other, and the defaults' keeps its
-/// side where it would else come onto a press of the own one. Which of them
-/// has a press they share is settled by `profile_layers::own_keys`.
+/// the defaults it follows. Reading a file leaves the two as they are there:
+/// neither goes for the other, and the defaults' keeps its side where it has
+/// a press in the profile that it would else lose to an own one of its list.
+/// Which of them has a press they share is settled by
+/// `profile_layers::own_keys`.
 #[derive(Default)]
 struct Layered {
     /// The profile's own.
@@ -199,23 +200,28 @@ impl Layered {
 
     /// For the defaults, and what a profile adds to it: [`Self::of`].
     fn of_defaults(settings: &AppSettings, platform: KeyPlatform) -> Self {
-        let meets_own = |((list, id), keys): &(Name, String)| {
+        let would_lose = |(name, keys): &(Name, String)| {
             let Some(target) = without_sides(keys, platform) else {
                 return false;
             };
             settings.profiles.iter().any(|profile| {
                 let own = Self::own_of(profile);
-                let held = profile.own_entries.get(*list);
-                let off = held.is_some_and(|held| held.off.contains(id));
-                let meets = |(name, keys): &(Name, String)| {
-                    name.0 == *list && own.contains(name) && same_press(keys, &target)
+                let mut there = named(&profile.values);
+                there.retain(|((list, _), _)| *list == name.0);
+                let at = there.iter().position(|(other, _)| other == name);
+                let Some(at) = at.filter(|_| !own.contains(name)) else {
+                    return false;
                 };
-                !off && !own.contains(&(*list, id.clone()))
-                    && named(&profile.values).iter().any(meets)
+                let own_meets = |there: &[(Name, String)], keys: &str| {
+                    let mut own = there.iter().filter(|(name, _)| own.contains(name));
+                    own.any(|(_, theirs)| same_press(theirs, keys))
+                };
+                // Behind an own one on a press of both it has none left.
+                !own_meets(&there[..at], keys) && own_meets(&there, &target)
             })
         };
         let theirs = settings.default_values.as_ref().map(named);
-        let kept = theirs.into_iter().flatten().filter(meets_own);
+        let kept = theirs.into_iter().flatten().filter(would_lose);
         Self {
             own: BTreeSet::new(),
             kept: kept.map(|(_, keys)| keys).collect(),
@@ -531,7 +537,8 @@ fn resolve(keys: Keys<'_>, platform: KeyPlatform, fixed: &[String], layered: &La
     };
     // Settled by `profile_layers::own_keys`.
     let of_two_layers = |a: usize, b: usize| {
-        items[a].own != items[b].own && items[a].slot.list() == items[b].slot.list()
+        let (one, other) = (&items[a], &items[b]);
+        one.own != other.own && one.slot.list().is_some() && other.slot.list().is_some()
     };
     let mut changed = false;
     let mut gone: Vec<usize> = Vec::new();
