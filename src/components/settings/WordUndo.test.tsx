@@ -643,7 +643,7 @@ describe("a word removed before its list was taken", () => {
       return ok(null);
     });
     await remove(work, CUSTOM, "Jakob");
-    expect(notices()).toEqual(["Removed: “Jakob”."]);
+    expect(notices()).toEqual(["Removed: “Jakob”"]);
     await act(async () => {
       if (kind === "reset") await resetValue(WORK, ["custom_words"]);
       else await changeDefaultInstead(WORK, "custom_words", undefined, []);
@@ -652,7 +652,16 @@ describe("a word removed before its list was taken", () => {
     return { removed };
   };
   const undoValue = async () => {
-    await press(screen.getByRole("button", { name: "Undo" }));
+    const undoIn = (one: HTMLElement) =>
+      within(one).queryByRole("button", { name: "Undo" });
+    const shown = screen
+      .queryAllByRole("status")
+      // Not the word's own, nor the quiet bar of a list that became the
+      // profile's own.
+      .filter((one) => undoIn(one) && one.querySelector("[data-testid]"))
+      .filter((one) => !one.textContent?.startsWith("Removed: "));
+    expect(shown.map((one) => one.textContent)).toEqual([expect.any(String)]);
+    await press(undoIn(shown[0])!);
     await settle();
   };
 
@@ -667,7 +676,7 @@ describe("a word removed before its list was taken", () => {
       expect(notices()).toEqual([]);
       await undoValue();
       expect(callsOf("takeBackProfileValues")).toHaveLength(1);
-      expect(notices()).toEqual(["Removed: “Jakob”."]);
+      expect(notices()).toEqual(["Removed: “Jakob”"]);
       await press(undoOf("Jakob"));
       expect(callsOf("restoreWords")).toEqual([[removed]]);
     });
