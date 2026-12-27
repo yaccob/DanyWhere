@@ -9,16 +9,40 @@
 //! A sequence both come to the same with counts as alike; one they differ in
 //! is meant to, by one of the reasons of [`MEANT`], or fails the test.
 
-use std::collections::HashMap;
-
 use super::super::runner::did_of;
 use super::*;
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
-use crate::workflow::{phases_of, Made, On, Phase, OTHER_KEY};
+use crate::workflow::keys_at::StatePhase;
+use crate::workflow::{Made, On, OTHER_KEY};
 
 /// What a dictation does otherwise once the evaluator runs it, each with how
 /// to tell it from the keys.
-const MEANT: [(&str, fn(&Seen) -> bool); 0] = [];
+const MEANT: [(&str, fn(&Seen) -> bool); 1] = [(
+    "a modifier pressed for the new combination makes it another one",
+    fresh_modifier,
+)];
+
+/// The run takes a key that goes on to the instruction with the modifiers of
+/// any key that holds a recording, whether a finger is still on them or not.
+/// The rules take it so only with modifiers down since an earlier
+/// combination: ⌃⇥ pressed anew is the app's in front.
+fn fresh_modifier(seen: &Seen) -> bool {
+    let modifiers = |combo: &'static str| -> Vec<&'static str> {
+        let mut parts: Vec<&str> = combo.split('+').collect();
+        parts.pop();
+        parts
+    };
+    let mut down: Vec<&str> = Vec::new();
+    seen.keys.iter().any(|key| {
+        let Key::Down(_, combo) = key else {
+            return false;
+        };
+        let now = modifiers(combo);
+        let fresh = now.iter().any(|one| !down.contains(one));
+        down = now;
+        fresh
+    })
+}
 
 /// A sequence with what both came to.
 struct Seen<'k> {
@@ -32,8 +56,7 @@ struct Seen<'k> {
 #[derive(Clone)]
 struct ByRules<'w> {
     made: &'w Made,
-    evaluator: &'w Evaluator<'w>,
-    phases: &'w HashMap<u32, Phase>,
+    evaluator: &'w Evaluator,
     platform: KeyPlatform,
     library: KeyboardImplementation,
     place: Place,
@@ -85,13 +108,13 @@ impl ByRules<'_> {
             Key::Down(..) => {}
             Key::Up(ms, combo) => self.happens(Happening::Release(combo.to_string()), ms),
             Key::Command(ms, name) => self.happens(Happening::Command(name.to_string()), ms),
-            Key::Escape(ms) => match self.phases[&self.place.state] {
-                Phase::Text | Phase::Instruction => {
+            Key::Escape(ms) => match self.evaluator.records(self.place.state) {
+                StatePhase::Text | StatePhase::Instruction => {
                     self.did.push(Did::Cancel);
                     self.happens(Happening::Cancel, ms);
                 }
-                Phase::Secret => self.tap("escape", ms),
-                Phase::Idle => {}
+                StatePhase::Secret => self.tap("escape", ms),
+                StatePhase::Idle => {}
             },
             Key::Other(ms) => self.tap("f20", ms),
             Key::Switch(..) => unreachable!("one profile"),
@@ -117,14 +140,12 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
         let combos = combinations(&case.values, case.platform);
         let length = length_within(&combos, ALWAYS[usize::from(!case.main)]);
         let evaluator = Evaluator::of(&made.workflow);
-        let phases = phases_of(&made.workflow);
         // How far both are after each key of the sequence made just now.
         let mut runs = vec![(
             Runner::starting(&workflows, case.platform, case.library),
             ByRules {
                 made,
                 evaluator: &evaluator,
-                phases: &phases,
                 platform: case.platform,
                 library: case.library,
                 place: Place::rest(),

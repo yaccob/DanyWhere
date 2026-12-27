@@ -54,7 +54,7 @@ fn the_file_reads_and_names_every_event_and_every_action() {
     effects.insert("post_process_with_instruction".to_string());
     assert_eq!(effects, actions);
     for action in &ACTIONS {
-        assert!(rules().effect(action).is_some(), "{action:?}");
+        assert!(rules().cases(action).next().is_some(), "{action:?}");
     }
     for on in [On::Press, On::Release, On::Time, On::Command] {
         let id = event_id(&on);
@@ -92,11 +92,19 @@ fn a_key_goes_down_once_is_held_once_and_goes_up() {
 /// would get lost.
 fn by_the_file(steps: &[Action], recording: Recording) -> Option<Recording> {
     let mut now = Now::with(recording);
-    for action in steps {
+    let among = |some: &[String], action: &Action| some.iter().any(|one| one == action.name());
+    for (at, action) in steps.iter().enumerate() {
         now = rules().step(action, &now)?;
-        let effect = rules().effect(action)?;
-        let beside = |name: &String| steps.iter().any(|other| other.name() == name);
-        if !effect.beside.is_empty() && !effect.beside.iter().any(beside) {
+        let of_it = |rule: &&EffectRule| {
+            let mut cases = rule.cases.iter();
+            rule.id == action.name()
+                || cases.any(|case| case.stored_as.as_deref() == Some(action.name()))
+        };
+        let rule = rules().effects.iter().find(of_it)?;
+        let beside = rule.beside.is_empty() || steps.iter().any(|one| among(&rule.beside, one));
+        let right =
+            rule.right_after.is_empty() || at > 0 && among(&rule.right_after, &steps[at - 1]);
+        if !beside || !right || steps.iter().any(|one| among(&rule.never_with, one)) {
             return None;
         }
     }
@@ -144,64 +152,12 @@ fn by_the_checks(steps: &[Action], recording: Recording) -> Option<Recording> {
     })
 }
 
-/// The rows the checks and the file say otherwise of, by the reason;
-/// nothing in the app makes one. The first four the checks turn down
-/// although the file has nothing against them, the last two they let
-/// through.
-const DIFFERENT: [(&str, fn(&[Action]) -> bool); 6] = [
-    (
-        "a key handed on without a recording discarded before it",
-        |row| {
-            let first = |action| row.iter().position(|one| *one == action);
-            let discarded = first(Action::DiscardRecording);
-            first(Action::PassKey).is_some_and(|at| discarded.is_none_or(|before| before > at))
-        },
-    ),
-    ("more after a discarded recording than one start", |row| {
-        let mut after = row
-            .iter()
-            .skip_while(|one| **one != Action::DiscardRecording);
-        after.next();
-        after.any(|one| matches!(one, Action::DiscardRecording | Action::StartInstruction))
-    }),
-    (
-        "the recording of an instruction begun and discarded at once",
-        |row| {
-            let mut after = row
-                .iter()
-                .skip_while(|one| **one != Action::StartInstruction);
-            after.any(|one| *one == Action::DiscardRecording)
-        },
-    ),
-    (
-        "names checked elsewhere than right after the recognition",
-        |row| {
-            let at = row.iter().position(|one| *one == Action::CheckNames);
-            at.is_some_and(|at| at > 0 && row[at - 1] != Action::Recognize)
-        },
-    ),
-    ("a key handed on while the next recording runs", |row| {
-        let last = |action| row.iter().rposition(|one| *one == action);
-        let start = last(Action::StartRecording).max(last(Action::StartSecret));
-        start.is_some_and(|at| last(Action::PassKey) > Some(at))
-    }),
-    (
-        "a text post-processed before its instruction is spoken",
-        |row| {
-            let first = |action| row.iter().position(|one| *one == action);
-            let (done, on) = (first(Action::PostProcess), first(Action::StartInstruction));
-            matches!((done, on), (Some(done), Some(on)) if done < on)
-        },
-    ),
-];
-
 /// Every row of up to four steps, from each recording there is.
 #[test]
 fn the_checks_say_of_every_row_of_steps_what_the_file_says() {
     let mut rows = 0;
     let mut possible = 0;
     let mut differ: Vec<String> = Vec::new();
-    let mut reasons = [0; DIFFERENT.len()];
     for recording in [
         Recording::None,
         Recording::Secret,
@@ -212,20 +168,9 @@ fn the_checks_say_of_every_row_of_steps_what_the_file_says() {
         while let Some(steps) = todo.pop() {
             rows += 1;
             let file = by_the_file(&steps, recording);
-            // One action for the file, two names in the files of workflows.
-            let spoken = |action: &Action| match action {
-                Action::PostProcess => Action::PostProcessWithInstruction,
-                action => action.clone(),
-            };
-            let checks = by_the_checks(&steps, recording).or_else(|| {
-                let steps: Vec<Action> = steps.iter().map(spoken).collect();
-                by_the_checks(&steps, recording)
-            });
+            let checks = by_the_checks(&steps, recording);
             possible += usize::from(file.is_some());
-            let known = DIFFERENT.iter().position(|(_, is)| is(&steps));
-            if let Some(known) = known.filter(|_| file != checks) {
-                reasons[known] += 1;
-            } else if file != checks {
+            if file != checks {
                 let names: Vec<&str> = steps.iter().map(Action::name).collect();
                 differ.push(format!(
                     "{recording:?}, {}: file {file:?}, checks {checks:?}",
@@ -233,9 +178,7 @@ fn the_checks_say_of_every_row_of_steps_what_the_file_says() {
                 ));
             }
             if steps.len() < 4 {
-                let twice_named = Action::PostProcessWithInstruction;
-                let actions = ACTIONS.iter().filter(|action| **action != twice_named);
-                todo.extend(actions.map(|action| {
+                todo.extend(ACTIONS.iter().map(|action| {
                     let mut longer = steps.clone();
                     longer.push(action.clone());
                     longer
@@ -243,10 +186,33 @@ fn the_checks_say_of_every_row_of_steps_what_the_file_says() {
             }
         }
     }
-    eprintln!("{rows} rows, {possible} possible, {reasons:?} known to differ");
+    eprintln!("{rows} rows, {possible} possible");
     differ.sort_by_key(String::len);
     assert!(differ.is_empty(), "{differ:#?}");
-    assert!(reasons.iter().all(|count| *count > 0), "{reasons:?}");
+}
+
+/// The rows the file was written with, each with whether it is allowed.
+#[test]
+fn the_rows_the_rules_were_written_with_are_allowed_as_they_say() {
+    #[derive(Deserialize)]
+    struct Row {
+        steps: Vec<Action>,
+        recording: Recording,
+        allowed: bool,
+        then: Option<Recording>,
+    }
+    let cases: Value = serde_json::from_str(include_str!("../tests/rules_cases.json")).unwrap();
+    let rows: Vec<Row> = serde_json::from_value(cases["steps"].clone()).unwrap();
+    assert_eq!(rows.len(), 24);
+    for row in rows {
+        let then = by_the_file(&row.steps, row.recording);
+        assert_eq!(then.is_some(), row.allowed, "{:?}", row.steps);
+        assert!(
+            !row.allowed || row.then.is_none() || then == row.then,
+            "{:?}",
+            row.steps
+        );
+    }
 }
 
 // ---- The ways through whole workflows ----------------------------------------------

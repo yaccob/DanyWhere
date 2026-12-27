@@ -8,14 +8,14 @@ use super::super::tests::{ending, exit};
 use super::*;
 
 /// Where a run is, for a test that hands it one event after the other.
-struct Run<'w> {
-    evaluator: Evaluator<'w>,
+struct Run {
+    evaluator: Evaluator,
     place: Place,
     now_ms: u64,
 }
 
-impl<'w> Run<'w> {
-    fn of(workflow: &'w Workflow) -> Self {
+impl Run {
+    fn of(workflow: &Workflow) -> Self {
         Self {
             evaluator: Evaluator::of(workflow),
             place: Place::rest(),
@@ -125,7 +125,7 @@ fn every_way_the_rules_were_written_with_goes_as_it_says() {
                 if let Some(recording) = moved.get("recording") {
                     let recording: Recording = serde_json::from_value(recording.clone()).unwrap();
                     let state = run.place.state;
-                    assert!(run.evaluator.records(state) == recording, "{name}");
+                    assert!(run.evaluator.recording(state) == recording, "{name}");
                 }
             }
             assert!(run.evaluator.is_rest(&run.place), "{way}");
@@ -173,6 +173,54 @@ fn a_release_after_the_hold_time_is_a_long_one() {
         run.now_ms += after_ms - 1;
         assert_eq!(run.release("space").taken, taken, "{after_ms} ms");
     }
+}
+
+/// The library that holds a key back says itself whether it was a tap.
+#[test]
+fn no_clock_counts_for_a_key_that_is_held_back() {
+    let workflow = space();
+    let mut run = Run::of(&workflow);
+    let pressed = run.does(Happening::PressHeldBack("space".to_string()));
+    assert_eq!(pressed.taken, ["start"]);
+    assert_eq!(pressed.next_hold, None);
+    run.now_ms += 10_000;
+    assert_eq!(run.release("space").taken, ["tapped"]);
+    run.press("space");
+    run.release("space");
+    run.does(Happening::PressHeldBack("space".to_string()));
+    assert_eq!(run.hold("space").taken, ["held"]);
+    assert_eq!(run.release("space").taken, ["let go"]);
+}
+
+/// The text is post-processed with the instruction, not before it.
+#[test]
+fn a_post_processing_before_a_spoken_instruction_is_no_action() {
+    let steps = |actions: &[Action]| actions.iter().cloned().map(Step::of).collect();
+    let cut = [
+        Action::StopRecording,
+        Action::Recognize,
+        Action::PostProcess,
+        Action::StartInstruction,
+    ];
+    let workflow = workflow_of(vec![
+        exit(
+            "start",
+            0,
+            On::Press,
+            Some("a"),
+            1,
+            steps(&[Action::StartRecording]),
+        ),
+        exit("cut", 1, On::Release, Some("a"), 2, steps(&cut)),
+    ]);
+    let mut run = Run::of(&workflow);
+    run.press("a");
+    let cut = run.release("a");
+    assert_eq!(
+        acts(&cut),
+        ["stop_recording", "recognize", "start_instruction"]
+    );
+    assert_eq!(run.evaluator.records(2), StatePhase::Instruction);
 }
 
 #[test]
@@ -245,6 +293,15 @@ fn a_press_takes_its_own_combination_first_then_the_one_without_held_modifiers()
         let mut run = Run::of(&workflow);
         run.press("ctrl+shift+space");
         assert_eq!(run.press(keys).taken, [taken], "{keys}");
+    }
+    // ⇧ is down from the first combination, its key up or not, until a press
+    // without it: then it was pressed for the new one.
+    let mut run = Run::of(&workflow);
+    run.press("ctrl+shift+space");
+    run.release("ctrl+shift+space");
+    for (keys, taken) in [("shift+tab", "tab"), ("tab", "tab"), ("shift+tab", "other")] {
+        assert_eq!(run.press(keys).taken, [taken], "{keys}");
+        run.release(keys);
     }
     let mut run = Run::of(&workflow);
     run.press("ctrl+shift+space");
