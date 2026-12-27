@@ -192,7 +192,7 @@ const drawnAgain = async (before: string) => {
 };
 
 const TAP =
-  "Release Control+Space: text recording keeps running. Leads to circle 4. Box 3 of 3 in circle 1.";
+  "Release Control+Space: text recording keeps running. Leads to state 4. Box 3 of 3 in state 1.";
 const REST = "Rest (0), 1 box.";
 const CIRCLE = "Circle 1: text recording runs, held: Control+Space, 3 boxes.";
 /** From rest to the box a tap goes over. */
@@ -235,9 +235,9 @@ test("the arrows follow the lines and go to the neighbours, Home to rest; Space,
   expect(sentence()).toBe(CIRCLE);
   await key("ArrowRight");
   const first = sentence();
-  expect(first).toContain("Box 1 of 3 in circle 1.");
+  expect(first).toContain("Box 1 of 3 in state 1.");
   await key("ArrowDown");
-  expect(sentence()).toContain("Box 2 of 3 in circle 1.");
+  expect(sentence()).toContain("Box 2 of 3 in state 1.");
   await key("ArrowUp");
   expect(sentence()).toBe(first);
   await key("ArrowLeft");
@@ -425,7 +425,7 @@ test("drawn anew for another reason, one stays on the same box", async () => {
   });
   await drawnAgain(before);
   expect(sentence()).toBe(
-    TAP.replace("circle 4. Box 3 of 3", "circle 3. Box 2 of 2"),
+    TAP.replace("state 4. Box 3 of 3", "state 3. Box 2 of 2"),
   );
   expect(inPicture()).toBe(true);
 });

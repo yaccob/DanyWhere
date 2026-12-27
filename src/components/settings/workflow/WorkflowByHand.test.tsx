@@ -622,8 +622,8 @@ bothWays("small: built up from one key and taken down again", async (way) => {
     way,
     { from: runsOn(), codes: ["ControlLeft", "KeyK"], to: 0 },
     async () => {
-      await way.choose("Where the new exit leads", "a new circle");
-      await way.button("Choose Key Back");
+      await way.choose("Where the new exit leads", "a new state");
+      await way.button("Choose Key");
       await pressKeys("ControlLeft", "KeyL");
       await way.choose("On the way back it does", ENDING);
     },

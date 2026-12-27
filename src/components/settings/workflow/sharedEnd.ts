@@ -63,7 +63,7 @@ export const otherWays = (
       exit.on === own.on && exit.keys === own.keys
         ? t("settings.workflow.edit.commandIn", {
             command: named(exit),
-            circle: circleName(exit.from, drawn, t),
+            circle: circleName(exit.from, drawn, t, "in"),
           })
         : named(exit),
     );

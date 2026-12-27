@@ -959,7 +959,7 @@ describe("what stands in the field", () => {
     refuses = "breaks:no-way-to-rest";
     await press(inField().getByRole("button", { name: "Remove Exit" }));
     expect(within(field()!).getByTestId("workflow-message").textContent).toBe(
-      "Not saved: from one circle no way would lead back to rest.",
+      "Not saved: from one state no way would lead back to rest.",
     );
     expect(drawing() === before).toBe(true);
     expect(changed()).toBe(0);
@@ -1774,7 +1774,7 @@ describe("below the diagram, and without a mouse", () => {
     await show();
     await press(screen.getByText("As a List"));
     await press(
-      list().getByRole("button", { name: "Add an exit from circle 1" }),
+      list().getByRole("button", { name: "Add an exit from state 1" }),
     );
     expect(screen.getByTestId("workflow-add")).toBeTruthy();
     expect(field()!.contains(document.activeElement)).toBe(true);
@@ -1785,7 +1785,7 @@ describe("below the diagram, and without a mouse", () => {
     await press(screen.getByText("As a List"));
     await press(
       list().getByRole("button", {
-        name: "Change “press ⌃ Space” in circle 4",
+        name: "Change “press ⌃ Space” in state 4",
       }),
     );
     const remove = inField().getByRole("button", { name: "Remove “space”" });
