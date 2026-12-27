@@ -369,7 +369,7 @@ fn what_it_gave_the_defaults_is_its_own_again_whichever_comes_back_first() {
         }
         change(&app, |s| {
             for taken in given.iter().rev() {
-                take_back(s, taken, &[], platform).unwrap();
+                profile_layers::taken_back::take_back(s, taken, &[], platform).unwrap();
             }
         });
         if !profile_first {

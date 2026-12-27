@@ -11,6 +11,7 @@ use crate::settings::{self, system_platform};
 use crate::workflow::stored::MadeBy;
 use serde_json::json;
 
+mod beside_own_workflows;
 mod never_taken;
 mod whole;
 

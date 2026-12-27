@@ -818,7 +818,7 @@ pub fn rename_stored<A: SettingsAccess + Surface>(
     Ok(())
 }
 
-mod deleted;
+pub(crate) mod deleted;
 pub use deleted::{delete_stored, restore_stored, DeletedProfile, RestoredProfile};
 
 /// Helpers for tests elsewhere that set profile values by their serde

@@ -93,7 +93,7 @@ impl NotedOwn {
     /// What the change of the defaults from `before` to `after`, both
     /// settled, noted in the profiles. One that follows the defaults'
     /// workflow in both has nothing noted: it goes along by itself.
-    pub(super) fn by(before: &AppSettings, after: &AppSettings) -> NotedInProfiles {
+    pub(crate) fn by(before: &AppSettings, after: &AppSettings) -> NotedInProfiles {
         let of = |was: &Profile| {
             let is = after.profiles.iter().find(|is| is.id == was.id)?;
             if !holds_own(before, &was.id) && !holds_own(after, &is.id) {
@@ -141,7 +141,7 @@ impl NotedOwn {
     /// Takes back in `next`, whose defaults are as they were before the
     /// change again, what it noted in the profiles, wherever that is still
     /// so in `now`, the settings before the undo.
-    pub(super) fn take_back(
+    pub(crate) fn take_back(
         noted: &NotedInProfiles,
         now: &AppSettings,
         next: &mut AppSettings,

@@ -31,6 +31,7 @@ use crate::settings::secrets::WindowMarks;
 use crate::settings::AppSettings;
 use crate::workflow::stored::{
     brought_beside, keep_changed, lossless, same_lists, same_workflow, settle_after_change,
+    NotedOwn,
 };
 
 const ORDER: &str = "post_process_prompt_order";
@@ -99,6 +100,11 @@ pub struct TakenValues {
     pub items: Vec<TakenItem>,
     pub orders: Vec<ListOrder>,
     pub workflows: Vec<TakenWorkflow>,
+    /// What a change of the defaults noted as own in the profiles beside it
+    /// ([`NotedOwn`]): a workflow stored as one a person changed, or one a
+    /// profile that followed got. It goes with the change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub noted: Option<Value>,
 }
 
 /// The values may be a key or a person's words: only how many there are.
@@ -197,11 +203,15 @@ impl TakenValues {
         let _ = super::route_flat(&mut after);
         keep_changed(before, &mut after, platform);
         let _ = settle_after_change(&mut after, platform, None);
+        let noted = NotedOwn::by(before, &after);
         let after = layers(&after);
         for was in layers(before) {
             if let Some(is) = after.iter().find(|is| is.scope == was.scope) {
                 taken.note(before, &was, is, earlier);
             }
+        }
+        if !taken.is_empty() && !noted.is_empty() {
+            taken.noted = serde_json::to_value(noted).ok();
         }
         taken
     }
@@ -275,7 +285,19 @@ impl TakenValues {
         part.items.retain(|item| its(&item.scope));
         part.orders.retain(|order| its(&order.scope));
         part.workflows.retain(|workflow| its(&workflow.scope));
+        let noted = self.noted.as_ref().and_then(|noted| noted.get(id));
+        part.noted = noted.map(|noted| serde_json::json!({ id: noted }));
         part
+    }
+
+    /// Takes back in `next` what the change noted in the profiles, where
+    /// that is still so in `now`; the defaults have their values from before
+    /// the change again.
+    fn take_noted_back(&self, now: &AppSettings, next: &mut AppSettings, platform: KeyPlatform) {
+        let noted = self.noted.clone().map(serde_json::from_value);
+        if let Some(Ok(noted)) = noted {
+            NotedOwn::take_back(&noted, now, next, platform);
+        }
     }
 
     /// The layers it is about, `default` for the defaults.
@@ -495,6 +517,7 @@ pub fn take_back(
         return Ok(());
     }
     let items = still_there(settings, taken);
+    let left = settings.clone();
     commit(settings, |s| {
         let order = |scope: &Scope, field: &str| {
             let of = |order: &&ListOrder| order.scope == *scope && order.field == field;
@@ -534,6 +557,7 @@ pub fn take_back(
                 brought_beside(&settings, &workflow.before, then, now, platform)
             });
         }
+        taken.take_noted_back(&left, s, platform);
         for layer in layers(s) {
             let checked = |item: &&&TakenItem| item.checked && item.is_in(&layer.scope);
             for item in items.iter().filter(checked) {
@@ -542,6 +566,23 @@ pub fn take_back(
         }
         Ok(())
     })
+}
+
+/// [`take_back`] of the change `taken` in profile `id`, which was deleted when
+/// the change was taken back and is there again. What was noted in it goes
+/// also where none of its values has to come back: beside the defaults'
+/// values from before it already holds its own.
+pub fn take_back_in_restored(
+    settings: &mut AppSettings,
+    taken: &TakenValues,
+    id: &str,
+    platform: KeyPlatform,
+) -> Result<(), String> {
+    let its = taken.of_profile(id);
+    take_back(settings, &its, &[], platform)?;
+    let now = settings.clone();
+    its.take_noted_back(&now, settings, platform);
+    Ok(())
 }
 
 /// [`take_back`] of several changes shown as one, made one after the other:

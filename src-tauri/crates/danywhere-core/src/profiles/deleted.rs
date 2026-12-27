@@ -27,7 +27,7 @@ use super::{delete, switch_to, Profile, ProfilePorts, DEFAULT_PROFILE_ID};
 use crate::back_in_place::{place, with_earlier};
 use crate::profile_layers::{
     self,
-    taken_back::{take_back, TakenValues},
+    taken_back::{take_back_in_restored, TakenValues},
 };
 use crate::profile_transfer::unique_name;
 use crate::prompt_library::{normalize_orders, PromptOrderEntry};
@@ -131,8 +131,8 @@ pub fn restore(
     normalize_orders(settings);
     profile_layers::propagate(settings);
     for taken in &deleted.taken {
-        let its = taken.of_profile(id);
-        if let Err(e) = take_back(settings, &its, &[], settings::system_platform()) {
+        let platform = settings::system_platform();
+        if let Err(e) = take_back_in_restored(settings, taken, id, platform) {
             log::warn!("A value profile {id} gave the defaults stays theirs: {e}");
         }
     }
