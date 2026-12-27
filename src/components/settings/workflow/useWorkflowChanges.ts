@@ -17,10 +17,16 @@ import {
 import { saving } from "@/lib/fieldSaves";
 import { inTurn } from "@/lib/inTurn";
 import { keyCaptureRuns } from "@/lib/keyCapture";
-import { placeOfScope, type Scope } from "@/lib/profileScope";
+import {
+  placeOfScope,
+  scopeValues,
+  type LayeredSettings,
+  type Scope,
+} from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import { wantsUndo } from "@/lib/windowKeys";
 import { forgetDrafts } from "@/stores/scopedDraftStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import {
   askBeforeReplacing,
   asksAbout,
@@ -156,6 +162,26 @@ export const useWorkflowChanges = ({
     tooSoon.current = null;
     setUndos(() => []);
     setMessage(null);
+  }, [scopeKey, setUndos]);
+
+  // An undo puts the whole workflow of then back, with when a dictation was
+  // post-processed: once that is stored otherwise, wherever it was chosen,
+  // none from before is left. One of the page's own changes may bring it
+  // along and leaves them; it is read before that one's turn is over.
+  useEffect(() => {
+    const read = () =>
+      scopeValues(
+        (useSettingsStore.getState().settings ?? {}) as LayeredSettings,
+        JSON.parse(scopeKey),
+      )?.post_process_mode;
+    let stored = read();
+    return useSettingsStore.subscribe((now, before) => {
+      // One still on its way to the program may be refused.
+      const asked = Object.values(now.shownValues).some((v) => !v.answered);
+      if (asked || now.settings === before.settings) return;
+      if (read() !== stored && underWay.current === 0) setUndos(() => []);
+      stored = read();
+    });
   }, [scopeKey, setUndos]);
 
   /** Says what came of a change. */
@@ -338,6 +364,7 @@ export const useWorkflowChanges = ({
       close();
       toRest();
       say(done, false);
+      await useSettingsStore.getState().refreshSettings();
       return true;
     } catch {
       refused(null);
@@ -383,6 +410,7 @@ export const useWorkflowChanges = ({
       close();
       say(t("settings.workflow.edit.told.undone"), false);
       replaced();
+      await useSettingsStore.getState().refreshSettings();
       return true;
     } catch {
       say(t("settings.workflow.edit.failed"), true);
