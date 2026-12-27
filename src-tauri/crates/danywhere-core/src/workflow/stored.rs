@@ -1813,7 +1813,10 @@ fn canonical(workflow: &Workflow) -> (Vec<CanonicalExit>, Vec<(usize, &str)>) {
 /// the lists that made `made` as the workflow was: each entry with the
 /// combination its exits have now ([`new_keys::NewKeys`]), and each end or
 /// instruction shortcut whose exits are all gone removed, the lists
-/// together ([`set_lists`]); `None` where that doesn't make `workflow`.
+/// together ([`set_lists`]); `None` where that doesn't make `workflow`, and
+/// where the defaults' keys would meet a profile's own shortcut in a way its
+/// list can't settle (`profile_layers::meets_own`): the profile then keeps
+/// all it has.
 fn written_back(
     settings: &AppSettings,
     id: &str,
@@ -1869,6 +1872,9 @@ fn written_back(
         }
     }
     set_lists(&mut next, id, &changes).ok()?;
+    if id == DEFAULT_PROFILE_ID && crate::profile_layers::meets_own(settings, &next) {
+        return None;
+    }
     let making = Making::of(&next, platform);
     let values = layer_values(&next, id).ok()?;
     let made = from_lists(&values, making.hold_ms, platform, making.library);
