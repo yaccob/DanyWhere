@@ -2955,10 +2955,15 @@
       },
       "deadEnd": {
         "here": "Von hier führt keine Taste zurück in die Ruhe.",
-        "note": "{{states}}: Von dort führt keine Taste zurück in die Ruhe.",
-        "fix": "Füge dem Zustand einen Ausgang hinzu, der in die Ruhe führt, oder entferne alle Kästen, die zu ihm führen: Dann verschwindet er.",
-        "stuck": "Stehst du gerade in einem solchen Zustand, bringt dich „{{toRest}}“ im Tray-Menü heraus.",
-        "recording": "Läuft dort eine Aufnahme, kannst du sie abbrechen."
+        "fix": "Füg einen Ausgang hinzu, der dorthin führt.",
+        "from": "Aus {{state}} führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_zero": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_one": "Aus {{count}} Zustand führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_two": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_few": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_many": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_other": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "inside": "DanyWhere ist gerade hier: {{state}}. „{{toRest}}“ im Tray-Menü bringt dich heraus."
       },
       "withoutEnd": {
         "here": "Von hier führt keine Taste zum Text der Aufnahme. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",

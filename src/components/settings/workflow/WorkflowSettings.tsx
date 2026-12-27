@@ -12,6 +12,7 @@ import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { runningPromptNames } from "@/lib/promptLibrary";
 import { useScopePlace } from "@/hooks/useScopedDraft";
+import { useWorkflowCircleNow } from "@/hooks/useWorkflowCircleNow";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { jumpWaits } from "@/lib/settingJump";
@@ -64,9 +65,10 @@ import { WorkflowPanel } from "./WorkflowPanel";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
+import { DeadEndLine } from "./DeadEndLine";
 import {
   circlesWarnedOf,
-  deadEndNote,
+  deadEndsDrawn,
   warningSentence,
   withoutEndNote,
 } from "./withoutEnd";
@@ -340,6 +342,12 @@ export const WorkflowSettings: React.FC = () => {
         : undefined,
     [drawn, inPicture?.view],
   );
+  const deadEnds = useMemo(
+    () =>
+      drawn && inPicture?.view ? deadEndsDrawn(drawn, inPicture.view) : [],
+    [drawn, inPicture?.view],
+  );
+  const circleNow = useWorkflowCircleNow();
   const clickable = !!drawn && !!inPicture?.editing?.editable;
   // With the field goes what was begun in it, and the choice of a target:
   // closed, opened at another part, its part gone, the page turned to another
@@ -552,12 +560,6 @@ export const WorkflowSettings: React.FC = () => {
       text: t(`settings.workflow.unheard.${view.keys_unheard}`),
       wrong: false,
     });
-  // Said straight away, not behind the number of the notes.
-  const deadEnds =
-    drawn && inPicture?.view
-      ? deadEndNote(drawn, inPicture.view, t, clickable)
-      : null;
-  if (deadEnds) states.push({ text: deadEnds, wrong: false });
   const notes = view
     ? [
         // Where a box has a field, it says so there.
@@ -571,7 +573,9 @@ export const WorkflowSettings: React.FC = () => {
         // One that each of several boxes says stands here once.
         ...new Set(
           view.hints
-            .filter(({ code }) => !deadEnds || code !== "no-way-to-rest")
+            .filter(
+              ({ code }) => deadEnds.length === 0 || code !== "no-way-to-rest",
+            )
             .map((hint) => hintSentence(hint, os, t, isDefaults)),
         ),
       ]
@@ -648,6 +652,24 @@ export const WorkflowSettings: React.FC = () => {
               clickable={clickable}
               message={above}
               drawing={!!drawn && !field && drawing}
+            />
+          )}
+          {drawn && (
+            <DeadEndLine
+              drawn={drawn}
+              dead={deadEnds}
+              at={stand?.at ?? null}
+              now={
+                circleNow?.layer === (isDefaults ? "default" : scope.id)
+                  ? circleNow
+                  : null
+              }
+              quiet={!!field}
+              onGo={(at) => {
+                if (!clickable) return onFound(at);
+                goTo(at);
+                open(at, picture.current);
+              }}
             />
           )}
           {/* Without a picture no circle opens a field, so the commands, which
