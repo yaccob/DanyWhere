@@ -27,6 +27,11 @@ impl Offers for AppOffers {
     }
 
     fn told(&self, offered: bool) {
+        if offered {
+            if let Some(front) = self.app.try_state::<FrontBeforeMenu>() {
+                front.forget();
+            }
+        }
         if let Err(e) = (crate::app_events::InsertNowOffered { offered }).emit(&self.app) {
             log::warn!("Failed to send InsertNowOffered: {e}");
         }

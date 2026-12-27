@@ -119,6 +119,27 @@ async fn nothing_is_offered_without_a_text_a_section_or_a_dictation() {
 
 /// A dictation that begins while an older one's text is redone has the
 /// overlay: the older one's offer goes, and never comes back over it.
+/// A request that hasn't begun doesn't begin any more: its first step would
+/// already send it.
+#[tokio::test(start_paused = true)]
+async fn after_an_ask_no_further_request_begins() {
+    let (board, app) = (InsertNow::default(), App::new());
+    let waiting = board.waiting(app.clone());
+    let _section = waiting.section(true);
+    let first = tokio::join!(
+        waiting.scope(unless_asked(std::future::pending::<()>())),
+        async {
+            tokio::time::sleep(Duration::from_secs(6)).await;
+            assert!(board.ask());
+        }
+    );
+    assert_eq!(first.0, Err(AskedFor));
+    let begun = AtomicBool::new(false);
+    let second = async { begun.store(true, Ordering::SeqCst) };
+    assert_eq!(waiting.scope(unless_asked(second)).await, Err(AskedFor));
+    assert!(!begun.load(Ordering::SeqCst));
+}
+
 #[tokio::test(start_paused = true)]
 async fn only_the_newest_dictation_is_offered() {
     let board = InsertNow::default();
@@ -244,4 +265,165 @@ async fn random_orders_go_by_the_rule() {
         );
         assert!(!board.offered(), "seed {seed}");
     }
+}
+
+/// Three dictations that overlap, each with the names' check, the
+/// post-processing and the redo at its end, some without a text, and clicks
+/// at random moments, against the rule said on its own: a click ends the
+/// waits of the newest dictation alone, once it has waited five seconds with
+/// a text to put in; the others get every answer, and nothing the asked one
+/// had yet to ask begins.
+#[tokio::test(start_paused = true)]
+async fn a_click_ends_the_newest_dictation_s_waits_and_no_other_s() {
+    /// Where one dictation stands, as its own flow says it.
+    #[derive(Clone, Default)]
+    struct Stands {
+        /// Since when its section waits for models, and whether it has a text.
+        since: Option<(Instant, bool)>,
+        /// Since when it waits for the model it asks now.
+        waits: Option<Instant>,
+        clicked: bool,
+        /// Its waits that ended without their answer, and all of them.
+        let_go: usize,
+        begun_after_click: usize,
+        over: bool,
+    }
+    /// What a look may lag behind.
+    const LAG: Duration = Duration::from_millis(60);
+    let ms = Duration::from_millis;
+    let (mut hit, mut missed) = (0, 0);
+    for seed in 1..=400u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut below = move |n: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state % n
+        };
+        let board = InsertNow::default();
+        let newest = Arc::new(AtomicUsize::new(usize::MAX));
+        struct Of(usize, Arc<AtomicUsize>, Arc<Mutex<Vec<bool>>>);
+        impl Offers for Of {
+            fn newest(&self) -> bool {
+                self.1.load(Ordering::SeqCst) == self.0
+            }
+            fn told(&self, offered: bool) {
+                self.2.lock().unwrap().push(offered);
+            }
+        }
+        let stands = Arc::new(Mutex::new(vec![Stands::default(); 3]));
+        let began = Arc::new(Mutex::new(Instant::now()));
+        let mut runs = Vec::new();
+        let mut told = Vec::new();
+        let mut start = 0;
+        for id in 0..3 {
+            start += below(9_000);
+            let mut steps = Vec::new();
+            for (redo, one_in) in [(false, 4), (false, 1), (true, 2)] {
+                if below(one_in) == 0 {
+                    steps.push((redo, 1 + below(12_000), below(400)));
+                }
+            }
+            let text = below(5) != 0;
+            let heard = Arc::new(Mutex::new(Vec::new()));
+            told.push(heard.clone());
+            let waiting = board.waiting(Of(id, newest.clone(), heard));
+            let (stands, newest, began) = (stands.clone(), newest.clone(), began.clone());
+            runs.push(async move {
+                tokio::time::sleep(ms(start)).await;
+                newest.store(id, Ordering::SeqCst);
+                *began.lock().unwrap() = Instant::now();
+                for redo in [false, true] {
+                    let text = text || redo;
+                    let _section = waiting.section(text);
+                    for (_, answer, pause) in steps.iter().filter(|step| step.0 == redo) {
+                        let asked_before = {
+                            let mut stands = stands.lock().unwrap();
+                            let now = Instant::now();
+                            stands[id].since.get_or_insert((now, text));
+                            stands[id].waits = Some(now);
+                            stands[id].clicked
+                        };
+                        let begun = AtomicBool::new(false);
+                        let answered = waiting
+                            .scope(unless_asked(async {
+                                begun.store(true, Ordering::SeqCst);
+                                tokio::time::sleep(ms(*answer)).await;
+                            }))
+                            .await;
+                        {
+                            let mut stands = stands.lock().unwrap();
+                            stands[id].waits = None;
+                            stands[id].let_go += usize::from(answered.is_err());
+                            if asked_before && begun.load(Ordering::SeqCst) {
+                                stands[id].begun_after_click += 1;
+                            }
+                        }
+                        tokio::time::sleep(ms(*pause)).await;
+                    }
+                    stands.lock().unwrap()[id].since = None;
+                }
+                stands.lock().unwrap()[id].over = true;
+            });
+        }
+        let mut at = 0;
+        let clicks: Vec<u64> = (0..6)
+            .map(|_| {
+                at += below(6_000);
+                at
+            })
+            .collect();
+        let clicking = async {
+            let started = Instant::now();
+            for click in clicks {
+                tokio::time::sleep_until(started + ms(click)).await;
+                let id = newest.load(Ordering::SeqCst);
+                let (now, before) = (Instant::now(), stands.lock().unwrap().clone());
+                let counted = board.ask();
+                let stood = before.get(id).cloned().unwrap_or_default();
+                let waited = stood
+                    .since
+                    .filter(|(_, text)| *text && !stood.clicked)
+                    .map(|(since, _)| now - since);
+                let sure = waited.is_some_and(|waited| waited > OFFER_AFTER + LAG)
+                    && stood.waits.is_some_and(|since| now - since > LAG)
+                    && now - *began.lock().unwrap() > LAG;
+                let may = waited.is_some_and(|waited| waited >= OFFER_AFTER);
+                if sure {
+                    assert!(counted, "seed {seed}, at {click}");
+                }
+                if counted {
+                    // The one before it, right after a newer one began.
+                    let changes = now - *began.lock().unwrap() <= LAG;
+                    assert!(may || changes, "seed {seed}, at {click}");
+                    if may {
+                        stands.lock().unwrap()[id].clicked = true;
+                        hit += 1;
+                    } else {
+                        stands.lock().unwrap()[id - 1].clicked = true;
+                    }
+                } else {
+                    missed += 1;
+                }
+            }
+        };
+        let mut runs = runs.into_iter();
+        let (one, two, three) = (runs.next(), runs.next(), runs.next());
+        tokio::join!(one.unwrap(), two.unwrap(), three.unwrap(), clicking);
+        for (id, stood) in stands.lock().unwrap().iter().enumerate() {
+            assert!(stood.over, "seed {seed}: {id} never ended");
+            assert!(stood.clicked || stood.let_go == 0, "seed {seed}: {id}");
+            assert_eq!(stood.begun_after_click, 0, "seed {seed}: {id}");
+            let told = told[id].lock().unwrap();
+            assert!(
+                told.iter()
+                    .enumerate()
+                    .all(|(nth, on)| *on == (nth % 2 == 0)),
+                "seed {seed}: {id} {told:?}"
+            );
+            assert_eq!(told.len() % 2, 0, "seed {seed}: {id} still offered");
+        }
+        assert!(!board.offered(), "seed {seed}");
+    }
+    assert!(hit > 100 && missed > 100, "{hit} {missed}");
 }

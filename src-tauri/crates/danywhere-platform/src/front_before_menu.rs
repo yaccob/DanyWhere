@@ -13,6 +13,12 @@ use std::sync::{Mutex, PoisonError};
 pub struct FrontBeforeMenu(Mutex<Option<isize>>);
 
 impl FrontBeforeMenu {
+    /// Forgets the window noted for an earlier dictation: it may have been
+    /// in front an hour ago.
+    pub fn forget(&self) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
     /// Notes the window in front, unless it is the taskbar's or another
     /// part of the system's shell, or the menu's own.
     pub fn note(&self) {

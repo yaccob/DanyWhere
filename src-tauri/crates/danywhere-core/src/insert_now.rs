@@ -13,7 +13,8 @@
 //!
 //! An ask and the answer may come at the same moment. Whichever the wait
 //! sees decides, and the flow goes on with what the wait gave it, so one
-//! text goes in, never two and never none; the answer is looked at first.
+//! text goes in, never two and never none; the answer is looked at first. A
+//! wait that begins after the ask looks at none: its request never begins.
 //!
 //! Like the limit of a request (`llm_timeouts::within_limit_once_ready`),
 //! the wait reaches the request through its task ([`Waiting::scope`]), so
@@ -251,11 +252,16 @@ pub struct AskedFor;
 
 /// Waits for `answer`, a language model's, until the dictation the task
 /// belongs to is asked for its text: then `answer` is dropped, and its
-/// request with it. Outside a dictation it waits for `answer` alone.
+/// request with it. Where it was asked before, `answer` isn't begun: its
+/// first step may already send the request. Outside a dictation it waits for
+/// `answer` alone.
 pub async fn unless_asked<F: Future>(answer: F) -> Result<F::Output, AskedFor> {
     let Ok(waiting) = WAITING.try_with(Arc::clone) else {
         return Ok(Box::pin(answer).await);
     };
+    if waiting.asked() {
+        return Err(AskedFor);
+    }
     let answer = Box::pin(answer);
     let asked = async {
         while !waiting.asked() {

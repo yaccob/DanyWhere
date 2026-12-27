@@ -11,7 +11,7 @@ use danywhere_core::context_collection::{NewPiece, Outcome, Role};
 use danywhere_core::failed_request::Reached;
 use danywhere_core::llm_test_server::{http_server, http_server_answering, Reply};
 use danywhere_core::settings::PostProcessMode;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 /// Far longer than a text may take once it was asked for, and than any
@@ -26,6 +26,33 @@ fn silent_provider() -> String {
 /// "Insert" offered as soon as a dictation waits.
 fn at_once() -> InsertSide {
     InsertSide::offering_after(Duration::ZERO)
+}
+
+/// How long a request that was to come after all would need at most.
+const SETTLED: Duration = Duration::from_millis(300);
+
+const UNSUPPORTED: &str = r#"{"error":{"message":"response_format is not supported"}}"#;
+
+/// A chat completion with `content` that ended for `finish_reason`.
+fn chat(content: &str, finish_reason: &str) -> Reply {
+    let body = serde_json::json!({
+        "choices": [{
+            "message": { "content": content },
+            "finish_reason": finish_reason,
+        }],
+    });
+    Reply::whole("200 OK", "application/json", &body.to_string())
+}
+
+/// A provider that answers its nth request (from 0) with `answer`, and how
+/// many it got.
+fn counting_provider(
+    answer: impl Fn(usize) -> Option<Reply> + Send + Sync + 'static,
+) -> (String, Arc<AtomicUsize>) {
+    let requests = Arc::new(AtomicUsize::new(0));
+    let counted = requests.clone();
+    let url = http_server_answering(move |_| answer(counted.fetch_add(1, Ordering::SeqCst)));
+    (url, requests)
 }
 
 fn always(url: &str) -> AppSettings {
@@ -124,6 +151,58 @@ fn asked_for_during_the_names_check_the_text_goes_in_as_heard() {
     let entry = &ports.entries()[0];
     assert_eq!(entry.transcription_text, HEARD);
     assert!(entry.window_context.word_replacements.is_empty());
+}
+
+/// The provider's first answer gives no text (cut off, refused in its form,
+/// busy), and the second request never gets one: a click ends that one too,
+/// the text as recognized goes in, never the piece that came, and no third
+/// request goes out.
+#[test]
+fn asked_for_during_a_second_request_no_piece_of_the_first_goes_in() {
+    let firsts: [fn() -> Reply; 3] = [
+        || chat("hel", "length"),
+        || Reply::whole("400 Bad Request", "application/json", UNSUPPORTED),
+        || Reply::whole("422 Unprocessable Entity", "application/json", UNSUPPORTED),
+    ];
+    for (index, first) in firsts.into_iter().enumerate() {
+        let (url, requests) = counting_provider(move |nth| {
+            Some(if nth == 0 {
+                first()
+            } else {
+                Reply::silent_for(3 * LONG)
+            })
+        });
+        // Offered at once: the wait for the first answer counts too.
+        let ports = FakePorts::new(Script {
+            insert: at_once(),
+            ..Script::default()
+        });
+        let clicks = std::thread::spawn({
+            let (ports, requests) = (ports.clone(), requests.clone());
+            move || {
+                let started = Instant::now();
+                while requests.load(Ordering::SeqCst) < 2 && started.elapsed() < LONG {
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                ports.insert().click_once_offered(LONG)
+            }
+        });
+        // Asked with a schema first, then without one.
+        let mut settings = always(&url);
+        let provider_id = settings.post_process_provider_id.clone();
+        settings
+            .post_process_providers
+            .iter_mut()
+            .find(|provider| provider.id == provider_id)
+            .expect("the provider")
+            .supports_structured_output = true;
+        finish(&ports, snapshot_with(settings));
+        assert!(clicks.join().unwrap(), "case {index}");
+        assert_eq!(pasted(&ports.take_events()), ["hello"], "case {index}");
+        assert_eq!(ports.entries()[0].post_processed_text, None);
+        std::thread::sleep(SETTLED);
+        assert_eq!(requests.load(Ordering::SeqCst), 2, "case {index}");
+    }
 }
 
 /// The redo for the profile of the application in front waits as well: what
