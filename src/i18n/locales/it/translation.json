@@ -3521,7 +3521,12 @@
         "count_many": "{{count}} avvisi",
         "count_other": "{{count}} avvisi"
       },
-      "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla."
+      "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla.",
+      "withoutEnd": {
+        "here": "Da qui nessun tasto porta al testo della registrazione. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, termina la registrazione e inserisce il testo senza un modello linguistico.",
+        "commands": "Dall'esterno la termina anche: {{commands}}.",
+        "note": "Negli stati contrassegnati da un triangolo di avviso nessun tasto termina la registrazione con il suo testo. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, sì."
+      }
     }
   },
   "footer": {
@@ -3901,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Testo con questa dettatura: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Contesto: {{what}}"
+    "contextPiecesSign": "Contesto: {{what}}",
+    "noEnd": "Nessun tasto termina questa registrazione con il suo testo. «{{insert}}» sì."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",

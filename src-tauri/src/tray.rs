@@ -111,6 +111,9 @@ struct MenuInputs {
     /// (`danywhere_core::insert_now`): the number of its offer, which a
     /// click names, so a menu still open ends no other dictation's wait.
     insert_now: Option<u32>,
+    /// DanyWhere: the recording no key ends with its text where it is
+    /// (`danywhere_core::offered_recording`): the number of its offer.
+    insert_recording: Option<u32>,
 }
 
 /// DanyWhere: the shortcuts the Secure Input warning names, as stored, and
@@ -626,6 +629,9 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             insert_now: Some(crate::app_ports::dictation_state(app).insert_now().offer())
                 .filter(|offer| offer.stands)
                 .map(|offer| offer.turn),
+            insert_recording: crate::app_ports::dictation_state(app)
+                .offered_recording()
+                .stands(),
         },
     }
 }
@@ -1307,6 +1313,7 @@ mod tests {
             collected: TrayCount::default(),
             circle: None,
             insert_now: None,
+            insert_recording: None,
         }
     }
 

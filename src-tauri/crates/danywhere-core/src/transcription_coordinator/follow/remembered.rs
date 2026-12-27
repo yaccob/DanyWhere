@@ -126,7 +126,7 @@ impl Follow {
         self.press(keys, at);
         self.held_back = false;
         if !down {
-            self.release(keys, at);
+            self.release(keys, pending.released_at.unwrap_or(at));
         }
     }
 

@@ -3521,7 +3521,12 @@
         "count_many": "{{count}} catatan",
         "count_other": "{{count}} catatan"
       },
-      "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun."
+      "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun.",
+      "withoutEnd": {
+        "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
+        "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
+        "note": "Di keadaan bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
+      }
     }
   },
   "footer": {
@@ -3901,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Teks dengan dikte ini: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Konteks: {{what}}"
+    "contextPiecesSign": "Konteks: {{what}}",
+    "noEnd": "Tidak ada tombol yang mengakhiri rekaman ini beserta teksnya. “{{insert}}” bisa."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

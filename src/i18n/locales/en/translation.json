@@ -3521,7 +3521,12 @@
         "count_many": "{{count}} notices",
         "count_other": "{{count}} notices"
       },
-      "greyBox": "No key leads here at the moment: this box does nothing."
+      "greyBox": "No key leads here at the moment: this box does nothing.",
+      "withoutEnd": {
+        "here": "No key leads from here to the recording's text. “{{insert}}” in the overlay and in the tray menu ends the recording and inserts the text without a language model.",
+        "commands": "From outside, this ends it too: {{commands}}.",
+        "note": "In the states marked with a warning triangle, no key ends the recording with its text. “{{insert}}” in the overlay and in the tray menu does."
+      }
     }
   },
   "footer": {
@@ -3901,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text with this dictation: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Context: {{what}}"
+    "contextPiecesSign": "Context: {{what}}",
+    "noEnd": "No key ends this recording with its text. “{{insert}}” does."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",

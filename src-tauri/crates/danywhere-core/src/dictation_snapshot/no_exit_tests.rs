@@ -231,6 +231,44 @@ fn context_the_first_end_shortcut_leaves_behind_stays_behind_without_a_changed_w
     }
 }
 
+// ---- "Insert" where no key ends the recording: never a language model --------
+
+/// In every mode, in the lists' workflow and a changed one, whatever the ends
+/// there ask, and after a spoken instruction: the text goes in as spoken.
+#[test]
+fn as_spoken_asks_no_language_model_whatever_the_profile_and_its_workflow_say() {
+    for mode in MODES {
+        for mut stored in [factory(mode), builtin(mode)] {
+            stored.word_list_llm_check = true;
+            let stored = as_held(stored);
+            for stored in [changed_elsewhere(&stored), stored] {
+                for spoken in [false, true] {
+                    let name = format!("{mode:?}, spoken: {spoken}");
+                    let snapshot = ended(&stored, EndChoice::AsSpoken, spoken);
+                    assert!(!snapshot.post_process, "{name}");
+                    assert!(!snapshot.with_context, "{name}");
+                    assert!(!snapshot.pieces_go(), "{name}");
+                    assert!(!snapshot.settings.word_list_llm_check, "{name}");
+                    assert!(!snapshot.values.word_list_llm_check, "{name}");
+                    assert_eq!(delivered(&snapshot), [Action::Insert], "{name}");
+                    assert_eq!(snapshot.end.id, crate::end_keys::AS_SPOKEN_ID);
+                    assert_eq!(snapshot.end.append_text, "");
+                    let values = ProfileValues::from_settings(&stored);
+                    let id = crate::end_keys::AS_SPOKEN_ID;
+                    assert_eq!(
+                        crate::end_keys::choice_of_id(&values, id),
+                        EndChoice::AsSpoken
+                    );
+                    assert_eq!(
+                        crate::end_keys::find_end(&values, id),
+                        Some(snapshot.end.clone())
+                    );
+                }
+            }
+        }
+    }
+}
+
 // ---- A changed workflow: as the end it takes there --------------------------
 
 #[test]
