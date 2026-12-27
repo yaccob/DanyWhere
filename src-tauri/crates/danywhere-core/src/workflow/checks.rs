@@ -30,8 +30,8 @@
 //!   ([`Problem::NoWayToRest`]), since a person may take every box away
 //!   (user, 2026-12-27): "Back to Rest" in the tray's menu leads out, out of
 //!   a recording Escape; and a hold time in a circle that is also reached
-//!   without its key down ([`Problem::TimeNotAlways`]). Only taking away
-//!   leaves one: what is added or changed is refused with either
+//!   without its key down ([`Problem::TimeNotAlways`]). What is added or
+//!   changed is refused where it leaves no way to rest
 //!   (`super::edit::taken_away`);
 //! - a step's prompt the library doesn't hold (any more): the dictation is
 //!   post-processed without it, as today ([`Problem::UnknownPrompt`]);
