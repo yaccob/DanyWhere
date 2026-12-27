@@ -97,7 +97,7 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
         .into_iter()
         .map(|circle| KeysAt {
             circle,
-            phase: evaluator.records(circle).into(),
+            phase: evaluator.records(circle),
             down: Vec::new(),
             leads_to_rest: !stuck.contains(&circle),
         })

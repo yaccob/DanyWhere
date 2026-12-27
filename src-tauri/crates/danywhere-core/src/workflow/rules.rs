@@ -8,7 +8,6 @@
 //! have in hand) with the values it needs and the ones it sets; one it
 //! doesn't name may have any value, and stays as it is.
 
-use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use serde::Deserialize;
@@ -44,7 +43,10 @@ pub(super) enum Work {
     Text,
     TextWithInstruction,
     Checked,
+    Processed,
     Done,
+    AwaitsInstruction,
+    Dropped,
 }
 
 /// Of an exit: whether it put its text into History.
@@ -204,13 +206,6 @@ struct DeferredIn {
     exits: Vec<String>,
 }
 
-/// How a name an older file has is read.
-#[derive(Deserialize)]
-struct OlderFile {
-    #[serde(default)]
-    reads: BTreeMap<String, String>,
-}
-
 #[derive(Deserialize)]
 struct EffectRule {
     id: String,
@@ -219,12 +214,51 @@ struct EffectRule {
     #[cfg(test)]
     #[serde(default)]
     beside: Vec<String>,
+    /// The step stands only right after one of these.
+    #[cfg(test)]
+    #[serde(default)]
+    right_after: Vec<String>,
+    /// The step stands only in an exit without these.
+    #[cfg(test)]
+    #[serde(default)]
+    never_with: Vec<String>,
+    /// The step is no action where one of these follows it in its exit.
+    #[serde(default)]
+    left_out_before: Vec<String>,
 }
 
 #[derive(Deserialize)]
 struct Case {
     needs: Needs,
     changes: Changes,
+    /// The name the files of workflows have for the step in this case,
+    /// where it isn't the rule's.
+    stored_as: Option<String>,
+}
+
+/// A rule of the keys; only the one of a lost release says more than words.
+#[derive(Deserialize)]
+struct KeyRule {
+    lost_release: Option<LostRelease>,
+}
+
+/// What a press of a key that is down means where whoever reports the keys
+/// knows that it is no repeat.
+#[derive(Deserialize)]
+struct LostRelease {
+    #[serde(rename = "where")]
+    within: Needs,
+    then: Lost,
+    otherwise: Lost,
+}
+
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Lost {
+    /// The key counts as still held, and the press is no event.
+    StillHeld,
+    /// The release comes first, then the press.
+    ReleaseFirst,
 }
 
 /// What an exit may end with: one of `any`.
@@ -253,8 +287,8 @@ pub(super) struct Rules {
     #[cfg(test)]
     exit_ends: Vec<ExitEnd>,
     rest: Rest,
+    keys: Vec<KeyRule>,
     deferred: Deferred,
-    older_files: Vec<OlderFile>,
 }
 
 /// The rules of `workflow-rules.json`, read once.
@@ -355,8 +389,8 @@ impl Rules {
     /// What `action` does where the steps before it left `now`; `None`
     /// where it lacks what it needs, or isn't known.
     pub fn step(&self, action: &Action, now: &Now) -> Option<Now> {
-        let effect = self.effect(action)?;
-        let case = effect.cases.iter().find(|case| case.needs.met(now))?;
+        let mut cases = self.cases(action);
+        let case = cases.find(|case| case.needs.met(now))?;
         Some(case.changes.of(now))
     }
 
@@ -369,17 +403,47 @@ impl Rules {
         after.recording
     }
 
-    /// What `action` makes of the key it names, where it moves one.
-    pub fn moves_its_key(&self, action: &Action) -> Option<KeyIs> {
-        let cases = &self.effect(action)?.cases;
-        cases.iter().find_map(|case| case.changes.key)
+    /// Whether `step` is no action, as the steps after it, `rest`, say.
+    pub fn left_out(&self, step: &Step, rest: &[Step]) -> bool {
+        let mut rules = self.effects.iter();
+        let rule = rules.find(|rule| rule.id == step.action.name());
+        rule.is_some_and(|rule| {
+            let mut before = rule.left_out_before.iter();
+            before.any(|before| rest.iter().any(|step| step.action.name() == before))
+        })
     }
 
-    fn effect(&self, action: &Action) -> Option<&EffectRule> {
-        let mut names = self.older_files.iter().map(|older| &older.reads);
-        let name = names.find_map(|reads| reads.get(action.name()));
-        let name = name.map_or(action.name(), String::as_str);
-        self.effects.iter().find(|rule| rule.id == name)
+    /// What a key whose release was lost counts as at its next press, where
+    /// `recording` runs.
+    pub fn lost_release(&self, recording: Recording) -> Lost {
+        let mut rules = self
+            .keys
+            .iter()
+            .filter_map(|rule| rule.lost_release.as_ref());
+        rules.next().map_or(Lost::ReleaseFirst, |rule| {
+            if rule.within.met(&Now::with(recording)) {
+                rule.then
+            } else {
+                rule.otherwise
+            }
+        })
+    }
+
+    /// What `action` makes of the key it names, where it moves one.
+    pub fn moves_its_key(&self, action: &Action) -> Option<KeyIs> {
+        self.cases(action).find_map(|case| case.changes.key)
+    }
+
+    /// The cases of the effect `action` is, by its name in the files of
+    /// workflows, which can be another in one case than in the others.
+    fn cases<'r>(&'r self, action: &'r Action) -> impl Iterator<Item = &'r Case> {
+        let named = |rule: &EffectRule, case: &Case| {
+            case.stored_as.as_ref().unwrap_or(&rule.id) == action.name()
+        };
+        self.effects.iter().flat_map(move |rule| {
+            let cases = rule.cases.iter();
+            cases.filter(move |case| named(rule, case))
+        })
     }
 }
 
