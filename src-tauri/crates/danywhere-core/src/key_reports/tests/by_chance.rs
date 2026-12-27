@@ -15,11 +15,7 @@ impl Numbers {
     }
 }
 
-const EVERY_WAY: [AfterLost; 3] = [
-    AfterLost::Presses,
-    AfterLost::OnlyReleases,
-    AfterLost::HoldsOn,
-];
+const EVERY_WAY: [LostRelease; 2] = [LostRelease::StillHeld, LostRelease::ReleaseFirst];
 
 const KEYS: [&str; 3] = ["f9", "ctrl+space", "alt_left"];
 
@@ -95,19 +91,19 @@ fn reports_at_random_come_to_what_the_second_description_says() {
     let mut told = 0;
     for _ in 0..runs() {
         let given = reports_at_random(&mut numbers);
-        for after_lost in EVERY_WAY {
-            let second = |given: &[Report]| second::told(after_lost, &KEYS, given, end_of(given));
+        for lost_release in EVERY_WAY {
+            let second = |given: &[Report]| second::told(lost_release, &KEYS, given, end_of(given));
             let first = |given: &[Report]| -> Vec<String> {
-                let asked = in_time(after_lost, given, end_of(given));
+                let asked = in_time(lost_release, given, end_of(given));
                 asked.into_iter().map(|(_, line)| line).collect()
             };
-            let late = |given: &[Report]| all_at_once(after_lost, given, end_of(given));
+            let late = |given: &[Report]| all_at_once(lost_release, given, end_of(given));
             let differs =
                 |given: &[Report]| first(given) != second(given) || late(given) != second(given);
             if differs(&given) {
                 let given = smallest(given, differs);
                 panic!(
-                    "{after_lost:?} {given:#?}\nin time {:?}\nlate    {:?}\nsecond  {:?}",
+                    "{lost_release:?} {given:#?}\nin time {:?}\nlate    {:?}\nsecond  {:?}",
                     first(&given),
                     late(&given),
                     second(&given)
@@ -124,12 +120,12 @@ fn every_press_has_one_release_and_time_never_goes_back() {
     let mut numbers = Numbers(0x0802);
     let mut let_go = 0;
     for _ in 0..runs() {
-        let after_lost = EVERY_WAY[numbers.below(3) as usize];
+        let lost_release = EVERY_WAY[numbers.below(2) as usize];
         let mut given = reports_at_random(&mut numbers);
         // In the end every finger is lifted, and heard to be.
         let end = given.last().unwrap().at_ms + 100;
         given.extend(KEYS.map(|keys| up(end, keys)));
-        let mut reports = KeyReports::new(after_lost);
+        let mut reports = KeyReports::new(lost_release);
         let mut down: Vec<(String, bool)> = Vec::new();
         let mut last = 0;
         for report in &given {
