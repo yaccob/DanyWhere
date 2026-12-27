@@ -2622,7 +2622,17 @@
         "description": "When all recordings together take more space than this, the oldest are deleted. Their transcripts stay in History. Recordings kept permanently (★) and transcribed files are never deleted automatically.",
         "unlimited": "Unlimited",
         "usage": "Recordings take {{size}}",
-        "protectedOverLimit": "Recordings kept permanently and transcribed files alone take {{size}}, more than this limit. Of the other recordings, only the newest is kept."
+        "protectedOverLimit": "Recordings kept permanently and transcribed files alone take {{size}}, more than this limit. Of the other recordings, only the newest is kept.",
+        "deletes": "This deletes {{recordings}} now.",
+        "recordingsCount_zero": "{{count, number}} recordings",
+        "recordingsCount_one": "{{count, number}} recording",
+        "recordingsCount_two": "{{count, number}} recordings",
+        "recordingsCount_few": "{{count, number}} recordings",
+        "recordingsCount_many": "{{count, number}} recordings",
+        "recordingsCount_other": "{{count, number}} recordings",
+        "oldest": "The oldest is from {{date}}.",
+        "textsStay": "The texts stay in History.",
+        "cantUndo": "This can't be undone."
       },
       "alwaysOnMicrophone": {
         "label": "Always-On Microphone",

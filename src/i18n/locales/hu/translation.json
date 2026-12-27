@@ -2622,7 +2622,17 @@
         "description": "Ha a felvételek együtt ennél több helyet foglalnak, a legrégebbiek törlődnek. Az átirataik megmaradnak az előzmények között. A véglegesen megtartott felvételek (★) és az átírt fájlok soha nem törlődnek automatikusan.",
         "unlimited": "Korlátlan",
         "usage": "A felvételek {{size}} helyet foglalnak",
-        "protectedOverLimit": "A véglegesen megtartott felvételek és az átírt fájlok önmagukban {{size}} helyet foglalnak, többet, mint ez a korlát. A többi felvétel közül csak a legújabb marad meg."
+        "protectedOverLimit": "A véglegesen megtartott felvételek és az átírt fájlok önmagukban {{size}} helyet foglalnak, többet, mint ez a korlát. A többi felvétel közül csak a legújabb marad meg.",
+        "deletes": "Ezzel most törlődik: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} felvétel",
+        "recordingsCount_one": "{{count, number}} felvétel",
+        "recordingsCount_two": "{{count, number}} felvétel",
+        "recordingsCount_few": "{{count, number}} felvétel",
+        "recordingsCount_many": "{{count, number}} felvétel",
+        "recordingsCount_other": "{{count, number}} felvétel",
+        "oldest": "A legrégebbi dátuma: {{date}}",
+        "textsStay": "A szövegek megmaradnak az előzmények között.",
+        "cantUndo": "Ez nem vonható vissza."
       },
       "alwaysOnMicrophone": {
         "label": "Mindig aktív mikrofon",

@@ -2622,7 +2622,17 @@
         "description": "Gdy wszystkie nagrania razem zajmują więcej miejsca, najstarsze są usuwane. Ich transkrypcje zostają w historii. Nagrania zachowane na stałe (★) i transkrybowane pliki nigdy nie są usuwane automatycznie.",
         "unlimited": "Bez limitu",
         "usage": "Nagrania zajmują {{size}}",
-        "protectedOverLimit": "Same nagrania zachowane na stałe i transkrybowane pliki zajmują {{size}}, więcej niż ten limit. Z pozostałych nagrań zachowywane jest tylko najnowsze."
+        "protectedOverLimit": "Same nagrania zachowane na stałe i transkrybowane pliki zajmują {{size}}, więcej niż ten limit. Z pozostałych nagrań zachowywane jest tylko najnowsze.",
+        "deletes": "To usunie teraz: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} nagrań",
+        "recordingsCount_one": "{{count, number}} nagranie",
+        "recordingsCount_two": "{{count, number}} nagrań",
+        "recordingsCount_few": "{{count, number}} nagrania",
+        "recordingsCount_many": "{{count, number}} nagrań",
+        "recordingsCount_other": "{{count, number}} nagrania",
+        "oldest": "Najstarsze jest z {{date}}.",
+        "textsStay": "Teksty zostają w historii.",
+        "cantUndo": "Tego nie można cofnąć."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon zawsze aktywny",

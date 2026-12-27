@@ -2622,7 +2622,17 @@
         "description": "Jika semua rekaman bersama-sama memakai lebih banyak ruang dari ini, rekaman tertua dihapus. Transkripsinya tetap ada di riwayat. Rekaman yang disimpan permanen (★) dan file yang ditranskripsi tidak pernah dihapus otomatis.",
         "unlimited": "Tanpa Batas",
         "usage": "Rekaman memakai {{size}}",
-        "protectedOverLimit": "Rekaman yang disimpan permanen dan file yang ditranskripsi saja sudah memakai {{size}}, lebih dari batas ini. Dari rekaman lainnya, hanya yang terbaru yang disimpan."
+        "protectedOverLimit": "Rekaman yang disimpan permanen dan file yang ditranskripsi saja sudah memakai {{size}}, lebih dari batas ini. Dari rekaman lainnya, hanya yang terbaru yang disimpan.",
+        "deletes": "Ini menghapus {{recordings}} sekarang.",
+        "recordingsCount_zero": "{{count, number}} rekaman",
+        "recordingsCount_one": "{{count, number}} rekaman",
+        "recordingsCount_two": "{{count, number}} rekaman",
+        "recordingsCount_few": "{{count, number}} rekaman",
+        "recordingsCount_many": "{{count, number}} rekaman",
+        "recordingsCount_other": "{{count, number}} rekaman",
+        "oldest": "Yang tertua dari {{date}}.",
+        "textsStay": "Teksnya tetap ada di riwayat.",
+        "cantUndo": "Ini tidak dapat diurungkan."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon Selalu Aktif",

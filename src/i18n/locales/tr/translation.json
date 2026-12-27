@@ -2622,7 +2622,17 @@
         "description": "Tüm kayıtlar birlikte bundan fazla yer kaplarsa en eskileri silinir. Transkripsiyonları geçmişte kalır. Kalıcı olarak saklanan kayıtlar (★) ve transkribe edilen dosyalar hiçbir zaman otomatik olarak silinmez.",
         "unlimited": "Sınırsız",
         "usage": "Kayıtlar {{size}} yer kaplıyor",
-        "protectedOverLimit": "Yalnızca kalıcı olarak saklanan kayıtlar ve transkribe edilen dosyalar {{size}} yer kaplıyor, bu sınırdan fazla. Diğer kayıtlardan yalnızca en yenisi saklanır."
+        "protectedOverLimit": "Yalnızca kalıcı olarak saklanan kayıtlar ve transkribe edilen dosyalar {{size}} yer kaplıyor, bu sınırdan fazla. Diğer kayıtlardan yalnızca en yenisi saklanır.",
+        "deletes": "Bu işlem şimdi şunu siler: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} ses kaydı",
+        "recordingsCount_one": "{{count, number}} ses kaydı",
+        "recordingsCount_two": "{{count, number}} ses kaydı",
+        "recordingsCount_few": "{{count, number}} ses kaydı",
+        "recordingsCount_many": "{{count, number}} ses kaydı",
+        "recordingsCount_other": "{{count, number}} ses kaydı",
+        "oldest": "En eskisinin tarihi: {{date}}",
+        "textsStay": "Metinler geçmişte kalır.",
+        "cantUndo": "Bu işlem geri alınamaz."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon Her Zaman Açık",

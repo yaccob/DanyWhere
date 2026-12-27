@@ -2622,7 +2622,17 @@
         "description": "Når alle optagelser tilsammen fylder mere end dette, slettes de ældste. Deres transskriptioner bliver i historikken. Permanent beholdte optagelser (★) og transskriberede filer slettes aldrig automatisk.",
         "unlimited": "Ubegrænset",
         "usage": "Optagelser fylder {{size}}",
-        "protectedOverLimit": "Permanent beholdte optagelser og transskriberede filer fylder alene {{size}}, mere end denne grænse. Af de øvrige optagelser beholdes kun den nyeste."
+        "protectedOverLimit": "Permanent beholdte optagelser og transskriberede filer fylder alene {{size}}, mere end denne grænse. Af de øvrige optagelser beholdes kun den nyeste.",
+        "deletes": "Det sletter {{recordings}} nu.",
+        "recordingsCount_zero": "{{count, number}} optagelser",
+        "recordingsCount_one": "{{count, number}} optagelse",
+        "recordingsCount_two": "{{count, number}} optagelser",
+        "recordingsCount_few": "{{count, number}} optagelser",
+        "recordingsCount_many": "{{count, number}} optagelser",
+        "recordingsCount_other": "{{count, number}} optagelser",
+        "oldest": "Den ældste er fra {{date}}.",
+        "textsStay": "Teksterne bliver i historikken.",
+        "cantUndo": "Det kan ikke fortrydes."
       },
       "alwaysOnMicrophone": {
         "label": "Altid aktiv mikrofon",

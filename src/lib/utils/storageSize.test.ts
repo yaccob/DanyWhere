@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   STORAGE_LIMITS,
   formatStorageSize,
+  isSmallerLimit,
   protectedExceedsLimit,
   storageLimitBytes,
 } from "./storageSize";
@@ -37,5 +38,10 @@ const usage = { total_bytes: 700_000_000, protected_bytes: 600_000_000 };
 assert.equal(protectedExceedsLimit(usage, "mb_500"), true);
 assert.equal(protectedExceedsLimit(usage, "gb_1"), false);
 assert.equal(protectedExceedsLimit(usage, "unlimited"), false);
+
+assert.equal(isSmallerLimit("mb_500", "gb_1"), true);
+assert.equal(isSmallerLimit("gb_5", "unlimited"), true);
+assert.equal(isSmallerLimit("gb_1", "gb_1"), false);
+assert.equal(isSmallerLimit("unlimited", "gb_5"), false);
 
 console.log("storageSize: all assertions passed");

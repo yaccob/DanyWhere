@@ -1058,6 +1058,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history::update_recording_retention_period,
             commands::history::get_recording_playback_path,
             commands::history::get_recording_storage_usage,
+            commands::history::count_recordings_over_limit,
             commands::history::update_recording_storage_limit,
             commands::system::is_laptop,
             commands::windows::open_page,
