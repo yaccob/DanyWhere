@@ -105,6 +105,8 @@ struct Side {
     /// The layer the recording began in.
     began: String,
     opens: bool,
+    /// Whether a recording can be cut for its instruction.
+    cuts: bool,
     microphone: bool,
     secret: bool,
     instruction: bool,
@@ -236,7 +238,7 @@ impl EffectRunner for Side {
         let front = self.values_of(&self.front());
         let mut now = self.app.settings.clone();
         front.apply_to(&mut now);
-        if !crate::instruction_keys::is_taken_now(&now, None, id) {
+        if !self.cuts || !crate::instruction_keys::is_taken_now(&now, None, id) {
             return false;
         }
         self.instruction = true;
@@ -579,6 +581,7 @@ impl Flow for Today {
                 outcomes: setup.outcomes.clone(),
                 began: DEFAULT_PROFILE_ID.to_string(),
                 opens: true,
+                cuts: true,
                 microphone: false,
                 secret: false,
                 instruction: false,
@@ -677,6 +680,7 @@ impl Flow for Today {
                 }
             }
             What::Microphone(opens) => self.side.opens = *opens,
+            What::Cut(cuts) => self.side.cuts = *cuts,
             What::ToRest => self.command(Command::ToRest),
             What::Changed => self.changed(),
             What::Breaks => {

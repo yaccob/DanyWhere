@@ -17,19 +17,24 @@ pub(super) struct Group {
     pub sequences: Vec<Sequence>,
 }
 
-/// The factory's keys on a system: the one that starts, ends and holds, and
-/// the instruction's.
-fn keys_of(platform: KeyPlatform) -> (&'static str, &'static str) {
-    match platform {
-        KeyPlatform::Linux => ("ctrl+alt+space", "ctrl+alt+shift+space"),
-        _ => ("ctrl+space", "tab"),
+/// The keys of a setup, the factory's of its system or the user's: the one
+/// that starts and holds, the instruction's, and the one that ends a tapped
+/// recording.
+fn keys_of(setup: &Setup) -> [&'static str; 3] {
+    if setup.name.starts_with("the user's keys") {
+        return ["ctrl+space", "tab", "return"];
+    }
+    match setup.platform {
+        KeyPlatform::Linux => ["ctrl+alt+space", "ctrl+alt+shift+space", "ctrl+alt+space"],
+        _ => ["ctrl+space", "tab", "ctrl+space"],
     }
 }
 
 pub(super) fn sequence(setup: &Arc<Setup>, name: &str, words: &str) -> Sequence {
-    let (key, spoken) = keys_of(setup.platform);
+    let [key, spoken, ends] = keys_of(setup);
     let words = words
         .replace("$key", key)
+        .replace("$ends", ends)
         .replace("$spoken", spoken)
         .replace("$end", other_end(setup.platform))
         .replace("$other", other_key(setup.platform));
@@ -43,17 +48,123 @@ pub(super) fn sequence(setup: &Arc<Setup>, name: &str, words: &str) -> Sequence 
 
 /// A tap that begins a dictation and one that ends it: what is worked on at
 /// 200.
-const AT_WORK: &str = "0 press $key, 60 release $key, 1000 press $key, 1060 release $key";
+const AT_WORK: &str = "0 press $key, 60 release $key, 1000 press $ends, 1060 release $ends";
 
-/// The dangerous places on `platform` with handy-keys, made once.
-pub(super) fn dangerous(platform: KeyPlatform) -> &'static [Group] {
-    static MADE: [OnceLock<Vec<Group>>; 3] = [const { OnceLock::new() }; 3];
-    let nr = match platform {
+/// Which of the six computers it is.
+fn nr(platform: KeyPlatform, library: KeyboardImplementation) -> usize {
+    let system = match platform {
         KeyPlatform::Macos => 0,
         KeyPlatform::Windows => 1,
         KeyPlatform::Linux => 2,
     };
-    MADE[nr].get_or_init(|| each_dangerous(platform, KeyboardImplementation::HandyKeys))
+    2 * system + usize::from(library != KeyboardImplementation::HandyKeys)
+}
+
+/// The dangerous places on `platform` with `library`, made once.
+pub(super) fn dangerous(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> &'static [Group] {
+    static MADE: [OnceLock<Vec<Group>>; 6] = [const { OnceLock::new() }; 6];
+    MADE[nr(platform, library)].get_or_init(|| each_dangerous(platform, library))
+}
+
+/// What was promised to stay as it is (the table's lines A1 to A8), and what
+/// is to be tried first: the factory's keys, the user's, ⌥Space.
+pub(super) fn first(platform: KeyPlatform, library: KeyboardImplementation) -> &'static [Group] {
+    static MADE: [OnceLock<Vec<Group>>; 6] = [const { OnceLock::new() }; 6];
+    MADE[nr(platform, library)].get_or_init(|| each_first(platform, library))
+}
+
+fn each_first(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Group> {
+    let promised = [
+        ("A1 escape with the key held", "0 press $key, 500 escape, 700 press f9, 900 release $key, 1000 release f9"),
+        ("A1 escape with the key held, then a dictation", "0 press $key, 500 escape, 900 release $key, 1500 press $key, 1560 release $key, 2500 press $key, 2560 release $key, 3000 finished"),
+        ("A2 the cross while a new one waits", "AT, 1100 press $key, 1160 release $key, 1500 cancel, 2000 finished"),
+        ("A3 escape while a new one waits", "AT, 1100 press $key, 1160 release $key, 1500 escape, 2000 finished"),
+        ("A4 the start key while one is worked on", "AT, 1100 press $key, 1160 release $key, 2000 finished, 3000 press $key, 3060 release $key, 3500 finished"),
+        ("A4 the start key twice while one is worked on", "AT, 1100 press $key, 1160 release $key, 1400 press $key, 1460 release $key, 2000 finished"),
+        ("A5 return while a new one waits", "AT, 1100 press $key, 1160 release $key, 1500 press return, 1560 release return, 2000 finished"),
+        ("A5 tab while a new one waits", "AT, 1100 press $key, 1160 release $key, 1500 press tab, 1560 release tab, 2000 finished"),
+        ("A7 another app that knows the key, let go of", "0 press $key, 500 profile other end, 1000 release $key, 1500 finished"),
+        ("A7 another app that doesn't know the key, held", "0 press $key, 500 profile other keys, 1000 release $key, 1500 finished"),
+        ("A7 another app that doesn't know the key, let go of soon", "0 press $key, 100 profile other keys, 200 release $key, 1000 press $other, 1060 release $other, 1500 finished"),
+        ("A7 another app after a tap, its end key", "0 press $key, 60 release $key, 500 profile other end, 1000 press $end, 1060 release $end, 1500 finished"),
+        ("A8 a field of DanyWhere's own, a dictation key", "0 field's button, 1000 press $key, 1060 release $key, 1500 finished"),
+    ];
+    let played = |setup: &Arc<Setup>, more: &[(&str, &str)]| -> Vec<Sequence> {
+        let each = promised.iter().chain(more);
+        each.map(|(name, words)| sequence(setup, name, &words.replace("AT", AT_WORK)))
+            .collect()
+    };
+    let of_the_users = [
+        ("A6 a new start, the end key still down", "0 press ctrl+space, 60 release ctrl+space, 1000 press return, 1100 press ctrl+space, 1160 release ctrl+space, 1300 release return, 2000 finished"),
+        ("A6 a new start once it is worked through, the end key still down", "0 press ctrl+space, 60 release ctrl+space, 1000 press return, 1100 finished, 1200 press ctrl+space, 1260 release ctrl+space, 1500 release return"),
+        ("space held", "0 press space, 1000 release space, 1500 finished"),
+        ("space typed", "0 press space, 100 release space"),
+        ("return held", "0 press return, 1000 release return, 1500 finished"),
+        ("ctrl+space held", "0 press ctrl+space, 1000 release ctrl+space, 1500 finished"),
+        ("tapped, ended with space", "0 press ctrl+space, 60 release ctrl+space, 1000 press space, 1060 release space, 1500 finished"),
+        ("tapped, ended with shift+space", "0 press ctrl+space, 60 release ctrl+space, 1000 press shift+space, 1060 release shift+space, 1500 finished"),
+        ("tapped, ended with shift+return", "0 press ctrl+space, 60 release ctrl+space, 1000 press shift+return, 1060 release shift+return, 1500 finished"),
+        ("tapped, tapped again", "0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+space, 1060 release ctrl+space, 1500 press return, 1560 release return, 2000 finished"),
+        ("an instruction, tapped, ended with return", "0 press ctrl+space, 60 release ctrl+space, 500 press tab, 560 release tab, 1000 press return, 1060 release return, 1500 finished"),
+        ("an instruction, held", "0 press ctrl+space, 60 release ctrl+space, 500 press tab, 1000 release tab, 1500 finished"),
+        ("space held, an instruction, let go of", "0 press space, 500 press tab, 560 release tab, 1000 release space, 1500 finished"),
+        ("11 shift+space held, shift+return", "0 press shift+space, 1000 press shift+return, 1060 release shift+return, 1500 release shift+space, 2000 finished"),
+        ("11 shift+space held, shift+tab", "0 press shift+space, 1000 press shift+tab, 1060 release shift+tab, 1500 release shift+space, 2000 finished"),
+        ("10 tapped, ctrl+tab", "0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+tab, 1060 release ctrl+tab, 1500 press return, 1560 release return, 2000 finished"),
+        ("10 held, ctrl+tab", "0 press ctrl+space, 1000 press ctrl+tab, 1060 release ctrl+tab, 1500 release ctrl+space, 2000 finished"),
+    ];
+    let of_the_factory = [
+        ("tap and tap", "0 press $key, 60 release $key, 1000 press $key, 1060 release $key, 1500 finished"),
+        ("held", "0 press $key, 1000 release $key, 1500 finished"),
+        ("an instruction, tapped", "0 press $key, 60 release $key, 500 press $spoken, 560 release $spoken, 1000 press $key, 1060 release $key, 1500 finished"),
+        ("an instruction, held", "0 press $key, 60 release $key, 500 press $spoken, 1000 release $spoken, 1500 finished"),
+        ("held, an instruction, let go of", "0 press $key, 500 press $spoken, 560 release $spoken, 1000 release $key, 1500 finished"),
+        ("10 tapped, ctrl+tab", "0 press $key, 60 release $key, 1000 press ctrl+tab, 1060 release ctrl+tab, 1500 press $key, 1560 release $key, 2000 finished"),
+        ("10 held, ctrl+tab", "0 press $key, 1000 press ctrl+tab, 1060 release ctrl+tab, 1500 release $key, 2000 finished"),
+    ];
+    let each = |setup: Arc<Setup>, rows: &[(&str, &str)]| -> Vec<Sequence> {
+        rows.iter()
+            .map(|(name, words)| sequence(&setup, name, words))
+            .collect()
+    };
+    let mut option = each(
+        option_space(platform, library),
+        &[(
+            "⌥Space there and back",
+            "0 press alt+space, 60 release alt+space, 1000 press alt+space, 1060 release alt+space",
+        )],
+    );
+    option.extend(each(
+        starts_openly(platform, library),
+        &[
+            ("⌥Space starts, tapped", "0 press alt+space, 60 release alt+space, 1000 press $key, 1060 release $key, 1500 finished"),
+            ("⌥Space starts, held", "0 press alt+space, 1000 release alt+space, 1500 press $key, 1560 release $key, 2000 finished"),
+        ],
+    ));
+    option.extend(each(
+        drawn_open(platform, library),
+        &[
+            ("9 a start drawn to show at a key held back, tapped", "0 press ctrl+x, 100 release ctrl+x, 1000 press ctrl+space, 1060 release ctrl+space, 1500 finished"),
+            ("9 a start drawn to show at a key held back, held", "0 press ctrl+x, 1000 release ctrl+x, 1500 press ctrl+space, 1560 release ctrl+space, 2000 finished"),
+        ],
+    ));
+    vec![
+        Group {
+            name: "the factory's keys",
+            sequences: played(&as_new(platform, library), &of_the_factory),
+        },
+        Group {
+            name: "the user's keys",
+            sequences: played(&users(platform, library), &of_the_users),
+        },
+        Group {
+            name: "a state, and starts at Option+Space",
+            sequences: option,
+        },
+    ]
 }
 
 fn each_dangerous(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Group> {
@@ -63,6 +174,7 @@ fn each_dangerous(platform: KeyPlatform, library: KeyboardImplementation) -> Vec
     let secret = secret(platform, library);
     let error = with_an_error(platform, library);
     let release = starts_at_release(platform, library);
+    let once_held = instructs_once_held(platform, library);
     let undrawn = tap_undrawn(platform, library);
     let open = drawn_open(platform, library);
     let openly = starts_openly(platform, library);
@@ -182,8 +294,7 @@ fn each_dangerous(platform: KeyPlatform, library: KeyboardImplementation) -> Vec
                 (&secret, "short, while the last one is worked on", plain("0 press ctrl+x, 500 release ctrl+x, 1000 press ctrl+x, 1100 release ctrl+x, 2000 finished")),
                 (&secret, "long, while the last one is worked on", plain("0 press ctrl+x, 500 release ctrl+x, 1000 press ctrl+x, 2000 finished, 2500 release ctrl+x, 3000 finished")),
                 (&secret, "worked through before its hold time", plain("0 press ctrl+x, 500 release ctrl+x, 1000 press ctrl+x, 1100 finished, 2000 release ctrl+x, 3000 finished")),
-                (&undrawn, "short, and no box for it", plain("0 press ctrl+x, 100 release ctrl+x, 1000 press $key, 1060 release $key")),
-                (&undrawn, "long, and no box for a short one", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 finished")),
+                (&undrawn, "short, and no box for it", plain("0 press ctrl+x, 100 release ctrl+x, 1000 press ctrl+space, 1060 release ctrl+space")),
                 (&open, "short, drawn to show", plain("0 press ctrl+x, 100 release ctrl+x, 1000 cancel")),
                 (&open, "long, drawn to show", plain("0 press ctrl+x, 1000 release ctrl+x, 1500 finished")),
                 (&openly, "a box of the page's that shows, tapped", plain("0 press alt+space, 100 release alt+space, 1000 press $key, 1060 release $key, 1500 finished")),
@@ -231,6 +342,20 @@ fn each_dangerous(platform: KeyPlatform, library: KeyboardImplementation) -> Vec
                 (&new, "a tap, its button ends it", plain("0 press $key, 60 release $key, 1000 field's button, 2000 finished")),
                 (&new, "its button while one is worked on", at_work("1200 field's button, 2000 finished, 2500 field's button, 3000 finished")),
                 (&f9, "its button in a state", plain("0 press ctrl+f9, 60 release ctrl+f9, 500 field's button, 1000 field's button, 1500 press t, 1560 release t")),
+            ],
+        ),
+        group(
+            "a cut that fails, and one that comes while the start waits",
+            vec![
+                (&new, "tapped, the cut fails, the end key", plain("0 cut fails, 100 press $key, 160 release $key, 500 press $spoken, 560 release $spoken, 1000 press $key, 1060 release $key, 1500 finished")),
+                (&new, "held, the cut fails, let go of", plain("0 cut fails, 100 press $key, 500 press $spoken, 560 release $spoken, 1000 release $key, 1500 finished")),
+                (&new, "tapped, the cut fails, its key held and let go of", plain("0 cut fails, 100 press $key, 160 release $key, 500 press $spoken, 1500 release $spoken, 2000 press $key, 2060 release $key, 2500 finished")),
+                (&new, "the cut fails, then works", plain("0 cut fails, 100 press $key, 160 release $key, 500 press $spoken, 560 release $spoken, 1000 cut works, 1500 press $spoken, 1560 release $spoken, 2000 press $key, 2060 release $key, 2500 finished")),
+                (&once_held, "held past its hold time", plain("0 press ctrl+f8, 1000 release ctrl+f8, 1500 press $key, 1560 release $key, 2000 finished")),
+                (&once_held, "tapped", plain("0 press ctrl+f8, 60 release ctrl+f8, 1000 press $key, 1060 release $key, 1500 finished")),
+                (&once_held, "held while one is worked on, past its end", at_work("1200 press ctrl+f8, 2000 finished, 3000 release ctrl+f8, 3500 press $key, 3560 release $key, 4000 finished")),
+                (&once_held, "the hold time passes after the start", at_work("1200 press ctrl+f8, 1300 finished, 3000 release ctrl+f8, 3500 press $key, 3560 release $key, 4000 finished")),
+                (&once_held, "held while one is worked on, and let go of before its end", at_work("1200 press ctrl+f8, 1800 release ctrl+f8, 2000 finished, 3000 press $key, 3060 release $key, 3500 finished")),
             ],
         ),
         group(
@@ -288,7 +413,8 @@ pub(super) fn meant(platform: KeyPlatform, library: KeyboardImplementation) -> V
     let new = as_new(platform, library);
     let release = starts_at_release(platform, library);
     let f8 = f8_in_the_instruction(platform, library);
-    let error = with_an_error(platform, library);
+    let users = users(platform, library);
+    let undrawn = tap_undrawn(platform, library);
     let f9 = f9_and_t(platform, library);
     let open = drawn_open(platform, library);
     let two = two_ways_in(platform, library);
@@ -296,16 +422,17 @@ pub(super) fn meant(platform: KeyPlatform, library: KeyboardImplementation) -> V
         |nr: u8, setup: &Arc<Setup>, name: &str, words: &str| (nr, sequence(setup, name, words));
     vec![
         one(1, &release, "a start at a release while one is worked on", &format!("{AT_WORK}, 1200 press ctrl+f8, 1260 release ctrl+f8, 2000 finished")),
-        one(2, &new, "held for a second, another app, let go of at once", "0 press $key, 1000 profile other end, 1200 release $key"),
         one(3, &new, "an instruction, an app without one, its end key", "0 press $key, 60 release $key, 500 press $spoken, 560 release $spoken, 1000 profile no instruction, 1500 press $key, 1560 release $key, 2000 finished"),
         one(4, &new, "the lost release of the end key", "0 press $key, 60 release $key, 1000 press $key, 1060 lose the release of $key, 2000 finished, 3000 press $key, 3100 release $key"),
         one(5, &f8, "a key of the instruction's in a text", "0 press $key, 60 release $key, 500 press f8, 560 release f8, 1000 press $key, 1060 release $key, 1500 finished"),
-        one(6, &error, "tap, the instruction's key, tap", "0 press $key, 60 release $key, 500 press $spoken, 560 release $spoken, 1000 press $key, 1060 release $key, 1500 finished"),
         one(7, &f9, "the prefix and its letter within 30 ms", "0 press ctrl+f9, 20 press t, 80 release ctrl+f9, 200 release t, 1000 press t, 1060 release t"),
         one(8, &two, "a key without a box goes up in a state", "0 press $key, 60 release $key, 500 press ctrl+f9, 1000 press $key, 1060 release $key, 1500 finished, 2000 press ctrl+f7, 2060 release ctrl+f7, 2500 release ctrl+f9"),
         one(9, &open, "a start drawn to show, at a key held back, tapped", "0 press ctrl+x, 100 release ctrl+x, 1000 press $key, 1060 release $key, 1500 finished"),
-        one(10, &release, "a key that starts once it goes up, and the cross", "0 press ctrl+f8, 60 release ctrl+f8, 1000 cancel, 1500 press $key, 1560 release $key, 2000 press ctrl+f8, 2060 release ctrl+f8, 2500 to rest, 3000 press $key, 3060 release $key"),
-        one(11, &new, "it breaks while one is worked on, and the next is begun before that one's end", &format!("{AT_WORK}, 1200 breaks, 1500 press $key, 1560 release $key, 2000 finished, 3000 press $key, 3060 release $key, 4000 press $key, 4060 release $key")),
+        one(10, &users, "tapped, ctrl+tab", "0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+tab, 1060 release ctrl+tab, 1500 press return, 1560 release return, 2000 finished"),
+        one(11, &users, "shift+space held, shift+return", "0 press shift+space, 1000 press shift+return, 1060 release shift+return, 1500 release shift+space, 2000 finished"),
+        one(12, &release, "a key that starts once it goes up, and the cross", "0 press ctrl+f8, 60 release ctrl+f8, 1000 cancel, 1500 press $key, 1560 release $key, 2000 press ctrl+f8, 2060 release ctrl+f8, 2500 to rest, 3000 press $key, 3060 release $key"),
+        one(13, &new, "it breaks while one is worked on, and the next is begun before that one's end", &format!("{AT_WORK}, 1200 breaks, 1500 press $key, 1560 release $key, 2000 finished, 3000 press $key, 3060 release $key, 4000 press $key, 4060 release $key")),
+        one(14, &undrawn, "held on, and let go of", "0 press ctrl+x, 1000 release ctrl+x, 5000 press v, 5060 release v, 6000 press ctrl+space, 6060 release ctrl+space, 7000 finished"),
     ]
 }
 

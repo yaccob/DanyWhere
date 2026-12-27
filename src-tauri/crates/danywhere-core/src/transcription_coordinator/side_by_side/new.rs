@@ -8,6 +8,8 @@ use super::{Flow, Recorded, Seen, Setup, Shown, Stands, What};
 
 /// **Name the new flow here.**
 pub(super) type New = Second;
+/// Whether that is still today's, a second time.
+pub(super) const IS_TODAYS: bool = true;
 
 /// A mistake a flow could have, as a person would meet it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -994,7 +994,7 @@ fn the_same_key_starts_an_instruction_in_another_circle() {
 
 /// A press that ends a recording of a spoken instruction in the factory's
 /// workflow.
-pub(super) fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Option<Exit> {
+fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Option<Exit> {
     let library = settings.keyboard_implementation;
     let kept = KeptWorkflows::default().of(settings, platform, library);
     let phases = crate::workflow::phases_of(&kept.made.workflow);

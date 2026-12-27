@@ -4,14 +4,19 @@
 //! is a mistake. The places are read off what goes in, the workflow and what
 //! today's flow does, never off what the new one does.
 //!
+//! The numbers are those of the list the user was told; 2 (the hold time
+//! counting anew at a change of the app) and 6 (a workflow with an error) were
+//! struck off it when today's flow, played, turned out to do the same. 12 to
+//! 14 are mistakes of today's flow this comparison found.
+//!
 //! What today does in each of them is held in `side_by_side/meant.txt`.
 //!
 //! [`sequences`]: super::sequences
 
 use super::play::{Moment, Of};
-use super::{Event, Recorded, Seen, Setup, What, HOLD_MS};
+use super::{Event, Recorded, Seen, Setup, What};
 use crate::profiles::DEFAULT_PROFILE_ID;
-use crate::workflow::{Action, Kept, KeptWorkflows, On, Workflow};
+use crate::workflow::{Action, Kept, KeptWorkflows, On};
 
 /// Today a press within this of another counts for nothing.
 const BOUNCES_MS: u64 = 30;
@@ -27,19 +32,12 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 11] = [
+pub(super) const MEANT: [Meant; 12] = [
     Meant {
         nr: 1,
         name: "a start at a release while the last dictation is worked on",
         today: "it is lost",
         then: "it waits, and records once the last dictation is worked through",
-    },
-    Meant {
-        nr: 2,
-        name: "another app right after a long hold",
-        today:
-            "the hold time counts anew from the change, so a release right after it ends nothing",
-        then: "what is held stays held: the release ends the recording",
     },
     Meant {
         nr: 3,
@@ -58,12 +56,6 @@ pub(super) const MEANT: [Meant; 11] = [
         name: "a key that does nothing now, during a recording",
         today: "every key that does something in some recording is taken from the app in front",
         then: "only those that do something now; the others reach the app",
-    },
-    Meant {
-        nr: 6,
-        name: "a workflow with an error",
-        today: "the lists of keys decide by rules of their own",
-        then: "the workflow those lists make runs",
     },
     Meant {
         nr: 7,
@@ -85,15 +77,33 @@ pub(super) const MEANT: [Meant; 11] = [
     },
     Meant {
         nr: 10,
+        name: "the instruction's key with a modifier nothing holds down",
+        today: "it is taken as the instruction's key all through a recording",
+        then: "it is another combination, and the app's in front",
+    },
+    Meant {
+        nr: 11,
+        name: "an end key with the modifier of the key that holds the recording",
+        today: "the lists say which of the two ends it is",
+        then: "the box of that very combination goes first",
+    },
+    Meant {
+        nr: 12,
         name: "a recording begun at a release that is cancelled, or doesn't open",
         today: "back in the state that waits for that release: no key does anything any more",
         then: "back in the last state in which nothing was recorded and no key was down",
     },
     Meant {
-        nr: 11,
+        nr: 13,
         name: "something in the flow breaks while a dictation is worked on",
         today: "the end of that dictation ends the next recording for the coordinator alone",
         then: "each end carries its dictation's number; another's counts for nothing",
+    },
+    Meant {
+        nr: 14,
+        name: "a secret recording held on, with no box that shows it or drops it",
+        today: "it records on unseen once the key is up",
+        then: "it is dropped when its key goes up, and the app in front gets the key",
     },
 ];
 
@@ -153,6 +163,30 @@ fn starts_at_release(kept: &Kept, keys: &str) -> bool {
     })
 }
 
+/// Whether a press of `keys` is one no box names as it is, though one names
+/// its main key with fewer modifiers; and then whether a key of `held` was
+/// pressed with one of its modifiers.
+fn by_another_combination(kept: &Kept, keys: &str, held: &[&str]) -> Option<bool> {
+    let modifiers = |keys: &str| -> Vec<String> {
+        let mut parts: Vec<String> = keys.split('+').map(str::to_string).collect();
+        parts.pop();
+        parts
+    };
+    let own = modifiers(keys);
+    let boxes = kept.made.workflow.exits.iter();
+    let named = boxes.filter(|exit| exit.on == On::Press);
+    let fewer = named.filter_map(|exit| exit.keys.as_deref()).any(|one| {
+        let its = modifiers(one);
+        main_key(one) == main_key(keys)
+            && its.len() < own.len()
+            && its.iter().all(|modifier| own.contains(modifier))
+    });
+    let shared = held
+        .iter()
+        .any(|one| modifiers(one).iter().any(|modifier| own.contains(modifier)));
+    fewer.then_some(shared)
+}
+
 /// Whether a box at the press of `keys` begins a recording that shows.
 fn starts_openly(kept: &Kept, keys: &str) -> bool {
     kept.made.workflow.exits.iter().any(|exit| {
@@ -165,18 +199,6 @@ fn starts_openly(kept: &Kept, keys: &str) -> bool {
                 .steps
                 .iter()
                 .any(|step| step.action == Action::StartRecording)
-    })
-}
-
-/// Whether the defaults' stored workflow has a step this version doesn't
-/// know, and so doesn't run.
-fn has_an_error(setup: &Setup) -> bool {
-    let values = setup.settings.default_values.as_ref();
-    let stored = values.and_then(|values| values.workflow.as_ref());
-    let workflow = stored.and_then(|stored| Workflow::from_json(stored).ok());
-    workflow.is_some_and(|workflow| {
-        let mut steps = workflow.exits.iter().flat_map(|exit| &exit.steps);
-        steps.any(|step| matches!(step.action, Action::Unknown(_)))
     })
 }
 
@@ -193,11 +215,6 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
     let mut at_work = 0usize;
     // The keys down, each with the number and the moment of its press.
     let mut down: Vec<(&str, usize)> = Vec::new();
-    // What became of the last change of the profile during a recording.
-    let mut held_at_change: Option<(&str, u64)> = None;
-    if has_an_error(setup) {
-        add(6, None, 0..end);
-    }
     // Whether the recording that runs began at a release.
     let mut at_a_release = false;
     for (nr, event) in events.iter().enumerate() {
@@ -218,6 +235,15 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if again && recorded.is_none() {
                     add(4, None, nr..end);
                 }
+                if recorded.is_some() {
+                    let of = workflow(setup, layer);
+                    let held: Vec<&str> = down.iter().map(|(one, _)| *one).collect();
+                    match by_another_combination(&of, keys, &held) {
+                        Some(true) => add(11, None, nr..end),
+                        Some(false) => add(10, None, nr..end),
+                        None => {}
+                    }
+                }
                 let mut seen = of_event(nr).flat_map(|moment| &moment.seen);
                 if seen.any(|one| *one == Seen::Begins(Recorded::Secret))
                     && starts_openly(&workflow(setup, layer), keys)
@@ -234,9 +260,9 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if at_work > 0 && starts_at_release(&workflow(setup, layer), keys) {
                     add(1, None, nr..end);
                 }
-                let long = |(held, at): &(&str, u64)| *held == keys && event.at - at < HOLD_MS;
-                if held_at_change.as_ref().is_some_and(long) {
-                    add(2, None, nr..end);
+                let last = of_event(nr).last();
+                if last.is_some_and(|moment| moment.stands.records == Some(Recorded::Secret)) {
+                    add(14, None, nr..end);
                 }
                 if let Some(at) = down.iter().rposition(|(one, _)| one == keys) {
                     let (_, pressed) = down.remove(at);
@@ -277,22 +303,19 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                     if !same {
                         add(3, None, nr..over.map_or(end, |over| over + 1));
                     }
-                    let long =
-                        |(_, pressed): &&(&str, usize)| event.at - events[*pressed].at >= HOLD_MS;
-                    held_at_change = down.iter().find(long).map(|(keys, _)| (*keys, event.at));
                 }
             }
             What::Escape | What::Cancel if at_a_release && recorded.is_some() => {
-                add(10, None, nr..end);
+                add(12, None, nr..end);
             }
-            What::Breaks => add(11, None, nr..end),
+            What::Breaks => add(13, None, nr..end),
             What::Finished | What::Failed => at_work = at_work.saturating_sub(1),
             _ => {}
         }
         if matches!(event.what, What::Release(_)) {
             let mut seen = of_event(nr).flat_map(|moment| &moment.seen);
             if seen.any(|one| matches!(one, Seen::NotOpened)) {
-                add(10, None, nr..end);
+                add(12, None, nr..end);
             }
         }
         if of_event(nr).any(|moment| moment.seen.iter().any(|one| matches!(one, Seen::Begins(_)))) {

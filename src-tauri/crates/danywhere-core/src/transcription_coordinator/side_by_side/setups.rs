@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use super::super::workflow_proof::{library_name, system_name};
 use super::super::workflow_states::{
-    doing, edited, ending, exit, exits, factory, known, spoken_end, App, REST_, THREE, TWO,
+    doing, edited, ending, exit, exits, factory, known, App, REST_, THREE, TWO,
 };
 use super::{Setup, HOLD_MS};
 use crate::append_text::KeyPlatform;
@@ -48,12 +48,12 @@ pub(super) fn other_end(platform: KeyPlatform) -> &'static str {
     }
 }
 
-/// The key of [`OTHER_KEYS`]: F5, on Linux with the modifiers without which
-/// it isn't registered there.
+/// The key of [`OTHER_KEYS`]: F5, with the modifiers a key that starts needs
+/// off macOS.
 pub(super) fn other_key(platform: KeyPlatform) -> &'static str {
     match platform {
-        KeyPlatform::Linux => "ctrl+alt+f5",
-        _ => "f5",
+        KeyPlatform::Macos => "f5",
+        _ => "ctrl+alt+f5",
     }
 }
 
@@ -138,6 +138,15 @@ pub(super) fn changes_app(of: &Setup) -> Arc<Setup> {
     let edits = vec![Edit::SetHoldMs { ms: LONGER_MS }];
     let settings = edited(&settings, LONGER, edits, platform);
     setup("changes-app", platform, of.library, settings)
+}
+
+/// The keys the user of the app has (`workflow::tests::users_keys`), and
+/// [`PROFILES`]' first three.
+pub(super) fn users(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let keys = crate::workflow::tests::users_keys::users_keys();
+    let settings = of_lists("", platform, library, &keys).settings.clone();
+    let settings = with_profiles(settings, platform);
+    setup("the user's keys", platform, library, settings)
 }
 
 /// The keys of `values` alone.
@@ -248,13 +257,64 @@ pub(super) fn starts_at_release(
     changed("starts-at-release", platform, library, edits)
 }
 
+/// The press that ends a spoken instruction which no key holds.
+fn end_of_the_instruction(settings: &AppSettings, platform: KeyPlatform) -> Exit {
+    let boxes = exits(settings, platform);
+    let waits = |circle: u32| {
+        let mut out = boxes.iter().filter(|exit| exit.from == circle);
+        out.any(|exit| matches!(exit.on, On::Release | On::Time))
+    };
+    let ends = |exit: &&Exit| {
+        let mut steps = exit.steps.iter();
+        exit.on == On::Press
+            && !waits(exit.from)
+            && steps.any(|step| step.action == Action::PostProcessWithInstruction)
+    };
+    let found = boxes.iter().find(ends);
+    found.expect("an end of an instruction").clone()
+}
+
+/// ⌃F8 starts a recording that runs on after a tap; held for its hold time it
+/// goes on to the instruction. The factory's keys end either.
+pub(super) fn instructs_once_held(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Arc<Setup> {
+    let settings = factory(platform, library);
+    let end = end_of_the_instruction(&settings, platform);
+    let free = known(&settings, platform);
+    let cuts = |exit: &Exit| {
+        let begins = |step: &crate::workflow::Step| step.action == Action::StartInstruction;
+        exit.from == free.free && exit.on == On::Press && exit.steps.iter().any(begins)
+    };
+    let cut = exits(&settings, platform).into_iter().find(cuts);
+    let cut = cut.expect("a cut to the instruction");
+    let edits = vec![
+        doing(
+            exit(REST_, On::Press, "ctrl+f8", TWO),
+            &[Action::StartRecording],
+        ),
+        Edit::AddExit {
+            from: TWO,
+            on: On::Time,
+            keys: Some("ctrl+f8".to_string()),
+            ms: None,
+            to: Target::Circle(end.from),
+            steps: cut.steps.clone(),
+            like: Some(cut.id.clone()),
+        },
+        exit(TWO, On::Release, "ctrl+f8", Target::Circle(free.free)),
+    ];
+    changed("instructs-once-held", platform, library, edits)
+}
+
 /// F8 ends a spoken instruction, and does nothing in a text.
 pub(super) fn f8_in_the_instruction(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Arc<Setup> {
     let settings = factory(platform, library);
-    let end = spoken_end(&settings, platform).expect("an end of an instruction");
+    let end = end_of_the_instruction(&settings, platform);
     let edits = vec![ending(Target::Circle(end.from), "f8", REST_, &end)];
     changed("f8-in-the-instruction", platform, library, edits)
 }
@@ -331,9 +391,9 @@ fn without_box(
         .filter(|exit| {
             gone.iter().any(|(on, action)| {
                 exit.on == *on
-                    && action.as_ref().is_none_or(|action| {
-                        exit.steps.iter().any(|step| step.action == *action)
-                    })
+                    && action
+                        .as_ref()
+                        .is_none_or(|action| exit.steps.iter().any(|step| step.action == *action))
             })
         })
         .map(|exit| Edit::RemoveExit { exit: exit.id })
