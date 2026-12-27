@@ -2953,6 +2953,13 @@
         "no_library": "Als Tastatur-Implementierung ist „Keine“ gewählt: DanyWhere meldet keine Tasten an, die Tasten im Diagramm bewirken hier also nichts; die Befehle von außen starten eine Textaufnahme und schließen sie ab.",
         "desktop": "Unter Wayland vergibt der Desktop die Tastenkürzel: Die Tasten im Diagramm wirken erst, wenn du sie in den Einstellungen des Desktops belegst."
       },
+      "deadEnd": {
+        "here": "Von hier führt keine Taste zurück in die Ruhe.",
+        "note": "{{states}}: Von dort führt keine Taste zurück in die Ruhe.",
+        "fix": "Füge dem Zustand einen Ausgang hinzu, der in die Ruhe führt, oder entferne alle Kästen, die zu ihm führen: Dann verschwindet er.",
+        "stuck": "Stehst du gerade in einem solchen Zustand, bringt dich „{{toRest}}“ im Tray-Menü heraus.",
+        "recording": "Läuft dort eine Aufnahme, kannst du sie abbrechen."
+      },
       "withoutEnd": {
         "here": "Von hier führt keine Taste zum Text der Aufnahme. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
         "commands": "Von außen beendet sie auch: {{commands}}.",

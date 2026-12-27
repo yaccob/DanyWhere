@@ -21,6 +21,7 @@ import { says } from "@/lib/windowKeys";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { doingThere, standSentence } from "./pictureSentence";
+import { warningAt } from "./withoutEnd";
 import {
   circleAt,
   walk,
@@ -76,6 +77,7 @@ export const usePictureKeys = ({
   const picking = takes === "circles";
   const at = stand?.at ?? null;
   const box = boxOf(drawn, at);
+  const there = box ? null : circleOf(drawn, at);
 
   const onKey = (event: React.KeyboardEvent, marked: boolean): boolean => {
     if (!drawn || !stand || event.shiftKey || keyCaptureRuns()) return false;
@@ -145,10 +147,24 @@ export const usePictureKeys = ({
         say("pan", key("shift")),
       ];
 
+  const warning =
+    view && there ? warningAt(view, there, t, !!editing?.editable) : null;
   return {
     onKey,
-    sentence: drawn && view ? standSentence(drawn, view, at, os, t) : "",
-    doing: drawn && view ? doingThere(drawn, view, at, os, t) : "",
+    sentence:
+      drawn && view
+        ? [standSentence(drawn, view, at, os, t), warning?.what]
+            .filter(Boolean)
+            .join(" ")
+        : "",
+    // What to do stands above the diagram already, so it is said here for a
+    // screen reader alone: a third line would move the picture.
+    doing:
+      drawn && view
+        ? [warning?.todo, doingThere(drawn, view, at, os, t)]
+            .filter(Boolean)
+            .join(" ")
+        : "",
     keys: keys.join(" · "),
   };
 };

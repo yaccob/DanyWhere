@@ -36,3 +36,14 @@ export const drawnIn = async (
 };
 export const named = (drawn: Drawn, name: string) =>
   drawn.states.filter((one) => one.name === name);
+
+/** What the program answers once the box of `exit` is gone from the workflow
+ * `n`: its ways, and no other state, since none loses its last way in. */
+export const without = (n: number, exit: string) => {
+  const { view, editing } = structuredClone(STATES[n]);
+  view.diagram.transitions = view.diagram.transitions.filter(
+    (way) => way.exit !== exit,
+  );
+  editing.exits = editing.exits.filter(({ id }) => id !== exit);
+  return { view, editing };
+};

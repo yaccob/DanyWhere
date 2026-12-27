@@ -1,0 +1,270 @@
+// DanyWhere: the states no key leads back to rest from (`deadEnds`): each is
+// marked in the picture as a recording no key ends is, and the page says of
+// it what that means, what to do and how one gets out: above the diagram, in
+// the sentence of where the keyboard stands, in the state's field and in the
+// list. Where nothing can be changed it says no word of changing it.
+import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
+import type { WorkflowEditing, WorkflowView } from "@/bindings";
+import { drawView } from "@/lib/workflowDiagram/drawView";
+import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
+import type { T } from "@/lib/workflowDiagram/fromView";
+import i18n from "i18next";
+import { mockCommand, ok } from "@/test/bindings-mock";
+import { settingsWith } from "@/test/fixtures";
+import { press, renderPage, settle } from "@/test/render";
+import { setOsType } from "@/test/tauri-mock";
+import { rawTextIn } from "@/test/visible";
+import { STATES, without } from "./testdata/stateWorkflows";
+import views from "./testdata/views.json";
+import { WorkflowSettings } from "./WorkflowSettings";
+import { deadEnds, warningPlace } from "./withoutEnd";
+
+setDefaultTimeout(60_000);
+afterEach(cleanup);
+
+const HERE = "No key leads back to rest from here.";
+const FIX =
+  "Give the state an exit that leads to rest, or remove every box that leads to it: then it disappears.";
+const STUCK =
+  "If you are in such a state right now, “Back to Rest” in the tray menu takes you out.";
+const RECORDING = "If a recording runs there, you can cancel it.";
+
+/** The circles of `view` that `deadEnds` finds, with the keys down there. */
+const dead = (view: WorkflowView) =>
+  [...deadEnds(view)].map((index) => {
+    const { circle, held } = view.diagram.states[index];
+    return [circle, ...held].join(" ");
+  });
+
+test("a workflow whose states all lead back has none", () => {
+  for (const { view } of STATES) expect(dead(view)).toEqual([]);
+  // One start key, and no key that ends its recording.
+  const { "one-start-key": noEnd, ...others } = views as unknown as Record<
+    string,
+    WorkflowView | null
+  >;
+  for (const view of Object.values(others))
+    if (view?.diagram) expect(dead(view)).toEqual([]);
+  expect(dead(noEnd!)).toEqual(["1 ctrl+space", "1"]);
+});
+
+test("the state whose last box is gone is one", () => {
+  expect(dead(without(1, "w2").view)).toEqual(["9"]);
+});
+
+test("and so is each that only leads on to one, a recording too", () => {
+  expect(dead(without(4, "w2").view)).toEqual(["9", "10 t", "10"]);
+});
+
+test("a way back that no key takes here is none", () => {
+  const { view } = structuredClone(STATES[1]);
+  view.unreached_transitions = [7];
+  expect(dead(view)).toEqual(["9"]);
+  // Nothing leads there either: nobody can be in it here.
+  expect(dead({ ...view, unreached_states: [3] })).toEqual([]);
+  // No key is heard at all, which the page says once.
+  expect(dead({ ...view, keys_unheard: "desktop" })).toEqual([]);
+});
+
+interface Shown {
+  view: WorkflowView;
+  editing: WorkflowEditing;
+}
+const show = async ({ view, editing }: Shown, editable = true) => {
+  setOsType("linux");
+  mockCommand("getWorkflowView", async () => ok(view));
+  mockCommand("getWorkflowEditing", async () => ({ ...editing, editable }));
+  await renderPage(<WorkflowSettings />, { settings: settingsWith({}) });
+  await screen.findByTestId("workflow-picture", {}, { timeout: 20_000 });
+  await settle();
+};
+const marks = () =>
+  screen.getByTestId("workflow-marks").querySelectorAll("[data-warned]").length;
+const messages = () => screen.getByTestId("workflow-messages").textContent!;
+const stands = () => screen.getByTestId("workflow-stand").textContent!;
+const list = () => screen.getByTestId("workflow-list");
+const key = async (name: string) => {
+  await act(async () => {
+    fireEvent.keyDown(document.activeElement!, { key: name });
+  });
+  await settle();
+};
+/** Goes over the picture by keyboard until the sentence holds `text`. */
+const goTo = async (text: string) => {
+  await act(async () => screen.getByTestId("workflow-picture").focus());
+  // From rest over its boxes, one after the other, and along its line on.
+  for (let down = 0; down < 6 && !stands().includes(text); down++) {
+    await key("Home");
+    await key("ArrowRight");
+    for (let i = 0; i < down; i++) await key("ArrowDown");
+    await key("ArrowRight");
+  }
+  expect(stands()).toContain(text);
+};
+
+test("without one the page has no mark and no word of it", async () => {
+  await show(STATES[1]);
+  expect(marks()).toBe(0);
+  expect(document.body.textContent).not.toContain("back to rest from");
+});
+
+test("one is marked, named above the diagram at once, and said where one stands, in its field and in the list", async () => {
+  await show(without(1, "w2"));
+  expect(marks()).toBe(1);
+  const named = /(State \d+ · English): no key leads back to rest from there\./;
+  expect(messages()).toMatch(named);
+  expect(messages()).toContain(`${FIX} ${STUCK}`);
+  expect(messages()).not.toContain(RECORDING);
+  const says = `${HERE} ${FIX} ${STUCK}`;
+  await press(screen.getByText("As a List"));
+  // No box leaves it, so it stands below the table, once.
+  expect(document.body.textContent!.split(says)).toHaveLength(2);
+  await goTo(says);
+  await key("Enter");
+  expect(screen.getByTestId("workflow-without-end").textContent!.trim()).toBe(
+    says,
+  );
+  expect(rawTextIn()).toEqual([]);
+});
+
+test("a recording that only leads into one is marked too, and can be cancelled", async () => {
+  await show(without(4, "w2"));
+  expect(marks()).toBe(3);
+  expect(messages()).toContain(`${FIX} ${STUCK} ${RECORDING}`);
+  expect(messages().match(/state \d+/gi)).toHaveLength(3);
+  await press(screen.getByText("As a List"));
+  const text = list().textContent!;
+  expect(text.split(`${HERE} ${FIX} ${STUCK}`)).toHaveLength(2);
+  expect(text.split(`${HERE} ${FIX} ${RECORDING}`)).toHaveLength(3);
+});
+
+test("a recording no key ends keeps its sentence, and says what to do where it leads nowhere", async () => {
+  const shown = without(4, "w4");
+  shown.view.without_end = [
+    { state: 7, commands: [] },
+    { state: 9, commands: [] },
+  ];
+  expect(dead(shown.view)).toEqual(["10 t", "10"]);
+  await show(shown);
+  expect(marks()).toBe(2);
+  await press(screen.getByText("As a List"));
+  const text = document.body.textContent!;
+  expect(
+    text.split(`inserts the text without a language model. ${FIX}`),
+  ).toHaveLength(3);
+  expect(text).not.toContain(HERE);
+});
+
+test("where nothing can be changed it is marked and said, without a word of changing it", async () => {
+  await show(without(1, "w2"), false);
+  expect(marks()).toBe(1);
+  expect(messages()).toContain(`from there. ${STUCK}`);
+  await goTo(`${HERE} ${STUCK}`);
+  expect(document.body.textContent).not.toContain(FIX);
+});
+
+test("the check's own word for it isn't said beside it", async () => {
+  const shown = without(1, "w2");
+  const hint = { error: true, exit: null, keys: null, command: null };
+  shown.view.hints = [{ ...hint, code: "no-way-to-rest" }];
+  await show(shown);
+  expect(screen.queryByTestId("workflow-notes") === null).toBe(true);
+  cleanup();
+  await show({
+    ...STATES[1],
+    view: { ...STATES[1].view, hints: shown.view.hints },
+  });
+  expect(
+    within(screen.getByTestId("workflow-messages")).getByTestId(
+      "workflow-notes",
+    ).textContent,
+  ).toContain("no way leads back to rest");
+});
+
+/** Whether the frames share any area. */
+const meet = (a: DrawnAt, b: DrawnAt) =>
+  Math.min(a.x + a.width, b.x + b.width) > Math.max(a.x, b.x) &&
+  Math.min(a.y + a.height, b.y + b.height) > Math.max(a.y, b.y);
+const covered = (drawn: Drawn, at: DrawnAt, own: number): string[] => [
+  ...drawn.boxes.filter((box) => meet(at, box.at)).map(({ k }) => `box ${k}`),
+  ...drawn.states
+    .filter(({ id, at: circle }) => id !== own && meet(at, circle))
+    .map(({ number }) => `circle ${number}`),
+  // Each line, every 2 pixels.
+  ...drawn.lines
+    .filter(({ points }) =>
+      points.slice(1).some(([x, y], i) => {
+        const [a, b] = points[i];
+        const steps = Math.ceil(Math.hypot(x - a, y - b) / 2);
+        return Array.from({ length: steps + 1 }, (_, n) => n / steps).some(
+          (part) =>
+            meet(at, {
+              x: a + (x - a) * part - 0.5,
+              y: b + (y - b) * part - 0.5,
+              width: 1,
+              height: 1,
+            }),
+        );
+      }),
+    )
+    .map(({ k }) => `line ${k}`),
+];
+
+test("the triangle lies in the picture, at its circle, on no number, name, line, box or other circle, in every workflow at hand", async () => {
+  const t = i18n.getFixedT("de") as unknown as T;
+  let places = 0;
+  for (const { view, editing } of [
+    ...STATES,
+    without(1, "w2"),
+    without(4, "w2"),
+  ]) {
+    const names = editing.circle_names;
+    const drawn = await drawView(
+      view,
+      "linux",
+      t,
+      undefined,
+      true,
+      undefined,
+      names,
+    );
+    for (const circle of drawn.states) {
+      const at = warningPlace(drawn, circle);
+      const middle = {
+        x: circle.at.x + circle.at.width / 2,
+        y: circle.at.y + circle.at.height / 2,
+      };
+      const says = covered(drawn, at, circle.id);
+      if (meet(at, { x: middle.x - 6, y: middle.y - 6, width: 12, height: 12 }))
+        says.push("number");
+      if (
+        circle.name &&
+        meet(at, {
+          x: middle.x - circle.name.length * 4,
+          y: circle.at.y + circle.at.height + 5,
+          width: circle.name.length * 8,
+          height: 14,
+        })
+      )
+        says.push("name");
+      if (!meet(at, circle.at)) says.push("away");
+      if (
+        at.x < 0 ||
+        at.y < 0 ||
+        at.x + at.width > drawn.width ||
+        at.y + at.height > drawn.height
+      )
+        says.push("outside");
+      expect([circle.number, says]).toEqual([circle.number, []]);
+      places++;
+    }
+  }
+  expect(places).toBeGreaterThan(80);
+});
