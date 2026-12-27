@@ -87,7 +87,23 @@ impl Walk {
     /// The walk through `workflow` whose states name `asked` too wherever
     /// they are down, also where nothing waits for them.
     pub fn with_keys(workflow: &Workflow, asked: &[String]) -> Self {
-        let ways = Ways::of(workflow, asked);
+        Self::by(&Ways::of(workflow, asked))
+    }
+
+    /// The walk through `workflow` whose states name `keys` wherever they
+    /// are down, with whether their hold time passed, also where nothing
+    /// waits for either. A box of their press that does nothing puts them
+    /// down only where something ahead waits for it: elsewhere the state
+    /// ignores the key.
+    pub fn of_key(workflow: &Workflow, keys: &str) -> Self {
+        let mut ways = Ways::of(workflow, &[]);
+        if let Some(asked) = Keys::of(keys) {
+            ways.name_everywhere(asked);
+        }
+        Self::by(&ways)
+    }
+
+    fn by(ways: &Ways) -> Self {
         let mut walk = Walk {
             states: Vec::new(),
             edges: Vec::new(),
@@ -244,6 +260,9 @@ struct Ways<'w> {
     awaited: Awaited,
     /// The keys whose hold time can still matter there.
     timed: Awaited,
+    /// The key asked for ([`Walk::of_key`]) and the circles nothing waits
+    /// for it in or ahead of.
+    ignored_in: Option<(Keys, HashSet<u32>)>,
 }
 
 impl<'w> Ways<'w> {
@@ -272,6 +291,7 @@ impl<'w> Ways<'w> {
             index,
             awaited: Awaited::new(),
             timed: Awaited::new(),
+            ignored_in: None,
         };
         let asked: Vec<Keys> = asked.iter().filter_map(|keys| Keys::of(keys)).collect();
         let surely = ways.surely_down();
@@ -295,6 +315,35 @@ impl<'w> Ways<'w> {
             }
         }
         ways
+    }
+
+    /// Every state names `asked` where it is down.
+    fn name_everywhere(&mut self, asked: Keys) {
+        let mut ignored_in = HashSet::new();
+        for (circle, awaited) in &mut self.awaited {
+            let timed = self.timed.get_mut(circle).expect("the same circles");
+            let mut waited_for = false;
+            for (at, key) in self.pressed.iter().enumerate() {
+                if asked.same_key(key) {
+                    waited_for |= std::mem::replace(&mut awaited[at], true);
+                    timed[at] = true;
+                }
+            }
+            if !waited_for {
+                ignored_in.insert(*circle);
+            }
+        }
+        self.ignored_in = Some((asked, ignored_in));
+    }
+
+    /// Whether `exit`, a press of `keys`, says that its state ignores them.
+    fn ignores(&self, exit: &Exit, keys: &Keys) -> bool {
+        self.ignored_in.as_ref().is_some_and(|(asked, circles)| {
+            exit.to == exit.from
+                && exit.steps.is_empty()
+                && asked.same_key(keys)
+                && circles.contains(&exit.from)
+        })
     }
 
     fn out_of(&self, circle: u32) -> &[Way<'w>] {
@@ -428,6 +477,9 @@ impl<'w> Ways<'w> {
                     }
                 }
                 (On::Press, Some(keys)) => {
+                    if self.ignores(exit, keys) {
+                        continue;
+                    }
                     if state.held.len() < MOST_HELD && !down().any(|down| down.same_key(keys)) {
                         let name = exit.keys.as_deref().unwrap_or_default().trim();
                         let mut held = state.held.clone();

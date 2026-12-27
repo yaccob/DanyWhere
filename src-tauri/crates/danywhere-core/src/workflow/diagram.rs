@@ -173,7 +173,7 @@ fn modifiers_of(combo: &str) -> Modifiers {
 
 /// The main key of `combo`, spelled as the workflow spells keys; a
 /// combination of modifiers only, and [`OTHER_KEY`], as they are.
-fn main_key(combo: &str) -> String {
+pub(super) fn main_key(combo: &str) -> String {
     match hotkey(combo) {
         Some(Hotkey { key: Some(key), .. }) => Hotkey {
             modifiers: Modifiers::empty(),
