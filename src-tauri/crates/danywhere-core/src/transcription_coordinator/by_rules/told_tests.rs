@@ -13,6 +13,7 @@ use crate::workflow::{CircleChange, Followed, Kept};
 
 /// One thing the app is told or asked to do ([`EffectRunner`]).
 #[derive(Debug, Clone)]
+#[allow(dead_code)] // Read through `Debug` ([`Word::said`]).
 pub(in super::super) enum Word {
     /// A recording starts, is cut, ends: what [`Desk::did`] says.
     Does(String),
@@ -427,7 +428,7 @@ fn a_word_left_out_or_late_is_found_whichever_it_is() {
         for puts_in in mistakes {
             let found = setups.iter().any(|(made, with)| {
                 let desk = desk_of(LINUX, made);
-                let mut both = Both::at(&desk, *with);
+                let both = Both::at(&desk, *with);
                 puts_in(&mut both.new.shared.app().told, kind);
                 let mut found = Compared::default();
                 let (keys, mut done) = (keys_of(&desk), Vec::new());
