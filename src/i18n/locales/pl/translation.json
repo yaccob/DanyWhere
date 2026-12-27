@@ -1715,6 +1715,7 @@
           "deleteActiveIn": "„{{name}}” jest aktywny tutaj: {{profiles}}. Usunięcie zabierze go ze wszystkich.",
           "runsAlone": "Ten prompt nadal zawiera ${output}, więc działa sam: dopóki jest aktywny, pozostałe aktywne prompty są pomijane.",
           "runsAloneBadge": "Działa sam",
+          "unsaved": "Niezapisane",
           "length_zero": "{{count}} znaków",
           "length_one": "{{count}} znak",
           "length_two": "{{count}} znaki",

@@ -1,7 +1,8 @@
 // DanyWhere: the prompt library as an editable list (idea 1, E2). Each
 // prompt is one row (sidecar qa 2026-12-02_2350, V4): its name, the length
 // of its text and a pencil that opens the editor under the row; a prompt
-// that runs alone says so in a badge. "Active" decides whether it runs, and
+// that runs alone says so in a badge, and so does one with something begun
+// and not saved. "Active" decides whether it runs, and
 // the active ones carry their number (1, 2, 3 …), the order they run in. Entries move by dragging
 // their handle (pointer events: Tauri's file drop, on by default, turns
 // HTML5 drag and drop off on Windows), with ↑/↓ while the handle has the
@@ -11,7 +12,7 @@
 // A controlled component: it shows `prompts` in `order` and reports a new
 // order through `onOrderChange`, so it can edit any profile's order (or the
 // defaults'); the library itself changes through the callbacks.
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GripVertical, Pencil } from "lucide-react";
 import type { LLMPrompt, PromptOrderEntry } from "@/bindings";
@@ -33,6 +34,7 @@ import {
   promptDraftIs,
   setPromptDraft,
   storedDraft,
+  usePromptUnsaved,
 } from "./promptUndo";
 import { followPointer } from "@/lib/dragCancel";
 import { titleWhenCut } from "@/lib/cutText";
@@ -110,6 +112,20 @@ const PlaceField = React.forwardRef<
 });
 PlaceField.displayName = "PlaceField";
 
+/** Says of a prompt that what is begun in its editor isn't saved; the button
+ * that opens the editor is described by it (`id`). */
+const UnsavedBadge: React.FC<{ id: string }> = ({ id }) => {
+  const { t } = useTranslation();
+  return (
+    <span
+      id={id}
+      className="shrink-0 whitespace-nowrap rounded-full bg-wash px-2 py-0.5 text-xs font-medium text-ink-2"
+    >
+      {t("settings.postProcessing.prompts.library.unsaved")}
+    </span>
+  );
+};
+
 interface Drag {
   from: number;
   to: number;
@@ -145,6 +161,8 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
   const editing = editedPrompt !== null || open === NEW_PROMPT;
   const change = (part: Partial<PromptDraft>) =>
     setPromptDraft(editedPrompt, { ...draft, ...part });
+  const isUnsaved = usePromptUnsaved();
+  const badgeId = useId();
   const [busy, setBusy] = useState(false);
   const [drag, setDragState] = useState<Drag | null>(null);
   // The window's listeners read the drag here, so a move and a release in
@@ -389,6 +407,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
         {rows.map((row, index) => {
           const { prompt } = row;
           const isEditing = editedPrompt?.id === prompt.id;
+          const unsaved = isUnsaved(prompt.id);
           return (
             <li
               key={prompt.id}
@@ -465,6 +484,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
                     count: prompt.prompt.length,
                   })}
                 </span>
+                {unsaved && <UnsavedBadge id={`${badgeId}-${index}`} />}
                 {runsAlone(prompts, fullOrder, prompt.id) && (
                   <Tooltip
                     text={t(
@@ -477,7 +497,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
                         does: named by its word, described by its text. */}
                     <button
                       type="button"
-                      className="shrink-0 cursor-help rounded-full bg-warning-wash px-2 py-0.5 text-xs font-medium text-warning focus:outline-none focus-visible:ring-1 focus-visible:ring-warning"
+                      className="shrink-0 cursor-help whitespace-nowrap rounded-full bg-warning-wash px-2 py-0.5 text-xs font-medium text-warning focus:outline-none focus-visible:ring-1 focus-visible:ring-warning"
                     >
                       {t(
                         "settings.postProcessing.prompts.library.runsAloneBadge",
@@ -491,6 +511,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
                   onClick={() => setOpen(isEditing ? null : prompt.id)}
                   disabled={busy}
                   aria-expanded={isEditing}
+                  aria-describedby={unsaved ? `${badgeId}-${index}` : undefined}
                   aria-label={t(
                     "settings.postProcessing.prompts.library.edit",
                     {
@@ -515,14 +536,18 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
       {open === NEW_PROMPT ? (
         <div className="rounded-md border border-line p-2">{editor(null)}</div>
       ) : (
-        <Button
-          onClick={() => setOpen(NEW_PROMPT)}
-          variant="primary"
-          size="md"
-          disabled={busy}
-        >
-          {t("settings.postProcessing.prompts.createNew")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            onClick={() => setOpen(NEW_PROMPT)}
+            variant="primary"
+            size="md"
+            disabled={busy}
+            aria-describedby={isUnsaved(null) ? `${badgeId}-new` : undefined}
+          >
+            {t("settings.postProcessing.prompts.createNew")}
+          </Button>
+          {isUnsaved(null) && <UnsavedBadge id={`${badgeId}-new`} />}
+        </div>
       )}
     </div>
   );

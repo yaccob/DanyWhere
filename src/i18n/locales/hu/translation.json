@@ -1715,6 +1715,7 @@
           "deleteActiveIn": "A(z) „{{name}}” prompt itt aktív: {{profiles}}. Ha törli, mindegyikből kikerül.",
           "runsAlone": "Ez a prompt még tartalmazza a ${output} helyőrzőt, ezért egyedül fut: amíg aktív, a többi aktív prompt kimarad.",
           "runsAloneBadge": "Egyedül fut",
+          "unsaved": "Nincs mentve",
           "length_zero": "{{count}} karakter",
           "length_one": "{{count}} karakter",
           "length_two": "{{count}} karakter",

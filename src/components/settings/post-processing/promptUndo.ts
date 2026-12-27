@@ -37,21 +37,33 @@ export const storedDraft = (prompt: LLMPrompt | null): PromptDraft => ({
   text: prompt?.prompt ?? "",
 });
 
-/** Keeps `draft` as what is begun; one that says what is stored is none. */
+/** Whether saving `draft` would change what is stored: the blanks at its ends
+ * aren't stored. */
+const isUnsaved = (stored: PromptDraft, draft: PromptDraft): boolean =>
+  draft.name.trim() !== stored.name.trim() ||
+  draft.text.trim() !== stored.text.trim();
+
+/** Keeps `draft` for `prompt`, held against what is stored: one that says the
+ * same, or differs in blanks only, doesn't count as unsaved. */
+const holdDraft = (prompt: LLMPrompt | null, draft: PromptDraft): void => {
+  const id = prompt?.id ?? null;
+  keepDraft(NO_PLACE, draftName(id), {
+    value: draft,
+    unsaved: isUnsaved(storedDraft(prompt), draft),
+    entry: draftEntry(id),
+  });
+};
+
+/** Keeps `draft` as what is begun; one written back to what is stored is
+ * none. */
 export const setPromptDraft = (
   prompt: LLMPrompt | null,
   draft: PromptDraft | null,
 ): void => {
-  const id = prompt?.id ?? null;
   const stored = storedDraft(prompt);
-  const begun =
-    draft !== null &&
-    (draft.name !== stored.name || draft.text !== stored.text);
-  keepDraft(
-    NO_PLACE,
-    draftName(id),
-    begun ? { value: draft, unsaved: true, entry: draftEntry(id) } : null,
-  );
+  if (draft && (draft.name !== stored.name || draft.text !== stored.text))
+    holdDraft(prompt, draft);
+  else keepDraft(NO_PLACE, draftName(prompt?.id ?? null), null);
 };
 
 const draftOf = (id: string | null): PromptDraft | null => {
@@ -59,19 +71,40 @@ const draftOf = (id: string | null): PromptDraft | null => {
   return kept ? (kept.value as PromptDraft) : null;
 };
 
-/** Whether `draft` is still what is begun for `prompt`. */
-export const promptDraftIs = (
-  prompt: LLMPrompt | null,
-  draft: PromptDraft,
-): boolean => {
-  const now = draftOf(prompt?.id ?? null) ?? storedDraft(prompt);
-  return now.name === draft.name && now.text === draft.text;
-};
-
 const promptNow = (id: string | null): LLMPrompt | null =>
   useSettingsStore
     .getState()
     .settings?.post_process_prompts?.find((prompt) => prompt.id === id) ?? null;
+
+/** Whether the editor of `prompt` still shows `draft`, begun or stored. */
+export const promptDraftIs = (
+  prompt: LLMPrompt | null,
+  draft: PromptDraft,
+): boolean => {
+  const id = prompt?.id ?? null;
+  const now = draftOf(id) ?? storedDraft(promptNow(id) ?? prompt);
+  return now.name === draft.name && now.text === draft.text;
+};
+
+/** Tells of a prompt's id (`null`: a new one) whether something is begun for
+ * it and not saved, for the sign in the list. */
+export const usePromptUnsaved = (): ((id: string | null) => boolean) => {
+  const drafts = useScopedDrafts((state) => state.drafts[NO_PLACE]);
+  return (id) => drafts?.[draftName(id)]?.unsaved ?? false;
+};
+
+// Another text is stored now (saved, or an earlier one is back with "Undo"):
+// what is begun is held against that one. Where it says the same it stays: the
+// next "Undo" may store another text again.
+useSettingsStore.subscribe(
+  (state) => state.settings?.post_process_prompts,
+  (prompts) => {
+    for (const prompt of prompts ?? []) {
+      const draft = draftOf(prompt.id);
+      if (draft) holdDraft(prompt, draft);
+    }
+  },
+);
 
 const open = (id: string | null) =>
   keepDraft(NO_PLACE, OPEN_PROMPT, { value: id ?? NEW_PROMPT, unsaved: false });
