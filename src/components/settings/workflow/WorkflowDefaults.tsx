@@ -58,6 +58,7 @@ import {
   type DefaultsRow,
   type DefaultsTab,
 } from "./defaultsTable";
+import { PREVIEW_FIELD, PreviewModelDownload } from "./PreviewModelDownload";
 import type { WorkflowEdit } from "./workflowEdits";
 
 export type Values = Record<string, unknown>;
@@ -327,7 +328,11 @@ export const WorkflowDefaults: React.FC<Props> = ({
           ? t(`${K}.hints.${row.hint}`)
           : null
       }
-    />
+    >
+      {row.field === PREVIEW_FIELD && values[row.field] === true && (
+        <PreviewModelDownload values={values} />
+      )}
+    </ValueRow>
   );
 
   const inTab = rowsOf(tab);
@@ -535,6 +540,8 @@ const ValueRow: React.FC<{
   onPage: (() => void) | null;
   choices: Choice[] | null;
   hint: string | null;
+  /** What stands under a value that has an effect. */
+  children?: React.ReactNode;
 }> = ({
   row,
   label,
@@ -550,6 +557,7 @@ const ValueRow: React.FC<{
   onPage,
   choices,
   hint,
+  children,
 }) => {
   const { t } = useTranslation();
   const labelId = useId();
@@ -605,6 +613,7 @@ const ValueRow: React.FC<{
           onWrite={onWrite}
         />
       )}
+      {!grey && children}
     </li>
   );
 };

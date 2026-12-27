@@ -1305,6 +1305,7 @@
           "title": "Živý náhled s jakýmkoli modelem",
           "description": "Zobrazuje vaše slova v překryvu „Živě“ už během mluvení, ať jste zvolili jakýkoli model. Druhý model, Nemotron Streaming 3.5, poslouchá jen kvůli náhledu; vložený text dál pochází z vašeho modelu. Pro diktování v kterémkoli z 28 jazyků, které Nemotron Streaming 3.5 zná. Při diktování používá asi 1 GB paměti.",
           "needsModel": "Vyžaduje model Nemotron Streaming 3.5. Stažením zde se váš model nezmění.",
+          "needsModelHere": "Když přepisuje tento počítač, potřebuje náhled model Nemotron Streaming 3.5. Stažením zde se váš model nezmění.",
           "download": "Stáhnout ({{size}})",
           "preparing": "DanyWhere připravuje náhled pro tento počítač. Do té doby překryv nezobrazuje žádná slova.",
           "unavailable": "Na tomto počítači to není možné.",

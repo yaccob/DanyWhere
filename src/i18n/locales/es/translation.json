@@ -1305,6 +1305,7 @@
           "title": "Vista previa en vivo con cualquier modelo de voz",
           "description": "Muestra tus palabras en la superposición En vivo mientras hablas, sea cual sea el modelo que hayas elegido. Un segundo modelo, Nemotron Streaming 3.5, escucha solo para la vista previa; el texto insertado sigue viniendo de tu modelo. Para dictados en cualquiera de los 28 idiomas que conoce Nemotron Streaming 3.5. Usa alrededor de 1 GB de memoria mientras dictas.",
           "needsModel": "Necesita el modelo de voz Nemotron Streaming 3.5. Descargarlo aquí no cambia tu modelo de voz.",
+          "needsModelHere": "Cuando transcribe este ordenador, la vista previa necesita el modelo de voz Nemotron Streaming 3.5. Descargarlo aquí no cambia tu modelo de voz.",
           "download": "Descargar ({{size}})",
           "preparing": "DanyWhere está preparando la vista previa para este equipo. Hasta entonces, la superposición no muestra palabras.",
           "unavailable": "No es posible en este equipo.",

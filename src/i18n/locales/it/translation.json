@@ -1305,6 +1305,7 @@
           "title": "Anteprima in tempo reale con qualsiasi modello",
           "description": "Mostra le tue parole nell'overlay 'In tempo reale' mentre parli, qualunque modello tu abbia scelto. Un secondo modello, Nemotron Streaming 3.5, ascolta solo per l'anteprima; il testo inserito continua a provenire dal tuo modello. Per dettature in una qualsiasi delle 28 lingue che Nemotron Streaming 3.5 conosce. Usa circa 1 GB di memoria mentre detti.",
           "needsModel": "Richiede il modello Nemotron Streaming 3.5. Scaricarlo qui non cambia il tuo modello.",
+          "needsModelHere": "Quando trascrive questo computer, l'anteprima richiede il modello Nemotron Streaming 3.5. Scaricarlo qui non cambia il tuo modello.",
           "download": "Scarica ({{size}})",
           "preparing": "DanyWhere sta preparando l'anteprima per questo computer. Fino ad allora l'overlay non mostra parole.",
           "unavailable": "Non possibile su questo computer.",
