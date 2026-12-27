@@ -257,7 +257,8 @@ describe("the download of the preview's model, under its switch", () => {
     await backendSends("modelDownloadFailed", {
       model_id: PREVIEW_MODEL,
       error: "connection reset by peer",
-    } as PayloadOf<"modelDownloadFailed">);
+      tell_in: "main",
+    });
     expect(raisedNotices().length).toBe(1);
     expect(raisedNotices()[0]).toContain("Download failed");
     expect(rowText()).toContain(NEEDS_MODEL);
