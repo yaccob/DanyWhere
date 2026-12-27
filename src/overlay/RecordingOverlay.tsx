@@ -309,6 +309,7 @@ const RecordingOverlay: React.FC = () => {
 
       const unlistenPreviewHint = await events.previewHintChanged.listen(
         (event) => setPreviewHint(event.payload.hint),
+      );
       const unlistenRecordingOffer = await events.recordingInsertOffered.listen(
         (event) => setRecordingOffer(event.payload.turn),
       );
@@ -753,13 +754,14 @@ const RecordingOverlay: React.FC = () => {
     !streamText.tentative
       ? previewHint
       : null;
-  const hintLines = noEnd !== null ? (
-    <NoEndLine />
-  ) : keyLockHint ? (
-    <KeyLockLines hint={keyLockHint} />
-  ) : (
-    previewLines && <PreviewHintLines hint={previewLines} />
-  );
+  const hintLines =
+    noEnd !== null ? (
+      <NoEndLine />
+    ) : keyLockHint ? (
+      <KeyLockLines hint={keyLockHint} />
+    ) : (
+      previewLines && <PreviewHintLines hint={previewLines} />
+    );
   const lockedClass = hintLines ? "locked" : "";
 
   // DanyWhere: the glyph of choosing the profile by application.
