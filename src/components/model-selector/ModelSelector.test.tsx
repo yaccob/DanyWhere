@@ -25,17 +25,19 @@ const show = async (chosen: string, offered: string[] | null) => {
     return ok(null);
   });
   mockCommand("isRecording", async () => false);
-  mockCommand("getModelPlaces", async () =>
-    offered === null
-      ? null
-      : ({
-          place: null,
-          text_to: [],
-          server: { own_service: true, name: "x", models: offered, down: null },
-          not_offered: false,
-          server_only: [],
-        } satisfies ModelPlaces),
-  );
+  const places: ModelPlaces = {
+    place: null,
+    text_to: [],
+    server: offered && {
+      own_service: true,
+      name: "x",
+      models: offered,
+      down: null,
+    },
+    not_offered: false,
+    server_only: [],
+  };
+  mockCommand("getModelPlaces", async () => places);
   await useModelStore.getState().initialize();
   await act(async () => {
     await useModelStore.getState().loadModels();

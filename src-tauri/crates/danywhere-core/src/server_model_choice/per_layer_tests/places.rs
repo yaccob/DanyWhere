@@ -25,7 +25,7 @@ fn link_opens_where(app: &FakeApp, files: bool) {
     change(app, |s| {
         switch_others(s, Some(&map));
         if let Some(model) = model_to_choose(s, Some(&map), files) {
-            put_in_use(s, &model, false);
+            super::super::put_in_use(s, &model, false);
         }
         if switch_settled(s, Some(&map)) {
             s.server_model_switch_due = false;
