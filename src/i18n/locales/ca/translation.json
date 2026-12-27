@@ -2622,7 +2622,17 @@
         "description": "Quan tots els enregistraments junts ocupen més espai que aquest, s'eliminen els més antics. Les transcripcions es queden a l'historial. Els enregistraments conservats permanentment (★) i els fitxers transcrits no s'eliminen mai automàticament.",
         "unlimited": "Il·limitat",
         "usage": "Els enregistraments ocupen {{size}}",
-        "protectedOverLimit": "Els enregistraments conservats permanentment i els fitxers transcrits ja ocupen {{size}}, més que aquest límit. Dels altres enregistraments només es conserva el més recent."
+        "protectedOverLimit": "Els enregistraments conservats permanentment i els fitxers transcrits ja ocupen {{size}}, més que aquest límit. Dels altres enregistraments només es conserva el més recent.",
+        "deletes": "Això suprimeix ara {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} enregistraments",
+        "recordingsCount_one": "{{count, number}} enregistrament",
+        "recordingsCount_two": "{{count, number}} enregistraments",
+        "recordingsCount_few": "{{count, number}} enregistraments",
+        "recordingsCount_many": "{{count, number}} enregistraments",
+        "recordingsCount_other": "{{count, number}} enregistraments",
+        "oldest": "El més antic és del {{date}}.",
+        "textsStay": "Els textos es queden a l'historial.",
+        "cantUndo": "Això no es pot desfer."
       },
       "alwaysOnMicrophone": {
         "label": "Micròfon sempre actiu",

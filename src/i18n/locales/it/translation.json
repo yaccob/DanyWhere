@@ -2622,7 +2622,17 @@
         "description": "Quando tutte le registrazioni insieme occupano più spazio di così, le più vecchie vengono eliminate. Le loro trascrizioni restano nella cronologia. Le registrazioni conservate per sempre (★) e i file trascritti non vengono mai eliminati automaticamente.",
         "unlimited": "Illimitato",
         "usage": "Le registrazioni occupano {{size}}",
-        "protectedOverLimit": "Le registrazioni conservate per sempre e i file trascritti occupano da soli {{size}}, più di questo limite. Delle altre registrazioni viene conservata solo la più recente."
+        "protectedOverLimit": "Le registrazioni conservate per sempre e i file trascritti occupano da soli {{size}}, più di questo limite. Delle altre registrazioni viene conservata solo la più recente.",
+        "deletes": "Questo elimina ora {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} registrazioni",
+        "recordingsCount_one": "{{count, number}} registrazione",
+        "recordingsCount_two": "{{count, number}} registrazioni",
+        "recordingsCount_few": "{{count, number}} registrazioni",
+        "recordingsCount_many": "{{count, number}} registrazioni",
+        "recordingsCount_other": "{{count, number}} registrazioni",
+        "oldest": "Data della più vecchia: {{date}}",
+        "textsStay": "I testi restano nella cronologia.",
+        "cantUndo": "Non si può annullare."
       },
       "alwaysOnMicrophone": {
         "label": "Microfono Sempre Attivo",

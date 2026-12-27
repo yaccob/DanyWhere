@@ -2622,7 +2622,17 @@
         "description": "Quando todas as gravações juntas ocupam mais espaço do que isto, as mais antigas são excluídas. As transcrições permanecem no histórico. Gravações mantidas permanentemente (★) e arquivos transcritos nunca são excluídos automaticamente.",
         "unlimited": "Ilimitado",
         "usage": "As gravações ocupam {{size}}",
-        "protectedOverLimit": "Gravações mantidas permanentemente e arquivos transcritos ocupam sozinhos {{size}}, mais do que este limite. Das demais gravações, só a mais recente é mantida."
+        "protectedOverLimit": "Gravações mantidas permanentemente e arquivos transcritos ocupam sozinhos {{size}}, mais do que este limite. Das demais gravações, só a mais recente é mantida.",
+        "deletes": "Isso exclui agora {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} gravações",
+        "recordingsCount_one": "{{count, number}} gravação",
+        "recordingsCount_two": "{{count, number}} gravações",
+        "recordingsCount_few": "{{count, number}} gravações",
+        "recordingsCount_many": "{{count, number}} gravações",
+        "recordingsCount_other": "{{count, number}} gravações",
+        "oldest": "A mais antiga é de {{date}}.",
+        "textsStay": "Os textos ficam no histórico.",
+        "cantUndo": "Isso não pode ser desfeito."
       },
       "alwaysOnMicrophone": {
         "label": "Microfone Sempre Ativo",

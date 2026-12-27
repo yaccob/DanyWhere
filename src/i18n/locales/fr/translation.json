@@ -2622,7 +2622,17 @@
         "description": "Quand l'ensemble des enregistrements dépasse cet espace, les plus anciens sont supprimés. Leurs transcriptions restent dans l'historique. Les enregistrements conservés définitivement (★) et les fichiers transcrits ne sont jamais supprimés automatiquement.",
         "unlimited": "Illimité",
         "usage": "Les enregistrements occupent {{size}}",
-        "protectedOverLimit": "Les enregistrements conservés définitivement et les fichiers transcrits occupent à eux seuls {{size}}, plus que cette limite. Parmi les autres enregistrements, seul le plus récent est conservé."
+        "protectedOverLimit": "Les enregistrements conservés définitivement et les fichiers transcrits occupent à eux seuls {{size}}, plus que cette limite. Parmi les autres enregistrements, seul le plus récent est conservé.",
+        "deletes": "Cela supprime maintenant {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} enregistrements",
+        "recordingsCount_one": "{{count, number}} enregistrement",
+        "recordingsCount_two": "{{count, number}} enregistrements",
+        "recordingsCount_few": "{{count, number}} enregistrements",
+        "recordingsCount_many": "{{count, number}} enregistrements",
+        "recordingsCount_other": "{{count, number}} enregistrements",
+        "oldest": "Le plus ancien date du {{date}}.",
+        "textsStay": "Les textes restent dans l'historique.",
+        "cantUndo": "Cette action est irréversible."
       },
       "alwaysOnMicrophone": {
         "label": "Microphone toujours actif",

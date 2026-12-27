@@ -2622,7 +2622,17 @@
         "description": "Khi tất cả bản ghi âm cộng lại chiếm nhiều dung lượng hơn mức này, các bản cũ nhất sẽ bị xóa. Bản chép lời của chúng vẫn còn trong lịch sử. Bản ghi âm được giữ vĩnh viễn (★) và tệp đã chép lời không bao giờ bị xóa tự động.",
         "unlimited": "Không giới hạn",
         "usage": "Bản ghi âm chiếm {{size}}",
-        "protectedOverLimit": "Chỉ riêng bản ghi âm được giữ vĩnh viễn và tệp đã chép lời đã chiếm {{size}}, vượt quá giới hạn này. Trong các bản ghi âm khác, chỉ bản mới nhất được giữ lại."
+        "protectedOverLimit": "Chỉ riêng bản ghi âm được giữ vĩnh viễn và tệp đã chép lời đã chiếm {{size}}, vượt quá giới hạn này. Trong các bản ghi âm khác, chỉ bản mới nhất được giữ lại.",
+        "deletes": "Thao tác này xóa ngay {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} bản ghi âm",
+        "recordingsCount_one": "{{count, number}} bản ghi âm",
+        "recordingsCount_two": "{{count, number}} bản ghi âm",
+        "recordingsCount_few": "{{count, number}} bản ghi âm",
+        "recordingsCount_many": "{{count, number}} bản ghi âm",
+        "recordingsCount_other": "{{count, number}} bản ghi âm",
+        "oldest": "Bản cũ nhất là từ ngày {{date}}.",
+        "textsStay": "Văn bản vẫn còn trong lịch sử.",
+        "cantUndo": "Không thể hoàn tác thao tác này."
       },
       "alwaysOnMicrophone": {
         "label": "Micrô luôn bật",

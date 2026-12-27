@@ -2622,7 +2622,17 @@
         "description": "Brauchen alle Aufnahmen zusammen mehr Platz, werden die ältesten gelöscht. Ihre Transkripte bleiben im Verlauf. Dauerhaft behaltene Aufnahmen (★) und transkribierte Dateien werden nie automatisch gelöscht.",
         "unlimited": "Unbegrenzt",
         "usage": "Aufnahmen belegen {{size}}",
-        "protectedOverLimit": "Dauerhaft behaltene Aufnahmen und transkribierte Dateien allein belegen {{size}}, mehr als dieses Limit. Von den übrigen Aufnahmen bleibt nur die neueste erhalten."
+        "protectedOverLimit": "Dauerhaft behaltene Aufnahmen und transkribierte Dateien allein belegen {{size}}, mehr als dieses Limit. Von den übrigen Aufnahmen bleibt nur die neueste erhalten.",
+        "deletes": "Damit löschst du jetzt {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} Aufnahmen",
+        "recordingsCount_one": "{{count, number}} Aufnahme",
+        "recordingsCount_two": "{{count, number}} Aufnahmen",
+        "recordingsCount_few": "{{count, number}} Aufnahmen",
+        "recordingsCount_many": "{{count, number}} Aufnahmen",
+        "recordingsCount_other": "{{count, number}} Aufnahmen",
+        "oldest": "Die älteste ist vom {{date}}.",
+        "textsStay": "Die Texte bleiben im Verlauf.",
+        "cantUndo": "Das lässt sich nicht rückgängig machen."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon immer aktiv",

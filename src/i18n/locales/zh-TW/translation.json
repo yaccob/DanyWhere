@@ -2622,7 +2622,17 @@
         "description": "當所有錄音合計超過此容量時，會刪除最舊的錄音。其轉錄會保留在歷史紀錄中。永久保留的錄音（★）和已轉錄的檔案永遠不會被自動刪除。",
         "unlimited": "不限",
         "usage": "錄音佔用 {{size}}",
-        "protectedOverLimit": "僅永久保留的錄音和已轉錄的檔案就佔用了 {{size}}，超過此上限。其他錄音只保留最新的一個。"
+        "protectedOverLimit": "僅永久保留的錄音和已轉錄的檔案就佔用了 {{size}}，超過此上限。其他錄音只保留最新的一個。",
+        "deletes": "這會立即刪除 {{recordings}}。",
+        "recordingsCount_zero": "{{count, number}} 段錄音",
+        "recordingsCount_one": "{{count, number}} 段錄音",
+        "recordingsCount_two": "{{count, number}} 段錄音",
+        "recordingsCount_few": "{{count, number}} 段錄音",
+        "recordingsCount_many": "{{count, number}} 段錄音",
+        "recordingsCount_other": "{{count, number}} 段錄音",
+        "oldest": "其中最舊的錄於 {{date}}。",
+        "textsStay": "文字會保留在歷史紀錄中。",
+        "cantUndo": "此操作無法復原。"
       },
       "alwaysOnMicrophone": {
         "label": "麥克風常開",

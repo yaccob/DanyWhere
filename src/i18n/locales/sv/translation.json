@@ -2622,7 +2622,17 @@
         "description": "När alla inspelningar tillsammans tar mer plats än så raderas de äldsta. Deras transkriptioner finns kvar i historiken. Permanent behållna inspelningar (★) och transkriberade filer raderas aldrig automatiskt.",
         "unlimited": "Obegränsat",
         "usage": "Inspelningar tar {{size}}",
-        "protectedOverLimit": "Permanent behållna inspelningar och transkriberade filer tar ensamma {{size}}, mer än denna gräns. Av de övriga inspelningarna behålls bara den senaste."
+        "protectedOverLimit": "Permanent behållna inspelningar och transkriberade filer tar ensamma {{size}}, mer än denna gräns. Av de övriga inspelningarna behålls bara den senaste.",
+        "deletes": "Det här tar bort {{recordings}} nu.",
+        "recordingsCount_zero": "{{count, number}} inspelningar",
+        "recordingsCount_one": "{{count, number}} inspelning",
+        "recordingsCount_two": "{{count, number}} inspelningar",
+        "recordingsCount_few": "{{count, number}} inspelningar",
+        "recordingsCount_many": "{{count, number}} inspelningar",
+        "recordingsCount_other": "{{count, number}} inspelningar",
+        "oldest": "Den äldsta är från {{date}}.",
+        "textsStay": "Texterna blir kvar i historiken.",
+        "cantUndo": "Det går inte att ångra."
       },
       "alwaysOnMicrophone": {
         "label": "Alltid påslagen mikrofon",
