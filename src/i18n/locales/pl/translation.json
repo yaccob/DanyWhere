@@ -2953,6 +2953,11 @@
         "no_library": "Implementacja klawiatury jest ustawiona na Brak: DanyWhere nie rejestruje żadnych klawiszy, więc klawisze z diagramu nic tu nie robią; polecenia z zewnątrz rozpoczynają nagrywanie tekstu i je kończą.",
         "desktop": "W Wayland skróty rozdziela pulpit: klawisze z diagramu działają dopiero po przypisaniu ich w ustawieniach pulpitu."
       },
+      "withoutEnd": {
+        "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
+        "commands": "Z zewnątrz kończy je też: {{commands}}.",
+        "note": "W okręgach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
+      },
       "pieces": {
         "heading": "Dla całego przepływu pracy, o ile pole nie mówi inaczej:",
         "text": "Dołączać kawałki tekstu: {{along}} · Kawałki tekstu potem: {{after}}",
@@ -3854,6 +3859,7 @@
       "passwordManager": "Odblokuj {{name}} lub zamknij jego okno.",
       "lockScreen": "Zablokuj ekran (⌃⌘Q) i odblokuj go hasłem."
     },
+    "noEnd": "Żaden klawisz nie kończy tego nagrania z jego tekstem. Robi to „{{insert}}”.",
     "keyHint": {
       "tooShort": "Za krótko – przytrzymaj, aby dyktować",
       "elevated": "Tutaj DanyWhere nie słyszy klawiszy: ten program działa jako administrator."

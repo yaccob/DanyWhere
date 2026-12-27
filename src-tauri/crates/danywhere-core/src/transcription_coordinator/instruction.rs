@@ -98,6 +98,17 @@ impl CoordinatorState {
             };
             self.begin_instruction(&cut_to, key, None, now, threshold)
         } else {
+            // An end drawn for its release is carried out also where the key
+            // went down again after it cut.
+            if let Some(Some(end)) = self.follow.ruled_end() {
+                let binding_id = self.recording_binding()?.to_string();
+                self.let_pending_release_go();
+                return Some(self.begin_processing_with(
+                    binding_id,
+                    "instruction-key".to_string(),
+                    end,
+                ));
+            }
             self.instruction_released(instruction_id, key, None, now)
         }
     }

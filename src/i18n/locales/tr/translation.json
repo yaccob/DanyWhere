@@ -2953,6 +2953,11 @@
         "no_library": "Klavye Uygulaması Yok olarak ayarlı: DanyWhere hiçbir tuşu kaydetmiyor, bu yüzden şemadaki tuşlar burada bir şey yapmaz; dışarıdan gelen komutlar bir metin kaydı başlatır ve tamamlar.",
         "desktop": "Wayland'de kısayolları masaüstü dağıtır: şemadaki tuşlar ancak masaüstünün ayarlarında bağladığında çalışır."
       },
+      "withoutEnd": {
+        "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
+        "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
+        "note": "Uyarı üçgeniyle işaretli dairelerde hiçbir tuş kaydı metniyle bitirmiyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” bitirir."
+      },
       "pieces": {
         "heading": "Bir kutu aksini söylemedikçe, tüm iş akışı için:",
         "text": "Metin parçalarını götür: {{along}} · Sonrasında metin parçaları: {{after}}",
@@ -3854,6 +3859,7 @@
       "passwordManager": "{{name}} kilidini açın veya penceresini kapatın.",
       "lockScreen": "Ekranı kilitleyin (⌃⌘Q) ve parolanızla açın."
     },
+    "noEnd": "Hiçbir tuş bu kaydı metniyle bitirmiyor. “{{insert}}” bitirir.",
     "keyHint": {
       "tooShort": "Çok kısa – dikte için basılı tutun",
       "elevated": "DanyWhere burada tuşlarınızı duyamıyor: bu program yönetici olarak çalışıyor."

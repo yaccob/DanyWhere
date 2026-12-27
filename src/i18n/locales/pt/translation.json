@@ -2953,6 +2953,11 @@
         "no_library": "Implementação do Teclado está definida como Nenhuma: o DanyWhere não regista nenhuma tecla, por isso as teclas do diagrama não fazem nada aqui; os comandos externos iniciam uma gravação do texto e concluem-na.",
         "desktop": "No Wayland, o ambiente de trabalho distribui os atalhos: as teclas do diagrama só funcionam depois de as associares nas configurações do ambiente de trabalho."
       },
+      "withoutEnd": {
+        "here": "Daqui nenhuma tecla leva ao texto da gravação. “{{insert}}”, na sobreposição e no menu da bandeja, termina a gravação e insere o texto sem um modelo de linguagem.",
+        "commands": "De fora, isto também a termina: {{commands}}.",
+        "note": "Nos círculos marcados com um triângulo de aviso, nenhuma tecla termina a gravação com o texto. “{{insert}}”, na sobreposição e no menu da bandeja, termina."
+      },
       "pieces": {
         "heading": "Para todo o fluxo de trabalho, a não ser que uma caixa diga outra coisa:",
         "text": "Levar peças de texto: {{along}} · Peças de texto depois: {{after}}",
@@ -3854,6 +3859,7 @@
       "passwordManager": "Desbloqueie {{name}} ou feche a janela dele.",
       "lockScreen": "Bloqueie a tela (⌃⌘Q) e desbloqueie-a com a senha."
     },
+    "noEnd": "Nenhuma tecla termina esta gravação com o texto. “{{insert}}” termina.",
     "keyHint": {
       "tooShort": "Curto demais – mantenha pressionado para ditar",
       "elevated": "Aqui o DanyWhere não ouve suas teclas: este programa roda como administrador."

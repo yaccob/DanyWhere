@@ -36,6 +36,22 @@ pub fn insert_now_turn(id: &str) -> Option<u32> {
     id.strip_prefix(INSERT_NOW_ID)?.parse().ok()
 }
 
+/// The menu item id of "Insert" while no key ends the recording with its
+/// text (`offered_recording`), before the number of its offer.
+const INSERT_RECORDING_ID: &str = "insert_recording:";
+
+/// The menu item id of "Insert" for the recording offered as `turn`
+/// (`offered_recording::RecordingOffer::stands`).
+pub fn insert_recording_id(turn: u32) -> String {
+    format!("{INSERT_RECORDING_ID}{turn}")
+}
+
+/// The offer of a recording a click on the menu item `id` was made for;
+/// `None` for every other item.
+pub fn insert_recording_turn(id: &str) -> Option<u32> {
+    id.strip_prefix(INSERT_RECORDING_ID)?.parse().ok()
+}
+
 /// The menu item id of "Quit".
 pub const QUIT_ID: &str = "quit";
 
@@ -56,7 +72,8 @@ pub enum Line {
     OpenHistory,
     /// Cancels the dictation under way.
     Cancel,
-    /// Puts its text in without the language model's answer (`insert_now`).
+    /// Puts its text in without the language model's answer (`insert_now`),
+    /// or ends the recording no key ends (`offered_recording`).
     InsertNow,
     /// The collected pieces' lines, several.
     CollectedPieces,
@@ -84,7 +101,7 @@ pub struct Shown {
     /// languages, the word lists or the profile.
     pub busy: bool,
     /// It has waited for a language model's answer long enough that "Insert"
-    /// is offered (`insert_now`).
+    /// is offered (`insert_now`), or the recording's (`offered_recording`).
     pub insert_now: bool,
     pub update_news: bool,
     pub secure_input: bool,
@@ -319,6 +336,13 @@ pub(crate) mod tests {
     fn a_click_on_insert_names_its_offer_and_no_other_item_does() {
         for turn in [0, 7, u32::MAX] {
             assert_eq!(insert_now_turn(&insert_now_id(turn)), Some(turn));
+            assert_eq!(
+                insert_recording_turn(&insert_recording_id(turn)),
+                Some(turn)
+            );
+            // Two counts of their own: neither takes the other's click.
+            assert_eq!(insert_now_turn(&insert_recording_id(turn)), None);
+            assert_eq!(insert_recording_turn(&insert_now_id(turn)), None);
         }
         for other in ["cancel", "insert_now", "insert_now:", "insert_now:x", ""] {
             assert_eq!(insert_now_turn(other), None, "{other}");
