@@ -111,7 +111,11 @@ impl<'a> LiveSession<'a> {
                 LiveDecoder::Stream(stream, Box::new(setup))
             }
             LiveDecode::Chunked => {
-                info!("Live long-form chunking started (model '{}')", model_id);
+                let stays = danywhere_core::model_choice::only_here(&settings.selected_model);
+                info!(
+                    "Live long-form chunking started (model '{}')",
+                    danywhere_core::model_choice::for_log(model_id)
+                );
                 let chunks = ChunkedDecode::new(
                     tm,
                     tm.cancels.mark(),
@@ -123,7 +127,7 @@ impl<'a> LiveSession<'a> {
                     model_id,
                     tm.piece_limits(),
                 );
-                LiveDecoder::Chunked(Box::new(chunks.sent_while_spoken(heard)))
+                LiveDecoder::Chunked(Box::new(chunks.sent_while_spoken(heard && !stays)))
             }
         };
         Some(Self { decoder })

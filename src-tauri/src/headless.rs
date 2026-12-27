@@ -268,6 +268,10 @@ fn run_settings(app: &AppHandle, args: &CliArgs) -> danywhere_core::settings::Ap
     if let Some(language) = &args.language {
         settings.selected_language = language.clone();
     }
+    // The run's model with its place, whatever the settings choose.
+    if let Some(model) = &args.model {
+        settings.selected_model = model.clone();
+    }
     settings
 }
 

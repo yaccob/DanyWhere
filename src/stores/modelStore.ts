@@ -1,3 +1,4 @@
+import { modelOf } from "@/lib/modelChoice";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
@@ -160,6 +161,8 @@ export const useModelStore = create<ModelsStore>()(
         const result = await commands.setActiveModel(modelId);
         if (result.status === "ok") {
           set({ currentModel: modelId });
+          // DanyWhere: the app stores the place with it (`lib/modelChoice`).
+          await get().loadCurrentModel();
           return true;
         } else {
           set({ error: `Failed to switch to model: ${result.error}` });
@@ -256,7 +259,7 @@ export const useModelStore = create<ModelsStore>()(
     },
 
     getModelInfo: (modelId: string) => {
-      return get().models.find((model) => model.id === modelId);
+      return get().models.find((model) => model.id === modelOf(modelId));
     },
 
     isModelDownloading: (modelId: string) => {

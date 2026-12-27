@@ -25,6 +25,7 @@ import {
   K,
   ValueControl,
   choicesOf,
+  useModelLines,
   useRowText,
   type Values,
 } from "./WorkflowDefaults";
@@ -76,9 +77,9 @@ export const StepDetails: React.FC<Props> = ({
   const labels = useValueLabels();
   const rowText = useRowText();
   const settings = useSettingsStore((s) => s.settings);
-  const models = useModelStore((s) => s.models);
   const laptop = useIsLaptop(os);
   const own = ownOf(step);
+  const modelLines = useModelLines(own.selected_model ?? values.selected_model);
   const storedText = String(step.text ?? "");
   const text = useDraft(storedText, step);
 
@@ -227,7 +228,7 @@ export const StepDetails: React.FC<Props> = ({
                 label={label}
                 value={value}
                 read={step}
-                choices={choicesOf(row, values, os, models, i18n.language)}
+                choices={choicesOf(row, values, os, modelLines, i18n.language)}
                 text={(v) => rowText(row, v, values)}
                 onWrite={(next) => withValues({ ...own, [field]: next })}
               />

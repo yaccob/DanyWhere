@@ -11,6 +11,8 @@
  * (they didn't load) is no difference and is never written. A value without
  * effect is grey and says why.
  */
+import { choiceLines, modelOf, placedName } from "@/lib/modelChoice";
+import { useOfferedModels } from "@/hooks/useOfferedModels";
 import React, {
   useCallback,
   useEffect,
@@ -178,13 +180,16 @@ export const WorkflowDefaults: React.FC<Props> = ({
       (settings &&
         scopeValues(settings as unknown as LayeredSettings, scope)) ??
       {};
-    const model = models.find((m) => m.id === layer.selected_model);
+    const model = models.find(
+      (m) => m.id === modelOf(String(layer.selected_model ?? "")),
+    );
     return {
       ...layer,
       ...workflowValues(editing.defaults, editing.hold_ms),
       model_translates: model?.supports_translation ?? false,
     };
   }, [settings, scope, editing, models]);
+  const modelLines = useModelLines(values.selected_model);
   const library = settings?.post_process_prompts;
   const factory: Values = useMemo(() => {
     const layer =
@@ -321,7 +326,7 @@ export const WorkflowDefaults: React.FC<Props> = ({
           ? () => openLocation(scopePage(scope, pageOfValue(row.field)))
           : null
       }
-      choices={choicesOf(row, values, os, models, i18n.language)}
+      choices={choicesOf(row, values, os, modelLines, i18n.language)}
       hint={
         row.hint && !(inDefaults && row.profileOnly)
           ? t(`${K}.hints.${row.hint}`)
@@ -449,17 +454,35 @@ export const WorkflowDefaults: React.FC<Props> = ({
 };
 
 /** One choice of a select: the value as stored, and its name. */
-interface Choice {
+export interface Choice {
   value: unknown;
   label?: string;
 }
+
+/** DanyWhere: the speech models a select offers beside `chosen`, the models
+ * here and the chosen one: a model the server offers too once for each
+ * place (`lib/modelChoice`). */
+export const useModelLines = (chosen: unknown): readonly Choice[] => {
+  const { t } = useTranslation();
+  const models = useModelStore((s) => s.models);
+  const offered = useOfferedModels();
+  const choice = typeof chosen === "string" ? chosen : "";
+  return choiceLines(
+    models.filter((m) => m.is_downloaded || m.id === modelOf(choice)),
+    offered,
+    choice,
+  ).map((line) => ({
+    value: line.choice,
+    label: placedName(t, line.model.name, line.place),
+  }));
+};
 
 /** The choices a select row offers now, beside the value it holds. */
 export const choicesOf = (
   row: DefaultsRow,
   values: Values,
   os: OSType,
-  models: readonly { id: string; name: string; is_downloaded: boolean }[],
+  modelLines: readonly Choice[],
   language: string,
 ): Choice[] | null => {
   if (row.kind !== "select") return null;
@@ -477,12 +500,7 @@ export const choicesOf = (
         })),
       ];
     case "selected_model":
-      return [
-        { value: "" },
-        ...models
-          .filter((m) => m.is_downloaded || m.id === values.selected_model)
-          .map((m) => ({ value: m.id, label: m.name })),
-      ];
+      return [{ value: "" }, ...modelLines];
     case "active_word_list_id":
       return [
         { value: null },

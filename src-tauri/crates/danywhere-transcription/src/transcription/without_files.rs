@@ -127,6 +127,7 @@ impl TranscriptionManager {
         match self.server_takes_without_files(model_id) {
             Some(Ok(())) => self.path_for_server(model_id).ok_or_else(not_here),
             Some(Err(blocked)) => {
+                let model_id = danywhere_core::model_choice::for_log(model_id);
                 info!("The model '{model_id}' doesn't run here, and the server can't take it ({blocked:?})");
                 Err(anyhow::Error::new(ServerNeededForModel {
                     model: model_id.to_string(),

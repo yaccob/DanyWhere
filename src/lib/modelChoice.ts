@@ -20,3 +20,48 @@ export const modelOf = (choice: string): string =>
 /** The model `id` chosen for this computer. */
 export const chosenHere = (id: string): string =>
   id === "" || staysHere(id) ? id : HERE + id;
+
+/** One line of a list of the speech models on this computer
+ * (`model_choice::lines` for the tray's menu): what is stored when it is
+ * taken, its model, and its place where the model stands in two lines. */
+export interface ChoiceLine<M> {
+  choice: string;
+  model: M;
+  place: "server" | "here" | null;
+}
+
+/** The lines of `models`, all on this computer, while `chosen` is the
+ * choice: two for a model the server offers too (`offered`), else one, which
+ * is `chosen` itself where it is that model. */
+export const choiceLines = <M extends { id: string; is_custom?: boolean }>(
+  models: readonly M[],
+  offered: readonly string[],
+  chosen: string,
+): ChoiceLine<M>[] =>
+  models.flatMap((model): ChoiceLine<M>[] => {
+    const here = model.is_custom ? model.id : chosenHere(model.id);
+    if (offered.includes(model.id))
+      return [
+        { choice: model.id, model, place: "server" },
+        { choice: here, model, place: "here" },
+      ];
+    return [
+      {
+        choice: modelOf(chosen) === model.id ? chosen : here,
+        model,
+        place: null,
+      },
+    ];
+  });
+
+/** `name` with the place it stands for, in brackets; alone without one. */
+export const placedName = (
+  t: (key: string, options: { model: string }) => string,
+  name: string,
+  place: ChoiceLine<unknown>["place"],
+): string =>
+  place === null
+    ? name
+    : t(place === "server" ? "tray.modelOnServer" : "tray.modelHere", {
+        model: name,
+      });

@@ -10,7 +10,7 @@ import type { TFunction } from "i18next";
 import { commands, type ModelUsers } from "@/bindings";
 import { useModelStore } from "@/stores/modelStore";
 import { notify } from "@/stores/noticeStore";
-import { modelOf } from "@/lib/modelChoice";
+import { modelOf, staysHere } from "@/lib/modelChoice";
 
 /** What the question needs to know of a model. */
 export interface Asked {
@@ -22,6 +22,9 @@ export interface Asked {
   /** It is the model in use now: deleting it empties the selection,
    * unless `users.server_keeps`. */
   inUse: boolean;
+  /** It is in use through the server, and somebody else chose it for this
+   * computer: the one in use goes on dictating. */
+  goesOn?: boolean;
 }
 
 /** The users in a sentence: the defaults first, by the name the settings
@@ -52,11 +55,12 @@ export const usersText = (
 export const deleteQuestion = (
   t: TFunction,
   language: string,
-  { name, size, users, inUse }: Asked,
+  { name, size, users, inUse: current, goesOn = false }: Asked,
 ): string => {
   const used = users.defaults || users.profiles.length > 0;
+  const inUse = current && !goesOn;
   // The choice stays for the server in use: only the files here go.
-  if (inUse && users.server_keeps)
+  if (inUse && users.server_keeps && !users.here)
     return used
       ? t("settings.models.deleteAskUsedByServerKeeps", {
           name,
@@ -77,6 +81,7 @@ const NOBODY: ModelUsers = {
   defaults: false,
   profiles: [],
   server_keeps: false,
+  here: false,
 };
 
 /** The question for model `id` while `asking`, once the app said who uses
@@ -89,6 +94,7 @@ export const useDeleteQuestion = (
 ): string | null => {
   const { t, i18n } = useTranslation();
   const inUse = useModelStore((s) => modelOf(s.currentModel) === id);
+  const stays = useModelStore((s) => staysHere(s.currentModel));
   const [users, setUsers] = useState<ModelUsers | null>(null);
 
   useEffect(() => {
@@ -110,7 +116,14 @@ export const useDeleteQuestion = (
   }, [asking, id]);
 
   if (!asking || !users) return null;
-  return deleteQuestion(t, i18n.language, { name, size, users, inUse });
+  const goesOn = users.server_keeps && users.here && !stays;
+  return deleteQuestion(t, i18n.language, {
+    name,
+    size,
+    users,
+    inUse,
+    goesOn,
+  });
 };
 
 /** Deletes model `id` through the store (which unloads it, empties the

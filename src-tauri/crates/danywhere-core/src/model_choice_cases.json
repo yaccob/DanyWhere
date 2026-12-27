@@ -1,0 +1,18 @@
+{
+  "cases": [
+    { "choice": "", "stays_here": false, "model": "" },
+    { "choice": "a-file-of-mine", "stays_here": false, "model": "a-file-of-mine" },
+    {
+      "choice": "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf",
+      "stays_here": false,
+      "model": "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf"
+    },
+    {
+      "choice": "this-computer/handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf",
+      "stays_here": true,
+      "model": "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf"
+    },
+    { "choice": "this-computer", "stays_here": false, "model": "this-computer" },
+    { "choice": "This-Computer/x", "stays_here": false, "model": "This-Computer/x" }
+  ]
+}

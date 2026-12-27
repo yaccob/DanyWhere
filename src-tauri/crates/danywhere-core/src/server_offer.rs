@@ -56,7 +56,8 @@ pub fn seen(settings: &mut AppSettings) {
 /// downloaded by the app, apart from a model a profile chose as its own and,
 /// with `keep_defaults`, the defaults' model. On the offer the defaults'
 /// model counts (the switch replaces it); when they are deleted, after the
-/// switch, the defaults' model is the one dictated with and stays.
+/// switch, the defaults' model is the one dictated with and stays. So a model
+/// some layer chose for this computer (`model_choice`) is never deleted.
 pub fn removable(
     settings: &AppSettings,
     downloaded: &[Downloaded],
@@ -79,7 +80,10 @@ pub fn removable(
     }
     downloaded
         .iter()
-        .filter(|model| !model.custom && !kept.contains(&model.id))
+        .filter(|model| {
+            let chosen = |choice: &String| crate::model_choice::model_of(choice) == model.id;
+            !model.custom && !kept.iter().any(chosen)
+        })
         .map(|model| model.id.clone())
         .collect()
 }

@@ -12,7 +12,8 @@ use std::collections::BTreeSet;
 use crate::settings::AppSettings;
 
 /// Every model id the settings hold as a chosen speech model; never the
-/// empty one, which stands for no choice.
+/// empty one, which stands for no choice. The models alone, whichever place
+/// they are chosen for (`model_choice`).
 pub fn ids(settings: &AppSettings) -> BTreeSet<String> {
     let defaults = settings.default_values.iter().map(|v| &v.selected_model);
     let profiles = settings.profiles.iter().map(|p| &p.values.selected_model);
@@ -20,18 +21,21 @@ pub fn ids(settings: &AppSettings) -> BTreeSet<String> {
         .chain(defaults)
         .chain(profiles)
         .filter(|id| !id.is_empty())
-        .cloned()
+        .map(|id| crate::model_choice::model_of(id).to_string())
         .collect()
 }
 
 /// Puts `to` wherever the settings hold `from` as the chosen speech model,
-/// also where they note it as the person's choice.
+/// also where they note it as the person's choice. `from` is a file's name,
+/// which no server got, so `to` is chosen for this computer
+/// (`model_choice::on_this_computer`).
 /// Which values are a profile's own stays as it is: equal ids stay equal.
 /// Returns whether anything changed.
 pub fn rename(settings: &mut AppSettings, from: &str, to: &str) -> bool {
     if from.is_empty() || from == to {
         return false;
     }
+    let to = &crate::model_choice::on_this_computer(to);
     let defaults = settings
         .default_values
         .iter_mut()

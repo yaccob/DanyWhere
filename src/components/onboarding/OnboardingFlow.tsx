@@ -1,3 +1,4 @@
+import { modelOf } from "@/lib/modelChoice";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -265,7 +266,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       (m) => models.infoFor(m)?.is_downloaded,
     );
     if (!onDisk.length) return;
-    const selected = models.catalogFor(settings?.selected_model ?? "");
+    const selected = models.catalogFor(modelOf(settings?.selected_model ?? ""));
     const chosen =
       onDisk.find((m) => m.id === selected?.id) ??
       onDisk.find((m) => models.picks.some((p) => p.model.id === m.id)) ??
@@ -280,7 +281,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const downloadedInfo = downloaded && models.infoFor(downloaded);
   useEffect(() => {
     if (preview || onServerWay || !downloadedInfo?.is_downloaded) return;
-    if (currentModel !== downloadedInfo.id) selectModel(downloadedInfo.id);
+    if (modelOf(currentModel) !== downloadedInfo.id)
+      selectModel(downloadedInfo.id);
   }, [
     preview,
     onServerWay,
@@ -579,7 +581,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           // Falls back to the selected model in a preview.
           model={
             (onServerWay ? serverPick?.model : downloaded) ??
-            models.catalogFor(settings?.selected_model ?? "")
+            models.catalogFor(modelOf(settings?.selected_model ?? ""))
           }
           ready={onServerWay ? letIn : modelReady}
           download={

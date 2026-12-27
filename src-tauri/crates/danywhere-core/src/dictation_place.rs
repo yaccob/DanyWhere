@@ -8,8 +8,9 @@
 //!   offers the model ([`crate::speech_server::place_of`]). DanyWhere's own
 //!   service (a Sharplight server at [`FACTORY_ADDRESS`]'s host) is named
 //!   as such; any other server by its name, as before.
-//! - **This computer transcribes** wherever the model's files are here and
-//!   no server takes it: no server is in use, the server doesn't offer the
+//! - **This computer transcribes** wherever the model is chosen for it or is
+//!   a file of the person's own (`crate::model_choice`), and wherever the
+//!   model's files are here and no server takes it: no server is in use, the server doesn't offer the
 //!   model, or no session with it is open (then with a warning).
 //! - **Nothing transcribes now** where the files aren't here and no server
 //!   takes the model: the recording waits in History
@@ -61,11 +62,12 @@ pub enum DictationPlace {
     /// in, busy, not reached), or the server writes none of the person's
     /// languages; the recordings wait in History.
     WaitsInHistory { reason: ServerNeeded },
-    /// Nothing transcribes it now: no server is in use, and the files of
-    /// the model of this shown name aren't on this computer.
+    /// Nothing transcribes it now: no server is in use, or the model is
+    /// chosen for this computer, and the files of the model of this shown
+    /// name aren't here.
     NoServerNoFiles { model: String },
-    /// Nothing transcribes it now: no server is in use, and the model of
-    /// this shown name has its files here, but speech models don't run on
+    /// Nothing transcribes it now: no server is in use, or the model is
+    /// chosen for this computer, and the model of this shown name has its files here, but speech models don't run on
     /// this computer (`speech_here`).
     NoServerDoesNotRunHere { model: String },
 }
@@ -120,8 +122,10 @@ pub fn of(
 ) -> Option<DictationPlace> {
     let named = || model.name.to_string();
     let chosen = !model.id.is_empty();
-    // No server is in use: this computer, where it has the files.
-    let Some(link) = link.filter(|link| link.wanted()) else {
+    // No server is in use, or the model is chosen for this computer: this
+    // computer, where it has the files.
+    let here = crate::model_choice::only_here(model.id);
+    let Some(link) = link.filter(|link| link.wanted() && !here) else {
         return chosen.then(|| {
             if model.files_here {
                 DictationPlace::Local { model: named() }
@@ -171,18 +175,18 @@ pub fn of(
                 name: link.name().unwrap_or_default(),
             }
         }),
-        // The server doesn't offer the model, or it is a file of the
-        // user's, which no server is asked for, with or without a session.
-        ServerModelPlace::NotOffered | ServerModelPlace::NotAsked => {
-            Some(match (model.files_here, why_down) {
-                (true, None) => DictationPlace::Local { model: named() },
-                (true, Some(reason)) => DictationPlace::LocalServerDown {
-                    model: named(),
-                    reason,
-                },
-                (false, _) => DictationPlace::ServerDoesNotOfferNoFiles { model: named() },
-            })
-        }
+        // The server doesn't offer the model. One it is never asked for
+        // is answered above.
+        ServerModelPlace::NotOffered
+        | ServerModelPlace::NotAsked
+        | ServerModelPlace::ChosenHere => Some(match (model.files_here, why_down) {
+            (true, None) => DictationPlace::Local { model: named() },
+            (true, Some(reason)) => DictationPlace::LocalServerDown {
+                model: named(),
+                reason,
+            },
+            (false, _) => DictationPlace::ServerDoesNotOfferNoFiles { model: named() },
+        }),
         // No session: the first connection is still being made, or the
         // link knows why there is none.
         ServerModelPlace::NoSession => {

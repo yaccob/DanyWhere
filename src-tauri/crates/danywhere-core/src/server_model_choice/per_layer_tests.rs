@@ -511,5 +511,6 @@ fn a_store_of_an_older_version_moves_every_layer_nobody_is_known_to_have_chosen_
     }
 }
 
+mod places;
 mod sequences;
 mod signed_in_again;

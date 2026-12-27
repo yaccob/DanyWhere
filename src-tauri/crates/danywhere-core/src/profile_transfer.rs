@@ -451,7 +451,8 @@ pub fn preview(text: &str, settings: &AppSettings) -> Result<ImportPreview, Tran
         .collect();
     let model = Some(&from_file.selected_model)
         .filter(|model| !model.is_empty() && **model != settings_model(settings));
-    let speech_model = model.map(|model| profile_import_trust::for_display(model));
+    let speech_model =
+        model.map(|model| profile_import_trust::for_display(crate::model_choice::model_of(model)));
     let platform = crate::settings::system_platform();
     let mut trial = settings.clone();
     let brought = bring_in(

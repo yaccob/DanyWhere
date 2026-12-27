@@ -1,3 +1,4 @@
+import { modelOf } from "@/lib/modelChoice";
 import React, { useCallback, useEffect, useId, useState } from "react";
 import { SERVER_LOOK_MS } from "@/lib/serverLook";
 import type { TFunction } from "i18next";
@@ -113,6 +114,7 @@ const PLACE_TEXT: Record<ServerModelPlace, string> = {
   no_session: `${TEXTS}.models.noSession`,
   not_offered: `${TEXTS}.models.notOffered`,
   not_asked: `${TEXTS}.models.notAsked`,
+  chosen_here: `${TEXTS}.models.chosenHere`,
 };
 
 /** The catalog's models by their ids, which is how a server names its own. */
@@ -153,8 +155,8 @@ const nameOfChosen = (
   listed: ModelInfo[],
   t: TFunction,
 ): string => {
-  const own = listed.find((model) => model.id === id);
-  return own ? getTranslatedModelName(own, t) : id;
+  const own = listed.find((model) => model.id === modelOf(id));
+  return own ? getTranslatedModelName(own, t) : modelOf(id);
 };
 
 /** What the state line says and what its dot shows. */

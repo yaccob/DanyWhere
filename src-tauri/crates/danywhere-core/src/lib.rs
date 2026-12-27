@@ -135,6 +135,7 @@ pub mod main_key;
 pub mod memory_shortage;
 /// macOS's menu bar as values.
 pub mod menu_bar;
+pub mod model_choice;
 pub mod model_families;
 pub mod model_note;
 pub mod model_places;

@@ -340,7 +340,7 @@ impl TranscriptionManager {
             text: final_result,
             language: Some(language),
             word_replacements,
-            model_id: Some(model_id),
+            model_id: Some(danywhere_core::model_choice::model_of(&model_id).to_string()),
             takes_vocabulary,
             server,
         })
@@ -357,6 +357,28 @@ impl TranscriptionManager {
         self.run_whole(mark, batch, audio)
     }
 
+    /// DanyWhere: a server holds a model, another dictation's, say, or the
+    /// one before a load that failed, and the one `settings` choose is this
+    /// computer's (`danywhere_core::model_choice`): loads it here now. Where
+    /// that fails nothing is loaded any more, so that nothing of the audio
+    /// goes to the server in its place.
+    fn bring_here(&self, settings: &AppSettings) {
+        let model = &settings.selected_model;
+        while danywhere_core::model_choice::only_here(model)
+            && self.holding_engine() == Some(danywhere_core::recognition::Engine::Server)
+        {
+            let Some(_loading) = self.try_start_loading() else {
+                self.wait_for_load();
+                continue;
+            };
+            if let Err(error) = self.load_model(model) {
+                let model = danywhere_core::model_choice::for_log(model);
+                warn!("The model {model} isn't loaded ({error})");
+                drop(self.unload_dictation_model());
+            }
+        }
+    }
+
     /// Waits out any model load, then reads what a batch transcription of
     /// `audio` with `settings` runs with: the loaded model, the settings,
     /// and the language resolved for it.
@@ -366,6 +388,7 @@ impl TranscriptionManager {
         settings: &AppSettings,
     ) -> Result<BatchContext> {
         self.wait_for_load();
+        self.bring_here(settings);
         let Some(info) = self.loaded_info() else {
             // DanyWhere: typed for a model without files here, which only a
             // server could have held (`server_dictation`).

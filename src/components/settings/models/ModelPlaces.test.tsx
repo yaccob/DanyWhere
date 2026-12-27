@@ -63,6 +63,7 @@ const NO_DOWNLOAD = "No download needed.";
 const AFTER_DOWNLOAD = "Runs on this computer once downloaded.";
 const ALSO_HERE =
   "Also on this computer. If the server doesn't answer, this computer transcribes with it.";
+const STAYS_HERE = "Your voice stays on this computer.";
 const UNREACHABLE =
   "⚠ Server can't be reached. Which models it offers shows here as soon as it answers again.";
 const NOT_OFFERED =
@@ -249,6 +250,19 @@ const rowOf = (id: string): HTMLElement => {
   return row;
 };
 
+/** The line of a model on this computer that has one with the server too. */
+const here = (id: string) => `this-computer/${id}`;
+
+/** The lines that are chosen, by their names in the table. */
+const checked = (): (string | undefined)[] =>
+  [...document.querySelectorAll<HTMLElement>("[data-row]")]
+    .filter((row) => row.getAttribute("aria-checked") === "true")
+    .map((row) => row.dataset.row);
+
+/** What was stored as the chosen model, in order. */
+const stored = () =>
+  callsOf("setProfileValue").map(([, field, value]) => [field, value]);
+
 /** The name of the group a model's line stands in, as a screen reader
  * hears it; `null` where the page doesn't show the model. */
 const groupOf = (id: string): string | null => {
@@ -349,7 +363,7 @@ describe("the page Models in the five situations", () => {
     expect(rowOf(QWEN).textContent).not.toContain(MISSING_LANGUAGE);
   });
 
-  test("b) with its files here too: it stands with the server, says so and can be deleted", async () => {
+  test("b) with its files here too: it stands in both groups, the server's line is chosen, and this computer's can be deleted", async () => {
     await renderSituation(SITUATIONS.bHere);
     expect(cardLines()).toEqual([
       "In use: Parakeet Ultra",
@@ -357,10 +371,15 @@ describe("the page Models in the five situations", () => {
     ]);
     expect(groupOf(PARAKEET)).toBe(ON_DANYWHERE);
     expect(rowOf(PARAKEET).textContent).toContain(ALSO_HERE);
+    expect(groupOf(here(PARAKEET))).toBe(HERE);
+    expect(rowOf(here(PARAKEET)).textContent).toContain(STAYS_HERE);
+    expect(checked()).toEqual([PARAKEET]);
+    const trash = { name: "Delete Parakeet Ultra" };
+    expect(within(rowOf(PARAKEET)).queryByRole("button", trash) === null).toBe(
+      true,
+    );
     expect(
-      within(rowOf(PARAKEET)).queryByRole("button", {
-        name: "Delete Parakeet Ultra",
-      }) !== null,
+      within(rowOf(here(PARAKEET))).queryByRole("button", trash) !== null,
     ).toBe(true);
     // No download sign where the files are here.
     expect(
@@ -748,6 +767,120 @@ describe("what the card and the lines say when", () => {
       "In use: Parakeet Ultra",
       "Dictation via DanyWhere's server",
     ]);
+  });
+});
+
+describe("a model the server and this computer both have (680 a)", () => {
+  /** Parakeet Ultra lies here and is offered; `choice` is stored. */
+  const both = (choice: string, more: Partial<Situation> = {}): Situation => ({
+    chosen: choice,
+    onDisk: [PARAKEET, WHISPER],
+    places: places(
+      choice === PARAKEET
+        ? { kind: "danywhere_server" }
+        : { kind: "local", model: "Parakeet Ultra" },
+      DANYWHERE_SERVICE,
+    ),
+    ...more,
+  });
+
+  test("a click on either line stores its place", async () => {
+    await renderSituation(both(PARAKEET));
+    await press(rowOf(here(PARAKEET)));
+    expect(stored()).toEqual([["selected_model", here(PARAKEET)]]);
+  });
+
+  test("chosen for this computer, that line alone is chosen, and the server's is a click away", async () => {
+    await renderSituation(both(here(PARAKEET)));
+    expect(cardLines()).toEqual([
+      "In use: Parakeet Ultra",
+      "Dictation on this computer (model Parakeet Ultra)",
+    ]);
+    expect(checked()).toEqual([here(PARAKEET)]);
+    expect(rowOf(here(PARAKEET)).textContent).toContain("In use");
+    expect(rowOf(PARAKEET).textContent).not.toContain("In use");
+    await press(rowOf(PARAKEET));
+    expect(stored()).toEqual([["selected_model", PARAKEET]]);
+    expect(callsOf("downloadModel")).toEqual([]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a model only this computer has is stored for this computer too", async () => {
+    await renderSituation(both(PARAKEET));
+    await press(rowOf(WHISPER));
+    expect(stored()).toEqual([["selected_model", here(WHISPER)]]);
+  });
+
+  test("the server gone and back, each choice stays on its line", async () => {
+    const away = places(
+      {
+        kind: "local_server_down",
+        model: "Parakeet Ultra",
+        reason: "unreachable",
+      },
+      { ...DANYWHERE_SERVICE, models: null, down: "unreachable" },
+    );
+    for (const [choice, group] of [
+      [PARAKEET, ON_DANYWHERE],
+      [here(PARAKEET), HERE],
+    ]) {
+      const { changeTo, unmount } = await renderSituation(both(choice));
+      await changeTo(away);
+      const line = document.querySelector('[aria-checked="true"]');
+      expect(line?.closest('[role="group"]')?.getAttribute("aria-label")).toBe(
+        group,
+      );
+      expect(checked().length).toBe(1);
+      await changeTo(both(choice).places);
+      expect(checked()).toEqual([choice]);
+      unmount();
+    }
+  });
+
+  test("the server no longer offers it: the choice for this computer is as it was", async () => {
+    const { changeTo } = await renderSituation(both(here(PARAKEET)));
+    await changeTo(
+      places(
+        { kind: "local", model: "Parakeet Ultra" },
+        { ...DANYWHERE_SERVICE, models: [QWEN] },
+      ),
+    );
+    expect(checked()).toEqual([PARAKEET]);
+    expect(groupOf(PARAKEET)).toBe(HERE);
+    expect(cardLines()).toEqual([
+      "In use: Parakeet Ultra",
+      "Dictation on this computer (model Parakeet Ultra)",
+    ]);
+  });
+
+  test("its files gone, the line stays chosen here and downloads for here", async () => {
+    await renderSituation(
+      both(here(PARAKEET), {
+        onDisk: [WHISPER],
+        places: places(
+          { kind: "no_server_no_files", model: "Parakeet Ultra" },
+          DANYWHERE_SERVICE,
+        ),
+      }),
+    );
+    expect(cardLines()).toEqual([
+      "Chosen: Parakeet Ultra",
+      "⚠ Parakeet Ultra isn't on this computer: dictations wait in History",
+    ]);
+    expect(checked()).toEqual([here(PARAKEET)]);
+    expect(groupOf(here(PARAKEET))).toBe(HERE);
+    expect(rowOf(here(PARAKEET)).textContent).toContain("Chosen");
+    mockCommand("downloadModel", () => new Promise(() => {}));
+    await press(rowOf(here(PARAKEET)));
+    expect(callsOf("downloadModel")).toEqual([[PARAKEET]]);
+    expect(stored()).toEqual([]);
+  });
+
+  test("a choice from before that no server has is this computer's, and a click says so", async () => {
+    await renderSituation(SITUATIONS.a);
+    expect(checked()).toEqual([TURBO]);
+    await press(rowOf(TURBO));
+    expect(stored()).toEqual([["selected_model", here(TURBO)]]);
   });
 });
 

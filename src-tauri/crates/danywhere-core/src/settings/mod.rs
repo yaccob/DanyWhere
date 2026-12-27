@@ -410,6 +410,11 @@ pub struct AppSettings {
     /// (`server_model_choice::signed_in_before`).
     #[serde(default)]
     pub signed_in_server: String,
+    /// DanyWhere: the speech models chosen say the place they are chosen for
+    /// (`model_choice`). Not so in a store from before they did, whose
+    /// choices get theirs once (`server_model_choice::places_from_before`).
+    #[serde(default)]
+    pub speech_model_places_known: bool,
     /// DanyWhere: whether the one-time offer to dictate on DanyWhere's
     /// server was shown (`server_offer`; the user's 298 b, point 2). A new
     /// installation has it shown, since its onboarding offers the server's

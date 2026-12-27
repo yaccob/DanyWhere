@@ -6770,7 +6770,13 @@ profiles: string[];
  * Deleting the model's files keeps it chosen, for the server the
  * settings use to hold (`server_dictation::keeps_selection_at_delete`).
  */
-server_keeps: boolean }
+server_keeps: boolean; 
+/**
+ * Some of them chose it for this computer (`model_choice`): it stays
+ * their choice, and they can't dictate until it is here again or they
+ * choose another.
+ */
+here: boolean }
 /**
  * The check of the model's downloaded files is over.
  */
@@ -8760,7 +8766,12 @@ export type ServerModelPlace =
  * This computer: the server isn't asked, since the model is no model of
  * the catalog (a file of the user's).
  */
-"not_asked"
+"not_asked" | 
+/**
+ * This computer: the server isn't asked, since the model is chosen for
+ * this computer (`model_choice`).
+ */
+"chosen_here"
 /**
  * Why the server in use can't take a dictation whose model has no files
  * on this computer. Its [`id`](Self::id) is the notice's detail, which the
@@ -8772,6 +8783,11 @@ export type ServerNeeded =
  * The settings use no server.
  */
 "no_server" | 
+/**
+ * The model is chosen for this computer (`model_choice`), and its files
+ * aren't here: no server steps in, whichever offers it.
+ */
+"not_here" | 
 /**
  * A Sharplight server, and nobody is signed in to it, and no key is
  * pasted.

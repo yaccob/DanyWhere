@@ -1,6 +1,7 @@
 use anyhow::Result;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::events::{CoreEvent, DownloadEvent, EventSink};
+use danywhere_core::model_choice::model_of;
 use danywhere_core::settings::SettingsFile;
 use danywhere_core::speech_failure::ModelMissing;
 use hf_hub::api::tokio::CancellationToken;
@@ -257,9 +258,11 @@ impl ModelManager {
         Ok(())
     }
 
+    /// The model `model_id`, also asked for as a choice that names its place
+    /// (`danywhere_core::model_choice`).
     pub fn get_model_info(&self, model_id: &str) -> Option<ModelInfo> {
         let models = self.available_models.lock().unwrap();
-        models.get(model_id).cloned()
+        models.get(model_of(model_id)).cloned()
     }
 
     /// DanyWhere: the model `model_id` as the server in use may hold it: the
@@ -439,7 +442,7 @@ impl ModelManager {
         if !settings.selected_model.is_empty() {
             let is_available = {
                 let models = self.available_models.lock().unwrap();
-                Self::selected_model_is_available(&models, &settings.selected_model)
+                Self::selected_model_is_available(&models, model_of(&settings.selected_model))
             };
 
             // A retired model on disk stays selected so the frontend can
@@ -463,6 +466,13 @@ impl ModelManager {
                 // One the app doesn't offer is listed for the server, so
                 // that it loads there (Qwen3-ASR for Japanese).
                 self.know_for_server(&settings.selected_model);
+            } else if !is_available
+                && !is_retired
+                && danywhere_core::model_choice::only_here(&settings.selected_model)
+                && settings.onboarding_completed
+            {
+                self.replace_by_one_here(&settings);
+                return Ok(());
             } else if !is_available && !is_retired {
                 info!(
                     "Selected model '{}' is not available on disk; clearing selection",
@@ -510,6 +520,46 @@ impl ModelManager {
         }
 
         Ok(())
+    }
+
+    /// DanyWhere: the files of the chosen model, one this computer alone
+    /// transcribes with, are gone: another one that lies here takes its
+    /// place, on this computer too. Without one the choice stays and says
+    /// what is missing (`dictation_place`), while the settings use a server:
+    /// an empty choice is the server's to fill
+    /// (`server_model_choice::model_to_choose`), and no audio goes out
+    /// because a file is missing.
+    fn replace_by_one_here(&self, settings: &danywhere_core::settings::AppSettings) {
+        let gone = settings.selected_model.clone();
+        let other = self
+            .get_available_models()
+            .into_iter()
+            .find(|model| model.is_downloaded);
+        let to = match other {
+            Some(model) => danywhere_core::model_choice::on_this_computer(&model.id),
+            None if danywhere_core::server_dictation::keeps_selection_at_delete(
+                settings, None, &gone,
+            ) =>
+            {
+                info!(
+                    "The files of the chosen model '{}' are gone; it stays chosen",
+                    model_of(&gone)
+                );
+                return;
+            }
+            None => String::new(),
+        };
+        info!(
+            "The files of the chosen model '{}' are gone; chosen instead: '{}'",
+            model_of(&gone),
+            model_of(&to)
+        );
+        let _ = danywhere_core::settings::update(&*self.settings, |stored| {
+            if stored.selected_model == gone {
+                stored.selected_model = to;
+            }
+            Ok(())
+        });
     }
 
     pub fn delete_model(&self, model_id: &str) -> Result<()> {
@@ -660,14 +710,14 @@ impl ModelManager {
     /// known, isn't downloaded, is still downloading or its file went,
     /// which the person puts right (`notices::NoticeOrigin::ModelMissing`).
     pub fn get_model_path(&self, model_id: &str) -> Result<PathBuf> {
-        let model_info = self
-            .get_model_info(model_id)
-            .ok_or_else(|| ModelMissing::error(format!("Model not found: {}", model_id)))?;
+        let model_info = self.get_model_info(model_id).ok_or_else(|| {
+            ModelMissing::error(format!("Model not found: {}", model_of(model_id)))
+        })?;
 
         if !model_info.is_downloaded {
             return Err(ModelMissing::error(format!(
                 "Model not available: {}",
-                model_id
+                model_of(model_id)
             )));
         }
 
@@ -675,7 +725,7 @@ impl ModelManager {
         if model_info.is_downloading {
             return Err(ModelMissing::error(format!(
                 "Model is currently downloading: {}",
-                model_id
+                model_of(model_id)
             )));
         }
 

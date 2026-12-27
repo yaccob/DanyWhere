@@ -38,6 +38,9 @@ pub const SERVER_ONLY: &str = "/server_only";
 pub enum ServerNeeded {
     /// The settings use no server.
     NoServer,
+    /// The model is chosen for this computer (`model_choice`), and its files
+    /// aren't here: no server steps in, whichever offers it.
+    NotHere,
     /// A Sharplight server, and nobody is signed in to it, and no key is
     /// pasted.
     NotSignedIn,
@@ -71,8 +74,9 @@ pub enum ServerNeeded {
 
 impl ServerNeeded {
     /// Every reason.
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::NoServer,
+        Self::NotHere,
         Self::NotSignedIn,
         Self::NotUnlocked,
         Self::SignInExpired,
@@ -89,6 +93,7 @@ impl ServerNeeded {
     pub fn id(&self) -> &'static str {
         match self {
             Self::NoServer => "no_server",
+            Self::NotHere => "not_here",
             Self::NotSignedIn => "not_signed_in",
             Self::NotUnlocked => "not_unlocked",
             Self::SignInExpired => "sign_in_expired",
@@ -152,6 +157,9 @@ pub enum ServerCredential {
 pub enum Blocked {
     /// The settings use no server.
     NoServer,
+    /// The model is chosen for this computer, or a file of the person's own,
+    /// so no server is asked for it.
+    ChosenHere,
     /// No session is open, and the link knows why.
     Down(ServerDown),
     /// A session is open, and the server doesn't offer the model for whole
@@ -163,16 +171,21 @@ pub enum Blocked {
 /// app knows as `model_id`, whose files aren't on this computer: `Ok` while
 /// a session is open and the server offers the model for whole recordings,
 /// and while the session isn't open yet and the link doesn't know it down.
-/// `None` for a model no server knows (not the catalog's): it goes as it
-/// went before there were servers. `link`: `None` without one. Cheap, and it
-/// starts nothing.
+/// A model chosen for this computer (`model_choice`) is no server's, whoever
+/// offers it: [`Blocked::ChosenHere`]. So is a file of the person's own while
+/// a server is in use; without one `None`: it goes as it went before there
+/// were servers. `link`: `None` without one. Cheap, and it starts nothing.
 pub fn takes_without_files(
     link: Option<&dyn ServerLink>,
     model_id: &str,
 ) -> Option<Result<(), Blocked>> {
-    // A file of the user's is no model a server knows.
-    let catalog_id = crate::catalog::catalog_id(model_id)?;
-    let Some(link) = link.filter(|link| link.wanted()) else {
+    let link = link.filter(|link| link.wanted());
+    let Some(catalog_id) = crate::catalog::catalog_id(model_id) else {
+        let said = crate::model_choice::stays_here(model_id)
+            || (link.is_some() && crate::model_choice::only_here(model_id));
+        return said.then_some(Err(Blocked::ChosenHere));
+    };
+    let Some(link) = link else {
         return Some(Err(Blocked::NoServer));
     };
     Some(match link.offer() {
@@ -200,6 +213,7 @@ pub fn takes_without_files(
 pub fn why(blocked: Blocked, credential: ServerCredential) -> ServerNeeded {
     match blocked {
         Blocked::NoServer => ServerNeeded::NoServer,
+        Blocked::ChosenHere => ServerNeeded::NotHere,
         Blocked::NotOffered => ServerNeeded::NotOffered,
         Blocked::Down(ServerDown::Unreachable) => ServerNeeded::Unreachable,
         Blocked::Down(ServerDown::Busy) => ServerNeeded::Busy,
@@ -314,9 +328,13 @@ pub fn may_select_without_files(link: Option<&dyn ServerLink>, model_id: &str) -
 /// for the server to hold. Without one, or for a file of the user's, the
 /// choice is cleared as it was before there were servers.
 pub fn keeps_selection_without_files(settings: &AppSettings, model_id: &str) -> bool {
-    crate::catalog::catalog_id(model_id).is_some()
-        && (crate::speech_server::server_in_use(settings).is_some()
-            || crate::sharplight_server::sharplight_in_use(settings).is_some())
+    crate::catalog::catalog_id(model_id).is_some() && uses_a_server(settings)
+}
+
+/// Whether the settings use a server, of either kind.
+fn uses_a_server(settings: &AppSettings) -> bool {
+    crate::speech_server::server_in_use(settings).is_some()
+        || crate::sharplight_server::sharplight_in_use(settings).is_some()
 }
 
 /// Whether deleting the files of the chosen model `model_id` keeps it
@@ -324,7 +342,9 @@ pub fn keeps_selection_without_files(settings: &AppSettings, model_id: &str) -> 
 /// ([`keeps_selection_without_files`]), unless the server's offer is known
 /// and doesn't have the model for whole recordings, where nothing would
 /// transcribe with it. While the offer isn't known (no session open, the
-/// server away for a moment) the choice stays. The question before the
+/// server away for a moment) the choice stays. A choice for this computer stays
+/// chosen too, so that nothing puts a server's model in its place, and with
+/// it a file of the person's own while the settings use a server. The question before the
 /// delete (`model_removal::speech_model_users`) and the delete itself
 /// (`model_removal::delete_model`) both ask this.
 pub fn keeps_selection_at_delete(
@@ -340,7 +360,9 @@ pub fn keeps_selection_at_delete(
             link.offer().is_some() && !crate::speech_server::offers_whole(link, catalog_id)
         })
     };
-    keeps_selection_without_files(settings, model_id) && !offer_lacks_it()
+    crate::model_choice::stays_here(model_id)
+        || (crate::model_choice::only_here(model_id) && uses_a_server(settings))
+        || (keeps_selection_without_files(settings, model_id) && !offer_lacks_it())
 }
 
 /// The error of a transcription that couldn't run: its model has no files

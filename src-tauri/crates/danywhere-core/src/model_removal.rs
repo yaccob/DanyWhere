@@ -19,6 +19,8 @@
 use serde::Serialize;
 use specta::Type;
 
+use crate::catalog::catalog_id;
+use crate::model_choice::{model_of, stays_here};
 use crate::profiles::{self, DEFAULT_PROFILE_ID};
 use crate::settings::{self, AppSettings, SettingsFile};
 use crate::speech_server::ServerLink;
@@ -36,9 +38,14 @@ pub struct ModelUsers {
     /// Deleting the model's files keeps it chosen, for the server the
     /// settings use to hold (`server_dictation::keeps_selection_at_delete`).
     pub server_keeps: bool,
+    /// Some of them chose it for this computer (`model_choice`): it stays
+    /// their choice, and they can't dictate until it is here again or they
+    /// choose another.
+    pub here: bool,
 }
 
-/// Who dictates with speech model `model_id` (see [`ModelUsers`]); the
+/// Who dictates with speech model `model_id`, whichever place they chose it
+/// for (see [`ModelUsers`]); the
 /// values of what is in use are its flat fields, its latest. `link` is the
 /// link to the server in use, if there is one, whose offer says whether
 /// the choice stays.
@@ -47,12 +54,18 @@ pub fn speech_model_users(
     link: Option<&dyn ServerLink>,
     model_id: &str,
 ) -> ModelUsers {
+    let model_id = model_of(model_id);
     if model_id.is_empty() {
         return ModelUsers::default();
     }
-    let dictates_with = |id: &str| {
-        profiles::values_of(settings, id).is_some_and(|values| values.selected_model == model_id)
+    let choice_of = |id: &str| {
+        profiles::values_of(settings, id)
+            .map(|values| values.selected_model)
+            .filter(|choice| model_of(choice) == model_id)
     };
+    let dictates_with = |id: &str| choice_of(id).is_some();
+    let layers = std::iter::once(DEFAULT_PROFILE_ID)
+        .chain(settings.profiles.iter().map(|profile| profile.id.as_str()));
     let default_name = profiles::default_profile_name(settings);
     ModelUsers {
         defaults: dictates_with(DEFAULT_PROFILE_ID),
@@ -62,7 +75,11 @@ pub fn speech_model_users(
             .filter(|profile| profile.own.contains(SELECTED_MODEL) && dictates_with(&profile.id))
             .map(|profile| profiles::display_name(profile, &default_name))
             .collect(),
-        server_keeps: crate::server_dictation::keeps_selection_at_delete(settings, link, model_id),
+        server_keeps: catalog_id(model_id).is_some()
+            && crate::server_dictation::keeps_selection_at_delete(settings, link, model_id),
+        here: layers
+            .filter_map(choice_of)
+            .any(|choice| stays_here(&choice)),
     }
 }
 
@@ -93,7 +110,8 @@ pub fn delete_model(
     model_id: &str,
 ) -> Result<(), String> {
     let stored = settings::load(file);
-    if stored.selected_model != model_id {
+    let model_id = model_of(model_id);
+    if model_of(&stored.selected_model) != model_id {
         return removal.delete(model_id);
     }
     removal.ensure_unlocked()?;
@@ -101,9 +119,10 @@ pub fn delete_model(
     // DanyWhere: while the settings use a server, a model of the catalog
     // stays chosen without its files here, by the start's rule, also while
     // the server is away for a moment; only the files go. A server whose
-    // offer is known and lacks the model keeps nothing.
-    if crate::server_dictation::keeps_selection_at_delete(&stored, removal.server_link(), model_id)
-    {
+    // offer is known and lacks the model keeps nothing. One chosen for this
+    // computer stays chosen in any case (`model_choice`).
+    let link = removal.server_link();
+    if crate::server_dictation::keeps_selection_at_delete(&stored, link, &stored.selected_model) {
         return removal.delete(model_id);
     }
     let (before, _) = settings::update(file, |settings| {
