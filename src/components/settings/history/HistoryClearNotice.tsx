@@ -30,6 +30,13 @@ export const HistoryClearNotice: React.FC = () => {
         });
         return;
       }
+      // It failed, and can be asked for again until the time is over.
+      if (result.status === "error" && Date.now() < notice.expiresAt) {
+        console.error("Failed to undo the clearing:", result.error);
+        useHistoryClearStore.setState({ notice });
+        notify({ cause: "person", title: t("settings.history.clear.failed") });
+        return;
+      }
     } catch (error) {
       console.error("Failed to undo the clearing of History:", error);
     }
