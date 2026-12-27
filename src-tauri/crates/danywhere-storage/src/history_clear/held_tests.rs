@@ -215,6 +215,28 @@ fn a_dictation_is_saved_while_a_step_of_deleting_holds_the_database() {
     assert_eq!(saved_during(hide, finish), ["handy-new.opus"]);
 }
 
+/// A clearing made in the gap between the last page another one deletes and
+/// its next look for more (here as a write, which is sure to come between):
+/// the one that ends doesn't take it along.
+#[test]
+fn a_clearing_made_as_another_ends_can_be_taken_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let history = Arc::new(open(dir.path()));
+    save(&history, "handy-old.opus").unwrap();
+    hide(&history);
+    save(&history, "handy-new.opus").unwrap();
+    let hidden = write_while_held(
+        history.clone(),
+        |history| {
+            history.finish_every_clearing().unwrap();
+        },
+        |history| history.write(|conn| history.hide_on(conn, &all(), None)),
+    );
+    let (batch, ids) = hidden.unwrap().unwrap();
+    assert_eq!(history.undo_clearing(batch).unwrap(), ids);
+    assert_eq!(files(&history), ["handy-new.opus"]);
+}
+
 #[test]
 fn a_dictation_is_saved_while_undo_holds_the_database() {
     let undo = |history: &HistoryManager| {

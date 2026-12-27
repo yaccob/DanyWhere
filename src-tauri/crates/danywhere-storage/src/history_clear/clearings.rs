@@ -231,6 +231,8 @@ mod tests {
     use danywhere_core::events::testing::RecordingSink;
     use danywhere_core::history_clear::ClearScope;
 
+    mod again;
+
     fn history(dir: &std::path::Path) -> Arc<HistoryManager> {
         Arc::new(
             HistoryManager::open(
