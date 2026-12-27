@@ -13,11 +13,11 @@
       ],
       "ways": [
         [{"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 1}, {"on": "release", "keys": "alt+space", "down": [], "recording": "none", "state": 2}, {"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 3}, {"on": "release", "keys": "alt+space", "down": [], "recording": "none", "state": 0}],
-        [{"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 1}, {"on": "release", "keys": "alt+space", "down": [], "recording": "none", "state": 2}, {"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 3}, {"on": "reset", "down": ["space"], "recording": "none"}, {"on": "release", "keys": "space", "down": [], "recording": "none", "state": 0}],
+        [{"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 1}, {"on": "release", "keys": "alt+space", "down": [], "recording": "none", "state": 2}, {"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 3}, {"on": "reset", "down": [], "recording": "none", "state": 0}],
         [{"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 1}, {"on": "release", "keys": "alt+space", "down": [], "recording": "none", "state": 2}, {"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 3}, {"on": "edit", "down": ["space"], "recording": "none"}, {"on": "release", "keys": "space", "down": [], "recording": "none", "state": 0}],
         [{"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 1}, {"on": "release", "keys": "alt+space", "down": [], "recording": "none", "state": 2}, {"on": "reset", "down": [], "recording": "none", "state": 0}],
         [{"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 1}, {"on": "release", "keys": "alt+space", "down": [], "recording": "none", "state": 2}, {"on": "edit", "down": [], "recording": "none", "state": 0}],
-        [{"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 1}, {"on": "reset", "down": ["space"], "recording": "none"}, {"on": "release", "keys": "space", "down": [], "recording": "none", "state": 0}],
+        [{"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 1}, {"on": "reset", "down": [], "recording": "none", "state": 0}],
         [{"on": "press", "keys": "alt+space", "down": ["space"], "recording": "none", "state": 1}, {"on": "edit", "down": ["space"], "recording": "none"}, {"on": "release", "keys": "space", "down": [], "recording": "none", "state": 0}]
       ]
     },
@@ -197,12 +197,12 @@
         [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "press", "keys": "other", "down": [], "recording": "none", "state": 0}],
         [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "time", "keys": "ctrl+x", "down": ["x"], "recording": "text", "state": 2}, {"on": "release", "keys": "ctrl+x", "down": [], "recording": "none", "state": 0}],
         [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "time", "keys": "ctrl+x", "down": ["x"], "recording": "text", "state": 2}, {"on": "cancel", "down": ["x"], "recording": "none", "state": 3}, {"on": "release", "keys": "ctrl+x", "down": [], "recording": "none", "state": 0}],
-        [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "time", "keys": "ctrl+x", "down": ["x"], "recording": "text", "state": 2}, {"on": "cancel", "down": ["x"], "recording": "none", "state": 3}, {"on": "reset", "down": ["x"], "recording": "none"}, {"on": "release", "keys": "x", "down": [], "recording": "none", "state": 0}],
+        [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "time", "keys": "ctrl+x", "down": ["x"], "recording": "text", "state": 2}, {"on": "cancel", "down": ["x"], "recording": "none", "state": 3}, {"on": "reset", "down": [], "recording": "none", "state": 0}],
         [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "time", "keys": "ctrl+x", "down": ["x"], "recording": "text", "state": 2}, {"on": "cancel", "down": ["x"], "recording": "none", "state": 3}, {"on": "edit", "down": ["x"], "recording": "none"}, {"on": "release", "keys": "x", "down": [], "recording": "none", "state": 0}],
         [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "time", "keys": "ctrl+x", "down": ["x"], "recording": "text", "state": 2}, {"on": "away", "down": [], "recording": "none", "state": 0}],
-        [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "time", "keys": "ctrl+x", "down": ["x"], "recording": "text", "state": 2}, {"on": "fail", "down": ["x"], "recording": "none"}, {"on": "release", "keys": "x", "down": [], "recording": "none", "state": 0}],
-        [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "cancel", "down": ["x"], "recording": "none"}, {"on": "release", "keys": "x", "down": [], "recording": "none", "state": 0}],
-        [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "fail", "down": ["x"], "recording": "none"}, {"on": "release", "keys": "x", "down": [], "recording": "none", "state": 0}]
+        [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "time", "keys": "ctrl+x", "down": ["x"], "recording": "text", "state": 2}, {"on": "fail", "down": [], "recording": "none", "state": 0}],
+        [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "cancel", "down": [], "recording": "none", "state": 0}],
+        [{"on": "press", "keys": "ctrl+x", "down": ["x"], "recording": "secret", "state": 1}, {"on": "fail", "down": [], "recording": "none", "state": 0}]
       ]
     },
     {
