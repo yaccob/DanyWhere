@@ -14,6 +14,7 @@ import { FormRow } from "./FormRow";
 import { HeldInstead } from "./HeldInstead";
 import { hasBegun, newExitDraft } from "./newExitDrafts";
 import type { AddedExit } from "./NewExitField";
+import { NewStatePart } from "./NewStatePart";
 import {
   addingOf,
   chosenOf,
@@ -98,7 +99,7 @@ export const StateExitField: React.FC<
   const nameOf = (value: string) =>
     value === NEW
       ? t("settings.workflow.edit.newCircle")
-      : circleName(Number(value), drawn, t);
+      : circleName(Number(value), drawn, t, "to");
   const keyed = (which: string) => formatKeyCombination(which, os, t);
   const effectName = (value: string) =>
     value === SWITCH
@@ -113,6 +114,17 @@ export const StateExitField: React.FC<
               os,
               t,
             );
+  /** The new state's way out in words, with where it leads: rest, or the
+   * state it came from. */
+  const backLabel = () => {
+    const by = { keys: keyed(back.keys) };
+    if (!switches) return t("settings.workflow.edit.endKey", by);
+    if (back.to === "0") return t("settings.workflow.edit.backKey", by);
+    return t("settings.workflow.edit.backKeyTo", {
+      ...by,
+      circle: circleName(Number(back.to), drawn, t, "to"),
+    });
+  };
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
   const over = () => {
     setForm(NOTHING_CHOSEN);
@@ -128,6 +140,7 @@ export const StateExitField: React.FC<
   return (
     <div className="space-y-2" data-testid="workflow-add">
       <FormRow
+        grouped
         label={
           keys
             ? t("settings.workflow.edit.key", { keys: keyed(keys) })
@@ -195,78 +208,77 @@ export const StateExitField: React.FC<
           onInstead={(free) => put({ to: String(free) })}
         />
       )}
-      {isNew && switches && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <label htmlFor={nameId}>
-            {t("settings.workflow.edit.circleName")}
-          </label>
-          <Input
-            id={nameId}
-            variant="compact"
-            maxLength={CIRCLE_NAME_MAX}
-            value={name}
-            onChange={(event) => put({ name: event.target.value })}
-          />
-        </div>
-      )}
-      {isNew && keys !== "" && (
-        <>
-          <FormRow
-            label={t(
-              switches
-                ? "settings.workflow.edit.keyBack"
-                : "settings.workflow.edit.endKey",
-              { keys: keyed(back.keys) },
-            )}
-          >
-            <AddKeyButton
-              captureId={(now) => `workflow_state:back:${now}`}
-              label={t(
-                switches
-                  ? "settings.workflow.edit.chooseBackKey"
-                  : "settings.workflow.edit.chooseEndKey",
+      {isNew && (
+        <NewStatePart>
+          {switches && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <label htmlFor={nameId}>
+                {t("settings.workflow.edit.newStateName")}
+              </label>
+              <Input
+                id={nameId}
+                variant="compact"
+                maxLength={CIRCLE_NAME_MAX}
+                value={name}
+                onChange={(event) => put({ name: event.target.value })}
+              />
+            </div>
+          )}
+          {keys !== "" && (
+            <>
+              <FormRow grouped label={backLabel()}>
+                <AddKeyButton
+                  captureId={(now) => `workflow_state:back:${now}`}
+                  label={t(
+                    switches
+                      ? "settings.workflow.edit.chooseOtherKey"
+                      : "settings.workflow.edit.chooseEndKey",
+                  )}
+                  pressKeys={t("settings.workflow.edit.pressKeys")}
+                  onAdd={(captured) => put({ backKeys: captured })}
+                  onCapturingChange={onCapturing}
+                />
+              </FormRow>
+              {back.keys !== keys && (
+                <TakesFromTyping keys={back.keys} os={os} />
               )}
-              pressKeys={t("settings.workflow.edit.pressKeys")}
-              onAdd={(captured) => put({ backKeys: captured })}
-              onCapturingChange={onCapturing}
-            />
-          </FormRow>
-          {back.keys !== keys && <TakesFromTyping keys={back.keys} os={os} />}
-        </>
-      )}
-      {isNew && !switches && (
-        <>
-          <FormRow label={t("settings.workflow.edit.endsLike")}>
-            <Dropdown
-              ariaLabel={t("settings.workflow.edit.endsLike")}
-              compact
-              options={endsOf(editing, phase).map((end) => ({
-                value: end.id,
-                label: endDoes(end, drawn, os, t),
-                description: exitName(end, drawn, os, t),
-              }))}
-              selectedValue={back.like}
-              onSelect={(value) => put({ backLike: value })}
-            />
-          </FormRow>
-          <p className="text-xs text-ink-2">
-            {t("settings.workflow.edit.noOwnEnd")}
-          </p>
-        </>
-      )}
-      {isNew && circlesIn(editing, "idle").length > 1 && (
-        <FormRow label={t("settings.workflow.edit.thenBackTo")}>
-          <Dropdown
-            ariaLabel={t("settings.workflow.edit.thenBackTo")}
-            compact
-            options={circlesIn(editing, "idle").map((value) => ({
-              value: String(value),
-              label: circleName(value, drawn, t),
-            }))}
-            selectedValue={back.to}
-            onSelect={(value) => put({ backTo: value })}
-          />
-        </FormRow>
+            </>
+          )}
+          {!switches && (
+            <>
+              <FormRow label={t("settings.workflow.edit.endsLike")}>
+                <Dropdown
+                  ariaLabel={t("settings.workflow.edit.endsLike")}
+                  compact
+                  options={endsOf(editing, phase).map((end) => ({
+                    value: end.id,
+                    label: endDoes(end, drawn, os, t),
+                    description: exitName(end, drawn, os, t),
+                  }))}
+                  selectedValue={back.like}
+                  onSelect={(value) => put({ backLike: value })}
+                />
+              </FormRow>
+              <p className="text-xs text-ink-2">
+                {t("settings.workflow.edit.noOwnEnd")}
+              </p>
+            </>
+          )}
+          {circlesIn(editing, "idle").length > 1 && (
+            <FormRow label={t("settings.workflow.edit.thenBackTo")}>
+              <Dropdown
+                ariaLabel={t("settings.workflow.edit.thenBackTo")}
+                compact
+                options={circlesIn(editing, "idle").map((value) => ({
+                  value: String(value),
+                  label: circleName(value, drawn, t, "to"),
+                }))}
+                selectedValue={back.to}
+                onSelect={(value) => put({ backTo: value })}
+              />
+            </FormRow>
+          )}
+        </NewStatePart>
       )}
       <div className="flex gap-2">
         <Button size="sm" disabled={!edit} onClick={() => void add()}>

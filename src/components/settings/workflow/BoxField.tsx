@@ -211,7 +211,7 @@ export const BoxField: React.FC<
         ariaLabel={t("settings.workflow.edit.target")}
         options={editing.circles.map((circle) => ({
           value: String(circle),
-          label: circleName(circle, drawn, t),
+          label: circleName(circle, drawn, t, "to"),
         }))}
         selected={String(first.to)}
         onSelect={(value) => void lead(Number(value))}

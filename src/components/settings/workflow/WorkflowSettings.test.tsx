@@ -356,7 +356,7 @@ describe("the page Workflow", () => {
     const first = rows[1].textContent ?? "";
     expect(first).toContain("Rest (0)");
     expect(first).toContain("start text recording");
-    expect(first).toContain("circle 1");
+    expect(first).toContain("state 1");
     expect(
       rows.some((row) => (row.textContent ?? "").includes("back to rest")),
     ).toBe(true);

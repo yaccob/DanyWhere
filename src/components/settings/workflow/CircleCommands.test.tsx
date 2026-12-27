@@ -197,7 +197,7 @@ const clickCircle = async (number: string) => {
   await act(async () => {});
 };
 
-/** The workflow's circle a circle of the picture shows: circle 1's. */
+/** The workflow's circle a circle of the picture shows: state 1's. */
 const circleOne = (view: WorkflowView) => view.diagram.states[1].circle;
 
 const row = () => within(screen.getByTestId("workflow-commands"));
@@ -265,11 +265,11 @@ describe("the row in a circle's field", () => {
     await drawnThere();
     await clickCircle("1");
     await openRow();
-    await choose("Command in circle 1", "--toggle-post-process");
+    await choose("Command in state 1", "--toggle-post-process");
     expect(commandsStored()).toEqual([
       { from: one, keys: "toggle_post_process", to: 0 },
     ]);
-    await choose("--toggle-post-process in circle 1: Leads to", "circle 1");
+    await choose("--toggle-post-process in state 1: Leads to", "state 1");
     expect(commandsStored()).toEqual([
       { from: one, keys: "toggle_post_process", to: one },
     ]);
@@ -278,7 +278,7 @@ describe("the row in a circle's field", () => {
     );
     expect(commandsStored()).toEqual([]);
     expect(
-      row().getByText("This circle takes no command from outside."),
+      row().getByText("This state takes no command from outside."),
     ).toBeTruthy();
   });
 
@@ -372,22 +372,22 @@ describe("the row in a circle's field", () => {
         name: "Where the new exit leads",
         hidden: true,
       }).textContent;
-    expect(target("workflow-add")).toContain("a new circle");
+    expect(target("workflow-add")).toContain("a new state");
     await press(
       within(screen.getByTestId("workflow-add-command")).getByRole("button", {
         name: "Choose in the Picture",
       }),
     );
     await clickCircle("1");
-    expect(target("workflow-add-command")).toContain("circle 1");
-    expect(target("workflow-add")).toContain("a new circle");
+    expect(target("workflow-add-command")).toContain("state 1");
+    expect(target("workflow-add")).toContain("a new state");
     await press(
       within(screen.getByTestId("workflow-add")).getByRole("button", {
         name: "Choose in the Picture",
       }),
     );
     await clickCircle("1");
-    expect(target("workflow-add")).toContain("circle 1");
+    expect(target("workflow-add")).toContain("state 1");
   });
 });
 
@@ -568,10 +568,10 @@ describe("circles the picture doesn't show", () => {
     expectSame(screen.queryByTestId("workflow-commands-elsewhere"), null);
     await clickCircle("0");
     expect(opener(/^Commands from outside \(1\)/)).toBeTruthy();
-    await press(opener(/^Commands in circles the picture doesn't show \(1\)/));
+    await press(opener(/^Commands in states the picture doesn't show \(1\)/));
     const there = within(screen.getByTestId("workflow-commands-elsewhere"));
     expect(
-      there.getByText("circle 99 of the workflow (not in the picture):"),
+      there.getByText("state 99 of the workflow (not in the picture):"),
     ).toBeTruthy();
     await press(there.getByRole("button", { name: /^Remove --/ }));
     expect(commandsStored()).toEqual([{ from: 0, keys: "toggle", to: 5 }]);
