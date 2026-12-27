@@ -91,6 +91,9 @@ for (const [from, to] of [
   ["comparator.smallerThan = new HashMap;", "comparator.smallerThan = null;"],
   ["  if ($containsKey_3(this$static.biggerThan, n1)) {", "  if (true) {"],
   ["RUN GWT INITIALIZATION CODE", "START"],
+  // Another function by the same name: the numbers behind the names are the
+  // translation's and may move with any version.
+  ["monitor.begin('Network simplex', 1);", "monitor.begin('Other', 1);"],
 ])
   assert.throws(
     () => fasterElk(elk.replace(from, () => to)),

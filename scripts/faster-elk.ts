@@ -13,13 +13,20 @@
 // server bundles its dependencies by itself) the pictures are the same,
 // later.
 //
-// A new version of elkjs whose parts read otherwise stops the build here and
-// says which.
+// Any other elkjs stops the build here: a function by the same name may be
+// another one there, since the numbers behind the names are the translation's.
+// For a new version compare the parts replaced with the ones they were written
+// from, let `faster-elk.test.ts` lay out every picture, then set `WRITTEN_FOR`.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 
 /** elkjs's file that lays out, whose functions keep their names. */
 const WORKER = /[\\/]elkjs[\\/]lib[\\/]elk-worker\.js$/;
+
+/** The file the parts were written for (elkjs 0.12.2), by its SHA-256. */
+const WRITTEN_FOR =
+  "73717d37780766964182b5366b7fa71bc6087abbe72e811cd1b0d0c959bfbeb3";
 
 const PARTS = new URL("./faster-elk-parts.js", import.meta.url);
 
@@ -72,6 +79,11 @@ const replaced = (source: string, [from, to]: [number, number], by: string) =>
 /** `source`, the text of elkjs's `lib/elk-worker.js`, with the faster
  * parts. */
 export function fasterElk(source: string): string {
+  const sum = createHash("sha256").update(source).digest("hex");
+  if (sum !== WRITTEN_FOR)
+    throw new Error(
+      `elkjs reads otherwise than scripts/faster-elk.ts expects: ${sum}`,
+    );
   let elk = source;
   for (const name of REPLACED) elk = replaced(elk, functionAt(elk, name), "");
   const [begin, end] = functionAt(elk, "$compare_17");
