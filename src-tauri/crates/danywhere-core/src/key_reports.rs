@@ -301,7 +301,8 @@ impl KeyReports {
     }
 
     /// The earliest moment to ask [`next`](Self::next) again, where nothing
-    /// is reported before; `None` while only a report can bring an event.
+    /// is reported before; `None` while only a report can bring an event or
+    /// change what is [`down`](Self::down).
     pub fn next_due(&self, hold_ms: impl Fn(&str) -> Option<u64>) -> Option<u64> {
         if let Some((next, _)) = self.waiting.front() {
             return Some(next.at_ms);
@@ -311,7 +312,10 @@ impl KeyReports {
             Due::Release(_, up) => up.at_ms + GRACE_MS,
         });
         let read = (self.down.iter().any(|key| key.unheard)).then(|| self.asked_ms + READ_EVERY_MS);
-        event.into_iter().chain(read).min()
+        // A key let go of brings no event, but it is down until it is up.
+        let silent = self.down.iter().filter(|key| key.silent);
+        let gone = silent.filter_map(|key| Some(key.up?.at_ms + GRACE_MS));
+        event.into_iter().chain(read).chain(gone).min()
     }
 
     /// The combinations that are down, named as their presses were reported:

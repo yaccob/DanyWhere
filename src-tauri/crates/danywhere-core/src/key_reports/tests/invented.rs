@@ -151,3 +151,19 @@ fn the_clock_counts_where_the_library_stops_hearing_a_held_key() {
         ["0 press space", "280 hold space", "3000 release space"]
     );
 }
+
+/// Its shortcut stays registered while a key is down, so somebody has to be
+/// told to look again once it is up.
+#[test]
+fn a_key_let_go_of_that_goes_up_is_not_down_for_ever() {
+    let mut reports = KeyReports::new(LostRelease::ReleaseFirst);
+    reports.report(down(0, "f9"));
+    take(&mut reports, 0, Some(HOLD));
+    reports.let_go_all();
+    reports.report(up(1000, "f9"));
+    assert_eq!(take(&mut reports, 1000, Some(HOLD)), NOTHING);
+    assert_eq!(reports.next_due(|_| Some(HOLD)), Some(1050));
+    assert_eq!(take(&mut reports, 1050, Some(HOLD)), NOTHING);
+    assert_eq!(reports.down(), Vec::<&str>::new());
+    assert_eq!(reports.next_due(|_| Some(HOLD)), None);
+}
