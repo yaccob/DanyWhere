@@ -34,8 +34,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use serde::Serialize;
 use specta::Type;
 
-use super::evaluator::{Down, Evaluator, Happening, Place};
-use super::keys::same_key;
+use super::evaluator::{Down, Evaluator, Happening, Origin, Place};
+use super::keys::{kinds, same_key};
 use super::model::{Exit, On, Step, Workflow, OTHER_KEY, REST};
 use crate::key_combo::{Hotkey, Modifiers};
 
@@ -220,11 +220,13 @@ fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, idle: &HashSet<u
     place
         .down
         .retain(|down| !(without || down.other) || waited_for(down));
-    // Which modifiers are down, and where a cancel would lead.
-    place.modifiers = 0;
-    place.origin = REST;
+    // The modifiers no press can come without, and not where a cancel would
+    // lead.
+    place.modifiers = kinds(modifiers_alone(&place));
+    place.origin = Origin::default();
     for down in &mut place.down {
         down.began = false;
+        down.reported = down.keys.clone();
     }
     let count = place.down.len() as u64;
     let mut order: Vec<&mut Down> = place.down.iter_mut().collect();
@@ -244,6 +246,26 @@ fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, idle: &HashSet<u
         .down
         .sort_by(|a, b| (a.since_ms, &a.keys).cmp(&(b.since_ms, &b.keys)));
     place
+}
+
+/// The modifiers down as keys of their own (⌥ right, Fn): every press is
+/// reported with them.
+fn modifiers_alone(place: &Place) -> Modifiers {
+    let down = place.down.iter().filter_map(|down| hotkey(&down.keys));
+    let alone = down.filter(|hotkey| hotkey.key.is_none());
+    alone.fold(Modifiers::empty(), |all, hotkey| all | hotkey.modifiers)
+}
+
+/// `combo` as the system reports its press while the modifiers `down` are.
+fn reported_with(combo: &str, down: Modifiers) -> String {
+    match hotkey(combo) {
+        Some(pressed) if !down.is_empty() => Hotkey {
+            modifiers: pressed.modifiers | down,
+            key: pressed.key,
+        }
+        .to_handy_string_for(true),
+        _ => combo.to_string(),
+    }
 }
 
 /// The events the drawing takes at `place`, each with its moment: once a hold
@@ -267,7 +289,10 @@ fn events(
         let keys = exit.keys.as_deref().unwrap_or_default().trim();
         let keys = if keys == OTHER_KEY { other } else { keys }.to_string();
         match exit.on {
-            On::Press if place.down.len() < MOST_HELD => events.push(Happening::Press(keys)),
+            On::Press if place.down.len() < MOST_HELD => {
+                let reported = reported_with(&keys, modifiers_alone(place));
+                events.push(Happening::Press(reported));
+            }
             On::Command if commands => events.push(Happening::Command(keys)),
             _ => {}
         }

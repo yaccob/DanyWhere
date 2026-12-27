@@ -352,32 +352,45 @@ fn a_hold_time_left_out_passes_once_its_exit_counts() {
     assert_eq!(evaluator.step(&waits.place, &time, 1_000).taken, ["held"]);
 }
 
-/// A cancel leads where letting go of the keys leads, from the last state
-/// without a recording: into the state a key is still down in, and to rest
-/// where that key only leaves one.
+/// A cancel leads back to the state the recording began in, with the keys
+/// still down in it: their release leads on from there, also one that came
+/// during the recording.
 #[test]
-fn a_cancelled_recording_leads_where_letting_go_of_the_keys_leads() {
+fn a_cancelled_recording_leads_back_with_the_keys_it_found_down() {
     let record = || vec![Step::of(Action::StartRecording)];
     let workflow = workflow_of(vec![
         exit("in", 0, On::Press, Some("ctrl+f9"), 1, vec![]),
         exit("in up", 1, On::Release, Some("ctrl+f9"), 2, vec![]),
-        exit("f8 early", 1, On::Press, Some("f8"), 3, record()),
+        exit("t", 1, On::Press, Some("t"), 3, record()),
         exit("out", 2, On::Press, Some("ctrl+f9"), 4, vec![]),
         exit("out up", 4, On::Release, Some("ctrl+f9"), 0, vec![]),
         exit("space", 0, On::Press, Some("ctrl+space"), 5, record()),
     ]);
-    let mut run = Run::of(&workflow);
-    run.press("ctrl+f9");
-    run.press("f8");
-    run.does(Happening::Cancel);
-    assert_eq!(run.place.state, 2, "⌃F9 was on its way there");
+    for up_before in [false, true] {
+        let mut run = Run::of(&workflow);
+        run.press("ctrl+f9");
+        run.press("t");
+        if up_before {
+            run.release("ctrl+f9");
+        }
+        let cancelled = run.does(Happening::Cancel);
+        assert_eq!(cancelled.let_go, ["t"], "{up_before}");
+        if !up_before {
+            assert_eq!((run.place.state, run.down()), (1, vec!["ctrl+f9"]));
+            assert_eq!(run.press("t").taken, ["t"], "as before");
+            run.does(Happening::Cancel);
+            assert_eq!(run.release("ctrl+f9").taken, ["in up"]);
+        }
+        assert_eq!((run.place.state, run.down()), (2, vec![]));
+    }
+    // A start that lets go of a key first doesn't find it down.
     let mut run = Run::of(&workflow);
     run.press("ctrl+f9");
     run.release("ctrl+f9");
     run.press("ctrl+f9");
     assert_eq!(run.press("ctrl+space").taken, ["out up", "space"]);
     run.does(Happening::Cancel);
-    assert_eq!(run.place.state, 0);
+    assert_eq!((run.place.state, run.down()), (0, vec![]));
 }
 
 #[test]
@@ -475,6 +488,8 @@ fn a_press_takes_its_own_combination_first_then_the_one_without_held_modifiers()
     let mut run = Run::of(&own);
     run.press("option_right");
     assert_eq!(run.press("option_right+fn").taken, ["fn"]);
+    run.release("option_right+fn");
+    assert_eq!(run.down(), ["option_right"], "by the name of its press");
     let mut run = Run::of(&workflow);
     run.press("ctrl+shift+space");
     assert!(run.press("alt").to_app, "a modifier alone is no other key");
