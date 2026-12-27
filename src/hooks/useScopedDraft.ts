@@ -30,10 +30,10 @@ export const useScopePlace = (): string => {
  * once the page shows another profile still changes the one it is for.
  *
  * `name` tells a page's drafts apart. `place` is the profile where no scope
- * is around. `unsaved` says whether a value is text that a restart may not
- * take. `entry` is the list's entry it is begun for (a word list, whose id
- * then belongs into `name` unless the value names it): the draft goes once
- * the entry does. A field that stores as it is left uses `useDraft`.
+ * is around. `unsaved` says whether a value is something typed or chosen that
+ * a restart may not take. `entry` is the list's entry it is begun for (a word
+ * list, whose id then belongs into `name` unless the value names it): the
+ * draft goes once the entry does. A field that stores as it is left uses `useDraft`.
  */
 export const useScopedDraft = <T>(
   name: string,

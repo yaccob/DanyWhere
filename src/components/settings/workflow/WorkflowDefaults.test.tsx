@@ -10,10 +10,12 @@ import {
   act,
   cleanup,
   fireEvent,
+  render,
   screen,
   within,
 } from "@testing-library/react";
 import type { WorkflowDefaultsView, WorkflowEditing } from "@/bindings";
+import { useUnsavedInputNote } from "@/hooks/useUnsavedInputNote";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
@@ -243,6 +245,61 @@ describe("the field of the workflow's defaults", () => {
       "audio_feedback_volume",
       0.7,
     ]);
+  });
+
+  test("a value typed is told as unsaved only while its field has the cursor", async () => {
+    const Told = () => {
+      useUnsavedInputNote();
+      return null;
+    };
+    const told = () => callsOf("noteUnsavedInput").slice(-1)[0];
+    for (const [defaults, on, change, typed] of [
+      [
+        { audio_feedback: true, audio_feedback_volume: 0.5 },
+        /^Recording/,
+        /^Change Volume/,
+        "70",
+      ],
+      [
+        {
+          paste_method: "external_script",
+          external_script_path: "/opt/a.sh",
+        },
+        /^Insert/,
+        /^Change .*Script/,
+        "/opt/b.sh",
+      ],
+      [
+        {
+          filler_word_removal_enabled: true,
+          custom_filler_words: ["uh", "um"],
+        },
+        /^Recognize/,
+        /^Change Own Filler Words/,
+        "uh, er",
+      ],
+    ] as const) {
+      await show({
+        os: "linux",
+        defaults: defaults as unknown as Record<string, unknown>,
+      });
+      render(<Told />);
+      await press(
+        within(field()).getByRole("radio", { name: "everything at once" }),
+      );
+      await press(tab(on));
+      await press(within(panel()).getByRole("button", { name: change }));
+      const input = panel().querySelector<HTMLInputElement>(
+        "input[type=text], input[type=number]",
+      )!;
+      await act(async () => input.focus());
+      await act(async () => {
+        fireEvent.input(input, { target: { value: typed } });
+      });
+      expect(told()).toEqual([true, false]);
+      await act(async () => input.blur());
+      expect(told()).toEqual([false, false]);
+    }
   });
 
   test("a value without effect is grey and says why", async () => {

@@ -182,6 +182,24 @@ export const wayBackOf = (
   };
 };
 
+/** `form` without what is there only as the page proposes it anyway, or
+ * doesn't show with the target chosen: what a restart would take. */
+export const chosenOf = (
+  editing: WorkflowEditing,
+  from: readonly number[],
+  form: StateExit,
+): StateExit => {
+  const to = targetOf(editing, from, form);
+  const back = (backTo: string) =>
+    wayBackOf(editing, from, { ...form, backTo }).to;
+  return {
+    ...form,
+    name: form.name.trim(),
+    to: to === targetOf(editing, from, { ...form, to: "" }) ? "" : form.to,
+    backTo: to !== NEW || back(form.backTo) === back("") ? "" : form.backTo,
+  };
+};
+
 /** The change that adds the way out, to each of the circles `from` one box
  * of the picture stands for; null while its key is missing. */
 export const addingOf = (

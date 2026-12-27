@@ -769,6 +769,15 @@ fn change(
             if !found {
                 return Err(Refused::new(format!("key-not-found:{from}")));
             }
+            // The key a step hands on is the one that was pressed.
+            for step in workflow.exits.iter_mut().flat_map(|exit| &mut exit.steps) {
+                let named = step.key.as_deref();
+                if step.action == Action::PassKey
+                    && named.is_some_and(|key| identical_press(key, from))
+                {
+                    step.key = Some(to.trim().to_string());
+                }
+            }
         }
         Edit::SetSteps { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
         Edit::SetPieces { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),

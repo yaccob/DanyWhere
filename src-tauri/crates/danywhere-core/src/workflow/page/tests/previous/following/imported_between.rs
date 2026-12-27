@@ -1,0 +1,195 @@
+//! A profile exported and imported while a change of the defaults can still
+//! be undone: the import holds as its own what the original does and nothing
+//! else, the undo leaves the others what they held, and the import keeps
+//! its own workflow wherever the original does.
+
+use std::collections::BTreeSet;
+
+use super::sequences::Random;
+use super::undone_in_defaults::{
+    any_change, difference, held, made, scope_of, three_profiles, undone, AllHeld, Held, OTHER,
+    THIRD,
+};
+use super::*;
+use crate::fake_app::FakeApp;
+use crate::profile_transfer::{build_export, import_stored, preview, KeyConflictChoice};
+use crate::settings::AppSettings;
+
+const BASE: i64 = 1_795_300_100_000;
+
+/// Exports profile `from` and imports the file, all it asks for allowed.
+fn imported(memory: &MemoryFile, from: &str, now: i64, after: &str) -> String {
+    let settings = crate::settings::load(memory);
+    let yaml = build_export(&settings, from, "Default", None).unwrap();
+    let shown = preview(&yaml, &settings).unwrap();
+    let keys: Vec<String> = exits_of(&settings, from);
+    assert_eq!(
+        shown.workflow_not_taken, None,
+        "{from} after {after}: {keys:#?}"
+    );
+    let (app, keep) = (FakeApp::with(&settings), KeyConflictChoice::Keep);
+    let result = import_stored(&app, &yaml, None, keep, &shown.needs_consent, now).unwrap();
+    let id = result.profile.unwrap().id;
+    crate::settings::update(memory, |settings| {
+        *settings = app.settings();
+        Ok(())
+    })
+    .unwrap();
+    id
+}
+
+/// Every exit with its keys and the keys its steps hand on, for a failure.
+fn exits_of(settings: &AppSettings, id: &str) -> Vec<String> {
+    let workflow = values_of(settings, &scope_of(id))
+        .unwrap()
+        .workflow
+        .unwrap();
+    let exits = workflow["exits"].as_array().unwrap().iter();
+    exits
+        .map(|exit| {
+            let steps = exit["steps"].as_array().unwrap().iter();
+            let passed: Vec<&Value> = steps
+                .filter(|step| step["do"] == json!("pass_key"))
+                .map(|step| &step["key"])
+                .collect();
+            format!("{} {} hands on {passed:?}", exit["on"], exit["keys"])
+        })
+        .collect()
+}
+
+/// What of `rest` a profile holds as its own, by name.
+fn own_of(rest: &Value) -> BTreeSet<String> {
+    let mut own: BTreeSet<String> = serde_json::from_value(rest["own"].clone()).unwrap();
+    for (list, entries) in rest["own_entries"].as_object().into_iter().flatten() {
+        for how in ["own", "off"] {
+            for id in entries[how].as_array().into_iter().flatten() {
+                own.insert(format!("{list}/{how}/{}", id.as_str().unwrap()));
+            }
+        }
+    }
+    own
+}
+
+/// What sets the import `twin` apart from `from`, right after the import.
+fn apart(all: &AllHeld, from: &str, twin: &str) -> Vec<String> {
+    let (was, is, defaults) = (&all[from], &all[twin], &all["default"]);
+    let mut found = Vec::new();
+    for (field, value) in was.rest["values"].as_object().unwrap() {
+        if is.rest["values"][field] != *value {
+            found.push(format!("value {field}"));
+        }
+    }
+    if !same(&was.workflow, &is.workflow) {
+        found.push("workflow".to_string());
+    }
+    let (theirs, own) = (own_of(&was.rest), own_of(&is.rest));
+    for more in own.difference(&theirs) {
+        found.push(format!("own only in the import: {more}"));
+    }
+    for less in theirs.difference(&own) {
+        // A value that is the defaults' today follows them (`couple_equal`).
+        let field = less.split('/').next().unwrap();
+        let equal = was.rest["values"].get(field) == defaults.rest["values"].get(field)
+            || less.contains("/own/");
+        if field == "workflow" || !equal {
+            found.push(format!("own only in the original: {less}"));
+        }
+    }
+    found
+}
+
+/// One sequence; the imports and the changes undone after one.
+fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> (usize, usize) {
+    let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+    let memory = three_profiles();
+    let (mut imports, mut undos) = (0, 0);
+    let mut log = Vec::new();
+    for nr in 0..steps {
+        let settings = crate::settings::load(&memory);
+        let change = any_change(&mut random, &settings, "default", nr);
+        let what = format!("{change:?}");
+        let before = held(&memory);
+        if let Ok(Some(undo)) = made(&copy_of(&memory), change.clone()) {
+            made(&memory, change).unwrap();
+            let from = random.of(&[PROFILE, OTHER, THIRD]);
+            let twin = imported(
+                &memory,
+                from,
+                BASE + nr as i64,
+                &format!("{what}\n{log:#?}"),
+            );
+            imports += 1;
+            let with_it = held(&memory);
+            for one in apart(&with_it, from, &twin) {
+                found.push(format!("{from} imported after {what}: {one}\n{log:#?}"));
+            }
+            // Another change and its undo leave the import what it held.
+            let settings = crate::settings::load(&memory);
+            let second = any_change(&mut random, &settings, "default", 500 + nr);
+            if let Ok(Some(undo)) = made(&copy_of(&memory), second.clone()) {
+                let what = format!("{second:?}");
+                made(&memory, second).unwrap();
+                undone(&memory, &Scope::Defaults, &undo).unwrap();
+                undos += 1;
+                for one in difference(&with_it, &held(&memory)) {
+                    found.push(format!("undo of {what} after the import: {one}\n{log:#?}"));
+                }
+            }
+            undone(&memory, &Scope::Defaults, &undo)
+                .unwrap_or_else(|code| panic!("{what}: {code}"));
+            undos += 1;
+            let mut now = held(&memory);
+            let left = now.remove(&twin).unwrap();
+            for one in difference(&before, &now) {
+                found.push(format!("undo of {what} past the import: {one}\n{log:#?}"));
+            }
+            let came = &with_it[&twin];
+            let own = own_of(&came.rest).contains("workflow");
+            // The import's own workflow stays wherever the original's does.
+            let stays = |was: &Held, is: &Held| {
+                own_of(&is.rest).contains("workflow") && same(&was.workflow, &is.workflow)
+            };
+            let held_there = stays(&with_it[from], &now[from]);
+            // A file doesn't say what the original switched off that the
+            // defaults didn't have at the time: an entry they get back by
+            // the undo is the import's too, and makes its workflow anew.
+            let lists = ["start_keys", "hold_keys", "end_keys", "instruction_keys"];
+            let mut lists = lists.iter();
+            let got_back = lists.any(|list| came.rest["values"][list] != left.rest["values"][list]);
+            if own && held_there && !got_back && !stays(came, &left) {
+                found.push(format!("undo of {what}: the import's workflow\n{log:#?}"));
+            }
+            crate::settings::update(&memory, |settings| {
+                settings.profiles.retain(|profile| profile.id != twin);
+                Ok(())
+            })
+            .unwrap();
+        }
+        let id = random.of(&["default", PROFILE, OTHER, THIRD]);
+        let settings = crate::settings::load(&memory);
+        let change = any_change(&mut random, &settings, id, 1000 + nr);
+        log.push(format!("{change:?} in {:?}", scope_of(id)));
+        if made(&memory, change).is_err() {
+            log.pop();
+        }
+    }
+    (imports, undos)
+}
+
+#[test]
+fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_original_did() {
+    let mut found = Vec::new();
+    let mut done = (0, 0);
+    for seed in 1..=25 {
+        let (imports, undos) = sequence(seed, 8, &mut found);
+        done = (done.0 + imports, done.1 + undos);
+    }
+    found.sort_by_key(String::len);
+    let shown = &found[..found.len().min(6)];
+    assert!(
+        found.is_empty(),
+        "{} found of {done:?}: {shown:#?}",
+        found.len()
+    );
+    assert!(done.0 > 100 && done.1 > 150, "{done:?}");
+}

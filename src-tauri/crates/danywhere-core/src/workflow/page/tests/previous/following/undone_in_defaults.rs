@@ -10,10 +10,10 @@ use crate::settings::AppSettings;
 use crate::workflow::templates::Template;
 
 const SWITCH: &str = "word_list_llm_check";
-const OTHER: &str = "profile_1795300000009";
-const THIRD: &str = "profile_1795300000019";
+pub(super) const OTHER: &str = "profile_1795300000009";
+pub(super) const THIRD: &str = "profile_1795300000019";
 
-fn scope_of(id: &str) -> Scope {
+pub(super) fn scope_of(id: &str) -> Scope {
     match id {
         "default" => Scope::Defaults,
         id => Scope::Profile { id: id.to_string() },
@@ -24,10 +24,10 @@ fn scope_of(id: &str) -> Scope {
 /// or the defaults', that workflow, and everything else with what of it is
 /// its own.
 #[derive(Debug, Clone)]
-struct Held {
-    rest: Value,
-    lossless: Option<bool>,
-    workflow: Value,
+pub(super) struct Held {
+    pub(super) rest: Value,
+    pub(super) lossless: Option<bool>,
+    pub(super) workflow: Value,
 }
 
 impl PartialEq for Held {
@@ -38,9 +38,9 @@ impl PartialEq for Held {
     }
 }
 
-type AllHeld = BTreeMap<String, Held>;
+pub(super) type AllHeld = BTreeMap<String, Held>;
 
-fn held(memory: &MemoryFile) -> AllHeld {
+pub(super) fn held(memory: &MemoryFile) -> AllHeld {
     let settings = crate::settings::load(memory);
     let of = |id: &str, stored: Option<&Value>, mut rest: Value| {
         if let Some(values) = rest.pointer_mut("/values") {
@@ -69,7 +69,7 @@ fn held(memory: &MemoryFile) -> AllHeld {
 }
 
 /// What differs, shortly.
-fn difference(before: &AllHeld, now: &AllHeld) -> Vec<String> {
+pub(super) fn difference(before: &AllHeld, now: &AllHeld) -> Vec<String> {
     let mut found = Vec::new();
     for (id, was) in before {
         let is = &now[id];
@@ -133,7 +133,7 @@ fn make(memory: &MemoryFile, planned: &PlannedChange) -> Result<(), String> {
 
 /// Makes `planned` as the window does and gives back what it would undo it
 /// with; `None` where it keeps nothing to undo it.
-fn made(memory: &MemoryFile, planned: PlannedChange) -> Result<Option<Value>, String> {
+pub(super) fn made(memory: &MemoryFile, planned: PlannedChange) -> Result<Option<Value>, String> {
     let kept = crate::settings::kept_workflows(memory);
     let settings = crate::settings::load(memory);
     let asked = replaced_by(
@@ -164,7 +164,7 @@ fn made(memory: &MemoryFile, planned: PlannedChange) -> Result<Option<Value>, St
 }
 
 /// The page's undo by what [`made`] gave.
-fn undone(memory: &MemoryFile, scope: &Scope, undo: &Value) -> Result<(), String> {
+pub(super) fn undone(memory: &MemoryFile, scope: &Scope, undo: &Value) -> Result<(), String> {
     crate::settings::update_made(memory, MadeBy::TakenBack, |settings| {
         if undo.get("op").is_some() {
             super::edit(settings, scope, undo, platform()).map(|_| ())
@@ -570,7 +570,12 @@ fn an_undo_of_an_earlier_version_still_brings_the_defaults_back() {
 }
 
 /// A change a person may make in layer `id`, by the page or the lists.
-fn any_change(random: &mut Random, settings: &AppSettings, id: &str, nr: usize) -> PlannedChange {
+pub(super) fn any_change(
+    random: &mut Random,
+    settings: &AppSettings,
+    id: &str,
+    nr: usize,
+) -> PlannedChange {
     let scope = scope_of(id);
     let page = editing(settings, &scope, platform()).unwrap();
     let ends: Vec<&EditableExit> = page
@@ -647,10 +652,9 @@ struct Counts {
     by_a_profile: usize,
 }
 
-/// One sequence: up to three changes, each undone the way the window does,
-/// the last first, then one that stays.
-fn sequence(seed: u64, steps: usize, counts: &mut Counts, found: &mut Vec<String>) {
-    let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+/// The defaults with two ends, one of which doesn't check the names, and
+/// three profiles.
+pub(super) fn three_profiles() -> MemoryFile {
     let memory = with_second_end();
     crate::settings::update(&memory, |settings| {
         for id in [OTHER, THIRD] {
@@ -672,6 +676,14 @@ fn sequence(seed: u64, steps: usize, counts: &mut Counts, found: &mut Vec<String
     };
     make(&memory, &off).unwrap();
     one_end_unchecked(&memory, &Scope::Defaults);
+    memory
+}
+
+/// One sequence: up to three changes, each undone the way the window does,
+/// the last first, then one that stays.
+fn sequence(seed: u64, steps: usize, counts: &mut Counts, found: &mut Vec<String>) {
+    let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+    let memory = three_profiles();
     let mut log = Vec::new();
     for nr in 0..steps {
         let mut stack = Vec::new();

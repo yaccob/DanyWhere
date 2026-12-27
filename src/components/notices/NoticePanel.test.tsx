@@ -455,7 +455,7 @@ describe("the notice of a package replaced while DanyWhere runs", () => {
     expect(text).toContain(
       "once nobody works in its windows (closed, minimized or left for ten minutes)",
     );
-    expect(text).toContain("nothing typed there is unsaved");
+    expect(text).toContain("nothing typed or begun there is unsaved");
     expect(rawTextIn()).toEqual([]);
   });
 

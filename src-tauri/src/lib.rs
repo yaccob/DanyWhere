@@ -103,8 +103,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             local_llm::Paths {
                 sharplight: local_llm::engine::sharplight_locations(
                     std::env::consts::OS,
-                    danywhere_core::env_vars::env_var_os(local_llm::engine::SHARPLIGHT_HOST_ENV)
-                        .map(std::path::PathBuf::from),
+                    &app_managers::named_helper(app_handle, local_llm::engine::SHARPLIGHT_HOST_ENV),
                     bundled.as_deref(),
                     &app_data,
                 ),
@@ -118,7 +117,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // a model that doesn't stream when its profile says so (`live_preview`).
     // Its helper also recognizes whole recordings where the core's rule
     // says so (`recognition`), in a process of its own.
-    let speech_helper = app_managers::speech_helper(&paths);
+    let speech_helper = app_managers::speech_helper(app_handle, &paths);
     let mut transcription_host =
         app_managers::transcription_host(app_handle, &speech_helper, &model_manager);
     // DanyWhere: the link to a DanyWhere server, which shows a dictation's
@@ -1428,7 +1427,7 @@ pub fn run(cli_args: CliArgs) {
                 );
                 // DanyWhere: the speech helper, for the transcription host and
                 // for `--list-devices`, which lists the devices it sees.
-                let speech_helper = app_managers::speech_helper(&paths);
+                let speech_helper = app_managers::speech_helper(&app_handle, &paths);
                 app_handle.manage(speech_helper.clone());
                 let transcription_manager = Arc::new(
                     danywhere_transcription::transcription::TranscriptionManager::new(

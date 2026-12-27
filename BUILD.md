@@ -303,7 +303,7 @@ src-llm-host/build.sh --rid <rid> --out <dir> [--publish jit|aot] [--sign <ident
 
 **How the app finds it**, first match wins (`src-tauri/src/local_llm/engine.rs`, `sharplight_locations`):
 
-1. the executable named by the environment variable `DANYWHERE_LLM_HOST`, handy for a development build: `DANYWHERE_LLM_HOST=/path/to/helper/danywhere-llm-host bun run tauri dev`
+1. only in a debug build and in the test builds DanyWhere Dev and NoAX: the executable named by the environment variable `DANYWHERE_LLM_HOST`, e.g. `DANYWHERE_LLM_HOST=/path/to/helper/danywhere-llm-host bun run tauri dev`
 2. `<resources>/danywhere-llm-host/` inside the installed app
 3. `engines/danywhere-llm-host/<version>/` in the app's data folder, kept for a helper downloaded later (no release downloads one yet)
 
@@ -396,8 +396,10 @@ dotnet publish DanyWhere.LiveHost.csproj -c Release -r osx-arm64 --no-restore -o
 
 **How the app finds it**, first match wins (`src-tauri/src/app_managers.rs`, `live_host_locations`):
 
-1. the executable named by the environment variable `DANYWHERE_LIVE_HOST`, the way to try a helper you built: `DANYWHERE_LIVE_HOST=/path/to/helper/danywhere-live-host bun run tauri dev`
+1. only in a debug build and in the test builds DanyWhere Dev and NoAX: the executable named by the environment variable `DANYWHERE_LIVE_HOST`, the way to try a helper you built, e.g. `DANYWHERE_LIVE_HOST=/path/to/helper/danywhere-live-host bun run tauri dev`
 2. `<resources>/danywhere-live-host/` inside the installed app, a folder of its own beside the other helper's: the two carry different Sharplight versions
+
+Any other build starts only its own helpers: it ignores both variables and says so in its log (`src-tauri/crates/danywhere-core/src/named_helper.rs`). To try a helper in a release build, build it into the package (above).
 
 The log's line "Live preview: its helper is …" names the one it found. Then set the overlay to Live, download Nemotron Streaming 3.5 with the button in the setting's row under Advanced (the Models page downloads it too, but then switches to it), switch the setting on and dictate in German or English: for now the app asks the helper for these two languages only (`PREVIEW_LANGUAGES`). The app starts the helper with the first such dictation and gives it a Sharplight folder of its own, `sharplight-speech` in the app's data folder (`SHARPLIGHT_HOME`).
 

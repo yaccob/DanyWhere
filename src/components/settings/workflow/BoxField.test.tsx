@@ -9,6 +9,7 @@ import {
   act,
   cleanup,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
@@ -18,6 +19,7 @@ import type { EditableExit } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { OSType } from "@/lib/utils/keyboard";
 import { fieldSaved } from "@/lib/fieldSaves";
+import { useUnsavedInputNote } from "@/hooks/useUnsavedInputNote";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { settingsWith } from "@/test/fixtures";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
@@ -778,6 +780,48 @@ describe("the hold time at a box that waits for it", () => {
     await leaveWith(text, "Bye for now");
     expect(edits.length).toBe(1);
     expect(text.value).toBe("Bye");
+  });
+});
+
+describe("a text stored as its field is left", () => {
+  const Told = () => {
+    useUnsavedInputNote();
+    return null;
+  };
+  const told = () => callsOf("noteUnsavedInput").slice(-1)[0];
+  /** Types `value` as a person does, and leaves the field. */
+  const typeAndLeave = async (input: HTMLElement, value: string) => {
+    await act(async () => input.focus());
+    await act(async () => {
+      fireEvent.input(input, { target: { value } });
+    });
+    // A restart by itself waits for it, one asked for has it stored first.
+    expect(told()).toEqual([true, false]);
+    await act(async () => input.blur());
+    expect(told()).toEqual([false, false]);
+  };
+
+  test("is told as unsaved only while it is typed, and never as lost by a restart asked for", async () => {
+    await show({
+      ...END,
+      steps: [{ do: "stop_recording" }, { do: "type_text", text: "Bye" }],
+    });
+    render(<Told />);
+    const typed = await openStep("“Bye”");
+    await typeAndLeave(
+      within(typed).getByRole("textbox", { name: "Text" }),
+      "Bye for now",
+    );
+    expect(edits.length).toBe(1);
+
+    await show();
+    render(<Told />);
+    await openMore();
+    await typeAndLeave(
+      within(field()).getByRole("textbox", { name: "Name" }),
+      "Send",
+    );
+    expect(callsOf("setProfileEntry").length).toBe(1);
   });
 });
 

@@ -581,7 +581,8 @@ pub fn migrate(settings: &mut AppSettings, settings_value: &serde_json::Value) -
 // ---------------------------------------------------------------------------
 
 /// For an export: the order lists only the active prompts, whose texts
-/// travel with it ([`export_prompts`]); the others mean nothing elsewhere.
+/// travel with it ([`export_prompts`]); the others mean nothing elsewhere,
+/// but for those the values name beside it ([`named_in`]).
 pub fn keep_active_entries(values: &mut ProfileValues) {
     values
         .post_process_prompt_order
@@ -645,18 +646,31 @@ pub fn prepare_import(
 /// added as "<name> · <profile_name>"; a new one keeps its name. Nothing is
 /// overwritten. The other profiles get the new prompts inactive. Returns the
 /// imported profile's order: the file's prompts as the file had them
-/// active, in its order, then the rest of the library.
+/// active, in its order, then the rest of the library; and the library's id
+/// of each of the file's prompts, those in `named` ([`named_in`]) too, which
+/// aren't active. One of them the file doesn't bring is the library's own.
 pub fn import_prompts(
     settings: &mut AppSettings,
     prompts: &[LLMPrompt],
     order: &[PromptOrderEntry],
+    named: &[String],
     profile_name: &str,
-) -> Vec<PromptOrderEntry> {
+) -> (Vec<PromptOrderEntry>, HashMap<String, String>) {
     let mut file_prompts = prompts.to_vec();
     prompt_frame::replace_untouched_handy_default(&mut file_prompts);
     let mut imported: Vec<PromptOrderEntry> = Vec::new();
-    for entry in order {
+    let mut ids: HashMap<String, String> = HashMap::new();
+    let library = settings.post_process_prompts.iter();
+    let here: Vec<String> = library.map(|prompt| prompt.id.clone()).collect();
+    let named = named.iter().map(|id| PromptOrderEntry::new(id, false));
+    for entry in order.iter().cloned().chain(named) {
+        if ids.contains_key(&entry.id) {
+            continue;
+        }
         let Some(prompt) = file_prompts.iter().find(|prompt| prompt.id == entry.id) else {
+            if here.contains(&entry.id) {
+                ids.insert(entry.id.clone(), entry.id);
+            }
             continue;
         };
         let library = &settings.post_process_prompts;
@@ -684,12 +698,80 @@ pub fn import_prompts(
                 id
             }
         };
+        ids.insert(entry.id.clone(), id.clone());
         if !imported.iter().any(|known| known.id == id) {
             imported.push(PromptOrderEntry::new(&id, entry.active));
         }
     }
     normalize_orders(settings);
-    normalized(&imported, &settings.post_process_prompts)
+    let order = normalized(&imported, &settings.post_process_prompts);
+    (order, ids)
+}
+
+/// Every place in `values` that names a prompt of the library beside the
+/// order: a shortcut's prompt, and a step's in a workflow a person changed.
+/// One that `each` leaves empty names none.
+fn names_in(values: &mut ProfileValues, each: &mut dyn FnMut(&mut String)) {
+    use crate::workflow::Stored;
+    for key in values
+        .end_keys
+        .iter_mut()
+        .chain(&mut values.hold_keys)
+        .chain(&mut values.instruction_keys)
+        .filter(|key| !key.prompt_id.trim().is_empty())
+    {
+        each(&mut key.prompt_id);
+    }
+    let changed = values
+        .workflow
+        .as_mut()
+        .filter(|stored| !crate::workflow::stored::lossless(stored));
+    let Some(stored) = changed else {
+        return;
+    };
+    let Stored::Known(mut workflow) = Stored::read(stored) else {
+        return;
+    };
+    for step in workflow.exits.iter_mut().flat_map(|exit| &mut exit.steps) {
+        step.prompt_id.iter_mut().for_each(&mut *each);
+        step.prompt_id.take_if(|id| id.is_empty());
+        let order = step.values.get_mut("post_process_prompt_order");
+        let Some(order) = order.and_then(|order| order.as_array_mut()) else {
+            continue;
+        };
+        order.retain_mut(|entry| {
+            if entry["active"] != serde_json::Value::Bool(true) {
+                return true;
+            }
+            let Some(serde_json::Value::String(id)) = entry.get_mut("id") else {
+                return true;
+            };
+            each(id);
+            !id.is_empty()
+        });
+    }
+    *stored = workflow.to_json();
+}
+
+/// The ids of the prompts `values` name beside the order ([`names_in`]).
+pub fn named_in(values: &ProfileValues) -> Vec<String> {
+    let mut named = Vec::new();
+    names_in(&mut values.clone(), &mut |id| {
+        let id = id.trim().to_string();
+        if !named.contains(&id) {
+            named.push(id);
+        }
+    });
+    named
+}
+
+/// Names the prompts of `values` beside the order as `ids` say
+/// ([`import_prompts`]). One that isn't there names none, also when a deleted
+/// prompt comes back under its id later (`taken_back`).
+pub fn rename_in(values: &mut ProfileValues, ids: &HashMap<String, String>) {
+    names_in(values, &mut |id| {
+        *id = ids.get(id.trim()).cloned().unwrap_or_default();
+    });
 }
 
 /// The shown names of the profiles that have prompt `id` active, the
@@ -1331,7 +1413,7 @@ mod tests {
     fn an_import_reuses_a_prompt_with_the_same_name_and_text() {
         let mut s = two_profiles();
         let file = vec![prompt("x9", "Mail", "Make an email of it.")];
-        let order = import_prompts(&mut s, &file, &[entry("x9", true)], "Büro");
+        let (order, _) = import_prompts(&mut s, &file, &[entry("x9", true)], &[], "Büro");
         assert_eq!(s.post_process_prompts, library());
         assert_eq!(
             order,
@@ -1346,7 +1428,8 @@ mod tests {
             prompt("a", "Diktat", "Clean it up, the office way."),
             prompt("n", "Englisch", "Translate it."),
         ];
-        let order = import_prompts(&mut s, &file, &[entry("a", true), entry("n", true)], "Büro");
+        let active = [entry("a", true), entry("n", true)];
+        let (order, _) = import_prompts(&mut s, &file, &active, &[], "Büro");
         assert_eq!(s.post_process_prompts[0], library()[0]);
         assert_eq!(
             library_names(&s.post_process_prompts),

@@ -224,7 +224,7 @@ bun test ProfileOverview           # files whose path contains the filter
 
 The notes for each system and for the test builds are in `docs/architecture/app.md`, and so are the command line's flags.
 
-- **Environment variables** are named `DANYWHERE_*`. Up to 0.6.2 they were `HANDY_*`; `utils::env_var_os` and `utils::env_flag_enabled` read the new name and fall back to the old one, and a test fails on code that reads a `HANDY_*` name directly. `DANYWHERE_LLM_HOST` and `DANYWHERE_LIVE_HOST` each name a program to try in a development build, before the one inside the app: the local model's helper and the speech helper (see [BUILD.md](BUILD.md))
+- **Environment variables** are named `DANYWHERE_*`. Up to 0.6.2 they were `HANDY_*`; `utils::env_var_os` and `utils::env_flag_enabled` read the new name and fall back to the old one, and a test fails on code that reads a `HANDY_*` name directly. `DANYWHERE_LLM_HOST` and `DANYWHERE_LIVE_HOST` each name a program to try before the one inside the app (the local model's helper, the speech helper), only in a debug build and in the test builds Dev and NoAX; an installed release starts its own helpers alone and logs that the variable doesn't count (`danywhere_core::named_helper`, [BUILD.md](BUILD.md))
 
 ## Troubleshooting
 

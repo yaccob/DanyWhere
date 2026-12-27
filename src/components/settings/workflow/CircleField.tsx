@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { CircleCommands, type CommandRow } from "./CircleCommands";
-import { phaseOfCircle } from "./circleFacts";
 import { CircleNameField } from "./CircleNameField";
 import { FieldSection } from "./FieldSection";
+import { isIdle } from "./newExitDrafts";
 import { NewExitField } from "./NewExitField";
 import { StateExitField } from "./StateExitField";
 
@@ -32,9 +32,6 @@ export const CircleField: React.FC<
     onTarget: asking === by ? props.onTarget : NOTHING,
   });
   const { circle, editing } = props;
-  const idle = circle.circles.every(
-    (one) => phaseOfCircle(editing, one) === "idle",
-  );
   return (
     <div className="space-y-2" data-testid="workflow-circle">
       {circle.number !== 0 && (
@@ -47,7 +44,7 @@ export const CircleField: React.FC<
         </FieldSection>
       )}
       <FieldSection>
-        {idle ? (
+        {isIdle(editing, circle) ? (
           <StateExitField {...props} {...pickingFor("key")} />
         ) : (
           <NewExitField {...props} {...pickingFor("key")} by="key" />

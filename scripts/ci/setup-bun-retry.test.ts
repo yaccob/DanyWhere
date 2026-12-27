@@ -11,8 +11,8 @@
 // `if: steps.<id>.outcome == 'failure'`, which is skipped where the first
 // try worked. A failed second try fails the job as before.
 //
-// The other workflows (test, code quality, the manual, Playwright, Nix) are
-// started again by hand at no cost and keep their single step.
+// The other workflows (test, code quality, the manual) are started again by
+// hand at no cost and keep their single step.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

@@ -682,6 +682,7 @@ export const ValueControl: React.FC<{
     return (
       <input
         type="number"
+        data-saves-on-blur
         aria-label={label}
         min={row.number?.min}
         max={row.number?.max}
@@ -700,6 +701,7 @@ export const ValueControl: React.FC<{
     return (
       <input
         type="text"
+        data-saves-on-blur
         aria-label={label}
         className="w-full px-2 py-1 rounded border border-line bg-transparent"
         value={typed}
@@ -716,6 +718,7 @@ export const ValueControl: React.FC<{
     return (
       <input
         type="text"
+        data-saves-on-blur
         aria-label={label}
         className="w-full px-2 py-1 rounded border border-line bg-transparent"
         value={typed}

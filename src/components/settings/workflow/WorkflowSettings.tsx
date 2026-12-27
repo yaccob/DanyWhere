@@ -11,6 +11,7 @@ import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { runningPromptNames } from "@/lib/promptLibrary";
+import { useScopePlace } from "@/hooks/useScopedDraft";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { jumpWaits } from "@/lib/settingJump";
@@ -28,6 +29,7 @@ import { useDarkTheme } from "./useDarkTheme";
 import { useSettings } from "@/hooks/useSettings";
 import { thisWindow } from "@/lib/thisWindow";
 import { sizeOf } from "@/lib/windowSize";
+import { noteShown } from "@/stores/scopedDraftStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import {
   WorkflowDefaults,
@@ -50,6 +52,7 @@ import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
 import { drawnName } from "./circleNames";
+import { draftShownAs, NEW_EXIT_DRAFTS } from "./newExitDrafts";
 import { OneOf } from "./OneOf";
 import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
@@ -312,6 +315,19 @@ export const WorkflowSettings: React.FC = () => {
   // so its boxes and circles open there as well.
   const inPicture = shown?.scopeKey === scopeKey ? shown : null;
   const clickable = !!drawn && !!inPicture?.editing?.editable;
+  // What is begun at a circle that is gone, or that this build can't change,
+  // no field shows: nobody could add or cancel it, so it holds nothing up.
+  // Where the picture or what can be changed didn't come this time, nothing
+  // is known of it, and it holds up as before.
+  const place = useScopePlace();
+  useEffect(() => {
+    if (!inPicture) return;
+    const { drawn, editing } = inPicture;
+    if (!editing || (editing.editable && !drawn)) return;
+    noteShown(place, NEW_EXIT_DRAFTS, (name) =>
+      drawn && editing.editable ? draftShownAs(name, editing, drawn) : null,
+    );
+  }, [inPicture, place]);
   /** No target is chosen any more: the keyboard is at the box again. */
   const stopPicking = () => {
     setPicking(false);
