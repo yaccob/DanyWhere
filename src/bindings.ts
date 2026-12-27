@@ -6239,8 +6239,6 @@ export type KeyLockHint =
  * (`danywhere_core::key_lock`); none: nothing any more.
  */
 export type KeyLockHintChanged = { hint: KeyLockHint | null }
-export type PreviewHint = { model: string }
-export type PreviewHintChanged = { hint: PreviewHint | null }
 /**
  * What most likely lets go of the keys.
  */
@@ -7661,6 +7659,19 @@ export type PostProcessSignInFinished = { provider: SignInProvider; ok: boolean;
  * OpenRouter after a sign-in: whether the account is on the free tier.
  */
 free_tier: boolean | null }
+/**
+ * The preview's model is missing, so the recording shows no words.
+ */
+export type PreviewHint = { 
+/**
+ * The model's name, as the settings and the models' page call it.
+ */
+model: string }
+/**
+ * DanyWhere: why the recording shows no words, as the overlay says it
+ * (`danywhere_core::preview_hint`); none: nothing any more.
+ */
+export type PreviewHintChanged = { hint: PreviewHint | null }
 /**
  * The provider and model an imported profile would post-process with.
  */

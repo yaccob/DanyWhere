@@ -730,8 +730,7 @@ const RecordingOverlay: React.FC = () => {
   // recording ends without its keys matters more.
   const previewLines =
     keyLockHint === null &&
-    (state === "recording" ||
-      (state === "streaming" && phase !== "working")) &&
+    (state === "recording" || (state === "streaming" && phase !== "working")) &&
     !streamText.committed &&
     !streamText.tentative
       ? previewHint
