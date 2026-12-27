@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Ứng dụng",
-        "output": "Đầu ra",
         "transcription": "Chuyển đổi",
         "history": "Lịch sử",
         "experimental": "Thử nghiệm"
@@ -1305,6 +1304,7 @@
           "title": "Xem trước trực tiếp với mọi mô hình",
           "description": "Hiển thị lời bạn nói trong lớp phủ 'Trực tiếp' khi bạn đang nói, bất kể bạn đã chọn mô hình nào. Một mô hình thứ hai, Nemotron Streaming 3.5, chỉ nghe cùng để xem trước; văn bản được chèn vẫn đến từ mô hình của bạn. Dành cho đọc chính tả bằng bất kỳ ngôn ngữ nào trong 28 ngôn ngữ mà Nemotron Streaming 3.5 hỗ trợ. Dùng khoảng 1 GB bộ nhớ trong khi bạn đọc.",
           "needsModel": "Cần mô hình Nemotron Streaming 3.5. Tải xuống tại đây không thay đổi mô hình của bạn.",
+          "needsModelHere": "Khi máy tính này chép lời, bản xem trước cần mô hình Nemotron Streaming 3.5. Tải xuống tại đây không thay đổi mô hình của bạn.",
           "download": "Tải xuống ({{size}})",
           "preparing": "DanyWhere đang chuẩn bị bản xem trước cho máy tính này. Cho đến khi xong, lớp phủ không hiển thị từ nào.",
           "unavailable": "Không thể thực hiện trên máy tính này.",
@@ -2622,7 +2622,17 @@
         "description": "Khi tất cả bản ghi âm cộng lại chiếm nhiều dung lượng hơn mức này, các bản cũ nhất sẽ bị xóa. Bản chép lời của chúng vẫn còn trong lịch sử. Bản ghi âm được giữ vĩnh viễn (★) và tệp đã chép lời không bao giờ bị xóa tự động.",
         "unlimited": "Không giới hạn",
         "usage": "Bản ghi âm chiếm {{size}}",
-        "protectedOverLimit": "Chỉ riêng bản ghi âm được giữ vĩnh viễn và tệp đã chép lời đã chiếm {{size}}, vượt quá giới hạn này. Trong các bản ghi âm khác, chỉ bản mới nhất được giữ lại."
+        "protectedOverLimit": "Chỉ riêng bản ghi âm được giữ vĩnh viễn và tệp đã chép lời đã chiếm {{size}}, vượt quá giới hạn này. Trong các bản ghi âm khác, chỉ bản mới nhất được giữ lại.",
+        "deletes": "Thao tác này xóa ngay {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} bản ghi âm",
+        "recordingsCount_one": "{{count, number}} bản ghi âm",
+        "recordingsCount_two": "{{count, number}} bản ghi âm",
+        "recordingsCount_few": "{{count, number}} bản ghi âm",
+        "recordingsCount_many": "{{count, number}} bản ghi âm",
+        "recordingsCount_other": "{{count, number}} bản ghi âm",
+        "oldest": "Bản cũ nhất là từ ngày {{date}}.",
+        "textsStay": "Văn bản vẫn còn trong lịch sử.",
+        "cantUndo": "Không thể hoàn tác thao tác này."
       },
       "alwaysOnMicrophone": {
         "label": "Micrô luôn bật",
@@ -2952,11 +2962,6 @@
       "unheard": {
         "no_library": "Triển khai bàn phím được đặt là Không có: DanyWhere không đăng ký phím nào, nên các phím trong sơ đồ không làm gì ở đây; các lệnh từ bên ngoài bắt đầu ghi âm văn bản và hoàn tất nó.",
         "desktop": "Trên Wayland, màn hình nền cấp phát phím tắt: các phím trong sơ đồ chỉ hoạt động khi bạn gán chúng trong cài đặt của màn hình nền."
-      },
-      "withoutEnd": {
-        "here": "Từ đây không phím nào dẫn tới văn bản của bản ghi âm. “{{insert}}” trên lớp phủ và trong menu khay hệ thống kết thúc ghi âm và chèn văn bản mà không dùng mô hình ngôn ngữ.",
-        "commands": "Từ bên ngoài, lệnh này cũng kết thúc ghi âm: {{commands}}.",
-        "note": "Ở các vòng tròn có tam giác cảnh báo, không phím nào kết thúc ghi âm kèm văn bản. “{{insert}}” trên lớp phủ và trong menu khay hệ thống thì có."
       },
       "pieces": {
         "heading": "Cho cả quy trình, trừ khi một ô nói khác:",
@@ -3516,7 +3521,15 @@
         "count_many": "{{count}} lưu ý",
         "count_other": "{{count}} lưu ý"
       },
-      "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả."
+      "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả.",
+      "withoutEnd": {
+        "here": "Từ đây không phím nào dẫn tới văn bản của bản ghi âm. “{{insert}}” trên lớp phủ và trong menu khay hệ thống kết thúc ghi âm và chèn văn bản mà không dùng mô hình ngôn ngữ.",
+        "commands": "Từ bên ngoài, lệnh này cũng kết thúc ghi âm: {{commands}}.",
+        "note": "Ở các trạng thái có tam giác cảnh báo, không phím nào kết thúc ghi âm kèm văn bản. “{{insert}}” trên lớp phủ và trong menu khay hệ thống thì có."
+      },
+      "addHere": {
+        "hint": "Trỏ vào một vòng tròn và dấu “+” sẽ hiện ra: nó thêm một lối ra ở đó, tức là một phím và việc phím đó làm."
+      }
     }
   },
   "footer": {
@@ -3868,7 +3881,10 @@
       "passwordManager": "Mở khóa {{name}} hoặc đóng cửa sổ của ứng dụng đó.",
       "lockScreen": "Khóa màn hình (⌃⌘Q) rồi mở khóa bằng mật khẩu."
     },
-    "noEnd": "Không phím nào kết thúc bản ghi âm này kèm văn bản. “{{insert}}” thì có.",
+    "previewHint": {
+      "missing": "Không có bản xem trước trực tiếp: chưa tải xuống {{model}}.",
+      "download": "Tải xuống: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Quá ngắn – hãy giữ để đọc chính tả",
       "elevated": "DanyWhere không nghe được phím của bạn ở đây: chương trình này chạy với quyền quản trị viên."
@@ -3893,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Văn bản với lần đọc này: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Ngữ cảnh: {{what}}"
+    "contextPiecesSign": "Ngữ cảnh: {{what}}",
+    "noEnd": "Không phím nào kết thúc bản ghi âm này kèm văn bản. “{{insert}}” thì có."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",

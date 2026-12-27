@@ -17,6 +17,12 @@ import { downloadFailureDetail } from "@/lib/modelDownloadFailure";
 export const downloadNoticeKey = (modelId: string) =>
   `model-download:${modelId}`;
 
+/** Takes the notice of a download's failure back in this window: a new try
+ * ends it here where it begins, and in every other window, one of which may
+ * have told it, once it is over. */
+const endFailureNotice = (modelId: string) =>
+  useNoticeStore.getState().clearLocal(downloadNoticeKey(modelId));
+
 export type { DownloadProgress };
 
 // Using Record instead of Set/Map for Immer compatibility
@@ -173,7 +179,7 @@ export const useModelStore = create<ModelsStore>()(
 
     downloadModel: async (modelId: string) => {
       try {
-        useNoticeStore.getState().clearLocal(downloadNoticeKey(modelId));
+        endFailureNotice(modelId);
         set({ error: null });
         set(
           produce((state) => {
@@ -298,6 +304,7 @@ export const useModelStore = create<ModelsStore>()(
             delete state.downloadProgress[modelId];
           }),
         );
+        endFailureNotice(modelId);
         get().loadModels();
       });
 
@@ -312,7 +319,10 @@ export const useModelStore = create<ModelsStore>()(
           }),
         );
         // DanyWhere: every window hears of it; one says it.
-        if (getCurrentWindow().label !== event.payload.tell_in) return;
+        if (getCurrentWindow().label !== event.payload.tell_in) {
+          endFailureNotice(modelId);
+          return;
+        }
         notify({
           cause: "person",
           title: i18n.t("errors.modelDownloadFailed"),
@@ -351,6 +361,7 @@ export const useModelStore = create<ModelsStore>()(
             delete state.downloadProgress[modelId];
           }),
         );
+        endFailureNotice(modelId);
       });
 
       events.modelDeleted.listen(() => {

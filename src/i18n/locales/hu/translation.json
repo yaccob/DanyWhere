@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Alkalmazás",
-        "output": "Kimenet",
         "transcription": "Átírás",
         "history": "Előzmények",
         "experimental": "Kísérleti"
@@ -1305,6 +1304,7 @@
           "title": "Élő előnézet bármely modellel",
           "description": "Beszéd közben megjeleníti a szavait az „Élő” felvételjelzőben, bármelyik modellt választotta is. Egy második modell, a Nemotron Streaming 3.5 csak az előnézet kedvéért hallgat; a beszúrt szöveg továbbra is az Ön modelljétől származik. Diktáláshoz a Nemotron Streaming 3.5 által ismert 28 nyelv bármelyikén. Diktálás közben körülbelül 1 GB memóriát használ.",
           "needsModel": "Szükséges a Nemotron Streaming 3.5 modell. Az itteni letöltés nem változtatja meg az Ön modelljét.",
+          "needsModelHere": "Amikor ez a számítógép ír át, az előnézethez szükséges a Nemotron Streaming 3.5 modell. Az itteni letöltés nem változtatja meg az Ön modelljét.",
           "download": "Letöltés ({{size}})",
           "preparing": "A DanyWhere előkészíti az előnézetet ehhez a számítógéphez. Addig a felvételjelző nem mutat szavakat.",
           "unavailable": "Ezen a számítógépen nem lehetséges.",
@@ -2622,7 +2622,17 @@
         "description": "Ha a felvételek együtt ennél több helyet foglalnak, a legrégebbiek törlődnek. Az átirataik megmaradnak az előzmények között. A véglegesen megtartott felvételek (★) és az átírt fájlok soha nem törlődnek automatikusan.",
         "unlimited": "Korlátlan",
         "usage": "A felvételek {{size}} helyet foglalnak",
-        "protectedOverLimit": "A véglegesen megtartott felvételek és az átírt fájlok önmagukban {{size}} helyet foglalnak, többet, mint ez a korlát. A többi felvétel közül csak a legújabb marad meg."
+        "protectedOverLimit": "A véglegesen megtartott felvételek és az átírt fájlok önmagukban {{size}} helyet foglalnak, többet, mint ez a korlát. A többi felvétel közül csak a legújabb marad meg.",
+        "deletes": "Ezzel most törlődik: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} felvétel",
+        "recordingsCount_one": "{{count, number}} felvétel",
+        "recordingsCount_two": "{{count, number}} felvétel",
+        "recordingsCount_few": "{{count, number}} felvétel",
+        "recordingsCount_many": "{{count, number}} felvétel",
+        "recordingsCount_other": "{{count, number}} felvétel",
+        "oldest": "A legrégebbi dátuma: {{date}}",
+        "textsStay": "A szövegek megmaradnak az előzmények között.",
+        "cantUndo": "Ez nem vonható vissza."
       },
       "alwaysOnMicrophone": {
         "label": "Mindig aktív mikrofon",
@@ -2952,11 +2962,6 @@
       "unheard": {
         "no_library": "A Billentyűzetkezelés értéke Nincs: a DanyWhere nem regisztrál billentyűket, ezért az ábra billentyűi itt nem csinálnak semmit; a kívülről érkező parancsok szövegfelvételt indítanak és lezárják.",
         "desktop": "Waylanden az asztal osztja ki a billentyűparancsokat: az ábra billentyűi csak akkor működnek, ha az asztal beállításaiban hozzájuk rendeled őket."
-      },
-      "withoutEnd": {
-        "here": "Innen egyik billentyű sem vezet a felvétel szövegéhez. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében befejezi a felvételt, és nyelvi modell nélkül beszúrja a szöveget.",
-        "commands": "Kívülről ez is befejezi: {{commands}}.",
-        "note": "A figyelmeztető háromszöggel jelölt körökben egyik billentyű sem fejezi be a felvételt a szövegével. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében igen."
       },
       "pieces": {
         "heading": "Az egész munkafolyamatra, hacsak egy doboz mást nem mond:",
@@ -3516,7 +3521,15 @@
         "count_many": "{{count}} megjegyzés",
         "count_other": "{{count}} megjegyzés"
       },
-      "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit."
+      "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit.",
+      "withoutEnd": {
+        "here": "Innen egyik billentyű sem vezet a felvétel szövegéhez. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében befejezi a felvételt, és nyelvi modell nélkül beszúrja a szöveget.",
+        "commands": "Kívülről ez is befejezi: {{commands}}.",
+        "note": "A figyelmeztető háromszöggel jelölt állapotokban egyik billentyű sem fejezi be a felvételt a szövegével. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében igen."
+      },
+      "addHere": {
+        "hint": "Mutass egy körre, és megjelenik egy „+”: ott egy kimenetet ad hozzá, vagyis egy billentyűt és azt, amit az tesz."
+      }
     }
   },
   "footer": {
@@ -3868,7 +3881,10 @@
       "passwordManager": "Oldja fel a zárolását, vagy zárja be az ablakát: {{name}}.",
       "lockScreen": "Zárolja a képernyőt (⌃⌘Q), és oldja fel a jelszavával."
     },
-    "noEnd": "Ezt a felvételt egyik billentyű sem fejezi be a szövegével. A „{{insert}}” igen.",
+    "previewHint": {
+      "missing": "Nincs élő előnézet: a(z) {{model}} nincs letöltve.",
+      "download": "Letöltés: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Túl rövid – diktáláshoz tartsa lenyomva",
       "elevated": "Itt a DanyWhere nem hallja a billentyűit: ez a program rendszergazdaként fut."
@@ -3893,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Szöveg ezzel a diktálással: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontextus: {{what}}"
+    "contextPiecesSign": "Kontextus: {{what}}",
+    "noEnd": "Ezt a felvételt egyik billentyű sem fejezi be a szövegével. A „{{insert}}” igen."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkolhat 1 billentyűparancsot",

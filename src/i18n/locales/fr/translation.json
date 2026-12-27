@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Application",
-        "output": "Sortie",
         "transcription": "Transcription",
         "history": "Historique",
         "experimental": "Expérimental"
@@ -1305,6 +1304,7 @@
           "title": "Aperçu en direct avec n'importe quel modèle vocal",
           "description": "Affiche vos mots dans l'overlay « Live » pendant que vous parlez, quel que soit le modèle choisi. Un second modèle, Nemotron Streaming 3.5, écoute uniquement pour l'aperçu ; le texte inséré vient toujours de votre modèle. Pour les dictées dans l'une des 28 langues que connaît Nemotron Streaming 3.5. Utilise environ 1 Go de mémoire pendant la dictée.",
           "needsModel": "Nécessite le modèle vocal Nemotron Streaming 3.5. Le télécharger ici ne change pas votre modèle vocal.",
+          "needsModelHere": "Quand cet ordinateur transcrit, l’aperçu nécessite le modèle vocal Nemotron Streaming 3.5. Le télécharger ici ne change pas votre modèle vocal.",
           "download": "Télécharger ({{size}})",
           "preparing": "DanyWhere prépare l'aperçu pour cet ordinateur. D'ici là, l'overlay n'affiche aucun mot.",
           "unavailable": "Impossible sur cet ordinateur.",
@@ -2337,7 +2337,7 @@
         "toServerUnnamed": "Envoyé au serveur : {{items}}",
         "viaServer": "Envoyé au serveur {{server}} et, par son intermédiaire, à {{provider}} : {{items}}",
         "viaServerUnnamed": "Envoyé au serveur et, par son intermédiaire, à {{provider}} : {{items}}",
-        "keyToServer": "Votre clé API pour {{provider}} est partie avec vers le serveur.",
+        "keyToServer": "Votre clé API pour {{provider}} est aussi partie vers le serveur.",
         "failedTo": "Envoyé à {{provider}}, sans résultat : {{items}}",
         "failedMaybeTo": "Peut-être arrivé chez {{provider}} ; aucune réponse n'est venue : {{items}}",
         "failedToUnknown": "Envoyé au fournisseur du post-traitement, sans résultat : {{items}}",
@@ -2348,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Peut-être arrivé au serveur ; aucune réponse n'est venue : {{items}}",
         "failedPassedOn": "Le serveur l'a transmis à {{provider}}.",
         "failedMaybePassedOn": "Le serveur l'a peut-être transmis à {{provider}}.",
-        "keyMaybeToServer": "Votre clé API pour {{provider}} est peut-être partie avec vers le serveur.",
+        "keyMaybeToServer": "Votre clé API pour {{provider}} est peut-être aussi partie vers le serveur.",
         "fromHistory": "Depuis l'historique : {{sent}}",
         "unknownWhetherSent": "Le post-traitement n'a donné aucun résultat. On ne sait pas si la dictée a été envoyée pour cela.",
         "notCertain": "Pas certain, aucune réponse n'est venue : {{sent}}",
@@ -2469,7 +2469,7 @@
       "instructionField": {
         "label": "Votre instruction pour ce post-traitement",
         "placeholder": "p. ex. Traduis-le en anglais",
-        "hint": "S'exécute avec les instructions actives, comme une instruction orale pendant une dictée. Le résultat est ajouté comme nouvelle version.",
+        "hint": "S'exécute avec les prompts actifs, comme une instruction orale pendant une dictée. Le résultat est ajouté comme nouvelle version.",
         "run": "Post-traiter",
         "cancel": "Annuler",
         "dictate": "Dicter l'instruction",
@@ -2622,7 +2622,17 @@
         "description": "Quand l'ensemble des enregistrements dépasse cet espace, les plus anciens sont supprimés. Leurs transcriptions restent dans l'historique. Les enregistrements conservés définitivement (★) et les fichiers transcrits ne sont jamais supprimés automatiquement.",
         "unlimited": "Illimité",
         "usage": "Les enregistrements occupent {{size}}",
-        "protectedOverLimit": "Les enregistrements conservés définitivement et les fichiers transcrits occupent à eux seuls {{size}}, plus que cette limite. Parmi les autres enregistrements, seul le plus récent est conservé."
+        "protectedOverLimit": "Les enregistrements conservés définitivement et les fichiers transcrits occupent à eux seuls {{size}}, plus que cette limite. Parmi les autres enregistrements, seul le plus récent est conservé.",
+        "deletes": "Cela supprime maintenant {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} enregistrements",
+        "recordingsCount_one": "{{count, number}} enregistrement",
+        "recordingsCount_two": "{{count, number}} enregistrements",
+        "recordingsCount_few": "{{count, number}} enregistrements",
+        "recordingsCount_many": "{{count, number}} enregistrements",
+        "recordingsCount_other": "{{count, number}} enregistrements",
+        "oldest": "Le plus ancien date du {{date}}.",
+        "textsStay": "Les textes restent dans l'historique.",
+        "cantUndo": "Cette action est irréversible."
       },
       "alwaysOnMicrophone": {
         "label": "Microphone toujours actif",
@@ -2952,11 +2962,6 @@
       "unheard": {
         "no_library": "Gestion du clavier est réglée sur Aucune : DanyWhere n'enregistre aucune touche, donc les touches du schéma ne font rien ici ; les commandes venues de l'extérieur démarrent un enregistrement du texte et l'achèvent.",
         "desktop": "Sous Wayland, le bureau distribue les raccourcis : les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau."
-      },
-      "withoutEnd": {
-        "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
-        "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
-        "note": "Dans les cercles marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
       },
       "pieces": {
         "heading": "Pour tout le flux de travail, sauf indication contraire d'une boîte :",
@@ -3516,7 +3521,15 @@
         "count_many": "{{count}} remarques",
         "count_other": "{{count}} remarques"
       },
-      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien."
+      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien.",
+      "withoutEnd": {
+        "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
+        "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
+        "note": "Dans les états marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
+      },
+      "addHere": {
+        "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une sortie, c'est-à-dire une touche et ce qu'elle fait."
+      }
     }
   },
   "footer": {
@@ -3868,7 +3881,10 @@
       "passwordManager": "Déverrouillez {{name}} ou fermez sa fenêtre.",
       "lockScreen": "Verrouillez l'écran (⌃⌘Q) et déverrouillez-le avec le mot de passe."
     },
-    "noEnd": "Aucune touche ne termine cet enregistrement avec son texte. « {{insert}} » le fait.",
+    "previewHint": {
+      "missing": "Pas d'aperçu en direct : {{model}} n'est pas téléchargé.",
+      "download": "Télécharger : {{place}}"
+    },
     "keyHint": {
       "tooShort": "Trop court – maintenez pour dicter",
       "elevated": "Ici, DanyWhere n'entend pas vos touches : ce programme s'exécute en tant qu'administrateur."
@@ -3893,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Texte avec cette dictée : {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Contexte : {{what}}"
+    "contextPiecesSign": "Contexte : {{what}}",
+    "noEnd": "Aucune touche ne termine cet enregistrement avec son texte. « {{insert}} » le fait."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

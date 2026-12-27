@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplicació",
-        "output": "Sortida",
         "transcription": "Transcripció",
         "history": "Historial",
         "experimental": "Experimental"
@@ -1305,6 +1304,7 @@
           "title": "Vista prèvia en directe amb qualsevol model",
           "description": "Mostra les vostres paraules a la finestra superposada En directe mentre parleu, sigui quin sigui el model que hàgiu triat. Un segon model, Nemotron Streaming 3.5, escolta només per a la vista prèvia; el text inserit continua venint del vostre model. Per a dictats en qualsevol de les 28 llengües que coneix Nemotron Streaming 3.5. Fa servir aproximadament 1 GB de memòria mentre dicteu.",
           "needsModel": "Cal el model Nemotron Streaming 3.5. Baixar-lo aquí no canvia el vostre model.",
+          "needsModelHere": "Quan transcriu aquest ordinador, la previsualització necessita el model Nemotron Streaming 3.5. Baixar-lo aquí no canvia el vostre model.",
           "download": "Baixa ({{size}})",
           "preparing": "El DanyWhere està preparant la vista prèvia per a aquest ordinador. Fins que acabi, la finestra superposada no mostra paraules.",
           "unavailable": "No és possible en aquest ordinador.",
@@ -1416,7 +1416,7 @@
         "llmCheckDescriptionServerForward": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va a {{server}}, que el passa a «{{provider}}» amb la vostra clau de l'API per a aquest proveïdor.",
         "llmCheckNeedsModel": "Cal un proveïdor de postprocessament amb un model, o un servidor amb un model de llenguatge que escrigui els teus dictats.",
         "llmCheckServerTooOld": "Ara no: {{server}} funciona amb una versió antiga que no pot comprovar noms, i on el servidor no fa el postprocessament conserves el text tal com l'has dictat. Actualitza el servidor, o a la pàgina {{page}} posa «{{fallback}}» a «{{choice}}»: llavors «{{provider}}» els comprova.",
-        "llmCheckNever": "No mentre el posprocessament estigui configurat a «{{mode}}»: llavors no s'envia res a cap proveïdor.",
+        "llmCheckNever": "No mentre el postprocessament estigui configurat a «{{mode}}»: llavors no s'envia res a cap proveïdor.",
         "llmCheckNotWith": "No amb «{{provider}}»: cal un altre proveïdor de postprocessament amb un model.",
         "setUpPostProcessing": "Configura el postprocessament",
         "switchModel": "Canvia a {{model}}",
@@ -2622,7 +2622,17 @@
         "description": "Quan tots els enregistraments junts ocupen més espai que aquest, s'eliminen els més antics. Les transcripcions es queden a l'historial. Els enregistraments conservats permanentment (★) i els fitxers transcrits no s'eliminen mai automàticament.",
         "unlimited": "Il·limitat",
         "usage": "Els enregistraments ocupen {{size}}",
-        "protectedOverLimit": "Els enregistraments conservats permanentment i els fitxers transcrits ja ocupen {{size}}, més que aquest límit. Dels altres enregistraments només es conserva el més recent."
+        "protectedOverLimit": "Els enregistraments conservats permanentment i els fitxers transcrits ja ocupen {{size}}, més que aquest límit. Dels altres enregistraments només es conserva el més recent.",
+        "deletes": "Això suprimeix ara {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} enregistraments",
+        "recordingsCount_one": "{{count, number}} enregistrament",
+        "recordingsCount_two": "{{count, number}} enregistraments",
+        "recordingsCount_few": "{{count, number}} enregistraments",
+        "recordingsCount_many": "{{count, number}} enregistraments",
+        "recordingsCount_other": "{{count, number}} enregistraments",
+        "oldest": "El més antic és del {{date}}.",
+        "textsStay": "Els textos es queden a l'historial.",
+        "cantUndo": "Això no es pot desfer."
       },
       "alwaysOnMicrophone": {
         "label": "Micròfon sempre actiu",
@@ -2952,11 +2962,6 @@
       "unheard": {
         "no_library": "Implementació del teclat està en Cap: DanyWhere no registra cap tecla, de manera que les tecles del diagrama aquí no fan res; les ordres externes inicien un enregistrament del text i el completen.",
         "desktop": "A Wayland, l'escriptori reparteix les dreceres: les tecles del diagrama només funcionen quan les assignes a la configuració de l'escriptori."
-      },
-      "withoutEnd": {
-        "here": "Des d'aquí cap tecla no porta al text de l'enregistrament. «{{insert}}», a la finestra superposada i al menú de la safata, acaba l'enregistrament i insereix el text sense cap model de llenguatge.",
-        "commands": "Des de fora també l'acaba: {{commands}}.",
-        "note": "Als cercles marcats amb un triangle d'avís cap tecla no acaba l'enregistrament amb el seu text. «{{insert}}», a la finestra superposada i al menú de la safata, sí."
       },
       "pieces": {
         "heading": "Per a tot el flux de treball, tret que un requadre digui una altra cosa:",
@@ -3516,7 +3521,15 @@
         "count_many": "{{count}} avisos",
         "count_other": "{{count}} avisos"
       },
-      "greyBox": "Ara mateix cap tecla porta aquí: aquest requadre no fa res."
+      "greyBox": "Ara mateix cap tecla porta aquí: aquest requadre no fa res.",
+      "withoutEnd": {
+        "here": "Des d'aquí cap tecla no porta al text de l'enregistrament. «{{insert}}», a la finestra superposada i al menú de la safata, acaba l'enregistrament i insereix el text sense cap model de llenguatge.",
+        "commands": "Des de fora també l'acaba: {{commands}}.",
+        "note": "Als estats marcats amb un triangle d'avís cap tecla no acaba l'enregistrament amb el seu text. «{{insert}}», a la finestra superposada i al menú de la safata, sí."
+      },
+      "addHere": {
+        "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una sortida, és a dir, una tecla i el que fa."
+      }
     }
   },
   "footer": {
@@ -3868,7 +3881,10 @@
       "passwordManager": "Desbloca {{name}} o tanca'n la finestra.",
       "lockScreen": "Bloca la pantalla (⌃⌘Q) i desbloca-la amb la contrasenya."
     },
-    "noEnd": "Cap tecla acaba aquest enregistrament amb el seu text. «{{insert}}» sí.",
+    "previewHint": {
+      "missing": "Sense vista prèvia en directe: {{model}} no s'ha baixat.",
+      "download": "Baixa: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Massa curt: mantén premut per dictar",
       "elevated": "Aquí DanyWhere no sent les teves tecles: aquest programa s'executa com a administrador."
@@ -3893,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text amb aquest dictat: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Context: {{what}}"
+    "contextPiecesSign": "Context: {{what}}",
+    "noEnd": "Cap tecla acaba aquest enregistrament amb el seu text. «{{insert}}» sí."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",

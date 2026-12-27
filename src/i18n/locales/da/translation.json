@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Output",
         "transcription": "Transskription",
         "history": "Historik",
         "experimental": "Eksperimentel"
@@ -1305,6 +1304,7 @@
           "title": "Live-forhåndsvisning med enhver model",
           "description": "Viser dine ord i Live-overlayet, mens du taler, uanset hvilken model du har valgt. En anden model, Nemotron Streaming 3.5, lytter kun med til forhåndsvisningen; den indsatte tekst kommer stadig fra din model. Til diktering på alle 28 sprog, som Nemotron Streaming 3.5 kender. Bruger ca. 1 GB hukommelse, mens du dikterer.",
           "needsModel": "Kræver modellen Nemotron Streaming 3.5. Når du henter den her, ændres din model ikke.",
+          "needsModelHere": "Når denne computer transskriberer, kræver forhåndsvisningen modellen Nemotron Streaming 3.5. Når du henter den her, ændres din model ikke.",
           "download": "Download ({{size}})",
           "preparing": "DanyWhere gør forhåndsvisningen klar til denne computer. Indtil da viser overlayet ingen ord.",
           "unavailable": "Ikke muligt på denne computer.",
@@ -2622,7 +2622,17 @@
         "description": "Når alle optagelser tilsammen fylder mere end dette, slettes de ældste. Deres transskriptioner bliver i historikken. Permanent beholdte optagelser (★) og transskriberede filer slettes aldrig automatisk.",
         "unlimited": "Ubegrænset",
         "usage": "Optagelser fylder {{size}}",
-        "protectedOverLimit": "Permanent beholdte optagelser og transskriberede filer fylder alene {{size}}, mere end denne grænse. Af de øvrige optagelser beholdes kun den nyeste."
+        "protectedOverLimit": "Permanent beholdte optagelser og transskriberede filer fylder alene {{size}}, mere end denne grænse. Af de øvrige optagelser beholdes kun den nyeste.",
+        "deletes": "Det sletter {{recordings}} nu.",
+        "recordingsCount_zero": "{{count, number}} optagelser",
+        "recordingsCount_one": "{{count, number}} optagelse",
+        "recordingsCount_two": "{{count, number}} optagelser",
+        "recordingsCount_few": "{{count, number}} optagelser",
+        "recordingsCount_many": "{{count, number}} optagelser",
+        "recordingsCount_other": "{{count, number}} optagelser",
+        "oldest": "Den ældste er fra {{date}}.",
+        "textsStay": "Teksterne bliver i historikken.",
+        "cantUndo": "Det kan ikke fortrydes."
       },
       "alwaysOnMicrophone": {
         "label": "Altid aktiv mikrofon",
@@ -2952,11 +2962,6 @@
       "unheard": {
         "no_library": "Tastaturimplementering er sat til Ingen: DanyWhere registrerer ingen taster, så tasterne i diagrammet gør ingenting her; kommandoerne udefra starter en tekstoptagelse og afslutter den.",
         "desktop": "På Wayland deler skrivebordet genvejene ud: tasterne i diagrammet virker først, når du binder dem i skrivebordets indstillinger."
-      },
-      "withoutEnd": {
-        "here": "Ingen tast fører herfra til optagelsens tekst. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
-        "commands": "Udefra afslutter dette den også: {{commands}}.",
-        "note": "I cirklerne med en advarselstrekant afslutter ingen tast optagelsen med dens tekst. Det gør “{{insert}}” i overlayet og i bakkemenuen."
       },
       "pieces": {
         "heading": "For hele arbejdsgangen, medmindre en boks siger andet:",
@@ -3516,7 +3521,15 @@
         "count_many": "{{count}} bemærkninger",
         "count_other": "{{count}} bemærkninger"
       },
-      "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting."
+      "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting.",
+      "withoutEnd": {
+        "here": "Ingen tast fører herfra til optagelsens tekst. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
+        "commands": "Udefra afslutter dette den også: {{commands}}.",
+        "note": "I tilstandene med en advarselstrekant afslutter ingen tast optagelsen med dens tekst. Det gør “{{insert}}” i overlayet og i bakkemenuen."
+      },
+      "addHere": {
+        "hint": "Peg på en cirkel, og der vises et »+«: Det tilføjer en udgang der, altså en tast og hvad den gør."
+      }
     }
   },
   "footer": {
@@ -3868,7 +3881,10 @@
       "passwordManager": "Lås {{name}} op, eller luk vinduet.",
       "lockScreen": "Lås skærmen (⌃⌘Q), og lås den op med din adgangskode."
     },
-    "noEnd": "Ingen tast afslutter denne optagelse med dens tekst. Det gør “{{insert}}”.",
+    "previewHint": {
+      "missing": "Ingen live-forhåndsvisning: {{model}} er ikke downloadet.",
+      "download": "Download: {{place}}"
+    },
     "keyHint": {
       "tooShort": "For kort – hold nede for at diktere",
       "elevated": "DanyWhere kan ikke høre dine taster her: dette program kører som administrator."
@@ -3893,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Tekst med denne diktering: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontekst: {{what}}"
+    "contextPiecesSign": "Kontekst: {{what}}",
+    "noEnd": "Ingen tast afslutter denne optagelse med dens tekst. Det gør “{{insert}}”."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

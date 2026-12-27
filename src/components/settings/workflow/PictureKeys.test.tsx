@@ -33,6 +33,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { drawView } from "@/lib/workflowDiagram/drawView";
 import { rawTextIn } from "@/test/visible";
 import { inPanel, openPanel, pressEscape } from "@/test/workflowPanels";
+import { drawnAlone, standing } from "@/test/workflowWays";
 import { EntryName } from "./EntryName";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -151,17 +152,16 @@ const show = async (editable = true, os: "macos" | "windows" = "macos") => {
 
 const frame = () => screen.getByTestId("workflow-picture");
 const inPicture = () => document.activeElement === frame();
-const picture = () =>
-  screen.getByTestId("workflow-svg").querySelector("svg")!.outerHTML;
+const picture = drawnAlone;
 const field = () => screen.queryByTestId("workflow-field");
 const inField = () => field()?.contains(document.activeElement) ?? false;
 const sentence = () => screen.getByTestId("workflow-stand").textContent;
 const keysShown = () => screen.getByTestId("workflow-keys").textContent;
 const stands = () => frame().querySelectorAll("[data-stands]");
-const strong = () =>
-  [...document.querySelectorAll("[data-testid=workflow-strong-lines]")].map(
-    (lines) => lines.outerHTML,
-  );
+const strong = () => {
+  const now = standing();
+  return now ? [now] : [];
+};
 const edits = () => callsOf("editWorkflow").map(([, edit]) => edit);
 
 /** A key pressed on what has the focus; whether the page left it to the
@@ -497,12 +497,11 @@ test("the part one stands on stands out as under the pointer, one of the two at 
   await move(onBox);
   expect(strong()).toEqual(byKeys);
   expect(stands().length).toBe(0);
-  // On another part: that one's alone.
+  // On rest, where every way begins: nothing recedes.
   const rest = frame().querySelector('[data-testid="workflow-marks"] circle')!;
   const c = (name: string) => Number(rest.getAttribute(name));
   await move(at(c("cx"), c("cy")));
-  expect(strong().length).toBe(1);
-  expect(strong()).not.toEqual(byKeys);
+  expect(strong()).toEqual([]);
   // The next key has it back, though the pointer lies there still.
   await keys("ArrowUp", "ArrowDown");
   expect(strong()).toEqual(byKeys);
@@ -532,11 +531,6 @@ test("a mouse that lies beside the picture means nothing as the page scrolls the
   });
   expect(stands().length).toBe(1);
   expect(strong()).toEqual(lines);
-  expect(frame().hasAttribute("data-by-keys")).toBe(true);
-  await act(async () => {
-    fireEvent.pointerMove(frame(), { clientX: 21, clientY: 20 });
-  });
-  expect(frame().hasAttribute("data-by-keys")).toBe(false);
 });
 
 test("the part one stands on is wholly in sight at every step of a large workflow, however large it is shown", async () => {

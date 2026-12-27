@@ -56,7 +56,7 @@ export const AddExitMark: React.FC<{
             aria-keyshortcuts="N"
             title={`${label} (N)`}
             data-add-exit={circle.id}
-            className="group/plus absolute z-10 cursor-pointer rounded-full focus:outline-none"
+            className="group/plus absolute z-10 cursor-pointer rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
             style={{
               left: from.left + x - reach,
               top: y - from.up - reach,

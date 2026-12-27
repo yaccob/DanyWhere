@@ -201,6 +201,32 @@ describe("a state on the page", () => {
     expect(within(newState()!).getByText("End with: tap T")).toBeTruthy();
   });
 
+  test("a look at another target loses neither the new state's name nor its key back", async () => {
+    await show(at("a dictation on a letter, back in the state"));
+    await clickRest();
+    await key("ControlLeft", "F9");
+    await type("English", NEW_NAME);
+    await press(
+      within(newState()!).getByRole("button", { name: "Choose Another Key" }),
+    );
+    await pressKeys("ControlLeft", "F8");
+    const back = "This state is left by: tap Ctrl+F8";
+    expect(within(newState()!).getByText(back)).toBeTruthy();
+    await choose("Where the new exit leads", /Letters/);
+    expect(newState() === null).toBe(true);
+    await choose("Where the new exit leads", "a new state");
+    const part = within(newState()!);
+    expect((part.getByLabelText(NEW_NAME) as HTMLInputElement).value).toBe(
+      "English",
+    );
+    expect(part.getByText(back)).toBeTruthy();
+    await press(button("Add"));
+    const added = JSON.stringify(edits());
+    expect(edits().length).toBe(1);
+    for (const said of ["English", "f9", "f8"])
+      expect(added.toLowerCase()).toContain(said.toLowerCase());
+  });
+
   // The words of "leads to", "from" and "in", each with a value after it.
   const CASES = {
     de: {
@@ -213,7 +239,12 @@ describe("a state on the page", () => {
       heading: /^Ausgang von Zustand \d+ · Letters hinzufügen$/,
     },
     pl: {
-      to: ["Prowadzi do", "spoczynku (0)", /^stanu \d+ · Letters$/, "nowego stanu"],
+      to: [
+        "Prowadzi do",
+        "spoczynku (0)",
+        /^stanu \d+ · Letters$/,
+        "nowego stanu",
+      ],
       heading: /^Dodaj wyjście ze stanu \d+ · Letters$/,
     },
     cs: {

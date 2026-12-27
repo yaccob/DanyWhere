@@ -7773,6 +7773,7 @@
     "show_in_dock": "always",
     "show_tray_icon": false,
     "show_whats_new_on_update": false,
+    "signed_in_server": "sharplight.example.invalid",
     "sound_theme": "custom",
     "speech_models_chosen_by_person": {
       "default": "whisper-large-v3-turbo",

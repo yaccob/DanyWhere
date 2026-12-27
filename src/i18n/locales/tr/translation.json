@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Uygulama",
-        "output": "Çıktı",
         "transcription": "Transkripsiyon",
         "history": "Geçmiş",
         "experimental": "Deneysel"
@@ -1305,6 +1304,7 @@
           "title": "Her modelle canlı önizleme",
           "description": "Hangi modeli seçmiş olursanız olun, siz konuşurken sözlerinizi 'Canlı' katmanda gösterir. İkinci bir model, Nemotron Streaming 3.5, yalnızca önizleme için dinler; eklenen metin yine sizin modelinizden gelir. Nemotron Streaming 3.5'in bildiği 28 dilin herhangi birinde dikte için. Dikte sırasında yaklaşık 1 GB bellek kullanır.",
           "needsModel": "Nemotron Streaming 3.5 modeli gerekir. Buradan indirmek modelinizi değiştirmez.",
+          "needsModelHere": "Metne bu bilgisayar dönüştürdüğünde önizleme için Nemotron Streaming 3.5 modeli gerekir. Buradan indirmek modelinizi değiştirmez.",
           "download": "İndir ({{size}})",
           "preparing": "DanyWhere önizlemeyi bu bilgisayar için hazırlıyor. O zamana kadar katman sözcük göstermez.",
           "unavailable": "Bu bilgisayarda mümkün değil.",
@@ -2622,7 +2622,17 @@
         "description": "Tüm kayıtlar birlikte bundan fazla yer kaplarsa en eskileri silinir. Transkripsiyonları geçmişte kalır. Kalıcı olarak saklanan kayıtlar (★) ve transkribe edilen dosyalar hiçbir zaman otomatik olarak silinmez.",
         "unlimited": "Sınırsız",
         "usage": "Kayıtlar {{size}} yer kaplıyor",
-        "protectedOverLimit": "Yalnızca kalıcı olarak saklanan kayıtlar ve transkribe edilen dosyalar {{size}} yer kaplıyor, bu sınırdan fazla. Diğer kayıtlardan yalnızca en yenisi saklanır."
+        "protectedOverLimit": "Yalnızca kalıcı olarak saklanan kayıtlar ve transkribe edilen dosyalar {{size}} yer kaplıyor, bu sınırdan fazla. Diğer kayıtlardan yalnızca en yenisi saklanır.",
+        "deletes": "Bu işlem şimdi şunu siler: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} ses kaydı",
+        "recordingsCount_one": "{{count, number}} ses kaydı",
+        "recordingsCount_two": "{{count, number}} ses kaydı",
+        "recordingsCount_few": "{{count, number}} ses kaydı",
+        "recordingsCount_many": "{{count, number}} ses kaydı",
+        "recordingsCount_other": "{{count, number}} ses kaydı",
+        "oldest": "En eskisinin tarihi: {{date}}",
+        "textsStay": "Metinler geçmişte kalır.",
+        "cantUndo": "Bu işlem geri alınamaz."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon Her Zaman Açık",
@@ -2953,11 +2963,6 @@
         "no_library": "Klavye Uygulaması Yok olarak ayarlı: DanyWhere hiçbir tuşu kaydetmiyor, bu yüzden şemadaki tuşlar burada bir şey yapmaz; dışarıdan gelen komutlar bir metin kaydı başlatır ve tamamlar.",
         "desktop": "Wayland'de kısayolları masaüstü dağıtır: şemadaki tuşlar ancak masaüstünün ayarlarında bağladığında çalışır."
       },
-      "withoutEnd": {
-        "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
-        "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
-        "note": "Uyarı üçgeniyle işaretli dairelerde hiçbir tuş kaydı metniyle bitirmiyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” bitirir."
-      },
       "pieces": {
         "heading": "Bir kutu aksini söylemedikçe, tüm iş akışı için:",
         "text": "Metin parçalarını götür: {{along}} · Sonrasında metin parçaları: {{after}}",
@@ -3162,7 +3167,7 @@
         "circleNotDrawn": "iş akışındaki {{circle}} (şemada yok)",
         "newCircle": "yeni bir duruma",
         "newStatePart": "Yeni durum",
-        "newStateWhy": "Her durumun beklemeye dönen bir yola ihtiyacı vardır. Diğer çıkışları sonra şemada, yeni durumun dairesinde eklersin.",
+        "newStateWhy": "Her durumun beklemeye dönen bir yola ihtiyacı vardır. Diğer çıkışları sonra şemada, yeni durumun dairesinde eklersiniz.",
         "newStateName": "Yeni durumun adı",
         "pickTarget": "Şemada Seç",
         "picking": "Çıkacağı daireye tıkla; daire 0 beklemedir.",
@@ -3516,7 +3521,15 @@
         "count_many": "{{count}} not",
         "count_other": "{{count}} not"
       },
-      "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz."
+      "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz.",
+      "withoutEnd": {
+        "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
+        "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
+        "note": "Uyarı üçgeniyle işaretli durumlarda hiçbir tuş kaydı metniyle bitirmiyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” bitirir."
+      },
+      "addHere": {
+        "hint": "Bir dairenin üzerine gel, bir “+” belirir: oraya bir çıkış, yani bir tuş ve yaptığı işi ekler."
+      }
     }
   },
   "footer": {
@@ -3868,7 +3881,10 @@
       "passwordManager": "{{name}} kilidini açın veya penceresini kapatın.",
       "lockScreen": "Ekranı kilitleyin (⌃⌘Q) ve parolanızla açın."
     },
-    "noEnd": "Hiçbir tuş bu kaydı metniyle bitirmiyor. “{{insert}}” bitirir.",
+    "previewHint": {
+      "missing": "Canlı önizleme yok: {{model}} indirilmedi.",
+      "download": "İndir: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Çok kısa – dikte için basılı tutun",
       "elevated": "DanyWhere burada tuşlarınızı duyamıyor: bu program yönetici olarak çalışıyor."
@@ -3893,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Bu dikteyle birlikte metin: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Bağlam: {{what}}"
+    "contextPiecesSign": "Bağlam: {{what}}",
+    "noEnd": "Hiçbir tuş bu kaydı metniyle bitirmiyor. “{{insert}}” bitirir."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

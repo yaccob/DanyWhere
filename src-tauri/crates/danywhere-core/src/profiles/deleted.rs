@@ -58,6 +58,10 @@ pub struct DeletedProfile {
     /// window adds them.
     #[serde(default)]
     pub taken: Vec<TakenValues>,
+    /// The switch to a server's speech model was due
+    /// (`server_model_choice`), so it is again for a model of its own.
+    #[serde(default)]
+    pub server_model_switch_due: bool,
 }
 
 /// What came of an "Undo".
@@ -87,6 +91,7 @@ pub fn delete_to_undo(
         kept: None,
         prompts: Vec::new(),
         taken: Vec::new(),
+        server_model_switch_due: next.server_model_switch_due,
     });
     delete(&mut next, id, busy)?;
     *settings = next;
@@ -128,6 +133,7 @@ pub fn restore(
     let there: Vec<&str> = there.iter().map(String::as_str).collect();
     let order: Vec<&str> = deleted.order.iter().map(String::as_str).collect();
     settings.profiles.insert(place(&there, &order, id), profile);
+    crate::server_model_choice::restored(settings, id, deleted.server_model_switch_due);
     normalize_orders(settings);
     profile_layers::propagate(settings);
     for taken in &deleted.taken {

@@ -42,7 +42,7 @@ Use **Smaller**, **Larger** and **Fit Width** above the diagram to change its si
 
 **Grey and dashed** are the boxes, circles and lines no key leads to at the moment: a key this computer doesn't register with the current settings, and everything only such a key would lead to. The same goes for what stays behind when you remove the box of a key at rest. These boxes do nothing. The field of such a box says so, and the list marks them **(doesn't work here)**. What a command from outside leads to isn't grey.
 
-**A warning triangle** at a circle says that a recording runs there and no key ends it with its text from there on. The recording still isn't lost: while it is in such a circle, **Insert** stands in the overlay and in the tray menu. It ends the recording and puts the text in as you spoke it, without a language model; you can post-process it in History afterwards. If you have switched the overlay off, it shows for exactly as long as **Insert** is needed. On a Linux desktop where it would take the keyboard from the app in front, it stays off as long as the tray icon is there. The field of the circle, the list and the sentence above the diagram say it too, and name the command from outside that ends the recording there, if there is one.
+**A warning triangle** at a state says that a recording runs there and no key ends it with its text from there on. The recording still isn't lost: while it is in such a state, **Insert** stands in the overlay and in the tray menu. It ends the recording and puts the text in as you spoke it, without a language model; you can post-process it in History afterwards. If you have switched the overlay off, it shows for exactly as long as **Insert** is needed. On a Linux desktop where it would take the keyboard from the app in front, it stays off as long as the tray icon is there. The field of the state, the list and the sentence above the diagram say it too, and name the command from outside that ends the recording there, if there is one.
 
 **Between the buttons and the diagram** the page names what it left out: an entry that is in a list twice, a key that can't be read, and problems it found in the workflow. If there are several, it says how many, such as **3 notices**; a click shows them. What came of your last change stands there too.
 
@@ -88,13 +88,15 @@ You change a box or a circle right where it is: click it, and a small field open
    - **The hold time,** at a box with **hold**: how long the key has to stay down. **for all** changes it for every such box, **only here** gives this box a time of its own.
    - **The steps:** they stand in the field as in the box, one per line. **×** takes a step away, the arrows move it, and **Add a step** adds one. Click a step to see what it does and what you can set for it.
    - **Where it leads:** choose another state under **Leads to**, or click **Choose in the Picture** and then its circle. While you choose, the field is one line, so it hides no circle.
-   - **The box itself:** **Remove Exit** takes it away. You can remove every box, also the last one that ends a recording. Without the box **release** of a key you hold, the recording runs on after you let go, until another key ends it. Where no key does any more, the circle gets a warning triangle, and **Insert** in the overlay and in the tray menu ends the recording with its text.
+   - **The box itself:** **Remove Exit** takes it away. You can remove every box, also the last one that ends a recording. Without the box **release** of a key you hold, the recording runs on after you let go, until another key ends it. Where no key does any more, the state gets a warning triangle, and **Insert** in the overlay and in the tray menu ends the recording with its text.
    - **More** holds what you need less often: the **Event**, the name, the steps that stand in no box, and the pieces.
 3. Close the field with its cross, with <kbd>Esc</kbd> or with a click beside the boxes. What you typed in it is saved.
 
 </Steps>
 
 The diagram stays where it is while you work: a change neither moves the box you are at nor changes the size. One exit often stands behind several boxes, so after a change every other box that changed with it has a dashed frame, until the next change. If the field covers something you want to see, drag it by its title. An arrow at its edge says that it goes on there: scroll in it.
+
+Point at a circle and a “+” appears. It adds an exit to that state: a key and what it does. The button **Add an exit from state …** in a box's field and the key <kbd>N</kbd> in the diagram do the same.
 
 To add a way out of a state, click its circle, or **Add an Exit** beside the state in the list. Choose the key, what it does and where it leads; with **Choose in the Picture** you click the target there. **Add** saves the exit. What **Does** offers depends on the state:
 

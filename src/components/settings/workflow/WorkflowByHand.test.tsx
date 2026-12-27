@@ -32,6 +32,7 @@ import { withSizes } from "@/test/layout";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
+import { drawnAlone } from "@/test/workflowWays";
 import type { Chosen } from "./followPicture";
 import { atRest, walk, type Stand, type Step } from "./pictureWalk";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -134,8 +135,7 @@ const open = async (name: string) => {
 // ---- what the page shows ----------------------------------------------------
 
 const frame = () => screen.getByTestId("workflow-picture");
-const drawing = () =>
-  screen.getByTestId("workflow-svg").querySelector("svg")!.outerHTML;
+const drawing = drawnAlone;
 const field = () => screen.queryByTestId("workflow-field");
 const mark = (at: Chosen) =>
   frame().querySelector(

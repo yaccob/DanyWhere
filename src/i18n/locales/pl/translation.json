@@ -837,8 +837,8 @@
       "waitsForInsertLast": "Tekst czeka na „{{pasteLast}}”.",
       "appendDescription": "Dołączane do dyktowania, które kończy się w ten sposób: tekst, a potem wybrane naciśnięcie klawisza. W tekście \\s to spacja, \\n nowy wiersz, \\t tabulator, a \\\\ ukośnik wsteczny; wszystko inne jest dołączane tak, jak zostało wpisane. Naciśnięcie klawisza jest wysyłane tylko wtedy, gdy tekst jest wklejany.",
       "postProcess": "Przetwórz",
-      "postProcessNever": "Postprocess jest tu ustawiony na „Nigdy”, więc nic nie trafia do dostawcy.",
-      "postProcessAlways": "Postprocess jest tu ustawiony na „Zawsze”, więc każde dyktowanie przechodzi postproces.",
+      "postProcessNever": "Postproces jest tu ustawiony na „Nigdy”, więc nic nie trafia do dostawcy.",
+      "postProcessAlways": "Postproces jest tu ustawiony na „Zawsze”, więc każde dyktowanie przechodzi postproces.",
       "steps": {
         "postProcess": "Przetwórz",
         "postProcessWith": "Przetwórz: {{prompt}}",
@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikacja",
-        "output": "Wyjście",
         "transcription": "Transkrypcja",
         "history": "Historia",
         "experimental": "Eksperymentalne"
@@ -1305,6 +1304,7 @@
           "title": "Podgląd na żywo z dowolnym modelem",
           "description": "Pokazuje Twoje słowa w nakładce „Na żywo“ już podczas mówienia, niezależnie od wybranego modelu. Drugi model, Nemotron Streaming 3.5, słucha tylko na potrzeby podglądu; wstawiany tekst nadal pochodzi z Twojego modelu. Do dyktowania w dowolnym z 28 języków, które zna Nemotron Streaming 3.5. Podczas dyktowania używa około 1 GB pamięci.",
           "needsModel": "Wymaga modelu Nemotron Streaming 3.5. Pobranie go tutaj nie zmienia Twojego modelu.",
+          "needsModelHere": "Gdy transkrybuje ten komputer, podgląd wymaga modelu Nemotron Streaming 3.5. Pobranie go tutaj nie zmienia Twojego modelu.",
           "download": "Pobierz ({{size}})",
           "preparing": "DanyWhere przygotowuje podgląd dla tego komputera. Do tego czasu nakładka nie pokazuje słów.",
           "unavailable": "Niemożliwe na tym komputerze.",
@@ -1416,7 +1416,7 @@
         "llmCheckDescriptionServerForward": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do {{server}}, który przekazuje je do „{{provider}}” z twoim kluczem API do niego.",
         "llmCheckNeedsModel": "Wymaga dostawcy postprocesu z modelem albo serwera z modelem językowym, który zapisuje twoje dyktowania.",
         "llmCheckServerTooOld": "Nie teraz: {{server}} działa w starszej wersji, która nie umie sprawdzać nazw, a tam, gdzie serwer nie wykonuje postprocesu, zachowujesz tekst tak, jak go podyktowano. Zaktualizuj serwer albo na stronie {{page}} ustaw „{{fallback}}” na „{{choice}}”: wtedy sprawdzi je „{{provider}}”.",
-        "llmCheckNever": "Nie, dopóki postprocess jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
+        "llmCheckNever": "Nie, dopóki postproces jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
         "llmCheckNotWith": "Nie z „{{provider}}”: wymaga innego dostawcy postprocesu z modelem.",
         "setUpPostProcessing": "Skonfiguruj postproces",
         "switchModel": "Przełącz na {{model}}",
@@ -1478,10 +1478,10 @@
         "invalid": "Wpisz liczbę sekund od 0 do {{max}}."
       },
       "llmTimeouts": {
-        "postProcessTitle": "Limit czasu postprocessu",
+        "postProcessTitle": "Limit czasu postprocesu",
         "postProcessDescription": "Jak długo może trwać postproces, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocesu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, dłuższe dyktowania dostają więcej czasu. Pełne sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Limit czasu listy modeli",
-        "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postprocess. Pełne sekundy od {{min}} do {{max}}.",
+        "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postproces. Pełne sekundy od {{min}} do {{max}}.",
         "unit": "s",
         "invalid": "Wpisz pełne sekundy od {{min}} do {{max}}."
       }
@@ -1645,7 +1645,7 @@
         "createPrompt": "Utwórz prompt",
         "cancel": "Anuluj",
         "selectToEdit": "Wybierz prompt powyżej, aby zobaczyć i edytować jego szczegóły.",
-        "createFirst": "Kliknij 'Utwórz nowy prompt' powyżej, aby utworzyć pierwszy prompt postprocessingu.",
+        "createFirst": "Kliknij 'Utwórz nowy prompt' powyżej, aby utworzyć pierwszy prompt postprocesu.",
         "frame": {
           "placeholder": "Napisz, co ma się stać z transkrypcją. Przykład: Popraw gramatykę i jasność.",
           "legacyHint": "Ten prompt nadal zawiera ${output} lub znaczniki <transcript>. DanyWhere wysyła teraz dyktat sam, we własnej, stałej formie: usuń ${output}, znaczniki i każde zdanie, które je wyjaśnia, np. „Transkrypcja jest między znacznikami <transcript>.” Do tego czasu prompt z ${output} jest wysyłany w starej formie i działa sam."
@@ -1768,7 +1768,7 @@
         "statusUnknown": "Nieznane"
       },
       "mode": {
-        "title": "Postprocess",
+        "title": "Postproces",
         "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
         "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
         "options": {
@@ -2469,7 +2469,7 @@
       "instructionField": {
         "label": "Twoja instrukcja do tego przetwarzania",
         "placeholder": "np. Przetłumacz to na angielski",
-        "hint": "Działa z aktywnymi poleceniami, tak jak instrukcja głosowa podczas dyktowania. Wynik zostaje dodany jako nowa wersja.",
+        "hint": "Działa z aktywnymi promptami, tak jak instrukcja głosowa podczas dyktowania. Wynik zostaje dodany jako nowa wersja.",
         "run": "Przetwórz",
         "cancel": "Anuluj",
         "dictate": "Podyktuj instrukcję",
@@ -2622,7 +2622,17 @@
         "description": "Gdy wszystkie nagrania razem zajmują więcej miejsca, najstarsze są usuwane. Ich transkrypcje zostają w historii. Nagrania zachowane na stałe (★) i transkrybowane pliki nigdy nie są usuwane automatycznie.",
         "unlimited": "Bez limitu",
         "usage": "Nagrania zajmują {{size}}",
-        "protectedOverLimit": "Same nagrania zachowane na stałe i transkrybowane pliki zajmują {{size}}, więcej niż ten limit. Z pozostałych nagrań zachowywane jest tylko najnowsze."
+        "protectedOverLimit": "Same nagrania zachowane na stałe i transkrybowane pliki zajmują {{size}}, więcej niż ten limit. Z pozostałych nagrań zachowywane jest tylko najnowsze.",
+        "deletes": "To usunie teraz: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} nagrań",
+        "recordingsCount_one": "{{count, number}} nagranie",
+        "recordingsCount_two": "{{count, number}} nagrań",
+        "recordingsCount_few": "{{count, number}} nagrania",
+        "recordingsCount_many": "{{count, number}} nagrań",
+        "recordingsCount_other": "{{count, number}} nagrania",
+        "oldest": "Najstarsze jest z {{date}}.",
+        "textsStay": "Teksty zostają w historii.",
+        "cantUndo": "Tego nie można cofnąć."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon zawsze aktywny",
@@ -2952,11 +2962,6 @@
       "unheard": {
         "no_library": "Implementacja klawiatury jest ustawiona na Brak: DanyWhere nie rejestruje żadnych klawiszy, więc klawisze z diagramu nic tu nie robią; polecenia z zewnątrz rozpoczynają nagrywanie tekstu i je kończą.",
         "desktop": "W Wayland skróty rozdziela pulpit: klawisze z diagramu działają dopiero po przypisaniu ich w ustawieniach pulpitu."
-      },
-      "withoutEnd": {
-        "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
-        "commands": "Z zewnątrz kończy je też: {{commands}}.",
-        "note": "W okręgach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
       },
       "pieces": {
         "heading": "Dla całego przepływu pracy, o ile pole nie mówi inaczej:",
@@ -3470,7 +3475,7 @@
           "commands": "Polecenia z zewnątrz znów robią to, co wtedy.",
           "holdMs": "Czas przytrzymania znów wynosi {{ms}} ms.",
           "defaults": "Własne reguły przepływu pracy dla kawałków i wcześniejszych dyktowań są znów takie jak wtedy.",
-          "mode": "Postprocess jest znów ustawiony na „{{mode}}”.",
+          "mode": "Postproces jest znów ustawiony na „{{mode}}”.",
           "names": "Wracają te nazwy skrótów: {{names}}.",
           "otherwise": "Coś innego w przepływie pracy jest znów takie jak wtedy."
         },
@@ -3516,7 +3521,15 @@
         "count_many": "{{count}} uwag",
         "count_other": "{{count}} uwagi"
       },
-      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi."
+      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi.",
+      "withoutEnd": {
+        "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
+        "commands": "Z zewnątrz kończy je też: {{commands}}.",
+        "note": "W stanach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
+      },
+      "addHere": {
+        "hint": "Wskaż koło, a pojawi się „+”: dodaje tam wyjście, czyli klawisz i to, co robi."
+      }
     }
   },
   "footer": {
@@ -3868,7 +3881,10 @@
       "passwordManager": "Odblokuj {{name}} lub zamknij jego okno.",
       "lockScreen": "Zablokuj ekran (⌃⌘Q) i odblokuj go hasłem."
     },
-    "noEnd": "Żaden klawisz nie kończy tego nagrania z jego tekstem. Robi to „{{insert}}”.",
+    "previewHint": {
+      "missing": "Brak podglądu na żywo: model {{model}} nie został pobrany.",
+      "download": "Pobierz: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Za krótko – przytrzymaj, aby dyktować",
       "elevated": "Tutaj DanyWhere nie słyszy klawiszy: ten program działa jako administrator."
@@ -3893,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Tekst z tym dyktowaniem: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontekst: {{what}}"
+    "contextPiecesSign": "Kontekst: {{what}}",
+    "noEnd": "Żaden klawisz nie kończy tego nagrania z jego tekstem. Robi to „{{insert}}”."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",

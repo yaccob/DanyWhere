@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "应用",
-        "output": "输出",
         "transcription": "转录",
         "history": "历史",
         "experimental": "实验性"
@@ -1305,6 +1304,7 @@
           "title": "任何模型都可实时预览",
           "description": "无论您选择了哪个模型，都会在您说话时把内容显示在「实时」悬浮窗中。第二个模型 Nemotron Streaming 3.5 只为预览而同步聆听；插入的文字仍然来自您的模型。适用于 Nemotron Streaming 3.5 支持的 28 种语言的听写。听写时约占用 1 GB 内存。",
           "needsModel": "需要模型 Nemotron Streaming 3.5。在此下载不会更改您的模型。",
+          "needsModelHere": "由这台电脑转录时，预览需要模型 Nemotron Streaming 3.5。在此下载不会更改您的模型。",
           "download": "下载（{{size}}）",
           "preparing": "DanyWhere 正在为这台电脑准备预览。完成之前，悬浮窗不会显示文字。",
           "unavailable": "这台电脑无法使用。",
@@ -2622,7 +2622,17 @@
         "description": "当所有录音合计超过此容量时，会删除最早的录音。其转录会保留在历史记录中。永久保留的录音（★）和已转录的文件永远不会被自动删除。",
         "unlimited": "不限",
         "usage": "录音占用 {{size}}",
-        "protectedOverLimit": "仅永久保留的录音和已转录的文件就占用了 {{size}}，超过此上限。其他录音只保留最新的一个。"
+        "protectedOverLimit": "仅永久保留的录音和已转录的文件就占用了 {{size}}，超过此上限。其他录音只保留最新的一个。",
+        "deletes": "这会立即删除 {{recordings}}。",
+        "recordingsCount_zero": "{{count, number}} 条录音",
+        "recordingsCount_one": "{{count, number}} 条录音",
+        "recordingsCount_two": "{{count, number}} 条录音",
+        "recordingsCount_few": "{{count, number}} 条录音",
+        "recordingsCount_many": "{{count, number}} 条录音",
+        "recordingsCount_other": "{{count, number}} 条录音",
+        "oldest": "其中最早的录于 {{date}}。",
+        "textsStay": "文字会保留在历史记录中。",
+        "cantUndo": "此操作无法撤销。"
       },
       "alwaysOnMicrophone": {
         "label": "麦克风常开",
@@ -2952,11 +2962,6 @@
       "unheard": {
         "no_library": "键盘实现设置为“无”：DanyWhere 不注册任何按键，因此图中的按键在这里不起作用；来自外部的命令可以开始并完成文本录音。",
         "desktop": "在 Wayland 上，快捷键由桌面分配：图中的按键只有在你于桌面设置中绑定后才会生效。"
-      },
-      "withoutEnd": {
-        "here": "从这里没有按键能得到录音的文本。悬浮窗和托盘菜单中的“{{insert}}”会结束录音，并在不使用语言模型的情况下插入文本。",
-        "commands": "来自外部的 {{commands}} 也能结束录音。",
-        "note": "在标有警告三角的圆圈中，没有按键能结束录音并保留文本。悬浮窗和托盘菜单中的“{{insert}}”可以。"
       },
       "pieces": {
         "heading": "适用于整个工作流，除非方框另有说明：",
@@ -3516,7 +3521,15 @@
         "count_many": "{{count}} 条提示",
         "count_other": "{{count}} 条提示"
       },
-      "greyBox": "目前没有任何按键通向这里。这个方框不起作用。"
+      "greyBox": "目前没有任何按键通向这里。这个方框不起作用。",
+      "withoutEnd": {
+        "here": "从这里没有按键能得到录音的文本。悬浮窗和托盘菜单中的“{{insert}}”会结束录音，并在不使用语言模型的情况下插入文本。",
+        "commands": "来自外部的 {{commands}} 也能结束录音。",
+        "note": "在标有警告三角的状态中，没有按键能结束录音并保留文本。悬浮窗和托盘菜单中的“{{insert}}”可以。"
+      },
+      "addHere": {
+        "hint": "指向一个圆，就会出现“+”：它会在那里添加一个出口，即一个按键及其作用。"
+      }
     }
   },
   "footer": {
@@ -3868,7 +3881,10 @@
       "passwordManager": "请解锁 {{name}} 或关闭其窗口。",
       "lockScreen": "锁定屏幕（⌃⌘Q），再用密码解锁。"
     },
-    "noEnd": "没有按键能结束本次录音并保留文本。“{{insert}}”可以。",
+    "previewHint": {
+      "missing": "没有实时预览：尚未下载 {{model}}。",
+      "download": "下载：{{place}}"
+    },
     "keyHint": {
       "tooShort": "太短了 – 按住才能听写",
       "elevated": "DanyWhere 在这里听不到你的按键：此程序以管理员身份运行。"
@@ -3893,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "随本次听写插入的文本：{{pieces}}，{{chars}}",
-    "contextPiecesSign": "上下文：{{what}}"
+    "contextPiecesSign": "上下文：{{what}}",
+    "noEnd": "没有按键能结束本次录音并保留文本。“{{insert}}”可以。"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",
