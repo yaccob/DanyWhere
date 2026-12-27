@@ -5,60 +5,38 @@
  * are down in a state the program says (`WorkflowEditing.keys_at`); this file
  * is the one place in the window that reads it.
  */
-import type { WorkflowEditing } from "@/bindings";
+import type { KeyDownAt, KeysAt, WorkflowEditing } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
-import type { CirclePhase } from "./circleFacts";
-
-/** A key that is down in a state (`KeyDownAt` of the program). */
-export interface KeyDownAt {
-  /** As the exit that pressed it writes it, `alt+space`. */
-  keys: string;
-  main_key: string;
-  /** On every way to the state, else only on some. */
-  always: boolean;
-  /** On every way there its hold time is over. */
-  held: boolean;
-  /** `false`: nobody can press this main key there. */
-  pressable: boolean;
-}
-
-/** What the program says of a state (`KeysAt`), rest among them. */
-export interface KeysAt {
-  circle: number;
-  phase: CirclePhase;
-  down: KeyDownAt[];
-  leads_to_rest: boolean;
-}
+import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 
 /** The events of an exit as the form offers them. `tap` is the form's alone:
  * it is stored as a press, a state in which the key is down, and its
  * release. */
 export type FormEvent = "tap" | "press" | "time" | "release";
 
-/** Where a tapped key does what it does: at the press, so that a recording
- * begins at once. */
-export const TAP_ACTS_ON: "press" | "release" = "press";
+/** Where a tapped key does what it does, as the workflow's rules have it. */
+export const TAP_ACTS_ON = rules.editor.tap.steps_at;
+
+type Keys = Pick<WorkflowEditing, "keys_at">;
 
 /** What the program says of `circle`; undefined where it says nothing. */
-export const keysAt = (
-  editing: Pick<WorkflowEditing, "exits">,
-  circle: number,
-): KeysAt | undefined =>
-  (editing as { keys_at?: KeysAt[] }).keys_at?.find(
-    (one) => one.circle === circle,
-  );
+export const keysAt = ({ keys_at }: Keys, circle: number): KeysAt | undefined =>
+  keys_at.find((one) => one.circle === circle);
 
 /** Whether `key` is the one that goes down with `keys`. */
 const sameKey = (key: KeyDownAt, keys: string): boolean =>
   mainKeyOf(key.main_key) === mainKeyOf(keys);
 
 /** The keys down in the states `circles`, which one circle of the picture
- * stands for. */
+ * stands for. None at rest: rest is where every key is up, also while a
+ * workflow of an older version still leads there with one down. */
 export const keysDownAt = (
-  editing: Pick<WorkflowEditing, "exits">,
+  editing: Keys,
   circles: readonly number[],
 ): KeyDownAt[] => {
-  const all = circles.map((circle) => keysAt(editing, circle)?.down ?? []);
+  const all = circles.map((circle) =>
+    circle === 0 ? [] : (keysAt(editing, circle)?.down ?? []),
+  );
   const down: KeyDownAt[] = [];
   for (const one of all.flat()) {
     const same = (other: KeyDownAt) => sameKey(other, one.main_key);
@@ -101,7 +79,7 @@ export const stillDown = (
  * `keys`, those down as an exit leads there; undefined where the way is
  * good. */
 export const missingAt = (
-  editing: Pick<WorkflowEditing, "exits">,
+  editing: Keys,
   circle: number,
   keys: readonly string[],
 ): KeyDownAt | undefined =>

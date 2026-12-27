@@ -255,14 +255,11 @@ test("the same with the keyboard alone in the form", async () => {
   await show(made(TAPPED, DICTATE));
   await openAt("Dictate");
   const event = list(EVENT);
-  await act(async () => {
-    event.focus();
-    fireEvent.keyDown(event, { key: "ArrowDown" });
-  });
-  await act(async () => {
-    fireEvent.keyDown(event, { key: "ArrowDown" });
-    fireEvent.keyDown(event, { key: "Enter" });
-  });
+  event.focus();
+  for (const pressed of ["ArrowDown", "ArrowDown", "Enter"])
+    await act(async () => {
+      fireEvent.keyDown(event, { key: pressed });
+    });
   expect(chosen(EVENT)).toBe("press down");
   // Everything in it is reached by Tab and has a name.
   const controls = [
@@ -721,15 +718,13 @@ test("a name says while it isn't saved and once it is", async () => {
 
 test("a state the picture draws once per set of keys says why it has several numbers", async () => {
   await show(
-    made(
-      [
-        [0, "press", "f9", 1],
-        [1, "press", "f8", 2],
-        [1, "release", "f9", 3],
-        [3, "press", "f8", 2],
-        [2, "release", "f8", 0].slice(0, 0) as unknown as Way,
-      ].filter((way) => way.length > 0) as Way[],
-    ),
+    made([
+      [0, "press", "f9", 1],
+      [1, "press", "f8", 2],
+      [1, "release", "f9", 3],
+      [3, "press", "f8", 2],
+      [2, "release", "f9", 3],
+    ]),
   );
   await openAt(0);
   await press(list(TARGET));
@@ -751,7 +746,10 @@ test("changing a box: only the events its key can have there are offered", async
   );
   const openBox = async (text: string) => {
     const box = [...picture().querySelectorAll("svg [data-box]")].find((one) =>
-      one.textContent?.includes(text),
+      [...one.querySelectorAll("text")]
+        .map((part) => part.textContent)
+        .join("")
+        .startsWith(text),
     )!;
     const at = { button: 0, clientX: 10, clientY: 10 };
     await act(async () => {
@@ -769,7 +767,7 @@ test("changing a box: only the events its key can have there are offered", async
       [1, "release", "f9", 0],
     ]),
   );
-  expect(await openBox("let go")).toEqual([
+  expect(await openBox("release F9")).toEqual([
     "hold for the hold time",
     "release",
   ]);

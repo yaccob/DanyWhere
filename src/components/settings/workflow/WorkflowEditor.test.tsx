@@ -734,7 +734,7 @@ describe("the sentences", () => {
       ["rings-a-bell:x", /Not saved \(rings-a-bell:x\)/],
     ];
     for (const [code, sentence] of codes)
-      expect(refusalSentence(code, t, false)).toMatch(sentence);
+      expect(refusalSentence(code, t, false, "linux")).toMatch(sentence);
   });
   test("a following profile's own shortcut is named with its profile", () => {
     const layer = (id: string) =>
@@ -744,6 +744,7 @@ describe("the sentences", () => {
         "key-of-shortcut:cancel:x3@profile_1795300000001",
         t,
         false,
+        "linux",
         layer,
       ),
     ).toMatch(/profile “Work”.*the shortcut “Cancel Shortcut”/);
@@ -752,6 +753,7 @@ describe("the sentences", () => {
         "key-of-shortcut:cancel:x3@profile_gone",
         t,
         false,
+        "linux",
         layer,
       ),
     ).toMatch(/the shortcut “Cancel Shortcut”/);
@@ -759,11 +761,11 @@ describe("the sentences", () => {
   test("in German too", async () => {
     await switchTestLanguage("de");
     expect(
-      refusalSentence("hold-time-out-of-range:50-3000", t, false),
+      refusalSentence("hold-time-out-of-range:50-3000", t, false, "linux"),
     ).toContain("3000");
-    expect(refusalSentence("breaks:key-twice", t, false)).not.toContain(
-      "circle",
-    );
+    expect(
+      refusalSentence("breaks:key-twice", t, false, "linux"),
+    ).not.toContain("circle");
     await switchTestLanguage("en");
   });
 });

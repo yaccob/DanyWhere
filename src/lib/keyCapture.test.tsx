@@ -19,10 +19,11 @@ import {
 import { settingsWith } from "@/test/fixtures";
 import { renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import type { OSType } from "@/lib/utils/keyboard";
 
 setDefaultTimeout(60_000);
 afterEach(cleanup);
+
+type OSType = Parameters<typeof setOsType>[0];
 
 let heard: string[] = [];
 let pressedBeside = 0;

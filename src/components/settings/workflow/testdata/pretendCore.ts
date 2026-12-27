@@ -7,6 +7,8 @@ import type {
   CircleName,
   EditableExit,
   JsonValue,
+  KeyDownAt,
+  KeysAt,
   WorkflowEditing,
   WorkflowMoves,
   WorkflowTransition,
@@ -14,7 +16,6 @@ import type {
 } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
 import type { CirclePhase } from "../circleFacts";
-import type { KeyDownAt, KeysAt } from "../possibleHere";
 import { asDrawn, stepsOf } from "../stepsOfExit";
 import type { WorkflowEdit, WorkflowTarget } from "../workflowEdits";
 
@@ -138,10 +139,6 @@ export const keysAtOf = (
   });
 };
 
-/** `editing` with what the program says of its keys, where it doesn't yet. */
-export const withKeysAt = <E extends WorkflowEditing>(editing: E): E =>
-  "keys_at" in editing ? editing : { ...editing, keys_at: keysAtOf(editing) };
-
 const PIECES: WorkflowView["pieces"] = {
   text: { along: true, after: "disabled" },
   context: { along: true, after: "kept" },
@@ -173,6 +170,7 @@ export const editingOf = ({ exits, names }: Pretended): WorkflowEditing => {
     defaults,
     factory: defaults,
     parameters: [],
+    keys_at: [],
   } as WorkflowEditing;
   const keys_at = keysAtOf(editing);
   const phase = new Map(keys_at.map((one) => [one.circle, one.phase]));

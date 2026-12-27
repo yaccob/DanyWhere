@@ -5,18 +5,18 @@
  * there says `possibleHere.ts`. Read from the
  * stored workflow (`get_workflow_editing`), never from the picture.
  */
-import type { EditableExit, WorkflowEditing } from "@/bindings";
+import type { EditableExit, StatePhase, WorkflowEditing } from "@/bindings";
 import { hasTypingGuard } from "@/lib/keyRegistration";
 import { keysAt, keysDownAt } from "./possibleHere";
 import { stepsOf } from "./stepsOfExit";
 
 /** What runs in a circle, as `EditableExit.phase` names it. */
-export type CirclePhase = "idle" | "secret" | "text" | "instruction";
+export type CirclePhase = StatePhase;
 
 /** The phase of `circle`, as the program says it (`keys_at`), else as a way
  * out of it names it. */
 export const phaseOfCircle = (
-  editing: Pick<WorkflowEditing, "exits">,
+  editing: Pick<WorkflowEditing, "exits" | "keys_at">,
   circle: number,
 ): CirclePhase =>
   circle === 0
@@ -29,7 +29,7 @@ export const phaseOfCircle = (
 
 /** The circles in `phase`, in the workflow's order. */
 export const circlesIn = (
-  editing: Pick<WorkflowEditing, "exits" | "circles">,
+  editing: Pick<WorkflowEditing, "exits" | "circles" | "keys_at">,
   phase: CirclePhase,
 ): number[] =>
   editing.circles.filter((circle) => phaseOfCircle(editing, circle) === phase);
@@ -38,7 +38,7 @@ export const circlesIn = (
  * ends it there. Which exit ends one the program says (`EditableExit.end`);
  * a command that only leads on in a recording ends none. */
 export const noCommandEnds = (
-  editing: Pick<WorkflowEditing, "exits">,
+  editing: Pick<WorkflowEditing, "exits" | "keys_at">,
   circles: readonly number[],
 ): boolean =>
   circles.length > 0 &&
@@ -55,7 +55,7 @@ export const noCommandEnds = (
  * `circle`: where letting go of its key leads without ending it, else the
  * first of the same phase in which no key is down. */
 export const freeInstead = (
-  editing: Pick<WorkflowEditing, "exits" | "circles">,
+  editing: Pick<WorkflowEditing, "exits" | "circles" | "keys_at">,
   circle: number,
 ): number | null => {
   const phase = phaseOfCircle(editing, circle);
@@ -72,7 +72,7 @@ export const freeInstead = (
 /** The ends a recording in `phase` has in the workflow, one exit for each
  * end the dictation reads alike. */
 export const endsOf = (
-  editing: Pick<WorkflowEditing, "exits">,
+  editing: Pick<WorkflowEditing, "exits" | "keys_at">,
   phase: CirclePhase,
 ): EditableExit[] => {
   const ends: EditableExit[] = [];
