@@ -50,6 +50,14 @@ export function keptViews(): [string, WorkflowView][] {
 const templates = () =>
   Object.entries(read("templates.json") as Record<string, WorkflowView>);
 
+/** Every workflow the page's tests have: the program's views, the templates and
+ * those with many start keys. */
+export const testViews = (): [string, WorkflowView][] => [
+  ...keptViews(),
+  ...templates(),
+  ...Object.entries(read("manyKeys.json") as Record<string, WorkflowView>),
+];
+
 /** The system a view is drawn for: the one its name says, else macOS. */
 export const systemOf = (name: string): OSType =>
   (["linux", "windows"] as const).find((os) => name.includes(os)) ?? "macos";
