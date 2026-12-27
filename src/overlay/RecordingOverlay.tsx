@@ -8,6 +8,7 @@ import type {
   KeyHint,
   DictationInstruction,
   KeyLockHint,
+  PreviewHint,
   Notice,
   ServerSign,
   TextSign,
@@ -49,6 +50,7 @@ import { CirclePill } from "./CirclePill";
 import { KeyHintPill, keyHintText } from "./KeyHintPill";
 import { collectedNoticeText } from "./collectedNotice";
 import { InsertButton, KeyLockLines } from "./KeyLockLines";
+import { PreviewHintLines } from "./PreviewHintLines";
 import { ReadyNotice } from "./ReadyNotice";
 import { UndoPill } from "./UndoPill";
 import { ServerSignGlyph } from "./ServerSign";
@@ -202,6 +204,9 @@ const RecordingOverlay: React.FC = () => {
   // the keys (`danywhere_core::key_lock`). The backend sends only changes and
   // takes it away when the recording ends, so a new one doesn't reset it.
   const [keyLock, setKeyLock] = useState<KeyLockHint | null>(null);
+  // DanyWhere: why this recording shows no words
+  // (`danywhere_core::preview_hint`).
+  const [previewHint, setPreviewHint] = useState<PreviewHint | null>(null);
   // DanyWhere: the dictation waits for a language model's answer so long
   // that its text is offered without it (`danywhere_core::insert_now`). The
   // backend takes the offer back when the wait ends, however it does.
@@ -296,6 +301,10 @@ const RecordingOverlay: React.FC = () => {
 
       const unlistenKeyLock = await events.keyLockHintChanged.listen((event) =>
         setKeyLock(event.payload.hint),
+      );
+
+      const unlistenPreviewHint = await events.previewHintChanged.listen(
+        (event) => setPreviewHint(event.payload.hint),
       );
 
       const unlistenInsertNow = await events.insertNowOffered.listen((event) =>
@@ -457,6 +466,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenWaitingKeys();
         unlistenPieces();
         unlistenKeyLock();
+        unlistenPreviewHint();
         unlistenInsertNow();
         unlistenServerSign();
         unlistenInsertKeys();
@@ -716,8 +726,21 @@ const RecordingOverlay: React.FC = () => {
       onInsert={() => commands.insertWithoutWaiting(insertOffer.turn)}
     />
   );
-  const keyLockLines = keyLockHint && <KeyLockLines hint={keyLockHint} />;
-  const lockedClass = keyLockHint ? "locked" : "";
+  // Words that show after all need no reason for their absence; how the
+  // recording ends without its keys matters more.
+  const previewLines =
+    keyLockHint === null &&
+    (state === "recording" || (state === "streaming" && phase !== "working")) &&
+    !streamText.committed &&
+    !streamText.tentative
+      ? previewHint
+      : null;
+  const hintLines = keyLockHint ? (
+    <KeyLockLines hint={keyLockHint} />
+  ) : (
+    previewLines && <PreviewHintLines hint={previewLines} />
+  );
+  const lockedClass = hintLines ? "locked" : "";
 
   // DanyWhere: the glyph of choosing the profile by application.
   const glyphElement = (glyph: ProfileGlyph | null) =>
@@ -1206,7 +1229,7 @@ const RecordingOverlay: React.FC = () => {
           className={`scard ${open ? "open" : ""} ${collapsed ? "working" : ""} ${
             isVisible ? "" : "leaving"
           } ${noticeClass} ${lockedClass}`}
-          style={keyLockHint ? undefined : liveStyle}
+          style={hintLines ? undefined : liveStyle}
           onClick={dismissNotice}
         >
           <div className="stext">
@@ -1258,7 +1281,7 @@ const RecordingOverlay: React.FC = () => {
               : instruction
                 ? instructionRow(open, instruction.textReady, liveLayout)
                 : listeningRow(open, true, liveLayout)}
-          {keyLockLines}
+          {hintLines}
         </div>
       </div>
     );
@@ -1418,7 +1441,7 @@ const RecordingOverlay: React.FC = () => {
         style={
           shownNotice
             ? { width: noticeWidth }
-            : (segmentShown || compactInstruction || insertsNow) && !keyLockHint
+            : (segmentShown || compactInstruction || insertsNow) && !hintLines
               ? { width: compactLayout.width }
               : undefined
         }
@@ -1431,7 +1454,7 @@ const RecordingOverlay: React.FC = () => {
             : instruction
               ? instructionRow(false, instruction.textReady, compactLayout)
               : listeningRow(false, true, compactLayout)}
-        {keyLockLines}
+        {hintLines}
       </div>
     </div>
   );

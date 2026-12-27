@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "应用",
-        "output": "输出",
         "transcription": "转录",
         "history": "历史",
         "experimental": "实验性"
@@ -1305,6 +1304,7 @@
           "title": "任何模型都可实时预览",
           "description": "无论您选择了哪个模型，都会在您说话时把内容显示在「实时」悬浮窗中。第二个模型 Nemotron Streaming 3.5 只为预览而同步聆听；插入的文字仍然来自您的模型。适用于 Nemotron Streaming 3.5 支持的 28 种语言的听写。听写时约占用 1 GB 内存。",
           "needsModel": "需要模型 Nemotron Streaming 3.5。在此下载不会更改您的模型。",
+          "needsModelHere": "由这台电脑转录时，预览需要模型 Nemotron Streaming 3.5。在此下载不会更改您的模型。",
           "download": "下载（{{size}}）",
           "preparing": "DanyWhere 正在为这台电脑准备预览。完成之前，悬浮窗不会显示文字。",
           "unavailable": "这台电脑无法使用。",
@@ -3853,6 +3853,10 @@
       "itermMenu": "在 iTerm2 菜单中关闭“Secure Keyboard Entry”。",
       "passwordManager": "请解锁 {{name}} 或关闭其窗口。",
       "lockScreen": "锁定屏幕（⌃⌘Q），再用密码解锁。"
+    },
+    "previewHint": {
+      "missing": "没有实时预览：尚未下载 {{model}}。",
+      "download": "下载：{{place}}"
     },
     "keyHint": {
       "tooShort": "太短了 – 按住才能听写",

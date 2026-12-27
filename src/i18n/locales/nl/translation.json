@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Uitvoer",
         "transcription": "Transcriptie",
         "history": "Geschiedenis",
         "experimental": "Experimenteel"
@@ -1305,6 +1304,7 @@
           "title": "Live voorvertoning met elk model",
           "description": "Toont je woorden in de overlay 'Live' terwijl je spreekt, welk model je ook hebt gekozen. Een tweede model, Nemotron Streaming 3.5, luistert alleen mee voor de voorvertoning; de ingevoegde tekst komt nog steeds van je eigen model. Voor dictaten in elk van de 28 talen die Nemotron Streaming 3.5 kent. Gebruikt ongeveer 1 GB geheugen terwijl je dicteert.",
           "needsModel": "Vereist het model Nemotron Streaming 3.5. Als je het hier downloadt, verandert je eigen model niet.",
+          "needsModelHere": "Als deze computer transcribeert, vereist het voorbeeld het model Nemotron Streaming 3.5. Als je het hier downloadt, verandert je eigen model niet.",
           "download": "Downloaden ({{size}})",
           "preparing": "DanyWhere bereidt de voorvertoning voor op deze computer. Tot die tijd toont de overlay geen woorden.",
           "unavailable": "Niet mogelijk op deze computer.",
@@ -3853,6 +3853,10 @@
       "itermMenu": "Zet in het menu iTerm2 ‘Secure Keyboard Entry’ uit.",
       "passwordManager": "Ontgrendel {{name}} of sluit het venster ervan.",
       "lockScreen": "Vergrendel het scherm (⌃⌘Q) en ontgrendel het met je wachtwoord."
+    },
+    "previewHint": {
+      "missing": "Geen live voorvertoning: {{model}} is niet gedownload.",
+      "download": "Downloaden: {{place}}"
     },
     "keyHint": {
       "tooShort": "Te kort – ingedrukt houden om te dicteren",

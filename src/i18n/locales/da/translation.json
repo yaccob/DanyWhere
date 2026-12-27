@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Output",
         "transcription": "Transskription",
         "history": "Historik",
         "experimental": "Eksperimentel"
@@ -1305,6 +1304,7 @@
           "title": "Live-forhåndsvisning med enhver model",
           "description": "Viser dine ord i Live-overlayet, mens du taler, uanset hvilken model du har valgt. En anden model, Nemotron Streaming 3.5, lytter kun med til forhåndsvisningen; den indsatte tekst kommer stadig fra din model. Til diktering på alle 28 sprog, som Nemotron Streaming 3.5 kender. Bruger ca. 1 GB hukommelse, mens du dikterer.",
           "needsModel": "Kræver modellen Nemotron Streaming 3.5. Når du henter den her, ændres din model ikke.",
+          "needsModelHere": "Når denne computer transskriberer, kræver forhåndsvisningen modellen Nemotron Streaming 3.5. Når du henter den her, ændres din model ikke.",
           "download": "Download ({{size}})",
           "preparing": "DanyWhere gør forhåndsvisningen klar til denne computer. Indtil da viser overlayet ingen ord.",
           "unavailable": "Ikke muligt på denne computer.",
@@ -3853,6 +3853,10 @@
       "itermMenu": "Slå »Secure Keyboard Entry« fra i menuen iTerm2.",
       "passwordManager": "Lås {{name}} op, eller luk vinduet.",
       "lockScreen": "Lås skærmen (⌃⌘Q), og lås den op med din adgangskode."
+    },
+    "previewHint": {
+      "missing": "Ingen live-forhåndsvisning: {{model}} er ikke downloadet.",
+      "download": "Download: {{place}}"
     },
     "keyHint": {
       "tooShort": "For kort – hold nede for at diktere",

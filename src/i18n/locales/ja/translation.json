@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "アプリ",
-        "output": "出力",
         "transcription": "文字起こし",
         "history": "履歴",
         "experimental": "実験的"
@@ -1305,6 +1304,7 @@
           "title": "どのモデルでもライブプレビュー",
           "description": "選んだモデルに関係なく、話している間の言葉を「ライブ」オーバーレイに表示します。2つ目のモデル Nemotron Streaming 3.5 がプレビューのためだけに一緒に聞き取り、挿入されるテキストは引き続きお使いのモデルのものです。Nemotron Streaming 3.5 が対応する 28 言語のいずれの音声入力にも使えます。音声入力中は約 1 GB のメモリを使用します。",
           "needsModel": "モデル Nemotron Streaming 3.5 が必要です。ここでダウンロードしても、お使いのモデルは変わりません。",
+          "needsModelHere": "このコンピューターで文字起こしするとき、プレビューにはモデル Nemotron Streaming 3.5 が必要です。ここでダウンロードしても、お使いのモデルは変わりません。",
           "download": "ダウンロード（{{size}}）",
           "preparing": "DanyWhere がこのコンピューター用にプレビューを準備しています。完了するまで、オーバーレイに言葉は表示されません。",
           "unavailable": "このコンピューターでは利用できません。",
@@ -3853,6 +3853,10 @@
       "itermMenu": "iTerm2 メニューで「Secure Keyboard Entry」をオフにしてください。",
       "passwordManager": "{{name}} のロックを解除するか、ウィンドウを閉じてください。",
       "lockScreen": "画面をロックし（⌃⌘Q）、パスワードで解除してください。"
+    },
+    "previewHint": {
+      "missing": "ライブプレビューなし：{{model}} がダウンロードされていません。",
+      "download": "ダウンロード：{{place}}"
     },
     "keyHint": {
       "tooShort": "短すぎます – 押し続けて音声入力",

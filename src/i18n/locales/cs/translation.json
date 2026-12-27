@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikace",
-        "output": "Výstup",
         "transcription": "Přepis",
         "history": "Historie",
         "experimental": "Experimentální"
@@ -1305,6 +1304,7 @@
           "title": "Živý náhled s jakýmkoli modelem",
           "description": "Zobrazuje vaše slova v překryvu „Živě“ už během mluvení, ať jste zvolili jakýkoli model. Druhý model, Nemotron Streaming 3.5, poslouchá jen kvůli náhledu; vložený text dál pochází z vašeho modelu. Pro diktování v kterémkoli z 28 jazyků, které Nemotron Streaming 3.5 zná. Při diktování používá asi 1 GB paměti.",
           "needsModel": "Vyžaduje model Nemotron Streaming 3.5. Stažením zde se váš model nezmění.",
+          "needsModelHere": "Když přepisuje tento počítač, potřebuje náhled model Nemotron Streaming 3.5. Stažením zde se váš model nezmění.",
           "download": "Stáhnout ({{size}})",
           "preparing": "DanyWhere připravuje náhled pro tento počítač. Do té doby překryv nezobrazuje žádná slova.",
           "unavailable": "Na tomto počítači to není možné.",
@@ -3850,6 +3850,10 @@
       "itermMenu": "V nabídce iTerm2 vypněte „Secure Keyboard Entry“.",
       "passwordManager": "Odemkněte {{name}} nebo zavřete jeho okno.",
       "lockScreen": "Zamkněte obrazovku (⌃⌘Q) a odemkněte ji heslem."
+    },
+    "previewHint": {
+      "missing": "Bez živého náhledu: model {{model}} není stažený.",
+      "download": "Stáhnout: {{place}}"
     },
     "serverPartlySent": "Část tohoto diktátu šla na server {{server}}; tento počítač ho přepisuje",
     "danywhereServerPartlySent": "Část tohoto diktátu šla na server DanyWhere; tento počítač ho přepisuje",

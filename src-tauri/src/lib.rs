@@ -1106,6 +1106,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::WaitingKeysChanged,
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,
+            app_events::PreviewHintChanged,
             app_events::InsertNowOffered,
             app_events::KeyHintShown,
             app_events::KeyLabelsChanged,
@@ -1349,6 +1350,7 @@ pub fn run(cli_args: CliArgs) {
         // History entry, for History's page (`dictation_flow::in_progress`).
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())
         .manage(app_ports::key_lock::KeyLockNotices::default())
+        .manage(danywhere_core::preview_hint::HintTeller::default())
         .manage(app_ports::key_hints::KeyHints::default())
         // DanyWhere: what is printed on the keyboard's keys, for every
         // combination shown (`key_combo::key_labels`).

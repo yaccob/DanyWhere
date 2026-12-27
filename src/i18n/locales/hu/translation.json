@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Alkalmazás",
-        "output": "Kimenet",
         "transcription": "Átírás",
         "history": "Előzmények",
         "experimental": "Kísérleti"
@@ -1305,6 +1304,7 @@
           "title": "Élő előnézet bármely modellel",
           "description": "Beszéd közben megjeleníti a szavait az „Élő” felvételjelzőben, bármelyik modellt választotta is. Egy második modell, a Nemotron Streaming 3.5 csak az előnézet kedvéért hallgat; a beszúrt szöveg továbbra is az Ön modelljétől származik. Diktáláshoz a Nemotron Streaming 3.5 által ismert 28 nyelv bármelyikén. Diktálás közben körülbelül 1 GB memóriát használ.",
           "needsModel": "Szükséges a Nemotron Streaming 3.5 modell. Az itteni letöltés nem változtatja meg az Ön modelljét.",
+          "needsModelHere": "Amikor ez a számítógép ír át, az előnézethez szükséges a Nemotron Streaming 3.5 modell. Az itteni letöltés nem változtatja meg az Ön modelljét.",
           "download": "Letöltés ({{size}})",
           "preparing": "A DanyWhere előkészíti az előnézetet ehhez a számítógéphez. Addig a felvételjelző nem mutat szavakat.",
           "unavailable": "Ezen a számítógépen nem lehetséges.",
@@ -3853,6 +3853,10 @@
       "itermMenu": "Az iTerm2 menüben kapcsolja ki ezt: „Secure Keyboard Entry”.",
       "passwordManager": "Oldja fel a zárolását, vagy zárja be az ablakát: {{name}}.",
       "lockScreen": "Zárolja a képernyőt (⌃⌘Q), és oldja fel a jelszavával."
+    },
+    "previewHint": {
+      "missing": "Nincs élő előnézet: a(z) {{model}} nincs letöltve.",
+      "download": "Letöltés: {{place}}"
     },
     "keyHint": {
       "tooShort": "Túl rövid – diktáláshoz tartsa lenyomva",

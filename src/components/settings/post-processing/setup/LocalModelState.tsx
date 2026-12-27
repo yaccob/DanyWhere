@@ -18,6 +18,7 @@ import {
   type LocalModelShown,
 } from "@/lib/postProcessSetup/localModelState";
 import type { Translate } from "@/lib/displayNames";
+import { downloadFailureDetail } from "@/lib/modelDownloadFailure";
 import { localModelTooLarge } from "@/lib/postProcessSetup/localModelOffer";
 import {
   useLocalModel,
@@ -32,21 +33,10 @@ const KEY = "settings.postProcessing.setup.local";
 
 /** A download's error as the card says it: what went wrong, in plain words. */
 export const downloadFailureText = (t: Translate, error: string): string => {
-  const problem = downloadProblem(error);
-  const reason = (() => {
-    switch (problem.kind) {
-      case "corrupt":
-        return t(`${KEY}.failedCorrupt`);
-      case "connection":
-        return t(`${KEY}.failedConnection`);
-      case "server":
-        return t(`${KEY}.failedServer`, { status: problem.status });
-      case "disk_full":
-        return t(`${KEY}.failedDiskFull`);
-      case "other":
-        return t(`${KEY}.failedOther`, { error: problem.error });
-    }
-  })();
+  const reason =
+    downloadProblem(error).kind === "other"
+      ? t(`${KEY}.failedOther`, { error })
+      : downloadFailureDetail(t, error);
   return `${t(`${KEY}.failed`)} ${reason}`;
 };
 
