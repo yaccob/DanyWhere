@@ -343,7 +343,10 @@ where
     let profile = profile_for_export(settings, id, default_name)?;
     let layer = settings.profiles.iter().find(|profile| profile.id == id);
     // The defaults hold nothing against themselves.
-    let mut held_own = layer.map(HeldOwn::of).unwrap_or_default();
+    let defaults = profiles::default_values(settings);
+    let mut held_own = layer
+        .map(|layer| HeldOwn::of(layer, &defaults))
+        .unwrap_or_default();
     held_own.keep_key_of(
         key_to_export(&profile)
             .map(|key| key.provider_id)

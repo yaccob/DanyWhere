@@ -405,8 +405,9 @@ fn effective_fields(
                     let is_own = |(id, entry)| (own.own.contains(&id), id, entry);
                     let merged = entries(key, Some(&merged)).into_iter().map(is_own);
                     let merged = merged.map(|(is_own, id, entry)| (id, entry, is_own));
+                    let theirs = entries(key, Some(default));
                     let before = entries(key, Some(mine));
-                    let settled = own_keys::own_first(merged.collect(), &before, drawn);
+                    let settled = own_keys::own_first(merged.collect(), &theirs, &before, drawn);
                     assemble(key, settled.into_iter().map(|e| (e.0, e.1)).collect())
                 }
             }

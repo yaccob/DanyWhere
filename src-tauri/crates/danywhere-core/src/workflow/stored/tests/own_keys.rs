@@ -708,6 +708,39 @@ fn the_plain_command_never_begins_to_send_by_a_profile_s_own_end() {
     }
 }
 
+/// What a profile added stays in its order, also while one of them covers
+/// one of the defaults': after the undo its list is as it was.
+#[test]
+fn a_profile_s_own_shortcuts_keep_their_order_while_one_covers_the_defaults() {
+    let on = SYSTEMS.into_iter().map(|platform| (platform, KEYS));
+    // Linux's shortcuts know no sides.
+    let on = on.chain([(SYSTEMS[0], "ctrl_left+f10")]);
+    for (platform, keys) in on {
+        let mut rig = apart(platform, "end_keys", |_| {}, |_| {});
+        let mut ends = rig.values(WORK).end_keys;
+        ends.insert(ends.len() - 1, end("own_before", "ctrl+f9"));
+        rig.store(|settings| set_profile_values(settings, WORK, &[("end_keys", json!(ends))]))
+            .unwrap();
+        let was = rig.values(WORK).end_keys;
+        let theirs = |keys: &str| {
+            let mut ends = rig.values(DEFAULT_PROFILE_ID).end_keys;
+            ends.iter_mut()
+                .find(|end| end.id == THEIRS)
+                .unwrap()
+                .shortcut = keys.to_string();
+            json!(ends)
+        };
+        for on in [theirs(keys), theirs(BEFORE)] {
+            rig.store(|settings| set_default_values(settings, &[("end_keys", on)]))
+                .unwrap();
+            let own = rig.values(WORK).end_keys.into_iter().map(|end| end.id);
+            let own: Vec<String> = own.filter(|id| id.starts_with("own")).collect();
+            assert_eq!(own, ["own_before", OWN], "{platform:?}, {keys}");
+        }
+        assert_eq!(rig.values(WORK).end_keys, was, "{platform:?}, {keys}");
+    }
+}
+
 /// The commands from outside go by the first start shortcut: the profile's
 /// own stands where the defaults' stood, not a later one of theirs.
 #[test]
