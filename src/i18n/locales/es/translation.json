@@ -2469,7 +2469,7 @@
       "instructionField": {
         "label": "Tu instrucción para este posprocesado",
         "placeholder": "p. ej., Tradúcelo al inglés",
-        "hint": "Se ejecuta con las instrucciones activas, como una instrucción hablada en un dictado. El resultado se añade como versión nueva.",
+        "hint": "Se ejecuta con los prompts activos, como una instrucción hablada en un dictado. El resultado se añade como versión nueva.",
         "run": "Posprocesar",
         "cancel": "Cancelar",
         "dictate": "Dictar la instrucción",
