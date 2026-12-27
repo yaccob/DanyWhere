@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "Nelle impostazioni di base non è attivo nessun prompt, quindi la post-elaborazione non ha nulla da fare. Spunta Attivo su almeno uno.",
           "nameTaken": "Un altro prompt si chiama già «{{name}}». Scegli un altro nome.",
           "deleteTitle": "Eliminare il prompt?",
-          "deleteActiveIn": "«{{name}}» è attivo in questi profili: {{profiles}}. Eliminarlo lo toglie da tutti.",
+          "deleteActiveIn": "«{{name}}» è attivo qui: {{profiles}}. Eliminarlo lo toglie da tutti.",
           "runsAlone": "Questo prompt contiene ancora ${output}, quindi viene eseguito da solo: finché è attivo, gli altri prompt attivi restano esclusi.",
           "runsAloneBadge": "Eseguito da solo",
           "length_zero": "{{count}} caratteri",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "La tua istruzione per questa post-elaborazione",
         "placeholder": "ad es. Traducilo in inglese",
-        "hint": "Viene eseguita con le istruzioni attive del profilo, come un'istruzione vocale durante una dettatura. Il risultato viene aggiunto come nuova versione.",
+        "hint": "Viene eseguita con le istruzioni attive, come un'istruzione vocale durante una dettatura. Il risultato viene aggiunto come nuova versione.",
         "run": "Post-elabora",
         "cancel": "Annulla",
         "dictate": "Detta l'istruzione",

@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "In den Grundeinstellungen ist kein Prompt aktiv, die Nachbearbeitung hat also nichts zu tun. Hake bei mindestens einem „Aktiv“ an.",
           "nameTaken": "Ein anderer Prompt heißt schon „{{name}}“. Wähle einen anderen Namen.",
           "deleteTitle": "Prompt löschen?",
-          "deleteActiveIn": "„{{name}}“ ist in diesen Profilen aktiv: {{profiles}}. Löschen nimmt ihn aus allen heraus.",
+          "deleteActiveIn": "„{{name}}“ ist hier aktiv: {{profiles}}. Löschen nimmt ihn aus allen heraus.",
           "runsAlone": "Dieser Prompt enthält noch ${output} und läuft deshalb allein: Solange er aktiv ist, bleiben die anderen aktiven Prompts unberücksichtigt.",
           "runsAloneBadge": "Läuft allein",
           "length_zero": "{{count}} Zeichen",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Deine Anweisung für diese Nachbearbeitung",
         "placeholder": "z. B. Übersetze das ins Englische",
-        "hint": "Läuft mit den aktiven Prompts des Profils, wie eine gesprochene Anweisung beim Diktat. Das Ergebnis kommt als neue Fassung dazu.",
+        "hint": "Läuft mit den aktiven Prompts, wie eine gesprochene Anweisung beim Diktat. Das Ergebnis kommt als neue Fassung dazu.",
         "run": "Nachbearbeiten",
         "cancel": "Abbrechen",
         "dictate": "Anweisung diktieren",

@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "Ingen prompt är aktiv i grundinställningarna, så efterbearbetningen har inget att göra. Markera Aktiv för minst en.",
           "nameTaken": "En annan prompt heter redan ”{{name}}”. Välj ett annat namn.",
           "deleteTitle": "Ta bort prompten?",
-          "deleteActiveIn": "”{{name}}” är aktiv i de här profilerna: {{profiles}}. Tar du bort den försvinner den från alla.",
+          "deleteActiveIn": "”{{name}}” är aktiv här: {{profiles}}. Tar du bort den försvinner den från alla.",
           "runsAlone": "Den här prompten innehåller fortfarande ${output} och körs därför ensam: så länge den är aktiv utelämnas de andra aktiva prompterna.",
           "runsAloneBadge": "Körs ensam",
           "length_zero": "{{count}} tecken",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Din instruktion för den här efterbearbetningen",
         "placeholder": "t.ex. Översätt det till engelska",
-        "hint": "Körs med profilens aktiva promptar, som en talad instruktion vid en diktering. Resultatet läggs till som en ny version.",
+        "hint": "Körs med de aktiva promptarna, som en talad instruktion vid en diktering. Resultatet läggs till som en ny version.",
         "run": "Efterbearbeta",
         "cancel": "Avbryt",
         "dictate": "Diktera instruktionen",

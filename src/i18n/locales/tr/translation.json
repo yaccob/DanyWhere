@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "Temel ayarlarda etkin prompt yok, bu yüzden son işlemenin yapacağı bir şey yok. En az birinde Etkin'i işaretleyin.",
           "nameTaken": "“{{name}}” adlı başka bir prompt zaten var. Başka bir ad seçin.",
           "deleteTitle": "Prompt silinsin mi?",
-          "deleteActiveIn": "“{{name}}” şu profillerde etkin: {{profiles}}. Silmek onu hepsinden çıkarır.",
+          "deleteActiveIn": "“{{name}}” burada etkin: {{profiles}}. Silmek onu hepsinden çıkarır.",
           "runsAlone": "Bu prompt hâlâ ${output} içeriyor, bu yüzden tek başına çalışır: etkin olduğu sürece diğer etkin promptlar dışarıda kalır.",
           "runsAloneBadge": "Tek başına çalışır",
           "length_zero": "{{count}} karakter",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Bu son işlem için talimatınız",
         "placeholder": "ör. Bunu İngilizceye çevir",
-        "hint": "Profilin etkin istemleriyle çalışır, dikte sırasında sesli bir talimat gibi. Sonuç yeni bir sürüm olarak eklenir.",
+        "hint": "Etkin istemlerle çalışır, dikte sırasında sesli bir talimat gibi. Sonuç yeni bir sürüm olarak eklenir.",
         "run": "Son işlem uygula",
         "cancel": "İptal",
         "dictate": "Talimatı dikte et",

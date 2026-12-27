@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "V základním nastavení není aktivní žádný prompt, takže následné zpracování nemá co dělat. Zaškrtněte Aktivní alespoň u jednoho.",
           "nameTaken": "Jiný prompt se už jmenuje „{{name}}“. Zvolte jiný název.",
           "deleteTitle": "Smazat prompt?",
-          "deleteActiveIn": "„{{name}}“ je aktivní v těchto profilech: {{profiles}}. Smazáním zmizí ze všech.",
+          "deleteActiveIn": "„{{name}}“ je aktivní zde: {{profiles}}. Smazáním zmizí ze všech.",
           "runsAlone": "Tento prompt stále obsahuje ${output}, proto běží sám: dokud je aktivní, ostatní aktivní prompty se vynechají.",
           "runsAloneBadge": "Běží sám",
           "length_zero": "{{count}} znaků",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Váš pokyn pro toto následné zpracování",
         "placeholder": "např. Přelož to do angličtiny",
-        "hint": "Spustí se s aktivními pokyny profilu, stejně jako mluvený pokyn při diktování. Výsledek se přidá jako nová verze.",
+        "hint": "Spustí se s aktivními pokyny, stejně jako mluvený pokyn při diktování. Výsledek se přidá jako nová verze.",
         "run": "Následně zpracovat",
         "cancel": "Zrušit",
         "dictate": "Nadiktovat pokyn",

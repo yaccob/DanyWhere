@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "Cap indicació no és activa a la configuració bàsica, així que el postprocessament no té res a fer. Marqueu Activa almenys en una.",
           "nameTaken": "Ja hi ha una altra indicació que es diu «{{name}}». Trieu un altre nom.",
           "deleteTitle": "Voleu suprimir la indicació?",
-          "deleteActiveIn": "«{{name}}» és activa en aquests perfils: {{profiles}}. Si la suprimiu, desapareix de tots.",
+          "deleteActiveIn": "«{{name}}» és activa aquí: {{profiles}}. Si la suprimiu, desapareix de tots.",
           "runsAlone": "Aquesta indicació encara conté ${output}, per això s'executa sola: mentre és activa, les altres indicacions actives queden fora.",
           "runsAloneBadge": "S'executa sola",
           "length_zero": "{{count}} caràcters",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "La vostra instrucció per a aquest postprocessament",
         "placeholder": "p. ex. Tradueix-ho a l'anglès",
-        "hint": "S'executa amb les indicacions actives del perfil, com una instrucció parlada en un dictat. El resultat s'afegeix com a versió nova.",
+        "hint": "S'executa amb les indicacions actives, com una instrucció parlada en un dictat. El resultat s'afegeix com a versió nova.",
         "run": "Postprocessa",
         "cancel": "Cancel·la",
         "dictate": "Dicta la instrucció",

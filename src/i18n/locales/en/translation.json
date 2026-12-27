@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "No prompt is active in the defaults, so post-processing has nothing to do. Tick Active on at least one.",
           "nameTaken": "Another prompt is already called “{{name}}”. Choose another name.",
           "deleteTitle": "Delete Prompt?",
-          "deleteActiveIn": "“{{name}}” is active in these profiles: {{profiles}}. Deleting it takes it out of all of them.",
+          "deleteActiveIn": "“{{name}}” is active here: {{profiles}}. Deleting it takes it out of all of them.",
           "runsAlone": "This prompt still contains ${output}, so it runs alone: while it is active, the other active prompts are left out.",
           "runsAloneBadge": "Runs alone",
           "length_zero": "{{count}} characters",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Your instruction for this post-processing",
         "placeholder": "e.g. Translate it into English",
-        "hint": "Runs with the profile's active prompts, like a spoken instruction in a dictation. The result is added as a new version.",
+        "hint": "Runs with the active prompts, like a spoken instruction in a dictation. The result is added as a new version.",
         "run": "Post-Process",
         "cancel": "Cancel",
         "dictate": "Dictate the instruction",

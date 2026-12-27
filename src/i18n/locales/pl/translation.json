@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "W ustawieniach podstawowych żaden prompt nie jest aktywny, więc przetwarzanie końcowe nie ma nic do zrobienia. Zaznacz Aktywny przy co najmniej jednym.",
           "nameTaken": "Inny prompt nazywa się już „{{name}}”. Wybierz inną nazwę.",
           "deleteTitle": "Usunąć prompt?",
-          "deleteActiveIn": "„{{name}}” jest aktywny w tych profilach: {{profiles}}. Usunięcie zabierze go ze wszystkich.",
+          "deleteActiveIn": "„{{name}}” jest aktywny tutaj: {{profiles}}. Usunięcie zabierze go ze wszystkich.",
           "runsAlone": "Ten prompt nadal zawiera ${output}, więc działa sam: dopóki jest aktywny, pozostałe aktywne prompty są pomijane.",
           "runsAloneBadge": "Działa sam",
           "length_zero": "{{count}} znaków",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Twoja instrukcja do tego przetwarzania",
         "placeholder": "np. Przetłumacz to na angielski",
-        "hint": "Działa z aktywnymi poleceniami profilu, tak jak instrukcja głosowa podczas dyktowania. Wynik zostaje dodany jako nowa wersja.",
+        "hint": "Działa z aktywnymi poleceniami, tak jak instrukcja głosowa podczas dyktowania. Wynik zostaje dodany jako nowa wersja.",
         "run": "Przetwórz",
         "cancel": "Anuluj",
         "dictate": "Podyktuj instrukcję",

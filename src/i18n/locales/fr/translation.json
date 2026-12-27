@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "Aucun prompt n'est actif dans les paramètres de base, le post-traitement n'a donc rien à faire. Cochez Actif pour au moins un prompt.",
           "nameTaken": "Un autre prompt s'appelle déjà « {{name}} ». Choisissez un autre nom.",
           "deleteTitle": "Supprimer le prompt ?",
-          "deleteActiveIn": "« {{name}} » est actif dans ces profils : {{profiles}}. Le supprimer le retire de tous.",
+          "deleteActiveIn": "« {{name}} » est actif ici : {{profiles}}. Le supprimer le retire de tous.",
           "runsAlone": "Ce prompt contient encore ${output}, il s'exécute donc seul : tant qu'il est actif, les autres prompts actifs sont laissés de côté.",
           "runsAloneBadge": "S'exécute seul",
           "length_zero": "{{count}} caractère",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Votre instruction pour ce post-traitement",
         "placeholder": "p. ex. Traduis-le en anglais",
-        "hint": "S'exécute avec les instructions actives du profil, comme une instruction orale pendant une dictée. Le résultat est ajouté comme nouvelle version.",
+        "hint": "S'exécute avec les instructions actives, comme une instruction orale pendant une dictée. Le résultat est ajouté comme nouvelle version.",
         "run": "Post-traiter",
         "cancel": "Annuler",
         "dictate": "Dicter l'instruction",

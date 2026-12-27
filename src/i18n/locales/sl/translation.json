@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "V osnovnih nastavitvah ni aktiven noben poziv, zato naknadna obdelava nima kaj početi. Označite »Aktiven« pri vsaj enem.",
           "nameTaken": "Drug poziv se že imenuje »{{name}}«. Izberite drugo ime.",
           "deleteTitle": "Želite izbrisati poziv?",
-          "deleteActiveIn": "»{{name}}« je aktiven v teh profilih: {{profiles}}. Z izbrisom ga odstranite iz vseh.",
+          "deleteActiveIn": "»{{name}}« je aktiven tukaj: {{profiles}}. Z izbrisom ga odstranite iz vseh.",
           "runsAlone": "Ta poziv še vsebuje ${output}, zato se izvaja sam: dokler je aktiven, drugi aktivni pozivi niso upoštevani.",
           "runsAloneBadge": "Izvaja se sam",
           "length_zero": "{{count}} znakov",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Vaše navodilo za to naknadno obdelavo",
         "placeholder": "npr. Prevedi to v angleščino",
-        "hint": "Izvede se z aktivnimi pozivi profila, kot izgovorjeno navodilo pri nareku. Rezultat se doda kot nova različica.",
+        "hint": "Izvede se z aktivnimi pozivi, kot izgovorjeno navodilo pri nareku. Rezultat se doda kot nova različica.",
         "run": "Naknadno obdelaj",
         "cancel": "Prekliči",
         "dictate": "Narekujte navodilo",

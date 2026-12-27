@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "Az alapbeállításokban egy prompt sem aktív, így az utófeldolgozásnak nincs mit tennie. Legalább egynél jelölje be az „Aktív” négyzetet.",
           "nameTaken": "Már van „{{name}}” nevű prompt. Válasszon másik nevet.",
           "deleteTitle": "Törli a promptot?",
-          "deleteActiveIn": "A(z) „{{name}}” prompt ezekben a profilokban aktív: {{profiles}}. Ha törli, mindegyikből kikerül.",
+          "deleteActiveIn": "A(z) „{{name}}” prompt itt aktív: {{profiles}}. Ha törli, mindegyikből kikerül.",
           "runsAlone": "Ez a prompt még tartalmazza a ${output} helyőrzőt, ezért egyedül fut: amíg aktív, a többi aktív prompt kimarad.",
           "runsAloneBadge": "Egyedül fut",
           "length_zero": "{{count}} karakter",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Az Ön utasítása ehhez az utófeldolgozáshoz",
         "placeholder": "pl. Fordítsd le angolra",
-        "hint": "A profil aktív promptjaival fut, mint egy szóbeli utasítás diktáláskor. Az eredmény új változatként kerül mellé.",
+        "hint": "Az aktív promptokkal fut, mint egy szóbeli utasítás diktáláskor. Az eredmény új változatként kerül mellé.",
         "run": "Utófeldolgozás",
         "cancel": "Mégsem",
         "dictate": "Utasítás diktálása",

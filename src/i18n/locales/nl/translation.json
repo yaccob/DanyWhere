@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "In de basisinstellingen is geen prompt actief, dus de nabewerking heeft niets te doen. Vink bij minstens één Actief aan.",
           "nameTaken": "Een andere prompt heet al ‘{{name}}’. Kies een andere naam.",
           "deleteTitle": "Prompt verwijderen?",
-          "deleteActiveIn": "‘{{name}}’ is actief in deze profielen: {{profiles}}. Verwijderen haalt hem uit allemaal.",
+          "deleteActiveIn": "‘{{name}}’ is hier actief: {{profiles}}. Verwijderen haalt hem uit allemaal.",
           "runsAlone": "Deze prompt bevat nog ${output} en draait daarom alleen: zolang hij actief is, blijven de andere actieve prompts buiten beschouwing.",
           "runsAloneBadge": "Draait alleen",
           "length_zero": "{{count}} tekens",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Je instructie voor deze nabewerking",
         "placeholder": "bijv. Vertaal het naar het Engels",
-        "hint": "Draait met de actieve prompts van het profiel, zoals een gesproken instructie bij een dictaat. Het resultaat komt erbij als nieuwe versie.",
+        "hint": "Draait met de actieve prompts, zoals een gesproken instructie bij een dictaat. Het resultaat komt erbij als nieuwe versie.",
         "run": "Nabewerken",
         "cancel": "Annuleren",
         "dictate": "Instructie dicteren",

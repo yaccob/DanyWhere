@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "基本設定沒有啟用任何提示詞，因此後處理無事可做。請至少為一條勾選「啟用」。",
           "nameTaken": "已有另一條提示詞名為「{{name}}」。請換一個名稱。",
           "deleteTitle": "刪除提示詞？",
-          "deleteActiveIn": "「{{name}}」在以下設定檔中為啟用狀態：{{profiles}}。刪除後，它會從所有這些設定檔中移除。",
+          "deleteActiveIn": "「{{name}}」在以下位置為啟用狀態：{{profiles}}。刪除後，它會從所有這些位置移除。",
           "runsAlone": "此提示詞仍包含 ${output}，因此會單獨執行：在它啟用期間，其他已啟用的提示詞不會被使用。",
           "runsAloneBadge": "單獨執行",
           "length_zero": "{{count}} 個字元",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "本次後處理的指令",
         "placeholder": "例如：把它翻譯成英文",
-        "hint": "會與設定檔中啟用的提示詞一起執行，就像聽寫時的語音指令。結果會作為新版本加入。",
+        "hint": "會與已啟用的提示詞一起執行，就像聽寫時的語音指令。結果會作為新版本加入。",
         "run": "後處理",
         "cancel": "取消",
         "dictate": "口述指令",

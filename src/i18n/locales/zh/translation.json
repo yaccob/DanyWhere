@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "基本设置没有启用任何提示词，因此后处理无事可做。请至少为一条勾选“启用”。",
           "nameTaken": "已有另一条提示词名为“{{name}}”。请换一个名称。",
           "deleteTitle": "删除提示词？",
-          "deleteActiveIn": "“{{name}}”在以下配置文件中处于启用状态：{{profiles}}。删除后，它会从所有这些配置文件中移除。",
+          "deleteActiveIn": "“{{name}}”在以下位置处于启用状态：{{profiles}}。删除后，它会从所有这些位置移除。",
           "runsAlone": "此提示词仍包含 ${output}，因此会单独运行：在它启用期间，其他已启用的提示词不会被使用。",
           "runsAloneBadge": "单独运行",
           "length_zero": "{{count}} 个字符",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "本次后处理的指令",
         "placeholder": "例如：把它翻译成英文",
-        "hint": "与配置文件中启用的提示词一起运行，就像听写时的语音指令。结果作为新版本添加。",
+        "hint": "与已启用的提示词一起运行，就像听写时的语音指令。结果作为新版本添加。",
         "run": "后处理",
         "cancel": "取消",
         "dictate": "口述指令",

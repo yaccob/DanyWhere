@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "Ningún prompt está activo en la configuración básica, así que el posprocesamiento no tiene nada que hacer. Marca Activo en al menos uno.",
           "nameTaken": "Ya hay otro prompt llamado «{{name}}». Elige otro nombre.",
           "deleteTitle": "¿Eliminar el prompt?",
-          "deleteActiveIn": "«{{name}}» está activo en estos perfiles: {{profiles}}. Eliminarlo lo quita de todos ellos.",
+          "deleteActiveIn": "«{{name}}» está activo aquí: {{profiles}}. Eliminarlo lo quita de todos ellos.",
           "runsAlone": "Este prompt todavía contiene ${output}, por eso se ejecuta solo: mientras está activo, los demás prompts activos quedan fuera.",
           "runsAloneBadge": "Se ejecuta solo",
           "length_zero": "{{count}} caracteres",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Tu instrucción para este posprocesado",
         "placeholder": "p. ej., Tradúcelo al inglés",
-        "hint": "Se ejecuta con las instrucciones activas del perfil, como una instrucción hablada en un dictado. El resultado se añade como versión nueva.",
+        "hint": "Se ejecuta con las instrucciones activas, como una instrucción hablada en un dictado. El resultado se añade como versión nueva.",
         "run": "Posprocesar",
         "cancel": "Cancelar",
         "dictate": "Dictar la instrucción",

@@ -1712,7 +1712,7 @@
           "noActiveInDefaults": "Ingen prompt er aktiv i grundindstillingerne, så efterbehandlingen har intet at gøre. Sæt flueben ved Aktiv på mindst én.",
           "nameTaken": "En anden prompt hedder allerede »{{name}}«. Vælg et andet navn.",
           "deleteTitle": "Slet prompt?",
-          "deleteActiveIn": "»{{name}}« er aktiv i disse profiler: {{profiles}}. Sletter du den, forsvinder den fra dem alle.",
+          "deleteActiveIn": "»{{name}}« er aktiv her: {{profiles}}. Sletter du den, forsvinder den fra dem alle.",
           "runsAlone": "Denne prompt indeholder stadig ${output}, så den kører alene: mens den er aktiv, udelades de andre aktive prompts.",
           "runsAloneBadge": "Kører alene",
           "length_zero": "{{count}} tegn",
@@ -2457,7 +2457,7 @@
       "instructionField": {
         "label": "Din instruktion til denne efterbehandling",
         "placeholder": "f.eks. Oversæt det til engelsk",
-        "hint": "Kører med profilens aktive prompts, ligesom en talt instruktion under en diktering. Resultatet tilføjes som en ny version.",
+        "hint": "Kører med de aktive prompts, ligesom en talt instruktion under en diktering. Resultatet tilføjes som en ny version.",
         "run": "Efterbehandl",
         "cancel": "Annuller",
         "dictate": "Dikter instruktionen",
