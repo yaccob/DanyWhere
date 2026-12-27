@@ -160,6 +160,7 @@ impl World<'_> {
                 exit: exit.id.clone(),
                 on: exit.on.clone(),
                 keys: exit.keys.clone(),
+                start: None,
             },
             steps: exit.steps.clone(),
         };
