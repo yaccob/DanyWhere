@@ -188,6 +188,7 @@ fn a_remembered_hold_ends_with_its_key_where_the_other_profile_has_no_box_for_it
 fn no_order_of_keys_and_profiles_leaves_a_recording_without_an_end() {
     let wrong = std::cell::RefCell::new(Vec::new());
     let started = std::cell::Cell::new(0);
+    let sequences = std::cell::Cell::new(0);
     everywhere(|platform, library, name| {
         if library == KeyboardImplementation::None {
             return;
@@ -195,6 +196,7 @@ fn no_order_of_keys_and_profiles_leaves_a_recording_without_an_end() {
         for gone in [(true, false), (false, true), (true, true)] {
             let at_rest = desk_lacking(platform, library, gone);
             for seed in 0..60 {
+                sequences.set(sequences.get() + 1);
                 let mut numbers = Numbers(1_000_003 * (seed + 1));
                 let mut desk = at_rest.clone();
                 let mut layer = None;
@@ -279,5 +281,12 @@ fn no_order_of_keys_and_profiles_leaves_a_recording_without_an_end() {
         wrong.len(),
         &wrong[..wrong.len().min(8)]
     );
-    assert!(started.get() > 1000, "only {} recordings", started.get());
+    // Per sequence: `everywhere` runs for one system on Linux and for more
+    // elsewhere.
+    assert!(
+        started.get() > sequences.get(),
+        "only {} recordings in {} sequences",
+        started.get(),
+        sequences.get()
+    );
 }
