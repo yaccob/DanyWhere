@@ -3157,7 +3157,7 @@
         "circleNotDrawn": "iş akışındaki {{circle}} (şemada yok)",
         "newCircle": "yeni bir duruma",
         "newStatePart": "Yeni durum",
-        "newStateWhy": "Her durumun beklemeye dönen bir yola ihtiyacı vardır. Diğer çıkışları sonra şemada, yeni durumun dairesinde eklersin.",
+        "newStateWhy": "Her durumun beklemeye dönen bir yola ihtiyacı vardır. Diğer çıkışları sonra şemada, yeni durumun dairesinde eklersiniz.",
         "newStateName": "Yeni durumun adı",
         "pickTarget": "Şemada Seç",
         "picking": "Çıkacağı daireye tıkla; daire 0 beklemedir.",
