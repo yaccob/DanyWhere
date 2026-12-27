@@ -9,12 +9,12 @@ import { atOf, type Chosen } from "./followPicture";
 const CHOSEN = { out: 3, width: 3 };
 const CHANGED = { out: 3, width: 2.5, dash: "7 4" };
 const PICKABLE = { out: 3, width: 2 };
-/** Where the keyboard stands: as the chosen one, and filled as one is under
- * the pointer, so it differs from it and from a circle to choose. */
+/** Where the keyboard stands: thicker than the chosen one, and filled with its
+ * ways by `LitParts`, so it differs from it and from a circle to choose. */
 const STANDS = { out: 4, width: 4 };
 
 /** A frame around `at`: a box's rectangle or a circle, `out` further out. */
-const Shape: React.FC<
+export const Shape: React.FC<
   { at: DrawnAt; round: boolean; out?: number } & React.SVGProps<
     SVGRectElement & SVGCircleElement
   >
@@ -45,7 +45,7 @@ interface Props {
   chosen: Chosen | null;
   /** The boxes the last change changed, by their number. */
   changed: ReadonlySet<number>;
-  /** Where the keyboard stands, while it is in the picture. */
+  /** Where the keyboard stands, in the picture or in the list below it. */
   stand?: Chosen | null;
 }
 
@@ -63,8 +63,9 @@ export const PictureMarks: React.FC<Props> = React.memo(
       strokeWidth: width,
       vectorEffect: "non-scaling-stroke" as const,
     });
+    // Filled by `LitParts` where its ways stand out, and not twice.
     const hit =
-      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent group-not-data-by-keys:hover:fill-logo-primary/15 group-not-data-by-keys:hover:stroke-logo-primary group-active:cursor-grabbing";
+      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent group-not-data-by-keys:group-not-data-lit:hover:fill-logo-primary/15 group-not-data-by-keys:hover:stroke-logo-primary group-active:cursor-grabbing";
     const all = [
       ...drawn.boxes.map((box) => ({
         round: false,
@@ -149,9 +150,8 @@ export const PictureMarks: React.FC<Props> = React.memo(
               round={stand?.kind === "circle"}
               out={STANDS.out / scale}
               data-stands=""
-              className="fill-logo-primary/15 stroke-logo-primary"
-              strokeWidth={STANDS.width}
-              vectorEffect="non-scaling-stroke"
+              className="stroke-logo-primary"
+              {...line(STANDS.width)}
             />
           )}
           {all.map(
