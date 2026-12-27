@@ -200,3 +200,113 @@ fn nothing_of_what_stood_in_for_a_workflow_stays() {
     assert_eq!((back(&without, 1), back(&without, 2)), (None, None));
     assert_eq!(without.workflow, whole.workflow);
 }
+
+/// `rig` as a file that has the defaults' shortcuts on `theirs` and the
+/// profile's own on `own`, read by nobody yet.
+fn written_on(rig: &Rig, theirs: &[&str], own: &str) -> Rig {
+    let at = |keys: &str| format!("\"shortcut\":\"{keys}\"");
+    let written = without_workflows(serde_json::to_value(&rig.settings).unwrap());
+    let mut written = written.to_string().replace(&at(KEYS), &at(own));
+    for (before, keys) in [BEFORE, BEFORE_TOO].into_iter().zip(theirs) {
+        written = written.replace(&at(before), &at(keys));
+    }
+    Rig {
+        settings: serde_json::from_str(&written).unwrap(),
+        kept: Kept::default(),
+        platform: rig.platform,
+    }
+}
+
+/// A file that tells the defaults' shortcut and the profile's own apart by a
+/// side: each press goes on doing what it did, and none sends anew. On the
+/// very same keys the own one wins, unless it would send or press more; of
+/// two start shortcuts it always does, and the press stays the same, since a
+/// start shortcut says nothing of the text. An instruction shortcut has a
+/// side in no file (the recorder took none any more when their list came),
+/// and `key_sides` doesn't know them: they are only held to the sending.
+/// The versions before leave a file as it is where the defaults have one
+/// shortcut for each side and the profile a third for either.
+#[test]
+fn a_file_with_a_side_on_either_shortcut_goes_on_by_each_press() {
+    let mut wrong = Vec::new();
+    for (name, platform, list, theirs, own) in every_case() {
+        let one = apart(platform, list, theirs, own);
+        let two = apart_in(platform, [list, list], &[BEFORE, BEFORE_TOO], theirs, own);
+        for held in ["ctrl", "shift", "alt", "ctrl_left+alt"] {
+            let keys = |side: &str| format!("{held}{side}+f10");
+            let (either, left, right) = (keys(""), keys("_left"), keys("_right"));
+            for (their_keys, own_keys) in [
+                (vec![left.as_str()], &either),
+                (vec![&right], &either),
+                (vec![&either], &left),
+                (vec![&left], &right),
+                (vec![&left], &left),
+                (vec![&left, &right], &either),
+            ] {
+                let made = if their_keys.len() == 1 { &one } else { &two };
+                let mut rig = written_on(made, &their_keys, own_keys);
+                let presses = [left.as_str(), right.as_str(), "ctrl+f12"];
+                let [was_left, was_right, nothing] = rig.plays(WORK, presses);
+                let own_wins = their_keys == [own_keys] && !name.contains(MORE);
+                for time in ["read", "read again"] {
+                    rig.restart();
+                    let [now_left, now_right, _] = rig.plays(WORK, presses);
+                    for (side, was, now) in [
+                        ("left", &was_left, now_left),
+                        ("right", &was_right, now_right),
+                    ] {
+                        // A side goes where nothing else is on the keys: the
+                        // other one, which did nothing, does the same then.
+                        if *was == nothing {
+                            continue;
+                        }
+                        let case = format!("{name}, {their_keys:?} / {own_keys}, {side}, {time}");
+                        if now != *was && !own_wins && list != "instruction_keys" {
+                            wrong.push(format!("{case}: does something else"));
+                        }
+                        if sends_newly(was, &now) {
+                            wrong.push(format!("{case}: SENDS NEWLY"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let newly = wrong.iter().filter(|w| w.ends_with("NEWLY")).count();
+    let some: Vec<_> = wrong.iter().step_by(wrong.len() / 12 + 1).collect();
+    assert!(
+        wrong.is_empty(),
+        "{}, {newly} send newly: {some:#?}",
+        wrong.len()
+    );
+}
+
+/// So too where the two stand in different lists, in a file as the versions
+/// before leave it: they take the side off the defaults' shortcut wherever
+/// the defaults alone don't need it.
+#[test]
+fn a_file_with_a_side_on_one_of_two_lists_shortcuts_sends_nothing_newly() {
+    let mut wrong = Vec::new();
+    for platform in SYSTEMS {
+        for lists in LISTS.map(|theirs| LISTS.map(|own| [theirs, own])).concat() {
+            for (way, theirs, own) in WAYS.into_iter().take(2) {
+                let made = apart_in(platform, lists, &[BEFORE], theirs, own);
+                for own_keys in ["ctrl+f10", "ctrl_left+f10", "ctrl_right+f10"] {
+                    let mut rig = written_on(&made, &["ctrl+f10"], own_keys);
+                    let presses = ["ctrl_left+f10", "ctrl_right+f10"];
+                    let was = rig.plays(WORK, presses);
+                    for time in ["read", "read again"] {
+                        rig.restart();
+                        let now = rig.plays(WORK, presses);
+                        if was.iter().zip(&now).any(|(was, now)| sends_newly(was, now)) {
+                            wrong.push(format!(
+                                "{platform:?}, {lists:?}, {way}, {own_keys}, {time}"
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}: {wrong:#?}", wrong.len());
+}

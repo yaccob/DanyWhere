@@ -9,7 +9,8 @@ use crate::profile_layers::{set_default_values, set_profile_values, Scope};
 use crate::settings::{LLMPrompt, PostProcessMode};
 use crate::start_keys::StartKey;
 use crate::workflow::edit::Edit;
-use crate::workflow::{On, Origin};
+use crate::workflow::run::{self, Event, Position};
+use crate::workflow::{On, Origin, PiecesOverride, Step};
 
 mod at_random;
 mod kept;
@@ -22,6 +23,7 @@ pub(super) const OWN: &str = "own";
 
 /// The keys the defaults' shortcut has, and the profile's own.
 const BEFORE: &str = "ctrl+f6";
+const BEFORE_TOO: &str = "ctrl+f7";
 const KEYS: &str = "ctrl+f10";
 
 pub(super) fn start(id: &str, keys: &str) -> StartKey {
@@ -44,6 +46,28 @@ pub(super) struct Rig {
     pub settings: AppSettings,
     pub kept: Kept,
     pub platform: KeyPlatform,
+}
+
+/// What a press does: briefly twice and past the hold time, each at rest and
+/// in a recording, which Ctrl+F1 ends if nothing before did. Per way the
+/// exits taken: by which press, their steps and pieces.
+type Plays = [Vec<(usize, Vec<Step>, Option<PiecesOverride>)>; 4];
+
+/// Whether `now` sends a text to a language model where `was` didn't.
+fn sends_newly(was: &Plays, now: &Plays) -> bool {
+    let sending = [
+        Action::PostProcess,
+        Action::PostProcessWithInstruction,
+        Action::StartInstruction,
+        Action::CheckNames,
+    ];
+    let sends = |way: &[(usize, Vec<Step>, Option<PiecesOverride>)]| {
+        let mut steps = way.iter().flat_map(|(_, steps, _)| steps);
+        steps.any(|step| sending.contains(&step.action))
+    };
+    was.iter()
+        .zip(now)
+        .any(|(was, now)| sends(now) && !sends(was))
 }
 
 impl Rig {
@@ -205,6 +229,44 @@ impl Rig {
         does
     }
 
+    /// What a press of each of `keys` does in layer `id`, by the run and so
+    /// whichever entry has it.
+    fn plays<const N: usize>(&self, id: &str, keys: [&str; N]) -> [Plays; N] {
+        let workflow = self.runs(id).workflow;
+        keys.map(|keys| {
+            let ways: [&[(&str, u64)]; 4] = [
+                &[(keys, 50), (keys, 50)],
+                &[(keys, 5_000)],
+                &[("ctrl+space", 50), (keys, 50), (keys, 50), ("ctrl+f1", 50)],
+                &[("ctrl+space", 50), (keys, 5_000), ("ctrl+f1", 50)],
+            ];
+            ways.map(|way| {
+                let (mut position, mut did) = (Position::rest(), Vec::new());
+                for (nr, (pressed, ms)) in way.iter().enumerate() {
+                    let at = nr as u64 * 10_000;
+                    let events = [
+                        (Event::Press(pressed), at),
+                        (Event::Release(pressed), at + ms),
+                    ];
+                    for (event, now) in events {
+                        let ran = run::step(&workflow, &position, event, now);
+                        for exit in ran.taken {
+                            did.push((nr, exit.steps.clone(), exit.pieces.clone()));
+                        }
+                        position = ran.position;
+                    }
+                }
+                // The app in front gets the keys that were pressed, however
+                // the entry writes them.
+                let steps = did.iter_mut().flat_map(|(_, steps, _)| steps);
+                for step in steps.filter(|step| step.action == Action::PassKey) {
+                    step.key = None;
+                }
+                did
+            })
+        })
+    }
+
     /// The ids of the entries of `list` in layer `id` on `keys`.
     fn on_keys(&self, id: &str, list: &str, keys: &str) -> Vec<String> {
         let values = serde_json::to_value(self.values(id)).unwrap();
@@ -311,8 +373,20 @@ fn with_companion(
 /// The defaults with an entry of `list` on [`BEFORE`] and the profile with
 /// one of its own on [`KEYS`].
 fn apart(platform: KeyPlatform, list: &'static str, theirs: Treatment, own: Treatment) -> Rig {
+    apart_in(platform, [list, list], &[BEFORE], theirs, own)
+}
+
+/// [`apart`] with the defaults' entry in the first list, one on each of
+/// `before`, and the profile's own in the second.
+fn apart_in(
+    platform: KeyPlatform,
+    lists: [&'static str; 2],
+    before: &[&str],
+    theirs: Treatment,
+    own: Treatment,
+) -> Rig {
     let mut rig = Rig::on(platform);
-    if list == "instruction_keys" {
+    if lists.contains(&"instruction_keys") {
         // Another one, so that what a hold shortcut does after an
         // instruction doesn't go with theirs.
         rig.store(|settings| {
@@ -322,19 +396,19 @@ fn apart(platform: KeyPlatform, list: &'static str, theirs: Treatment, own: Trea
         })
         .unwrap();
     }
-    let value = with(
-        &rig.values(DEFAULT_PROFILE_ID),
-        list,
-        entry(list, THEIRS, BEFORE, &theirs),
-    );
-    let changes = with_companion(
-        &rig.values(DEFAULT_PROFILE_ID),
-        vec![(list, value)],
-        "beside_theirs",
-        BEFORE,
-    );
-    rig.store(|settings| set_default_values(settings, &changes))
-        .unwrap();
+    let [list, own_list] = lists;
+    for (nr, keys) in before.iter().enumerate() {
+        let id = |id: &str| match nr {
+            0 => id.to_string(),
+            _ => format!("{id}_{nr}"),
+        };
+        let values = rig.values(DEFAULT_PROFILE_ID);
+        let value = with(&values, list, entry(list, &id(THEIRS), keys, &theirs));
+        let changes = with_companion(&values, vec![(list, value)], &id("beside_theirs"), keys);
+        rig.store(|settings| set_default_values(settings, &changes))
+            .unwrap();
+    }
+    let list = own_list;
     let value = with(&rig.values(WORK), list, entry(list, OWN, KEYS, &own));
     let changes = with_companion(&rig.values(WORK), vec![(list, value)], "beside_own", KEYS);
     rig.store(|settings| set_profile_values(settings, WORK, &changes))
