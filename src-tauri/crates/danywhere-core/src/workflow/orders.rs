@@ -36,6 +36,8 @@ const STARTS: [(Action, Recording); 3] = [
 ];
 /// The steps with which an exit is left out while a start waits.
 const LEFT_OUT_WHILE_WAITING: [Action; 1] = [Action::StartInstruction];
+/// All that an exit does which only drops a secret recording.
+const DROPS_A_SECRET: [Action; 2] = [Action::DiscardRecording, Action::PassKey];
 
 /// The number of a dictation, given when its recording begins and never
 /// given twice, so that the late end of one is never taken for another's.
@@ -232,8 +234,18 @@ impl Orders {
                 _ => Meets::LeftOut,
             };
         }
+        // Else keys typed fast would reach the app in front in another order.
+        let drops = |step: &Step| step.action == Action::DiscardRecording;
+        let only_drops = waiting.recording == Recording::Secret
+            && actions.steps.iter().any(drops)
+            && actions
+                .steps
+                .iter()
+                .all(|step| DROPS_A_SECRET.contains(&step.action));
         match from.on {
-            On::Press | On::Command if !from.asks_as(&waiting.from) => Meets::LeftOut,
+            On::Press | On::Command if !only_drops && !from.asks_as(&waiting.from) => {
+                Meets::LeftOut
+            }
             _ => Meets::Taken,
         }
     }

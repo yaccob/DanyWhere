@@ -80,10 +80,9 @@ impl ByRules {
         let all = own.chain(self.homes.all());
         let circles = all.filter_map(|(ready, place)| {
             let idle = ready.idle.contains(&place.state);
-            let came_from = self.came_from.as_ref().map(|from| from.state);
             let state = match idle {
                 true => place.state,
-                false => came_from.unwrap_or(place.origin),
+                false => place.origin.state,
             };
             // One made to complete the workflow only waits for releases, on
             // the way to rest, and nobody registers keys for it.
