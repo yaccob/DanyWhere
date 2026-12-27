@@ -72,7 +72,7 @@ impl ByRules {
     /// `press` during a recording of one's own: a dictation key ends it, as
     /// that key ends a recording, and does nothing else.
     pub(super) fn press_in_own(&mut self, press: &Happening, effects: &mut Vec<Effect>) {
-        let (Happening::Press(keys), Some(ready)) = (press, self.ready.clone()) else {
+        let (Happening::PressAnew(keys), Some(ready)) = (press, self.ready.clone()) else {
             return;
         };
         let exits = ready.whole.workflow.exits.iter();
@@ -154,8 +154,7 @@ impl ByRules {
         if let Some(ready) = &self.ready {
             let evaluator = Evaluator::of(&ready.whole.workflow);
             let answer = evaluator.step(&self.place, &Happening::Fail, self.now_ms);
-            self.place = answer.place;
-            self.next_hold = answer.next_hold;
+            self.stands_at(answer.place);
         }
     }
 

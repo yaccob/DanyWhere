@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 use log::{debug, info};
 
 use super::*;
-use crate::key_reports::{Down, KeyEvent, KeyOn, Repeat, Report, What, GRACE_MS};
+use crate::key_reports::{AfterLost, Down, KeyEvent, KeyOn, KeyReports, Repeat, Report, What, GRACE_MS};
 use crate::workflow::complete::complete;
 use crate::workflow::decide::{of_exit_in, own_binding, Decision};
 use crate::workflow::evaluator::{Answer, Evaluator, Happening, NextHold, Place};
@@ -38,7 +38,7 @@ pub(super) mod control;
 mod outside;
 use outside::Own;
 mod stand_in;
-use stand_in::{KeyReports, Orders};
+use stand_in::Orders;
 mod switch;
 use switch::Homes;
 mod tells;
@@ -254,7 +254,7 @@ impl Default for ByRules {
             asked_in: None,
             own: None,
             way_out: false,
-            reports: KeyReports::default(),
+            reports: KeyReports::new(AfterLost::Presses),
             orders: Orders::default(),
             runs: None,
             at_work: None,
@@ -283,6 +283,12 @@ impl ByRules {
                         self.held_back.push(keys.clone());
                     }
                 }
+                // A key that holds a recording is held on where its release was
+                // lost: nothing spoken since is lost with it.
+                self.reports.set_after_lost(match self.release_ends(&keys) {
+                    true => AfterLost::HoldsOn,
+                    false => AfterLost::Presses,
+                });
                 self.reports.report(Report {
                     keys,
                     at_ms: self.now_ms,
@@ -409,7 +415,7 @@ impl ByRules {
     /// The keys' events that are due.
     fn keys(&mut self, effects: &mut Vec<Effect>) {
         loop {
-            let mut reports = std::mem::take(&mut self.reports);
+            let mut reports = self.reports.clone();
             let event = reports.next(self.now_ms, |keys| self.hold_ms(keys));
             self.reports = reports;
             let Some(KeyEvent {
@@ -419,7 +425,8 @@ impl ByRules {
                 return;
             };
             let happened = match on {
-                KeyOn::Press => Happening::Press(keys),
+                // Whoever reports the keys leaves the repeats out.
+                KeyOn::Press => Happening::PressAnew(keys),
                 KeyOn::Hold => Happening::Hold(keys),
                 KeyOn::Release => Happening::Release(keys),
             };
@@ -497,7 +504,7 @@ impl ByRules {
         if let Some(refused) = &answer.refused {
             info!("The workflow's exit {refused} has a step unknown here");
         }
-        if matches!(event, Happening::Press(_)) && answer.to_app && self.leaves_by_way_out() {
+        if matches!(event, Happening::PressAnew(_)) && answer.to_app && self.leaves_by_way_out() {
             self.end_from_outside(EndChoice::InsertOnly, effects);
             return;
         }
@@ -505,13 +512,22 @@ impl ByRules {
             Happening::Cancel if answer.taken.is_empty() => self.orders.cancel(),
             _ => self.orders_for(&ready, &answer),
         };
-        self.place = answer.place;
-        self.next_hold = answer.next_hold;
-        if *event != Happening::TimePassed {
-            self.homes.moved();
-        }
+        self.stands_at(answer.place);
+        self.homes.moved();
         self.carry_out(orders, effects);
         self.hold_together(effects);
+    }
+
+    /// Whether letting go of `keys` now ends a recording with its text.
+    fn release_ends(&self, keys: &str) -> bool {
+        let release = Happening::Release(keys.to_string());
+        let answer = self.ready.as_ref().map(|ready| {
+            Evaluator::of(&ready.whole.workflow).step(&self.place, &release, self.now_ms)
+        });
+        answer.is_some_and(|answer| {
+            let mut acts = answer.acts.iter();
+            acts.any(|act| act.step.action == Action::StopRecording)
+        })
     }
 
     /// The moment `event` counts at. Where the keyboard library measures the

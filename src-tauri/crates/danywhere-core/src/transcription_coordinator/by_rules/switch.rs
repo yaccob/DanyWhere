@@ -105,8 +105,7 @@ impl ByRules {
         let evaluator = Evaluator::of(&ready.whole.workflow);
         let answer = evaluator.step(&self.place, &Happening::TimePassed, at_ms);
         if answer.acts.is_empty() {
-            self.place = answer.place;
-            self.next_hold = answer.next_hold;
+            self.stands_at(answer.place);
         }
     }
 
@@ -151,8 +150,16 @@ impl ByRules {
         }
     }
 
-    /// The run is at `place` of its workflow from now on.
-    fn stands_at(&mut self, place: Place) {
+    /// The run is at `place` of its workflow from now on. A key let go of
+    /// there says no more until it was up, which is for whoever reports the
+    /// keys to know.
+    pub(super) fn stands_at(&mut self, mut place: Place) {
+        place.others.retain(|other| {
+            if !other.to_app {
+                self.reports.let_go(&other.keys);
+            }
+            other.to_app
+        });
         self.place = place;
         self.next_hold = self.ready.as_ref().and_then(|ready| {
             let evaluator = Evaluator::of(&ready.whole.workflow);
