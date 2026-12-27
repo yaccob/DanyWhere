@@ -41,13 +41,13 @@ pub(super) type Outcomes = Arc<Mutex<HashMap<String, Outcome>>>;
 
 /// [`HeldKey`], which can be copied: what it was told since it was let go of.
 #[derive(Default)]
-struct Holds {
-    key: HeldKey,
+pub(in super::super) struct Holds {
+    pub(in super::super) key: HeldKey,
     told: Vec<Told>,
 }
 
 #[derive(Clone)]
-enum Told {
+pub(in super::super) enum Told {
     Holds(String, Arc<ProfileValues>, String),
     Instruction(String, Arc<ProfileValues>, String),
     Locked,
@@ -56,7 +56,7 @@ enum Told {
 
 impl Holds {
     /// Whether the keys that apply may be others now.
-    fn hears(&mut self, told: Told) -> bool {
+    pub(in super::super) fn hears(&mut self, told: Told) -> bool {
         let changed = match &told {
             Told::Holds(keys, values, layer) => {
                 let holds = self.key.holds(keys, (**values).clone());
@@ -79,7 +79,7 @@ impl Holds {
         changed
     }
 
-    fn let_go(&mut self) -> bool {
+    pub(in super::super) fn let_go(&mut self) -> bool {
         self.told.clear();
         self.key.let_go()
     }

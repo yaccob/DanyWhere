@@ -6,9 +6,12 @@
 
 use std::sync::Arc;
 
+use super::super::side_by_side::today::Told as Key;
 use super::super::today::HOLD_MS;
 use super::*;
+use crate::key_reports::GRACE_MS;
 use crate::settings::KeyboardImplementation;
+use crate::workflow::edit::Target;
 use crate::workflow::{CircleChange, Followed, Kept};
 
 /// One thing the app is told or asked to do ([`EffectRunner`]).
@@ -124,9 +127,46 @@ impl App {
     fn hears(&mut self, word: Word) {
         let kind = Some(word.kind());
         if self.told.deaf_to != kind {
-            let late = u64::from(self.told.late_with == kind);
+            let late = match self.told.late_with == kind {
+                true => GRACE_MS + 1,
+                false => 0,
+            };
             self.told.words.push((self.told.now + late, word));
         }
+    }
+}
+
+/// The key that holds a recording keeps the keys it began with, where it means
+/// nothing in the profile in front (`app_ports::held_key`).
+impl App {
+    fn key(&self, says: fn(String, Arc<ProfileValues>, String) -> Key, of: &str) -> Key {
+        let values = Arc::new(ProfileValues::from_settings(&self.keys()));
+        says(of.to_string(), values, self.layer_name())
+    }
+
+    fn hears_of(&mut self, key: Key) {
+        if self.holds.hears(key) {
+            self.follow_keys();
+        }
+    }
+
+    fn lets_go(&mut self) {
+        if self.holds.let_go() {
+            self.follow_keys();
+        }
+    }
+
+    /// One pass of the shortcuts, for the keys that apply now.
+    pub(in super::super) fn follow_keys(&mut self) {
+        let mut profiles = self.settings.profiles.iter();
+        let own = self.front.as_ref();
+        let own = own.and_then(|id| profiles.find(|one| one.id == *id));
+        let applies = crate::app_profiles::with_values(&self.settings, own.map(|one| &one.values));
+        let default = || DEFAULT_PROFILE_ID.to_string();
+        let front = self.front.clone().unwrap_or_else(default);
+        let layer = self.holds.key.keys_layer(&applies, front);
+        self.layer = (layer != DEFAULT_PROFILE_ID).then_some(layer);
+        self.sync();
     }
 }
 
@@ -145,7 +185,7 @@ impl Desk {
     }
 
     /// The desk with a board nobody else writes on.
-    fn on_its_own_board(&self) -> Self {
+    pub(super) fn on_its_own_board(&self) -> Self {
         let mut desk = self.clone();
         desk.board = desk.board.copy();
         desk.reported.moves_to(desk.board.clone());
@@ -181,6 +221,7 @@ impl Clone for Both {
             old: self.old.on_its_own_board(),
             new: self.new.on_its_own_board(),
             known: self.known.clone(),
+            waited: self.waited,
         }
     }
 }
@@ -190,6 +231,18 @@ impl Clone for Both {
 #[derive(Default)]
 pub(super) struct Found {
     kinds: BTreeMap<Kind, (usize, Vec<Does>, String)>,
+    /// How often [`meant`] says so.
+    meant: BTreeMap<Kind, usize>,
+}
+
+/// Which workflow a recording keeps where the settings change meanwhile is
+/// told for each recording a key or a command of the workflow began. The
+/// coordinator tells none where that start had waited, since its run is out of
+/// step then, and one for the button of a field where the key that ended the
+/// last recording is still down. Nothing that shows or sounds goes by it.
+fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
+    let field = || done.iter().filter(|does| **does == Does::Field).count() > 1;
+    kind == "workflow_followed" && (both.waited || field())
 }
 
 impl Found {
@@ -201,6 +254,18 @@ impl Found {
         for (kind, how) in apart(&last.old.words(), &last.new.words()) {
             if !both.known.insert(kind) {
                 continue;
+            }
+            if meant(kind, both, done) {
+                *self.meant.entry(kind).or_default() += 1;
+                continue;
+            }
+            if std::env::var_os("DANYWHERE_TOLD_WORDS").is_some() {
+                println!("{kind} after {done:?}");
+                last.each(|desk| {
+                    for (ms, word) in desk.words() {
+                        println!("  {} {ms} {}", desk.control.is_some(), word.said());
+                    }
+                });
             }
             let new = || (0, done.to_vec(), how.clone());
             let entry = self.kinds.entry(kind).or_insert_with(new);
@@ -219,7 +284,9 @@ impl Found {
         let lines = self.kinds.iter().map(|(kind, (times, shortest, how))| {
             format!("told {times} x {kind}: {how}\n    {shortest:?}")
         });
-        lines.collect::<Vec<_>>().join("\n")
+        let meant = self.meant.iter();
+        let meant = meant.map(|(kind, times)| format!("told as meant {times} x {kind}"));
+        lines.chain(meant).collect::<Vec<_>>().join("\n")
     }
 }
 
@@ -232,14 +299,19 @@ fn apart(old: &[(u64, Word)], new: &[(u64, Word)]) -> Vec<(Kind, String)> {
             let of_it = words.iter().filter(|(_, word)| word.kind() == kind);
             of_it.cloned().collect()
         };
-        if let Some(how) = first_apart(&of(old), &of(new)) {
+        let (old, new) = (of(old), of(new));
+        if kind == "stands" && only_later(&old, &new) {
+            continue;
+        }
+        if let Some(how) = first_apart(&old, &new) {
             apart.push((kind, how));
         }
     }
     if apart.is_empty() {
-        // The question is the test's own, put after everything.
+        // The question is the test's own, put after everything; the state
+        // may have its own moment.
         let told = |words: &[(u64, Word)]| -> Vec<(u64, Word)> {
-            let told = |word: &Word| !matches!(word, Word::IfLetGo(_));
+            let told = |word: &Word| !matches!(word, Word::IfLetGo(_) | Word::Stands(..));
             words
                 .iter()
                 .filter(|(_, word)| told(word))
@@ -249,6 +321,14 @@ fn apart(old: &[(u64, Word)], new: &[(u64, Word)]) -> Vec<(Kind, String)> {
         apart.extend(first_apart(&told(old), &told(new)).map(|how| ("order", how)));
     }
     apart
+}
+
+/// The same, but a release that only leads on to another state waits out its
+/// grace by the rules: the state's name goes that much later.
+fn only_later(old: &[(u64, Word)], new: &[(u64, Word)]) -> bool {
+    let mut both = old.iter().zip(new);
+    old.len() == new.len()
+        && both.all(|((a, old), (b, new))| old == new && (*a..=a + GRACE_MS).contains(b))
 }
 
 fn first_apart(old: &[(u64, Word)], new: &[(u64, Word)]) -> Option<String> {
@@ -265,32 +345,48 @@ fn first_apart(old: &[(u64, Word)], new: &[(u64, Word)]) -> Option<String> {
     ))
 }
 
+impl Shared {
+    /// A start, on `keys`: whether the microphone opens.
+    fn begins(&self, what: &str, keys: &str) -> bool {
+        let opens = self.opens(what);
+        if opens {
+            let mut app = self.app();
+            let key = app.key(Key::Holds, keys);
+            app.hears_of(key);
+        }
+        opens
+    }
+}
+
 /// The app behind the coordinator's thread.
 impl EffectRunner for Shared {
-    fn start(&mut self, _binding_id: &str, _hotkey: &str) -> bool {
-        self.opens("start_recording")
+    fn start(&mut self, _binding_id: &str, hotkey: &str) -> bool {
+        self.begins("start_recording", hotkey)
     }
-    fn start_instruction(&mut self, _binding_id: &str, _hotkey: &str) -> bool {
-        self.opens("start_instruction")
+    fn start_instruction(&mut self, _binding_id: &str, hotkey: &str) -> bool {
+        self.begins("start_instruction", hotkey)
     }
     fn begin_instruction(&mut self, _: &str, _: &str, _: Instant) -> bool {
         self.did("start_instruction".into());
         true
     }
-    fn start_secret(&mut self, _binding_id: &str, _hotkey: &str) -> bool {
-        self.opens("start_secret")
+    fn start_secret(&mut self, _binding_id: &str, hotkey: &str) -> bool {
+        self.begins("start_secret", hotkey)
     }
     fn reveal(&mut self, _binding_id: &str) -> bool {
         self.did("reveal_recording".into());
         true
     }
     fn stop(&mut self, _binding_id: &str, _hotkey: &str, end: &EndChoice) {
+        self.app().lets_go();
         self.did(format!("stop_recording as {end:?}"));
     }
     fn discard(&mut self, _binding_id: &str) {
+        self.app().lets_go();
         self.did("discard_recording".into());
     }
     fn cancel(&mut self, cancelling: &Cancelling) {
+        self.app().lets_go();
         self.did(if cancelling.recording {
             "cancel the recording".into()
         } else {
@@ -299,13 +395,23 @@ impl EffectRunner for Shared {
     }
     fn phase(&mut self, phase: RecordingPhase) {
         self.app().hears(Word::Phase(phase));
+        if phase == RecordingPhase::StartFailed {
+            self.app().lets_go();
+        }
     }
     fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase) {
         self.app().hears(Word::Changed(from, to));
-        if let Some(shown) = PhaseChange::between(from, to).recording_shown {
+        let change = PhaseChange::between(from, to);
+        if change.locked == Some(true) {
+            self.app().hears_of(Key::Locked);
+        }
+        if let Some(shown) = change.recording_shown {
             let mut app = self.app();
             app.recording = shown;
             app.sync();
+        }
+        if change.went_idle {
+            self.app().lets_go();
         }
     }
     fn roles(&mut self, binding_id: &str) -> Roles {
@@ -336,7 +442,8 @@ impl EffectRunner for Shared {
         let shown = Word::Stands(standing.circle_of(&kept), standing.why);
         let mut before = app.told.words.iter().rev();
         let last = before.find(|(_, word)| word.kind() == shown.kind());
-        if last.map(|(_, word)| word) != Some(&shown) {
+        let last = last.map_or(Word::Stands(REST, None), |(_, word)| word.clone());
+        if last != shown {
             app.hears(shown);
         }
     }
@@ -364,11 +471,14 @@ impl EffectRunner for Shared {
         self.app().hears(Word::MayGo);
     }
     fn instruction_key_holds(&mut self, instruction_id: &str) {
-        let word = Word::KeyHolds(instruction_id.to_string());
-        self.app().hears(word);
+        let mut app = self.app();
+        app.hears(Word::KeyHolds(instruction_id.to_string()));
+        let key = app.key(Key::Instruction, instruction_id);
+        app.hears_of(key);
     }
     fn instruction_key_let_go(&mut self) {
         self.app().hears(Word::KeyLetGo);
+        self.app().hears_of(Key::InstructionLetGo);
     }
     fn discard_secret(&mut self, binding_id: &str) {
         self.app().does("in secret");
@@ -392,33 +502,55 @@ fn desk_of(
 
 const LINUX: (KeyPlatform, KeyboardImplementation) =
     (KeyPlatform::Linux, KeyboardImplementation::HandyKeys);
+/// Where a recording has keys of its own, and a key is held back.
+const MACOS: (KeyPlatform, KeyboardImplementation) =
+    (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
 
-const NO_END: &str = "ctrl+f6";
-
-/// ⌃F6 begins a recording no key ends.
-fn without_an_end(_: &AppSettings, _: KeyPlatform) -> Vec<Edit> {
-    vec![doing(
-        exit(REST_, On::Press, NO_END, TWO),
-        &[Action::StartRecording],
-    )]
+/// ⌃X alone holds, and its box that ends the recording is gone: held long
+/// enough, no key ends it any more.
+fn without_an_end(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    const KEY: &str = "ctrl+x";
+    let mut settings = AppSettings {
+        hold_keys: vec![super::super::workflow_taken_down::end("x", KEY)],
+        start_keys: Vec::new(),
+        end_keys: Vec::new(),
+        instruction_keys: Vec::new(),
+        default_values: None,
+        profiles: Vec::new(),
+        ..settings
+    };
+    settings.default_values = Some(ProfileValues::from_settings(&settings));
+    crate::profiles::ensure_profiles(&mut settings);
+    stored::settle(&mut settings, platform, None);
+    let ends = |exit: &Exit| {
+        exit.on == On::Release
+            && exit.keys.as_deref() == Some(KEY)
+            && exit
+                .steps
+                .iter()
+                .any(|step| step.action == Action::StopRecording)
+    };
+    let gone = exits(&settings, platform).into_iter().filter(ends);
+    let gone = gone.map(|exit| Edit::RemoveExit { exit: exit.id });
+    edited(&settings, DEFAULT_PROFILE_ID, gone.collect(), platform)
 }
 
 /// Every word a run left out, or said a moment late, is found.
 #[test]
 fn a_word_left_out_or_late_is_found_whichever_it_is() {
     type Made = Box<dyn Fn(AppSettings, KeyPlatform) -> AppSettings>;
-    let setups: Vec<(Made, With)> = vec![
-        (Box::new(|settings, _| settings), KEYS_ALONE),
-        (
-            Box::new(the_user_s),
-            With {
-                escape: true,
-                installs: true,
-                ..KEYS_ALONE
-            },
-        ),
-        (Box::new(on_the_defaults(the_example)), KEYS_ALONE),
-        (Box::new(on_the_defaults(without_an_end)), KEYS_ALONE),
+    type Machine = (KeyPlatform, KeyboardImplementation);
+    let all = With {
+        escape: true,
+        installs: true,
+        ..KEYS_ALONE
+    };
+    // The page of Linux edits no other system's workflow.
+    let setups: Vec<(Machine, Made, With)> = vec![
+        (MACOS, Box::new(|settings, _| settings), KEYS_ALONE),
+        (LINUX, Box::new(the_user_s), all),
+        (LINUX, Box::new(on_the_defaults(the_example)), KEYS_ALONE),
+        (LINUX, Box::new(without_an_end), KEYS_ALONE),
     ];
     let mistakes: [fn(&mut Told, Kind); 2] = [
         |told, kind| told.deaf_to = Some(kind),
@@ -426,8 +558,8 @@ fn a_word_left_out_or_late_is_found_whichever_it_is() {
     ];
     for kind in KINDS {
         for puts_in in mistakes {
-            let found = setups.iter().any(|(made, with)| {
-                let desk = desk_of(LINUX, made);
+            let found = setups.iter().any(|(machine, made, with)| {
+                let desk = desk_of(*machine, made);
                 let both = Both::at(&desk, *with);
                 puts_in(&mut both.new.shared.app().told, kind);
                 let mut found = Compared::default();
@@ -485,8 +617,8 @@ fn is_held_off(word: &Word) -> bool {
 #[test]
 fn a_start_an_update_holds_off_is_told_at_once() {
     for (name, desk) in desks(|settings, _| settings) {
-        const KEY: &str = "ctrl+space";
-        let words = alike(&desk, &[Does::Installs, down(KEY)]);
+        let key = &start_key(&desk);
+        let words = alike(&desk, &[Does::Installs, down(key)]);
         assert_eq!(
             words.iter().filter(|word| is_held_off(word)).count(),
             1,
@@ -496,10 +628,10 @@ fn a_start_an_update_holds_off_is_told_at_once() {
         assert!(words.contains(&failed), "{name}");
         let again = [
             Does::Installs,
-            down(KEY),
-            up(KEY),
+            down(key),
+            up(key),
             Does::Installs,
-            down(KEY),
+            down(key),
         ];
         let words = alike(&desk, &again);
         assert!(
@@ -532,38 +664,60 @@ fn a_key_held_back_is_told_as_held_off_once_it_is_held() {
     }
 }
 
+/// The key that starts a dictation which runs on once it is tapped.
+fn start_key(desk: &Desk) -> String {
+    let app = desk.shared.app();
+    known(&app.settings, app.platform).key
+}
+
 /// The step at a key panics in the middle of a recording: the microphone is
 /// closed, the person is told, Escape is let go of, and the next one begins.
+/// So it is where the text of the last one is still being put in.
 #[test]
 fn a_crash_in_a_recording_is_told_and_the_next_dictation_begins() {
-    const KEY: &str = "ctrl+space";
     for (name, desk) in desks(|settings, _| settings) {
-        let crash = [
-            down(KEY),
-            up(KEY),
-            Does::Breaks,
-            down("tab"),
-            up("tab"),
-            down(KEY),
-            up(KEY),
-            down(KEY),
-            up(KEY),
-            Does::Worked,
-        ];
-        let words = alike(&desk, &crash);
-        let at = |of: &Word| words.iter().position(|word| word == of);
-        let closed = at(&Word::Does("discard_recording".into())).expect("the microphone closes");
-        let told = at(&Word::Panicked).expect("the person is told");
-        let lets_go = |word: &Word| {
-            let Word::Changed(from, to) = word else {
-                return false;
+        let key = &start_key(&desk);
+        let tap = [down(key), up(key)];
+        let alone = [
+            &tap[..],
+            &[Does::Breaks],
+            &tap[..],
+            &tap[..],
+            &tap[..],
+            &[Does::Worked],
+        ]
+        .concat();
+        let after_another = [
+            &tap[..],
+            &tap[..],
+            &[Does::PostProcesses, Does::HandsOver],
+            &tap[..],
+            &[Does::Breaks],
+            &tap[..],
+            &[Does::PutIn],
+            &tap[..],
+            &tap[..],
+            &[Does::PostProcesses, Does::Worked],
+        ]
+        .concat();
+        let held = [&[down(key), Does::Wait, Does::Breaks, up(key)], &tap[..]].concat();
+        for done in [alone, after_another, held] {
+            let words = alike(&desk, &done);
+            let told = words.iter().position(|word| *word == Word::Panicked);
+            let told = told.expect("the person is told");
+            let (before, after) = words.split_at(told);
+            let closed = Word::Does("discard_recording".into());
+            assert!(before.contains(&closed), "{name}: {words:?}");
+            let lets_go = |word: &Word| {
+                let Word::Changed(from, to) = word else {
+                    return false;
+                };
+                PhaseChange::between(*from, *to).recording_shown == Some(false)
             };
-            PhaseChange::between(*from, *to).recording_shown == Some(false)
-        };
-        let let_go = words.iter().position(lets_go).expect("Escape is let go of");
-        assert!(closed < told && told < let_go, "{name}: {words:?}");
-        let starts = |word: &&Word| **word == Word::Does("start_recording".into());
-        assert_eq!(words[let_go..].iter().filter(starts).count(), 1, "{name}");
+            assert!(after.iter().any(lets_go), "{name}: {words:?}");
+            let starts = Word::Does("start_recording".into());
+            assert!(after.contains(&starts), "{name}: {words:?}");
+        }
     }
 }
 
@@ -581,9 +735,9 @@ fn signs(words: &[Word]) -> Vec<crate::tray_state::TrayIconState> {
 #[test]
 fn a_second_dictation_shows_over_the_first_one_s_text() {
     use crate::tray_state::TrayIconState::{Idle, Recording, Transcribing};
-    const KEY: &str = "ctrl+space";
-    let tap = [down(KEY), up(KEY)];
     for (name, desk) in desks(|settings, _| settings) {
+        let key = &start_key(&desk);
+        let tap = [down(key), up(key)];
         let mut done = [tap.clone(), tap.clone()].concat();
         done.push(Does::PostProcesses);
         done.extend(tap.clone());
@@ -632,7 +786,7 @@ fn starts_an_update_holds_off() {
 /// "Insert" where no key ends the recording.
 #[test]
 fn a_recording_no_key_ends() {
-    assert_eq!(compare(3, KEYS_ALONE, on_the_defaults(without_an_end)), 0);
+    assert_eq!(compare(4, KEYS_ALONE, without_an_end), 0);
 }
 
 // ---- The state's name --------------------------------------------------------
@@ -648,10 +802,9 @@ fn the_state_a_held_key_keeps_is_shown_while_it_is_down() {
             exit(REST_, On::Press, KEPT, TWO),
             exit(TWO, On::Release, KEPT, REST_),
             doing(
-                exit(TWO, On::Press, "ctrl+f8", THREE),
+                exit(TWO, On::Press, "ctrl+f8", Target::Circle(known.free)),
                 &[Action::StartRecording],
             ),
-            ending(THREE, "ctrl+f8", TWO, &known.end),
         ]
     });
     for (name, desk) in desks(&while_held) {

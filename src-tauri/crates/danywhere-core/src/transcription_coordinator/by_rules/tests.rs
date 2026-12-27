@@ -151,17 +151,25 @@ struct Both {
     new: Desk,
     /// Where the app was told otherwise already, on the way here.
     known: BTreeSet<told::Kind>,
+    /// A start waited for the end of the dictation at work.
+    waited: bool,
 }
 
 impl Both {
     fn at(desk: &Desk, with: With) -> Self {
-        let mut old = desk.clone();
+        let mut old = desk.on_its_own_board();
         old.busy = with.busy;
         old.may_be_taken_off = true;
         old.reported.beside = Beside::new(true);
         let new = old.clone().by_rules();
         let known = Default::default();
-        Self { old, new, known }
+        let waited = false;
+        Self {
+            old,
+            new,
+            known,
+            waited,
+        }
     }
 
     fn each(&mut self, does: impl Fn(&mut Desk)) {
@@ -170,6 +178,9 @@ impl Both {
     }
 
     fn does(&mut self, does: &Does) {
+        if matches!(does, Does::Worked | Does::HandsOver) {
+            self.waited |= self.old.state.pending_press.is_some();
+        }
         self.happens(does);
         self.each(told::asks);
     }
@@ -195,7 +206,7 @@ impl Both {
             }),
             Does::Switch => self.each(|desk| {
                 desk.until(desk.now + 60);
-                let layer = desk.shared.app().layer.clone();
+                let layer = desk.shared.app().front.clone();
                 desk.profile(layer.is_none().then_some(WORK));
             }),
             Does::Worked => self.each(|desk| {

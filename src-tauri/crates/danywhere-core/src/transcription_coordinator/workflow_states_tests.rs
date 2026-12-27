@@ -36,6 +36,9 @@ pub(super) struct App {
     pub settings: AppSettings,
     /// The profile whose keys apply, none for the defaults.
     pub layer: Option<String>,
+    /// The one in front, and the key that may keep the other's keys.
+    pub front: Option<String>,
+    pub holds: super::side_by_side::today::Holds,
     pub platform: KeyPlatform,
     pub library: KeyboardImplementation,
     /// Another app holds the keys (macOS Secure Input): the shortcuts come
@@ -283,6 +286,8 @@ impl App {
         let mut app = Self {
             settings: settings.clone(),
             layer: None,
+            front: None,
+            holds: Default::default(),
             platform,
             library,
             locked: false,
@@ -595,8 +600,8 @@ impl Desk {
     pub(super) fn profile(&mut self, layer: Option<&str>) {
         {
             let mut app = self.shared.app();
-            app.layer = layer.map(str::to_string);
-            app.sync();
+            app.front = layer.map(str::to_string);
+            app.follow_keys();
         }
         self.command(Command::WorkflowChanged);
         self.until(self.now);
@@ -1894,7 +1899,7 @@ fn any_order_of_the_keys(rounds: usize) {
                             desk.until(desk.now + HOLD_MS + 10);
                         }
                         14 => {
-                            let to = desk.shared.app().layer.is_none().then_some(WORK);
+                            let to = desk.shared.app().front.is_none().then_some(WORK);
                             said.push(format!("profile {to:?}"));
                             desk.profile(to);
                         }
