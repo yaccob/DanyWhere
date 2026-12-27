@@ -628,9 +628,8 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             text_to,
             collected,
             circle,
-            to_rest: crate::app_ports::workflow_circle::told(app).and_then(|now| {
-                tray_menu::to_rest(&now, icon_state == TrayIconState::Recording)
-            }),
+            to_rest: crate::app_ports::workflow_circle::told(app)
+                .and_then(|now| tray_menu::to_rest(&now, icon_state == TrayIconState::Recording)),
             insert_now: Some(crate::app_ports::dictation_state(app).insert_now().offer())
                 .filter(|offer| offer.stands)
                 .map(|offer| offer.turn),

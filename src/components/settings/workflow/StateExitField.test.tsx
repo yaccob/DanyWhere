@@ -206,18 +206,18 @@ describe("a state on the page", () => {
     de: {
       to: [
         "Führt zu",
-        "der Ruhe",
+        "der Ruhe (0)",
         /^Zustand \d+ · Letters$/,
         "einem neuen Zustand",
       ],
       heading: /^Ausgang von Zustand \d+ · Letters hinzufügen$/,
     },
     pl: {
-      to: ["Prowadzi do", "spoczynku", /^stanu \d+ · Letters$/, "nowego stanu"],
+      to: ["Prowadzi do", "spoczynku (0)", /^stanu \d+ · Letters$/, "nowego stanu"],
       heading: /^Dodaj wyjście ze stanu \d+ · Letters$/,
     },
     cs: {
-      to: ["Vede do", "klidu", /^stavu \d+ · Letters$/, "nového stavu"],
+      to: ["Vede do", "klidu (0)", /^stavu \d+ · Letters$/, "nového stavu"],
       heading: /^Přidat výstup ze stavu \d+ · Letters$/,
     },
   } as const;

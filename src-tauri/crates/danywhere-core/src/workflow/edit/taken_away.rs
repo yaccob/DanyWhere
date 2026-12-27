@@ -19,9 +19,10 @@
 use std::collections::HashSet;
 
 use super::{check, prune, CheckContext, Edit, Problem, Refused};
+use crate::workflow::diagram::diagram;
 use crate::workflow::impossible::{impossible, REST_WITH_KEY};
 use crate::workflow::keys_at::{keys_at, KeysAt};
-use crate::workflow::model::{Workflow, REST};
+use crate::workflow::model::{On, Workflow, REST};
 
 /// Whether `edit` only takes boxes away.
 pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
@@ -109,9 +110,10 @@ fn is_to_be_continued(
 
 /// Takes out of `changed`, which `edit` made of `workflow`, every exit that
 /// can't happen any more now, or only now could, and what only it reached;
-/// their ids. What can't happen the checks say, and [`impossible`]. The
-/// exits the change itself added or changed stay: one that can't happen is
-/// refused. An undo takes nothing along.
+/// their ids. What can't happen the checks say, [`impossible`], and the
+/// picture, which shows it no more. The
+/// exits the change itself added or changed are never dropped: refusing one
+/// is for the checks. An undo takes nothing along.
 pub(super) fn never_again(
     workflow: &Workflow,
     changed: &mut Workflow,
@@ -119,7 +121,7 @@ pub(super) fn never_again(
     context: &CheckContext,
 ) -> Vec<String> {
     let mut gone = Vec::new();
-    if matches!(edit, Edit::Replace { .. }) || workflow.exits == changed.exits {
+    if matches!(edit, Edit::Replace { .. }) || moves_alike(workflow, changed) {
         return gone;
     }
     let left_alone: HashSet<String> = changed
@@ -151,10 +153,22 @@ pub(super) fn never_again(
             }
             !goes
         });
-        gone.extend(prune(changed));
+        if changed.exits.len() == before {
+            // The run itself says it, where the keys down are too many for
+            // the checks to tell apart.
+            let unseen = no_longer_shown(workflow, changed);
+            changed.exits.retain(|exit| {
+                let goes = left_alone.contains(&exit.id) && unseen.contains(&exit.id);
+                if goes {
+                    gone.push(exit.id.clone());
+                }
+                !goes
+            });
+        }
         if changed.exits.len() == before {
             return gone;
         }
+        gone.extend(prune(changed));
     }
 }
 
@@ -166,4 +180,58 @@ fn never(workflow: &Workflow) -> HashSet<String> {
         .filter(|one| one.code != REST_WITH_KEY)
         .map(|one| one.exit)
         .collect()
+}
+
+/// Whether the two have the same exits by what moves them and where they
+/// lead, whatever they do and are called.
+fn moves_alike(a: &Workflow, b: &Workflow) -> bool {
+    let of = |workflow: &Workflow| -> Vec<_> {
+        let exits = workflow.exits.iter();
+        exits
+            .map(|exit| {
+                let moved = (exit.on.clone(), exit.keys.clone(), exit.ms);
+                (exit.id.clone(), exit.from, exit.to, moved)
+            })
+            .collect()
+    };
+    a.hold_ms == b.hold_ms && of(a) == of(b)
+}
+
+/// The exits the picture of `workflow` shows and that of `changed` doesn't,
+/// but for those of a state a command leads to.
+fn no_longer_shown(workflow: &Workflow, changed: &Workflow) -> HashSet<String> {
+    let now = shown(changed);
+    let by_command = states_of_commands(changed);
+    let mut missing: HashSet<String> = changed
+        .exits
+        .iter()
+        .filter(|exit| exit.on != On::Command && !by_command.contains(&exit.from))
+        .filter(|exit| !now.contains(&exit.id))
+        .map(|exit| exit.id.clone())
+        .collect();
+    if !missing.is_empty() {
+        let before = shown(workflow);
+        missing.retain(|id| before.contains(id));
+    }
+    missing
+}
+
+/// The exits the picture of `workflow` shows.
+fn shown(workflow: &Workflow) -> HashSet<String> {
+    let ways = diagram(workflow).transitions.into_iter();
+    ways.filter_map(|way| way.exit).collect()
+}
+
+/// The states a command from outside leads to, and those behind them: the
+/// picture leaves out what no key leads to, and it works all the same.
+fn states_of_commands(workflow: &Workflow) -> HashSet<u32> {
+    let commands = workflow.exits.iter().filter(|exit| exit.on == On::Command);
+    let mut open: Vec<u32> = commands.map(|exit| exit.to).collect();
+    let mut found = HashSet::new();
+    while let Some(circle) = open.pop() {
+        if circle != REST && found.insert(circle) {
+            open.extend(workflow.exits_from(circle).map(|exit| exit.to));
+        }
+    }
+    found
 }
