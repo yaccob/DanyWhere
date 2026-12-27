@@ -1,9 +1,11 @@
-//! What the reports of keys come to: each rule by itself, and at random
-//! against a second description of the same rules ([`second`]).
+//! What the reports of keys come to: each rule by itself, the ways the rules'
+//! own cases play ([`rules`]), and at random against a second description of
+//! the same rules ([`second`]).
 
 use super::*;
 
 mod by_chance;
+mod rules;
 mod second;
 
 /// The hold time the workflow waits for in these tests, wherever it is.
@@ -91,8 +93,8 @@ fn take(reports: &mut KeyReports, now: u64, hold: Option<u64>) -> Vec<String> {
 
 /// The events of `given`, asked for whenever [`KeyReports::next_due`] says
 /// so, each with the moment it came out.
-fn in_time(after_lost: AfterLost, given: &[Report], until: u64) -> Vec<(u64, String)> {
-    let mut reports = KeyReports::new(after_lost);
+fn in_time(lost_release: LostRelease, given: &[Report], until: u64) -> Vec<(u64, String)> {
+    let mut reports = KeyReports::new(lost_release);
     let mut out = Vec::new();
     let mut given = given.iter().peekable();
     loop {
@@ -118,8 +120,8 @@ fn in_time(after_lost: AfterLost, given: &[Report], until: u64) -> Vec<(u64, Str
 }
 
 /// The events of `given`, all handed in at once and asked for at `until`.
-fn all_at_once(after_lost: AfterLost, given: &[Report], until: u64) -> Vec<String> {
-    let mut reports = KeyReports::new(after_lost);
+fn all_at_once(lost_release: LostRelease, given: &[Report], until: u64) -> Vec<String> {
+    let mut reports = KeyReports::new(lost_release);
     for report in given {
         reports.report(report.clone());
     }
@@ -127,18 +129,22 @@ fn all_at_once(after_lost: AfterLost, given: &[Report], until: u64) -> Vec<Strin
 }
 
 /// The events of `given`, the same however late they are asked for.
-fn events_with(after_lost: AfterLost, given: &[Report]) -> Vec<String> {
+fn events_with(lost_release: LostRelease, given: &[Report]) -> Vec<String> {
     let until = 100_000;
-    let events: Vec<String> = in_time(after_lost, given, until)
+    let events: Vec<String> = in_time(lost_release, given, until)
         .into_iter()
         .map(|(_, line)| line)
         .collect();
-    assert_eq!(events, all_at_once(after_lost, given, until), "asked late");
+    assert_eq!(
+        events,
+        all_at_once(lost_release, given, until),
+        "asked late"
+    );
     events
 }
 
 fn events(given: &[Report]) -> Vec<String> {
-    events_with(AfterLost::Presses, given)
+    events_with(LostRelease::ReleaseFirst, given)
 }
 
 #[test]
@@ -164,7 +170,11 @@ fn a_press_its_hold_time_and_its_release_are_told_once_each() {
 
 #[test]
 fn a_press_is_told_at_once_and_a_release_once_its_grace_is_over() {
-    let told = in_time(AfterLost::Presses, &[down(0, "f9"), up(100, "f9")], 100_000);
+    let told = in_time(
+        LostRelease::ReleaseFirst,
+        &[down(0, "f9"), up(100, "f9")],
+        100_000,
+    );
     assert_eq!(
         told,
         [
@@ -218,7 +228,7 @@ fn modifiers_alone_are_a_key_of_their_own_on_either_side() {
 #[test]
 fn a_release_the_system_reports_with_a_modifier_waits_for_the_main_key() {
     // macOS's own shortcuts: ⌃ goes up at 100, Space at 400.
-    let mut reports = KeyReports::new(AfterLost::Presses);
+    let mut reports = KeyReports::new(LostRelease::ReleaseFirst);
     reports.report(fresh(0, "ctrl+space"));
     reports.report(unheard(100, "ctrl+space"));
     assert_eq!(take(&mut reports, 100, None), ["0 press ctrl+space"]);
@@ -332,7 +342,7 @@ fn another_key_counts_right_after_a_press_and_settles_a_release() {
         ]
     );
     let told = in_time(
-        AfterLost::Presses,
+        LostRelease::ReleaseFirst,
         &[down(0, "f9"), up(100, "f9"), down(120, "f10")],
         250,
     );
@@ -427,7 +437,7 @@ fn hold_times_come_before_what_follows_them_the_earliest_first() {
 
 #[test]
 fn a_state_that_waits_for_the_hold_time_later_still_gets_it() {
-    let mut reports = KeyReports::new(AfterLost::Presses);
+    let mut reports = KeyReports::new(LostRelease::ReleaseFirst);
     reports.report(down(0, "f9"));
     reports.report(down(400, "f10"));
     assert_eq!(reports.next(400, |_| None).unwrap().at_ms, 0);
@@ -458,7 +468,7 @@ fn a_hold_time_waits_for_a_release_before_it_to_be_settled() {
             "900 release f10"
         ]
     );
-    let told = in_time(AfterLost::Presses, &given, 345);
+    let told = in_time(LostRelease::ReleaseFirst, &given, 345);
     assert_eq!(told.last().unwrap(), &(345, "310 hold f10".to_string()));
 }
 
@@ -521,7 +531,7 @@ fn where_the_library_reports_the_hold_no_clock_counts() {
 #[test]
 fn a_key_held_back_goes_up_without_waiting_and_presses_again_at_once() {
     let told = in_time(
-        AfterLost::Presses,
+        LostRelease::ReleaseFirst,
         &[
             held_back(0, "space"),
             up(15, "space"),
@@ -544,7 +554,7 @@ fn a_key_held_back_goes_up_without_waiting_and_presses_again_at_once() {
 #[test]
 fn what_a_held_back_key_does_settles_a_release_before_it() {
     let told = in_time(
-        AfterLost::Presses,
+        LostRelease::ReleaseFirst,
         &[
             down(0, "f9"),
             held_back(80, "space"),
@@ -586,28 +596,7 @@ fn a_lost_release_comes_first_and_then_the_press() {
 }
 
 #[test]
-fn a_lost_release_can_be_all_its_press_makes_up_for() {
-    let given = [
-        fresh(0, "f9"),
-        fresh(1000, "f9"),
-        up(1400, "f9"),
-        fresh(2000, "f9"),
-        up(2100, "f9"),
-    ];
-    assert_eq!(
-        events_with(AfterLost::OnlyReleases, &given),
-        [
-            "0 press f9",
-            "300 hold f9",
-            "1000 release f9 (lost)",
-            "2000 press f9",
-            "2100 release f9"
-        ]
-    );
-}
-
-#[test]
-fn a_press_after_a_lost_release_can_count_as_held_on() {
+fn a_key_whose_release_was_lost_can_count_as_still_held() {
     // As dictating always did: the recording goes on, and what is said while
     // the key is held again is in it.
     let given = [
@@ -618,7 +607,7 @@ fn a_press_after_a_lost_release_can_count_as_held_on() {
         up(3100, "f9"),
     ];
     assert_eq!(
-        events_with(AfterLost::HoldsOn, &given),
+        events_with(LostRelease::StillHeld, &given),
         [
             "0 press f9",
             "300 hold f9",
@@ -630,13 +619,13 @@ fn a_press_after_a_lost_release_can_count_as_held_on() {
 }
 
 #[test]
-fn what_a_press_after_a_lost_release_does_may_change_with_the_state() {
-    let mut reports = KeyReports::new(AfterLost::HoldsOn);
+fn what_a_lost_release_means_may_change_with_the_state() {
+    let mut reports = KeyReports::new(LostRelease::StillHeld);
     for at in [0, 1000] {
         reports.report(fresh(at, "f9"));
     }
     assert_eq!(take(&mut reports, 1000, None), ["0 press f9"]);
-    reports.set_after_lost(AfterLost::Presses);
+    reports.set_lost_release(LostRelease::ReleaseFirst);
     reports.report(fresh(2000, "f9"));
     assert_eq!(
         take(&mut reports, 2000, None),
@@ -664,20 +653,11 @@ fn a_release_is_lost_while_another_key_is_held() {
             "290 release f9"
         ]
     );
-    assert_eq!(
-        events_with(AfterLost::OnlyReleases, &given),
-        [
-            "0 press f9",
-            "100 press f10",
-            "200 release f10 (lost)",
-            "290 release f9"
-        ]
-    );
 }
 
 #[test]
 fn a_key_let_go_of_is_up_until_its_next_press() {
-    let mut reports = KeyReports::new(AfterLost::Presses);
+    let mut reports = KeyReports::new(LostRelease::ReleaseFirst);
     reports.report(down(0, "f9"));
     reports.report(down(10, "f10"));
     assert_eq!(take(&mut reports, 100, Some(HOLD)).len(), 2);
@@ -699,12 +679,8 @@ fn a_key_let_go_of_is_up_until_its_next_press() {
 
 #[test]
 fn a_key_let_go_of_whose_release_is_lost_presses_without_one() {
-    for after_lost in [
-        AfterLost::Presses,
-        AfterLost::OnlyReleases,
-        AfterLost::HoldsOn,
-    ] {
-        let mut reports = KeyReports::new(after_lost);
+    for lost_release in [LostRelease::StillHeld, LostRelease::ReleaseFirst] {
+        let mut reports = KeyReports::new(lost_release);
         reports.report(fresh(0, "f9"));
         take(&mut reports, 0, None);
         reports.let_go_all();
@@ -715,7 +691,7 @@ fn a_key_let_go_of_whose_release_is_lost_presses_without_one() {
 
 #[test]
 fn a_key_let_go_of_while_its_release_waits_still_bounces() {
-    let mut reports = KeyReports::new(AfterLost::Presses);
+    let mut reports = KeyReports::new(LostRelease::ReleaseFirst);
     reports.report(down(0, "f9"));
     reports.report(up(100, "f9"));
     assert_eq!(take(&mut reports, 100, None), ["0 press f9"]);
@@ -761,7 +737,7 @@ fn a_moment_never_lies_before_the_one_told_last() {
         events(&[down(100, "f9"), up(90, "f9")]),
         ["100 press f9", "100 release f9"]
     );
-    let mut reports = KeyReports::new(AfterLost::Presses);
+    let mut reports = KeyReports::new(LostRelease::ReleaseFirst);
     reports.report(down(0, "f9"));
     assert_eq!(take(&mut reports, 310, Some(HOLD)).len(), 2);
     reports.report(up(290, "f9"));

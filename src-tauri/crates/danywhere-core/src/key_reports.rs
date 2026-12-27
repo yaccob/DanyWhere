@@ -28,8 +28,7 @@
 //!   judged it: its release doesn't wait.
 //! - **A repeat is no event** (`repeat`), marked or not. Only a press the
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
-//!   was lost: it comes first, as any release, and [`AfterLost`] says whether
-//!   the press counts too, or whether the key counts as held on instead.
+//!   was lost, and [`LostRelease`] says what follows.
 //! - **Hold times come before what follows them** (`hold_first`), the earliest
 //!   first. Where the library reports the hold, no clock counts.
 //! - **A key let go of** (`let_go`) is up for the workflow though a finger is
@@ -114,19 +113,16 @@ pub enum Repeat {
     Unknown,
 }
 
-/// What a press does that shows that the release before it was lost
-/// ([`KeyReports::set_after_lost`]).
+/// What it means that a key that is down is pressed, though nobody heard it
+/// go up (`repeat`, `lost_release`; [`KeyReports::set_lost_release`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AfterLost {
-    /// The lost release comes first, then the press counts as any other.
-    Presses,
-    /// It only makes up for the lost release: the press itself and its own
-    /// release are no event, and the next press counts again.
-    OnlyReleases,
-    /// The key counts as held on, as if the press were a repeat: its release
-    /// is the one that was missing. So nothing said meanwhile is lost where
-    /// the key holds a recording.
-    HoldsOn,
+pub enum LostRelease {
+    /// The key counts as still held: the press is no event, and its release is
+    /// the one that was missing. While a recording runs, so that nothing said
+    /// meanwhile is lost and no second one is left running.
+    StillHeld,
+    /// The lost release comes first, then the press.
+    ReleaseFirst,
 }
 
 /// What the workflow hears.
@@ -154,7 +150,7 @@ pub enum KeyOn {
 /// The keys as far as they were reported.
 #[derive(Debug, Clone)]
 pub struct KeyReports {
-    after_lost: AfterLost,
+    lost_release: LostRelease,
     /// Handed in and not looked at yet.
     waiting: VecDeque<(Report, Keys)>,
     /// The keys that are down, in the order of their presses.
@@ -228,9 +224,9 @@ enum Due {
 }
 
 impl KeyReports {
-    pub fn new(after_lost: AfterLost) -> Self {
+    pub fn new(lost_release: LostRelease) -> Self {
         Self {
-            after_lost,
+            lost_release,
             waiting: VecDeque::new(),
             down: Vec::new(),
             lately: Vec::new(),
@@ -241,10 +237,11 @@ impl KeyReports {
         }
     }
 
-    /// What a press after a lost release does from now on: the caller may
-    /// choose by the state the workflow is in, before each event it takes.
-    pub fn set_after_lost(&mut self, after_lost: AfterLost) {
-        self.after_lost = after_lost;
+    /// What a lost release means from now on. The rules have it depend on the
+    /// state the workflow is in, so the caller says it again after each event
+    /// that led to another one.
+    pub fn set_lost_release(&mut self, lost_release: LostRelease) {
+        self.lost_release = lost_release;
     }
 
     /// Takes in what was reported. Hand in every report there is before
@@ -431,7 +428,7 @@ impl KeyReports {
             return Press::Nothing;
         }
         // A key let go of has nothing to hold on to.
-        if self.after_lost == AfterLost::HoldsOn && !key.silent {
+        if self.lost_release == LostRelease::StillHeld && !key.silent {
             return Press::Nothing;
         }
         Press::AfterLost(index)
@@ -452,15 +449,8 @@ impl KeyReports {
                 }
                 Press::AfterLost(index) => {
                     let lost = self.down.remove(index);
-                    match self.after_lost {
-                        // The press is looked at anew, of a key that is up.
-                        AfterLost::Presses => self.waiting.push_front((report, keys)),
-                        AfterLost::OnlyReleases | AfterLost::HoldsOn => {
-                            let mut key = DownKey::of(report, down, keys);
-                            key.silent = true;
-                            self.down.push(key);
-                        }
-                    }
+                    // The press is looked at anew, of a key that is up.
+                    self.waiting.push_front((report, keys));
                     Some(KeyEvent {
                         lost: true,
                         ..self.tell(KeyOn::Release, lost.name, at_ms)

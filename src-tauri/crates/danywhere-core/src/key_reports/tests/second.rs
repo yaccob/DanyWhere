@@ -43,7 +43,7 @@ type Told = (u64, u8, usize, String);
 
 /// The events of `given` on the keys `names`, up to `until`.
 pub(super) fn told(
-    after_lost: AfterLost,
+    lost_release: LostRelease,
     names: &[&'static str],
     given: &[Report],
     until: u64,
@@ -103,16 +103,11 @@ pub(super) fn told(
                             let lost = down.repeat == Repeat::No
                                 && !key.unheard
                                 && !bounces
-                                && after_lost != AfterLost::HoldsOn;
+                                && lost_release == LostRelease::ReleaseFirst;
                             if lost {
                                 counts.push(format!("release {} (lost)", key.name));
                             }
-                            if lost && after_lost == AfterLost::OnlyReleases {
-                                key.finger = Finger::Silent;
-                                key.held_back = down.held_back;
-                                key.last_press = Some(now);
-                            }
-                            lost && after_lost == AfterLost::Presses
+                            lost
                         }
                     };
                     if new {
