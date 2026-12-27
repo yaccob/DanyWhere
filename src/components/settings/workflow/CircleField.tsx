@@ -19,7 +19,13 @@ const NOTHING = () => {};
  * (`StateExitField`), and last the commands from outside (`CircleCommands`).
  */
 export const CircleField: React.FC<
+<<<<<<< HEAD
   NewExitProps & {
+=======
+  Omit<React.ComponentProps<typeof NewExitField>, "by"> & {
+    /** Opened to add an exit: the form for it has the focus. */
+    adding: boolean;
+>>>>>>> 629ad34b9
     /** That no key ends the recording here with its text; null: one does. */
     warning: string | null;
     /** Opened to add an exit: the form for it has the focus. */
@@ -29,7 +35,11 @@ export const CircleField: React.FC<
     commandsOpen: readonly CommandRow[];
     onCommandsOpen: (open: CommandRow[]) => void;
   }
+<<<<<<< HEAD
 > = ({ warning, adding, onOpen, commandsOpen, onCommandsOpen, ...props }) => {
+=======
+> = ({ adding, warning, commandsOpen, onCommandsOpen, ...props }) => {
+>>>>>>> 629ad34b9
   // Two forms can ask the picture for a target; the click is the one's that
   // asked.
   const [asking, setAsking] = useState<"key" | "command">("key");

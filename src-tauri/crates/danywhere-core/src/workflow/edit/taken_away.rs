@@ -198,7 +198,9 @@ fn moves_alike(a: &Workflow, b: &Workflow) -> bool {
 }
 
 /// The exits the picture of `workflow` shows and that of `changed` doesn't,
-/// but for those of a state a command leads to.
+/// but for those of a state a command leads to; also those of a state only a
+/// command led to and none does now. A press that does nothing no picture
+/// shows, and it isn't missing.
 fn no_longer_shown(workflow: &Workflow, changed: &Workflow) -> HashSet<String> {
     let now = shown(changed);
     let by_command = states_of_commands(changed);
@@ -207,11 +209,18 @@ fn no_longer_shown(workflow: &Workflow, changed: &Workflow) -> HashSet<String> {
         .iter()
         .filter(|exit| exit.on != On::Command && !by_command.contains(&exit.from))
         .filter(|exit| !now.contains(&exit.id))
+        .filter(|exit| exit.from != exit.to || !exit.steps.is_empty())
         .map(|exit| exit.id.clone())
         .collect();
     if !missing.is_empty() {
         let before = shown(workflow);
-        missing.retain(|id| before.contains(id));
+        let led_there = states_of_commands(workflow);
+        let exits = changed.exits.iter();
+        let of_commands: HashSet<&str> = exits
+            .filter(|exit| led_there.contains(&exit.from))
+            .map(|exit| exit.id.as_str())
+            .collect();
+        missing.retain(|id| before.contains(id) || of_commands.contains(id.as_str()));
     }
     missing
 }
