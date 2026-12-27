@@ -19,6 +19,7 @@ import { useHistoryVersionStore } from "@/stores/historyVersionStore";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
+import { expectSame } from "@/test/same";
 import { HistorySettings } from "./HistorySettings";
 
 const realSet = globalThis.setTimeout;
@@ -429,7 +430,7 @@ describe("it goes once no Undo can", () => {
       target: { value: "half a note" },
     });
     await listsFollow();
-    expect(document.getElementById("history-entry-2")).toBeNull();
+    expectSame(document.getElementById("history-entry-2"), null);
     expect(holdsText()).toBe(true);
     await pass(12);
     expect(holdsText()).toBe(false);
