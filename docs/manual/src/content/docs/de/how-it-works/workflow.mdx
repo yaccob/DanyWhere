@@ -17,18 +17,18 @@ Die Seite steht unter **Grundeinstellungen › Workflow** und für jedes Profil 
 
 Jeder **Kreis** ist ein Zustand: Der Kreis **0** ist die Ruhe, in der keine Aufnahme läuft, jeder andere Kreis hat eine eigene Nummer. Jeder **Kasten** auf einer Linie zwischen zwei Kreisen ist eine Taste, die sich bewegt, und darunter, was folgt. Die Linie führt zu dem Zustand, in dem du danach bist.
 
-Ein Kasten nennt seine Taste und was sie tut: **drücken**, **loslassen**, **festhalten** für die Haltezeit oder **andere Taste drücken**. Darunter stehen die Schritte, einer pro Zeile, etwa **Textaufnahme starten**, **Textaufnahme abschließen**, **nachbearbeiten** und **einfügen**. Ein Kasten ohne Schritte führt nur zum nächsten Kreis.
+Ein Kasten nennt seine Taste und was sie tut: **drücken**, **loslassen**, **festhalten** für die Haltezeit oder **andere Taste drücken**. Darunter stehen die Schritte, einer pro Zeile, etwa **Textaufnahme starten**, **Textaufnahme abschließen**, **nachbearbeiten** und **einfügen**. Ein Kasten ohne Schritte führt nur zum nächsten Zustand.
 
 Hier einige Kästen eines Macs mit den Tasten einer neuen Installation, so wie die Liste unter dem Diagramm sie zeigt:
 
-| Kreis    | Taste                     | Was geschieht                                                                              | Führt zu           |
-| -------- | ------------------------- | ------------------------------------------------------------------------------------------ | ------------------ |
-| Ruhe (0) | ⌃ Leertaste drücken       | Textaufnahme starten                                                                       | Kreis 1            |
-| Kreis 1  | ⌃ Leertaste loslassen     | Textaufnahme läuft weiter                                                                  | Kreis 4            |
-| Kreis 4  | ⌃ Leertaste drücken       | Textaufnahme abschließen, nachbearbeiten, mit früheren Diktaten, einfügen, Leerzeichen     | zurück in die Ruhe |
-| Kreis 1  | ⌃ Leertaste festhalten    | nichts                                                                                     | Kreis 3            |
-| Kreis 3  | ⌃ Leertaste loslassen     | Textaufnahme abschließen, einfügen, Leerzeichen                                            | zurück in die Ruhe |
-| Kreis 1  | ⇥ drücken                 | Textaufnahme abschließen, Anweisungsaufnahme starten                                       | Kreis 2            |
+| Zustand   | Taste                  | Was geschieht                                                                          | Führt zu           |
+| --------- | ---------------------- | -------------------------------------------------------------------------------------- | ------------------ |
+| Ruhe (0)  | ⌃ Leertaste drücken    | Textaufnahme starten                                                                   | Zustand 1          |
+| Zustand 1 | ⌃ Leertaste loslassen  | Textaufnahme läuft weiter                                                              | Zustand 4          |
+| Zustand 4 | ⌃ Leertaste drücken    | Textaufnahme abschließen, nachbearbeiten, mit früheren Diktaten, einfügen, Leerzeichen | zurück in die Ruhe |
+| Zustand 1 | ⌃ Leertaste festhalten | nichts                                                                                 | Zustand 3          |
+| Zustand 3 | ⌃ Leertaste loslassen  | Textaufnahme abschließen, einfügen, Leerzeichen                                        | zurück in die Ruhe |
+| Zustand 1 | ⇥ drücken              | Textaufnahme abschließen, Anweisungsaufnahme starten                                   | Zustand 2          |
 
 Lies es von der Ruhe aus: Tipp <kbd>⌃ Leertaste</kbd> an, und die Aufnahme läuft, bis du sie erneut antippst; dann wird nachbearbeitet und eingefügt. Hältst du sie stattdessen länger als die Haltezeit, fügt das Loslassen sofort ein. <kbd>⇥</kbd> während der Aufnahme startet die [gesprochene Anweisung](../spoken-instruction/). Unter Windows heißt die Taste <kbd>Strg+Leertaste</kbd>. Unter Linux beginnt das Diagramm mit zwei Tasten, <kbd>Strg+Alt+Leertaste</kbd> und <kbd>Strg+Alt+Umschalt+Leertaste</kbd>.
 
@@ -46,7 +46,7 @@ Mit **Kleiner**, **Größer** und **Auf Breite** über dem Diagramm änderst du 
 
 **Zwischen den Knöpfen und dem Diagramm** nennt die Seite, was sie weggelassen hat: einen Eintrag, der zweimal in einer Liste steht, eine Taste, die sich nicht lesen lässt, und Probleme, die sie im Workflow gefunden hat. Sind es mehrere, nennt sie ihre Zahl, etwa **3 Hinweise**; ein Klick zeigt sie. Auch was aus deiner letzten Änderung wurde, steht dort.
 
-**Unter dem Diagramm** steht eine zugeklappte Zeile, **Als Liste**. Sie enthält dasselbe wie das Diagramm, eine Zeile pro Kasten: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt. Sie ist auch für einen Screenreader da: **Ändern** öffnet dasselbe Feld am Kasten.
+**Unter dem Diagramm** steht eine zugeklappte Zeile, **Als Liste**. Sie enthält dasselbe wie das Diagramm, eine Zeile pro Kasten: der Zustand, den er verlässt, seine Taste, was geschieht und wohin er führt. Sie ist auch für einen Screenreader da: **Ändern** öffnet dasselbe Feld am Kasten.
 
 ## Der Workflow der Grundeinstellungen und der eigene eines Profils
 
@@ -87,7 +87,7 @@ Einen Kasten oder Kreis änderst du dort, wo er ist: Klick ihn an, und daneben �
    - **Die Taste:** Klick oben auf ihre Schaltfläche und drück die neuen Tasten.
    - **Die Haltezeit,** an einem Kasten mit **festhalten**: wie lange die Taste unten bleiben muss. **für alle** ändert sie für jeden solchen Kasten, **nur hier** gibt diesem Kasten eine eigene.
    - **Die Schritte:** Sie stehen im Feld wie im Kasten, einer pro Zeile. **×** nimmt einen Schritt weg, die Pfeile verschieben ihn, und **Einen Schritt hinzufügen** fügt einen hinzu. Klick auf einen Schritt, und du siehst, was er tut und was du für ihn einstellen kannst.
-   - **Das Ziel:** Wähl unter **Führt zu** einen anderen Kreis, oder klick auf **Im Diagramm wählen** und dann auf den Kreis. Solange du wählst, ist das Feld nur eine Zeile, damit es keinen Kreis verdeckt.
+   - **Das Ziel:** Wähl unter **Führt zu** einen anderen Zustand, oder klick auf **Im Diagramm wählen** und dann auf seinen Kreis. Solange du wählst, ist das Feld nur eine Zeile, damit es keinen Kreis verdeckt.
    - **Den Kasten selbst:** **Ausgang entfernen** nimmt ihn weg. Du kannst jeden Kasten entfernen, auch den letzten, der eine Aufnahme beendet. Ohne den Kasten **loslassen** einer Haltetaste läuft die Aufnahme nach dem Loslassen weiter, bis eine andere Taste sie beendet. Wo das keine Taste mehr tut, bekommt der Kreis ein Warndreieck, und **Einfügen** im Overlay und im Tray-Menü beendet die Aufnahme mit ihrem Text.
    - Unter **Mehr** steht, was du seltener brauchst: das **Ereignis**, der Name, die Schritte, die in keinem Kasten stehen, und die Bausteine.
 3. Schließ das Feld mit dem Kreuz, mit <kbd>Esc</kbd> oder mit einem Klick neben die Kästen. Was du darin getippt hast, wird gespeichert.
@@ -96,16 +96,16 @@ Einen Kasten oder Kreis änderst du dort, wo er ist: Klick ihn an, und daneben �
 
 Das Diagramm bleibt beim Ändern, wo es ist: Weder rückt der Kasten, an dem du arbeitest, noch ändert sich die Größe. Hinter einem Ausgang stehen oft mehrere Kästen; nach einer Änderung hat deshalb jeder andere Kasten, der sich mitgeändert hat, einen gestrichelten Rahmen, bis zur nächsten Änderung. Verdeckt das Feld etwas, das du sehen willst, zieh es an seiner Titelzeile weg. Ein Pfeil an seinem Rand sagt, dass es dort weitergeht: Scroll darin.
 
-Um einen Weg aus einem Kreis hinzuzufügen, klick auf den Kreis oder in der Liste auf **Ausgang hinzufügen** neben ihm. Wähl die Taste, was sie bewirkt und wohin sie führt; mit **Im Diagramm wählen** klickst du das Ziel dort an. **Hinzufügen** speichert den Ausgang. Was unter **Bewirkt** steht, hängt vom Kreis ab:
+Um einen Weg aus einem Zustand hinzuzufügen, klick auf seinen Kreis oder in der Liste auf **Ausgang hinzufügen** neben dem Zustand. Wähl die Taste, was sie bewirkt und wohin sie führt; mit **Im Diagramm wählen** klickst du das Ziel dort an. **Hinzufügen** speichert den Ausgang. Was unter **Bewirkt** steht, hängt vom Zustand ab:
 
 - **Ohne laufende Aufnahme**, also in der Ruhe oder in einem Zustand, zu dem eine Taste nur umschaltet, wechselt die Taste den Zustand oder startet eine Text- oder Anweisungsaufnahme. Mehr dazu steht unter [Mit einer Taste umschalten](#mit-einer-taste-umschalten).
-- **Während einer Aufnahme** tut der Ausgang nichts oder das, was ein anderer Ausgang dieses Kreises tut. Wählst du dort unter **Führt zu** **ein neuer Kreis**, braucht er auch eine Taste zurück in die Ruhe. Eine Taste, die eine Aufnahme schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht. Beide teilen sich von da an ihre Schritte: Ein Schritt oder ein Prompt, den du an der einen änderst, gilt auch für die andere.
+- **Während einer Aufnahme** tut der Ausgang nichts oder das, was ein anderer Ausgang dieses Zustands tut. Wählst du dort unter **Führt zu** **einem neuen Zustand**, fragt ein abgesetzter Teil darunter nach dem Weg vom neuen Zustand zurück in die Ruhe; ohne eine Taste dafür speichert die Seite ihn nicht. Eine Taste, die eine Aufnahme schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht. Beide teilen sich von da an ihre Schritte: Ein Schritt oder ein Prompt, den du an der einen änderst, gilt auch für die andere.
 
 **Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Sie steht im Feld jedes solchen Kastens und für den ganzen Workflow als **Halte-Schwellenwert** unter **Vorgaben …** im Reiter **Zeit**.
 
-Mit **Befehlen von außen** steuert ein anderes Programm oder ein Skript DanyWhere ohne Taste, etwa ein Tastenkürzel deines Desktops oder ein Knopf an einem anderen Gerät. Es startet DanyWhere mit `--toggle-transcription` oder `--toggle-post-process`; in der Ruhe beginnt damit eine Textaufnahme, und in einem Kreis, in dem eine Aufnahme zu sehen ist, wird sie abgeschlossen. Das gilt nur in Kreisen, die den Befehl haben. Ein Kreis, den du hinzufügst, hat zuerst keinen: Dort bewirkt der Befehl nichts und die Aufnahme läuft weiter, bis du den Befehl hinzufügst oder eine Taste drückst, die sie beendet. In seinem Feld steht dann „Ein Befehl von außen beendet die Aufnahme hier nicht.“ Das Diagramm zeichnet sie nicht. Klick auf einen Kreis und öffne am Ende seines Feldes **Befehle von außen**: Dort wählst du den Befehl und wohin er führt, entfernst ihn oder fügst mit **Befehl hinzufügen** einen hinzu. Befehle in Kreisen, die das Diagramm nicht zeigt, stehen im Feld von Kreis 0 in einer eigenen Zeile.
+Mit **Befehlen von außen** steuert ein anderes Programm oder ein Skript DanyWhere ohne Taste, etwa ein Tastenkürzel deines Desktops oder ein Knopf an einem anderen Gerät. Es startet DanyWhere mit `--toggle-transcription` oder `--toggle-post-process`; in der Ruhe beginnt damit eine Textaufnahme, und in einem Zustand, in dem eine Aufnahme zu sehen ist, wird sie abgeschlossen. Das gilt nur in Zuständen, die den Befehl haben. Ein Zustand, den du hinzufügst, hat zuerst keinen: Dort bewirkt der Befehl nichts und die Aufnahme läuft weiter, bis du den Befehl hinzufügst oder eine Taste drückst, die sie beendet. In seinem Feld steht dann „Ein Befehl von außen beendet die Aufnahme hier nicht.“ Das Diagramm zeichnet sie nicht. Klick auf einen Kreis und öffne am Ende seines Feldes **Befehle von außen**: Dort wählst du den Befehl und wohin er führt, entfernst ihn oder fügst mit **Befehl hinzufügen** einen hinzu. Befehle in Zuständen, die das Diagramm nicht zeigt, stehen im Feld von Zustand 0 in einer eigenen Zeile.
 
-Die Schritte, die jedes Ende ausmachen, bleiben grau und lassen sich nicht wegnehmen. Die Seite lehnt eine Änderung ab, nach der weder eine Taste noch ein Befehl von außen zurück zur Ruhe führt oder eine Taste in einem Kreis zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat unter **Mehr** einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
+Die Schritte, die jedes Ende ausmachen, bleiben grau und lassen sich nicht wegnehmen. Die Seite lehnt eine Änderung ab, nach der weder eine Taste noch ein Befehl von außen zurück zur Ruhe führt oder eine Taste in einem Zustand zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat unter **Mehr** einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
 
 **Rückgängig** über dem Diagramm oder <kbd>⌘Z</kbd> (<kbd>Strg+Z</kbd> unter Windows und Linux) nimmt deine Änderungen eine nach der anderen zurück, solange du auf der Seite bleibst. Triffst du unter **Nachbearbeitung** eine andere Wahl, nimmt Rückgängig nicht mehr zurück, was du davor geändert hast. **Ausgangsbild**, unter **Vorlage …**, geht zum Anfang zurück:
 
@@ -131,32 +131,32 @@ So legst du einen Zustand an:
 <Steps>
 
 1. Klick im Diagramm auf den Kreis **0**, die Ruhe.
-2. Klick auf **Taste wählen** und drück die Taste, die umschalten soll, etwa <kbd>⌃F9</kbd> (<kbd>Strg+F9</kbd> unter Windows und Linux). **Bewirkt** steht schon auf **nur in einen anderen Zustand wechseln** und **Führt zu** auf **ein neuer Kreis**.
-3. Gib dem Zustand unter **Name** einen Namen, wenn du magst, etwa „Anweisungen“.
-4. Klick auf **Hinzufügen**. Dieselbe Taste führt auch zurück; mit **Rücktaste wählen** nimmst du vorher eine andere.
+2. Klick auf **Taste wählen** und drück die Taste, die umschalten soll, etwa <kbd>⌃F9</kbd> (<kbd>Strg+F9</kbd> unter Windows und Linux). **Bewirkt** steht schon auf **nur in einen anderen Zustand wechseln** und **Führt zu** auf **einem neuen Zustand**.
+3. Gib dem Zustand unter **Name des neuen Zustands** einen Namen, wenn du magst, etwa „Anweisungen“.
+4. Klick auf **Hinzufügen**. Damit entstehen zwei Wege: einer hin und einer vom neuen Zustand zurück in die Ruhe, mit derselben Taste. Mit **Andere Taste wählen** nimmst du für den Rückweg vorher eine andere.
 
 </Steps>
 
-Dann sagst du, was deine Tasten dort tun: Klick auf den neuen Kreis und füg einen Ausgang hinzu. Wähl die Taste und unter **Bewirkt** **Textaufnahme starten** oder **Anweisungsaufnahme starten**. Wohin die Aufnahme führt, entscheidet, was danach gilt:
+Dann sagst du, was deine Tasten dort tun: Klick auf den Kreis des neuen Zustands und füg einen Ausgang hinzu. Wähl die Taste und unter **Bewirkt** **Textaufnahme starten** oder **Anweisungsaufnahme starten**. Wohin die Aufnahme führt, entscheidet, was danach gilt:
 
-- **ein neuer Kreis**: Die Aufnahme endet mit derselben Taste, und du bist wieder in deinem Zustand. So bleibt er über mehrere Diktate. **Endet wie** sagt, was mit dem Text geschieht. Einen eigenen Schluss kann so ein Zweig noch nicht haben: Er endet genau wie einer der vorhandenen, und wenn du dessen Schritte änderst, ändern sie sich an beiden Stellen.
-- **ein vorhandener Kreis**: Die Aufnahme läuft weiter wie jede andere, die dorthin führt, und endet wie sie, meist in der Ruhe. Setzt der Kreis eine gehaltene Taste voraus, sagt das Feld es und schlägt den Kreis vor, in dem die Aufnahme ohne sie weiterläuft.
+- zu **einem neuen Zustand**: Die Aufnahme endet mit derselben Taste, und du bist wieder in deinem Zustand. So bleibt er über mehrere Diktate. **Endet wie** sagt, was mit dem Text geschieht. Einen eigenen Schluss kann so ein Zweig noch nicht haben: Er endet genau wie einer der vorhandenen, und wenn du dessen Schritte änderst, ändern sie sich an beiden Stellen.
+- zu einem vorhandenen Zustand: Die Aufnahme läuft weiter wie jede andere, die dorthin führt, und endet wie sie, meist in der Ruhe. Setzt er eine gehaltene Taste voraus, sagt das Feld es und schlägt den Zustand vor, in dem die Aufnahme ohne sie weiterläuft.
 
 **Als Präfix** benutzt du einen Zustand, wenn jede seiner Tasten aus ihm hinausführt: erst <kbd>⌃F9</kbd>, dann <kbd>T</kbd>, und eine Textaufnahme beginnt, die in der Ruhe endet. In einem Zustand darf eine Taste auch ein einzelner Buchstabe sein, in der Ruhe unter Windows und Linux nicht. Solange der Zustand gilt, kannst du diesen Buchstaben nicht tippen; das Feld sagt dir, welchen.
 
-**Nur solange du eine Taste hältst**, gilt der Zustand, wenn das Loslassen hinausführt: Klick auf den Kasten der Rücktaste, dann auf **Mehr**, und stell das **Ereignis** auf **loslassen**. Nimm dafür eine Taste ohne <kbd>⌃</kbd>, <kbd>⌥</kbd>, <kbd>⇧</kbd> oder <kbd>⌘</kbd>, etwa <kbd>F9</kbd>: Eine Zusatztaste, die du weiter hältst, zählt bei jeder anderen Taste mit, aus <kbd>T</kbd> würde <kbd>⌃T</kbd>.
+**Nur solange du eine Taste hältst**, gilt der Zustand, wenn das Loslassen hinausführt: Klick auf den Kasten der Taste, die zurückführt, dann auf **Mehr**, und stell das **Ereignis** auf **loslassen**. Nimm dafür eine Taste ohne <kbd>⌃</kbd>, <kbd>⌥</kbd>, <kbd>⇧</kbd> oder <kbd>⌘</kbd>, etwa <kbd>F9</kbd>: Eine Zusatztaste, die du weiter hältst, zählt bei jeder anderen Taste mit, aus <kbd>T</kbd> würde <kbd>⌃T</kbd>.
 
 **So kommst du zurück:** mit der Taste, die hinausführt, oder mit **Zurück in die Ruhe** im Tray-Menü. Brichst du eine Aufnahme ab, bist du wieder in dem Zustand, aus dem sie kam. Nach einem Start von DanyWhere gilt immer die Ruhe, ebenso nach einer Änderung am Workflow. Wechselt das Profil, merkt sich jeder Workflow seinen Zustand.
 
-**Wo du ihn siehst:** Beim Umschalten zeigt das Overlay kurz den Namen des Zustands, und das Tray nennt ihn, solange er gilt. Steht dort gerade ein Diktat, kommt der Name danach. Ist das Overlay aus und kein Symbol im Tray zu sehen, sagt es eine Benachrichtigung. Im Diagramm steht der Name unter dem Kreis. Ändern oder leeren kannst du ihn im Feld des Kreises; ohne Namen steht dort die Nummer. Auch ein Kreis, in dem aufgenommen wird, kann einen Namen haben, er steht nur im Diagramm.
+**Wo du ihn siehst:** Beim Umschalten zeigt das Overlay kurz den Namen des Zustands, und das Tray nennt ihn, solange er gilt. Steht dort gerade ein Diktat, kommt der Name danach. Ist das Overlay aus und kein Symbol im Tray zu sehen, sagt es eine Benachrichtigung. Im Diagramm steht der Name unter dem Kreis. Ändern oder leeren kannst du ihn im Feld des Zustands; ohne Namen steht dort die Nummer. Auch ein Zustand, in dem aufgenommen wird, kann einen Namen haben, er steht nur im Diagramm.
 
-**Entfernen** kannst du einen Zustand an dem Kasten, der zu ihm führt: **Ausgang entfernen**. Führt sonst nichts dorthin, verschwindet der Kreis mit allem, was nur über ihn erreichbar war. **Rückgängig** holt alles zurück, auch den Namen.
+**Entfernen** kannst du einen Zustand an dem Kasten, der zu ihm führt: **Ausgang entfernen**. Führt sonst nichts dorthin, verschwindet der Zustand mit allem, was nur über ihn erreichbar war. **Rückgängig** holt alles zurück, auch den Namen.
 
 ## Einen Kasten finden
 
 In einem großen Diagramm führt **Finden** dich zu einem Kasten oder Kreis. Klick auf den Knopf über dem Diagramm, oder drück im Diagramm <kbd>F</kbd>.
 
-1. Tipp ein, was du suchst: eine Taste, etwas, das ein Kasten tut (**einfügen**), den Namen eines Prompts oder eine Nummer (**Kreis 12**). Die Liste wird dabei kürzer.
+1. Tipp ein, was du suchst: eine Taste, etwas, das ein Kasten tut (**einfügen**), den Namen eines Prompts oder eine Nummer (**Zustand 12**). Die Liste wird dabei kürzer.
 2. Geh mit <kbd>↑</kbd> und <kbd>↓</kbd> durch die Liste und drück <kbd>Eingabe</kbd>, oder klick auf den Eintrag.
 
 Das Fenster schließt sich, und der Kasten ist in Sicht und hat den dicken Rahmen. Ändern kannst du ihn mit <kbd>Eingabe</kbd> oder einem Klick.
@@ -165,16 +165,16 @@ Oder klick auf **Taste drücken** und drück dann die Taste, die du suchst: Die 
 
 ## Das Diagramm mit der Tastatur bedienen
 
-Im Diagramm geht alles auch ohne Maus. Drück <kbd>Tab</kbd>, bis das Diagramm einen Rahmen hat; es ist ein einziger Halt, und <kbd>Tab</kbd> führt danach weiter. Darin stehst du immer auf einem Kasten oder Kreis, der einen dicken Rahmen hat. Der Satz über dem Diagramm sagt, wo du bist, zum Beispiel **Control+Leertaste loslassen: Textaufnahme läuft weiter. Führt zu Kreis 4. Kasten 3 von 3 in Kreis 1.** Ein Screenreader liest denselben Satz vor.
+Im Diagramm geht alles auch ohne Maus. Drück <kbd>Tab</kbd>, bis das Diagramm einen Rahmen hat; es ist ein einziger Halt, und <kbd>Tab</kbd> führt danach weiter. Darin stehst du immer auf einem Kasten oder Kreis, der einen dicken Rahmen hat. Der Satz über dem Diagramm sagt, wo du bist, zum Beispiel **Control+Leertaste loslassen: Textaufnahme läuft weiter. Führt zu Zustand 4. Kasten 3 von 3 in Zustand 1.** Ein Screenreader liest denselben Satz vor.
 
 | Taste | Was sie tut |
 | --- | --- |
 | <kbd>→</kbd> | geht der Linie nach: vom Kreis zu seinem ersten Kasten, vom Kasten zum Kreis, zu dem er führt |
 | <kbd>←</kbd> | geht zurück, woher du kamst |
-| <kbd>↑</kbd> <kbd>↓</kbd> | gehen zum nächsten Kasten desselben Kreises oder von Kreis zu Kreis nach der Nummer |
-| <kbd>Pos1</kbd> (am Mac <kbd>fn ←</kbd>) | geht zu Kreis 0, der Ruhe |
+| <kbd>↑</kbd> <kbd>↓</kbd> | gehen zum nächsten Kasten desselben Zustands oder von Zustand zu Zustand nach der Nummer |
+| <kbd>Pos1</kbd> (am Mac <kbd>fn ←</kbd>) | geht zu Zustand 0, der Ruhe |
 | <kbd>Eingabe</kbd> | öffnet das Feld am Kasten; am Kreis das Feld für einen neuen Kasten |
-| <kbd>N</kbd> | öffnet das Feld für einen neuen Kasten am selben Kreis |
+| <kbd>N</kbd> | öffnet das Feld für einen neuen Kasten am selben Zustand |
 | <kbd>⌫</kbd> oder <kbd>Entf</kbd> | löscht den Kasten, ohne zu fragen |
 | <kbd>⌘Z</kbd> (<kbd>Strg+Z</kbd> unter Windows und Linux) | nimmt die letzte Änderung zurück |
 | <kbd>F</kbd> | öffnet [Finden](#einen-kasten-finden); mit <kbd>⌘</kbd> oder <kbd>Strg</kbd> bleibt es die Suche im Verlauf |
