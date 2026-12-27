@@ -513,39 +513,42 @@ const chooseKey = () =>
   );
 
 describe("on the page Workflow", () => {
-  test("an exit begun in one profile stays there with its key", async () => {
+  test("an exit begun goes with its field: turned to another profile or page and back, nothing is there", async () => {
     await start();
     mockWorkflow();
     const form = () => screen.queryByTestId("workflow-add");
-    await show(page(WORK, "workflow"));
-    await workflowShown();
-    await beginExit();
-    await chooseKey();
-    await pressKeys("ControlLeft", "KeyE");
-    expect(form()!.textContent).not.toContain(
-      i18n.t("settings.workflow.edit.noKeyYet"),
-    );
-    const begun = form()!.textContent;
+    for (const away of [page(HOME, "workflow"), page(WORK, "models")]) {
+      await show(page(WORK, "workflow"));
+      await workflowShown();
+      await beginExit();
+      const fresh = form()!.textContent;
+      await chooseKey();
+      await pressKeys("ControlLeft", "KeyE");
+      const name = within(form()!).getByLabelText(
+        i18n.t("settings.workflow.edit.newStateName"),
+      ) as HTMLInputElement;
+      await type(name, "English");
+      expect(form()!.textContent === fresh).toBe(false);
 
-    await show(page(HOME, "workflow"));
-    await workflowShown();
-    expect(form() === null).toBe(true);
-    await beginExit();
-    expect(form()!.textContent === begun).toBe(false);
+      await show(away);
+      if ("page" in away && away.page === "workflow") {
+        await workflowShown();
+        await beginExit();
+        expect(form()!.textContent).toBe(fresh);
+      } else expect(form() === null).toBe(true);
 
-    await show(page(WORK, "workflow"));
-    await workflowShown();
-    await beginExit();
-    expect(form()!.textContent === begun).toBe(true);
-    await press(
-      within(form()!).getByRole("button", {
-        name: i18n.t("settings.workflow.edit.addConfirm"),
-      }),
-    );
-    const [scope, edit] = callsOf("editWorkflow")[0];
-    expect(scope).toEqual(work);
-    expect(JSON.stringify(edit)).toContain('"keys":"ctrl+e"');
-    expect(form() === null).toBe(true);
+      await show(page(WORK, "workflow"));
+      await workflowShown();
+      await beginExit();
+      expect(form()!.textContent).toBe(fresh);
+      expect(form()!.querySelector("input")?.value).toBe("");
+      expect(callsOf("editWorkflow")).toEqual([]);
+      await press(
+        within(form()!).getByRole("button", {
+          name: i18n.t("settings.workflow.edit.cancel"),
+        }),
+      );
+    }
   }, 30_000);
 
   test("a key being recorded for one profile is recorded for no other", async () => {
@@ -563,51 +566,6 @@ describe("on the page Workflow", () => {
     await workflowShown();
     await beginExit();
     expect(screen.getByTestId("workflow-add").textContent).toContain(
-      i18n.t("settings.workflow.edit.noKeyYet"),
-    );
-  }, 30_000);
-
-  test("an exit begun in a profile goes once the workflow it follows is replaced, not one begun in a workflow of its own", async () => {
-    await start({ homeOwn: ["workflow"] });
-    mockWorkflow();
-    mockCommand("applyWorkflowTemplate", async () => ok({}));
-    const form = () => screen.queryByTestId("workflow-add");
-    for (const profile of [WORK, HOME]) {
-      await show(page(profile, "workflow"));
-      await workflowShown();
-      await beginExit();
-      await chooseKey();
-      await pressKeys("ControlLeft", "KeyE");
-      expect(form()!.textContent).not.toContain(
-        i18n.t("settings.workflow.edit.noKeyYet"),
-      );
-    }
-
-    await show({ kind: "defaults", page: "workflow" });
-    await workflowShown();
-    await openPanel("template");
-    await press(
-      screen.getByRole("button", {
-        name: i18n.t("settings.workflow.templates.names.separate_keys"),
-      }),
-    );
-    await press(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: i18n.t("settings.workflow.templates.yes"),
-      }),
-    );
-    expect(callsOf("applyWorkflowTemplate").length).toBe(1);
-
-    await show(page(HOME, "workflow"));
-    await workflowShown();
-    await beginExit();
-    expect(form()!.textContent).not.toContain(
-      i18n.t("settings.workflow.edit.noKeyYet"),
-    );
-    await show(page(WORK, "workflow"));
-    await workflowShown();
-    await beginExit();
-    expect(form()!.textContent).toContain(
       i18n.t("settings.workflow.edit.noKeyYet"),
     );
   }, 30_000);

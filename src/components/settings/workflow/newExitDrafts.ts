@@ -1,71 +1,99 @@
 /**
- * DanyWhere: under which names the page "Workflow" keeps the exits begun and
- * not added (`useScopedDraft`): one per form of a circle's field, by the
- * circles of the workflow it stands for. A form in which something is chosen
- * counts as text typed and not saved (`hasBegun`), so a restart by itself
- * waits for it and one asked for says that it goes.
+ * DanyWhere: the exits begun on the page "Workflow" and not added
+ * (`useScopedDraft`), one per form of a circle's field. What is begun belongs
+ * to the field it was begun in, by the field's opening and never by its
+ * circle's number, which the program gives to the next new circle once this
+ * one is deleted. It lives as long as that field is open at that circle:
+ * whatever draws the picture anew leaves it, since the person closed nothing;
+ * closing the field, opening it at another part, leaving the page and "Undo"
+ * end it, so a field always opens empty (`endDrafts`). A form in which
+ * something is chosen counts as text typed and not saved (`hasBegun`), so a
+ * restart by itself waits for it and one asked for says that it goes.
  */
+import { createContext, useContext } from "react";
 import type { WorkflowEditing } from "@/bindings";
-import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
+import { useScopedDraft } from "@/hooks/useScopedDraft";
+import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
+import { changeDrafts } from "@/stores/scopedDraftStore";
 import { phaseOfCircle } from "./circleFacts";
+import type { Renumbered } from "./followPicture";
 
 /** What all their names begin with. */
 export const NEW_EXIT_DRAFTS = "workflow/add/";
+
+/** Which opening of the field the forms stand in. */
+export const FieldOpening = createContext(0);
 
 /** The form for a key out of a circle without a recording, the one out of
  * any other, and the one for a command from outside. */
 type Form = "state" | "key" | "command";
 
-/** The name of what is begun in `form` at `circles`. */
-export const newExitDraft = (
-  circles: readonly number[],
+const draftsOfOpening = (opening: number) => `${NEW_EXIT_DRAFTS}${opening}/`;
+
+/** The name of what is begun in `form` of the field around. */
+export const useNewExitName = (form: Form): string =>
+  `${draftsOfOpening(useContext(FieldOpening))}${form}`;
+
+/** As `useScopedDraft`, for what is begun in `form`; a part that went with a
+ * circle or an exit of the workflow (`renumberDrafts`) is as in `fresh`. */
+export const useNewExitDraft = <T extends object>(
   form: Form,
-): string => {
-  const at = circles.join(",");
-  switch (form) {
-    case "state":
-      return `${NEW_EXIT_DRAFTS}state/${at}`;
-    case "key":
-      return `${NEW_EXIT_DRAFTS}${at}`;
-    case "command":
-      return `${NEW_EXIT_DRAFTS}${at}/command`;
-  }
+  fresh: T,
+  unsaved: (form: T) => boolean,
+): [T, (next: T | ((now: T) => T)) => void] => {
+  const [kept, setKept] = useScopedDraft<T>(useNewExitName(form), fresh, {
+    unsaved: (value) => unsaved({ ...fresh, ...value }),
+  });
+  return [
+    { ...fresh, ...kept },
+    (next) =>
+      setKept(
+        typeof next === "function" ? (now) => next({ ...fresh, ...now }) : next,
+      ),
+  ];
 };
+
+/** The field opened as `opening` is closed: what was begun in it at `place`
+ * is over. */
+export const endDrafts = (place: string, opening: number): void =>
+  changeDrafts(place, draftsOfOpening(opening), () => null);
+
+/** The parts of a form that name a circle, and those that name an exit. */
+const CIRCLES = ["from", "to", "backTo"];
+const EXITS = ["does", "like", "backLike"];
+
+/** The picture was drawn anew, and the program may have numbered the circles
+ * and exits otherwise: what is chosen at `place` still names the same ones,
+ * and one that is gone is no longer chosen. */
+export const renumberDrafts = (
+  place: string,
+  { circles, exits }: Renumbered,
+): void =>
+  changeDrafts(place, NEW_EXIT_DRAFTS, (value) => {
+    if (typeof value !== "object" || value === null) return value;
+    const parts = Object.entries(value).flatMap(([part, was]) => {
+      const is = CIRCLES.includes(part)
+        ? circles.get(was)
+        : EXITS.includes(part)
+          ? exits.get(was)
+          : undefined;
+      // What the workflow before didn't have is no number: a new circle, a
+      // step that starts a recording.
+      if (is === undefined) return [[part, was]];
+      return is === null ? [] : [[part, is]];
+    });
+    const next: Record<string, unknown> = Object.fromEntries(parts);
+    const same = Object.entries(value).every(([part, was]) =>
+      Object.is(next[part], was),
+    );
+    return same ? value : next;
+  });
 
 /** Whether no recording runs in `circle`: its field has the form "state". */
 export const isIdle = (
   editing: WorkflowEditing,
   { circles }: Pick<DrawnCircle, "circles">,
 ): boolean => circles.every((one) => phaseOfCircle(editing, one) === "idle");
-
-/** A name as `newExitDraft` makes it: the form "state" or another, the
- * circles, and what follows them. */
-const NAME = new RegExp(`^${NEW_EXIT_DRAFTS}(state/)?([\\d,]+)(/.+)?$`);
-
-/** The name under which a field of the picture shows what is kept as `name`;
- * `null` where none does. The picture draws circles that do the same as one,
- * so a change may put a circle together with another or apart from it: what
- * is begun there is then found at the drawn circle that stands for it. */
-export const draftShownAs = (
-  name: string,
-  editing: WorkflowEditing,
-  { states }: Pick<Drawn, "states">,
-): string | null => {
-  const [, state = "", at = "", rest = ""] = NAME.exec(name) ?? [];
-  const circles = at.split(",").map(Number);
-  // A command's form is at every circle, a key's of one kind at each.
-  const having = states.filter(
-    (circle) => rest !== "" || isIdle(editing, circle) === (state !== ""),
-  );
-  const shown =
-    having.find((circle) => circle.circles.join(",") === at) ??
-    having.find((circle) =>
-      circle.circles.some((one) => circles.includes(one)),
-    );
-  return shown
-    ? `${NEW_EXIT_DRAFTS}${state}${shown.circles.join(",")}${rest}`
-    : null;
-};
 
 /** Whether anything in `form` is chosen otherwise than in `fresh`, as it
  * opens. */
