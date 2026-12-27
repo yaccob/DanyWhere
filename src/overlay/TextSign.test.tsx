@@ -247,7 +247,7 @@ describe("➤, where the dictation's text goes", () => {
       along: { to: OPENAI, via: null },
     });
     expect(plane()!.getAttribute("aria-label")).toBe(
-      "The server didn't post-process, so this computer asks the profile's provider. The text goes to “OpenAI” (United States) for post-processing.",
+      "The server didn't post-process, so this computer asks the configured provider. The text goes to “OpenAI” (United States) for post-processing.",
     );
   });
 
