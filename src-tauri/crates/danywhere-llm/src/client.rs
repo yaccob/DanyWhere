@@ -35,7 +35,9 @@ use body::{
 // `post_process_failure::classify_llm_error`.
 use danywhere_core::answer_limits;
 use danywhere_core::post_process_effort::{endpoint_key, EffortMemory};
-use danywhere_core::post_process_failure::{STATUS_ERROR_PREFIX, TRUNCATED_ERROR_PREFIX};
+use danywhere_core::post_process_failure::{
+    INCOMPLETE_PREFIX, STATUS_ERROR_PREFIX, TRUNCATED_ERROR_PREFIX,
+};
 use danywhere_core::settings::{PostProcessApiFormat, PostProcessProvider};
 use log::debug;
 use serde_json::Value;
@@ -227,17 +229,43 @@ pub async fn send_chat_completion_with_schema(
     // A response cut off at the provider's output limit is incomplete; pasting
     // it would silently drop the end of the dictation (or, for structured
     // output, paste unparseable JSON).
-    if choice.finish_reason.as_deref() == Some("length") {
-        return Err(format!(
-            "{} at the provider's output token limit",
-            TRUNCATED_ERROR_PREFIX
-        ));
+    if let Some(error) = choice.finish_reason.as_deref().and_then(ended_early) {
+        return Err(error);
     }
 
     Ok(Completion {
         content: choice.message.content,
         effort_ignored,
     })
+}
+
+/// DanyWhere: the error of a chat completion whose `finish_reason` says that
+/// the answer ended before its text was whole; `None` for every other, also
+/// one no provider we know of names. Cut off at a limit: OpenAI and most
+/// others (`length`), Mistral (`model_length`), Z.ai
+/// (`model_context_window_exceeded`), endpoints that pass on the model's own
+/// word (`max_tokens`). Stopped by a filter or a failure: OpenAI, OpenRouter
+/// and Gemini (`content_filter`, at Gemini with the filter's name behind it),
+/// Z.ai (`sensitive`, `network_error`), OpenRouter and Mistral (`error`),
+/// DeepSeek (`insufficient_system_resource`).
+fn ended_early(finish_reason: &str) -> Option<String> {
+    let reason = finish_reason
+        .split(':')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    match reason.as_str() {
+        "length" | "max_tokens" | "model_length" | "model_context_window_exceeded" => Some(
+            format!("{TRUNCATED_ERROR_PREFIX} at the provider's output token limit"),
+        ),
+        "content_filter"
+        | "sensitive"
+        | "error"
+        | "network_error"
+        | "insufficient_system_resource" => Some(format!("{INCOMPLETE_PREFIX}{reason}")),
+        _ => None,
+    }
 }
 
 /// Send a single-prompt request to an Anthropic Messages API (`/messages`).
@@ -316,6 +344,9 @@ async fn send_anthropic_message(
         Some("model_context_window_exceeded") => {
             return Err(format!("{TRUNCATED_ERROR_PREFIX} at the context window"));
         }
+        // DanyWhere: Claude's classifiers stopped the answer; what is there
+        // of it is a piece.
+        Some(reason @ "refusal") => return Err(format!("{INCOMPLETE_PREFIX}{reason}")),
         _ => {}
     }
 
@@ -579,6 +610,91 @@ mod tests {
         )
         .await;
         assert!(result.unwrap_err().contains("truncated"));
+    }
+
+    /// What a provider says of an answer that ended before its text was
+    /// whole: Mistral (`model_length`, `error`), DeepSeek
+    /// (`insufficient_system_resource`), Z.ai (`sensitive`,
+    /// `model_context_window_exceeded`, `network_error`), OpenAI, OpenRouter
+    /// and Gemini (`content_filter`, `error`), Anthropic (`refusal`).
+    #[tokio::test]
+    async fn an_answer_that_ended_early_never_counts_as_the_text() {
+        let chat = |reason: &str| {
+            format!(
+                r#"{{"choices":[{{"message":{{"content":"Cut off"}},"finish_reason":"{reason}"}}]}}"#
+            )
+        };
+        let mut taken = Vec::new();
+        for reason in [
+            "length",
+            "max_tokens",
+            "MAX_TOKENS",
+            "model_length",
+            "model_context_window_exceeded",
+            "content_filter",
+            "content_filter: SAFETY",
+            "sensitive",
+            "error",
+            "network_error",
+            "insufficient_system_resource",
+        ] {
+            let base_url = serve_one_response("200 OK", &chat(reason)).await;
+            let reply = send_chat_completion(
+                &provider("custom", &base_url),
+                "key".to_string(),
+                "test-model",
+                "raw text".to_string(),
+                &ReasoningRequest::default(),
+            )
+            .await;
+            if reply.is_ok() {
+                taken.push(reason);
+            }
+        }
+        let messages = r#"{"type":"message","stop_reason":"refusal","content":[{"type":"text","text":"Cut off"}]}"#;
+        let base_url = serve_one_response("200 OK", messages).await;
+        let reply = send_chat_completion(
+            &anthropic_format_provider(&base_url),
+            "key".to_string(),
+            "claude-haiku",
+            "raw text".to_string(),
+            &ReasoningRequest::default(),
+        )
+        .await;
+        if reply.is_ok() {
+            taken.push("refusal");
+        }
+        assert_eq!(taken, Vec::<&str>::new());
+    }
+
+    /// Whatever else a provider calls the end of a whole answer, the text
+    /// goes in.
+    #[tokio::test]
+    async fn a_whole_answer_counts_whatever_its_end_is_called() {
+        for reason in [
+            r#""stop""#,
+            r#""STOP""#,
+            r#""eos""#,
+            r#""end_turn""#,
+            r#""stop_sequence""#,
+            r#""""#,
+            "null",
+        ] {
+            let body = format!(
+                r#"{{"choices":[{{"message":{{"content":"Whole"}},"finish_reason":{reason}}}]}}"#
+            );
+            let base_url = serve_one_response("200 OK", &body).await;
+            let reply = send_chat_completion(
+                &provider("custom", &base_url),
+                "key".to_string(),
+                "test-model",
+                "raw text".to_string(),
+                &ReasoningRequest::default(),
+            )
+            .await;
+            let content = reply.ok().and_then(|reply| reply.content);
+            assert_eq!(content.as_deref(), Some("Whole"), "{reason}");
+        }
     }
 
     /// DanyWhere: what the post-processing notice makes of the error this
