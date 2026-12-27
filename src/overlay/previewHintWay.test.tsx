@@ -23,7 +23,8 @@ for (const language of readdirSync(LOCALES).sort()) {
     const way = [
       names.sidebar.areas.defaults,
       names.sidebar.workflow,
-      names.settings.workflow.bar.defaults,
+      // The button's name with its dots on one line, as "Vorgaben …" in German.
+      names.settings.workflow.bar.defaults.replace(" \u2026", "\u00a0\u2026"),
       names.settings.workflow.defaults.tabs.recording,
     ].join(" › ");
     expect(

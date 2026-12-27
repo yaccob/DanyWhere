@@ -13,8 +13,8 @@ import { expectSame } from "@/test/same";
 
 const MISSING: PreviewHint = { model: "Nemotron Streaming 3.5" };
 const LINES = [
-  "No live preview: Nemotron Streaming 3.5 isn\u2019t downloaded.",
-  "Download: Advanced \u203a Output \u203a Live Preview with Any Speech Model",
+  "No live preview: Nemotron Streaming 3.5 isn't downloaded.",
+  "Download: Defaults \u203a Workflow \u203a Defaults\u00a0\u2026 \u203a Recording",
 ];
 const KEYS: KeyLockHint = {
   kind: "ends",

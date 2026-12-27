@@ -17,7 +17,9 @@ export const PreviewHintLines: React.FC<{ hint: PreviewHint }> = ({ hint }) => {
   const place = settingPathInDefaults("live_preview_beside_model", t)
     .split(" › ")
     .slice(0, -1)
-    .join(" › ");
+    .join(" › ")
+    // A no-break space: the dots of a button's name never begin a line.
+    .replace(/ …/g, "\u00a0…");
   return (
     <div className="slock spreview" role="status">
       <CaptionsOff className="slock-glyph" aria-hidden="true" />
