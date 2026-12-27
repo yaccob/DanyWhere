@@ -128,7 +128,7 @@ pub mod evaluator;
 pub(crate) mod from_lists;
 mod impossible;
 mod kept;
-mod keys;
+pub(crate) mod keys;
 pub mod keys_at;
 mod meaning;
 mod merge;
