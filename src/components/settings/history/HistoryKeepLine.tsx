@@ -9,6 +9,7 @@ import { useSettings } from "../../../hooks/useSettings";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { goingOf, isShorter, KEEP_OPTIONS, keepKey } from "./historyClear";
+import { undosOver } from "./undoClearing";
 
 export const HistoryKeepLine: React.FC = () => {
   const { t } = useTranslation();
@@ -53,6 +54,7 @@ export const HistoryKeepLine: React.FC = () => {
     }
     setBusy(true);
     try {
+      await undosOver();
       const result = await commands.countHistoryBeyond(choice);
       if (result.status !== "ok") {
         setFailed(true);

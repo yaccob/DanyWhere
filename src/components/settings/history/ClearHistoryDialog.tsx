@@ -18,6 +18,7 @@ import {
   type Age,
   type Extent,
 } from "./historyClear";
+import { undosOver } from "./undoClearing";
 
 interface ClearHistoryDialogProps {
   open: boolean;
@@ -96,8 +97,8 @@ export const ClearHistoryDialog: React.FC<ClearHistoryDialogProps> = ({
       nowSeconds(),
       null,
     );
-    void commands
-      .countHistoryToClear(request)
+    void undosOver()
+      .then(() => commands.countHistoryToClear(request))
       .then((result) => {
         if (ask !== asked.current) return;
         if (result.status === "ok") {

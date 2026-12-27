@@ -14,9 +14,11 @@ import React from "react";
 import i18n from "i18next";
 import type { ClearCount, ClearRequest, HistoryEntry } from "@/bindings";
 import { HistorySettings } from "./HistorySettings";
+import { NO_WORK } from "./entryWork";
 import { keepRecordingTooltip } from "./keepRecording";
 import { StorageSettings } from "../application/StorageSettings";
 import { useHistoryClearStore } from "@/stores/historyClearStore";
+import { useHistoryEntryStore } from "@/stores/historyEntryStore";
 import { askedOfTheOther, asWindow } from "@/test/windows";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
@@ -101,10 +103,12 @@ const deleteButton = () =>
 beforeEach(() => {
   localStorage.clear();
   useHistoryClearStore.setState({ notice: null });
+  useHistoryEntryStore.setState({ notices: [] });
 });
 afterEach(() => {
   localStorage.clear();
   useHistoryClearStore.setState({ notice: null });
+  useHistoryEntryStore.setState({ notices: [] });
 });
 
 test("an Undo that failed can be asked for again", async () => {
@@ -120,6 +124,88 @@ test("an Undo that failed can be asked for again", async () => {
   await press(undo());
   expect(callsOf("undoHistoryClear")).toEqual([[8], [8]]);
   expect(useHistoryClearStore.getState().notice).toBe(null);
+});
+
+// What an "Undo" brings back is in History only once it is over, and a
+// clearing is held to the newest entry counted, not to each: one that came
+// back after the count would go without having been named.
+describe("a question beside an Undo under way", () => {
+  /** An "Undo" that brings three entries back once `over` is called, or
+   * fails then. */
+  const undoing = (fails = false) => {
+    const undo = { back: false, over: () => {} };
+    mockCommand("undoHistoryClear", async () => {
+      await new Promise<void>((resolve) => (undo.over = resolve));
+      if (fails) return err("locked") as never;
+      undo.back = true;
+      return ok(3);
+    });
+    const count = async () =>
+      ok({ entries: undo.back ? 4 : 1, saved: 0, newest: 9, set_aside: 0 });
+    mockCommand("countHistoryToClear", count);
+    mockCommand("countHistoryBeyond", async () =>
+      ok({ entries: undo.back ? 3 : 0, saved: 0, newest: 9, set_aside: 0 }),
+    );
+    return undo;
+  };
+  const undoAll = async () => {
+    await act(async () => useHistoryClearStore.getState().show(8, 3, false));
+    await press(screen.getByRole("button", { name: /^Undo/ }));
+  };
+  const undoOne = async () => {
+    await act(async () =>
+      useHistoryEntryStore
+        .getState()
+        .show(2, 8, { text: "text 2", work: NO_WORK }),
+    );
+    await press(screen.getByRole("button", { name: /^Undo/ }));
+  };
+  const over = async (undo: { over: () => void }) => {
+    await act(async () => undo.over());
+    await settle();
+  };
+
+  for (const [of, takeBack] of [
+    ["a clearing", undoAll],
+    ["one entry", undoOne],
+  ] as const) {
+    test(`counts what the Undo of ${of} brings back`, async () => {
+      const undo = undoing();
+      await show();
+      await takeBack();
+      await openQuestion();
+      await choose("All entries");
+      expectSame(
+        within(dialog()).queryByRole("button", { name: /^Delete / }),
+        null,
+      );
+      await over(undo);
+      expect(deleteButton().textContent).toBe("Delete 4 entries");
+    });
+  }
+
+  test("counts all the same after one that failed", async () => {
+    const undo = undoing(true);
+    await show();
+    await undoAll();
+    await openQuestion();
+    await choose("All entries");
+    await over(undo);
+    expect(deleteButton().textContent).toBe("Delete 1 entry");
+  });
+
+  test("a shorter time asks about what comes back", async () => {
+    const undo = undoing();
+    mockCommand("changeHistoryKeepForSetting", async () => ok(3));
+    await show("days_90");
+    await undoAll();
+    await press(screen.getByRole("button", { name: "Change" }));
+    await press(within(dialog()).getByRole("radio", { name: "30 days" }));
+    await press(within(dialog()).getByRole("button", { name: "Change" }));
+    await over(undo);
+    expect(callsOf("changeHistoryKeepForSetting")).toHaveLength(0);
+    expect(visibleText(dialog())).toContain("This deletes 3 entries now.");
+  });
 });
 
 describe("the question", () => {
@@ -269,6 +355,38 @@ describe("the question", () => {
       3,
     );
     expect(deleteButton).toThrow();
+  });
+
+  // Without an entry counted there is no newest one to hold the clearing to:
+  // the backend would take what came in since.
+  test("a question that counted nothing clears nothing, also once a dictation came in", async () => {
+    counts({ entries: 0, saved: 0, newest: null, set_aside: 1 });
+    await show();
+    await openQuestion();
+    const recordings = "Only the recordings (the texts stay)";
+    for (const extent of ["All entries", "Older than"]) {
+      for (const only of [recordings, null]) {
+        await choose(extent);
+        if (only) {
+          await press(within(dialog()).getByRole("checkbox", { name: only }));
+        }
+        await act(async () => {
+          emitEvent("historyUpdatePayload", {
+            action: "added",
+            entry: entry(4),
+          });
+        });
+        const button = deleteButton();
+        fireEvent.click(button);
+        fireEvent.keyDown(button, { key: "Enter" });
+        fireEvent.keyDown(dialog(), { key: "Enter" });
+        await settle();
+        if (only) {
+          await press(within(dialog()).getByRole("checkbox", { name: only }));
+        }
+      }
+    }
+    expect(callsOf("clearHistory")).toHaveLength(0);
   });
 
   test("the ones shown are offered only under a filter, by the ids it showed once", async () => {
