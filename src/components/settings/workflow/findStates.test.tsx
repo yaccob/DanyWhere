@@ -102,9 +102,9 @@ test("a number in a name leads there after the circle of that number, the whole 
   const [state] = named(drawn, "Mode 1");
   expect(state.number).not.toBe(1);
   const one = drawn.states.find(({ number }) => number === 1)!;
-  for (const typed of ["1", "circle 1"])
+  for (const typed of ["1", "state 1"])
     expect(narrowed(entries, typed, t)[0].id).toBe(`circle-${one.id}`);
-  for (const typed of ["mode", "mode 1", "MODE 1", "circle mode 1"])
+  for (const typed of ["mode", "mode 1", "MODE 1", "state mode 1"])
     expect([typed, narrowed(entries, typed, t)[0]?.id]).toEqual([
       typed,
       `circle-${state.id}`,

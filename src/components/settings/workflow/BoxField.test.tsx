@@ -139,6 +139,7 @@ const Field = ({
       drawn={DRAWN}
       scope={DEFAULTS_SCOPE}
       os={os}
+      onAdd={() => {}}
       onEdit={async (edit) => {
         edits.push(edit);
         return makes;
@@ -531,7 +532,7 @@ describe("an end other keys reach too", () => {
 
   test("the box's own key elsewhere says where, and what it does there", async () => {
     expect(await saysOf([way("f5", { from: 6 })])).toBe(
-      `This is also the end of F5 in circle 6 of the workflow (not in the picture): ${APPLIES}`,
+      `This is also the end of F5 in state 6 of the workflow (not in the picture): ${APPLIES}`,
     );
     expect(await saysOf([way("f5", { on: "release", from: 6 })])).toBe(
       `This is also the end of F5 (release): ${APPLIES}`,
