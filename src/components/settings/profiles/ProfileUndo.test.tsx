@@ -388,6 +388,7 @@ describe("a deleted profile and a prompt or list deleted around it", () => {
           { kind: "default", profileId: WORK, fields: ["selected_language"] },
           [first, taken("a", HOME), second],
           new Map(),
+          new Map(),
         ),
     );
     await deleteShown();

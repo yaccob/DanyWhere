@@ -9578,7 +9578,13 @@ checked: boolean }
 /**
  * What a change took, for [`take_back`].
  */
-export type TakenValues = { items: TakenItem[]; orders: ListOrder[]; workflows: TakenWorkflow[] }
+export type TakenValues = { items: TakenItem[]; orders: ListOrder[]; workflows: TakenWorkflow[]; 
+/**
+ * What a change of the defaults noted as own in the profiles beside it
+ * ([`NotedOwn`]): a workflow stored as one a person changed, or one a
+ * profile that followed got. It goes with the change.
+ */
+noted?: JsonValue | null }
 /**
  * A workflow of its own a layer lost by a change, or has another way since.
  */

@@ -113,6 +113,7 @@ test("every command that answers with settings or a profile hides their keys", (
     };
     let body = bodyOf(snake(name));
     // The way every reset goes hides what it answers with.
+    if (/\breset\(/.test(body)) body = bodyOf("reset");
     if (/\bchange_taking\(/.test(body)) body = bodyOf("change_taking");
     // Hidden here, or by another of these commands it hands over to.
     const others = Object.keys(HIDDEN).filter((other) => other !== name);
