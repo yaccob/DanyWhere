@@ -337,7 +337,7 @@ export const useDrawnWorkflow = (
     };
   }, [read, os, t, language, dark, valueWords, put]);
 
-  // A large picture takes seconds: until it is there, the field shows what
+  // A large picture may take seconds: until it is there, the field shows what
   // stood before the change and takes no other.
   const waiting =
     shown !== null &&

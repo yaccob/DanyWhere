@@ -92,6 +92,15 @@ for (const [name, view] of Object.entries(views)) {
   }
 }
 
+// Many start keys beside the factory's: the pictures as they were when one of
+// 25 took ten seconds to lay out.
+const many = read("testdata/manyKeys.json") as Record<string, WorkflowView>;
+for (const [added, view] of Object.entries(many)) {
+  const t = i18next.getFixedT("de");
+  const drawn = await drawView(view, "macos", t, LIGHT, true);
+  pictures[`${added} start keys added de light`] = print(drawn.svg);
+}
+
 // The user's keys as the approved drawing's own model says them.
 const model = read("testdata/users-keys-model.json") as DrawingModel;
 for (const [look, palette] of LOOKS) {
