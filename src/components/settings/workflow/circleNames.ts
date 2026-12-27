@@ -4,35 +4,73 @@ import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { commandAsTyped } from "./workflowEdits";
 
+/** Where a circle's name stands: alone, or after the words "leads to",
+ * "from" or "in", each of which asks for a grammatical case of its own in
+ * many languages. */
+export type NameAfter = "alone" | "to" | "from" | "in";
+
+const NUMBERED: Record<NameAfter, string> = {
+  alone: "settings.workflow.list.circleNumber",
+  to: "settings.workflow.edit.stateTo",
+  from: "settings.workflow.edit.stateFrom",
+  in: "settings.workflow.edit.stateIn",
+};
+const REST: Record<NameAfter, string> = {
+  alone: "settings.workflow.edit.rest",
+  to: "settings.workflow.edit.restTo",
+  from: "settings.workflow.edit.restFrom",
+  in: "settings.workflow.edit.restIn",
+};
+
 /** A circle's number in the picture, with the name a person gave it. */
-export const numberedName = (
+const numberedName = (
   number: string | number,
   name: string | null | undefined,
   t: T,
+  after: NameAfter,
 ): string => {
-  const numbered = t("settings.workflow.list.circleNumber", { n: number });
+  const numbered = t(NUMBERED[after], { n: number });
   return name ? `${numbered} · ${name}` : numbered;
 };
 
 /** The circle numbered `number` in the picture. */
-export const drawnName = (number: number, drawn: Drawn, t: T): string =>
+export const drawnName = (
+  number: number,
+  drawn: Drawn,
+  t: T,
+  after: NameAfter = "alone",
+): string =>
   numberedName(
     number,
     drawn.states.find((state) => state.number === number)?.name,
     t,
+    after,
   );
+
+/** The circle numbered `number` in the picture after "in", rest by its name
+ * and its number. */
+export const drawnIn = (number: number, drawn: Drawn, t: T): string =>
+  number === 0 ? `${t(REST.in)} (0)` : drawnName(number, drawn, t, "in");
 
 /** The circle of the workflow `circle` as the picture numbers it. */
 export const circleName = (
   circle: number,
   drawn: Drawn | null,
   t: T,
+  after: NameAfter = "alone",
 ): string => {
-  if (circle === 0) return t("settings.workflow.edit.rest");
+  if (circle === 0) return t(REST[after]);
   const there = (drawn?.states ?? []).filter((s) => s.circles.includes(circle));
   return there.length
-    ? numberedName(there.map((s) => s.number).join(", "), there[0].name, t)
-    : t("settings.workflow.edit.circleNotDrawn", { n: circle });
+    ? numberedName(
+        there.map((s) => s.number).join(", "),
+        there[0].name,
+        t,
+        after,
+      )
+    : t("settings.workflow.edit.circleNotDrawn", {
+        circle: t(NUMBERED[after], { n: circle }),
+      });
 };
 
 /** An exit in words: its box, else its command. */
@@ -45,7 +83,7 @@ export const exitName = (
   if (exit.on === "command")
     return t("settings.workflow.edit.commandIn", {
       command: commandAsTyped(exit.keys ?? ""),
-      circle: circleName(exit.from, drawn, t),
+      circle: circleName(exit.from, drawn, t, "in"),
     });
   const box = drawn?.boxes.find((b) => b.exits.includes(exit.id));
   if (box)

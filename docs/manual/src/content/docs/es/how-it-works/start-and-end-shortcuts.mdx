@@ -26,7 +26,7 @@ DanyWhere ocupa los atajos de inicio y de mantener todo el tiempo. Los de instru
 
 ## Qué hace una combinación
 
-Lo que hace una combinación de teclas se deduce de los recuadros que tiene en el diagrama. La misma combinación puede iniciar una grabación en reposo y terminarla durante una; dentro de un círculo, dos recuadros no pueden tener la misma tecla y el mismo evento.
+Lo que hace una combinación de teclas se deduce de los recuadros que tiene en el diagrama. La misma combinación puede iniciar una grabación en reposo y terminarla durante una; dentro de un estado, dos recuadros no pueden tener la misma tecla y el mismo evento.
 
 | La combinación es … | Sin grabación | Durante una grabación |
 |---|---|---|
@@ -126,7 +126,7 @@ Estos son los ajustes de fábrica de una instalación nueva. Si ya usabas DanyWh
 
 Las teclas se cambian en la página **Flujo de trabajo**, en **Configuración básica › Flujo de trabajo** o en el lugar propio de un perfil. [Flujo de trabajo](../workflow/) muestra completos el diagrama y el campo de un recuadro; aquí va el camino corto.
 
-Para cambiar una tecla, haz clic en su recuadro, luego en la tecla, arriba en el campo, y pulsa la combinación nueva. Para añadir una, haz clic en el círculo del que debe salir, por ejemplo el de una grabación en curso: elige la tecla y el evento, en **Lleva a** el círculo al que debe ir y en **Hace** qué pasos de una salida existente toma. Después el campo se abre en el recuadro nuevo, y allí cambias sus pasos. La tecla nueva y la salida elegida comparten desde entonces esos pasos: lo que cambies en uno de los dos recuadros vale también para la otra tecla. **Quitar salida** quita un recuadro. La página no deja una grabación sin camino para terminar.
+Para cambiar una tecla, haz clic en su recuadro, luego en la tecla, arriba en el campo, y pulsa la combinación nueva. Para añadir una, haz clic en el círculo del estado del que debe salir, por ejemplo el de una grabación en curso: elige la tecla y el evento, en **Adónde lleva** el estado al que debe ir y en **Hace** qué pasos de una salida existente toma. Después el campo se abre en el recuadro nuevo, y allí cambias sus pasos. La tecla nueva y la salida elegida comparten desde entonces esos pasos: lo que cambies en uno de los dos recuadros vale también para la otra tecla. **Quitar salida** quita un recuadro. La página no deja una grabación sin camino para terminar.
 
 El **Atajo de cancelar**, <kbd>Esc</kbd> de fábrica, está en la esquina del diagrama: durante una grabación la cancela, y no se inserta ni se guarda nada. Lo cambias en **Configuración básica › General**. Linux no tiene ninguno.
 
@@ -140,7 +140,7 @@ En un chat sueles querer decir tu mensaje y que se envíe, sin tocar el ratón. 
 
 1. Abre **Configuración básica › Flujo de trabajo** y haz clic en el círculo de una grabación tocada, aquel al que lleva el recuadro **soltar** de tu tecla de inicio.
 
-2. En el campo que se abre, haz clic en **Elegir tecla** y pulsa la combinación con la que quieres enviar, por ejemplo <kbd>Ctrl+Intro</kbd> en Windows o <kbd>⌘↩</kbd> en un Mac. Luego haz clic en el diagrama en el círculo **0**, el reposo. En **Hace** elige `--toggle-post-process` en este círculo, el final de un comando desde fuera que ninguna de tus teclas usa; luego **Añadir**.
+2. En el campo que se abre, haz clic en **Elegir tecla** y pulsa la combinación con la que quieres enviar, por ejemplo <kbd>Ctrl+Intro</kbd> en Windows o <kbd>⌘↩</kbd> en un Mac. Luego haz clic en el diagrama en el círculo **0**, el reposo. En **Hace** elige `--toggle-post-process` en este estado, el final de un comando desde fuera que ninguna de tus teclas usa; luego **Añadir**.
 
 3. El campo se abre en el recuadro nuevo. Haz clic en **Añadir un paso** y elige **pulsar una tecla**; el paso pulsa <kbd>↩</kbd> (Intro). Antes de eso, el recuadro posprocesa el texto; para enviarlo tal como lo dijiste, quita el paso **postprocesar**.
 
@@ -158,7 +158,7 @@ Si a menudo quieres que tus prompts pulan un dictado sin decir nada al respecto,
 
 <Steps>
 
-1. Como en la receta anterior, añade una salida desde el círculo de una grabación tocada, con una combinación que aún esté libre, por ejemplo <kbd>⌘⌥↩</kbd> en un Mac. En **Hace** elige también aquí `--toggle-post-process` en este círculo, para que tus otras teclas sigan como están.
+1. Como en la receta anterior, añade una salida desde el círculo de una grabación tocada, con una combinación que aún esté libre, por ejemplo <kbd>⌘⌥↩</kbd> en un Mac. En **Hace** elige también aquí `--toggle-post-process` en este estado, para que tus otras teclas sigan como están.
 
 2. El recuadro nuevo ya tiene el paso **postprocesar**. Para que esta tecla haga algo propio, como traducir al inglés, haz clic en el paso y elige otro **Prompt**.
 
