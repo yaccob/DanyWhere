@@ -604,9 +604,6 @@ const undoAll = async (way: Way, n: number) => {
 };
 
 const STARTING = "start text recording";
-/** The end there is, as the form says it. */
-const ENDING = "post-process, insert, space";
-
 bothWays(
   "small: the user's tapped keys built up on the page and taken down again",
   async (way) => {
@@ -619,10 +616,10 @@ bothWays(
     };
     expect(rows().length).toBe(7);
     // The space bar dictates there alone, and comes back.
-    await addAt(way, { from: state(), codes: ["Space"] }, async () => {
-      await way.choose("Does", STARTING);
-      await way.choose("Then", ENDING);
-    });
+    // With the end the form proposes, which the workflow had none like.
+    await addAt(way, { from: state(), codes: ["Space"] }, () =>
+      way.choose("Does", STARTING),
+    );
     expect(rows().length).toBe(11);
     // Its key is changed at one of its boxes, for all four.
     await changeAt(way, { from: state(), event: "press Space" }, async () => {
