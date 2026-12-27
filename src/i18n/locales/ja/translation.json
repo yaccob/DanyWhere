@@ -3700,7 +3700,7 @@
     "postProcessEffortRefusedTitle": "思考レベルが拒否されました",
     "postProcessEffortRefused": "{{model}} が選択した思考レベルを拒否したため、テキストはモデルの既定で届きました。後処理モデルの横で別のレベルか「モデルの既定」を選んでください。",
     "serverDidNotPostProcessTitle": "サーバーが後処理しませんでした",
-    "serverDidNotPostProcess": "サーバーが応答しなかったか処理できなかったため、代わりに設定されたプロバイダーがこのコンピュータから後処理を行いました。",
+    "serverDidNotPostProcess": "サーバーが応答しなかったか処理できなかったため、代わりに、設定されたプロバイダーがこのコンピュータから後処理を行いました。",
     "wordListCheckFailedTitle": "名前チェックに失敗しました",
     "wordListCheckFailed": {
       "provider": "単語リストのチェックは実行されませんでした。プロバイダーが拒否したか、接続できませんでした。テキストはチェックなしで挿入されました。後処理でプロバイダーとキーを確認してください。",
@@ -3865,7 +3865,7 @@
       "mayCheckNamesService": "テキストは単語リストの名前を確認するため DanyWhere のサーバー（{{country}}）に送られることがあります。",
       "via": "{{server}} を経由します。",
       "viaService": "DanyWhere のサーバー（{{country}}）を経由します。",
-      "fallback": "サーバーが後処理しなかったため、このコンピューターが設定されたプロバイダーに問い合わせます。",
+      "fallback": "サーバーが後処理しなかったため、このコンピューターが、設定されたプロバイダーに問い合わせます。",
       "withAudio": {
         "postProcessing": "テキストも後処理のためそこに送られます。",
         "mayCheckNames": "テキストも単語リストの名前を確認するためそこに送られることがあります。"

@@ -1252,7 +1252,7 @@
         "fallback": {
           "label": "서버가 후처리하지 못하면",
           "keepText": "받아쓴 그대로 텍스트 삽입",
-          "profileProvider": "경고와 함께 설정된 제공자 사용"
+          "profileProvider": "설정된 제공자 사용(경고 표시)"
         },
         "noServer": "설정된 서버가 없습니다.",
         "noSession": "지금은 서버와의 연결이 없습니다.",
@@ -3700,7 +3700,7 @@
     "postProcessEffortRefusedTitle": "사고 수준 거부됨",
     "postProcessEffortRefused": "{{model}}이(가) 선택한 사고 수준을 거부해 텍스트가 모델 기본값으로 왔습니다. 후처리 모델 옆에서 다른 수준이나 “모델 기본값”을 선택하세요.",
     "serverDidNotPostProcessTitle": "서버가 후처리하지 못함",
-    "serverDidNotPostProcess": "서버가 응답하지 않았거나 처리하지 못해 설정된 제공자가 이 컴퓨터에서 대신 후처리했습니다.",
+    "serverDidNotPostProcess": "서버가 응답하지 않았거나 처리하지 못해, 설정된 제공자가 이 컴퓨터에서 대신 후처리했습니다.",
     "wordListCheckFailedTitle": "이름 확인 실패",
     "wordListCheckFailed": {
       "provider": "단어 목록 확인이 실행되지 않았어요: 제공자가 거부했거나 연결할 수 없었어요. 텍스트는 확인 없이 삽입됐어요. 후처리에서 제공자와 키를 확인해 보세요.",
@@ -3865,7 +3865,7 @@
       "mayCheckNamesService": "텍스트가 단어 목록의 이름을 확인하기 위해 DanyWhere 서버({{country}})로 전송될 수 있습니다.",
       "via": "{{server}}을(를) 거쳐 갑니다.",
       "viaService": "DanyWhere 서버({{country}})를 거쳐 갑니다.",
-      "fallback": "서버가 후처리하지 않아 이 컴퓨터가 설정된 제공업체에 요청합니다.",
+      "fallback": "서버가 후처리하지 않아 설정된 제공업체에 이 컴퓨터가 요청합니다.",
       "withAudio": {
         "postProcessing": "텍스트도 후처리를 위해 그곳으로 전송됩니다.",
         "mayCheckNames": "텍스트도 단어 목록의 이름을 확인하기 위해 그곳으로 전송될 수 있습니다."

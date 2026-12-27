@@ -1234,7 +1234,7 @@
       },
       "serverPostProcessing": {
         "title": "Xử lý sau trên máy chủ",
-        "description": "Ai xử lý sau một bản đọc chính tả khi dùng một máy chủ. Mặc định, nhà cung cấp đã đặt làm việc đó, từ máy tính này.",
+        "description": "Ai xử lý sau một bản đọc chính tả khi dùng một máy chủ. Mặc định, việc đó do nhà cung cấp đã đặt thực hiện, từ máy tính này.",
         "who": {
           "label": "Xử lý sau bởi",
           "off": "Nhà cung cấp đã đặt, từ máy tính này",

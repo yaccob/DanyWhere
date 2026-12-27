@@ -1413,7 +1413,7 @@
         "llmCheckDescription": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar „{{provider}}”.",
         "llmCheckDescriptionServer": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar het taalmodel van {{server}}.",
         "llmCheckDescriptionOwnServer": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar het taalmodel van de server van DanyWhere.",
-        "llmCheckDescriptionServerForward": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar {{server}}, die het met je API-sleutel daarvoor doorgeeft aan „{{provider}}”.",
+        "llmCheckDescriptionServerForward": "Alleen in dictaten met een woord dat op een item uit je woordenlijsten lijkt. Het hele dictaat gaat dan naar {{server}}, die het met je API-sleutel doorgeeft aan „{{provider}}”.",
         "llmCheckNeedsModel": "Vereist een aanbieder voor naverwerking met een model, of een server met een taalmodel die je dictaten uitschrijft.",
         "llmCheckServerTooOld": "Nu niet: {{server}} draait een oudere versie die geen namen kan controleren, en waar de server niet naverwerkt houd je de tekst zoals gedicteerd. Werk de server bij, of zet op de pagina {{page}} “{{fallback}}” op “{{choice}}”: dan controleert „{{provider}}” ze.",
         "llmCheckNever": "Niet zolang naverwerking op „{{mode}}” staat: dan gaat er niets naar een aanbieder.",

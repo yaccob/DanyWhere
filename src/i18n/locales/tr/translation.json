@@ -1413,7 +1413,7 @@
         "llmCheckDescription": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman “{{provider}}” sağlayıcısına gider.",
         "llmCheckDescriptionServer": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusunun dil modeline gider.",
         "llmCheckDescriptionOwnServer": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman DanyWhere sunucusunun dil modeline gider.",
-        "llmCheckDescriptionServerForward": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusuna gider; sunucu onu ona ait API anahtarınızla “{{provider}}” sağlayıcısına iletir.",
+        "llmCheckDescriptionServerForward": "Yalnızca kelime listelerinizdeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusuna gider; sunucu onu API anahtarınızla “{{provider}}” sağlayıcısına iletir.",
         "llmCheckNeedsModel": "Modeli seçilmiş bir son işlem sağlayıcısı ya da diktelerinizi yazan, dil modeli olan bir sunucu gerekir.",
         "llmCheckServerTooOld": "Şu an değil: {{server}} adları denetleyemeyen eski bir sürümle çalışıyor ve sunucunun son işlem yapmadığı yerde metni dikte edildiği gibi tutuyorsunuz. Sunucuyu güncelleyin ya da {{page}} sayfasında “{{fallback}}” ayarını “{{choice}}” yapın: o zaman “{{provider}}” bunları denetler.",
         "llmCheckNever": "Son işlem “{{mode}}” olarak ayarlı olduğu sürece olmaz: o zaman hiçbir sağlayıcıya bir şey gönderilmez.",
