@@ -702,17 +702,38 @@ fn follow_again(settings: &mut AppSettings, held: &[TakenItem]) {
     };
     for item in held {
         let entry = item.entry.as_deref();
-        if !is_left(&item.field, &item.after, &defaults.held(&item.field, entry)) {
-            continue;
-        }
+        let theirs = defaults.held(&item.field, entry);
         let mut profiles = settings.profiles.iter_mut();
         let Some(profile) = profiles.find(|profile| item.is_in(&scope_of(profile))) else {
             continue;
         };
+        if item.after == Held::Off {
+            if theirs == Held::Nothing {
+                never_had_off(profile, item);
+            }
+            continue;
+        }
+        if !is_left(&item.field, &item.after, &theirs) {
+            continue;
+        }
         let now = of_profile(profile).held(&item.field, entry);
         if is_left(&item.field, &item.after, &now) {
             hold(profile, item);
         }
+    }
+}
+
+/// Forgets that `profile` had the entry of `item` switched off, which it only
+/// had while the defaults had the entry around its coming back.
+fn never_had_off(profile: &mut Profile, item: &TakenItem) {
+    let held = profile.own_entries.get_mut(&item.field);
+    let (Some(held), Some(id)) = (held, &item.entry) else {
+        return;
+    };
+    held.off.remove(id);
+    held.gone.remove(id);
+    if *held == OwnEntries::default() {
+        profile.own_entries.remove(&item.field);
     }
 }
 
@@ -803,10 +824,12 @@ pub fn newly_held(before: &Profile, now: &Profile) -> Vec<TakenItem> {
         };
         for entry in ids {
             let after = is.held(field, entry.as_deref());
-            // One switched off follows by itself once the defaults don't
-            // have it any more.
-            if matches!(after, Held::Value { .. })
+            // One switched off would stay noted as such once the defaults
+            // don't have it any more, unless it was noted before.
+            let noted = entry.as_ref().is_some_and(|id| had_off(before, field, id));
+            if after != Held::Nothing
                 && was.held(field, entry.as_deref()) == Held::Nothing
+                && !noted
             {
                 held.push(TakenItem {
                     scope: scope_of(now),

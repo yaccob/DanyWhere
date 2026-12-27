@@ -17,6 +17,8 @@ use crate::word_lists::{remove_word, restore_words, RemovedWords, WordsOf};
 use crate::workflow::stored::{keep_changed, settle_after_change};
 use crate::workflow::tests::random_lists::Numbers;
 
+mod by_hand;
+
 const PROFILES: [&str; 3] = [WORK, HOME, PLAY];
 /// The lists a workflow is made from.
 const KEYS: [&str; 4] = ["start_keys", "hold_keys", "end_keys", "instruction_keys"];
@@ -675,8 +677,12 @@ fn run(seed: u64) -> (usize, Option<Wrong>) {
     (made, wrong)
 }
 
-/// The runs `seeds`, four at a time.
 fn all_as_before(seeds: Vec<u64>) {
+    look_at(seeds, run);
+}
+
+/// The runs `seeds` of `run`, four at a time.
+fn look_at(seeds: Vec<u64>, run: fn(u64) -> (usize, Option<Wrong>)) {
     let runs = seeds.len();
     let part = |at: usize| seeds.iter().copied().skip(at).step_by(4);
     let done: Vec<_> = std::thread::scope(|scope| {
