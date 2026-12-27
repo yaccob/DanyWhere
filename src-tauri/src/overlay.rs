@@ -1621,6 +1621,44 @@ mod tests {
         &body[..body.find("\n}\n").expect("its end")]
     }
 
+    /// The functions at the left edge of `source`, each with its name and its
+    /// own text, whoever may call it (`fn`, `pub fn`, `pub(crate) fn`, …).
+    fn functions_in(source: &str) -> Vec<(&str, &str)> {
+        let mut functions = Vec::new();
+        let mut start = 0;
+        for line in source.split_inclusive('\n') {
+            let text = &source[start..];
+            start += line.len();
+            let Some((before, name)) = line.split_once("fn ") else {
+                continue;
+            };
+            let begins = before.is_empty()
+                || before.ends_with(' ') && before.starts_with(|c: char| c.is_ascii_lowercase());
+            if begins {
+                let name = name.split(['(', '<']).next().unwrap_or_default();
+                functions.push((name, &text[..text.find("\n}\n").unwrap_or(text.len())]));
+            }
+        }
+        functions
+    }
+
+    #[test]
+    fn a_function_s_text_is_its_own_whoever_may_call_it() {
+        let source = "/// Not this fn either\nfn own() {\n    one();\n}\n\n\
+            pub fn open<R>(r: R) {\n    fn inner() {}\n}\n\n\
+            #[cfg(unix)]\npub(crate) fn shared() {\n    three();\n}\n\n\
+            pub(super) async fn above() {\n    four();\n}\n";
+        let read = functions_in(source);
+        let names: Vec<_> = read.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, ["own", "open", "shared", "above"]);
+        let texts: Vec<_> = read.iter().map(|(_, text)| *text).collect();
+        for (at, call) in ["one()", "inner()", "three()", "four()"].iter().enumerate() {
+            for (other, text) in texts.iter().enumerate() {
+                assert_eq!(text.contains(call), at == other, "{call} in {text}");
+            }
+        }
+    }
+
     #[test]
     fn the_overlay_s_states_are_the_looks_a_notice_s_end_asks_about() {
         let live = RecordingLook {
@@ -1694,7 +1732,7 @@ mod tests {
     /// and the recording given back go through `place_overlay_on_main`,
     /// which tells it the look and the screen after the window is placed,
     /// every other placement (the place chosen in the settings, the room for
-    /// a key lock's lines) tells it the screen, and a hide ends it before
+    /// a hint's lines) tells it the screen, and a hide ends it before
     /// the window goes. The window is needed for
     /// the rest, so this reads the functions' own text; what the follower
     /// does with them is `danywhere_core::overlay_follow`'s tests.
@@ -1719,12 +1757,7 @@ mod tests {
         let source = include_str!("overlay.rs");
         let source = &source[..source.find("mod tests {").expect("the tests")];
         let mut placing = Vec::new();
-        for function in source
-            .split("\nfn ")
-            .flat_map(|part| part.split("\npub fn "))
-        {
-            let name = function.split('(').next().unwrap_or_default();
-            let body = &function[..function.find("\n}\n").unwrap_or(function.len())];
+        for (name, body) in functions_in(source) {
             let places = body.contains(".set_position(")
                 || body.contains("place_windows_overlay(app_handle");
             if places {
