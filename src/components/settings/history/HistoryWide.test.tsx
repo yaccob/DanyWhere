@@ -22,6 +22,7 @@ import { expectSame } from "@/test/same";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { formatDateTime } from "@/utils/dateFormat";
 import { HistorySettings } from "./HistorySettings";
+import { UNDO_MS } from "./historyClear";
 import { nameVersion } from "./versions";
 
 // ---- the width of the page -----------------------------------------------------
@@ -600,6 +601,47 @@ describe("what is being typed into an entry", () => {
     expect(fieldsOf(8, INSTRUCTION)).toHaveLength(0);
     await instruct(8);
     expect(fieldOf(8, INSTRUCTION).value).toBe("");
+  });
+
+  test("typed into an entry that is cleared, it holds a restart up while Undo can bring the entry back", async () => {
+    await show(WIDE);
+    const real = globalThis.setTimeout;
+    const over: (() => void)[] = [];
+    globalThis.setTimeout = ((run: () => void, ms?: number) =>
+      (ms ?? 0) >= UNDO_MS
+        ? over.push(run)
+        : real(run, ms)) as unknown as typeof setTimeout;
+    try {
+      const deleted = (id: number) =>
+        act(async () => {
+          emitEvent("historyUpdatePayload", { action: "deleted", id });
+          await new Promise((resolve) => real(resolve, 160));
+        });
+      for (const id of [9, 8]) {
+        await press(rowOf(id));
+        await instruct(id);
+        await typeInto(id, INSTRUCTION, "make it short");
+      }
+      await deleted(9);
+      await deleted(8);
+      expect(document.querySelectorAll("[data-history-row]")).toHaveLength(1);
+      expect(anyDraftHeld()).toBe(true);
+      const back = ALL.find((e) => e.id === 8)!;
+      await act(async () => {
+        emitEvent("historyUpdatePayload", { action: "added", entry: back });
+      });
+      await act(async () => over.forEach((run) => run()));
+      // The one that came back has its words still, the other's are gone.
+      expect(anyDraftHeld()).toBe(true);
+      await press(rowOf(8));
+      expect(fieldOf(8, INSTRUCTION).value).toBe("make it short");
+      over.length = 0;
+      await deleted(8);
+      await act(async () => over.forEach((run) => run()));
+      expect(anyDraftHeld()).toBe(false);
+    } finally {
+      globalThis.setTimeout = real;
+    }
   });
 
   test("each entry keeps its own instruction", async () => {

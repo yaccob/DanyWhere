@@ -107,6 +107,21 @@ afterEach(() => {
   useHistoryClearStore.setState({ notice: null });
 });
 
+test("an Undo that failed can be asked for again", async () => {
+  await show();
+  useHistoryClearStore.getState().show(8, 3, false);
+  mockCommand("undoHistoryClear", async () => err("locked") as never);
+  const undo = () => screen.getByRole("button", { name: /^Undo/ });
+  await act(async () => {});
+  await press(undo());
+  expect(visibleText()).toContain("3 entries deleted.");
+  expect(visibleText()).not.toContain("Too late");
+  mockCommand("undoHistoryClear", async () => ok(3));
+  await press(undo());
+  expect(callsOf("undoHistoryClear")).toEqual([[8], [8]]);
+  expect(useHistoryClearStore.getState().notice).toBe(null);
+});
+
 describe("the question", () => {
   test("opens with the focus on Cancel, and Enter alone deletes nothing", async () => {
     counts({ entries: 5, saved: 0, newest: 3, set_aside: 0 });

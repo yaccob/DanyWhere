@@ -29,7 +29,7 @@ If you changed a profile's workflow in the diagram, such as a hold time, the ste
 
 ### A hold shortcut without its release box
 
-If you remove the box **release** of a hold shortcut on the page **Workflow**, that key starts nothing any more. Add the box again, or bring the workflow back with **Previous State**.
+If you remove the box **release** of a hold shortcut on the page **Workflow**, a recording you make by holding that key can run on after you let go, and pressing the key again doesn't end it. The command [`danywhere --toggle-transcription`](../../README.md#command-line) ends it and inserts the text; **Cancel** in the tray menu discards it. A key that starts a recording only by being held starts nothing any more. Add the box again, or bring the workflow back with **Previous State**.
 
 ## The previous clipboard content is pasted instead of the transcript
 
