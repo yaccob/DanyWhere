@@ -29,8 +29,7 @@ use crate::key_reports::{Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat,
 use crate::workflow::complete::complete;
 use crate::workflow::decide::{of_exit_in, own_binding, Decision};
 use crate::workflow::evaluator::{Answer, Evaluator, Happening, NextHold, Place};
-use crate::workflow::orders::{Actions, DictationNr, Meets, Order, Recorder, Recording, Source};
-use crate::workflow::keys_at::StatePhase;
+use crate::workflow::orders::{Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source};
 use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, On};
 
 pub(super) mod beside;
@@ -38,8 +37,6 @@ pub(super) mod control;
 pub(super) mod decided_by;
 mod outside;
 use outside::Own;
-mod stand_in;
-use stand_in::Orders;
 mod switch;
 use switch::Homes;
 mod tells;
@@ -157,10 +154,12 @@ struct Ready {
     /// It, complete: every key that goes down comes up before rest. Where it
     /// has an error, the one the four lists of keys make.
     whole: Made,
+    /// What happens in it.
+    evaluator: Evaluator,
     /// The states of [`Self::whole`] in which nothing is recorded.
     idle: HashSet<u32>,
     /// Where a recording can be in it ([`switch`]), worked out once asked.
-    places: OnceLock<Vec<(StatePhase, Place)>>,
+    places: OnceLock<Vec<Place>>,
 }
 
 impl Ready {
@@ -179,6 +178,7 @@ impl Ready {
         Some(Self {
             kept: kept.clone(),
             idle: without_recording(&whole.workflow),
+            evaluator: Evaluator::of(&whole.workflow),
             whole,
             places: OnceLock::new(),
         })
@@ -203,6 +203,8 @@ impl Ready {
 struct Runs {
     nr: DictationNr,
     binding_id: String,
+    /// The key or the command that asked for it.
+    keys: String,
     /// Nothing shows yet.
     hidden: bool,
     /// The workflow it began in: an end is said in its ids, since the
@@ -233,6 +235,9 @@ pub(super) struct ByRules {
     runs: Option<Runs>,
     /// The dictation that is worked on.
     at_work: Option<DictationNr>,
+    /// How many ends are still to come of dictations from before a crash,
+    /// which are none of this run's.
+    ends_from_before: u32,
     /// Those whose text is put in now.
     inserting: Vec<DictationNr>,
     /// The keys down that the keyboard library holds back from the app in
@@ -240,7 +245,6 @@ pub(super) struct ByRules {
     held_back: Vec<String>,
     /// The library reported the hold of a key whose recording is secret still.
     held_unseen: bool,
-    next_hold: Option<NextHold>,
     t0: Option<Instant>,
     now_ms: u64,
     /// How often the net caught something ([`outside`]).
@@ -261,10 +265,10 @@ impl Default for ByRules {
             orders: Orders::default(),
             runs: None,
             at_work: None,
+            ends_from_before: 0,
             inserting: Vec::new(),
             held_back: Vec::new(),
             held_unseen: false,
-            next_hold: None,
             t0: None,
             now_ms: 0,
             torn: 0,
@@ -312,12 +316,7 @@ impl ByRules {
     /// before it may still be on its way here, and it counts at its own time.
     pub(super) fn next_due(&self) -> Option<Instant> {
         let released = self.reports.next_due(|_| None);
-        let own = |keys: &str| {
-            let is_it = |held: &String| crate::key_sides::same_press(held, keys);
-            self.held_back.iter().any(is_it)
-        };
-        let next = self.next_hold.as_ref().filter(|next| !own(&next.keys));
-        let held = next.map(|next| {
+        let held = self.next_hold().map(|next| {
             let does = self.answer_at(next.at_ms).is_some_and(|answer| !answer.acts.is_empty());
             next.at_ms + if does { 0 } else { GRACE_MS }
         });
@@ -328,8 +327,8 @@ impl ByRules {
     /// What only time does by `at_ms`.
     fn answer_at(&self, at_ms: u64) -> Option<Answer> {
         let ready = self.ready.as_ref()?;
-        let evaluator = Evaluator::of(&ready.whole.workflow);
-        Some(evaluator.step(&self.place, &Happening::TimePassed, at_ms))
+        let time = Happening::TimePassed;
+        Some(ready.evaluator.step(&self.place, &time, at_ms))
     }
 
     /// Whether a recording runs or waits, by the state.
@@ -349,7 +348,7 @@ impl ByRules {
         }
         match self.orders.recorder() {
             Recorder::Records(_) => DictationPhase::Recording {
-                locked: !self.is_held(),
+                locked: self.is_locked(),
                 shown: !self.runs.as_ref().is_some_and(|runs| runs.hidden),
             },
             Recorder::Waits(_) | Recorder::Nothing if self.orders.at_work() => {
@@ -362,13 +361,20 @@ impl ByRules {
         }
     }
 
+    /// Whether the recording outlives the key that began it, whatever another
+    /// one does (an instruction key that holds it on).
+    fn is_locked(&self) -> bool {
+        let began = self.runs.as_ref().filter(|runs| runs.by_key);
+        !began.is_some_and(|runs| self.is_down(&runs.keys)) || !self.is_held()
+    }
+
     /// Whether a key holds the recording: letting go of the keys down, now
     /// or once their hold times passed, ends it.
     fn is_held(&self) -> bool {
         let Some(ready) = &self.ready else {
             return false;
         };
-        let evaluator = Evaluator::of(&ready.whole.workflow);
+        let evaluator = &ready.evaluator;
         let mut open = vec![self.place.clone()];
         while let Some(place) = open.pop() {
             if ready.idle.contains(&place.state) {
@@ -404,9 +410,13 @@ impl ByRules {
         at.saturating_duration_since(t0).as_millis() as u64
     }
 
+    fn next_hold(&self) -> Option<NextHold> {
+        self.ready.as_ref()?.evaluator.next_hold(&self.place)
+    }
+
     /// The hold time the state waits for with `keys`, from their press.
     fn hold_ms(&self, keys: &str) -> Option<u64> {
-        let next = self.next_hold.as_ref()?;
+        let next = self.next_hold()?;
         let same = |a: &str| crate::workflow::keys::same_key(a, keys);
         let down = self.place.down.iter().find(|down| same(&down.keys))?;
         same(&next.keys).then(|| next.at_ms.saturating_sub(down.since_ms))
@@ -425,8 +435,8 @@ impl ByRules {
                 return;
             };
             let happened = match on {
-                // Whoever reports the keys leaves the repeats out.
-                KeyOn::Press => Happening::PressAnew(keys),
+                KeyOn::Press if self.is_held_back(&keys) => Happening::PressHeldBack(keys),
+                KeyOn::Press => Happening::Press(keys),
                 KeyOn::Hold => Happening::Hold(keys),
                 KeyOn::Release => Happening::Release(keys),
             };
@@ -447,6 +457,7 @@ impl ByRules {
             Heard::Finish(end) => self.finish(end, effects),
             Heard::Cancel => self.happens(&Happening::Cancel, now, effects),
             Heard::ToRest => self.happens(&Happening::Reset, now, effects),
+            Heard::Worked if self.ends_from_before > 0 => self.ends_from_before -= 1,
             Heard::Worked => {
                 if let Some(nr) = self.at_work.take() {
                     let orders = self.orders.worked(nr);
@@ -488,8 +499,7 @@ impl ByRules {
             return;
         };
         self.homes.hears(event, at_ms);
-        let evaluator = Evaluator::of(&ready.whole.workflow);
-        let at_ms = self.without_clock(event, at_ms);
+        let evaluator = &ready.evaluator;
         let actions = |exit: &Exit| self.actions(exit, exit.steps.clone());
         let left_out = |exit: &Exit| self.orders.meets(&actions(exit)) == Meets::LeftOut;
         let mut answer = evaluator.step_without(&self.place, event, at_ms, left_out);
@@ -504,29 +514,26 @@ impl ByRules {
         if let Some(refused) = &answer.refused {
             info!("The workflow's exit {refused} has a step unknown here");
         }
-        if matches!(event, Happening::PressAnew(_)) && answer.to_app && self.leaves_by_way_out() {
+        if pressed(event).is_some() && answer.to_app && self.leaves_by_way_out() {
             self.end_from_outside(EndChoice::InsertOnly, effects);
             return;
         }
         let orders = match event {
+            // It drops more than the recording.
             Happening::Cancel if answer.taken.is_empty() => self.orders.cancel(),
-            _ => self.orders_for(&ready, &answer),
+            _ => self.orders_for(&ready, &answer.taken),
         };
-        self.stands_at(answer.place);
+        self.stands_after(answer);
         self.homes.moved();
         self.carry_out(orders, effects);
         self.hold_together(effects);
     }
 
-    /// The moment `event` counts at. Where the keyboard library measures the
-    /// hold time, no clock may count it, and only its own report passes it.
-    fn without_clock(&self, event: &Happening, at_ms: u64) -> u64 {
-        let own = |next: &&NextHold| {
-            let is_it = |held: &String| crate::key_sides::same_press(held, &next.keys);
-            self.held_back.iter().any(is_it) && !matches!(event, Happening::Hold(_))
-        };
-        let next = self.next_hold.as_ref().filter(own);
-        next.map_or(at_ms, |next| at_ms.min(next.at_ms.saturating_sub(1)))
+    /// Whether the keyboard library holds the key of `keys` back from the app
+    /// in front, and measures its hold time.
+    fn is_held_back(&self, keys: &str) -> bool {
+        let is_it = |held: &String| crate::key_sides::same_press(held, keys);
+        self.held_back.iter().any(is_it)
     }
 
     fn actions(&self, exit: &Exit, steps: Vec<crate::workflow::Step>) -> Actions {
@@ -541,10 +548,10 @@ impl ByRules {
         }
     }
 
-    /// The orders for the actions of `answer`, exit by exit.
-    fn orders_for(&mut self, ready: &Ready, answer: &Answer) -> Vec<Order> {
+    /// The orders for the actions of the exits `taken`, one by one.
+    fn orders_for(&mut self, ready: &Ready, taken: &[String]) -> Vec<Order> {
         let mut orders = Vec::new();
-        for id in &answer.taken {
+        for id in taken {
             if let Some(exit) = ready.exit(id) {
                 self.asked_in = self.ready.clone();
                 let actions = self.actions(exit, exit.steps.clone());
@@ -587,11 +594,11 @@ impl ByRules {
                 let own = || ready.exit(&from.exit).map(own_binding).unwrap_or_default();
                 let binding_id = started.unwrap_or_else(own);
                 let hotkey_string = from.keys.clone().unwrap_or_default();
-                let is_it = |held: &String| crate::key_sides::same_press(held, &hotkey_string);
-                let hidden = recording == Recording::Secret && self.held_back.iter().any(is_it);
+                let hidden = recording == Recording::Secret && self.is_held_back(&hotkey_string);
                 self.runs = Some(Runs {
                     nr,
                     binding_id: binding_id.clone(),
+                    keys: hotkey_string.clone(),
                     hidden,
                     began: ready.clone(),
                     by_key: from.on != On::Command,
@@ -662,6 +669,16 @@ impl ByRules {
                 Some(Effect::Cancel(cancelling))
             }
         }
+    }
+}
+
+/// The combination `event` presses.
+fn pressed(event: &Happening) -> Option<&str> {
+    match event {
+        Happening::Press(keys) | Happening::PressAnew(keys) | Happening::PressHeldBack(keys) => {
+            Some(keys)
+        }
+        _ => None,
     }
 }
 

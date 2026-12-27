@@ -8,11 +8,11 @@
 use std::collections::BTreeMap;
 
 use super::super::by_rules::beside::Beside;
-use super::workflow_states::{edited, everywhere, exit, factory, Desk, REST_, TWO};
+use super::workflow_states::{edited, everywhere, exit, factory, known, staying, Desk, REST_, TWO, WORK};
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::profiles::DEFAULT_PROFILE_ID;
-use crate::settings::KeyboardImplementation;
+use crate::settings::AppSettings;
 use crate::workflow::edit::Edit;
 use crate::workflow::{On, OTHER_KEY, TOGGLE};
 
@@ -27,6 +27,8 @@ enum Does {
     Command(&'static str),
     /// The dictation at work is worked through.
     Worked,
+    /// The application in front changes to one of the other profile, or back.
+    Switch,
 }
 
 /// What the sequences may hold beside the keys.
@@ -34,7 +36,9 @@ enum Does {
 struct With {
     escape: bool,
     command: bool,
+    /// Every dictation is worked on until it is said to be done.
     busy: bool,
+    switch: bool,
 }
 
 /// The sequences through both, and where they differ.
@@ -166,6 +170,9 @@ fn go(
     if with.command {
         next.push(Does::Command(TOGGLE));
     }
+    if with.switch {
+        next.push(Does::Switch);
+    }
     if matches!(desk.old.phase(), DictationPhase::Processing { .. }) {
         next.push(Does::Worked);
     }
@@ -186,6 +193,11 @@ fn go(
             Does::Command(name) => desk.each(|desk| {
                 desk.until(desk.now + 90);
                 desk.commanded(name);
+            }),
+            Does::Switch => desk.each(|desk| {
+                desk.until(desk.now + 60);
+                let layer = desk.shared.app().layer.clone();
+                desk.profile(layer.is_none().then_some(WORK));
             }),
             Does::Worked => desk.each(|desk| {
                 desk.until(desk.now + 90);
@@ -215,58 +227,111 @@ fn keys_of(desk: &Desk) -> Vec<String> {
     keys
 }
 
-/// Compares every sequence on `desk`, and says what differs.
-fn compare(name: &str, desk: &Desk, longest: usize, with: With) -> Compared {
-    let mut found = Compared::default();
-    every(desk, &keys_of(desk), longest, with, &mut found);
-    println!("{name}: {}", found.told());
-    found
+/// Every sequence on the desk of each system with each library, whose
+/// settings `made` makes; how many went apart.
+fn compare(
+    longest: usize,
+    with: With,
+    made: impl Fn(AppSettings, KeyPlatform) -> AppSettings,
+) -> usize {
+    let more = std::env::var("DANYWHERE_LONGER").ok();
+    let longest = longest + more.and_then(|more| more.parse().ok()).unwrap_or(0);
+    let desks = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let settings = made(factory(platform, library), platform);
+        let desk = Desk::new(&settings, platform, library);
+        desks.borrow_mut().push((name.to_string(), desk));
+    });
+    let (mut played, mut differ) = (0, 0);
+    for (name, desk) in desks.into_inner() {
+        let mut found = Compared::default();
+        every(&desk, &keys_of(&desk), longest, with, &mut found);
+        println!("{name}: {}", found.told());
+        played += found.sequences;
+        differ += found.total();
+    }
+    println!("up to {longest} long: {played} sequences played, {differ} apart");
+    differ
 }
 
-fn desk_with(
-    edits: Vec<Edit>,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-) -> Desk {
-    let settings = factory(platform, library);
-    let settings = match edits.is_empty() {
-        true => settings,
-        false => edited(&settings, DEFAULT_PROFILE_ID, edits, platform),
-    };
-    Desk::new(&settings, platform, library)
+fn on_the_defaults(
+    edits: impl Fn(&AppSettings, KeyPlatform) -> Vec<Edit>,
+) -> impl Fn(AppSettings, KeyPlatform) -> AppSettings {
+    move |settings, platform| {
+        let edits = edits(&settings, platform);
+        edited(&settings, DEFAULT_PROFILE_ID, edits, platform)
+    }
 }
 
-/// Step 1: a key that switches to a named state and back, and no dictation.
+const KEYS_ALONE: With = With {
+    escape: false,
+    command: false,
+    busy: false,
+    switch: false,
+};
+
+/// Step 1: a key that switches to a named state and back, and the others.
 #[test]
-fn a_key_that_only_switches_goes_the_same_way() {
-    let mut differ = 0;
-    for (platform, library, name) in everywhere_list() {
+fn step_1_a_key_that_only_switches() {
+    let switching = on_the_defaults(|_, _| {
         const KEY: &str = "alt+f9";
-        let edits = vec![
+        vec![
             exit(REST_, On::Press, KEY, TWO),
             exit(TWO, On::Press, KEY, REST_),
-        ];
-        let desk = desk_with(edits, platform, library);
-        differ += compare(&name, &desk, 3, With::default()).total();
-    }
-    assert_eq!(differ, 0);
-}
-
-fn everywhere_list() -> Vec<(KeyPlatform, KeyboardImplementation, String)> {
-    let all = std::cell::RefCell::new(Vec::new());
-    everywhere(|platform, library, name| {
-        all.borrow_mut().push((platform, library, name.to_string()));
+        ]
     });
-    all.into_inner()
+    assert_eq!(compare(3, KEYS_ALONE, switching), 0);
 }
 
-/// Step 2 and 3: the factory's workflow.
+/// Step 2: a dictation out of a state a key leads to, back in that state.
 #[test]
-fn the_factory_s_workflow_goes_the_same_way() {
-    let mut differ = 0;
-    for (platform, library, name) in everywhere_list() {
-        let desk = desk_with(Vec::new(), platform, library);
-        differ += compare(&name, &desk, 3, With::default()).total();
-    }
-    assert_eq!(differ, 0);
+fn step_2_a_dictation_out_of_another_state() {
+    let staying = on_the_defaults(|settings, platform| {
+        let known = known(settings, platform);
+        staying(&known, "f8", "f8")
+    });
+    assert_eq!(compare(4, KEYS_ALONE, staying), 0);
+}
+
+/// Step 3: the factory's workflow, instruction and all.
+#[test]
+fn step_3_the_factory_s_workflow() {
+    assert_eq!(compare(4, KEYS_ALONE, |settings, _| settings), 0);
+}
+
+/// Step 4: Escape and a command from outside.
+#[test]
+fn step_4_cancelling_and_commands() {
+    let with = With {
+        escape: true,
+        command: true,
+        ..KEYS_ALONE
+    };
+    assert_eq!(compare(3, with, |settings, _| settings), 0);
+}
+
+/// Step 2 and 4: keys while the last dictation is worked on.
+#[test]
+fn step_4_while_a_dictation_is_worked_on() {
+    let with = With {
+        escape: true,
+        busy: true,
+        ..KEYS_ALONE
+    };
+    assert_eq!(compare(4, with, |settings, _| settings), 0);
+}
+
+/// Step 4: another profile's keys, the same ones and others.
+#[test]
+fn step_4_another_profile_in_front() {
+    let with = With {
+        switch: true,
+        ..KEYS_ALONE
+    };
+    assert_eq!(compare(3, with, |settings, _| settings), 0);
+    let other_keys = |settings: AppSettings, platform: KeyPlatform| {
+        let known = known(&settings, platform);
+        edited(&settings, WORK, staying(&known, "f8", "f8"), platform)
+    };
+    assert_eq!(compare(3, with, other_keys), 0);
 }

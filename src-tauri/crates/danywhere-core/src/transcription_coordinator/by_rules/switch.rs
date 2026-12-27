@@ -38,7 +38,7 @@ impl Homes {
             return;
         }
         for (ready, place) in &mut self.homes {
-            let answer = Evaluator::of(&ready.whole.workflow).step(place, event, at_ms);
+            let answer = ready.evaluator.step(place, event, at_ms);
             if answer.acts.is_empty() {
                 *place = answer.place;
             }
@@ -87,8 +87,13 @@ impl ByRules {
 
     /// A run at rest, in the workflow whose keys apply.
     pub(super) fn anew(&self) -> Self {
+        let mut orders = self.orders.clone();
+        orders.start_over();
         let mut anew = Self {
             torn: self.torn,
+            orders,
+            inserting: self.inserting.clone(),
+            ends_from_before: self.ends_from_before + u32::from(self.at_work.is_some()),
             ..Self::default()
         };
         anew.applies(self.homes.applies.clone());
@@ -101,11 +106,10 @@ impl ByRules {
         let Some(ready) = self.ready.clone() else {
             return;
         };
-        let at_ms = self.without_clock(&Happening::TimePassed, now_ms);
-        let evaluator = Evaluator::of(&ready.whole.workflow);
-        let answer = evaluator.step(&self.place, &Happening::TimePassed, at_ms);
+        let time = Happening::TimePassed;
+        let answer = ready.evaluator.step(&self.place, &time, now_ms);
         if answer.acts.is_empty() {
-            self.stands_at(answer.place);
+            self.stands_after(answer);
         }
     }
 
@@ -150,26 +154,22 @@ impl ByRules {
         }
     }
 
-    /// The run is at `place` of its workflow from now on. A key let go of
-    /// there says no more until it was up, which is for whoever reports the
-    /// keys to know.
-    pub(super) fn stands_at(&mut self, mut place: Place) {
-        place.others.retain(|other| {
-            if !other.to_app {
-                self.reports.let_go(&other.keys);
-            }
-            other.to_app
-        });
+    /// The run is where `answer` leads. A key it lets go of says no more
+    /// until it was up, which is for whoever reports the keys to know.
+    pub(super) fn stands_after(&mut self, answer: Answer) {
+        for keys in &answer.let_go {
+            self.reports.let_go(keys);
+        }
+        self.stands_at(answer.place);
+    }
+
+    /// The run is at `place` of its workflow from now on.
+    pub(super) fn stands_at(&mut self, place: Place) {
         self.place = place;
         // A press after a lost release holds on while something is recorded.
         self.reports.set_lost_release(match self.records() {
             true => LostRelease::StillHeld,
             false => LostRelease::ReleaseFirst,
-        });
-        self.next_hold = self.ready.as_ref().and_then(|ready| {
-            let evaluator = Evaluator::of(&ready.whole.workflow);
-            let asked = evaluator.step(&self.place, &Happening::TimePassed, 0);
-            asked.next_hold
         });
     }
 
@@ -193,10 +193,13 @@ impl ByRules {
         let Some((other, home)) = known else {
             return;
         };
-        let Some(place) = self.counterpart(&ready, &other, home.state) else {
+        let Some((place, let_go)) = self.counterpart(&ready, &other, home.state) else {
             self.homes.put(other, home);
             return;
         };
+        for keys in &let_go {
+            self.reports.let_go(keys);
+        }
         let origin = Place {
             state: self.place.origin,
             origin: self.place.origin,
@@ -214,17 +217,17 @@ impl ByRules {
     /// same is recorded, with the most of the keys down and no other one;
     /// first where each is held or not as it is now, then the lowest number.
     /// None where there is none, or where a key held back would be left out.
-    fn counterpart(&self, here: &Ready, other: &Ready, home: u32) -> Option<Place> {
+    fn counterpart(&self, here: &Ready, other: &Ready, home: u32) -> Option<(Place, Vec<String>)> {
         let mine = &self.place;
-        let recorded = here.places().iter();
-        let recorded = recorded.filter(|(_, place)| place.state == mine.state);
-        let phase = recorded.map(|(phase, _)| *phase).next()?;
+        let phase = here.evaluator.records(mine.state);
         let same = |a: &str, b: &str| crate::workflow::keys::same_key(a, b);
         let of = |keys: &str| mine.down.iter().find(|down| same(&down.keys, keys));
-        let alike = other.places().iter().filter(|(records, place)| {
-            *records == phase && place.down.iter().all(|down| of(&down.keys).is_some())
+        let alike = other.places().iter().filter(|place| {
+            let mut down = place.down.iter();
+            other.evaluator.records(place.state) == phase
+                && down.all(|down| of(&down.keys).is_some())
         });
-        let best = alike.min_by_key(|(_, place)| {
+        let best = alike.min_by_key(|place| {
             let as_now = place.down.iter();
             let as_now =
                 as_now.filter(|down| of(&down.keys).is_some_and(|mine| mine.held == down.held));
@@ -234,28 +237,27 @@ impl ByRules {
                 place.state,
             )
         });
-        let mut place = best?.1.clone();
+        let mut place = best?.clone();
         for down in &mut place.down {
             let mine = of(&down.keys)?;
             down.since_ms = mine.since_ms;
             down.held = mine.held;
+            down.held_back = mine.held_back;
         }
+        let mut let_go = Vec::new();
         for down in &mine.down {
             let known = place.down.iter().any(|known| same(&known.keys, &down.keys));
             if known {
                 continue;
             }
-            let is_it = |held: &String| same(held, &down.keys);
-            if self.held_back.iter().any(is_it) {
+            if down.held_back {
                 return None;
             }
-            place.others.push(crate::workflow::evaluator::Other {
-                keys: down.keys.clone(),
-                to_app: false,
-            });
+            let_go.push(down.keys.clone());
         }
+        place.modifiers = mine.modifiers;
         place.origin = home;
-        Some(place)
+        Some((place, let_go))
     }
 }
 
@@ -263,38 +265,28 @@ impl ByRules {
 const MOST_PLACES: usize = 5_000;
 
 impl Ready {
-    /// Every place of a recording, with what is recorded there.
-    fn places(&self) -> &[(StatePhase, Place)] {
+    /// Every place of a recording.
+    fn places(&self) -> &[Place] {
         self.places.get_or_init(|| {
-            let workflow = &self.whole.workflow;
-            let phases = crate::workflow::keys_at::keys_at(workflow);
-            let phase = |state: u32| {
-                let mut phases = phases.iter();
-                phases.find(|at| at.circle == state).map(|at| at.phase)
-            };
-            let evaluator = Evaluator::of(workflow);
             let mut found = vec![Place::rest()];
             let mut at = 0;
             while at < found.len() && found.len() < MOST_PLACES {
                 let place = found[at].clone();
                 at += 1;
-                for exit in evaluator.possible(&place) {
+                for exit in self.evaluator.possible(&place) {
                     let Some(event) = super::tells::event_of(exit) else {
                         continue;
                     };
-                    let mut next = evaluator.step(&place, &event, 0).place;
+                    let mut next = self.evaluator.step(&place, &event, 0).place;
                     next.origin = crate::workflow::REST;
-                    next.others.clear();
+                    next.modifiers = 0;
                     if !found.contains(&next) {
                         found.push(next);
                     }
                 }
             }
-            let records = |place: &Place| !self.idle.contains(&place.state);
-            let found = found.into_iter().filter(records);
+            found.retain(|place| !self.idle.contains(&place.state));
             found
-                .filter_map(|place| Some((phase(place.state)?, place)))
-                .collect()
         })
     }
 }

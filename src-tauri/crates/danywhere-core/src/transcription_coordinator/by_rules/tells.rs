@@ -27,7 +27,7 @@ impl ByRules {
     pub(super) fn tapped_binding(&self) -> Option<String> {
         let runs = self.runs.as_ref().filter(|runs| runs.by_key)?;
         let text = self.orders.recorder() == Recorder::Records(Recording::Text);
-        (text && !self.is_held()).then(|| runs.binding_id.clone())
+        (text && self.is_locked()).then(|| runs.binding_id.clone())
     }
 
     /// The key that went down last and still is.
@@ -53,9 +53,8 @@ impl ByRules {
         let down = self.place.down.iter().rev();
         down.filter_map(|down| {
             let ready = self.ready.as_ref()?;
-            let evaluator = Evaluator::of(&ready.whole.workflow);
             let release = Happening::Release(down.keys.clone());
-            Some(evaluator.step(&self.place, &release, down.since_ms))
+            Some(ready.evaluator.step(&self.place, &release, down.since_ms))
         })
     }
 
@@ -107,7 +106,7 @@ impl ByRules {
         let Some(ready) = &self.ready else {
             return true;
         };
-        let evaluator = Evaluator::of(&ready.whole.workflow);
+        let evaluator = &ready.evaluator;
         let heard = |exit: &Exit| match exit.on {
             On::Command => !keys_heard,
             On::Press => keys_heard && (!ready.kept.runs || ready.kept.heard.contains(&exit.id)),
@@ -161,13 +160,7 @@ impl ByRules {
 
     /// Whether a key holds a recording that shows.
     pub(in super::super) fn key_holds(&self) -> bool {
-        matches!(
-            self.phase(),
-            DictationPhase::Recording {
-                locked: false,
-                shown: true
-            }
-        )
+        self.phase().records_shown() && self.is_held()
     }
 }
 

@@ -72,23 +72,23 @@ impl ByRules {
     /// `press` during a recording of one's own: a dictation key ends it, as
     /// that key ends a recording, and does nothing else.
     pub(super) fn press_in_own(&mut self, press: &Happening, effects: &mut Vec<Effect>) {
-        let (Happening::PressAnew(keys), Some(ready)) = (press, self.ready.clone()) else {
+        let (Some(keys), Some(ready)) = (pressed(press), self.ready.clone()) else {
             return;
         };
         let exits = ready.whole.workflow.exits.iter();
-        let mut pressed = exits.filter(|exit| {
+        let mut presses = exits.filter(|exit| {
             let named = exit.keys.as_deref();
             exit.on == On::Press
                 && named.is_some_and(|named| crate::key_sides::same_press(named, keys))
         });
-        let end = pressed.clone().find_map(|exit| {
+        let end = presses.clone().find_map(|exit| {
             let mut decided = ready.decided(exit).into_iter();
             decided.find_map(|decision| match decision {
                 Decision::Stop(end) => Some(end),
                 _ => None,
             })
         });
-        let starts = pressed.any(|exit| ready.idle.contains(&exit.from));
+        let starts = presses.any(|exit| ready.idle.contains(&exit.from));
         let own = self.own.as_ref().and_then(|own| own.end.clone());
         if let Some(end) = end.or(own.filter(|_| starts)) {
             self.end_from_outside(end, effects);
@@ -152,9 +152,9 @@ impl ByRules {
     /// The state goes where a recording that breaks off leads.
     fn leaves(&mut self) {
         if let Some(ready) = &self.ready {
-            let evaluator = Evaluator::of(&ready.whole.workflow);
-            let answer = evaluator.step(&self.place, &Happening::Fail, self.now_ms);
-            self.stands_at(answer.place);
+            let fails = Happening::Fail;
+            let answer = ready.evaluator.step(&self.place, &fails, self.now_ms);
+            self.stands_after(answer);
         }
     }
 
@@ -176,7 +176,7 @@ impl ByRules {
         if runs {
             let place = self.place.clone();
             self.end_from_outside(EndChoice::InsertOnly, effects);
-            self.place = place;
+            self.stands_at(place);
         } else {
             self.orders.give_up_waiting();
             self.leaves();
