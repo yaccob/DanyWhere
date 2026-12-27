@@ -98,6 +98,9 @@ impl Maker<'_> {
                 PROFILE_A: MODELS[1],
                 PROFILE_B: MODELS[2],
             }),
+            // The host of `sharplight_address` below, where the switch to
+            // the server's model is done.
+            "/signed_in_server" => json!("sharplight.example.invalid"),
             "/selected_language" => json!(LANGUAGES[k - 1]),
             "/spoken_languages" => json!([LANGUAGES[k - 1], "en"]),
             "/app_language" => json!("de"),
