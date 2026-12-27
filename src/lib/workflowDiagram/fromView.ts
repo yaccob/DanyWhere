@@ -284,6 +284,9 @@ export function actionsOfSteps(
   const prompt = (id: string) =>
     view.prompts.find((p) => p.id === id)?.name ?? id;
   let phase = from;
+  /** The recording finished here was the instruction's: post-processing
+   * follows it, whichever of its two names the step has. */
+  let instructed = false;
   const doesOf = (step: WorkflowStep): string | null => {
     switch (step.action) {
       case "start_recording":
@@ -326,9 +329,9 @@ export function actionsOfSteps(
   };
   const withOf = (step: WorkflowStep): string[] => {
     const along: string[] = [];
-    if (step.action === "post_process_with_instruction")
-      along.push(word("withInstruction"));
     if (POST_PROCESSING.has(step.action)) {
+      if (instructed || step.action === "post_process_with_instruction")
+        along.push(word("withInstruction"));
       if (step.prompt_id !== null)
         along.push(word("withPrompt", { prompt: prompt(step.prompt_id) }));
       if (step.earlier_dictations !== null)
@@ -349,6 +352,7 @@ export function actionsOfSteps(
   return steps.map((step) => {
     const does = doesOf(step);
     const along = withOf(step);
+    if (step.action === "stop_recording") instructed = phase === "instruction";
     phase = PHASE_AFTER[step.action] ?? phase;
     if (does !== null) return { does, with: along };
     // Its name, where the box says something of it all the same.

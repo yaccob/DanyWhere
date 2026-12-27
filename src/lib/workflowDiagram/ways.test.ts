@@ -1,4 +1,4 @@
-// Every way through the pictures of the two whole workflows, from rest to the
+// Every way through the pictures of the whole workflows, from rest to the
 // black dot, gone along the lines as they are drawn: at rest no key is down,
 // none that is down is pressed once more, none that is up is let go of or
 // held, and the ways are those the rules say (`rules_cases.json` of the core),
@@ -14,7 +14,11 @@ import { join } from "node:path";
 import i18next from "i18next";
 import type { Drawn, DrawnAt } from "./draw";
 import { drawView } from "./drawView";
-import { completeWorkflows, type WayStep } from "./testdata/completeViews";
+import {
+  completeWorkflows,
+  mainKey,
+  type WayStep,
+} from "./testdata/completeViews";
 import { keptViews, systemOf } from "./testdata/pictures";
 
 await i18next.init({
@@ -116,7 +120,9 @@ const meets = (a: DrawnAt, b: DrawnAt) =>
   a.y < b.y + b.height &&
   b.y < a.y + a.height;
 
-for (const { name, view, names, ways } of completeWorkflows()) {
+const whole = completeWorkflows();
+assert.equal(whole.length, 3);
+for (const { name, view, names, ways } of whole) {
   const drawn = await drawView(
     view,
     "macos",
@@ -144,7 +150,10 @@ for (const { name, view, names, ways } of completeWorkflows()) {
   for (const way of found.ways) {
     const said = ways.find((one) => keyOf(one) === keyOf(way))!;
     way.forEach(({ down }, i) =>
-      assert.deepEqual([...down].sort(), [...said[i].down].sort()),
+      assert.deepEqual(
+        down.map(mainKey).sort(),
+        said[i].down.map(mainKey).sort(),
+      ),
     );
   }
 
@@ -173,7 +182,7 @@ for (const { name, view, names, ways } of completeWorkflows()) {
 // without: only the state with none down is called by its name.
 {
   const { view, names } = structuredClone(
-    completeWorkflows().find(({ names }) => names.length)!,
+    completeWorkflows().find(({ name }) => name === "f9-and-t")!,
   );
   const [{ circle }] = names;
   const { states, transitions } = view.diagram;

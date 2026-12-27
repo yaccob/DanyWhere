@@ -1,9 +1,9 @@
 /**
- * The two whole workflows every way of which stands in the core's
+ * The whole workflows every way of which stands in the core's
  * `tests/rules_cases.json`, as views the drawer takes: the factory's
- * (`factory-macos.json`) and it with ⌃F9 switching to a state in which T
- * dictates. In a whole workflow a circle has the same keys down on every way
- * into it, so each is drawn once, with those the file says are down there.
+ * (`factory-macos.json`), it with ⌃F9 switching to a state in which T
+ * dictates, and one key there and back. In a whole workflow a circle has the
+ * same keys down on every way into it, so each is drawn once.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,12 +26,17 @@ interface Exit {
   steps: { do: string; earlier_dictations?: boolean; text?: string }[];
 }
 
-/** One event of a way and the keys down after it. */
+/** One event of a way and the main keys down after it. */
 export interface WayStep {
   on: string;
   keys: string;
   down: string[];
 }
+
+/** The workflows of the file that are drawn as they are, by their names: the
+ * others have events no box stands for. */
+const WHOLE = ["factory-macos", "f9-and-t", "option-space-and-back"];
+const MOVES = ["press", "release", "time"];
 
 interface Case {
   workflow: string;
@@ -48,7 +53,7 @@ export interface Complete {
   ways: WayStep[][];
 }
 
-const mainKey = (keys: string) => keys.split("+").at(-1)!;
+export const mainKey = (keys: string) => keys.split("+").at(-1)!;
 
 const viewOf = (all: Exit[], ways: WayStep[][]): WorkflowView => {
   // Commands from outside aren't drawn, nor is a press that changes nothing.
@@ -59,7 +64,10 @@ const viewOf = (all: Exit[], ways: WayStep[][]): WorkflowView => {
   const held = new Map<number, string[]>([[0, []]]);
   for (const way of ways) {
     let circle = 0;
-    for (const { on, keys, down } of way) {
+    let down: string[] = [];
+    for (const { on, keys } of way) {
+      if (on === "press") down = [...down, keys];
+      if (on === "release") down = down.filter((key) => key !== keys);
       circle = exits.find(
         (exit) => exit.from === circle && exit.on === on && exit.keys === keys,
       )!.to;
@@ -105,12 +113,23 @@ const viewOf = (all: Exit[], ways: WayStep[][]): WorkflowView => {
 };
 
 export const completeWorkflows = (): Complete[] =>
-  (read("tests/rules_cases.json").cases as Case[]).map((one) => ({
-    name: one.workflow,
-    view: viewOf(one.exits ?? read("factory-macos.json").exits, one.ways),
-    names: Object.entries(one.circle_names ?? {}).map(([circle, name]) => ({
-      circle: Number(circle),
-      name,
-    })),
-    ways: one.ways,
-  }));
+  (read("tests/rules_cases.json").cases as Case[]).flatMap((one) => {
+    if (!WHOLE.includes(one.workflow)) return [];
+    // A key that goes up after something else than a box took the workflow
+    // elsewhere is no way through the picture either.
+    const ways = one.ways.filter((way) =>
+      way.every(({ on }) => MOVES.includes(on)),
+    );
+    const exits = one.exits ?? (read("factory-macos.json").exits as Exit[]);
+    return [
+      {
+        name: one.workflow,
+        view: viewOf(exits, ways),
+        names: Object.entries(one.circle_names ?? {}).map(([circle, name]) => ({
+          circle: Number(circle),
+          name,
+        })),
+        ways,
+      },
+    ];
+  });
