@@ -62,8 +62,6 @@ ferrous-opencc = "0.2.3"
 serde_json = "1"
 
 [dev-dependencies]
-# The allocator of this crate's test program (lib.rs).
-mimalloc = "0.1.52"
 tempfile = { workspace = true }
 # "test-util": the time limits' tests run on a paused clock.
 tokio = { workspace = true, features = ["macros", "sync", "time", "rt-multi-thread", "test-util"] }
