@@ -368,7 +368,9 @@ describe("what can happen to a key", () => {
     expect(says()).toEqual([
       "Alt+Space is already down in this state and can't be pressed again. “let go” already has a box here too.",
     ]);
-    expect(form().queryByRole("button", { name: "Take “let go”" })).toBe(null);
+    expect(
+      form().queryByRole("button", { name: "Take “let go”" }) === null,
+    ).toBe(true);
     await click(form().getByRole("button", { name: "Open That Box" }));
     expect(screen.queryByTestId("workflow-add") === null).toBe(true);
     expect(
