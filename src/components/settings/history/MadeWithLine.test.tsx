@@ -237,7 +237,24 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     expect(rawTextIn(document.body)).toEqual([]);
   });
 
-  test("the server was to and didn't: the profile's provider, and why", () => {
+  test("made with the defaults, the provider is the one set at the time too", () => {
+    render(
+      line(
+        entryWith({
+          ...RECORDED,
+          instruction: null,
+          profile: { id: "default", name: "" },
+          server: { name: "trooper-frankfurt", part: "failed" },
+        }),
+      ),
+    );
+    expect(visibleText(document.body).trim()).toStartWith(
+      "Post-processed with “Grammar + Formal” by the provider set at the time, because the server couldn't do it · ",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("the server was to and didn't: the provider set at the time, and why", () => {
     for (const [part, why] of [
       ["unreachable", "because the server didn't answer"],
       ["failed", "because the server couldn't do it"],

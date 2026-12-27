@@ -484,7 +484,7 @@ describe("the check over the server's language model", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("in a profile the key handed on is the profile's", async () => {
+  test("in a profile the sentence is the same and names no profile", async () => {
     await openAdvanced(
       {
         defaults: { selected_model: CANARY.id, ...READY },
@@ -494,7 +494,9 @@ describe("the check over the server's language model", () => {
       WORK_ADVANCED,
       { ...ASKS_OFFICE, provider_id: "openai" },
     );
-    expect(visibleText()).toContain("with your API key for it.");
+    expect(visibleText()).toContain(
+      "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to Office, which passes it on to “OpenAI” with your API key for it.",
+    );
   });
 
   test("an older server says why nobody checks, and what helps", async () => {
