@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The rules of DanyWhere's workflows",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "variables", "events", "unanswered", "deferred", "keys", "effects", "exit_ends", "rest", "always", "editor", "older_files"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "version": {"type": "integer"},
+    "about": {"type": "string"},
+    "variables": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "values", "says"], "properties": {"id": {"type": "string"}, "values": {"type": "array", "items": {"type": "string"}}, "says": {"type": "string"}}}},
+    "events": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "needs", "changes", "says"], "properties": {"id": {"enum": ["press", "hold", "release", "ignore", "command", "cancel"]}, "needs": {"$ref": "#/$defs/needs"}, "changes": {"$ref": "#/$defs/changes"}, "says": {"type": "string"}}}},
+    "unanswered": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["event", "to", "changes", "says"], "properties": {"event": {"type": "string"}, "to": {"enum": ["app", "same", "origin"]}, "changes": {"$ref": "#/$defs/changes"}, "says": {"type": "string"}}}},
+    "deferred": {"type": "object", "additionalProperties": false, "required": ["events", "in", "at_most_ms", "says"], "properties": {"events": {"type": "array", "items": {"enum": ["press", "command"]}}, "in": {"type": "object", "additionalProperties": false, "required": ["recording", "exits"], "properties": {"recording": {"$ref": "#/$defs/some"}, "exits": {"$ref": "#/$defs/some"}}}, "at_most_ms": {"type": "integer"}, "says": {"type": "string"}}},
+    "keys": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "says"], "properties": {"id": {"type": "string"}, "planned": {"type": "boolean"}, "says": {"type": "string"}}}},
+    "effects": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "cases", "says"], "properties": {"id": {"type": "string"}, "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["needs", "changes"], "properties": {"needs": {"$ref": "#/$defs/needs"}, "changes": {"$ref": "#/$defs/changes"}}}}, "beside": {"type": "array", "items": {"type": "string"}}, "says": {"type": "string"}}}},
+    "exit_ends": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "any", "says"], "properties": {"id": {"type": "string"}, "any": {"type": "array", "items": {"$ref": "#/$defs/needs"}}, "says": {"type": "string"}}}},
+    "rest": {"type": "object", "additionalProperties": false, "required": ["state", "needs", "says"], "properties": {"state": {"type": "integer"}, "needs": {"$ref": "#/$defs/needs"}, "says": {"type": "string"}}},
+    "always": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "level", "says"], "properties": {"id": {"type": "string"}, "level": {"enum": ["error", "warning", "hint"]}, "says": {"type": "string"}}}},
+    "editor": {"type": "object", "additionalProperties": false, "required": ["tap"], "properties": {"tap": {"type": "object", "additionalProperties": false, "required": ["writes", "steps_at", "says"], "properties": {"writes": {"type": "array", "items": {"enum": ["press", "release"]}}, "steps_at": {"enum": ["press", "release"]}, "says": {"type": "string"}}}}},
+    "older_files": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "says"], "properties": {"id": {"type": "string"}, "says": {"type": "string"}}}}
+  },
+  "$defs": {
+    "needs": {"type": "object", "additionalProperties": false, "properties": {"key": {"$ref": "#/$defs/some"}, "recording": {"$ref": "#/$defs/some"}, "work": {"$ref": "#/$defs/some"}, "saved": {"$ref": "#/$defs/some"}, "delivered": {"$ref": "#/$defs/some"}}},
+    "some": {"type": "array", "items": {"type": "string"}},
+    "changes": {"type": "object", "additionalProperties": false, "properties": {"key": {"type": "string"}, "recording": {"type": "string"}, "work": {"type": "string"}, "saved": {"type": "string"}, "delivered": {"type": "string"}}}
+  }
+}
