@@ -1,7 +1,7 @@
 {
-  "about": "Every way from rest to rest in two workflows, each loop once: the event, its combination, and the combinations down after it. Commands from outside are left out. The factory's workflow is factory-macos.json; a case without exits has those of the case of its name before it. at_work: the last dictation is still worked on at the beginning, worked is its end, recorder what the recorder does then, and texts how many texts came out. steps: rows of steps of one exit, by the names a file of a workflow has, begun where recording is recorded. allowed: today's check and the rules both let the row through; then is what is recorded after it.",
+  "about": "Every way from rest to rest in two workflows, each loop once: the event, its combination, and the combinations down after it. Commands from outside are left out. The factory's workflow is factory-macos.json; a case without exits has those of the case of its name before it. at_work: the last dictation is still worked on at the beginning, worked is its end, recorder what the recorder does then, and texts how many texts came out. steps: rows of steps of one exit, by the names a file of a workflow has, begun where recording is recorded. allowed: today's check and the rules both let the row through; then is what is recorded after it, and left_out what the run passes over. reports: what whoever reports the keys is told, at at_ms, and what the workflow hears of it; a moment without a report is one at which a time is over. repeat no: the press is known to be no repeat. lets_go: the keys that are let go of. The last dictation is worked through before the next press. today: what the app does instead, where it differs.",
   "steps": [
-    {"recording": "text", "steps": ["stop_recording", "recognize", "post_process", "start_instruction"], "allowed": true, "then": "instruction", "why": "A post-processed text may still get an instruction."},
+    {"recording": "text", "steps": ["stop_recording", "recognize", "post_process", "start_instruction"], "allowed": true, "then": "instruction", "left_out": ["post_process"], "why": "The text is post-processed once, with its instruction."},
     {"recording": "text", "steps": ["stop_recording", "recognize", "post_process", "history", "start_instruction"], "allowed": false, "why": "A text in History gets none any more."},
     {"recording": "instruction", "steps": ["stop_recording", "recognize", "post_process_with_instruction", "start_instruction"], "allowed": false, "why": "An instruction gets no second one."},
     {"recording": "text", "steps": ["stop_recording", "recognize", "start_instruction", "stop_recording"], "allowed": false, "why": "The instruction has only just begun."},
@@ -25,6 +25,74 @@
     {"recording": "instruction", "steps": ["stop_recording", "recognize", "post_process_with_instruction", "history", "insert"], "allowed": true, "then": "none", "why": "The name after an instruction."},
     {"recording": "instruction", "steps": ["stop_recording", "recognize", "post_process", "history", "insert"], "allowed": false, "why": "After an instruction the step has its other name."},
     {"recording": "text", "steps": ["stop_recording", "recognize", "post_process_with_instruction", "history", "insert"], "allowed": false, "why": "There is no instruction."}
+  ],
+  "reports": [
+    {"rule": "repeat", "step": 2, "workflow": "factory-macos", "why": "The release that is lost before 1000 ends the recording: the key counts as still held, and one text comes out.",
+      "way": [
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 300, "hears": ["time"], "state": 5, "recording": "text", "texts": 0},
+        {"at_ms": 1000, "report": "down", "keys": "ctrl+space", "repeat": "no", "hears": [], "state": 5, "recording": "text", "texts": 0},
+        {"at_ms": 1100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 5, "recording": "text", "texts": 0},
+        {"at_ms": 1150, "hears": ["release"], "state": 0, "recording": "none", "texts": 1}
+      ]},
+    {"rule": "repeat", "step": 2, "workflow": "factory-macos", "why": "The release of the end key is lost before 3000 and ends nothing: it comes first, and the press starts a dictation.", "today": "The press at 3000 does nothing; only the next one starts.",
+      "way": [
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 150, "hears": ["release"], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 1000, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 14, "recording": "none", "texts": 1},
+        {"at_ms": 3000, "report": "down", "keys": "ctrl+space", "repeat": "no", "hears": ["release", "press"], "state": 2, "recording": "text", "texts": 1},
+        {"at_ms": 3100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 1},
+        {"at_ms": 3150, "hears": ["release"], "state": 1, "recording": "text", "texts": 1}
+      ]},
+    {"rule": "bounce", "step": 2, "workflow": "factory-macos", "why": "Pressed again 40 ms after its release, the key never went up: one press, one release.",
+      "way": [
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 20, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 60, "report": "down", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 80, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 130, "hears": ["release"], "state": 1, "recording": "text", "texts": 0}
+      ]},
+    {"rule": "bounce", "step": 3, "workflow": "factory-macos", "why": "The press of another key makes the release count at once, before the press.",
+      "way": [
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 120, "report": "down", "keys": "tab", "hears": ["release", "press"], "state": 3, "recording": "instruction", "texts": 0}
+      ]},
+    {"rule": "bounce", "step": 3, "workflow": "factory-macos", "why": "Another key pressed within 30 ms of the first one counts.", "today": "The press at 20 does nothing.",
+      "way": [
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 20, "report": "down", "keys": "tab", "hears": ["press"], "state": 4, "recording": "instruction", "texts": 0}
+      ]},
+    {"rule": "let_go", "step": 4, "workflow": "f9-and-t", "why": "Another start key lets go of the end key that is still down: its repeats and its release are no event.",
+      "way": [
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 150, "hears": ["release"], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 1000, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 14, "recording": "none", "texts": 1},
+        {"at_ms": 1100, "report": "down", "keys": "ctrl+f9", "lets_go": ["ctrl+space"], "hears": ["press"], "state": 15, "recording": "none", "texts": 1},
+        {"at_ms": 1200, "report": "down", "keys": "ctrl+space", "hears": [], "state": 15, "recording": "none", "texts": 1},
+        {"at_ms": 1300, "report": "up", "keys": "ctrl+space", "hears": [], "state": 15, "recording": "none", "texts": 1},
+        {"at_ms": 1400, "report": "up", "keys": "ctrl+f9", "hears": [], "state": 15, "recording": "none", "texts": 1},
+        {"at_ms": 1450, "hears": ["release"], "state": 16, "recording": "none", "texts": 1}
+      ]},
+    {"rule": "let_go_all", "step": 4, "workflow": "factory-macos", "why": "A cancel lets go of the key that holds the recording: its repeats start nothing, its next press does.",
+      "way": [
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 300, "hears": ["time"], "state": 5, "recording": "text", "texts": 0},
+        {"at_ms": 1000, "report": "cancel", "lets_go": ["ctrl+space"], "hears": ["cancel"], "state": 0, "recording": "none", "texts": 0},
+        {"at_ms": 1100, "report": "down", "keys": "ctrl+space", "hears": [], "state": 0, "recording": "none", "texts": 0},
+        {"at_ms": 1200, "report": "up", "keys": "ctrl+space", "hears": [], "state": 0, "recording": "none", "texts": 0},
+        {"at_ms": 2000, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0}
+      ]},
+    {"rule": "let_go_all", "step": 4, "workflow": "secret", "why": "A cancel with an exit of its own lets go of none: the key stays down until its release.",
+      "way": [
+        {"at_ms": 0, "report": "down", "keys": "ctrl+x", "hears": ["press"], "state": 1, "recording": "secret", "texts": 0},
+        {"at_ms": 300, "hears": ["time"], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 1000, "report": "cancel", "lets_go": [], "hears": ["cancel"], "state": 3, "recording": "none", "texts": 0},
+        {"at_ms": 1100, "report": "up", "keys": "ctrl+x", "hears": [], "state": 3, "recording": "none", "texts": 0},
+        {"at_ms": 1150, "hears": ["release"], "state": 0, "recording": "none", "texts": 0}
+      ]}
   ],
   "cases": [
     {
