@@ -1802,6 +1802,9 @@ mod workflow_states;
 #[path = "by_rules/tests.rs"]
 mod beside_the_rules;
 
+#[path = "by_rules/start_time_tests.rs"]
+mod start_time;
+
 #[path = "workflow_waiting_tests.rs"]
 mod workflow_waiting;
 
