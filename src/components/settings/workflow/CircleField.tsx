@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BackToRest } from "./BackToRest";
 import { CircleCommands, type CommandRow } from "./CircleCommands";
 import { CircleNameField } from "./CircleNameField";
 import { FieldSection } from "./FieldSection";
@@ -22,6 +23,9 @@ export const CircleField: React.FC<
   NewExitProps & {
     /** What the page warns of here (`warningSentence`); null: nothing. */
     warning: string | null;
+    /** The workflow is in this state and no key leads out of it: the way back
+     * to rest stands here. */
+    stuck: boolean;
     /** Opened to add an exit: the form for it has the focus. */
     adding: boolean;
     /** Opens another part of the picture in the place of this one. */
@@ -29,7 +33,15 @@ export const CircleField: React.FC<
     commandsOpen: readonly CommandRow[];
     onCommandsOpen: (open: CommandRow[]) => void;
   }
-> = ({ warning, adding, onOpen, commandsOpen, onCommandsOpen, ...props }) => {
+> = ({
+  warning,
+  stuck,
+  adding,
+  onOpen,
+  commandsOpen,
+  onCommandsOpen,
+  ...props
+}) => {
   // Two forms can ask the picture for a target; the click is the one's that
   // asked.
   const [asking, setAsking] = useState<"key" | "command">("key");
@@ -50,6 +62,7 @@ export const CircleField: React.FC<
           <WarningSign /> {warning}
         </p>
       )}
+      {stuck && <BackToRest />}
       {circle.number !== 0 && !adding && (
         <FieldSection>
           <CircleNameField

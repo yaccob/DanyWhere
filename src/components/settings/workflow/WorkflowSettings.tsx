@@ -376,6 +376,9 @@ export const WorkflowSettings: React.FC = () => {
     [drawn, inPicture?.view, deadEnds],
   );
   const circleNow = useWorkflowCircleNow();
+  // Where the workflow shown here is, while its keys are the ones that apply.
+  const nowHere =
+    circleNow?.layer === (isDefaults ? "default" : scope.id) ? circleNow : null;
   const clickable = !!drawn && !!inPicture?.editing?.editable;
   // With the field goes what was begun in it, and the choice of a target:
   // closed, opened at another part, its part gone, the page turned to another
@@ -513,6 +516,12 @@ export const WorkflowSettings: React.FC = () => {
   useLayoutEffect(() => {
     if (!undoable && document.activeElement?.matches(":disabled")) keepFocus();
   }, [undoable, keepFocus]);
+  // The workflow is in the state whose field is open, and no key leads out.
+  const stuck =
+    !!circle &&
+    !!nowHere &&
+    circle.circles.includes(nowHere.circle) &&
+    deadEnds.some(({ id }) => id === circle.id);
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
@@ -566,6 +575,7 @@ export const WorkflowSettings: React.FC = () => {
           {...fieldProps()}
           circle={circle!}
           warning={warningSentence(drawn!, inPicture!.view!, circle!, t, true)}
+          stuck={stuck}
           adding={adding}
           onOpen={(at) => {
             setStand({ at, came: [] });
@@ -699,11 +709,7 @@ export const WorkflowSettings: React.FC = () => {
               dead={deadEnds}
               goals={goals}
               at={stand?.at ?? null}
-              now={
-                circleNow?.layer === (isDefaults ? "default" : scope.id)
-                  ? circleNow
-                  : null
-              }
+              now={nowHere}
               quiet={!!field}
               onGo={(at) => {
                 if (!clickable) return onFound(at);
