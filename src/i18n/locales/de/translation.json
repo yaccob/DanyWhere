@@ -3526,6 +3526,9 @@
         "here": "Von hier führt keine Taste zum Text der Aufnahme. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
         "commands": "Von außen beendet sie auch: {{commands}}.",
         "note": "In den Zuständen mit dem Warndreieck beendet keine Taste die Aufnahme mit Text, nur „{{insert}}“ im Overlay und im Tray-Menü."
+      },
+      "addHere": {
+        "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
       }
     }
   },

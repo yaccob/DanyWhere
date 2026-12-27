@@ -3526,6 +3526,9 @@
         "here": "Härifrån leder ingen tangent till inspelningens text. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
         "commands": "Utifrån avslutar även detta den: {{commands}}.",
         "note": "I tillstånden med en varningstriangel avslutar ingen tangent inspelningen med dess text. Det gör ”{{insert}}” i överlagringen och i menyn i systemfältet."
+      },
+      "addHere": {
+        "hint": "Peka på en cirkel så visas ett ”+”: det lägger till en utgång där, alltså en tangent och vad den gör."
       }
     }
   },

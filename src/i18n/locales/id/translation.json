@@ -3526,6 +3526,9 @@
         "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
         "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
         "note": "Di keadaan bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
+      },
+      "addHere": {
+        "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan jalur keluar di sana, yaitu sebuah tombol dan apa yang dilakukannya."
       }
     }
   },

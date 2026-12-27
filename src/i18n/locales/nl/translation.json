@@ -3526,6 +3526,9 @@
         "here": "Vanaf hier leidt geen toets naar de tekst van de opname. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
         "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",
         "note": "In de toestanden met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
+      },
+      "addHere": {
+        "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een uitgang toe, dus een toets en wat die doet."
       }
     }
   },
