@@ -1,0 +1,54 @@
+# Cargo's settings for a run of all Rust tests, given to `cargo test` with
+# `--config` (.github/workflows/test.yml, run from src-tauri):
+#
+#   cargo test --config ../scripts/ci/full-tests.toml --workspace --locked
+#
+# The core's tests load, change and write whole settings files thousands of
+# times; unoptimized they took 1132 s of a Linux run on GitHub. Optimized
+# they check the same: debug assertions and overflow checks stay on, only the
+# compiler's work on these crates changes. It costs compile time each time the
+# core changes, so it is not in src-tauri/Cargo.toml: a run of a few tests
+# while working is faster without it.
+
+# A panic's backtrace still names the file and the line.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package.danywhere-core]
+opt-level = 1
+
+# Compiled once and kept in the cache: what the settings go through (JSON,
+# numbers, checksums), the patterns, and SQLite (its C code takes the level
+# of its crate).
+[profile.dev.package.serde_json]
+opt-level = 3
+
+[profile.dev.package.serde_core]
+opt-level = 3
+
+[profile.dev.package.serde]
+opt-level = 3
+
+[profile.dev.package.itoa]
+opt-level = 3
+
+[profile.dev.package.zmij]
+opt-level = 3
+
+[profile.dev.package.memchr]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.regex-automata]
+opt-level = 3
+
+[profile.dev.package.regex-syntax]
+opt-level = 3
+
+[profile.dev.package.aho-corasick]
+opt-level = 3
+
+[profile.dev.package.libsqlite3-sys]
+opt-level = 2
