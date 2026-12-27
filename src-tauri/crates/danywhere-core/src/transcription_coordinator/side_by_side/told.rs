@@ -32,6 +32,8 @@ pub(super) fn event(what: &What) -> String {
         }
         What::Microphone(true) => "microphone opens".to_string(),
         What::Microphone(false) => "microphone fails".to_string(),
+        What::Cut(true) => "cut works".to_string(),
+        What::Cut(false) => "cut fails".to_string(),
         What::ToRest => "to rest".to_string(),
         What::Changed => "workflow changed".to_string(),
         What::Away => "away".to_string(),
@@ -66,6 +68,8 @@ fn what(words: &str) -> What {
         "failed" => What::Failed,
         "microphone opens" => What::Microphone(true),
         "microphone fails" => What::Microphone(false),
+        "cut works" => What::Cut(true),
+        "cut fails" => What::Cut(false),
         "to rest" => What::ToRest,
         "workflow changed" => What::Changed,
         "away" => What::Away,

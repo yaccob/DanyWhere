@@ -184,8 +184,19 @@ fn way_played(way: &[Value], at_work: Option<&str>) -> (Vec<Event>, Vec<Option<S
             "worked" => What::Finished,
             on => panic!("{on} is no event"),
         };
-        events.push(Event { at, what });
-        records.push(event["recording"].as_str().map(str::to_string));
+        // What it cuts fails, and works again after it.
+        let cut_fails = event["cut"] == "fails";
+        let mut push = |at: u64, what: What, records_: Option<String>| {
+            events.push(Event { at, what });
+            records.push(records_);
+        };
+        if cut_fails {
+            push(at - 1, What::Cut(false), None);
+        }
+        push(at, what, event["recording"].as_str().map(str::to_string));
+        if cut_fails {
+            push(at + 80, What::Cut(true), None);
+        }
     }
     (events, records)
 }

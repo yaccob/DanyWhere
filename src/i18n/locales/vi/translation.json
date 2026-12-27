@@ -3526,6 +3526,9 @@
         "here": "Từ đây không phím nào dẫn tới văn bản của bản ghi âm. “{{insert}}” trên lớp phủ và trong menu khay hệ thống kết thúc ghi âm và chèn văn bản mà không dùng mô hình ngôn ngữ.",
         "commands": "Từ bên ngoài, lệnh này cũng kết thúc ghi âm: {{commands}}.",
         "note": "Ở các trạng thái có tam giác cảnh báo, không phím nào kết thúc ghi âm kèm văn bản. “{{insert}}” trên lớp phủ và trong menu khay hệ thống thì có."
+      },
+      "addHere": {
+        "hint": "Trỏ vào một vòng tròn và dấu “+” sẽ hiện ra: nó thêm một lối ra ở đó, tức là một phím và việc phím đó làm."
       }
     }
   },

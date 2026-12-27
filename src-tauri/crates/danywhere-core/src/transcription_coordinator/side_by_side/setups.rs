@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use super::super::workflow_proof::{library_name, system_name};
 use super::super::workflow_states::{
-    doing, edited, ending, exit, exits, factory, known, spoken_end, App, REST_, THREE, TWO,
+    doing, edited, ending, exit, exits, factory, known, App, REST_, THREE, TWO,
 };
 use super::{Setup, HOLD_MS};
 use crate::append_text::KeyPlatform;
@@ -48,12 +48,12 @@ pub(super) fn other_end(platform: KeyPlatform) -> &'static str {
     }
 }
 
-/// The key of [`OTHER_KEYS`]: F5, on Linux with the modifiers without which
-/// it isn't registered there.
+/// The key of [`OTHER_KEYS`]: F5, with the modifiers a key that starts needs
+/// off macOS.
 pub(super) fn other_key(platform: KeyPlatform) -> &'static str {
     match platform {
-        KeyPlatform::Linux => "ctrl+alt+f5",
-        _ => "f5",
+        KeyPlatform::Macos => "f5",
+        _ => "ctrl+alt+f5",
     }
 }
 
@@ -140,6 +140,15 @@ pub(super) fn changes_app(of: &Setup) -> Arc<Setup> {
     setup("changes-app", platform, of.library, settings)
 }
 
+/// The keys the user of the app has (`workflow::tests::users_keys`), and
+/// [`PROFILES`]' first three.
+pub(super) fn users(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let keys = crate::workflow::tests::users_keys::users_keys();
+    let settings = of_lists("", platform, library, &keys).settings.clone();
+    let settings = with_profiles(settings, platform);
+    setup("the user's keys", platform, library, settings)
+}
+
 /// The keys of `values` alone.
 pub(super) fn of_lists(
     name: &str,
@@ -189,6 +198,26 @@ pub(super) fn option_space(platform: KeyPlatform, library: KeyboardImplementatio
         named(TWO, "Dictate with Space"),
     ];
     changed("option-space-and-back", platform, library, edits)
+}
+
+/// The user's example: ⌥Space switches into a state and back, and there Space
+/// starts a recording that shows and ends it.
+pub(super) fn option_and_space(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Arc<Setup> {
+    let end = known(&factory(platform, library), platform).end;
+    let edits = vec![
+        exit(REST_, On::Press, "alt+space", TWO),
+        exit(TWO, On::Press, "alt+space", REST_),
+        doing(
+            exit(TWO, On::Press, "space", THREE),
+            &[Action::StartRecording],
+        ),
+        ending(THREE, "space", TWO, &end),
+        named(TWO, "Dictate with Space"),
+    ];
+    changed("option-space-and-space", platform, library, edits)
 }
 
 /// ⌃F9 switches into a state and back; there T starts and ends.
@@ -248,13 +277,72 @@ pub(super) fn starts_at_release(
     changed("starts-at-release", platform, library, edits)
 }
 
+/// The press that ends a spoken instruction which no key holds.
+fn end_of_the_instruction(settings: &AppSettings, platform: KeyPlatform) -> Exit {
+    let boxes = exits(settings, platform);
+    let waits = |circle: u32| {
+        let mut out = boxes.iter().filter(|exit| exit.from == circle);
+        out.any(|exit| matches!(exit.on, On::Release | On::Time))
+    };
+    let ends = |exit: &&Exit| {
+        let mut steps = exit.steps.iter();
+        exit.on == On::Press
+            && !waits(exit.from)
+            && steps.any(|step| step.action == Action::PostProcessWithInstruction)
+    };
+    let found = boxes.iter().find(ends);
+    found.expect("an end of an instruction").clone()
+}
+
+/// The press that cuts a text no key holds to its instruction.
+fn the_cut(settings: &AppSettings, platform: KeyPlatform) -> Exit {
+    let free = known(settings, platform).free;
+    let mut boxes = exits(settings, platform).into_iter();
+    let cut = boxes.find(|exit| {
+        let mut steps = exit.steps.iter();
+        exit.from == free
+            && exit.on == On::Press
+            && steps.any(|step| step.action == Action::StartInstruction)
+    });
+    cut.expect("a cut to the instruction")
+}
+
+/// ⌃F8 starts a recording that runs on after a tap; held for its hold time it
+/// goes on to the instruction. The factory's keys end either.
+pub(super) fn instructs_once_held(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Arc<Setup> {
+    let settings = factory(platform, library);
+    let end = end_of_the_instruction(&settings, platform);
+    let free = known(&settings, platform);
+    let cut = the_cut(&settings, platform);
+    let edits = vec![
+        doing(
+            exit(REST_, On::Press, "ctrl+f8", TWO),
+            &[Action::StartRecording],
+        ),
+        Edit::AddExit {
+            from: TWO,
+            on: On::Time,
+            keys: Some("ctrl+f8".to_string()),
+            ms: None,
+            to: Target::Circle(end.from),
+            steps: cut.steps.clone(),
+            like: Some(cut.id.clone()),
+        },
+        exit(TWO, On::Release, "ctrl+f8", Target::Circle(free.free)),
+    ];
+    changed("instructs-once-held", platform, library, edits)
+}
+
 /// F8 ends a spoken instruction, and does nothing in a text.
 pub(super) fn f8_in_the_instruction(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Arc<Setup> {
     let settings = factory(platform, library);
-    let end = spoken_end(&settings, platform).expect("an end of an instruction");
+    let end = end_of_the_instruction(&settings, platform);
     let edits = vec![ending(Target::Circle(end.from), "f8", REST_, &end)];
     changed("f8-in-the-instruction", platform, library, edits)
 }
@@ -331,9 +419,9 @@ fn without_box(
         .filter(|exit| {
             gone.iter().any(|(on, action)| {
                 exit.on == *on
-                    && action.as_ref().is_none_or(|action| {
-                        exit.steps.iter().any(|step| step.action == *action)
-                    })
+                    && action
+                        .as_ref()
+                        .is_none_or(|action| exit.steps.iter().any(|step| step.action == *action))
             })
         })
         .map(|exit| Edit::RemoveExit { exit: exit.id })
@@ -414,33 +502,56 @@ pub(super) fn hold_instructs(platform: KeyPlatform, library: KeyboardImplementat
     setup("hold-instructs", platform, library, settings)
 }
 
-/// ⌥Space holds, and the workflow has `boxes` instead of those its lists
-/// make, a case of the rules (`workflow/tests/rules_cases.json`); refused
-/// with the page's reason.
+/// The workflow has `boxes`, a case of the rules
+/// (`workflow/tests/rules_cases.json`), instead of those its lists make: the
+/// factory's, or, where a recording begins secretly, ⌥Space's that holds. A
+/// box that ends a recording, or cuts it, does what the factory's does.
+/// Refused with the page's reason.
 pub(super) fn of_boxes(
     name: &str,
     platform: KeyPlatform,
     library: KeyboardImplementation,
     boxes: &[Exit],
 ) -> Result<Arc<Setup>, String> {
-    let keys: [&[&str]; 4] = [&[], &["alt+space"], &[], &[]];
-    let mut settings = with_keys(platform, library, keys);
+    let does = |exit: &Exit, action: Action| exit.steps.iter().any(|step| step.action == action);
+    let secret = boxes.iter().any(|exit| does(exit, Action::StartSecret));
+    let mut settings = match secret {
+        true => with_keys(platform, library, [&[], &["alt+space"], &[], &[]]),
+        false => factory(platform, library),
+    };
     let to = |circle: u32| match circle {
         REST => REST_,
         circle => Target::New(circle),
     };
-    let gone = exits(&settings, platform).into_iter();
-    let gone = gone.map(|exit| Edit::RemoveExit { exit: exit.id });
-    let added = boxes.iter().map(|one| Edit::AddExit {
-        from: to(one.from),
-        on: one.on.clone(),
-        keys: one.keys.clone(),
-        ms: None,
-        to: to(one.to),
-        steps: one.steps.clone(),
-        like: None,
+    let there = exits(&settings, platform);
+    let as_there = |one: &Exit| -> Option<Exit> {
+        if secret || !does(one, Action::StopRecording) {
+            return None;
+        }
+        Some(if does(one, Action::StartInstruction) {
+            the_cut(&settings, platform)
+        } else if does(one, Action::PostProcessWithInstruction) {
+            end_of_the_instruction(&settings, platform)
+        } else {
+            known(&settings, platform).end
+        })
+    };
+    let added = boxes.iter().map(|one| {
+        let like = as_there(one);
+        Edit::AddExit {
+            from: to(one.from),
+            on: one.on.clone(),
+            keys: one.keys.clone(),
+            ms: None,
+            to: to(one.to),
+            steps: like.as_ref().map_or(&one.steps, |like| &like.steps).clone(),
+            like: like.map(|like| like.id),
+        }
     });
-    let edits = gone.chain(added).collect();
+    let gone = there.iter().map(|exit| Edit::RemoveExit {
+        exit: exit.id.clone(),
+    });
+    let edits = added.chain(gone).collect();
     stored::edit_layer(
         &mut settings,
         DEFAULT_PROFILE_ID,

@@ -361,6 +361,44 @@ fn an_instruction_before_post_processing_is_set_up_inserts_the_text_as_heard() {
     }
 }
 
+/// "Insert" where no key ends the recording any more
+/// (`transcription_coordinator::insert_offer`), pressed during the
+/// instruction: the text before it goes in once, as it was spoken, nobody is
+/// asked, and the instruction is kept in History.
+#[test]
+fn insert_during_an_instruction_puts_in_the_text_as_it_was_spoken() {
+    use danywhere_core::settings::PostProcessMode;
+    for mode in [PostProcessMode::WithInstructionKey, PostProcessMode::Always] {
+        let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+        let ports = FakePorts::new(script(tone(SAMPLES), tone(SAID), POLISH));
+        let slot = slot();
+        cut(&ports, slot);
+        ports.take_events();
+        let mut settings = with_end(post_process_settings(&url), PLAIN, "", true);
+        settings.post_process_mode = mode;
+        let snapshot = snapshot_of(settings, None, EndChoice::AsSpoken);
+        let values = snapshot.values.clone();
+        end(&ports, slot, snapshot);
+
+        let events = ports.take_events();
+        let pasted = |event: &&Event| matches!(event, Event::Paste { .. });
+        assert_eq!(events.iter().filter(pasted).count(), 1, "{events:#?}");
+        assert!(
+            events.contains(&paste("hello", &values, "")),
+            "{mode:?}: {events:#?}"
+        );
+        assert!(
+            requests.recv_timeout(Duration::from_millis(500)).is_err(),
+            "{mode:?}: a request"
+        );
+        let entries = ports.entries();
+        assert_eq!(entries.len(), 1, "{mode:?}");
+        assert_eq!(entries[0].transcription_text, "hello");
+        assert_eq!(entries[0].post_processed_text, None);
+        assert_eq!(entries[0].spoken_instruction.as_deref(), Some(POLISH));
+    }
+}
+
 #[test]
 fn an_instruction_heard_as_nothing_post_processes_with_the_prompts_alone() {
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);

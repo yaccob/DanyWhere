@@ -9,16 +9,17 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use super::super::sha::Sha256;
-use super::super::workflow_proof::{LIBRARIES, SYSTEMS};
+use super::super::workflow_proof::{library_name, system_name, LIBRARIES, SYSTEMS};
 use super::always::{a_key_ends_it, broken, dead};
 use super::meant::MEANT;
 use super::new::{Mistake, New, Second, MISTAKES};
 use super::play::{differences, part, played, played_by, Moment, Of, Player};
+use super::sequences::Group;
 use super::today::Today;
-use super::{files, sequences, setups, told};
+use super::{files, places, sequences, setups, told};
 use super::{Event, Flow, Part, Seen, Sequence, Setup, Shown, What, HOLD_MS};
 use crate::append_text::KeyPlatform;
-use crate::settings::KeyboardImplementation::HandyKeys;
+use crate::settings::KeyboardImplementation::{self, HandyKeys};
 use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 
 /// What a comparison came to.
@@ -28,8 +29,16 @@ struct Compared {
     /// How many there are from each part on.
     from_part: BTreeMap<Part, usize>,
     /// How many differ as each of [`MEANT`].
-    meant: BTreeMap<u8, usize>,
-    wrong: Vec<String>,
+    meant: BTreeMap<&'static str, usize>,
+    wrong: Vec<Wrong>,
+}
+
+/// A difference nobody meant: its kind, in words without a moment, and the
+/// sequence it was found in.
+struct Wrong {
+    kind: String,
+    events: usize,
+    what: String,
 }
 
 impl Compared {
@@ -50,20 +59,34 @@ impl Compared {
                     None => "nothing more".to_string(),
                     Some(moment) => told::moment(moment, None).join("; "),
                 };
-                self.wrong.push(format!(
-                    "{}\n    differs in {:?} at {}\n    today {}\n    new   {}",
-                    what(),
+                // Without the keys taken, unless those differ, and without the
+                // moment: what is left names the kind.
+                let short = |words: String| match one.of {
+                    Of::Dictation => words.split("; keys:").next().map(str::to_string),
+                    Of::Keys => Some(words),
+                };
+                let at = told::written(&events[one.event..=one.event]);
+                let at = at.split_once(' ').map_or(at.as_str(), |(_, at)| at);
+                let kind = format!(
+                    "{:?} at {at}\n    today {}\n    new   {}",
                     one.of,
-                    told::written(&events[one.event..=one.event]),
-                    words(&one.today),
-                    words(&one.new),
-                ));
+                    short(words(&one.today)).unwrap_or_default(),
+                    short(words(&one.new)).unwrap_or_default(),
+                );
+                self.wrong.push(Wrong {
+                    kind,
+                    events: events.len(),
+                    what: what(),
+                });
             }
             let flows = [("today's", today), ("the new", new)];
             for (flow, moments) in flows {
                 for wrong in broken(events, moments) {
-                    self.wrong
-                        .push(format!("{}\n    {flow} flow at {wrong}", what()));
+                    self.wrong.push(Wrong {
+                        kind: format!("{flow} flow at {wrong}"),
+                        events: events.len(),
+                        what: what(),
+                    });
                 }
             }
         }
@@ -82,14 +105,22 @@ impl Compared {
             "{what}: {} sequences, from part {:?}, meant {:?}",
             self.sequences, self.from_part, self.meant
         );
-        let first: Vec<&String> = self.wrong.iter().take(12).collect();
+        let mut kinds: BTreeMap<&str, Vec<&Wrong>> = BTreeMap::new();
+        for wrong in &self.wrong {
+            kinds.entry(&wrong.kind).or_default().push(wrong);
+        }
+        let mut kinds: Vec<(&str, Vec<&Wrong>)> = kinds.into_iter().collect();
+        kinds.sort_by_key(|(_, all)| std::cmp::Reverse(all.len()));
+        let mut told = String::new();
+        for (kind, all) in &kinds {
+            let least = all.iter().min_by_key(|one| one.events).unwrap();
+            told += &format!("{} x {kind}\n    in {}\n", all.len(), least.what);
+        }
         assert!(
-            first.is_empty(),
-            "{what}: {} wrong, the first:\n{}",
+            self.wrong.is_empty(),
+            "{what}: {} wrong, of {} kinds:\n{told}",
             self.wrong.len(),
-            first
-                .into_iter()
-                .fold(String::new(), |all, one| all + one + "\n")
+            kinds.len(),
         );
     }
 }
@@ -112,41 +143,107 @@ const HEAD: &str = "\
 # out alike.
 ";
 
-/// Says that two systems do the same, but for their keys' names.
-fn alike(one: &[Moment], other: &[Moment]) -> bool {
-    one == other
+// ---- What is written out --------------------------------------------------------
+
+/// Plays the groups `of` gives on every system with every library, and tells
+/// each sequence once for all those on which it comes to the same.
+fn told_everywhere(
+    compared: &mut Compared,
+    of: fn(KeyPlatform, KeyboardImplementation) -> &'static [Group],
+) -> String {
+    let mut text = HEAD.to_string();
+    let computers: Vec<(KeyPlatform, KeyboardImplementation)> = SYSTEMS
+        .iter()
+        .flat_map(|platform| LIBRARIES.iter().map(move |library| (*platform, *library)))
+        .collect();
+    for (nr, group) in of(computers[0].0, computers[0].1).iter().enumerate() {
+        text.push_str(&format!("\n\n# {}\n", group.name));
+        for at in 0..group.sequences.len() {
+            // Each telling, with the computers it is of.
+            let mut tellings: Vec<(String, Vec<String>)> = Vec::new();
+            for (platform, library) in &computers {
+                let sequence = &of(*platform, *library)[nr].sequences[at];
+                let moments = compared.plays(sequence);
+                let from = part(&sequence.events, &moments);
+                let telling = told::paragraph("", from, &sequence.events, &moments);
+                let on = format!("{} with {}", system_name(*platform), library_name(*library));
+                match tellings.iter_mut().find(|(other, _)| *other == telling) {
+                    Some((_, computers)) => computers.push(on),
+                    None => tellings.push((telling, vec![on])),
+                }
+            }
+            let sequence = &group.sequences[at];
+            let workflow = sequence.setup.name.split(" on ").next().unwrap_or_default();
+            for (telling, on) in tellings {
+                text.push_str(&format!(
+                    "\n{}, {workflow}\n  on {}",
+                    sequence.name,
+                    on.join(", ")
+                ));
+                text.push_str(&telling);
+            }
+        }
+    }
+    text
 }
 
-// ---- The dangerous places ------------------------------------------------------
+/// What was promised to stay, and what is tried first.
+#[test]
+fn what_was_promised_and_comes_first_is_alike_and_as_told() {
+    let mut compared = Compared::default();
+    let text = told_everywhere(&mut compared, sequences::first);
+    told::hold_to_file("first.txt", &text);
+    compared.ends("what comes first");
+}
+
+#[test]
+fn fast_hands_are_alike_and_as_told() {
+    let mut compared = Compared::default();
+    let text = told_everywhere(&mut compared, sequences::fast);
+    told::hold_to_file("fast.txt", &text);
+    compared.ends("fast hands");
+}
+
+/// Any keys in any order with 5 to 300 ms between two events, by chance from
+/// a fixed beginning: more than two events in every order with every time
+/// between them are too many to play.
+#[test]
+fn fast_hands_by_chance_are_alike() {
+    const SEED: u64 = 0xfa57_0803;
+    let mut compared = Compared::default();
+    let mut text = format!("{LINES_HEAD}# begun at {SEED:#x}\n");
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            for of in [setups::as_new, setups::users, setups::option_and_space] {
+                let setup = of(platform, library);
+                let mut lines = Lines::new();
+                for (nr, sequence) in sequences::fast_by_chance(&setup, 60, SEED)
+                    .iter()
+                    .enumerate()
+                {
+                    let moments = compared.plays(sequence);
+                    lines.add(&told::line(&sequence.events, &moments), nr < 3);
+                }
+                text.push_str(&lines.told(&setup.name));
+            }
+        }
+    }
+    told::hold_to_file("fast_chance.txt", &text);
+    compared.ends("fast hands by chance");
+}
 
 #[test]
 fn the_dangerous_places_come_out_alike_and_as_told() {
     let mut compared = Compared::default();
-    let mut text = HEAD.to_string();
-    let [macos, windows, linux] = SYSTEMS.map(sequences::dangerous);
-    for (nr, group) in macos.iter().enumerate() {
-        text.push_str(&format!("\n\n# {}\n", group.name));
-        for (at, sequence) in group.sequences.iter().enumerate() {
-            let mut told_here = |sequence: &Sequence, moments: &[Moment]| {
-                let name = format!("{}, {}", sequence.name, sequence.setup.name);
-                let from = part(&sequence.events, moments);
-                text.push('\n');
-                text.push_str(&told::paragraph(&name, from, &sequence.events, moments));
-            };
-            let moments = compared.plays(sequence);
-            told_here(sequence, &moments);
-            let on_windows = &windows[nr].sequences[at];
-            let there = compared.plays(on_windows);
-            if !alike(&moments, &there) {
-                told_here(on_windows, &there);
-            }
-            let on_linux = &linux[nr].sequences[at];
-            let there = compared.plays(on_linux);
-            told_here(on_linux, &there);
-        }
-    }
+    let text = told_everywhere(&mut compared, sequences::dangerous);
     told::hold_to_file("dangerous.txt", &text);
     compared.ends("the dangerous places");
+}
+
+/// Every place of the rules and of today's flow, with what was played there.
+#[test]
+fn every_place_is_listed_with_what_was_played() {
+    told::hold_to_file("places.tsv", &places::listed());
 }
 
 /// Each difference that is meant, by the shortest sequence that shows it.
@@ -157,9 +254,9 @@ fn what_is_meant_to_differ_is_told_as_today_has_it() {
     let mut shown = Vec::new();
     for (nr, sequence) in sequences::meant(KeyPlatform::Macos, HandyKeys) {
         let one = MEANT.iter().find(|one| one.nr == nr).unwrap();
-        // The last one breaks what always holds, in today's flow.
+        // The last two break what always holds, in today's flow.
         let moments = match nr {
-            11 => played::<Today>(&sequence),
+            "B" | "16" => played::<Today>(&sequence),
             _ => compared.plays(&sequence),
         };
         let from = part(&sequence.events, &moments);
@@ -183,7 +280,7 @@ fn what_is_meant_to_differ_is_told_as_today_has_it() {
         shown.push(nr);
     }
     told::hold_to_file("meant.txt", &text);
-    let numbers: Vec<u8> = MEANT.iter().map(|one| one.nr).collect();
+    let numbers: Vec<&str> = MEANT.iter().map(|one| one.nr).collect();
     assert_eq!(shown, numbers, "each has its sequence");
     compared.ends("what is meant");
 }
@@ -247,7 +344,7 @@ fn another_app_in_front_while_a_key_holds_is_as_told() {
                         };
                         row.push_str(&format!("{came:>8}"));
                     }
-                    let system = super::super::workflow_proof::system_name(platform);
+                    let system = system_name(platform);
                     text.push_str(&format!("{:<44}{row}\n", format!("{name}, {system}")));
                 }
             }
@@ -323,14 +420,25 @@ fn every_way_of_the_rules_comes_out_alike_and_as_told() {
 
 /// The player here and the one of the proof of today's workflow
 /// (`workflow_today_tests.rs`), made apart from each other, see today's
-/// flow do the same with every sequence that proof keeps.
+/// flow do the same with the sequences that proof keeps: every third here,
+/// all of them on purpose.
 #[test]
 fn every_kept_sequence_does_what_its_file_says() {
+    kept_sequences_do_what_their_file_says(3);
+}
+
+#[test]
+#[ignore = "long: run on purpose, with --ignored"]
+fn every_kept_sequence_does_what_its_file_says_without_exception() {
+    kept_sequences_do_what_their_file_says(1);
+}
+
+fn kept_sequences_do_what_their_file_says(every: usize) {
     let mut compared = Compared::default();
     let mut wrong = Vec::new();
     let kept = files::kept_sequences();
     assert!(kept.len() > 5_000, "only {}", kept.len());
-    for one in &kept {
+    for one in kept.iter().step_by(every) {
         let moments = compared.plays(&one.sequence);
         let did: Vec<String> = moments
             .iter()
@@ -420,8 +528,38 @@ fn next(
     all
 }
 
+/// Both flows somewhere in a sequence.
+struct At<N> {
+    events: Vec<Event>,
+    /// The keys down, each since when.
+    down: Vec<(String, u64)>,
+    today: Player<Today>,
+    new: Player<N>,
+}
+
+impl<N: Flow> At<N> {
+    fn then(&self, event: Event) -> Self {
+        let mut then = Self {
+            events: self.events.clone(),
+            down: self.down.clone(),
+            today: self.today.clone(),
+            new: self.new.clone(),
+        };
+        match &event.what {
+            What::Press(keys) => then.down.push((keys.clone(), event.at)),
+            What::Release(keys) => then.down.retain(|(one, _)| one != keys),
+            _ => {}
+        }
+        then.today.event(&event);
+        then.new.event(&event);
+        then.events.push(event);
+        then
+    }
+}
+
 /// Both flows on every sequence of up to `longest` events, or the first
-/// `most` of them, each handed to `line` with what today's did.
+/// `most` of them, shorter ones first, each handed to `visit` with what the
+/// two did.
 fn every_short<N: Flow>(
     setup: &Arc<Setup>,
     new: N,
@@ -429,51 +567,39 @@ fn every_short<N: Flow>(
     most: usize,
     visit: &mut dyn FnMut(&[Event], &[Moment], &[Moment]),
 ) {
-    struct At<N> {
-        events: Vec<Event>,
-        down: Vec<(String, u64)>,
-        today: Player<Today>,
-        new: Player<N>,
+    /// The sequences `more` events longer than `one`: only one way from the
+    /// beginning is kept at a time, since a flow with its settings is large.
+    fn longer<N: Flow>(
+        one: At<N>,
+        more: usize,
+        keys: &[String],
+        left: &mut usize,
+        visit: &mut dyn FnMut(&[Event], &[Moment], &[Moment]),
+    ) {
+        if *left == 0 {
+            return;
+        }
+        if more == 0 {
+            *left -= 1;
+            let (today, new) = (one.today.plays_on(), one.new.plays_on());
+            visit(&one.events, &today.moments, &new.moments);
+            return;
+        }
+        let now = one.events.last().map(|event| event.at);
+        for event in next(keys, &one.down, now, one.today.at_work > 0) {
+            longer(one.then(event), more - 1, keys, left, visit);
+        }
     }
     let keys = sequences::keys_in(setup);
-    let first = At {
-        events: Vec::new(),
-        down: Vec::new(),
-        today: Player::new(Today::begin(setup), false),
-        new: Player::new(new, false),
-    };
     let mut left = most;
-    // Shorter ones first, so that `most` leaves out the longest.
-    let mut open = vec![first];
-    for _ in 0..longest {
-        let mut longer = Vec::new();
-        for one in &open {
-            let now = one.events.last().map(|event| event.at);
-            for event in next(&keys, &one.down, now, one.today.at_work > 0) {
-                if left == 0 {
-                    return;
-                }
-                left -= 1;
-                let mut then = At {
-                    events: one.events.clone(),
-                    down: one.down.clone(),
-                    today: one.today.clone(),
-                    new: one.new.clone(),
-                };
-                match &event.what {
-                    What::Press(keys) => then.down.push((keys.clone(), event.at)),
-                    What::Release(keys) => then.down.retain(|(one, _)| one != keys),
-                    _ => {}
-                }
-                then.today.event(&event);
-                then.new.event(&event);
-                then.events.push(event);
-                let (today, new) = (then.today.clone().plays_on(), then.new.clone().plays_on());
-                visit(&then.events, &today.moments, &new.moments);
-                longer.push(then);
-            }
-        }
-        open = longer;
+    for length in 1..=longest {
+        let first = At {
+            events: Vec::new(),
+            down: Vec::new(),
+            today: Player::new(Today::begin(setup), false),
+            new: Player::new(new.clone(), false),
+        };
+        longer(first, length, &keys, &mut left, visit);
     }
 }
 
@@ -523,23 +649,47 @@ const LINES_HEAD: &str = "\
 
 #[test]
 fn every_short_sequence_of_the_factory_s_keys_comes_out_alike() {
-    let text = short_of_the_factory(3, usize::MAX, "every sequence up to three events");
+    let text = short_of(
+        setups::as_new,
+        3,
+        usize::MAX,
+        "every sequence up to three events",
+    );
     told::hold_to_file("factory.txt", &text);
+}
+
+/// The first three hundred sequences of the user's keys on each system with
+/// each library.
+#[test]
+fn every_short_sequence_of_the_user_s_keys_comes_out_alike() {
+    let what = "the user's keys, every sequence up to three events";
+    let text = short_of(setups::users, 3, 300, what);
+    told::hold_to_file("users_keys.txt", &text);
 }
 
 /// Longer ones, two hundred thousand on each system with each library.
 #[test]
 #[ignore = "long: run on purpose, with --ignored"]
 fn every_longer_sequence_of_the_factory_s_keys_comes_out_alike() {
-    short_of_the_factory(5, 200_000, "every sequence up to five events");
+    short_of(
+        setups::as_new,
+        5,
+        200_000,
+        "every sequence up to five events",
+    );
 }
 
-fn short_of_the_factory(longest: usize, most: usize, what: &str) -> String {
+fn short_of(
+    keys: fn(KeyPlatform, KeyboardImplementation) -> Arc<Setup>,
+    longest: usize,
+    most: usize,
+    what: &str,
+) -> String {
     let mut text = LINES_HEAD.to_string();
     let mut compared = Compared::default();
     for platform in SYSTEMS {
         for library in LIBRARIES {
-            let setup = setups::as_new(platform, library);
+            let setup = keys(platform, library);
             let mut lines = Lines::new();
             every_short(
                 &setup,
@@ -645,18 +795,22 @@ fn by_chance(count: usize, what: &str) -> String {
                     ("the new", ends_by_a_key(new, sequence)),
                 ];
                 for (flow, _) in ends.iter().filter(|(_, ends)| !ends) {
-                    compared.wrong.push(format!(
-                        "{} on {}: {}\n    {flow} flow: no key ends the recording",
-                        sequence.name,
-                        setup.name,
-                        told::written(&sequence.events)
-                    ));
+                    compared.wrong.push(Wrong {
+                        kind: format!("{flow} flow: no key ends the recording"),
+                        events: sequence.events.len(),
+                        what: format!(
+                            "{} on {}: {}",
+                            sequence.name,
+                            setup.name,
+                            told::written(&sequence.events)
+                        ),
+                    });
                 }
             }
             text.push_str(&lines.told(&setup.name));
         }
     }
-    // Known of today's flow: `meant.txt`, 1 and 10.
+    // Known of today's flow: `meant.txt`, 1 and A.
     eprintln!("{what}: no key does anything at the end of {dead_after:?}");
     let known = |name: &&String| name.starts_with("starts-at-release");
     let unknown: Vec<&String> = dead_after.keys().filter(|name| !known(name)).collect();
@@ -684,7 +838,7 @@ fn ends_by_a_key<F: Flow>(mut player: Player<F>, sequence: &Sequence) -> bool {
 #[test]
 fn a_mistake_is_found() {
     let platform = KeyPlatform::Macos;
-    let groups = sequences::dangerous(platform);
+    let groups = sequences::dangerous(platform, HandyKeys);
     for mistake in MISTAKES {
         let mut found = Vec::new();
         for sequence in groups.iter().flat_map(|group| &group.sequences) {
@@ -739,7 +893,7 @@ fn a_microphone_left_open_is_found() {
 #[test]
 fn an_event_s_words_are_read_as_they_are_written() {
     for platform in SYSTEMS {
-        for group in sequences::dangerous(platform) {
+        for group in sequences::dangerous(platform, HandyKeys) {
             for sequence in &group.sequences {
                 let words = told::written(&sequence.events);
                 assert_eq!(told::read(&words), sequence.events, "{words}");
