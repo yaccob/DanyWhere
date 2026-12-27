@@ -43,10 +43,13 @@ pub fn due(settings: &AppSettings, credential: ServerCredential, here: SpeechHer
         && crate::speech_server::server_in_use(settings).is_none()
 }
 
-/// The offer was shown: never again by itself.
+/// The offer was shown: never again by itself. A sign-in from it is a wish
+/// for the server, so it counts as the first one there
+/// (`server_model_choice::signed_in`).
 pub fn seen(settings: &mut AppSettings) {
     settings.server_offer_seen = true;
     settings.server_only_offer_seen = true;
+    settings.signed_in_server.clear();
 }
 
 /// The models the offer's box deletes, in the model list's order: those
