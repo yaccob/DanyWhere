@@ -43,6 +43,8 @@ const NEUTRAL = [
   "settings.collectedContext.description",
   // Its list names the defaults too, where the prompt is active in them.
   "settings.postProcessing.prompts.library.deleteActiveIn",
+  // History runs it with what is in use, a profile or the defaults.
+  "settings.history.instructionField.hint",
 ];
 
 /** The word for a profile, in all the forms the sentences take. */

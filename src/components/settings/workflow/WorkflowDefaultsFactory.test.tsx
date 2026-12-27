@@ -313,11 +313,20 @@ describe("the workflow's defaults beside the backend's factory values", () => {
 describe("additional words belong to a profile", () => {
   const ROW = "defaults-row-profile_words";
   const rows = () => within(panel()).queryAllByTestId(ROW).length;
+  /** Every row, also those that are as from the factory. */
+  const showAll = () =>
+    press(within(field()).getByRole("radio", { name: "everything at once" }));
 
   test("the defaults offer none and speak of no profile", async () => {
     await show("macos", DEFAULTS_SCOPE);
+    await showAll();
     for (const tab of DEFAULTS_TABS) {
       await openTab(tab);
+      expect(within(panel()).getAllByRole("listitem").length).toBe(
+        rowsOn("macos", true).filter(
+          (row) => row.tab === tab && row.field !== "profile_words",
+        ).length,
+      );
       expect(rows()).toBe(0);
       expect(visibleText(panel())).not.toMatch(/this profile/i);
     }
@@ -328,10 +337,24 @@ describe("additional words belong to a profile", () => {
     await openTab("recognize");
     expect(rows()).toBe(1);
     expect(visibleText(panel())).not.toMatch(/this profile/i);
+    // The page they are changed on has no such list in the defaults.
+    expect(
+      within(panel())
+        .getByRole("button", { name: "Change Additional Words" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    await press(
+      within(within(panel()).getByTestId(ROW)).getByRole("button", {
+        name: /: from the factory$/,
+      }),
+    );
+    await showAll();
+    expect(rows()).toBe(0);
   });
 
   test("a profile's page offers them and says whose they are", async () => {
     await show("macos", PROFILE_SCOPE);
+    await showAll();
     await openTab("recognize");
     expect(rows()).toBe(1);
     expect(visibleText(panel())).toContain("Words only this profile adds");
