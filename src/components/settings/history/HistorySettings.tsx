@@ -1321,10 +1321,22 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
             onClear={clearProfile}
           />
         )}
-        <HistoryClearNotice />
-        <HistoryPlaceNotice />
-        <HistoryVersionNotices works={works} matcher={matcher} />
-        <HistoryKeepLine />
+        {/* DanyWhere: the notices lie over the line below them, in a place as
+            high as one of them, so that none moves the list under the mouse;
+            more of them lie over the list's beginning (over its rows'
+            buttons, below the menus), never over the entry beside it. */}
+        <div
+          className={`relative flex min-h-11 shrink-0 flex-col justify-center ${
+            beside ? "w-[26rem]" : ""
+          }`}
+        >
+          <div className="absolute inset-x-0 top-0 z-30 flex min-h-full flex-col gap-1 bg-background [overflow-anchor:none] empty:hidden">
+            <HistoryClearNotice />
+            <HistoryPlaceNotice />
+            <HistoryVersionNotices works={works} matcher={matcher} />
+          </div>
+          <HistoryKeepLine />
+        </div>
         {/* DanyWhere: the entry beside the list lies over its frame, though
             it is its row's child: the box that scrolls has no position of
             its own, so it doesn't hold the entry. */}
