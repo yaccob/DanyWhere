@@ -1,8 +1,8 @@
 // DanyWhere: "Undo" on the page "Workflow" once when a dictation is
-// post-processed was chosen since. What an "Undo" puts back is the whole
-// workflow of then, that choice in it, so the page offers none from before
-// the choice as stored; the choice's own, after the question, is the only
-// one left.
+// post-processed was chosen since. It stays offered and takes back only its
+// own change: the program leaves the choice as it stands
+// (`workflow/stored/chosen_since.rs`), also where the window hasn't read it
+// yet.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import {
   act,
@@ -144,12 +144,15 @@ const show = async (scope: Scope, mode: PostProcessMode) => {
     </>,
     { settings: now, scope },
   );
+  let chosen = false;
   mockCommand("setProfileValue", async (of, _field, value) => {
+    chosen = true;
     store(value, of);
     return ok(null);
   });
-  mockCommand("undoWorkflowTemplate", async () => {
-    store(mode);
+  // A choice made since goes only with its own undo.
+  mockCommand("undoWorkflowTemplate", async (undo) => {
+    if (!chosen || Array.isArray(undo)) store(mode);
     return ok(null);
   });
   await waitFor(
@@ -158,7 +161,7 @@ const show = async (scope: Scope, mode: PostProcessMode) => {
   );
   await screen.findByTestId("workflow-picture", {}, { timeout: 10_000 });
   await settle();
-  return { store };
+  return { store, stored: () => now };
 };
 
 const undoButton = () => screen.getByRole("button", { name: "Undo" });
@@ -230,33 +233,38 @@ for (const [layer, scope] of [
   ["a profile", IN_WORK],
 ] as const)
   describe(`when to post-process, chosen since in ${layer}`, () => {
-    test("leaves no Undo of a key changed before", async () => {
+    test("leaves the Undo of a key changed before, which leaves the choice", async () => {
       await show(scope, "always");
       await changeKey("KeyE");
       expect(undoable()).toBe(true);
       await choose("On Request");
       expect(mode()).toContain("On Request");
       await closePanel();
-      expect(undoable()).toBe(false);
+      expect(undoable()).toBe(true);
       await undoneByKeys();
-      expect(edits().length).toBe(1);
+      expect(edits().slice(1)).toEqual([undoOfEdit(1) as unknown as JsonValue]);
       expect(callsOf("undoWorkflowTemplate")).toEqual([]);
+      expect(mode()).toContain("On Request");
+      expect(undoable()).toBe(false);
     });
 
-    test("leaves no Undo of a state brought back before", async () => {
+    test("leaves the Undo of a state brought back before, which leaves the choice", async () => {
       await show(scope, "with_instruction_key");
       await bringBack();
       expect(mode()).toContain("Always");
       expect(undoable()).toBe(true);
       await choose("Never");
       await closePanel();
-      expect(undoable()).toBe(false);
+      expect(undoable()).toBe(true);
       await undoneByKeys();
-      expect(callsOf("undoWorkflowTemplate")).toEqual([]);
+      expect(callsOf("undoWorkflowTemplate")).toEqual([
+        [undoOfRestore as unknown as JsonValue],
+      ]);
       expect(mode()).toContain("Never");
+      expect(undoable()).toBe(false);
     });
 
-    test("after the question leaves its own Undo alone", async () => {
+    test("after the question is taken back first", async () => {
       await show(scope, "always");
       await changeKey("KeyE");
       asksFirst();
@@ -270,11 +278,20 @@ for (const [layer, scope] of [
         [undoOfChoice as unknown as JsonValue],
       ]);
       expect(mode()).toContain("Always");
-      expect(undoable()).toBe(false);
       expect(edits().length).toBe(1);
+      expect(undoable()).toBe(true);
+      mockCommand("getWorkflowsReplacedBy", async () => ({
+        layers: [],
+        follows: [],
+        undo: null,
+      }));
+      await press(undoButton());
+      await settle();
+      expect(edits().slice(1)).toEqual([undoOfEdit(1) as unknown as JsonValue]);
+      expect(undoable()).toBe(false);
     });
 
-    test("leaves a change made after it its Undo, and only that one", async () => {
+    test("stays while the changes after it and before it are taken back", async () => {
       await show(scope, "always");
       await changeKey("KeyE");
       await choose("On Request");
@@ -283,13 +300,43 @@ for (const [layer, scope] of [
       expect(undoable()).toBe(true);
       await press(undoButton());
       await settle();
-      expect(edits().slice(2)).toEqual([undoOfEdit(2) as unknown as JsonValue]);
+      await press(undoButton());
+      await settle();
+      expect(edits().slice(2)).toEqual(
+        [2, 1].map((n) => undoOfEdit(n) as unknown as JsonValue),
+      );
       expect(undoable()).toBe(false);
       expect(mode()).toContain("On Request");
     });
+
+    for (const way of ["button", "keys"] as const)
+      test(`stays when Undo comes by ${way} before the window has read it`, async () => {
+        const { store, stored } = await show(scope, "always");
+        await changeKey("KeyE");
+        let read = () => {};
+        const late = new Promise<void>((resolve) => (read = resolve));
+        mockCommand("setProfileValue", async (of, _field, value) => {
+          store(value, of);
+          mockCommand("getAppSettings", async () => {
+            await late;
+            return ok(structuredClone(stored()));
+          });
+          return ok(null);
+        });
+        await openPanel("postProcess");
+        await press(inPanel().getByRole("button", { name: "On Request" }));
+        if (way === "button") await press(undoButton());
+        else await undoneByKeys();
+        read();
+        await settle();
+        expect(edits().slice(1)).toEqual([
+          undoOfEdit(1) as unknown as JsonValue,
+        ]);
+        expect(mode()).toContain("On Request");
+      });
   });
 
-describe("what leaves every Undo", () => {
+describe("every Undo stays offered after", () => {
   test("no choice at all: each change is taken back, newest first", async () => {
     await show(DEFAULTS_SCOPE, "always");
     await changeKey("KeyE");
@@ -343,12 +390,16 @@ describe("what leaves every Undo", () => {
   });
 });
 
-test("a choice made elsewhere, in the defaults a profile follows, leaves none either", async () => {
+test("a choice made elsewhere, in the defaults a profile follows, stays too", async () => {
   const { store } = await show(IN_WORK, "always");
   await changeKey("KeyE");
   expect(undoable()).toBe(true);
   store("never", DEFAULTS_SCOPE);
   await settle();
   expect(mode()).toContain("Never");
-  expect(undoable()).toBe(false);
+  expect(undoable()).toBe(true);
+  await press(undoButton());
+  await settle();
+  expect(edits().slice(1)).toEqual([undoOfEdit(1) as unknown as JsonValue]);
+  expect(mode()).toContain("Never");
 });
