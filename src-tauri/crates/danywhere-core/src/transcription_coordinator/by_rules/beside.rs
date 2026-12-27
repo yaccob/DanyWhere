@@ -17,6 +17,18 @@ use log::warn;
 
 use super::*;
 
+/// One step of the coordinator thread, with the run by the rules beside it.
+pub(in super::super) fn handle_step(
+    runner: &mut impl EffectRunner,
+    state: &mut CoordinatorState,
+    reported: &mut Reported,
+    step: Step,
+) {
+    reported.beside.hears(&step);
+    take_step(runner, state, reported, step);
+    reported.beside.compare(state.phase());
+}
+
 /// How long an effect of one side waits for the other's: longer than a
 /// release's grace.
 const PATIENCE: Duration = Duration::from_millis(120);

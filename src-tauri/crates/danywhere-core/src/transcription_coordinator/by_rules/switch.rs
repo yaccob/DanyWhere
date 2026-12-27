@@ -179,9 +179,8 @@ impl ByRules {
             return;
         };
         // Back again with nothing between: where it was.
-        let is_back = |before: &mut (Arc<Ready>, Option<String>, Place)| {
-            same_workflow(&before.0.kept, kept)
-        };
+        let is_back =
+            |before: &mut (Arc<Ready>, Option<String>, Place)| same_workflow(&before.0.kept, kept);
         if let Some((before, layer, place)) = self.homes.before.take_if(is_back) {
             self.ready = Some(before);
             self.layer = layer;

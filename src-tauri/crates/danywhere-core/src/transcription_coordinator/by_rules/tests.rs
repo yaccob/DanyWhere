@@ -118,7 +118,10 @@ impl Both {
         assert_eq!(new.control.as_ref().unwrap().rules.torn, 0);
         let (circles, did) = ((old.circle(), new.circle()), (old.did(), new.did()));
         if did.0 != did.1 {
-            return Some(format!("did: the coordinator {:?}, the rules {:?}", did.0, did.1));
+            return Some(format!(
+                "did: the coordinator {:?}, the rules {:?}",
+                did.0, did.1
+            ));
         }
         let reached = (old.reached(), new.reached());
         if reached.0 != reached.1 {
@@ -135,7 +138,15 @@ impl Both {
 fn every(desk: &Desk, keys: &[String], longest: usize, with: With, found: &mut Compared) {
     let start = Both::at(desk, with);
     let mut done = Vec::new();
-    go(&start, keys, longest, with, &mut done, &mut Vec::new(), found);
+    go(
+        &start,
+        keys,
+        longest,
+        with,
+        &mut done,
+        &mut Vec::new(),
+        found,
+    );
 }
 
 fn go(
@@ -357,7 +368,10 @@ fn step_2_the_user_s_example() {
         edits.extend(vec![
             exit(REST_, On::Press, TAPPED, TWO),
             exit(TWO, On::Press, TAPPED, REST_),
-            doing(exit(TWO, On::Press, "space", THREE), &[Action::StartRecording]),
+            doing(
+                exit(TWO, On::Press, "space", THREE),
+                &[Action::StartRecording],
+            ),
             ending(THREE, "space", TWO, &known.end),
         ]);
         edits
@@ -372,7 +386,10 @@ fn without_key(settings: &AppSettings, platform: KeyPlatform, keys: &str) -> Vec
         exit.from == REST && named.is_some_and(|named| crate::key_sides::same_press(named, keys))
     };
     let exits = exits(settings, platform).into_iter();
-    exits.filter(of_it).map(|exit| Edit::RemoveExit { exit: exit.id }).collect()
+    exits
+        .filter(of_it)
+        .map(|exit| Edit::RemoveExit { exit: exit.id })
+        .collect()
 }
 
 /// Step 4: the button of a field of DanyWhere's own.

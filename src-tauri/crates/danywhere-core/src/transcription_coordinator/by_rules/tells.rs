@@ -121,14 +121,22 @@ impl ByRules {
                 continue;
             }
             seen.push(here);
-            for exit in evaluator.possible(&place).into_iter().filter(|exit| heard(exit)) {
+            for exit in evaluator
+                .possible(&place)
+                .into_iter()
+                .filter(|exit| heard(exit))
+            {
                 let stops = |step: &crate::workflow::Step| step.action == Action::StopRecording;
                 if ready.idle.contains(&exit.to) && exit.steps.iter().any(stops) {
                     return true;
                 }
                 if let Some(event) = event_of(exit) {
                     let at_ms = place.down.iter().map(|down| down.since_ms).min();
-                    open.push(evaluator.step(&place, &event, at_ms.unwrap_or_default()).place);
+                    open.push(
+                        evaluator
+                            .step(&place, &event, at_ms.unwrap_or_default())
+                            .place,
+                    );
                 }
             }
         }
@@ -145,7 +153,12 @@ impl ByRules {
     ) -> Option<EndChoice> {
         let mut run = self.clone();
         run.follows(kept, layer, at);
-        let down: Vec<String> = run.place.down.iter().map(|down| down.keys.clone()).collect();
+        let down: Vec<String> = run
+            .place
+            .down
+            .iter()
+            .map(|down| down.keys.clone())
+            .collect();
         down.into_iter().rev().find_map(|keys| {
             let mut run = run.clone();
             let now = run.ms(at);

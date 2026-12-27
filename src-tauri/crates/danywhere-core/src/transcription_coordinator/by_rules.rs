@@ -25,11 +25,15 @@ use std::time::{Duration, Instant};
 use log::{debug, info};
 
 use super::*;
-use crate::key_reports::{Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS};
+use crate::key_reports::{
+    Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS,
+};
 use crate::workflow::complete::complete;
 use crate::workflow::decide::{of_exit_in, own_binding, Decision};
 use crate::workflow::evaluator::{Answer, Evaluator, Happening, NextHold, Place};
-use crate::workflow::orders::{Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source};
+use crate::workflow::orders::{
+    Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
+};
 use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, On};
 
 pub(super) mod beside;
@@ -50,7 +54,10 @@ const BEFORE_FIRST: Duration = Duration::from_secs(3600);
 #[derive(Debug, Clone)]
 pub(super) enum Heard {
     /// A key's edge, or what the keyboard library made of a key held back.
-    Key { keys: String, what: What },
+    Key {
+        keys: String,
+        what: What,
+    },
     /// A command from outside, by its name in the workflow.
     Command(String),
     /// A toggle of DanyWhere's own field, or a service that starts a
@@ -233,6 +240,9 @@ pub(super) struct ByRules {
     reports: KeyReports,
     orders: Orders,
     runs: Option<Runs>,
+    /// Where the run was before the exit that cut the recording to its
+    /// instruction: back there where the cut fails.
+    before_cut: Option<Place>,
     /// The dictation that is worked on.
     at_work: Option<DictationNr>,
     /// How many ends are still to come of dictations from before a crash,
@@ -264,6 +274,7 @@ impl Default for ByRules {
             reports: KeyReports::new(LostRelease::ReleaseFirst),
             orders: Orders::default(),
             runs: None,
+            before_cut: None,
             at_work: None,
             ends_from_before: 0,
             inserting: Vec::new(),
@@ -291,8 +302,8 @@ impl ByRules {
                         self.held_back.push(keys.clone());
                     }
                 }
-                self.held_unseen = what == What::Held
-                    || (self.held_unseen && !matches!(what, What::Down(_)));
+                self.held_unseen =
+                    what == What::Held || (self.held_unseen && !matches!(what, What::Down(_)));
                 self.reports.report(Report {
                     keys,
                     at_ms: self.now_ms,
@@ -317,7 +328,9 @@ impl ByRules {
     pub(super) fn next_due(&self) -> Option<Instant> {
         let released = self.reports.next_due(|_| None);
         let held = self.next_hold().map(|next| {
-            let does = self.answer_at(next.at_ms).is_some_and(|answer| !answer.acts.is_empty());
+            let does = self
+                .answer_at(next.at_ms)
+                .is_some_and(|answer| !answer.acts.is_empty());
             next.at_ms + if does { 0 } else { GRACE_MS }
         });
         let due = released.into_iter().chain(held).min()?;
@@ -476,6 +489,9 @@ impl ByRules {
             Heard::NotCut => {
                 if let Some(runs) = &self.runs {
                     self.orders.not_cut(runs.nr);
+                    if let Some(place) = self.before_cut.take() {
+                        self.stands_at(place);
+                    }
                 }
             }
             Heard::Inserting => {
@@ -523,6 +539,8 @@ impl ByRules {
             Happening::Cancel if answer.taken.is_empty() => self.orders.cancel(),
             _ => self.orders_for(&ready, &answer.taken),
         };
+        let cuts = |order: &Order| matches!(order, Order::Cut { .. });
+        self.before_cut = orders.iter().any(cuts).then(|| self.place.clone());
         self.stands_after(answer);
         self.homes.moved();
         if let Some(began) = self.runs.as_ref().and_then(|runs| runs.held_by.clone()) {
@@ -589,12 +607,14 @@ impl ByRules {
                 from,
                 ..
             } => {
-                let started = decided(&from).into_iter().find_map(|decision| match decision {
-                    Decision::Start { binding_id }
-                    | Decision::StartSecret { binding_id }
-                    | Decision::StartInstruction { binding_id } => Some(binding_id),
-                    _ => None,
-                });
+                let started = decided(&from)
+                    .into_iter()
+                    .find_map(|decision| match decision {
+                        Decision::Start { binding_id }
+                        | Decision::StartSecret { binding_id }
+                        | Decision::StartInstruction { binding_id } => Some(binding_id),
+                        _ => None,
+                    });
                 // One that stands for none of the lists' runs by its own name.
                 let own = || ready.exit(&from.exit).map(own_binding).unwrap_or_default();
                 let binding_id = started.unwrap_or_else(own);
@@ -636,10 +656,12 @@ impl ByRules {
                 })
             }
             Order::Cut { from, .. } => {
-                let cut = decided(&from).into_iter().find_map(|decision| match decision {
-                    Decision::Instruction { id } => Some(id),
-                    _ => None,
-                });
+                let cut = decided(&from)
+                    .into_iter()
+                    .find_map(|decision| match decision {
+                        Decision::Instruction { id } => Some(id),
+                        _ => None,
+                    });
                 Some(Effect::BeginInstruction {
                     binding_id,
                     instruction_id: cut.unwrap_or_default(),
@@ -649,10 +671,12 @@ impl ByRules {
             Order::End { nr, from, .. } => {
                 let began = self.runs.take().map(|runs| runs.began);
                 self.at_work = Some(nr);
-                let end = decided(&from).into_iter().find_map(|decision| match decision {
-                    Decision::Stop(end) => Some(end),
-                    _ => None,
-                });
+                let end = decided(&from)
+                    .into_iter()
+                    .find_map(|decision| match decision {
+                        Decision::Stop(end) => Some(end),
+                        _ => None,
+                    });
                 let end = end.and_then(|end| match began {
                     Some(began) if !Arc::ptr_eq(&began, &ready) => {
                         let (began, here) = (&began.kept.values, &ready.kept.values);

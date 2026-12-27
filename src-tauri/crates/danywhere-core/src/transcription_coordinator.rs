@@ -1541,19 +1541,7 @@ enum Step {
     LookAtOffer,
 }
 
-/// DanyWhere: one step of the coordinator thread, with the run by the
-/// workflow's rules reckoning beside it ([`by_rules`]).
-fn handle_step(
-    runner: &mut impl EffectRunner,
-    state: &mut CoordinatorState,
-    reported: &mut Reported,
-    step: Step,
-) {
-    reported.beside.hears(&step);
-    take_step(runner, state, reported, step);
-    reported.beside.compare(state.phase());
-}
-
+/// DanyWhere: one step of the coordinator thread ([`handle_step`]).
 fn take_step(
     runner: &mut impl EffectRunner,
     state: &mut CoordinatorState,
@@ -1968,6 +1956,7 @@ fn run_effect(
 
 mod between;
 mod by_rules;
+use by_rules::beside::handle_step;
 pub use by_rules::decided_by::DecidedBy;
 mod cancel;
 pub use cancel::{clean_up_audio, Cancelling, CleanUp, CleanUpAudio};

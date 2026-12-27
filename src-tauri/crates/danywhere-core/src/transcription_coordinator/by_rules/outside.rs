@@ -168,10 +168,7 @@ impl ByRules {
         if self.records() == (runs || waits) {
             return;
         }
-        error!(
-            "The run by the rules came apart: {}",
-            self.whereabouts()
-        );
+        error!("The run by the rules came apart: {}", self.whereabouts());
         self.torn += 1;
         if runs {
             let place = self.place.clone();

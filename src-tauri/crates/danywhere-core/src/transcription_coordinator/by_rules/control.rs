@@ -39,7 +39,11 @@ pub(in super::super) struct Control<R> {
 }
 
 /// Takes the commands until nobody sends any more.
-pub(in super::super) fn run(runner: impl EffectRunner, commands: Receiver<Command>, board: PhaseBoard) {
+pub(in super::super) fn run(
+    runner: impl EffectRunner,
+    commands: Receiver<Command>,
+    board: PhaseBoard,
+) {
     let mut control = Control::new(runner, board);
     loop {
         let command = match control.rules.next_due() {
@@ -360,7 +364,8 @@ impl<R: EffectRunner> Control<R> {
 
     /// "Insert" is offered while no key ends the recording with its text.
     fn publish_offer(&mut self, before: bool) {
-        let offers = self.rules.is_on_purpose() && !self.rules.ends_by_a_key(self.runner.keys_are_heard());
+        let offers =
+            self.rules.is_on_purpose() && !self.rules.ends_by_a_key(self.runner.keys_are_heard());
         if offers == self.offer.is_some() {
             return;
         }
