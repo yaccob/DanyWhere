@@ -3549,6 +3549,9 @@
         "textOnlyHistory": "only into History",
         "asThere": "As at “{{exit}}” in {{circle}}",
         "nameHere": "Name of this state"
+      },
+      "addHere": {
+        "hint": "Point at a circle and a “+” appears: it adds an exit there, a key and what it does."
       }
     }
   },

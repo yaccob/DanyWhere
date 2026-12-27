@@ -3549,6 +3549,9 @@
         "textOnlyHistory": "nur in den Verlauf",
         "asThere": "Wie bei „{{exit}}“ in {{circle}}",
         "nameHere": "Name dieses Zustands"
+      },
+      "addHere": {
+        "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
       }
     }
   },

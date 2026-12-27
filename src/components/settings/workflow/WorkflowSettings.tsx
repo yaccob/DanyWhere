@@ -113,6 +113,8 @@ export const WorkflowSettings: React.FC = () => {
   /** Whether it was opened by a click on its box or circle, which then stays
    * under the pointer. */
   const [clicked, setClicked] = useState(false);
+  /** Whether it was opened to add an exit, whose form then has the focus. */
+  const [adding, setAdding] = useState(false);
   /** What a button above the diagram opened. */
   const [panel, setPanel] = useState<Panel | null>(null);
   /** The value one looks for in the defaults. */
@@ -295,11 +297,20 @@ export const WorkflowSettings: React.FC = () => {
     opener.current = from;
     setByList(from !== null);
     setClicked(from === null);
+    setAdding(false);
     setOpenings((n) => n + 1);
     setPicking(false);
     setOpened(CLOSED);
     quiet();
     setChosen(next);
+  };
+  /** Opens the field at a circle to add an exit there; `inSight`: it was
+   * pressed there, and stays under the pointer. */
+  const openToAdd = (circle: Chosen, inSight: boolean) => {
+    setStand({ at: circle, came: [] });
+    open(circle, byMouse.current ? null : picture.current);
+    setClicked(inSight);
+    setAdding(true);
   };
   const previous = usePreviousWorkflow(scope, read);
   const isDefaults = scope.kind === "defaults";
@@ -395,6 +406,7 @@ export const WorkflowSettings: React.FC = () => {
     stand,
     setStand,
     onOpen: (at) => open(at, picture.current),
+    onAdd: (at) => openToAdd(at, false),
     onLeave: () => {
       if (openAt) close();
     },
@@ -468,7 +480,7 @@ export const WorkflowSettings: React.FC = () => {
       }
       // What lies over the page has Escape first.
       capturing={capturing || openPanel !== null}
-      takesFocus={byList}
+      takesFocus={byList && !adding}
       message={message?.inCommands || openPanel ? null : message}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >
@@ -488,6 +500,7 @@ export const WorkflowSettings: React.FC = () => {
           valueWords={valueWords}
           opened={opened}
           onOpened={setOpened}
+          onAdd={({ id }) => openToAdd({ kind: "circle", id }, false)}
         />
       ) : (
         <CircleField
@@ -495,6 +508,7 @@ export const WorkflowSettings: React.FC = () => {
           circle={circle!}
           warning={withoutEndSentence(inPicture!.view!, circle!, t)}
           asksPicture={!byList}
+          adding={adding}
           commandsOpen={opened.commands}
           onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
           onAdded={(exit) => {
@@ -642,6 +656,7 @@ export const WorkflowSettings: React.FC = () => {
               label={t("settings.workflow.picture.label")}
               takes={takes}
               onPick={onPick}
+              onAdd={(at) => openToAdd(at, true)}
               chosen={openAt}
               changed={changed}
               warned={warned}
