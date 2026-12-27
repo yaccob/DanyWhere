@@ -18,7 +18,7 @@ concurrency:
 env:
   # The finished installer in the draft of this release, and the commit it must be built from.
   RELEASE_TAG: danywhere-v0.12.0
-  RELEASE_COMMIT: 03d87b40f273c621bbece64621a3fc47d88115dd
+  RELEASE_COMMIT: 8422d50fc56046ec38d1f5fa7a572aeedd297337
   INSTALLER: DanyWhere_0.12.0_x64-setup.exe
   PACKAGES_RUN: "51581060892"
   NEW_VERSION: "0.12.0"
