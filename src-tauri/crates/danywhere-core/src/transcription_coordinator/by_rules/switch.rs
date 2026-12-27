@@ -1,0 +1,288 @@
+//! Another workflow's keys apply: the application in front chose another
+//! profile, or a person changed the workflow. The rules `switch` and `edit`
+//! of `workflow-rules.json`.
+//!
+//! Where nothing is recorded each workflow stays where it is ([`Homes`]) and
+//! goes on hearing the releases of its keys. During a recording the other
+//! one's keys apply at once, in its state that means the same
+//! ([`ByRules::counterpart`]); where it has none the recording ends in the
+//! workflow it is in, and the other applies after it. So does the changed
+//! workflow of the same layer.
+
+use super::*;
+
+/// The workflow whose keys apply, with its layer.
+type Applies = (Arc<Kept>, Option<String>);
+
+/// Where the workflows are whose keys don't apply.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Homes {
+    homes: Vec<(Arc<Ready>, Place)>,
+    /// The workflow whose keys apply by the profile, which the run may only
+    /// take up at rest.
+    applies: Option<Applies>,
+    /// Where the run was before its workflow changed during the recording,
+    /// until something happens in the new one.
+    before: Option<(Arc<Ready>, Option<String>, Place)>,
+}
+
+fn same_workflow(a: &Arc<Kept>, b: &Arc<Kept>) -> bool {
+    Arc::ptr_eq(a, b) || a.made.workflow == b.made.workflow
+}
+
+impl Homes {
+    /// `event` in the workflows whose keys don't apply: only a key that goes
+    /// up means something there, and only where it leads.
+    pub(super) fn hears(&mut self, event: &Happening, at_ms: u64) {
+        if !matches!(event, Happening::Release(_)) {
+            return;
+        }
+        for (ready, place) in &mut self.homes {
+            let answer = Evaluator::of(&ready.whole.workflow).step(place, event, at_ms);
+            if answer.acts.is_empty() {
+                *place = answer.place;
+            }
+        }
+    }
+
+    /// Something happened in the workflow whose keys apply.
+    pub(super) fn moved(&mut self) {
+        self.before = None;
+    }
+
+    pub(super) fn all(&self) -> impl Iterator<Item = (&Arc<Ready>, &Place)> {
+        self.homes.iter().map(|(ready, place)| (ready, place))
+    }
+
+    fn take(&mut self, kept: &Arc<Kept>) -> Option<(Arc<Ready>, Place)> {
+        let mut homes = self.homes.iter();
+        let at = homes.position(|(ready, _)| same_workflow(&ready.kept, kept))?;
+        Some(self.homes.remove(at))
+    }
+
+    fn put(&mut self, ready: Arc<Ready>, place: Place) {
+        self.take(&ready.kept);
+        self.homes.push((ready, place));
+    }
+}
+
+impl ByRules {
+    /// The keys of `kept`, the workflow of `layer`, apply from `at` on.
+    pub(in super::super) fn follows(
+        &mut self,
+        kept: Option<&Arc<Kept>>,
+        layer: Option<&str>,
+        at: Instant,
+    ) {
+        let Some(kept) = kept else {
+            return;
+        };
+        // What happened by then happened in the workflow before.
+        let now = self.ms(at);
+        if self.ready.is_some() && now > self.now_ms {
+            self.passes(now);
+        }
+        self.applies(Some((kept.clone(), layer.map(str::to_string))));
+    }
+
+    /// A run at rest, in the workflow whose keys apply.
+    pub(super) fn anew(&self) -> Self {
+        let mut anew = Self {
+            torn: self.torn,
+            ..Self::default()
+        };
+        anew.applies(self.homes.applies.clone());
+        anew
+    }
+
+    /// The hold times that passed by `now_ms`, none of which carries
+    /// anything out that wasn't by its own time.
+    fn passes(&mut self, now_ms: u64) {
+        let Some(ready) = self.ready.clone() else {
+            return;
+        };
+        let at_ms = self.without_clock(&Happening::TimePassed, now_ms);
+        let evaluator = Evaluator::of(&ready.whole.workflow);
+        let answer = evaluator.step(&self.place, &Happening::TimePassed, at_ms);
+        if answer.acts.is_empty() {
+            self.place = answer.place;
+            self.next_hold = answer.next_hold;
+        }
+    }
+
+    /// Takes up the workflow that applies, as far as it can now; `newly` is
+    /// the one that does from now on.
+    pub(super) fn applies(&mut self, newly: Option<Applies>) {
+        if newly.is_some() {
+            self.homes.applies = newly;
+        }
+        let Some((kept, layer)) = self.homes.applies.clone() else {
+            return;
+        };
+        let same_layer = self.layer == layer;
+        if let Some(ready) = &self.ready {
+            if same_workflow(&ready.kept, &kept) {
+                self.layer = layer;
+                // Drawn alike, two may name their keys by other ids.
+                if !Arc::ptr_eq(&ready.kept, &kept) && !self.records() {
+                    self.ready = Ready::of(&kept).map(Arc::new);
+                }
+                return;
+            }
+        }
+        if self.records() {
+            if !same_layer {
+                self.goes_on_in(&kept, layer);
+            }
+            return;
+        }
+        if let Some(ready) = self.ready.take() {
+            // A changed workflow begins at rest, and the one before is gone.
+            if !same_layer {
+                self.homes.put(ready, self.place.clone());
+            }
+        }
+        self.layer = layer;
+        let known = self.homes.take(&kept);
+        let known = known.or_else(|| Some((Arc::new(Ready::of(&kept)?), Place::rest())));
+        if let Some((ready, place)) = known {
+            self.ready = Some(ready);
+            self.stands_at(place);
+        }
+    }
+
+    /// The run is at `place` of its workflow from now on.
+    fn stands_at(&mut self, place: Place) {
+        self.place = place;
+        self.next_hold = self.ready.as_ref().and_then(|ready| {
+            let evaluator = Evaluator::of(&ready.whole.workflow);
+            let asked = evaluator.step(&self.place, &Happening::TimePassed, 0);
+            asked.next_hold
+        });
+    }
+
+    /// The recording goes on in the workflow of `kept`, or stays.
+    fn goes_on_in(&mut self, kept: &Arc<Kept>, layer: Option<String>) {
+        let Some(ready) = self.ready.clone() else {
+            return;
+        };
+        // Back again with nothing between: where it was.
+        let is_back = |before: &mut (Arc<Ready>, Option<String>, Place)| {
+            same_workflow(&before.0.kept, kept)
+        };
+        if let Some((before, layer, place)) = self.homes.before.take_if(is_back) {
+            self.ready = Some(before);
+            self.layer = layer;
+            self.stands_at(place);
+            return;
+        }
+        let known = self.homes.take(kept);
+        let known = known.or_else(|| Some((Arc::new(Ready::of(kept)?), Place::rest())));
+        let Some((other, home)) = known else {
+            return;
+        };
+        let Some(place) = self.counterpart(&ready, &other, home.state) else {
+            self.homes.put(other, home);
+            return;
+        };
+        let origin = Place {
+            state: self.place.origin,
+            origin: self.place.origin,
+            ..Place::rest()
+        };
+        let before = (ready.clone(), self.layer.take(), self.place.clone());
+        self.homes.before.get_or_insert(before);
+        self.homes.put(ready, origin);
+        self.ready = Some(other);
+        self.layer = layer;
+        self.stands_at(place);
+    }
+
+    /// The place of `other` that means what the run's does in `here`: the
+    /// same is recorded, with the most of the keys down and no other one;
+    /// first where each is held or not as it is now, then the lowest number.
+    /// None where there is none, or where a key held back would be left out.
+    fn counterpart(&self, here: &Ready, other: &Ready, home: u32) -> Option<Place> {
+        let mine = &self.place;
+        let recorded = here.places().iter();
+        let recorded = recorded.filter(|(_, place)| place.state == mine.state);
+        let phase = recorded.map(|(phase, _)| *phase).next()?;
+        let same = |a: &str, b: &str| crate::workflow::keys::same_key(a, b);
+        let of = |keys: &str| mine.down.iter().find(|down| same(&down.keys, keys));
+        let alike = other.places().iter().filter(|(records, place)| {
+            *records == phase && place.down.iter().all(|down| of(&down.keys).is_some())
+        });
+        let best = alike.min_by_key(|(_, place)| {
+            let as_now = place.down.iter();
+            let as_now =
+                as_now.filter(|down| of(&down.keys).is_some_and(|mine| mine.held == down.held));
+            (
+                std::cmp::Reverse(place.down.len()),
+                std::cmp::Reverse(as_now.count()),
+                place.state,
+            )
+        });
+        let mut place = best?.1.clone();
+        for down in &mut place.down {
+            let mine = of(&down.keys)?;
+            down.since_ms = mine.since_ms;
+            down.held = mine.held;
+        }
+        for down in &mine.down {
+            let known = place.down.iter().any(|known| same(&known.keys, &down.keys));
+            if known {
+                continue;
+            }
+            let is_it = |held: &String| same(held, &down.keys);
+            if self.held_back.iter().any(is_it) {
+                return None;
+            }
+            place.others.push(crate::workflow::evaluator::Other {
+                keys: down.keys.clone(),
+                to_app: false,
+            });
+        }
+        place.origin = home;
+        Some(place)
+    }
+}
+
+/// More places than any workflow a person draws has.
+const MOST_PLACES: usize = 5_000;
+
+impl Ready {
+    /// Every place of a recording, with what is recorded there.
+    fn places(&self) -> &[(StatePhase, Place)] {
+        self.places.get_or_init(|| {
+            let workflow = &self.whole.workflow;
+            let phases = crate::workflow::keys_at::keys_at(workflow);
+            let phase = |state: u32| {
+                let mut phases = phases.iter();
+                phases.find(|at| at.circle == state).map(|at| at.phase)
+            };
+            let evaluator = Evaluator::of(workflow);
+            let mut found = vec![Place::rest()];
+            let mut at = 0;
+            while at < found.len() && found.len() < MOST_PLACES {
+                let place = found[at].clone();
+                at += 1;
+                for exit in evaluator.possible(&place) {
+                    let Some(event) = super::tells::event_of(exit) else {
+                        continue;
+                    };
+                    let mut next = evaluator.step(&place, &event, 0).place;
+                    next.origin = crate::workflow::REST;
+                    next.others.clear();
+                    if !found.contains(&next) {
+                        found.push(next);
+                    }
+                }
+            }
+            let records = |place: &Place| !self.idle.contains(&place.state);
+            let found = found.into_iter().filter(records);
+            found
+                .filter_map(|place| Some((phase(place.state)?, place)))
+                .collect()
+        })
+    }
+}

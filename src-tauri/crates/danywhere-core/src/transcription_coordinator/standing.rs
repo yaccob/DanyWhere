@@ -53,6 +53,24 @@ impl PartialEq for Standing {
 }
 
 impl Standing {
+    /// The circles without a recording other than rest, and the keys down.
+    pub(super) fn now(
+        circles: Vec<(Arc<Kept>, u32)>,
+        held: Vec<String>,
+        why: Option<CircleChange>,
+    ) -> Self {
+        Self { circles, held, why }
+    }
+
+    /// Whether every workflow is in the circle it is in by `other`.
+    pub(super) fn same_circles(&self, other: &Self) -> bool {
+        let without_keys = |of: &Self| Self {
+            held: Vec::new(),
+            ..of.clone()
+        };
+        without_keys(self) == without_keys(other)
+    }
+
     /// The circle without a recording `kept`'s workflow is in, by the
     /// workflow, not by who made it: two profiles that follow one share it.
     pub fn circle_of(&self, kept: &Kept) -> u32 {

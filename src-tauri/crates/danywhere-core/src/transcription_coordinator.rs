@@ -1541,8 +1541,20 @@ enum Step {
     LookAtOffer,
 }
 
-/// DanyWhere: one step of the coordinator thread.
+/// DanyWhere: one step of the coordinator thread, with the run by the
+/// workflow's rules reckoning beside it ([`by_rules`]).
 fn handle_step(
+    runner: &mut impl EffectRunner,
+    state: &mut CoordinatorState,
+    reported: &mut Reported,
+    step: Step,
+) {
+    reported.beside.hears(&step);
+    take_step(runner, state, reported, step);
+    reported.beside.compare(state.phase());
+}
+
+fn take_step(
     runner: &mut impl EffectRunner,
     state: &mut CoordinatorState,
     reported: &mut Reported,
@@ -1608,6 +1620,7 @@ fn handle_step(
     if let Some(at) = edge_at {
         let workflow = runner.workflow();
         let layer = runner.workflow_layer();
+        reported.beside.offered(workflow.as_ref(), layer.as_deref());
         state.follow.offer_in(workflow, layer, Some(at));
         state.follows_now();
     }
@@ -1847,6 +1860,7 @@ fn run_effect(
     effect: Effect,
 ) {
     state.follow.saw(&effect);
+    reported.beside.saw(&effect);
     // What is registered follows the keys down, so they are told before a
     // start or an end changes what is wanted.
     publish_standing(runner, state, reported);
@@ -1953,6 +1967,7 @@ fn run_effect(
 }
 
 mod between;
+mod by_rules;
 mod cancel;
 pub use cancel::{clean_up_audio, Cancelling, CleanUp, CleanUpAudio};
 mod classify;

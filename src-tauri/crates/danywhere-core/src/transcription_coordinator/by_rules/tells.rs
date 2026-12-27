@@ -1,0 +1,174 @@
+//! What the run says of itself to whoever publishes it: which circle each
+//! workflow is in, whether a key holds the recording, whether one ends it.
+
+use super::*;
+use crate::workflow::{Followed, REST};
+
+impl ByRules {
+    /// Whether a dictation is worked on.
+    pub(super) fn at_work(&self) -> bool {
+        self.at_work.is_some()
+    }
+
+    /// This press may end the recording although no exit says so (`key_lock`).
+    pub(super) fn may_leave(&mut self, may: bool) {
+        self.way_out = may;
+    }
+
+    /// The binding the recording runs under; empty without one.
+    pub(super) fn binding_id(&self) -> String {
+        let own = self.own.as_ref().and_then(Own::binding_id);
+        let runs = self.runs.as_ref().map(|runs| runs.binding_id.clone());
+        own.or(runs).unwrap_or_default()
+    }
+
+    /// The binding of a recording of the text that a key began and none
+    /// holds.
+    pub(super) fn tapped_binding(&self) -> Option<String> {
+        let runs = self.runs.as_ref().filter(|runs| runs.by_key)?;
+        let text = self.orders.recorder() == Recorder::Records(Recording::Text);
+        (text && !self.is_held()).then(|| runs.binding_id.clone())
+    }
+
+    /// The key that went down last and still is.
+    pub(super) fn last_down(&self) -> Option<String> {
+        self.place.down.last().map(|down| down.keys.clone())
+    }
+
+    pub(super) fn is_down(&self, keys: &str) -> bool {
+        let same = |down: &str| crate::workflow::keys::same_key(down, keys);
+        self.place.down.iter().any(|down| same(&down.keys))
+    }
+
+    /// Whether letting go of a key now would drop the recording.
+    pub(super) fn would_drop(&self) -> bool {
+        self.after_letting_go().any(|answer| {
+            let mut acts = answer.acts.iter();
+            acts.any(|act| act.step.action == Action::DiscardRecording)
+        })
+    }
+
+    /// What letting go of each key that is down would do, the last one first.
+    fn after_letting_go(&self) -> impl Iterator<Item = Answer> + '_ {
+        let down = self.place.down.iter().rev();
+        down.filter_map(|down| {
+            let ready = self.ready.as_ref()?;
+            let evaluator = Evaluator::of(&ready.whole.workflow);
+            let release = Happening::Release(down.keys.clone());
+            Some(evaluator.step(&self.place, &release, down.since_ms))
+        })
+    }
+
+    /// The workflow the recording follows.
+    pub(super) fn followed(&self) -> Option<Followed> {
+        let ready = self.ready.as_ref()?;
+        self.runs.as_ref()?;
+        Some(Followed {
+            layer: self.layer.clone()?,
+            kept: ready.kept.clone(),
+        })
+    }
+
+    /// The circle without a recording each workflow is in that isn't at rest,
+    /// or came from, and the keys down.
+    pub(super) fn stands(&self) -> (Vec<(Arc<Kept>, u32)>, Vec<String>) {
+        let own = self.ready.iter().map(|ready| (ready, &self.place));
+        let all = own.chain(self.homes.all());
+        let circles = all.filter_map(|(ready, place)| {
+            let idle = ready.idle.contains(&place.state);
+            let state = if idle { place.state } else { place.origin };
+            // One made to complete the workflow only waits for releases, on
+            // the way to rest, and nobody registers keys for it.
+            let drawn = ready.kept.made.workflow.circle_numbers().contains(&state);
+            (state != REST && drawn).then(|| (ready.kept.clone(), state))
+        });
+        let held = self.reports.down();
+        let held = held.into_iter().map(str::to_string).collect();
+        (circles.collect(), held)
+    }
+
+    /// Whether a key ends the recording with its text from where it is,
+    /// whatever comes before it; where no key is heard on this computer, a
+    /// command from outside.
+    pub(super) fn ends_by_a_key(&self, keys_heard: bool) -> bool {
+        if self.own.is_some() {
+            return true;
+        }
+        let Some(ready) = &self.ready else {
+            return true;
+        };
+        let evaluator = Evaluator::of(&ready.whole.workflow);
+        let heard = |exit: &Exit| match exit.on {
+            On::Command => !keys_heard,
+            On::Press => keys_heard && (!ready.kept.runs || ready.kept.heard.contains(&exit.id)),
+            _ => true,
+        };
+        let mut seen: Vec<(u32, Vec<(String, bool)>)> = Vec::new();
+        let mut open = vec![self.place.clone()];
+        while let Some(place) = open.pop() {
+            let down = place.down.iter().map(|down| (down.keys.clone(), down.held));
+            let here = (place.state, down.collect());
+            if ready.idle.contains(&place.state) || seen.contains(&here) {
+                continue;
+            }
+            seen.push(here);
+            for exit in evaluator.possible(&place).into_iter().filter(|exit| heard(exit)) {
+                let stops = |step: &crate::workflow::Step| step.action == Action::StopRecording;
+                if ready.idle.contains(&exit.to) && exit.steps.iter().any(stops) {
+                    return true;
+                }
+                if let Some(event) = event_of(exit) {
+                    let at_ms = place.down.iter().map(|down| down.since_ms).min();
+                    open.push(evaluator.step(&place, &event, at_ms.unwrap_or_default()).place);
+                }
+            }
+        }
+        false
+    }
+
+    /// The end letting go of the key that holds the recording at `at` would
+    /// make, where the keys of `kept` apply; none where it ends nothing.
+    pub(in super::super) fn end_if_let_go(
+        &self,
+        kept: Option<&Arc<Kept>>,
+        layer: Option<&str>,
+        at: Instant,
+    ) -> Option<EndChoice> {
+        let mut run = self.clone();
+        run.follows(kept, layer, at);
+        let down: Vec<String> = run.place.down.iter().map(|down| down.keys.clone()).collect();
+        down.into_iter().rev().find_map(|keys| {
+            let mut run = run.clone();
+            let now = run.ms(at);
+            let mut effects = Vec::new();
+            run.happens(&Happening::Release(keys), now, &mut effects);
+            effects.into_iter().find_map(|effect| match effect {
+                Effect::Stop { end, .. } => Some(end),
+                _ => None,
+            })
+        })
+    }
+
+    /// Whether a key holds a recording that shows.
+    pub(in super::super) fn key_holds(&self) -> bool {
+        matches!(
+            self.phase(),
+            DictationPhase::Recording {
+                locked: false,
+                shown: true
+            }
+        )
+    }
+}
+
+/// The event `exit` waits for.
+pub(super) fn event_of(exit: &Exit) -> Option<Happening> {
+    let keys = exit.keys.clone().unwrap_or_default();
+    Some(match exit.on {
+        On::Press => Happening::Press(keys),
+        On::Release => Happening::Release(keys),
+        On::Time => Happening::Hold(keys),
+        On::Command => Happening::Command(keys),
+        On::Unknown(_) => return None,
+    })
+}

@@ -1,0 +1,675 @@
+//! The dictation run by the workflow's rules alone: a thin shell around
+//! four parts, each with one question of its own, which decides nothing
+//! itself.
+//!
+//! ```text
+//! what the system reports  -> key_reports         -> a key pressed, held, let go of
+//! that, or a command       -> workflow::evaluator -> the state after it, and its actions
+//! the actions              -> workflow::orders    -> what is carried out now, what waits
+//! an order                 -> workflow::decide    -> the coordinator's Effect, by its name
+//! ```
+//!
+//! It takes what the coordinator takes ([`Heard`]) and hands out the same
+//! [`Effect`]s, so whoever carries them out ([`EffectRunner`]) needs to know
+//! of no change. No clock runs here: the caller says when something happened
+//! and asks again at [`ByRules::next_due`].
+//!
+//! For now it only reckons beside the coordinator ([`beside`]), which
+//! decides: it hears the same events, is never asked by it and never asks
+//! it, and where the two come to something else the log says so.
+
+use std::collections::HashSet;
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
+
+use log::{debug, info};
+
+use super::*;
+use crate::key_reports::{Down, KeyEvent, KeyOn, Repeat, Report, What, GRACE_MS};
+use crate::workflow::complete::complete;
+use crate::workflow::decide::{of_exit_in, own_binding, Decision};
+use crate::workflow::evaluator::{Answer, Evaluator, Happening, NextHold, Place};
+use crate::workflow::orders::{Actions, DictationNr, Meets, Order, Recorder, Recording, Source};
+use crate::workflow::keys_at::StatePhase;
+use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, On};
+
+pub(super) mod beside;
+pub(super) mod control;
+mod outside;
+use outside::Own;
+mod stand_in;
+use stand_in::{KeyReports, Orders};
+mod switch;
+use switch::Homes;
+mod tells;
+
+/// Before the first moment it counts from, so that a key's stamp a little
+/// before the first event still counts.
+const BEFORE_FIRST: Duration = Duration::from_secs(3600);
+
+/// What it hears, beside the workflow whose keys apply
+/// ([`ByRules::follows`]).
+#[derive(Debug, Clone)]
+pub(super) enum Heard {
+    /// A key's edge, or what the keyboard library made of a key held back.
+    Key { keys: String, what: What },
+    /// A command from outside, by its name in the workflow.
+    Command(String),
+    /// A toggle of DanyWhere's own field, or a service that starts a
+    /// recording: it belongs to no workflow, and `ends` says how the toggle
+    /// ends what runs; none where it only starts.
+    Own {
+        binding_id: String,
+        ends: Option<EndChoice>,
+    },
+    /// A service ends what records, with this end where it has one.
+    Finish(Option<EndChoice>),
+    /// A person cancels.
+    Cancel,
+    /// A person asks for the way back to rest.
+    ToRest,
+    /// The dictation at work is worked through.
+    Worked,
+    /// The start carried out last didn't begin.
+    Failed,
+    /// The recording couldn't be cut to its instruction.
+    NotCut,
+    /// The text of the dictation at work is put in from now on, and one of
+    /// those was.
+    Inserting,
+    Inserted,
+    /// Only time passed.
+    Nothing,
+}
+
+impl Heard {
+    /// What `command` says, with the moment a key moved where it is one.
+    fn of(command: &Command) -> (Self, Option<Instant>) {
+        let key = |keys: &str, is_pressed: bool, held_back: bool| {
+            let what = match is_pressed {
+                true => What::Down(Down {
+                    repeat: Repeat::Unknown,
+                    held_back,
+                    hold_reported: held_back,
+                }),
+                false => What::Up,
+            };
+            Self::Key {
+                keys: keys.to_string(),
+                what,
+            }
+        };
+        let own = |binding_id: &String, ends: Option<&EndChoice>| Self::Own {
+            binding_id: binding_id.clone(),
+            ends: ends.cloned(),
+        };
+        match command {
+            Command::Input(input) => {
+                let heard = match &input.external {
+                    Some(External::Command(command)) => Self::Command(command.name.to_string()),
+                    Some(External::Own(end)) => own(&input.binding_id, Some(end)),
+                    None => key(&input.hotkey_string, input.is_pressed, false),
+                };
+                (heard, Some(input.received_at))
+            }
+            Command::TapThrough { input, phase } => {
+                let keys = &input.hotkey_string;
+                let heard = match phase {
+                    TapThroughPhase::Pressed => key(keys, true, true),
+                    TapThroughPhase::Held => Self::Key {
+                        keys: keys.clone(),
+                        what: What::Held,
+                    },
+                    TapThroughPhase::Released | TapThroughPhase::Tapped => key(keys, false, true),
+                };
+                (heard, Some(input.received_at))
+            }
+            Command::EndKey {
+                key: keys,
+                is_pressed,
+                received_at,
+                ..
+            }
+            | Command::InstructionKey {
+                key: keys,
+                is_pressed,
+                received_at,
+                ..
+            } => (key(keys, *is_pressed, false), Some(*received_at)),
+            Command::StartLocked { binding_id } => (own(binding_id, None), None),
+            Command::Finish { end } => (Self::Finish(end.clone()), None),
+            Command::InsertRecording { .. } => (Self::Finish(Some(EndChoice::AsSpoken)), None),
+            Command::Cancel => (Self::Cancel, None),
+            Command::ToRest => (Self::ToRest, None),
+            Command::ProcessingFinished => (Self::Worked, None),
+            Command::Inserting => (Self::Inserting, None),
+            Command::Inserted => (Self::Inserted, None),
+            Command::FlowStep(_) | Command::WorkflowChanged => (Self::Nothing, None),
+        }
+    }
+}
+
+/// A workflow as it runs.
+#[derive(Debug)]
+struct Ready {
+    kept: Arc<Kept>,
+    /// It, complete: every key that goes down comes up before rest. Where it
+    /// has an error, the one the four lists of keys make.
+    whole: Made,
+    /// The states of [`Self::whole`] in which nothing is recorded.
+    idle: HashSet<u32>,
+    /// Where a recording can be in it ([`switch`]), worked out once asked.
+    places: OnceLock<Vec<(StatePhase, Place)>>,
+}
+
+impl Ready {
+    /// None for one with an error of which nobody says what it was made with.
+    fn of(kept: &Arc<Kept>) -> Option<Self> {
+        let made = if kept.runs {
+            kept.made.clone()
+        } else {
+            let (hold_ms, platform, library) = kept.made_with?;
+            from_lists(&kept.values, hold_ms, platform, library)
+        };
+        let whole = Made {
+            workflow: complete(&made.workflow),
+            ..made
+        };
+        Some(Self {
+            kept: kept.clone(),
+            idle: without_recording(&whole.workflow),
+            whole,
+            places: OnceLock::new(),
+        })
+    }
+
+    fn exit(&self, id: &str) -> Option<&Exit> {
+        self.whole.workflow.exits.iter().find(|exit| exit.id == id)
+    }
+
+    /// What `exit` is in the coordinator's terms.
+    fn decided(&self, exit: &Exit) -> Vec<Decision> {
+        let idle = |state: u32| self.idle.contains(&state);
+        of_exit_in(&self.whole, exit, &idle).unwrap_or_else(|unnamed| {
+            info!("The workflow's exit {} stands for no entry", unnamed.exit);
+            Vec::new()
+        })
+    }
+}
+
+/// The recording that runs.
+#[derive(Debug, Clone)]
+struct Runs {
+    nr: DictationNr,
+    binding_id: String,
+    /// Nothing shows yet.
+    hidden: bool,
+    /// The workflow it began in: an end is said in its ids, since the
+    /// dictation's end looks it up there.
+    began: Arc<Ready>,
+    /// A key asked for it, no command.
+    by_key: bool,
+}
+
+/// The run.
+#[derive(Debug, Clone)]
+pub(super) struct ByRules {
+    ready: Option<Arc<Ready>>,
+    /// The layer (`default` or a profile's id) it is of.
+    layer: Option<String>,
+    place: Place,
+    /// Where the other workflows are, and which one's keys apply.
+    homes: Homes,
+    /// The workflow the start that waits was asked for in.
+    asked_in: Option<Arc<Ready>>,
+    /// The recording that belongs to no workflow.
+    own: Option<Own>,
+    /// What this press may do where it has no exit: end a recording whose
+    /// end keys another app holds back (`key_lock`).
+    way_out: bool,
+    reports: KeyReports,
+    orders: Orders,
+    runs: Option<Runs>,
+    /// The dictation that is worked on.
+    at_work: Option<DictationNr>,
+    /// Those whose text is put in now.
+    inserting: Vec<DictationNr>,
+    /// The keys down that the keyboard library holds back from the app in
+    /// front, and measures itself.
+    held_back: Vec<String>,
+    next_hold: Option<NextHold>,
+    t0: Option<Instant>,
+    now_ms: u64,
+    /// How often the net caught something ([`outside`]).
+    pub(super) torn: u32,
+}
+
+impl Default for ByRules {
+    fn default() -> Self {
+        Self {
+            ready: None,
+            layer: None,
+            place: Place::rest(),
+            homes: Homes::default(),
+            asked_in: None,
+            own: None,
+            way_out: false,
+            reports: KeyReports::default(),
+            orders: Orders::default(),
+            runs: None,
+            at_work: None,
+            inserting: Vec::new(),
+            held_back: Vec::new(),
+            next_hold: None,
+            t0: None,
+            now_ms: 0,
+            torn: 0,
+        }
+    }
+}
+
+impl ByRules {
+    /// What is carried out for `heard` at `at`, and for what waited until
+    /// then.
+    pub(super) fn hears(&mut self, heard: Heard, at: Instant) -> Vec<Effect> {
+        self.now_ms = self.ms(at).max(self.now_ms);
+        let mut effects = Vec::new();
+        match heard {
+            Heard::Key { keys, what } => {
+                if let What::Down(down) = what {
+                    let is_it = |held: &String| crate::key_sides::same_press(held, &keys);
+                    self.held_back.retain(|held| !is_it(held));
+                    if down.hold_reported {
+                        self.held_back.push(keys.clone());
+                    }
+                }
+                self.reports.report(Report {
+                    keys,
+                    at_ms: self.now_ms,
+                    what,
+                    own: false,
+                });
+                self.keys(&mut effects);
+            }
+            heard => {
+                self.keys(&mut effects);
+                self.other(heard, &mut effects);
+            }
+        }
+        self.way_out = false;
+        self.applies(None);
+        effects
+    }
+
+    /// When to ask again where nothing is heard before. A hold time that only
+    /// leads on is asked for a release's grace later: the release that came
+    /// before it may still be on its way here, and it counts at its own time.
+    pub(super) fn next_due(&self) -> Option<Instant> {
+        let released = self.reports.next_due(|_| None);
+        let own = |keys: &str| {
+            let is_it = |held: &String| crate::key_sides::same_press(held, keys);
+            self.held_back.iter().any(is_it)
+        };
+        let next = self.next_hold.as_ref().filter(|next| !own(&next.keys));
+        let held = next.map(|next| {
+            let does = self.answer_at(next.at_ms).is_some_and(|answer| !answer.acts.is_empty());
+            next.at_ms + if does { 0 } else { GRACE_MS }
+        });
+        let due = released.into_iter().chain(held).min()?;
+        Some(self.t0? + Duration::from_millis(due))
+    }
+
+    /// What only time does by `at_ms`.
+    fn answer_at(&self, at_ms: u64) -> Option<Answer> {
+        let ready = self.ready.as_ref()?;
+        let evaluator = Evaluator::of(&ready.whole.workflow);
+        Some(evaluator.step(&self.place, &Happening::TimePassed, at_ms))
+    }
+
+    /// Whether a recording runs or waits, by the state.
+    fn records(&self) -> bool {
+        let ready = self.ready.as_ref();
+        ready.is_some_and(|ready| !ready.idle.contains(&self.place.state))
+    }
+
+    /// The dictation's phase as it is published; the step of its processing
+    /// and the texts put in aren't told here.
+    pub(super) fn phase(&self) -> DictationPhase {
+        if self.own.as_ref().is_some_and(Own::runs) {
+            return DictationPhase::Recording {
+                locked: true,
+                shown: true,
+            };
+        }
+        match self.orders.recorder() {
+            Recorder::Records(_) => DictationPhase::Recording {
+                locked: !self.is_held(),
+                shown: !self.runs.as_ref().is_some_and(|runs| runs.hidden),
+            },
+            Recorder::Waits(_) | Recorder::Nothing if self.orders.at_work() => {
+                DictationPhase::Processing {
+                    step: FlowStep::Transcribing,
+                    cancelled: false,
+                }
+            }
+            Recorder::Waits(_) | Recorder::Nothing => DictationPhase::Idle,
+        }
+    }
+
+    /// Whether a key holds the recording: letting go of the keys down, now
+    /// or once their hold times passed, ends it.
+    fn is_held(&self) -> bool {
+        let Some(ready) = &self.ready else {
+            return false;
+        };
+        let evaluator = Evaluator::of(&ready.whole.workflow);
+        let mut open = vec![self.place.clone()];
+        while let Some(place) = open.pop() {
+            if ready.idle.contains(&place.state) {
+                return true;
+            }
+            for down in &place.down {
+                let release = Happening::Release(down.keys.clone());
+                open.push(evaluator.step(&place, &release, down.since_ms).place);
+                let hold = Happening::Hold(down.keys.clone());
+                let held = evaluator.step(&place, &hold, down.since_ms);
+                if !held.taken.is_empty() {
+                    open.push(held.place);
+                }
+            }
+        }
+        false
+    }
+
+    /// Where it is, in words without a key's name.
+    pub(super) fn whereabouts(&self) -> String {
+        format!(
+            "state {}, {} key(s) down, {:?}",
+            self.place.state,
+            self.place.down.len(),
+            self.orders.recorder()
+        )
+    }
+
+    fn ms(&mut self, at: Instant) -> u64 {
+        let t0 = *self
+            .t0
+            .get_or_insert_with(|| at.checked_sub(BEFORE_FIRST).unwrap_or(at));
+        at.saturating_duration_since(t0).as_millis() as u64
+    }
+
+    /// The hold time the state waits for with `keys`, from their press.
+    fn hold_ms(&self, keys: &str) -> Option<u64> {
+        let next = self.next_hold.as_ref()?;
+        let same = |a: &str| crate::workflow::keys::same_key(a, keys);
+        let down = self.place.down.iter().find(|down| same(&down.keys))?;
+        same(&next.keys).then(|| next.at_ms.saturating_sub(down.since_ms))
+    }
+
+    /// The keys' events that are due.
+    fn keys(&mut self, effects: &mut Vec<Effect>) {
+        loop {
+            let mut reports = std::mem::take(&mut self.reports);
+            let event = reports.next(self.now_ms, |keys| self.hold_ms(keys));
+            self.reports = reports;
+            let Some(KeyEvent {
+                on, keys, at_ms, ..
+            }) = event
+            else {
+                return;
+            };
+            let happened = match on {
+                KeyOn::Press => Happening::Press(keys),
+                KeyOn::Hold => Happening::Hold(keys),
+                KeyOn::Release => Happening::Release(keys),
+            };
+            if on == KeyOn::Press && self.own.is_some() {
+                self.press_in_own(&happened, effects);
+                continue;
+            }
+            self.happens(&happened, at_ms, effects);
+        }
+    }
+
+    fn other(&mut self, heard: Heard, effects: &mut Vec<Effect>) {
+        let now = self.now_ms;
+        match heard {
+            Heard::Command(_) if self.own.is_some() => {}
+            Heard::Command(name) => self.happens(&Happening::Command(name), now, effects),
+            Heard::Own { binding_id, ends } => self.own(binding_id, ends, effects),
+            Heard::Finish(end) => self.finish(end, effects),
+            Heard::Cancel => self.happens(&Happening::Cancel, now, effects),
+            Heard::ToRest => self.happens(&Happening::Reset, now, effects),
+            Heard::Worked => {
+                if let Some(nr) = self.at_work.take() {
+                    let orders = self.orders.worked(nr);
+                    self.carry_out(orders, effects);
+                }
+                self.begin_own(effects);
+            }
+            Heard::Failed => {
+                if self.own.take().is_some() {
+                    self.runs = None;
+                } else if let Some(runs) = self.runs.take() {
+                    self.orders.broke_off(runs.nr);
+                    self.happens(&Happening::Fail, now, effects);
+                }
+            }
+            Heard::NotCut => {
+                if let Some(runs) = &self.runs {
+                    self.orders.not_cut(runs.nr);
+                }
+            }
+            Heard::Inserting => {
+                if let Some(nr) = self.at_work {
+                    self.orders.inserting(nr);
+                    self.inserting.push(nr);
+                }
+            }
+            Heard::Inserted => {
+                if !self.inserting.is_empty() {
+                    self.orders.inserted(self.inserting.remove(0));
+                }
+            }
+            Heard::Key { .. } | Heard::Nothing => {}
+        }
+    }
+
+    /// `event` happens in the workflow at `at_ms`.
+    fn happens(&mut self, event: &Happening, at_ms: u64, effects: &mut Vec<Effect>) {
+        let Some(ready) = self.ready.clone() else {
+            return;
+        };
+        self.homes.hears(event, at_ms);
+        let evaluator = Evaluator::of(&ready.whole.workflow);
+        let at_ms = self.without_clock(event, at_ms);
+        let actions = |exit: &Exit| self.actions(exit, exit.steps.clone());
+        let left_out = |exit: &Exit| self.orders.meets(&actions(exit)) == Meets::LeftOut;
+        let mut answer = evaluator.step_without(&self.place, event, at_ms, left_out);
+        let breaks_off = |id: &String| {
+            let exit = ready.exit(id);
+            exit.is_some_and(|exit| self.orders.meets(&actions(exit)) == Meets::BreaksOff)
+        };
+        if answer.taken.iter().any(breaks_off) {
+            self.orders.give_up_waiting();
+            answer = evaluator.step(&self.place, &Happening::Fail, at_ms);
+        }
+        if let Some(refused) = &answer.refused {
+            info!("The workflow's exit {refused} has a step unknown here");
+        }
+        if matches!(event, Happening::Press(_)) && answer.to_app && self.leaves_by_way_out() {
+            self.end_from_outside(EndChoice::InsertOnly, effects);
+            return;
+        }
+        let orders = match event {
+            Happening::Cancel if answer.taken.is_empty() => self.orders.cancel(),
+            _ => self.orders_for(&ready, &answer),
+        };
+        self.place = answer.place;
+        self.next_hold = answer.next_hold;
+        if *event != Happening::TimePassed {
+            self.homes.moved();
+        }
+        self.carry_out(orders, effects);
+        self.hold_together(effects);
+    }
+
+    /// The moment `event` counts at. Where the keyboard library measures the
+    /// hold time, no clock may count it, and only its own report passes it.
+    fn without_clock(&self, event: &Happening, at_ms: u64) -> u64 {
+        let own = |next: &&NextHold| {
+            let is_it = |held: &String| crate::key_sides::same_press(held, &next.keys);
+            self.held_back.iter().any(is_it) && !matches!(event, Happening::Hold(_))
+        };
+        let next = self.next_hold.as_ref().filter(own);
+        next.map_or(at_ms, |next| at_ms.min(next.at_ms.saturating_sub(1)))
+    }
+
+    fn actions(&self, exit: &Exit, steps: Vec<crate::workflow::Step>) -> Actions {
+        Actions {
+            from: Source {
+                layer: self.layer.clone(),
+                exit: exit.id.clone(),
+                on: exit.on.clone(),
+                keys: exit.keys.clone(),
+            },
+            steps,
+        }
+    }
+
+    /// The orders for the actions of `answer`, exit by exit.
+    fn orders_for(&mut self, ready: &Ready, answer: &Answer) -> Vec<Order> {
+        let mut orders = Vec::new();
+        for id in &answer.taken {
+            if let Some(exit) = ready.exit(id) {
+                self.asked_in = self.ready.clone();
+                let actions = self.actions(exit, exit.steps.clone());
+                orders.extend(self.orders.take(actions));
+            }
+        }
+        orders
+    }
+
+    /// `orders` in the coordinator's terms.
+    fn carry_out(&mut self, orders: Vec<Order>, effects: &mut Vec<Effect>) {
+        for order in orders {
+            debug!("By the rules: {}", name_of(&order));
+            effects.extend(self.effect_of(order));
+        }
+    }
+
+    fn effect_of(&mut self, order: Order) -> Option<Effect> {
+        let ready = self.asked_in.clone().or(self.ready.clone())?;
+        let decided = |from: &Source| {
+            let exit = ready.exit(&from.exit);
+            exit.map(|exit| ready.decided(exit)).unwrap_or_default()
+        };
+        let binding_id = self.runs.as_ref().map(|runs| runs.binding_id.clone());
+        let binding_id = binding_id.unwrap_or_default();
+        match order {
+            Order::Start {
+                nr,
+                recording,
+                from,
+                ..
+            } => {
+                let started = decided(&from).into_iter().find_map(|decision| match decision {
+                    Decision::Start { binding_id }
+                    | Decision::StartSecret { binding_id }
+                    | Decision::StartInstruction { binding_id } => Some(binding_id),
+                    _ => None,
+                });
+                // One that stands for none of the lists' runs by its own name.
+                let own = || ready.exit(&from.exit).map(own_binding).unwrap_or_default();
+                let binding_id = started.unwrap_or_else(own);
+                let hotkey_string = from.keys.clone().unwrap_or_default();
+                let is_it = |held: &String| crate::key_sides::same_press(held, &hotkey_string);
+                let hidden = recording == Recording::Secret && self.held_back.iter().any(is_it);
+                self.runs = Some(Runs {
+                    nr,
+                    binding_id: binding_id.clone(),
+                    hidden,
+                    began: ready.clone(),
+                    by_key: from.on != On::Command,
+                });
+                Some(match recording {
+                    Recording::Instruction => Effect::StartInstruction {
+                        binding_id,
+                        hotkey_string,
+                    },
+                    Recording::Secret if hidden => Effect::StartSecret {
+                        binding_id,
+                        hotkey_string,
+                    },
+                    Recording::Secret | Recording::Text => Effect::Start {
+                        binding_id,
+                        hotkey_string,
+                    },
+                })
+            }
+            Order::Reveal { .. } => {
+                let runs = self.runs.as_mut()?;
+                std::mem::take(&mut runs.hidden).then_some(Effect::Reveal { binding_id })
+            }
+            Order::Discard { .. } => {
+                let runs = self.runs.take()?;
+                Some(if runs.hidden {
+                    Effect::DiscardSecret { binding_id }
+                } else {
+                    Effect::Discard { binding_id }
+                })
+            }
+            Order::Cut { from, .. } => {
+                let cut = decided(&from).into_iter().find_map(|decision| match decision {
+                    Decision::Instruction { id } => Some(id),
+                    _ => None,
+                });
+                Some(Effect::BeginInstruction {
+                    binding_id,
+                    instruction_id: cut.unwrap_or_default(),
+                    pressed_at: self.t0? + Duration::from_millis(self.now_ms),
+                })
+            }
+            Order::End { nr, from, .. } => {
+                let began = self.runs.take().map(|runs| runs.began);
+                self.at_work = Some(nr);
+                let end = decided(&from).into_iter().find_map(|decision| match decision {
+                    Decision::Stop(end) => Some(end),
+                    _ => None,
+                });
+                let end = end.and_then(|end| match began {
+                    Some(began) if !Arc::ptr_eq(&began, &ready) => {
+                        let (began, here) = (&began.kept.values, &ready.kept.values);
+                        crate::end_keys::as_begun(began, here, &end)
+                    }
+                    _ => Some(end),
+                });
+                Some(Effect::Stop {
+                    binding_id,
+                    hotkey_string: from.keys.unwrap_or_default(),
+                    // Whatever is unclear, what was spoken goes in.
+                    end: end.unwrap_or(EndChoice::InsertOnly),
+                })
+            }
+            // Whoever held the key back hands it on.
+            Order::PassKey { .. } => None,
+            Order::Cancel(cancelling) => {
+                self.runs = None;
+                Some(Effect::Cancel(cancelling))
+            }
+        }
+    }
+}
+
+/// `order` for the log, without a key.
+fn name_of(order: &Order) -> &'static str {
+    match order {
+        Order::Start { .. } => "start",
+        Order::Reveal { .. } => "reveal",
+        Order::Discard { .. } => "discard",
+        Order::Cut { .. } => "cut",
+        Order::End { .. } => "end",
+        Order::PassKey { .. } => "pass the key on",
+        Order::Cancel(_) => "cancel",
+    }
+}

@@ -302,7 +302,7 @@ struct Down {
 pub(super) struct Desk {
     pub shared: Shared,
     pub state: CoordinatorState,
-    reported: Reported,
+    pub reported: Reported,
     t0: Instant,
     pub now: u64,
     down: Vec<Down>,
@@ -373,6 +373,7 @@ impl Desk {
 
     fn take(&mut self, step: Step) {
         let mut runner = Shared(self.shared.0.clone());
+        self.reported.beside.clock = Some(self.at());
         handle_step(&mut runner, &mut self.state, &mut self.reported, step);
         if !self.busy && self.state.stage == Stage::Processing {
             self.finish();

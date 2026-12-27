@@ -1,0 +1,414 @@
+//! The coordinator's thread with the run by the rules deciding: it takes the
+//! same commands, asks the same [`EffectRunner`] and publishes the same
+//! phase, circles and workflow as the coordinator's own ([`handle_step`]),
+//! so nobody around it needs to know which of the two runs.
+
+use std::collections::VecDeque;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+
+use log::{error, warn};
+
+use super::*;
+use crate::workflow::{CircleChange, Followed};
+
+/// What the thread knows beside the run.
+struct Control<R> {
+    runner: R,
+    rules: ByRules,
+    reported: Reported,
+    /// How far the dictation at work is, and whether it was cancelled.
+    step: FlowStep,
+    cancelled: bool,
+    inserting_cancelled: bool,
+    /// The recording holds back what would go to a server: its key let go of
+    /// now would drop it.
+    holds_audio: bool,
+    locked: bool,
+    /// The instruction key that holds the recording.
+    instruction_key: Option<(String, String)>,
+    /// The key held back whose start an update held off, with its binding.
+    refused: Option<(String, String)>,
+    /// What was told of the circles, and why it last changed.
+    standing: Standing,
+    followed: Option<Followed>,
+    /// The number of the offer that stands, and of the last one.
+    offer: Option<u32>,
+    last_offer: u32,
+}
+
+/// Takes the commands until nobody sends any more.
+pub(in super::super) fn run(runner: impl EffectRunner, commands: Receiver<Command>, board: PhaseBoard) {
+    let mut control = Control::new(runner, board);
+    loop {
+        let command = match control.rules.next_due() {
+            Some(due) => {
+                match commands.recv_timeout(due.saturating_duration_since(Instant::now())) {
+                    Ok(command) => Some(command),
+                    Err(RecvTimeoutError::Timeout) => None,
+                    Err(RecvTimeoutError::Disconnected) => break,
+                }
+            }
+            None => match commands.recv() {
+                Ok(command) => Some(command),
+                Err(_) => break,
+            },
+        };
+        let now = Instant::now();
+        if catch_unwind(AssertUnwindSafe(|| control.take(command, now))).is_err() {
+            control.recover();
+        }
+    }
+    debug!("Transcription coordinator exited");
+}
+
+impl<R: EffectRunner> Control<R> {
+    fn new(runner: R, board: PhaseBoard) -> Self {
+        Self {
+            runner,
+            rules: ByRules::default(),
+            reported: Reported::on(board),
+            step: FlowStep::Transcribing,
+            cancelled: false,
+            inserting_cancelled: false,
+            holds_audio: false,
+            locked: false,
+            instruction_key: None,
+            refused: None,
+            standing: Standing::default(),
+            followed: None,
+            offer: None,
+            last_offer: 0,
+        }
+    }
+
+    /// One step: `command`, or only that time passed until `now`.
+    fn take(&mut self, command: Option<Command>, now: Instant) {
+        crate::tapped_key_log::write_out_if_older(now);
+        let Some(command) = command else {
+            self.hears(Heard::Nothing, now, None);
+            return;
+        };
+        let mut typed = false;
+        if let Command::TapThrough { phase, .. } = &command {
+            match phase {
+                // A key held back may be one typed: no line of it until it is
+                // a hold (`tapped_key_log`).
+                TapThroughPhase::Pressed if !self.rules.records() => crate::tapped_key_log::begin(),
+                TapThroughPhase::Pressed => {}
+                TapThroughPhase::Held | TapThroughPhase::Released => {
+                    crate::tapped_key_log::write_out()
+                }
+                TapThroughPhase::Tapped => typed = true,
+            }
+        }
+        let (heard, at) = Heard::of(&command);
+        let at = at.unwrap_or(now);
+        let asks = at_an_edge(&command);
+        if asks {
+            let kept = self.runner.workflow();
+            let layer = self.runner.workflow_layer();
+            self.rules.follows(kept.as_ref(), layer.as_deref(), at);
+        }
+        match &command {
+            Command::Input(input) if input.is_pressed && input.external.is_none() => {
+                let roles = self.runner.roles(&input.binding_id);
+                self.rules.may_leave(roles.way_out);
+            }
+            Command::InsertRecording { turn } if self.offer != Some(*turn) => {
+                debug!("Insert came after its offer ended; the recording stays as it is");
+                return;
+            }
+            Command::FlowStep(step) if self.rules.at_work() => self.step = *step,
+            Command::ProcessingFinished => {
+                self.cancelled = false;
+                self.step = FlowStep::Transcribing;
+            }
+            _ => {}
+        }
+        let shows = self.hears(heard, at, Some(&command));
+        if typed && !shows {
+            crate::tapped_key_log::forget();
+        } else if typed {
+            crate::tapped_key_log::write_out();
+        }
+    }
+
+    /// The run hears `heard`; what that carries out is carried out, and what
+    /// changed is told. Whether something began to show.
+    fn hears(&mut self, heard: Heard, at: Instant, command: Option<&Command>) -> bool {
+        self.tell_refused(&heard);
+        let to_rest = matches!(heard, Heard::ToRest);
+        let inserted = matches!(heard, Heard::Inserted);
+        let recorded = self.rules.records();
+        let mut effects: VecDeque<Effect> = self.rules.hears(heard, at).into();
+        if inserted && self.rules.inserting.is_empty() {
+            self.inserting_cancelled = false;
+        }
+        let why = match to_rest {
+            true => CircleChange::ToRest,
+            false if recorded || self.rules.records() => CircleChange::Dictation,
+            false => CircleChange::Switched,
+        };
+        let mut shows = false;
+        while let Some(effect) = effects.pop_front() {
+            // What is registered follows the keys down, so they are told
+            // before a start or an end changes what is wanted.
+            self.publish_standing(why);
+            self.publish_offer(true);
+            shows |= matches!(effect, Effect::Reveal { .. } | Effect::Start { .. });
+            if let Some(failed) = self.carry_out(effect) {
+                effects.extend(self.rules.hears(failed, at));
+            }
+        }
+        if matches!(command, Some(Command::ToRest)) {
+            debug!("Back to rest: {}", self.rules.whereabouts());
+        }
+        self.settle(why);
+        shows
+    }
+
+    /// Carries `effect` out; what the run hears of it where it failed.
+    fn carry_out(&mut self, effect: Effect) -> Option<Heard> {
+        let runner = &mut self.runner;
+        match effect {
+            Effect::Start {
+                binding_id,
+                hotkey_string,
+            } => {
+                if !claim_start(runner, &mut self.reported, DictationPhase::Starting) {
+                    return self.refuse(&binding_id);
+                }
+                self.holds_audio = self.rules.would_drop();
+                runner.hold_back_server_audio(self.holds_audio);
+                let started = runner.start(&binding_id, &hotkey_string);
+                return self.started(started);
+            }
+            Effect::StartInstruction {
+                binding_id,
+                hotkey_string,
+            } => {
+                if !claim_start(runner, &mut self.reported, DictationPhase::Starting) {
+                    return self.refuse(&binding_id);
+                }
+                self.holds_audio = self.rules.would_drop();
+                runner.hold_back_server_audio(self.holds_audio);
+                let started = runner.start_instruction(&binding_id, &hotkey_string);
+                return self.started(started);
+            }
+            Effect::StartSecret {
+                binding_id,
+                hotkey_string,
+            } => {
+                let secret = DictationPhase::Recording {
+                    locked: false,
+                    shown: false,
+                };
+                if !claim_start(runner, &mut self.reported, secret) {
+                    // Only a hold is told; a tap goes to the app in front.
+                    self.refused = Some((hotkey_string, binding_id));
+                    return Some(Heard::Failed);
+                }
+                if !runner.start_secret(&binding_id, &hotkey_string) {
+                    return Some(Heard::Failed);
+                }
+            }
+            Effect::Reveal { binding_id } => {
+                announce(runner, &mut self.reported, DictationPhase::Starting);
+                runner.hold_back_server_audio(false);
+                if !runner.reveal(&binding_id) {
+                    return Some(Heard::Failed);
+                }
+                runner.phase(RecordingPhase::Started);
+            }
+            Effect::Stop {
+                binding_id,
+                hotkey_string,
+                end,
+            } => {
+                self.step = FlowStep::Transcribing;
+                self.cancelled = false;
+                self.inserting_cancelled = false;
+                runner.stop(&binding_id, &hotkey_string, &end);
+                runner.phase(RecordingPhase::Stopped);
+            }
+            Effect::Discard { binding_id } => {
+                let overlay_shows = runner.overlay_shows();
+                runner.discard(&binding_id);
+                runner.phase(RecordingPhase::Cancelled);
+                runner.recording_cancelled();
+                runner.held_too_short(&binding_id, overlay_shows);
+            }
+            Effect::DiscardSecret { binding_id } => runner.discard_secret(&binding_id),
+            Effect::BeginInstruction {
+                binding_id,
+                instruction_id,
+                pressed_at,
+            } => {
+                if !runner.begin_instruction(&binding_id, &instruction_id, pressed_at) {
+                    return Some(Heard::NotCut);
+                }
+                if let Some(keys) = self.rules.last_down().filter(|_| self.rules.is_held()) {
+                    runner.instruction_key_holds(&instruction_id);
+                    self.instruction_key = Some((instruction_id, keys));
+                }
+            }
+            Effect::TellStartHeld { binding_id } => runner.start_held(&binding_id),
+            Effect::Cancel(cancelling) => {
+                runner.cancel(&cancelling);
+                self.cancelled |= cancelling.processing;
+                self.inserting_cancelled |= cancelling.inserting;
+                if cancelling.told() {
+                    runner.phase(RecordingPhase::Cancelled);
+                }
+                if cancelling.recording {
+                    runner.recording_cancelled();
+                }
+            }
+        }
+        None
+    }
+
+    /// A start an update's install holds off: said, and heard as a press.
+    fn refuse(&mut self, binding_id: &str) -> Option<Heard> {
+        self.runner.start_held(binding_id);
+        self.started(false)
+    }
+
+    fn started(&mut self, started: bool) -> Option<Heard> {
+        self.runner.phase(match started {
+            true => RecordingPhase::Started,
+            false => RecordingPhase::StartFailed,
+        });
+        (!started).then_some(Heard::Failed)
+    }
+
+    /// The key held back whose start was held off turned out a hold: the
+    /// person is told now; whatever else comes of it forgets it.
+    fn tell_refused(&mut self, heard: &Heard) {
+        let Heard::Key { keys, what } = heard else {
+            return;
+        };
+        if let Some((refused, binding_id)) = self.refused.take() {
+            if *what == What::Held && crate::key_sides::same_press(&refused, keys) {
+                self.runner.start_held(&binding_id);
+            }
+        }
+    }
+
+    /// What follows from where the run is now, told once per change.
+    fn settle(&mut self, why: CircleChange) {
+        let phase = self.phase();
+        let locked = phase.locked();
+        if locked && !self.locked {
+            self.runner.phase(RecordingPhase::Locked);
+            if let Some(binding_id) = self.rules.tapped_binding() {
+                self.runner.tapped(&binding_id);
+            }
+        }
+        self.locked = locked;
+        let holds = |keys: &String| self.rules.is_down(keys) && self.rules.is_held();
+        let let_go = |(_, keys): &mut (String, String)| !holds(keys);
+        if self.instruction_key.take_if(let_go).is_some() {
+            self.runner.instruction_key_let_go();
+        }
+        if self.holds_audio && !self.rules.would_drop() {
+            self.holds_audio = false;
+            if self.rules.records() {
+                self.runner.server_audio_may_go();
+            }
+        }
+        self.reported.keep_rules(&self.rules);
+        self.publish_standing(why);
+        announce(&mut self.runner, &mut self.reported, phase);
+        let followed = self.rules.followed();
+        if followed != self.followed {
+            self.followed = followed.clone();
+            self.runner.workflow_followed(followed);
+        }
+        self.publish_offer(false);
+    }
+
+    fn phase(&self) -> DictationPhase {
+        match self.rules.phase() {
+            DictationPhase::Processing { .. } => DictationPhase::Processing {
+                step: self.step,
+                cancelled: self.cancelled,
+            },
+            DictationPhase::Idle
+                if !self.rules.inserting.is_empty() && !self.inserting_cancelled =>
+            {
+                DictationPhase::Inserting
+            }
+            phase => phase,
+        }
+    }
+
+    fn publish_standing(&mut self, why: CircleChange) {
+        let (circles, held) = self.rules.stands();
+        let before = self.standing.why;
+        let mut standing = Standing::now(circles, held, before);
+        if standing != self.standing {
+            if !standing.same_circles(&self.standing) {
+                standing.why = Some(why);
+            }
+            self.standing = standing;
+            self.runner.stands(&self.standing);
+        }
+    }
+
+    /// "Insert" is offered while no key ends the recording with its text.
+    fn publish_offer(&mut self, before: bool) {
+        let shows = self.rules.phase().records_shown();
+        let offers = shows && !self.rules.ends_by_a_key(self.runner.keys_are_heard());
+        if offers == self.offer.is_some() {
+            return;
+        }
+        self.offer = offers.then(|| {
+            self.last_offer = self.last_offer.wrapping_add(1);
+            self.last_offer
+        });
+        let binding_id = self.rules.binding_id();
+        self.runner.insert_offered(self.offer, &binding_id, before);
+    }
+
+    /// After a panic the take it was about is dropped and the run begins
+    /// anew ([`recover_after_panic`]).
+    fn recover(&mut self) {
+        error!("Transcription coordinator: a step panicked; its take is dropped");
+        let binding_id = self.rules.binding_id();
+        let recorded = self.rules.phase() != DictationPhase::Idle && !binding_id.is_empty();
+        self.rules = self.rules.anew();
+        self.locked = false;
+        self.holds_audio = false;
+        self.instruction_key = None;
+        self.refused = None;
+        self.cancelled = false;
+        let cleaned = catch_unwind(AssertUnwindSafe(|| {
+            if recorded {
+                self.runner.discard(&binding_id);
+            }
+            self.runner.phase(RecordingPhase::Cancelled);
+            self.runner.recording_cancelled();
+            self.runner.panicked();
+            self.settle(CircleChange::Dictation);
+        }));
+        if cleaned.is_err() {
+            warn!("Transcription coordinator: dropping the take after a panic panicked too");
+            self.reported.forget();
+        }
+    }
+}
+
+/// Whether the workflow whose keys apply is asked for with `command`.
+fn at_an_edge(command: &Command) -> bool {
+    matches!(
+        command,
+        Command::Input(_)
+            | Command::TapThrough { .. }
+            | Command::EndKey { .. }
+            | Command::InstructionKey { .. }
+            | Command::ToRest
+            | Command::WorkflowChanged
+    )
+}

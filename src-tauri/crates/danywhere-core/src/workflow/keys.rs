@@ -86,7 +86,7 @@ pub(super) fn readable(combo: &str) -> bool {
 /// Whether `a` and `b` are one key for a release and the hold time: the
 /// same main key, whatever modifiers each has (519 a), or, of modifiers
 /// only, the same kinds.
-pub(super) fn same_key(a: &str, b: &str) -> bool {
+pub(crate) fn same_key(a: &str, b: &str) -> bool {
     match (Keys::of(a), Keys::of(b)) {
         (Some(a), Some(b)) => a.same_key(&b),
         _ => false,
