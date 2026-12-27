@@ -65,6 +65,7 @@ use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
 use super::stored::NotedInProfiles;
+use crate::end_keys::EndChoice;
 use crate::key_sides::identical_press;
 
 /// The shortest hold time the page takes.
@@ -376,7 +377,8 @@ pub fn bare(workflow: &Workflow) -> Workflow {
 /// nothing, and the workflow doesn't run); else by the exit's id in
 /// `lists`, or the one of the exit it was added like. An exit out of a
 /// circle without a recording that starts one without either starts under a
-/// binding of its own.
+/// binding of its own, and one that ends a recording like no other is an end
+/// of its own ([`own_end`]).
 pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> {
     let noted = noted_origins(workflow);
     let listed = |origin: &Origin| lists.origins.values().any(|other| other == origin);
@@ -394,6 +396,7 @@ pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> 
                 binding_id: decide::own_binding(exit),
             })
         };
+        let own = || own_start().or_else(|| own_end::of(exit, &idle));
         // An exit's own note decides, readable here or not; the note of
         // the exit it is like only where it has none of its own.
         let own_noted = noted_at_all(workflow, &exit.id, None);
@@ -403,21 +406,21 @@ pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> 
             } else {
                 like.and_then(|like| noted.get(like))
             } {
-                Some(origin) if listed(origin) || own_start().as_ref() == Some(origin) => {
+                Some(origin) if listed(origin) || own().as_ref() == Some(origin) => {
                     Some(origin.clone())
                 }
                 Some(_) => None,
                 // A note this build can't read (a newer build's kind)
                 // stands for nothing, not for a start of its own.
                 None if noted_at_all(workflow, &exit.id, like) => None,
-                None => own_start(),
+                None => own(),
             },
             None => lists
                 .origins
                 .get(&exit.id)
                 .or_else(|| like.and_then(|like| lists.origins.get(like)))
                 .cloned()
-                .or_else(own_start),
+                .or_else(own),
         };
         if let Some(origin) = origin {
             origins.insert(exit.id.clone(), origin);
@@ -597,6 +600,7 @@ pub fn carried_out(
             continue;
         };
         let refused = |kind: &str| Err(format!("{kind}:{}", exit.id));
+        let own = matches!(origin, Origin::Ends(EndChoice::OfBox(_)));
         let frame = frame_of(exit);
         let phase = phases.get(&exit.from);
         let listed = lists.workflow.exits.iter().any(|listed| {
@@ -604,7 +608,7 @@ pub fn carried_out(
                 && listed_phases.get(&listed.from) == phase
                 && frame_of(listed) == frame
         });
-        if !listed {
+        if !listed && !(own && own_end::is_framed(exit)) {
             return refused("steps-not-carried-out");
         }
         // What delivers comes after everything else.
@@ -1043,6 +1047,7 @@ fn prune(workflow: &mut Workflow) -> Vec<String> {
 }
 
 pub mod of_end;
+pub(crate) mod own_end;
 pub(super) mod taken_away;
 
 #[cfg(test)]
