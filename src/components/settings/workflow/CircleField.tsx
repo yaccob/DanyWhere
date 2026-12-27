@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CircleCommands, type CommandRow } from "./CircleCommands";
 import { CircleNameField } from "./CircleNameField";
 import { FieldSection } from "./FieldSection";
-import { NewExitField } from "./NewExitField";
+import type { NewExitProps } from "./NewCommandField";
 import { ReadyToFill } from "./ReadyToFill";
 import { StateExitField } from "./StateExitField";
 import { WarningSign } from "./WarningSign";
@@ -18,7 +18,7 @@ const NOTHING = () => {};
  * (`StateExitField`), and last the commands from outside (`CircleCommands`).
  */
 export const CircleField: React.FC<
-  Omit<React.ComponentProps<typeof NewExitField>, "by"> & {
+  NewExitProps & {
     /** That no key ends the recording here with its text; null: one does. */
     warning: string | null;
     /** Opened to add an exit: the form for it has the focus. */

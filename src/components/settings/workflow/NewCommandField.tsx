@@ -23,7 +23,6 @@ import {
   phaseThrough,
   tapping,
 } from "./stateExit";
-import { StateExitField } from "./StateExitField";
 import { stepsOf } from "./stepsOfExit";
 import { TakesFromTyping } from "./TakesFromTyping";
 import {
@@ -51,31 +50,17 @@ export interface AddedExit {
   thenState?: boolean;
 }
 
-type Props = FieldProps & {
+export type NewExitProps = FieldProps & {
   circle: DrawnCircle;
   onAdded: (added: AddedExit) => void;
 };
-
-/**
- * DanyWhere: in the field at a state, a new exit from it: on a key
- * (`StateExitField`), or by a command from outside in the row of those
- * (`CircleCommands`).
- */
-export const NewExitField: React.FC<
-  Props & {
-    by: "key" | "command";
-    /** Whether the field was opened with the mouse. */
-    asksPicture: boolean;
-  }
-> = ({ by, asksPicture: _, ...props }) =>
-  by === "key" ? <StateExitField {...props} /> : <NewCommandField {...props} />;
 
 /**
  * DanyWhere: a new exit by a command from outside, to a state there is or a
  * new one with its way back, doing what an exit of that state can. What is
  * chosen and not added goes with the field (`newExitDrafts.ts`).
  */
-const NewCommandField: React.FC<Props> = ({
+export const NewCommandField: React.FC<NewExitProps> = ({
   circle,
   editing,
   drawn,

@@ -544,7 +544,6 @@ export const WorkflowSettings: React.FC = () => {
           {...fieldProps()}
           circle={circle!}
           warning={withoutEndSentence(inPicture!.view!, circle!, t)}
-          asksPicture={!byList}
           adding={adding}
           commandsOpen={opened.commands}
           onCommandsOpen={(commands) => setOpened({ ...opened, commands })}

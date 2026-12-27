@@ -20,7 +20,7 @@ import {
   type Renamed,
 } from "./followPicture";
 import { renumberDrafts } from "./newExitDrafts";
-import type { AddedExit } from "./NewExitField";
+import type { AddedExit } from "./NewCommandField";
 import { atRest, standThere, type Stand } from "./pictureWalk";
 import { stepsNow, stepsOf } from "./stepsOfExit";
 import type { Moved } from "./WorkflowPicture";

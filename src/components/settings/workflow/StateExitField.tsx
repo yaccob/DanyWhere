@@ -1,13 +1,12 @@
 import React, { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
-import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { Input } from "../../ui/Input";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
-import { LeadsTo, type FieldProps } from "./BoxField";
+import { LeadsTo } from "./BoxField";
 import { CIRCLE_NAME_MAX, phaseOfCircle } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { EarlierDictations } from "./EarlierDictations";
@@ -17,7 +16,7 @@ import { FormRow } from "./FormRow";
 import { HeldInstead } from "./HeldInstead";
 import { ImpossibleHere } from "./ImpossibleHere";
 import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
-import type { AddedExit } from "./NewExitField";
+import type { NewExitProps } from "./NewCommandField";
 import { NewStatePart } from "./NewStatePart";
 import { eventsHere, keysDownAt, keysFor } from "./possibleHere";
 import {
@@ -47,12 +46,7 @@ const P = "settings.workflow.possible";
  * its way out; a recording started there says in the same form how it ends.
  * What is chosen and not added goes with the field (`newExitDrafts.ts`).
  */
-export const StateExitField: React.FC<
-  FieldProps & {
-    circle: DrawnCircle;
-    onAdded: (added: AddedExit) => void;
-  }
-> = ({
+export const StateExitField: React.FC<NewExitProps> = ({
   circle,
   editing,
   drawn,
@@ -98,6 +92,7 @@ export const StateExitField: React.FC<
 
   const now = filled(editing, from, form);
   const { on, keys, back } = now;
+  const { name } = form;
   const why = impossible(editing, from, form);
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
@@ -274,7 +269,7 @@ export const StateExitField: React.FC<
                 id={nameId}
                 variant="compact"
                 maxLength={CIRCLE_NAME_MAX}
-                value={form.name}
+                value={name}
                 onChange={(event) => put({ name: event.target.value })}
               />
             </div>
