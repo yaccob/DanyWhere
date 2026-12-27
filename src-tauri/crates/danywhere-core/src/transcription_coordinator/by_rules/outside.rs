@@ -174,8 +174,8 @@ impl ByRules {
                 _ => None,
             })
         });
-        let starts = exits().any(|exit| ready.starts(exit).is_some());
-        if let Some(end) = end.or(own.end.filter(|_| starts)) {
+        // One that starts but ends nothing leaves it alone, as in a recording.
+        if let Some(end) = end {
             self.end_from_outside(end, effects);
         }
         true
