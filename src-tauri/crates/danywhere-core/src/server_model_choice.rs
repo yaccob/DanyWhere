@@ -402,11 +402,7 @@ pub fn signed_in(settings: &mut AppSettings, address: &str, downloaded: &[String
 /// counts as the person's choice: that version moved only what was in use
 /// and doesn't say who chose, so the sound stays on this computer. The
 /// defaults move. Whether there was anything to note.
-pub fn signed_in_before(
-    settings: &mut AppSettings,
-    address: &str,
-    downloaded: &[String],
-) -> bool {
+pub fn signed_in_before(settings: &mut AppSettings, address: &str, downloaded: &[String]) -> bool {
     let server = server_key(address);
     if !settings.signed_in_server.is_empty() || server.is_empty() {
         return false;
@@ -418,7 +414,9 @@ pub fn signed_in_before(
                 && downloaded.contains(&profile.values.selected_model)
         });
         let own = own.map(|profile| (profile.id.clone(), profile.values.selected_model.clone()));
-        settings.speech_models_chosen_by_person.extend(own.collect::<Vec<_>>());
+        settings
+            .speech_models_chosen_by_person
+            .extend(own.collect::<Vec<_>>());
     }
     true
 }
