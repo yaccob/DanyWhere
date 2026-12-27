@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikacja",
-        "output": "Wyjście",
         "transcription": "Transkrypcja",
         "history": "Historia",
         "experimental": "Eksperymentalne"
@@ -3855,7 +3854,7 @@
       "lockScreen": "Zablokuj ekran (⌃⌘Q) i odblokuj go hasłem."
     },
     "previewHint": {
-      "missing": "Brak podglądu na żywo: model {{model}} nie jest pobrany.",
+      "missing": "Brak podglądu na żywo: model {{model}} nie został pobrany.",
       "download": "Pobierz: {{place}}"
     },
     "keyHint": {

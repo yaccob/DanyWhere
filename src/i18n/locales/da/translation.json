@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Output",
         "transcription": "Transskription",
         "history": "Historik",
         "experimental": "Eksperimentel"
@@ -3855,7 +3854,7 @@
       "lockScreen": "Lås skærmen (⌃⌘Q), og lås den op med din adgangskode."
     },
     "previewHint": {
-      "missing": "Ingen live-forhåndsvisning: {{model}} er ikke hentet.",
+      "missing": "Ingen live-forhåndsvisning: {{model}} er ikke downloadet.",
       "download": "Download: {{place}}"
     },
     "keyHint": {

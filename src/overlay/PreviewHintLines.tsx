@@ -5,16 +5,14 @@ import React from "react";
 import { CaptionsOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PreviewHint } from "@/bindings";
+import { settingPathInDefaults } from "@/lib/settingPath";
 
-/** Nothing to press: it lies in a window that takes no focus. The page, the
- * section and the switch go by their names in the settings. */
+/** Nothing to press: it lies in a window that takes no focus. The way to the
+ * switch, whose button downloads the model, is the one the app names
+ * everywhere (`settingPathInDefaults`). */
 export const PreviewHintLines: React.FC<{ hint: PreviewHint }> = ({ hint }) => {
   const { t } = useTranslation();
-  const place = [
-    t("sidebar.advanced"),
-    t("settings.advanced.groups.output"),
-    t("settings.advanced.overlay.livePreview.title"),
-  ].join(" › ");
+  const place = settingPathInDefaults("live_preview_beside_model", t);
   return (
     <div className="slock spreview" role="status">
       <CaptionsOff className="slock-glyph" aria-hidden="true" />

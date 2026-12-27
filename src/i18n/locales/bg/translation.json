@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Приложение",
-        "output": "Изход",
         "transcription": "Транскрипция",
         "history": "История",
         "experimental": "Експериментални"
@@ -3856,7 +3855,7 @@
     },
     "previewHint": {
       "missing": "Няма преглед на живо: {{model}} не е изтеглен.",
-      "download": "Изтегляне: {{place}}"
+      "download": "Изтегли: {{place}}"
     },
     "keyHint": {
       "tooShort": "Твърде кратко – задръжте, за да диктувате",
