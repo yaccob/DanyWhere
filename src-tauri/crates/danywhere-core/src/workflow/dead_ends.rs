@@ -116,9 +116,9 @@ fn before_rest(walk: &Walk) -> Vec<usize> {
 
 /// The states of the drawing that show `at`: those of its circle that name
 /// the most of the keys down there and no other, each as its press's exit
-/// writes it. A key that went on to the
-/// app in front, or that a circle without a recording doesn't wait for, the
-/// walk still knows and the drawing leaves out.
+/// writes it. A key that went on to the app in front, or that a circle
+/// without a recording doesn't wait for, the walk still knows and the drawing
+/// leaves out.
 fn drawn_as(states: &[WorkflowState], at: &WalkState) -> Vec<usize> {
     let down = at.keys();
     let shows = |state: &WorkflowState| {
