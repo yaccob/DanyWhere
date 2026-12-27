@@ -13,6 +13,8 @@ import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
 import { OneOf } from "./OneOf";
 import { AsideHeads } from "./AsideHeads";
+import { roomsOf, type AddedBranch } from "./addedBranch";
+import { AddedMarks } from "./AddedMarks";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
@@ -176,6 +178,8 @@ interface Props {
   /** The box or circle wasn't clicked (it was opened from the list, or was
    * just added), so it may lie out of sight and is then brought in. */
   bring?: boolean;
+  /** What was just added, which comes in sight and stands out a moment. */
+  added?: AddedBranch | null;
 }
 
 interface Point {
@@ -273,6 +277,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   opened = "",
   narrow = false,
   bring = false,
+  added = null,
 }) => {
   const { t } = useTranslation();
   const { svg, width, height } = drawn;
@@ -589,10 +594,11 @@ export const WorkflowPicture: React.FC<Props> = ({
     pointed,
     stand: keyed ? stand : null,
     listed: focused,
-    // Not while a target is chosen: every circle may be the one.
-    chosen: open && takes !== "circles" ? chosen : null,
+    chosen: open ? chosen : null,
   });
-  const ways = useMemo(() => waysOf(drawn, meant), [drawn, meant]);
+  // While a target is chosen nothing recedes: every circle may be the one.
+  const stays = takes === "circles" ? null : meant;
+  const ways = useMemo(() => waysOf(drawn, stays), [drawn, stays]);
   const headId = useId();
   const headIds = useMemo(
     () => ({ line: `${headId}line`, dead: `${headId}dead` }),
@@ -765,6 +771,12 @@ export const WorkflowPicture: React.FC<Props> = ({
       ...sized,
       stays,
       bring,
+      branch:
+        bring && added?.drawn === drawn
+          ? roomsOf(added)
+              .map(inFrame)
+              .map((r) => ({ ...r, y: r.y - from }))
+          : [],
       spot: narrow ? spots.current.line : spots.current.field,
       parts: () =>
         partsOf(drawn, chosen, narrow).map((part) => {
@@ -1373,6 +1385,9 @@ export const WorkflowPicture: React.FC<Props> = ({
                 warned={warned}
                 stand={framed}
               />
+              {added?.drawn === drawn && (
+                <AddedMarks branch={added} scale={scale} />
+              )}
             </div>
           </div>
         </div>

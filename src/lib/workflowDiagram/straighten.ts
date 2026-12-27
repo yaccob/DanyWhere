@@ -23,7 +23,15 @@
 import type { ElkNode } from "./draw";
 
 /** The least distances between what ELK sets, as it is asked for them. */
-export const SPACING = { node: 14, edge: 10, edgeNode: 12, port: 10 };
+export const SPACING = {
+  node: 14,
+  /** Between two circles of a stored workflow: each may have a frame, a warning at its upper
+   * right and a number to read, which two boxes side by side don't. */
+  circle: 30,
+  edge: 10,
+  edgeNode: 12,
+  port: 10,
+};
 
 /** The room a crossing's jump needs on its flat stretch: to a corner or the
  * line's beginning, and to its head. */
@@ -49,6 +57,9 @@ interface Room {
 
 interface Node extends Room {
   circle: boolean;
+  /** The room it asks for to the nodes above and below it, 0 where it asks
+   * for none of its own. */
+  apart: number;
   /** What it takes up, `y` counted from its own: itself, then its labels
    * (a circle's name below it). */
   rooms: Room[];
@@ -229,11 +240,12 @@ interface Label {
 /** How much lower than `upper` the node `lower` has to lie at least; null
  * where neither is above the other. */
 function leastBelow(upper: Node, lower: Node): number | null {
+  const room = Math.max(SPACING.node, upper.apart, lower.apart);
   let least: number | null = null;
   for (const a of upper.rooms)
     for (const b of lower.rooms) {
       if (overlap(a.x, a.x + a.w, b.x, b.x + b.w) <= -SPACING.node) continue;
-      const apart = a.y + a.h - b.y + SPACING.node;
+      const apart = a.y + a.h - b.y + room;
       if (least === null || apart > least) least = apart;
     }
   return least;
@@ -246,6 +258,7 @@ function read(layout: ElkNode): { nodes: Node[]; lines: Line[] } {
   for (const n of layout.children!)
     byId.set(n.id, {
       circle: n.id.startsWith("s"),
+      apart: n.layoutOptions?.["elk.spacing.individual"] ? SPACING.circle : 0,
       x: n.x!,
       y: n.y!,
       w: n.width!,
