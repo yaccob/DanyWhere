@@ -7,6 +7,24 @@ use std::thread;
 use super::by_rules::beside::Beside;
 use super::*;
 
+/// DanyWhere: what the coordinator thread waited for. One exists at a
+/// time, moved straight into [`handle_step`], so its size doesn't matter.
+#[allow(clippy::large_enum_variant)]
+pub(super) enum Step {
+    Command(Command),
+    /// A hold's grace window passed without a command.
+    GraceExpired,
+    /// DanyWhere: the hold time of a press that holds back its audio
+    /// passed without a command.
+    HoldTimeReached,
+    /// DanyWhere: a hold time passed a circle without a recording waits for
+    /// ([`follow::Follow::hold_time_due`]).
+    TimePassed,
+    /// DanyWhere: a hold time passed in the recording's circle, which may
+    /// change what is offered there ([`insert_offer`]).
+    LookAtOffer,
+}
+
 /// Serialises all transcription lifecycle events through a single thread
 /// to eliminate race conditions between keyboard shortcuts, signals, and
 /// the async transcribe-paste pipeline. The thread is a thin shell: it
@@ -174,6 +192,18 @@ impl TranscriptionCoordinator {
 
     pub fn notify_processing_finished(&self) {
         if self.tx.send(Command::ProcessingFinished).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: [`Self::notify_processing_finished`] of the recording
+    /// session `session`: one that ended before a crash ends no later one.
+    pub fn finished(&self, session: u64) {
+        if self
+            .tx
+            .send(Command::ProcessingFinishedOf(session))
+            .is_err()
+        {
             warn!("Transcription coordinator channel closed");
         }
     }

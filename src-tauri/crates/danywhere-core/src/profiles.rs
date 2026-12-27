@@ -696,6 +696,7 @@ pub fn duplicate(
         }
     };
     settings.profiles.push(profile.clone());
+    crate::server_model_choice::copied(settings, source_id, &profile.id);
     Ok(profile)
 }
 

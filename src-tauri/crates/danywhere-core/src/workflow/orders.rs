@@ -54,11 +54,18 @@ pub struct Source {
     /// The combination, or the command's name; `None` for an event that has
     /// neither.
     pub keys: Option<String>,
+    /// The start that is asked for with it where nothing is recorded, by its
+    /// name: a key and a command may ask for the same one.
+    pub start: Option<String>,
 }
 
 impl Source {
-    /// Whether it is the combination or the command that asked for `start`.
+    /// Whether it asks for the start that `start` asked for: with the same
+    /// combination or command, or another one for the same.
     fn asks_as(&self, start: &Source) -> bool {
+        if self.start.is_some() && self.start == start.start {
+            return true;
+        }
         let (Some(keys), Some(asked)) = (&self.keys, &start.keys) else {
             return false;
         };

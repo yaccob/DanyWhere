@@ -47,7 +47,9 @@ impl Offering {
 }
 
 impl CoordinatorState {
-    /// Another workflow's keys apply from `at` on, and no key moved.
+    /// Another workflow's keys apply from `at` on, and no key moved; also
+    /// where a press starts now that waited for the work on the text before,
+    /// and the run is back in the workflow it was made in.
     pub(super) fn applies_ahead(
         &mut self,
         workflow: Option<std::sync::Arc<Kept>>,

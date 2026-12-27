@@ -169,6 +169,7 @@ pub const RESET: &[&str] = &[
     "server_post_processing_fallback",
     "server_model_switch_due",
     "speech_models_chosen_by_person",
+    "signed_in_server",
     "remove_models_on_server",
     "too_short_hold_told",
     "not_set_up_told",

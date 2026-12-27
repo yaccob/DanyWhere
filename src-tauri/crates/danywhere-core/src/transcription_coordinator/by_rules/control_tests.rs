@@ -15,6 +15,8 @@ struct App {
     /// The microphone stays open, whatever it is told.
     stuck: bool,
     panics: bool,
+    /// The recording session, counted by the starts.
+    session: u64,
     did: Vec<String>,
 }
 
@@ -29,6 +31,7 @@ impl EffectRunner for App {
     fn start(&mut self, _: &str, _: &str) -> bool {
         self.did.push("start".to_string());
         self.open = true;
+        self.session += 1;
         true
     }
     fn stop(&mut self, binding_id: &str, _: &str, end: &EndChoice) {
@@ -48,6 +51,9 @@ impl EffectRunner for App {
     }
     fn workflow(&mut self) -> Option<Arc<Kept>> {
         Some(self.kept.clone())
+    }
+    fn stopped_session(&mut self) -> Option<u64> {
+        Some(self.session)
     }
     fn records(&mut self) -> Option<bool> {
         Some(self.open)
@@ -73,6 +79,7 @@ impl Thread {
             open: false,
             stuck: false,
             panics: false,
+            session: 0,
             did: Vec::new(),
         };
         Self {
@@ -184,4 +191,26 @@ fn after_a_crash_the_end_of_the_last_dictation_ends_nothing() {
     thread.tap();
     assert!(!thread.control.runner.open);
     assert_eq!(thread.did().len(), 1);
+}
+
+/// The same while the next one is worked on already: a start that waits for
+/// that one doesn't begin with the end of the other.
+#[test]
+fn the_end_of_an_older_dictation_is_not_the_last_one_s() {
+    let mut thread = Thread::new();
+    thread.tap();
+    thread.control.runner.panics = true;
+    thread.tap();
+    thread.tap();
+    thread.tap();
+    thread.did();
+    thread.tap();
+    thread.take(Some(Command::ProcessingFinishedOf(1)));
+    assert_eq!(thread.did(), Vec::<String>::new());
+    assert!(matches!(
+        thread.control.phase(),
+        DictationPhase::Processing { .. }
+    ));
+    thread.take(Some(Command::ProcessingFinishedOf(2)));
+    assert_eq!(thread.did(), ["start"]);
 }

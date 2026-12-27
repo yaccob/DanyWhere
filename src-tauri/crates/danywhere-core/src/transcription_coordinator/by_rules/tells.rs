@@ -10,6 +10,11 @@ impl ByRules {
         self.at_work.is_some()
     }
 
+    /// The dictation that is worked on is of this recording session.
+    pub(super) fn is_of(&mut self, session: Option<u64>) {
+        self.session = session;
+    }
+
     /// This press may end the recording although no exit says so (`key_lock`).
     pub(super) fn may_leave(&mut self, may: bool) {
         self.way_out = may;

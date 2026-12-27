@@ -27,6 +27,7 @@ fn at(on: On, keys: Option<&str>, does: &[Action]) -> Actions {
             exit: "x".to_string(),
             on,
             keys: keys.map(str::to_string),
+            start: None,
         },
         steps: does.iter().cloned().map(Step::of).collect(),
     }

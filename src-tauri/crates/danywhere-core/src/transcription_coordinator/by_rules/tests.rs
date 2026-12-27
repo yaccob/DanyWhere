@@ -248,6 +248,16 @@ impl Both {
                 did.0, did.1
             ));
         }
+        // What showed once its key was held is never dropped but by a person.
+        let showed = did.1.iter().position(|did| did == "reveal_recording");
+        let dropped = showed.is_some_and(|at| {
+            let mut next = did.1[at..].iter();
+            next.find(|did| did.starts_with("discard") || did.starts_with("stop"))
+                .is_some_and(|did| did.starts_with("discard"))
+        });
+        if dropped {
+            return Some(format!("dropped though it showed: {:?}", did.1));
+        }
         let reached = (old.reached(), new.reached());
         if reached.0 != reached.1 {
             return Some(format!(

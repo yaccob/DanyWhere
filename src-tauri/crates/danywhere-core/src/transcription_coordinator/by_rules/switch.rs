@@ -93,22 +93,25 @@ impl ByRules {
         }
     }
 
-    /// The keys of `kept`, the workflow of `layer`, apply from `at` on.
+    /// The keys of `kept`, the workflow of `layer`, apply from `at` on. What
+    /// happened by then happened in the workflow before: what that carries
+    /// out.
     pub(in super::super) fn follows(
         &mut self,
         kept: Option<&Arc<Kept>>,
         layer: Option<&str>,
         at: Instant,
-    ) {
+    ) -> Vec<Effect> {
+        let mut effects = Vec::new();
         let Some(kept) = kept else {
-            return;
+            return effects;
         };
-        // What happened by then happened in the workflow before.
-        let now = self.ms(at);
-        if self.ready.is_some() && now > self.now_ms {
-            self.passes(now);
+        if self.ready.is_some() {
+            self.now_ms = self.ms(at).max(self.now_ms);
+            self.keys(&mut effects);
         }
         self.applies(Some((kept.clone(), layer.map(str::to_string))));
+        effects
     }
 
     /// A run at rest, in the workflow whose keys apply.
@@ -123,19 +126,6 @@ impl ByRules {
         };
         anew.applies(self.homes.applies.clone());
         anew
-    }
-
-    /// The hold times that passed by `now_ms`, none of which carries
-    /// anything out that wasn't by its own time.
-    fn passes(&mut self, now_ms: u64) {
-        let Some(ready) = self.ready.clone() else {
-            return;
-        };
-        let time = Happening::TimePassed;
-        let answer = ready.evaluator.step(&self.place, &time, now_ms);
-        if answer.acts.is_empty() {
-            self.stands_after(answer);
-        }
     }
 
     /// Takes up the workflow that applies, as far as it can now; `newly` is

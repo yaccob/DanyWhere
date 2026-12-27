@@ -1308,6 +1308,7 @@
     "show_in_dock": "while_window_open",
     "show_tray_icon": true,
     "show_whats_new_on_update": true,
+    "signed_in_server": "",
     "sound_theme": "marimba",
     "speech_models_chosen_by_person": {},
     "spoken_languages": [
