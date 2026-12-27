@@ -3527,6 +3527,53 @@
         "commands": "来自外部的 {{commands}} 也能结束录音。",
         "note": "在标有警告三角的状态中，没有按键能结束录音并保留文本。悬浮窗和托盘菜单中的“{{insert}}”可以。"
       },
+      "possible": {
+        "events": {
+          "tap": "轻按",
+          "press": "按下",
+          "time": "按住",
+          "release": "松开"
+        },
+        "eventIs": {
+          "tap": "按下按键后立即松开。",
+          "press": "仅指按下的动作，适用于按住和松开需要执行不同操作的情况。",
+          "time": "按键保持按下，直到达到按住时间。",
+          "release": "按键重新弹起。"
+        },
+        "whichKey": "按键",
+        "stillDown": "{{keys}} 在此状态中已经按下，无法再次按下。必须先松开它。",
+        "stillDownInstead": "改用“松开”",
+        "stillDownTaken": "{{keys}} 在此状态中已经按下，无法再次按下。这里的“松开”也已经有方框了。",
+        "openBox": "打开该方框",
+        "taken": "{{keys}} 在此状态中已有对应的方框。请选择其他按键，或更改那个方框。",
+        "restPress": "松开 {{keys}} 之后才会进入空闲。“轻按”已包含松开。",
+        "restPressInstead": "改用“轻按”",
+        "restKeys": "{{keys}} 也松开之后才会进入空闲。请先让出口通向一个新状态，再在那里添加松开。",
+        "restKeysInstead": "通向新状态",
+        "tapped": "按下和松开 {{keys}} 会一起添加。",
+        "newAfterTap": "按下并松开 {{keys}} 后，此状态生效。这两个动作会随之添加，返回的路径也一样。",
+        "newState": "返回的路径会随之添加。之后可在新状态的圆上添加其他出口。",
+        "needsRelease": "按着 {{keys}} 期间，此状态生效。松开时会发生什么，接下来就可以设置。",
+        "leftBy": "离开方式：轻按 {{keys}}",
+        "endedBy": "结束方式：轻按 {{keys}}",
+        "thenText": "之后",
+        "backTo": "返回",
+        "textOnlyHistory": "仅存入历史记录",
+        "earlier": "带上之前的听写",
+        "asThere": "与{{circle}} 中的“{{exit}}”相同",
+        "nameHere": "此状态的名称",
+        "severalNumbers": "根据当时按下的按键不同，图表会多次显示此状态。",
+        "nameWaits": "尚未保存：请离开输入框或按 Enter。",
+        "nameStored": "名称已保存。",
+        "rest": "空闲",
+        "quoted": "“{{text}}”",
+        "removedWith": "已保存。不可能再发生的部分也一并移除：{{exits}}。“撤销”可以恢复。",
+        "refused": {
+          "keyStillDown": "未保存：{{keys}} 在那个状态中已经按下，无法在那里再次按下。必须先松开它。",
+          "keyAlreadyHeld": "未保存：在那个状态中，{{keys}} 的按住时间已过。在那里只能松开它。",
+          "restWithKeyDown": "未保存：松开 {{keys}} 之后才会进入空闲。请先让出口通向一个会松开它的状态。"
+        }
+      },
       "addHere": {
         "hint": "指向一个圆，就会出现“+”：它会在那里添加一个出口，即一个按键及其作用。"
       }

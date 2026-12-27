@@ -88,7 +88,7 @@ You change a box or a circle right where it is: click it, and a small field open
    - **The hold time,** at a box with **hold**: how long the key has to stay down. **for all** changes it for every such box, **only here** gives this box a time of its own.
    - **The steps:** they stand in the field as in the box, one per line. **×** takes a step away, the arrows move it, and **Add a step** adds one. Click a step to see what it does and what you can set for it.
    - **Where it leads:** choose another state under **Leads to**, or click **Choose in the Picture** and then its circle. While you choose, the field is one line, so it hides no circle.
-   - **The box itself:** **Remove Exit** takes it away. You can remove every box, also the last one that ends a recording. Without the box **release** of a key you hold, the recording runs on after you let go, until another key ends it. Where no key does any more, the state gets a warning triangle, and **Insert** in the overlay and in the tray menu ends the recording with its text.
+   - **The box itself:** **Remove Exit** takes it away. You can remove every box, even the last one of a branch or the last one that ends a recording. What can no longer happen after that goes with it, and the page names it. If no way leads out of a state any more, **Back to Rest** in the tray menu gets you out; cancel a running recording with <kbd>Esc</kbd> first. Without the box **release** of a key you hold, the recording runs on after you let go, until another key ends it. Where no key does any more, the state gets a warning triangle, and **Insert** in the overlay and in the tray menu ends the recording with its text.
    - **More** holds what you need less often: the **Event**, the name, the steps that stand in no box, and the pieces.
 3. Close the field with its cross, with <kbd>Esc</kbd> or with a click beside the boxes. What you typed in it is saved.
 
@@ -98,16 +98,28 @@ The diagram stays where it is while you work: a change neither moves the box you
 
 Point at a circle and a “+” appears. It adds an exit to that state: a key and what it does. The button **Add an exit from state …** in a box's field and the key <kbd>N</kbd> in the diagram do the same.
 
-To add a way out of a state, click its circle, or **Add an Exit** beside the state in the list. Choose the key, what it does and where it leads; with **Choose in the Picture** you click the target there. **Add** saves the exit. What **Does** offers depends on the state:
+To add a way out of a state, click its circle, or **Add an Exit** beside the state in the list. Choose the key, what it does and where it leads; with **Choose in the Picture** you click the target there. **Add** saves the exit.
+
+Under **Event** you choose what happens to the key:
+
+- **tap** means pressing it and letting go at once; both are added together.
+- **press down** is the press alone. Take it where holding the key and letting it go are to do different things. If it leads to a new state, you set there what happens when the key is let go of.
+- **hold** and **let go** are there for a key that is already down in this state. Such a key can't be pressed again; it has to be let go of first.
+
+Rest begins only once every key is let go of. If something you chose can't be, the form says why and offers what you can take instead.
+
+What **Does** offers depends on the state:
 
 - **While nothing records**, at rest or in a state a key only switches to, the key switches to another state or starts a text or an instruction recording. [Switch with a key](#switch-with-a-key) says more.
-- **During a recording** the exit does nothing or what another exit of that state does. If you choose **a new state** under **Leads to** there, a part of its own below asks for the way from the new state back to rest; without a key for it, the page won't save the exit. A key that cuts or ends a recording has to do what one of the existing keys does; the page won't save it otherwise. The two share their steps from then on: a step or a prompt you change at one applies to the other too.
+- **During a recording** the exit ends it, only leads to another state, or does what another key does during such a recording. The first ends in the list are the ordinary ones: insert the text as you spoke it, or post-process it first. They belong to this exit alone. If you choose an end that is already in the workflow, the two share their steps from then on: a step or a prompt you change at one applies to the other too.
+
+A **new state** in which no key is down gets its way back along with it: a tap of the same key, unless you choose another one.
 
 **Hold time (ms)** is how long a key has to stay down before a box with **hold** counts. It takes 50 to 3000 ms. It stands in the field of every such box, and for the whole workflow as **Hold Threshold** under **Defaults …** in the tab **Time**.
 
 **Commands from outside** let another program or a script control DanyWhere without a key, such as a shortcut of your desktop or a button of another device. It starts DanyWhere with `--toggle-transcription` or `--toggle-post-process`; at rest that starts a text recording, and in a state that shows a recording it finishes it. It does so only in states that have the command. A state you add has none at first: there the command does nothing and the recording goes on, until you add the command or press a key that ends it. Its field then says “A command from outside doesn't end the recording here.” The diagram doesn't draw them. Click a circle, and at the end of its field open **Commands from outside**: there you choose the command and where it leads, remove it, or add one with **Add a Command**. Commands in states the diagram doesn't show stand in the field of state 0, in a row of their own.
 
-The steps that make every end what it is stay grey and can't be taken away. The page refuses a change after which neither a key nor a command from outside leads back to rest, or that would have a key do two things in one state. A **post-process** step has a **Prompt**: **Default** post-processes with the prompts of the defaults, or you choose one prompt of your library for this end. A box that ends a recording has a **Name** under **More**; History shows it, and without one the box is named by its key.
+The steps that make every end what it is stay grey and can't be taken away. The page refuses a change that would have a key do two things in one state. A **post-process** step has a **Prompt**: **Default** post-processes with the prompts of the defaults, or you choose one prompt of your library for this end. A box that ends a recording has a **Name** under **More**; History shows it, and without one the box is named by its key.
 
 **Undo** above the diagram, or <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> on Windows and Linux), takes your changes back one by one, as long as you stay on the page. Once you choose otherwise under **Post Processing**, Undo no longer takes back what you changed before that. **Starting Picture**, under **Template …**, goes back to the beginning:
 
@@ -135,13 +147,13 @@ To add a state:
 1. Click circle **0** in the diagram, which is rest.
 2. Click **Choose Key** and press the key that should switch, for example <kbd>⌃F9</kbd> (<kbd>Ctrl+F9</kbd> on Windows and Linux). **Does** already says **only switch to another state**, and **Leads to** says **a new state**.
 3. Give the state a name under **Name of the new state** if you like, such as "Instructions".
-4. Click **Add**. That makes two ways: one there and one from the new state back to rest, with the same key. With **Choose Another Key** you pick another one for the way back first.
+4. Click **Add**. That makes two ways: one there and one from the new state back to rest, with the same key. With **Choose Another Key** beside **Leave with** you pick another one for the way back first, and **Back to** says where it leads.
 
 </Steps>
 
-Then you say what your keys do there: click the circle of the new state and add an exit. Choose the key, and under **Does** choose **start text recording** or **start instruction recording**. Where the recording leads decides what applies after it:
+Then you say what your keys do there: click the circle of the new state and add an exit. Choose the key, and under **Does** choose **start text recording** or **start instruction recording**. For example, at rest tap <kbd>⌥ Space</kbd> (<kbd>Ctrl+F8</kbd> on Windows and Linux) and name the new state "Dictate"; add the space bar there with **start text recording**. Now the space bar dictates, but only there. Where the recording leads decides what applies after it:
 
-- to **a new state**: the recording ends with the same key, and you are back in your state. That way it stays over several dictations. **Ends like** says what happens to the text. Such a branch can't have an ending of its own yet: it ends exactly like one that is there, and if you change that one's steps, they change in both places.
+- to **a new state**: the same form says what ends the recording (**End with**), what becomes of the text (**Then**) and where you are afterwards (**Back to**). Proposed are the same key, inserting, and your state. That way it stays over several dictations.
 - to a state that is there: the recording goes on like any other that leads there and ends like it, mostly at rest. If it expects a key to be held, the field says so and suggests the state where the recording runs on without one.
 
 **As a prefix** you use a state when each of its keys leads out of it: first <kbd>⌃F9</kbd>, then <kbd>T</kbd>, and a text recording begins that ends at rest. In a state a key may also be a single letter; at rest, on Windows and Linux, it may not. While the state applies you can't type that letter; the field tells you which one.

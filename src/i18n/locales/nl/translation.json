@@ -3527,6 +3527,53 @@
         "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",
         "note": "In de toestanden met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
       },
+      "possible": {
+        "events": {
+          "tap": "tikken",
+          "press": "indrukken",
+          "time": "ingedrukt houden",
+          "release": "loslaten"
+        },
+        "eventIs": {
+          "tap": "De toets indrukken en meteen weer loslaten.",
+          "press": "Alleen het indrukken, als er bij ingedrukt houden en bij loslaten iets verschillends moet gebeuren.",
+          "time": "De toets blijft ingedrukt tot de houdtijd voorbij is.",
+          "release": "De toets komt weer omhoog."
+        },
+        "whichKey": "Toets",
+        "stillDown": "{{keys}} is in deze toestand al ingedrukt en kan niet nog een keer worden ingedrukt. Eerst moet de toets worden losgelaten.",
+        "stillDownInstead": "„loslaten” kiezen",
+        "stillDownTaken": "{{keys}} is in deze toestand al ingedrukt en kan niet nog een keer worden ingedrukt. Ook „loslaten” heeft hier al een vak.",
+        "openBox": "Dat vak openen",
+        "taken": "{{keys}} heeft daarvoor in deze toestand al een vak. Kies een andere toets of wijzig dat vak.",
+        "restPress": "De rust begint pas als {{keys}} is losgelaten. Bij „tikken” hoort het loslaten erbij.",
+        "restPressInstead": "„tikken” kiezen",
+        "restKeys": "De rust begint pas als ook {{keys}} is losgelaten. Leid de uitgang eerst naar een nieuwe toestand en voeg daar het loslaten toe.",
+        "restKeysInstead": "Naar een nieuwe toestand",
+        "tapped": "Het indrukken en loslaten van {{keys}} worden samen toegevoegd.",
+        "newAfterTap": "Deze geldt zodra {{keys}} is ingedrukt en weer losgelaten. Beide worden meteen ook toegevoegd, net als de weg terug.",
+        "newState": "De weg terug wordt meteen ook toegevoegd. Andere uitgangen voeg je daarna toe bij de cirkel van de nieuwe toestand.",
+        "needsRelease": "Deze geldt zolang {{keys}} ingedrukt is. Wat er bij het loslaten gebeurt, bepaal je meteen hierna.",
+        "leftBy": "Verlaten met: op {{keys}} tikken",
+        "endedBy": "Beëindigen met: op {{keys}} tikken",
+        "thenText": "Daarna",
+        "backTo": "Terug naar",
+        "textOnlyHistory": "alleen naar de geschiedenis",
+        "earlier": "met eerdere dictaten",
+        "asThere": "Zoals bij „{{exit}}” in {{circle}}",
+        "nameHere": "Naam van deze toestand",
+        "severalNumbers": "Het diagram toont deze toestand meerdere keren: naargelang welke toetsen daar ingedrukt zijn.",
+        "nameWaits": "Nog niet opgeslagen: verlaat het veld of druk op Enter.",
+        "nameStored": "Naam opgeslagen.",
+        "rest": "Rust",
+        "quoted": "„{{text}}”",
+        "removedWith": "Opgeslagen. Wat niet meer kan voorkomen, is mee verdwenen: {{exits}}. „Ongedaan maken” haalt het terug.",
+        "refused": {
+          "keyStillDown": "Niet opgeslagen: {{keys}} is in die toestand al ingedrukt en kan daar niet nog een keer worden ingedrukt. Eerst moet de toets worden losgelaten.",
+          "keyAlreadyHeld": "Niet opgeslagen: de houdtijd van {{keys}} is in die toestand al voorbij. Daar kan de toets alleen nog worden losgelaten.",
+          "restWithKeyDown": "Niet opgeslagen: de rust begint pas als {{keys}} is losgelaten. Leid de uitgang eerst naar een toestand waarin de toets wordt losgelaten."
+        }
+      },
       "addHere": {
         "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een uitgang toe, dus een toets en wat die doet."
       }
