@@ -479,7 +479,9 @@ describe("the switch's row in the defaults, opened without looking for it", () =
   const rowsShown = () =>
     screen.queryAllByTestId(`defaults-row-${FIELD}`).filter(isVisible).length;
   const fold = () =>
-    screen.getByRole("button", { name: /(Show the other|Hide the) \d+ values/ });
+    screen.getByRole("button", {
+      name: /(Show the other|Hide the) \d+ values/,
+    });
   const tab = (name: string) => screen.getByRole("tab", { name });
 
   for (const scope of [DEFAULTS_SCOPE, PROFILE_SCOPE])

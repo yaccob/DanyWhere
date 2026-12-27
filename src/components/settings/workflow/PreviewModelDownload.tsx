@@ -113,8 +113,7 @@ export const usePreviewModel = (
     !!model && (download === "downloading" || download === "checking");
   // After a download ended, the offer waits for the answer that knows how:
   // the model may be there now.
-  const offered =
-    !!model && download === "none" && answer?.during === "none";
+  const offered = !!model && download === "none" && answer?.during === "none";
   return {
     id,
     model,
