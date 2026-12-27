@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Dari sini tidak ada tombol yang membawa kembali ke diam.",
         "fix": "Tambahkan jalur keluar yang menuju ke sana.",
+        "missing": "Kurang satu jalur keluar dari {{state}}.",
         "from": "Dari {{state}} tidak ada tombol yang membawa kembali ke diam.",
         "fromSeveral_zero": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
         "fromSeveral_one": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",

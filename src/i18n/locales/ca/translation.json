@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Des d'aquí cap tecla no porta de tornada al repòs.",
         "fix": "Afegeix una sortida que hi porti.",
+        "missing": "Falta una sortida des de {{state}}.",
         "from": "Des de {{state}} cap tecla no porta de tornada al repòs.",
         "fromSeveral_zero": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
         "fromSeveral_one": "Des de {{count}} estat cap tecla no porta de tornada al repòs.",

@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Vanaf hier leidt geen toets terug naar rust.",
         "fix": "Voeg een uitgang toe die daarheen leidt.",
+        "missing": "Er ontbreekt een uitgang vanuit {{state}}.",
         "from": "Vanuit {{state}} leidt geen toets terug naar rust.",
         "fromSeveral_zero": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
         "fromSeveral_one": "Vanuit {{count}} toestand leidt geen toets terug naar rust.",

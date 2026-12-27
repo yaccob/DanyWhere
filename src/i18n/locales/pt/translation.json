@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Daqui nenhuma tecla leva de volta ao repouso.",
         "fix": "Adicione uma saída que leve até lá.",
+        "missing": "Falta uma saída a partir de {{state}}.",
         "from": "Nenhuma tecla leva de volta ao repouso a partir de {{state}}.",
         "fromSeveral_zero": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
         "fromSeveral_one": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estado.",

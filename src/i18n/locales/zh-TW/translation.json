@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "從這裡沒有按鍵能回到閒置。",
         "fix": "新增一個通往閒置的出口。",
+        "missing": "{{state}}缺少一個出口。",
         "from": "從{{state}}沒有按鍵能回到閒置。",
         "fromSeveral_zero": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
         "fromSeveral_one": "從 {{count}} 個狀態沒有按鍵能回到閒置。",

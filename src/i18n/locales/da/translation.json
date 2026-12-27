@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Ingen tast fører herfra tilbage til hvile.",
         "fix": "Tilføj en udgang, der fører dertil.",
+        "missing": "Der mangler en udgang fra {{state}}.",
         "from": "Ingen tast fører tilbage til hvile fra {{state}}.",
         "fromSeveral_zero": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
         "fromSeveral_one": "Ingen tast fører tilbage til hvile fra {{count}} tilstand.",

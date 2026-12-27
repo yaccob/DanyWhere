@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Stąd żaden klawisz nie prowadzi z powrotem do spoczynku.",
         "fix": "Dodaj wyjście, które tam prowadzi.",
+        "missing": "Brakuje wyjścia stąd: {{state}}.",
         "from": "Do spoczynku nie prowadzi żaden klawisz stąd: {{state}}.",
         "fromSeveral_zero": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
         "fromSeveral_one": "Z {{count}} stanu żaden klawisz nie prowadzi z powrotem do spoczynku.",

@@ -21,9 +21,10 @@ import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
-import { STATES, without } from "./testdata/stateWorkflows";
+import { STATES, tapped, without } from "./testdata/stateWorkflows";
 import views from "./testdata/views.json";
 import { WorkflowSettings } from "./WorkflowSettings";
+import { AROUND_PLUS, plusPlace } from "./addPlace";
 import { warningPlace } from "./withoutEnd";
 
 setDefaultTimeout(60_000);
@@ -35,8 +36,8 @@ const INSIDE = "in the tray menu takes you out.";
 
 /** The circles of `view` the core finds, with the keys down there. */
 const dead = (view: WorkflowView) =>
-  view.no_way_to_rest.map((index) => {
-    const { circle, held } = view.diagram.states[index];
+  view.no_way_to_rest.map(({ state }) => {
+    const { circle, held } = view.diagram.states[state];
     return [circle, ...held].join(" ");
   });
 
@@ -85,6 +86,13 @@ const field = () =>
 const key = async (name: string) => {
   await act(async () => {
     fireEvent.keyDown(document.activeElement!, { key: name });
+  });
+  await settle();
+};
+const click = async (part: Element) => {
+  await act(async () => {
+    fireEvent.pointerDown(part, { button: 0, clientX: 9, clientY: 9 });
+    fireEvent.pointerUp(part, { button: 0, clientX: 9, clientY: 9 });
   });
   await settle();
 };
@@ -220,6 +228,62 @@ test("the check's own word for it isn't said beside it", async () => {
   ).toContain("no way leads back to rest");
 });
 
+test("a click anywhere on the triangle is one on its circle", async () => {
+  await show(tapped());
+  const svg = screen.getByTestId("workflow-marks");
+  const ids = [...svg.querySelectorAll("[data-warned]")].map(
+    (mark) => mark.getAttribute("data-warned")!,
+  );
+  expect(ids).toHaveLength(2);
+  for (const id of ids) {
+    const mark = svg.querySelector(`[data-warned="${id}"]`)!;
+    const hit = svg.querySelector(`[data-warning][data-state="${id}"]`)!;
+    // Just the triangle that is seen, and over every other place to click.
+    expect(hit.getAttribute("transform")).toBe(mark.getAttribute("transform"));
+    expect(hit.getAttribute("d")).toBe(
+      mark.querySelector("path")!.getAttribute("d"),
+    );
+    const places = [...svg.querySelectorAll("[data-box],[data-state]")];
+    expect(places.slice(-ids.length).includes(hit)).toBe(true);
+    expect(hit.getAttribute("class")).toContain("pointer-events-auto");
+    await click(hit);
+    expect(field()).toStartWith(HERE);
+    expect(svg.querySelector("[data-chosen]")!.getAttribute("data-of")).toBe(
+      id,
+    );
+    await key("Escape");
+  }
+});
+
+test("where no exit to rest can be added, it says from which state one is missing", async () => {
+  await show(tapped());
+  const [down, up] = tapped().view.no_way_to_rest;
+  expect([down.mend, up.mend]).toEqual([up.state, up.state]);
+  const svg = screen.getByTestId("workflow-marks");
+  const said: string[] = [];
+  for (const mark of svg.querySelectorAll("[data-warning]")) {
+    await click(mark);
+    said.push(field());
+    await key("Escape");
+  }
+  expect(said).toHaveLength(2);
+  expect(said).toContain(`${HERE} ${FIX}`);
+  expect(said.find((one) => !one.endsWith(FIX))).toMatch(
+    /^No key leads back to rest from here\. An exit is missing from state \d+ · Dictate\.$/,
+  );
+});
+
+test("the line above the diagram leads to the state where an exit can be added", async () => {
+  await show(tapped());
+  expect(line().textContent).toBe("No key leads back to rest from 2 states.");
+  for (let i = 0; i < 2; i++) {
+    await press(line());
+    expect(field()).toBe(`${HERE} ${FIX}`);
+    expect(stands()).toMatch(/^State \d+ · Dictate/);
+    await key("Escape");
+  }
+});
+
 /** Whether the frames share any area. */
 const meet = (a: DrawnAt, b: DrawnAt) =>
   Math.min(a.x + a.width, b.x + b.width) > Math.max(a.x, b.x) &&
@@ -299,4 +363,42 @@ test("the triangle lies in the picture, at its circle, on no number, name, line,
     }
   }
   expect(places).toBeGreaterThan(80);
+});
+
+test("the plus and the triangle of a circle share no place, at any size", async () => {
+  const t = i18n.getFixedT("de") as unknown as T;
+  let places = 0;
+  const over: number[][] = [];
+  for (const { view, editing } of [
+    ...STATES,
+    without(1, "w2"),
+    without(4, "w2"),
+    tapped(),
+  ]) {
+    const drawn = await drawView(
+      view,
+      "linux",
+      t,
+      undefined,
+      true,
+      undefined,
+      editing.circle_names,
+    );
+    for (const circle of drawn.states)
+      for (const scale of [0.5, 0.75, 1, 1.5, 2.5]) {
+        const mark = warningPlace(drawn, circle);
+        const { x, y, r } = plusPlace(drawn, circle, scale, [mark]);
+        // From the middle of the disc one presses to the triangle's square.
+        const far = Math.hypot(
+          Math.max(mark.x * scale - x, 0, x - (mark.x + mark.width) * scale),
+          Math.max(mark.y * scale - y, 0, y - (mark.y + mark.height) * scale),
+        );
+        // Pressed is a little more than seen; made very small, that may touch.
+        const apart = scale < 0.75 ? r : r + AROUND_PLUS;
+        if (far < apart - 0.01) over.push([circle.number, scale, far, r]);
+        places++;
+      }
+  }
+  expect(over).toEqual([]);
+  expect(places).toBeGreaterThan(400);
 });

@@ -151,7 +151,9 @@ export const usePictureKeys = ({
       ];
 
   const warning =
-    view && there ? warningSentence(view, there, t, !!editing?.editable) : null;
+    drawn && view && there
+      ? warningSentence(drawn, view, there, t, !!editing?.editable)
+      : null;
   return {
     onKey,
     sentence: drawn && view ? standSentence(drawn, view, at, os, t) : "",

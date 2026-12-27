@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "D'ici, aucune touche ne ramène au repos.",
         "fix": "Ajoutez une sortie qui y mène.",
+        "missing": "Il manque une sortie depuis {{state}}.",
         "from": "Aucune touche ne ramène au repos depuis {{state}}.",
         "fromSeveral_zero": "Aucune touche ne ramène au repos depuis {{count}} états.",
         "fromSeveral_one": "Aucune touche ne ramène au repos depuis {{count}} état.",

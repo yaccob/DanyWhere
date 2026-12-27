@@ -1386,6 +1386,7 @@ export const WorkflowPicture: React.FC<Props> = ({
             from={{ left: room.left, up: height * scale + room.bottom }}
             takes={takes}
             at={[pointed, chosen, framed]}
+            warned={warned}
             onAdd={onAdd}
           />
         </div>

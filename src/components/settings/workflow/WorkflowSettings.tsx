@@ -69,6 +69,7 @@ import { DeadEndLine } from "./DeadEndLine";
 import {
   circlesWarnedOf,
   deadEndsDrawn,
+  mendable,
   warningSentence,
   withoutEndNote,
 } from "./withoutEnd";
@@ -359,6 +360,13 @@ export const WorkflowSettings: React.FC = () => {
       drawn && inPicture?.view ? deadEndsDrawn(drawn, inPicture.view) : [],
     [drawn, inPicture?.view],
   );
+  const goals = useMemo(
+    () =>
+      drawn && inPicture?.view
+        ? mendable(drawn, inPicture.view, deadEnds)
+        : deadEnds,
+    [drawn, inPicture?.view, deadEnds],
+  );
   const circleNow = useWorkflowCircleNow();
   const clickable = !!drawn && !!inPicture?.editing?.editable;
   // With the field goes what was begun in it, and the choice of a target:
@@ -547,7 +555,7 @@ export const WorkflowSettings: React.FC = () => {
         <CircleField
           {...fieldProps()}
           circle={circle!}
-          warning={warningSentence(inPicture!.view!, circle!, t, true)}
+          warning={warningSentence(drawn!, inPicture!.view!, circle!, t, true)}
           asksPicture={!byList}
           adding={adding}
           commandsOpen={opened.commands}
@@ -675,6 +683,7 @@ export const WorkflowSettings: React.FC = () => {
             <DeadEndLine
               drawn={drawn}
               dead={deadEnds}
+              goals={goals}
               at={stand?.at ?? null}
               now={
                 circleNow?.layer === (isDefaults ? "default" : scope.id)
@@ -746,7 +755,7 @@ export const WorkflowSettings: React.FC = () => {
               drawn={drawn}
               warning={(circle) =>
                 inPicture?.view
-                  ? warningSentence(inPicture.view, circle, t, clickable)
+                  ? warningSentence(drawn, inPicture.view, circle, t, clickable)
                   : null
               }
               onChoose={clickable ? open : undefined}

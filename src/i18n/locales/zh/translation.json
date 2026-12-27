@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "从这里没有按键能回到空闲。",
         "fix": "添加一个通往空闲的出口。",
+        "missing": "{{state}}缺少一个出口。",
         "from": "从{{state}}没有按键能回到空闲。",
         "fromSeveral_zero": "从 {{count}} 个状态没有按键能回到空闲。",
         "fromSeveral_one": "从 {{count}} 个状态没有按键能回到空闲。",

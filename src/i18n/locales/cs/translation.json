@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Odtud žádná klávesa nevede zpět do klidu.",
         "fix": "Přidej výstup, který tam vede.",
+        "missing": "Chybí výstup odsud: {{state}}.",
         "from": "Zpět do klidu nevede žádná klávesa z: {{state}}.",
         "fromSeveral_zero": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
         "fromSeveral_one": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",

@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Od tu nobena tipka ne vodi nazaj v mirovanje.",
         "fix": "Dodaj izhod, ki vodi tja.",
+        "missing": "Manjka izhod od tu: {{state}}.",
         "from": "Nobena tipka ne vodi nazaj v mirovanje od tu: {{state}}.",
         "fromSeveral_zero": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
         "fromSeveral_one": "Iz {{count}} stanja nobena tipka ne vodi nazaj v mirovanje.",

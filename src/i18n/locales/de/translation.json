@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Von hier führt keine Taste zurück in die Ruhe.",
         "fix": "Füg einen Ausgang hinzu, der dorthin führt.",
+        "missing": "Es fehlt ein Ausgang aus {{state}}.",
         "from": "Aus {{state}} führt keine Taste zurück in die Ruhe.",
         "fromSeveral_zero": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
         "fromSeveral_one": "Aus {{count}} Zustand führt keine Taste zurück in die Ruhe.",

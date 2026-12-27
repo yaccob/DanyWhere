@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Da qui nessun tasto riporta a riposo.",
         "fix": "Aggiungi un'uscita che porti lì.",
+        "missing": "Manca un'uscita da {{state}}.",
         "from": "Nessun tasto riporta a riposo da {{state}}.",
         "fromSeveral_zero": "Nessun tasto riporta a riposo da {{count}} stati.",
         "fromSeveral_one": "Nessun tasto riporta a riposo da {{count}} stato.",

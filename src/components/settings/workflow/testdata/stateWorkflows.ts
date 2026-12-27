@@ -38,15 +38,19 @@ export const drawnIn = async (
 export const named = (drawn: Drawn, name: string) =>
   drawn.states.filter((one) => one.name === name);
 
+interface Shown {
+  view: WorkflowView;
+  editing: WorkflowEditing;
+}
+
 /** What the program answers once the box of `exit` is gone from the workflow
- * `n`: its ways, and no other state, since none loses its last way in; and
- * the states without a way to rest it finds then (`deadEnds.json`). */
-export const without = (n: number, exit: string) => {
-  const { view, editing } = structuredClone(STATES[n]);
-  view.diagram.transitions = view.diagram.transitions.filter(
-    (way) => way.exit !== exit,
+ * `n`, some states of which no key leads back to rest from then. */
+export const without = (n: number, exit: string): Shown =>
+  structuredClone(
+    (deadEnds as unknown as Record<string, Shown>)[`${n} ${exit}`],
   );
-  view.no_way_to_rest = (deadEnds as Record<string, number[]>)[`${n} ${exit}`];
-  editing.exits = editing.exits.filter(({ id }) => id !== exit);
-  return { view, editing };
-};
+
+/** A tapped key leads to a state of its own that nothing leads out of: once to
+ * where the key is down, and by its release to where it is up. */
+export const tapped = (): Shown =>
+  structuredClone((deadEnds as unknown as Record<string, Shown>).tapped);

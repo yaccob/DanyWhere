@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Innen egyik billentyű sem vezet vissza a nyugalomba.",
         "fix": "Adj hozzá egy kimenetet, amely oda vezet.",
+        "missing": "Innen hiányzik egy kimenet: {{state}}.",
         "from": "Innen egyik billentyű sem vezet vissza a nyugalomba: {{state}}.",
         "fromSeveral_zero": "{{count}} állapotból egyik billentyű sem vezet vissza a nyugalomba.",
         "fromSeveral_one": "{{count}} állapotból egyik billentyű sem vezet vissza a nyugalomba.",

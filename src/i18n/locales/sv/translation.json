@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Härifrån leder ingen tangent tillbaka till vila.",
         "fix": "Lägg till en utgång som leder dit.",
+        "missing": "Det saknas en utgång från {{state}}.",
         "from": "Ingen tangent leder tillbaka till vila från {{state}}.",
         "fromSeveral_zero": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
         "fromSeveral_one": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",

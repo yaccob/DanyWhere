@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Từ đây không phím nào đưa về nghỉ.",
         "fix": "Hãy thêm một lối ra dẫn tới đó.",
+        "missing": "Thiếu một lối ra từ {{state}}.",
         "from": "Từ {{state}} không phím nào đưa về nghỉ.",
         "fromSeveral_zero": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
         "fromSeveral_one": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",

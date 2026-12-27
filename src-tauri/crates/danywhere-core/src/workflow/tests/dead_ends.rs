@@ -1,10 +1,10 @@
 //! The states of the drawing no key leads back to rest from
 //! (`no_way_to_rest`), held against the drawing's own ways: over pictures by
 //! chance, over the workflows lists make with boxes taken away, and over
-//! exits put together by chance. And what the page's tests read of it
-//! (`deadEnds.json`).
+//! exits put together by chance. What the page's
+//! tests read of it, `workflow_page_tests.rs` writes.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 
 use serde_json::{json, Value};
@@ -501,44 +501,6 @@ fn testdata(file: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../../src/components/settings/workflow/testdata")
         .join(file)
-}
-
-/// `deadEnds.json`: the workflows of `states.json` with one box gone, as
-/// `without` of `stateWorkflows.ts` takes it away, and the states found.
-#[test]
-fn the_component_tests_read_the_states_this_finds() {
-    let states: Vec<Value> =
-        serde_json::from_str(&std::fs::read_to_string(testdata("states.json")).unwrap()).unwrap();
-    let mut written: BTreeMap<String, Vec<u32>> = BTreeMap::new();
-    for (n, gone) in [(1, "w2"), (4, "w2"), (4, "w4")] {
-        let mut read = Workflow::from_json(
-            &json!({ "format": 1, "hold_ms": 300, "exits": states[n]["editing"]["exits"] }),
-        )
-        .unwrap();
-        read.exits.retain(|exit| exit.id != gone);
-        let drawn = diagram(&read);
-        // The states stay as they are, so the page's test need only leave
-        // the box's ways out.
-        assert_eq!(
-            serde_json::to_value(&drawn.states).unwrap(),
-            states[n]["view"]["diagram"]["states"],
-            "{n} without {gone}"
-        );
-        let presses = read.exits.iter().filter(|exit| exit.on == On::Press);
-        let heard: HashSet<String> = presses.map(|exit| exit.id.clone()).collect();
-        let found = no_way_to_rest(&read, &drawn, Some(&heard), &[]);
-        written.insert(format!("{n} {gone}"), found);
-    }
-    let text = serde_json::to_string(&written).unwrap() + "\n";
-    let path = testdata("deadEnds.json");
-    if std::env::var_os("DANYWHERE_WRITE_WORKFLOW_VIEWS").is_some() {
-        std::fs::write(&path, &text).unwrap();
-    }
-    assert!(
-        std::fs::read_to_string(&path).unwrap_or_default() == text,
-        "{} is not what the program says; write it anew with DANYWHERE_WRITE_WORKFLOW_VIEWS=1",
-        path.display()
-    );
 }
 
 /// A way back whose key this system doesn't register is none; nor is a

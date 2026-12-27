@@ -5,7 +5,7 @@
  * (`workflow::dead_ends` there): where they are in the picture, and what the
  * page says of them: what it means, what to do, and how one gets out.
  */
-import type { WorkflowView } from "@/bindings";
+import type { StateWithoutRest, WorkflowView } from "@/bindings";
 import {
   nameLines,
   type Drawn,
@@ -13,6 +13,7 @@ import {
   type DrawnCircle,
 } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
+import { drawnName } from "./circleNames";
 import { commandAsTyped } from "./workflowEdits";
 
 const sorted = (keys: readonly string[]) => [...keys].sort().join(" ");
@@ -37,9 +38,29 @@ const commandsWithoutEnd = (
   view.without_end.find(({ state }) => shows(view, circle, state))?.commands ??
   null;
 
-/** The state without a way to rest that `circle` shows; null for none. */
-const deadEndAt = (view: WorkflowView, circle: Circle): number | null =>
-  view.no_way_to_rest.find((index) => shows(view, circle, index)) ?? null;
+/** What the core says of `circle` where no key leads back to rest from it, the
+ * state in which an exit can be added first; null where one does. */
+const deadEndAt = (
+  view: WorkflowView,
+  circle: Circle,
+): StateWithoutRest | null => {
+  const here = view.no_way_to_rest.filter(({ state }) =>
+    shows(view, circle, state),
+  );
+  return here.find(({ state, mend }) => state === mend) ?? here[0] ?? null;
+};
+
+/** The drawn circle an exit is missing from, so that a key leads back from
+ * `circle`: itself, or one it leads to; null where none can be added. */
+const missingAt = (
+  drawn: Drawn,
+  view: WorkflowView,
+  circle: Circle,
+): DrawnCircle | null => {
+  const mend = deadEndAt(view, circle)?.mend ?? null;
+  if (mend === null) return null;
+  return drawn.states.find((other) => shows(view, other, mend)) ?? null;
+};
 
 /** The drawn circles the picture marks, by their ids. */
 export const circlesWarnedOf = (
@@ -61,8 +82,10 @@ const insert = (t: T) => ({ insert: t("overlay.keyLock.insert") });
 /** What is said at `circle`, null where there is nothing to warn of: that no
  * key ends the recording there with its text, and what does; or that none
  * leads back to rest and, where the workflow can be changed here
- * (`editable`), what to do about it. */
+ * (`editable`), what to do about it: to add an exit there, or, where the core
+ * takes none that leads to rest, from which state one is missing. */
 export const warningSentence = (
+  drawn: Drawn,
   view: WorkflowView,
   circle: Circle,
   t: T,
@@ -79,15 +102,37 @@ export const warningSentence = (
   }
   if (deadEndAt(view, circle) === null) return null;
   const here = t("settings.workflow.deadEnd.here");
-  return editable ? `${here} ${t("settings.workflow.deadEnd.fix")}` : here;
+  const missing = editable ? missingAt(drawn, view, circle) : null;
+  if (!missing) return here;
+  const what = missing.circles.some((nr) => circle.circles.includes(nr))
+    ? t("settings.workflow.deadEnd.fix")
+    : t("settings.workflow.deadEnd.missing", {
+        state: drawnName(missing.number, drawn, t, "from"),
+      });
+  return `${here} ${what}`;
 };
 
 /** What is said above the diagram where a recording can't be ended; nothing
  * where `DeadEndLine` leads to each such state already. */
 export const withoutEndNote = (view: WorkflowView, t: T): string[] =>
-  view.without_end.some(({ state }) => !view.no_way_to_rest.includes(state))
+  view.without_end.some(
+    ({ state }) => !view.no_way_to_rest.some((dead) => dead.state === state),
+  )
     ? [t("settings.workflow.withoutEnd.note", insert(t))]
     : [];
+
+/** Of the drawn circles `dead`, those in which an exit can be added that
+ * leads back to rest; all of them where that is so in none. */
+export const mendable = (
+  drawn: Drawn,
+  view: WorkflowView,
+  dead: DrawnCircle[],
+): DrawnCircle[] => {
+  const here = dead.filter(
+    (circle) => missingAt(drawn, view, circle)?.id === circle.id,
+  );
+  return here.length ? here : dead;
+};
 
 /** The drawn circles no key leads back to rest from, by their number. */
 export const deadEndsDrawn = (
@@ -114,6 +159,17 @@ const meet = (a: DrawnAt, b: DrawnAt) =>
   b.x < a.x + a.width &&
   a.y < b.y + b.height &&
   b.y < a.y + a.height;
+
+/** Where the triangles of the circles `warned` stand, by their ids. */
+export const warningPlaces = (
+  drawn: Drawn,
+  warned: ReadonlySet<number>,
+): ReadonlyMap<number, DrawnAt> =>
+  new Map(
+    drawn.states
+      .filter(({ id }) => warned.has(id))
+      .map((circle) => [circle.id, warningPlace(drawn, circle)]),
+  );
 
 /** What the triangle at `circle` may not lie on: the number, the names, the
  * lines, the boxes with their balls and the other circles. */

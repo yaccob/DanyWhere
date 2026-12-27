@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "No key leads back to rest from here.",
         "fix": "Add an exit that leads there.",
+        "missing": "An exit is missing from {{state}}.",
         "from": "No key leads back to rest from {{state}}.",
         "fromSeveral_zero": "No key leads back to rest from {{count}} states.",
         "fromSeveral_one": "No key leads back to rest from {{count}} state.",

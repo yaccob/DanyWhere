@@ -2956,6 +2956,7 @@
       "deadEnd": {
         "here": "Buradan hiçbir tuş beklemeye döndürmüyor.",
         "fix": "Oraya götüren bir çıkış ekle.",
+        "missing": "Buradan bir çıkış eksik: {{state}}.",
         "from": "Hiçbir tuş buradan beklemeye döndürmüyor: {{state}}.",
         "fromSeveral_zero": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
         "fromSeveral_one": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
