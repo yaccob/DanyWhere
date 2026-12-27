@@ -2010,6 +2010,106 @@ worked through before its hold time, secret on linux with handy-keys
   2000 release ctrl+x            => ends: as spoken, inserted, then " "; [at work]
   3000 finished                  => [nothing]
 
+short, and no box for it, tap-undrawn on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+   100 release ctrl+x            => the recording is dropped; the app gets ctrl+x; [nothing]
+  1000 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape
+  1060 release ctrl+space        => nothing
+
+short, and no box for it, tap-undrawn on windows with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x escape
+   100 release ctrl+x            => nothing
+  1000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+  1060 release ctrl+space        => nothing
+
+short, and no box for it, tap-undrawn on linux with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x
+   100 release ctrl+x            => nothing
+  1000 press ctrl+alt+space      => the app gets ctrl+alt+space
+  1060 release ctrl+alt+space    => nothing
+
+long, and no box for a short one, tap-undrawn on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+  1000 release ctrl+x            => nothing
+  1500 finished                  => nothing
+
+long, and no box for a short one, tap-undrawn on windows with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x escape
+  1000 release ctrl+x            => nothing
+  1500 finished                  => nothing
+
+long, and no box for a short one, tap-undrawn on linux with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x
+  1000 release ctrl+x            => nothing
+  1500 finished                  => nothing
+
+short, drawn to show, drawn-open on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+   100 release ctrl+x            => the recording shows; the app gets ctrl+x; [records]; keys: ctrl+space ctrl+x escape
+  1000 cancel                    => cancels the recording; [nothing]; keys: ctrl+space ctrl+x
+
+short, drawn to show, drawn-open on windows with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x escape
+   100 release ctrl+x            => nothing
+  1000 cancel                    => cancels the recording; [nothing]; keys: ctrl+space ctrl+x
+
+short, drawn to show, drawn-open on linux with handy-keys
+  from part 4
+     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x
+   100 release ctrl+x            => nothing
+  1000 cancel                    => cancels the recording; [nothing]
+
+long, drawn to show, drawn-open on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+       later                     => the recording shows; [records]; keys: ctrl+space ctrl+x escape
+  1000 release ctrl+x            => nothing
+  1500 finished                  => nothing
+
+long, drawn to show, drawn-open on windows with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x escape
+  1000 release ctrl+x            => nothing
+  1500 finished                  => nothing
+
+long, drawn to show, drawn-open on linux with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x
+  1000 release ctrl+x            => nothing
+  1500 finished                  => nothing
+
+a box of the page's that shows, tapped, starts-openly on macos with handy-keys
+  from part 3
+     0 press alt+space           => records the text; [records]; keys: alt+space ctrl+space ctrl+tab escape tab
+   100 release alt+space         => nothing
+  1000 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: alt+space ctrl+space
+  1060 release ctrl+space        => nothing
+  1500 finished                  => [nothing]
+
+a box of the page's that shows, tapped, starts-openly on windows with handy-keys
+  from part 3
+     0 press alt+space           => records the text; [records]; keys: alt+space ctrl+space ctrl+tab escape tab
+   100 release alt+space         => nothing
+  1000 press ctrl+space          => ends: post-processed, inserted; [at work]; keys: alt+space ctrl+space
+  1060 release ctrl+space        => nothing
+  1500 finished                  => [nothing]
+
+a box of the page's that shows, tapped, starts-openly on linux with handy-keys
+  from part 3
+     0 press alt+space           => records the text; [records]; keys: alt+space ctrl+alt+shift+space ctrl+alt+space
+   100 release alt+space         => nothing
+  1000 press ctrl+alt+space      => ends: post-processed, inserted; [at work]
+  1060 release ctrl+alt+space    => nothing
+  1500 finished                  => [nothing]
+
 as a key in a recording, secret on macos with handy-keys
   from part 2
      0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape f8

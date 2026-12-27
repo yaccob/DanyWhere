@@ -14,7 +14,7 @@ use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::start_keys::StartKey;
 use crate::workflow::edit::{Edit, Target};
-use crate::workflow::{stored, Action, On};
+use crate::workflow::{stored, Action, Exit, On, REST};
 
 /// The same keys to start with, and one other key to end ([`other_end`]).
 pub(super) const OTHER_END: &str = "profile_other_end";
@@ -322,7 +322,7 @@ fn without_box(
     platform: KeyPlatform,
     library: KeyboardImplementation,
     keys: [&[&str]; 4],
-    gone: &[(On, Action)],
+    gone: &[(On, Option<Action>)],
 ) -> Arc<Setup> {
     let settings = with_keys(platform, library, keys);
     let edits: Vec<Edit> = exits(&settings, platform)
@@ -330,7 +330,10 @@ fn without_box(
         .filter(|exit| exit.keys.as_deref() == Some("ctrl+x"))
         .filter(|exit| {
             gone.iter().any(|(on, action)| {
-                exit.on == *on && exit.steps.iter().any(|step| step.action == *action)
+                exit.on == *on
+                    && action.as_ref().is_none_or(|action| {
+                        exit.steps.iter().any(|step| step.action == *action)
+                    })
             })
         })
         .map(|exit| Edit::RemoveExit { exit: exit.id })
@@ -345,14 +348,14 @@ fn without_box(
 /// ⌃X holds, and its box for letting go of it is gone.
 pub(super) fn hold_runs_on(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
     let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space"], &[]];
-    let gone = [(On::Release, Action::StopRecording)];
+    let gone = [(On::Release, Some(Action::StopRecording))];
     without_box("hold-runs-on", platform, library, keys, &gone)
 }
 
 /// The same, and no other key does anything.
 pub(super) fn no_key_ends(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
     let keys: [&[&str]; 4] = [&[], &["ctrl+x"], &[], &[]];
-    let gone = [(On::Release, Action::StopRecording)];
+    let gone = [(On::Release, Some(Action::StopRecording))];
     without_box("no-key-ends", platform, library, keys, &gone)
 }
 
@@ -360,7 +363,7 @@ pub(super) fn no_key_ends(platform: KeyPlatform, library: KeyboardImplementation
 /// there is one (macOS with handy-keys).
 pub(super) fn never_shows(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
     let keys: [&[&str]; 4] = [&[], &["ctrl+x"], &[], &[]];
-    let gone = [(On::Time, Action::RevealRecording)];
+    let gone = [(On::Time, Some(Action::RevealRecording))];
     without_box("never-shows", platform, library, keys, &gone)
 }
 
@@ -369,8 +372,8 @@ pub(super) fn never_shows(platform: KeyPlatform, library: KeyboardImplementation
 pub(super) fn tap_undrawn(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
     let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space"], &[]];
     let gone = [
-        (On::Release, Action::DiscardRecording),
-        (On::Time, Action::RevealRecording),
+        (On::Release, Some(Action::DiscardRecording)),
+        (On::Time, None),
     ];
     without_box("tap-undrawn", platform, library, keys, &gone)
 }
@@ -400,7 +403,7 @@ pub(super) fn starts_openly(platform: KeyPlatform, library: KeyboardImplementati
 /// gone: tapped, it ends its recording, held, nothing does.
 pub(super) fn ends_if_tapped(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
     let keys: [&[&str]; 4] = [&["ctrl+x"], &["ctrl+x"], &["ctrl+x"], &[]];
-    let gone = [(On::Release, Action::StopRecording)];
+    let gone = [(On::Release, Some(Action::StopRecording))];
     without_box("ends-if-tapped", platform, library, keys, &gone)
 }
 
@@ -409,4 +412,42 @@ pub(super) fn hold_instructs(platform: KeyPlatform, library: KeyboardImplementat
     let keys: [&[&str]; 4] = [&["ctrl+space"], &["ctrl+x"], &["ctrl+space"], &["ctrl+x"]];
     let settings = with_profiles(with_keys(platform, library, keys), platform);
     setup("hold-instructs", platform, library, settings)
+}
+
+/// ⌥Space holds, and the workflow has `boxes` instead of those its lists
+/// make, a case of the rules (`workflow/tests/rules_cases.json`); refused
+/// with the page's reason.
+pub(super) fn of_boxes(
+    name: &str,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    boxes: &[Exit],
+) -> Result<Arc<Setup>, String> {
+    let keys: [&[&str]; 4] = [&[], &["alt+space"], &[], &[]];
+    let mut settings = with_keys(platform, library, keys);
+    let to = |circle: u32| match circle {
+        REST => REST_,
+        circle => Target::New(circle),
+    };
+    let gone = exits(&settings, platform).into_iter();
+    let gone = gone.map(|exit| Edit::RemoveExit { exit: exit.id });
+    let added = boxes.iter().map(|one| Edit::AddExit {
+        from: to(one.from),
+        on: one.on.clone(),
+        keys: one.keys.clone(),
+        ms: None,
+        to: to(one.to),
+        steps: one.steps.clone(),
+        like: None,
+    });
+    let edits = gone.chain(added).collect();
+    stored::edit_layer(
+        &mut settings,
+        DEFAULT_PROFILE_ID,
+        &Edit::Several { edits },
+        platform,
+    )
+    .map_err(|refused| refused.code)?;
+    stored::settle(&mut settings, platform, None);
+    Ok(setup(name, platform, library, settings))
 }

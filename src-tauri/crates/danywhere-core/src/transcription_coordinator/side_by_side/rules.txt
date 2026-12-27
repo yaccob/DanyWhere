@@ -5,9 +5,12 @@
 # and the keys taken from the app in front, both only where they changed.
 # "from part": from which of the four parts of the new flow on it has to come
 # out alike.
-# 102 ways of workflow/tests/rules_cases.json; 2 more break the microphone
-# off, of which no message tells today's flow. "the rules": where they say that
-# something else is recorded after an event.
+# 102 ways of workflow/tests/rules_cases.json. "the rules": where they say that
+# something else is recorded after an event. Not played:
+# - secret, way 8: the microphone breaks off
+# - secret, way 10: the microphone breaks off
+# - secret-without-release: the page refuses it, breaks:no-way-to-rest
+# - secret-and-another-key: the page refuses it, breaks:no-way-to-rest
 
 option-space-and-back, way 1, option-space-and-back on macos with handy-keys
   from part 1

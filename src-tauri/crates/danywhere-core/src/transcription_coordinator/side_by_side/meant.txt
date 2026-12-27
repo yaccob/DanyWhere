@@ -127,7 +127,20 @@ a key without a box goes up in a state, two-ways-in on macos with handy-keys
   2500 release ctrl+f9           => [nothing]; keys: ctrl+f7 ctrl+f9 ctrl+space
 
 
-# 9. a recording begun at a release that is cancelled, or doesn't open
+# 9. a start that shows, at a key the system holds back
+# today: it records secretly until the hold time all the same, and a tap drops it
+# then:  it shows at once, as it is drawn, and a tap drops nothing
+
+a start drawn to show, at a key held back, tapped, drawn-open on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+   100 release ctrl+x            => the recording shows; the app gets ctrl+x; [records]; keys: ctrl+space ctrl+x escape
+  1000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+  1060 release ctrl+space        => nothing
+  1500 finished                  => [nothing]
+
+
+# 10. a recording begun at a release that is cancelled, or doesn't open
 # today: back in the state that waits for that release: no key does anything any more
 # then:  back in the last state in which nothing was recorded and no key was down
 
@@ -150,7 +163,7 @@ a key that starts once it goes up, and the cross, starts-at-release on macos wit
   wrong at 2060: no key does anything
 
 
-# 10. something in the flow breaks while a dictation is worked on
+# 11. something in the flow breaks while a dictation is worked on
 # today: the end of that dictation ends the next recording for the coordinator alone
 # then:  each end carries its dictation's number; another's counts for nothing
 

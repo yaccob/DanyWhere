@@ -266,11 +266,13 @@ fn every_way_of_the_rules_comes_out_alike_and_as_told() {
     let mut later = Vec::new();
     let (ways, left_out) = files::ways_of_the_rules();
     text.push_str(&format!(
-        "# {} ways of workflow/tests/rules_cases.json; {left_out} more break the microphone\n\
-         # off, of which no message tells today's flow. \"the rules\": where they say that\n\
-         # something else is recorded after an event.\n",
+        "# {} ways of workflow/tests/rules_cases.json. \"the rules\": where they say that\n\
+         # something else is recorded after an event. Not played:\n",
         ways.len()
     ));
+    for one in &left_out {
+        text.push_str(&format!("# - {one}\n"));
+    }
     let reports = files::reports_of_the_rules();
     for way in ways.iter().chain(&reports) {
         let sequence = &way.sequence;

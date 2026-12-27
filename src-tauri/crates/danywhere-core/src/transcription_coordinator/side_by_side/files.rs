@@ -8,11 +8,11 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::super::workflow_proof;
-use super::setups::{as_new, f9_and_t, of_lists, option_space, secret, setup};
+use super::setups::{as_new, f9_and_t, of_boxes, of_lists, option_space, secret, setup};
 use super::{Event, Sequence, Setup, What};
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation::{self, HandyKeys};
-use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
+use crate::workflow::{Exit, TOGGLE, TOGGLE_POST_PROCESS};
 
 const RULES: &str = include_str!("../../workflow/tests/rules_cases.json");
 const TODAY: &str = include_str!("../../workflow/tests/today_sequences.txt");
@@ -33,13 +33,14 @@ pub(super) struct Way {
 }
 
 /// Every way of `rules_cases.json`, on macOS, which its workflows are of;
-/// and how many there are that nothing can be played of, since today no
-/// message tells the coordinator of a microphone that breaks off.
-pub(super) fn ways_of_the_rules() -> (Vec<Way>, usize) {
+/// and those nothing can be played of, each with the reason: today no message
+/// tells the coordinator of a microphone that breaks off, or the page takes
+/// no such workflow.
+pub(super) fn ways_of_the_rules() -> (Vec<Way>, Vec<String>) {
     let rules: Value = serde_json::from_str(RULES).unwrap();
     let platform = KeyPlatform::Macos;
     let mut ways = Vec::new();
-    let mut left_out = 0;
+    let mut left_out = Vec::new();
     for case in rules["cases"].as_array().unwrap() {
         let name = case["workflow"].as_str().unwrap();
         let setup = match name {
@@ -47,13 +48,23 @@ pub(super) fn ways_of_the_rules() -> (Vec<Way>, usize) {
             "f9-and-t" => f9_and_t(platform, HandyKeys),
             "option-space-and-back" => option_space(platform, HandyKeys),
             "secret" => secret(platform, HandyKeys),
-            _ => panic!("no workflow {name}"),
+            _ => {
+                let boxes = serde_json::from_value(case["exits"].clone()).unwrap();
+                let boxes: Vec<Exit> = boxes;
+                match of_boxes(name, platform, HandyKeys, &boxes) {
+                    Ok(setup) => setup,
+                    Err(why) => {
+                        left_out.push(format!("{name}: the page refuses it, {why}"));
+                        continue;
+                    }
+                }
+            }
         };
         let at_work = case["at_work"].as_bool().unwrap_or_default();
         for (nr, way) in case["ways"].as_array().unwrap().iter().enumerate() {
             let way = way.as_array().unwrap();
             if way.iter().any(|event| event["on"] == "fail") {
-                left_out += 1;
+                left_out.push(format!("{name}, way {}: the microphone breaks off", nr + 1));
                 continue;
             }
             let name = match case["names"][nr].as_str() {
