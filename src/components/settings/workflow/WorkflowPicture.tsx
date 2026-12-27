@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
+import { AddExitMark } from "./AddExitMark";
 import { OneOf } from "./OneOf";
 import { LitParts } from "./LitParts";
 import { PictureMarks } from "./PictureMarks";
@@ -133,6 +134,8 @@ interface Props {
   /** A click (not a drag) on a box or a circle, by their numbers in the
    * picture, or on neither. */
   onPick?: (picked: Chosen | null) => void;
+  /** The "+" at a circle was pressed; without it there is none. */
+  onAdd?: (circle: Chosen) => void;
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
@@ -254,6 +257,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   label,
   takes,
   onPick,
+  onAdd,
   chosen = null,
   changed = NONE,
   focused = null,
@@ -1364,6 +1368,14 @@ export const WorkflowPicture: React.FC<Props> = ({
               />
             </div>
           </div>
+          <AddExitMark
+            drawn={drawn}
+            scale={scale}
+            from={{ left: room.left, up: height * scale + room.bottom }}
+            takes={takes}
+            at={[pointed, chosen, framed]}
+            onAdd={onAdd}
+          />
         </div>
         {open && (
           <div
