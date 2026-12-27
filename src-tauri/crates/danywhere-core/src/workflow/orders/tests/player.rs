@@ -97,12 +97,15 @@ impl Player {
     }
 
     fn key(&mut self, on: &On, keys: &str) {
-        let here = self.exits.iter().filter(|exit| exit.from == self.state);
-        let of_key = |exit: &&Exit| {
-            let named = exit.keys.as_deref().unwrap_or_default();
-            exit.on == *on && main_key(named) == main_key(keys)
-        };
-        let Some(exit) = here.clone().find(of_key).cloned() else {
+        let here = |exit: &&Exit| exit.from == self.state && exit.on == *on;
+        let named = |exit: &Exit| exit.keys.clone().unwrap_or_default();
+        let mut here = self.exits.iter().filter(here);
+        // The ways of the rules name only the main key.
+        let exit = here
+            .clone()
+            .find(|exit| same_press(&named(exit), keys))
+            .or_else(|| here.find(|exit| main_key(&named(exit)) == main_key(keys)));
+        let Some(exit) = exit.cloned() else {
             return;
         };
         let actions = Actions {

@@ -56,6 +56,20 @@ pub struct Source {
     pub keys: Option<String>,
 }
 
+impl Source {
+    /// Whether it is the combination or the command that asked for `start`.
+    fn asks_as(&self, start: &Source) -> bool {
+        let (Some(keys), Some(asked)) = (&self.keys, &start.keys) else {
+            return false;
+        };
+        match (&self.on, &start.on) {
+            (On::Command, On::Command) => keys == asked,
+            (On::Command, _) | (_, On::Command) => false,
+            _ => same_press(keys, asked),
+        }
+    }
+}
+
 /// The actions of one exit, in their order.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Actions {
@@ -70,6 +84,12 @@ pub enum Recording {
     Secret,
     Text,
     Instruction,
+}
+
+/// What the step that starts a recording records; `None` for any other step.
+fn recording_of(action: &Action) -> Option<Recording> {
+    let start = STARTS.iter().find(|(start, _)| start == action);
+    start.map(|(_, recording)| *recording)
 }
 
 /// What is to be carried out now.
@@ -158,6 +178,16 @@ struct AtWork {
     cancelled: bool,
 }
 
+/// What an exit ended so far, while its actions are taken.
+#[derive(Clone, Copy)]
+enum Ended {
+    Nothing,
+    /// A recording that waited, or none.
+    NeverBegan,
+    /// The one of the order at this place.
+    By(usize),
+}
+
 /// The queue.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Orders {
@@ -175,64 +205,191 @@ pub struct Orders {
 impl Orders {
     /// What the exit with these actions is now. The run asks before it
     /// takes it.
-    pub fn meets(&self, _actions: &Actions) -> Meets {
-        Meets::Taken
+    pub fn meets(&self, actions: &Actions) -> Meets {
+        let Some(waiting) = &self.waiting else {
+            return Meets::Taken;
+        };
+        let from = &actions.from;
+        let starts_instruction = actions
+            .steps
+            .iter()
+            .any(|step| LEFT_OUT_WHILE_WAITING.contains(&step.action));
+        if starts_instruction {
+            return match from.on {
+                On::Release => Meets::BreaksOff,
+                _ => Meets::LeftOut,
+            };
+        }
+        match from.on {
+            On::Press | On::Command if !from.asks_as(&waiting.from) => Meets::LeftOut,
+            _ => Meets::Taken,
+        }
     }
 
     /// The run took an exit with these actions.
-    pub fn take(&mut self, _actions: Actions) -> Vec<Order> {
-        Vec::new()
+    pub fn take(&mut self, actions: Actions) -> Vec<Order> {
+        let Actions { from, steps } = actions;
+        let mut orders: Vec<Order> = Vec::new();
+        let mut ended = Ended::Nothing;
+        for step in steps {
+            match &step.action {
+                Action::StopRecording => {
+                    self.waiting = None;
+                    ended = Ended::NeverBegan;
+                    if let Some(open) = self.open.take() {
+                        self.at_work.push(AtWork {
+                            nr: open.nr,
+                            cancelled: false,
+                        });
+                        ended = Ended::By(orders.len());
+                        orders.push(Order::End {
+                            nr: open.nr,
+                            from: from.clone(),
+                            steps: vec![step],
+                        });
+                    }
+                }
+                Action::DiscardRecording => {
+                    self.waiting = None;
+                    orders.extend(self.drop_open());
+                }
+                Action::RevealRecording => orders.extend(self.reveal(&from)),
+                Action::PassKey => orders.push(Order::PassKey {
+                    from: from.clone(),
+                    step,
+                }),
+                action => match (recording_of(action), ended) {
+                    (Some(recording), Ended::By(at)) => {
+                        self.cut(&mut orders[at], recording, step);
+                        ended = Ended::Nothing;
+                    }
+                    // For a recording that never began.
+                    (Some(Recording::Instruction), Ended::NeverBegan) => ended = Ended::Nothing,
+                    (Some(recording), _) => {
+                        orders.extend(self.start(recording, &from, step));
+                        ended = Ended::Nothing;
+                    }
+                    (None, Ended::By(at)) => {
+                        if let Order::End { steps, .. } = &mut orders[at] {
+                            steps.push(step);
+                        }
+                    }
+                    // What would be done with a text there is none of.
+                    (None, _) => {}
+                },
+            }
+        }
+        if matches!(ended, Ended::By(_)) {
+            // A cancel of a text still going in was about the ones before.
+            self.inserting_cancelled = false;
+        }
+        orders
     }
 
     /// The dictation `nr` is worked through, whatever came of it: a failure
     /// and a cancel hold nothing up either. Not the end of putting its text
     /// in ([`Self::inserted`]). Another's number, or one named before,
     /// counts for nothing.
-    pub fn worked(&mut self, _nr: DictationNr) -> Vec<Order> {
-        Vec::new()
+    pub fn worked(&mut self, nr: DictationNr) -> Vec<Order> {
+        self.at_work.retain(|one| one.nr != nr);
+        if self.at_work() {
+            return Vec::new();
+        }
+        let waited = self.waiting.take();
+        waited
+            .map(|start| self.begin(start.recording, start.from, start.step))
+            .into_iter()
+            .collect()
     }
 
     /// A person cancelled where no exit stands for it: a start that waits is
     /// gone, a recording is dropped, and a dictation at work or being put in
     /// is cut short; it stays at work until [`Self::worked`] says otherwise.
     pub fn cancel(&mut self) -> Vec<Order> {
-        Vec::new()
+        self.waiting = None;
+        let processing = self.at_work();
+        let again = processing && self.at_work.iter().all(|one| one.cancelled);
+        // While something newer shows, the person means that.
+        let newer_shows = match &self.open {
+            Some(open) => open.recording != Recording::Secret,
+            None => processing && !again,
+        };
+        let inserting = !self.inserting.is_empty() && !self.inserting_cancelled && !newer_shows;
+        self.inserting_cancelled |= inserting;
+        for one in &mut self.at_work {
+            one.cancelled = true;
+        }
+        vec![Order::Cancel(Cancelling {
+            recording: self.open.take().is_some(),
+            processing,
+            again,
+            inserting,
+        })]
     }
 
     /// The recording of `nr` is over by itself: its microphone never opened,
     /// or went away. Where the run takes an exit for that, a microphone that
     /// went away is told after [`Self::take`], so that the exit may still
     /// end the recording; one that never opened before it.
-    pub fn broke_off(&mut self, _nr: DictationNr) {}
+    pub fn broke_off(&mut self, nr: DictationNr) {
+        if self.open.as_ref().is_some_and(|open| open.nr == nr) {
+            self.open = None;
+        }
+    }
 
     /// The recording of `nr` could not be cut for its instruction: it
     /// records its text on.
-    pub fn not_cut(&mut self, _nr: DictationNr) {}
+    pub fn not_cut(&mut self, nr: DictationNr) {
+        if let Some(open) = self.open.as_mut().filter(|open| open.nr == nr) {
+            open.recording = Recording::Text;
+        }
+    }
 
     /// The start that waits, if any, is gone ([`Meets::BreaksOff`]).
-    pub fn give_up_waiting(&mut self) {}
+    pub fn give_up_waiting(&mut self) {
+        self.waiting = None;
+    }
 
     /// The recording that no workflow made (a service's, DanyWhere's own
     /// field's) ended and is worked on: starts wait for it as for any other.
     pub fn at_work_from_outside(&mut self) -> DictationNr {
-        self.new_nr()
+        let nr = self.new_nr();
+        self.at_work.push(AtWork {
+            nr,
+            cancelled: false,
+        });
+        nr
     }
 
     /// The text of `nr` is being put in from now on.
-    pub fn inserting(&mut self, _nr: DictationNr) {}
+    pub fn inserting(&mut self, nr: DictationNr) {
+        self.inserting.push(nr);
+    }
 
     /// The text of `nr` was put in, or wasn't.
-    pub fn inserted(&mut self, _nr: DictationNr) {}
+    pub fn inserted(&mut self, nr: DictationNr) {
+        self.inserting.retain(|one| *one != nr);
+        if self.inserting.is_empty() {
+            self.inserting_cancelled = false;
+        }
+    }
 
     /// Whoever carries out the orders starts over after a crash: what
     /// records is dropped, what waits or is at work forgotten. The numbers
     /// go on, so an end that still comes from before counts for nothing.
     pub fn start_over(&mut self) -> Vec<Order> {
-        Vec::new()
+        self.waiting = None;
+        self.at_work.clear();
+        self.inserting_cancelled = false;
+        self.drop_open().into_iter().collect()
     }
 
     pub fn recorder(&self) -> Recorder {
-        Recorder::Nothing
+        match (&self.open, &self.waiting) {
+            (Some(open), _) => Recorder::Records(open.recording),
+            (None, Some(waiting)) => Recorder::Waits(waiting.recording),
+            (None, None) => Recorder::Nothing,
+        }
     }
 
     /// Whether a dictation is worked on, so that a start would wait.
@@ -243,6 +400,87 @@ impl Orders {
     /// Whether nothing records, waits, is worked on or put in.
     pub fn is_quiet(&self) -> bool {
         self.recorder() == Recorder::Nothing && !self.at_work() && self.inserting.is_empty()
+    }
+
+    /// A start: at once, or once nothing is worked on. Where something
+    /// records or waits already, the workflow breaks its own rules, and
+    /// there is never a second recording beside the first.
+    fn start(&mut self, recording: Recording, from: &Source, step: Step) -> Option<Order> {
+        if self.open.is_some() || self.waiting.is_some() {
+            return None;
+        }
+        if self.at_work() {
+            self.waiting = Some(Waiting {
+                recording,
+                from: from.clone(),
+                step,
+            });
+            return None;
+        }
+        Some(self.begin(recording, from.clone(), step))
+    }
+
+    fn begin(&mut self, recording: Recording, from: Source, step: Step) -> Order {
+        let nr = self.new_nr();
+        self.open = Some(Open { nr, recording });
+        Order::Start {
+            nr,
+            recording,
+            from,
+            step,
+        }
+    }
+
+    /// The exit whose `order` ends a recording starts one with `step`.
+    fn cut(&mut self, order: &mut Order, recording: Recording, step: Step) {
+        let Order::End { nr, from, steps } = order else {
+            return;
+        };
+        let goes_on_as = if recording == Recording::Instruction {
+            // One dictation, worked on once its instruction is spoken.
+            self.at_work.retain(|one| one.nr != *nr);
+            *nr
+        } else {
+            self.new_nr()
+        };
+        self.open = Some(Open {
+            nr: goes_on_as,
+            recording,
+        });
+        let mut steps = std::mem::take(steps);
+        steps.push(step);
+        *order = Order::Cut {
+            nr: *nr,
+            goes_on_as,
+            recording,
+            from: from.clone(),
+            steps,
+        };
+    }
+
+    /// The secret recording shows, or the secret start that waits will.
+    fn reveal(&mut self, from: &Source) -> Option<Order> {
+        if let Some(waiting) = &mut self.waiting {
+            if waiting.recording == Recording::Secret {
+                waiting.recording = Recording::Text;
+            }
+        }
+        let open = self.open.as_mut()?;
+        if open.recording != Recording::Secret {
+            return None;
+        }
+        open.recording = Recording::Text;
+        Some(Order::Reveal {
+            nr: open.nr,
+            from: from.clone(),
+        })
+    }
+
+    fn drop_open(&mut self) -> Option<Order> {
+        self.open.take().map(|open| Order::Discard {
+            nr: open.nr,
+            was: open.recording,
+        })
     }
 
     fn new_nr(&mut self) -> DictationNr {

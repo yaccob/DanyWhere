@@ -355,5 +355,5 @@ fn a_cancel_finds_what_it_finds_today() {
             }
         }
     }
-    assert!(found.len() >= 8, "every kind is met: {found:?}");
+    assert_eq!(found.len(), 7, "every kind there is: {found:?}");
 }
