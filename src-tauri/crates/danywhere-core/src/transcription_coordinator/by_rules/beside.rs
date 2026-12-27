@@ -222,7 +222,7 @@ impl Beside {
 
     fn tells(&mut self, heard: Heard, at: Instant) {
         let ended = |(told, _): &(Told, Instant)| matches!(told, Told::Stop(_));
-        if matches!(heard, Heard::Worked) && self.old.iter().any(ended) {
+        if matches!(heard, Heard::Worked(_)) && self.old.iter().any(ended) {
             self.worked_early = true;
             return;
         }
@@ -230,7 +230,7 @@ impl Beside {
         let stops = |effect: &Effect| matches!(effect, Effect::Stop { .. });
         if self.worked_early && effects.iter().any(stops) {
             self.worked_early = false;
-            effects.extend(self.rules.hears(Heard::Worked, at));
+            effects.extend(self.rules.hears(Heard::Worked(None), at));
         }
         if !self.apart {
             let told = effects.iter().filter_map(Told::of);

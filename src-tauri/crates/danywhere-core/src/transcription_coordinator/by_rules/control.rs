@@ -142,10 +142,6 @@ impl<R: EffectRunner> Control<R> {
                 return;
             }
             Command::FlowStep(step) if self.rules.at_work() => self.step = *step,
-            Command::ProcessingFinished => {
-                self.cancelled = false;
-                self.step = FlowStep::Transcribing;
-            }
             _ => {}
         }
         let shows = self.hears(heard, at, Some(&command));
@@ -283,6 +279,7 @@ impl<R: EffectRunner> Control<R> {
                 self.step = FlowStep::Transcribing;
                 self.cancelled = false;
                 runner.stop(&binding_id, &hotkey_string, &end);
+                self.rules.is_of(runner.stopped_session());
                 runner.phase(RecordingPhase::Stopped);
             }
             Effect::Discard { binding_id } => {

@@ -73,8 +73,9 @@ pub(super) enum Heard {
     Cancel,
     /// A person asks for the way back to rest.
     ToRest,
-    /// The dictation at work is worked through.
-    Worked,
+    /// The dictation at work is worked through; where that is said, the one
+    /// of this recording session.
+    Worked(Option<u64>),
     /// The start carried out last didn't begin.
     Failed,
     /// The recording couldn't be cut to its instruction.
@@ -146,7 +147,8 @@ impl Heard {
             Command::InsertRecording { .. } => (Self::Finish(Some(EndChoice::AsSpoken)), None),
             Command::Cancel => (Self::Cancel, None),
             Command::ToRest => (Self::ToRest, None),
-            Command::ProcessingFinished => (Self::Worked, None),
+            Command::ProcessingFinished => (Self::Worked(None), None),
+            Command::ProcessingFinishedOf(session) => (Self::Worked(Some(*session)), None),
             Command::Inserting => (Self::Inserting, None),
             Command::Inserted => (Self::Inserted, None),
             Command::FlowStep(_) | Command::WorkflowChanged => (Self::Nothing, None),
@@ -193,6 +195,17 @@ impl Ready {
 
     fn exit(&self, id: &str) -> Option<&Exit> {
         self.whole.workflow.exits.iter().find(|exit| exit.id == id)
+    }
+
+    /// The binding a recording `exit` starts runs under.
+    fn starts(&self, exit: &Exit) -> Option<String> {
+        let mut decided = self.decided(exit).into_iter();
+        decided.find_map(|decision| match decision {
+            Decision::Start { binding_id }
+            | Decision::StartSecret { binding_id }
+            | Decision::StartInstruction { binding_id } => Some(binding_id),
+            _ => None,
+        })
     }
 
     /// What `exit` is in the coordinator's terms.
@@ -249,6 +262,8 @@ pub(super) struct ByRules {
     before_cut: Option<Place>,
     /// The dictation that is worked on.
     at_work: Option<DictationNr>,
+    /// Its recording session, where whoever stopped it said so.
+    session: Option<u64>,
     /// Those whose text is put in now.
     inserting: Vec<DictationNr>,
     /// The keys down that the keyboard library holds back from the app in
@@ -278,6 +293,7 @@ impl Default for ByRules {
             runs: None,
             before_cut: None,
             at_work: None,
+            session: None,
             inserting: Vec::new(),
             held_back: Vec::new(),
             held_unseen: false,
@@ -483,7 +499,11 @@ impl ByRules {
             Heard::ToRest => self.happens(&Happening::Reset, now, effects),
             // One that comes while nothing is worked on is of a dictation from
             // before a crash, and ends nothing.
-            Heard::Worked => {
+            Heard::Worked(of) if of.is_some_and(|of| self.session.is_some_and(|at| at != of)) => {
+                debug!("The end of an older dictation ends nothing");
+            }
+            Heard::Worked(_) => {
+                self.session = None;
                 if let Some(nr) = self.at_work.take() {
                     let orders = self.orders.worked(nr);
                     self.carry_out(orders, effects);
@@ -580,6 +600,29 @@ impl ByRules {
         self.held_back.iter().any(is_it)
     }
 
+    /// The start that is asked for with the key or the command of `exit` where
+    /// nothing is recorded: the binding its recording runs under.
+    fn start_of(&self, exit: &Exit) -> Option<String> {
+        let ready = self.ready.as_ref()?;
+        if ready.idle.contains(&exit.from) {
+            return ready.starts(exit);
+        }
+        // During a recording the same key means what it does where that came
+        // from, which is asked only while one waits.
+        let waits = matches!(self.orders.recorder(), Recorder::Waits(_));
+        let from = self.came_from.as_ref().filter(|_| waits)?.state;
+        let mut exits = ready.whole.workflow.exits_from(from);
+        let same = |of: &&Exit| {
+            of.on == exit.on
+                && match (&of.keys, &exit.keys) {
+                    (Some(a), Some(b)) if exit.on == On::Command => a == b,
+                    (Some(a), Some(b)) => crate::key_sides::same_press(a, b),
+                    _ => false,
+                }
+        };
+        exits.find(same).and_then(|exit| ready.starts(exit))
+    }
+
     /// `exit` with its steps, as the queue takes it.
     fn actions(&self, exit: &Exit) -> Actions {
         Actions {
@@ -588,6 +631,7 @@ impl ByRules {
                 exit: exit.id.clone(),
                 on: exit.on.clone(),
                 keys: exit.keys.clone(),
+                start: self.start_of(exit),
             },
             steps: exit.steps.clone(),
         }
@@ -607,6 +651,7 @@ impl ByRules {
                         exit: String::new(),
                         on: On::Unknown("none".to_string()),
                         keys: pressed(event).map(str::to_string),
+                        start: None,
                     },
                     steps: Vec::new(),
                 },
@@ -645,14 +690,7 @@ impl ByRules {
                 from,
                 ..
             } => {
-                let started = decided(&from)
-                    .into_iter()
-                    .find_map(|decision| match decision {
-                        Decision::Start { binding_id }
-                        | Decision::StartSecret { binding_id }
-                        | Decision::StartInstruction { binding_id } => Some(binding_id),
-                        _ => None,
-                    });
+                let started = ready.exit(&from.exit).and_then(|exit| ready.starts(exit));
                 // One that stands for none of the lists' runs by its own name.
                 let own = || ready.exit(&from.exit).map(own_binding).unwrap_or_default();
                 let binding_id = started.unwrap_or_else(own);

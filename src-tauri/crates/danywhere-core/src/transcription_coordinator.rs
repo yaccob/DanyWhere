@@ -326,6 +326,8 @@ enum Command {
     /// coordinator's [`Effect::Cancel`] cleans up after it.
     Cancel,
     ProcessingFinished,
+    /// The same, of the recording session it names.
+    ProcessingFinishedOf(u64),
     /// DanyWhere: the dictation flow went on to this step.
     FlowStep(FlowStep),
     /// DanyWhere: the flow handed a text to its paste thread
@@ -1515,6 +1517,13 @@ pub trait EffectRunner: Send + 'static {
     /// a start, a reveal or an end is carried out, else after the step.
     fn insert_offered(&mut self, _offer: Option<u32>, _binding_id: &str, _before: bool) {}
 
+    /// DanyWhere: the recording session of the last [`EffectRunner::stop`],
+    /// which its end names ([`TranscriptionCoordinator::finished`]); `None`:
+    /// not said, and every end is the last one's.
+    fn stopped_session(&mut self) -> Option<u64> {
+        None
+    }
+
     /// DanyWhere: whether the recorder records now, or closes the microphone;
     /// `None`: not said.
     fn records(&mut self) -> Option<bool> {
@@ -1527,24 +1536,6 @@ pub trait EffectRunner: Send + 'static {
     fn keys_are_heard(&self) -> bool {
         true
     }
-}
-
-/// DanyWhere: what the coordinator thread waited for. One exists at a
-/// time, moved straight into [`handle_step`], so its size doesn't matter.
-#[allow(clippy::large_enum_variant)]
-enum Step {
-    Command(Command),
-    /// A hold's grace window passed without a command.
-    GraceExpired,
-    /// DanyWhere: the hold time of a press that holds back its audio
-    /// passed without a command.
-    HoldTimeReached,
-    /// DanyWhere: a hold time passed a circle without a recording waits for
-    /// ([`follow::Follow::hold_time_due`]).
-    TimePassed,
-    /// DanyWhere: a hold time passed in the recording's circle, which may
-    /// change what is offered there ([`insert_offer`]).
-    LookAtOffer,
 }
 
 /// DanyWhere: one step of the coordinator thread ([`handle_step`]).
@@ -1649,8 +1640,11 @@ fn take_step(
         }
     };
     let was_locked = state.is_recording_locked();
-    let may_come_to_rest =
-        state.recording_binding().is_some() || matches!(&cmd, Command::ProcessingFinished);
+    let may_come_to_rest = state.recording_binding().is_some()
+        || matches!(
+            &cmd,
+            Command::ProcessingFinished | Command::ProcessingFinishedOf(_)
+        );
     let instruction_key_held = state.instruction_key_holding().is_some();
     let mut tapped = false;
     match cmd {
@@ -1696,7 +1690,7 @@ fn take_step(
             let effect = state.on_cancel();
             run_effect(runner, state, reported, effect);
         }
-        Command::ProcessingFinished => {
+        Command::ProcessingFinished | Command::ProcessingFinishedOf(_) => {
             if state.pending_press.is_some() {
                 state.follow.dictates_in(runner.workflow());
             }
@@ -1974,6 +1968,7 @@ use external::External;
 mod follow;
 mod from_rest;
 mod handle;
+use handle::Step;
 pub use handle::TranscriptionCoordinator;
 mod if_let_go;
 pub use if_let_go::KeysNow;

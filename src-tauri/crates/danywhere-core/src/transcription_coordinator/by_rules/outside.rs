@@ -174,17 +174,7 @@ impl ByRules {
                 _ => None,
             })
         });
-        let starts = exits().any(|exit| {
-            let mut decided = ready.decided(exit).into_iter();
-            decided.any(|decision| {
-                matches!(
-                    decision,
-                    Decision::Start { .. }
-                        | Decision::StartSecret { .. }
-                        | Decision::StartInstruction { .. }
-                )
-            })
-        });
+        let starts = exits().any(|exit| ready.starts(exit).is_some());
         if let Some(end) = end.or(own.end.filter(|_| starts)) {
             self.end_from_outside(end, effects);
         }
@@ -266,6 +256,7 @@ impl ByRules {
                 exit: String::new(),
                 on: On::Command,
                 keys: None,
+                start: None,
             },
             steps: steps.map(crate::workflow::Step::of).collect(),
         })

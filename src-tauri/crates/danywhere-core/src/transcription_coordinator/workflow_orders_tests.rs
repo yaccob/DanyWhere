@@ -298,6 +298,7 @@ fn a_cancel_finds_what_it_finds_today() {
             exit: "x".to_string(),
             on: On::Press,
             keys: Some(KEY.to_string()),
+            start: None,
         },
         steps: does.iter().cloned().map(WorkflowStep::of).collect(),
     };
