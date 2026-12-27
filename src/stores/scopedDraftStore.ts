@@ -75,6 +75,24 @@ export const putDraftsBack = (place: string, kept: KeptDrafts): void => {
   draftsChanged();
 };
 
+/** A draft with the place and the name it is kept under. */
+export interface PlacedDraft {
+  place: string;
+  name: string;
+  kept: Kept;
+}
+
+/** What is begun for `entry`, wherever it shows. */
+export const draftsFor = (entry: DraftEntry): PlacedDraft[] =>
+  Object.entries(useScopedDrafts.getState().drafts).flatMap(([place, names]) =>
+    Object.entries(names)
+      .filter(
+        ([, kept]) =>
+          kept.entry?.field === entry.field && kept.entry.id === entry.id,
+      )
+      .map(([name, kept]) => ({ place, name, kept })),
+  );
+
 /** What was begun at `place` under names that begin with `prefix` is shown
  * under the name `shownAs` gives, now that the page is another, or by no
  * field (`null`). It goes under that name, unless something is begun there. */
@@ -176,8 +194,8 @@ const isThere = (values: Record<string, unknown>, { field, id }: DraftEntry) =>
   );
 
 // What was begun for a deleted profile, list or prompt would only hold a
-// restart up, and its id is given to no other. "Undo" of a deleted profile or
-// prompt brings its own back (`profileDeletion.ts`, `promptUndo.ts`).
+// restart up, and its id is given to no other. "Undo" of each brings its own
+// back (`profileDeletion.ts`, `wordListDeletion.ts`, `promptUndo.ts`).
 useSettingsStore.subscribe(
   (state) => state.settings,
   (settings) => {

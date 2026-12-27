@@ -30,7 +30,7 @@ export const useWordListUndoLines = (
   );
   const waits = shown.filter((notice) => listWaitsFor(notice, values));
   const free = shown.filter((notice) => !waits.includes(notice));
-  const lines = free.map(({ id, deleted, expiresAt }) => ({
+  const lines = free.map(({ id, deleted, drafts, expiresAt }) => ({
     key: `word list ${id}`,
     text: t(TEXT, { name: ownRunIn(t(TEXT), deleted.list.name) }),
     expiresAt,
@@ -41,7 +41,7 @@ export const useWordListUndoLines = (
       document
         .querySelector<HTMLElement>("[data-word-lists] [role=combobox]")
         ?.focus();
-      void restoreWordList(deleted);
+      void restoreWordList(deleted, drafts);
     },
     onOver: () => hide(id),
   }));

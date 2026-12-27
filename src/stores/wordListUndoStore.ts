@@ -7,10 +7,13 @@
 import { create } from "zustand";
 import type { DeletedWordList } from "@/bindings";
 import { UNDO_MS } from "@/components/settings/history/historyClear";
+import type { PlacedDraft } from "./scopedDraftStore";
 
 export interface WordListNotice {
   id: number;
   deleted: DeletedWordList;
+  /** What was typed for it and not added, which went with it. */
+  drafts: PlacedDraft[];
   /** When it goes, in the window's clock. */
   expiresAt: number;
 }
@@ -18,7 +21,7 @@ export interface WordListNotice {
 interface WordListUndoState {
   /** The last one deleted comes last. */
   notices: WordListNotice[];
-  show: (deleted: DeletedWordList) => void;
+  show: (deleted: DeletedWordList, drafts: PlacedDraft[]) => void;
   hide: (id: number) => void;
 }
 
@@ -30,11 +33,16 @@ export const nextNoticeId = (): number => ++lastId;
 
 export const useWordListUndoStore = create<WordListUndoState>((set) => ({
   notices: [],
-  show: (deleted) =>
+  show: (deleted, drafts) =>
     set(({ notices }) => ({
       notices: [
         ...notices,
-        { id: nextNoticeId(), deleted, expiresAt: Date.now() + UNDO_MS },
+        {
+          id: nextNoticeId(),
+          deleted,
+          drafts,
+          expiresAt: Date.now() + UNDO_MS,
+        },
       ],
     })),
   hide: (id) =>

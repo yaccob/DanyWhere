@@ -429,7 +429,7 @@ describe("a deleted word list beside a value taken", () => {
   test("waits for the value of the same list taken since, and is offered again after it", async () => {
     await start();
     await act(async () =>
-      useWordListUndoStore.getState().show(deletedIn([NAMES])),
+      useWordListUndoStore.getState().show(deletedIn([NAMES]), []),
     );
     expectNotSame(undoOf("“Names” deleted"), null);
     mockCommand("resetProfileEntry", async () => ok(LIST));
