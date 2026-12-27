@@ -78,7 +78,9 @@ fn tray_shows(app: &AppHandle) -> bool {
 /// overlay takes the keyboard and is off, whether a tray icon has the line is
 /// asked only now that the recording runs (`RecordingOffer::told`).
 pub fn started(app: &AppHandle, binding_id: &str) {
-    let Some(turn) = super::dictation_state(app).offered_recording().stands() else {
+    let state = super::dictation_state(app);
+    state.offered_recording().shows_by_itself();
+    let Some(turn) = state.offered_recording().stands() else {
         return;
     };
     if super::context_keys::overlay_takes_the_keyboard()
