@@ -52,6 +52,10 @@ pub struct WorkflowView {
     /// ends with its text here: "Insert" on the overlay and in the tray's
     /// menu does ([`super::without_end`]).
     pub without_end: Vec<super::without_end::CircleWithoutEnd>,
+    /// The states of [`Self::diagram`] no key that comes to DanyWhere here
+    /// leads back to rest from, also over others, by their indices
+    /// ([`super::dead_ends`]).
+    pub no_way_to_rest: Vec<u32>,
     /// The entries of the lists left out, in the lists' order.
     pub left_out: Vec<WorkflowLeftOut>,
     /// What the checks found, beside the presses not registered here.
@@ -377,6 +381,12 @@ pub fn view(
     let keys_heard = keys_unheard.is_none();
     let without_end =
         super::without_end::warned(&made, &diagram, &heard, keys_heard, &unreached_states);
+    let no_way_to_rest = super::dead_ends::no_way_to_rest(
+        &made.workflow,
+        &diagram,
+        keys_heard.then_some(&heard),
+        &unreached_states,
+    );
     let Made {
         workflow, left_out, ..
     } = made;
@@ -482,6 +492,7 @@ pub fn view(
         unreached_states,
         unreached_transitions,
         without_end,
+        no_way_to_rest,
         left_out: left_out
             .iter()
             .map(|problem| WorkflowLeftOut::of(&problem.reason))

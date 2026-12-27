@@ -10895,6 +10895,12 @@ unreached_transitions: number[];
  */
 without_end: CircleWithoutEnd[]; 
 /**
+ * The states of [`Self::diagram`] no key that comes to DanyWhere here
+ * leads back to rest from, also over others, by their indices
+ * ([`super::dead_ends`]).
+ */
+no_way_to_rest: number[]; 
+/**
  * The entries of the lists left out, in the lists' order.
  */
 left_out: WorkflowLeftOut[]; 

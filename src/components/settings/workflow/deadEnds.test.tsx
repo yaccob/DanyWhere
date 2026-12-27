@@ -1,4 +1,4 @@
-// DanyWhere: the states no key leads back to rest from (`deadEnds`): each is
+// DanyWhere: the states no key leads back to rest from (`workflow::dead_ends`): each is
 // marked in the picture as a recording no key ends is; one line above the
 // diagram leads to them, one after the other; the state's field, the list and,
 // for a screen reader, the sentence of where the keyboard stands say it and
@@ -24,7 +24,7 @@ import { rawTextIn } from "@/test/visible";
 import { STATES, without } from "./testdata/stateWorkflows";
 import views from "./testdata/views.json";
 import { WorkflowSettings } from "./WorkflowSettings";
-import { deadEnds, warningPlace } from "./withoutEnd";
+import { warningPlace } from "./withoutEnd";
 
 setDefaultTimeout(60_000);
 afterEach(cleanup);
@@ -33,9 +33,9 @@ const HERE = "No key leads back to rest from here.";
 const FIX = "Add an exit that leads there.";
 const INSIDE = "in the tray menu takes you out.";
 
-/** The circles of `view` that `deadEnds` finds, with the keys down there. */
+/** The circles of `view` the core finds, with the keys down there. */
 const dead = (view: WorkflowView) =>
-  [...deadEnds(view)].map((index) => {
+  view.no_way_to_rest.map((index) => {
     const { circle, held } = view.diagram.states[index];
     return [circle, ...held].join(" ");
   });
@@ -58,16 +58,6 @@ test("the state whose last box is gone is one", () => {
 
 test("and so is each that only leads on to one, a recording too", () => {
   expect(dead(without(4, "w2").view)).toEqual(["9", "10 t", "10"]);
-});
-
-test("a way back that no key takes here is none", () => {
-  const { view } = structuredClone(STATES[1]);
-  view.unreached_transitions = [7];
-  expect(dead(view)).toEqual(["9"]);
-  // Nothing leads there either: nobody can be in it here.
-  expect(dead({ ...view, unreached_states: [3] })).toEqual([]);
-  // No key is heard at all, which the page says once.
-  expect(dead({ ...view, keys_unheard: "desktop" })).toEqual([]);
 });
 
 interface Shown {

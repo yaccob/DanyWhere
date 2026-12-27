@@ -2,8 +2,8 @@
  * DanyWhere: the circles of the diagram the page warns of: those in which a
  * recording runs that no key ends with its text (`workflow::without_end` in
  * the core), and those no key leads back to rest from, also over others
- * (`deadEnds`): where they are in the picture, and what the page says of
- * them: what it means, what to do, and how one gets out.
+ * (`workflow::dead_ends` there): where they are in the picture, and what the
+ * page says of them: what it means, what to do, and how one gets out.
  */
 import type { WorkflowView } from "@/bindings";
 import {
@@ -37,45 +37,9 @@ const commandsWithoutEnd = (
   view.without_end.find(({ state }) => shows(view, circle, state))?.commands ??
   null;
 
-const found = new WeakMap<WorkflowView, ReadonlySet<number>>();
-
-/** The states of the view's diagram from which no way of a key leads to rest,
- * by their index. A way that never happens here (a press that isn't
- * registered) is none; but where that holds only because nothing leads to its
- * state, or because no key at all is heard, which the page says once, it
- * counts. The commands from outside are no key's way, as in `without_end`. */
-export const deadEnds = (view: WorkflowView): ReadonlySet<number> => {
-  const known = found.get(view);
-  if (known) return known;
-  const { states, transitions } = view.diagram;
-  const never = new Set(view.keys_unheard ? [] : view.unreached_transitions);
-  const unreached = new Set(view.unreached_states);
-  const into = new Map<number, number[]>();
-  const open: number[] = states.flatMap(({ circle }, index) =>
-    circle === 0 ? [index] : [],
-  );
-  transitions.forEach(({ from, to }, index) => {
-    if (never.has(index) && !unreached.has(from)) return;
-    if (to === null) open.push(from);
-    else into.set(to, [...(into.get(to) ?? []), from]);
-  });
-  const reaching = new Set(open);
-  for (let at = open.pop(); at !== undefined; at = open.pop())
-    for (const from of into.get(at) ?? [])
-      if (!reaching.has(from)) {
-        reaching.add(from);
-        open.push(from);
-      }
-  const dead = new Set(
-    [...states.keys()].filter((index) => !reaching.has(index)),
-  );
-  found.set(view, dead);
-  return dead;
-};
-
 /** The state without a way to rest that `circle` shows; null for none. */
 const deadEndAt = (view: WorkflowView, circle: Circle): number | null =>
-  [...deadEnds(view)].find((index) => shows(view, circle, index)) ?? null;
+  view.no_way_to_rest.find((index) => shows(view, circle, index)) ?? null;
 
 /** The drawn circles the picture marks, by their ids. */
 export const circlesWarnedOf = (
@@ -121,7 +85,7 @@ export const warningSentence = (
 /** What is said above the diagram where a recording can't be ended; nothing
  * where `DeadEndLine` leads to each such state already. */
 export const withoutEndNote = (view: WorkflowView, t: T): string[] =>
-  view.without_end.some(({ state }) => !deadEnds(view).has(state))
+  view.without_end.some(({ state }) => !view.no_way_to_rest.includes(state))
     ? [t("settings.workflow.withoutEnd.note", insert(t))]
     : [];
 
