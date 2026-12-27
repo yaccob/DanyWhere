@@ -56,17 +56,6 @@ jobs:
           gh api "$api/runs/$run" --jq '"packages of run \(.id), \(.head_branch), \(.head_sha)"' | tee -a "$GITHUB_STEP_SUMMARY"
           { echo "run=$run"; echo "arguments=$LOOK_ARGUMENTS"; } >> "$GITHUB_OUTPUT"
 
-  # The script itself, on packages of an earlier state that a run still keeps.
-  rehearsal:
-    name: "rehearsal"
-    uses: ./.github/workflows/linux-x11-look-one.yml
-    with:
-      part: "look"
-      kind: "deb"
-      wm: "xfwm4"
-      packages-run: "50811928127"
-      arguments: "--expect 0.11.1"
-
   look:
     needs: packages
     name: "0.12.0"

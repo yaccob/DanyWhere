@@ -1090,6 +1090,7 @@ describe("post-processing setup: connected", () => {
     );
     mockCommand("getWorkflowsReplacedBy", async () => ({
       layers: ["default"],
+      follows: [],
       undo: null,
     }));
     const choice = {

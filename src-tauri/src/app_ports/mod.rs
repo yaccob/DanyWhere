@@ -19,6 +19,7 @@ pub(crate) mod held_key;
 #[cfg(target_os = "macos")]
 pub(crate) mod insert_service;
 pub(crate) mod key_hints;
+pub(crate) mod key_labels;
 pub(crate) mod key_lock;
 // The first setup's key test (`danywhere_core::key_test`).
 pub(crate) mod key_test;

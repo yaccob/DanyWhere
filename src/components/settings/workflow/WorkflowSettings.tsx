@@ -93,6 +93,8 @@ export const WorkflowSettings: React.FC = () => {
   const [panel, setPanel] = useState<Panel | null>(null);
   /** The tab the defaults open at, where a jump asked for one. */
   const [atTab, setAtTab] = useState<DefaultsTab | undefined>(undefined);
+  /** The value they open at, where a jump asked for one. */
+  const [atField, setAtField] = useState<string | undefined>(undefined);
   const opener = useRef<HTMLElement | null>(null);
   const target = useRef<((circle: number) => void) | null>(null);
   useEffect(() => {
@@ -101,15 +103,16 @@ export const WorkflowSettings: React.FC = () => {
     setPanel(null);
   }, [scopeKey]);
 
-  // A jump from the page "Profile" to a value that stands behind a button
-  // above the diagram opens what holds it. When a dictation is
+  // A jump, from the page "Profile" or a button that leads to a setting, to a
+  // value that stands behind a button above the diagram opens what holds it. When a dictation is
   // post-processed takes the jump there and lights up (`ScopedSetting`); the
   // defaults have no such row and open at the value's tab.
   const jump = useSettingJump((state) => state.jump);
   useEffect(() => {
     const of: Scope = JSON.parse(scopeKey);
     if (!jump || !jumpWaits(jump, Date.now())) return;
-    if (of.kind !== "profile" || jump.profileId !== of.id) return;
+    const profileId = of.kind === "profile" ? of.id : null;
+    if (jump.profileId !== profileId) return;
     if (jump.field === "post_process_mode") {
       setPanel("postProcess");
       return;
@@ -119,8 +122,9 @@ export const WorkflowSettings: React.FC = () => {
     );
     if (!row) return;
     const { claim } = useSettingJump.getState();
-    if (!claim(of.id, [jump.field], jump.entry)) return;
+    if (!claim(profileId, [jump.field], jump.entry)) return;
     setAtTab(row.tab);
+    setAtField(jump.field);
     setPanel("defaults");
   }, [jump, scopeKey]);
 
@@ -481,7 +485,8 @@ export const WorkflowSettings: React.FC = () => {
           ? [t("settings.workflow.grey")]
           : []),
         ...view.left_out.map((entry) => leftOutSentence(entry, os, t)),
-        ...view.hints.map((hint) => hintSentence(hint, os, t)),
+        // One that each of several boxes says stands here once.
+        ...new Set(view.hints.map((hint) => hintSentence(hint, os, t))),
       ]
     : [];
 
@@ -546,6 +551,7 @@ export const WorkflowSettings: React.FC = () => {
             panels={panels}
             onOpen={(next) => {
               setAtTab(undefined);
+              setAtField(undefined);
               showPanel(next);
             }}
           />
@@ -653,6 +659,7 @@ export const WorkflowSettings: React.FC = () => {
                 editing={editing}
                 os={os}
                 startsAt={atTab}
+                startsAtField={atField}
                 onEdit={onPanelEdit}
               />
             ) : (

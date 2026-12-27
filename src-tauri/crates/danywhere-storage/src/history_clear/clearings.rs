@@ -5,10 +5,10 @@
 //! ([`Clearings::at_start`]) at the latest. After a clearing the space goes
 //! back to the disk (`VACUUM`) once no dictation runs.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use log::{info, warn};
@@ -37,8 +37,9 @@ pub struct Clearings {
     /// Told the entries a clearing hid: the History jobs at work on one of
     /// them are cancelled, as when one entry is deleted.
     on_hidden: Arc<OnHidden>,
-    /// The clearings "Undo" can still take back.
-    waiting: Arc<Mutex<HashSet<i64>>>,
+    /// The clearings "Undo" can still take back, each with the moment its
+    /// time is over.
+    waiting: Arc<Mutex<HashMap<i64, Instant>>>,
     /// How many of its steps run now: a hiding, an "Undo", a deletion with
     /// the space given back after it ([`Clearings::at_work`]).
     steps: Arc<AtomicUsize>,
@@ -77,7 +78,7 @@ impl Clearings {
             undo_for,
             idle,
             on_hidden,
-            waiting: Arc::new(Mutex::new(HashSet::new())),
+            waiting: Arc::new(Mutex::new(HashMap::new())),
             steps: Arc::default(),
         }
     }
@@ -104,7 +105,7 @@ impl Clearings {
         self.waiting
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .insert(batch.batch);
+            .insert(batch.batch, Instant::now() + self.undo_for);
         let history = self.history.clone();
         let waiting = self.waiting.clone();
         let steps = self.steps.clone();
@@ -121,7 +122,7 @@ impl Clearings {
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .remove(&number);
-                if due {
+                if due.is_some() {
                     finish(&history, number);
                     give_space_back_when_idle(&history, &*idle);
                 }
@@ -130,22 +131,34 @@ impl Clearings {
     }
 
     /// Takes clearing `batch` back while "Undo" can; how many entries came
-    /// back (none once it was finished).
+    /// back (none once it was finished). One that couldn't be taken back can
+    /// be again until its time is over.
     pub fn undo(&self, batch: i64) -> Result<u32> {
         let _step = Step::begin(&self.steps);
-        let can = self
+        let Some(until) = self
             .waiting
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .remove(&batch);
-        if !can {
+            .remove(&batch)
+        else {
             return Ok(0);
-        }
+        };
         match self.history.undo_clearing(batch) {
             Ok(ids) => Ok(u32::try_from(ids.len()).unwrap_or(u32::MAX)),
             Err(e) => {
-                // It stays hidden, and goes as any clearing does.
-                finish(&self.history, batch);
+                // It stays hidden. Put back under the lock before its time
+                // is over, the thread that waits for that finishes it.
+                let waits = {
+                    let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+                    let waits = Instant::now() < until;
+                    if waits {
+                        waiting.insert(batch, until);
+                    }
+                    waits
+                };
+                if !waits {
+                    finish(&self.history, batch);
+                }
                 Err(e)
             }
         }
@@ -349,6 +362,58 @@ mod tests {
             })
             .unwrap();
         assert!(!clearings.at_work());
+    }
+
+    /// Puts another entry where the cleared one was, so that it can't be
+    /// put back.
+    fn stand_in_its_place(history: &HistoryManager, id: i64) {
+        history
+            .connection_for_a_test()
+            .unwrap()
+            .execute(
+                "INSERT INTO transcription_history (id, file_name, timestamp, title, transcription_text)
+                 VALUES (?1, '', 1, '', '')",
+                [id],
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn an_undo_that_failed_can_be_asked_for_again_within_the_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = history(dir.path());
+        let a = add(&history, "a");
+        let (clearings, _) = clearings(&history, Duration::from_secs(30));
+        let batch = clearings.clear(&all()).unwrap().unwrap();
+        stand_in_its_place(&history, a);
+        assert!(clearings.undo(batch.batch).is_err());
+        assert_eq!(history.clearings_waiting().unwrap(), vec![batch.batch]);
+        assert!(clearings.at_work(), "\"Undo\" can still bring it back");
+        history
+            .connection_for_a_test()
+            .unwrap()
+            .execute("DELETE FROM transcription_history", [])
+            .unwrap();
+        assert_eq!(clearings.undo(batch.batch).unwrap(), 1);
+        assert_eq!(count(&history), 1);
+    }
+
+    #[test]
+    fn an_undo_that_failed_ends_with_the_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let history = history(dir.path());
+        let a = add(&history, "a");
+        let (clearings, _) = clearings(&history, Duration::from_millis(500));
+        let batch = clearings.clear(&all()).unwrap().unwrap();
+        stand_in_its_place(&history, a);
+        assert!(clearings.undo(batch.batch).is_err());
+        let waited = std::time::Instant::now();
+        while clearings.at_work() {
+            assert!(waited.elapsed() < Duration::from_secs(10));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(history.clearings_waiting().unwrap().is_empty());
+        assert_eq!(clearings.undo(batch.batch).unwrap(), 0);
     }
 
     #[test]

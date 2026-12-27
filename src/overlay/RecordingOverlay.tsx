@@ -1243,14 +1243,15 @@ const RecordingOverlay: React.FC = () => {
   }
 
   // ---- DanyWhere: a shortcut of the collected context: what it added or
-  // removed, or why nothing was taken.
+  // removed, or why nothing was taken, in the key hint's pill, since its
+  // sentences are as long.
   if (state === "collected") {
     return (
       <div
         dir={direction}
         className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
       >
-        <LabelPill
+        <KeyHintPill
           label={
             collected ? collectedNoticeText(collected, t, i18n.language) : ""
           }

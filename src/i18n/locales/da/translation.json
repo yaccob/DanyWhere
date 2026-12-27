@@ -225,7 +225,7 @@
       "notAdded": "Ikke tilføjet endnu",
       "added": "Tilføjet. Dine dikteringer kommer nu direkte ind i tekstfeltet.",
       "later": "Senere",
-      "laterHint": "Du kan tilføje den senere under Programindstillinger › Tilgængelighed."
+      "laterHint": "Du kan tilføje den senere under Programindstillinger › Hjælpemidler."
     },
     "shell": {
       "back": "Tilbage",
@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Live-forhåndsvisning",
       "previewTitle": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper",
-      "previewTitleNoOverlay": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper. Overlayet står ikke på »Live« her: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Viser dine ord i Live-overlayet, mens du taler, og skriver dem, når du stopper. Overlayet står ikke på »Live« her: {{path}}.",
       "translate": "Oversætter",
       "translateTitle": "Kan omdanne det, du siger, til engelsk tekst. Slå det til i indstillingerne",
       "wordLists": "Ordlister",
@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Open source-licenser",
-        "description": "Licenserne for DanyWhere og den software, det indeholder",
+        "description": "Licensen for DanyWhere (FSL-1.1-MIT) og licenserne for den software, det indeholder",
         "button": "Vis licenser"
       },
       "basedOn": {
@@ -3033,6 +3033,7 @@
         "unknown-piece-rule": "En regel for brikkerne, som denne version ikke kender.",
         "unknown-prompt": "{{keys}} nævner en prompt, som ikke findes mere; dikteringen efterbehandles uden den.",
         "not-on-this-system": "{{keys}} er ikke registreret på denne computer.",
+        "end-not-on-linux": "På Linux afslutter {{keys}} aldrig optagelsen her: Under en optagelse hører DanyWhere der kun taster, der også starter en. Brug den samme tast til at starte og afslutte.",
         "insert-before-post-process": "{{keys}} indsætter teksten, før den er efterbehandlet.",
         "instruction-as-dictation": "{{keys}} starter en talt instruktion, men denne profil efterbehandler aldrig: den optager en almindelig diktering.",
         "pieces-in-part": "Reglerne for brikkerne er kun delvist sat; fabrikkens udfylder resten.",
@@ -3093,7 +3094,6 @@
         "removeCommand": "Fjern {{command}}",
         "notEditable": "Denne arbejdsgang er skrevet af en nyere DanyWhere eller kan ikke læses, så den kan ikke ændres her.",
         "notRunning": "Denne ændrede arbejdsgang kører ikke her (den har en fejl eller blev lavet med andre indstillinger); indtil da kører genvejene fra listerne.",
-        "linuxEnds": "På Linux registrerer DanyWhere under en optagelse ingen egne taster ud over start- og holdetasterne: En afslutning flyttet til en anden tast virker der kun på en start- eller holdetast.",
         "failed": "Ændringen kunne ikke gennemføres.",
         "tooSoon": "Den anden ændring kom for hurtigt efter den første og er ikke gemt. Lav den igen.",
         "told": {
@@ -3147,6 +3147,7 @@
         },
         "unnamed": "Ikke gemt: En tast, der starter, skærer eller afslutter en optagelse, skal gøre, hvad en af de eksisterende taster gør (vælg det under “Gør”).",
         "keyNotTaken": "Ikke gemt: Den brugte tastaturimplementering kan ikke registrere den tast på denne computer.",
+        "endNotOnLinux": "Ikke gemt: På Linux ville {{keys}} aldrig afslutte optagelsen, for under en optagelse hører DanyWhere der kun taster, der også starter en. Brug den samme tast til at starte og afslutte.",
         "keyOfShortcut": "Ikke gemt: den tast hører til genvejen “{{name}}”; ét tryk ville udløse begge.",
         "keyOfProfileShortcut": "Ikke gemt: I profilen “{{profile}}”, som følger denne arbejdsgang, hører denne tast til genvejen “{{name}}”; ét tryk ville udløse begge.",
         "stepsNotCarriedOut": "Denne afslutning kan ikke udføre disse trin. Stop, genkendelse og historik forbliver som de er, og indsæt, skrivning og taster kommer efter dem.",
@@ -3350,6 +3351,18 @@
         "title": "Erstat den ændrede arbejdsgang?",
         "ask": "Denne ændring erstatter en arbejdsgang, du selv har ændret, og dine ændringer i den går tabt. Det gælder:",
         "yes": "Erstat"
+      },
+      "followsNow": {
+        "title": "Følge grundindstillingernes arbejdsgang?",
+        "ask": "Denne ændring fjerner det sidste, der gav profilen “{{profile}}” sin egen arbejdsgang. Derefter følger den grundindstillingernes arbejdsgang, og derfra kommer så:",
+        "changes": {
+          "holdMs": "Holdetiden: {{ms}} ms i stedet for {{was}} ms.",
+          "keys": "Hvad disse taster gør: {{keys}}.",
+          "commands": "Hvad kommandoerne udefra gør.",
+          "defaults": "Reglerne for brikker og tidligere diktater.",
+          "otherwise": "Noget andet i arbejdsgangen, for eksempel hvor en boks fører hen."
+        },
+        "yes": "Følg grundindstillingerne"
       },
       "checkNames": {
         "goesTo": "Tjek navne – teksten går til {{who}}",

@@ -17,12 +17,19 @@ import {
 import { saving } from "@/lib/fieldSaves";
 import { inTurn } from "@/lib/inTurn";
 import { keyCaptureRuns } from "@/lib/keyCapture";
-import { placeOfScope, type Scope } from "@/lib/profileScope";
+import {
+  placeOfScope,
+  scopeValues,
+  type LayeredSettings,
+  type Scope,
+} from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import { wantsUndo } from "@/lib/windowKeys";
 import { forgetDrafts } from "@/stores/scopedDraftStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import {
   askBeforeReplacing,
+  asksAbout,
   useWorkflowGuard,
 } from "@/stores/workflowGuardStore";
 import type { Renamed } from "./followPicture";
@@ -61,7 +68,7 @@ const ONE_PRESS = 1000;
 const askBeside = async (scope: Scope, change: PlannedChange) =>
   scope.kind === "defaults"
     ? askBeforeReplacing([change])
-    : { layers: [], undo: [] };
+    : { layers: [], follows: [], undo: [] };
 
 /** Whether `change` is made in the layer named by `scopeKey`. */
 const isMadeIn = (change: PlannedChange, scopeKey: string): boolean => {
@@ -157,6 +164,26 @@ export const useWorkflowChanges = ({
     setMessage(null);
   }, [scopeKey, setUndos]);
 
+  // An undo puts the whole workflow of then back, with when a dictation was
+  // post-processed: once that is stored otherwise, wherever it was chosen,
+  // none from before is left. One of the page's own changes may bring it
+  // along and leaves them; it is read before that one's turn is over.
+  useEffect(() => {
+    const read = () =>
+      scopeValues(
+        (useSettingsStore.getState().settings ?? {}) as LayeredSettings,
+        JSON.parse(scopeKey),
+      )?.post_process_mode;
+    let stored = read();
+    return useSettingsStore.subscribe((now, before) => {
+      // One still on its way to the program may be refused.
+      const asked = Object.values(now.shownValues).some((v) => !v.answered);
+      if (asked || now.settings === before.settings) return;
+      if (read() !== stored && underWay.current === 0) setUndos(() => []);
+      stored = read();
+    });
+  }, [scopeKey, setUndos]);
+
   /** Says what came of a change. */
   const say = useCallback(
     (text: string, refused: boolean, inCommands = false) => {
@@ -204,7 +231,7 @@ export const useWorkflowChanges = ({
         if (from !== "undo" && undo != null)
           setUndos((before) => [
             ...before,
-            beside.layers.length > 0
+            asksAbout(beside)
               ? { replaced: beside.undo }
               : {
                   edit: undo,
@@ -332,11 +359,12 @@ export const useWorkflowChanges = ({
       }
       replaced();
       if (layer.current !== scopeKey) return true;
-      const undone = beside.layers.length > 0 ? beside.undo : answer.data;
+      const undone = asksAbout(beside) ? beside.undo : answer.data;
       setUndos((before) => [...before, { replaced: undone }]);
       close();
       toRest();
       say(done, false);
+      await useSettingsStore.getState().refreshSettings();
       return true;
     } catch {
       refused(null);
@@ -382,6 +410,7 @@ export const useWorkflowChanges = ({
       close();
       say(t("settings.workflow.edit.told.undone"), false);
       replaced();
+      await useSettingsStore.getState().refreshSettings();
       return true;
     } catch {
       say(t("settings.workflow.edit.failed"), true);

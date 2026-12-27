@@ -9,6 +9,7 @@ import {
 } from "@/lib/utils/theme";
 import { keepPage } from "@/lib/keepPage";
 import { loadUserTheme } from "@/lib/loadUserTheme";
+import { followKeyLabels } from "@/lib/followKeyLabels";
 import { events } from "@/bindings";
 import "@/i18n";
 
@@ -21,6 +22,8 @@ syncThemeFromSettings();
 void events.themeChanged.listen((event) => applyTheme(event.payload));
 // DanyWhere: the user's theme file, after the built-in styles.
 loadUserTheme();
+// DanyWhere: the keys it names are called what is printed on them.
+followKeyLabels();
 
 // The overlay floats over other apps, so a stray right-click must not open the
 // webview's default menu (Reload, Save as, Print, ...). Kept in dev for Inspect.

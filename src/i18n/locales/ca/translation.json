@@ -492,7 +492,7 @@
     "tags": {
       "preview": "Vista prèvia en directe",
       "previewTitle": "Mostra les paraules a la finestra superposada En directe mentre parleu i les escriu quan acabeu",
-      "previewTitleNoOverlay": "Mostra les paraules a la finestra superposada En directe mentre parleu i les escriu quan acabeu. Aquí la finestra superposada no està a «En directe»: {{page}} › {{group}} › {{setting}}.",
+      "previewTitleNoOverlay": "Mostra les paraules a la finestra superposada En directe mentre parleu i les escriu quan acabeu. Aquí la finestra superposada no està a «En directe»: {{path}}.",
       "translate": "Tradueix",
       "translateTitle": "Pot convertir el que digueu en text en anglès. Activeu-ho a la configuració",
       "wordLists": "Llistes de paraules",
@@ -2709,7 +2709,7 @@
       },
       "licenses": {
         "title": "Llicències de codi obert",
-        "description": "Les llicències del DanyWhere i del programari que inclou",
+        "description": "La llicència del DanyWhere (FSL-1.1-MIT) i les llicències del programari que inclou",
         "button": "Mostra les llicències"
       },
       "basedOn": {
@@ -3033,6 +3033,7 @@
         "unknown-piece-rule": "Una regla de les peces que aquesta versió no coneix.",
         "unknown-prompt": "{{keys}} indica un prompt que ja no hi és; el dictat es postprocessa sense.",
         "not-on-this-system": "{{keys}} no està registrada en aquest ordinador.",
+        "end-not-on-linux": "A Linux, {{keys}} no acaba mai l'enregistrament aquí: durant un enregistrament, DanyWhere només hi sent les tecles que també n'inicien un. Fes servir la mateixa tecla per iniciar i acabar.",
         "insert-before-post-process": "{{keys}} insereix el text abans de postprocessar-lo.",
         "instruction-as-dictation": "{{keys}} inicia una instrucció dita, però aquest perfil mai no fa postprocessament: enregistra un dictat normal.",
         "pieces-in-part": "Les regles de les peces només estan definides en part; les de fàbrica completen la resta.",
@@ -3093,7 +3094,6 @@
         "removeCommand": "Elimina {{command}}",
         "notEditable": "Aquest flux de treball l'ha escrit un DanyWhere més nou o no es pot llegir, així que aquí no es pot canviar.",
         "notRunning": "Aquest flux de treball canviat no s'executa aquí (té un error o es va fer amb altres paràmetres); mentrestant s'executen les tecles de les llistes.",
-        "linuxEnds": "A Linux, DanyWhere no registra durant un enregistrament cap tecla pròpia a part de les d'inici i de manteniment: un final mogut a una altra tecla només hi funciona en una tecla d'inici o de manteniment.",
         "failed": "No s'ha pogut fer el canvi.",
         "tooSoon": "El segon canvi ha arribat massa aviat després del primer i no s'ha desat. Torna'l a fer.",
         "told": {
@@ -3147,6 +3147,7 @@
         },
         "unnamed": "No desat: una tecla que inicia, talla o acaba un enregistrament ha de fer el que fa una de les tecles existents (tria-ho a «Fa»).",
         "keyNotTaken": "No desat: la gestió del teclat en ús no pot registrar aquesta tecla en aquest ordinador.",
+        "endNotOnLinux": "No desat: a Linux, {{keys}} no acabaria mai l'enregistrament, perquè durant un enregistrament DanyWhere només hi sent les tecles que també n'inicien un. Fes servir la mateixa tecla per iniciar i acabar.",
         "keyOfShortcut": "No s'ha desat: aquesta tecla pertany a la drecera «{{name}}»; una sola pulsació activaria totes dues.",
         "keyOfProfileShortcut": "No s'ha desat: al perfil «{{profile}}», que segueix aquest flux de treball, aquesta tecla pertany a la drecera «{{name}}»; una pulsació activaria totes dues.",
         "stepsNotCarriedOut": "Aquest final no pot executar aquests passos. Aturar, reconèixer i l'historial es queden com estan, i inserir, escriure i les tecles venen després.",
@@ -3350,6 +3351,18 @@
         "title": "Voleu substituir el flux de treball modificat?",
         "ask": "Aquest canvi substitueix un flux de treball que heu modificat vós mateix, i se'n perden les modificacions. Afecta:",
         "yes": "Substitueix"
+      },
+      "followsNow": {
+        "title": "Voleu seguir el flux de treball de la configuració bàsica?",
+        "ask": "Aquest canvi treu al perfil «{{profile}}» l'última cosa que li donava un flux de treball propi. Després segueix el de la configuració bàsica, i d'allà venen llavors:",
+        "changes": {
+          "holdMs": "El temps de manteniment: {{ms}} ms en lloc de {{was}} ms.",
+          "keys": "El que fan aquestes tecles: {{keys}}.",
+          "commands": "El que fan les ordres externes.",
+          "defaults": "Les regles per a les peces i els dictats anteriors.",
+          "otherwise": "Una altra cosa del flux de treball, per exemple, on porta un requadre."
+        },
+        "yes": "Segueix la configuració bàsica"
       },
       "checkNames": {
         "goesTo": "Comprova els noms – el text va a {{who}}",

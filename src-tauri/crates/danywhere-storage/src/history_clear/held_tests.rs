@@ -399,6 +399,7 @@ fn a_dictation_is_saved_after_a_step_beside_which_nothing_can_be_read() {
 
 mod other_writes;
 mod read_back;
+mod version_back;
 
 /// Two dictations in one window, and what a third's post-processing asks
 /// History about them before its text goes in.

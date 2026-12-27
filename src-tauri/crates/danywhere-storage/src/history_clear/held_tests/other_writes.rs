@@ -64,6 +64,8 @@ struct OtherWrite {
     /// Whether it says so when the entry is gone; one that has nothing to
     /// do then does not.
     says_gone: bool,
+    /// Whether a hidden entry keeps it, to say it once "Undo" brings it back.
+    kept_hidden: bool,
 }
 
 const fn other(
@@ -76,6 +78,7 @@ const fn other(
         write,
         landed,
         says_gone: true,
+        kept_hidden: false,
     }
 }
 
@@ -113,18 +116,22 @@ const WRITES: [OtherWrite; 14] = [
             selection.is_some_and(|selection| selection.sent_at.is_some())
         },
         says_gone: false,
+        kept_hidden: false,
     },
     OtherWrite {
         name: "context",
         write: |history, id| JobHistory::record_context(history, id, &[], Some(&[])),
         landed: |history, id| entry(history, id).window_context.context_requested,
         says_gone: false,
+        kept_hidden: false,
     },
-    other(
-        "failed request",
-        |history, id| JobHistory::add_failed_request(history, id, &FailedRequest::new(1)),
-        |history, id| record(history, id).failed_requests.len() == 1,
-    ),
+    OtherWrite {
+        name: "failed request",
+        write: |history, id| JobHistory::add_failed_request(history, id, &FailedRequest::new(1)),
+        landed: |history, id| record(history, id).failed_requests.len() == 1,
+        says_gone: false,
+        kept_hidden: true,
+    },
     other(
         "failed step",
         |history, id| {
@@ -154,6 +161,7 @@ const WRITES: [OtherWrite; 14] = [
         },
         landed: |history, id| !record(history, id).not_transcribed,
         says_gone: false,
+        kept_hidden: false,
     },
     other(
         "transcribed again by a redo",
@@ -237,6 +245,7 @@ fn what_a_clearing_took_isn_t_made_again_by_a_write_that_waited_for_it() {
                  name,
                  write,
                  says_gone,
+                 kept_hidden,
                  ..
              }| {
                 scope.spawn(move || {
@@ -255,7 +264,8 @@ fn what_a_clearing_took_isn_t_made_again_by_a_write_that_waited_for_it() {
                     assert_eq!(files(&history), Vec::<String>::new(), "{name}");
                     let batch = history.clearings_waiting().unwrap()[0];
                     assert_eq!(history.undo_clearing(batch).unwrap(), [id], "{name}");
-                    assert!(entry(&history, id) == before, "{name}: changed");
+                    let unchanged = entry(&history, id) == before;
+                    assert!(unchanged != kept_hidden, "{name}: {unchanged}");
                     (said != expected).then(|| format!("{name}: {said:?}"))
                 })
             },

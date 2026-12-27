@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { EditableExit, WorkflowEditing } from "@/bindings";
+import type { WorkflowEditing } from "@/bindings";
 import {
   scopeValues,
   type LayeredSettings,
@@ -41,10 +41,6 @@ export interface FieldProps {
   onCapturing: (capturing: boolean) => void;
   onClose: () => void;
 }
-
-/** Whether a person added `exit` on the page: the exits made from the lists
- * are named otherwise (`edit::is_added`). */
-const isAdded = (exit: EditableExit) => /^w\d+$/.test(exit.id);
 
 /** What of a field is opened: at a box the steps, by their place, and the
  * part one needs less often, at a circle the rows of its commands. */
@@ -197,12 +193,6 @@ export const BoxField: React.FC<
       )}
       {first.on === "press" && first.from !== 0 && first.keys && (
         <TakesFromTyping keys={first.keys} os={os} />
-      )}
-      {/* An end on another key than a start or hold key isn't registered
-          during a recording there, one a person added is
-          (`workflow/registration.rs`, `keys_a_person_put`). */}
-      {os === "linux" && first.end !== null && !isAdded(first) && (
-        <p className="text-ink-2">{t("settings.workflow.edit.linuxEnds")}</p>
       )}
       {[...(box.muted ? [t("settings.workflow.greyBox")] : []), ...notes].map(
         (note) => (

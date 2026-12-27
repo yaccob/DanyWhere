@@ -88,13 +88,13 @@ describe("the pill's room", () => {
     expect(keyHintPill(2000).width).toBe(OVERLAY_WINDOW.live - 2);
   });
 
-  test("the window is overlay.rs's for the key hint", () => {
+  test("the window is overlay.rs's for the key hint and the pieces' notice", () => {
     const source = readFileSync(
       new URL("../../src-tauri/src/overlay.rs", import.meta.url),
       "utf8",
     );
     expect(source).toMatch(
-      /state == KEY_HINT_STATE \{\s*\(OVERLAY_STREAM_WIDTH, OVERLAY_KEY_HINT_HEIGHT\)/,
+      /matches!\(state, KEY_HINT_STATE \| "collected"\) \{\s*\(OVERLAY_STREAM_WIDTH, OVERLAY_KEY_HINT_HEIGHT\)/,
     );
   });
 });
@@ -135,14 +135,32 @@ describe("every language fits", () => {
 
   for (const locale of locales) {
     test(`${locale}: each sentence on at most two lines`, () => {
-      const { overlay, tray } = JSON.parse(
+      const { overlay, tray, settings } = JSON.parse(
         readFileSync(new URL(`${locale}/translation.json`, root), "utf8"),
       );
+      // What a shortcut of the collected context says, with an application's
+      // long name and the longest forms of the numbers. Why this desktop
+      // gives no selection is longer than two lines in most languages.
+      const longest = (key: string, n: string): string =>
+        Object.entries<string>(settings.collectedContext)
+          .filter(([name]) => name.startsWith(`${key}_`))
+          .map(([, text]) => text.replace("{{n}}", n))
+          .reduce((a, b) => (b.length > a.length ? b : a));
+      const collected = Object.entries<string>(overlay.collected)
+        .filter(([key]) => key !== "noPrimarySelection")
+        .map(([key, text]): [string, string] => [
+          `collected.${key}`,
+          text
+            .replace("{{app}}", "Visual Studio Code")
+            .replace("{{chars}}", longest("characters", "12,345"))
+            .replace("{{pieces}}", longest("pieces", "12")),
+        ]);
       const texts: [string, string][] = [
         ["tooShort", overlay.keyHint.tooShort],
         ["elevated", overlay.keyHint.elevated],
         ["keepsRunningInTray", tray.keepsRunningInTray],
         ["keepsRunning", tray.keepsRunning],
+        ...collected,
       ];
       for (const [key, text] of texts) {
         expect(typeof text).toBe("string");

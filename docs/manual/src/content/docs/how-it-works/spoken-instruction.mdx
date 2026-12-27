@@ -52,9 +52,9 @@ You can also give an instruction without any text. Tap the instruction shortcut 
 
 ## Rework a text from any app
 
-Select the text and press **Add to Text** (<kbd>⌃⇧T</kbd>): it becomes a piece of the text. Start a recording and tap the instruction shortcut right away, without dictating anything. Then say what should happen to it, such as “translate this into English” or “as a list”. Your pieces of the text are what the instruction works on, and the result goes in where the cursor is, as typed text does: select the original before you end, and the result replaces it; click below it, and a translation goes under the original. Once the result is in, the pieces stay, **Disabled**: a dictation leaves them out, but the same instruction alone works on all of them again, for a second try where the first went in the wrong place; where no result comes, they stay enabled for the next try. [Setting up post-processing](../post-processing/#pieces-of-the-text) says more about pieces of the text.
+Select the text and press **Add to Text** (<kbd>⌃⇧T</kbd> on a Mac, <kbd>Alt+Shift+X</kbd> on Windows and Linux): it becomes a piece of the text. Start a recording and tap the instruction shortcut right away, without dictating anything. Then say what should happen to it, such as “translate this into English” or “as a list”. Your pieces of the text are what the instruction works on, and the result goes in where the cursor is, as typed text does: select the original before you end, and the result replaces it; click below it, and a translation goes under the original. Once the result is in, the pieces stay, **Disabled**: a dictation leaves them out, but the same instruction alone works on all of them again, for a second try where the first went in the wrong place; where no result comes, they stay enabled for the next try. [Setting up post-processing](../post-processing/#pieces-of-the-text) says more about pieces of the text.
 
-Pieces of the text go along whichever shortcut ends the dictation, as **Take text pieces along** says, which is on out of the box. A dictation never reads what you have selected; only **Add to Text** and **Add to Context** do. On Windows DanyWhere can't add pieces yet, nor under GNOME with Wayland, which lets no app read the highlighted text.
+Pieces of the text go along whichever shortcut ends the dictation, as **Take text pieces along** says, which is on out of the box. A dictation never reads what you have selected; only **Add to Text** and **Add to Context** do. Under GNOME with Wayland, which lets no app read the highlighted text, DanyWhere can't add pieces.
 
 :::caution
 If no text comes back, the notice **Instruction Gave No Text** says so: that your pieces went along and the answer was empty, or that there was nothing to work on, with the key that adds a piece.
@@ -107,7 +107,7 @@ The History keeps the instruction with the dictation. Under the text, **Spoken i
 [History](../history/) shows the rest of an entry.
 
 :::note[Linux]
-On Linux, DanyWhere can't take a combination only while a recording runs. So an instruction shortcut works there only with the combination of a start or hold shortcut, out of the box <kbd>Ctrl+Alt+Shift+Space</kbd>, the second hold shortcut: without a recording it records while held, during one it switches to the instruction. The settings refuse another combination for it there.
+On Linux, DanyWhere can't take a combination only while a recording runs. So an instruction shortcut works there only with the combination of a start or hold shortcut, out of the box <kbd>Ctrl+Alt+Shift+Space</kbd>, the second hold shortcut: without a recording it records while held, during one it switches to the instruction. On another combination, its box on the page **Workflow** is grey and dashed and does nothing there.
 :::
 
 ## Next

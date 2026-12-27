@@ -112,7 +112,8 @@ const writeNow = async (
 const write: typeof writeNow = (...args) => saving(writeNow(...args));
 
 /** Makes `planned`, a change of `field`, with `make`; where it would replace
- * a workflow the person changed, only after they said so. */
+ * a workflow the person changed, or a profile would follow the defaults'
+ * and lose more with it, only after they said so. */
 const guarded = (
   field: string,
   planned: PlannedChange,
@@ -250,7 +251,7 @@ export const removeEntry = (scope: Scope, field: string, entryId: string) =>
 
 /** Runs a coupling command (reset, hold, …) and refreshes the settings.
  * `planned` says what it changes, and where that replaces a workflow the
- * person changed, they are asked first. */
+ * person changed or takes a profile's own from it, they are asked first. */
 export const runCoupling = (
   command: () => Promise<Outcome>,
   planned: PlannedChange[] = [],

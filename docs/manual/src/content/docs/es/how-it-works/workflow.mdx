@@ -52,6 +52,8 @@ Un perfil sin atajos propios sigue el flujo de trabajo de la configuración bás
 
 En cuanto cambias el flujo de trabajo en la página de un perfil, el perfil tiene un flujo de trabajo propio, y en lugar de esa frase la página lo dice. Lo mismo ocurre si tiene teclas propias, o una elección propia de **Post procesamiento** encima del diagrama. Un flujo de trabajo cambiado en el diagrama cuenta entre los **Valores propios** del perfil, y **Página a ajustes básicos** lo devuelve al de la configuración básica después de preguntar. Lo conserva, aunque sea igual al de la configuración básica, hasta que deshagas ese cambio o elijas **Imagen inicial** o **Página a ajustes básicos**.
 
+Si quitas lo último propio que un perfil tiene, una tecla, la elección de **Post procesamiento** o la comprobación de los nombres, vuelve a seguir el flujo de trabajo de la configuración básica. Si con ello cambiara algo más, por ejemplo el tiempo de pulsación, DanyWhere pregunta antes y lo nombra; **Cancelar** deja todo como estaba.
+
 ## Empezar con una plantilla
 
 No tienes que construir un flujo de trabajo recuadro a recuadro. **Plantilla…**, encima del diagrama, ofrece tres flujos de trabajo completos, cada uno con las teclas de este ordenador:
@@ -84,7 +86,7 @@ Un recuadro o un círculo se cambia allí donde está: haz clic en él y al lado
    - **El tiempo de pulsación,** en un recuadro con **mantener pulsado**: cuánto tiene que estar pulsada la tecla. **para todos** lo cambia en todos esos recuadros, **solo aquí** le da a este recuadro un tiempo propio.
    - **Los pasos:** están en el campo como en el recuadro, uno por línea. **×** quita un paso, las flechas lo mueven y **Añadir un paso** añade uno. Haz clic en un paso para ver qué hace y qué puedes ajustar en él.
    - **Adónde lleva:** elige otro círculo en **Lleva a**, o haz clic en **Elegir en el diagrama** y luego en el círculo. Mientras eliges, el campo es una sola línea, para no tapar ningún círculo.
-   - **El recuadro mismo:** **Quitar salida** lo quita.
+   - **El recuadro mismo:** **Quitar salida** lo quita. No quites el recuadro **soltar** de una tecla que mantienes pulsada: sin él, una grabación puede seguir después de soltar la tecla, y una tecla que solo inicia al mantenerla pulsada ya no inicia nada. **Cancelar** en el menú de la bandeja termina esa grabación sin su texto. Si ha ocurrido, vuelve a añadir el recuadro o recupera el flujo de trabajo con **Estado anterior**.
    - En **Más** está lo que necesitas menos a menudo: el **Evento**, el nombre, los pasos que no están en ningún recuadro y las piezas.
 3. Cierra el campo con su cruz, con <kbd>Esc</kbd> o con un clic junto a los recuadros. Lo que hayas escrito en él se guarda.
 
@@ -97,13 +99,13 @@ Para añadir un camino desde un círculo, haz clic en el círculo, o en **Añadi
 - **Mientras no se graba nada**, en reposo o en un estado al que una tecla solo cambia, la tecla cambia a otro estado o inicia una grabación de texto o de instrucción. Más en [Cambiar de estado con una tecla](#cambiar-de-estado-con-una-tecla).
 - **Durante una grabación** la salida no hace nada o hace lo que hace otra salida de ese círculo. Si allí eliges **un círculo nuevo** en **Lleva a**, necesita también una tecla de vuelta al reposo. Una tecla que corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda.
 
-**Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. Está en el campo de cada uno de esos recuadros y, para todo el flujo de trabajo, en **Valores predeterminados…**, en la pestaña **Tiempo**.
+**Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. Está en el campo de cada uno de esos recuadros y, para todo el flujo de trabajo, como **Umbral de pulsación** en **Valores predeterminados…**, en la pestaña **Tiempo**.
 
 Con los **comandos desde fuera**, otro programa o un script controla DanyWhere sin ninguna tecla, por ejemplo un atajo de tu escritorio o un botón de otro dispositivo. Inicia DanyWhere con `--toggle-transcription` o `--toggle-post-process`; en reposo eso inicia una grabación del texto, y en cualquier círculo donde se vea una grabación, la completa. El diagrama no los dibuja. Haz clic en un círculo y abre **Comandos desde fuera** al final de su campo: allí eliges el comando y adónde lleva, lo quitas o añades otro con **Añadir un comando**. Los comandos en círculos que el diagrama no muestra están en el campo del círculo 0, en una fila propia.
 
 Los pasos que hacen de cada final lo que es se quedan en gris y no se pueden quitar. La página rechaza un cambio tras el cual una grabación ya no podría terminar, o una tecla haría dos cosas en un mismo círculo. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** en **Más**; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
 
-**Deshacer**, encima del diagrama, o <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> en Windows y Linux) revierte tus cambios uno a uno, mientras sigas en la página. **Imagen inicial**, en **Plantilla…**, vuelve al principio:
+**Deshacer**, encima del diagrama, o <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> en Windows y Linux) revierte tus cambios uno a uno, mientras sigas en la página. En cuanto eliges otra opción en **Post procesamiento**, Deshacer ya no revierte lo que cambiaste antes. **Imagen inicial**, en **Plantilla…**, vuelve al principio:
 
 - En la **configuración básica**, tras una pregunta, recupera el flujo de trabajo de fábrica. Los atajos de inicio, mantener, fin e instrucción de la configuración básica también vuelven a los de fábrica.
 - En un **perfil**, recupera el flujo de trabajo de la configuración básica. Si el perfil tiene un flujo de trabajo o atajos propios, o ha desactivado alguno, pregunta antes.
@@ -196,7 +198,7 @@ Donde la página sabe que las teclas no pueden funcionar como están dibujadas, 
 - Con **Implementación del teclado** en **Ninguna**, en **Configuración de la aplicación › Accesibilidad**, DanyWhere no registra ninguna tecla. Las teclas del diagrama no hacen nada entonces; solo los comandos desde fuera inician y completan una grabación. Aun así puedes cambiar cada recuadro y cada círculo; en cuanto vuelvas a elegir una implementación, las teclas funcionan como las muestra el diagrama.
 
 :::caution[Linux]
-En Linux, DanyWhere no registra durante una grabación teclas propias aparte de las de inicio y mantener. Un fin que mueves a otra tecla solo funciona allí en una tecla de inicio o mantener. El campo de un recuadro así también lo dice. Una salida que añades tú es distinta: su tecla funciona también allí.
+En Linux, DanyWhere solo oye durante una grabación las teclas que también inician una, al tocarlas o mantenerlas. Por eso la página no acepta allí un fin en otra tecla y dice por qué: usa la misma tecla para iniciar y terminar. Un flujo de trabajo que ya tiene un fin así, traído de otro ordenador por ejemplo, se queda como está; el campo del recuadro dice que su tecla no hace nada allí. En un flujo de trabajo con un estado al que [cambia una tecla](#cambiar-de-estado-con-una-tecla), un fin funciona también en Linux en una tecla propia.
 :::
 
 ## Siguiente

@@ -119,12 +119,14 @@ fn kept_before(failure: Option<&str>, timestamp: i64, server_was_set: bool) -> V
 /// the read to the write, so two that end at once both stay. An entry from
 /// before they were kept keeps what its failure tells first. A list this
 /// build can't read (a later build's) is left as it is, without this one.
+/// An entry a clearing hides now, its trash can too, says it once it is back.
 pub fn add_failed_request(conn: &Connection, id: i64, request: &FailedRequest) -> Result<()> {
     let transaction =
         rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)?;
+    let table = crate::history_clear::table_of(&transaction, id)?;
     let stored: Option<String> = transaction
         .query_row(
-            &format!("SELECT {FAILED_REQUESTS_COLUMN} FROM transcription_history WHERE id = ?1"),
+            &format!("SELECT {FAILED_REQUESTS_COLUMN} FROM {table} WHERE id = ?1"),
             params![id],
             |row| row.get(0),
         )
@@ -141,14 +143,15 @@ pub fn add_failed_request(conn: &Connection, id: i64, request: &FailedRequest) -
             }
         },
         // What reading the entry tells of a failure kept before.
-        None => HistoryManager::entry_with_conn(&transaction, id)?
+        None => HistoryManager::entry_in(&transaction, table, id)?
+            .ok_or_else(|| crate::history::entry_gone(id))?
             .dictation
             .map(|record| record.failed_requests)
             .unwrap_or_default(),
     };
     requests.push(request.clone());
     transaction.execute(
-        &format!("UPDATE transcription_history SET {FAILED_REQUESTS_COLUMN} = ?1 WHERE id = ?2"),
+        &format!("UPDATE {table} SET {FAILED_REQUESTS_COLUMN} = ?1 WHERE id = ?2"),
         params![serde_json::to_string(&requests)?, id],
     )?;
     transaction.commit()?;
@@ -261,9 +264,11 @@ impl HistoryManager {
     pub fn add_failed_request(&self, id: i64, request: &FailedRequest) -> Result<()> {
         let entry = self.write(|conn| {
             add_failed_request(conn, id, request)?;
-            HistoryManager::entry_with_conn(conn, id)
+            Ok(HistoryManager::entry_if_there(conn, id)?)
         })?;
-        self.emit_entry(&entry);
+        if let Some(entry) = &entry {
+            self.emit_entry(entry);
+        }
         Ok(())
     }
 

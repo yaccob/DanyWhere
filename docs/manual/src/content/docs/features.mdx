@@ -8,13 +8,13 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 ## Ending a dictation
 
 - **Decide at the end what happens to a dictation.** A recording starts with a start shortcut and ends with an end shortcut of your choice. Each end has a key combination of its own, and its steps say what follows the text and whether earlier dictations go along as context.
-- **One diagram for all your keys:** the page **Workflow** shows what each start, hold, instruction and end shortcut does, as many of each as you like, and lets you change a key, its steps or where it leads. One combination can start with a tap and record while held. Three templates give you a whole workflow at once.
+- **One diagram for all your keys:** the page **Workflow** shows what each start, hold, instruction and end shortcut does, as many of each as you like, and lets you change a key, its steps or where it leads. One combination can start with a tap and record while held. Three templates give you a whole workflow at once, **Find** leads you to a box, and the whole diagram works with the keyboard too. A key can also only switch to another state, in which your keys mean something else.
 - **Post-process with the key that ends.** Give an end or a hold shortcut's release the step **post-process**, and a dictation that ends with it is polished by your prompts, with no instruction to speak.
 - **One combination in a new installation:** <kbd>⌃ Space</kbd> on a Mac, <kbd>Ctrl+Space</kbd> on Windows, <kbd>Ctrl+Alt+Space</kbd> on Linux. Tap it, speak and tap it again, and the text is post-processed; hold it while you speak and let go, and the text goes in as you said it. On a Mac a space follows the text.
 - **Hold or tap.** Hold a hold shortcut while you speak, or tap a start shortcut to start and tap again to stop. On a Mac with Accessibility, a short tap on a key that only holds reaches the app in front as usual, so even <kbd>Space</kbd> can be a hold shortcut; elsewhere such a tap does nothing.
 - **Text and a key press after the dictation.** An end's steps can append text, such as a space or a new line, and then press a key such as Enter.
 
-[Start, hold, instruction and end shortcuts](../how-it-works/start-and-end-shortcuts/) explains all of this.
+[Start, hold, instruction and end shortcuts](../how-it-works/start-and-end-shortcuts/) explains all of this, and [Workflow](../how-it-works/workflow/) the diagram.
 
 ## The spoken instruction
 
@@ -56,12 +56,13 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 ## History
 
 - **One line per dictation, grouped by day.** Each entry is a line with its time, app, the beginning of its text and icons for what it holds; a click opens it in place. **Detailed** opens them all. In a wide window the entry stands beside the list.
-- **Every edit kept as a version.** Each entry is a stack of versions with its result on top. Post-processing, your own edit and transcribing again add a version on top and delete nothing, and you can move and delete versions.
+- **Every edit kept as a version.** Each entry is a stack of versions with its result on top. Post-processing, your own edit and transcribing again add a version on top and delete nothing, and you can move and delete versions; **Undo** brings a deleted one back.
 - **Edit and post-process later.** Click into the text to edit it. The wand post-processes the version you see, with the profile's prompts or any single prompt, long after the dictation too. In its menu, **With an Instruction …** adds an instruction of your own, typed or dictated, to the profile's prompts. Each entry names the speech model that transcribed it.
 - **How this version was made.** Under a post-processed version, a line names its prompts and the instruction it ran with, and the profile. The line below says what left this computer and to which provider and model, and **Show what was sent** opens each request in its parts, or whole, exactly as it went out.
 - **What became of the context.** A post-processed entry says, once you open it, how many earlier dictations went along, from this window or from this app, or why none did.
 - **A selected text from before stays with its dictation.** Where an earlier version sent the selected text along as context, the entry keeps it, and the wand and **Re-transcribe** send it along again, as a piece of the context with the app it came from.
-- **Transcribe a file.** Choose **Transcribe File** in the History, or drop an audio or video file onto DanyWhere's window. Its transcript lands in the History.
+- **Transcribe a file.** Choose **Transcribe File** in the History, or drop an audio or video file onto the History's window. Its transcript lands there.
+- **Another app for an entry.** If a dictation went into the wrong app, give its entry the right app and window afterwards.
 - **An editor to write in.** A window of its own for typing and dictating a longer text before it goes anywhere else. It keeps its text until you delete it. [The editor](../how-it-works/history/#the-editor) explains it.
 - **Search the whole History,** every version included, with match case, whole words and regular expressions, and filter by app and by window title (on Linux only DanyWhere's own windows) or by file name, each in a field of its own that lists what your History has and narrows as you type. A click on an entry's app or on its window title shows only the dictations from there. Three filters keep only entries with a kept recording, post-processed ones, or those with an instruction.
 - **A long History that stays small.** Recordings are stored compressed, about 12 times smaller than uncompressed audio. A storage limit, 500 MB by default or about 54 hours of dictation, decides how many recordings stay. When old recordings go, their transcripts stay, and a star keeps a recording for good.
@@ -71,7 +72,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 ## Inserting and copying
 
 - **Inserting without the clipboard on a Mac.** DanyWhere has an input method of its own. Once you add its input source, starting from **App Settings › Accessibility › Insert Without the Clipboard**, a dictation goes straight into the text field, without the clipboard.
-- **The last transcript, once more.** **Paste Last Transcript** puts the most recent transcript where the cursor is now, for example after a dictation went nowhere because no text field had focus: <kbd>⌃⇧V</kbd> on a Mac, <kbd>Alt+Shift+V</kbd> on Windows and Linux. **End Without Inserting** puts it on the clipboard instead; it has no combination out of the box on a Mac and on Linux and <kbd>Alt+Shift+C</kbd> on Windows and under GNOME with Wayland. **Open History** in the tray menu takes you to all your dictations, each with a button that copies it.
+- **The last transcript, once more.** **Paste Last Transcript** puts the most recent transcript where the cursor is now, for example after a dictation went nowhere because no text field had focus: <kbd>⌃⇧V</kbd> on a Mac, <kbd>Alt+Shift+V</kbd> on Windows and Linux. **End Without Inserting** puts it on the clipboard instead; it has no combination out of the box, except <kbd>Alt+Shift+C</kbd> under GNOME with Wayland. **Open History** in the tray menu takes you to all your dictations, each with a button that copies it.
 - **The overlay on the screen you work on,** the one with the window in front, on macOS and Windows.
 
 ## Without Accessibility on a Mac
@@ -106,6 +107,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 - **A sound for each step,** on in a new installation. Four sounds rise from the start to the instruction, the stop and the moment everything is done, post-processing included, so you know when to look back. A cancel sounds lower than all of them.
 - **Cancel a dictation** with <kbd>Esc</kbd> on a Mac and on Windows, with ✕ on the overlay or with **Cancel** in the tray.
 - **Key combinations as your system writes them,** <kbd>⌃⇧ Space</kbd> on a Mac and <kbd>Ctrl+Shift+Space</kbd> on Windows. In a combination with a main key, the left and the right modifier keys count alike.
+- **Keys for DanyWhere's own windows,** on every system: to the History, the editor, this manual and the settings, and <kbd>⌘+</kbd> and <kbd>⌘−</kbd> on a Mac, <kbd>Ctrl++</kbd> and <kbd>Ctrl+−</kbd> on Windows and Linux, for larger or smaller text in the window in front. On a Mac the menu bar has them all. [History](../how-it-works/history/) lists them.
 - **The interface in 28 languages,** Arabic and Hebrew from right to left.
 - **A new version announces itself,** once and never during a dictation, and shows what changed since your version before you install it, in English or German. [Updates](../getting-started/#updates) explains how.
 - **This manual,** in the app in a window of its own beside the settings, and on the web, in English, German, Spanish and French.

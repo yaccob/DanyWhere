@@ -228,6 +228,10 @@ pub struct HistoryManager {
     /// DanyWhere: the writes and the clearings' steps take turns
     /// (`history_clear::write_turn`).
     pub(crate) write_turn: crate::history_clear::write_turn::WriteTurn,
+    /// DanyWhere: the texts of the entries deleted for good in the last
+    /// moments, which a version "Undo" brings back must not bring along
+    /// (`history_clear::lately`).
+    pub(crate) deleted_lately: crate::history_clear::lately::DeletedLately,
     /// DanyWhere: what a dictation stores here, on a thread of its own
     /// beside its text's way (`save_queue`).
     save_queue: crate::save_queue::SaveQueue,
@@ -273,7 +277,7 @@ const RECORDING_NOT_SAVED: &str = "not-saved";
 /// DanyWhere: why nothing is read or stored of entry `id`: it was deleted,
 /// or a clearing took it, the sentence a job on it ends with too
 /// (`danywhere-transcription`'s `transcription_jobs`).
-fn entry_gone(id: i64) -> anyhow::Error {
+pub(crate) fn entry_gone(id: i64) -> anyhow::Error {
     anyhow!("History entry {id} not found")
 }
 
@@ -446,6 +450,7 @@ impl HistoryManager {
             age_limit: std::sync::OnceLock::new(),
             flushes: true,
             write_turn: Default::default(),
+            deleted_lately: Default::default(),
             save_queue: Default::default(),
             #[cfg(test)]
             on_connect: std::sync::OnceLock::new(),
@@ -1283,8 +1288,17 @@ impl HistoryManager {
         conn: &Connection,
         id: i64,
     ) -> rusqlite::Result<Option<HistoryEntry>> {
+        Self::entry_in(conn, "transcription_history", id)
+    }
+
+    /// DanyWhere: entry `id` as `table` holds it (`history_clear::table_of`).
+    pub(crate) fn entry_in(
+        conn: &Connection,
+        table: &str,
+        id: i64,
+    ) -> rusqlite::Result<Option<HistoryEntry>> {
         conn.query_row(
-            &format!("SELECT {ENTRY_COLUMNS} FROM transcription_history WHERE id = ?1"),
+            &format!("SELECT {ENTRY_COLUMNS} FROM {table} WHERE id = ?1"),
             params![id],
             Self::map_history_entry,
         )

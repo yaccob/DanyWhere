@@ -1546,6 +1546,7 @@ dependencies = [
  "windows 0.61.3",
  "wl-clipboard-rs",
  "x11rb",
+ "xkeysym",
  "zbus",
 ]
 

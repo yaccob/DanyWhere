@@ -29,37 +29,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # No macOS here: both macOS packages (Apple silicon and Intel) are
-          # built and checked on the maintainers' rented Mac, which is faster
-          # than GitHub's macOS runners and never waits for one.
-          # The AppImage is built on Ubuntu 22.04 for both architectures: it
-          # carries the libraries of the system it is built on and starts
-          # only where the C library is at least that system's
-          # (scripts/appimage-build-host.test.ts).
+          # Only the packages the look at X11 uses.
           - platform: "ubuntu-22.04" # Build .deb and AppImage on 22.04
             args: "--bundles deb,appimage"
             target: "x86_64-unknown-linux-gnu"
             # Built in Ubuntu 22.04 for its glibc, on a newer machine.
             runner: "ubuntu-24.04"
             container: "ubuntu:22.04"
-          - platform: "ubuntu-24.04" # Build RPM on 24.04
-            args: "--bundles rpm"
-            target: "x86_64-unknown-linux-gnu"
-          - platform: "ubuntu-22.04-arm" # Build AppImage for ARM64 on 22.04
-            args: "--bundles appimage"
-            target: "aarch64-unknown-linux-gnu"
-            # Built in Ubuntu 22.04 for its glibc, on a newer machine.
-            runner: "ubuntu-24.04-arm"
-            container: "ubuntu:22.04"
-          - platform: "ubuntu-24.04-arm" # Build .deb and RPM for ARM64 on 24.04
-            args: "--bundles deb,rpm"
-            target: "aarch64-unknown-linux-gnu"
-          - platform: "windows-latest"
-            args: ""
-            target: "x86_64-pc-windows-msvc"
-          - platform: "windows-11-arm" # for ARM64 Windows runner
-            args: "--target aarch64-pc-windows-msvc"
-            target: "aarch64-pc-windows-msvc"
 
     uses: ./.github/workflows/build.yml
     with:

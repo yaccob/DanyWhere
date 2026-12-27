@@ -6,6 +6,7 @@
  */
 import type { Told } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
 import type { LayerName } from "@/lib/shortcutRefusal";
 import { storeLayerName } from "../end-keys/keyRefLabel";
 
@@ -120,6 +121,11 @@ export const refusalSentence = (
         ? r("keyOfProfileShortcut", { name, profile })
         : r("keyOfShortcut", { name });
     }
+    case "end-not-on-linux":
+      // The core says it on Linux alone, so the key is written as there.
+      return r("endNotOnLinux", {
+        keys: formatKeyCombination(rest, "linux", t),
+      });
     case "exit-not-found":
     case "circle-not-found":
     case "key-not-found":

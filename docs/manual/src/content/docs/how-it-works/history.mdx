@@ -89,9 +89,11 @@ The last post-processing of an entry that gave no text stays in the entry, also 
 
 The round arrow, **Re-transcribe**, runs the speech model selected now over the recording again and puts the new transcription on top, say after you switch to a better model. A post-processed entry is post-processed again, its spoken instruction heard again too. To post-process one that wasn't, click with <kbd>⇧</kbd> held on a Mac, <kbd>Shift</kbd> on Windows and Linux. The X cancels while it runs.
 
+If you quit DanyWhere while a recording runs, the recording isn't lost: after the next start, it stands in the History with the words **Not transcribed. You can transcribe it using the retry icon.** Click **Re-transcribe**, and you have its text.
+
 ## Transcribe a file
 
-**Transcribe File** at the top of the History takes audio and video files, such as a voice message or a recorded meeting. You can also drop files anywhere on DanyWhere's window. Each becomes an entry with the file's name in place of a window, transcribed in the background while your dictations go first. Files aren't post-processed on their own; use the wand.
+**Transcribe File** at the top of the History takes audio and video files, such as a voice message or a recorded meeting. You can also drop files anywhere on the History's window. Each becomes an entry with the file's name in place of a window, transcribed in the background while your dictations go first. Files aren't post-processed on their own; use the wand.
 
 ## Search
 
@@ -109,13 +111,13 @@ The choice **Profile** beside **App**, which reads **All profiles** until you ch
 
 Above the list a line says how long entries stay: **Entries stay for 90 days.** on a new installation, **Entries stay for ever.** on every other. **Change** opens the choices: for ever, 1 year, 90, 30 or 7 days. Choosing a shorter time first says how many entries it deletes now, for example **This deletes 412 entries now.**; **Cancel** leaves everything as it was. Entries with a star never go by time.
 
-**Clear …** in the page's head deletes entries at once, after one question:
+**Clear…** in the page's head deletes entries at once, after one question:
 
 - **All entries**,
 - **Older than** a time from 1 day to 1 year,
 - **The entries shown now**, offered only while a search or a filter is set, the filter of a profile too. It deletes exactly the entries you see, all of them, also those not yet scrolled into view.
 
-**Only the recordings (the texts stay)** deletes just the audio. Entries with a star stay unless you tick **Also the 3 entries with ★**. The button names what goes, such as **Delete 1,234 entries**, and the first focus is on **Cancel**, so a press of Enter never deletes anything. An entry that arrives while the question is open isn't among them. **Clear all** says it plainly: it is deleted from DanyWhere, but backups of this computer may still hold it.
+**Only the recordings (the texts stay)** deletes just the audio. Entries with a star stay unless you tick **Also the 3 entries with ★**. The button names what goes, such as **Delete 1,234 entries**, and the first focus is on **Cancel**, so a press of Enter never deletes anything. An entry that arrives while the question is open isn't among them. When you clear everything, it says so plainly: it is deleted from DanyWhere, but backups of this computer may still hold it.
 
 Afterwards a notice says **1,234 entries deleted.** with **Undo** for ten seconds. Undo brings every entry back, with its recording. After the ten seconds, or when you quit DanyWhere, the entries are gone for good.
 
@@ -136,7 +138,7 @@ The star, **Keep this entry permanently**, protects the whole entry, its text an
 
 ## The last transcript, once more
 
-**Paste Last Transcript** inserts the result of your latest dictation where the cursor is: <kbd>⌃⇧V</kbd> on a Mac, <kbd>Alt+Shift+V</kbd> on Windows and Linux. **End Without Inserting**, a shortcut without a combination out of the box on a Mac and on Linux and with <kbd>Alt+Shift+C</kbd> on Windows, puts it on the clipboard, and so does the copy button at the end of its line in the History. In an app with a profile of its own, the text may be redone that profile's way; [Defaults and profiles](../defaults-and-profiles/) explains when.
+**Paste Last Transcript** inserts the result of your latest dictation where the cursor is: <kbd>⌃⇧V</kbd> on a Mac, <kbd>Alt+Shift+V</kbd> on Windows and Linux. **End Without Inserting**, a shortcut without a combination out of the box except under GNOME with Wayland, where it has <kbd>Alt+Shift+C</kbd>, puts it on the clipboard, and so does the copy button at the end of its line in the History. In an app with a profile of its own, the text may be redone that profile's way; [Defaults and profiles](../defaults-and-profiles/) explains when.
 
 :::tip[Correct, then paste]
 Misheard a name? Correct your last dictation in the History, then press **Paste Last Transcript**. Your edit is on top, so that's what arrives.

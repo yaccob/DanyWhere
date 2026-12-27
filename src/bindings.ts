@@ -1090,6 +1090,15 @@ async getPressedKeyNames() : Promise<Partial<{ [key in string]: string[] }>> {
     return await TAURI_INVOKE("get_pressed_key_names");
 },
 /**
+ * DanyWhere: what is printed on the keys whose stored name says something
+ * else on this keyboard, by that name ("y" → "Z" on a German one), for every
+ * place that shows a combination (`danywhere_core::key_combo::key_labels`).
+ * Asked again after `KeyLabelsChanged` and after the settings changed.
+ */
+async getKeyLabels() : Promise<Partial<{ [key in string]: string }>> {
+    return await TAURI_INVOKE("get_key_labels");
+},
+/**
  * DanyWhere: why a press of `combination`, practised as `binding_id` in
  * the first setup's "Try it out!", doesn't reach DanyWhere on this
  * computer (`danywhere_core::key_test`); `None` where nothing known keeps
@@ -1234,7 +1243,8 @@ async restorePreviousWorkflow(scope: Scope, state: string) : Promise<Result<Json
 },
 /**
  * DanyWhere: which layers' workflows, changed by the person, the changes
- * `planned` would replace, so that the window asks before it makes them
+ * `planned` would replace, and which profiles would follow the defaults'
+ * workflow then, so that the window asks before it makes them
  * (`danywhere_core::workflow::planned::replaced_by`); with what brings
  * them back (`undo_workflow_template`).
  */
@@ -3302,6 +3312,7 @@ handyKeysEvent: HandyKeysEvent,
 hideOverlay: HideOverlay,
 historyUpdatePayload: HistoryUpdatePayload,
 keyHintShown: KeyHintShown,
+keyLabelsChanged: KeyLabelsChanged,
 keyLockHintChanged: KeyLockHintChanged,
 localModelActivityChanged: LocalModelActivityChanged,
 micLevel: MicLevel,
@@ -3359,6 +3370,7 @@ handyKeysEvent: "handy-keys-event",
 hideOverlay: "hide-overlay",
 historyUpdatePayload: "history-update-payload",
 keyHintShown: "key-hint-shown",
+keyLabelsChanged: "key-labels-changed",
 keyLockHintChanged: "key-lock-hint-changed",
 localModelActivityChanged: "local-model-activity-changed",
 micLevel: "mic-level",
@@ -5296,6 +5308,24 @@ export type FieldKind =
  */
 { kind: "map" }
 /**
+ * A profile a change leaves without a workflow of its own, and what comes
+ * from the defaults' with it.
+ */
+export type FollowsNow = { 
+/**
+ * The profile's id.
+ */
+profile: string; 
+/**
+ * What the defaults' workflow does otherwise than the profile's own;
+ * never empty.
+ */
+changes: WorkflowChanges; 
+/**
+ * The profile's own hold time, which `changes` may name another for.
+ */
+hold_ms: number }
+/**
  * Key event sent to frontend during recording mode
  * (`src/hooks/useShortcutCapture.ts`)
  */
@@ -5832,6 +5862,12 @@ export type KeyHint =
  * nothing (`danywhere_core::key_hints`), sent before it shows.
  */
 export type KeyHintShown = { hint: KeyHint }
+/**
+ * DanyWhere: the keyboard's layout changed, and with it what is printed on
+ * the keys: every window asks `get_key_labels` anew
+ * (`src/lib/followKeyLabels.ts`).
+ */
+export type KeyLabelsChanged = null
 /**
  * The keys that don't reach DanyWhere now, and what helps.
  */
@@ -7834,7 +7870,8 @@ folded: boolean;
  */
 newest_has_note: boolean }
 /**
- * The changed workflows a change replaces.
+ * The changed workflows a change replaces, and the profiles it leaves
+ * without a workflow of their own.
  */
 export type ReplacedWorkflows = { 
 /**
@@ -7842,6 +7879,12 @@ export type ReplacedWorkflows = {
  * none where the change replaces nothing.
  */
 layers: string[]; 
+/**
+ * The profiles that follow the defaults' workflow from then on, where
+ * that changes more in them than the change itself, among them those of
+ * `layers` that do.
+ */
+follows: FollowsNow[]; 
 /**
  * What brings them back with the lists and the mode they stood beside,
  * and those of the layers changed, as `undo_workflow_template` takes

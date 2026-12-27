@@ -3,6 +3,7 @@
  */
 
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useKeyLabelsStore } from "@/stores/keyLabelsStore";
 
 export type OSType = "macos" | "windows" | "linux" | "unknown";
 
@@ -397,8 +398,24 @@ const keypadPart = (name: string): string | null => {
   return KEYPAD_SIGNS[match[1]] ?? match[1].toUpperCase();
 };
 
+/** What a combination's writing keys are called: by what this keyboard has
+ * printed on the key a stored name means, or by the letter itself. */
+type Naming = "printed" | "letter";
+
+/** What is printed on the key stored as `name`, where that is something else
+ * than the name (`stores/keyLabelsStore.ts`). */
+export const printedOn = (name: string): string | undefined =>
+  useKeyLabelsStore.getState().labels[name];
+
 /** A main key's label on `osType`. */
-const keyLabel = (name: string, osType: OSType, t: KeyNameT): string => {
+const keyLabel = (
+  name: string,
+  osType: OSType,
+  t: KeyNameT,
+  naming: Naming,
+): string => {
+  const printed = naming === "printed" ? printedOn(name) : undefined;
+  if (printed !== undefined) return printed;
   if (osType === "macos" && MAC_KEYS[name]) return MAC_KEYS[name];
   if (ARROWS[name]) return ARROWS[name];
   // "delete" is what older versions stored: Backspace from handy-keys, on
@@ -448,13 +465,32 @@ const isWord = (label: string): boolean =>
  * the names on the keys, translated, joined with "+" ("Strg+Umschalt+V").
  * A side shows only where the combination keeps one (`key_sides.rs`):
  * "⌥ rechts", "Alt links+Q". Without `t` the names are English.
+ *
+ * A letter, digit or sign is called what is printed on its key: the one
+ * stored as "y" is Z on a German keyboard. The windows' own keys go by the
+ * letter and are written by `formatWindowKeys`.
  */
 export const formatKeyCombination = (
   combination: string,
   osType: OSType,
   t: KeyNameT = englishT,
-): string => {
-  const labels = keyCombinationLabels(combination, osType, t);
+): string =>
+  joined(keyCombinationLabels(combination, osType, t, "printed"), osType);
+
+/**
+ * DanyWhere: keys that go by the letter on whatever key it lies, written as
+ * `formatKeyCombination` writes a stored combination: a window's own (⌘1,
+ * Ctrl+F, ⌘Z; `lib/windowKeys.ts`) and the ones a paste presses.
+ */
+export const formatWindowKeys = (
+  combination: string,
+  osType: OSType,
+  t: KeyNameT = englishT,
+): string =>
+  joined(keyCombinationLabels(combination, osType, t, "letter"), osType);
+
+/** The labels of a combination's keys as the system writes them together. */
+const joined = (labels: string[], osType: OSType): string => {
   if (osType !== "macos") return labels.join("+");
   return labels
     .map((label, i) =>
@@ -471,6 +507,7 @@ export const keyCombinationLabels = (
   combination: string,
   osType: OSType,
   t: KeyNameT = englishT,
+  naming: Naming = "printed",
 ): string[] => {
   if (!combination) return [];
   const modifiers: { kind: ModifierKind; side: string | null }[] = [];
@@ -482,7 +519,7 @@ export const keyCombinationLabels = (
     const name = sided && MODIFIER_KINDS[sided[1]] ? sided[1] : part;
     const kind = MODIFIER_KINDS[name];
     if (kind) modifiers.push({ kind, side: sided ? sided[2] : null });
-    else keys.push(keyLabel(part, osType, t));
+    else keys.push(keyLabel(part, osType, t, naming));
   }
   const order = osType === "macos" ? MAC_ORDER : PC_ORDER;
   modifiers.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));

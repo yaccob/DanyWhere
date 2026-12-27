@@ -1534,7 +1534,9 @@ jobs:
       # 0.9.0). tauri-action uploads what the build left in the target
       # directory, the packages and their signatures by the same names as
       # before: its tauriScript is `node -e 0`, which ignores the `build …`
-      # arguments and builds nothing again.
+      # arguments and builds nothing again. The bare Ubuntu image of a job in a
+      # container has no node, and tauri-action ends without a message when its
+      # script cannot start; there it is `true`, which ignores them as well.
       #
       # It does not touch latest.json (`includeUpdaterJson: false`). Every job
       # used to read that list, add its entries, delete it and upload it, and
@@ -1557,7 +1559,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tauriScript: node -e 0
+          tauriScript: ${{ inputs.container != '' && 'true' || 'node -e 0' }}
           includeUpdaterJson: false
           tagName: ${{ format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) }}
           releaseName: ${{ format('{0}{1}', inputs.release-tag-prefix, steps.get-version.outputs.version) }}

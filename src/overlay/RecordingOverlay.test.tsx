@@ -9,6 +9,7 @@ import type {
   NotTaken,
 } from "@/bindings";
 import i18n from "@/i18n";
+import { labelPill, OVERLAY_WINDOW } from "@/lib/overlayProfile";
 import { collectedNoticeText } from "./collectedNotice";
 import {
   callsOf,
@@ -17,6 +18,7 @@ import {
   type PayloadOf,
 } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
+import { withSizes } from "@/test/layout";
 import { press, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { expectSame } from "@/test/same";
@@ -643,6 +645,58 @@ describe("the collected context's notice", () => {
       "No selection could be read here. Copy the text first, then press again.",
     );
   });
+
+  // happy-dom measures nothing: 6.5px a character, more than a 12px text
+  // has on average in the systems' fonts.
+  const PER_CHARACTER = 6.5;
+  const measured = () =>
+    withSizes({
+      ".sprobe": { width: (e) => (e.textContent ?? "").length * PER_CHARACTER },
+    });
+  const pill = () => document.querySelector<HTMLElement>(".scard.compact")!;
+
+  const LONG: CollectedNotice[] = [
+    { kind: "not_taken", reason: "copy_first" },
+    { kind: "not_taken", reason: "marked_secret" },
+    {
+      kind: "added",
+      app: "Visual Studio Code",
+      chars: 1234,
+      pieces: 3,
+      role: "context",
+    },
+  ];
+  for (const language of ["en", "de"]) {
+    for (const notice of LONG) {
+      const name = notice.kind === "not_taken" ? notice.reason : notice.kind;
+      test(`${language}, ${name}: a long sentence takes two lines and isn't cut`, async () => {
+        measured();
+        await switchTestLanguage(language);
+        await collected(notice);
+        expect(pill().classList.contains("two-lines")).toBe(true);
+        expect(pill().style.width).toBe(`${OVERLAY_WINDOW.live - 2}px`);
+        expect(pill().textContent).toBe(
+          collectedNoticeText(notice, i18n.t, language),
+        );
+      });
+    }
+
+    test(`${language}: a short sentence keeps its one line and its width`, async () => {
+      measured();
+      await switchTestLanguage(language);
+      const notice: CollectedNotice = {
+        kind: "not_taken",
+        reason: "nothing_selected",
+      };
+      await collected(notice);
+      const text = collectedNoticeText(notice, i18n.t, language);
+      expect(pill().textContent).toBe(text);
+      expect(pill().classList.contains("two-lines")).toBe(false);
+      expect(pill().style.width).toBe(
+        `${labelPill(Math.ceil(text.length * PER_CHARACTER))}px`,
+      );
+    });
+  }
 
   test("names a program run as administrator (Windows)", async () => {
     await collected({ kind: "not_taken", reason: "runs_as_administrator" });
