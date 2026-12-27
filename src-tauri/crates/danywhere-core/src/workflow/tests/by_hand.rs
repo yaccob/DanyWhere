@@ -79,6 +79,8 @@ fn begins_with(name: &str) -> AppSettings {
         "large" => settings.default_values = Some(super::users_keys::users_keys()),
         _ => panic!("no such sequence: {name}"),
     }
+    // What is in use is the defaults', as in settings read from the file.
+    crate::profile_layers::propagate(&mut settings);
     stored::settle(&mut settings, KeyPlatform::Macos, None);
     settings
 }

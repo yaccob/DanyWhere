@@ -127,6 +127,14 @@ pub(super) fn after_an_older_app(stored: Value, switch: bool) -> Value {
     }
 }
 
+/// `stored`, a workflow of an earlier state, brought back beside a layer's
+/// switch as it is now, `switch`: the person set that on another page, so
+/// it stays, and where it was otherwise beside the workflow, every end
+/// follows it.
+pub(super) fn brought_back(stored: Value, switch: bool) -> Value {
+    moved_in(after_an_older_app(stored, switch), switch)
+}
+
 /// Whether the lists that make the changed workflow `replaced` anew may
 /// keep the switch, which says `switch`, on: only where every end that
 /// could check did.

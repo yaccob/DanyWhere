@@ -10,7 +10,7 @@
 - **DanyWhere öffnet mit dem Verlauf.** In einem breiten Fenster steht der gewählte Eintrag mit allen Fassungen neben der Liste. Einstellungen und Handbuch haben eigene Fenster.
 - **Der Editor (⌘3, unter Windows und Linux Strg+3) ist ein Fenster zum Tippen und Diktieren.** Dein Text bleibt dort, bis du ihn leerst, auch nach einem Neustart.
 - **⌘+, ⌘− und ⌘0 (unter Windows und Linux mit Strg) machen jedes Fenster größer, kleiner und wieder normal.** Auf einem Mac hat DanyWhere eine eigene Menüleiste.
-- **Auf einem Mac öffnen sich die Fenster dort, wo du gerade bist,** auch über einem anderen Programm im Vollbild.
+- **Auf einem Mac öffnen sich die Fenster dort, wo du gerade bist,** auch über einem anderen Programm im Vollbild. Bei mehreren Bildschirmen können sie auf einem anderen aufgehen als auf dem, an dem du gerade arbeitest.
 
 ## Texte sammeln, auch unter Windows und Linux
 
@@ -20,9 +20,9 @@
 
 ## Updates
 
-- **DanyWhere sagt dir, wenn es eine neue Version gibt, und zeigt vor dem Installieren, was seit deiner neu ist.** Du entscheidest, ob sie gleich kommt oder erst beim nächsten Start.
+- **DanyWhere sagt dir, wenn es eine neue Version gibt, und zeigt vor dem Installieren, was seit deiner neu ist.** Du installierst sie gleich oder später. Läuft gerade ein Diktat, wartet DanyWhere auf sein Ende oder installiert, wenn du willst, erst beim nächsten Start.
 - **Ein Download, der stehen bleibt, scheitert nach einer Minute und lässt sich neu beginnen.** Bisher konnte er endlos warten.
-- **Aktualisierst du mit Homebrew, apt oder dnf, startet ein Knopf DanyWhere in der neuen Version.** Er wartet, bis dein Diktat fertig ist.
+- **Aktualisierst du mit Homebrew, apt oder dnf, startet ein Knopf DanyWhere in der neuen Version.** Benutzt du seine Fenster gerade nicht, startet es von selbst neu. In beiden Fällen wartet es, bis dein Diktat fertig ist.
 - **Unter Windows startet ein Update mit dem MSI den Computer nie von selbst neu.**
 
 ## Was sich mit dem Update ändert

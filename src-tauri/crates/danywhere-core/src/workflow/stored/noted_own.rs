@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::beside_lists::settled_after;
+use super::beside_lists::once_stored;
 use super::{
     check_names, couple, from_lists, holds_own, lists_own, lossless, same_workflow, stored_form,
     switch_own, Making, FIELD,
@@ -125,6 +125,14 @@ impl NotedOwn {
         self.workflow.is_some()
     }
 
+    /// Whether `profile` still holds the workflow the change noted as its
+    /// own there, which nobody changed.
+    pub(super) fn is_left(&self, profile: &Profile) -> bool {
+        let left = self.workflow.as_ref().map(|change| &change.left);
+        left.zip(own_of(profile))
+            .is_some_and(|(left, stored)| same_workflow(stored, left))
+    }
+
     /// [`by`](Self::by) of a change that isn't stored yet: `next` is
     /// `before` as the change leaves it.
     pub(super) fn by_unsettled(
@@ -135,7 +143,7 @@ impl NotedOwn {
         if before.profiles.is_empty() {
             return NotedInProfiles::new();
         }
-        Self::by(before, &settled_after(before, next.clone(), platform))
+        Self::by(before, &once_stored(before, next, platform))
     }
 
     /// Takes back in `next`, whose defaults are as they were before the

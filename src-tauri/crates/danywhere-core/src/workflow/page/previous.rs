@@ -146,9 +146,14 @@ pub fn restore(
     state: &str,
     platform: KeyPlatform,
 ) -> Result<Value, String> {
+    let before = settings.clone();
     let undo = stored::restore(settings, kept, layer_id(scope), state, platform)
         .map_err(|refused| refused.code)?;
-    serde_json::to_value(undo).map_err(|error| error.to_string())
+    serde_json::to_value(undo)
+        .map(|undo| {
+            stored::since::noted_once_stored(undo, &before, settings, layer_id(scope), platform)
+        })
+        .map_err(|error| error.to_string())
 }
 
 /// How a change of the page was made, for what is kept of the state it

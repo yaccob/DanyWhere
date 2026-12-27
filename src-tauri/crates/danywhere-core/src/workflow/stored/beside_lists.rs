@@ -349,18 +349,6 @@ impl ReplacedWorkflows {
     }
 }
 
-/// `next`, `before` with a change made, as storing it leaves it.
-pub(super) fn settled_after(
-    before: &AppSettings,
-    mut next: AppSettings,
-    platform: KeyPlatform,
-) -> AppSettings {
-    let _ = crate::profile_layers::route_flat(&mut next);
-    keep_changed(before, &mut next, platform);
-    let _ = settle_after_change(&mut next, platform, None);
-    next
-}
-
 /// The layers whose changed workflow `change` replaces in `settings`,
 /// whether by the lists' or by the defaults', and the profiles it makes
 /// follow the defaults' ([`follows_now`]); nothing where `change` is
@@ -373,6 +361,19 @@ pub fn replaced_by(
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> ReplacedWorkflows {
     replaced_by_steps(settings, platform, changes, std::iter::once(change))
+}
+
+/// `made`, `before` with a change in it, as `settings::update` stores it.
+pub(super) fn once_stored(
+    before: &AppSettings,
+    made: &AppSettings,
+    platform: KeyPlatform,
+) -> AppSettings {
+    let mut next = made.clone();
+    let _ = crate::profile_layers::route_flat(&mut next);
+    keep_changed(before, &mut next, platform);
+    let _ = settle_after_change(&mut next, platform, None);
+    next
 }
 
 /// [`replaced_by`] of several changes, each stored before the next one is
@@ -393,7 +394,7 @@ where
         if change(&mut next).is_err() {
             break;
         }
-        after = settled_after(&after, next, platform);
+        after = once_stored(&after, &next, platform);
     }
     let layers = replaced(settings, &after);
     let follows = follows_now(settings, &after, platform);
@@ -405,9 +406,11 @@ where
         .chain(settings.profiles.iter().map(|profile| profile.id.as_str()))
         .filter(|_| !(layers.is_empty() && follows.is_empty()))
         .filter(|id| changes.contains(id) || goes(id))
-        .filter_map(|id| TemplateUndo::of(settings, id).ok())
-        .map(|undo| undo.noting(settings, &after))
-        .filter_map(|undo| serde_json::to_value(undo).ok())
+        .filter_map(|id| {
+            let undo = TemplateUndo::of(settings, id).ok()?;
+            let undo = serde_json::to_value(undo.noting(settings, &after)).ok()?;
+            Some(super::since::noted(undo, &after, id))
+        })
         .collect();
     ReplacedWorkflows {
         layers,
@@ -430,7 +433,7 @@ pub fn leaves_changed(before: &AppSettings, after: &AppSettings, platform: KeyPl
     if !ids().any(|id| changed(&id)) {
         return true;
     }
-    let next = settled_after(before, after.clone(), platform);
+    let next = once_stored(before, after, platform);
     let without_note = |settings: &AppSettings, id: &str| {
         let mut stored = of_layer(settings, id).cloned()?;
         stored.as_object_mut()?.remove(FROM_LISTS);
@@ -444,7 +447,7 @@ pub fn leaves_changed(before: &AppSettings, after: &AppSettings, platform: KeyPl
 /// The layers of `before` that ran a changed workflow and in `after`, which
 /// is settled, run another one: the defaults, and each profile that held
 /// its own or, while the defaults' stays, no longer follows it.
-fn replaced(before: &AppSettings, after: &AppSettings) -> Vec<String> {
+pub(super) fn replaced(before: &AppSettings, after: &AppSettings) -> Vec<String> {
     let changed_of = |id: &str| of_layer(before, id).filter(|stored| !lossless(stored));
     let gone = |id: &str| {
         let (Some(was), Some(is)) = (changed_of(id), of_layer(after, id)) else {
