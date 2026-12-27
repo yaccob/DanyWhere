@@ -2953,6 +2953,18 @@
         "no_library": "Implementació del teclat està en Cap: DanyWhere no registra cap tecla, de manera que les tecles del diagrama aquí no fan res; les ordres externes inicien un enregistrament del text i el completen.",
         "desktop": "A Wayland, l'escriptori reparteix les dreceres: les tecles del diagrama només funcionen quan les assignes a la configuració de l'escriptori."
       },
+      "deadEnd": {
+        "here": "Des d'aquí cap tecla no torna al repòs.",
+        "fix": "Afegeix una sortida que hi porti.",
+        "from": "Des de {{state}} cap tecla no torna al repòs.",
+        "fromSeveral_zero": "Des de {{count}} estats cap tecla no torna al repòs.",
+        "fromSeveral_one": "Des de {{count}} estat cap tecla no torna al repòs.",
+        "fromSeveral_two": "Des de {{count}} estats cap tecla no torna al repòs.",
+        "fromSeveral_few": "Des de {{count}} estats cap tecla no torna al repòs.",
+        "fromSeveral_many": "Des de {{count}} estats cap tecla no torna al repòs.",
+        "fromSeveral_other": "Des de {{count}} estats cap tecla no torna al repòs.",
+        "inside": "Ara DanyWhere és aquí: {{state}}. «{{toRest}}», al menú de la safata, te'n treu."
+      },
       "withoutEnd": {
         "here": "Des d'aquí cap tecla no porta al text de l'enregistrament. «{{insert}}», a la finestra superposada i al menú de la safata, acaba l'enregistrament i insereix el text sense cap model de llenguatge.",
         "commands": "Des de fora també l'acaba: {{commands}}.",

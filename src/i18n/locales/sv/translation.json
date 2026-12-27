@@ -2953,6 +2953,18 @@
         "no_library": "Tangentbordsimplementering är inställd på Ingen: DanyWhere registrerar inga tangenter, så tangenterna i diagrammet gör ingenting här; kommandona utifrån startar en textinspelning och slutför den.",
         "desktop": "På Wayland delar skrivbordet ut kortkommandona: tangenterna i diagrammet fungerar först när du binder dem i skrivbordets inställningar."
       },
+      "deadEnd": {
+        "here": "Härifrån leder ingen tangent tillbaka till vila.",
+        "fix": "Lägg till en utgång som leder dit.",
+        "from": "Ingen tangent leder tillbaka till vila från {{state}}.",
+        "fromSeveral_zero": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_one": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_two": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_few": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_many": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_other": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "inside": "DanyWhere är här just nu: {{state}}. ”{{toRest}}” i menyn i systemfältet tar dig ut."
+      },
       "withoutEnd": {
         "here": "Härifrån leder ingen tangent till inspelningens text. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
         "commands": "Utifrån avslutar även detta den: {{commands}}.",

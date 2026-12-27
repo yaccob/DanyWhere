@@ -2953,6 +2953,18 @@
         "no_library": "Implementación del teclado está en Ninguna: DanyWhere no registra ninguna tecla, por lo que las teclas del diagrama no hacen nada aquí; los comandos externos inician una grabación del texto y la completan.",
         "desktop": "En Wayland, el escritorio reparte los atajos: las teclas del diagrama solo funcionan cuando las asignas en los ajustes del escritorio."
       },
+      "deadEnd": {
+        "here": "Desde aquí ninguna tecla vuelve al reposo.",
+        "fix": "Añade una salida que lleve allí.",
+        "from": "Desde {{state}} ninguna tecla vuelve al reposo.",
+        "fromSeveral_zero": "Desde {{count}} estados ninguna tecla vuelve al reposo.",
+        "fromSeveral_one": "Desde {{count}} estado ninguna tecla vuelve al reposo.",
+        "fromSeveral_two": "Desde {{count}} estados ninguna tecla vuelve al reposo.",
+        "fromSeveral_few": "Desde {{count}} estados ninguna tecla vuelve al reposo.",
+        "fromSeveral_many": "Desde {{count}} estados ninguna tecla vuelve al reposo.",
+        "fromSeveral_other": "Desde {{count}} estados ninguna tecla vuelve al reposo.",
+        "inside": "DanyWhere está ahora aquí: {{state}}. «{{toRest}}», en el menú de la bandeja, te saca de ahí."
+      },
       "withoutEnd": {
         "here": "Desde aquí ninguna tecla lleva al texto de la grabación. «{{insert}}», en la superposición y en el menú de la bandeja, termina la grabación e inserta el texto sin un modelo de lenguaje.",
         "commands": "Desde fuera también la termina: {{commands}}.",

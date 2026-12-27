@@ -2953,6 +2953,18 @@
         "no_library": "Implementasi Keyboard diatur ke Tidak Ada: DanyWhere tidak mendaftarkan tombol apa pun, jadi tombol di diagram tidak berfungsi di sini; perintah dari luar memulai rekaman teks dan menyelesaikannya.",
         "desktop": "Di Wayland, desktop yang membagikan pintasan: tombol di diagram baru berfungsi setelah kamu menetapkannya di pengaturan desktop."
       },
+      "deadEnd": {
+        "here": "Dari sini tidak ada tombol yang kembali ke diam.",
+        "fix": "Tambahkan jalur keluar yang menuju ke sana.",
+        "from": "Dari {{state}} tidak ada tombol yang kembali ke diam.",
+        "fromSeveral_zero": "Dari {{count}} keadaan tidak ada tombol yang kembali ke diam.",
+        "fromSeveral_one": "Dari {{count}} keadaan tidak ada tombol yang kembali ke diam.",
+        "fromSeveral_two": "Dari {{count}} keadaan tidak ada tombol yang kembali ke diam.",
+        "fromSeveral_few": "Dari {{count}} keadaan tidak ada tombol yang kembali ke diam.",
+        "fromSeveral_many": "Dari {{count}} keadaan tidak ada tombol yang kembali ke diam.",
+        "fromSeveral_other": "Dari {{count}} keadaan tidak ada tombol yang kembali ke diam.",
+        "inside": "DanyWhere sedang di sini: {{state}}. “{{toRest}}” di menu baki membawamu keluar."
+      },
       "withoutEnd": {
         "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
         "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
