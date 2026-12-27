@@ -3287,7 +3287,7 @@
         "changeStepKey": "Tuşu değiştir",
         "prompt": "Prompt",
         "promptMissing": "Prompt eksik",
-        "sharedEnd": "Bu, şunların da sonu: {{ways}}. Aynı adımlar, aynı prompt; bunlarda değiştirdiğin her şey orada da geçerli olur.",
+        "sharedEnd": "Bu, şunların da sonu: {{ways}}. Aynı adımlar, aynı prompt; bunlarda değiştirdiğiniz her şey orada da geçerli olur.",
         "sharedPostProcess": "O zaman metin şunlarda da bir dil modeline gider: {{ways}}.",
         "sharedSendKey": "O zaman tuşa şunlarda da basılır: {{ways}}.",
         "sharedCommand": "{{command}} komutu",

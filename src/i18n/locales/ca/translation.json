@@ -3287,7 +3287,7 @@
         "changeStepKey": "Canvia la tecla",
         "prompt": "Indicació",
         "promptMissing": "Falta la indicació",
-        "sharedEnd": "Aquest també és el final per a {{ways}}: els mateixos passos, la mateixa indicació. El que hi canviïs també val allà.",
+        "sharedEnd": "Aquest també és el final per a {{ways}}: els mateixos passos, la mateixa indicació. El que s'hi canviï també val allà.",
         "sharedPostProcess": "Aleshores el text també va a un model de llenguatge amb {{ways}}.",
         "sharedSendKey": "Aleshores la tecla també es prem amb {{ways}}.",
         "sharedCommand": "l'ordre {{command}}",

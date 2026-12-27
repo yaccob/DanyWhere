@@ -3287,7 +3287,7 @@
         "changeStepKey": "Billentyű módosítása",
         "prompt": "Prompt",
         "promptMissing": "Hiányzó prompt",
-        "sharedEnd": "Ez a befejezés ezekhez is tartozik: {{ways}}. Ugyanazok a lépések, ugyanaz a prompt; amit rajtuk változtatsz, ott is érvényes.",
+        "sharedEnd": "Ez a befejezés ezekhez is tartozik: {{ways}}. Ugyanazok a lépések, ugyanaz a prompt; amit rajtuk változtat, ott is érvényes.",
         "sharedPostProcess": "Ekkor a szöveg ezeknél is egy nyelvi modellhez kerül: {{ways}}.",
         "sharedSendKey": "Ekkor a billentyű ezeknél is lenyomódik: {{ways}}.",
         "sharedCommand": "{{command}} parancs",

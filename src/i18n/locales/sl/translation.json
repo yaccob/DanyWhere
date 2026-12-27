@@ -3287,7 +3287,7 @@
         "changeStepKey": "Spremeni tipko",
         "prompt": "Poziv",
         "promptMissing": "Poziv manjka",
-        "sharedEnd": "To je konec tudi za {{ways}}: isti koraki, isti poziv. Kar v njih spremeniš, velja tudi tam.",
+        "sharedEnd": "To je konec tudi za {{ways}}: isti koraki, isti poziv. Kar v njih spremenite, velja tudi tam.",
         "sharedPostProcess": "Potem gre besedilo jezikovnemu modelu tudi za {{ways}}.",
         "sharedSendKey": "Potem se tipka pritisne tudi za {{ways}}.",
         "sharedCommand": "ukaz {{command}}",

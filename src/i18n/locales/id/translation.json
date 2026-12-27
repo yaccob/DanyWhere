@@ -3287,7 +3287,7 @@
         "changeStepKey": "Ubah tombol",
         "prompt": "Prompt",
         "promptMissing": "Prompt hilang",
-        "sharedEnd": "Ini juga akhir untuk {{ways}}: langkah yang sama, prompt yang sama. Yang kamu ubah di sini berlaku juga di sana.",
+        "sharedEnd": "Ini juga akhir untuk {{ways}}: langkah yang sama, prompt yang sama. Yang Anda ubah di sini berlaku juga di sana.",
         "sharedPostProcess": "Teks lalu juga dikirim ke model bahasa untuk {{ways}}.",
         "sharedSendKey": "Tombol lalu juga ditekan untuk {{ways}}.",
         "sharedCommand": "perintah {{command}}",

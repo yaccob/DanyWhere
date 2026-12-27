@@ -3287,7 +3287,7 @@
         "changeStepKey": "Změnit klávesu",
         "prompt": "Prompt",
         "promptMissing": "Prompt chybí",
-        "sharedEnd": "Tohle je i konec pro {{ways}}: stejné kroky, stejný prompt. Co na nich změníš, platí i tam.",
+        "sharedEnd": "Tohle je i konec pro {{ways}}: stejné kroky, stejný prompt. Co na nich změníte, platí i tam.",
         "sharedPostProcess": "Text pak jde do jazykového modelu i pro {{ways}}.",
         "sharedSendKey": "Klávesa se pak stiskne i pro {{ways}}.",
         "sharedCommand": "příkaz {{command}}",
