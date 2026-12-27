@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikasi",
-        "output": "Keluaran",
         "transcription": "Transkripsi",
         "history": "Riwayat",
         "experimental": "Eksperimental"
@@ -1305,6 +1304,7 @@
           "title": "Pratinjau langsung dengan model apa pun",
           "description": "Menampilkan kata-kata Anda di overlay Waktu Nyata saat Anda berbicara, apa pun model yang Anda pilih. Model kedua, Nemotron Streaming 3.5, ikut mendengarkan hanya untuk pratinjau; teks yang disisipkan tetap berasal dari model Anda. Untuk dikte dalam salah satu dari 28 bahasa yang dikenal Nemotron Streaming 3.5. Memakai sekitar 1 GB memori selama Anda mendikte.",
           "needsModel": "Memerlukan model Nemotron Streaming 3.5. Mengunduhnya di sini tidak mengubah model Anda.",
+          "needsModelHere": "Saat komputer ini yang mentranskripsikan, pratinjau memerlukan model Nemotron Streaming 3.5. Mengunduhnya di sini tidak mengubah model Anda.",
           "download": "Unduh ({{size}})",
           "preparing": "DanyWhere sedang menyiapkan pratinjau untuk komputer ini. Sampai selesai, overlay tidak menampilkan kata-kata.",
           "unavailable": "Tidak dapat dilakukan di komputer ini.",
@@ -2622,7 +2622,17 @@
         "description": "Jika semua rekaman bersama-sama memakai lebih banyak ruang dari ini, rekaman tertua dihapus. Transkripsinya tetap ada di riwayat. Rekaman yang disimpan permanen (★) dan file yang ditranskripsi tidak pernah dihapus otomatis.",
         "unlimited": "Tanpa Batas",
         "usage": "Rekaman memakai {{size}}",
-        "protectedOverLimit": "Rekaman yang disimpan permanen dan file yang ditranskripsi saja sudah memakai {{size}}, lebih dari batas ini. Dari rekaman lainnya, hanya yang terbaru yang disimpan."
+        "protectedOverLimit": "Rekaman yang disimpan permanen dan file yang ditranskripsi saja sudah memakai {{size}}, lebih dari batas ini. Dari rekaman lainnya, hanya yang terbaru yang disimpan.",
+        "deletes": "Ini menghapus {{recordings}} sekarang.",
+        "recordingsCount_zero": "{{count, number}} rekaman",
+        "recordingsCount_one": "{{count, number}} rekaman",
+        "recordingsCount_two": "{{count, number}} rekaman",
+        "recordingsCount_few": "{{count, number}} rekaman",
+        "recordingsCount_many": "{{count, number}} rekaman",
+        "recordingsCount_other": "{{count, number}} rekaman",
+        "oldest": "Yang tertua dari {{date}}.",
+        "textsStay": "Teksnya tetap ada di riwayat.",
+        "cantUndo": "Ini tidak dapat diurungkan."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon Selalu Aktif",
@@ -2952,24 +2962,6 @@
       "unheard": {
         "no_library": "Implementasi Keyboard diatur ke Tidak Ada: DanyWhere tidak mendaftarkan tombol apa pun, jadi tombol di diagram tidak berfungsi di sini; perintah dari luar memulai rekaman teks dan menyelesaikannya.",
         "desktop": "Di Wayland, desktop yang membagikan pintasan: tombol di diagram baru berfungsi setelah kamu menetapkannya di pengaturan desktop."
-      },
-      "deadEnd": {
-        "here": "Dari sini tidak ada tombol yang membawa kembali ke diam.",
-        "fix": "Tambahkan jalur keluar yang menuju ke sana.",
-        "missing": "Kurang satu jalur keluar dari {{state}}.",
-        "from": "Dari {{state}} tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_zero": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_one": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_two": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_few": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_many": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_other": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "inside": "DanyWhere sedang di sini: {{state}}. “{{toRest}}” di menu baki membawamu keluar."
-      },
-      "withoutEnd": {
-        "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
-        "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
-        "note": "Pada keadaan bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
       },
       "pieces": {
         "heading": "Untuk seluruh alur kerja, kecuali kotak menyatakan lain:",
@@ -3529,7 +3521,28 @@
         "count_many": "{{count}} catatan",
         "count_other": "{{count}} catatan"
       },
-      "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun."
+      "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun.",
+      "deadEnd": {
+        "here": "Dari sini tidak ada tombol yang membawa kembali ke diam.",
+        "fix": "Tambahkan jalur keluar yang menuju ke sana.",
+        "missing": "Kurang satu jalur keluar dari {{state}}.",
+        "from": "Dari {{state}} tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_zero": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_one": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_two": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_few": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_many": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_other": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "inside": "DanyWhere sedang di sini: {{state}}. “{{toRest}}” di menu baki membawamu keluar."
+      },
+      "withoutEnd": {
+        "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
+        "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
+        "note": "Di keadaan bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
+      },
+      "addHere": {
+        "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan jalur keluar di sana, yaitu sebuah tombol dan apa yang dilakukannya."
+      }
     }
   },
   "footer": {
@@ -3881,7 +3894,10 @@
       "passwordManager": "Buka kunci {{name}} atau tutup jendelanya.",
       "lockScreen": "Kunci layar (⌃⌘Q) dan buka dengan kata sandi Anda."
     },
-    "noEnd": "Tidak ada tombol yang mengakhiri rekaman ini beserta teksnya. “{{insert}}” bisa.",
+    "previewHint": {
+      "missing": "Tidak ada pratinjau langsung: {{model}} belum diunduh.",
+      "download": "Unduh: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Terlalu singkat – tahan untuk mendikte",
       "elevated": "DanyWhere tak bisa mendengar tombol di sini: program ini berjalan sebagai administrator."
@@ -3906,7 +3922,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Teks dengan dikte ini: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Konteks: {{what}}"
+    "contextPiecesSign": "Konteks: {{what}}",
+    "noEnd": "Tidak ada tombol yang mengakhiri rekaman ini beserta teksnya. “{{insert}}” bisa."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

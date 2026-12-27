@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "アプリ",
-        "output": "出力",
         "transcription": "文字起こし",
         "history": "履歴",
         "experimental": "実験的"
@@ -1305,6 +1304,7 @@
           "title": "どのモデルでもライブプレビュー",
           "description": "選んだモデルに関係なく、話している間の言葉を「ライブ」オーバーレイに表示します。2つ目のモデル Nemotron Streaming 3.5 がプレビューのためだけに一緒に聞き取り、挿入されるテキストは引き続きお使いのモデルのものです。Nemotron Streaming 3.5 が対応する 28 言語のいずれの音声入力にも使えます。音声入力中は約 1 GB のメモリを使用します。",
           "needsModel": "モデル Nemotron Streaming 3.5 が必要です。ここでダウンロードしても、お使いのモデルは変わりません。",
+          "needsModelHere": "このコンピューターで文字起こしするとき、プレビューにはモデル Nemotron Streaming 3.5 が必要です。ここでダウンロードしても、お使いのモデルは変わりません。",
           "download": "ダウンロード（{{size}}）",
           "preparing": "DanyWhere がこのコンピューター用にプレビューを準備しています。完了するまで、オーバーレイに言葉は表示されません。",
           "unavailable": "このコンピューターでは利用できません。",
@@ -2622,7 +2622,17 @@
         "description": "すべての録音の合計がこの容量を超えると、古いものから削除されます。文字起こしは履歴に残ります。ずっと残す録音（★）と文字起こししたファイルは自動では削除されません。",
         "unlimited": "無制限",
         "usage": "録音の使用量: {{size}}",
-        "protectedOverLimit": "ずっと残す録音と文字起こししたファイルだけで {{size}} を使用しており、この上限を超えています。その他の録音は、最新のものだけが残ります。"
+        "protectedOverLimit": "ずっと残す録音と文字起こししたファイルだけで {{size}} を使用しており、この上限を超えています。その他の録音は、最新のものだけが残ります。",
+        "deletes": "これで{{recordings}}を今すぐ削除します。",
+        "recordingsCount_zero": "{{count, number}}件の録音",
+        "recordingsCount_one": "{{count, number}}件の録音",
+        "recordingsCount_two": "{{count, number}}件の録音",
+        "recordingsCount_few": "{{count, number}}件の録音",
+        "recordingsCount_many": "{{count, number}}件の録音",
+        "recordingsCount_other": "{{count, number}}件の録音",
+        "oldest": "最も古い録音は{{date}}のものです。",
+        "textsStay": "テキストは履歴に残ります。",
+        "cantUndo": "この操作は元に戻せません。"
       },
       "alwaysOnMicrophone": {
         "label": "マイク常時オン",
@@ -2952,24 +2962,6 @@
       "unheard": {
         "no_library": "キーボード実装が「なし」に設定されています。DanyWhere はキーを登録しないため、図のキーはここでは何もしません。外部からのコマンドでテキスト録音を開始・完了できます。",
         "desktop": "Wayland ではデスクトップ側がショートカットを割り当てます。図のキーは、デスクトップの設定で割り当てた後に初めて動作します。"
-      },
-      "deadEnd": {
-        "here": "ここから待機に戻るキーはありません。",
-        "fix": "待機に至る出口を追加してください。",
-        "missing": "{{state}} からの出口がありません。",
-        "from": "{{state}} から待機に戻るキーはありません。",
-        "fromSeveral_zero": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "fromSeveral_one": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "fromSeveral_two": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "fromSeveral_few": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "fromSeveral_many": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "fromSeveral_other": "{{count}} 個の状態から待機に戻るキーはありません。",
-        "inside": "DanyWhere は現在この状態です：{{state}}。トレイメニューの「{{toRest}}」で抜け出せます。"
-      },
-      "withoutEnd": {
-        "here": "ここから録音のテキストに至るキーはありません。オーバーレイとトレイメニューの「{{insert}}」で録音を終え、言語モデルを使わずにテキストを挿入できます。",
-        "commands": "外部からは {{commands}} でも終えられます。",
-        "note": "警告の三角が付いた各状態では、録音をテキスト付きで終えるキーがありません。オーバーレイとトレイメニューの「{{insert}}」で終えられます。"
       },
       "pieces": {
         "heading": "ワークフロー全体に適用されます（四角に別の指定がある場合を除く）:",
@@ -3529,7 +3521,28 @@
         "count_many": "お知らせ {{count}} 件",
         "count_other": "お知らせ {{count}} 件"
       },
-      "greyBox": "今はどのキーを押してもここには進みません。この四角は何もしません。"
+      "greyBox": "今はどのキーを押してもここには進みません。この四角は何もしません。",
+      "deadEnd": {
+        "here": "ここから待機に戻るキーはありません。",
+        "fix": "待機に至る出口を追加してください。",
+        "missing": "{{state}} からの出口がありません。",
+        "from": "{{state}} から待機に戻るキーはありません。",
+        "fromSeveral_zero": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_one": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_two": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_few": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_many": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_other": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "inside": "DanyWhere は現在この状態です：{{state}}。トレイメニューの「{{toRest}}」で抜け出せます。"
+      },
+      "withoutEnd": {
+        "here": "ここから録音のテキストに至るキーはありません。オーバーレイとトレイメニューの「{{insert}}」で録音を終え、言語モデルを使わずにテキストを挿入できます。",
+        "commands": "外部からは {{commands}} でも終えられます。",
+        "note": "警告の三角が付いた状態では、録音をテキスト付きで終えるキーがありません。オーバーレイとトレイメニューの「{{insert}}」で終えられます。"
+      },
+      "addHere": {
+        "hint": "丸にポインタを合わせると「+」が表示され、そこに出口（キーとその動作）を追加できます。"
+      }
     }
   },
   "footer": {
@@ -3881,7 +3894,10 @@
       "passwordManager": "{{name}} のロックを解除するか、ウィンドウを閉じてください。",
       "lockScreen": "画面をロックし（⌃⌘Q）、パスワードで解除してください。"
     },
-    "noEnd": "この録音をテキスト付きで終えるキーはありません。「{{insert}}」で終えられます。",
+    "previewHint": {
+      "missing": "ライブプレビューなし：{{model}} がダウンロードされていません。",
+      "download": "ダウンロード：{{place}}"
+    },
     "keyHint": {
       "tooShort": "短すぎます – 押し続けて音声入力",
       "elevated": "ここでは DanyWhere はキーを受け取れません：このプログラムは管理者として実行されています。"
@@ -3906,7 +3922,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "この音声入力と一緒に入るテキスト: {{pieces}}、{{chars}}",
-    "contextPiecesSign": "コンテキスト: {{what}}"
+    "contextPiecesSign": "コンテキスト: {{what}}",
+    "noEnd": "この録音をテキスト付きで終えるキーはありません。「{{insert}}」で終えられます。"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",

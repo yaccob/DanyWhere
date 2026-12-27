@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikacija",
-        "output": "Izhod",
         "transcription": "Prepisovanje",
         "history": "Zgodovina",
         "experimental": "Poskusno"
@@ -1305,6 +1304,7 @@
           "title": "Predogled v živo s katerim koli modelom",
           "description": "Prikazuje vaše besede v prekrivnem prikazu »V živo«, medtem ko govorite, ne glede na izbrani model. Drugi model, Nemotron Streaming 3.5, posluša samo za predogled; vstavljeno besedilo še naprej prihaja iz vašega modela. Za narekovanje v katerem koli od 28 jezikov, ki jih pozna Nemotron Streaming 3.5. Med narekovanjem porabi približno 1 GB pomnilnika.",
           "needsModel": "Potreben je model Nemotron Streaming 3.5. Prenos tukaj ne spremeni vašega modela.",
+          "needsModelHere": "Ko prepisuje ta računalnik, predogled potrebuje model Nemotron Streaming 3.5. Prenos tukaj ne spremeni vašega modela.",
           "download": "Prenesi ({{size}})",
           "preparing": "DanyWhere pripravlja predogled za ta računalnik. Do takrat prekrivni prikaz ne kaže besed.",
           "unavailable": "Na tem računalniku ni mogoče.",
@@ -2622,7 +2622,17 @@
         "description": "Ko vsi posnetki skupaj zasedejo več prostora od tega, se najstarejši izbrišejo. Njihovi prepisi ostanejo v zgodovini. Trajno ohranjeni posnetki (★) in prepisane datoteke se nikoli ne izbrišejo samodejno.",
         "unlimited": "Neomejeno",
         "usage": "Posnetki zasedajo {{size}}",
-        "protectedOverLimit": "Trajno ohranjeni posnetki in prepisane datoteke že sami zasedajo {{size}}, kar je več od te omejitve. Od drugih posnetkov se ohrani le najnovejši."
+        "protectedOverLimit": "Trajno ohranjeni posnetki in prepisane datoteke že sami zasedajo {{size}}, kar je več od te omejitve. Od drugih posnetkov se ohrani le najnovejši.",
+        "deletes": "S tem se zdaj izbriše: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} posnetkov",
+        "recordingsCount_one": "{{count, number}} posnetek",
+        "recordingsCount_two": "{{count, number}} posnetka",
+        "recordingsCount_few": "{{count, number}} posnetki",
+        "recordingsCount_many": "{{count, number}} posnetkov",
+        "recordingsCount_other": "{{count, number}} posnetkov",
+        "oldest": "Datum najstarejšega: {{date}}",
+        "textsStay": "Besedila ostanejo v zgodovini.",
+        "cantUndo": "Tega ni mogoče razveljaviti."
       },
       "alwaysOnMicrophone": {
         "label": "Vedno vklopljen mikrofon",
@@ -2952,24 +2962,6 @@
       "unheard": {
         "no_library": "Implementacija tipkovnice je nastavljena na Brez: DanyWhere ne registrira nobenih tipk, zato tipke v diagramu tu ne naredijo ničesar; zunanji ukazi začnejo snemanje besedila in ga dokončajo.",
         "desktop": "V Waylandu bližnjice razdeli namizje: tipke v diagramu delujejo šele, ko jih določiš v nastavitvah namizja."
-      },
-      "deadEnd": {
-        "here": "Od tu nobena tipka ne vodi nazaj v mirovanje.",
-        "fix": "Dodaj izhod, ki vodi tja.",
-        "missing": "Manjka izhod od tu: {{state}}.",
-        "from": "Nobena tipka ne vodi nazaj v mirovanje od tu: {{state}}.",
-        "fromSeveral_zero": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_one": "Iz {{count}} stanja nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_two": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_few": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_many": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "fromSeveral_other": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
-        "inside": "DanyWhere je zdaj tukaj: {{state}}. „{{toRest}}“ v meniju v sistemski vrstici te popelje ven."
-      },
-      "withoutEnd": {
-        "here": "Od tu nobena tipka ne vodi do besedila posnetka. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
-        "commands": "Od zunaj ga konča tudi: {{commands}}.",
-        "note": "V stanjih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
       },
       "pieces": {
         "heading": "Za ves potek dela, razen če okvir pravi drugače:",
@@ -3529,7 +3521,28 @@
         "count_many": "{{count}} opomb",
         "count_other": "{{count}} opomb"
       },
-      "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar."
+      "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar.",
+      "deadEnd": {
+        "here": "Od tu nobena tipka ne vodi nazaj v mirovanje.",
+        "fix": "Dodaj izhod, ki vodi tja.",
+        "missing": "Manjka izhod od tu: {{state}}.",
+        "from": "Nobena tipka ne vodi nazaj v mirovanje od tu: {{state}}.",
+        "fromSeveral_zero": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_one": "Iz {{count}} stanja nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_two": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_few": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_many": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_other": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "inside": "DanyWhere je zdaj tukaj: {{state}}. „{{toRest}}“ v meniju v sistemski vrstici te popelje ven."
+      },
+      "withoutEnd": {
+        "here": "Od tu nobena tipka ne vodi do besedila posnetka. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
+        "commands": "Od zunaj ga konča tudi: {{commands}}.",
+        "note": "V stanjih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
+      },
+      "addHere": {
+        "hint": "Pokaži na krog in pojavi se »+«: tam doda izhod, torej tipko in to, kar naredi."
+      }
     }
   },
   "footer": {
@@ -3881,7 +3894,10 @@
       "passwordManager": "Odklenite {{name}} ali zaprite njegovo okno.",
       "lockScreen": "Zaklenite zaslon (⌃⌘Q) in ga odklenite z geslom."
     },
-    "noEnd": "Nobena tipka ne konča tega snemanja z besedilom. To naredi „{{insert}}“.",
+    "previewHint": {
+      "missing": "Ni predogleda v živo: model {{model}} ni prenesen.",
+      "download": "Prenesi: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Prekratko – za narekovanje držite",
       "elevated": "Tukaj DanyWhere ne sliši vaših tipk: ta program teče kot skrbnik."
@@ -3906,7 +3922,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Besedilo s tem narekom: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontekst: {{what}}"
+    "contextPiecesSign": "Kontekst: {{what}}",
+    "noEnd": "Nobena tipka ne konča tega snemanja z besedilom. To naredi „{{insert}}“."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} morda blokira 1 bližnjico",

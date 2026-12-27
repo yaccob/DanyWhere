@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikace",
-        "output": "Výstup",
         "transcription": "Přepis",
         "history": "Historie",
         "experimental": "Experimentální"
@@ -1305,6 +1304,7 @@
           "title": "Živý náhled s jakýmkoli modelem",
           "description": "Zobrazuje vaše slova v překryvu „Živě“ už během mluvení, ať jste zvolili jakýkoli model. Druhý model, Nemotron Streaming 3.5, poslouchá jen kvůli náhledu; vložený text dál pochází z vašeho modelu. Pro diktování v kterémkoli z 28 jazyků, které Nemotron Streaming 3.5 zná. Při diktování používá asi 1 GB paměti.",
           "needsModel": "Vyžaduje model Nemotron Streaming 3.5. Stažením zde se váš model nezmění.",
+          "needsModelHere": "Když přepisuje tento počítač, potřebuje náhled model Nemotron Streaming 3.5. Stažením zde se váš model nezmění.",
           "download": "Stáhnout ({{size}})",
           "preparing": "DanyWhere připravuje náhled pro tento počítač. Do té doby překryv nezobrazuje žádná slova.",
           "unavailable": "Na tomto počítači to není možné.",
@@ -2622,7 +2622,17 @@
         "description": "Když všechny nahrávky dohromady zaberou víc místa, nejstarší se smažou. Jejich přepisy zůstanou v historii. Nahrávky ponechané natrvalo (★) a přepsané soubory se nikdy nemažou automaticky.",
         "unlimited": "Neomezeně",
         "usage": "Nahrávky zabírají {{size}}",
-        "protectedOverLimit": "Samotné nahrávky ponechané natrvalo a přepsané soubory zabírají {{size}}, víc než tento limit. Z ostatních nahrávek zůstane jen ta nejnovější."
+        "protectedOverLimit": "Samotné nahrávky ponechané natrvalo a přepsané soubory zabírají {{size}}, víc než tento limit. Z ostatních nahrávek zůstane jen ta nejnovější.",
+        "deletes": "Tím se teď smaže: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} nahrávek",
+        "recordingsCount_one": "{{count, number}} nahrávka",
+        "recordingsCount_two": "{{count, number}} nahrávky",
+        "recordingsCount_few": "{{count, number}} nahrávky",
+        "recordingsCount_many": "{{count, number}} nahrávky",
+        "recordingsCount_other": "{{count, number}} nahrávek",
+        "oldest": "Nejstarší je z {{date}}.",
+        "textsStay": "Texty zůstanou v historii.",
+        "cantUndo": "Tohle nejde vrátit zpět."
       },
       "alwaysOnMicrophone": {
         "label": "Vždy zapnutý mikrofon",
@@ -2952,24 +2962,6 @@
       "unheard": {
         "no_library": "Implementace klávesnice je nastavena na Žádná: DanyWhere neregistruje žádné klávesy, takže klávesy v diagramu tu nic nedělají; příkazy zvenčí spouštějí nahrávání textu a dokončují ho.",
         "desktop": "Na Wayland zkratky rozdává plocha: klávesy v diagramu fungují, až když je přiřadíš v nastavení plochy."
-      },
-      "deadEnd": {
-        "here": "Odtud žádná klávesa nevede zpět do klidu.",
-        "fix": "Přidej výstup, který tam vede.",
-        "missing": "Chybí výstup odsud: {{state}}.",
-        "from": "Zpět do klidu nevede žádná klávesa z: {{state}}.",
-        "fromSeveral_zero": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
-        "fromSeveral_one": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
-        "fromSeveral_two": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
-        "fromSeveral_few": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
-        "fromSeveral_many": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
-        "fromSeveral_other": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
-        "inside": "DanyWhere je právě tady: {{state}}. „{{toRest}}“ v nabídce v oznamovací oblasti tě dostane ven."
-      },
-      "withoutEnd": {
-        "here": "Odtud žádná klávesa nevede k textu nahrávky. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
-        "commands": "Zvenčí ho ukončí i: {{commands}}.",
-        "note": "Ve stavech označených výstražným trojúhelníkem žádná klávesa neukončí nahrávání s textem. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti ano."
       },
       "pieces": {
         "heading": "Pro celý pracovní postup, pokud pole neříká jinak:",
@@ -3529,7 +3521,28 @@
         "count_many": "{{count}} upozornění",
         "count_other": "{{count}} upozornění"
       },
-      "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá."
+      "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá.",
+      "deadEnd": {
+        "here": "Odtud žádná klávesa nevede zpět do klidu.",
+        "fix": "Přidej výstup, který tam vede.",
+        "missing": "Chybí výstup odsud: {{state}}.",
+        "from": "Zpět do klidu nevede žádná klávesa z: {{state}}.",
+        "fromSeveral_zero": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_one": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_two": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_few": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_many": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_other": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "inside": "DanyWhere je právě tady: {{state}}. „{{toRest}}“ v nabídce v oznamovací oblasti tě dostane ven."
+      },
+      "withoutEnd": {
+        "here": "Odtud žádná klávesa nevede k textu nahrávky. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
+        "commands": "Zvenčí ho ukončí i: {{commands}}.",
+        "note": "Ve stavech označených výstražným trojúhelníkem žádná klávesa neukončí nahrávání s textem. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti ano."
+      },
+      "addHere": {
+        "hint": "Ukaž na kruh a objeví se „+“: přidá tam výstup, tedy klávesu a to, co dělá."
+      }
     }
   },
   "footer": {
@@ -3878,7 +3891,10 @@
       "passwordManager": "Odemkněte {{name}} nebo zavřete jeho okno.",
       "lockScreen": "Zamkněte obrazovku (⌃⌘Q) a odemkněte ji heslem."
     },
-    "noEnd": "Žádná klávesa neukončí toto nahrávání s textem. „{{insert}}“ ano.",
+    "previewHint": {
+      "missing": "Bez živého náhledu: model {{model}} není stažený.",
+      "download": "Stáhnout: {{place}}"
+    },
     "serverPartlySent": "Část tohoto diktátu šla na server {{server}}; tento počítač ho přepisuje",
     "danywhereServerPartlySent": "Část tohoto diktátu šla na server DanyWhere; tento počítač ho přepisuje",
     "partAlreadySent": "Část už šla na server",
@@ -3906,7 +3922,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text s tímto diktátem: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontext: {{what}}"
+    "contextPiecesSign": "Kontext: {{what}}",
+    "noEnd": "Žádná klávesa neukončí toto nahrávání s textem. „{{insert}}“ ano."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

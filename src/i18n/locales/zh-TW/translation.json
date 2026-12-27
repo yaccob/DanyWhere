@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "應用程式",
-        "output": "輸出",
         "transcription": "轉錄",
         "history": "歷史",
         "experimental": "實驗性"
@@ -1305,6 +1304,7 @@
           "title": "任何模型都可即時預覽",
           "description": "無論您選擇了哪個模型，都會在您說話時把內容顯示在「即時」懸浮窗中。第二個模型 Nemotron Streaming 3.5 只為預覽而同步聆聽；插入的文字仍然來自您的模型。適用於 Nemotron Streaming 3.5 支援的 28 種語言的聽寫。聽寫時約佔用 1 GB 記憶體。",
           "needsModel": "需要模型 Nemotron Streaming 3.5。在此下載不會變更您的模型。",
+          "needsModelHere": "由這台電腦轉錄時，預覽需要模型 Nemotron Streaming 3.5。在此下載不會變更您的模型。",
           "download": "下載（{{size}}）",
           "preparing": "DanyWhere 正在為這台電腦準備預覽。完成之前，懸浮窗不會顯示文字。",
           "unavailable": "這台電腦無法使用。",
@@ -2622,7 +2622,17 @@
         "description": "當所有錄音合計超過此容量時，會刪除最舊的錄音。其轉錄會保留在歷史紀錄中。永久保留的錄音（★）和已轉錄的檔案永遠不會被自動刪除。",
         "unlimited": "不限",
         "usage": "錄音佔用 {{size}}",
-        "protectedOverLimit": "僅永久保留的錄音和已轉錄的檔案就佔用了 {{size}}，超過此上限。其他錄音只保留最新的一個。"
+        "protectedOverLimit": "僅永久保留的錄音和已轉錄的檔案就佔用了 {{size}}，超過此上限。其他錄音只保留最新的一個。",
+        "deletes": "這會立即刪除 {{recordings}}。",
+        "recordingsCount_zero": "{{count, number}} 段錄音",
+        "recordingsCount_one": "{{count, number}} 段錄音",
+        "recordingsCount_two": "{{count, number}} 段錄音",
+        "recordingsCount_few": "{{count, number}} 段錄音",
+        "recordingsCount_many": "{{count, number}} 段錄音",
+        "recordingsCount_other": "{{count, number}} 段錄音",
+        "oldest": "其中最舊的錄於 {{date}}。",
+        "textsStay": "文字會保留在歷史紀錄中。",
+        "cantUndo": "此操作無法復原。"
       },
       "alwaysOnMicrophone": {
         "label": "麥克風常開",
@@ -2952,24 +2962,6 @@
       "unheard": {
         "no_library": "鍵盤實作設為「無」：DanyWhere 不註冊任何按鍵，因此圖中的按鍵在這裡不起作用；來自外部的指令可以開始並完成文字錄音。",
         "desktop": "在 Wayland 上，快捷鍵由桌面分配：圖中的按鍵只有在你於桌面設定中綁定後才會生效。"
-      },
-      "deadEnd": {
-        "here": "從這裡沒有按鍵能回到閒置。",
-        "fix": "新增一個通往閒置的出口。",
-        "missing": "{{state}}缺少一個出口。",
-        "from": "從{{state}}沒有按鍵能回到閒置。",
-        "fromSeveral_zero": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
-        "fromSeveral_one": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
-        "fromSeveral_two": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
-        "fromSeveral_few": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
-        "fromSeveral_many": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
-        "fromSeveral_other": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
-        "inside": "DanyWhere 目前在這裡：{{state}}。系統匣選單中的「{{toRest}}」可帶你離開。"
-      },
-      "withoutEnd": {
-        "here": "從這裡沒有按鍵能得到錄音的文字。懸浮窗和系統匣選單中的「{{insert}}」會結束錄音，並在不使用語言模型的情況下插入文字。",
-        "commands": "來自外部的 {{commands}} 也能結束錄音。",
-        "note": "在標有警告三角的狀態中，沒有按鍵能結束錄音並保留文字。懸浮窗和系統匣選單中的「{{insert}}」可以。"
       },
       "pieces": {
         "heading": "適用於整個工作流程，除非方框另有說明：",
@@ -3529,7 +3521,28 @@
         "count_many": "{{count}} 則提示",
         "count_other": "{{count}} 則提示"
       },
-      "greyBox": "目前沒有任何按鍵通往這裡。這個方框不起作用。"
+      "greyBox": "目前沒有任何按鍵通往這裡。這個方框不起作用。",
+      "deadEnd": {
+        "here": "從這裡沒有按鍵能回到閒置。",
+        "fix": "新增一個通往閒置的出口。",
+        "missing": "{{state}}缺少一個出口。",
+        "from": "從{{state}}沒有按鍵能回到閒置。",
+        "fromSeveral_zero": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_one": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_two": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_few": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_many": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_other": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "inside": "DanyWhere 目前在這裡：{{state}}。系統匣選單中的「{{toRest}}」可帶你離開。"
+      },
+      "withoutEnd": {
+        "here": "從這裡沒有按鍵能得到錄音的文字。懸浮窗和系統匣選單中的「{{insert}}」會結束錄音，並在不使用語言模型的情況下插入文字。",
+        "commands": "來自外部的 {{commands}} 也能結束錄音。",
+        "note": "在標有警告三角的狀態中，沒有按鍵能結束錄音並保留文字。懸浮窗和系統匣選單中的「{{insert}}」可以。"
+      },
+      "addHere": {
+        "hint": "指向一個圓，就會出現「+」：它會在那裡新增一個出口，也就是一個按鍵及其作用。"
+      }
     }
   },
   "footer": {
@@ -3881,7 +3894,10 @@
       "passwordManager": "請解鎖 {{name}} 或關閉其視窗。",
       "lockScreen": "鎖定螢幕（⌃⌘Q），再用密碼解鎖。"
     },
-    "noEnd": "沒有按鍵能結束這次錄音並保留文字。「{{insert}}」可以。",
+    "previewHint": {
+      "missing": "沒有即時預覽：尚未下載 {{model}}。",
+      "download": "下載：{{place}}"
+    },
     "keyHint": {
       "tooShort": "太短了 – 按住才能聽寫",
       "elevated": "DanyWhere 在這裡聽不到你的按鍵：此程式以系統管理員身分執行。"
@@ -3906,7 +3922,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "隨這次聽寫插入的文字：{{pieces}}，{{chars}}",
-    "contextPiecesSign": "上下文：{{what}}"
+    "contextPiecesSign": "上下文：{{what}}",
+    "noEnd": "沒有按鍵能結束這次錄音並保留文字。「{{insert}}」可以。"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",

@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikacja",
-        "output": "Wyjście",
         "transcription": "Transkrypcja",
         "history": "Historia",
         "experimental": "Eksperymentalne"
@@ -1305,6 +1304,7 @@
           "title": "Podgląd na żywo z dowolnym modelem",
           "description": "Pokazuje Twoje słowa w nakładce „Na żywo“ już podczas mówienia, niezależnie od wybranego modelu. Drugi model, Nemotron Streaming 3.5, słucha tylko na potrzeby podglądu; wstawiany tekst nadal pochodzi z Twojego modelu. Do dyktowania w dowolnym z 28 języków, które zna Nemotron Streaming 3.5. Podczas dyktowania używa około 1 GB pamięci.",
           "needsModel": "Wymaga modelu Nemotron Streaming 3.5. Pobranie go tutaj nie zmienia Twojego modelu.",
+          "needsModelHere": "Gdy transkrybuje ten komputer, podgląd wymaga modelu Nemotron Streaming 3.5. Pobranie go tutaj nie zmienia Twojego modelu.",
           "download": "Pobierz ({{size}})",
           "preparing": "DanyWhere przygotowuje podgląd dla tego komputera. Do tego czasu nakładka nie pokazuje słów.",
           "unavailable": "Niemożliwe na tym komputerze.",
@@ -2622,7 +2622,17 @@
         "description": "Gdy wszystkie nagrania razem zajmują więcej miejsca, najstarsze są usuwane. Ich transkrypcje zostają w historii. Nagrania zachowane na stałe (★) i transkrybowane pliki nigdy nie są usuwane automatycznie.",
         "unlimited": "Bez limitu",
         "usage": "Nagrania zajmują {{size}}",
-        "protectedOverLimit": "Same nagrania zachowane na stałe i transkrybowane pliki zajmują {{size}}, więcej niż ten limit. Z pozostałych nagrań zachowywane jest tylko najnowsze."
+        "protectedOverLimit": "Same nagrania zachowane na stałe i transkrybowane pliki zajmują {{size}}, więcej niż ten limit. Z pozostałych nagrań zachowywane jest tylko najnowsze.",
+        "deletes": "To usunie teraz: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} nagrań",
+        "recordingsCount_one": "{{count, number}} nagranie",
+        "recordingsCount_two": "{{count, number}} nagrań",
+        "recordingsCount_few": "{{count, number}} nagrania",
+        "recordingsCount_many": "{{count, number}} nagrań",
+        "recordingsCount_other": "{{count, number}} nagrania",
+        "oldest": "Najstarsze jest z {{date}}.",
+        "textsStay": "Teksty zostają w historii.",
+        "cantUndo": "Tego nie można cofnąć."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon zawsze aktywny",
@@ -2952,24 +2962,6 @@
       "unheard": {
         "no_library": "Implementacja klawiatury jest ustawiona na Brak: DanyWhere nie rejestruje żadnych klawiszy, więc klawisze z diagramu nic tu nie robią; polecenia z zewnątrz rozpoczynają nagrywanie tekstu i je kończą.",
         "desktop": "W Wayland skróty rozdziela pulpit: klawisze z diagramu działają dopiero po przypisaniu ich w ustawieniach pulpitu."
-      },
-      "deadEnd": {
-        "here": "Stąd żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fix": "Dodaj wyjście, które tam prowadzi.",
-        "missing": "Brakuje wyjścia stąd: {{state}}.",
-        "from": "Do spoczynku nie prowadzi żaden klawisz stąd: {{state}}.",
-        "fromSeveral_zero": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_one": "Z {{count}} stanu żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_two": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_few": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_many": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_other": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "inside": "DanyWhere jest teraz tutaj: {{state}}. „{{toRest}}” w menu w zasobniku wyprowadzi cię stamtąd."
-      },
-      "withoutEnd": {
-        "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
-        "commands": "Z zewnątrz kończy je też: {{commands}}.",
-        "note": "W stanach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
       },
       "pieces": {
         "heading": "Dla całego przepływu pracy, o ile pole nie mówi inaczej:",
@@ -3529,7 +3521,28 @@
         "count_many": "{{count}} uwag",
         "count_other": "{{count}} uwagi"
       },
-      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi."
+      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi.",
+      "deadEnd": {
+        "here": "Stąd żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fix": "Dodaj wyjście, które tam prowadzi.",
+        "missing": "Brakuje wyjścia stąd: {{state}}.",
+        "from": "Do spoczynku nie prowadzi żaden klawisz stąd: {{state}}.",
+        "fromSeveral_zero": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_one": "Z {{count}} stanu żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_two": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_few": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_many": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_other": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "inside": "DanyWhere jest teraz tutaj: {{state}}. „{{toRest}}” w menu w zasobniku wyprowadzi cię stamtąd."
+      },
+      "withoutEnd": {
+        "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
+        "commands": "Z zewnątrz kończy je też: {{commands}}.",
+        "note": "W stanach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
+      },
+      "addHere": {
+        "hint": "Wskaż koło, a pojawi się „+”: dodaje tam wyjście, czyli klawisz i to, co robi."
+      }
     }
   },
   "footer": {
@@ -3881,7 +3894,10 @@
       "passwordManager": "Odblokuj {{name}} lub zamknij jego okno.",
       "lockScreen": "Zablokuj ekran (⌃⌘Q) i odblokuj go hasłem."
     },
-    "noEnd": "Żaden klawisz nie kończy tego nagrania z jego tekstem. Robi to „{{insert}}”.",
+    "previewHint": {
+      "missing": "Brak podglądu na żywo: model {{model}} nie został pobrany.",
+      "download": "Pobierz: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Za krótko – przytrzymaj, aby dyktować",
       "elevated": "Tutaj DanyWhere nie słyszy klawiszy: ten program działa jako administrator."
@@ -3906,7 +3922,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Tekst z tym dyktowaniem: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontekst: {{what}}"
+    "contextPiecesSign": "Kontekst: {{what}}",
+    "noEnd": "Żaden klawisz nie kończy tego nagrania z jego tekstem. Robi to „{{insert}}”."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",

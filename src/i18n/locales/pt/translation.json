@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplicativo",
-        "output": "Saída",
         "transcription": "Transcrição",
         "history": "Histórico",
         "experimental": "Experimental"
@@ -1305,6 +1304,7 @@
           "title": "Prévia ao vivo com qualquer modelo",
           "description": "Mostra suas palavras na sobreposição 'Ao vivo' enquanto você fala, seja qual for o modelo escolhido. Um segundo modelo, Nemotron Streaming 3.5, escuta apenas para a prévia; o texto inserido continua vindo do seu modelo. Para ditados em qualquer um dos 28 idiomas que o Nemotron Streaming 3.5 conhece. Usa cerca de 1 GB de memória enquanto você dita.",
           "needsModel": "Requer o modelo Nemotron Streaming 3.5. Baixá-lo aqui não altera o seu modelo.",
+          "needsModelHere": "Quando este computador transcreve, a prévia requer o modelo Nemotron Streaming 3.5. Baixá-lo aqui não altera o seu modelo.",
           "download": "Baixar ({{size}})",
           "preparing": "O DanyWhere está preparando a prévia para este computador. Até lá, a sobreposição não mostra palavras.",
           "unavailable": "Não é possível neste computador.",
@@ -2622,7 +2622,17 @@
         "description": "Quando todas as gravações juntas ocupam mais espaço do que isto, as mais antigas são excluídas. As transcrições permanecem no histórico. Gravações mantidas permanentemente (★) e arquivos transcritos nunca são excluídos automaticamente.",
         "unlimited": "Ilimitado",
         "usage": "As gravações ocupam {{size}}",
-        "protectedOverLimit": "Gravações mantidas permanentemente e arquivos transcritos ocupam sozinhos {{size}}, mais do que este limite. Das demais gravações, só a mais recente é mantida."
+        "protectedOverLimit": "Gravações mantidas permanentemente e arquivos transcritos ocupam sozinhos {{size}}, mais do que este limite. Das demais gravações, só a mais recente é mantida.",
+        "deletes": "Isso exclui agora {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} gravações",
+        "recordingsCount_one": "{{count, number}} gravação",
+        "recordingsCount_two": "{{count, number}} gravações",
+        "recordingsCount_few": "{{count, number}} gravações",
+        "recordingsCount_many": "{{count, number}} gravações",
+        "recordingsCount_other": "{{count, number}} gravações",
+        "oldest": "A mais antiga é de {{date}}.",
+        "textsStay": "Os textos ficam no histórico.",
+        "cantUndo": "Isso não pode ser desfeito."
       },
       "alwaysOnMicrophone": {
         "label": "Microfone Sempre Ativo",
@@ -2952,24 +2962,6 @@
       "unheard": {
         "no_library": "Implementação do Teclado está definida como Nenhuma: o DanyWhere não regista nenhuma tecla, por isso as teclas do diagrama não fazem nada aqui; os comandos externos iniciam uma gravação do texto e concluem-na.",
         "desktop": "No Wayland, o ambiente de trabalho distribui os atalhos: as teclas do diagrama só funcionam depois de as associares nas configurações do ambiente de trabalho."
-      },
-      "deadEnd": {
-        "here": "Daqui nenhuma tecla leva de volta ao repouso.",
-        "fix": "Adicione uma saída que leve até lá.",
-        "missing": "Falta uma saída a partir de {{state}}.",
-        "from": "Nenhuma tecla leva de volta ao repouso a partir de {{state}}.",
-        "fromSeveral_zero": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
-        "fromSeveral_one": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estado.",
-        "fromSeveral_two": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
-        "fromSeveral_few": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
-        "fromSeveral_many": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
-        "fromSeveral_other": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
-        "inside": "O DanyWhere está aqui agora: {{state}}. “{{toRest}}”, no menu da bandeja, tira você de lá."
-      },
-      "withoutEnd": {
-        "here": "Daqui nenhuma tecla leva ao texto da gravação. “{{insert}}”, na sobreposição e no menu da bandeja, termina a gravação e insere o texto sem um modelo de linguagem.",
-        "commands": "De fora, isto também a termina: {{commands}}.",
-        "note": "Nos estados marcados com um triângulo de aviso, nenhuma tecla termina a gravação com o texto. “{{insert}}”, na sobreposição e no menu da bandeja, termina."
       },
       "pieces": {
         "heading": "Para todo o fluxo de trabalho, a não ser que uma caixa diga outra coisa:",
@@ -3529,7 +3521,28 @@
         "count_many": "{{count}} avisos",
         "count_other": "{{count}} avisos"
       },
-      "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada."
+      "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada.",
+      "deadEnd": {
+        "here": "Daqui nenhuma tecla leva de volta ao repouso.",
+        "fix": "Adicione uma saída que leve até lá.",
+        "missing": "Falta uma saída a partir de {{state}}.",
+        "from": "Nenhuma tecla leva de volta ao repouso a partir de {{state}}.",
+        "fromSeveral_zero": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_one": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estado.",
+        "fromSeveral_two": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_few": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_many": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_other": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "inside": "O DanyWhere está aqui agora: {{state}}. “{{toRest}}”, no menu da bandeja, tira você de lá."
+      },
+      "withoutEnd": {
+        "here": "Daqui nenhuma tecla leva ao texto da gravação. “{{insert}}”, na sobreposição e no menu da bandeja, termina a gravação e insere o texto sem um modelo de linguagem.",
+        "commands": "De fora, isto também a termina: {{commands}}.",
+        "note": "Nos estados marcados com um triângulo de aviso, nenhuma tecla termina a gravação com o texto. “{{insert}}”, na sobreposição e no menu da bandeja, termina."
+      },
+      "addHere": {
+        "hint": "Aponte para um círculo e aparece um “+”: ele adiciona ali uma saída, ou seja, uma tecla e o que ela faz."
+      }
     }
   },
   "footer": {
@@ -3881,7 +3894,10 @@
       "passwordManager": "Desbloqueie {{name}} ou feche a janela dele.",
       "lockScreen": "Bloqueie a tela (⌃⌘Q) e desbloqueie-a com a senha."
     },
-    "noEnd": "Nenhuma tecla termina esta gravação com o texto. “{{insert}}” termina.",
+    "previewHint": {
+      "missing": "Sem prévia ao vivo: {{model}} não foi baixado.",
+      "download": "Baixar: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Curto demais – mantenha pressionado para ditar",
       "elevated": "Aqui o DanyWhere não ouve suas teclas: este programa roda como administrador."
@@ -3906,7 +3922,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Texto com este ditado: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Contexto: {{what}}"
+    "contextPiecesSign": "Contexto: {{what}}",
+    "noEnd": "Nenhuma tecla termina esta gravação com o texto. “{{insert}}” termina."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pode estar bloqueando 1 atalho",

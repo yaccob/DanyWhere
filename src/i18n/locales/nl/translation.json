@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Uitvoer",
         "transcription": "Transcriptie",
         "history": "Geschiedenis",
         "experimental": "Experimenteel"
@@ -1305,6 +1304,7 @@
           "title": "Live voorvertoning met elk model",
           "description": "Toont je woorden in de overlay 'Live' terwijl je spreekt, welk model je ook hebt gekozen. Een tweede model, Nemotron Streaming 3.5, luistert alleen mee voor de voorvertoning; de ingevoegde tekst komt nog steeds van je eigen model. Voor dictaten in elk van de 28 talen die Nemotron Streaming 3.5 kent. Gebruikt ongeveer 1 GB geheugen terwijl je dicteert.",
           "needsModel": "Vereist het model Nemotron Streaming 3.5. Als je het hier downloadt, verandert je eigen model niet.",
+          "needsModelHere": "Als deze computer transcribeert, vereist het voorbeeld het model Nemotron Streaming 3.5. Als je het hier downloadt, verandert je eigen model niet.",
           "download": "Downloaden ({{size}})",
           "preparing": "DanyWhere bereidt de voorvertoning voor op deze computer. Tot die tijd toont de overlay geen woorden.",
           "unavailable": "Niet mogelijk op deze computer.",
@@ -2622,7 +2622,17 @@
         "description": "Nemen alle opnames samen meer ruimte in dan dit, dan worden de oudste verwijderd. Hun transcripties blijven in de geschiedenis. Permanent bewaarde opnames (★) en getranscribeerde bestanden worden nooit automatisch verwijderd.",
         "unlimited": "Onbeperkt",
         "usage": "Opnames nemen {{size}} in beslag",
-        "protectedOverLimit": "Permanent bewaarde opnames en getranscribeerde bestanden nemen alleen al {{size}} in, meer dan deze limiet. Van de overige opnames blijft alleen de nieuwste bewaard."
+        "protectedOverLimit": "Permanent bewaarde opnames en getranscribeerde bestanden nemen alleen al {{size}} in, meer dan deze limiet. Van de overige opnames blijft alleen de nieuwste bewaard.",
+        "deletes": "Hiermee verwijder je nu {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} opnames",
+        "recordingsCount_one": "{{count, number}} opname",
+        "recordingsCount_two": "{{count, number}} opnames",
+        "recordingsCount_few": "{{count, number}} opnames",
+        "recordingsCount_many": "{{count, number}} opnames",
+        "recordingsCount_other": "{{count, number}} opnames",
+        "oldest": "De oudste is van {{date}}.",
+        "textsStay": "De teksten blijven in de geschiedenis.",
+        "cantUndo": "Dit kan niet ongedaan worden gemaakt."
       },
       "alwaysOnMicrophone": {
         "label": "Microfoon altijd aan",
@@ -2952,24 +2962,6 @@
       "unheard": {
         "no_library": "Toetsenbord-implementatie staat op Geen: DanyWhere registreert geen toetsen, dus de toetsen in het diagram doen hier niets; de opdrachten van buitenaf starten een tekstopname en ronden die af.",
         "desktop": "Onder Wayland deelt de desktop de sneltoetsen uit: de toetsen in het diagram werken pas als je ze in de instellingen van de desktop koppelt."
-      },
-      "deadEnd": {
-        "here": "Vanaf hier leidt geen toets terug naar rust.",
-        "fix": "Voeg een uitgang toe die daarheen leidt.",
-        "missing": "Er ontbreekt een uitgang vanuit {{state}}.",
-        "from": "Vanuit {{state}} leidt geen toets terug naar rust.",
-        "fromSeveral_zero": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
-        "fromSeveral_one": "Vanuit {{count}} toestand leidt geen toets terug naar rust.",
-        "fromSeveral_two": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
-        "fromSeveral_few": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
-        "fromSeveral_many": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
-        "fromSeveral_other": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
-        "inside": "DanyWhere is nu hier: {{state}}. “{{toRest}}” in het systeemvakmenu brengt je eruit."
-      },
-      "withoutEnd": {
-        "here": "Vanaf hier leidt geen toets naar de tekst van de opname. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
-        "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",
-        "note": "In de toestanden met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
       },
       "pieces": {
         "heading": "Voor de hele workflow, tenzij een vak iets anders zegt:",
@@ -3529,7 +3521,28 @@
         "count_many": "{{count}} opmerkingen",
         "count_other": "{{count}} opmerkingen"
       },
-      "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets."
+      "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets.",
+      "deadEnd": {
+        "here": "Vanaf hier leidt geen toets terug naar rust.",
+        "fix": "Voeg een uitgang toe die daarheen leidt.",
+        "missing": "Er ontbreekt een uitgang vanuit {{state}}.",
+        "from": "Vanuit {{state}} leidt geen toets terug naar rust.",
+        "fromSeveral_zero": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
+        "fromSeveral_one": "Vanuit {{count}} toestand leidt geen toets terug naar rust.",
+        "fromSeveral_two": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
+        "fromSeveral_few": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
+        "fromSeveral_many": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
+        "fromSeveral_other": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
+        "inside": "DanyWhere is nu hier: {{state}}. “{{toRest}}” in het systeemvakmenu brengt je eruit."
+      },
+      "withoutEnd": {
+        "here": "Vanaf hier leidt geen toets naar de tekst van de opname. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
+        "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",
+        "note": "In de toestanden met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
+      },
+      "addHere": {
+        "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een uitgang toe, dus een toets en wat die doet."
+      }
     }
   },
   "footer": {
@@ -3881,7 +3894,10 @@
       "passwordManager": "Ontgrendel {{name}} of sluit het venster ervan.",
       "lockScreen": "Vergrendel het scherm (⌃⌘Q) en ontgrendel het met je wachtwoord."
     },
-    "noEnd": "Geen toets beëindigt deze opname met de tekst. “{{insert}}” wel.",
+    "previewHint": {
+      "missing": "Geen live voorvertoning: {{model}} is niet gedownload.",
+      "download": "Downloaden: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Te kort – ingedrukt houden om te dicteren",
       "elevated": "Hier hoort DanyWhere je toetsen niet: dit programma draait als administrator."
@@ -3906,7 +3922,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Tekst bij dit dictaat: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Context: {{what}}"
+    "contextPiecesSign": "Context: {{what}}",
+    "noEnd": "Geen toets beëindigt deze opname met de tekst. “{{insert}}” wel."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

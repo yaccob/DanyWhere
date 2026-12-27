@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Output",
         "transcription": "Trascrizione",
         "history": "Cronologia",
         "experimental": "Sperimentale"
@@ -1305,6 +1304,7 @@
           "title": "Anteprima in tempo reale con qualsiasi modello",
           "description": "Mostra le tue parole nell'overlay 'In tempo reale' mentre parli, qualunque modello tu abbia scelto. Un secondo modello, Nemotron Streaming 3.5, ascolta solo per l'anteprima; il testo inserito continua a provenire dal tuo modello. Per dettature in una qualsiasi delle 28 lingue che Nemotron Streaming 3.5 conosce. Usa circa 1 GB di memoria mentre detti.",
           "needsModel": "Richiede il modello Nemotron Streaming 3.5. Scaricarlo qui non cambia il tuo modello.",
+          "needsModelHere": "Quando trascrive questo computer, l'anteprima richiede il modello Nemotron Streaming 3.5. Scaricarlo qui non cambia il tuo modello.",
           "download": "Scarica ({{size}})",
           "preparing": "DanyWhere sta preparando l'anteprima per questo computer. Fino ad allora l'overlay non mostra parole.",
           "unavailable": "Non possibile su questo computer.",
@@ -2622,7 +2622,17 @@
         "description": "Quando tutte le registrazioni insieme occupano più spazio di così, le più vecchie vengono eliminate. Le loro trascrizioni restano nella cronologia. Le registrazioni conservate per sempre (★) e i file trascritti non vengono mai eliminati automaticamente.",
         "unlimited": "Illimitato",
         "usage": "Le registrazioni occupano {{size}}",
-        "protectedOverLimit": "Le registrazioni conservate per sempre e i file trascritti occupano da soli {{size}}, più di questo limite. Delle altre registrazioni viene conservata solo la più recente."
+        "protectedOverLimit": "Le registrazioni conservate per sempre e i file trascritti occupano da soli {{size}}, più di questo limite. Delle altre registrazioni viene conservata solo la più recente.",
+        "deletes": "Questo elimina ora {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} registrazioni",
+        "recordingsCount_one": "{{count, number}} registrazione",
+        "recordingsCount_two": "{{count, number}} registrazioni",
+        "recordingsCount_few": "{{count, number}} registrazioni",
+        "recordingsCount_many": "{{count, number}} registrazioni",
+        "recordingsCount_other": "{{count, number}} registrazioni",
+        "oldest": "Data della più vecchia: {{date}}",
+        "textsStay": "I testi restano nella cronologia.",
+        "cantUndo": "Non si può annullare."
       },
       "alwaysOnMicrophone": {
         "label": "Microfono Sempre Attivo",
@@ -2952,24 +2962,6 @@
       "unheard": {
         "no_library": "Implementazione tastiera è impostata su Nessuna: DanyWhere non registra alcun tasto, quindi i tasti del diagramma qui non fanno nulla; i comandi dall'esterno avviano una registrazione del testo e la completano.",
         "desktop": "Su Wayland è il desktop a distribuire le scorciatoie: i tasti del diagramma funzionano solo dopo averli assegnati nelle impostazioni del desktop."
-      },
-      "deadEnd": {
-        "here": "Da qui nessun tasto riporta a riposo.",
-        "fix": "Aggiungi un'uscita che porti lì.",
-        "missing": "Manca un'uscita da {{state}}.",
-        "from": "Nessun tasto riporta a riposo da {{state}}.",
-        "fromSeveral_zero": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_one": "Nessun tasto riporta a riposo da {{count}} stato.",
-        "fromSeveral_two": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_few": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_many": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_other": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "inside": "DanyWhere ora è qui: {{state}}. «{{toRest}}», nel menu dell'area di notifica, ti fa uscire."
-      },
-      "withoutEnd": {
-        "here": "Da qui nessun tasto porta al testo della registrazione. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, termina la registrazione e inserisce il testo senza un modello linguistico.",
-        "commands": "Dall'esterno la termina anche: {{commands}}.",
-        "note": "Negli stati contrassegnati da un triangolo di avviso nessun tasto termina la registrazione con il suo testo. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, sì."
       },
       "pieces": {
         "heading": "Per l'intero flusso di lavoro, salvo diversa indicazione di un riquadro:",
@@ -3529,7 +3521,28 @@
         "count_many": "{{count}} avvisi",
         "count_other": "{{count}} avvisi"
       },
-      "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla."
+      "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla.",
+      "deadEnd": {
+        "here": "Da qui nessun tasto riporta a riposo.",
+        "fix": "Aggiungi un'uscita che porti lì.",
+        "missing": "Manca un'uscita da {{state}}.",
+        "from": "Nessun tasto riporta a riposo da {{state}}.",
+        "fromSeveral_zero": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_one": "Nessun tasto riporta a riposo da {{count}} stato.",
+        "fromSeveral_two": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_few": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_many": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_other": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "inside": "DanyWhere ora è qui: {{state}}. «{{toRest}}», nel menu dell'area di notifica, ti fa uscire."
+      },
+      "withoutEnd": {
+        "here": "Da qui nessun tasto porta al testo della registrazione. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, termina la registrazione e inserisce il testo senza un modello linguistico.",
+        "commands": "Dall'esterno la termina anche: {{commands}}.",
+        "note": "Negli stati contrassegnati da un triangolo di avviso nessun tasto termina la registrazione con il suo testo. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, sì."
+      },
+      "addHere": {
+        "hint": "Punta su un cerchio e appare un «+»: aggiunge lì un'uscita, cioè un tasto e ciò che fa."
+      }
     }
   },
   "footer": {
@@ -3881,7 +3894,10 @@
       "passwordManager": "Sblocca {{name}} o chiudi la sua finestra.",
       "lockScreen": "Blocca lo schermo (⌃⌘Q) e sbloccalo con la password."
     },
-    "noEnd": "Nessun tasto termina questa registrazione con il suo testo. «{{insert}}» sì.",
+    "previewHint": {
+      "missing": "Nessuna anteprima in tempo reale: {{model}} non è stato scaricato.",
+      "download": "Scarica: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Troppo breve – tieni premuto per dettare",
       "elevated": "Qui DanyWhere non sente i tuoi tasti: questo programma è in esecuzione come amministratore."
@@ -3906,7 +3922,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Testo con questa dettatura: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Contesto: {{what}}"
+    "contextPiecesSign": "Contesto: {{what}}",
+    "noEnd": "Nessun tasto termina questa registrazione con il suo testo. «{{insert}}» sì."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",

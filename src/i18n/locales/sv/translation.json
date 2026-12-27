@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Utmatning",
         "transcription": "Transkription",
         "history": "Historik",
         "experimental": "Experimentellt"
@@ -1305,6 +1304,7 @@
           "title": "Liveförhandsvisning med valfri modell",
           "description": "Visar dina ord i överlägget ”Live” medan du talar, oavsett vilken modell du har valt. En andra modell, Nemotron Streaming 3.5, lyssnar bara med för förhandsvisningen; den infogade texten kommer fortfarande från din modell. För diktering på vilket som helst av de 28 språk som Nemotron Streaming 3.5 kan. Använder cirka 1 GB minne medan du dikterar.",
           "needsModel": "Kräver modellen Nemotron Streaming 3.5. Att hämta den här ändrar inte din modell.",
+          "needsModelHere": "När den här datorn transkriberar kräver förhandsvisningen modellen Nemotron Streaming 3.5. Att hämta den här ändrar inte din modell.",
           "download": "Ladda ner ({{size}})",
           "preparing": "DanyWhere förbereder förhandsvisningen för den här datorn. Tills dess visar överlägget inga ord.",
           "unavailable": "Inte möjligt på den här datorn.",
@@ -2622,7 +2622,17 @@
         "description": "När alla inspelningar tillsammans tar mer plats än så raderas de äldsta. Deras transkriptioner finns kvar i historiken. Permanent behållna inspelningar (★) och transkriberade filer raderas aldrig automatiskt.",
         "unlimited": "Obegränsat",
         "usage": "Inspelningar tar {{size}}",
-        "protectedOverLimit": "Permanent behållna inspelningar och transkriberade filer tar ensamma {{size}}, mer än denna gräns. Av de övriga inspelningarna behålls bara den senaste."
+        "protectedOverLimit": "Permanent behållna inspelningar och transkriberade filer tar ensamma {{size}}, mer än denna gräns. Av de övriga inspelningarna behålls bara den senaste.",
+        "deletes": "Det här tar bort {{recordings}} nu.",
+        "recordingsCount_zero": "{{count, number}} inspelningar",
+        "recordingsCount_one": "{{count, number}} inspelning",
+        "recordingsCount_two": "{{count, number}} inspelningar",
+        "recordingsCount_few": "{{count, number}} inspelningar",
+        "recordingsCount_many": "{{count, number}} inspelningar",
+        "recordingsCount_other": "{{count, number}} inspelningar",
+        "oldest": "Den äldsta är från {{date}}.",
+        "textsStay": "Texterna blir kvar i historiken.",
+        "cantUndo": "Det går inte att ångra."
       },
       "alwaysOnMicrophone": {
         "label": "Alltid påslagen mikrofon",
@@ -2952,24 +2962,6 @@
       "unheard": {
         "no_library": "Tangentbordsimplementering är inställd på Ingen: DanyWhere registrerar inga tangenter, så tangenterna i diagrammet gör ingenting här; kommandona utifrån startar en textinspelning och slutför den.",
         "desktop": "På Wayland delar skrivbordet ut kortkommandona: tangenterna i diagrammet fungerar först när du binder dem i skrivbordets inställningar."
-      },
-      "deadEnd": {
-        "here": "Härifrån leder ingen tangent tillbaka till vila.",
-        "fix": "Lägg till en utgång som leder dit.",
-        "missing": "Det saknas en utgång från {{state}}.",
-        "from": "Ingen tangent leder tillbaka till vila från {{state}}.",
-        "fromSeveral_zero": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "fromSeveral_one": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "fromSeveral_two": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "fromSeveral_few": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "fromSeveral_many": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "fromSeveral_other": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
-        "inside": "DanyWhere är här just nu: {{state}}. ”{{toRest}}” i menyn i systemfältet tar dig ut."
-      },
-      "withoutEnd": {
-        "here": "Härifrån leder ingen tangent till inspelningens text. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
-        "commands": "Utifrån avslutar även detta den: {{commands}}.",
-        "note": "I tillstånden med en varningstriangel avslutar ingen tangent inspelningen med dess text. Det gör ”{{insert}}” i överlagringen och i menyn i systemfältet."
       },
       "pieces": {
         "heading": "För hela arbetsflödet, om inte en ruta säger något annat:",
@@ -3529,7 +3521,28 @@
         "count_many": "{{count}} anmärkningar",
         "count_other": "{{count}} anmärkningar"
       },
-      "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting."
+      "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting.",
+      "deadEnd": {
+        "here": "Härifrån leder ingen tangent tillbaka till vila.",
+        "fix": "Lägg till en utgång som leder dit.",
+        "missing": "Det saknas en utgång från {{state}}.",
+        "from": "Ingen tangent leder tillbaka till vila från {{state}}.",
+        "fromSeveral_zero": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_one": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_two": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_few": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_many": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_other": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "inside": "DanyWhere är här just nu: {{state}}. ”{{toRest}}” i menyn i systemfältet tar dig ut."
+      },
+      "withoutEnd": {
+        "here": "Härifrån leder ingen tangent till inspelningens text. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
+        "commands": "Utifrån avslutar även detta den: {{commands}}.",
+        "note": "I tillstånden med en varningstriangel avslutar ingen tangent inspelningen med dess text. Det gör ”{{insert}}” i överlagringen och i menyn i systemfältet."
+      },
+      "addHere": {
+        "hint": "Peka på en cirkel så visas ett ”+”: det lägger till en utgång där, alltså en tangent och vad den gör."
+      }
     }
   },
   "footer": {
@@ -3881,7 +3894,10 @@
       "passwordManager": "Lås upp {{name}} eller stäng dess fönster.",
       "lockScreen": "Lås skärmen (⌃⌘Q) och lås upp den med lösenordet."
     },
-    "noEnd": "Ingen tangent avslutar den här inspelningen med dess text. Det gör ”{{insert}}”.",
+    "previewHint": {
+      "missing": "Ingen liveförhandsvisning: {{model}} är inte nedladdad.",
+      "download": "Ladda ner: {{place}}"
+    },
     "keyHint": {
       "tooShort": "För kort – håll ned för att diktera",
       "elevated": "Här hör DanyWhere inte dina tangenter: programmet körs som administratör."
@@ -3906,7 +3922,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text med den här dikteringen: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontext: {{what}}"
+    "contextPiecesSign": "Kontext: {{what}}",
+    "noEnd": "Ingen tangent avslutar den här inspelningen med dess text. Det gör ”{{insert}}”."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",

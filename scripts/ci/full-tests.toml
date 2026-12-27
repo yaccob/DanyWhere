@@ -1,0 +1,39 @@
+# Cargo's settings for a run of all Rust tests, given to `cargo test` with
+# `--config` (.github/workflows/test.yml, run from src-tauri):
+#
+#   cargo test --config ../scripts/ci/full-tests.toml --workspace --locked
+#
+# The core's tests load, change and write whole settings files thousands of
+# times; unoptimized they took half of the Linux job on GitHub. Optimized
+# they check the same: debug assertions and overflow checks stay on, only the
+# compiler's work on these crates changes. It costs compile time each time the
+# core changes, so it is not in src-tauri/Cargo.toml: a run of a few tests
+# while working is faster without it.
+#
+# Nothing is set for every crate: a change of the whole profile runs all build
+# scripts again for the Clippy step after the tests, C code included.
+
+[profile.dev.package]
+# opt-level 1: at 2 the tests took 154 s less, but the build 275 s more.
+danywhere-core = { opt-level = 1, debug = false }
+
+# Without debug info: a panic names its file and line all the same.
+danywhere = { debug = false }
+danywhere-audio = { debug = false }
+danywhere-llm = { debug = false }
+danywhere-platform = { debug = false }
+danywhere-server = { debug = false }
+danywhere-storage = { debug = false }
+danywhere-transcription = { debug = false }
+
+# What the settings go through: JSON, numbers, checksums, patterns.
+aho-corasick = { opt-level = 3 }
+itoa = { opt-level = 3 }
+memchr = { opt-level = 3 }
+regex-automata = { opt-level = 3 }
+regex-syntax = { opt-level = 3 }
+serde = { opt-level = 3 }
+serde_core = { opt-level = 3 }
+serde_json = { opt-level = 3 }
+sha2 = { opt-level = 3 }
+zmij = { opt-level = 3 }
