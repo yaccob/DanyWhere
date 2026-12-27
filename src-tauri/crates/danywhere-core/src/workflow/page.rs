@@ -13,6 +13,7 @@ use super::checks::Phase;
 use super::edit::taken_away::only_removes;
 use super::edit::{Edit, Told};
 use super::from_lists::Origin;
+use super::keys_at::{keys_at, KeysAt};
 use super::model::{On, Stored, Workflow};
 use super::stored::{self, since, Source};
 use super::view::PiecesView;
@@ -142,6 +143,8 @@ pub struct WorkflowEditing {
     /// `Edit::SetCircleName`; a circle without a name isn't in it.
     pub circle_names: Vec<CircleName>,
     pub exits: Vec<EditableExit>,
+    /// Every circle, rest included, with the keys down in it.
+    pub keys_at: Vec<KeysAt>,
     /// The workflow's defaults of its own as they are, and as the factory
     /// has them.
     pub defaults: WorkflowDefaultsView,
@@ -230,6 +233,7 @@ pub fn editing(
             circles: vec![super::model::REST],
             circle_names: Vec::new(),
             exits: Vec::new(),
+            keys_at: Vec::new(),
             defaults: factory.clone(),
             factory,
             parameters,
@@ -296,6 +300,7 @@ pub fn editing(
                 entry: origins.get(&exit.id).and_then(ExitEntry::of),
             })
             .collect(),
+        keys_at: keys_at(&workflow),
         defaults: WorkflowDefaultsView::of(&workflow),
         factory,
         parameters,
