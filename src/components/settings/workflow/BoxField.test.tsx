@@ -140,6 +140,7 @@ const Field = ({
       drawn={DRAWN}
       scope={DEFAULTS_SCOPE}
       os={os}
+      onAdd={() => {}}
       onEdit={async (edit) => {
         edits.push(edit);
         return makes;

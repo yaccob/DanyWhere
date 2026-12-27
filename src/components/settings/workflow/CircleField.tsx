@@ -4,6 +4,7 @@ import { CircleNameField } from "./CircleNameField";
 import { FieldSection } from "./FieldSection";
 import { isIdle } from "./newExitDrafts";
 import { NewExitField } from "./NewExitField";
+import { ReadyToFill } from "./ReadyToFill";
 import { StateExitField } from "./StateExitField";
 import { WarningSign } from "./WarningSign";
 
@@ -18,12 +19,14 @@ const NOTHING = () => {};
  */
 export const CircleField: React.FC<
   Omit<React.ComponentProps<typeof NewExitField>, "by"> & {
-    /** That no key ends the recording here with its text; null: one does. */
+    /** What the page warns of here (`warningSentence`); null: nothing. */
     warning: string | null;
+    /** Opened to add an exit: the form for it has the focus. */
+    adding: boolean;
     commandsOpen: readonly CommandRow[];
     onCommandsOpen: (open: CommandRow[]) => void;
   }
-> = ({ warning, commandsOpen, onCommandsOpen, ...props }) => {
+> = ({ warning, adding, commandsOpen, onCommandsOpen, ...props }) => {
   // Two forms can ask the picture for a target; the click is the one's that
   // asked.
   const [asking, setAsking] = useState<"key" | "command">("key");
@@ -53,11 +56,13 @@ export const CircleField: React.FC<
         </FieldSection>
       )}
       <FieldSection>
-        {isIdle(editing, circle) ? (
-          <StateExitField {...props} {...pickingFor("key")} />
-        ) : (
-          <NewExitField {...props} {...pickingFor("key")} by="key" />
-        )}
+        <ReadyToFill now={adding}>
+          {isIdle(editing, circle) ? (
+            <StateExitField {...props} {...pickingFor("key")} />
+          ) : (
+            <NewExitField {...props} {...pickingFor("key")} by="key" />
+          )}
+        </ReadyToFill>
       </FieldSection>
       <CircleCommands
         {...props}

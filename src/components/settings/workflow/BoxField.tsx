@@ -12,6 +12,7 @@ import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
+import { AddFromBox } from "./AddFromBox";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { BoxSteps } from "./BoxSteps";
 import type { CommandRow } from "./CircleCommands";
@@ -81,10 +82,11 @@ export const LeadsTo: React.FC<{
 /**
  * DanyWhere: what the field at a box changes, for every exit the box stands
  * for: its key first, what is to be said of it alone, the hold time where it
- * waits for one, then its steps, where it leads and its removal; below
- * "More" its event, the name of the shortcut it ends as, the steps that
- * stand in no box and what becomes of the pieces at it. It only calls the
- * core's operations (`edit_workflow`), which check and store each change.
+ * waits for one, then its steps, where it leads, the way to a new exit there
+ * (`AddFromBox`) and its removal; below "More" its event, the name of the
+ * shortcut it ends as, the steps that stand in no box and what becomes of the
+ * pieces at it. It only calls the core's operations (`edit_workflow`), which
+ * check and store each change.
  */
 export const BoxField: React.FC<
   FieldProps & {
@@ -95,6 +97,8 @@ export const BoxField: React.FC<
     valueWords?: ValueWords;
     opened: Opened;
     onOpened: (opened: Opened) => void;
+    /** Opens the field at that circle to add an exit there. */
+    onAdd: React.ComponentProps<typeof AddFromBox>["onAdd"];
   }
 > = ({
   box,
@@ -113,6 +117,7 @@ export const BoxField: React.FC<
   valueWords,
   opened,
   onOpened,
+  onAdd,
 }) => {
   const { t, i18n } = useTranslation();
   const settings = useSettingsStore((s) => s.settings);
@@ -142,9 +147,10 @@ export const BoxField: React.FC<
 
   if (!first)
     return (
-      <p className="text-ink-2" data-testid="workflow-box">
-        {t("settings.workflow.edit.notAnExit")}
-      </p>
+      <div className="space-y-2" data-testid="workflow-box">
+        <p className="text-ink-2">{t("settings.workflow.edit.notAnExit")}</p>
+        <AddFromBox drawn={drawn} box={box} onAdd={onAdd} />
+      </div>
     );
 
   const key = formatKeyCombination(first.keys ?? "", os, t);
@@ -228,6 +234,7 @@ export const BoxField: React.FC<
           onInstead={(free) => void lead(free)}
         />
       )}
+      <AddFromBox drawn={drawn} box={box} onAdd={onAdd} />
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"

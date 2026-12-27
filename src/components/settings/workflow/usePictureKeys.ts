@@ -2,7 +2,7 @@
  * DanyWhere: the keys of the diagram on the page "Workflow" (user,
  * 2026-12-23: "dass alles ohne Maus über Tasten zu bedienen ist"): the
  * arrows and Home go from part to part (`pictureWalk.ts`), Enter opens the
- * field there, N the one for a new box, ⌫ or Delete takes the box away.
+ * field there, N the one for a new box (as the "+" at the circle does), ⌫ or Delete takes the box away.
  * F opens "Find" (`FindPart`), which with ⌘ or Ctrl stays History's.
  * While a target is chosen the arrows go over the circles and Enter takes
  * one. Moving and sizing the picture stays the picture's
@@ -50,6 +50,8 @@ interface Asked {
   setStand: (stand: Stand) => void;
   /** Opens the field at a part, for the keyboard. */
   onOpen: (at: Chosen) => void;
+  /** Opens the field at a circle to add an exit there. */
+  onAdd: (circle: Chosen) => void;
   /** The person goes on from where the field is open. */
   onLeave: () => void;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
@@ -68,6 +70,7 @@ export const usePictureKeys = ({
   stand,
   setStand,
   onOpen,
+  onAdd,
   onLeave,
   onEdit,
   onTake,
@@ -107,7 +110,7 @@ export const usePictureKeys = ({
     if (enter) onOpen(stand.at);
     else if (adds) {
       const circle = circleAt(drawn, at);
-      if (circle) onOpen({ kind: "circle", id: circle.id });
+      if (circle) onAdd({ kind: "circle", id: circle.id });
     } else if (box && marked) {
       // No box goes that one doesn't see marked: the key marks it first.
       const exits = editing?.exits.filter(({ id }) => box.exits.includes(id));

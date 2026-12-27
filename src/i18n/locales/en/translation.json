@@ -3528,7 +3528,10 @@
         "count_many": "{{count}} notices",
         "count_other": "{{count}} notices"
       },
-      "greyBox": "No key leads here at the moment: this box does nothing."
+      "greyBox": "No key leads here at the moment: this box does nothing.",
+      "addHere": {
+        "hint": "Point at a circle and a “+” appears: it adds an exit there, a key and what it does."
+      }
     }
   },
   "footer": {
