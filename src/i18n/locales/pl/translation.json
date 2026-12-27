@@ -837,8 +837,8 @@
       "waitsForInsertLast": "Tekst czeka na „{{pasteLast}}”.",
       "appendDescription": "Dołączane do dyktowania, które kończy się w ten sposób: tekst, a potem wybrane naciśnięcie klawisza. W tekście \\s to spacja, \\n nowy wiersz, \\t tabulator, a \\\\ ukośnik wsteczny; wszystko inne jest dołączane tak, jak zostało wpisane. Naciśnięcie klawisza jest wysyłane tylko wtedy, gdy tekst jest wklejany.",
       "postProcess": "Przetwórz",
-      "postProcessNever": "Postprocess jest tu ustawiony na „Nigdy”, więc nic nie trafia do dostawcy.",
-      "postProcessAlways": "Postprocess jest tu ustawiony na „Zawsze”, więc każde dyktowanie przechodzi postproces.",
+      "postProcessNever": "Postproces jest tu ustawiony na „Nigdy”, więc nic nie trafia do dostawcy.",
+      "postProcessAlways": "Postproces jest tu ustawiony na „Zawsze”, więc każde dyktowanie przechodzi postproces.",
       "steps": {
         "postProcess": "Przetwórz",
         "postProcessWith": "Przetwórz: {{prompt}}",
@@ -1416,7 +1416,7 @@
         "llmCheckDescriptionServerForward": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do {{server}}, który przekazuje je do „{{provider}}” z twoim kluczem API do niego.",
         "llmCheckNeedsModel": "Wymaga dostawcy postprocesu z modelem albo serwera z modelem językowym, który zapisuje twoje dyktowania.",
         "llmCheckServerTooOld": "Nie teraz: {{server}} działa w starszej wersji, która nie umie sprawdzać nazw, a tam, gdzie serwer nie wykonuje postprocesu, zachowujesz tekst tak, jak go podyktowano. Zaktualizuj serwer albo na stronie {{page}} ustaw „{{fallback}}” na „{{choice}}”: wtedy sprawdzi je „{{provider}}”.",
-        "llmCheckNever": "Nie, dopóki postprocess jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
+        "llmCheckNever": "Nie, dopóki postproces jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
         "llmCheckNotWith": "Nie z „{{provider}}”: wymaga innego dostawcy postprocesu z modelem.",
         "setUpPostProcessing": "Skonfiguruj postproces",
         "switchModel": "Przełącz na {{model}}",
@@ -1478,10 +1478,10 @@
         "invalid": "Wpisz liczbę sekund od 0 do {{max}}."
       },
       "llmTimeouts": {
-        "postProcessTitle": "Limit czasu postprocessu",
-        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, dłuższe dyktowania dostają więcej czasu. Pełne sekundy od {{min}} do {{max}}.",
+        "postProcessTitle": "Limit czasu postprocesu",
+        "postProcessDescription": "Jak długo może trwać postproces, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocesu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, dłuższe dyktowania dostają więcej czasu. Pełne sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Limit czasu listy modeli",
-        "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postprocess. Pełne sekundy od {{min}} do {{max}}.",
+        "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postproces. Pełne sekundy od {{min}} do {{max}}.",
         "unit": "s",
         "invalid": "Wpisz pełne sekundy od {{min}} do {{max}}."
       }
@@ -1508,7 +1508,7 @@
           "title": "Zresetować wszystkie ustawienia?",
           "text": "DanyWhere zostanie skonfigurowany od nowa i uruchomi się ponownie. Najpierw powstaje kopia zapasowa, z której możesz wszystko przywrócić.",
           "goes": "Wraca do stanu fabrycznego",
-          "goesList": "Skróty klawiszowe, profile, przepływ pracy, wybór modelu mowy, mikrofon, dźwięki, overlay, przetwarzanie końcowe, ustawienia aplikacji",
+          "goesList": "Skróty klawiszowe, profile, przepływ pracy, wybór modelu mowy, mikrofon, dźwięki, nakładka, przetwarzanie końcowe, ustawienia aplikacji",
           "stays": "Zostaje",
           "staysList": "Klucze API, serwer i logowania, historia i nagrania z ich limitami „{{storage}}” i „{{keep}}”, modele, kawałki, listy słów i twoje własne prompty",
           "earlierKept": "Kopia z {{date}} zostaje: przywrócenie przywraca ustawienia z tamtego czasu.",
@@ -1645,7 +1645,7 @@
         "createPrompt": "Utwórz prompt",
         "cancel": "Anuluj",
         "selectToEdit": "Wybierz prompt powyżej, aby zobaczyć i edytować jego szczegóły.",
-        "createFirst": "Kliknij 'Utwórz nowy prompt' powyżej, aby utworzyć pierwszy prompt postprocessingu.",
+        "createFirst": "Kliknij 'Utwórz nowy prompt' powyżej, aby utworzyć pierwszy prompt postprocesu.",
         "frame": {
           "placeholder": "Napisz, co ma się stać z transkrypcją. Przykład: Popraw gramatykę i jasność.",
           "legacyHint": "Ten prompt nadal zawiera ${output} lub znaczniki <transcript>. DanyWhere wysyła teraz dyktat sam, we własnej, stałej formie: usuń ${output}, znaczniki i każde zdanie, które je wyjaśnia, np. „Transkrypcja jest między znacznikami <transcript>.” Do tego czasu prompt z ${output} jest wysyłany w starej formie i działa sam."
@@ -1768,7 +1768,7 @@
         "statusUnknown": "Nieznane"
       },
       "mode": {
-        "title": "Postprocess",
+        "title": "Postproces",
         "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
         "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
         "options": {
@@ -2469,7 +2469,7 @@
       "instructionField": {
         "label": "Twoja instrukcja do tego przetwarzania",
         "placeholder": "np. Przetłumacz to na angielski",
-        "hint": "Działa z aktywnymi poleceniami, tak jak instrukcja głosowa podczas dyktowania. Wynik zostaje dodany jako nowa wersja.",
+        "hint": "Działa z aktywnymi promptami, tak jak instrukcja głosowa podczas dyktowania. Wynik zostaje dodany jako nowa wersja.",
         "run": "Przetwórz",
         "cancel": "Anuluj",
         "dictate": "Podyktuj instrukcję",
@@ -3456,7 +3456,7 @@
           "commands": "Polecenia z zewnątrz znów robią to, co wtedy.",
           "holdMs": "Czas przytrzymania znów wynosi {{ms}} ms.",
           "defaults": "Własne reguły przepływu pracy dla kawałków i wcześniejszych dyktowań są znów takie jak wtedy.",
-          "mode": "Postprocess jest znów ustawiony na „{{mode}}”.",
+          "mode": "Postproces jest znów ustawiony na „{{mode}}”.",
           "names": "Wracają te nazwy skrótów: {{names}}.",
           "otherwise": "Coś innego w przepływie pracy jest znów takie jak wtedy."
         },

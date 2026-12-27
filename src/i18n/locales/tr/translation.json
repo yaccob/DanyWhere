@@ -1508,7 +1508,7 @@
           "title": "Tüm ayarlar sıfırlansın mı?",
           "text": "DanyWhere yeni gibi kurulacak ve yeniden başlayacak. Önce, her şeyi geri yükleyebileceğiniz bir yedek alınır.",
           "goes": "Fabrika haline döner",
-          "goesList": "Kısayollar, profiller, iş akışı, konuşma modeli seçimi, mikrofon, sesler, overlay, son işleme, uygulama ayarları",
+          "goesList": "Kısayollar, profiller, iş akışı, konuşma modeli seçimi, mikrofon, sesler, ekran katmanı, son işleme, uygulama ayarları",
           "stays": "Kalır",
           "staysList": "API anahtarları, sunucu ve oturumlar, sınırlarıyla (“{{storage}}” ve “{{keep}}”) geçmiş ve kayıtlar, modeller, parçalar, kelime listeleri ve kendi promptlarınız",
           "earlierKept": "{{date}} tarihli yedek kalır: geri yükleme o zamanki ayarları getirir.",
@@ -1569,12 +1569,12 @@
             "serverHandsOn": "Dikteleriniz {{server}} sunucunuza gider, o da son işleme için onları {{provider}} sağlayıcısına iletir.",
             "serviceHandsOn": "Dikteleriniz DanyWhere'in sunucusuna ({{country}}) gider, o da son işleme için onları {{provider}} sağlayıcısına iletir.",
             "ifItCant": "Yapamazsa: {{recipient}}.",
-            "notOffered": "Diktelerin şu an son işlemden geçmiyor: {{server}} sunucun bunun için seçilen modeli sunmuyor.",
-            "notOfferedService": "Diktelerin şu an son işlemden geçmiyor: DanyWhere sunucusu bunun için seçilen modeli sunmuyor.",
-            "notHandedOn": "Diktelerin şu an son işlemden geçmiyor: {{server}} sunucun diğer sağlayıcılara hiçbir şey iletmiyor.",
-            "notHandedOnService": "Diktelerin şu an son işlemden geçmiyor: DanyWhere sunucusu diğer sağlayıcılara hiçbir şey iletmiyor.",
-            "shutOut": "{{server}} sunucun seni içeri alana kadar diktelerin son işlemden geçmez.",
-            "shutOutService": "DanyWhere sunucusu seni içeri alana kadar diktelerin son işlemden geçmez."
+            "notOffered": "Dikteleriniz şu an son işlemden geçmiyor: {{server}} sunucunuz bunun için seçilen modeli sunmuyor.",
+            "notOfferedService": "Dikteleriniz şu an son işlemden geçmiyor: DanyWhere sunucusu bunun için seçilen modeli sunmuyor.",
+            "notHandedOn": "Dikteleriniz şu an son işlemden geçmiyor: {{server}} sunucunuz diğer sağlayıcılara hiçbir şey iletmiyor.",
+            "notHandedOnService": "Dikteleriniz şu an son işlemden geçmiyor: DanyWhere sunucusu diğer sağlayıcılara hiçbir şey iletmiyor.",
+            "shutOut": "{{server}} sunucunuz sizi içeri alana kadar dikteleriniz son işlemden geçmez.",
+            "shutOutService": "DanyWhere sunucusu sizi içeri alana kadar dikteleriniz son işlemden geçmez."
           },
           "custom": "Özel sağlayıcı",
           "local": "DanyWhere (yerel)"
@@ -2881,7 +2881,7 @@
     },
     "collectedContext": {
       "title": "Parçalar",
-      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: sonu bağlam parçalarını götüren (iş akışında \"Bağlam parçalarını götür\", baştan açık), son işlemden geçen her dikteyle birlikte onu son işlemden geçiren sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır. Eklendikten sonra metin parçası kalır ama devre dışıdır: yalnızca dikte olmadan söylenen bir talimat onunla yeniden çalışır; ta ki onu etkinleştirene, yeni metin ekleyene ya da kaldırana kadar.",
+      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: sonu bağlam parçalarını götüren (iş akışında “Bağlam parçalarını götür”, baştan açık), son işlemden geçen her dikteyle birlikte onu son işlemden geçiren sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır. Eklendikten sonra metin parçası kalır ama devre dışıdır: yalnızca dikte olmadan söylenen bir talimat onunla yeniden çalışır; ta ki onu etkinleştirene, yeni metin ekleyene ya da kaldırana kadar.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
       "emptyWithoutKeys": "Henüz parça yok. Bağlama Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
