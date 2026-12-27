@@ -1586,6 +1586,7 @@ mod text_pieces;
 // (`word_list_check::Names`).
 mod names;
 // DanyWhere: a redo whose entry isn't in History yet.
+mod insert_now;
 mod on_its_way;
 mod sign;
 mod sign_cases;

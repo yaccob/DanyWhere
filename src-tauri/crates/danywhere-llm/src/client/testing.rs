@@ -45,6 +45,7 @@ pub(super) fn request_json(reasoning: ReasoningParams) -> Value {
         response_format: None,
         reasoning,
         max_tokens: None,
+        grown: None,
         extra: serde_json::Map::new(),
     };
     serde_json::to_value(&request).unwrap()

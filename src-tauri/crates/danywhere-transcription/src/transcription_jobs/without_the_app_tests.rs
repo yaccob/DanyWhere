@@ -126,6 +126,7 @@ impl JobPostProcessing for FakePostProcessing {
             post_process_sent: self.answer.is_none().then(sent_to_provider),
             post_process_failed_step: None,
             post_process_failure: self.answer.is_none().then(PostProcessFailure::unknown),
+            let_go: false,
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),

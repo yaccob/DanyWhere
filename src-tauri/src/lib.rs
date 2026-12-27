@@ -526,6 +526,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             danywhere_core::tray_menu::CIRCLE_TO_REST_ID => {
                 app_ports::workflow_circle::to_rest(app);
             }
+            danywhere_core::tray_menu::INSERT_NOW_ID => {
+                app_ports::insert_now::asked_in_menu(app);
+            }
             "cancel" => {
                 use crate::app_ports::cancel::cancel_current_operation;
 
@@ -935,6 +938,7 @@ pub fn run(cli_args: CliArgs) {
             commands::app_settings::show_main_window_command,
             commands::cancel_operation,
             commands::end_recording_inserting_only,
+            commands::insert_without_waiting,
             commands::is_portable,
             commands::is_update_checks_locked,
             commands::get_app_dir_path,
@@ -1100,6 +1104,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::WaitingKeysChanged,
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,
+            app_events::InsertNowOffered,
             app_events::KeyHintShown,
             app_events::KeyLabelsChanged,
             app_events::CircleShown,
@@ -1318,6 +1323,9 @@ pub fn run(cli_args: CliArgs) {
         // text (`insert_service`): one each for the app, never a global.
         .manage(Arc::new(danywhere_platform::window_capture::CaptureSlot::new()))
         .manage(danywhere_platform::insert_service::WaitSlot::new())
+        // DanyWhere: the window the tray's menu took the focus from, for its
+        // line "Insert" (`app_ports::insert_now`).
+        .manage(danywhere_platform::front_before_menu::FrontBeforeMenu::default())
         // DanyWhere: the profile of the dictation in progress, for the
         // app's edges of a dictation (`danywhere_core::app_profiles::CurrentDictation`).
         .manage(danywhere_core::app_profiles::CurrentDictation::default())

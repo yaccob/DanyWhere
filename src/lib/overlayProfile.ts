@@ -34,6 +34,8 @@ const ROW_PAD = 20; // .sbase: padding 0 10px
 const SIDES = 44; // .sbase: two side columns of at least 22px
 const WAVE = 68; // .swave: 9 bars of 4px, 8 gaps of 3px, 8px padding
 const LABEL_PAD = 16; // .swork-label: padding 0 8px
+// .sinsert: padding 7px and 9px, 12px glyph, 4px gap; .sbase-r: 10px after it
+const INSERT = 42;
 const SEGMENT = 14; // .ssep: 1px and 7px after it; .sprofile-name: 6px after
 const GLYPH = 19; // .sglyph: 14px and 5px after it
 const NOTICE_CHROME = 47; // .sprofile-notice: padding 0 13px, 14px glyph, 7px gap
@@ -212,6 +214,10 @@ export interface DictationSegment {
   /** The other receivers' count behind the first name ("+1", "+2"): its
    * measured width; null or left out: one receiver alone. */
   textMore?: number | null;
+  /** "Insert" beside the ✕ while a language model's answer is waited for
+   * (`insert_now.rs`): the measured width of its word; null or left out: no
+   * button. The other signs give way to it before the label is cut. */
+  insert?: number | null;
 }
 
 const SEPARATOR = 8; // .ssep: 1px and 7px after it
@@ -346,6 +352,9 @@ const TEXT_MORE_GAP = 3; // .splane-more: 3px before it
 /** What a cut receiver's name keeps at least, else it goes: about three
  * letters and the ellipsis. */
 export const TEXT_NAME_KEPT = 24;
+
+const hasInsert = (s: DictationSegment) =>
+  s.insert !== undefined && s.insert !== null;
 
 const hasText = (s: DictationSegment) =>
   s.text !== undefined && s.text !== null;
@@ -508,7 +517,8 @@ function withCloud(
 ): PillLayout {
   // The text pieces' page, whose number never gives way, makes the others
   // give way in the same order where the pill wouldn't fit its window.
-  if (!s.server && !hasText(s) && !hasTextPieces(s)) return pill(s);
+  if (!s.server && !hasText(s) && !hasTextPieces(s) && !hasInsert(s))
+    return pill(s);
   let kept = s;
   let shown = pill(kept);
   const gone: GivenWay[] = [];
@@ -528,6 +538,9 @@ function withCloud(
   });
   if (shown.width <= content)
     return asked(gone.length > 0 ? { ...shown, gaveWay: gone } : shown, true);
+  // The button stays, and the label is cut next (`workingPill`).
+  if (hasInsert(s))
+    return asked({ ...pill({ ...kept, server: false }), gaveWay: gone }, false);
   return asked(pill({ ...s, server: false, text: null }), false);
 }
 
@@ -589,15 +602,33 @@ export function keyHintPill(labelWidth: number): {
   };
 }
 
-/** The working pill with `segment` after the label. */
+/** The working pill with `segment` after the label, and "Insert" before the
+ * ✕ where it is offered (`DictationSegment.insert`). */
 export function workingPill(
   labelWidth: number,
   nameWidth: number,
   s: DictationSegment,
   live = false,
 ): PillLayout {
-  const base = ROW_PAD + SIDES + LABEL_PAD + labelWidth;
+  const base =
+    ROW_PAD +
+    SIDES +
+    LABEL_PAD +
+    labelWidth +
+    (hasInsert(s) ? INSERT + (s.insert ?? 0) : 0);
   const content = live ? PILL.open : OVERLAY_WINDOW.session - BORDER;
+  const pill = (s: DictationSegment) =>
+    segmentLayout(
+      base,
+      s,
+      nameWidth,
+      Infinity,
+      content,
+      PILL.work,
+      hasSegment(s),
+    );
+  if (hasInsert(s))
+    return cutLabel(withCloud(s, content, pill), s, labelWidth, content);
   return withCloud(s, content, (s) =>
     cutLabel(
       segmentLayout(base, s, nameWidth, Infinity, content, PILL.work),
@@ -611,7 +642,7 @@ export function workingPill(
 /** What a cut label keeps: about its first letter and the ellipsis. */
 export const LABEL_KEPT = 24;
 
-/** With the paperclip or the cloud, `pill` with its label of `labelWidth`
+/** With the paperclip, the cloud or "Insert", `pill` with its label of `labelWidth`
  * cut by what it is wider than `content`, as the last thing that gives
  * way, down to `LABEL_KEPT`; a pill that is wider still sticks out of its
  * window as one without them may. Without either `pill` as it is. */
@@ -621,7 +652,13 @@ function cutLabel(
   labelWidth: number,
   content: number,
 ): PillLayout {
-  if (!hasPieces(s) && !hasTextPieces(s) && !s.server && !hasText(s))
+  if (
+    !hasPieces(s) &&
+    !hasTextPieces(s) &&
+    !s.server &&
+    !hasText(s) &&
+    !hasInsert(s)
+  )
     return pill;
   const over = Math.min(
     Math.max(0, labelWidth - LABEL_KEPT),

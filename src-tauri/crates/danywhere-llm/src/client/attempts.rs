@@ -1,18 +1,20 @@
 //! Which requests are tried, in which order: the one with the chosen effort
 //! or with reasoning switched off first, the plain one after it for an
-//! endpoint that refuses those fields, and one of them once more after a
-//! short rate limit. What an endpoint refused is remembered in the
+//! endpoint that refuses those fields, one of them once more after a short
+//! rate limit, and once more with a smaller answer limit where a long text's
+//! was refused. What an endpoint refused is remembered in the
 //! request's `EffortMemory` (`danywhere_core::post_process_effort`), so the
 //! next request with the same memory skips it.
 
 use super::body::{
-    anthropic_request, effort_params, reasoning_disable_params, AnthropicMessagesRequest,
+    anthropic_request, effort_params, reasoning_disable_params, AnthropicMessagesRequest, Limited,
     ReasoningParams,
 };
 use super::transport::{
     report_reqwest_error, sanitized_url, sanitized_url_for_log, ProviderClient,
 };
 use super::ReasoningRequest;
+use danywhere_core::answer_limits::Lowered;
 use danywhere_core::log_without_words::words_left_out;
 use danywhere_core::post_process_effort::{
     effort_rejection_key, endpoint_key, is_known_rejected, remember_rejection, EffortMemory,
@@ -126,13 +128,15 @@ pub(super) fn reasoning_attempts(
     )
 }
 
-/// The Messages requests for `prompt`: with the chosen effort, then without;
+/// The Messages requests for `prompt`, whose answer holds a text of
+/// `answer_bytes`: with the chosen effort, then without;
 /// what was refused before comes from `memory`.
 pub(super) fn anthropic_attempts(
     memory: &EffortMemory,
     provider: &PostProcessProvider,
     model: &str,
     prompt: String,
+    answer_bytes: usize,
     effort: Option<&str>,
 ) -> Plan<AnthropicMessagesRequest> {
     with_effort(
@@ -140,8 +144,11 @@ pub(super) fn anthropic_attempts(
         provider,
         model,
         effort,
-        |level| anthropic_request(memory, provider, model, prompt.clone(), Some(level)),
-        anthropic_request(memory, provider, model, prompt.clone(), None),
+        |level| {
+            let prompt = prompt.clone();
+            anthropic_request(memory, provider, model, prompt, answer_bytes, Some(level))
+        },
+        anthropic_request(memory, provider, model, prompt.clone(), answer_bytes, None),
         Plan::plain,
     )
 }
@@ -178,15 +185,23 @@ fn retry_after(headers: &HeaderMap) -> Option<Duration> {
 /// `rate-limited`) whose `retry-after` is at most [`MAX_RATE_LIMIT_WAIT`] is
 /// waited for and sent once more; any other 429 (no credit, ChatGPT's plan
 /// limit, OpenRouter's busy free model or its limits) is not.
-pub(super) async fn post_until_accepted<B: Serialize>(
+///
+/// DanyWhere: an answer limit that grew with a long text and that the
+/// endpoint refuses as too high goes out once more with the endpoint's own
+/// (`AnswerLimit::after_refusal`), in this body and in those after it; the
+/// reasoning fields weren't what it refused, so they stay. A limit it named
+/// as its own is remembered for `endpoint` (`endpoint_key`) once it takes it.
+pub(super) async fn post_until_accepted<B: Serialize + Limited>(
     memory: &EffortMemory,
+    endpoint: &str,
     client: &ProviderClient,
     url: &str,
-    plan: &Plan<B>,
+    plan: &mut Plan<B>,
     what: &str,
 ) -> Result<(reqwest::Response, usize), String> {
     let mut used = 0;
     let mut rate_limit_retried = false;
+    let mut lowered: Option<Lowered> = None;
     loop {
         let Some((body, _)) = plan.attempts.get(used) else {
             return Err("No request to send".to_string());
@@ -235,12 +250,31 @@ pub(super) async fn post_until_accepted<B: Serialize>(
             }
         }
 
-        // A 400/422 on a request carrying reasoning fields is almost always
-        // the endpoint rejecting those fields — retry without them.
-        if matches!(status.as_u16(), 400 | 422) && used + 1 < plan.attempts.len() {
+        // What a 400/422 refused: the answer limit of a long text, or the
+        // reasoning fields.
+        let more_to_try = used + 1 < plan.attempts.len();
+        let grown = body.limit().filter(|_| lowered.is_none());
+        if matches!(status.as_u16(), 400 | 422) && (more_to_try || grown.is_some()) {
             let error_text = response.text().await.unwrap_or_else(|e| {
                 report_reqwest_error("Failed to read reasoning rejection response", &e)
             });
+            if let Some(next) = grown.and_then(|limit| limit.after_refusal(&error_text)) {
+                info!(
+                    "Endpoint refused the answer limit (status {status}); asking once more with {} tokens",
+                    next.tokens
+                );
+                for (body, _) in &mut plan.attempts {
+                    body.lower_to(next.tokens);
+                }
+                lowered = Some(next);
+                continue;
+            }
+            if !more_to_try {
+                return Err(format!("{STATUS_ERROR_PREFIX}{status}: {error_text}"));
+            }
+            // A 400/422 on a request carrying reasoning fields is almost
+            // always the endpoint rejecting those fields — retry without
+            // them.
             // DanyWhere: what it said, without its words: they may repeat
             // the request (`log_without_words`).
             info!(
@@ -252,6 +286,9 @@ pub(super) async fn post_until_accepted<B: Serialize>(
             continue;
         }
 
+        if let Some(own) = lowered.filter(|next| next.endpoint_s_own && status.is_success()) {
+            memory.remember_answer_limit(endpoint.to_string(), own.tokens);
+        }
         if status.is_success() && used > 0 {
             info!(
                 "Retry without the reasoning fields succeeded; '{}' will skip them from now on",

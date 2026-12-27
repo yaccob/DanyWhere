@@ -256,6 +256,7 @@ impl ServerChat<'_> {
             effort: None,
             extra_fields: serde_json::Map::new(),
             answer_limit,
+            answer_bytes: 0,
             // No effort and nothing switched off: nothing to remember.
             effort_memory: Default::default(),
         }
@@ -410,6 +411,33 @@ mod tests {
         assert_eq!(body["model"], "gemma-4-12b");
         // With the schema, as a DanyWhere server asks its own model.
         assert_eq!(body["response_format"]["type"], "json_schema");
+    }
+
+    /// An hour of dictation: about 18 000 tokens, far past the 8192 the
+    /// helper on this computer holds. The server keeps to the limit named.
+    #[test]
+    fn an_hour_of_dictation_comes_back_whole_from_a_server_that_keeps_to_the_limit() {
+        let text = "Wir treffen uns am Nachmittag. ".repeat(1780);
+        let text = text.trim_end().to_string();
+        let answer = text.replace("Nachmittag", "Abend");
+        let stub = HttpStub::start();
+        let written = answer.clone();
+        stub.exchange().answer_by(move |asked| {
+            let limit = asked.json()["max_tokens"].as_u64().unwrap_or(1024) as usize;
+            let whole = written.len().div_ceil(3) <= limit;
+            let content = &written[..written.len().min(limit * 3)];
+            let body = serde_json::json!({
+                "choices": [{
+                    "message": { "content": serde_json::json!({ "parts": [content] }).to_string() },
+                    "finish_reason": if whole { "stop" } else { "length" },
+                }],
+            });
+            Reply::status(200, body.to_string())
+        });
+        let job = Job { text, ..job() };
+        let done = block_on(run_at(&access_to(&stub), &gemma(), &job, LIMIT));
+        assert!(done.is_ok_and(|done| done.text == answer));
+        assert_eq!(stub.exchange().asked().len(), 1);
     }
 
     /// The body of a spoken instruction alone, nothing dictated, collected

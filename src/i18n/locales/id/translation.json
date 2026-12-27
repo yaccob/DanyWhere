@@ -1478,7 +1478,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Batas Waktu Pascaproses",
-        "postProcessDescription": "Berapa lama pascaproses boleh berlangsung, termasuk percobaan kedua. Setelah itu transkrip digunakan tanpa pascaproses. Waktu untuk memulai model di komputer ini tidak dihitung. Selama setelan pabrik tetap dipakai, model di komputer ini mendapat lebih banyak waktu untuk dikte yang lebih panjang. Detik bulat dari {{min}} sampai {{max}}.",
+        "postProcessDescription": "Berapa lama pascaproses boleh berlangsung, termasuk percobaan kedua. Setelah itu transkrip digunakan tanpa pascaproses. Waktu untuk memulai model di komputer ini tidak dihitung. Selama setelan pabrik tetap dipakai, dikte yang lebih panjang mendapat lebih banyak waktu. Detik bulat dari {{min}} sampai {{max}}.",
         "modelListTitle": "Batas Waktu Daftar Model",
         "modelListDescription": "Berapa lama menunggu daftar model dari penyedia di Pascaproses. Detik bulat dari {{min}} sampai {{max}}.",
         "unit": "dtk",

@@ -273,6 +273,7 @@ impl Measured {
             effort: self.effort.clone(),
             extra_fields: Default::default(),
             answer_limit,
+            answer_bytes: 0,
             effort_memory: self.effort_memory.clone(),
         }
     }

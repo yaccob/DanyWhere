@@ -82,6 +82,8 @@ pub enum CancelAt {
 /// What the app does in a test dictation.
 #[derive(Clone)]
 pub struct Script {
+    /// DanyWhere: "Insert" while a language model's answer is waited for.
+    pub insert: InsertSide,
     /// What stopping the recording gives.
     pub recording: Option<Recording>,
     /// The recording is written, but reading it back gives something else
@@ -293,6 +295,7 @@ impl Default for Script {
     /// front; nothing else happens.
     fn default() -> Self {
         Self {
+            insert: InsertSide::default(),
             recording: Some(Recording {
                 samples: samples(),
                 input_silent: false,
@@ -469,6 +472,8 @@ pub type CollectedTold = (
 
 pub struct Fake {
     script: Mutex<Script>,
+    /// [`Script::insert`], as the dictation has it.
+    insert: InsertSide,
     events: Arc<Mutex<Vec<Event>>>,
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
@@ -597,8 +602,10 @@ impl EventSink for HistoryEvents {
 pub struct FakePorts(Arc<Fake>);
 
 // DanyWhere: the overlay's board of signs a dictation's flow tells.
+mod insert_now;
 mod sign_watch;
 mod whereabouts;
+pub use insert_now::InsertSide;
 pub use sign_watch::SignWatch;
 // DanyWhere: the steps of the work a dictation's flow tells.
 mod work_steps;
@@ -675,6 +682,7 @@ impl FakePorts {
             .expect("open history")
         };
         Self(Arc::new(Fake {
+            insert: script.insert.clone(),
             script: Mutex::new(script),
             events,
             cancelled: AtomicBool::new(false),
@@ -1367,22 +1375,7 @@ impl PostProcess for FakePorts {
             }
             if let Some(failure) = fails.filter(|_| post_process) {
                 self.cancel_if(CancelAt::AfterPostProcessing);
-                return ProcessedTranscription {
-                    final_text: transcription.to_string(),
-                    post_processed_text: None,
-                    post_process_prompt: None,
-                    post_process_prompt_name: None,
-                    post_process_details: Default::default(),
-                    // Nobody was asked.
-                    post_process_sent: Some(danywhere_core::failed_request::FailedRequest::new(0)),
-                    post_process_failed_step: None,
-                    post_process_failure: Some(failure),
-                    post_process_effort_refused_by: None,
-                    post_process_server_fallback: false,
-                    context_entry_ids: Vec::new(),
-                    context_outcome: None,
-                    pieces_sent: Vec::new(),
-                };
+                return insert_now::failed(transcription, failure);
             }
             // As the app asks History, or, without a hold on it, at once.
             let beside_the_text = BesideTheText(Arc::clone(&self.0.history));
@@ -1444,7 +1437,7 @@ impl CheckWordList for FakePorts {
         if let Some(watch) = self.sign_watch() {
             watch.request("names check");
         }
-        let pend = self.cancel_if(CancelAt::WordListCheck);
+        let pend = self.cancel_if(CancelAt::WordListCheck) || self.0.insert.check_waits();
         let at_server = matches!(asker, danywhere_core::word_list_check::Asker::Server { .. });
         let provider = self
             .script()
@@ -1602,6 +1595,7 @@ impl Deliver for FakePorts {
         for working in shows {
             show(working);
         }
+        self.0.insert.redo();
         self.script().redo.clone()
     }
 
@@ -1955,6 +1949,10 @@ impl Session for FakePorts {
             .spawn(run)?
             .join()
             .map_err(|_| std::io::Error::other("the paste thread panicked"))
+    }
+
+    fn insert_waiting(&self) -> Arc<danywhere_core::insert_now::Waiting> {
+        self.0.insert.waiting()
     }
 
     /// DanyWhere: told to the coordinator, if any ([`FakePorts::tell`]),

@@ -2,6 +2,7 @@
 //! completions and Anthropic's Messages, and the fields that ask an endpoint
 //! to think less, more or not at all.
 
+use danywhere_core::answer_limits::{self, AnswerLimit};
 use danywhere_core::settings::PostProcessProvider;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -59,6 +60,13 @@ pub(super) struct ReasoningParams {
     reasoning: Option<ReasoningConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     thinking: Option<Value>,
+}
+
+impl ReasoningParams {
+    /// Whether they switch the model's thinking off in DeepSeek's way.
+    pub(super) fn switches_thinking_off(&self) -> bool {
+        self.thinking.is_some()
+    }
 }
 
 /// Pick the reasoning-disable request fields an endpoint understands.
@@ -126,9 +134,32 @@ pub(super) struct ChatCompletionRequest {
     /// DanyWhere: [`super::ReasoningRequest::answer_limit`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) max_tokens: Option<u64>,
+    /// DanyWhere: what `max_tokens` grew to for a long text, where the
+    /// provider's own default is too small for it; never sent itself.
+    #[serde(skip)]
+    pub(super) grown: Option<AnswerLimit>,
     /// DanyWhere: [`super::ReasoningRequest::extra_fields`].
     #[serde(flatten)]
     pub(super) extra: serde_json::Map<String, Value>,
+}
+
+/// DanyWhere: a request whose answer limit can be lowered to what the
+/// endpoint allows (`attempts::post_until_accepted`).
+pub(super) trait Limited {
+    /// The limit, where it follows the length of the text.
+    fn limit(&self) -> Option<AnswerLimit>;
+    /// Asks for an answer of `most` tokens at most.
+    fn lower_to(&mut self, most: u64);
+}
+
+impl Limited for ChatCompletionRequest {
+    fn limit(&self) -> Option<AnswerLimit> {
+        self.grown
+    }
+
+    fn lower_to(&mut self, most: u64) {
+        self.max_tokens = self.max_tokens.map(|tokens| tokens.min(most));
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -147,18 +178,6 @@ pub(super) struct ChatMessageResponse {
     pub(super) content: Option<String>,
 }
 
-/// Output budget for Anthropic Messages requests, where `max_tokens` is
-/// required. Ample for a cleaned-up dictation.
-pub(super) const ANTHROPIC_MAX_TOKENS: u32 = 4096;
-
-/// DanyWhere: the budget with an effort, where thinking counts towards it.
-/// Claude Haiku 5.5 used up to 2137 output tokens for short dictations at
-/// `xhigh` (qa/2026-11-15_1450), so a long dictation at `max` could pass
-/// 4096. 16000 is Anthropic's suggestion for requests without streaming, far
-/// below the output limit of every model that takes an effort (64K and more);
-/// only tokens used are paid for.
-pub(super) const ANTHROPIC_MAX_TOKENS_WITH_EFFORT: u32 = 16000;
-
 #[derive(Debug, Serialize, Clone)]
 struct AnthropicOutputConfig {
     effort: String,
@@ -167,7 +186,10 @@ struct AnthropicOutputConfig {
 #[derive(Debug, Serialize, Clone)]
 pub(super) struct AnthropicMessagesRequest {
     model: String,
-    pub(super) max_tokens: u32,
+    /// DanyWhere: it grows with the text (`answer_limits::for_anthropic`).
+    pub(super) max_tokens: u64,
+    #[serde(skip)]
+    limit: AnswerLimit,
     messages: Vec<ChatMessage>,
     /// DanyWhere: the effort (`post_process_effort`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -178,16 +200,30 @@ pub(super) struct AnthropicMessagesRequest {
     thinking: Option<Value>,
 }
 
-/// DanyWhere: the Messages request for `prompt`, with `effort` if one is
-/// chosen; whether the model needs adaptive thinking asked for comes from
-/// `memory` too.
+impl Limited for AnthropicMessagesRequest {
+    fn limit(&self) -> Option<AnswerLimit> {
+        Some(self.limit)
+    }
+
+    fn lower_to(&mut self, most: u64) {
+        self.max_tokens = self.max_tokens.min(most);
+    }
+}
+
+/// DanyWhere: the Messages request for `prompt`, whose answer holds a text
+/// of `answer_bytes`, with `effort` if one is chosen; whether the model needs
+/// adaptive thinking asked for, and the longest answer the endpoint said it
+/// allows, come from `memory`.
 pub(super) fn anthropic_request(
     memory: &danywhere_core::post_process_effort::EffortMemory,
     provider: &PostProcessProvider,
     model: &str,
     prompt: String,
+    answer_bytes: usize,
     effort: Option<&str>,
 ) -> AnthropicMessagesRequest {
+    let limit = answer_limits::for_anthropic(model, answer_bytes, effort.is_some())
+        .within(memory.answer_limit(provider, model));
     let thinking = effort
         .filter(|_| {
             danywhere_core::post_process_effort::wants_adaptive_thinking(memory, provider, model)
@@ -195,11 +231,8 @@ pub(super) fn anthropic_request(
         .map(|_| serde_json::json!({ "type": "adaptive" }));
     AnthropicMessagesRequest {
         model: model.to_string(),
-        max_tokens: if effort.is_some() {
-            ANTHROPIC_MAX_TOKENS_WITH_EFFORT
-        } else {
-            ANTHROPIC_MAX_TOKENS
-        },
+        max_tokens: limit.tokens,
+        limit,
         messages: vec![ChatMessage {
             role: "user".to_string(),
             content: prompt,
@@ -297,10 +330,11 @@ mod tests {
             &anthropic_format_provider("https://example.com/v1"),
             "claude-haiku",
             "hi".to_string(),
+            2,
             None,
         );
         let json = serde_json::to_value(&request).unwrap();
-        assert_eq!(json["max_tokens"], ANTHROPIC_MAX_TOKENS);
+        assert_eq!(json["max_tokens"], 4096);
         assert_eq!(json["messages"][0]["role"], "user");
         assert!(json.get("stream").is_none());
         assert!(json.get("reasoning_effort").is_none());
@@ -329,12 +363,13 @@ mod tests {
             &anthropic,
             "claude-sonnet-5-5",
             "hi".to_string(),
+            2,
             Some("xhigh"),
         ))
         .unwrap();
         assert_eq!(json["output_config"]["effort"], "xhigh");
         assert_eq!(json["thinking"]["type"], "adaptive");
-        assert_eq!(json["max_tokens"], ANTHROPIC_MAX_TOKENS_WITH_EFFORT);
+        assert_eq!(json["max_tokens"], 16_000);
         assert_eq!(json["messages"][0]["content"], "hi");
 
         // Opus 4.5 takes an effort, but no adaptive thinking.
@@ -343,6 +378,7 @@ mod tests {
             &anthropic,
             "claude-opus-4-5",
             "hi".to_string(),
+            2,
             Some("low"),
         ))
         .unwrap();
@@ -355,6 +391,7 @@ mod tests {
             &anthropic_format_provider("https://example.com/v1"),
             "my-proxy-model",
             "hi".to_string(),
+            2,
             Some("high"),
         ))
         .unwrap();
@@ -369,6 +406,7 @@ mod tests {
             &anthropic_format_provider("https://api.anthropic.com/v1"),
             "claude-sonnet-5-5",
             "hi".to_string(),
+            2,
             None,
         ))
         .unwrap();
@@ -380,6 +418,6 @@ mod tests {
             .collect();
         keys.sort_unstable();
         assert_eq!(keys, vec!["max_tokens", "messages", "model"]);
-        assert_eq!(json["max_tokens"], ANTHROPIC_MAX_TOKENS);
+        assert_eq!(json["max_tokens"], 4096);
     }
 }

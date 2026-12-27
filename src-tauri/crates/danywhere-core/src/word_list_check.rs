@@ -224,7 +224,9 @@ pub fn add_replaced(replacements: &mut Vec<WordReplacement>, replaced: Vec<WordR
 }
 
 /// Waits for the check's answer `asked` about `text`, unless `cancelled`
-/// says so first (`None`), and applies it ([`apply`]).
+/// says so first (`None`), and applies it ([`apply`]). Where the person asks
+/// for the dictation's text meanwhile (`insert_now`), the text stays as it
+/// was heard, and nobody is told of a failure.
 pub async fn settle<F>(
     settings: &AppSettings,
     text: &str,
@@ -234,7 +236,17 @@ pub async fn settle<F>(
 where
     F: std::future::Future<Output = Result<Vec<WordListMatch>, CheckFailed>>,
 {
-    let checked = crate::cancellation::complete_unless_cancelled(asked, cancelled).await?;
+    let checked = crate::cancellation::complete_unless_cancelled(
+        crate::insert_now::unless_asked(asked),
+        cancelled,
+    )
+    .await?
+    .unwrap_or_else(|crate::insert_now::AskedFor| {
+        Err(CheckFailed {
+            kind: None,
+            ..CheckFailed::new("the text was asked for before the answer", Reached::Maybe)
+        })
+    });
     Some(apply(settings, text, checked))
 }
 

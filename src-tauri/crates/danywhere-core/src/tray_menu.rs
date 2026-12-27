@@ -20,6 +20,10 @@ pub const NOTICE_ID: &str = "notice";
 /// The menu item id of the line that brings the workflow back to rest.
 pub const CIRCLE_TO_REST_ID: &str = "circle_to_rest";
 
+/// The menu item id of "Insert" while a language model's answer is waited
+/// for (`insert_now`).
+pub const INSERT_NOW_ID: &str = "insert_now";
+
 /// The menu item id of "Quit".
 pub const QUIT_ID: &str = "quit";
 
@@ -40,6 +44,8 @@ pub enum Line {
     OpenHistory,
     /// Cancels the dictation under way.
     Cancel,
+    /// Puts its text in without the language model's answer (`insert_now`).
+    InsertNow,
     /// The collected pieces' lines, several.
     CollectedPieces,
     Profile,
@@ -65,6 +71,9 @@ pub struct Shown {
     /// A dictation runs: "Cancel", and nothing that switches the model, its
     /// languages, the word lists or the profile.
     pub busy: bool,
+    /// It has waited for a language model's answer long enough that "Insert"
+    /// is offered (`insert_now`).
+    pub insert_now: bool,
     pub update_news: bool,
     pub secure_input: bool,
     pub notice: bool,
@@ -106,6 +115,11 @@ pub fn lines(shown: Shown) -> Vec<Line> {
     lines.push(Line::OpenHistory);
     if shown.busy {
         lines.push(Line::Cancel);
+        // Below it, so that "Cancel" stays where it was when the line comes
+        // while somebody aims at it: it would lose the text.
+        if shown.insert_now {
+            lines.push(Line::InsertNow);
+        }
     }
     lines.extend([Line::Separator, Line::CollectedPieces, Line::Separator]);
     if !shown.busy {
@@ -205,6 +219,7 @@ pub(crate) mod tests {
     /// Everything that comes and goes is there.
     const ALL: Shown = Shown {
         busy: false,
+        insert_now: true,
         update_news: true,
         secure_input: true,
         notice: true,
@@ -268,6 +283,24 @@ pub(crate) mod tests {
                 Line::Quit,
             ]
         );
+    }
+
+    #[test]
+    fn insert_stands_below_cancel_and_only_during_a_dictation() {
+        let with = |busy| {
+            lines(Shown {
+                insert_now: true,
+                ..plain(busy)
+            })
+        };
+        assert_eq!(
+            with(true)[2..5],
+            [Line::OpenHistory, Line::Cancel, Line::InsertNow]
+        );
+        let mut rest = with(true);
+        rest.retain(|line| *line != Line::InsertNow);
+        assert_eq!(rest, lines(plain(true)));
+        assert_eq!(with(false), lines(plain(false)));
     }
 
     #[test]
@@ -342,7 +375,7 @@ pub(crate) mod tests {
     /// two separators meet, nor does one begin or end the menu.
     #[test]
     fn every_menu_has_history_and_no_stray_separator() {
-        for bits in 0..1024u32 {
+        for bits in 0..2048u32 {
             let bit = |at: u32| bits & (1 << at) != 0;
             let shown = Shown {
                 busy: bit(0),
@@ -355,6 +388,7 @@ pub(crate) mod tests {
                 place: bit(7),
                 check_updates: bit(8),
                 circle: bit(9),
+                insert_now: bit(10),
             };
             let lines = lines(shown);
             let at: Vec<usize> = (0..lines.len())

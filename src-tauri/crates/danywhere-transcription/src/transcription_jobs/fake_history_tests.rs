@@ -66,6 +66,7 @@ impl JobPostProcessing for Post {
             post_process_failed_step: None,
             post_process_failure: (post_process && text.is_none())
                 .then(PostProcessFailure::unknown),
+            let_go: false,
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),

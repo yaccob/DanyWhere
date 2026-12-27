@@ -222,6 +222,16 @@
   flex-shrink: 100;
   min-width: 14px;
 }
+/* DanyWhere: "Insert" while a language model's answer is waited for: the row
+   gives its left side only the spinner, so that the button fits beside the ✕
+   (src/lib/overlayProfile.ts, INSERT). */
+.sbase.inserts {
+  grid-template-columns: minmax(22px, auto) minmax(0, 1fr) auto;
+}
+.sbase.inserts > :nth-child(2) {
+  justify-self: center;
+  max-width: 100%;
+}
 .sinsert {
   display: flex;
   align-items: center;

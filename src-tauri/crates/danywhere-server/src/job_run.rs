@@ -64,6 +64,8 @@ pub(crate) struct AskedProvider<'a> {
     pub api_key: &'a str,
     /// The effort the job asks for.
     pub effort: Option<&'a str>,
+    /// The bytes of the text the answer has to hold (`flow::answer_bytes`).
+    pub answer_bytes: usize,
     /// Whether a request goes with a system message and the answer's
     /// schema (`claude_at_openrouter::takes_schema` for a post-processing).
     pub structured: bool,
@@ -93,6 +95,7 @@ impl AskedProvider<'_> {
                 .map(OpenRouterWay::request_fields)
                 .unwrap_or_default(),
             answer_limit,
+            answer_bytes: self.answer_bytes,
             effort_memory: self.effort_memory.clone(),
         }
     }

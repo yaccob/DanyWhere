@@ -205,6 +205,7 @@ impl Forwarder for ProviderForwarder {
             model,
             api_key: api_key.expose(),
             effort: job.effort.as_deref(),
+            answer_bytes: danywhere_llm::flow::answer_bytes(job),
             structured,
             disable_reasoning,
             openrouter_way: job.way_at(&provider.id),
@@ -281,6 +282,32 @@ mod tests {
 
     fn not_cancelled() -> AtomicBool {
         AtomicBool::new(false)
+    }
+
+    /// A long dictation handed on asks for as long an answer as from the
+    /// app itself, a short one for as long as before.
+    #[test]
+    fn a_long_dictation_handed_on_asks_for_an_answer_as_long() {
+        let long = "Wir treffen uns am Nachmittag. ".repeat(1780);
+        for (id, text, limit) in [
+            ("anthropic", SPOKEN, Some(4096)),
+            ("anthropic", long.as_str(), Some(34_488 + 3072)),
+            ("cerebras", SPOKEN, None),
+            ("cerebras", long.as_str(), Some(34_488 + 4000)),
+            ("openai", long.as_str(), None),
+        ] {
+            let stub = HttpStub::start();
+            stub.exchange().reply(Reply::status(401, "{}"));
+            let job = Job {
+                text: text.to_string(),
+                ..job()
+            };
+            let runtime = runtime();
+            let forwarder = ProviderForwarder::to(vec![at(&stub, id)], runtime.handle().clone());
+            let _ = forwarder.run(id, "a-model", &Secret::new(KEY), &job, &not_cancelled());
+            let asked = stub.exchange().asked();
+            assert_eq!(asked[0].json()["max_tokens"].as_u64(), limit, "{id}");
+        }
     }
 
     /// [`job`] as it goes to OpenRouter on `way`.

@@ -1744,6 +1744,10 @@ mod exit_steps_flow;
 // (`flow/insert_button_flow.rs`).
 mod insert_button_flow;
 
+// DanyWhere: "Insert" while a language model's answer is waited for
+// (`flow/insert_now_flow.rs`).
+mod insert_now_flow;
+
 // DanyWhere: settings whose workflow a person changed on the page.
 mod changed_workflow;
 

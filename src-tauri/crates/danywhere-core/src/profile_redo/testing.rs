@@ -455,8 +455,11 @@ impl RedoPorts for FakeRedo {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(query.text_parts.clone());
+        // As the app's: asked for its text while the answer was waited for.
+        let let_go = post_process && crate::insert_now::asked();
         let (text, failure) = match (&self.post_processed, post_process) {
             (_, false) => (None, None),
+            _ if let_go => (None, None),
             (Ok(text), true) => (Some(text.clone()), None),
             (Err(failure), true) => (None, Some(failure.clone())),
         };
@@ -469,7 +472,7 @@ impl RedoPorts for FakeRedo {
             post_process_details: Default::default(),
             // DanyWhere: a failure's request reached the profile's
             // provider, as a refused key's does.
-            post_process_sent: failure.as_ref().map(|_| sent_to_provider()),
+            post_process_sent: (failure.is_some() || let_go).then(sent_to_provider),
             post_process_failed_step: failure.as_ref().map(|failure| {
                 crate::failed_step::FailedStep::new(
                     1_795_300_000_000,
@@ -484,6 +487,7 @@ impl RedoPorts for FakeRedo {
                 )
             }),
             post_process_failure: failure,
+            let_go,
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),

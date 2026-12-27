@@ -507,6 +507,13 @@ pub struct KeyLockHintChanged {
     pub hint: Option<danywhere_core::key_lock::KeyLockHint>,
 }
 
+/// DanyWhere: whether the overlay offers "Insert" while a dictation waits for
+/// a language model's answer (`danywhere_core::insert_now`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct InsertNowOffered {
+    pub offered: bool,
+}
+
 /// DanyWhere: what the overlay says for a moment of a press that came to
 /// nothing (`danywhere_core::key_hints`), sent before it shows.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]

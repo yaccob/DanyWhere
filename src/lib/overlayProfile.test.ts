@@ -237,6 +237,60 @@ const cases: Array<[string, () => void]> = [
       }
     },
   ],
+  // DanyWhere: "Insert" while a language model's answer is waited for.
+  [
+    "the button Insert makes the working pill wider by itself",
+    () => {
+      const none = { named: false, glyph: false, context: false };
+      // 20px row padding, 44px side columns, 16px label padding, the label;
+      // 10px, 16px padding, 12px glyph, 4px gap and the word.
+      assert.strictEqual(
+        workingPill(LABEL, 0, { ...none, insert: 50 }).width,
+        260,
+      );
+      assert.strictEqual(
+        workingPill(LABEL, 0, { ...none, insert: 50 }).labelMax,
+        LABEL,
+      );
+    },
+  ],
+  [
+    "beside Insert the signs give way first, then the label, never the window",
+    () => {
+      const all = {
+        named: true,
+        glyph: true,
+        context: true,
+        waiting: 14,
+        pieces: { count: 14, length: 50 },
+        textPieces: { count: 14, length: 50 },
+        server: true,
+        text: 60,
+        textMore: 14,
+      };
+      for (const live of [false, true]) {
+        const window = live ? OVERLAY_WINDOW.live - 6 : OVERLAY_WINDOW.session;
+        for (let label = 40; label <= 260; label += 20) {
+          for (const insert of [20, 50, 80]) {
+            for (const s of [
+              { named: false, glyph: false, context: false },
+              { named: true, glyph: true, context: true },
+              all,
+            ]) {
+              const pill = workingPill(label, 200, { ...s, insert }, live);
+              assert.ok(
+                fits(pill.width, window),
+                `${pill.width} ${JSON.stringify({ label, insert, live })}`,
+              );
+              // The label is cut only once the profile's name is gone.
+              if ((pill.labelMax ?? label) < label && s.named)
+                assert.ok(pill.gaveWay?.includes("profile"));
+            }
+          }
+        }
+      }
+    },
+  ],
   // DanyWhere: the pills with the dot and one label (`LabelPill.tsx`): where
   // the text went, or which word list is on. A fixed 172px cut all but the
   // shortest of them (2026-11-17).

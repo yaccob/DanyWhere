@@ -15,6 +15,7 @@ use tauri::AppHandle;
 fn shown_lines(inputs: &MenuInputs, looking_locked: bool) -> tray_menu::Shown {
     tray_menu::Shown {
         busy: inputs.busy,
+        insert_now: inputs.insert_now,
         update_news: inputs.update.is_some(),
         secure_input: inputs.secure_input.is_some(),
         notice: inputs.notice.is_some(),
@@ -122,6 +123,8 @@ pub(super) fn build_menu(
             }
             Line::OpenHistory => add(tray_menu::OPEN_HISTORY_ID, &strings.open_history, true)?,
             Line::Cancel => add("cancel", &strings.cancel, true)?,
+            // DanyWhere: in the word of the overlay's button.
+            Line::InsertNow => add(tray_menu::INSERT_NOW_ID, &strings.insert_now, true)?,
             // DanyWhere: both collections with their pieces and the
             // removals (`collected_menu`).
             Line::CollectedPieces => {
@@ -255,6 +258,19 @@ mod tests {
                 Line::Cancel
             ]
         );
+    }
+
+    /// "Insert" is a line only while a dictation's wait is offered.
+    #[test]
+    fn insert_follows_the_offer() {
+        let mut waits = inputs(true);
+        assert!(!lines_of(&waits).contains(&Line::InsertNow));
+        waits.insert_now = true;
+        assert!(lines_of(&waits).contains(&Line::InsertNow));
+        assert_ne!(waits, inputs(true), "the menu is built again");
+        // In the word of the overlay's button.
+        let strings = get_tray_translations(Some("de".to_string()));
+        assert_eq!(strings.insert_now, "Einfügen");
     }
 
     /// Each line that comes and goes follows the input that carries its

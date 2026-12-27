@@ -112,10 +112,19 @@ const LOCAL_ANSWER_MARGIN: u64 = 256;
 /// the notice says the dictation is too long for the local model
 /// (`post_process_failure::classify_provider_error`).
 pub fn local_answer_limit(request: RequestSize) -> u64 {
+    server_answer_limit(request).min(u64::from(LOCAL_CONTEXT_TOKENS))
+}
+
+/// [`local_answer_limit`] for a Sharplight server's chat model: its context
+/// is the server's to know, so nothing here caps the answer. A server that
+/// allows less cuts the limit instead of refusing it
+/// (`SharplightRequestDefaults.MaxTokensLimit`: "larger (or unlimited)
+/// requests are cut to it").
+pub fn server_answer_limit(request: RequestSize) -> u64 {
     let expected = request.answer_bytes.div_ceil(BYTES_PER_TOKEN) as u64;
     let (times, per) = LOCAL_ANSWER_GROWTH;
     let grown = (expected * times).div_ceil(per) + LOCAL_ANSWER_MARGIN;
-    grown.clamp(LOCAL_ANSWER_TOKENS, u64::from(LOCAL_CONTEXT_TOKENS))
+    grown.max(LOCAL_ANSWER_TOKENS)
 }
 
 /// A careful count of tokens: one for every three bytes of UTF-8. Gemma's
@@ -137,23 +146,40 @@ const LOCAL_WRITE_TOKENS_PER_SEC: f64 = 8.0;
 /// second still finishes.
 const LOCAL_RESERVE: f64 = 2.5;
 
+/// How fast an online model writes a long answer, in the careful tokens of
+/// [`BYTES_PER_TOKEN`] a second. DanyWhere's choice, not measured.
+const PROVIDER_WRITE_TOKENS_PER_SEC: f64 = 40.0;
+
+/// The factory limit, or more where a provider's model can't write the
+/// answer to a long `request` in it: from about eight minutes of German on,
+/// an hour of which takes over seven minutes. Never more than [`MAX_SECS`],
+/// as nobody can set more; Anthropic advises against longer requests
+/// without streaming too ("Claude API errors", "Long requests").
+fn provider_limit(factory: Duration, request: RequestSize) -> Duration {
+    let answer = request.answer_bytes.div_ceil(BYTES_PER_TOKEN) as f64;
+    let writing = (answer / PROVIDER_WRITE_TOKENS_PER_SEC).ceil() as u64;
+    factory.max(Duration::from_secs(writing.min(MAX_SECS)))
+}
+
 /// How long post-processing `request` may take, retries included.
 /// DanyWhere (user, 2026-12-05): the local model's limit grows with the
 /// dictation, with plenty to spare: the limit from the settings plus
 /// [`LOCAL_RESERVE`] times the time a slow computer takes to read the
 /// request and write the answer (at most its [`local_answer_limit`]). It
 /// does so only while the setting holds its factory value; a limit the
-/// user set stays as it is, and so does every provider's. A server's own
-/// model gets the same, as the model that computes (user, 2026-12-12,
-/// 312 a; `post_process_place::own_model`): several testers share it, and a
-/// long Japanese dictation is three to four times as many tokens as a German
-/// one of the same length.
+/// user set stays as it is. A server's own model gets the same, as the model
+/// that computes (user, 2026-12-12, 312 a; `post_process_place::own_model`):
+/// several testers share it, and a long Japanese dictation is three to four
+/// times as many tokens as a German one of the same length. A provider's
+/// limit grows at the factory value too, but only where that is too short to
+/// write the answer ([`provider_limit`]).
 pub fn post_process_timeout_for(settings: &AppSettings, request: RequestSize) -> Duration {
     let limit = post_process_timeout(settings);
-    let grows = crate::post_process_place::own_model(settings).is_some()
-        && settings.post_process_timeout_secs == default_post_process_timeout_secs();
-    if !grows {
+    if settings.post_process_timeout_secs != default_post_process_timeout_secs() {
         return limit;
+    }
+    if crate::post_process_place::own_model(settings).is_none() {
+        return provider_limit(limit, request);
     }
     let tokens = |bytes: usize| bytes.div_ceil(BYTES_PER_TOKEN) as f64;
     let read = tokens(request.read_bytes);
@@ -685,12 +711,13 @@ mod tests {
                 "{name}"
             );
         }
-        // Handed on to the profile's provider, it is the provider's.
+        // Handed on to the profile's provider, it is the provider's, which
+        // grows far less.
         let mut forwarded = danywhere.clone();
         forwarded.server_post_processing = crate::post_process_place::ServerPostProcessing::Forward;
         assert_eq!(
             post_process_timeout_for(&forwarded, dictation(10 * ONE_MINUTE)),
-            Duration::from_secs(60)
+            Duration::from_secs(77)
         );
     }
 
@@ -787,8 +814,10 @@ mod tests {
         );
     }
 
+    // At 60 s an hour of dictation would have to be written with about 300
+    // tokens a second.
     #[test]
-    fn other_providers_keep_the_limit_from_the_settings() {
+    fn another_provider_s_limit_grows_only_for_a_dictation_too_long_for_it() {
         let mut settings = local_settings();
         for provider in [
             "openai",
@@ -798,11 +827,32 @@ mod tests {
             "apple_intelligence",
         ] {
             settings.post_process_provider_id = provider.to_string();
+            let secs = |settings: &AppSettings, minutes: usize| {
+                post_process_timeout_for(settings, dictation(minutes * ONE_MINUTE)).as_secs()
+            };
+            for minutes in [0, 1, 3, 7] {
+                assert_eq!(secs(&settings, minutes), 60, "{provider} {minutes} min");
+            }
             assert_eq!(
-                post_process_timeout_for(&settings, dictation(10 * ONE_MINUTE)),
-                Duration::from_secs(60),
+                [16, 30, 60, 600].map(|minutes| secs(&settings, minutes)),
+                [123, 230, 460, 600],
                 "{provider}"
             );
+            // A limit the user set stays as it is.
+            let mut set = settings.clone();
+            set.post_process_timeout_secs = 30;
+            assert_eq!(secs(&set, 60), 30, "{provider}");
+        }
+    }
+
+    #[test]
+    fn a_server_s_chat_model_is_asked_for_more_than_the_helper_s_context() {
+        let hour = dictation(60 * ONE_MINUTE);
+        assert_eq!(server_answer_limit(hour), 23_256);
+        assert_eq!(local_answer_limit(hour), u64::from(LOCAL_CONTEXT_TOKENS));
+        for bytes in [0, ONE_MINUTE, 10 * ONE_MINUTE] {
+            let request = dictation(bytes);
+            assert_eq!(server_answer_limit(request), local_answer_limit(request));
         }
     }
 

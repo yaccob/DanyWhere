@@ -1478,7 +1478,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Post-Processing Time Limit",
-        "postProcessDescription": "How long post-processing may take, a second attempt included. After that the transcript is used without post-processing. Starting a model on this computer doesn't count. While it stays at the factory setting, a model on this computer gets more time for longer dictations. Whole seconds from {{min}} to {{max}}.",
+        "postProcessDescription": "How long post-processing may take, a second attempt included. After that the transcript is used without post-processing. Starting a model on this computer doesn't count. While it stays at the factory setting, longer dictations get more time. Whole seconds from {{min}} to {{max}}.",
         "modelListTitle": "Model List Time Limit",
         "modelListDescription": "How long to wait for a provider's list of models under Post Process. Whole seconds from {{min}} to {{max}}.",
         "unit": "s",

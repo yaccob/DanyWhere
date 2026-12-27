@@ -16,6 +16,8 @@ pub(crate) mod dictation_start;
 pub(crate) mod first_terms;
 // The answers to DanyWhere's services, which exist on macOS only.
 pub(crate) mod held_key;
+// "Insert" while a language model's answer is waited for.
+pub(crate) mod insert_now;
 #[cfg(target_os = "macos")]
 pub(crate) mod insert_service;
 pub(crate) mod key_hints;

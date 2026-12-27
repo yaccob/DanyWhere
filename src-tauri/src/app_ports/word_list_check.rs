@@ -123,6 +123,7 @@ impl AskProvider for LlmProvider {
             ),
             // The answer is a handful of numbers: the endpoint's default.
             answer_limit: None,
+            answer_bytes: 0,
             effort_memory: settings.effort_memory.clone(),
         };
         let plan = self.plan.clone();
