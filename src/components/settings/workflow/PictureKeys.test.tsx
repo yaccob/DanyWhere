@@ -244,7 +244,7 @@ test("the arrows follow the lines and go to the neighbours, Home to rest; Space,
   await key("ArrowLeft");
   expect(sentence()).toBe(CIRCLE);
   await key("ArrowDown");
-  expect(sentence()).toStartWith("State 3:");
+  expect(sentence()).toStartWith("State 1:");
   await key("Home");
   expect(sentence()).toBe(REST);
   for (const [name, init] of [

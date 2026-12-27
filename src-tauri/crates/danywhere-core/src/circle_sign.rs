@@ -5,8 +5,9 @@
 //!
 //! - **Its name** ([`CircleSign`]): the one the person gave the circle, else
 //!   "State 2" with the number the workflow's picture writes in it. That
-//!   number is the picture's own, given column by column as it is laid out,
-//!   not the circle's in the stored workflow, so a window that draws tells
+//!   number is the picture's own: the circle's in the stored workflow, but
+//!   where several are drawn as one or one more than once
+//!   (`src/lib/workflowDiagram/stateNumbers.ts`), so a window that draws tells
 //!   it ([`CircleNumbers`]); until then the state is named without one.
 //! - **The overlay** ([`CircleTeller`]) says it for [`SHOWN_FOR`] at each
 //!   change a key, a dictation's end or the way back to rest made, once no

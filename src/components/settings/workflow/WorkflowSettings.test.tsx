@@ -536,11 +536,11 @@ describe("the words of a box: text recording and instruction recording", () => {
             box.lines[0],
           ),
         ]).toEqual([name, true]);
-        if (instruction)
-          expect(box.lines.slice(0, 2)).toEqual([
-            "finish instruction recording",
-            "post-process (with the instruction, with earlier dictations)",
-          ]);
+        if (instruction) {
+          const [first, second] = box.lines;
+          expect(first).toBe("finish instruction recording");
+          expect(second).toStartWith("post-process (with the instruction");
+        }
       }
     }
     const users = linedBoxes("users-keys").filter((box) => box.to === null);

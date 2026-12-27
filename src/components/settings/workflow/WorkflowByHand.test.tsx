@@ -34,7 +34,13 @@ import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
 import { drawnAlone } from "@/test/workflowWays";
 import type { Chosen } from "./followPicture";
-import { atRest, walk, type Stand, type Step } from "./pictureWalk";
+import {
+  atRest,
+  circlesInPlace,
+  walk,
+  type Stand,
+  type Step,
+} from "./pictureWalk";
 import { WorkflowSettings } from "./WorkflowSettings";
 
 setDefaultTimeout(600_000);
@@ -199,15 +205,24 @@ const drawnNow = (): Drawn => {
   const n = (e: Element, name: string) => Number(e.getAttribute(name));
   const marks = frame().querySelector("[data-testid=workflow-marks]")!;
   return {
-    boxes: rows().map((row) => {
-      const at = marks.querySelector(`[data-box="${row.k}"]`)!;
+    boxes: rows().flatMap((row) => {
+      const at = marks.querySelector(`[data-box="${row.k}"]`);
+      // While a target is chosen no box can be.
+      if (!at) return [];
       return {
         ...row,
         to: row.to || null,
         at: { x: n(at, "x"), y: n(at, "y"), width: 0, height: 0 },
       };
     }),
-    states: circles(),
+    states: circles().map((one) => {
+      const at = marks.querySelector(`[data-state="${one.id}"]`)!;
+      const r = n(at, "r");
+      return {
+        ...one,
+        at: { x: n(at, "cx") - r, y: n(at, "cy") - r, width: 2 * r },
+      };
+    }),
   } as unknown as Drawn;
 };
 
@@ -400,8 +415,10 @@ const byKeys: Way = {
     await this.button("Choose in the Picture");
     expect(document.activeElement === frame()).toBe(true);
     await key("Home");
-    // ↓ goes from circle to circle by their numbers, which may leave some out.
-    const at = circles().findIndex((one) => one.number === number);
+    // ↓ goes from circle to circle as they lie.
+    const at = circlesInPlace(drawnNow()).findIndex(
+      (one) => one.number === number,
+    );
     for (let i = 0; i < at; i++) await key("ArrowDown");
     await key("Enter");
   },

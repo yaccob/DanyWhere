@@ -1,5 +1,5 @@
 // The name a person gave a circle in the picture (`Drawn.states`, `name`):
-// below its circle, broken into lines, clear of every box and line; without
+// below the one state that is called so, the circle with no key down, broken into lines, clear of every box and line; without
 // one the picture is the one it was, byte for byte; and what runs in a
 // circle a recording's end leads to: nothing. The views are the program's
 // own (`states.json`, a state added, named and used).
@@ -52,10 +52,13 @@ for (const { view, editing } of states.slice(1)) {
   assert.deepEqual(named.problems, []);
   assert.equal(named.states.length, plain.states.length);
   const at = named.states.filter((state) => state.circles.includes(circle));
-  assert.ok(at.length > 0 && at.every((state) => state.name === name));
+  const called = named.states.filter((state) => state.name !== undefined);
+  assert.equal(called.length, 1);
+  assert.deepEqual([called[0].name, called[0].held], [name, []]);
+  assert.ok(at.includes(called[0]));
   assert.ok(named.svg.includes("meeting &amp; more</text>"));
   // The room of two lines below each stays free of boxes, circles and lines.
-  for (const { at: ring } of at) {
+  for (const { at: ring } of called) {
     const room = {
       left: ring.x + ring.width / 2 - 45,
       right: ring.x + ring.width / 2 + 45,
