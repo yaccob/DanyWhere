@@ -2953,6 +2953,18 @@
         "no_library": "Tastaturimplementering er sat til Ingen: DanyWhere registrerer ingen taster, så tasterne i diagrammet gør ingenting her; kommandoerne udefra starter en tekstoptagelse og afslutter den.",
         "desktop": "På Wayland deler skrivebordet genvejene ud: tasterne i diagrammet virker først, når du binder dem i skrivebordets indstillinger."
       },
+      "deadEnd": {
+        "here": "Ingen tast fører herfra tilbage til hvile.",
+        "fix": "Tilføj en udgang, der fører dertil.",
+        "from": "Ingen tast fører tilbage til hvile fra {{state}}.",
+        "fromSeveral_zero": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_one": "Ingen tast fører tilbage til hvile fra {{count}} tilstand.",
+        "fromSeveral_two": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_few": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_many": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_other": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "inside": "DanyWhere er her lige nu: {{state}}. “{{toRest}}” i bakkemenuen fører dig ud."
+      },
       "withoutEnd": {
         "here": "Ingen tast fører herfra til optagelsens tekst. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
         "commands": "Udefra afslutter dette den også: {{commands}}.",

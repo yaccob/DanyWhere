@@ -2953,6 +2953,18 @@
         "no_library": "Implementacja klawiatury jest ustawiona na Brak: DanyWhere nie rejestruje żadnych klawiszy, więc klawisze z diagramu nic tu nie robią; polecenia z zewnątrz rozpoczynają nagrywanie tekstu i je kończą.",
         "desktop": "W Wayland skróty rozdziela pulpit: klawisze z diagramu działają dopiero po przypisaniu ich w ustawieniach pulpitu."
       },
+      "deadEnd": {
+        "here": "Stąd żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fix": "Dodaj wyjście, które tam prowadzi.",
+        "from": "Do spoczynku nie prowadzi żaden klawisz stąd: {{state}}.",
+        "fromSeveral_zero": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_one": "Z {{count}} stanu żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_two": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_few": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_many": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_other": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "inside": "DanyWhere jest teraz tutaj: {{state}}. „{{toRest}}” w menu w zasobniku wyprowadzi cię stamtąd."
+      },
       "withoutEnd": {
         "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
         "commands": "Z zewnątrz kończy je też: {{commands}}.",

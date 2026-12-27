@@ -2953,6 +2953,18 @@
         "no_library": "Klavye Uygulaması Yok olarak ayarlı: DanyWhere hiçbir tuşu kaydetmiyor, bu yüzden şemadaki tuşlar burada bir şey yapmaz; dışarıdan gelen komutlar bir metin kaydı başlatır ve tamamlar.",
         "desktop": "Wayland'de kısayolları masaüstü dağıtır: şemadaki tuşlar ancak masaüstünün ayarlarında bağladığında çalışır."
       },
+      "deadEnd": {
+        "here": "Buradan hiçbir tuş beklemeye dönmüyor.",
+        "fix": "Oraya götüren bir çıkış ekle.",
+        "from": "Hiçbir tuş buradan beklemeye dönmüyor: {{state}}.",
+        "fromSeveral_zero": "{{count}} durumdan hiçbir tuş beklemeye dönmüyor.",
+        "fromSeveral_one": "{{count}} durumdan hiçbir tuş beklemeye dönmüyor.",
+        "fromSeveral_two": "{{count}} durumdan hiçbir tuş beklemeye dönmüyor.",
+        "fromSeveral_few": "{{count}} durumdan hiçbir tuş beklemeye dönmüyor.",
+        "fromSeveral_many": "{{count}} durumdan hiçbir tuş beklemeye dönmüyor.",
+        "fromSeveral_other": "{{count}} durumdan hiçbir tuş beklemeye dönmüyor.",
+        "inside": "DanyWhere şu anda burada: {{state}}. Tepsi menüsündeki “{{toRest}}” seni oradan çıkarır."
+      },
       "withoutEnd": {
         "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
         "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",

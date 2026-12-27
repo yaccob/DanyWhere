@@ -2953,6 +2953,18 @@
         "no_library": "Implementace klávesnice je nastavena na Žádná: DanyWhere neregistruje žádné klávesy, takže klávesy v diagramu tu nic nedělají; příkazy zvenčí spouštějí nahrávání textu a dokončují ho.",
         "desktop": "Na Wayland zkratky rozdává plocha: klávesy v diagramu fungují, až když je přiřadíš v nastavení plochy."
       },
+      "deadEnd": {
+        "here": "Odtud žádná klávesa nevede zpět do klidu.",
+        "fix": "Přidej výstup, který tam vede.",
+        "from": "Zpět do klidu nevede žádná klávesa z: {{state}}.",
+        "fromSeveral_zero": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_one": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_two": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_few": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_many": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_other": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "inside": "DanyWhere je právě tady: {{state}}. „{{toRest}}“ v nabídce v oznamovací oblasti tě dostane ven."
+      },
       "withoutEnd": {
         "here": "Odtud žádná klávesa nevede k textu nahrávky. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
         "commands": "Zvenčí ho ukončí i: {{commands}}.",

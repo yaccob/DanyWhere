@@ -2953,6 +2953,18 @@
         "no_library": "Gestion du clavier est réglée sur Aucune : DanyWhere n'enregistre aucune touche, donc les touches du schéma ne font rien ici ; les commandes venues de l'extérieur démarrent un enregistrement du texte et l'achèvent.",
         "desktop": "Sous Wayland, le bureau distribue les raccourcis : les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau."
       },
+      "deadEnd": {
+        "here": "D'ici, aucune touche ne ramène au repos.",
+        "fix": "Ajoutez une sortie qui y mène.",
+        "from": "Aucune touche ne ramène au repos depuis {{state}}.",
+        "fromSeveral_zero": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_one": "Aucune touche ne ramène au repos depuis {{count}} état.",
+        "fromSeveral_two": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_few": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_many": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_other": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "inside": "DanyWhere est ici en ce moment : {{state}}. « {{toRest}} », dans le menu de la barre système, permet d'en sortir."
+      },
       "withoutEnd": {
         "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
         "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
