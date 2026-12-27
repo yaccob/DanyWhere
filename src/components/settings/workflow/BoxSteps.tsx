@@ -23,6 +23,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { Dropdown } from "../../ui/Dropdown";
 import { CheckNamesLines, useCheckNamesWords } from "./checkNamesLines";
 import { FIELD_BUTTON } from "./fieldStyle";
+import { doesThere } from "./sharedEnd";
 import { StepDetails } from "./StepDetails";
 import {
   addable,
@@ -48,8 +49,8 @@ interface Props {
   only: "seen" | "unseen";
   /** The box's lines, as the picture draws them. */
   drawn: readonly string[];
-  /** How many exits the end reads alike, this one among them. */
-  sameEnd: number;
+  /** The other ways to this end, in words (`otherWays`). */
+  ways: string;
   parameters: ParameterView[];
   prompts: { id: string; name: string }[];
   valueWords?: ValueWords;
@@ -66,7 +67,7 @@ export const BoxSteps: React.FC<Props> = ({
   exit,
   only,
   drawn,
-  sameEnd,
+  ways,
   parameters,
   prompts,
   valueWords,
@@ -251,6 +252,11 @@ export const BoxSteps: React.FC<Props> = ({
     ) : null;
   return (
     <section aria-label={t(`${B}.stepsTitle`)} data-testid="box-steps">
+      {ways && (
+        <p className="mb-1" data-testid="shared-end">
+          {t(`${B}.sharedEnd`, { ways })}
+        </p>
+      )}
       {steps.length === 0 && drawn.length === 0 && (
         <p className="text-ink-2">{t(`${B}.noSteps`)}</p>
       )}
@@ -276,7 +282,7 @@ export const BoxSteps: React.FC<Props> = ({
               // Its post-processing gets the word lists itself.
               description: grey
                 ? t("settings.workflow.checkNames.besidePostProcess")
-                : undefined,
+                : doesThere(action, ways, t),
             }))}
             selectedValue={null}
             onSelect={(action) => {
@@ -286,11 +292,6 @@ export const BoxSteps: React.FC<Props> = ({
             }}
           />
         </div>
-      )}
-      {steps.length > 0 && sameEnd > 1 && (
-        <p className="mt-1 text-xs text-ink-3">
-          {t(`${B}.allWays`, { count: sameEnd })}
-        </p>
       )}
     </section>
   );
