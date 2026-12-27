@@ -101,19 +101,6 @@ a key without a box goes up in a state, two-ways-in on macos with handy-keys
   2500 release ctrl+f9           => [nothing]; keys: ctrl+f7 ctrl+f9 ctrl+space
 
 
-# 9. a start that shows, at a key the system holds back
-# today: it records secretly until the hold time all the same, and a tap drops it
-# then:  it shows at once, as it is drawn, and a tap drops nothing
-
-a start drawn to show, at a key held back, tapped, drawn-open on macos with handy-keys
-  from part 4
-     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
-   100 release ctrl+x            => the recording shows; the app gets ctrl+x; [records]; keys: ctrl+space ctrl+x escape
-  1000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
-  1060 release ctrl+space        => nothing
-  1500 finished                  => [nothing]
-
-
 # 10. the instruction's key with a modifier nothing holds down
 # today: it is taken as the instruction's key all through a recording
 # then:  it is another combination, and the app's in front
@@ -143,7 +130,19 @@ shift+space held, shift+return, the user's keys on macos with handy-keys
   2000 finished                  => [nothing]
 
 
-# 12. a recording begun at a release that is cancelled, or doesn't open
+# 15. a key still down after a cancel
+# today: it is the app's in front again at once, where the workflow has no use for it
+# then:  it stays taken until it goes up, so that its release is heard
+
+the cross while the key is down, and another app, factory on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   500 cancel                    => cancels the recording; [nothing]; keys: ctrl+space
+   700 profile other keys        => keys: f5
+  1000 release ctrl+space        => nothing
+
+
+# A. a recording begun at a release that is cancelled, or doesn't open
 # today: back in the state that waits for that release: no key does anything any more
 # then:  back in the last state in which nothing was recorded and no key was down
 
@@ -166,7 +165,7 @@ a key that starts once it goes up, and the cross, starts-at-release on macos wit
   wrong at 2060: no key does anything
 
 
-# 13. something in the flow breaks while a dictation is worked on
+# B. something in the flow breaks while a dictation is worked on
 # today: the end of that dictation ends the next recording for the coordinator alone
 # then:  each end carries its dictation's number; another's counts for nothing
 
@@ -191,7 +190,7 @@ it breaks while one is worked on, and the next is begun before that one's end, f
   wrong at 3000: a recording begins in another
 
 
-# 14. a secret recording held on, with no box that shows it or drops it
+# 16. a secret recording held on, with no box that shows it or drops it
 # today: it records on unseen once the key is up
 # then:  it is dropped when its key goes up, and the app in front gets the key
 
@@ -212,3 +211,44 @@ held on, and let go of, tap-undrawn on macos with handy-keys
   wrong at 6060: records on unseen, and no key is down
   wrong at 7000: records on unseen, and no key is down
   wrong at 7000: records on unseen, and no key is down
+
+
+# 17. a box at the hold time that goes on to the instruction
+# today: it does nothing
+# then:  it is done once the hold time passed, counted from when the recording began
+
+held past its hold time, instructs-once-held on macos with handy-keys
+  from part 3
+     0 press ctrl+f8             => records the text; [records, held]; keys: ctrl+f8 ctrl+space ctrl+tab escape tab
+  1000 release ctrl+f8           => [records]
+  1500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+f8 ctrl+space
+  1560 release ctrl+space        => nothing
+  2000 finished                  => [nothing]
+
+
+# D. the release of the instruction's key ends the dictation
+# today: at once
+# then:  after the 50 ms every release waits that ends one
+
+the instruction's key let go of, and another key within 50 ms, factory on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    60 release ctrl+space        => [records]
+   500 press tab                 => goes on to the instruction
+  1000 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+  1020 press v                   => the app gets v
+  1080 release v                 => nothing
+  1500 finished                  => [nothing]
+
+
+# E. a recording that begins at a release
+# today: at once
+# then:  after the wait of a release
+
+a start at a release, and its end key within 50 ms, starts-at-release on macos with handy-keys
+  from part 3
+     0 press ctrl+f8             => [nothing, in "a state"]; keys: ctrl+f8
+   500 release ctrl+f8           => records the text; [records, in "a state"]; keys: ctrl+f8 ctrl+space ctrl+tab escape tab
+   520 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+f8 ctrl+space
+   580 release ctrl+space        => nothing
+  1500 finished                  => [nothing]

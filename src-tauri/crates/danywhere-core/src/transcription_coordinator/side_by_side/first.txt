@@ -1561,7 +1561,7 @@ space held, an instruction, let go of, the user's keys
   1560 release ctrl+alt+space    => nothing
   2000 finished                  => [nothing]
 
-9 a start drawn to show at a key held back, tapped, drawn-open
+a start drawn to show at a key held back, tapped, drawn-open
   on macos with handy-keys
   from part 4
      0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
@@ -1570,7 +1570,7 @@ space held, an instruction, let go of, the user's keys
   1060 release ctrl+space        => nothing
   1500 finished                  => [nothing]
 
-9 a start drawn to show at a key held back, tapped, drawn-open
+a start drawn to show at a key held back, tapped, drawn-open
   on macos with tauri, windows with handy-keys, windows with tauri
   from part 2
      0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x escape
@@ -1579,7 +1579,7 @@ space held, an instruction, let go of, the user's keys
   1060 release ctrl+space        => nothing
   1500 finished                  => [nothing]
 
-9 a start drawn to show at a key held back, tapped, drawn-open
+a start drawn to show at a key held back, tapped, drawn-open
   on linux with handy-keys, linux with tauri
   from part 2
      0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x
@@ -1588,7 +1588,7 @@ space held, an instruction, let go of, the user's keys
   1060 release ctrl+space        => nothing
   1500 finished                  => [nothing]
 
-9 a start drawn to show at a key held back, held, drawn-open
+a start drawn to show at a key held back, held, drawn-open
   on macos with handy-keys
   from part 4
      0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
@@ -1598,7 +1598,7 @@ space held, an instruction, let go of, the user's keys
   1560 release ctrl+space        => nothing
   2000 finished                  => [nothing]
 
-9 a start drawn to show at a key held back, held, drawn-open
+a start drawn to show at a key held back, held, drawn-open
   on macos with tauri, windows with handy-keys, windows with tauri
   from part 2
      0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x escape
@@ -1607,7 +1607,7 @@ space held, an instruction, let go of, the user's keys
   1560 release ctrl+space        => nothing
   2000 finished                  => [nothing]
 
-9 a start drawn to show at a key held back, held, drawn-open
+a start drawn to show at a key held back, held, drawn-open
   on linux with handy-keys, linux with tauri
   from part 2
      0 press ctrl+x              => records the text; [records]; keys: ctrl+space ctrl+x
