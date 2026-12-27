@@ -46,20 +46,16 @@ interface Answer {
   during: DownloadState["state"];
 }
 
-interface Props {
-  /** The values of the layer the switch is in: its languages count, not the
-   * ones in use. */
-  values: Record<string, unknown>;
-  /** How often it asks again while the preview is being prepared. */
-  recheckMs?: number;
-}
+/** How often it asks again while the preview is being prepared. */
+const RECHECK_MS = 2000;
 
-export const PreviewModelDownload: React.FC<Props> = ({
-  values,
-  recheckMs = 2000,
-}) => {
-  const { t } = useTranslation();
-  const modelSize = useModelSize();
+/** What is known of the preview's model for `values`, those of the layer the
+ * switch is in: its languages count, not the ones in use. Nothing is asked
+ * while the preview isn't `on`. */
+export const usePreviewModel = (
+  values: Record<string, unknown>,
+  on: boolean,
+) => {
   const language = (values.selected_language as string | undefined) ?? "auto";
   // As one string: the list may be a new array on every render.
   const spoken = (
@@ -76,6 +72,7 @@ export const PreviewModelDownload: React.FC<Props> = ({
   const [asked, setAsked] = useState(0);
 
   useEffect(() => {
+    if (!on) return;
     let current = true;
     commands
       .getLivePreviewModelId()
@@ -87,10 +84,11 @@ export const PreviewModelDownload: React.FC<Props> = ({
     return () => {
       current = false;
     };
-  }, []);
+  }, [on]);
 
   // Every step of the download and a server taking over change the answer.
   useEffect(() => {
+    if (!on) return;
     let current = true;
     let again: ReturnType<typeof setTimeout> | undefined;
     commands
@@ -100,7 +98,7 @@ export const PreviewModelDownload: React.FC<Props> = ({
         setAnswer({ reason: reason ?? null, during: download });
         // It is prepared in the background: ask until it is done.
         if (reason === "not_prepared")
-          again = setTimeout(() => setAsked((n) => n + 1), recheckMs);
+          again = setTimeout(() => setAsked((n) => n + 1), RECHECK_MS);
       })
       // Without an answer nothing is said.
       .catch(() => undefined);
@@ -108,12 +106,42 @@ export const PreviewModelDownload: React.FC<Props> = ({
       current = false;
       clearTimeout(again);
     };
-  }, [language, spoken, byServer, asked, recheckMs, download]);
+  }, [on, language, spoken, byServer, asked, download]);
 
+  const ruledOut = answer?.reason ? RULED_OUT[answer.reason] : undefined;
+  const loading =
+    !!model && (download === "downloading" || download === "checking");
+  // After a download ended, the offer waits for the answer that knows how:
+  // the model may be there now.
+  const offered =
+    !!model && download === "none" && answer?.during === "none";
+  return {
+    id,
+    model,
+    download,
+    percent,
+    answer,
+    language,
+    byServer,
+    ruledOut,
+    offered,
+    /** The preview is on and lacks only its model on this computer, which a
+     * download brings or is bringing. */
+    missing: on && !!answer && !ruledOut && (loading || offered),
+  };
+};
+
+/** What stands under the switch, for one that knows the model's state. */
+export const PreviewModelLines: React.FC<{
+  of: ReturnType<typeof usePreviewModel>;
+}> = ({ of }) => {
+  const { t } = useTranslation();
+  const modelSize = useModelSize();
+  const { id, model, download, percent, answer, language, byServer } = of;
   if (!answer) return null;
   const { reason } = answer;
   const size = modelSize(model?.size_mb);
-  const ruledOut = reason && RULED_OUT[reason];
+  const { ruledOut } = of;
   if (ruledOut)
     return (
       <p className="text-ink-2">
@@ -150,9 +178,7 @@ export const PreviewModelDownload: React.FC<Props> = ({
     );
   }
 
-  // After a download ended, the offer waits for the answer that knows how:
-  // the model may be there now.
-  if (model && download === "none" && answer.during === "none")
+  if (of.offered)
     return (
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 grow basis-56 text-ink-2">
@@ -178,3 +204,8 @@ export const PreviewModelDownload: React.FC<Props> = ({
     <p className="text-ink-2">{t(`${T}.preparing`)}</p>
   ) : null;
 };
+
+/** The same for a switch that stands by itself. */
+export const PreviewModelDownload: React.FC<{
+  values: Record<string, unknown>;
+}> = ({ values }) => <PreviewModelLines of={usePreviewModel(values, true)} />;

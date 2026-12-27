@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { act, render, screen } from "@testing-library/react";
 import React from "react";
 import RecordingOverlay from "./RecordingOverlay";
-import type { KeyLockHint, PreviewHint } from "@/bindings";
+import type { KeyLockHint, Notice, PreviewHint } from "@/bindings";
 import { emitEvent } from "@/test/bindings-mock";
 import { settle } from "@/test/render";
 import { rawTextIn } from "@/test/visible";
@@ -61,6 +61,21 @@ const buttons = () =>
   screen
     .queryAllByRole("button")
     .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+
+const WARNING: Notice = {
+  code: "ServerNeededForDictation",
+  level: "warning",
+  source: "dictation",
+  detail: null,
+  cause: "person",
+};
+/** The bars' heights, and the words of the notice in the pill's place. */
+const bars = (): string[] =>
+  [...document.querySelectorAll<HTMLElement>(".swave i")].map(
+    (bar) => bar.style.height,
+  );
+const warning = (): string | null =>
+  document.querySelector(".snotice .nlabel")?.textContent ?? null;
 
 describe("the overlay of a recording whose preview's model is missing", () => {
   test("says so and where to download it, with the pill's row above", async () => {
@@ -133,6 +148,37 @@ describe("the overlay of a recording whose preview's model is missing", () => {
     await show("recording");
     expect(lines()).toEqual([]);
     await hint(MISSING);
+    expect(lines()).toEqual(LINES);
+  });
+
+  test("the levels move above it, as they do without it", async () => {
+    await recording();
+    await send(() => emitEvent("recordingReady", null));
+    const quiet = bars();
+    expect(quiet.length).toBeGreaterThan(0);
+    await send(() => emitEvent("micLevel", Array(16).fill(0.8)));
+    const loud = bars();
+    expect(loud).not.toEqual(quiet);
+    expect(lines()).toEqual(LINES);
+    await hint(null);
+    expect(bars()).toEqual(loud);
+  });
+
+  test("a warning shows whole in the pill's place and gives levels and hint back", async () => {
+    await recording();
+    const row = buttons();
+    await send(() => emitEvent("overlayNotice", WARNING));
+    await show("notice");
+    expect(warning()).toBe("Server Needed for Dictation");
+    expect(lines()).toEqual([]);
+    // A hint that comes or goes under it takes nothing from it.
+    await hint(null);
+    await hint(MISSING);
+    expect(warning()).toBe("Server Needed for Dictation");
+    await send(() => emitEvent("overlayGivenBack", { live: false }));
+    expect(warning()).toBeNull();
+    expect(bars().length).toBeGreaterThan(0);
+    expect(buttons()).toEqual(row);
     expect(lines()).toEqual(LINES);
   });
 });

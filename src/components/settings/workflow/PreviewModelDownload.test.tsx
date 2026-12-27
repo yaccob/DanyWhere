@@ -342,3 +342,90 @@ describe("the download of the preview's model, under its switch", () => {
     expect(choices()).toEqual([]);
   });
 });
+
+describe("the switch's row in the defaults, opened without looking for it", () => {
+  /** The defaults as the overlay's hint leads there: at their first tab, the
+   * switch on from the factory, in the layer `scope` that has no value of
+   * its own. */
+  const open = async (
+    app: App = {},
+    values: Record<string, unknown> = {},
+    scope: Scope = DEFAULTS_SCOPE,
+  ) => {
+    const model = await backend(app);
+    await renderPage(
+      <WorkflowDefaults
+        scope={scope}
+        editing={EDITING}
+        os="macos"
+        onEdit={async () => true}
+      />,
+      {
+        settings: settingsOf(DEFAULTS_SCOPE, values),
+        scope,
+        acceptWrites: true,
+      },
+    );
+    await settle();
+    return model;
+  };
+  const rowsShown = () =>
+    screen.queryAllByTestId(`defaults-row-${FIELD}`).filter(isVisible).length;
+  const fold = () =>
+    screen.getByRole("button", { name: /(Show the other|Hide the) \d+ values/ });
+  const tab = (name: string) => screen.getByRole("tab", { name });
+
+  for (const scope of [DEFAULTS_SCOPE, PROFILE_SCOPE])
+    test(`in the ${scope.kind}: is in sight at once while the model is missing, the other values stay folded`, async () => {
+      await open({}, {}, scope);
+      expect(rowsShown()).toBe(1);
+      expect(rowText()).toContain(NEEDS_MODEL);
+      expect(downloadButton()).not.toBeNull();
+      expect(visibleText()).not.toContain("Audio Feedback");
+      expect(rawTextIn()).toEqual([]);
+      // Unfolded and folded again, it stands there once.
+      await press(fold());
+      expect(visibleText()).toContain("Audio Feedback");
+      expect(rowsShown()).toBe(1);
+      await press(fold());
+      expect(visibleText()).not.toContain("Audio Feedback");
+      expect(rowsShown()).toBe(1);
+    });
+
+  test("is in sight while a server transcribes: this computer still lacks the model", async () => {
+    await open({ reason: null, place: { kind: "danywhere_server" } });
+    expect(rowsShown()).toBe(1);
+    expect(rowText()).toContain(NEEDS_MODEL_HERE);
+  });
+
+  test("is folded away as before with the model there, or where no download helps", async () => {
+    for (const [app, values] of [
+      [{ reason: null, there: true }, {}],
+      [{ reason: "not_prepared", there: true }, {}],
+      [{ reason: "other_language" }, { selected_language: "sl" }],
+      [{ reason: "not_this_computer" }, {}],
+      [{ listed: false }, {}],
+      [{}, { overlay_style: "minimal" }],
+      [{}, { [FIELD]: false }],
+    ] as [App, Record<string, unknown>][]) {
+      cleanup();
+      await open(app, values);
+      expect(rowsShown()).toBe(0);
+      expectSame(downloadButton(), null);
+    }
+  });
+
+  test("stays while the model downloads and once it is there, until the tab is left", async () => {
+    const model = await open();
+    await press(downloadButton()!);
+    expect(rowsShown()).toBe(1);
+    expect(shownButton(STOP)).not.toBeNull();
+    await model.arrives(null);
+    expect(rowsShown()).toBe(1);
+    expect(rowText()).not.toContain("Nemotron");
+    expect(choices()).toEqual([]);
+    await press(tab("Recognize"));
+    await press(tab("Recording"));
+    expect(rowsShown()).toBe(0);
+  });
+});
