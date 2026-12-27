@@ -1,7 +1,7 @@
 //! A profile exported and imported while a change of the defaults can still
 //! be undone: the import holds as its own what the original does and nothing
-//! else, the undo leaves the others what they held, and the import keeps
-//! its own workflow wherever the original does.
+//! else, the undo leaves the others what they held, and the import does what
+//! the original does after it, and after the next change of the defaults.
 
 use std::collections::BTreeSet;
 
@@ -72,7 +72,7 @@ fn own_of(rest: &Value) -> BTreeSet<String> {
 
 /// What sets the import `twin` apart from `from`, right after the import.
 fn apart(all: &AllHeld, from: &str, twin: &str) -> Vec<String> {
-    let (was, is, defaults) = (&all[from], &all[twin], &all["default"]);
+    let (was, is) = (&all[from], &all[twin]);
     let mut found = Vec::new();
     for (field, value) in was.rest["values"].as_object().unwrap() {
         if is.rest["values"][field] != *value {
@@ -87,22 +87,27 @@ fn apart(all: &AllHeld, from: &str, twin: &str) -> Vec<String> {
         found.push(format!("own only in the import: {more}"));
     }
     for less in theirs.difference(&own) {
-        // A value that is the defaults' today follows them (`couple_equal`).
-        let field = less.split('/').next().unwrap();
-        let equal = was.rest["values"].get(field) == defaults.rest["values"].get(field)
-            || less.contains("/own/");
-        if field == "workflow" || !equal {
-            found.push(format!("own only in the original: {less}"));
-        }
+        found.push(format!("own only in the original: {less}"));
     }
     found
 }
 
-/// One sequence; the imports and the changes undone after one.
-fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 3] {
+/// What the import `twin` does otherwise than `from`.
+fn does_otherwise(all: &AllHeld, from: &str, twin: &str) -> Vec<String> {
+    let mut found = apart(all, from, twin);
+    found.retain(|one| !one.starts_with("own only"));
+    found
+}
+
+/// One sequence; the imports, the changes undone after one, the undos turned
+/// down for what an import holds, and the imports compared with the original
+/// after the undo.
+fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 4] {
     let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+    // For the change on trial after the undo.
+    let mut beside = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x2F);
     let mut memory = three_profiles();
-    let (mut imports, mut undos, mut refused) = (0, 0, 0);
+    let (mut imports, mut undos, mut refused, mut compared) = (0, 0, 0, 0);
     let mut log = Vec::new();
     for nr in 0..steps {
         let settings = crate::settings::load(&memory);
@@ -158,6 +163,31 @@ fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 3] {
                 .unwrap_or_else(|code| panic!("{what}: {code}"));
             undos += 1;
             let mut now = held(&memory);
+            // The change replaced a workflow a person had changed in the
+            // original, and its undo brings that back there: the file,
+            // written in between, has the one the original had then.
+            let mut undone_layers = undo.as_array().into_iter().flatten();
+            let its_own = undone_layers.any(|undo| undo["layer"] == json!(from));
+            compared += usize::from(!its_own);
+            for one in does_otherwise(&now, from, &twin) {
+                if its_own {
+                    break;
+                }
+                found.push(format!(
+                    "{from} and its import after the undo of {what}: {one}\n{log:#?}"
+                ));
+            }
+            // And after the next change of the defaults.
+            let next = copy_of(&memory);
+            let settings = crate::settings::load(&next);
+            let third = any_change(&mut beside, &settings, "default", 700 + nr);
+            if !its_own && made(&next, third.clone()).is_ok() {
+                for one in does_otherwise(&held(&next), from, &twin) {
+                    found.push(format!(
+                        "{from} and its import after the undo of {what} and {third:?}: {one}\n{log:#?}"
+                    ));
+                }
+            }
             let left = now.remove(&twin).unwrap();
             for one in difference(&before, &now) {
                 found.push(format!("undo of {what} past the import: {one}\n{log:#?}"));
@@ -169,13 +199,7 @@ fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 3] {
                 own_of(&is.rest).contains("workflow") && same(&was.workflow, &is.workflow)
             };
             let held_there = stays(&with_it[from], &now[from]);
-            // A file doesn't say what the original switched off that the
-            // defaults didn't have at the time: an entry they get back by
-            // the undo is the import's too, and makes its workflow anew.
-            let lists = ["start_keys", "hold_keys", "end_keys", "instruction_keys"];
-            let mut lists = lists.iter();
-            let got_back = lists.any(|list| came.rest["values"][list] != left.rest["values"][list]);
-            if own && held_there && !got_back && !stays(came, &left) {
+            if own && held_there && !stays(came, &left) {
                 found.push(format!("undo of {what}: the import's workflow\n{log:#?}"));
             }
             crate::settings::update(&memory, |settings| {
@@ -192,17 +216,30 @@ fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 3] {
             log.pop();
         }
     }
-    [imports, undos, refused]
+    [imports, undos, refused, compared]
 }
 
 #[test]
 fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_original_did() {
     let mut found = Vec::new();
-    let mut done = [0; 3];
-    for seed in 1..=25 {
-        let more = sequence(seed, 8, &mut found);
-        (0..3).for_each(|nr| done[nr] += more[nr]);
-    }
+    let mut done = [0; 4];
+    std::thread::scope(|scope| {
+        let part = |first: u64| {
+            let seeds = (1..=25).skip(first as usize).step_by(4);
+            scope.spawn(move || {
+                let mut found = Vec::new();
+                let done: Vec<_> = seeds.map(|seed| sequence(seed, 8, &mut found)).collect();
+                (done, found)
+            })
+        };
+        for part in [0, 1, 2, 3].map(part) {
+            let (counts, what) = part.join().unwrap();
+            for more in counts {
+                (0..4).for_each(|nr| done[nr] += more[nr]);
+            }
+            found.extend(what);
+        }
+    });
     found.sort_by_key(String::len);
     let shown = &found[..found.len().min(6)];
     assert!(
@@ -210,6 +247,76 @@ fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_origin
         "{} found of {done:?}: {shown:#?}",
         found.len()
     );
-    let [imports, undos, refused] = done;
-    assert!(imports > 100 && undos > 150 && refused > 0, "{done:?}");
+    let [imports, undos, refused, compared] = done;
+    assert!(
+        imports > 100 && undos > 150 && refused > 0 && compared > 80,
+        "{done:?}"
+    );
+}
+
+fn checks_the_names(memory: &MemoryFile, id: &str) -> bool {
+    let settings = crate::settings::load(memory);
+    let values = values_of(&settings, &scope_of(id)).unwrap();
+    values.word_list_llm_check
+}
+
+const SWITCH: &str = "word_list_llm_check";
+
+/// Takes the second end from the defaults, whose switch of the names' check
+/// goes off with it, and says what undoes that.
+fn without_the_second_end(memory: &MemoryFile) -> Value {
+    let change = PlannedChange::RemoveEntry {
+        scope: Scope::Defaults,
+        field: "end_keys".to_string(),
+        entry_id: SECOND_END.to_string(),
+    };
+    let undo = made(memory, change).unwrap().expect("an undo");
+    assert!(!checks_the_names(memory, "default"));
+    assert!(checks_the_names(memory, OTHER), "it kept its own");
+    undo
+}
+
+fn switched(memory: &MemoryFile, id: &str, on: bool) {
+    let change = PlannedChange::SetValue {
+        scope: scope_of(id),
+        field: SWITCH.to_string(),
+        value: json!(on),
+    };
+    made(memory, change).unwrap();
+}
+
+/// What the undo takes back in the original it takes back in its import and
+/// in the import's import: nothing goes to a language model there that
+/// doesn't in the original.
+#[test]
+fn an_import_of_an_import_follows_the_defaults_again_after_the_undo_as_the_original_does() {
+    let memory = three_profiles();
+    let undo = without_the_second_end(&memory);
+    let first = imported(&memory, OTHER, BASE, "the removal");
+    let second = imported(&memory, &first, BASE + 1, "the import");
+    // Also where the one between is gone.
+    crate::settings::update(&memory, |settings| {
+        settings.profiles.retain(|profile| profile.id != first);
+        Ok(())
+    })
+    .unwrap();
+    undone(&memory, &Scope::Defaults, &undo).unwrap();
+    for on in [true, false] {
+        switched(&memory, "default", on);
+        assert_eq!(checks_the_names(&memory, OTHER), on);
+        assert_eq!(checks_the_names(&memory, &second), on);
+    }
+}
+
+/// An import that was there before the change has its own say.
+#[test]
+fn what_a_person_set_in_an_import_before_the_change_stays_after_the_undo() {
+    let memory = three_profiles();
+    let twin = imported(&memory, OTHER, BASE, "nothing");
+    switched(&memory, &twin, true);
+    let undo = without_the_second_end(&memory);
+    undone(&memory, &Scope::Defaults, &undo).unwrap();
+    switched(&memory, "default", false);
+    assert!(!checks_the_names(&memory, OTHER));
+    assert!(checks_the_names(&memory, &twin));
 }

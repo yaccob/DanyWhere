@@ -3,9 +3,9 @@
 //! defaults and between the systems.
 //!
 //! What differs on purpose:
-//! - the name and id, the applications another profile here has, and which
-//!   values the profile follows the defaults in (equal ones, decided anew
-//!   here); a workflow of its own stays its own;
+//! - the name and id, the applications another profile here has, and that a
+//!   value the profile followed the defaults in there is its own where they
+//!   say something else here; what was its own stays its own;
 //! - the API keys: only the provider's travels, with a password;
 //! - the workflow of a profile that followed the defaults there: it follows
 //!   the ones here;
@@ -24,7 +24,7 @@ use crate::workflow::edit::{Edit, Target};
 use crate::workflow::stored::{edit_layer, holds_own, lossless, of_layer, runs};
 use crate::workflow::{Action, Exit, On, Workflow, REST};
 
-const ID: &str = "profile_1795300000001";
+pub(super) const ID: &str = "profile_1795300000001";
 
 fn system() -> KeyPlatform {
     crate::settings::system_platform()
@@ -45,7 +45,7 @@ const ALL: u32 = 64;
 
 /// A computer as DanyWhere starts there for the first time, with a library
 /// of two prompts, the second one inactive.
-fn computer(platform: KeyPlatform) -> AppSettings {
+pub(super) fn computer(platform: KeyPlatform) -> AppSettings {
     let facts = crate::settings::SystemFacts {
         platform: Some(platform),
         ..Default::default()
@@ -90,7 +90,7 @@ fn other_computer(platform: KeyPlatform) -> AppSettings {
     )
 }
 
-fn prompt(id: &str, name: &str, text: &str) -> LLMPrompt {
+pub(super) fn prompt(id: &str, name: &str, text: &str) -> LLMPrompt {
     LLMPrompt {
         id: id.to_string(),
         name: name.to_string(),
@@ -98,12 +98,12 @@ fn prompt(id: &str, name: &str, text: &str) -> LLMPrompt {
     }
 }
 
-fn settled(mut settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+pub(super) fn settled(mut settings: AppSettings, platform: KeyPlatform) -> AppSettings {
     let _ = crate::workflow::stored::settle(&mut settings, platform, None);
     settings
 }
 
-fn changed(
+pub(super) fn changed(
     mut settings: AppSettings,
     layer: &str,
     edits: Vec<Edit>,
@@ -133,7 +133,11 @@ fn workflow_in(settings: &AppSettings, id: &str) -> Workflow {
 }
 
 /// `settings` with a profile that has `parts` of its own.
-fn with_profile(settings: AppSettings, parts: u32, platform: KeyPlatform) -> AppSettings {
+pub(super) fn with_profile(
+    settings: AppSettings,
+    parts: u32,
+    platform: KeyPlatform,
+) -> AppSettings {
     let mut settings = settings;
     let profile = crate::profiles::profile_for_test(&settings, ID, "Work", |_| {});
     settings.profiles.push(profile);
@@ -206,7 +210,7 @@ fn with_profile(settings: AppSettings, parts: u32, platform: KeyPlatform) -> App
 
 /// What layer `id` does: its values, the workflow that runs for it and the
 /// texts of its prompts, as whoever dictates meets them.
-fn behavior(settings: &AppSettings, id: &str, platform: KeyPlatform) -> Value {
+pub(super) fn behavior(settings: &AppSettings, id: &str, platform: KeyPlatform) -> Value {
     let values = profiles::values_of(settings, id).expect("the layer");
     let values = crate::workflow::stored::followed(settings, values);
     let library = settings.keyboard_implementation;
@@ -257,7 +261,7 @@ fn behavior(settings: &AppSettings, id: &str, platform: KeyPlatform) -> Value {
 
 /// The names of what differs between two [`behavior`]s, so that a failure
 /// can be read.
-fn differences(a: &Value, b: &Value, at: &str, out: &mut Vec<String>) {
+pub(super) fn differences(a: &Value, b: &Value, at: &str, out: &mut Vec<String>) {
     match (a, b) {
         (Value::Object(x), Value::Object(y)) => {
             for key in x.keys().chain(y.keys().filter(|key| !x.contains_key(*key))) {
@@ -355,7 +359,11 @@ fn between_the_systems_a_changed_workflow_stays_what_it_is() {
                 let mut onto = other_computer(here);
                 let (profile, _) = read_import(&yaml, None).unwrap();
                 let defaults = profiles::default_values(&onto);
-                let consent = profile_import_trust::needs_consent(&profile.values, &defaults);
+                let consent = profile_import_trust::needs_consent(
+                    &profile.values,
+                    &defaults,
+                    &profile.held_own.clone().unwrap_or_default(),
+                );
                 let brought =
                     bring_in(&mut onto, &yaml, profile, None, &consent, 7, here).expect("in");
                 let name = format!("{there:?} to {here:?}, parts {parts:06b}");

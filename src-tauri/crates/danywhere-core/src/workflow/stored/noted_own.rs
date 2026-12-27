@@ -68,7 +68,10 @@ pub struct NotedOwn {
     workflow: Option<Change<CameFrom, Value>>,
 }
 
-/// [`NotedOwn`] of each profile the change noted something in, by its id.
+/// [`NotedOwn`] of each profile the change noted something in, by its id;
+/// an empty one of an imported profile that was there already, so that what
+/// was noted in the one it came from isn't taken for its own
+/// ([`noted_for`]).
 pub type NotedInProfiles = BTreeMap<String, NotedOwn>;
 
 fn switch_of(profile: &Profile) -> Switch {
@@ -89,6 +92,13 @@ fn changed_of(profile: &Profile) -> Option<&Value> {
     own_of(profile).filter(|stored| !lossless(stored))
 }
 
+/// What `noted` says of `profile`: one imported since the change has what
+/// the change noted in the one it was exported from.
+fn noted_for<'a>(noted: &'a NotedInProfiles, profile: &Profile) -> Option<&'a NotedOwn> {
+    let ids = std::iter::once(&profile.id).chain(&profile.came_from);
+    ids.into_iter().find_map(|id| noted.get(id))
+}
+
 impl NotedOwn {
     /// What the change of the defaults from `before` to `after`, both
     /// settled, noted in the profiles. One that follows the defaults'
@@ -97,7 +107,8 @@ impl NotedOwn {
         let of = |was: &Profile| {
             let is = after.profiles.iter().find(|is| is.id == was.id)?;
             if !holds_own(before, &was.id) && !holds_own(after, &is.id) {
-                return None;
+                let imported = !was.came_from.is_empty();
+                return imported.then(|| (was.id.clone(), Self::default()));
             }
             let (switch, left) = (switch_of(was), switch_of(is));
             let (came_from, now) = match holds_own(before, &was.id) {
@@ -115,7 +126,8 @@ impl NotedOwn {
                         left: left.clone(),
                     }),
             };
-            (noted != Self::default()).then(|| (was.id.clone(), noted))
+            let says = noted != Self::default() || !was.came_from.is_empty();
+            says.then(|| (was.id.clone(), noted))
         };
         before.profiles.iter().filter_map(of).collect()
     }
@@ -161,7 +173,7 @@ impl NotedOwn {
         let theirs = defaults.word_list_llm_check;
         let (making_now, making) = (Making::of(now, platform), Making::of(next, platform));
         for profile in &mut next.profiles {
-            let Some(noted) = noted.get(&profile.id) else {
+            let Some(noted) = noted_for(noted, profile) else {
                 continue;
             };
             let Some(is) = now.profiles.iter().find(|is| is.id == profile.id) else {
