@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "Wordt na het dicteren geïnstalleerd",
     "updateInstallsAtQuit": "Wordt bij het afsluiten van DanyWhere geïnstalleerd",
     "restarting": "Opnieuw starten...",
+    "installing": "Installeren...",
     "checkForUpdates": "Controleren op updates",
     "skippedHint": "Je hebt deze versie overgeslagen. Klik om te lezen wat er nieuw is; onder Updates biedt „Toch weer tonen” haar opnieuw aan."
   },
@@ -3929,12 +3930,13 @@
       "loading": "Downloaden … {{percent}} %",
       "loadingNoSize": "Downloaden …",
       "keepDictating": "Je kunt dit sluiten en gewoon doorgaan met dicteren. DanyWhere start pas opnieuw op als alles is gedownload.",
+      "keepDictatingAtQuit": "Je kunt dit sluiten en gewoon doorgaan met dicteren. Als alles is gedownload, wordt {{version}} geïnstalleerd zodra je DanyWhere afsluit.",
       "waits": "Gedownload. Er loopt een dictaat: DanyWhere start opnieuw zodra de tekst is ingevoegd.",
-      "atNextStart": "Pas bij de volgende start",
+      "atNextStart": "Bij de volgende start installeren",
+      "choices": "„{{atNextStart}}” downloadt {{version}} nu en installeert die zodra je DanyWhere afsluit. Met „{{later}}” wordt er niets gedownload.",
       "atQuit": "Versie {{version}} is gedownload en wordt geïnstalleerd zodra je DanyWhere afsluit.",
       "failed": "Niet geïnstalleerd.",
       "keepsRunning": "Je versie {{installed}} blijft gewoon werken.",
-      "tryAgain": "Opnieuw proberen",
       "password": "Je systeem vraagt tijdens het installeren om je wachtwoord, omdat het pakket voor alle gebruikers van deze computer wordt geïnstalleerd.",
       "homebrew": "Geïnstalleerd met Homebrew? Je kunt ook bijwerken in Terminal:",
       "copyCommand": "Opdracht kopiëren",
@@ -3944,7 +3946,8 @@
       "packageManager": "Je systeem houdt deze kopie up-to-date, niet DanyWhere zelf. Zodra je pakketbeheerder {{version}} aanbiedt, komt die mee met de volgende update van je systeem.",
       "gotIt": "Begrepen",
       "openReleases": "GitHub Releases openen",
-      "installing": "{{version}} wordt geïnstalleerd … DanyWhere start zo opnieuw."
+      "installing": "{{version}} wordt geïnstalleerd … DanyWhere start zo opnieuw.",
+      "installingAtQuit": "{{version}} wordt geïnstalleerd … Daarna sluit DanyWhere af."
     },
     "settings": {
       "checks": {

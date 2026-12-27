@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "S'instal·la després del dictat",
     "updateInstallsAtQuit": "S'instal·la en sortir de DanyWhere",
     "restarting": "S'està reiniciant...",
+    "installing": "S'està instal·lant...",
     "checkForUpdates": "Comprova si hi ha actualitzacions",
     "skippedHint": "Heu omès aquesta versió. Feu clic per llegir què hi ha de nou; a Actualitzacions, «Torna-la a mostrar» l'ofereix de nou."
   },
@@ -3929,12 +3930,13 @@
       "loading": "S'està baixant … {{percent}} %",
       "loadingNoSize": "S'està baixant …",
       "keepDictating": "Podeu tancar això i continuar dictant. El DanyWhere només es reinicia quan tot s'hagi baixat.",
+      "keepDictatingAtQuit": "Podeu tancar això i continuar dictant. Quan tot s'hagi baixat, la {{version}} s'instal·larà en tancar el DanyWhere.",
       "waits": "Baixada. Hi ha un dictat en curs: el DanyWhere es reinicia tan bon punt s'inserti el text.",
-      "atNextStart": "Només al proper inici",
+      "atNextStart": "Instal·la al proper inici",
+      "choices": "«{{atNextStart}}» baixa ara la {{version}} i l'instal·la quan tanqueu el DanyWhere. Amb «{{later}}» no es baixa res.",
       "atQuit": "La versió {{version}} s'ha baixat i s'instal·larà quan tanqueu el DanyWhere.",
       "failed": "No s'ha instal·lat.",
       "keepsRunning": "La vostra versió {{installed}} continua funcionant com fins ara.",
-      "tryAgain": "Torna-ho a provar",
       "password": "El sistema us demanarà la contrasenya durant la instal·lació, perquè el paquet s'instal·la per a tots els usuaris d'aquest ordinador.",
       "homebrew": "Instal·lat amb Homebrew? També pots actualitzar-lo al Terminal:",
       "copyCommand": "Copia l’ordre",
@@ -3944,7 +3946,8 @@
       "packageManager": "El vostre sistema manté al dia aquesta còpia, no el mateix DanyWhere. Quan el gestor de paquets ofereixi la {{version}}, arribarà amb la propera actualització del sistema.",
       "gotIt": "Entès",
       "openReleases": "Obriu GitHub Releases",
-      "installing": "S'està instal·lant la {{version}} … El DanyWhere es tornarà a iniciar d'aquí a un moment."
+      "installing": "S'està instal·lant la {{version}} … El DanyWhere es tornarà a iniciar d'aquí a un moment.",
+      "installingAtQuit": "S'està instal·lant la {{version}} … Després el DanyWhere es tancarà."
     },
     "settings": {
       "checks": {

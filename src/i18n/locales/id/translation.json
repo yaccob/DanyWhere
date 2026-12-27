@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "Dipasang setelah dikte",
     "updateInstallsAtQuit": "Dipasang saat DanyWhere ditutup",
     "restarting": "Memulai ulang...",
+    "installing": "Menginstal...",
     "checkForUpdates": "Periksa pembaruan",
     "skippedHint": "Anda melewati versi ini. Klik untuk membaca yang baru; di Pembaruan, “Tampilkan lagi” menawarkannya kembali."
   },
@@ -3929,12 +3930,13 @@
       "loading": "Mengunduh … {{percent}} %",
       "loadingNoSize": "Mengunduh …",
       "keepDictating": "Anda dapat menutup ini dan terus mendikte. DanyWhere baru dimulai ulang setelah semuanya terunduh.",
+      "keepDictatingAtQuit": "Anda dapat menutup ini dan terus mendikte. Setelah semuanya terunduh, {{version}} diinstal saat Anda keluar dari DanyWhere.",
       "waits": "Terunduh. Dikte sedang berjalan: DanyWhere dimulai ulang begitu teksnya dimasukkan.",
-      "atNextStart": "Hanya saat dimulai berikutnya",
+      "atNextStart": "Instal saat dimulai berikutnya",
+      "choices": "“{{atNextStart}}” mengunduh {{version}} sekarang dan menginstalnya saat Anda keluar dari DanyWhere. Dengan “{{later}}”, tidak ada yang diunduh.",
       "atQuit": "Versi {{version}} sudah diunduh dan akan diinstal saat Anda keluar dari DanyWhere.",
       "failed": "Tidak terinstal.",
       "keepsRunning": "Versi {{installed}} Anda tetap berjalan seperti biasa.",
-      "tryAgain": "Coba lagi",
       "password": "Sistem akan meminta kata sandi Anda saat instalasi, karena paket diinstal untuk semua pengguna komputer ini.",
       "homebrew": "Dipasang dengan Homebrew? Anda juga bisa memperbarui di Terminal:",
       "copyCommand": "Salin perintah",
@@ -3944,7 +3946,8 @@
       "packageManager": "Salinan ini diperbarui oleh sistem Anda, bukan oleh DanyWhere sendiri. Begitu pengelola paket Anda menawarkan {{version}}, versi itu datang bersama pembaruan sistem berikutnya.",
       "gotIt": "Mengerti",
       "openReleases": "Buka GitHub Releases",
-      "installing": "Menginstal {{version}} … DanyWhere akan mulai lagi sebentar lagi."
+      "installing": "Menginstal {{version}} … DanyWhere akan mulai lagi sebentar lagi.",
+      "installingAtQuit": "Menginstal {{version}} … Setelah itu DanyWhere ditutup."
     },
     "settings": {
       "checks": {

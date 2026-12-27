@@ -9914,14 +9914,16 @@ export type UpdateLoad =
  */
 { state: "idle" } | 
 /**
- * The updater asks which version is the newest.
+ * The updater asks which version is the newest; what it finds is
+ * installed `when`.
  */
-{ state: "looking" } | 
+{ state: "looking"; when: InstallWhen } | 
 /**
  * The package of `version` comes in: `received_kb` so far, `percent`
- * where the server said its size.
+ * where the server said its size. `when` it is installed may still
+ * change while it loads.
  */
-{ state: "loading"; version: string; received_kb: number; percent: number | null } | 
+{ state: "loading"; version: string; received_kb: number; percent: number | null; when: InstallWhen } | 
 /**
  * The package of `version` is here and checked; with
  * [`InstallWhen::AtQuit`] it waits for the person's Quit.
@@ -9935,14 +9937,15 @@ export type UpdateLoad =
  */
 { state: "waiting_for_dictation"; version: string; installed: boolean } | 
 /**
- * The new version's files take the old one's place.
+ * The new version's files take the old one's place; with
+ * [`InstallWhen::AtQuit`] DanyWhere quits after it.
  */
-{ state: "installing"; version: string } | 
+{ state: "installing"; version: string; when: InstallWhen } | 
 /**
- * DanyWhere ends and starts again as `version`, or quits with it
- * installed.
+ * DanyWhere ends and starts again as `version`, or, with
+ * [`InstallWhen::AtQuit`], quits with it installed.
  */
-{ state: "restarting"; version: string } | 
+{ state: "restarting"; version: string; when: InstallWhen } | 
 /**
  * The newest version is `found`, not `shown`, the one whose notes the
  * person read before asking: nothing was loaded, so that the window

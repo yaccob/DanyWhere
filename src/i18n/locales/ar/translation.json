@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "يُثبَّت بعد الإملاء",
     "updateInstallsAtQuit": "يُثبَّت عند إنهاء DanyWhere",
     "restarting": "إعادة التشغيل...",
+    "installing": "جارٍ التثبيت...",
     "checkForUpdates": "التحقق من وجود تحديثات",
     "skippedHint": "لقد تخطّيت هذا الإصدار. انقر لقراءة ما الجديد فيه؛ وفي «التحديثات» يعيد «اعرضه مجددًا» عرضه."
   },
@@ -3929,12 +3930,13 @@
       "loading": "جارٍ التنزيل … {{percent}}%",
       "loadingNoSize": "جارٍ التنزيل …",
       "keepDictating": "يمكنك إغلاق هذه النافذة ومواصلة الإملاء. لا يُعاد تشغيل DanyWhere إلا بعد اكتمال التنزيل.",
+      "keepDictatingAtQuit": "يمكنك إغلاق هذه النافذة ومواصلة الإملاء. بعد اكتمال التنزيل، يُثبَّت {{version}} عند إغلاقك DanyWhere.",
       "waits": "تم التنزيل. هناك إملاء قيد التنفيذ: يُعاد تشغيل DanyWhere فور إدراج نصه.",
-      "atNextStart": "عند التشغيل التالي فقط",
+      "atNextStart": "التثبيت عند التشغيل التالي",
+      "choices": "«{{atNextStart}}» ينزّل {{version}} الآن ويثبّته عند إغلاقك DanyWhere. مع «{{later}}» لا يُنزَّل شيء.",
       "atQuit": "تم تنزيل الإصدار {{version}} وسيُثبَّت عند إغلاقك DanyWhere.",
       "failed": "لم يتم التثبيت.",
       "keepsRunning": "يواصل إصدارك {{installed}} العمل كما كان.",
-      "tryAgain": "حاول مرة أخرى",
       "password": "سيطلب نظامك كلمة المرور أثناء التثبيت، لأن الحزمة تُثبَّت لجميع مستخدمي هذا الكمبيوتر.",
       "homebrew": "هل ثبّته باستخدام Homebrew؟ يمكنك أيضًا التحديث في الطرفية (Terminal):",
       "copyCommand": "نسخ الأمر",
@@ -3944,7 +3946,8 @@
       "packageManager": "نظامك هو من يُبقي هذه النسخة محدّثة، وليس DanyWhere نفسه. بمجرد أن يعرض مدير الحزم الإصدار {{version}}، يصل مع التحديث التالي لنظامك.",
       "gotIt": "حسنًا",
       "openReleases": "فتح GitHub Releases",
-      "installing": "جارٍ تثبيت {{version}} … سيُعاد تشغيل DanyWhere بعد لحظة."
+      "installing": "جارٍ تثبيت {{version}} … سيُعاد تشغيل DanyWhere بعد لحظة.",
+      "installingAtQuit": "جارٍ تثبيت {{version}} … ثم يُغلَق DanyWhere."
     },
     "settings": {
       "checks": {

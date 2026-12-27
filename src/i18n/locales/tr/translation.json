@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "Dikteden sonra yüklenir",
     "updateInstallsAtQuit": "DanyWhere kapanırken yüklenir",
     "restarting": "Yeniden başlatılıyor...",
+    "installing": "Yükleniyor...",
     "checkForUpdates": "Güncellemeleri kontrol et",
     "skippedHint": "Bu sürümü atladınız. Yenilikleri okumak için tıklayın; Güncellemeler'de “Yeniden göster” onu tekrar sunar."
   },
@@ -3929,12 +3930,13 @@
       "loading": "İndiriliyor … %{{percent}}",
       "loadingNoSize": "İndiriliyor …",
       "keepDictating": "Bunu kapatıp dikte etmeye devam edebilirsiniz. DanyWhere yalnızca her şey indirildikten sonra yeniden başlar.",
+      "keepDictatingAtQuit": "Bunu kapatıp dikte etmeye devam edebilirsiniz. Her şey indirildikten sonra {{version}}, DanyWhere'den çıktığınızda yüklenir.",
       "waits": "İndirildi. Bir dikte sürüyor: DanyWhere, metni eklenir eklenmez yeniden başlar.",
-      "atNextStart": "Yalnızca bir sonraki başlatmada",
+      "atNextStart": "Bir sonraki başlatmada yükle",
+      "choices": "“{{atNextStart}}”, {{version}} sürümünü şimdi indirir ve DanyWhere'den çıktığınızda yükler. “{{later}}” ile hiçbir şey indirilmez.",
       "atQuit": "{{version}} sürümü indirildi ve DanyWhere'den çıktığınızda yüklenecek.",
       "failed": "Yüklenmedi.",
       "keepsRunning": "{{installed}} sürümünüz eskisi gibi çalışmaya devam ediyor.",
-      "tryAgain": "Tekrar dene",
       "password": "Paket bu bilgisayarın tüm kullanıcıları için yüklendiğinden sistem, yükleme sırasında parolanızı soracak.",
       "homebrew": "Homebrew ile mi kurdunuz? Terminal'de de güncelleyebilirsiniz:",
       "copyCommand": "Komutu kopyala",
@@ -3944,7 +3946,8 @@
       "packageManager": "Bu kopyayı DanyWhere'in kendisi değil, sisteminiz güncel tutuyor. Paket yöneticiniz {{version}} sürümünü sunar sunmaz sistemin bir sonraki güncellemesiyle gelir.",
       "gotIt": "Anladım",
       "openReleases": "GitHub Releases’i aç",
-      "installing": "{{version}} yükleniyor … DanyWhere birazdan yeniden başlayacak."
+      "installing": "{{version}} yükleniyor … DanyWhere birazdan yeniden başlayacak.",
+      "installingAtQuit": "{{version}} yükleniyor … Ardından DanyWhere kapanır."
     },
     "settings": {
       "checks": {

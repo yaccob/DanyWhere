@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "Se instala después del dictado",
     "updateInstallsAtQuit": "Se instala al salir de DanyWhere",
     "restarting": "Reiniciando...",
+    "installing": "Instalando...",
     "checkForUpdates": "Buscar actualizaciones",
     "skippedHint": "Omitiste esta versión. Haz clic para leer las novedades; en Actualizaciones, «Volver a mostrarla» la ofrece de nuevo."
   },
@@ -3929,12 +3930,13 @@
       "loading": "Descargando … {{percent}} %",
       "loadingNoSize": "Descargando …",
       "keepDictating": "Puedes cerrar esto y seguir dictando. DanyWhere solo se reinicia cuando todo se haya descargado.",
+      "keepDictatingAtQuit": "Puedes cerrar esto y seguir dictando. Cuando todo se haya descargado, la {{version}} se instala al cerrar DanyWhere.",
       "waits": "Descargada. Hay un dictado en curso: DanyWhere se reinicia en cuanto se inserte su texto.",
-      "atNextStart": "Solo en el próximo inicio",
+      "atNextStart": "Instalar en el próximo inicio",
+      "choices": "«{{atNextStart}}» descarga ahora la {{version}} y la instala cuando cierres DanyWhere. Con «{{later}}» no se descarga nada.",
       "atQuit": "La versión {{version}} está descargada y se instala cuando cierres DanyWhere.",
       "failed": "No se instaló.",
       "keepsRunning": "Tu versión {{installed}} sigue funcionando como hasta ahora.",
-      "tryAgain": "Reintentar",
       "password": "Tu sistema te pedirá la contraseña durante la instalación, porque el paquete se instala para todos los usuarios de este equipo.",
       "homebrew": "¿Instalado con Homebrew? También puedes actualizar en la Terminal:",
       "copyCommand": "Copiar comando",
@@ -3944,7 +3946,8 @@
       "packageManager": "Tu sistema mantiene esta copia al día, no DanyWhere. En cuanto tu gestor de paquetes ofrezca la {{version}}, llegará con la próxima actualización del sistema.",
       "gotIt": "Entendido",
       "openReleases": "Abrir GitHub Releases",
-      "installing": "Instalando {{version}} … DanyWhere se reinicia en un momento."
+      "installing": "Instalando {{version}} … DanyWhere se reinicia en un momento.",
+      "installingAtQuit": "Instalando {{version}} … Después DanyWhere se cierra."
     },
     "settings": {
       "checks": {
