@@ -41,6 +41,8 @@ const NEUTRAL = [
   "errors.instructionGaveNoTextNotPostProcessed",
   "errors.outdatedPromptsAlone",
   "settings.collectedContext.description",
+  // Its list names the defaults too, where the prompt is active in them.
+  "settings.postProcessing.prompts.library.deleteActiveIn",
 ];
 
 /** The word for a profile, in all the forms the sentences take. */
@@ -64,7 +66,11 @@ for (const language of readdirSync(dir)) {
     );
   }
   for (const key of NEUTRAL)
-    assert.doesNotMatch(valueAt(tree, key), PROFILE, `${language}: ${key}`);
+    assert.doesNotMatch(
+      valueAt(tree, key).replace(/\{\{.*?\}\}/g, ""),
+      PROFILE,
+      `${language}: ${key}`,
+    );
 }
 
 console.log("defaultsTexts: ok");

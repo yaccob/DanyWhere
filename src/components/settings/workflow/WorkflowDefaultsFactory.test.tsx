@@ -309,3 +309,31 @@ describe("the workflow's defaults beside the backend's factory values", () => {
       expect(callsOf("setProfileValue").length).toBe(0);
     });
 });
+
+describe("additional words belong to a profile", () => {
+  const ROW = "defaults-row-profile_words";
+  const rows = () => within(panel()).queryAllByTestId(ROW).length;
+
+  test("the defaults offer none and speak of no profile", async () => {
+    await show("macos", DEFAULTS_SCOPE);
+    for (const tab of DEFAULTS_TABS) {
+      await openTab(tab);
+      expect(rows()).toBe(0);
+      expect(visibleText(panel())).not.toMatch(/this profile/i);
+    }
+  });
+
+  test("words the defaults still hold show, to be taken back", async () => {
+    await show("macos", DEFAULTS_SCOPE, { changed: true });
+    await openTab("recognize");
+    expect(rows()).toBe(1);
+    expect(visibleText(panel())).not.toMatch(/this profile/i);
+  });
+
+  test("a profile's page offers them and says whose they are", async () => {
+    await show("macos", PROFILE_SCOPE);
+    await openTab("recognize");
+    expect(rows()).toBe(1);
+    expect(visibleText(panel())).toContain("Words only this profile adds");
+  });
+});
