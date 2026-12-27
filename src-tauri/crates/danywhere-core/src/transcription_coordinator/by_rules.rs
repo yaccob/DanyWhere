@@ -30,7 +30,7 @@ use crate::key_reports::{
 };
 use crate::workflow::complete::complete;
 use crate::workflow::decide::{of_exit_in, own_binding, Decision};
-use crate::workflow::evaluator::{Answer, Evaluator, Happening, NextHold, Place};
+use crate::workflow::evaluator::{Act, Answer, Evaluator, Happening, NextHold, Place};
 use crate::workflow::orders::{
     Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
 };
@@ -210,8 +210,6 @@ impl Ready {
 struct Runs {
     nr: DictationNr,
     binding_id: String,
-    /// The key that asked for it, as long as it hasn't gone up since.
-    held_by: Option<String>,
     /// Nothing shows yet.
     hidden: bool,
     /// The workflow it began in: an end is said in its ids, since the
@@ -219,6 +217,9 @@ struct Runs {
     began: Arc<Ready>,
     /// A key asked for it, no command.
     by_key: bool,
+    /// Letting go of what was down as it began ends it; else it was locked
+    /// from the start, whatever another key does.
+    held: bool,
 }
 
 /// The run.
@@ -230,6 +231,9 @@ pub(super) struct ByRules {
     place: Place,
     /// Where the other workflows are, and which one's keys apply.
     homes: Homes,
+    /// The place without a recording the one that runs came from, as far as
+    /// the keys that went up since led on from there.
+    came_from: Option<Place>,
     /// The workflow the start that waits was asked for in.
     asked_in: Option<Arc<Ready>>,
     /// The recording that belongs to no workflow.
@@ -265,6 +269,7 @@ impl Default for ByRules {
             layer: None,
             place: Place::rest(),
             homes: Homes::default(),
+            came_from: None,
             asked_in: None,
             own: None,
             way_out: false,
@@ -349,12 +354,6 @@ impl ByRules {
     /// The dictation's phase as it is published; the step of its processing
     /// and the texts put in aren't told here.
     pub(super) fn phase(&self) -> DictationPhase {
-        if self.own.as_ref().is_some_and(Own::runs) {
-            return DictationPhase::Recording {
-                locked: true,
-                shown: true,
-            };
-        }
         match self.orders.recorder() {
             Recorder::Records(_) => DictationPhase::Recording {
                 locked: self.is_locked(),
@@ -373,8 +372,9 @@ impl ByRules {
     /// Whether the recording outlives the key that began it, whatever another
     /// one does (an instruction key that holds it on).
     fn is_locked(&self) -> bool {
-        let began = self.runs.as_ref().and_then(|runs| runs.held_by.as_ref());
-        began.is_none() || !self.is_held()
+        let held = self.runs.as_ref().is_some_and(|runs| runs.held);
+        let is_down = self.place.down.iter().any(|down| down.began);
+        !(held && is_down && self.is_held())
     }
 
     /// Whether a key holds the recording: letting go of the keys down, now
@@ -420,7 +420,15 @@ impl ByRules {
     }
 
     fn next_hold(&self) -> Option<NextHold> {
-        self.ready.as_ref()?.evaluator.next_hold(&self.place)
+        let evaluator = &self.ready.as_ref()?.evaluator;
+        let left_out = |exit: &Exit| self.leaves_out(exit);
+        let now = evaluator.step_without(&self.place, &Happening::TimePassed, 0, left_out);
+        now.next_hold
+    }
+
+    /// Whether `exit` is as if it weren't drawn while a start waits.
+    fn leaves_out(&self, exit: &Exit) -> bool {
+        self.orders.meets(&self.actions(exit)) == Meets::LeftOut
     }
 
     /// The hold time the state waits for with `keys`, from their press.
@@ -441,7 +449,7 @@ impl ByRules {
                 on, keys, at_ms, ..
             }) = event
             else {
-                return;
+                break;
             };
             let happened = match on {
                 KeyOn::Press if self.is_held_back(&keys) => Happening::PressHeldBack(keys),
@@ -453,6 +461,14 @@ impl ByRules {
                 continue;
             }
             self.happens(&happened, at_ms, effects);
+        }
+        // A hold time that passed while its exit was left out counts once it
+        // isn't, though the key says nothing more; not before a release that
+        // may have come first.
+        let settled = self.reports.next_due(|_| None).is_none();
+        let due = |next: NextHold| next.at_ms <= self.now_ms;
+        if settled && self.next_hold().is_some_and(due) {
+            self.happens(&Happening::TimePassed, self.now_ms, effects);
         }
     }
 
@@ -477,6 +493,7 @@ impl ByRules {
             Heard::Failed => {
                 if self.own.take().is_some() {
                     self.runs = None;
+                    self.orders.cancel();
                 } else if let Some(runs) = self.runs.take() {
                     self.orders.broke_off(runs.nr);
                     self.happens(&Happening::Fail, now, effects);
@@ -517,12 +534,11 @@ impl ByRules {
         };
         self.homes.hears(event, at_ms);
         let evaluator = &ready.evaluator;
-        let actions = |exit: &Exit| self.actions(exit, exit.steps.clone());
-        let left_out = |exit: &Exit| self.orders.meets(&actions(exit)) == Meets::LeftOut;
+        let left_out = |exit: &Exit| self.leaves_out(exit);
         let mut answer = evaluator.step_without(&self.place, event, at_ms, left_out);
         let breaks_off = |id: &String| {
             let exit = ready.exit(id);
-            exit.is_some_and(|exit| self.orders.meets(&actions(exit)) == Meets::BreaksOff)
+            exit.is_some_and(|exit| self.orders.meets(&self.actions(exit)) == Meets::BreaksOff)
         };
         if answer.taken.iter().any(breaks_off) {
             self.orders.give_up_waiting();
@@ -538,17 +554,15 @@ impl ByRules {
         let orders = match event {
             // It drops more than the recording.
             Happening::Cancel if answer.taken.is_empty() => self.orders.cancel(),
-            _ => self.orders_for(&ready, &answer.taken),
+            _ => self.orders_for(&ready, event, &answer.acts),
         };
         let cuts = |order: &Order| matches!(order, Order::Cut { .. });
         self.before_cut = orders.iter().any(cuts).then(|| self.place.clone());
+        let from = self.place.clone();
+        let recorded = self.records();
         self.stands_after(answer);
         self.homes.moved();
-        if let Some(began) = self.runs.as_ref().and_then(|runs| runs.held_by.clone()) {
-            if !self.is_down(&began) {
-                self.runs.iter_mut().for_each(|runs| runs.held_by = None);
-            }
-        }
+        self.notes_where_it_came_from(from, recorded, event, at_ms);
         let at = effects.len();
         self.carry_out(orders, effects);
         // An end shows what it ends itself (`EffectRunner::stop`), not before:
@@ -566,7 +580,8 @@ impl ByRules {
         self.held_back.iter().any(is_it)
     }
 
-    fn actions(&self, exit: &Exit, steps: Vec<crate::workflow::Step>) -> Actions {
+    /// `exit` with its steps, as the queue takes it.
+    fn actions(&self, exit: &Exit) -> Actions {
         Actions {
             from: Source {
                 layer: self.layer.clone(),
@@ -574,19 +589,31 @@ impl ByRules {
                 on: exit.on.clone(),
                 keys: exit.keys.clone(),
             },
-            steps,
+            steps: exit.steps.clone(),
         }
     }
 
-    /// The orders for the actions of the exits `taken`, one by one.
-    fn orders_for(&mut self, ready: &Ready, taken: &[String]) -> Vec<Order> {
+    /// The orders for `acts`, exit by exit; what stands at no exit is
+    /// `event`'s own.
+    fn orders_for(&mut self, ready: &Ready, event: &Happening, acts: &[Act]) -> Vec<Order> {
         let mut orders = Vec::new();
-        for id in taken {
-            if let Some(exit) = ready.exit(id) {
-                self.asked_in = self.ready.clone();
-                let actions = self.actions(exit, exit.steps.clone());
-                orders.extend(self.orders.take(actions));
-            }
+        for acts in acts.chunk_by(|a, b| a.exit == b.exit) {
+            let exit = acts[0].exit.as_ref().and_then(|id| ready.exit(id));
+            let mut actions = match exit {
+                Some(exit) => self.actions(exit),
+                None => Actions {
+                    from: Source {
+                        layer: self.layer.clone(),
+                        exit: String::new(),
+                        on: On::Unknown("none".to_string()),
+                        keys: pressed(event).map(str::to_string),
+                    },
+                    steps: Vec::new(),
+                },
+            };
+            actions.steps = acts.iter().map(|act| act.step.clone()).collect();
+            self.asked_in = self.ready.clone();
+            orders.extend(self.orders.take(actions));
         }
         orders
     }
@@ -634,10 +661,10 @@ impl ByRules {
                 self.runs = Some(Runs {
                     nr,
                     binding_id: binding_id.clone(),
-                    held_by: self.is_down(&hotkey_string).then(|| hotkey_string.clone()),
                     hidden,
                     began: ready.clone(),
                     by_key: from.on != On::Command,
+                    held: self.is_held(),
                 });
                 Some(match recording {
                     Recording::Instruction => Effect::StartInstruction {

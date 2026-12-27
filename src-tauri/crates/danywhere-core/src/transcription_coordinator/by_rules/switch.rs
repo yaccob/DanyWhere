@@ -38,10 +38,7 @@ impl Homes {
             return;
         }
         for (ready, place) in &mut self.homes {
-            let answer = ready.evaluator.step(place, event, at_ms);
-            if answer.acts.is_empty() {
-                *place = answer.place;
-            }
+            leads_on(ready, place, event, at_ms);
         }
     }
 
@@ -66,7 +63,36 @@ impl Homes {
     }
 }
 
+/// `place`, where nothing is recorded, goes where `event`, a release, leads
+/// from there, if that does nothing else.
+fn leads_on(ready: &Ready, place: &mut Place, event: &Happening, at_ms: u64) {
+    let answer = ready.evaluator.step(place, event, at_ms);
+    if answer.acts.is_empty() {
+        *place = answer.place;
+    }
+}
+
 impl ByRules {
+    /// Where the recording that runs came from: `from`, if it began with
+    /// `event`; a release leads on from there.
+    pub(super) fn notes_where_it_came_from(
+        &mut self,
+        from: Place,
+        recorded: bool,
+        event: &Happening,
+        at_ms: u64,
+    ) {
+        if !self.records() {
+            self.came_from = None;
+        } else if !recorded {
+            self.came_from = Some(from);
+        } else if let (Some(ready), Happening::Release(_)) = (&self.ready, event) {
+            if let Some(place) = &mut self.came_from {
+                leads_on(ready, place, event, at_ms);
+            }
+        }
+    }
+
     /// The keys of `kept`, the workflow of `layer`, apply from `at` on.
     pub(in super::super) fn follows(
         &mut self,
@@ -115,12 +141,20 @@ impl ByRules {
     /// Takes up the workflow that applies, as far as it can now; `newly` is
     /// the one that does from now on.
     pub(super) fn applies(&mut self, newly: Option<Applies>) {
-        if newly.is_some() {
+        // During a recording another one is taken up only when it is said.
+        let anew = newly.is_some();
+        if anew {
             self.homes.applies = newly;
         }
         let Some((kept, layer)) = self.homes.applies.clone() else {
             return;
         };
+        // A start that waits belongs to the workflow it was asked for in, and
+        // its key's release means what it means there.
+        let waits = matches!(self.orders.recorder(), Recorder::Waits(_));
+        if self.records() && (waits || !anew) {
+            return;
+        }
         let same_layer = self.layer == layer;
         if let Some(ready) = &self.ready {
             if same_workflow(&ready.kept, &kept) {
@@ -191,7 +225,7 @@ impl ByRules {
         let Some((other, home)) = known else {
             return;
         };
-        let Some((place, let_go)) = self.counterpart(&ready, &other, home.state) else {
+        let Some((place, let_go)) = self.counterpart(&ready, &other, home.origin) else {
             self.homes.put(other, home);
             return;
         };
@@ -205,7 +239,9 @@ impl ByRules {
         };
         let before = (ready.clone(), self.layer.take(), self.place.clone());
         self.homes.before.get_or_insert(before);
-        self.homes.put(ready, origin);
+        self.homes
+            .put(ready, self.came_from.take().unwrap_or(origin));
+        self.came_from = Some(home);
         self.ready = Some(other);
         self.layer = layer;
         self.stands_at(place);
@@ -215,7 +251,8 @@ impl ByRules {
     /// same is recorded, with the most of the keys down and no other one;
     /// first where each is held or not as it is now, then the lowest number.
     /// Another combination on the same main key is another key: what it holds
-    /// may be let go of differently. None where there is none, or where a key held back would be left out.
+    /// may be let go of differently. None where the key that holds the
+    /// recording would be left out, and where there is none, or where a key held back would be left out.
     fn counterpart(&self, here: &Ready, other: &Ready, home: u32) -> Option<(Place, Vec<String>)> {
         let mine = &self.place;
         let phase = here.evaluator.records(mine.state);
@@ -242,6 +279,7 @@ impl ByRules {
             down.since_ms = mine.since_ms;
             down.held = mine.held;
             down.held_back = mine.held_back;
+            down.began = mine.began;
         }
         let mut let_go = Vec::new();
         for down in &mine.down {
@@ -249,7 +287,10 @@ impl ByRules {
             if known {
                 continue;
             }
-            if down.held_back {
+            // The key that holds the recording ends it when it goes up, also
+            // where the profile in front doesn't know it
+            // (`app_profiles::HeldKey` keeps its keys as long).
+            if down.held_back || (down.began && self.is_held()) {
                 return None;
             }
             let_go.push(down.keys.clone());
@@ -272,10 +313,7 @@ impl Ready {
             while at < found.len() && found.len() < MOST_PLACES {
                 let place = found[at].clone();
                 at += 1;
-                for exit in self.evaluator.possible(&place) {
-                    let Some(event) = super::tells::event_of(exit) else {
-                        continue;
-                    };
+                for event in self.events_at(&place, |_| true) {
                     let mut next = self.evaluator.step(&place, &event, 0).place;
                     next.origin = crate::workflow::REST;
                     next.modifiers = 0;

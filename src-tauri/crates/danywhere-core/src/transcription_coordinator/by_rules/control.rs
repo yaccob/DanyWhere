@@ -21,7 +21,6 @@ pub(in super::super) struct Control<R> {
     /// How far the dictation at work is, and whether it was cancelled.
     step: FlowStep,
     cancelled: bool,
-    inserting_cancelled: bool,
     /// The recording holds back what would go to a server: its key let go of
     /// now would drop it.
     holds_audio: bool,
@@ -37,6 +36,10 @@ pub(in super::super) struct Control<R> {
     last_binding: String,
     /// The microphone was found open at rest and is being closed.
     closes: bool,
+    /// The workflow whose keys apply since no key moved: the run takes it up
+    /// at the next key's edge, but what is offered goes by it.
+    ahead: Option<(Option<Arc<Kept>>, Option<String>)>,
+    now: Instant,
     /// The number of the offer that stands, and of the last one.
     pub(in super::super) offer: Option<u32>,
     last_offer: u32,
@@ -79,7 +82,6 @@ impl<R: EffectRunner> Control<R> {
             reported: Reported::on(board),
             step: FlowStep::Transcribing,
             cancelled: false,
-            inserting_cancelled: false,
             holds_audio: false,
             locked: false,
             instruction_key: None,
@@ -88,6 +90,8 @@ impl<R: EffectRunner> Control<R> {
             followed: None,
             last_binding: String::new(),
             closes: false,
+            ahead: None,
+            now: Instant::now(),
             offer: None,
             last_offer: 0,
         }
@@ -96,6 +100,7 @@ impl<R: EffectRunner> Control<R> {
     /// One step: `command`, or only that time passed until `now`.
     pub(in super::super) fn take(&mut self, command: Option<Command>, now: Instant) {
         crate::tapped_key_log::write_out_if_older(now);
+        self.now = now;
         let Some(command) = command else {
             self.hears(Heard::Nothing, now, None);
             return;
@@ -119,7 +124,13 @@ impl<R: EffectRunner> Control<R> {
         if asks {
             let kept = self.runner.workflow();
             let layer = self.runner.workflow_layer();
-            self.rules.follows(kept.as_ref(), layer.as_deref(), at);
+            let waits_for_a_key = matches!(command, Command::WorkflowChanged);
+            if waits_for_a_key && self.rules.records() {
+                self.ahead = Some((kept, layer));
+            } else {
+                self.ahead = None;
+                self.rules.follows(kept.as_ref(), layer.as_deref(), at);
+            }
         }
         match &command {
             Command::Input(input) if input.is_pressed && input.external.is_none() => {
@@ -150,12 +161,8 @@ impl<R: EffectRunner> Control<R> {
     fn hears(&mut self, heard: Heard, at: Instant, command: Option<&Command>) -> bool {
         self.tell_refused(&heard);
         let to_rest = matches!(heard, Heard::ToRest);
-        let inserted = matches!(heard, Heard::Inserted);
         let recorded = self.rules.records();
         let mut effects: VecDeque<Effect> = self.rules.hears(heard, at).into();
-        if inserted && self.rules.inserting.is_empty() {
-            self.inserting_cancelled = false;
-        }
         let why = match to_rest {
             true => CircleChange::ToRest,
             false if recorded || self.rules.records() => CircleChange::Dictation,
@@ -275,7 +282,6 @@ impl<R: EffectRunner> Control<R> {
             } => {
                 self.step = FlowStep::Transcribing;
                 self.cancelled = false;
-                self.inserting_cancelled = false;
                 runner.stop(&binding_id, &hotkey_string, &end);
                 runner.phase(RecordingPhase::Stopped);
             }
@@ -304,7 +310,6 @@ impl<R: EffectRunner> Control<R> {
             Effect::Cancel(cancelling) => {
                 runner.cancel(&cancelling);
                 self.cancelled |= cancelling.processing;
-                self.inserting_cancelled |= cancelling.inserting;
                 if cancelling.told() {
                     runner.phase(RecordingPhase::Cancelled);
                 }
@@ -386,11 +391,7 @@ impl<R: EffectRunner> Control<R> {
                 step: self.step,
                 cancelled: self.cancelled,
             },
-            DictationPhase::Idle
-                if !self.rules.inserting.is_empty() && !self.inserting_cancelled =>
-            {
-                DictationPhase::Inserting
-            }
+            DictationPhase::Idle if self.rules.orders.puts_in() => DictationPhase::Inserting,
             phase => phase,
         }
     }
@@ -410,8 +411,16 @@ impl<R: EffectRunner> Control<R> {
 
     /// "Insert" is offered while no key ends the recording with its text.
     fn publish_offer(&mut self, before: bool) {
-        let offers =
-            self.rules.is_on_purpose() && !self.rules.ends_by_a_key(self.runner.keys_are_heard());
+        let keys_heard = self.runner.keys_are_heard();
+        let ends = match &self.ahead {
+            Some((kept, layer)) if self.rules.records() => {
+                let mut ahead = self.rules.clone();
+                ahead.follows(kept.as_ref(), layer.as_deref(), self.now);
+                ahead.ends_by_a_key(keys_heard)
+            }
+            _ => self.rules.ends_by_a_key(keys_heard),
+        };
+        let offers = self.rules.is_on_purpose() && !ends;
         if offers == self.offer.is_some() {
             return;
         }

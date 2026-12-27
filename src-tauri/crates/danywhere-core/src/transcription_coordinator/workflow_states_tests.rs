@@ -318,6 +318,9 @@ pub(super) struct Desk {
     pub reached: Vec<String>,
     /// A key down may be taken off: its release isn't reported then.
     pub may_be_taken_off: bool,
+    /// Keys follow each other as they are told, no time between that isn't
+    /// said (`by_rules/tests.rs`).
+    pub fast: bool,
 }
 
 impl App {
@@ -370,6 +373,7 @@ impl Desk {
             busy: false,
             reached: Vec::new(),
             may_be_taken_off: false,
+            fast: false,
         };
         // Every test at a desk, with the run by the rules deciding.
         match std::env::var_os("DANYWHERE_DESK_BY_RULES") {
@@ -513,7 +517,7 @@ impl Desk {
     }
 
     pub(super) fn press(&mut self, combo: &str) {
-        self.until(self.now + 40);
+        self.until(self.now + if self.fast { 0 } else { 40 });
         // Another key hands a held-back press to the app in front.
         if let Some(back) = self.held_back.take() {
             self.tap_through(&back, TapThroughPhase::Tapped);
@@ -552,7 +556,7 @@ impl Desk {
     }
 
     pub(super) fn release(&mut self, combo: &str) {
-        self.until(self.now + 5);
+        self.until(self.now + if self.fast { 0 } else { 5 });
         let at = self
             .down
             .iter()
@@ -579,7 +583,7 @@ impl Desk {
                 self.down.remove(at);
                 // Nor does it judge a press of one that is gone any more.
                 self.held_back.take_if(|back| back == combo);
-                self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
+                self.settles();
                 return;
             }
             let (platform, library) = self.shared.app().machine();
@@ -596,7 +600,7 @@ impl Desk {
             }
         }
         self.down.remove(at);
-        self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
+        self.settles();
     }
 
     pub(super) fn tap(&mut self, combo: &str) {

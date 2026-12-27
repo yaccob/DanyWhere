@@ -227,6 +227,21 @@ fn side(moment: &Moment, of: Of) -> Moment {
     moment
 }
 
+/// `moments` with those of an event itself as one.
+fn settled(moments: &[Moment]) -> Vec<Moment> {
+    let mut settled: Vec<Moment> = Vec::with_capacity(moments.len());
+    for moment in moments {
+        match settled.last_mut() {
+            Some(last) if last.event == moment.event && !last.later && !moment.later => {
+                last.seen.extend(moment.seen.iter().cloned());
+                last.stands = moment.stands.clone();
+            }
+            _ => settled.push(moment.clone()),
+        }
+    }
+    settled
+}
+
 /// Where `today` and `new` differ.
 pub(super) fn differences(
     setup: &Setup,
@@ -234,6 +249,9 @@ pub(super) fn differences(
     today: &[Moment],
     new: &[Moment],
 ) -> Vec<Difference> {
+    // What follows an event before it settled is one, whichever of the two
+    // flows was a little quicker with it.
+    let (today, new) = (&settled(today)[..], &settled(new)[..]);
     if today == new {
         return Vec::new();
     }

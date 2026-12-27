@@ -26,10 +26,6 @@ pub(super) struct Own {
 }
 
 impl Own {
-    pub(super) fn runs(&self) -> bool {
-        self.began
-    }
-
     /// Its binding, once it runs.
     pub(super) fn binding_id(&self) -> Option<String> {
         self.began.then(|| self.binding_id.clone())
@@ -39,13 +35,8 @@ impl Own {
 impl ByRules {
     /// A person cancels.
     pub(super) fn cancel(&mut self, effects: &mut Vec<Effect>) {
-        let own = self.own.take().is_some_and(|own| own.began);
-        let at = effects.len();
+        self.own = None;
         self.happens(&Happening::Cancel, self.now_ms, effects);
-        if let Some(Effect::Cancel(cancelling)) = effects.get_mut(at).filter(|_| own) {
-            cancelling.recording = true;
-            cancelling.inserting = false;
-        }
     }
 
     /// The command of the workflow the toggle of one's own that starts under
@@ -107,8 +98,10 @@ impl ByRules {
 
     /// The recording of one's own that waits begins, once nothing is at work.
     pub(super) fn begin_own(&mut self, effects: &mut Vec<Effect>) {
-        let at_work = self.at_work.is_some();
-        if let Some(own) = self.own.as_mut().filter(|own| !own.began && !at_work) {
+        let Some(own) = self.own.as_mut().filter(|own| !own.began) else {
+            return;
+        };
+        if self.orders.begins_outside().is_some() {
             own.began = true;
             effects.push(Effect::Start {
                 binding_id: own.binding_id.clone(),
@@ -160,6 +153,12 @@ impl ByRules {
             if let Some(running) = self.own.as_mut().filter(|own| !own.instructs) {
                 running.instructs = true;
                 running.cut_by = Some((id.clone(), keys.to_string(), at_ms));
+                let steps = [
+                    Action::StopRecording,
+                    Action::Recognize,
+                    Action::StartInstruction,
+                ];
+                self.takes_outside(&steps);
                 effects.push(Effect::BeginInstruction {
                     binding_id: own.binding_id,
                     instruction_id: id,
@@ -175,7 +174,17 @@ impl ByRules {
                 _ => None,
             })
         });
-        let starts = exits().any(|exit| ready.idle.contains(&exit.from));
+        let starts = exits().any(|exit| {
+            let mut decided = ready.decided(exit).into_iter();
+            decided.any(|decision| {
+                matches!(
+                    decision,
+                    Decision::Start { .. }
+                        | Decision::StartSecret { .. }
+                        | Decision::StartInstruction { .. }
+                )
+            })
+        });
         if let Some(end) = end.or(own.end.filter(|_| starts)) {
             self.end_from_outside(end, effects);
         }
@@ -220,25 +229,23 @@ impl ByRules {
     /// The recording that runs ends with `end`, which no exit stands for;
     /// the workflow is where a recording that breaks off leads.
     pub(super) fn end_from_outside(&mut self, end: EndChoice, effects: &mut Vec<Effect>) {
-        if let Some(own) = self.own.take().filter(|own| own.began) {
-            self.at_work = Some(self.orders.at_work_from_outside());
-            effects.push(Effect::Stop {
-                binding_id: own.binding_id,
-                hotkey_string: String::new(),
-                end,
+        if let Some(own) = self.own.take() {
+            let orders = self.takes_outside(&[Action::StopRecording]);
+            let ended = orders.iter().find_map(|order| match order {
+                Order::End { nr, .. } => Some(*nr),
+                _ => None,
             });
+            if let Some(nr) = ended {
+                self.at_work = Some(nr);
+                effects.push(Effect::Stop {
+                    binding_id: own.binding_id,
+                    hotkey_string: String::new(),
+                    end,
+                });
+            }
             return;
         }
-        let actions = Actions {
-            from: Source {
-                layer: self.layer.clone(),
-                exit: String::new(),
-                on: On::Command,
-                keys: None,
-            },
-            steps: vec![crate::workflow::Step::of(Action::StopRecording)],
-        };
-        let orders = self.orders.take(actions);
+        let orders = self.takes_outside(&[Action::StopRecording]);
         let mut ended = Vec::new();
         self.carry_out(orders, &mut ended);
         for effect in &mut ended {
@@ -248,6 +255,20 @@ impl ByRules {
         }
         effects.extend(ended);
         self.leaves();
+    }
+
+    /// The queue's orders for `actions`, which stand at no exit.
+    fn takes_outside(&mut self, actions: &[Action]) -> Vec<Order> {
+        let steps = actions.iter().cloned();
+        self.orders.take(Actions {
+            from: Source {
+                layer: self.layer.clone(),
+                exit: String::new(),
+                on: On::Command,
+                keys: None,
+            },
+            steps: steps.map(crate::workflow::Step::of).collect(),
+        })
     }
 
     /// The state goes where a recording that breaks off leads.
@@ -264,6 +285,9 @@ impl ByRules {
     /// or waits: back where a recording that breaks off leads. Neither can
     /// happen while the parts do what their rules say, so a test fails on it.
     pub(super) fn hold_together(&mut self, effects: &mut Vec<Effect>) {
+        if self.own.is_some() {
+            return;
+        }
         let runs = matches!(self.orders.recorder(), Recorder::Records(_));
         let waits = matches!(self.orders.recorder(), Recorder::Waits(_));
         if self.records() == (runs || waits) {

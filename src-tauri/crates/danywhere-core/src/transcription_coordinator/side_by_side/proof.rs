@@ -29,7 +29,15 @@ struct Compared {
     from_part: BTreeMap<Part, usize>,
     /// How many differ as each of [`MEANT`].
     meant: BTreeMap<u8, usize>,
-    wrong: Vec<String>,
+    wrong: Vec<Wrong>,
+}
+
+/// A difference nobody meant: its kind, in words without a moment, and the
+/// sequence it was found in.
+struct Wrong {
+    kind: String,
+    events: usize,
+    what: String,
 }
 
 impl Compared {
@@ -50,20 +58,34 @@ impl Compared {
                     None => "nothing more".to_string(),
                     Some(moment) => told::moment(moment, None).join("; "),
                 };
-                self.wrong.push(format!(
-                    "{}\n    differs in {:?} at {}\n    today {}\n    new   {}",
-                    what(),
+                // Without the keys taken, unless those differ, and without the
+                // moment: what is left names the kind.
+                let short = |words: String| match one.of {
+                    Of::Dictation => words.split("; keys:").next().map(str::to_string),
+                    Of::Keys => Some(words),
+                };
+                let at = told::written(&events[one.event..=one.event]);
+                let at = at.split_once(' ').map_or(at.as_str(), |(_, at)| at);
+                let kind = format!(
+                    "{:?} at {at}\n    today {}\n    new   {}",
                     one.of,
-                    told::written(&events[one.event..=one.event]),
-                    words(&one.today),
-                    words(&one.new),
-                ));
+                    short(words(&one.today)).unwrap_or_default(),
+                    short(words(&one.new)).unwrap_or_default(),
+                );
+                self.wrong.push(Wrong {
+                    kind,
+                    events: events.len(),
+                    what: what(),
+                });
             }
             let flows = [("today's", today), ("the new", new)];
             for (flow, moments) in flows {
                 for wrong in broken(events, moments) {
-                    self.wrong
-                        .push(format!("{}\n    {flow} flow at {wrong}", what()));
+                    self.wrong.push(Wrong {
+                        kind: format!("{flow} flow at {wrong}"),
+                        events: events.len(),
+                        what: what(),
+                    });
                 }
             }
         }
@@ -82,14 +104,22 @@ impl Compared {
             "{what}: {} sequences, from part {:?}, meant {:?}",
             self.sequences, self.from_part, self.meant
         );
-        let first: Vec<&String> = self.wrong.iter().take(12).collect();
+        let mut kinds: BTreeMap<&str, Vec<&Wrong>> = BTreeMap::new();
+        for wrong in &self.wrong {
+            kinds.entry(&wrong.kind).or_default().push(wrong);
+        }
+        let mut kinds: Vec<(&str, Vec<&Wrong>)> = kinds.into_iter().collect();
+        kinds.sort_by_key(|(_, all)| std::cmp::Reverse(all.len()));
+        let mut told = String::new();
+        for (kind, all) in &kinds {
+            let least = all.iter().min_by_key(|one| one.events).unwrap();
+            told += &format!("{} x {kind}\n    in {}\n", all.len(), least.what);
+        }
         assert!(
-            first.is_empty(),
-            "{what}: {} wrong, the first:\n{}",
+            self.wrong.is_empty(),
+            "{what}: {} wrong, of {} kinds:\n{told}",
             self.wrong.len(),
-            first
-                .into_iter()
-                .fold(String::new(), |all, one| all + one + "\n")
+            kinds.len(),
         );
     }
 }
@@ -645,12 +675,16 @@ fn by_chance(count: usize, what: &str) -> String {
                     ("the new", ends_by_a_key(new, sequence)),
                 ];
                 for (flow, _) in ends.iter().filter(|(_, ends)| !ends) {
-                    compared.wrong.push(format!(
-                        "{} on {}: {}\n    {flow} flow: no key ends the recording",
-                        sequence.name,
-                        setup.name,
-                        told::written(&sequence.events)
-                    ));
+                    compared.wrong.push(Wrong {
+                        kind: format!("{flow} flow: no key ends the recording"),
+                        events: sequence.events.len(),
+                        what: format!(
+                            "{} on {}: {}",
+                            sequence.name,
+                            setup.name,
+                            told::written(&sequence.events)
+                        ),
+                    });
                 }
             }
             text.push_str(&lines.told(&setup.name));

@@ -361,6 +361,23 @@ impl Orders {
         self.waiting = None;
     }
 
+    /// A recording that no workflow makes (a service's, DanyWhere's own
+    /// field's) begins: no other does beside it, and an exit's end or a cancel
+    /// ends it as any other. None where something records, waits or is worked
+    /// on already.
+    pub fn begins_outside(&mut self) -> Option<DictationNr> {
+        if self.open.is_some() || self.waiting.is_some() || self.at_work() {
+            return None;
+        }
+        let nr = self.new_nr();
+        self.open = Some(Open {
+            nr,
+            recording: Recording::Text,
+            before: None,
+        });
+        Some(nr)
+    }
+
     /// The recording that no workflow made (a service's, DanyWhere's own
     /// field's) ended and is worked on: starts wait for it as for any other.
     pub fn at_work_from_outside(&mut self) -> DictationNr {
@@ -373,6 +390,11 @@ impl Orders {
     /// The text of `nr` is being put in from now on.
     pub fn inserting(&mut self, nr: DictationNr) {
         self.inserting.push(nr);
+    }
+
+    /// Whether a text is being put in that nobody cancelled.
+    pub fn puts_in(&self) -> bool {
+        !self.inserting.is_empty() && !self.inserting_cancelled
     }
 
     /// The text of `nr` was put in, or wasn't.
