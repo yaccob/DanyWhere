@@ -1,8 +1,8 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CircleCommands, type CommandRow } from "./CircleCommands";
 import { CircleNameField } from "./CircleNameField";
 import { FieldSection } from "./FieldSection";
-import { isIdle } from "./newExitDrafts";
 import { NewExitField } from "./NewExitField";
 import { ReadyToFill } from "./ReadyToFill";
 import { StateExitField } from "./StateExitField";
@@ -13,9 +13,9 @@ const NOTHING = () => {};
 /**
  * DanyWhere: what the field at a circle holds: that no key ends a recording
  * there with its text, where none does, and then one `FieldSection` each: its
- * name (rest has none of its own), a new exit from it on a key, out of a
- * circle without a recording `StateExitField`, else `NewExitField`, and last
- * the commands from outside (`CircleCommands`).
+ * name (rest has none of its own; opened to add an exit the field holds no
+ * renaming), a new exit from it on a key
+ * (`StateExitField`), and last the commands from outside (`CircleCommands`).
  */
 export const CircleField: React.FC<
   Omit<React.ComponentProps<typeof NewExitField>, "by"> & {
@@ -38,6 +38,7 @@ export const CircleField: React.FC<
     },
     onTarget: asking === by ? props.onTarget : NOTHING,
   });
+  const { t } = useTranslation();
   const { circle, editing } = props;
   return (
     <div className="space-y-2" data-testid="workflow-circle">
@@ -46,7 +47,7 @@ export const CircleField: React.FC<
           <WarningSign /> {warning}
         </p>
       )}
-      {circle.number !== 0 && (
+      {circle.number !== 0 && !adding && (
         <FieldSection>
           <CircleNameField
             editing={editing}
@@ -55,13 +56,11 @@ export const CircleField: React.FC<
           />
         </FieldSection>
       )}
-      <FieldSection>
+      <FieldSection
+        title={adding ? undefined : t("settings.workflow.edit.add")}
+      >
         <ReadyToFill now={adding}>
-          {isIdle(editing, circle) ? (
-            <StateExitField {...props} {...pickingFor("key")} />
-          ) : (
-            <NewExitField {...props} {...pickingFor("key")} by="key" />
-          )}
+          <StateExitField {...props} {...pickingFor("key")} />
         </ReadyToFill>
       </FieldSection>
       <CircleCommands

@@ -3,13 +3,16 @@
 // renamed key give them, and what a change changed is marked.
 // Run with: bun src/components/settings/workflow/followPicture.test.ts
 import assert from "node:assert/strict";
+import type { WorkflowEditing } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import {
   changedBoxes,
   chosenThere,
   followPicture,
+  renumbered,
   type Chosen,
 } from "./followPicture";
+import { stepsNow } from "./stepsOfExit";
 
 const AT = { x: 0, y: 0, width: 10, height: 10 };
 type Exit = [
@@ -176,5 +179,92 @@ assert.deepEqual(
   [...changedBoxes(before, led, followPicture(before, led))].includes(1),
   true,
 );
+
+// A deleted circle's number and ids go to the next new one: that is another
+// circle, unless a key leads to it or out of it as before.
+const stateBy = (into: string, back: string) =>
+  picture(
+    [
+      [0, []],
+      [9, []],
+    ],
+    [
+      [0, "press", into, 1, "", "w1"],
+      [1, "press", back, null, "", "w2"],
+    ],
+  );
+{
+  const circle: Chosen = { kind: "circle", id: 1 };
+  const there = (into: string, back: string) =>
+    chosenThere(
+      circle,
+      followPicture(stateBy("f9", "f9"), stateBy(into, back)),
+    );
+  assert.equal(there("f10", "f10"), null);
+  assert.deepEqual(there("f10", "f9"), circle);
+  assert.deepEqual(there("f9", "f10"), circle);
+}
+
+// What a form holds of the workflow's numbers, in the workflow numbered anew.
+{
+  const editing = (drawn: Drawn) =>
+    ({
+      circles: drawn.states.flatMap((state) => state.circles),
+      exits: drawn.boxes.map((box) => ({
+        id: box.exits[0],
+        from: drawn.states[box.from].circles[0],
+        on: box.on,
+        keys: box.key,
+      })),
+    }) as unknown as WorkflowEditing;
+  const { circles, exits } = renumbered(
+    { drawn: before, editing: editing(before) },
+    { editing: editing(anew) },
+    followPicture(before, anew),
+  );
+  assert.deepEqual(
+    [...circles],
+    [
+      ["0", "0"],
+      ["1", "5"],
+      ["2", "7"],
+    ],
+  );
+  assert.deepEqual(
+    [...exits],
+    [
+      ["x1", "x3"],
+      ["x2", "x4"],
+      ["x3", "x2"],
+      ["x4", "x1"],
+    ],
+  );
+  const gone = renumbered(
+    { drawn: before, editing: editing(before) },
+    { editing: editing(without) },
+    followPicture(before, without),
+  );
+  assert.equal(gone.exits.get("x3"), null);
+  assert.equal(gone.exits.get("x4"), "x4");
+}
+
+// The steps of an end where others came, went or say something else now.
+{
+  const a = { do: "recognize" };
+  const text = (text: string) => ({ do: "type_text", text });
+  const b = { do: "insert" };
+  assert.deepEqual(stepsNow([a, b], [a, text("x"), b]), [0, 2]);
+  assert.deepEqual(stepsNow([a, text("x"), b], [a, b]), [0, null, 1]);
+  assert.deepEqual(
+    stepsNow([text("x"), text("y")], [text("y"), text("x")]),
+    [1, 0],
+  );
+  assert.deepEqual(stepsNow([a, text("x")], [a, text("z")]), [0, 1]);
+  assert.deepEqual(stepsNow([text("x"), text("x"), b], [text("x"), b]), [
+    0,
+    null,
+    1,
+  ]);
+}
 
 console.log("followed from one picture into the next: ok");

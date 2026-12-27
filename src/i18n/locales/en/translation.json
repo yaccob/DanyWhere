@@ -3549,7 +3549,18 @@
         "textOnlyHistory": "only into History",
         "earlier": "with earlier dictations",
         "asThere": "As at “{{exit}}” in {{circle}}",
-        "nameHere": "Name of this state"
+        "nameHere": "Name of this state",
+        "severalNumbers": "The diagram shows this state several times: by which keys are down there.",
+        "nameWaits": "Not saved yet: leave the field or press Enter.",
+        "nameStored": "Name saved.",
+        "rest": "Rest",
+        "quoted": "“{{text}}”",
+        "removedWith": "Saved. Gone with it, since it can't happen there any more: {{exits}}. Undo brings it back.",
+        "refused": {
+          "keyStillDown": "Not saved: {{keys}} is already down in that state and can't be pressed again there. It has to be let go of first.",
+          "keyAlreadyHeld": "Not saved: the hold time of {{keys}} is already over in that state. It can only be let go of there.",
+          "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of."
+        }
       },
       "addHere": {
         "hint": "Point at a circle and a “+” appears: it adds an exit there, a key and what it does."

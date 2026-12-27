@@ -16,13 +16,14 @@ import { AddFromBox } from "./AddFromBox";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { BoxSteps } from "./BoxSteps";
 import type { CommandRow } from "./CircleCommands";
-import { circleName } from "./circleNames";
+import { stateOption } from "./circleNames";
 import { EntryName } from "./EntryName";
 import { ExitPieces } from "./ExitPieces";
+import { menuFor } from "./fieldStyle";
 import { HoldTime } from "./HoldTime";
 import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
-import { downAfter, keysDownAt } from "./possibleHere";
+import { downAfter, eventsOf, keysDownAt } from "./possibleHere";
 import { otherWays, savedThere } from "./sharedEnd";
 import { TakesFromTyping } from "./TakesFromTyping";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
@@ -57,7 +58,7 @@ export interface Opened {
 /** Where an exit leads: the list, and the way to click it in the picture. */
 export const LeadsTo: React.FC<{
   ariaLabel: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; description?: string }[];
   selected: string;
   onSelect: (value: string) => void;
   onPick: () => void;
@@ -70,6 +71,7 @@ export const LeadsTo: React.FC<{
         ariaLabel={ariaLabel}
         compact
         options={options}
+        menuClassName={menuFor(options)}
         selectedValue={selected}
         onSelect={onSelect}
       />
@@ -215,10 +217,7 @@ export const BoxField: React.FC<
       {steps("seen")}
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.target")}
-        options={editing.circles.map((circle) => ({
-          value: String(circle),
-          label: circleName(circle, drawn, t, "to"),
-        }))}
+        options={editing.circles.map((circle) => stateOption(circle, drawn, t))}
         selected={String(first.to)}
         onSelect={(value) => void lead(Number(value))}
         onPick={() => onPicking(true)}
@@ -266,10 +265,12 @@ export const BoxField: React.FC<
             <Dropdown
               ariaLabel={t("settings.workflow.edit.event")}
               compact
-              options={["press", "release", "time"].map((on) => ({
-                value: on,
-                label: t(`settings.workflow.edit.events.${on}`),
-              }))}
+              options={eventsOf(keysDownAt(editing, [first.from]), first).map(
+                (on) => ({
+                  value: on,
+                  label: t(`settings.workflow.edit.events.${on}`),
+                }),
+              )}
               selectedValue={first.on}
               onSelect={(on) =>
                 void onEdit(

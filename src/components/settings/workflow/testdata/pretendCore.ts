@@ -15,9 +15,18 @@ import type {
 import { mainKeyOf } from "@/lib/keyPress";
 import type { CirclePhase } from "../circleFacts";
 import type { KeyDownAt, KeysAt } from "../possibleHere";
-import { phaseThrough } from "../stateExit";
 import { asDrawn, stepsOf } from "../stepsOfExit";
 import type { WorkflowEdit, WorkflowTarget } from "../workflowEdits";
+
+/** What runs once a step ran. */
+const AFTER: Record<string, CirclePhase> = {
+  start_recording: "text",
+  start_secret: "secret",
+  reveal_recording: "text",
+  start_instruction: "instruction",
+  stop_recording: "idle",
+  discard_recording: "idle",
+};
 
 interface Down {
   keys: string;
@@ -90,7 +99,10 @@ export const keysAtOf = (
       if (exit.from === circle && !phases.has(exit.to))
         phases.set(
           exit.to,
-          phaseThrough(stepsOf(exit), phases.get(circle) ?? "idle"),
+          stepsOf(exit).reduce(
+            (phase, step) => AFTER[step.do] ?? phase,
+            phases.get(circle) ?? "idle",
+          ),
         );
   const toRest = new Set([0]);
   for (let more = true; more; ) {

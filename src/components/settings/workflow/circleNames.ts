@@ -52,6 +52,16 @@ export const drawnName = (
 export const drawnIn = (number: number, drawn: Drawn, t: T): string =>
   number === 0 ? `${t(REST.in)} (0)` : drawnName(number, drawn, t, "in");
 
+const capitalized = (text: string) =>
+  text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
+/** The circle numbered `number` in the picture as the title of its field:
+ * rest by its name and its number too. */
+export const drawnTitle = (number: number, drawn: Drawn, t: T): string =>
+  number === 0
+    ? `${t("settings.workflow.possible.rest")} (0)`
+    : capitalized(drawnName(number, drawn, t));
+
 /** The circle of the workflow `circle` as the picture numbers it. */
 export const circleName = (
   circle: number,
@@ -71,6 +81,25 @@ export const circleName = (
     : t("settings.workflow.edit.circleNotDrawn", {
         circle: t(NUMBERED[after], { n: circle }),
       });
+};
+
+/** The circle of the workflow `circle` in a list of where an exit may lead.
+ * Where the picture draws several for it, one for each set of keys that can
+ * be down there, it says why it has several numbers. */
+export const stateOption = (
+  circle: number,
+  drawn: Drawn,
+  t: T,
+): { value: string; label: string; description?: string } => {
+  const several =
+    drawn.states.filter((state) => state.circles.includes(circle)).length > 1;
+  return {
+    value: String(circle),
+    label: circleName(circle, drawn, t, "to"),
+    ...(several && {
+      description: t("settings.workflow.possible.severalNumbers"),
+    }),
+  };
 };
 
 /** An exit in words: its box, else its command. */

@@ -558,22 +558,20 @@ describe("a state on the page", () => {
     ).toBe(1);
   });
 
-  test("nothing typed is lost: the form keeps its name and key, and a restart waits for them", async () => {
-    await show(0);
-    await clickRest();
-    await key("ControlLeft", "F9");
-    expect(anyDraftHeld()).toBe(true);
-    await type("English", NEW_NAME);
-    await press(button("Close"));
-    expect(anyDraftHeld()).toBe(true);
-    await clickRest();
-    expect((field().getByLabelText("Name") as HTMLInputElement).value).toBe(
-      "English",
-    );
-    expect(field().getByText("Key: Ctrl+F9")).toBeTruthy();
-    await press(button("Cancel"));
-    await clickRest();
-    expect((field().getByLabelText("Name") as HTMLInputElement).value).toBe("");
+  test("a restart waits for the name and key typed, and either way out of the field ends them", async () => {
+    for (const way of ["Cancel", "Close"]) {
+      await show(0);
+      await clickRest();
+      await key("ControlLeft", "F9");
+      expect(anyDraftHeld()).toBe(true);
+      await type("English", NEW_NAME);
+      await press(button(way));
+      expect(anyDraftHeld()).toBe(false);
+      await clickRest();
+      const name = field().getByLabelText(NEW_NAME) as HTMLInputElement;
+      expect(name.value).toBe("");
+      expect(field().getByText("No key chosen yet")).toBeTruthy();
+    }
   });
 
   test("in every language, with no raw text", async () => {

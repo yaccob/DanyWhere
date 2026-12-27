@@ -1,6 +1,5 @@
 import React, { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { useScopedDraft } from "@/hooks/useScopedDraft";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -10,13 +9,14 @@ import { Input } from "../../ui/Input";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { LeadsTo, type FieldProps } from "./BoxField";
 import { CIRCLE_NAME_MAX, phaseOfCircle } from "./circleFacts";
-import { circleName } from "./circleNames";
+import { stateOption } from "./circleNames";
 import { EarlierDictations } from "./EarlierDictations";
 import { effectOptions } from "./effectWords";
+import { menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
 import { HeldInstead } from "./HeldInstead";
 import { ImpossibleHere } from "./ImpossibleHere";
-import { hasBegun, isIdle, newExitDraft } from "./newExitDrafts";
+import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
 import type { AddedExit } from "./NewExitField";
 import { NewStatePart } from "./NewStatePart";
 import { eventsHere, keysDownAt, keysFor } from "./possibleHere";
@@ -45,7 +45,7 @@ const P = "settings.workflow.possible";
  * its press and its release at once, or pressed down, for one that does
  * something else while it is held. A new state no key is down in comes with
  * its way out; a recording started there says in the same form how it ends.
- * What is chosen and not added stays with the profile it was chosen in.
+ * What is chosen and not added goes with the field (`newExitDrafts.ts`).
  */
 export const StateExitField: React.FC<
   FieldProps & {
@@ -72,13 +72,10 @@ export const StateExitField: React.FC<
   );
   const from = circle.circles;
   const atRest = from.includes(0);
-  const [form, setForm] = useScopedDraft<StateExit>(
-    newExitDraft(from, isIdle(editing, circle) ? "state" : "key"),
+  const [form, setForm] = useNewExitDraft<StateExit>(
+    isIdle(editing, circle) ? "state" : "key",
     NOTHING_CHOSEN,
-    {
-      unsaved: (form) =>
-        hasBegun(chosenOf(editing, from, form), NOTHING_CHOSEN),
-    },
+    (form) => hasBegun(chosenOf(editing, from, form), NOTHING_CHOSEN),
   );
   const put = (part: Partial<StateExit>) =>
     setForm((now) => ({ ...now, ...part }));
@@ -107,10 +104,6 @@ export const StateExitField: React.FC<
   const choosesKey = on === "tap" || on === "press";
   const keyed = (which: string) => formatKeyCombination(which, os, t);
   const told = { editing, drawn, os, t, prompts };
-  const targetName = (value: string) =>
-    value === NEW
-      ? t("settings.workflow.edit.newCircle")
-      : circleName(Number(value), drawn, t, "to");
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
   const over = () => {
     setForm(NOTHING_CHOSEN);
@@ -129,17 +122,35 @@ export const StateExitField: React.FC<
     over();
   };
 
+  const events = eventsHere(downHere).map((value) => ({
+    value,
+    label: t(`${P}.events.${value}`),
+    description: t(`${P}.eventIs.${value}`),
+  }));
+  const effects = effectOptions(
+    effectsOf(editing, from),
+    phaseOfCircle(editing, from[0] ?? 0),
+    false,
+    told,
+  );
+  const ends = effectOptions(
+    endingsOf(editing, now.phase),
+    now.phase,
+    true,
+    told,
+  );
+  const backs = waysBackTo(editing).map((value) =>
+    stateOption(Number(value), drawn, t),
+  );
+
   return (
     <div className="space-y-2" data-testid="workflow-add">
       <FormRow label={t("settings.workflow.edit.event")}>
         <Dropdown
           ariaLabel={t("settings.workflow.edit.newEvent")}
           compact
-          options={eventsHere(downHere).map((value) => ({
-            value,
-            label: t(`${P}.events.${value}`),
-            description: t(`${P}.eventIs.${value}`),
-          }))}
+          options={events}
+          menuClassName={menuFor(events)}
           selectedValue={on}
           onSelect={(value) =>
             put({
@@ -205,12 +216,8 @@ export const StateExitField: React.FC<
         <Dropdown
           ariaLabel={t("settings.workflow.edit.does")}
           compact
-          options={effectOptions(
-            effectsOf(editing, from),
-            phaseOfCircle(editing, from[0] ?? 0),
-            false,
-            told,
-          )}
+          options={effects}
+          menuClassName={menuFor(effects)}
           selectedValue={now.does.id}
           onSelect={(value) =>
             put({ does: value, earlier: "", to: "", backDoes: "" })
@@ -223,10 +230,11 @@ export const StateExitField: React.FC<
       />
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.newTarget")}
-        options={targetsOf(editing, from, form).map((value) => ({
-          value,
-          label: targetName(value),
-        }))}
+        options={targetsOf(editing, from, form).map((value) =>
+          value === NEW
+            ? { value, label: t("settings.workflow.edit.newCircle") }
+            : stateOption(Number(value), drawn, t),
+        )}
         selected={now.to}
         onSelect={(value) => put({ to: value })}
         onPick={() => onPicking(true)}
@@ -295,12 +303,8 @@ export const StateExitField: React.FC<
                   <Dropdown
                     ariaLabel={t(`${P}.thenText`)}
                     compact
-                    options={effectOptions(
-                      endingsOf(editing, now.phase),
-                      now.phase,
-                      true,
-                      told,
-                    )}
+                    options={ends}
+                    menuClassName={menuFor(ends)}
                     selectedValue={back.does.id}
                     onSelect={(value) =>
                       put({ backDoes: value, backEarlier: "" })
@@ -316,10 +320,8 @@ export const StateExitField: React.FC<
                 <Dropdown
                   ariaLabel={t(`${P}.backTo`)}
                   compact
-                  options={waysBackTo(editing).map((value) => ({
-                    value,
-                    label: circleName(Number(value), drawn, t, "to"),
-                  }))}
+                  options={backs}
+                  menuClassName={menuFor(backs)}
                   selectedValue={back.to}
                   onSelect={(value) => put({ backTo: value })}
                 />

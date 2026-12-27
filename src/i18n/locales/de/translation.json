@@ -3549,7 +3549,18 @@
         "textOnlyHistory": "nur in den Verlauf",
         "earlier": "mit früheren Diktaten",
         "asThere": "Wie bei „{{exit}}“ in {{circle}}",
-        "nameHere": "Name dieses Zustands"
+        "nameHere": "Name dieses Zustands",
+        "severalNumbers": "Das Diagramm zeigt diesen Zustand mehrmals: je nachdem, welche Tasten dort unten sind.",
+        "nameWaits": "Noch nicht gespeichert: Verlass das Feld oder drück die Eingabetaste.",
+        "nameStored": "Name gespeichert.",
+        "rest": "Ruhe",
+        "quoted": "„{{text}}“",
+        "removedWith": "Gespeichert. Mit verschwunden, weil es dort nicht mehr geschehen kann: {{exits}}. „Rückgängig“ bringt es zurück.",
+        "refused": {
+          "keyStillDown": "Nicht gespeichert: {{keys}} ist in dem Zustand schon unten und lässt sich dort nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
+          "keyAlreadyHeld": "Nicht gespeichert: Die Haltezeit von {{keys}} ist in dem Zustand schon abgelaufen. Dort lässt sie sich nur noch loslassen.",
+          "restWithKeyDown": "Nicht gespeichert: Die Ruhe beginnt erst, wenn {{keys}} losgelassen ist. Führe zuerst zu einem Zustand, in dem sie losgelassen wird."
+        }
       },
       "addHere": {
         "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."

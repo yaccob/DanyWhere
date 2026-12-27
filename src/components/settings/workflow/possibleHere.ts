@@ -122,3 +122,17 @@ export const downAfter = (
   if (on === "time") return down.map((key) => key.keys);
   return others;
 };
+
+/** The events the exit `of` can have with its key as it is, the one it has
+ * among them. */
+export const eventsOf = (
+  down: readonly KeyDownAt[],
+  of: { on: string; keys: string | null },
+): string[] => {
+  const keys = of.keys ?? "";
+  const can = (on: string) =>
+    on === "press"
+      ? !stillDown(down, keys)
+      : keysFor(on, down).some((key) => sameKey(key, keys));
+  return ["press", "time", "release"].filter((on) => on === of.on || can(on));
+};

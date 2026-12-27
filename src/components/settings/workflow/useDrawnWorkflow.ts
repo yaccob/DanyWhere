@@ -2,23 +2,27 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type WorkflowEditing, type WorkflowView } from "@/bindings";
 import { namesDrawn, noteDrawn } from "@/lib/circleNumbers";
-import type { Scope } from "@/lib/profileScope";
+import { placeOfScope, type Scope } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import { workflowColours } from "@/lib/workflowDiagram/appColours";
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import {
   atOf,
+  boxOf,
   changedBoxes,
   chosenThere,
   followPicture,
+  renumbered,
   type Chosen,
   type Followed,
   type Renamed,
 } from "./followPicture";
+import { renumberDrafts } from "./newExitDrafts";
 import type { AddedExit } from "./NewExitField";
 import { atRest, standThere, type Stand } from "./pictureWalk";
+import { stepsNow, stepsOf } from "./stepsOfExit";
 import type { Moved } from "./WorkflowPicture";
 
 /** A layer's workflow as the program says it, and what the page can change
@@ -36,6 +40,18 @@ export interface Shown extends Read {
   drawn: Drawn | null;
   /** What of the picture before is where in this one. */
   moved?: { first: Moved | null; all: Moved[] };
+  /** Where the steps of the chosen box stand now, by where they stood, after
+   * a change that wasn't made at them: one taken back or made elsewhere. */
+  steps?: (number | null)[];
+}
+
+/** The last picture of a layer, by which what is chosen is found again once
+ * one couldn't be read or drawn meanwhile. */
+interface Last {
+  scopeKey: string;
+  drawn: Drawn;
+  /** The last one of which was known what can be changed. */
+  known: { drawn: Drawn; editing: WorkflowEditing } | null;
 }
 
 /** A change on its way, from the moment it is handed over until its picture
@@ -120,6 +136,7 @@ export const useDrawnWorkflow = (
   const restFrom = useRef<number | null>(null);
   const [round, setRound] = useState(0);
   const pending = useRef<Pending | null>(null);
+  const last = useRef<Last | null>(null);
   // As they are now, for the answers that come later.
   const now = useRef({ read, shown, chosen, changed, stand, scopeKey });
   now.current = { read, shown, chosen, changed, stand, scopeKey };
@@ -222,9 +239,37 @@ export const useDrawnWorkflow = (
     const change = pending.current;
     if (change?.round != null && read.round >= change.round)
       pending.current = null;
-    if (!drawn || !before?.drawn || before.scopeKey !== read.scopeKey) {
+    const { scopeKey, editing } = read;
+    const was = last.current?.scopeKey === scopeKey ? last.current : null;
+    if (drawn) {
+      const known = was?.known ?? null;
+      last.current = {
+        scopeKey,
+        drawn,
+        known: editing ? { drawn, editing } : known,
+      };
+      if (known && editing)
+        renumberDrafts(
+          placeOfScope(JSON.parse(scopeKey)),
+          renumbered(
+            known,
+            { editing },
+            followPicture(known.drawn, drawn, change?.renamed),
+            change?.renamed,
+          ),
+        );
+    }
+    if (!drawn || !before?.drawn || before.scopeKey !== scopeKey) {
       setShown({ ...read, drawn });
       setStand(drawn && atRest(drawn));
+      if (drawn)
+        setChosen(
+          was &&
+            chosenThere(
+              chosen,
+              followPicture(was.drawn, drawn, change?.renamed),
+            ),
+        );
       return;
     }
     const arrived = change?.round != null && read.round >= change.round;
@@ -253,9 +298,19 @@ export const useDrawnWorkflow = (
       if (state) next = addedAt = { kind: "circle", id: state.id };
       else if (box) next = addedAt = { kind: "box", k: box.k };
     }
+    const stepsIn = (editing: WorkflowEditing | null, box?: DrawnBox) => {
+      const exit = editing?.exits.find(({ id }) => box?.exits.includes(id));
+      return exit && stepsOf(exit);
+    };
+    const stepsBefore = stepsIn(before.editing, boxOf(before.drawn, chosen));
+    const stepsAfter = stepsIn(editing, boxOf(drawn, next));
     setShown({
       ...read,
       drawn,
+      steps:
+        stepsBefore && stepsAfter && (!change || change.undoes)
+          ? stepsNow(stepsBefore, stepsAfter)
+          : undefined,
       moved: {
         first: firstMoved(
           before.drawn,

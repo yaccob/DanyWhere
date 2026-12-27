@@ -1,6 +1,5 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useScopedDraft } from "@/hooks/useScopedDraft";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -9,10 +8,11 @@ import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { LeadsTo, type FieldProps } from "./BoxField";
 import { phaseOfCircle } from "./circleFacts";
-import { circleName } from "./circleNames";
+import { stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
+import { menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
-import { hasBegun, newExitDraft } from "./newExitDrafts";
+import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import { NewStatePart } from "./NewStatePart";
 import {
   effectsOf,
@@ -73,7 +73,7 @@ export const NewExitField: React.FC<
 /**
  * DanyWhere: a new exit by a command from outside, to a state there is or a
  * new one with its way back, doing what an exit of that state can. What is
- * chosen and not added stays with the profile it was chosen in.
+ * chosen and not added goes with the field (`newExitDrafts.ts`).
  */
 const NewCommandField: React.FC<Props> = ({
   circle,
@@ -112,17 +112,15 @@ const NewCommandField: React.FC<Props> = ({
     backKeys: "",
     backDoes: "",
   };
-  const [form, setForm] = useScopedDraft<NewCommand>(
-    newExitDraft(from, "command"),
+  const [form, setForm] = useNewExitDraft<NewCommand>(
+    "command",
     fresh,
-    {
+    (form) =>
       // The way back shows only with a new state.
-      unsaved: (form) =>
-        hasBegun(
-          form.to === NEW ? form : { ...form, backKeys: "", backDoes: "" },
-          fresh,
-        ),
-    },
+      hasBegun(
+        form.to === NEW ? form : { ...form, backKeys: "", backDoes: "" },
+        fresh,
+      ),
   );
   const { command, to, backKeys } = form;
   const put = (part: Partial<NewCommand>) =>
@@ -171,6 +169,9 @@ const NewCommandField: React.FC<Props> = ({
     over();
   };
 
+  const doing = effectOptions(effects, runs, false, told);
+  const ends = effectOptions(endings, phase, false, told);
+
   return (
     <div className="space-y-2" data-testid="workflow-add-command">
       <FormRow label={t("settings.workflow.edit.command")}>
@@ -189,7 +190,8 @@ const NewCommandField: React.FC<Props> = ({
         <Dropdown
           ariaLabel={t("settings.workflow.edit.does")}
           compact
-          options={effectOptions(effects, runs, false, told)}
+          options={doing}
+          menuClassName={menuFor(doing)}
           selectedValue={does.id}
           onSelect={(value) => put({ does: value })}
         />
@@ -197,10 +199,7 @@ const NewCommandField: React.FC<Props> = ({
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.newTarget")}
         options={[
-          ...editing.circles.map((circle) => ({
-            value: String(circle),
-            label: circleName(circle, drawn, t, "to"),
-          })),
+          ...editing.circles.map((circle) => stateOption(circle, drawn, t)),
           { value: NEW, label: t("settings.workflow.edit.newCircle") },
         ]}
         selected={to}
@@ -242,7 +241,8 @@ const NewCommandField: React.FC<Props> = ({
               <Dropdown
                 ariaLabel={t("settings.workflow.edit.backDoes")}
                 compact
-                options={effectOptions(endings, phase, false, told)}
+                options={ends}
+                menuClassName={menuFor(ends)}
                 selectedValue={backDoes.id}
                 onSelect={(value) => put({ backDoes: value })}
               />
