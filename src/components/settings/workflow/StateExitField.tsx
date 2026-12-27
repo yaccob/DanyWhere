@@ -12,6 +12,7 @@ import { stateOption } from "./circleNames";
 import { EarlierDictations } from "./EarlierDictations";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
+import type { Chosen } from "./followPicture";
 import { FormRow } from "./FormRow";
 import { HeldInstead } from "./HeldInstead";
 import { ImpossibleHere } from "./ImpossibleHere";
@@ -46,7 +47,12 @@ const P = "settings.workflow.possible";
  * its way out; a recording started there says in the same form how it ends.
  * What is chosen and not added goes with the field (`newExitDrafts.ts`).
  */
-export const StateExitField: React.FC<NewExitProps> = ({
+export const StateExitField: React.FC<
+  NewExitProps & {
+    /** Opens another part of the picture in the place of this one. */
+    onOpen: (part: Chosen) => void;
+  }
+> = ({
   circle,
   editing,
   drawn,
@@ -58,6 +64,7 @@ export const StateExitField: React.FC<NewExitProps> = ({
   onCapturing,
   onClose,
   onAdded,
+  onOpen,
 }) => {
   const { t } = useTranslation();
   const nameId = useId();
@@ -115,6 +122,11 @@ export const StateExitField: React.FC<NewExitProps> = ({
       thenState: isNew && now.down.length > 0,
     });
     over();
+  };
+
+  const toBox = (exit: string) => {
+    const box = drawn.boxes.find(({ exits }) => exits.includes(exit));
+    return box && (() => onOpen({ kind: "box", k: box.k }));
   };
 
   const events = eventsHere(downHere).map((value) => ({
@@ -203,8 +215,10 @@ export const StateExitField: React.FC<NewExitProps> = ({
           />
         </FormRow>
       )}
-      {(why?.kind === "stillDown" || why?.kind === "taken") && (
-        <ImpossibleHere why={why} os={os} onInstead={put} />
+      {(why?.kind === "stillDown" ||
+        why?.kind === "stillDownTaken" ||
+        why?.kind === "taken") && (
+        <ImpossibleHere why={why} os={os} onInstead={put} toBox={toBox} />
       )}
       {!atRest && choosesKey && !why && <TakesFromTyping keys={keys} os={os} />}
       <FormRow label={t("settings.workflow.edit.does")}>
@@ -235,7 +249,7 @@ export const StateExitField: React.FC<NewExitProps> = ({
         onPick={() => onPicking(true)}
       />
       {(why?.kind === "restPress" || why?.kind === "restKeys") && (
-        <ImpossibleHere why={why} os={os} onInstead={put} />
+        <ImpossibleHere why={why} os={os} onInstead={put} toBox={toBox} />
       )}
       {why?.kind === "needsHeld" && (
         <HeldInstead

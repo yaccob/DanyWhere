@@ -9,6 +9,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import i18next from "i18next";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
+import {
+  NOTHING_YET,
+  viewOf,
+} from "@/components/settings/workflow/testdata/pretendCore";
 import { nameLines } from "./draw";
 import { drawView } from "./drawView";
 import { phasesOf } from "./fromView";
@@ -34,6 +38,30 @@ assert.deepEqual(nameLines("Donaudampfschifffahrtsgesellschaft"), [
   "Donaudampfschifffa",
   "hrtsgesellschaft",
 ]);
+
+// The picture of nothing but rest is as wide as the words above it.
+const nothing = { ...viewOf(NOTHING_YET), cancel_keys: "escape" };
+for (const lng of ["en", "de"]) {
+  i18next.addResourceBundle(
+    lng,
+    "translation",
+    read(`../../i18n/locales/${lng}/translation.json`),
+  );
+  const { svg, width } = await drawView(
+    nothing,
+    "macos",
+    i18next.getFixedT(lng),
+  );
+  const [title, corner] = [
+    ...svg.matchAll(/<text x="([\d.]+)" y="32(?:\.0)?"[^>]*>([^<]*)</g),
+  ].map(([, x, words]) => ({ x: Number(x), words }));
+  assert.ok(corner.words.length > 0);
+  // Bold type of 18 pixels is wider than 9 for a letter, one of 12 than 5.
+  assert.ok(
+    title.x + title.words.length * 9 < corner.x - corner.words.length * 5,
+  );
+  assert.ok(corner.x <= width);
+}
 
 const states = read(
   "../../components/settings/workflow/testdata/states.json",

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CircleCommands, type CommandRow } from "./CircleCommands";
 import { CircleNameField } from "./CircleNameField";
 import { FieldSection } from "./FieldSection";
+import type { Chosen } from "./followPicture";
 import type { NewExitProps } from "./NewCommandField";
 import { ReadyToFill } from "./ReadyToFill";
 import { StateExitField } from "./StateExitField";
@@ -23,10 +24,12 @@ export const CircleField: React.FC<
     warning: string | null;
     /** Opened to add an exit: the form for it has the focus. */
     adding: boolean;
+    /** Opens another part of the picture in the place of this one. */
+    onOpen: (part: Chosen) => void;
     commandsOpen: readonly CommandRow[];
     onCommandsOpen: (open: CommandRow[]) => void;
   }
-> = ({ warning, adding, commandsOpen, onCommandsOpen, ...props }) => {
+> = ({ warning, adding, onOpen, commandsOpen, onCommandsOpen, ...props }) => {
   // Two forms can ask the picture for a target; the click is the one's that
   // asked.
   const [asking, setAsking] = useState<"key" | "command">("key");
@@ -60,7 +63,7 @@ export const CircleField: React.FC<
         title={adding ? undefined : t("settings.workflow.edit.add")}
       >
         <ReadyToFill now={adding}>
-          <StateExitField {...props} {...pickingFor("key")} />
+          <StateExitField {...props} {...pickingFor("key")} onOpen={onOpen} />
         </ReadyToFill>
       </FieldSection>
       <CircleCommands

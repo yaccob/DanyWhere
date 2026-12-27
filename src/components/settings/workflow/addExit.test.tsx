@@ -128,7 +128,7 @@ test("a circle under the pointer has a “+” that names its state, rest too, a
   await pointAt(circle(1));
   expect(pluses()).toEqual(["Add an exit from state 1 · Off"]);
   await pointAt(circle(0));
-  expect(pluses()).toEqual(["Add an exit from state 0"]);
+  expect(pluses()).toEqual(["Add an exit from rest (0)"]);
   const rect = box("press").querySelector("rect")!;
   await point(
     Number(rect.getAttribute("x")) + 4,
@@ -143,7 +143,9 @@ test("every circle of the factory's workflow has one", async () => {
   expect(circles().length).toBe(12);
   for (let n = 0; n < 12; n++) {
     await pointAt(circle(n));
-    expect(pluses()).toEqual([`Add an exit from state ${n}`]);
+    expect(pluses()).toEqual([
+      `Add an exit from ${n ? `state ${n}` : "rest (0)"}`,
+    ]);
   }
 });
 
@@ -197,7 +199,7 @@ test("so it does where a recording runs, and at rest", async () => {
   for (const n of [1, 0, 8]) {
     await pointAt(circle(n));
     await press(plus());
-    expect(title()).toBe(`Add an exit from state ${n}`);
+    expect(title()).toBe(`Add an exit from ${n ? `state ${n}` : "rest (0)"}`);
     onForm();
   }
 });
@@ -212,7 +214,7 @@ test("a click on a circle opens its field as before, the keys not in the form", 
 test("the keyboard has it: the “+” is at the circle one stands on, N does what it does, and it is no stop of the Tab key", async () => {
   await showUsers();
   await act(async () => frame().focus());
-  expect(pluses()).toEqual(["Add an exit from state 0"]);
+  expect(pluses()).toEqual(["Add an exit from rest (0)"]);
   await key("ArrowRight");
   expect(pluses()).toEqual([]);
   await key("ArrowRight");

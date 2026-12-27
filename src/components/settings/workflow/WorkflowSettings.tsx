@@ -546,6 +546,10 @@ export const WorkflowSettings: React.FC = () => {
           circle={circle!}
           warning={withoutEndSentence(inPicture!.view!, circle!, t)}
           adding={adding}
+          onOpen={(at) => {
+            setStand({ at, came: [] });
+            open(at, byMouse.current ? null : picture.current);
+          }}
           commandsOpen={opened.commands}
           onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
           onAdded={(exit) => {

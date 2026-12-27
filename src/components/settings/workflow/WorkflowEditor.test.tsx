@@ -580,7 +580,7 @@ describe("changing the workflow", () => {
 
   test("by keyboard: an exit into a new circle comes with its way back", async () => {
     await show();
-    await addFromInList("state 0");
+    await addFromInList("rest (0)");
     await press(screen.getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyE");
     const form = screen.getByTestId("workflow-add");

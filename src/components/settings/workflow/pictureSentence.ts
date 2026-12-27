@@ -11,7 +11,7 @@ import {
   spokenSymbols,
   type OSType,
 } from "@/lib/utils/keyboard";
-import { drawnIn, drawnName } from "./circleNames";
+import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { boxesFrom } from "./pictureWalk";
 import { withoutEndSentence } from "./withoutEnd";
@@ -127,7 +127,7 @@ export const standSentence = (
         leads,
         n: all.indexOf(box) + 1,
         all: all.length,
-        circle: drawnIn(box.from, drawn, t),
+        circle: drawnName(box.from, drawn, t, "in"),
       }),
     );
   }

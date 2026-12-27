@@ -246,7 +246,7 @@ describe("the row in a circle's field", () => {
     await openRow();
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(
-      row().getByRole("combobox", { name: "Command in rest" }).textContent,
+      row().getByRole("combobox", { name: "Command in rest (0)" }).textContent,
     ).toContain("--toggle-transcription");
     expect(rawTextIn()).toEqual([]);
   });
@@ -612,7 +612,7 @@ describe("where no key is heard", () => {
     await clickCircle("0");
     expect(note()).toContain("On Wayland the desktop hands out the shortcuts");
     await openRow();
-    await choose("Command in rest", "--toggle-post-process");
+    await choose("Command in rest (0)", "--toggle-post-process");
     expect(commandsStored()[0].keys).toBe("toggle_post_process");
   });
 

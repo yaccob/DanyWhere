@@ -3533,6 +3533,8 @@
         "whichKey": "Key",
         "stillDown": "{{keys}} is already down in this state and can't be pressed again. It has to be let go of first.",
         "stillDownInstead": "Take “let go”",
+        "stillDownTaken": "{{keys}} is already down in this state and can't be pressed again. “let go” already has a box here too.",
+        "openBox": "Open That Box",
         "taken": "{{keys}} already has a box for that in this state. Take another key or change that box.",
         "restPress": "Rest begins only once {{keys}} is up again. With “tap”, letting go is part of it.",
         "restPressInstead": "Take “tap”",

@@ -22,6 +22,9 @@ const REST: Record<NameAfter, string> = {
   in: "settings.workflow.edit.restIn",
 };
 
+/** Rest, by its name and its number in the picture, the same everywhere. */
+const restName = (t: T, after: NameAfter): string => `${t(REST[after])} (0)`;
+
 /** A circle's number in the picture, with the name a person gave it. */
 const numberedName = (
   number: string | number,
@@ -40,23 +43,19 @@ export const drawnName = (
   t: T,
   after: NameAfter = "alone",
 ): string =>
-  numberedName(
-    number,
-    drawn.states.find((state) => state.number === number)?.name,
-    t,
-    after,
-  );
-
-/** The circle numbered `number` in the picture after "in", rest by its name
- * and its number. */
-export const drawnIn = (number: number, drawn: Drawn, t: T): string =>
-  number === 0 ? `${t(REST.in)} (0)` : drawnName(number, drawn, t, "in");
+  number === 0
+    ? restName(t, after)
+    : numberedName(
+        number,
+        drawn.states.find((state) => state.number === number)?.name,
+        t,
+        after,
+      );
 
 const capitalized = (text: string) =>
   text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
-/** The circle numbered `number` in the picture as the title of its field:
- * rest by its name and its number too. */
+/** The circle numbered `number` in the picture as the title of its field. */
 export const drawnTitle = (number: number, drawn: Drawn, t: T): string =>
   number === 0
     ? `${t("settings.workflow.possible.rest")} (0)`
@@ -69,7 +68,7 @@ export const circleName = (
   t: T,
   after: NameAfter = "alone",
 ): string => {
-  if (circle === 0) return t(REST[after]);
+  if (circle === 0) return restName(t, after);
   const there = (drawn?.states ?? []).filter((s) => s.circles.includes(circle));
   return there.length
     ? numberedName(

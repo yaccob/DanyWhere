@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { combinationNamer } from "@/lib/keyLock";
 import type { OSType } from "@/lib/utils/keyboard";
 import { Button } from "../../ui/Button";
-import { NEW, type Impossible, type StateExit } from "./stateExit";
+import { letGo, NEW, type Impossible, type StateExit } from "./stateExit";
 
 const P = "settings.workflow.possible";
 
@@ -16,7 +16,9 @@ export const ImpossibleHere: React.FC<{
   why: Impossible | null;
   os: OSType;
   onInstead: (part: Partial<StateExit>) => void;
-}> = ({ why, os, onInstead }) => {
+  /** Goes to the box of an exit; undefined where the picture shows none. */
+  toBox: (exit: string) => (() => void) | undefined;
+}> = ({ why, os, onInstead, toBox }) => {
   const { t, i18n } = useTranslation();
   if (!why || why.kind === "needsHeld") return null;
   const named = combinationNamer(os, t, i18n.language);
@@ -27,12 +29,13 @@ export const ImpossibleHere: React.FC<{
     : named(why.keys);
   const instead: Partial<StateExit> | null =
     why.kind === "stillDown"
-      ? { on: "release", keys: why.keys, does: "", to: "" }
+      ? letGo(why.keys)
       : why.kind === "restPress"
         ? { on: "tap" }
         : why.kind === "restKeys"
           ? { to: NEW }
           : null;
+  const open = "by" in why ? toBox(why.by) : undefined;
   return (
     <div role="status" className="space-y-1" data-testid="workflow-impossible">
       <p className="text-error">{t(`${P}.${why.kind}`, { keys })}</p>
@@ -43,6 +46,11 @@ export const ImpossibleHere: React.FC<{
           onClick={() => onInstead(instead)}
         >
           {t(`${P}.${why.kind}Instead`)}
+        </Button>
+      )}
+      {open && (
+        <Button variant="secondary" size="sm" onClick={open}>
+          {t(`${P}.openBox`)}
         </Button>
       )}
     </div>

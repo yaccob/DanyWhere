@@ -3533,6 +3533,8 @@
         "whichKey": "Taste",
         "stillDown": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
         "stillDownInstead": "„loslassen“ nehmen",
+        "stillDownTaken": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. „loslassen“ hat hier auch schon einen Kasten.",
+        "openBox": "Diesen Kasten öffnen",
         "taken": "{{keys}} hat in diesem Zustand dafür schon einen Kasten. Nimm eine andere Taste oder ändere diesen Kasten.",
         "restPress": "Die Ruhe beginnt erst, wenn {{keys}} wieder oben ist. Bei „antippen“ gehört das Loslassen dazu.",
         "restPressInstead": "„antippen“ nehmen",

@@ -1278,7 +1278,12 @@ function render(
     }
     if (ids) parts.push("</g>");
   }
-  const W = L.width! + 2 * M,
+  // The words above it stand side by side also where the graph is narrower.
+  const above =
+    (fits(widths, words.title, true) * 18) / FS +
+    2 * PAD +
+    fits(widths, words.corner, false);
+  const W = Math.max(L.width!, above) + 2 * M,
     H = L.height! + TOP + M + (words.footer ? FOOT : 0);
   const head = [
     T(M, 32, words.title, 18, "bold"),

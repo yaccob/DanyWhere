@@ -260,15 +260,15 @@ export interface Filled {
   back: { keys: string; does: Effect | null; to: string };
 }
 
-/** Whether the states `from` have an exit on `on` of `keys`; a tap begins
- * with a press. */
-const taken = (
+/** The exit the states `from` have on `on` of `keys`; a tap begins with a
+ * press. */
+const exitOn = (
   editing: WorkflowEditing,
   from: readonly number[],
   on: FormEvent,
   keys: string,
-): boolean =>
-  editing.exits.some(
+): EditableExit | undefined =>
+  editing.exits.find(
     (exit) =>
       from.includes(exit.from) &&
       exit.on === (on === "tap" ? "press" : on) &&
@@ -316,7 +316,7 @@ export const filled = (
   const down = keysDownAt(editing, from);
   const surely = surelyDownAt(editing, from);
   const open = (on: "release" | "time") =>
-    keysFor(on, surely).find((key) => !taken(editing, from, on, key.keys));
+    keysFor(on, surely).find((key) => !exitOn(editing, from, on, key.keys));
   const may = eventsHere(down);
   const on =
     form.on !== "" && may.includes(form.on)
@@ -380,14 +380,23 @@ export const targetsOf = (
 ): string[] => mayLeadTo(editing, from, filled(editing, from, form).phase);
 
 /** Why what `form` says can't be, said in its place: a key pressed that is
- * down, one that has its exit already, rest reached with a key down, by the
- * press itself or with another one, or a state that takes a key for held. */
+ * down, which can be let go of instead or has an exit (`by`) for that too,
+ * one that has its exit already, rest reached with a key down, by the press
+ * itself or with another one, or a state that takes a key for held. */
 export type Impossible =
   | { kind: "stillDown"; keys: string }
-  | { kind: "taken"; keys: string }
+  | { kind: "stillDownTaken"; keys: string; by: string }
+  | { kind: "taken"; keys: string; by: string }
   | { kind: "restPress"; keys: string }
   | { kind: "restKeys"; keys: string[] }
   | { kind: "needsHeld" };
+
+/** The form that lets go of `keys`, with what the page proposes for it. */
+export const letGo = (keys: string): StateExit => ({
+  ...NOTHING_CHOSEN,
+  on: "release",
+  keys,
+});
 
 export const impossible = (
   editing: WorkflowEditing,
@@ -398,9 +407,16 @@ export const impossible = (
   if (!keys) return null;
   if (on === "tap" || on === "press") {
     const held = stillDown(keysDownAt(editing, from), keys);
-    if (held) return { kind: "stillDown", keys: held.keys };
+    if (held) {
+      // Let go of is proposed only where it could be added.
+      const release = impossible(editing, from, letGo(held.keys));
+      return release?.kind === "taken"
+        ? { ...release, kind: "stillDownTaken" }
+        : { kind: "stillDown", keys: held.keys };
+    }
   }
-  if (taken(editing, from, on, keys)) return { kind: "taken", keys };
+  const has = exitOn(editing, from, on, keys);
+  if (has) return { kind: "taken", keys, by: has.id };
   if (to === "0" && down.length)
     return on === "press" && down.length === 1
       ? { kind: "restPress", keys }
